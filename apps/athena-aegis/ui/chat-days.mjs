@@ -26,6 +26,14 @@ export function byDay(threads, now = Date.now()) {
   return DAYS.filter(name => groups.get(name).length).map(name => ({ name, chats: groups.get(name) }));
 }
 
+// Making a writer of dates takes far longer than writing one, and a long list asks for hundreds.
+const writers = new Map();
+function write(date, locale, options) {
+  const name = `${locale}|${JSON.stringify(options)}`; let writer = writers.get(name);
+  if (!writer) { try { writer = new Intl.DateTimeFormat(locale, options); } catch { writer = new Intl.DateTimeFormat("en-US", options); } writers.set(name, writer); }
+  return writer.format(date);
+}
+
 /**
  * When, as short as it can be said: the time for today and yesterday, the
  * weekday within a week, then the date, with its year once it is another year.
@@ -33,7 +41,7 @@ export function byDay(threads, now = Date.now()) {
 export function whenShort(at, now = Date.now(), locale = undefined) {
   if (!at) return "";
   const back = nightsBack(at, now), date = new Date(at);
-  const say = options => { try { return new Intl.DateTimeFormat(locale, options).format(date); } catch { return new Intl.DateTimeFormat("en-US", options).format(date); } };
+  const say = options => write(date, locale, options);
   if (back <= 1) return say({ hour: "numeric", minute: "2-digit" });
   if (back < 7) return say({ weekday: "long" });
   return say(date.getFullYear() === new Date(now).getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
@@ -42,7 +50,7 @@ export function whenShort(at, now = Date.now(), locale = undefined) {
 /** The same moment in full, for whoever points at the short form. */
 export function whenFull(at, locale = undefined) {
   if (!at) return "";
-  try { return new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short" }).format(new Date(at)); } catch { return new Date(at).toString(); }
+  try { return write(new Date(at), locale, { dateStyle: "full", timeStyle: "short" }); } catch { return new Date(at).toString(); }
 }
 
 /** Written text as one plain line: no signs of formatting, no line breaks. */

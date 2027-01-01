@@ -13,6 +13,7 @@
  * many people type them that way. That copy has the length of the original, so
  * a place found in it is the same place in the owner's words.
  */
+import { kept } from "./kept-pattern.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { WEEKDAYS } from "./reminder-times.mjs";
 
@@ -151,9 +152,9 @@ function grammar(code) {
   const clock = `(?:(?:${L.noon}|${L.midnight})\\b|(?:${L.clock.map(each => bare(fill(each))).join("|")})(?!\\w)(?:,? (?:${L.parts.map(([source]) => source).join("|")}))?)`;
   const day = `(?:${[...L.days.map(([source]) => source), bare(fill(L.weekday)), bare(fill(L.date))].join("|")})(?!\\w)`;
   const G = {
-    code, L, span, clock, day, piece: new RegExp(piece, "gu"),
-    count: new RegExp(`^(\\d{1,3}(?:[.,]\\d)?|(?:${words}))(?: ?|-)(${unit})\\b(${L.half}\\b)?`, "u"),
-    clocks: L.clock.map(each => new RegExp(`^(?:${fill(each)})(?!\\w)`, "u")), weekday: new RegExp(`^(?:${fill(L.weekday)})$`, "u"), date: new RegExp(`^(?:${fill(L.date)})$`, "u"),
+    code, L, span, clock, day, piece: kept(piece, "gu"),
+    count: kept(`^(\\d{1,3}(?:[.,]\\d)?|(?:${words}))(?: ?|-)(${unit})\\b(${L.half}\\b)?`, "u"),
+    clocks: L.clock.map(each => kept(`^(?:${fill(each)})(?!\\w)`, "u")), weekday: kept(`^(?:${fill(L.weekday)})$`, "u"), date: kept(`^(?:${fill(L.date)})$`, "u"),
     time: `(?:${L.span}(?:${span})|${day}(?:,? ${clock})?|${clock}(?:,? ${day})?)`,
   };
   made.set(code, G);
@@ -166,7 +167,7 @@ function spanInEnglish(G, text) {
   const short = /^(\d{1,2}) ?h ?(\d\d)$/.exec(text);
   let seconds = short ? short[1] * 3600 + short[2] * 60 : 0;
   for (const [piece] of short ? [] : text.matchAll(G.piece)) {
-    const [, count, unit, half] = G.count.exec(piece), name = G.L.units.find(([source]) => new RegExp(`^(?:${source})$`, "u").test(unit))[1];
+    const [, count, unit, half] = G.count.exec(piece), name = G.L.units.find(([source]) => kept(`^(?:${source})$`, "u").test(unit))[1];
     seconds += (numberIn(G.L, count) + (half ? .5 : 0)) * { seconds: 1, minutes: 60, hours: 3600, days: 86400, weeks: 604800 }[name];
   }
   if (!(seconds > 0)) return "";
@@ -178,8 +179,8 @@ function spanInEnglish(G, text) {
 /** "a las nueve y media de la noche" as "at 9:30 pm". */
 function clockInEnglish(G, text) {
   const { L } = G;
-  if (new RegExp(`^(?:${L.noon})$`, "u").test(text)) return "at noon";
-  if (new RegExp(`^(?:${L.midnight})$`, "u").test(text)) return "at midnight";
+  if (kept(`^(?:${L.noon})$`, "u").test(text)) return "at noon";
+  if (kept(`^(?:${L.midnight})$`, "u").test(text)) return "at midnight";
   const m = G.clocks.map(each => each.exec(text)).find(Boolean); if (!m) return "";
   const g = m.groups, said = g.h ?? g.h2 ?? g.h3 ?? g.h4 ?? g.h5 ?? g.hto;
   const num = word => (word === undefined ? undefined : numberIn(L, word));
@@ -191,13 +192,13 @@ function clockInEnglish(G, text) {
   if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour > 24 || Math.abs(minute) > 59) return "";
   if (minute < 0) { minute += 60; hour = hour === 0 ? 23 : hour === 1 ? 12 : hour - 1; }
   if (hour === 24) hour = 0;
-  const after = text.slice(m[0].length).replace(/^,? /, ""), half = after && L.parts.find(([source]) => new RegExp(`^(?:${source})$`, "u").test(after))?.[1];
+  const after = text.slice(m[0].length).replace(/^,? /, ""), half = after && L.parts.find(([source]) => kept(`^(?:${source})$`, "u").test(after))?.[1];
   const ap = !half || hour > 12 || hour === 0 ? "" : half === "night" ? (hour === 12 || hour < 5 ? " am" : " pm") : ` ${half}`;
   // "05:30" is the morning, as in English.
   return `at ${/^0\d/.test(said) ? said : hour}:${String(minute).padStart(2, "0")}${ap}`;
 }
 function dayInEnglish(G, text) {
-  const { L } = G, plain = L.days.find(([source]) => new RegExp(`^(?:${source})$`, "u").test(text)); if (plain) return plain[1];
+  const { L } = G, plain = L.days.find(([source]) => kept(`^(?:${source})$`, "u").test(text)); if (plain) return plain[1];
   let m = G.weekday.exec(text);
   if (m) return `${m.groups.next || m.groups.next2 ? "next " : ""}${L.weekdays.get(m.groups.day)}${m.groups.part ? ` ${L.part[m.groups.part]}` : ""}`;
   m = G.date.exec(text); if (!m) return "";
@@ -206,10 +207,10 @@ function dayInEnglish(G, text) {
 }
 /** A whole time phrase in English, or "". */
 function phraseInEnglish(G, text) {
-  if (new RegExp(`^${G.L.span}(?:${G.span})$`, "u").test(text)) { const span = spanInEnglish(G, text.replace(new RegExp(`^${G.L.span}`, "u"), "")); return span && `in ${span}`; }
+  if (kept(`^${G.L.span}(?:${G.span})$`, "u").test(text)) { const span = spanInEnglish(G, text.replace(kept(`^${G.L.span}`, "u"), "")); return span && `in ${span}`; }
   for (const [first, second] of [[G.day, G.clock], [G.clock, G.day]]) {
-    const m = new RegExp(`^(${first})(?:,? (${second}))?$`, "u").exec(text); if (!m) continue;
-    const parts = m.slice(1).filter(Boolean).map(each => (new RegExp(`^${G.clock}$`, "u").test(each) ? clockInEnglish(G, each) : dayInEnglish(G, each)));
+    const m = kept(`^(${first})(?:,? (${second}))?$`, "u").exec(text); if (!m) continue;
+    const parts = m.slice(1).filter(Boolean).map(each => (kept(`^${G.clock}$`, "u").test(each) ? clockInEnglish(G, each) : dayInEnglish(G, each)));
     if (parts.every(Boolean)) return parts.sort(a => (a.startsWith("at ") ? 1 : -1)).join(" ");
   }
   return "";
@@ -225,7 +226,7 @@ const tidy = text => text.replace(/^[\s,;:.–-]+|[\s,;:.!?–-]+$/g, "").replac
 
 /** The time in an order and the words without it: { when, thing }. `when` is "" without a time. */
 function split(G, body) {
-  const { L } = G, low = fold(body), found = [...low.matchAll(new RegExp(`${START}${G.time}${END}`, "gu"))];
+  const { L } = G, low = fold(body), found = [...low.matchAll(kept(`${START}${G.time}${END}`, "gu"))];
   const cut = (...hits) => hits.sort((a, b) => b.index - a.index).reduce((text, hit) => `${text.slice(0, hit.index)} ${text.slice(hit.index + hit[0].length)}`, body);
   // "La reunión de mañana" is which meeting, not when to speak up.
   // The Italian "è" is a verb, not the "e" that joins two things.
@@ -233,7 +234,7 @@ function split(G, body) {
   const free = found.filter(hit => !tied(hit)), at = hit => phraseInEnglish(G, hit[0]);
   if (!found.length) return { when: "", thing: body };
   // A day this can't pin down beside a clock would be set for today.
-  if (new RegExp(`\\b(?:${L.later})\\b`, "u").test(low) || free.length > 2 || free.length !== found.length && found.length > 1) return { when: "", thing: body };
+  if (kept(`\\b(?:${L.later})\\b`, "u").test(low) || free.length > 2 || free.length !== found.length && found.length > 1) return { when: "", thing: body };
   if (free.length === 2) {
     // "Mañana llamar al banco a las 9": the day stands first and the hour last.
     const [one, two] = free.map(at), clock = [one, two].filter(each => each.startsWith("at ")), days = [one, two].filter(each => !/^(?:at|in \d)/.test(each) && !/ at /.test(each));
@@ -242,12 +243,12 @@ function split(G, body) {
   if (!free.length) return { when: "", thing: body };
   const [hit] = free, before = low.slice(0, hit.index).trim(), after = low.slice(hit.index + hit[0].length).trim(), is = `(?:${L.is})`;
   // "Que la reunión es a las 3" keeps its own time in the words.
-  const own = new RegExp(`\\s${is}$`, "u").test(` ${before}`) && before.includes(" ") || new RegExp(`^${is}$`, "u").test(after) && before.includes(" ");
+  const own = kept(`\\s${is}$`, "u").test(` ${before}`) && before.includes(" ") || kept(`^${is}$`, "u").test(after) && before.includes(" ");
   const when = at(hit);
   return { when, thing: own || !when ? body : cut(hit) };
 }
 
-const said = (L, source, tail = "") => new RegExp(`^(?:(?:${L.please})[,!]? )*(?:${source})(?![\\p{L}])${tail}`, "u");
+const said = (L, source, tail = "") => kept(`^(?:(?:${L.please})[,!]? )*(?:${source})(?![\\p{L}])${tail}`, "u");
 /** The words after the order, cut from the owner's own text. */
 const after = (m, own) => own.slice(m[0].length);
 const timed = (when, now, order = `remind me ${when} to zzzz`) => parseReminderCommand(order, now);
@@ -262,20 +263,20 @@ function remind(G, own, low, now) {
   }
   let body = after(m ?? noun, order).trim();
   body = body.replace(/^bitte /i, "");
-  if (new RegExp(L.asks, "iu").test(body)) return null;
+  if (kept(L.asks, "iu").test(body)) return null;
   // "Un recordatorio para las 5: dentista", "un promemoria per le 5".
   if (noun) body = body.replace(/^(?:para|pra|pour|für|per) /i, "").replace(/^(?=las? \d)/i, "a ").replace(/^as (?=\d)/i, "às ").replace(/^le (?=\d{1,2}(?:[:.]\d\d)?(?:[\s:]|$))/i, L === TONGUES.it ? "alle " : "$&");
-  const joined = new RegExp(`^(?:${L.join0 ?? L.join}|:)`, "u").test(fold(body)) || !!noun;
+  const joined = kept(`^(?:${L.join0 ?? L.join}|:)`, "u").test(fold(body)) || !!noun;
   const { when, thing } = split(G, body);
-  const strip = text => { let out = tidy(text); for (let i = 0; i < 3; i++) { const j = new RegExp(`^(?:${L.join})(?:(?<=')|[ ,]+)(?=\\S)|^(?:daran)$`, "u").exec(fold(out)); if (!j) break; out = tidy(out.slice(j[0].length)); } return out; };
+  const strip = text => { let out = tidy(text); for (let i = 0; i < 3; i++) { const j = kept(`^(?:${L.join})(?:(?<=')|[ ,]+)(?=\\S)|^(?:daran)$`, "u").exec(fold(out)); if (!j) break; out = tidy(out.slice(j[0].length)); } return out; };
   const text = strip(thing);
   if (!when) {
     // Only an order: "recuérdame el nombre de mi médico" asks her to say it again.
-    if (!text || !joined && !new RegExp(`^(?:${L.order})(?![\\p{L}])`, "u").test(fold(text))) return noun && !text ? { open: { kind: "reminder", what: "" } } : null;
+    if (!text || !joined && !kept(`^(?:${L.order})(?![\\p{L}])`, "u").test(fold(text))) return noun && !text ? { open: { kind: "reminder", what: "" } } : null;
     return { command: { action: "set", text, due: null, reason: "no_time", said: `to ${text}`, own: true } };
   }
   // "Avísame a las 5" is an alarm, "recuérdame a las 5" lacks the thing.
-  if (!text) return noun || !new RegExp(NOTIFY, "u").test(low) ? { command: { action: "set", text: "", due: null, reason: "no_text", said: when, own: true } } : { command: timed(when, now, when.startsWith("in ") && /^in \d/.test(when) ? `set a timer for ${when.slice(3)}` : `ping me ${when}`) };
+  if (!text) return noun || !kept(NOTIFY, "u").test(low) ? { command: { action: "set", text: "", due: null, reason: "no_text", said: when, own: true } } : { command: timed(when, now, when.startsWith("in ") && /^in \d/.test(when) ? `set a timer for ${when.slice(3)}` : `ping me ${when}`) };
   const read = timed(when, now); if (read?.action !== "set") return null;
   return { command: { ...read, text, own: true, ...(read.due ? {} : { said: `to ${text} ${when}` }) } };
 }
@@ -284,12 +285,12 @@ function clockwork(G, own, low, now) {
   const { L } = G, tie = `(?:(?:${L.tie})(?:(?<=')| ))?`;
   let m = said(L, `${L.start}(?:${L.timer})`).exec(low), rest = m && low.slice(m[0].length).replace(/[?!.\s]+$/, "").trim();
   if (m) {
-    const long = new RegExp(`^${tie}(${G.span})(?: ${L.named}(.{1,40}))?$`, "u").exec(rest) ?? new RegExp(`^(?:${L.named}(.{1,40}?) )${tie}(${G.span})$`, "u").exec(rest);
+    const long = kept(`^${tie}(${G.span})(?: ${L.named}(.{1,40}))?$`, "u").exec(rest) ?? kept(`^(?:${L.named}(.{1,40}?) )${tie}(${G.span})$`, "u").exec(rest);
     if (long) {
-      const [length, name] = new RegExp(`^${G.span}$`, "u").test(long[1]) ? [long[1], long[2]] : [long[2], long[1]], start = own.trimEnd().replace(/[?!.\s]+$/, ""), at = name ? fold(start).lastIndexOf(name) : -1;
+      const [length, name] = kept(`^${G.span}$`, "u").test(long[1]) ? [long[1], long[2]] : [long[2], long[1]], start = own.trimEnd().replace(/[?!.\s]+$/, ""), at = name ? fold(start).lastIndexOf(name) : -1;
       return finish(`set a timer for ${spanInEnglish(G, length)}`, name && at >= 0 ? start.slice(at, at + name.length) : "");
     }
-    const called = new RegExp(`^(?=\\S+ )${L.named}(.{2,40})$`, "u").exec(rest);
+    const called = kept(`^(?=\\S+ )${L.named}(.{2,40})$`, "u").exec(rest);
     if (called) return { open: { kind: "timer", what: own.replace(/[?!.\s]+$/, "").slice(-called[1].length) } };
     // The article alone, "el temporizador", is about one that runs.
     return !rest && /^(?:\S+ )/.test(m[0]) ? { open: { kind: "timer", what: "" } } : null;
@@ -340,7 +341,7 @@ export function reminderInTongue(text, now, code = "en") {
   if (!own || own.length > 300 || low.length !== own.length) return null;
   for (const each of order(code)) {
     const G = grammar(each), asked = about(G, own, low);
-    if (!asked && new RegExp(`(?:^|\\s)(?:${G.L.repeats})(?![\\p{L}])`, "u").test(low) && said(G.L, `${G.L.remind}|${G.L.noun}|${G.L.start}(?:${G.L.timer}|${G.L.alarm})|${G.L.wake}`).test(low)) return null;
+    if (!asked && kept(`(?:^|\\s)(?:${G.L.repeats})(?![\\p{L}])`, "u").test(low) && said(G.L, `${G.L.remind}|${G.L.noun}|${G.L.start}(?:${G.L.timer}|${G.L.alarm})|${G.L.wake}`).test(low)) return null;
     const found = asked ?? clockwork(G, own, low, now) ?? remind(G, own, low, now);
     if (found && (found.command || found.open)) return found.open ? { code: each, open: { ...found.open, own: true, code: each } } : { code: each, command: { ...found.command, code: each } };
   }
@@ -351,16 +352,16 @@ export function reminderInTongue(text, now, code = "en") {
 export function answerInTongue(text, code, kind = "") {
   if (!TONGUES[code]) return "";
   const G = grammar(code), { L } = G, low = fold(flat(text)).replace(/^[¿¡\s]+|[?!.\s]+$/g, "").replace(/^(?:ok|vale|si|oui|ja|si,|sim)[, ]+/, "");
-  if (new RegExp(`^(?:${L.drop})$`, "u").test(low)) return "never mind";
+  if (kept(`^(?:${L.drop})$`, "u").test(low)) return "never mind";
   // "7h" is a clock, but as an answer to "how long" it is seven hours.
   const clock = kind !== "timer" && /^\d{1,2} ?h/.test(low) && !/hora/.test(low) ? phraseInEnglish(G, BEFORE[code][0] + low) : "";
-  if (!clock && new RegExp(`^(?:${G.span})$`, "u").test(low)) return spanInEnglish(G, low);
+  if (!clock && kept(`^(?:${G.span})$`, "u").test(low)) return spanInEnglish(G, low);
   const when = [low, ...BEFORE[code].map(each => each + low)].map(each => phraseInEnglish(G, each)).find(Boolean) ?? "";
   return kind === "alarm" ? when.replace(/^(tomorrow(?: morning)?|today|tonight) (at .+)$/, "$2 $1") : when;
 }
 /** "Cancélalo", "annule", "deshacer", right after one was set. */
 export function undoInTongue(text, code) {
   const low = fold(flat(text)).replace(/^[¿¡\s]+|[?!.\s]+$/g, "");
-  if (!TONGUES[code] || !new RegExp(`^(?:${TONGUES[code].undo})$`, "u").test(low)) return "";
+  if (!TONGUES[code] || !kept(`^(?:${TONGUES[code].undo})$`, "u").test(low)) return "";
   return /^(?:desha[cz]|ruckgang|desfa)/.test(low) ? "undo" : "cancel that";
 }

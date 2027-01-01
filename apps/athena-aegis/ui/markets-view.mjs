@@ -139,7 +139,7 @@ export function createMarkets(root, host) {
       if (kept.look.rsi && shown.sums.rsi[i] !== null) out.push(cell("RSI", shown.sums.rsi[i].toFixed(0)));
       if (kept.look.macd && shown.sums.macd.line[i] !== null) out.push(cell("MACD", price(shown.sums.macd.line[i]).replace("$", "")));
     }
-    ui.readout.replaceChildren(...out);
+    ui.readout.replaceChildren(...out); ui.readout.toggleAttribute("data-lines", out.some(node => node.className === "markets-line"));
   }
   async function drawChart(keepView = false) {
     if (!shown) return;

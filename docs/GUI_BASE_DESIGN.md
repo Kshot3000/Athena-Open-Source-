@@ -1113,6 +1113,13 @@ them does without (CUE-FIRST-1), so most days its patterns are never built.
 `tests/cue-first.test.mjs` makes thousands of sentences from the patterns and fails
 when the first look loses one. Safety readers have no such look.
 
+A pattern put together inside a function, `new RegExp(...)`, is forgotten by the
+browser after a minute or two of other work and then built again: the first
+question after a rest stood still for a second on a slow phone. In a reader of
+questions it is written `kept(...)`, from `kept-pattern.mjs` (REST-KEEPS-1), and a
+long one `keptFor(cue, ...)`, which builds it only when the cue is heard. Kept
+patterns cost memory, a long one up to half a megabyte, so the cue matters.
+
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
 yet is made when it is looked at, and long work over many things goes in pieces of
 9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
@@ -1158,6 +1165,12 @@ above the Ask field has to be free.
   (`content-visibility` in `olympus.css`). The newest six always are, because a
   new answer that begins at a guessed height would jump. Read a message with
   `textContent`: `innerText` is empty where nothing is laid out.
+- What changes with a question (`data-motion`, `data-state`, a hidden button that
+  some `:has()` looks at) must not reach a rule whose last part is `*`, `:not(.x)`
+  or `:nth-child()` (SMOOTH-CHAT-3). The browser then styles every element below
+  again, even when the rule is for another page. `data-still` on the page says
+  that nothing may move. Nor does a rule count messages from the end: app.js
+  marks the older ones with `data-older`. `tests/smooth-chat.test.mjs` looks.
 - The list of chats keeps the row of a chat that says the same (CHATS-STAY-1,
   `threadRow` in `app.js`); a change to a row's DOM from outside has to take it
   out of `threadRows`. What writes a date is made once for each language

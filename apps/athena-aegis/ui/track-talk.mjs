@@ -8,9 +8,10 @@
  * owner who has written down a weight before, so each of these looks into the
  * `book` first. What names a price or a purchase ("bought milk for $4") needs no such habit.
  */
-import { EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
+import { kept } from "./kept-pattern.mjs";
+import { COUNTS, EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
 
-const rule = source => new RegExp(source, "i"), DAY = 86_400_000;
+const rule = source => kept(source, "i"), DAY = 86_400_000;
 const W = "(.{1,60}?)", DID = "(?:(?:i|we)(?:'ve| have)? )?(?:just |also |only )*", ABOUT = "(?:only |just |about |around |like |almost |nearly |maybe )*";
 
 // ---- money ----
@@ -20,6 +21,7 @@ const EVERYDAY = /^(?:(?:the|my|our) )?(?:groceries|grocery|grocery store|food|l
 const NO_EXPENSE = /\b(?:salary|bonus|refund|budget|paychecks?|wages?|raise|income|price|prices|value|balance|debt|loan|offer|deposit|score|bid|worth|limit|discount|savings?|weight|total|under|over|below|above|around|about|less|more|best|cheap(?:est)?|ideas?|deals?|for|from|to|of|in|off|plus|minus|times|percent|tip|tax|split|convert|remind|timer|alarm|he|she|they|we|you|this|there|cups?|glass(?:es)?|bottles?|oz|ounces?|lbs?|pounds?|kgs?|kilos?|grams?|miles?|km|hours?|minutes?|days?|weeks?|years?|people|steps|calories|servings?|slices?|each)\b/i;
 const cents = paid => /\.\d\d(?!\d)/.test(paid);
 function money(text, { book, uses, lately }) {
+  if (!COUNTS.test(text)) return null;
   const keeps = uses("money"), just = lately?.kind === "money";
   const row = (paid, what) => {
     const got = moneyOf(paid); what = tidyWhat(what); if (!got || what && !fits(what)) return null;
@@ -45,7 +47,7 @@ function money(text, { book, uses, lately }) {
     if (NO_EXPENSE.test(hit[1]) || !own && !known && moneyOf(hit[3])?.value > 2000) return null;
     return own || named(hit[3]) || known && (cents(hit[3]) || many(hit[3]) || just) ? row(hit[3], hit[1]) : null;
   }
-  const what = "([\\p{L}'’&-]+(?: [\\p{L}'’&-]+){0,2})", first = new RegExp(`^(${PAID}) (?:on |for |at )?${what}$`, "iu").exec(text), last = first ? null : new RegExp(`^${what}[,:]? (${PAID})$`, "iu").exec(text);
+  const what = "([\\p{L}'’&-]+(?: [\\p{L}'’&-]+){0,2})", first = kept(`^(${PAID}) (?:on |for |at )?${what}$`, "iu").exec(text), last = first ? null : kept(`^${what}[,:]? (${PAID})$`, "iu").exec(text);
   const [paid, name] = first ? [first[1], first[2]] : last ? [last[2], last[1]] : []; if (!paid || NO_EXPENSE.test(name)) return null;
   // A number before a name counts things: "2 coffees". Before "for", it counts people.
   if (first ? !(named(paid) || cents(paid) || just && / (?:on|for|at) /i.test(text)) : !(named(paid) || cents(paid) || EVERYDAY.test(name) && (many(paid) || just))) return null;
@@ -117,6 +119,7 @@ function mend(text, now, { book, lately }) {
     const hit = rule("^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:(?:(?:that|it|this) (?:was|happened|should be|should have been)|(?:make|change|move|put) (?:that|it|this)(?: to| on)?|i mean|i meant)(?: actually| for| from)? )(.+)$").exec(text), day = hit && withoutDay(`x ${hit[1]}`, now);
     if (day?.rest === "x" && day.day && day.at) return { do: "fix", at: day.at };
   }
+  if (!COUNTS.test(text)) return null;
   const by = rule(`^(?:change|update|correct|fix|set|make) (?:the |my |that )?${W}( expense| purchase| payment)?(?: from (?:${PAID}))?(?: to| =|:)? (${PAID})$`).exec(text), was = !by && (rule(`^actually,? (?:the |my )?${W}()(?: was| were| cost(?: me| us)?) (${PAID})$`).exec(text) ?? rule(`^(?:the |my )?${W}()(?: was| were| cost(?: me| us)?)(?: actually)? (${PAID}),? (?:and )?not (${PAID})$`).exec(text) ?? (lately?.kind === "money" || / (?:actually|really)$/i.test(text) ? rule(`^(?:(?:no|sorry|oops|wait|and)[,.]? )*(?:the |my )${W}()(?: was| were| cost(?: me| us)?| came to)(?: actually| really)? (${PAID})(?:,? (?:actually|really))?$`).exec(text) : null)), hit = by || was; if (!hit) return null;
   // "Change lunch to 1" is about the calendar, and "actually lunch was 15" about the lunch just talked of.
   const wrong = !by && hit[4] ? moneyOf(hit[4])?.value : null, just = lately?.kind === "money";
