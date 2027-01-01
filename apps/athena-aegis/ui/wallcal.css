@@ -54,7 +54,7 @@ dialog.pulse.wallcal .wc-acts button {padding:0 calc(10*var(--a-px));white-space
  .wc-stage {height:min(calc((100vw - 2*var(--view-gap))*1.42),58vh)}
  .wallcal[data-look=squares] .wc-stage {height:min(calc((100vw - 2*var(--view-gap))*.78),58vh)}
  .wc-side {overflow:visible;justify-self:center;width:min(100%,calc(560*var(--a-px)))}
- .wc-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(560*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 14%)}
+ .wc-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(560*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 calc(8*var(--a-px)))}
 }
 /* LOW-1: see view-frame.css. The sheet, its month under it, and everything to set beside them. */
 @media (min-width:600px) and (max-height:520px) {

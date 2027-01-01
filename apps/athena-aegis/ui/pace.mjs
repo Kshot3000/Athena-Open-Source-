@@ -31,6 +31,9 @@ export function graphicsLevel({ choice = "auto", card = "", sharpness = 1 } = {}
   if (choice === "ultra") return "ultra";
   return strongCard(card) && sharpness === 1 ? "ultra" : "standard";
 }
+/** FINE-SKY-1: how finely a strong card draws Olympus: in the real pixels of a screen that Windows enlarges (125 or 150 %),
+ *  as long as that is no more than a plain 2560 x 1440 window has. */
+export function skyPixels(width, height, ratio = 1) { return Math.max(1, Math.min(1.5, ratio || 1, Math.sqrt(2560 * 1440 / (width * height || 1)))); }
 export function frameDue(now, last, fps) {
   if (!(fps > 0)) return true;
   // Half a millisecond of slack keeps a 60 Hz display from skipping a

@@ -90,7 +90,7 @@ dialog.pulse.beats .bt-styles button {display:flex;align-items:center;gap:calc(9
  dialog.pulse.beats :is(.bt-grid[data-half="0"] .bt-cell[data-half="1"],.bt-grid[data-half="1"] .bt-cell[data-half="0"]) {display:none}
  dialog.pulse.beats .bt-cell {height:44px}
  .bt-side {min-height:auto;overflow:visible;justify-self:center;width:min(100%,calc(620*var(--a-px)));scrollbar-gutter:auto}
- .bt-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(620*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 14%)}
+ .bt-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(620*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 calc(8*var(--a-px)))}
  .bt-acts [data-bt=save] {grid-column:auto}
  .bt-acts {grid-template-columns:repeat(6,1fr)}
  .bt-acts button {grid-column:span 2!important}

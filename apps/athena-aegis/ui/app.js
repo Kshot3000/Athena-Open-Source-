@@ -2558,10 +2558,10 @@ function speakNextChunk(){
   if(waits)return;
   if(!chunk&&state.speechPlan.more){
     // SPOKEN-SHARE-1: she has asked "Shall I go on?" and keeps her place.
-    const left=state.speechPlan.more;
+    const left=state.speechPlan.more,short=!!state.speechPlan.short;
     state.speechStream=speechStreamTransition(state.speechStream,"barge_in");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechLeft=left;
-    shared={of:m,at:Date.now()};held={length:current()?.messages.length,at:Date.now()};
+    shared={of:m,at:Date.now(),short};held={length:current()?.messages.length,at:Date.now()};
     renderSpeechStream();renderMessages();
     return;
   }
@@ -2650,7 +2650,8 @@ function startSpeechStream(m,growing=null,from=0){
   }
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
   let plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
-  if(!growing&&!from&&!replay&&comesInParts(m))plan=sharePlan(plan)??plan;
+  // SPOKEN-SHORT-1: what the app answers itself is said as its gist. That there is more, she says once in a chat.
+  if(!growing&&!from&&!replay&&comesInParts(m)){const chat=current(),brief=appSaid.has(m)||m.source==="exact"?answers.here?.shortPlan(m.content,!saidMore.has(chat)):null;if(brief)saidMore.add(chat);plan=brief??sharePlan(plan)??plan;}
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -2745,6 +2746,7 @@ const NOW_HELD=120_000;
 // SPOKEN-SHARE-1: in a spoken conversation a long answer stops once, and she asks whether to go on
 // (spoken-share.mjs). `shared`: the answer she asked about, and when.
 let shared=null;
+const saidMore=new WeakSet;
 function comesInParts(m){
   if(!talking()||mustBeQuiet()||language!=="en")return false;
   const messages=current()?.messages??[],at=messages.indexOf(m);
@@ -2754,7 +2756,8 @@ function comesInParts(m){
 /** "Yes" and "no" to her "Shall I go on?". */
 function answersHer(m,content){
   if(!m||shared?.of!==m||state.speechStream!=="interrupted"||current()?.messages.at(-1)!==m||Date.now()-shared.at>NOW_HELD)return false;
-  const said=goesOn(content);
+  // After the short form the last thing she said was a question of its own: "yes" is its answer.
+  const said=shared.short?answers.here?.wantsRest(content)?"on":null:goesOn(content);
   if(said==="on"){shared=null;info("");startSpeechStream(m,null,state.speechLeft);}
   else if(said==="off"){shared=null;stopSpeech();state.speechLeft=0;info("");renderMessages();}
   return !!said;
@@ -7779,6 +7782,7 @@ async function sendMessage(options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
   info("");
+  let follow=null;
   try{
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
@@ -7982,9 +7986,9 @@ async function sendMessage(options={}){
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
     const saveNotice=persistConversations(true);
     syncMeaning();
-    const followLatest=nearLatest();
-    renderAll();
-    if(followLatest) scrollToLatest();
+    // ONCE-DRAWN-1: the turn ends below without a pause, and there the screen is drawn. Drawn here as well, every
+    // answer was laid out twice before anybody saw it. Where the reader stood is asked while the old words still stand.
+    follow=nearLatest();
     const teachable=!task&&!shown&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
     info([notice,saveNotice,teachable].filter(Boolean).join(" "));
     // Auto-speak is Athena-only: Aegis is never spoken unbidden
@@ -8068,7 +8072,7 @@ async function sendMessage(options={}){
     setActivity("");state.activeTool=null;
     state.busy=false;syncHeroMotion();syncMotion();
     deliverDueReminders();
-    const followLatest=nearLatest();
+    const followLatest=follow??nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
     if(!mobileLayout.matches&&document.activeElement===body) el.prompt.focus({preventScroll:true});
@@ -9098,6 +9102,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
+const TALK_BEFORE=Object.freeze([{ask:"what do owls eat",answer:"Owls eat mice and other small animals.",source:"app"}]);
 setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
@@ -9107,5 +9112,10 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
+  // READY-TO-TALK-1: these read every question as well, most of them beside what was said before it.
+  said=>answers.here?.musicReal(said,musicHere()),said=>whereTo(said),said=>answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:()=>[],lists,listLast:null,fresh:false,locale:LOCALE,raw:said}),said=>answers.here?.listWords(said,{book:lists,last:null}),
+  said=>askWhatAbout(said,TALK_BEFORE.map(one=>one.ask)),said=>answers.here?.kitchenReal(said,stoveHere()),changesRecipe,wantsDocument,said=>followOn(said,followHere()),said=>signsLetter(said,[]),said=>aboutTheText(said,[]),homeRequest,
+  said=>thatSaid(said,TALK_BEFORE.map(one=>one.ask),TALK_BEFORE[0].answer),said=>answers.here?.comeBack(said,TALK_BEFORE,{}),said=>answers.here?.olderQuestions(said,TALK_BEFORE),said=>quickNext(said,{...TALK_BEFORE[0],word:"owl"},()=>null),
+  said=>answers.here?.letterReal(said,{messages:[]}),said=>answers.here?.nowReal(said,{held:[],told:()=>[]}),said=>answers.here?.toldDate(said,["my sister moves on June 12"],new Date(),{late:true}),beforeNamed,said=>answers.here?.loneSum(said)
 ])).then(readFamous),1500);

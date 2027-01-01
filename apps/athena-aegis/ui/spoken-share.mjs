@@ -15,7 +15,7 @@ export const GO_ON = "Shall I go on?";
 const FIRST_PART = 360, LOOK_ON = 200, WORTH_IT = 330;
 
 // Asked for as a whole: a story cut in two is a story spoiled.
-const AS_A_WHOLE = /\b(?:read|stor(?:y|ies)|tale|poem|poetry|song|lyrics|lullaby|recipe|cook|bake|everything|in (?:full|detail)|details?|whole|entire|complete|long(?:er)?|essay|speech|toast|eulogy|letter|email|script|monologue|joke|bedtime|meditat\w*|breath\w*|relax\w*|exercise|workout|walk me through|step by step|brief(?:ing)?|news|headlines|teach|lesson|quiz|translate|write|draft|overflow\w*|flood\w*|leak\w*|fire|smoke|smell|bleed\w*|hurt|locked)\b/i;
+const AS_A_WHOLE = /\b(?:read|stor(?:y|ies)|tale|poem|poetry|song|lyrics|lullaby|recipe|cook|bake|everything|in (?:full|detail)|details?|whole|entire|complete|long(?:er)?|essay|speech|toast|eulogy|letter|email|script|monologue|joke|bedtime|meditat\w*|breath\w*|relax\w*|exercise|workout|stretch\w*|walk me through|step by step|brief(?:ing)?|news|headlines|teach|lesson|quiz|translate|write|draft|overflow\w*|flood\w*|leak\w*|fire|smoke|smell|bleed\w*|hurt|locked)\b/i;
 // Something that must not wait for a "yes".
 const PRESSING = /\b(?:911|112|999|988|emergency|ambulance|poison|hospital|call (?:a|the|your) (?:doctor|vet|nurse|pharmacist)|right away|immediately|urgent|dangerous|don't (?:touch|move|drive|take)|stop taking|overdose|allerg\w*|dose|milligrams?|mg)\b/i;
 
@@ -61,10 +61,11 @@ export function sharePlan(plan, fixed = 0) {
   return { ...plan, chunks: said.map((text, index) => Object.freeze({ index, text, final: index === said.length - 1 })), more: best.at };
 }
 
-const CALL = "(?:um+|uh+|oh|well|athena|please|and|then|so|ok|okay|alright|all right)";
+export const CALL = "(?:um+|uh+|oh|well|athena|please|and|then|so|ok|okay|alright|all right)";
 const YES = "(?:yes|yeah|yep|yup|ya|sure(?: thing)?|of course|definitely|absolutely|certainly|go on|go ahead|go for it|continue|keep going|carry on|read on|more|(?:tell|give) me (?:more|the rest)|the rest|(?:yes )?(?:you )?(?:do|should|may|can)|please do|what else|i'm listening|let's hear it|why not|mm-?hmm+|uh-?huh|mhm)";
-const NO = "(?:no|nope|nah|not (?:now|right now|really)|no need|that's (?:enough|all|fine|it|good|plenty)|that is (?:enough|all|fine)|i'm (?:good|fine|okay|ok|all set)|that'll do|that will do|enough|never ?mind|it's (?:okay|ok|fine)|(?:maybe )?later|(?:i )?(?:get|got) it|don't)", THANKS = "(?:thanks(?: a lot)?|thank you(?: so much| very much)?)";
-const whole = (...words) => new RegExp(`^(?:(?:${words.join("|")})(?:[\\s,.!?…]+|$))+$`, "iu");
+const NO = "(?:no|nope|nah|not (?:now|right now|really)|no need|that's (?:enough|all|fine|it|good|plenty)|that is (?:enough|all|fine)|i'm (?:good|fine|okay|ok|all set)|that'll do|that will do|enough|never ?mind|it's (?:okay|ok|fine)|(?:maybe )?later|(?:i )?(?:get|got) it|don't)";
+export const THANKS = "(?:thanks(?: a lot)?|thank you(?: so much| very much)?)";
+export const whole = (...words) => new RegExp(`^(?:(?:${words.join("|")})(?:[\\s,.!?…]+|$))+$`, "iu");
 const ON = whole(CALL, YES, THANKS), OFF = whole(CALL, NO, THANKS), SAYS_YES = new RegExp(`(?:^|[\\s,.!?])${YES}(?=$|[\\s,.!?…])`, "iu"), JUST_OK = /^(?:ok|okay|alright|all right|please)[\s.!]*(?:please|athena)?[\s.!]*$/i;
 /** What is said after her question: "on", "off", or null when it is about something else. */
 export function goesOn(said) {
