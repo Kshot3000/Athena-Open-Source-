@@ -244,10 +244,11 @@ export function createNow(root, host) {
       words.append(make("strong", "", look.under), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
       top.append(make("b", look.word ? "now-word" : "", look.big), words); top.dataset.way = look.way;
       for (const [name, value] of look.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
-      main.append(top, ...(look.care ? [make("p", "now-said", look.care)] : []), facts);
+      const scale = make("div", "now-scale"), ball = make("i"); scale.setAttribute("aria-hidden", "true"); scale.style.setProperty("--at", look.scale.at.toFixed(3)); for (let step = 0; step < look.scale.steps; step++) { const part = make("span"); part.dataset.tone = String(step); part.toggleAttribute("data-here", step === look.scale.tone); scale.append(part); } scale.append(ball);
+      main.append(top, scale, ...(look.care ? [make("p", "now-said", look.care)] : []), facts);
       if (look.line) { const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...look.line.ends.map(text => make("span", "", text))); main.append(lineChart(look.line.values, look.line), axis); }
       main.append(airDoors(look.title === "Pollen" ? "pollen" : "air"));
-      for (const day of look.days) { const row = make("li"), name = make("span", "", day.name); name.translate = day.name === "Today"; row.append(name, make("b", "", day.value), make("span", "", day.word)); row.toggleAttribute("data-asked", day.asked); days.append(row); }
+      for (const day of look.days) { const row = make("li"), name = make("span", "", day.name); name.translate = day.name === "Today"; const bar = make("i"); bar.dataset.tone = String(day.tone); bar.style.setProperty("--at", day.at.toFixed(3)); row.append(name, make("b", "", day.value), bar, make("span", "", day.word)); row.toggleAttribute("data-asked", day.asked); days.append(row); }
       side.append(days, cityForm()); out.append(main, side); return out;
     },
     weather(data, card) {

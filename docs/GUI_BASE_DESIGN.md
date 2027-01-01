@@ -1756,3 +1756,11 @@ picture lies over it in `background-image`, use the sheet alone (`--a-royal-shee
 drops both without a word, and the covers in Music were dark. `tests/styles-valid-browser.mjs` fills every value in
 and asks the browser about each style; run it after a change of the values in `design.css`.
 The sound of a film (Edit videos) is heard from a record with a golden key and a groove, not from the browser's gray bar.
+
+## A figure on a scale (AIR-SCALE-1)
+
+Air quality and pollen in Right now stand on a scale of their own steps, in the
+colors air reports use everywhere: every step is as wide as the next, the step
+she names is lit, and the golden ball stands where the figure is. Each day has a
+bar in the color of its step. The word always stands beside the color, so
+nobody needs to tell the colors apart. No old hologram stands behind the cards.
