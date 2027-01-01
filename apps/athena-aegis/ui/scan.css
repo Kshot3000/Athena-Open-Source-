@@ -119,3 +119,4 @@ dialog.pulse.scan button.scan-corner:focus-visible {outline:2px solid var(--a-li
  .scan-edges .scan-aim {align-self:end}
  .scan-edges .scan-do {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(6*var(--a-px))}
 }
+:root[data-contrast=more] .scan-small[aria-current] span {background:#fff}
