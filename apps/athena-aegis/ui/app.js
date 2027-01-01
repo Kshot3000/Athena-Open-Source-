@@ -8467,6 +8467,8 @@ if(packApi.available){
   void packDesk.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
   void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));picturePart.video=packReady(list.find(pack=>pack.id===VIDEO_PACK));}).catch(()=>{});
 }
+// FREE-START-1: a page that is gone (the phone made a new one) can leave its answer running, and then she said no to every message.
+if(nativeAvailable())void cancelQwen().catch(()=>{});
 mountModelsPage();
 // FAST-START-1: a finger or a mouse that rests on a page's button has its code read
 // before the press is done, so the page is there with it.

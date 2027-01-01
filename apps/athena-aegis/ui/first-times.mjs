@@ -67,9 +67,9 @@ function quitting(said, lines, us) {
 }
 
 // A friend who has gone quiet.
-const QUIET = /\bmy (?:\w+ )?(friend|sister|brother|cousin|girlfriend|boyfriend|daughter|son|mom|dad)\b.{0,20}\b(?:hasnt|wont|isnt|didnt|stopped|not) (?:\w+ )?(?:text\w*|call\w*|answer\w*|repl\w*|respond\w*|writ\w*)\b/, AGAIN = new RegExp(`${START}(?:should i (?:text|call|write|message|reach out to|ask|wait)(?: to)?(?: (?:her|him|them))?(?: again| first| anyway| or (?:wait|not))*|what (?:do|should|can) i (?:text|write|say)(?: to)?(?: (?:her|him|them))?)$`);
+const QUIET = /\bmy (?:\w+ )?(friend|sister|brother|cousin|girlfriend|boyfriend|daughter|son|mom|dad)\b.{0,20}\b(?:hasnt|wont|isnt|didnt|stopped|not) (?:\w+ )?(?:text\w*|call\w*|answer\w*|repl\w*|respond\w*|writ\w*|talk\w*|speak\w*)\b/, AGAIN = new RegExp(`${START}(?:should i (?:text|call|write|message|reach out to|ask|wait)(?: to)?(?: (?:her|him|them))?(?: again| first| anyway| or (?:wait|not))*|what (?:do|should|can) i (?:text|write|say)(?: to)?(?: (?:her|him|them))?)$`);
 function quietFriend(said, lines) {
-  if (!AGAIN.test(said) || before(lines, AGAIN) || !near(lines, QUIET, /\bmad at me\b/)) return null;
+  if (!AGAIN.test(said) || before(lines, AGAIN) || !near(lines, QUIET, /\bmad at me\b|\bi (?:dont know|have no idea) what (?:i did|happened)\b/)) return null;
   const line = lines.findLast(one => QUIET.test(one)), all = lines.slice(lines.indexOf(line)).join(" "), [s, o] = /\b(?:shes|she|her)\b/.test(all) || /\b(?:sister|girlfriend|daughter|mom)\b/.test(line) ? ["she", "her"] : /\b(?:hes|he|him)\b/.test(all) || /\b(?:brother|boyfriend|son|dad)\b/.test(line) ? ["he", "him"] : ["they", "them"], be = s === "they" ? "they're" : `${s}'s`;
   return `${/^(?:(?:so|but|ok|then) )?should i\b/.test(said) ? "Yes, once, and make it" : "Something small, once, and"} easy to answer. No "did you get my message?", and no long letter. For example:\n\n"Hey, I miss you. If I did something, tell me, I'd rather know. And if life is just a lot right now, that's fine too. I'm here."\n\nThen leave it alone for a week or so. Silence is about the other one's life more often than about you: work, a bad stretch, a phone full of things not answered.\n\nIf nothing comes, call ${o} once. A voice can't be misread like a text can. Did something happen the last time you two talked that makes you think ${be} mad?`;
 }
