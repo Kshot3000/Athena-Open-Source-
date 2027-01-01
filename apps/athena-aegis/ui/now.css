@@ -250,7 +250,7 @@
  .now .now-rail:not(.now-leagues) button:hover {background:#ffffff0f;color:var(--a-ink)}
 }
 @media (min-width:1700px) {.now-rail:not(.now-leagues) {justify-content:flex-start;gap:calc(8*var(--a-px))}.now .now-rail:not(.now-leagues) button {padding-inline:calc(14*var(--a-px))}}
-@media (max-width:1100px) {.now[data-layout=all] .now-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.now[data-layout=all] .now-col:last-child {grid-column:1/-1}}
+@media (max-width:1100px) {.now[data-layout=all]:not([data-gap]) .now-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.now[data-layout=all] .now-col:last-child {grid-column:1/-1}}
 @media (max-width:760px) {
  .now[data-layout]::after {display:none}
  .now .pulse-bar {padding:max(calc(10*var(--a-px)),env(safe-area-inset-top)) calc(12*var(--a-px)) calc(6*var(--a-px))}

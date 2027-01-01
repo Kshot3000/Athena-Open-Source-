@@ -159,6 +159,9 @@ export function createMailView(root, host) {
     open = null; sheet(back(), form); root.dataset.sheet = "card"; render(); say(""); if (values.choices) choose(values.choices, values.wanted); if (values.brief && !values.text) void compose(); else (to.value ? text : to).focus();
   }
 
+  /** The list of accounts itself did not open: say why on the page, which would stay empty. */
+  function missing(error) { const again = make("p", "mail-quiet"); again.append(lossWords(error), make("br"), make("br"), button("Try again", () => void api.open())); sheet(again); render(); say(""); }
+
   // ── Accounts ────────────────────────────────────────────────
   function linking(service = null) {
     if (draft) keepDraft(); draft = null; open = null; const box = make("section", "mail-letter"); let sure = "";
@@ -202,13 +205,13 @@ export function createMailView(root, host) {
     return { to: sure.join(", "), who: who.join(" and "), ...open };
   }
   async function begin() { if (!root.open) root.showModal(); ui.title.focus({ preventScroll: true }); await load(); render(); }
-  return {
+  const api = {
     load, fetch, letterOf, sumUp,
     /** From the chat: one letter opened here, or marked. */
     async show(head) { try { await begin(); void refresh({}); await show(head); } catch (error) { wrong(error); } },
     async mark(head, seen) { await host.call("mark", { account: account.id, folder: head.folder, uid: head.uid, seen }); head.unread = !seen; },
     get isOpen() { return root.open; }, get account() { return account; },
-    async open() { try { await begin(); if (account) { close(); await refresh({}); } else linking(); } catch (error) { wrong(error); } },
+    async open() { try { await begin(); if (account) { close(); await refresh({}); } else linking(); } catch (error) { wrong(error); if (!account && !draft) missing(error); } },
     /** Show what a chat answer was about. */
     async find(asked) { try { await begin(); close(); ui.words.value = asked.words ?? asked.from ?? ""; await refresh(asked); } catch (error) { wrong(error); } },
     /** A letter asked for in the chat, waiting on its card. */
@@ -226,4 +229,5 @@ export function createMailView(root, host) {
     async reply(head, brief) { await begin(); const letter = await letterOf(head); reply(letter, brief, true); void refresh({}); },
     forget() { heads = []; count = 0; sums = new Map(); kept = first = null; },
   };
+  return api;
 }

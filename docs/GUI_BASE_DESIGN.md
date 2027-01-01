@@ -179,6 +179,13 @@ buttons beside it keeps both in the middle, not the buttons at the far edge. Its
 name goes in the list at WIDE-1 in `view-frame.css`. The bar with the way back
 always begins in the same corner, also where the page below it is centered.
 
+Laptop windows (EDGE-1, 2027-01-01): beside the tabs a page has 850 to 1,050 px
+in a window of 1,100 to 1,300, less than in one of 1,099. So a bar that needs more
+breaks into two lines in both ranges, `(max-width:1060px),(min-width:1100px) and
+(max-width:1270px)`, and a width on a page is counted from `--view-w`, never from
+`vw`. `tests/edge-browser.mjs` opens every page at seven widths and
+says what stands past an edge without a way to scroll there.
+
 Proof: in `apps/athena-aegis`, `node tests/olympus-browser.mjs <folder>` drives
 the screen (`ONLY=desktop` for one part), `tests/access-browser.mjs` opens all
 screens four ways. That one sees pages only as they open. With
