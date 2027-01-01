@@ -35,6 +35,20 @@ def cook():
 
 
 @scene
+def served():
+    """Cooking's last page: a glass cover over a light, because nobody knows what the dish looks like."""
+    def star(r, deep):
+        sign = lambda c: math.copysign(abs(c) ** 3, c)
+        return shape([(r * sign(math.cos(a)), r * 1.15 * sign(math.sin(a))) for a in (k * math.pi / 32 for k in range(64))], deep, WARM, bevel=.008)
+    stage(eye=(0, -8.6, 2.3), look=(0, 0, .92))
+    lathe([(0, .0), (.62, .0), (.70, .05), (1.30, .13), (1.42, .20), (1.40, .24), (1.28, .20), (0, .17)], MARBLE); ring(1.41, .025, GOLD, (0, 0, .225), (0, 0, 0))
+    lathe([(1.08 * math.cos(a), .20 + 1.20 * math.sin(a)) for a in (k * math.pi / 2 / 16 for k in range(17))], GLASS, solid=.03); ring(1.08, .03, GOLD, (0, 0, .22), (0, 0, 0))
+    lathe([(.10, 1.39), (.05, 1.44), (.05, 1.50)], GOLD); ball(.12, GOLD, (0, 0, 1.60))
+    group([star(.42, .09)], (0, 0, .76))
+    for x, y, z, r in ((-.58, -.1, .62, .17), (.60, -.1, .70, .15), (-.36, -.3, .42, .10), (.38, .1, 1.06, .10), (.34, -.3, .40, .09)): group([star(r, .03)], (x, y, z))
+
+
+@scene
 def sudoku():
     stage(eye=(0, -8.3, 4.9), look=(0, 0, .96)); known = {(0, 2): "5", (2, 2): "8", (2, 1): "2", (1, 0): "4", (0, 0): "9", (1, 1): "7"}; parts = []
     parts.append(plate(2.02, 2.02, NAVY, (0, .09, 0), deep=.14, round_=.16)); parts.append(ring(0.001, .001, GOLD))

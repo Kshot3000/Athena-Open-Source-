@@ -18,7 +18,7 @@ const veiled = (color, much) => `${color}${Math.round(much * 255).toString(16).p
  *  part of the canvas the panels leave open. */
 export function createPlane(canvas, { onView, phone }) {
   const pen = canvas.getContext("2d");
-  let graphs = [], values = {}, dress = PLAIN, chart = null, area = null, view = { x0: -8, x1: 8, y0: -5, y1: 5 }, free = { left: 0, right: 0, top: 0, bottom: 0 }, marks = [], bright = null, cursor = null, drawn = 1, live = false, dirty = true, frame = 0, last = 0, width = 0, height = 0, ratio = 1;
+  let graphs = [], values = {}, dress = PLAIN, chart = null, area = null, view = { x0: -8, x1: 8, y0: -5, y1: 5 }, free = { left: 0, right: 0, top: 0, bottom: 0 }, marks = [], bright = null, cursor = null, drawn = 1, live = false, dirty = true, last = 0, width = 0, height = 0, ratio = 1;
   let motion = () => true, voice = () => 0, readings = () => {};
   const sx = () => (width - free.left - free.right) / (view.x1 - view.x0), sy = () => (height - free.top - free.bottom) / (view.y1 - view.y0);
   const px = x => free.left + (x - view.x0) * sx(), py = y => free.top + (view.y1 - y) * sy(), ux = p => view.x0 + (p - free.left) / sx(), uy = p => view.y1 - (p - free.top) / sy();
@@ -124,7 +124,7 @@ export function createPlane(canvas, { onView, phone }) {
 
   const pace = createViewPace();
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.5, (now - last) / 1000 || 0.016); last = now;
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(0.5, (now - last) / 1000 || 0.016); last = now;
     if (drawn < 1) { drawn = motion() ? Math.min(1, drawn + gone / 1.1) : 1; dirty = true; } const level = voice(); if (level > 0.02) dirty = true;
     if (!dirty) return; dirty = level > 0.02; draw(level);
   }
@@ -147,8 +147,8 @@ export function createPlane(canvas, { onView, phone }) {
     still(plain = {}) { drawn = 1; bare = Boolean(plain.bare); draw(0); bare = false; return canvas; },
     setValues(next) { values = next; dirty = true; }, setMarks(next) { marks = next; dirty = true; }, light(kind) { bright = kind; dirty = true; },
     setPanels(next) { free = next; if (even()) square(); dirty = true; }, zoom, pan, screenOf: (x, y) => ({ x: px(x), y: py(y) }), get view() { return { ...view }; },
-    start(options) { ({ motion, voice, readings } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); },
-    stop() { live = false; cancelAnimationFrame(frame); }, dispose() { live = false; cancelAnimationFrame(frame); stop(); watcher.disconnect(); },
+    start(options) { ({ motion, voice, readings } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); pace.next(loop); },
+    stop() { live = false; pace.stop(); }, dispose() { live = false; pace.stop(); stop(); watcher.disconnect(); },
   });
 }
 

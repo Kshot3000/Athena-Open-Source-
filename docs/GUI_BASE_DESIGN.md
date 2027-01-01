@@ -1053,6 +1053,32 @@ went on for their clocks, with 103 and 81 % of a core in the test browser, which
 draws without a graphics chip. Now it is 2 and 4 %. World takes one new picture
 each minute there, and a replay waits.
 
+On a real PC with the internet on, World still took 84 % (WORLD-REST-1): the
+space stations asked for a picture at every refresh of the screen, although their
+clock moves once a second. What moves now asks for a picture only when it has
+moved, and behind another window World looks once a second whether there is
+anything to draw, without the map engine's own loop. Measure a page with the data
+it has in real life. And draw the engine through `widget.render()`: with
+`scene.render()` it lost its clock and then the globe.
+
+The other 3D pages did nothing behind another window either, and yet asked for
+the next picture sixty times a second (OUT-OF-SIGHT-2). Their loops now go
+through `pace.next(loop)` and `pace.stop()` from `pace.mjs`, never
+`requestAnimationFrame`: behind another window they look three times a second, and
+the focus, a press, the wheel or a key wakes them at once. Under a page that
+covers it the home screen's stars stand still (`data-covered`). A page that draws
+by itself remembers what it drew last, and leaves the same picture standing.
+
+A page asked for again while it is open is closed and opened in one go, and the
+browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had
+just said "Here is your beat" was stopped by it. `frameViews` keeps that late word
+from every page that is open again, so a page's own "close" listener may trust
+that it is closed.
+
+A page is on screen before it works something out (LATE-WORK-1). What nobody sees
+yet is made when it is looked at, and long work over many things goes in pieces of
+9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
+
 ## A low, wide window (LOW-1)
 
 A phone held sideways (about 780 by 360) and a PC with its text at 150 to 200 %
@@ -1063,7 +1089,9 @@ keys on the right, and the way back is an arrow without words. The shared part
 is at the end of `view-frame.css`, what one page needs at the end of its own
 stylesheet under the same name. A new page with a board or a picture is looked
 at in these three sizes too: `tests/low-window-browser.mjs` opens the pages that
-had faults and fails when a button is under something or outside the window.
+had faults and fails when a button is under something or outside the window. It
+looks along the whole length of a field, and at the home screen: the greeting
+above the Ask field has to be free.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 

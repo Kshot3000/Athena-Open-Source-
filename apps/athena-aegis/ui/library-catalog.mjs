@@ -37,16 +37,29 @@ export const GROUPS = Object.freeze([{ id: "fiction", label: "Fiction" }, { id: 
 const CODES = Object.fromEntries(GROUPS.map(({ id }) => [id, KINDS.filter(kind => kind.group === id).map(kind => kind.code)]));
 const codesOf = kind => CODES[kind] ?? KINDS.filter(each => each.id === kind).map(each => each.code);
 
-const split = text => String(text).split("\n").filter(line => line && !line.startsWith("#")).map(line => line.split("\t"));
-/** @returns the books of the two lists, in the order they are shown when nothing is looked for */
-export function readCatalog(books, textbooks = "") {
-  const read = split(books).map(([id, title, author = "", languages = "en", kinds = "", subjects = ""]) => ({ id: `g${id}`, title, author, languages, kinds, subjects, plainSubjects: ` ${subjects}` }));
-  // Textbooks have no count of readers. They stand after the best known books.
-  const taught = split(textbooks).map(([id, title, author = "", languages = "en", kinds = "t", subjects = "", licence = "", file = "", page = ""]) => ({ id: `t${id}`, title, author, languages, kinds, subjects, licence, file: !!file, page }));
-  // Those that open here come before those that open as a web page.
-  taught.sort((a, b) => b.file - a.file);
-  return [...read.slice(0, 400), ...taught, ...read.slice(400)];
+// 80,000 books in one go hold a phone still for a second. Read and prepared in short pieces, the page stays alive.
+const PIECE = 9;                    // milliseconds of work between two breaths
+const breath = () => new Promise(done => { if (!globalThis.MessageChannel || globalThis.document?.hidden) return setTimeout(done); const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); done(); }; port2.postMessage(0); });
+/** Does `work` for every item. @returns whether it came to the end, false once `goOn` says no */
+async function inPieces(list, work, goOn = () => true) {
+  for (let i = 0, since = performance.now(); i < list.length; i++) {
+    work(list[i], i);
+    if (i % 64 === 63 && performance.now() - since > PIECE) { await breath(); if (!goOn()) return false; since = performance.now(); }
+  }
+  return true;
 }
+const linesOf = text => String(text).split("\n").filter(line => line && !line.startsWith("#"));
+const bookOf = line => { const [id, title, author = "", languages = "en", kinds = "", subjects = ""] = line.split("\t"); return { id: `g${id}`, title, author, languages, kinds, subjects, plainTitle: undefined, plainAuthor: undefined, plainSubjects: ` ${subjects}` }; };
+const textbookOf = line => { const [id, title, author = "", languages = "en", kinds = "t", subjects = "", licence = "", file = "", page = ""] = line.split("\t"); return { id: `t${id}`, title, author, languages, kinds, subjects, licence, file: !!file, page }; };
+/** Textbooks have no count of readers. They stand after the best known books, those that open here before those that open as a web page. */
+const inOrder = (read, taught) => [...read.slice(0, 400), ...taught.sort((a, b) => b.file - a.file), ...read.slice(400)];
+/** @returns the books of the two lists, in the order they are shown when nothing is looked for */
+export const readCatalog = (books, textbooks = "") => inOrder(linesOf(books).map(bookOf), linesOf(textbooks).map(textbookOf));
+
+const ready = book => { book.plainTitle ??= ` ${plain(book.title)}`; book.plainAuthor ??= ` ${plain(book.author)}`; book.plainSubjects ??= ` ${plain(book.subjects)}`; };
+const prepared = new WeakSet();
+/** What the first search needs from every book, made in pieces while the page goes on. */
+export async function readyToFind(books, goOn) { if (!prepared.has(books) && await inPieces(books, ready, goOn)) prepared.add(books); }
 
 const LITTLE = new Set("the a an of and or in on to for by with about le la les de der die das und el los las il lo i".split(" "));
 /** "volcanoes" finds "volcano", "stories" finds "story". */
@@ -71,7 +84,7 @@ export function findBooks(books, { query = "", kind = "", language = "" } = {}) 
     const hits = [];
     for (let at = 0; at < books.length; at++) {
       const book = books[at]; if (!fits(book)) continue;
-      const title = book.plainTitle ??= ` ${plain(book.title)}`, author = book.plainAuthor ??= ` ${plain(book.author)}`, subjects = book.plainSubjects ??= ` ${plain(book.subjects)}`;
+      ready(book); const { plainTitle: title, plainAuthor: author, plainSubjects: subjects } = book;
       let score = 0;
       for (const word of words) { const has = typeof word === "string" ? text => text.includes(` ${word}`) : text => word.test(text), worth = has(title) ? 30 : has(author) ? 28 : has(subjects) ? 12 : 0; if (!worth) { score = -1; break; } score += worth; }
       if (score < 0) continue;
@@ -98,6 +111,7 @@ export function createCatalog(load = path => fetch(path)) {
   let coming = null;
   return { all: () => coming ??= (async () => {
     const got = await Promise.all(["books", "textbooks"].map(async name => { const answer = await load(`./vendor/library/${name}.txt.gz`); if (!answer.ok) throw new Error("missing"); return unpacked(answer); }));
-    return readCatalog(...got);
+    const [read, taught] = [[], []]; await inPieces(linesOf(got[0]), line => { read.push(bookOf(line)); }); await inPieces(linesOf(got[1]), line => { taught.push(textbookOf(line)); });
+    return inOrder(read, taught);
   })().catch(error => { coming = null; console.warn("Library", error); throw new Error("The list of books is missing from this copy of Athena."); }) };
 }

@@ -23,6 +23,9 @@ dialog.pulse.books .books-size button {min-width:var(--a-tap);padding:0 calc(8*v
 .books-shelf {grid-area:main;overflow-y:auto;padding:calc(18*var(--a-px)) calc(6*var(--a-px));scrollbar-gutter:stable}
 .books-shelf ul {list-style:none;margin:0 auto;padding:0;max-width:calc(1080*var(--a-px));display:grid;grid-template-columns:repeat(auto-fit,calc(196*var(--a-px)));justify-content:center;gap:calc(30*var(--a-px)) calc(26*var(--a-px));align-items:start}
 .book-item {display:grid;justify-items:start;gap:4px;min-width:0}
+/* Free books out of view are not laid out until they are scrolled to. */
+[data-book=found] .book-item {content-visibility:auto;contain-intrinsic-size:auto 290px}
+[data-book=found] .book-item:is(:hover,:focus-within) {content-visibility:visible}
 dialog.pulse.books .book-pick {display:grid;gap:calc(12*var(--a-px));width:100%;height:auto;min-height:0;padding:0;border:0;border-radius:calc(8*var(--a-px));background:none;text-align:left;color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
 .book-cover {display:grid;place-items:center;aspect-ratio:2/3;width:100%;overflow:hidden;border-radius:calc(4*var(--a-px)) calc(9*var(--a-px)) calc(9*var(--a-px)) calc(4*var(--a-px));background:linear-gradient(90deg,#0004 0 3%,#fff1 4%,#0000 6%),linear-gradient(160deg,var(--a-raised),var(--a-glow));outline:1px solid var(--a-line);outline-offset:-1px}
 .book-cover img {display:block;width:100%;height:100%;object-fit:cover}

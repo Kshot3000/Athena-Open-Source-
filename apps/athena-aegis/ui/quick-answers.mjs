@@ -45,6 +45,7 @@ import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-me
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextLoanSum } from "./loan-sums.mjs";
+import { dailyNext, dailySum } from "./daily-sums.mjs";
 import { saySum } from "./say-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
 import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
@@ -285,7 +286,7 @@ function spokenSum(text) {
 /** A whole question with its answer and, where there is one, the result to go on from. */
 function sumState(text, named = false) {
   // SUM-SAY-1: the same sum in other words, under the name it has here.
-  const other = named ? null : saySum(text), renamed = other?.ask && sumState(other.ask, true); if (renamed) return renamed;
+  const other = named ? null : saySum(text) ?? dailySum(text), renamed = other?.ask && sumState(other.ask, true); if (renamed) return renamed;
   const ask = tidy(inFigures(text)), money = /[$€£]|\b(?:tip|tax|discount|bill|check|rent)\b| off /.test(ask), turned = unitTurn(ask);
   if (turned) return { ask, ...turned };
   const plain = reckoned(ask); if (plain) return { ask, money: !!plain.sign, ...plain };
@@ -303,6 +304,12 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 
 /** Two plain clock times are answered further down, by dateSum, in the unit that was asked for. */
 const hoursWorked = (text, now) => { const answer = timeWork(text); return answer && !dateSum(tidy(text), now) ? answer : null; };
+/** "How much is that at 18 an hour", right after the hours were worked out. */
+function wageFor(text, asks) {
+  const rate = /^(?:(?:and|so|ok|okay|what|whats|how much|is|does|would|do|did|will|i|that|it|this|be|make|makes|made|get|come to|pay|paid|if|at|for|with|earn) )*[$€£]?(\d{1,3}(?:\.\d+)?)(?: dollars| bucks)? (?:an|per|a) hour(?: (?:how much|what) (?:is|does|would|do|did|will) (?:that|it|i)(?: be| make| come to| get| earn)?)?$/.exec(tidy(inFigures(text)).replace(/['’]/g, "")), worked = rate && timeWork(asks.at(-1) ?? "");
+  const hours = worked && (/\bor ([\d.]+) hours\b/.exec(worked) ?? /^\*\*(\d+) hours?\*\*/.exec(worked)); if (!hours) return null;
+  return { answer: `**$${(Number(hours[1]) * Number(rate[1])).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}** for ${hours[1]} hours at $${rate[1]} an hour, before taxes.` };
+}
 // The answers about food and an allergy that were checked beforehand.
 const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? allergyMeals(ask) ?? allergyFood(ask);
 /**
@@ -327,7 +334,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const other = saySum(text), told = other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask));
+  const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);

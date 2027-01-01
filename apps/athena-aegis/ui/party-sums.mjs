@@ -16,9 +16,57 @@ const PLATES = [
   [/\bham\b/, "ham with the bone in", 1 / 3, .5, "That is a third to half a pound each, bone included. A boneless one can be a third smaller. Take more if you want leftovers."],
   [/\bboneless (?:prime rib|rib roast|beef roast|roast beef)\b|\b(?:prime rib|rib roast|roast beef|beef roast)\b.*\bboneless\b|\bbeef (?:roast|tenderloin)\b|\broast beef\b/, "boneless beef roast", .5, .75, "That is half to three quarters of a pound each, weighed raw."],
 ];
+/**
+ * CROWD-1: the other things people buy for a crowd. Amounts for one person: dummies.com, "How much to cook when you cook for a crowd"; The Old Farmer's Almanac,
+ * "The party planner"; foodnetwork.com, "Barbecue party calculator"; smokedbbqsource.com for brisket and pulled pork, which lose about half; chowhound.com for wings.
+ * All read 2027-01-01. Pizza is the 3/8 rule: three of the eight slices of a large one for each. [words, not these, answer(grown-ups, heads), children named in it]
+ */
+const half = value => Math.ceil(value * 2 - 1e-9) / 2, shownHalf = value => (Number.isInteger(value) ? `${value}` : `${Math.floor(value) || ""}½`), range = (low, high) => (low === high ? `${shownHalf(low)}` : `${shownHalf(low)} to ${shownHalf(high)}`), one = (many, word) => `${many} ${word}${many === 1 ? "" : "s"}`;
+// Small amounts in cups or quarts, big ones in gallons.
+const liquid = cups => (cups <= 7 ? `${shownHalf(half(cups))} cups` : cups < 16 ? `${shownHalf(half(cups / 4))} quarts` : `${shownHalf(half(cups / 16))} gallon${half(cups / 16) > 1 ? "s" : ""}`);
+const MADE = /\b(?:dough|flour|sauce|cheese|inch|slices?|seasoning|broth|stock)\b/;
+const CROWD = [
+  [/\bpizzas?\b/, MADE, (n, heads) => `**${one(up(n * 3 / 8), "large pizza")}**. That counts 3 slices for each grown-up${n < heads ? " and 2 for a child" : ""}, and 8 slices in a large pizza. Very hungry, or nothing else to eat: ${up(n / 2)}.`, true],
+  [/\bbuns?\b|\bhamburger rolls?\b/, null, n => `**${one(up(n * 1.25), "bun")}**, one each and some for seconds. In packs of 8 that is ${one(up(up(n * 1.25) / 8), "pack")}.`],
+  [/\bhot ?dogs?\b/, /\b(?:hamburgers?|burgers?)\b/, n => `**${up(n * 1.5)} hot dogs**: 1 for each, and a second for the hungry half. Half of that is enough if there are burgers too. They often come in packs of 10 and the buns in packs of 8, so that is ${one(up(up(n * 1.5) / 10), "pack")} and ${one(up(up(n * 1.5) / 8), "pack")} of buns.`],
+  [/\btacos?\b/, /\b(?:shells?|tortillas?|salad|lettuce)\b/, n => `**${range(half(n / 4), half(n / 3))} pounds** of ground meat, weighed raw. That is a quarter to a third of a pound each, enough for 2 or 3 tacos, so get ${up(n * 2.5)} shells or tortillas.`],
+  [/\b(?:chili|stew|soup|gumbo|chowder)\b/, /\b(?:powder|dogs?|beans|bowls)\b/, n => `**${liquid(n * 1.5)}**. That is a cup and a half each as the main dish. As a first course a cup each is enough: ${liquid(n)}.`],
+  [/\b(?:ground beef|ground chuck|hamburger(?: meat)?|(?:hamburger|burger) (?:meat|patties)|burgers?|hamburgers)\b/, /\b(?:meatloaf|meat loaf|lasagna|spaghetti|hot ?dogs?|sloppy)\b/, n => `**${range(half(up(n * 1.25) / 4), half(up(n * 1.25) / 3))} pounds** of ground beef. That makes ${one(up(n * 1.25), "burger")}, one each and some for seconds, of a quarter to a third of a pound raw. Cook them to 160°F (71°C) in the middle.`],
+  [/\bpulled pork\b|\bpork (?:shoulder|butt)\b/, null, n => `**${up(n * 2 / 3)} pounds** of boneless pork shoulder, weighed raw, or ${up(n)} pounds with the bone in. It loses about half while it cooks, which leaves a third of a pound each.`],
+  [/\bbrisket\b/, null, n => `**${range(half(n * 2 / 3), up(n))} pounds** of brisket, weighed raw. It loses about half while it cooks, which leaves a third to half a pound each. With other meat or many sides, ${up(n / 2)} pounds is enough.`],
+  [/\b(?:ribs|spareribs)\b/, null, n => `**${up(n)} pounds** of ribs, a pound each, bones included. That is about half a rack of baby back ribs each.`],
+  [/\bwings?\b/, null, n => `**${up(n) * 6} wing pieces** if there is other food, or ${up(n) * 12} if wings are the meal. That is 6 or 12 each, at about 10 pieces to a pound: ${up(n * .6)} or ${up(n * 1.2)} pounds.`],
+  [/\bchicken\b/, /\b(?:salad|nuggets|soup|stock|broth|ground|noodle)\b/, n => `**${up(n / 2)} pounds** of boneless chicken, or ${range(up(n * .75), up(n))} pounds with the bone in. That is half a pound each, or three quarters to a pound with bones, weighed raw. Cook it to 165°F (74°C).`],
+  [/\bsteaks?\b/, null, n => `**${up(n / 2)} pounds** of boneless steak, or ${up(n)} pounds with the bone in, weighed raw. That is half a pound each, or a pound with the bone.`],
+  [/\b(?:shrimp|prawns?)\b/, null, n => `**${range(half(n / 4), half(n / 3))} pounds** of large shrimp as a starter, 5 to 7 each. As the main dish, half a pound each: ${shownHalf(half(n / 2))} pounds.`],
+  [/\b(?:fish|salmon|cod|tilapia)\b/, /\b(?:sticks|tank|aquarium)\b/, n => `**${range(half(n / 3), half(n / 2))} pounds** of fillets, a third to half a pound each, weighed raw.`],
+  [/\b(?:pasta|spaghetti|macaroni|noodles|penne|ziti)\b/, /\b(?:sauce|salad|meat|meatballs)\b/, n => `**${range(half(n / 4), half(n * 5 / 16))} pounds** of dry pasta as the main dish, 4 to 5 ounces each. As a side half of that is enough, ${shownHalf(half(n / 8))} ${half(n / 8) > 1 ? "pounds" : "pound"}.`],
+  [/\brice\b/, /\b(?:cakes?|pudding|krispies|cooker|wine|vinegar)\b/, n => `**${liquid(n / 4)}** of dry rice as a side. It swells to about three times that, so everyone gets three quarters of a cup. As the main part of the meal, half as much again.`],
+  [/\bpotato salad\b/, null, n => `**${liquid(n * .6)}** of potato salad, a good half cup each. That takes about ${up(n * .3)} pounds of potatoes.`],
+  [/\b(?:coleslaw|cole slaw|slaw)\b/, null, n => `**${liquid(n / 2)}** of coleslaw, half a cup each. That takes about ${up(n / 5)} pounds of cabbage.`],
+  [/\bbeans\b/, /\b(?:coffee|jelly|green)\b/, n => `**${liquid(n * .6)}** of baked beans, a good half cup each.`],
+  [/\b(?:lettuce|(?:green |garden |caesar |side |tossed )?salad)\b/, /\b(?:dressing|fruit|chicken|pasta|egg|tuna|taco|macaroni|bowls?)\b/, n => `**${one(up(n / 5), "head")} of lettuce**, one for every 5 people, or ${one(up(n * 1.25 / 16), "pound")} of washed greens, and ${liquid(n / 8)} of dressing.`],
+  [/\b(?:corn on the cob|ears of corn|corn)\b/, /\b(?:bread|chips|dogs?|syrup|starch|meal)\b/, (n, heads) => `**${one(heads, "ear")} of corn**, one each, and a few more if it is the favorite.`, true],
+  [/\b(?:vegetables|veggies|green beans|broccoli|carrots|asparagus|peas)\b/, null, n => `**${shownHalf(half(n / 4))} pounds** of vegetables, 4 ounces each.`],
+  [/\bcup ?cakes?\b/, null, (n, heads) => `**${up(heads * 1.2 / 12) * 12} cupcakes**, so ${one(up(heads * 1.2 / 12), "dozen").replace("dozens", "dozen")}: one each and some over.`, true],
+  [/\bcookies\b/, null, (n, heads) => `**${up(heads * 2.5 / 12)} dozen cookies**, 2 or 3 each.`, true],
+  [/\bbrownies\b/, null, (n, heads) => `**${up(heads * 1.5 / 12)} dozen brownies**, 1 or 2 each.`, true],
+  [/\bice cream\b/, null, (n, heads) => `**${liquid(Math.max(4, heads * 16 / 25))} of ice cream**, two good scoops each. A gallon serves about 25.`, true],
+  [/\bpies?\b/, /\b(?:crust|dough|pizza)\b/, (n, heads) => `**${one(up(heads / 8), "pie")}** of 9 inches, cut in 8. One or two more if people like to try both kinds.`, true],
+  [/\b(?:sheet )?cakes?\b/, /\b(?:pan|batter|mix|flour|cheese|cheesecake)\b/, (n, heads) => `**${heads <= 12 ? "one round cake of 8 or 9 inches" : heads <= 24 ? "one 9 by 13 inch cake" : `${up(heads / 24)} cakes of 9 by 13 inches`}**. A round one gives about 12 slices, a 9 by 13 inch one 24 pieces of 2 inches. A bakery's half sheet serves about 48.`, true],
+  [/\bchips\b/, /\bchocolate\b/, n => `**${one(up(n * 1.5 / 8), "bag")}** of 8 ounces. That is an ounce and a half each, a bit more than one serving on the label.`],
+  [/\b(?:soda|pop|soft drinks?|cokes?|lemonade|punch|iced tea|juice)\b/, null, (n, heads) => `**${one(up(heads / 2), "two-liter bottle")}**, or ${up(heads * 32 / 12)} cans, for three hours with nothing else to drink. That is two glasses each in the first hour and one an hour after. Half of it is enough if there is beer, wine or water as well.`, true],
+  [/\bwater\b/, /\b(?:melons?|chestnuts?|balloons?|boil|cups?)\b/, (n, heads) => `**${heads * 2} half-liter bottles** of water (16.9 ounces), 2 each for about three hours. In the sun count 1 more for everyone. Half is enough if there are other drinks.`, true],
+  [/\bsandwiche?s?\b/, null, n => `**${up(n * 1.5)} sandwiches**: 1 for each, and a second for the hungry half. If they are small or there is nothing else, 2 each: ${up(n * 2)}.`],
+  [/\bcoffee\b/, /\b(?:cake|filters?)\b/, n => `**${Math.max(.25, Math.ceil(n * .03 * 4 - 1e-9) / 4)} ${Math.ceil(n * .03 * 4 - 1e-9) / 4 > 1 ? "pounds" : "pound"}** of ground coffee, a cup or two for each.`],
+  [/\bice\b/, /\b(?:skating|packs?|chest)\b/, (n, heads) => `**${heads} to ${heads * 2} pounds** of ice, a pound or two for each: some for the glasses, the rest to keep the bottles cold. On a hot day take the larger.`, true],
+  [/\beggs\b/, /\b(?:deviled|halfs?|halves)\b/, n => `**${up(n * 2)} eggs** for breakfast, 2 each, or ${one(up(n * 2 / 12), "dozen").replace("dozens", "dozen")}.`],
+];
 export function partySum(text) {
   const said = plain(text); if (said.length > 200 || !/\b(?:how (?:much|many|big|large)|what size|enough)\b/.test(said) || /\b(?:calories|cost|price|money|gifts?|recipe)\b/.test(said)) return null;
-  const who = PEOPLE.exec(said) ?? new RegExp(`\\b(?:for|feeds?|serves?) ${COUNT}(?=$| how (?:much|many)\\b)`).exec(said); if (!who) return null;
+  const who = PEOPLE.exec(said) ?? new RegExp(`\\b(?:for|feeds?|serves?) ${COUNT}(?=$| how (?:much|many)\\b)`).exec(said);
+  // "How many pizzas should I order for the party": for how many, and the next sentence ("15 people") is counted with it.
+  if (!who) return !/\d/.test(said) && said.length < 90 && /^(?:(?:so|ok|okay|hey|athena) )*how (?:much|many)\b/.test(said) && /\b(?:party|cookout|barbecue|bbq|potluck|guests|gathering|reunion|get ?together|super ?bowl|picnic|wedding)\b/.test(said) && !/\b(?:did|were|was|does it take|at the last)\b/.test(said) && CROWD.some(([words, not]) => words.test(said) && !not?.test(said)) ? "For how many people? Say “15 people”, or “10 adults and 6 kids”, and I count it for you." : null;
   const kids = KIDS.exec(said), all = of(who[1]), young = kids ? of(kids[1]) : 0; if (!all || all > 200) return null;
   const people = kids ? `${all} grown-ups and ${young} children` : `${all} people`;
   if (/\bturkey\b/.test(said) && !/\b(?:breast|ground|sandwich\w*|country)\b/.test(said)) {
@@ -28,10 +76,15 @@ export function partySum(text) {
   if (/\b(?:prime rib|rib roast|standing rib)\b/.test(said) && !/\bboneless\b/.test(said)) return `For ${people} get a prime rib with **${up((all + young / 2) / 2)} ribs**, one rib for every two people. Without the bone, count half to three quarters of a pound each, so ${up((all + young / 2) * .5)} to ${up((all + young / 2) * .75)} pounds.`;
   // Three to four ounces each (foodrepublic.com, read 2026-12-23), and the usual rule of a roux.
   if (/\bgravy\b/.test(said)) { const cups = up((all + young / 2) * 1.5 / 4), part = Math.round(cups / 2) / 4, fat = cups < 8 ? `${cups * 2} tablespoons` : `${Math.floor(part) || ""}${["", "¼", "½", "¾"][part % 1 * 4]} cup${part > 1 ? "s" : ""}`; return `For ${people} about **${cups} cups** of gravy (${(cups * .237).toFixed(1)} liters), a good third of a cup each. Half more if everyone loves it.\n\nFor ${cups} cups: ${fat} of fat from the pan or butter, the same of flour, and ${cups} cups of broth. Stir the flour into the hot fat for 2 minutes, add the broth little by little, and let it simmer until it is thick. Then salt and pepper.`; }
-  const food = PLATES.find(([words]) => words.test(said));
+  const food = !/\b(?:potato|ham) salad\b|\bsweet potato pie\b|\bpotato chips\b/.test(said) && PLATES.find(([words]) => words.test(said));
   if (food) {
     const [, name, low, high, tail] = food, eaters = all + young / 2, half = value => Math.ceil(value * 2 - 1e-9) / 2, from = half(eaters * low), to = half(eaters * high), show = value => `${Number.isInteger(value) ? value : `${Math.floor(value) || ""}½`}`;
     return `For ${people} about **${from === to ? show(from) : `${show(from)} to ${show(to)}`} pounds** of ${name} (${(from * .4536).toFixed(1)}${from === to ? "" : ` to ${(to * .4536).toFixed(1)}`} kg). ${tail}${kids ? " A child counts as half." : ""}`;
+  }
+  const crowd = CROWD.find(([words, not]) => words.test(said) && !not?.test(said));
+  if (crowd) {
+    const onlyKids = /\b(?:kids|children)\b/.test(who[0]) && !kids, eaters = onlyKids ? all * 2 / 3 : all + young * 2 / 3;
+    return `For ${onlyKids ? `${all} children` : people} about ${crowd[2](eaters, all + young)}${(onlyKids || kids) && !crowd[3] ? " A child counts as two thirds of a grown-up." : ""}`;
   }
   const drink = /\b(wine|champagne|prosecco|beers?|liquor|alcohol|drinks)\b/.exec(said)?.[1]; if (!drink || /\bkids\b/.test(who[0])) return null;
   const span = new RegExp(`\\b${COUNT} ?-?(?:hours?|hrs?)\\b`).exec(said), hours = span ? of(span[1]) : 3, glasses = all * (hours + 1), told = `That counts one drink an hour and one more for each of ${all}, over ${hours} hours`;

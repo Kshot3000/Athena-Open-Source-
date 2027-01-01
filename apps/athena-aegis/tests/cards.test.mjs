@@ -25,7 +25,7 @@ test("a card is asked for in many ways", () => {
 });
 
 test("other cards, and words alone, stay where they were", () => {
-  for (const text of ["write a card for my mom", "what do i write in a card for my boss", "make a business card", "make a card game", "make flash cards about biology", "card for my grandpa, hes 80 and loves fishing", "make a birthday card for my dad who loves golf", "i need a gift card", "i want a credit card", "i need a new card for my wallet", "draw a card for my mom",
+  for (const text of ["write a card for my mom", "what do i write in a card for my boss", "make a business card", "make a card game", "make flash cards about biology", "card for my grandpa, hes 80 and loves fishing", "i need a gift card", "i want a credit card", "i need a new card for my wallet", "draw a card for my mom",
     "make a card for my website", "paint a greeting card with a fox", "i want to play a card game", "make a report card", "how do i make a card", "make a birthday invitation", "i need a sim card", "make a birthday card for my dad and one for my mom", "pick a card", "add a birthday card to my shopping list", "quiero una tarjeta de crédito", "je veux une carte de Paris", "ich brauche eine Karte", "ich brauche eine Speicherkarte"]) assert.equal(parseCardRequest(text, MAY), null, text);
   assert.equal(routeOf("write a birthday card for my mom"), "quick");
 });

@@ -1663,7 +1663,7 @@ card | make a card for sarah's birthday
 card | can you make me a christmas card
 card | i need a get well card for my friend tom
 card | open greeting cards
-chat | make a birthday card for my dad who loves golf
+card | make a birthday card for my dad who loves golf
 quick | write a birthday card for my mom
 
 # Page watch and whole websites
@@ -2091,3 +2091,10 @@ briefing | stop my morning briefing
 briefing | what's in my morning briefing
 routine | cancel my morning routine
 now | give me my morning briefing
+# SAID-AT-ONCE-1: a page asked for with everything it needs in the same sentence
+invoice | make an invoice for 300 dollars to bob for mowing the lawn
+invoice | make a receipt for 50 dollars from tom for a used bike
+card | make a birthday card for my sister anna who loves gardening
+card | make a get well card for uncle joe who broke his leg
+poster | my dog is lost, make a poster. he is a black poodle named rex
+poster | make a lost cat poster for whiskers, gray cat, call 555-0142

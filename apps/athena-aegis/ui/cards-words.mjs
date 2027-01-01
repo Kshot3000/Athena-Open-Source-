@@ -128,12 +128,21 @@ const ELDERS = /^(?:mom|dad|grandma|grandpa)$/i;
 export const frontOf = ({ kind = "birthday", age = 0 } = {}, language = "en") => kind === "birthday" && age > 0 ? (ROUND[language] ?? ROUND.en)(age) : known(language) ? TONGUES[language][kind][0] : KINDS[kind][1];
 /** Whether there are words in this tone. The other languages have one set of words. */
 export const tonesOf = (kind, language = "en") => known(language) ? [] : TONES.filter(tone => BUILT[kind][tone]);
+/** CARDS-LIKES-1: the one line that is about this person: what they love, or what they did. */
+const AIMS = /^to \p{L}/iu, DOES = /^\p{L}+ing\b/iu, OUTDOORS = [["flowers", /\b(?:garden\w*|flowers?|roses?|plants?|tulips?|nature)\b/i], ["sea", /\b(?:fish|fishing|sailing|boats?|boating|sea|ocean|beach|beaches|surfing|swimming|diving|dolphins?|lakes?)\b/i], ["stars", /\b(?:space|stars|astronomy|rockets|planets|the moon)\b/i]];
+export const pictureOf = ({ kind, likes = "" } = {}) => kind === "sympathy" ? undefined : OUTDOORS.find(([, words]) => words.test(likes))?.[0];
+export function ownLine({ kind = "birthday", likes = "", deed = "", age = 0 } = {}) {
+  if (deed && kind === "thanks") return `Thank you for ${deed}.`; if (!likes || /^(?:sympathy|sorry)$/.test(kind)) return "";
+  const time = AIMS.test(likes) ? `time ${likes}` : DOES.test(likes) ? `time for ${likes}` : likes;
+  return kind === "getwell" && time !== likes ? `I hope you're soon well enough ${time.slice(5)} again.` : kind === "birthday" ? `And may ${age ? "the year ahead" : "your new year"} have plenty of ${time} in it.` : `And I wish you plenty of ${time}.`;
+}
 /** Every text for this card, the first one first. */
-export function wordsFor({ kind = "birthday", tone = "warm", name = "", age = 0, polite = false, teacher = false } = {}, language = "en") {
+export function wordsFor({ kind = "birthday", tone = "warm", name = "", age = 0, polite = false, teacher = false, likes = "", deed = "" } = {}, language = "en") {
   if (known(language)) return TONGUES[language][kind].slice(1);
   const who = kind === "sympathy" ? "" : name.trim(), love = /^my love$/i.test(who);
   const set = kind === "birthday" && age >= 30 && age % 10 === 0 && ELDERS.test(who) ? "round" : kind === "anniversary" && who && !love ? "couple" : teacher && kind === "thanks" ? "thankteacher" : polite && (kind === "birthday" || kind === "christmas") ? `polite${kind}` : kind;
-  return (BUILT[set][tone] ?? BUILT[set].warm).map(text => fill(text, { name: who, age }));
+  const own = ownLine({ kind, likes, deed, age });
+  return (BUILT[set][tone] ?? BUILT[set].warm).map(text => { const made = fill(text, { name: who, age }); return own ? `${made}\n\n${own}` : made; });
 }
 /** The card people most likely want on this day. */
 export function kindOfDay(now = new Date()) { const month = now.getMonth(), day = now.getDate(); return month === 11 && day < 27 ? "christmas" : month === 11 || month === 0 && day < 7 ? "newyear" : month === 1 && day < 15 ? "love" : "birthday"; }

@@ -193,7 +193,18 @@ test("a 3D view skips frames on a fast screen and gives way while she answers", 
   now = { fps: TOP_FPS, busy: false }; let redrawn = 0; const slow = createViewPace(() => redrawn++);
   for (let i = 1; i < 60; i++) slow.due(i * 60);
   assert.ok(redrawn > 0 && slow.sharpness < 1, "a chip that is late gets fewer pixels");
-  for (const name of readdirSync(new URL("../ui/", import.meta.url)).filter(n => /-scene\.mjs$/.test(n))) { const code = read(`../ui/${name}`), loops = code.split("requestAnimationFrame(loop); if (!pace.due(now)) return;").length - 1, all = code.split("function loop(now)").length - 1; assert.equal(loops, all, `${name} draws without asking its pace`); }
+  for (const name of readdirSync(new URL("../ui/", import.meta.url)).filter(n => /-scene\.mjs$/.test(n))) { const code = read(`../ui/${name}`), loops = code.split("pace.next(loop); if (!pace.due(now)) return;").length - 1, all = code.split("function loop(now)").length - 1; assert.equal(loops, all, `${name} draws without asking its pace`); }
+});
+
+test("behind another window a 3D view looks a few times a second, and a press or the focus wakes it", async () => {
+  const was = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame]; let frames = 0, looks = 0, unseen = false;
+  globalThis.requestAnimationFrame = loop => { frames++; return setTimeout(() => loop(performance.now()), 5); }; globalThis.cancelAnimationFrame = clearTimeout;
+  try {
+    paceViews(() => ({ fps: TOP_FPS, busy: false, unseen })); const pace = createViewPace(() => assert.fail("a seldom look is not a slow chip")), loop = now => { pace.next(loop); if (pace.due(now)) looks++; };
+    pace.next(loop); await new Promise(done => setTimeout(done, 120)); assert.ok(frames > 5, "seen, it is asked for each picture");
+    unseen = true; await new Promise(done => setTimeout(done, 20)); frames = looks = 0; await new Promise(done => setTimeout(done, 1100)); assert.equal(frames, 0); assert.ok(looks >= 2 && looks <= 4, `${looks} looks in a second`);
+    pace.stop(); looks = 0; await new Promise(done => setTimeout(done, 400)); assert.equal(looks, 0, "closed, it stops");
+  } finally { [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = was; paceViews(() => ({ fps: TOP_FPS, busy: false })); }
 });
 
 test("her face is her own painting in one blue light, whatever she is doing", () => {

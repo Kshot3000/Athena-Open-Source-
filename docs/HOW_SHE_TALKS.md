@@ -132,6 +132,35 @@ won't start") put one line beside the question, on the phone only: read side by
 side, the PC's 4B does this well by itself. A hint that mentions the emergency
 number, even to say "leave it out", makes the 2B say it more often.
 
+## "Shorter", "one more", and what a line belongs to
+
+SAY-AGAIN-1 (`ui/say-again.mjs`). "Can you make that shorter" brought 42 words
+for 53, and "one more like that" words for something else. One line beside the
+question now says how many words, or what the first one was for, and she answers
+without thinking first. At the phone's low temperature the 2B still sometimes
+writes the same text for "one more"; a higher one made it say nonsense.
+
+A line belongs to the talk it is said in: "I got fired honestly", while getting
+ready for an interview, got the steps for paying the rent. `withFirstHelp` looks
+at what was said before. Told "never make up a reason", the 4B still wrote
+"restructuring"; shown good words, it uses them. The same holds for a child's
+hard question (`child` in `ui/family-help.mjs`).
+
+LINES-ALOUD-1 (`ui/voice.mjs`): the lines of a poem are said with a pause, where
+a whole stanza came out in one breath.
+
+## The way people say it aloud
+
+SPOKEN-1 (`ui/spoken.mjs`, the first step of `asTyped`). "Set a, set a timer",
+"at five, no, six", "for five minutes, actually make that ten": of 37 such lines
+17 went to her model, which sets no timer, and "tomorrow at 9, I mean 10" became
+a reminder at 9. Her shortcuts now read the sentence without the ums, the
+restart and the first try. The chat and her model keep the owner's own words.
+A bare "no" counts as a correction only between two of one kind: numbers, days,
+people. English only, because "um" is a word in German and Portuguese. Run it
+over every sentence in the tests before changing a rule: nearly all must stay
+as they are.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
