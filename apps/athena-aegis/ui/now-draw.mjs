@@ -17,6 +17,8 @@ export function skyMark(icon, day = true) {
 const BALLS = { nfl: "football", ncaaf: "football", nba: "basketball", wnba: "basketball", ncaam: "basketball", mlb: "baseball", nhl: "puck", epl: "soccer", ucl: "soccer", laliga: "soccer", mls: "soccer" };
 const ABOUT = { top: "paper", politics: "temple", war: "shield", us: "map", world: "world", business: "case", technology: "chip", science: "atom", health: "heart", entertainment: "clap", markets: "bars", stocks: "bars", crypto: "coin", coin: "coin", fx: "coins", up: "up", down: "down", air: "breeze", pollen: "flower" };
 const SIGNED = new Set(["map", "world", "atom"]);
+/** ARENA-3D-1: the ground a league plays on (release/abilities/arena.py). */
+export const groundOf = league => BALLS[league] === "puck" ? "hockey" : BALLS[league] ?? "";
 export function nowThing(about) {
   const img = document.createElement("img"), name = BALLS[about] ?? ABOUT[about] ?? "paper";
   img.className = "now-thing"; img.alt = ""; img.draggable = false; img.src = `./assets/${SIGNED.has(name) ? "signs" : "now"}/${name}.webp`;
