@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { asksHerTaste, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
+import { asksHerTaste, asksOwnLife, dressingFor, justTalking, leansBack, lostSomeone, onlyDoubts, onlyTold, remarksOnWeather, thinkingFor, withLossNote, withTalkNote } from "../ui/just-talk.mjs";
 import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
 import { asksWhatToDo } from "../ui/reminder-day.mjs";
 import { helpHint } from "../ui/everyday-help.mjs";
@@ -122,4 +122,13 @@ test("what is only told is no reason to ask for the internet", () => {
 test("somebody who won't talk is no broken machine", () => {
   for (const said of ["my teenager won't talk to me", "my sister won't even call", "he won't come out of his room"]) assert.equal(justTalking(said, []), true, said);
   for (const said of ["my car won't start", "the printer won't print", "my toddler won't eat", "my phone won't charge", "the door won't come open"]) assert.equal(justTalking(said, []), false, said);
+});
+
+test("LOSS-1: a death is known for one, also in the lines after it", () => {
+  for (const said of ["I had to put my dog down this morning", "my grandpa died last night", "my best friend Jo passed away", "we lost the baby", "I had a miscarriage", "I lost my mom in March", "my grandma's funeral was today", "we put our old cat Mia to sleep"]) assert.equal(lostSomeone(said), true, said);
+  for (const said of ["my phone died", "the battery died", "I put my son to sleep", "I put the baby down for a nap", "I lost my dog", "I lost my keys", "my son passed his test", "my sister passed out", "my plant died", "I lost my dad in the mall", "my brother passed me the salt"]) assert.equal(lostSomeone(said), false, said);
+  const sent = (text, before) => withLossNote([{ role: "user", content: text }], text, before)[0].content;
+  assert.match(sent("his name was Biscuit", ["I had to put my dog down this morning", "he was 14"]), /is not coming back/);
+  assert.equal(sent("what do I do with his bed?", ["I had to put my dog down"]), "what do I do with his bed?");
+  assert.equal(sent("I got a new job", ["my grandpa died", "hm", "ok", "thanks"]), "I got a new job");
 });
