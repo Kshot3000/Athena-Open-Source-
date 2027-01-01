@@ -52,6 +52,19 @@ export function admitDrawing(root) {
   return root;
 }
 
+const LOOKS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "stroke-opacity", "opacity", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "visibility", "display"];
+/** DIAGRAM-SAVE-1: the drawing as a picture file, sharper than on the screen. Its colors come from the app's styles, so each part takes along what it looks like here. */
+async function pngOf(drawing, page) {
+  const place = page.createElement("div"), view = page.defaultView; place.className = "dg-frame"; place.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;visibility:visible;pointer-events:none"; place.setAttribute("aria-hidden", "true"); place.append(drawing); page.body.append(place);
+  try { for (const node of [drawing, ...drawing.querySelectorAll("*")]) { const looks = view.getComputedStyle(node), round = node.localName === "rect" ? ["rx", "ry"] : []; const held = [...LOOKS, ...round].map(name => [name, looks.getPropertyValue(name)]); node.held = held; } for (const node of [drawing, ...drawing.querySelectorAll("*")]) { for (const [name, value] of node.held) if (value && value !== "auto") node.setAttribute(name, value); delete node.held; node.removeAttribute("style"); node.removeAttribute("class"); } }
+  finally { place.remove(); }
+  const [x, y, w, h] = drawing.getAttribute("viewBox").split(/\s+/).map(Number), edge = 28, by = Math.min(3, 4000 / (Math.max(w, h) + 2 * edge));
+  drawing.setAttribute("viewBox", `${x - edge} ${y - edge} ${w + 2 * edge} ${h + 2 * edge}`); drawing.setAttribute("width", w + 2 * edge); drawing.setAttribute("height", h + 2 * edge);
+  const image = new view.Image(); image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(drawing))}`; await image.decode();
+  const canvas = page.createElement("canvas"); canvas.width = Math.round((w + 2 * edge) * by); canvas.height = Math.round((h + 2 * edge) * by); const pen = canvas.getContext("2d"); pen.fillStyle = THEME.background; pen.fillRect(0, 0, canvas.width, canvas.height); pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(done => canvas.toBlob(done, "image/png")); canvas.width = 0; if (!blob) throw new Error("no picture"); return new Uint8Array(await blob.arrayBuffer());
+}
+
 const stop = text => /[?!.]$/.test(text) ? text : `${text}.`;
 const words = node => [...node.querySelectorAll("text")].map(text => [...(text.querySelector("tspan") ? text.querySelectorAll("tspan") : [text])].filter(part => !part.querySelector("tspan")).map(part => part.textContent.trim()).join(" ")).join(" ").replace(/\s+/g, " ").trim();
 /** The boxes of a drawing, with the words on them. */
@@ -101,6 +114,15 @@ export function createDiagrams(host) {
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
   const picture = svg => doc.importNode(admitDrawing(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement), true);
 
+  /** @param node the button, which says how it went  @returns whether there is a file now */
+  async function keep(source, node = null) {
+    const word = node?.textContent, tell = text => { if (node) { node.textContent = text; setTimeout(() => { node.textContent = word; }, 2600); } };
+    if (node?.disabled) return false; if (node) node.disabled = true;
+    try { const known = await (cache.get(source) ?? renderDiagram(source)); if (!known.ok) return false; const name = /^\s*(?:title|pie(?: showData)? title)\s+(.{2,50})$/m.exec(source)?.[1].replace(/[<>:"/\\|?*]/g, " ").trim() || (/^\s*pie\b/.test(source) ? "Chart" : "Diagram"), done = await host.save(`${name}.png`, await pngOf(picture(known.svg), doc)); if (done) tell("Saved"); return !!done; }
+    catch (error) { console.warn("diagram:", error); tell("Not saved"); return false; } finally { if (node) node.disabled = false; }
+  }
+  const saver = text => host.save ? [button("Save picture", event => void keep(text(), event.currentTarget))] : [];
+
   /** Swap one marked code block for its drawing. */
   function dress(block) {
     if (block.dataset.diagram) return;
@@ -132,7 +154,7 @@ export function createDiagrams(host) {
     const names = boxes(svg).map(box => box.label);
     svg.setAttribute("aria-label", names.length ? `Diagram: ${names.join(", ")}`.slice(0, 400) : "Diagram");
     const bar = make("div", "dg-tools");
-    bar.append(button("Open", () => view.open(source, result)), button("Copy text", event => host.copy(source, event.currentTarget)));
+    bar.append(button("Open", () => view.open(source, result)), ...saver(() => source), button("Copy text", event => host.copy(source, event.currentTarget)));
     frame.addEventListener("click", () => view.open(source, result));
     block.replaceChildren(frame, bar);
     if (fresh && host.motion()) animate(svg);
@@ -175,7 +197,7 @@ export function createDiagrams(host) {
       ask = button("", () => { const label = picked.label; root.close(); host.draft(`In that diagram, tell me more about "${label}".`); }); ask.className = "dg-ask"; ask.hidden = true;
       walk = button("Walk me through it", () => touring ? stopWalk() : void startWalk());
       const less = button("−", () => zoom(1 / 1.3)), more = button("+", () => zoom(1.3)); less.setAttribute("aria-label", "Zoom out"); more.setAttribute("aria-label", "Zoom in");
-      tools.append(ask, less, more, button("Fit", fit), button("Change it", () => { root.close(); host.draft("Change the diagram: "); }), button("Copy text", event => host.copy(source, event.currentTarget)), walk);
+      tools.append(ask, less, more, button("Fit", fit), button("Change it", () => { root.close(); host.draft("Change the diagram: "); }), ...saver(() => source), button("Copy text", event => host.copy(source, event.currentTarget)), walk);
       foot.append(tools); root.append(bar, stage, caption, foot); doc.body.append(root);
       const fingers = new Map(); let moved = 0, apart = 0, down = null;
       const gap = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
@@ -219,5 +241,5 @@ export function createDiagrams(host) {
   // Answers are rebuilt in several places; watching covers them all.
   const watcher = new MutationObserver(changes => { for (const change of changes) for (const node of change.addedNodes) scan(node); });
   watcher.observe(doc.body, { childList: true, subtree: true }); scan(doc.body);
-  return Object.freeze({ view, stop: () => watcher.disconnect() });
+  return Object.freeze({ view, save: keep, stop: () => watcher.disconnect() });
 }

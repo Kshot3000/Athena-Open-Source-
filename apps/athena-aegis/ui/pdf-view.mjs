@@ -477,6 +477,21 @@ export function createPdfView(root, host) {
   const same = file => sources.size === 1 && [...sources.values()].every(each => each.file.name === file.name && each.file.size === file.size && each.file.lastModified === file.lastModified);
   return {
     get isOpen() { return root.open; }, get pages() { return pages; }, add,
+    /** PAPER-TALK-1: what was said about the pages. @param wish from pagesNext  @returns what she says */
+    said(wish) {
+      if (!root.open) this.open(); if (wish.do === "add") { ui.files.click(); return "Choose the files that come in. If nothing opens, press Add files."; } if (busy) return "One moment, the page is still working."; if (one) closePage();
+      const ids = new Set((wish.pages ?? []).map(at => pages[at]?.id)), many = pages.length, named = list => list.length > 6 ? list.length + " pages" : (list.length > 1 ? "pages " : "page ") + list.map(at => at + 1).join(", ").replace(/, (\d+)$/, " and $1");
+      if (wish.do === "save") { ui.save.click(); return "I'm saving it as a new PDF. Your own file stays as it is."; } if (wish.do === "count") return many === 1 ? "It has one page." : `It has ${many} pages.`; if (wish.do === "over") { startOver(); return "The page is empty again. Choose the next PDF."; }
+      if (wish.do === "undo") { if (!past.length) return "There is nothing to take back yet."; ui.undo.click(); return "Taken back."; }
+      if (wish.pages && !ids.size || wish.to === -1 || ids.has(undefined)) return many === 1 ? "There is only one page." : `There are ${many} pages, and that one is not among them.`; if (wish.pages?.[0] === -1) return "Which page? Say its number, such as “page 2”.";
+      const done = (next, words) => { set(next); chosen.clear(); more(false); render(); thumbs.get([...ids][0])?.item?.scrollIntoView?.({ block: "nearest" }); return words; };
+      if (wish.do === "turn") return done(turnPages(pages, ids, wish.by), ids.size === many ? many === 1 ? "I turned the page." : "I turned every page." : `I turned ${named(wish.pages)}.`);
+      if (wish.do === "remove") return ids.size === many ? "One page has to stay. Say “start over” to take everything away." : done(withoutPages(pages, ids), `I took out ${named(wish.pages)}. Say “undo that” to bring ${ids.size > 1 ? "them" : "it"} back.`);
+      if (wish.do === "part") { chosen = new Set(ids); render(); ui.part.click(); return `I'm saving ${named(wish.pages)} as a PDF of ${ids.size > 1 ? "their" : "its"} own.`; }
+      if (wish.do === "move") { const held = pages.filter(page => ids.has(page.id)), rest = pages.filter(page => !ids.has(page.id)), before = pages.slice(0, wish.to).filter(page => !ids.has(page.id)).length, next = [...rest.slice(0, before), ...held, ...rest.slice(before)]; return next.every((page, at) => page === pages[at]) ? "It stands there already." : done(next, `I moved ${named(wish.pages)}.`); }
+      if (wish.do === "swap") { const next = [...pages], [a, b] = wish.pages; [next[a], next[b]] = [next[b], next[a]]; return done(next, `Pages ${a + 1} and ${b + 1} changed places.`); }
+      return done([...pages].reverse(), "The pages stand the other way round now.");
+    },
     /** Can this file be put on the page without losing work that was not saved yet? */
     takes: file => !busy && (!pages.length || pages === kept || same(file)),
     /** What was begun is still there when the page opens again. `file` comes from the chat. */
@@ -485,6 +500,8 @@ export function createPdfView(root, host) {
       task = request.task ?? ""; under = request.under ?? 0; wish = { pages: request.pages, words: request.words, kind: request.kind }; if (!root.open) root.showModal();
       if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); if (request.file) void add([request.file]); }
       else if (CARDS[task] || wish.pages?.length) { if (one) closePage(); else render(); chooseAsked(); CARDS[task]?.(); } else if (one) void showPage(); else render();
+      // "Sign it", said of pages that lie here already, goes straight to one.
+      if (pages.length && !one && !busy && request.on) { openPage(task === "sign" ? pages.at(-1).id : pages[0].id); say(task === "sign" ? "Go to the page that needs your name, then press Sign." : "Press Write, Today's date or Tick, then drag it to its place."); }
     },
   };
 }

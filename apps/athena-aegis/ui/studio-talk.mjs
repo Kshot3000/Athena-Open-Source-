@@ -9,6 +9,7 @@
  * column, a sum. What needs writing ("make it shorter") is handed back as
  * `change`, for her model with the work in front of it. No DOM, no model.
  */
+import { isGrocery } from "./list-aisles.mjs";
 import { LIMITS, cellNumber, sheetCells } from "./studio-source.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|then|cool|great|nice|thanks|perfect|also|and|oh|athena)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:tell|show) me |let's |i (?:want|need) (?:you )?to |i'd like (?:you )?to |please )*/i;
@@ -56,6 +57,14 @@ const PUT = [new RegExp(`^(?:put|write|enter|type|set) (?:in )?${N} (?:for|in|in
 function given(part) { for (const form of SET) { const m = form.exec(part); if (m) return { name: m[1], value: amount(m[2]) }; } for (const [at, form] of PUT.entries()) { const m = form.exec(part); if (m) return { name: m[2], value: amount(m[1]), spent: at === 1 }; } return null; }
 const more = new RegExp(`^(?:add|put) (?:another )?${N} (?:more )?(?:to|on|onto) (.{2,40})$|^(?:take|subtract|remove) ${N} (?:off|from|out of) (.{2,40})$`, "i");
 
+/** The table as lines for a chart: "Rent 1200". */
+export function chartOf({ rows }) {
+  const head = rows[0], full = c => rows.slice(1).filter(row => cellNumber(row[c]) !== null).length, columns = head.map((_, c) => c).filter(c => c && full(c) > 1), c = columns.find(c => /\b(?:amount|cost|total|price|actual|spent|paid)\b/i.test(head[c])) ?? columns[0];
+  return c ? rows.slice(1).flatMap(row => cellNumber(row[c]) === null || !row[0] ? [] : [`${row[0].replace(/\s*\d+$/, "") || row[0]}: ${cellNumber(row[c])}`]).join("\n") : "";
+}
+/** "Make a chart of it", said about a sheet. */
+export const wantsChart = text => /^(?:make|draw|show|create|give|put|turn)(?: me)? (?:it |this |that |them )?(?:in(?:to)? |as )?(?:an? )?(?:bar |line |column |pie )?(?:chart|graph|diagram)(?: (?:of|from|out of|with|for) (?:it|this|that|them|these|(?:the|this|my) (?:spread ?sheet|sheet|table|numbers|budget|expenses)))?$|^(?:chart|graph|plot) (?:it|this|that|them|the numbers)$/i.test(text);
+
 /**
  * @param {string} content what was said
  * @param {{ title: string, sheet: { rows: string[][], formulas?: object[] } }} work the sheet in the Studio
@@ -64,6 +73,7 @@ const more = new RegExp(`^(?:add|put) (?:another )?${N} (?:more )?(?:to|on|onto)
 export function sheetNext(content, work) {
   const text = tidy(content), low = text.toLowerCase(), old = work?.sheet; if (!old || !text || text.length > 160) return null;
   const head = old.rows[0], names = old.rows.slice(1).map(row => row[0]), sheet = copy(old), done = (answer, rest = {}) => ({ answer, sheet, ...rest }), is = form => new RegExp(`^(?:${form})$`, "i").test(text);
+  if (wantsChart(text)) { const chart = chartOf(old); return chart.split("\n").length > 1 ? { answer: "", chart } : { answer: "There are not enough numbers in the sheet for a chart yet." }; }
   // ---- questions ----
   const plan = head.findIndex(isPlanned), real = head.findIndex(isActual), sums = sheetCells(old).total;
   if (plan > 0 && real > 0 && typeof sums?.[plan]?.value === "number" && sums[real]?.value && is("(?:how much|what)(?:'s| is| do (?:i|we) have) left(?: over)?|(?:are|am) (?:i|we) (?:over|under|within|on)(?: the| my| our)? budget|how much (?:have|did) (?:i|we) (?:spend|spent)(?: (?:so far|in all|in total|altogether))?")) {
@@ -149,6 +159,27 @@ export function sheetNext(content, work) {
 
 const WHICH = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
 const TONE = "(?:(?:a (?:bit|little|lot)|much|way|even|more|less|sound|look|slightly|very|really|not so|not as) )*(?:short(?:er)?|long(?:er)?|simpl(?:e|er)|easier|easier to read|clearer|funn(?:y|ier)|fun|serious|formal|informal|casual|friendly|friendlier|professional|persuasive|personal|warmer|polite|detailed|detail|exciting|interesting|concise|brief|upbeat|stronger|better)";
+/** Words that name another of her tools. "Change my alarm to 7" is never about the work on the page, however it is built. */
+export const OTHER_TOOLS = /\b(?:alarms?|timers?|remind(?:ers?)?|thermostat|volume|brightness|lights|lamps?|calendar|appointments?|events?|flash ?cards?|whiteboard|family tree|briefing|subscriptions?|subscribe|playlists?|(?:shopping|grocery|to-?do|packing) list|my (?:lists?|notes?|chats?|memory|e-?mails?|bills|budget|habits|workouts?)|(?:note|memo) (?:about|that|to|for)|this chat|the chat|voice ?(?:message|over|memo)|a (?:month|week|year)|monthly|weekly|heat pumps|team)\b/i;
+const KEEP_WORK = /^(?:save|download|export|keep)(?: (?:it|this|that|the (?:picture|painting|image|video|film|presentation|deck|slides|document|report|(?:spread)?sheet|file)))?(?: as (?:an? )?(?:new )?(?:picture|image|photo|png|video|word|excel|powerpoint|docx|xlsx|pptx|file)(?: (?:file|document|sheet))?)?$/i;
+/** "Save it", said of the work in the Studio. */
+export const keepsWork = content => KEEP_WORK.test(tidy(content));
+const OFF_TOPIC = /\b(?:lists?|calendar|reminders?|notes?|timer|alarm|events?|meetings?|appointments?|tasks?|to-?dos?|dollars|email|song|music|louder|quieter|faster|slower|shorter|longer|story|poem|recipe|answer|text|words|sense|sure|coffee|dinner|lunch|breakfast|reservation)\b|\d/i;
+/**
+ * What is said of a painted picture: "make it more purple", "add a boat", "make it wide", "another one".
+ * @returns {{ change: string } | { shape: string } | { again: true } | null}
+ */
+export function pictureNext(content) {
+  const text = tidy(content).replace(/^(?:now|and|then|but|no,)[, ]+/i, ""); if (!text || text.length > 200) return null; let m; const IT = "(?:it|this|that|the (?:picture|painting|image|whole thing|whole picture))";
+  if (m = new RegExp(`^(?:make|turn|paint|do) ${IT} (?:in(?:to)? |as )?(?:an? )?(wide|landscape|horizontal|square|tall|portrait|vertical|upright)(?: (?:one|picture|format|shape))?$`, "i").exec(text)) return { shape: /wide|land|horiz/i.test(m[1]) ? "wide" : /square/i.test(m[1]) ? "square" : "tall" };
+  if (/^(?:(?:paint|make|draw|do|show me|give me|try)(?: me)? )?(?:another|a new|a different|one more)(?: (?:one|picture|painting|version|try))?$|^(?:try|paint it|do it|make it|once) (?:again|once more|over|new)$|^again$/i.test(text)) return { again: true };
+  if (OFF_TOPIC.test(text) || OTHER_TOOLS.test(text) || /\b(?:my|our|your|password|pdf|cards?|noise|sound|voice|video|phone|computer|internet|wifi)\b/i.test(text)) return null;
+  if (new RegExp(`^(?:make|turn|paint|change|set|keep|put|give) ${IT} (?:to |into |in |at |on |a |an |more |less |much |all |look |even |brighter|darker|night|day|[a-z]+(?:er|y|ful|ish)?$)`, "i").test(text) && !/^(?:make|turn|put) (?:it|this|that) (?:up|down|off|on|back|away|work|stop|happen|big|bigger|small|smaller|larger|move)\b/i.test(text)) return { change: text };
+  const PLACE = "(?:sky|sea|water|ocean|sun|moon|background|foreground|light|lights|colou?rs?|clouds?|trees?|grass|ground|sand|mountains?|house|hair|eyes|dress|animal|dog|cat|bird|boat|style|weather|season|picture|painting|image)";
+  if (new RegExp(`^(?:make|turn|change|paint|give|brighten|darken|remove|take out|get rid of|leave out|replace|move) (?:the |all the )(?:\\w+ )?${PLACE}\\b`, "i").test(text)) return { change: text };
+  if (/^(?:add|put(?: in)?|paint(?: in)?|include|give it) (?:an?|some|more|two|three|a few|a couple of) .{2,80}$/i.test(text) && (!isGrocery(text.replace(/^(?:add|put in|put|paint in|paint|include|give it) (?:an?|some|more|two|three|a few|a couple of) /i, "")) || / (?:in|on|to|at|beside|next to|behind|under|over|near) (?:the|it)\b/i.test(text))) return { change: text };
+  if (/^(?:without|with|no) (?:the |an? |more |less |some )?[a-z ]{3,40}$/i.test(text)) return { change: text }; return /^(?:more|less) [a-z]{3,20}$/i.test(text) ? { change: `make it ${text}` } : null;
+}
 /**
  * The same for slides and a document.
  * @param {{ kind: "slides"|"document", title: string, pieces: { heading: string }[] }} work

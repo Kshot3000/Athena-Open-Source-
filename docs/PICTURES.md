@@ -23,6 +23,11 @@ Downloads, 5.2 GB.
 5. Pictures are kept in Athena's data folder (`made-pictures`) and deleted with
    the last work that uses them.
 
+## Going on by talking
+
+"Make it more purple", "add a boat", "make it wide", "another one" paint a new
+version beside the one that is there. "Save it" is the gold button.
+
 ## Rules
 
 - Nothing goes online. Painting works without a connection.

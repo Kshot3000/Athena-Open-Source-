@@ -17,6 +17,12 @@ Each page then stands straight, in its own shape: a sheet close to A4 or Letter 
 - On a phone the paper has most of the screen. **Add photos**, **Ask her about it** and **Start over** wait behind the three dots.
 - **Save PDF** writes one file. **Ask her about it** puts the PDF in the chat, where she reads the words off the pages ([DOCUMENTS.md](DOCUMENTS.md)).
 
+## Going on by talking (PAPER-TALK-1)
+
+"Add another page", "make it black and white", "clean it up", "turn it", "delete
+it", "undo that" and "save it as a pdf" do what the buttons do, for the page in
+sight or the one that is named.
+
 ## What it does not do
 
 - It is not always right about the edges. When it is unsure it says so and asks for a look with **Edges**. White paper on a white table, crumpled paper, a page that runs out of the photo and a page with a strong printed frame are the hard cases.

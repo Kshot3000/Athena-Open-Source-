@@ -14,14 +14,14 @@ function asPicture(raw) { const bytes = new Uint8Array(raw); let text = ""; for 
  */
 export function createMovieView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-mov]")].map(node => [node.dataset.mov, node])), words = host.translate ?? (text => text);
-  let cuts = [], at = 0, shape = "wide", chosen = false, music = null, voice = null, busy = "", made = null, url = "", job = 0, looks = 0, nr = 0;
+  let cuts = [], at = 0, shape = "wide", chosen = false, music = null, voice = null, busy = "", made = null, prior = null, url = "", job = 0, looks = 0, nr = 0;
   const pictures = new Map();
   const say = (text = "", tone = "") => { for (const node of [ui.said, ui.told]) { node.textContent = text; node.dataset.tone = tone; } };
   const why = error => String(error?.message ?? error);
   const make = (tag, name = "", text = "") => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; if (tag === "button") node.type = "button"; return node; };
   const dropFilm = () => { if (url) URL.revokeObjectURL(url); url = ""; made = null; ui.film.removeAttribute("src"); ui.film.load(); };
   /** Something changed, so the finished film no longer shows how it will be: the two pictures come back. */
-  const changed = () => { if (made) { dropFilm(); say("You changed something. Make it again to see it."); } render(); };
+  const changed = () => { prior = null; if (made) { dropFilm(); say("You changed something. Make it again to see it."); } render(); };
 
   /** One picture of a clip, asked for once. */
   function picture(cut, when) {
@@ -104,6 +104,26 @@ export function createMovieView(root, host) {
 
   return {
     get isOpen() { return root.open; }, get running() { return busy === "make"; }, forget: clear, refresh: render,
+    get count() { return cuts.length; },
+    /** MOVIE-TALK-1: what was said about the video. @param wish from movieNext  @returns what she says */
+    said({ do: what, seconds = 0, at: when, value }) {
+      if (what === "cannot") return "That I can't do to a video. I can cut it, join it with others, make it tall, wide or square, and add music or my voice.";
+      if (!root.open) this.open(); const need = host.missing(); if (need) return need.replace(/^She needs her/, "I need my"); if (busy) return busy === "make" ? "I'm still making it. One moment." : "One moment, the page is still working.";
+      if (what === "add" || !cuts.length) { void pick(); return cuts.length ? "Choose the next video." : "There is no video here yet. Choose one first."; }
+      const now = () => ({ cuts: [...cuts], at, shape, chosen, music: music && { ...music }, voice: voice && { ...voice } }), was = now(), cut = cuts[at], one = cuts.length > 1 ? "The clip" : "It", length = () => `${one} is ${moment(cuts[at].to - cuts[at].from)} long now.`;
+      const moves = (end, to) => { if (to < 0 || to > cut.seconds || (end === "from" ? to >= cut.to : to <= cut.from)) return `${one} is only ${moment(cut.to - cut.from)} long.`; change(moved(cut, end, to)); prior = was; return length(); };
+      if (what === "undo") { if (!prior) return "There is nothing to take back yet."; ({ cuts, at, shape, chosen, music, voice } = prior); prior = null; changed(); return "Taken back."; }
+      if (what === "long") return `The video is ${moment(lengthOf(cuts))} long.`; if (what === "head") return moves("from", cut.from + seconds); if (what === "tail") return moves("to", cut.to - seconds); if (what === "keepfirst") return moves("to", cut.from + seconds); if (what === "keeplast") return moves("from", cut.to - seconds);
+      if (what === "from" || what === "to") { const to = readMoment(when); return to === null ? "Say the moment like 0:20." : moves(what, to); } if (what === "span") { const from = readMoment(when), to = readMoment(value); if (from === null || to === null || from >= to || to > cut.seconds) return `${one} is only ${moment(cut.seconds)} long.`; change(moved(moved({ ...cut, from: 0, to: cut.seconds }, "to", to), "from", from)); prior = was; return length(); }
+      if (what === "half") { const many = cuts.length; ui.half.click(); if (cuts.length === many) return "This clip is too short to cut in two."; prior = was; return "Two clips now. Move the ends to leave out what is between them."; }
+      if (what === "sound") { if (!cut.sound) return "This clip has no sound."; change({ ...cut, keep: value }); prior = was; return value ? "Its own sound is back." : "It is silent now."; }
+      if (what === "song") { void pickSong(); return "Choose the music. I turn it down while I speak and let it end softly."; } if (what === "nosong") { if (!music) return "There is no music in it."; music = null; changed(); prior = was; return "The music is out."; }
+      if (what === "loud") { if (!music) return "There is no music in it yet."; music.volume = Math.max(5, Math.min(100, music.volume + value)); ui.loud.value = String(music.volume); changed(); prior = was; return value > 0 ? "The music is louder now." : "The music is quieter now."; }
+      if (what === "say") { ui.words.value = value; void speak(); return `I'm putting “${value}” over it.`; } if (what === "voice") { ui.words.focus(); return "What should I say? Write it there, or tell me: say, and then the words."; } if (what === "novoice") { if (!voice) return "My voice is not in it."; voice = null; changed(); prior = was; return "My words are out."; }
+      if (what === "shape") { shape = value; chosen = true; changed(); prior = was; return `The video is ${value} now.`; } if (what === "remove") { ui.remove.click(); if (cuts.length) prior = was; return cuts.length ? "That clip is out." : "The page is empty again."; } if (what === "again") { clear(); return "The page is empty again. Your own videos stay where they are."; }
+      if (what === "only") { void build(true); return "I'm taking out the sound. Then listen to it, and say “save it”."; } if (what === "save" && made) { void save(); return "Choose where to keep it."; }
+      void build(false); return what === "save" ? "I'm making the video first. Then look at it, and say “save it”." : "I'm making the video. Then look at it, and say “save it”.";
+    },
     /** @param wish from parseMovieRequest */
     open(wish = {}) { if (!root.open) root.showModal(); if (!busy) say(host.missing()); render(); if (wish.focus === "voice" && cuts.length) ui.words.focus(); else if (wish.focus === "music" && cuts.length) ui.song.focus(); else root.querySelector("h2")?.focus({ preventScroll: true }); },
     /** One of her own films, sent over from the Studio. */

@@ -157,7 +157,18 @@ export function createCollageView(root, host) {
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.stage);
 
   return {
-    get isOpen() { return root.open; }, get count() { return photos().length; },
+    get isOpen() { return root.open; }, get count() { return photos().length; }, get look() { const { gap, round, words } = state; return { gap, round, words, backs: Object.keys(BACKS) }; },
+    /** PAPER-TALK-1: what was said about the collage. @param wishes from collageNext  @returns what she says */
+    said(wishes) {
+      if (!root.open) this.open(); const n = photos().length; let words = "";
+      for (const { do: what, value } of [wishes].flat()) {
+        if (what === "add") { ui.files.click(); return n >= MOST ? `A collage holds ${MOST} photos, and it is full.` : `Choose the photos. If nothing opens, press ${n ? "Add photos" : "Choose photos"}.`; } if (what === "shape") { if (state.shape !== value) change("", () => { state.shape = value; }); words = `The shape is ${SHAPES[value].name.toLowerCase()} now.`; continue; }
+        if (!n) return "There are no photos in it yet. Choose some first."; if (what === "save") { ui.save.click(); return "I'm saving it as a picture."; } if (what === "undo") { if (!before.length) return "There is nothing to take back yet."; undo(); return "Taken back."; } if (what === "over") { ui.fresh.click(); return "The page is empty again. Choose the next photos."; }
+        if (what === "mix") { if (n < 2) return "That needs two photos or more."; ui.mix.click(); return "I mixed them."; } if (what === "layout") { const list = [...ui.layouts.children].map(node => node.dataset.layout), next = list[(list.indexOf(state.layout) + 1) % list.length]; if (!next || next === state.layout) return "There is only one layout for this many photos."; change("", () => { state.layout = next; }); return "Here is another layout."; }
+        change("", () => { state[what] = value; }); words = what === "gap" ? value ? words || "The border is there now." : "There is no border now." : what === "round" ? value ? "The corners are round now." : "The corners are straight now." : what === "words" ? value ? `It says “${value}” now.` : "The words are gone." : `Behind the photos it is ${BACKS[value].name.toLowerCase()} now.`;
+      }
+      return words;
+    },
     /** @param wish what parseCollageRequest found, and the photo of the chat as `file` */
     open({ shape, side: beside, file } = {}) {
       if (shape && shape !== state.shape) { if (photos().length) remember(""); state.shape = shape; } if (beside) { state.side = true; settle(); }
