@@ -6,12 +6,13 @@
  * translator" were not. say-in.mjs asks here for what goes on from before.
  * Pure: no page, no sound, no model.
  */
+import { kept } from "./kept-pattern.mjs";
 import { ANY, COUNTRY, FOLK, KNOWN, NAMES, key, plain, spokenBy, spokenIn, tongue } from "./tongues.mjs";
 
 const AND = "(?:(?:and|ok|okay|so|but|then|now|also|hey|athena|please|well|um|uh|wait|cool|great|nice|thanks|thank you|perfect|oh),? )*", ASK = "(?:(?:can|could|would|will) you (?:please )?(?:tell me |teach me |show me )?|please |tell me |show me |teach me (?=how to say)|i (?:want|need|would like|'d like) to know )?";
 const LAST = /(?:[, ]+(?:please|athena|for me|again|then|too|as well|out loud|aloud|now|instead|thanks|thank you))+$/;
 /** A question without what people put around it. */
-const light = text => plain(text).replace(/^(?:(?:hey |ok |okay )?athena,? )?/, "").replace(/[\s?!.,;:]+$/, ""), core = text => plain(text).replace(new RegExp(`^${AND}${ASK}`), "").replace(LAST, "").replace(/[\s?!.,;:]+$/, "");
+const light = text => plain(text).replace(/^(?:(?:hey |ok |okay )?athena,? )?/, "").replace(/[\s?!.,;:]+$/, ""), core = text => plain(text).replace(kept(`^${AND}${ASK}`), "").replace(LAST, "").replace(/[\s?!.,;:]+$/, "");
 const SOMEONE = "(?:him|her|them|(?:my|his|her|our|the) (?:mother|father|sister|brother|son|daughter)[ -]in[ -]law|(?:my|the|our|this|that|a|an|his|their) (?:(?:taxi|cab|bus|hotel|front|police|room|shop|store|flight|bank|nice|little|old|young|other|next|best|whole|older|younger) )?[a-z]+|someone|somebody|people)";
 
 // ── Which language the talk is about ────────────────────────────
@@ -75,10 +76,10 @@ export function goesOn(text, before, { was: last, known }) {
   const raw = String(text ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null;
   const two = inOne(raw, before); if (two && !WITHIN.test(core(raw))) return goesOn(two.text, two.before, { was: back => back ? last(back - 1) : null, known });
   // "How do they say thank you in Mexico", "how would a French person say I'm hungry".
-  const land = new RegExp(`^${AND}${ASK}how (?:do|would) (?:they|you|i|we|people|locals) say (.{1,160}?) in ${COUNTRY}$`).exec(plain(raw)), who = new RegExp(`^${AND}${ASK}how (?:do|would|does) (?:a|an|the|some|most) ?${NAMES} (?:person|man|woman|guy|speaker|people|speakers|native) say (.{1,160})$`).exec(plain(raw).replace(LAST, ""));
+  const land = kept(`^${AND}${ASK}how (?:do|would) (?:they|you|i|we|people|locals) say (.{1,160}?) in ${COUNTRY}$`).exec(plain(raw)), who = kept(`^${AND}${ASK}how (?:do|would|does) (?:a|an|the|some|most) ?${NAMES} (?:person|man|woman|guy|speaker|people|speakers|native) say (.{1,160})$`).exec(plain(raw).replace(LAST, ""));
   if (land && !VAGUE.test(land[1])) return { words: written(raw, land[1]), ...tongue(spokenIn(land[2])), sure: true };
   if (who && !VAGUE.test(who[2])) return { words: written(raw, who[2]), ...tongue(who[1]), sure: true };
-  const folk = new RegExp(`^${AND}${ASK}how (?:do|would) ${FOLK} say (.{1,160})$`).exec(plain(raw).replace(LAST, "")); if (folk && !VAGUE.test(folk[2])) return { words: written(raw, folk[2]), ...tongue(spokenBy(folk[1])), sure: true };
+  const folk = kept(`^${AND}${ASK}how (?:do|would) ${FOLK} say (.{1,160})$`).exec(plain(raw).replace(LAST, "")); if (folk && !VAGUE.test(folk[2])) return { words: written(raw, folk[2]), ...tongue(spokenBy(folk[1])), sure: true };
   let said = core(raw); if (!said) return null;
   // The language named at the end counts, and so does the place.
   const named = WITHIN.exec(said), own = named ? tongue(named[1] ?? spokenIn(named[2])) : null; if (named) said = said.slice(0, named.index).replace(LAST, "");
@@ -135,7 +136,7 @@ const line = (means, [is, sound]) => `- ${means}: **${is}**, say *${sound}*`;
 export function manyWays(text, before, { was: last, known }) {
   const raw = String(text ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null;
   const two = inOne(raw, before); if (two && PHRASES.test(core(two.text))) return manyWays(two.text, two.before, { was: back => back ? last(back - 1) : null, known });
-  const both = new RegExp(`( in ${ANY}),? (?:and|or) (?:how (?:do|would) (?:you|i) say (?:it|that) |what(?:'?s| is) (?:it|that) )?in (${ANY})$`), said = core(raw).replace(both, "$1 and $2"), into = INTO.exec(said) ?? INTO.exec(light(raw)), round = into ? null : ROUND.exec(said) ?? ROUND.exec(light(raw));
+  const both = kept(`( in ${ANY}),? (?:and|or) (?:how (?:do|would) (?:you|i) say (?:it|that) |what(?:'?s| is) (?:it|that) )?in (${ANY})$`), said = core(raw).replace(both, "$1 and $2"), into = INTO.exec(said) ?? INTO.exec(light(raw)), round = into ? null : ROUND.exec(said) ?? ROUND.exec(light(raw));
   if (into || round) {
     let it = (into ?? round)[1].replace(/^(?:the (?:word|phrase|words) )/, "");
     if (/^(?:it|that|this|the same|same thing)$/.test(it)) it = before[0] ? last(0)?.words ?? "" : "";
@@ -177,7 +178,7 @@ const list = names => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).
 const ONE = new RegExp(`^(?:(?:do|can|could) you|are you able to|what can you) (?:also |even |actually )?(?:speak|say|know|talk|understand|write|read|say things in|translate)(?: (?:any|some|a little|fluent|good))?(?: (?:in|to|into|from))? ${NAMES}(?: (?:well|fluently|out loud|aloud|too|language))?$`);
 const WHICH = /^(?:(?:what|which|how many)(?: (?:other|foreign|different|all))* languages? (?:do|can|are) you (?:all |also )?(?:speak|know|understand|talk|write|read|translate|say things in|able to speak)(?: (?:in|to|from|into))?|(?:what|which|how many) languages? (?:does athena|can i (?:use|translate|ask for)|do you have|are there)(?: (?:speak|know))?|(?:do|can) you (?:speak|know|understand|talk)(?: in)? (?:any )?(?:other|another|foreign|different|more|multiple|many) languages?|list (?:all )?(?:the |your )?languages(?: you (?:know|speak))?)(?: (?:out loud|aloud))?$/;
 function spoken(raw, speaks) {
-  const said = plain(raw).replace(new RegExp(`^${AND}`), ""), loud = /\b(?:out loud|aloud)\b/.test(said), can = ALOUD.filter(code => speaks.includes(code));
+  const said = plain(raw).replace(kept(`^${AND}`), ""), loud = /\b(?:out loud|aloud)\b/.test(said), can = ALOUD.filter(code => speaks.includes(code));
   const voice = can.length ? `Out loud I speak English, ${called(can)}.` : `Out loud I speak English. Spanish, French, Italian and Portuguese come with the download “Other languages, for the translator”.`;
   if (WHICH.test(said)) return loud ? `${voice} All the others I write on the screen, with how to say them.` : `I write and answer in English, ${called(WRITES)}. I also know everyday phrases, with how to say them, in ${called(["nl", "ja", "zh", "ko", "ru", "ar", "hi"])}.\n\n${voice}\n\nFor a talk with somebody who speaks another language, say “open the translator”.`;
   const one = ONE.exec(said); if (!one) return ""; const { code, name } = tongue(one[1]);
@@ -205,7 +206,7 @@ const notBetween = name => `The translator does not hear ${name} yet. Ask me for
  */
 export function tongueTalk(text, before = [], { speaks = [], last = "", shown = false, known = () => null } = {}) {
   const raw = String(text ?? "").trim(); if (!raw || raw.length > 200 || /\n/.test(raw)) return null;
-  const whole = core(raw), loose = plain(raw).replace(new RegExp(`^${AND}`), "");
+  const whole = core(raw), loose = plain(raw).replace(kept(`^${AND}`), "");
   const told = spoken(raw, speaks); if (told) return { reply: told };
   const items = ITEMS.exec(whole); if (items) return { list: items[1] ?? items[3], ...tongue(items[2] ?? items[4]) };
   const open = OPEN.exec(whole) ?? OPEN.exec(loose); if (open) { const said = open.slice(1).find(Boolean), name = said ? tongue(said).name : theirTongue(before); return name && !BETWEEN.test(name) ? { reply: notBetween(name) } : { pair: name ? [name] : [] }; }

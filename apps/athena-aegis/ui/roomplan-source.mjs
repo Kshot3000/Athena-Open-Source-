@@ -4,12 +4,13 @@
  * room?". Only whole sentences about a room and its furniture; decorating
  * ideas, a party in the living room and paint for its walls go on as before.
  */
+import { keptAll as keptFormAll } from "./kept-pattern.mjs";
 import { FOOT, LARGEST, SMALLEST, THINGS, fitsIn, isMetric, readLength, showLength } from "./roomplan-logic.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|well|now|um|uh)[, ]+)*(?:athena[,:]? )?(?:(?:(?:can|could|would|will) (?:you|we|i)|let's|let us|i want to|i'd like to|i would like to|i need to|we want to|i want you to|help me(?: to)?|how (?:do|can|should) i) )*(?:please )?(?:help me(?: to)? )?/, TAIL = /(?:,? (?:please|for (?:me|us)|now|to scale|athena|por favor|bitte|per favore|s'il te plaît))*[.?!\s]*$/u;
 const NUMBER = { four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, twenty: 20 }, COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, my: 1, the: 1, our: 1, some: 1 };
 const tidy = content => String(content ?? "").toLowerCase().replace(/[‘’′`´]/g, "'").replace(/[“”″]|''/g, "\"").replace(/\s+/g, " ").trim().replace(/^[¡¿]\s*/, "").replace(COURTESY, "").replace(TAIL, "")
-  .replace(new RegExp(`\\b(${Object.keys(NUMBER).join("|")})(?= (?:by|x|feet|foot|ft)\\b)|(?<=\\b(?:by|x) )(${Object.keys(NUMBER).join("|")})\\b`, "g"), word => NUMBER[word]).replace(/(\d) and a half/g, "$1.5").replace(/(\d)-(?=(?:foot|feet|ft|inch|by|meter|metre)\b)/g, "$1 ").replace(/(\d ?(?:by|x))-/g, "$1 ");
+  .replace(keptFormAll(`\\b(${Object.keys(NUMBER).join("|")})(?= (?:by|x|feet|foot|ft)\\b)|(?<=\\b(?:by|x) )(${Object.keys(NUMBER).join("|")})\\b`, "g"), word => NUMBER[word]).replace(/(\d) and a half/g, "$1.5").replace(/(\d)-(?=(?:foot|feet|ft|inch|by|meter|metre)\b)/g, "$1 ").replace(/(\d ?(?:by|x))-/g, "$1 ");
 
 /* ---- Sizes ---- */
 const UNIT = "(?:'|\"|cm\\b|mm\\b|m\\b|ft\\b|feet\\b|foot\\b|in\\b(?= ?(?:by|x|,|$|wide|long))|inch(?:es)?\\b|centim\\p{L}*|met(?:er|re|ro)s?\\b|mètres?\\b|metri\\b|pies\\b|zoll\\b|fuß\\b)", LONG = `\\d{1,4}(?:[.,]\\d{1,2})?(?: ?(?:'|ft|feet|foot) ?(?:and )?\\d{1,2} ?(?:"|in\\b|inch(?:es)?\\b)?| ?${UNIT})?`;
@@ -83,7 +84,7 @@ export function parseRoomplanRequest(content, { region = globalThis.navigator?.l
   for (const [form, rooms] of OTHER) { const hit = form.exec(text); if (!hit) continue; const kind = Object.entries(rooms).find(([, names]) => new RegExp(`^(?:${names})$`, "u").test(hit[1].trim()))?.[0]; if (kind) return { kind, ...size }; }
   return null;
 }
-const tidyFit = said => said.replace(/[?.!\s]+$/, "").replace(/ (?:please|athena)$/, "").replace(/\s+/g, " ").replace(/(\d)-(?=(?:foot|feet|ft|inch|by|meter|metre)\b)/g, "$1 ").replace(new RegExp(`\\b(${Object.keys(NUMBER).join("|")})(?= (?:by|x|feet|foot|ft)\\b)|(?<=\\b(?:by|x) )(${Object.keys(NUMBER).join("|")})\\b`, "g"), word => NUMBER[word]);
+const tidyFit = said => said.replace(/[?.!\s]+$/, "").replace(/ (?:please|athena)$/, "").replace(/\s+/g, " ").replace(/(\d)-(?=(?:foot|feet|ft|inch|by|meter|metre)\b)/g, "$1 ").replace(keptFormAll(`\\b(${Object.keys(NUMBER).join("|")})(?= (?:by|x|feet|foot|ft)\\b)|(?<=\\b(?:by|x) )(${Object.keys(NUMBER).join("|")})\\b`, "g"), word => NUMBER[word]);
 const sized = ({ w, d }) => !w ? {} : [w, d].some(n => n < SMALLEST || n > LARGEST) ? { wrong: true } : { w, d };
 
 /** What is said while the page is open. */

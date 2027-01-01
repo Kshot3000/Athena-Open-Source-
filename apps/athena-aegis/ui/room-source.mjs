@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * AR-1: when the owner asks to see Athena in their own room, and what she
  * says about it. The camera waits for "Turn on camera" every time.
@@ -18,7 +19,7 @@ const ROOM = "(?:my|the|this|our) (?:\\w+ )?(?:room|house|home|kitchen|office|be
 /** { size } or null. */
 export function parseRoomRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 100 || /[\n\r]/.test(raw)) return null;
-  const text = fold(raw).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|with me|for me)$/, ""), is = pattern => new RegExp(`^(?:${pattern})$`).test(text);
+  const text = fold(raw).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|with me|for me)$/, ""), is = pattern => kept(`^(?:${pattern})$`).test(text);
   if (/^\/(?:ar|room)\b/.test(text)) return { size: /\b(?:table|desk|small)\b/.test(text) ? "small" : "life" };
   if (is("(?:open|start|show me|turn on|use|try)(?: the)? (?:ar|augmented reality)(?: mode| view)?") || is("(?:show me |let me see )?(?:you|yourself|athena) in (?:ar|augmented reality)")) return { size: "life" };
   for (const [size, where] of [["small", `(?:on|onto) ${TABLE}`], ["life", `(?:in|into|to|inside) ${ROOM}`], ["life", "(?:in front of|next to|beside) me"]])

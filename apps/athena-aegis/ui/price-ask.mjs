@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * NOW-WORDS-1: questions about prices, the way people ask them.
  *
@@ -9,7 +10,7 @@ const plain = text => String(text ?? "").replace(/[’‘`]/g, "'").replace(/\s+
   .replace(/^(?:(?:hey|hi|ok|okay|so|and)[ ,]+)*(?:athena[ ,]+)?(?:please )?(?:(?:can|could|would|will) you (?:please )?)?(?:(?:tell|show|give) me |check |do you know )?(?:if |whether )?/i, "")
   .replace(/^(what|how|where)(?:'s|s)(?= )/i, "$1 is").replace(/(?:[ ,]+(?:please|athena|for me))+$/i, "");
 const WHEN = "(?: (?:right now|now|today|currently|at the moment|this morning|this afternoon|yesterday|so far))*";
-const make = source => new RegExp(`^(?:${source})${WHEN}$`, "i");
+const make = source => kept(`^(?:${source})${WHEN}$`, "i");
 const NAME = "(?:the |my )?(.{1,40}?)(?:'s)?", STOCK = "(?: (stocks?|shares?|stock price|share price|price))?";
 const UP = "(?:up|higher|in the green|rising|climbing|going up|gone up|rise|risen|go up|climb|rally|rallying)", DOWN = "(?:down|lower|in the red|falling|dropping|crashing|going down|gone down|fall|fallen|drop|dropped|go down|crash|crashed)";
 const MOVES = [make(`(?:is|are|did|has|have) ${NAME}${STOCK}(?: (?:close|finish|closed|end))? (?:(${UP})|(${DOWN}))(?: or (${UP}|${DOWN}|not))?`)];

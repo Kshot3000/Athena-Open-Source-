@@ -6,6 +6,7 @@
  * Directions are the ecliptic of J2000 turned for drawing: x is the spring
  * equinox, y is up (north of the planets' plane).
  */
+import { kept } from "./kept-pattern.mjs";
 import * as A from "./vendor/sky/astronomy.min.js";
 
 export const AU_KM = 149597870.7, LIGHT_AU_S = 499.004784, DAY = 86400000;
@@ -91,11 +92,11 @@ export function parseSolarRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /[\n\r]/.test(raw)) return null;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[?!.\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|now|right now|in 3d)$/, "");
   if (/^\/(?:solar|planets)$/.test(text) || /^(?:show(?: me)?|open|pull up|bring up|explore|see|tour|take me (?:to|through|around|on a tour of)|fly (?:me )?(?:through|around)|give me a tour of) (?:the |our |a )?(?:whole )?(?:3d )?(?:solar system|orrery)(?: tour| view)?$/.test(text) || /^(?:where are (?:all )?the planets|show me where the planets are)$/.test(text)) return { body: null, sizes: false };
-  if (/^(?:compare|line up|show me) (?:the )?(?:sizes? of (?:all )?the planets|planets? sizes?|planets (?:by size|side by side))$/.test(text) || /^how big are (?:all )?the planets$/.test(text) || new RegExp(`^(?:compare the sizes? of (?:the )?(?:${NAMES}) (?:and|with|to) (?:the )?(?:${NAMES})|how big is (?:the )?(?:${NAMES}) (?:compared (?:to|with)|next to) (?:the )?(?:${NAMES}))$`).test(text)) return { body: null, sizes: true };
+  if (/^(?:compare|line up|show me) (?:the )?(?:sizes? of (?:all )?the planets|planets? sizes?|planets (?:by size|side by side))$/.test(text) || /^how big are (?:all )?the planets$/.test(text) || kept(`^(?:compare the sizes? of (?:the )?(?:${NAMES}) (?:and|with|to) (?:the )?(?:${NAMES})|how big is (?:the )?(?:${NAMES}) (?:compared (?:to|with)|next to) (?:the )?(?:${NAMES}))$`).test(text)) return { body: null, sizes: true };
   const then = /^(?:show me|where (?:are|were|will)|what did|open) (?:the )?(?:planets|solar system)(?: (?:stand|look like|be|stood))? (?:on|for|from) (.+)$/.exec(text), day = then && dayFrom(then[1]); if (day) return { body: null, sizes: false, day };
   if (/^(?:show me|let me see|let's see) (?:all )?(?:the |our )?planets$/.test(text)) return { body: null, sizes: false };
-  const seen = new RegExp(`^(?:(?:show me|let me see|let's see) (?:the )?(${SHOWN})|what does (?:the )?(?:planet )?(${SHOWN}) look like)$`).exec(text); if (seen) return { body: seen[1] ?? seen[2], sizes: false };
-  const go = new RegExp(`^(?:(?:take|fly|bring) me to|fly to|go to|travel to|visit|zoom (?:in )?(?:to|on)|let's (?:go to|visit|fly to)|\\/planets) (?:the )?(?:planet |moon )?(${NAMES})(?: planet)?$`).exec(text)?.[1] ?? new RegExp(`^show me (?:(?:the )?planet (${NAMES})(?: up close)?|(?:the )?(${NAMES}) (?:up close|close up|from space|in the solar system))$`).exec(text)?.slice(1).find(Boolean) ?? (/^show me (?:the rings of saturn|saturn's rings)$/.test(text) ? "saturn" : null);
+  const seen = kept(`^(?:(?:show me|let me see|let's see) (?:the )?(${SHOWN})|what does (?:the )?(?:planet )?(${SHOWN}) look like)$`).exec(text); if (seen) return { body: seen[1] ?? seen[2], sizes: false };
+  const go = kept(`^(?:(?:take|fly|bring) me to|fly to|go to|travel to|visit|zoom (?:in )?(?:to|on)|let's (?:go to|visit|fly to)|\\/planets) (?:the )?(?:planet |moon )?(${NAMES})(?: planet)?$`).exec(text)?.[1] ?? kept(`^show me (?:(?:the )?planet (${NAMES})(?: up close)?|(?:the )?(${NAMES}) (?:up close|close up|from space|in the solar system))$`).exec(text)?.slice(1).find(Boolean) ?? (/^show me (?:the rings of saturn|saturn's rings)$/.test(text) ? "saturn" : null);
   return go ? { body: go, sizes: false } : null;
 }
 /** A name typed in the view. */

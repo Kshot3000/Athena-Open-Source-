@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * RECIPE-SCALE-1: "make that for 2 people", right after her lasagna for six. The
  * small model turned a pound and a half of meat into a quarter pound, and it
@@ -13,7 +14,7 @@ const TIMES = [[/^(?:cut|make|split) (?:it|that|this|the recipe) in half$|^half 
 
 /** { people } or { by, words } for what was asked, else null. */
 export function asksForServings(text) {
-  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, ""), bare = said.replace(new RegExp(`^${LEAD}`, "i"), "").replace(/ please$/i, "");
+  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, ""), bare = said.replace(kept(`^${LEAD}`, "i"), "").replace(/ please$/i, "");
   const times = TIMES.find(([pattern]) => pattern.test(bare)); if (times) return { by: times[1], words: times[2] };
   const m = FOR.map(pattern => pattern.exec(said)).find(Boolean); if (!m) return null;
   const people = PEOPLE[m[1].toLowerCase()] ?? Number(m[1]); return people > 0 && people <= 60 ? { people } : null;

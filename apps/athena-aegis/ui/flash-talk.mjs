@@ -6,6 +6,7 @@
  * almost all of this counts only while there is a set it fits, so talk about
  * other cards stays talk. Fixed rules, no model.
  */
+import { kept } from "./kept-pattern.mjs";
 import { CARDS, END, MOST, NOT_A_KIND, NUMBERS, START, USUAL, WISH, flashAnswer, halves, parseFlashRequest as parsePlain, readList } from "./flash-source.mjs";
 import { readyFor } from "./flash-ready.mjs";
 import { LIMITS, hardest, nextDay, practice, todays, whole } from "./flash-store.mjs";
@@ -146,7 +147,7 @@ function readFollow(plain, lately, flash) {
 export function parseFlashRequest(content, own = "en", { flash = null, lately = null } = {}) {
   const raw = String(content ?? "").trim().replace(/[’‘]/g, "'"), sets = flash?.sets ?? []; if (!raw || raw.length > 20_000) return null;
   const given = readGiven(raw, sets); if (given) return given; if (raw.length > 400 || /\n/.test(raw)) return null;
-  const text = squeeze(raw).replace(START, "").replace(END, ""), plain = text.replace(new RegExp(`^${WISH}`, "i"), ""), flashy = FLASH.test(text);
+  const text = squeeze(raw).replace(START, "").replace(END, ""), plain = text.replace(kept(`^${WISH}`, "i"), ""), flashy = FLASH.test(text);
   const follow = lately && flash ? readFollow(plain, lately, flash) : null; if (follow) return follow;
   const last = lately ? flash?.get(lately.set) ?? (typeof lately.made === "string" && sets[0]?.id !== lately.made ? sets[0] : null) ?? null : null, ids = list => list.map(({ id }) => id);
   const pair = readOne(plain, sets, lately); if (pair) return pair.do === "put" && !pair.ids.length && !pair.name && last ? { ...pair, ids: [last.id] } : pair;

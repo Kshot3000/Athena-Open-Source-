@@ -5,11 +5,12 @@
  * "Cell phones: what's the right age to start" (no fixed age, and the PhoneReady questions). A wet phone: the same as
  * in small-worries.mjs.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => keptForm(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can) (?:i|we) (?:even )?do(?: (?:now|about (?:it|this|that|him|her|them)))?|what now|any (?:advice|tips|ideas|suggestions)|i dont know what to do|help(?: me)?";
 const SAY = "(?:how|what) (?:do|should|can) i (?:even )?(?:say|tell|put|word)(?: (?:it|this|that|him|her|them))?(?: to (?:him|her|them))?(?: without .{2,30})?|should i (?:say (?:something|anything)|tell (?:him|her|them)|bring it up|let it go)";
 const HE = ["he", "him", "his"], SHE = ["she", "her", "her"], THEY = ["they", "them", "their"];

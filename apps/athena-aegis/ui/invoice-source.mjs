@@ -3,6 +3,7 @@
  * them already ("Invoice Sarah for 3 hours of gardening at $40"), and what she
  * says. Fixed rules, no model, no DOM.
  */
+import { keptAll } from "./kept-pattern.mjs";
 import { DAYS, LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
@@ -99,7 +100,7 @@ const DOZENS = { a: 12, "half a": 6, two: 24, three: 36, four: 48, five: 60, six
 function countedOut(text) {
   const num = said => Number(String(said).replace(/[^\d.]/g, "")), tell = value => String(Math.round(value * 1e4) / 1e4), many = said => /^\d/.test(said) ? num(said) : numberOf(said);
   const N = String.raw`(\d[\d,]*(?:\.\d+)?)`, C = String.raw`([$€£]?\d[\d,]*(?:\.\d+)?(?: (?:dollars?|bucks|euros?|pounds?)\b)?)`, EACH = "(?:an?|per|each|every)", FEW = "two|three|four|five|six|seven|eight|nine|ten|twelve";
-  let said = saidFigures(text); const put = (form, to) => { said = said.replace(new RegExp(form, "giu"), to); };
+  let said = saidFigures(text); const put = (form, to) => { said = said.replace(keptAll(form, "giu"), to); };
   put(String.raw`([$€£]) ?${N} ?k\b`, (_, sign, figure) => `${sign}${tell(num(figure) * 1000)}`); put(String.raw`(?<![\p{L}\d$€£.])${N} ?k (?=(?:for|dollars|bucks)\b)`, (_, figure) => `$${tell(num(figure) * 1000)} `);
   put(String.raw`\b(?:a|one) (?:dollar|buck) (fifty|ten|twenty[- ]five|twenty|thirty|forty|sixty|seventy[- ]five|seventy|eighty|ninety|\d\d)\b`, (_, part) => `$1.${String(many(part)).padStart(2, "0")}`);
   put(String.raw`(?<=(?:at|for|@|x) )${N} ?(?:cents?|¢)(?= (?:each|apiece|an?|per)\b|$)`, (_, figure) => `$${(num(figure) / 100).toFixed(2)}`);

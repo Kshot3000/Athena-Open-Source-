@@ -5,6 +5,7 @@
  * copied, saved or sent. Athena has pieces of her own too (MUSIC-2,
  * music-pieces.mjs).
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { PIECES, notesOf, pieceById } from "./music-pieces.mjs";
 import { ENDLESS } from "./music-sounds.mjs";
 import { opensOutside } from "./music-talk.mjs";
@@ -110,7 +111,7 @@ export function parseMusicRequest(content, { playing = false, piece = null, now 
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 90 || /[\n\r]/.test(raw)) return null;
   const ending = withEnd(raw, rest => parseMusicRequest(rest, { playing, piece }), now); if (ending) return ending;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/,? please$/, "");
-  const it = `(?:the |this |that |my )?(?:music|song|tune|track|playback|piece${playing ? "|sounds?|rain|waves|noise|(?:white|brown) noise" : ""})`, is = pattern => new RegExp(`^(?:${pattern})$`).test(text);
+  const it = `(?:the |this |that |my )?(?:music|song|tune|track|playback|piece${playing ? "|sounds?|rain|waves|noise|(?:white|brown) noise" : ""})`, is = pattern => keptForm(`^(?:${pattern})$`).test(text);
   if (is(`(?:pause|hold|mute|quiet) ${it}|${playing ? "pause(?: it)?|quiet" : "$^"}`)) return { control: "pause" };
   if (is(`(?:stop|end|turn off|switch off|shut off|kill|close) ${it}|turn ${it} off|stop playing(?: ${it})?${playing ? "|stop it" : ""}`)) return { control: "stop" };
   if (is(`(?:resume|continue|unpause|restart) ${it}|(?:keep|go on) playing(?: ${it})?${playing ? "|resume|unpause|play on|go on|continue" : ""}`)) return { control: "resume" };
@@ -158,7 +159,7 @@ const NOT_HERS = "thunder\\w*|storm|fire|fireplace|campfire|forest|woods|jungle|
 function soundOf(text) {
   const bare = text.replace(/ (?:for|while|to help|so|to) (?:me|us|my|the|i|we|sleep\w*|work\w*|study\w*|fall\w*|relax\w*|bed|baby|a)\b.*$/, "");
   const alone = /^(?:some )?(?:(?:(rain)|(?:ocean|sea|wave|(waves))) sounds?|(white|brown) noise)$/.exec(bare); if (alone) return { play: true, piece: alone[1] ?? alone[3] ?? "waves" };
-  const asked = pattern => new RegExp(`^${HEAR} (?:some |the |a |an |of |me )*(?:${pattern})$`).exec(bare);
+  const asked = pattern => keptForm(`^${HEAR} (?:some |the |a |an |of |me )*(?:${pattern})$`).exec(bare);
   for (const [id, words] of Object.entries(HEARD)) if (asked(`${words}|${SOUND} of (?:the )?(?:${OF[id]})`)) return { play: true, piece: id };
   if (asked(`(?:nature|sleep|sleeping|sleepy|relaxing|calming|soothing|ambient|background|peaceful|natural) ${SOUND}`)) return { play: true, piece: "rain" };
   const other = asked(`(${NOT_HERS}) ${SOUND}|${SOUND} of (?:the |a )?(${NOT_HERS})`); return other ? { play: false, lacks: `${other[1] ?? other[2]} sounds` } : null;
@@ -177,7 +178,7 @@ export function parseMusicKind(content, { now = new Date() } = {}) {
   const ending = withEnd(raw, rest => parseMusicKind(rest), now); if (ending) return ending;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/,? please$/, "");
   // "Give me a rap" asks her to write one.
-  const hit = /^give /.test(text) ? null : new RegExp(`^${HEAR} (?:some |a |any |the |something |a bit of |a little )*(.{3,40})$`).exec(text); if (!hit) return null;
+  const hit = /^give /.test(text) ? null : keptForm(`^${HEAR} (?:some |a |any |the |something |a bit of |a little )*(.{3,40})$`).exec(text); if (!hit) return null;
   const about = hit[1].replace(/^(?:nice|good|great|famous|old|relaxing|calm|soft|quiet|gentle|beautiful|slow|happy|sad) /, ""), sort = pattern => new RegExp(`^(?:${pattern})${TUNE}?$`).test(about);
   const maker = new RegExp(`^(?:(?:music|songs?|pieces?) )?(?:(?:by|from) )?(${Object.keys(MAKERS).join("|")}|(?:[a-z]+ )?(?:${OTHERS}))(?: (?:music|songs?|pieces?))?$`).exec(about)?.[1];
   if (maker) return Object.hasOwn(MAKERS, maker) ? { play: true, pieces: MAKERS[maker] } : { play: false, lacks: maker.replace(/(^|\s)[a-z]/g, letter => letter.toUpperCase()), maker: true };

@@ -12,11 +12,12 @@
  * Lost or Stolen", "Make an Appointment at a Passport Agency". Deposit: nolo.com, "Get Your Security Deposit Back".
  * Battery: poison.org, "Button Battery Ingestion Triage and Treatment Guideline". Stove: alz.org, "Home Safety". Sushi: clevelandclinic.org, "Can Pregnant Women Eat Sushi", "Listeria in Pregnancy".
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => keptForm(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can) (?:i|we) (?:even )?do(?: (?:now|first|about (?:it|this|that|him|her|them)))?|what now|any (?:advice|tips|ideas|suggestions)|i dont know what to do|help(?: me)?";
 const BAD = "(?:is|are) (?:it|this|that|they) (?:really )?(?:bad|dangerous|serious|toxic|normal|an emergency)|should (?:i|we) (?:worry|be worried)";
 const ANY = /./;

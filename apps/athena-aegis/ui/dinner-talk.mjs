@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * DINNER-TALK-1: "what should I cook for dinner", "I have chicken and rice", "no oven", "my son hates onions".
  *
@@ -38,7 +39,7 @@ const ELSE = new RegExp(`^${LEAD}(?:(?:give me |show me |got |any |do you have )
 const FOOD = /^(?:chicken|rice|eggs?|potato(?:es)?|pasta|spaghetti|noodles|tomato(?:es)?|garlic|beans|chickpeas|lentils|beef|meat|red meat|fish|seafood|shrimp|tuna|salmon|pork|ham|bacon|lamb|turkey|cheese|milk|dairy|butter|bread|tortillas|soy|onions?|mushrooms?|(?:bell )?peppers?|cilantro|spinach|kale|broccoli|cauliflower|olives|pickles|mayo|mustard|corn|peas|carrots|celery|squash|zucchini|eggplant|cabbage|brussels sprouts|vegetables|veggies|greens|salad|soup|curry|tofu|spicy (?:food|things|stuff)|leftovers|avocado|coconut|nuts|peanut butter|apples?|bananas?|berries|strawberries|blueberries|raspberries|chocolate|cocoa|flour|oats|yogurt|cream|ice cream|fruit)$/;
 const foods = text => String(text ?? "").replace(/\b(?:it|anymore|at all|though|too|either|very much|so much|anything with|any|all|the|that much)\b/g, " ").split(/,| and | or /).map(one => one.replace(/\s+/g, " ").trim()).filter(Boolean);
 const disliked = said => { const names = foods(DISLIKES.exec(said)?.[1]); return names.length && names.every(name => FOOD.test(name)) ? names : []; };
-const bare = said => { const names = foods(said.replace(new RegExp(`^${LEAD}(?:maybe |some )?`), "")); return !/^(?:\w+ )?(?:no|not|without)\b/.test(said) && names.length > 0 && names.every(name => FOOD.test(name)); };
+const bare = said => { const names = foods(said.replace(kept(`^${LEAD}(?:maybe |some )?`), "")); return !/^(?:\w+ )?(?:no|not|without)\b/.test(said) && names.length > 0 && names.every(name => FOOD.test(name)); };
 const isPart = said => !/\b(?:what|how|which|list|bake)\b/.test(said) && (HAVE.test(said) || WITHOUT.test(said) || WISH.test(said) || ELSE.test(said) || disliked(said).length > 0 || bare(said));
 
 const DIET = /\b(?:allerg\w*|intoleran\w*|celiac|gluten|vegans?|vegetarians?|pescatarian|kosher|halal|diabet\w*|keto|low (?:carb|sodium)|diet|cholesterol|blood pressure|kidney|pregnan\w*|calories|lose weight|losing weight|eats?|eating|foods?|meals?|dinners?|lunch|breakfasts?|desserts?|snacks?|cook\w*|sweets|sugar|tacos|pizza|sushi|burgers?)\b/;

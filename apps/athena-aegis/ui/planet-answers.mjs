@@ -5,6 +5,7 @@
  * only its own follow-ups could ask it. Here the same figures (solar-source.mjs, NASA) answer a plain question, in miles and in
  * kilometers, and go along as facts when her model tells more. No model, no DOM.
  */
+import { kept } from "./kept-pattern.mjs";
 import { BODIES, PLANETS, bodyById, distanceAU, lightTime, the, AU_KM } from "./solar-source.mjs";
 import { withTopic } from "./it-is.mjs";
 
@@ -115,7 +116,7 @@ export function planetAnswer(text, earlier = [], now = new Date()) {
   let said = flat(raw), weight = null;
   const heavy = /^(?:if )?i weigh (?:about )?(\d{2,3}) ?(pounds|lbs?|kg|kilos?|kilograms)? ?(?:and |then |so )?/.exec(said); if (heavy) { said = said.slice(heavy[0].length).replace(/^(?:what|how much) (?:is that|would that be) on /, "how much would i weigh on "); weight = [Number(heavy[1]), /^k/.test(heavy[2] ?? "") ? "kg" : "pounds"]; }
   // "What about Jupiter", after "how big is Mars".
-  const other = new RegExp(`^(?:what about |how about |and )?(?:the )?(?:planet )?(${NAMES})$`).exec(said)?.[1], asked = other && earlier.at(-1);
+  const other = kept(`^(?:what about |how about |and )?(?:the )?(?:planet )?(${NAMES})$`).exec(said)?.[1], asked = other && earlier.at(-1);
   if (asked && asked !== text) { const was = flat(asked), id = BODY.exec(was)?.[1]; if (id && id !== other && planetAnswer(asked, [], now)) return planetAnswer(was.replace(id, other), [], now) || (TOLD[other]?.(now) ?? ""); }
   if (said.length < 9 || !/^(?:how|whats?|which|who|when|why|about|something|a|everything|teach|talk|describe|is|does|do|has|have|can|could|are|name)\b/.test(said)) return "";
   if (!BODY.test(said)) said = flat(withTopic(said, earlier)) || onIt(said, earlier);

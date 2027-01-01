@@ -10,6 +10,7 @@
  * (reminder-moves.mjs), days off by planOff here. What repeats keeps its days
  * off itself (`off`, see routines.mjs), so it always comes back by itself.
  */
+import { kept } from "./kept-pattern.mjs";
 import { OTHER_ALARM, dueLabel, isKind } from "./athena-reminders.mjs";
 import { nextDate } from "./named-days.mjs";
 import { LEAD, TAIL, matching } from "./reminder-moves.mjs";
@@ -22,7 +23,7 @@ const KIND = "(reminder|timer|alarm)";
 // "My dentist reminder", "the reminder to call mom", "my 7am alarm".
 const REF = `(?:my|the|that|this|our) (?:${KIND} (?:to|about|for|called|at) (.{1,60}?)|(?:(.{1,60}?) )?${KIND})`;
 const PART = "(?:(?:the )?(?:text|name|words|wording|title|label|description|message) (?:of|for|on|in) )?";
-const re = pattern => new RegExp(`^${pattern}$`, "i");
+const re = pattern => kept(`^${pattern}$`, "i");
 
 // ---- its words ----
 const NAMED = [re(`(?:rename|relabel|retitle) ${REF} (?:to|as|into) (.+)`), re(`(?:change|edit|update|fix|correct|make|reword|switch|set) ${PART}${REF} (?:to (?:say|read|be called)|say|read|so (?:that )?it says):? (.+)`),

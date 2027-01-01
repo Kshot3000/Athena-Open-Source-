@@ -5,6 +5,7 @@
  * went to her model, which never sees other chats. Here they are answered from what each page keeps and from the chats on
  * this device. Nothing is guessed: what isn't there is said so, or the sentence goes on to the other tools.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { spanOf } from "./past-asks.mjs";
 import { GAMES } from "./scores-source.mjs";
 
@@ -95,9 +96,9 @@ export function madeAsk(text) {
   if ((m = OF_DAY.exec(said))) return put(m[1], m[4], [m[3]], m[2], true);
   if ((m = GO_ON.exec(said))) return put("continue", m[2], [m[1]], "", false);
   if ((m = WRITTEN.exec(said)) && !(/mail/i.test(m[2]) && !/ (?:to|i wrote to) /i.test(said))) return put("open", m[2], [m[1], m[3]], "", false);
-  if ((m = new RegExp(`^(?:open|show me|find|where(?:'s| is)|pull up|see) (?:${MINE} )?(\\p{L}+(?: \\p{L}+)?)'s (${NOUN})$`, "iu").exec(said)) && !/^(?:today|tomorrow|tonight|let|that|it|what)$/i.test(m[1])) return put("open", m[2], [m[1]], "", false);
+  if ((m = keptForm(`^(?:open|show me|find|where(?:'s| is)|pull up|see) (?:${MINE} )?(\\p{L}+(?: \\p{L}+)?)'s (${NOUN})$`, "iu").exec(said)) && !/^(?:today|tomorrow|tonight|let|that|it|what)$/i.test(m[1])) return put("open", m[2], [m[1]], "", false);
   // What is made in the Studio is asked for by its sort: "open my budget", "show me the presentation".
-  if ((m = new RegExp(`^(?:open|show me|find|where(?:'s| is)|pull up|bring up|see|go (?:back )?to) ${MINE} (presentation|slides|slide ?show|budget|report|spread ?sheet)$`, "i").exec(said))) return put("open", m[1], [], "", false);
+  if ((m = keptForm(`^(?:open|show me|find|where(?:'s| is)|pull up|bring up|see|go (?:back )?to) ${MINE} (presentation|slides|slide ?show|budget|report|spread ?sheet)$`, "i").exec(said))) return put("open", m[1], [], "", false);
   if ((m = FOUND.exec(said))) return { do: "recall", noun: m[1].toLowerCase(), words: "", when: (m[2] ?? "").toLowerCase(), sure: false, spoken: true };
   if ((m = /^what was (?:that|those|the) (?:(\p{L}+(?: \p{L}+)?) )?(sum|phrase|translation|recipe|ideas?|tips?|poem|story|joke|riddle|plan|names|letter)$/iu.exec(said.replace(/^what were/i, "what was")))) return { do: "recall", noun: m[2].toLowerCase(), words: m[1] ?? "", when: "", sure: false, spoken: true };
   if ((m = CLEARS.exec(said))) return { do: "clear" };

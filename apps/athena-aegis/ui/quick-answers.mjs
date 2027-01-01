@@ -4,6 +4,7 @@
 // function takes `now`. Anything this file is not sure about returns null and
 // goes to Athena as usual.
 
+import { kept } from "./kept-pattern.mjs";
 import { homeSooner, homeTalk } from "./home-talks.mjs";
 import { asideSaid } from "./passing.mjs";
 import { planetAnswer } from "./planet-answers.mjs";
@@ -165,8 +166,8 @@ const daysTo = (from, to) => Math.round((Date.UTC(to.getFullYear(), to.getMonth(
 function timeThere(text, now) {
   // "What time is it in London when it's 3pm here" is the same question, turned around.
   const ask = tidy(text).toLowerCase().replace(/[’]/g, "'").replace(/^(what(?:'s| is)? (?:the )?time (?:is it |will it be )?in .{2,30}?),? (?:when|if) ((?:it'?s|it is) .+)$/, "if $2 $1"), HOUR = "(noon|midnight|\\d{1,2}(?::\\d{2})? ?(?:am|pm|a\\.m\\.|p\\.m\\.)?)", PLACE = "([a-z .'-]{2,30}?)";
-  const there = new RegExp(`^(?:if|when) (?:it'?s|it is) ${HOUR}(?: (?:here|my time|for me|at home))?,? (?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be)? ?(?:in|for) ${PLACE}$`).exec(ask) ?? new RegExp(`^(?:what (?:time )?(?:is|will|would)|whats|what's) ${HOUR}(?: (?:here|my time|our time))?(?: be)? (?:in|for) ${PLACE}(?: time)?$`).exec(ask);
-  const here = there ? null : new RegExp(`^(?:if|when) (?:it'?s|it is) ${HOUR} in ${PLACE},? (?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be)? ?(?:here|for me|at home|my time)$`).exec(ask) ?? new RegExp(`^(?:what (?:time )?is|whats|what's) ${HOUR} (?:in )?${PLACE}(?: time)? (?:here|my time|in my time|for me)$`).exec(ask);
+  const there = kept(`^(?:if|when) (?:it'?s|it is) ${HOUR}(?: (?:here|my time|for me|at home))?,? (?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be)? ?(?:in|for) ${PLACE}$`).exec(ask) ?? kept(`^(?:what (?:time )?(?:is|will|would)|whats|what's) ${HOUR}(?: (?:here|my time|our time))?(?: be)? (?:in|for) ${PLACE}(?: time)?$`).exec(ask);
+  const here = there ? null : kept(`^(?:if|when) (?:it'?s|it is) ${HOUR} in ${PLACE},? (?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be)? ?(?:here|for me|at home|my time)$`).exec(ask) ?? kept(`^(?:what (?:time )?is|whats|what's) ${HOUR} (?:in )?${PLACE}(?: time)? (?:here|my time|in my time|for me)$`).exec(ask);
   const m = there ?? here, zone = m && placeZone(m[2]); if (!zone) return null;
   const parts = /^(\d{1,2})(?::(\d{2}))? ?([ap])?/.exec(m[1]), hour = m[1] === "noon" ? 12 : m[1] === "midnight" ? 0 : parts[3] ? Number(parts[1]) % 12 + (parts[3] === "p" ? 12 : 0) : Number(parts[1]), minute = Number(parts?.[2] ?? 0);
   if (hour > 23 || minute > 59 || parts?.[3] && Number(parts[1]) > 12) return null;
@@ -255,19 +256,19 @@ function sums(asked) {
   // "How do I split 950 with my roommate" has two who pay.
   const ask = inSigns(asked.replace(/^how (?:do|should|can|would|could) (?:i|we) (?=(?:split|divide) )/i, "").replace(/^((?:split|divide) .*\d.*?) with (?:my |a |an |the )?(?:(?:best |only |other )?(?:roommate|flatmate|housemate|friend|partner|wife|husband|spouse|girlfriend|boyfriend|brother|sister|mom|dad|co-?worker|neighbou?r|fianc[eé]e?)|him|her|someone|one other person)(?: evenly| equally)?(?=[?.! ]*$)/i, "$1 between 2 people")), bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
   // "45 minus 10%", "45 + 8% tax".
-  const change = new RegExp(`^${NUMBER} ?(\\+|plus|-|minus|less) ?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (?:of )?(?:sales )?(?:tax|tip|off|discount))?$`, "i").exec(bare);
+  const change = kept(`^${NUMBER} ?(\\+|plus|-|minus|less) ?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (?:of )?(?:sales )?(?:tax|tip|off|discount))?$`, "i").exec(bare);
   if (change) {
     const whole = number(change[1]), part = whole * number(change[3]) / 100, more = /^(?:\+|plus)$/i.test(change[2]), sign = /[$€£]/.exec(ask)?.[0] ?? "", cash = value => sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return `${cash(whole)} ${more ? "plus" : "minus"} ${change[3]}% is ${cash(more ? whole + part : whole - part)}. The ${change[3]}% is ${cash(part)}.`;
   }
-  const share = new RegExp(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount|(?:sales )?tax))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
+  const share = kept(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount|(?:sales )?tax))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
   if (share) {
     const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$| off /i.test(bare) || share[2], sign = /[$€£]/.exec(ask)?.[0] ?? (/ off /i.test(bare) ? "" : "$"), cash = value => (money ? sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
     if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% ${share[2].toLowerCase()} on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
   }
-  const bill = new RegExp(`^(?:split|divide)(?: (?:a|the|my|our|this))?(?: (?:bill|check|total|dinner|tab))?(?: of)? ${NUMBER}(?: (?:dollars?|euros?|pounds?|bucks))?(?: bill| check| total)?,? (?:(?:between|among|by|with|for|into|over)? ?(\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: of us| people| persons?| friends| ways?| parts?| adults)?)(?:,? (?:with|plus|and|including|incl|adding|add)(?: an?)? (\\d{1,2}(?:\\.\\d)?) ?(?:%|percent)(?: tip)?)?$`, "i").exec(ask);
+  const bill = kept(`^(?:split|divide)(?: (?:a|the|my|our|this))?(?: (?:bill|check|total|dinner|tab))?(?: of)? ${NUMBER}(?: (?:dollars?|euros?|pounds?|bucks))?(?: bill| check| total)?,? (?:(?:between|among|by|with|for|into|over)? ?(\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: of us| people| persons?| friends| ways?| parts?| adults)?)(?:,? (?:with|plus|and|including|incl|adding|add)(?: an?)? (\\d{1,2}(?:\\.\\d)?) ?(?:%|percent)(?: tip)?)?$`, "i").exec(ask);
   // "Divide 126 by 5" is a sum; a bill has people, or a tip.
   if (bill && (/^split/i.test(ask) || /\b(?:between|among|us|people|persons?|friends|ways?|tip)\b/i.test(ask))) {
     const whole = number(bill[1]), people = Number(bill[2]) || ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].indexOf(bill[2].toLowerCase()), tip = Number(bill[3] ?? 0), all = whole * (1 + tip / 100);
@@ -276,9 +277,9 @@ function sums(asked) {
     if (people > 1) return `${tip ? `With ${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(bill[3]) ? "an" : "a"} ${bill[3]}% tip it comes to ${sign}${cash(all)}. ` : ""}Each of the ${people} pays ${sign}${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
   }
   // "15% tip on 64.50 split 3 ways".
-  const shared = new RegExp(`^(?:an? )?(\\d{1,2}(?:\\.\\d)?) ?(?:%|percent) tip on ${NUMBER}(?: (?:dollars?|bucks))?,? (?:and )?(?:split|divided|shared)(?: it)?(?: (?:between|among|by|with|for|into))? (\\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)(?: ways?| people| of us| friends)?$`, "i").exec(bare);
+  const shared = kept(`^(?:an? )?(\\d{1,2}(?:\\.\\d)?) ?(?:%|percent) tip on ${NUMBER}(?: (?:dollars?|bucks))?,? (?:and )?(?:split|divided|shared)(?: it)?(?: (?:between|among|by|with|for|into))? (\\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)(?: ways?| people| of us| friends)?$`, "i").exec(bare);
   if (shared) return sums(`split ${shared[2]} between ${shared[3]} people with ${shared[1]}% tip`);
-  const root = new RegExp(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
+  const root = kept(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
   if (root) return number(root[1]) < 0 ? null : answer(Math.sqrt(number(root[1])), `The square root of ${root[1]}`);
   // "87 plus 92 plus 78 divided by 3" goes by the rules, and whoever adds as many numbers as they divide by wants the average.
   const told = reckoned(ask, bare)?.answer ?? null, row = told && /\b(?:plus|divided)\b|\+/.test(asked) && /^([\d.,]+(?: ?(?:\+|plus) ?[\d.,]+)+) ?(?:\/|÷|divided by|over) ?(\d+)$/i.exec(bare);
@@ -342,7 +343,7 @@ const unitTurn = asked => readTurn(asked) ?? readTurn(amounts(asked));
 function readTurn(asked) {
   const ask = asked.replace(/(?<=\b|\d)(mm|cm|km|m|ft|in|yd|mi)(?:²|2\b)/gi, "sq $1").replace(/\bsq\. ?/gi, "sq ");
   const many = /^(?:how many |(?=(?:square|sq) ))([a-z/ ]{1,18}?) (?:(?:are |is )?(?:there )?(?:in|per)|is|are|equals?|makes?) (?:(an?|one|half an?|\d[\d,]*(?:\.\d+)?) ?)?([a-z/ ]{1,18}?)$/i.exec(ask);
-  const turn = new RegExp(`^(?:convert |what(?:'s| is| are) |how (?:much|fast|big|far|long|heavy|large) (?:is|are) )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
+  const turn = kept(`^(?:convert |what(?:'s| is| are) |how (?:much|fast|big|far|long|heavy|large) (?:is|are) )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
   // "What's 72 degrees in celsius": there are only two scales, so the other one is meant.
   const bare = /^(?:convert |turn |change |what(?:'s| is| are) |how (?:much|hot|cold|warm) is )?(-?\d{1,4}(?:\.\d+)?) ?(?:(?:°|degrees?) ?(?:to|in|into) (?:°|degrees? )?(f|c)|(?:°|degrees? )?(?:to|in|into) (?:°|degrees? )?(fahrenheit|celsius|centigrade))$/i.exec(ask);
   if (bare) { const given = Number(bare[1]), cold = /^c/i.test(bare[2] ?? bare[3]); return { answer: `${given}°${cold ? "F" : "C"} is ${Number((cold ? (given - 32) * 5 / 9 : given * 9 / 5 + 32).toFixed(1))}°${cold ? "C" : "F"}.` }; }

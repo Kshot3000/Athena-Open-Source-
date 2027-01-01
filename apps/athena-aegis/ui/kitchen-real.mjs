@@ -16,11 +16,12 @@
  * Fixed rules, English, nothing stored.
  * @returns {{ answer: string } | { ask: string } | null} `ask` is the same question in words the readers know
  */
+import { kept } from "./kept-pattern.mjs";
 import { nice, scaleRecipe } from "./recipe-scale.mjs";
 import { stems } from "./list-words.mjs";
 
 const plain = text => String(text ?? "").replace(/[’‘']/g, "").toLowerCase().replace(/½/g, " 1/2").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "").replace(/^(?:(?:ok|okay|so|and|oh|hey|athena|but|now|then|also|um|please)[, ]+)+/, "").replace(/,? (?:please|athena|then|though|again)$/, "");
-const heat = f => `${f}°F (${Math.round((f - 32) * 5 / 9)}°C)`, whole = source => new RegExp(`^(?:${source})$`);
+const heat = f => `${f}°F (${Math.round((f - 32) * 5 / 9)}°C)`, whole = source => kept(`^(?:${source})$`);
 
 // ── Steak ──────────────────────────────────────────────────────
 const DONE = { rare: 120, "medium rare": 130, medium: 140, "medium well": 150, "well done": 160 };
@@ -67,7 +68,7 @@ function rice(said, last) {
 // ── Fish, gas marks, the heat after the minutes ─────────────────
 const FISH = "(salmon|fish|cod|tilapia|halibut|trout|tuna steak|sea bass|haddock)";
 function fish(said) {
-  const m = new RegExp(`\\b(?:how (?:do|can) (?:i|you|we) (?:know|tell)|how to (?:know|tell)|when is)\\b.{0,20}\\b${FISH}\\b.{0,16}\\b(?:done|cooked|ready|finished)\\b`).exec(said); if (!m) return null;
+  const m = kept(`\\b(?:how (?:do|can) (?:i|you|we) (?:know|tell)|how to (?:know|tell)|when is)\\b.{0,20}\\b${FISH}\\b.{0,16}\\b(?:done|cooked|ready|finished)\\b`).exec(said); if (!m) return null;
   return `When it reaches **${heat(145)}** in the thickest part. Without a thermometer: push a fork in and turn it a little. Done, it comes apart in flakes and is no longer see-through in the middle. Still glassy? A minute or two more, and look again.`;
 }
 const ROUND = { 1: 140, 2: 150, 3: 160, 4: 180, 5: 190, 6: 200, 7: 220, 8: 230, 9: 240 }, F = mark => 250 + 25 * mark;
@@ -94,7 +95,7 @@ const FOOD = "((?:ground |raw |cooked |fried |smoked |hard ?boiled |deli |lunch 
 const ANOTHER = whole(`(?:what about |how about |for )?(?:the |my |some )?${FOOD}`), FREEZE = /^(?:can|could|should) (?:i|you|we) freeze (?:it|that|them|this|those)$|^(?:can|could) (?:it|that|they) be frozen$|^(?:what about|and|how about|how long) (?:in |if i )?(?:the freezer|freeze (?:it|them)|frozen)$/;
 function another(said, last) {
   const asked = plain(last.asked), text = last.answer, fridge = /US food safety chart, for a fridge/.test(text), inside = /should reach \*\*|^An? [a-z ]+ steak is about/.test(text);
-  const m = ANOTHER.exec(said), was = new RegExp(`\\b${FOOD}\\b`).exec(last.about ? plain(last.about) : asked)?.[1];
+  const m = ANOTHER.exec(said), was = kept(`\\b${FOOD}\\b`).exec(last.about ? plain(last.about) : asked)?.[1];
   if (m && /^Yes\. .*frozen at 0°F/.test(text)) return { ask: `can i freeze ${m[1]}` };
   if (m && fridge) return { ask: `how long does ${m[1]} keep in the fridge` };
   if (m && inside) return { ask: `what temp for ${m[1]}` };

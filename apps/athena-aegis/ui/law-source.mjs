@@ -6,6 +6,7 @@
  * case on the page has an address in a public source, and a sentence of hers
  * that names any other is taken out before it is shown or spoken.
  */
+import { kept } from "./kept-pattern.mjs";
 import { AMENDMENTS, CASES, LAW_NAMES, TOPICS, stateIn, topicOf } from "./law-guide.mjs";
 
 const line = (text, most = 300) => String(text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;|&rsquo;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&mdash;|&#8212;/g, "—").replace(/&sect;|&#167;/g, "§").replace(/&#(\d{2,5});/g, (_, n) => String.fromCodePoint(Number(n))).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, most);
@@ -236,7 +237,7 @@ export function keepSourced(reply, sources, read = "") {
 // ---- How it is asked for ----
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you |i (?:want|need|would like|'d like) (?:you )?to |help me )?(?:please )?";
-const make = source => new RegExp(`^${LEAD}${source}$`, "i");
+const make = source => kept(`^${LEAD}${source}$`, "i");
 const SHOW = "(?:show(?: me)?|find(?: me)?|look up|look for|search(?: for)?|get(?: me)?|read(?: me)?|open|pull up|bring up|explain|what is|what's|what was|what does|tell me about|summari[sz]e)";
 const LEGAL = /\b(?:legal(?:ly)?|illegal|lawful|unlawful|lawsuit|sue|sued|lawyer|attorney|my rights|have a right|against the law|the law|a crime|court|liable|allowed to|have to by law|statute)\b/i;
 const MAY = /^(?:can|could|may|is|are|do|does|did|what|when|how|must|should|am|if|my|i)\b/i;
@@ -252,7 +253,7 @@ export function parseLawRequest(text, { document = false } = {}) {
   if (make(`(?:check|review|read|look (?:over|at|through)|go (?:over|through)|explain|analy[sz]e|scan)(?: through)? (?:(?:this|my|the|our|a|an) )?(?:\\w+ ){0,2}(?:contract|lease|rental agreement|nda|non-?disclosure(?: agreement)?|agreement|terms(?: of service| and conditions)?|offer letter)(?: for me| for (?:traps|problems|red flags|bad clauses))?(?: before i sign(?: it)?)?`).test(ask) || make("what (?:should i|do i|to) (?:look|watch) out for in (?:this|my|the) (?:contract|lease|agreement)").test(ask)) return { do: "contract", attached: document };
   const letter = make("(?:write|draft|make|send|prepare|create)(?: me| up)? (?:an? |the |my )?(?:(?:legal|formal|demand|dispute|debt validation|validation|cease and desist) )+letter(?: .{0,200})?").exec(ask);
   if (letter) return { do: "letter", letter: LETTERS.find(([, words]) => words.test(ask))?.[0] ?? "demand" };
-  const about = ask.replace(new RegExp(`^${LEAD}${SHOW} (?:up )?`, "i"), "").replace(/^(?:the |a )?(?:(?:supreme )?court )?(?:case|ruling|decision|law|statute|section)(?: of| called| about)? (?=\S)/i, "").replace(/ (?:say|mean|about|decide|case|ruling|decision)$/i, "").replace(/^the /i, "");
+  const about = ask.replace(kept(`^${LEAD}${SHOW} (?:up )?`, "i"), "").replace(/^(?:the |a )?(?:(?:supreme )?court )?(?:case|ruling|decision|law|statute|section)(?: of| called| about)? (?=\S)/i, "").replace(/ (?:say|mean|about|decide|case|ruling|decision)$/i, "").replace(/^the /i, "");
   const cite = caseCite(ask), law = lawCite(ask);
   if (cite && ask.length < 140) return { do: "case", cite: cite.cite };
   if (law && ask.length < 90 && (law.kind !== "right" || about.length < 24)) return { do: "law", law: law.kind === "right" ? `const ${law.number}` : law.id };

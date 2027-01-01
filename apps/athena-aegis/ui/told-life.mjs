@@ -5,6 +5,7 @@
  * told the question goes on to her model. What holds a day of its own ("on monday") is read back in the owner's
  * words with the day it was said, because "on monday" means another Monday a week later.
  */
+import { kept, keptAll } from "./kept-pattern.mjs";
 import { capital, flat, stems } from "./list-words.mjs";
 import { isFirstName } from "./proper.mjs";
 import { wellSpelled } from "./typing.mjs";
@@ -84,11 +85,11 @@ const properly = name => /^\p{Lu}/u.test(name ?? "") && !/^(?:I|I'm|And|But|Is|W
 /** Who is named in this sentence, as [{ kin, name }]. */
 function named(said) {
   const found = [], add = (kin, text, sure) => { const name = nameSaid(text, sure); if (name) found.push({ kin: same(kin), name }); };
-  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN})(?:'s name is| is (?:called|named)|,? (?:called|named)) (${NAME})`, "giu"))) add(m[1], m[2], true);
-  const pet = new RegExp(String.raw`\ban? (?:new |little |baby |rescue )?(${PETS})(?:,? (?:and )?(?:(?:her|his|its|the) name is|(?:she|he|it)(?:'s| is) (?:called|named)|named|called)) (${NAME})`, "iu").exec(said); if (pet) add(pet[1], pet[2], true);
-  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN}),? (${NAME})(?!'s \p{Ll}+ is called)`, "giu"))) { const [first, next = ""] = m[2].split(" "); add(m[1], first, ALSO_NAMES.test(first) && /^(?:is|was|lives?|has|had|works?|likes?|loves?|moved|got|turns|and)$/i.test(next)); }
-  for (const m of said.matchAll(new RegExp(String.raw`(?<![\p{L}'])([\p{L}'-]{2,20}) is (?:my|our) ${ELDER}(${KIN})\b`, "gu"))) add(m[2], m[1]);
-  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN}) is (${NAME})$`, "giu"))) add(m[1], m[2]);
+  for (const m of said.matchAll(keptAll(String.raw`\b(?:my|our) ${ELDER}(${KIN})(?:'s name is| is (?:called|named)|,? (?:called|named)) (${NAME})`, "giu"))) add(m[1], m[2], true);
+  const pet = kept(String.raw`\ban? (?:new |little |baby |rescue )?(${PETS})(?:,? (?:and )?(?:(?:her|his|its|the) name is|(?:she|he|it)(?:'s| is) (?:called|named)|named|called)) (${NAME})`, "iu").exec(said); if (pet) add(pet[1], pet[2], true);
+  for (const m of said.matchAll(keptAll(String.raw`\b(?:my|our) ${ELDER}(${KIN}),? (${NAME})(?!'s \p{Ll}+ is called)`, "giu"))) { const [first, next = ""] = m[2].split(" "); add(m[1], first, ALSO_NAMES.test(first) && /^(?:is|was|lives?|has|had|works?|likes?|loves?|moved|got|turns|and)$/i.test(next)); }
+  for (const m of said.matchAll(keptAll(String.raw`(?<![\p{L}'])([\p{L}'-]{2,20}) is (?:my|our) ${ELDER}(${KIN})\b`, "gu"))) add(m[2], m[1]);
+  for (const m of said.matchAll(keptAll(String.raw`\b(?:my|our) ${ELDER}(${KIN}) is (${NAME})$`, "giu"))) add(m[1], m[2]);
   return found;
 }
 /** The first names of the people and animals somebody told about, in small letters. */

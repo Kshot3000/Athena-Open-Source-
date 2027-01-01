@@ -19,6 +19,14 @@ export function kept(source, flags = "") {
   return made;
 }
 
+/** The same for patterns with a g, which remember where they stopped: only for replace, replaceAll, match and matchAll,
+ *  which begin at the start each time. Never call exec or test on one. @param {string} source @param {string} flags */
+export function keptAll(source, flags) {
+  const name = `${flags}/${source}`; let made = held.get(name);
+  if (!made) { if (held.size >= MOST) held.clear(); held.set(name, made = new RegExp(source, flags)); }
+  return made;
+}
+
 /**
  * The same, for a long pattern: it is only built once `cue`, a short look for a
  * word none of its sentences does without, finds something (CUE-FIRST-1).

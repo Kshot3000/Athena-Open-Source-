@@ -1,6 +1,7 @@
 // CHANCE-1: coins, dice and picks. A language model asked to flip a coin only
 // writes a likely-looking result, so the app draws it, from the device's own
 // secure random numbers. Pure logic; tests pass their own `below`.
+import { kept } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 
 /** A whole number from 0 up to, but not including, n; every one equally likely. */
@@ -44,7 +45,7 @@ function coins(ask, below) {
   // "Flip a coin: heads pizza, tails tacos", "heads I cook, tails you cook".
   const sides = /^(?:(?:flip|toss|throw) a coin[:,.;]? )?(?:if )?heads(?: is| means| for| it's| it is|,|:)? (.{1,60}?)[,;.]?(?: and| if)? tails(?: is| means| for| it's| it is|,|:)? (.{1,60})$/i.exec(ask);
   if (sides && !/^(?:or|and)\b/i.test(sides[1])) { const up = below(2) === 0; return `${up ? "Heads" : "Tails"}: ${sides[up ? 1 : 2]}.`; }
-  const said = new RegExp(`^(?:(?:flip|toss|throw) (${COUNT}) (?:fair )?coins?|(?:do )?(?:a )?coin (?:flip|toss)|heads or tails)(?:,? (?:(once|twice|thrice)|(${COUNT}) times?))?(?:,? heads or tails)?$`, "i").exec(ask);
+  const said = kept(`^(?:(?:flip|toss|throw) (${COUNT}) (?:fair )?coins?|(?:do )?(?:a )?coin (?:flip|toss)|heads or tails)(?:,? (?:(once|twice|thrice)|(${COUNT}) times?))?(?:,? heads or tails)?$`, "i").exec(ask);
   if (!said) return null;
   const n = countOf(said[1]) * (TIMES[said[2]?.toLowerCase()] ?? countOf(said[3]));
   if (n < 1) return null;
@@ -56,7 +57,7 @@ function coins(ask, below) {
 }
 
 function dice(ask, below) {
-  const said = new RegExp(`^(?:roll|throw) (?:(?:(${COUNT}) )?(?:(\\d{1,4})[- ]sided |six[- ]sided )?(?:dice|die)|(?:(an?|the) )?(\\d{1,3})? ?d(\\d{1,4})(?: ?([+-]) ?(\\d{1,3}))?)(?:,? (?:(once|twice|thrice)|(${COUNT}) times?))?$`, "i").exec(ask);
+  const said = kept(`^(?:roll|throw) (?:(?:(${COUNT}) )?(?:(\\d{1,4})[- ]sided |six[- ]sided )?(?:dice|die)|(?:(an?|the) )?(\\d{1,3})? ?d(\\d{1,4})(?: ?([+-]) ?(\\d{1,3}))?)(?:,? (?:(once|twice|thrice)|(${COUNT}) times?))?$`, "i").exec(ask);
   if (!said) return null;
   const sides = Number(said[2] ?? said[5] ?? 6), n = Number(said[4] ?? countOf(said[1])) * (TIMES[said[8]?.toLowerCase()] ?? countOf(said[9]));
   if (n < 1 || sides < 2) return null;
@@ -91,7 +92,7 @@ function picks(ask, below) {
   const order = /^(?:shuffle|randomi[sz]e)(?: these| the names)?:? (.+)$|^(?:put|sort|list) (.+?) in (?:a )?random order$|^(?:a )?random order (?:for|of):? (.+)$/i.exec(ask), queue = order && choices(order[1] ?? order[2] ?? order[3]);
   // "Shuffle rock and roll" is music.
   if (queue && (queue.length > 2 || !/^shuffle/i.test(ask))) return `In random order: ${joined(shuffled(queue, below))}.`;
-  const teams = new RegExp(`^(?:split|divide|sort|put) (.+?) (?:up )?(?:in|into|in to) (${COUNT}) (?:random )?(?:teams|groups)(?: at random| randomly)?$`, "i").exec(ask), makes = new RegExp(`^(?:make|pick|create) (${COUNT}) (?:random )?(?:teams|groups) (?:from|of|out of|with):? (.+)$`, "i").exec(ask);
+  const teams = kept(`^(?:split|divide|sort|put) (.+?) (?:up )?(?:in|into|in to) (${COUNT}) (?:random )?(?:teams|groups)(?: at random| randomly)?$`, "i").exec(ask), makes = kept(`^(?:make|pick|create) (${COUNT}) (?:random )?(?:teams|groups) (?:from|of|out of|with):? (.+)$`, "i").exec(ask);
   // "Sort my photos, videos and files into 3 groups" is about real things.
   const players = (teams || makes) && !/(?:^|, |\band )(?:my|our|the|these|this|all) /i.test(teams?.[1] ?? makes[2]) && choices(teams?.[1] ?? makes[2]), many = players && countOf(teams?.[2] ?? makes[1]);
   if (players && many > 1 && many <= players.length) {
@@ -101,7 +102,7 @@ function picks(ask, below) {
   const luck = "(?: at random| randomly| for me)?";
   // "Choose between leasing and buying" wants a reason, so luck must be asked
   // for: "pick one", "pick a winner", "at random" or "who goes first".
-  const named = new RegExp(`^(?:pick|choose|select|draw|decide)${luck} (${WINNER})${luck}((?: (?:from|of|out of|between|among))?[:,]?|,) (.+?)${luck}$`, "i").exec(ask);
+  const named = kept(`^(?:pick|choose|select|draw|decide)${luck} (${WINNER})${luck}((?: (?:from|of|out of|between|among))?[:,]?|,) (.+?)${luck}$`, "i").exec(ask);
   // "Pick a name for my cat" and "pick a name from Greek and Roman myths" ask for ideas.
   const surely = named && (named[2] ? !/(?:name|person)$/i.test(named[1]) || /,| or /i.test(named[3]) : / or /i.test(named[3]));
   const one = (surely ? [named[0], named[3]] : null)
