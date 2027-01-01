@@ -174,6 +174,11 @@ Words stay truthful: no invented entities, model states or telemetry.
 Listening shows only while the microphone is capturing, and the Aegis shield
 only on a real Aegis event.
 
+Very wide windows (WIDE-1, 2027-01-01): a page with a board and a column of
+buttons beside it keeps both in the middle, not the buttons at the far edge. Its
+name goes in the list at WIDE-1 in `view-frame.css`. The bar with the way back
+always begins in the same corner, also where the page below it is centered.
+
 Proof: in `apps/athena-aegis`, `node tests/olympus-browser.mjs <folder>` drives
 the screen (`ONLY=desktop` for one part), `tests/access-browser.mjs` opens all
 screens four ways. That one sees pages only as they open. With
