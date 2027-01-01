@@ -6,7 +6,7 @@
 // model-catalog.mjs and model-manage.mjs, what may be downloaded in the native
 // list (src-tauri/packs.json) and its search of Hugging Face (hub-models.mjs).
 import { BRAINS, OWN_MODEL_ID, PC_MODEL_IDS, bestBrain, fitOf, isUncensored } from "./model-catalog.mjs";
-import { deleteQuestion, packReady, percent, sizeText } from "./packs.mjs";
+import { brainThing, deleteQuestion, packReady, percent, sizeText } from "./packs.mjs";
 import { memoryText } from "./first-run.mjs";
 import { mountHub, warnings } from "./hub-models.mjs";
 
@@ -103,6 +103,7 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
   function brain(row, gold, card) {
     const node = make("article", "brain"), head = make("div", "brain-name"), does = make("div", "brain-does");
     node.dataset.brain = row.id; node.dataset.state = busy(row) ? "loading" : row.state; node.dataset.fit = row.fit;
+    node.style.setProperty("--thing", `url("${brainThing(row)}")`);
     head.append(make("h4", "", row.name));
     if (row.hub) head.firstElementChild.setAttribute("translate", "no");
     const chip = row.state === "waking" ? "Waking up" : row.active ? row.state === "off" ? "Switched off" : "In use" : row.best ? "Best for this PC" : "";
@@ -158,7 +159,7 @@ export function mountModels(box, { desk, host, more: hubBox = null, place = "PC"
     if (trouble) { const note = make("p", "brain-trouble", trouble); note.setAttribute("role", "alert"); node.append(note); }
   }
   const hub = host.hub && hubBox ? mountHub(hubBox, { host: { ...host.hub, pc: () => known.pc ?? null }, kit: {
-    make, button, controls, row: id => shownRows.find(row => row.id === id), busy: () => desk?.running != null, fit: fit => fitText(fit, known.pc?.card?.dedicated === true),
+    make, button, controls, thing: brainThing, row: id => shownRows.find(row => row.id === id), busy: () => desk?.running != null, fit: fit => fitText(fit, known.pc?.card?.dedicated === true),
   } }) : null;
   function draw() {
     const held = box.contains(doc.activeElement) ? doc.activeElement.dataset.key : null;

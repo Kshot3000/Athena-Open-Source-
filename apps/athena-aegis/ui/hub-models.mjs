@@ -104,6 +104,7 @@ export function mountHub(box, { host, kit }) {
     const { page, sizes, size, row } = chosen(hit), usual = usualSize(sizes), node = cards.get(hit.repo), held = node.contains(doc.activeElement) ? doc.activeElement.dataset.key : null;
     const does = make("div", "brain-does"), head = make("div", "brain-name"), name = make("h4", "", hit.name);
     name.setAttribute("translate", "no"); head.append(name);
+    node.style.setProperty("--thing", `url("${kit.thing({ name: hit.name, bytes: size?.bytes })}")`);
     if (row?.active) head.append(make("span", "brain-chip brain-now", "In use"));
     node.replaceChildren(head, ...warnings(hit).map(line => make("p", "brain-note hub-warning", line)));
     node.dataset.state = page?.wrong ? "wrong" : size ? "ready" : "asking";

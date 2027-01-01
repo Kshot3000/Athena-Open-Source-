@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan", "brain") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -1417,5 +1417,34 @@ def render(folder, names):
     for name in names:
         t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "make_lamp": .62 / 3, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
 
+
+# ---- BRAIN-3D-1: a brain she can think with is a crystal in a gold setting, and a bigger one has more of them. Packed to ui/assets/brain. ----
+def _gem(tones, r, high, at, lean=(0, 0), spin=12):
+    """Six sides and a cut tip, each side in its own tone, so that it reads as cut glass at 40 px."""
+    n = 6; ringOf = lambda q, z: [(q * math.cos(math.radians(spin + k * 60)), q * math.sin(math.radians(spin + k * 60)), z) for k in range(n)]
+    v = ringOf(r * .78, 0) + ringOf(r, high * .22) + ringOf(r, high * .66) + [(r * .10, 0, high)]
+    f = [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(2) for k in range(n)] + [(2 * n + k, 2 * n + (k + 1) % n, 3 * n) for k in range(n)]
+    me = bpy.data.meshes.new("gem"); me.from_pydata(v, [], f); me.update(); o = bpy.data.objects.new("gem", me); kit._put(o, tones[0], at, (lean[1], lean[0], 0), smooth=False, bevel=r * .05, steps=1)
+    for t in tones[1:]: me.materials.append(t)
+    for k, q in enumerate(me.polygons): q.material_index = (k * 2 + k // n) % len(tones)
+    return o
+GEMS = [[(0, 0, 1.44, .36, 0)],
+    [(-.20, 0, 1.46, .34, -7), (.32, -.08, .98, .26, 15)],
+    [(0, .06, 1.58, .33, 0), (-.40, -.04, 1.04, .26, -18), (.40, -.08, 1.14, .25, 17)],
+    [(-.10, .08, 1.62, .32, -3), (.30, .02, 1.28, .26, 13), (-.48, -.04, .98, .24, -23), (.20, -.30, .68, .20, 9)],
+    [(0, .10, 1.66, .31, 0), (-.34, .02, 1.34, .26, -13), (.36, .02, 1.22, .25, 15), (-.56, -.12, .82, .21, -28), (.18, -.32, .68, .20, 8)],
+    [(0, .12, 1.72, .32, 0), (-.32, .06, 1.48, .26, -11), (.33, .06, 1.40, .26, 12), (-.60, -.06, 1.04, .22, -26), (.61, -.06, .98, .22, 27), (-.20, -.32, .74, .20, -9), (.22, -.34, .62, .19, 11)]]
+def _brain(k, *tones):
+    foot = [lathe([(0, -.92), (.62, -.92), (.66, -.86), (.60, -.78), (.66, -.70), (.70, -.60), (.60, -.54), (0, -.54)], _b()), ring(.655, .05, _g(), (0, 0, -.88), (0, 0, 0)), ring(.665, .05, _g(), (0, 0, -.60), (0, 0, 0))]
+    glass = [paint(c, .06, 1, g) for c, g in tones]
+    group([*foot, *[_gem(glass, r, high, (x, y, -.64), (lean, 0), 8 + 17 * i) for i, (x, y, high, r, lean) in enumerate(GEMS[k - 1])]], (0, 0, .02 if k < 5 else -.05), (9, 0, 10), .97 if k < 5 else .86)
+for _k in range(1, 7):
+    PIECES[f"brain_{_k}"] = ((lambda k=_k: _brain(k, ("#2f86ff", .55), ("#8fd6ff", .85), ("#1552d8", .40), ("#58b2ff", .70))), 2.0, 132)
+    PIECES[f"brain_free{_k}"] = ((lambda k=_k: _brain(k, ("#f0542e", .50), ("#ffb25a", .80), ("#b5261c", .38), ("#ff7d3c", .66))), 2.0, 132)
+
+@piece(2.0, 132)
+def brain_own():
+    """A file of your own, with a crystal on it."""
+    group([*_sheet_(_w()), group([_gem([paint(c, .06, 1, g) for c, g in (("#2f86ff", .55), ("#8fd6ff", .85), ("#1552d8", .40), ("#58b2ff", .70))], .30, 1.16, (0, 0, -.62))], (-.04, -.40, -.04))], (0, 0, 0), (-9, 0, 15))
 
 if __name__ == "__main__": render(sys.argv[1], sys.argv[2:] or PIECES)
