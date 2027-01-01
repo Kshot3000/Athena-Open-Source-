@@ -65,7 +65,7 @@ test("anything unsure goes to Athena", () => {
   assert.match(parseQuickRequest("what time is it in Russia", now).answer, /^- Moscow: .*\n- Yekaterinburg: .*\n- Novosibirsk: .*\n- Vladivostok: /);
 });
 test("what she keeps is said plainly", () => {
-  for (const ask of ["do you save what i say", "do you remember everything", "do you keep my chats", "are you storing our conversations"]) assert.match(parseQuickRequest(ask, now)?.answer ?? "", /^Your chats stay on this device and go when Athena closes, unless Keep conversations is on/, ask);
+  for (const ask of ["do you save what i say", "do you remember everything", "do you keep my chats", "are you storing our conversations"]) assert.match(parseQuickRequest(ask, now)?.answer ?? "", /^Your chats stay on this device and go when Athena closes, unless Keep my chats is on/, ask);
   assert.match(parseQuickRequest("are you recording this conversation", now).answer, /^I hear you only while listening is switched on/);
   for (const ask of ["do you remember my birthday", "will you remember this", "can you save this as a file"]) assert.equal(parseQuickRequest(ask, now), null, ask);
 });

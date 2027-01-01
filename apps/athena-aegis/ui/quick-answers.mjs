@@ -54,7 +54,7 @@ export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
 export { plainWhen, timesReal } from "./times-real.mjs";
 export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
-export { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
+export { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { eatingTrouble } from "./eating-trouble.mjs";
 import { griefNext } from "./grief.mjs";

@@ -752,7 +752,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-close-card{width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--a-ink);font-size:22px;cursor:pointer}
 .oly-tools{display:flex;gap:var(--a-gap-2);justify-content:flex-end}
 .oly-panel:not(:is([data-kind=file],[data-kind=photo]))>.oly-panel-foot{display:none}
-.oly-status{position:absolute!important;left:calc(50% + var(--a-rail-w)/2);bottom:calc(var(--a-u)*8);z-index:9!important;translate:-50% 0;padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-pill);background:var(--a-raised);color:#fff;text-align:center}
+.oly-status{position:absolute!important;left:calc(50% + var(--a-rail-w)/2);bottom:calc(var(--a-u)*8);z-index:9!important;translate:-50% 0;box-sizing:border-box;width:max-content;max-width:min(calc(var(--a-u)*36),calc(100% - var(--a-rail-w) - var(--a-gap-5)));padding:var(--a-gap-2) var(--a-gap-4);border-radius:calc(var(--a-u)*1.4);text-wrap:balance;background:var(--a-raised);color:#fff;text-align:center}
 .oly-status:empty{display:none}
 [data-type=file]{--icon:url("./assets/olympus/icon-file.svg")}
 [data-type=session]{--icon:url("./assets/olympus/icon-session.svg")}

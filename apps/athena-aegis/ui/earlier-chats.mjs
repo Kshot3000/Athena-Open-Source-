@@ -10,7 +10,7 @@
 // - Every statement passes the Aegis input screen and the credential
 //   check, here and again natively (src-tauri/src/persona.rs).
 // - No words are stored again. The chats are the only copy, so turning
-//   off "Keep conversations" removes these too. When the owner says
+//   off "Keep my chats" removes these too. When the owner says
 //   "forget ...", the chats that mention it are put aside by id and never
 //   looked at for this again.
 // - Found by meaning only. Without the sentence model this stays quiet.

@@ -71,7 +71,7 @@ dialog.pulse.calendar button.cal-event[data-thing=cut]::after {display:none}
 .cal-event[data-short] span:not(.sr-only) {display:none}
 dialog.pulse.calendar button.cal-event[data-over] {box-shadow:none;border-color:color-mix(in srgb,var(--of) 30%,transparent);border-left-color:color-mix(in srgb,var(--of) 60%,#0a1626);background:#0a1626ee;color:#c9d8e2}
 .cal-event[aria-current] {outline:2px solid #f0d9a6;outline-offset:1px}
-.cal-free {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);margin:0;padding:calc(14*var(--a-px)) calc(22*var(--a-px));border-radius:calc(14*var(--a-px));background:#050d18e0;color:#dce8f0;font-size:var(--a-type);text-align:center;pointer-events:none}
+.cal-free {position:absolute;left:50%;box-sizing:border-box;width:max-content;max-width:90%;top:44%;transform:translate(-50%,-50%);margin:0;padding:calc(14*var(--a-px)) calc(22*var(--a-px));border-radius:calc(14*var(--a-px));background:#050d18e0;color:#dce8f0;font-size:var(--a-type);text-align:center;pointer-events:none}
 .cal-free p {margin:0}.cal-free:has(button:not([hidden])) {width:min(calc(300*var(--a-px)),calc(100% - var(--gutter) - calc(24*var(--a-px))));box-sizing:border-box;left:calc(50% + var(--gutter)/2);padding:calc(14*var(--a-px))}
 dialog.pulse.calendar .cal-free button {pointer-events:auto;display:block;width:100%;margin-top:calc(10*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid #62e5ff38;border-radius:calc(10*var(--a-px));background:#0d1f33;font-weight:400;text-align:center;white-space:normal}
 .cal-free button span {display:block;font-size:var(--a-type-small);color:#a9c0cf}.cal-free button strong {font-weight:600;color:#fff}

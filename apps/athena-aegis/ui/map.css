@@ -11,7 +11,7 @@
 .streets[data-stage=get] :is(.streets-canvas,.streets-moves,.streets-credit) {visibility:hidden}
 .streets[data-stage=map]::before {content:"";position:absolute;inset:0 0 auto;height:calc(130*var(--a-px));z-index:1;pointer-events:none;background:linear-gradient(#040a14e6,#040a14a6 45%,#040a1400)}
 .streets .pulse-form input,.streets .pulse-bar>button {background-color:#071829f2}
-.streets-status {position:absolute;left:50%;top:calc(78*var(--a-px));transform:translateX(-50%);z-index:2;margin:0;max-width:min(calc(560*var(--a-px)),86vw);padding:calc(8*var(--a-px)) calc(18*var(--a-px));border-radius:calc(14*var(--a-px));background:#071321d6;font-size:var(--a-type-small);line-height:1.5;text-align:center;color:#dce8f0;font-variant-numeric:tabular-nums}
+.streets-status {position:absolute;left:50%;width:max-content;box-sizing:border-box;top:calc(78*var(--a-px));transform:translateX(-50%);z-index:2;margin:0;max-width:min(calc(560*var(--a-px)),86vw);padding:calc(8*var(--a-px)) calc(18*var(--a-px));border-radius:calc(14*var(--a-px));background:#071321d6;font-size:var(--a-type-small);line-height:1.5;text-align:center;color:#dce8f0;font-variant-numeric:tabular-nums}
 .streets-status:empty {display:none}
 .streets-status[data-tone=error] {color:#ffd7a0}
 /* No map yet: a first page like the other tools have (start-page.css), with the sizes and the download under the field */
