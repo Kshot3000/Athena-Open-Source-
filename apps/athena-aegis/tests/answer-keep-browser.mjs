@@ -68,7 +68,7 @@ try {
 
   await use("word"); assert.equal(await page.isVisible("#studio[open]"), true); await shot("word"); const doc = await page.textContent("#studio"); assert.match(doc, /Two days in Denver/); assert.doesNotMatch(doc, /Would you like me to add/);
   // Words changed on the page keep the bold and the link that stand in them.
-  const line = page.locator(".studio-paper p", { hasText: "Pack warm coats" }); assert.equal(await line.locator("strong").textContent(), "warm coats"); await line.click(); await page.keyboard.press("End"); await page.keyboard.type(" Bring water."); await page.keyboard.press("Enter"); await page.waitForTimeout(200);
+  const line = page.locator(".studio-paper p", { hasText: "Pack warm coats" }); assert.equal(await line.locator("strong").textContent(), "warm coats"); await line.click(); await page.keyboard.press("End"); await page.keyboard.type(" Bring water."); await page.keyboard.press("Enter"); await page.mouse.move(700, 4); await page.waitForTimeout(400);
   assert.equal(await line.textContent(), "Pack warm coats and good shoes. The zoo opens at ten. Bring water."); assert.equal(await line.locator("strong").textContent(), "warm coats"); assert.equal(await line.locator("u").getAttribute("title"), "https://denverzoo.org/tickets");
   await page.click("[data-studio=tools] button:text-is('Copy text')"); await page.waitForTimeout(150); assert.match(await clip(page, "text/plain"), /^Two days in Denver\n\nPack warm coats and good shoes\. The zoo \(https:\/\/denverzoo\.org\/tickets\) opens at ten\. Bring water\./);
   await page.evaluate(() => document.getElementById("studio").close());
