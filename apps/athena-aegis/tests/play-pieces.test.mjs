@@ -9,7 +9,7 @@ const at = path => new URL(`../${path}`, import.meta.url), read = path => readFi
 const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
 
 /** PATH-3D-1: what Coding blocks' board asks for by name. */
-const PATH = ["slab", "slabb", "slabc", "gate", "gatelit", "spark"]; for (const name of PATH) assert.ok(read("ui/coding-board.mjs").includes(`"${name}"`), name);
+const PATH = ["slab", "slabb", "slabc", "gate", "gatelit", "spark"]; for (const name of PATH) assert.match(read("ui/coding-board.mjs"), new RegExp(`["/]${name}"`), name);
 test("every piece a game asks for is there, small, and has its scene", () => {
   const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king", "first", "second", "third", ...PATH), scenes = read("release/abilities/pieces.py"), things = read("release/abilities/scenes.py");
   assert.deepEqual([...new Set(asked)].sort(), files.map(file => file.replace(".webp", "")).sort());
