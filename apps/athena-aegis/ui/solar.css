@@ -109,6 +109,8 @@ dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
 /* LOW-1: see view-frame.css. The day stands beside how far out, and everything to do is one row. */
 @media (min-width:600px) and (max-height:520px) {
  dialog.pulse.solar .pulse-foot {display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);align-items:center;gap:calc(6*var(--a-px))}
+ /* Beyond the planets time does not run, so the way out and what to do share one row. */
+ dialog.pulse.solar:not([data-scale=planets]) .pulse-foot {grid-template-columns:auto minmax(0,1fr)}
  .solar .solar-far {grid-column:1/-1;font-size:calc(19*var(--a-px))}
  .solar .solar-day {order:1;justify-self:end}
  .solar .solar-scales {justify-content:start}

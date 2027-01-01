@@ -36,6 +36,11 @@ for (const [name, options] of Object.entries(windows)) {
     await page.waitForTimeout(600);
     assert.deepEqual(await page.evaluate(outOfReach), [], `${name}, ${id}: everything can be pressed`);
     if (["sudoku", "sky", "solar", "pulse"].includes(id)) await shot(`${name}-${id}`);
+    // Beyond the planets other buttons stand there.
+    if (id === "solar") {
+      await page.click("#solar .solar-scales button[data-scale=universe]"); await page.waitForTimeout(500);
+      assert.deepEqual(await page.evaluate(outOfReach), [], `${name}, the whole universe: everything can be pressed`);
+    }
     // The board stands beside its keys.
     if (id === "sudoku") assert.ok(await page.evaluate(() => document.querySelector(".sudoku-board").getBoundingClientRect().right <= document.querySelector(".sudoku-pad .sudoku-key").getBoundingClientRect().left), `${name}: the keys stand beside the board`);
     for (let n = 0; n < 3 && await page.evaluate(() => Boolean(document.querySelector("dialog[open]"))); n++) { await page.keyboard.press("Escape"); await page.waitForTimeout(80); }

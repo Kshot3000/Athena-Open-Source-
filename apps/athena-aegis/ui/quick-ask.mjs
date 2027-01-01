@@ -264,7 +264,7 @@ export function createQuickView(root, quick, { lead = "Press these keys in any p
   }
   async function stop(status) { asking = false; await quick.again(); draw(status); }
   ui.switch.addEventListener("click", async () => { asking = false; const kept = await quick.turn(!quick.on); draw(kept ? "" : "This device would not save it. It lasts until Athena closes."); });
-  ui.change.addEventListener("click", async () => { if (asking) return stop(); asking = true; draw(); ui.change.focus(); await quick.rest(); });
+  ui.change.addEventListener("click", async () => { if (asking) return stop(); asking = true; draw(); ui.change.focus(); await quick.rest().catch(() => {}); });
   root.addEventListener("keyup", event => feel(keysDown(event)), true);
   // The bar takes the keyboard before a key comes up again here.
   globalThis.addEventListener?.("blur", () => feel([]));
