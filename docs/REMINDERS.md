@@ -163,4 +163,5 @@ If the system refuses, timers inside the app do the work while it runs, and her 
 - **REMIND-PHONE-1, 2026-12-27.** In a narrow window the day, the time and the repeat stand as one line beside *Add*. It follows what you type ("Tomorrow, 8:00 AM, Every day"), and a press opens the three fields. The time stands over the words there, so a long reminder has the whole width.
 - On a touch screen the keyboard comes when you touch the line, not when the window opens.
 - A new reminder, and one put back, lights up for a moment in the list. With reduced motion it does not.
+- From ten in the evening until six in the morning the form offers nine in the morning first, not the next hour.
 - Proofs: `tests/reminders-view.test.mjs`, `tests/reminders-look-browser.mjs` (the window of a PC and a phone, German). Not seen on a real PC or phone (PC_TEST 4.238, 4.302).

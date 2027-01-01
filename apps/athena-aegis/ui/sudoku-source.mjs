@@ -23,7 +23,7 @@ export const PLAIN = new Set(("hey hi ok okay so um uh well now please athena th
 /** @returns {{level?: "easy" | "medium" | "hard" | "expert"} | null} */
 export function parseSudokuRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 90 || /\n/.test(raw)) return null;
-  const words = raw.toLowerCase().replace(/[‘’]/g, "'").replace(/su ?do ?ku/g, "sudoku").split(/[^\p{L}\p{N}'-]+/u).filter(Boolean);
+  const words = raw.toLowerCase().replace(/[‘’]/g, "'").replace(/\bsolve (?=(?:a|this|the|another|today's) su ?do ?ku (?:with me|together)\b)/, "play ").replace(/su ?do ?ku/g, "sudoku").split(/[^\p{L}\p{N}'-]+/u).filter(Boolean);
   if (!words.some(word => /^sudokus?$/.test(word)) || !words.every(word => /^sudokus?$/.test(word) || PLAIN.has(word) || LEVEL.has(word))) return null;
   const levels = words.map(word => LEVEL.get(word)).filter(Boolean); if (new Set(levels).size > 1 && !levels.includes("expert")) return null;
   // "A very hard one" and "sehr schweres" are the last level; "very easy" is still easy.

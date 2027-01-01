@@ -29,6 +29,11 @@ Up to twelve rooms with their furniture, on this device only (`athena.roomplan.v
 
 `ui/roomplan-source.mjs` reads the sentences, `ui/roomplan-logic.mjs` holds the sizes, places and checks, `ui/roomplan-draw.mjs` draws the plan for the screen and the file, `ui/roomplan-scene.mjs` builds the room in 3D and loads only when that is asked for, `ui/roomplan-view.mjs` and `ui/roomplan.css` are the page. All furniture is built from simple shapes in code; there are no outside models.
 
+A place can be said with the thing: "add a desk by the window", "a lamp in the corner", "move the dresser next to the bed" (ROOM-NEAR-1). She says that it stands there only when it does; without a free place it stays where it was.
+
+The furniture that comes with a new room is a sample. The bed, sofa, table or other single piece asked for takes its place, and "add a dresser" where the sample has one says so instead of setting down a second (ROOM-SAMPLE-1). What you put in yourself always stays.
+
+
 ## Proofs
 
 - `tests/roomplan.test.mjs`: the words in six languages, lengths, every kind of room at nine sizes, the warnings and what is kept

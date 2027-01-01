@@ -57,7 +57,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     assert.equal(await range(), "December 23"); assert.ok(await inSight("Team standup"), "the day opens at its first entry"); assert.equal(await page.isVisible("#calendar .cal-allday"), false);
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains("cal-day")), true, "the pressed day keeps the focus");
     await day(4).click(); await wait(200); assert.equal(await range(), "December 25"); assert.equal(await page.isVisible("#calendar .cal-allday .cal-event"), true); await shot("phone-friday");
-    await day(6).click(); await wait(200); assert.equal(await page.textContent("#calendar [data-cal=free]"), "Nothing is planned on this day."); assert.ok(await page.isVisible("#calendar [data-cal=free]")); await shot("phone-empty"); await day(1).click(); await wait(200); await shot("phone-today"); await day(2).click(); await wait(200);
+    await day(6).click(); await wait(200); assert.match(await page.textContent("#calendar [data-cal=free]"), /^Nothing is planned on this day\.Next/); assert.ok(await page.isVisible("#calendar [data-cal=free]")); await shot("phone-empty"); await day(1).click(); await wait(200); await shot("phone-today"); await day(2).click(); await wait(200);
   }
   assert.deepEqual(await cutWords(page), [], "whole lines of words only");
   assert.deepEqual(await tooWide(page, "#calendar .cal-week, #calendar .cal-nav, #calendar .pulse-bar, #calendar .cal-days"), []);
@@ -67,7 +67,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     const entry = name => page.locator("#calendar .cal-column .cal-event", { hasText: name }).first(), tip = page.locator("#calendar .cal-tip");
     assert.equal(await entry("Call the bank").getAttribute("data-lanes"), "2"); assert.equal(await entry("Lunch with Sam").getAttribute("data-lanes"), "2"); assert.equal(await entry("Concert").getAttribute("data-lanes"), null);
     assert.equal(await tip.count(), 0); await entry("Call the bank").hover(); await tip.waitFor();
-    assert.match(await tip.innerText(), /^Call the bank\n12:30 pm to 1 pm$/, await tip.innerText());
+    assert.match(await tip.innerText(), /^Call the bank\n12:30 to 1 pm$/, await tip.innerText());
     const boxes = await page.evaluate(() => { const box = node => { const r = node.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, tip = document.querySelector("#calendar .cal-tip"), own = [...document.querySelectorAll("#calendar .cal-column .cal-event")].find(node => /Call the bank/.test(node.textContent));
       return { tip: box(tip), own: box(own), column: box(tip.parentElement), grid: box(document.querySelector("#calendar .cal-grid")), small: parseFloat(getComputedStyle(tip).fontSize) }; });
     assert.ok(boxes.tip[0] >= boxes.column[0] && boxes.tip[2] <= boxes.column[2], `the words stay in the day's column: ${JSON.stringify(boxes)}`);

@@ -49,7 +49,7 @@ export function parseStopwatchAsk(content, watch = null, lately = false) {
   // "Time me for 5 minutes" names its end, so it is a timer.
   if (START.test(text)) return timerOrder(text) ? null : "start";
   if (!watch && !NAMED.test(text)) return null;
-  if (lately) { const it = /^(?:(stop|done|time|halt|pause)|(go(?: on)?|resume|continue)|(reset|restart|start over|again))(?: it)?$/i.exec(text); if (it) return it[1] ? "stop" : it[2] ? "go" : "reset"; }
+  if (lately) { const it = /^(?:(stop|done|time|halt|pause)|(go(?: on)?|resume|continue)|(reset|restart|start over|again))(?: it)?$/i.exec(text); if (it) return it[1] ? "stop" : it[2] ? "go" : "reset"; if (/^(?:and )?how long(?: is it| was it| was that| so far)?$/i.test(text)) return "read"; }
   return RESET.test(text) ? "reset" : GO_ON.test(text) ? "go" : HALT.test(text) ? "stop" : AWAY.test(text) ? "away" : READ.test(text) ? "read" : LAP.test(text) ? "lap" : null;
 }
 /** Carries it out: { watch, reply }. */

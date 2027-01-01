@@ -68,7 +68,7 @@ const ONTO = /^(?:add|put|save|write|include) (?:(?:the )?(?:word|card) )?(.+) (
 const MORE = [new RegExp(`^(?:${MAKING}|i want|i need) (?:(?<count>${N}) )?(?:more|extra|additional)(?: (?<count2>\\d{1,2}))?(?: (?:new|of (?:my|the|those|these)))?(?: (?<name>\\p{L}[\\p{L} ]{1,40}?))?? (?<cards>(?:flash ?-?)?cards?)(?: (?:to|for|in|about|on|from) (?<to>.+))?$`, "iu"), new RegExp(`^(?:add|write) (?<count>${N}) (?:new )?(?<cards>(?:flash ?-?)?cards) (?:to|in|into|for) (?<to>.+)$`, "iu"), new RegExp(`^(?:${MAKING}|i want|i need) (?<count>${N}) (?:more|extra) (?:to|for|in) (?<to>.+)$`, "iu")];
 const MORE_OF_IT = new RegExp(`^(?:(?:${MAKING}|i want|i need) )?(?:(?<count>${N}) )?more(?: (?:of (?:them|those|these)|cards|flash ?cards|like (?:that|those)))?$`, "i");
 const DROP = /^(?:delete|remove|get rid of|throw (?:away|out)|erase|trash|clear|drop) (.+)$/i, ONE_CARD = /^(?:(?:the|that|this|my) )?(?:(last|latest|newest) )?(flash ?-?)?card(?: (?:i (?:just )?(?:added|made)|you (?:just )?(?:added|made)))?(?: (?:about|for|with|that says|saying|on|called|of) (.+?))??(?: (?:from|in|out of) (?:my |the )?(.+))?$/i;
-const RENAME = [/^(?:rename|retitle) (.+?) (?:to|into|as) (.+)$/i, /^change the name of (.+?) to (.+)$/i, /^(?:call|name) (it|that|(?:my |the |this |that ).+? (?:set|deck|cards)|this set|that set) (.+)$/i];
+const RENAME = [/^(?:rename|retitle) (.+?) (?:to|into|as) (.+)$/i, /^change the name of (.+?) to (.+)$/i, /^(?:call|name) (it|that|them|these|those|this|(?:my |the |this |that ).+? (?:set|deck|cards)|this set|that set) (.+)$/i];
 const RESET = [/^(?:start|begin|learn|do) (.+?) (?:all )?(?:over(?: again)?|(?:again )?from (?:scratch|the (?:beginning|start)|zero))$/i, /^(?:start|begin) (?:over|again|from scratch) (?:with|on|in) (.+)$/i, /^(?:reset|restart) (?:(?:my|the) progress (?:on|in|of|with|for) )?(.+)$/i, /^(?:forget|clear|erase|delete) (?:my|the) progress (?:on|in|of|with|for) (.+)$/i];
 const STUDY = [/^(?<quiz>quiz|test|drill) (?:me|us) (?:on|with|about|from|in) (?<what>.+)$/i, /^(?<quiz>practi[cs]e|study|review|revise|go over|go through|run through|work on|learn from) (?:with )?(?<what>.+)$/i, /^(?<loose>do|start|open|continue|learn|show me|go on with|let's go with) (?:with )?(?<what>.+)$/i];
 const HARD_ONES = /^(?:(?:only |just )?(?:my |the |on )?(?:(?:hard(?:est)?|difficult|tricky|weak(?:est)?|worst) (?:ones|cards|flash ?cards)|(?:ones|cards|flash ?cards) (?:that )?i (?:keep getting|get|got|always get) wrong|(?:ones|cards|flash ?cards) (?:that )?i (?:don't|do not|didn't) know(?: well)?|mistakes)|(?:those|them|these)(?: ones)?)$/i;
@@ -99,11 +99,19 @@ function readGiven(raw, sets) {
 }
 /** A question with its answer, or "perro = dog": that is a flash card, whatever it was called. */
 const TWO_SIDES = /^[^?]{3,}\? ?\S|\S ?= ?\S/;
+const JOINED = / (?:means|stands for|translates (?:to|as)) | ?= ?/i, POINTS = /^(?:it|this|that|what|which|he|she|they|who|i|we|you|there|x|y|z)\b/i;
+/** "Adios means goodbye and perro means dog" as cards; [] for anything else. */
+function moreCards(said) {
+  const words = said.replace(/^(?:(?:add|put in|include|and|also|plus|write)[,:]? )+/i, ""); if (!JOINED.test(words) || POINTS.test(words) || ONTO.test(said) || /\bcards?\b/i.test(words)) return [];
+  const many = readPairs(words), one = many.length ? null : readPair(words, { sure: true }), cards = one ? [one] : many; return cards.every(({ front }) => front.split(" ").length < 6 && !/\d/.test(front)) ? cards : [];
+}
 /** One card said in a sentence. */
 function readOne(said, sets, lately) {
   // "Add another one: …" is a card right after an answer about cards.
   const text = lately ? said.replace(/^((?:(?:add|make|create|write|put in|save) )?(?:another|one more|a new|a)) one(?=[:,]? )/i, "$1 card") : said;
   const into = INTO.exec(text); if (into) { const { name, kind } = called(into[1]), found = meant(name || into[1], sets), many = readPairs(into[2]), pair = many.length ? null : readPair(into[2]); if (kind && found.length && (many.length || pair)) return { do: "put", cards: many.length ? many : [pair], ids: found.map(({ id }) => id), name }; }
+  // FLASH-ADD-1: "add adios means goodbye", "and perro = dog" right after she made cards.
+  const more = lately ? moreCards(text) : []; if (more.length) return { do: "put", cards: more, ids: [], name: "" };
   const hit = ONE.exec(text);
   if (hit) {
     let { kind = "", card, to = "", body } = hit.groups; const flash = FLASH.test(card); if (NOT_A_KIND.test(kind) || !flash && !sets.length && !lately && !(!kind && !to && TWO_SIDES.test(body) && /^(?:add|new)\b/i.test(text))) return null;
