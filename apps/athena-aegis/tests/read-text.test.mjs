@@ -49,7 +49,9 @@ test("a line is cut out 48 points tall, from its own start", () => {
 });
 test("letters: the same one twice in a row is one, unless there is a gap", () => {
   const says = (...kinds) => { const out = new Float32Array(kinds.length * 5); kinds.forEach((kind, i) => { out[i * 5 + kind] = .9; }); return readLetters(out, kinds.length, 5, ["a", "b", "c"]); };
-  assert.equal(says(1, 1, 0, 1, 2, 4, 3).text, "aab c"); near(says(1, 2).sure, .9, .001); assert.deepEqual(says(0, 0), { text: "", sure: 0 });
+  assert.equal(says(1, 1, 0, 1, 2, 4, 3).text, "aab c"); near(says(1, 2).sure, .9, .001); assert.deepEqual(says(0, 0), { text: "", sure: 0, spots: [] });
+  // BLACKOUT-SCAN-1: where the middle of each letter lies. Spaces at the ends are not part of the text, and have no place.
+  assert.deepEqual(says(4, 1, 1, 0, 2, 4).spots, [["a", 2 / 6], ["b", 4.5 / 6]]);
 });
 
 const at = (text, x, y, along = text.length * 10, more = {}) => ({ text, sure: .95, x: x + along / 2, y, along, across: 20, lean: 0, ...more });

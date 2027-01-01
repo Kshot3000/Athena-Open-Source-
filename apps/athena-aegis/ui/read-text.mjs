@@ -145,19 +145,23 @@ export function cutLine(rgba, width, height, box, scale = [1, 1]) {
     const at = y * room + x, each = 127.5 * many * many;
     out[at] = b / each - 1; out[at + size] = g / each - 1; out[at + 2 * size] = r / each - 1;
   }
-  return { input: out, width: room, height: TALL };
+  return { input: out, width: room, height: TALL, wide };
 }
 
-/** What the reading model answered, as text. `letters` starts after the blank and ends with a space. */
+/**
+ * What the reading model answered, as text. `letters` starts after the blank and ends with a space.
+ * `spots` tells for each letter of the text where its middle lies, as a share of the picture's width.
+ */
 export function readLetters(answer, steps, kinds, letters) {
-  let text = "", before = 0, sum = 0, count = 0;
+  const signs = [], from = []; let before = 0, sum = 0, count = 0;
   for (let step = 0; step < steps; step++) {
     let best = 0, most = -Infinity;
     for (let kind = 0, at = step * kinds; kind < kinds; kind++, at++) if (answer[at] > most) { most = answer[at]; best = kind; }
-    if (best && best !== before) { text += best <= letters.length ? letters[best - 1] : " "; sum += most; count++; }
+    if (best && best !== before) { signs.push(best <= letters.length ? letters[best - 1] : " "); from.push([step, step]); sum += most; count++; } else if (best) from.at(-1)[1] = step;
     before = best;
   }
-  return { text: text.trim(), sure: count ? sum / count : 0 };
+  let first = 0, last = signs.length; while (first < last && !signs[first].trim()) first++; while (last > first && !signs[last - 1].trim()) last--;
+  return { text: signs.slice(first, last).join(""), sure: count ? sum / count : 0, spots: signs.slice(first, last).map((sign, at) => [sign, (from[first + at][0] + from[first + at][1] + 1) / 2 / steps]) };
 }
 
 /**
