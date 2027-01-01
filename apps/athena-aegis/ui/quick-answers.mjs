@@ -28,6 +28,8 @@ import { driveTime, gasCost, gasFor, flightRights, paceTime, passportFor, planeI
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
+import { whoFor } from "./who-for.mjs";
+import { inOne } from "./in-parts.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
 import { dinnerAnswer, dinnerLines } from "./dinner-talk.mjs";
@@ -337,7 +339,11 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
   const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
+  // WHO-FOR-1: "should I give her tylenol" is read with the baby of the lines before in it.
+  if (sent) text = whoFor(text, asks);
+  // IN-PARTS-1: "he has a fever", after "my baby is 5 weeks old".
+  const danger = text => safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
+  const whole = sent ? inOne(text, asks) : text, safe = (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
   const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null);
   if (dose) return { answer: dose, source: "", urgent: true };
