@@ -33,6 +33,20 @@ test("what a newcomer types when lost leads to an answer of the app", () => {
     ["zip", "Zip files"], ["brightness", "Screen brightness"], ["clipboard", "Copy and paste"], ["bluetooth", "Bluetooth"]]) assert.equal(names(query)[0], first, query);
 });
 
+test("everyday words that found nothing, or the wrong thing, lead to what she has", () => {
+  for (const [query, first] of [["mind map", "Whiteboard"], ["timeline", "Whiteboard"], ["gps", "Maps"], ["rhyme", "Dictionary"], ["agenda", "Calendar"], ["rain sounds", "Music"], ["white noise", "Music"], ["hurricane", "World"], ["party invitation", "Greeting cards"],
+    ["cover letter", "Writer"], ["resize photo", "Photos"], ["photo editor", "Photos"], ["pill reminder", "Reminders"], ["mic not working", "Microphone does not work"], ["microphone", "Microphone does not work"], ["no sound", "No sound"], ["lag", "System readiness"],
+    ["doctor", "Feeling sick"], ["gift ideas", "Gift ideas"], ["paycheck", "Salary and hourly pay"], ["moon phase", "Moon and eclipses"], ["joke", "A joke"], ["tire", "Around the house"], ["car", "Around the house"]]) assert.equal(names(query)[0], first, query);
+});
+
+test("when no thing has all the words, those with one of them are shown, never a chat (FIND-PART-1)", () => {
+  assert.ok(names("translate photo").slice(0, 3).includes("Photos"));
+  const thread = said("a", "Photo of the garden", "x", "y");
+  assert.ok(!findThings(everything([thread]), "translate photo").some(({ entity }) => entity.type === "session"), "a chat with half of it is not what was looked for");
+  assert.deepEqual(names("qwzx photo vbnk plmf wsxq rfvt yhnu"), [], "one word out of many is chance");
+  assert.ok(!names("tic tac toe").includes("Law"), "the beginning of a word is not enough");
+});
+
 test("a word typed with one slip is found when nothing else is, and nonsense finds nothing", () => {
   assert.equal(names("chesss")[0], "Chess"); assert.equal(names("claendar")[0], "Calendar"); assert.equal(names("wether")[0], "Right now");
   assert.deepEqual(names("zzzz"), []);

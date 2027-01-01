@@ -27,14 +27,22 @@ export const SAYINGS = Object.freeze([
   ["How long food keeps", "How long is leftover chicken good for?", "fridge freezer leftovers expired spoiled storage"],
   ["Cooking times", "How long does a 12 lb turkey take?", "oven bake roast thaw temperature meat ham chicken"],
   ["Stains", "How do I get wine out of a shirt?", "laundry wash clean carpet"],
+  ["Around the house", "How do I get rid of ants?", "pests mice ants mold clogged drain tire jump start battery repair fix broken car home"],
+  ["Feeling sick", "I have a fever", "doctor symptoms symptom sick ill fever cold flu cough headache pain health nurse"],
+  ["Gift ideas", "What is a good gift for dad?", "present presents idea christmas birthday mom dad friend"],
+  ["Salary and hourly pay", "What is 25 dollars an hour a year?", "paycheck pay wage wages income job hourly yearly monthly"],
+  ["Moon and eclipses", "When is the next full moon?", "moon phase phases eclipse new lunar solar"],
+  ["A joke", "Tell me a joke", "jokes funny laugh fun riddle bored"],
   ["Spelling", "Spell necessary", "word letters dictionary"],
   ["Something to remember", "Remember that Max is allergic to nuts", "note memo fact save keep"],
   ["What you talked about", "What did we talk about yesterday?", "earlier history past chats"],
   ["Read an answer aloud", "Read that to me", "voice listen speak loud hear"],
   ["Print this chat", "Print this chat", "paper printer pdf printing"],
-  ["This chat as a Word file", "Save this chat as a Word file", "export document docx download save"],
+  ["This chat as a Word file", "Save this chat as a Word file", "export document docx download save share send"],
   ["What Athena can do", "What can you do?", "help abilities features tools start how works guide manual"],
   ["Show me around", "Show me around", "tour tutorial help guide intro introduction learn begin start"],
+  ["Microphone does not work", "My microphone is not working", "mic working hear hearing voice talk deaf listen"],
+  ["No sound", "I hear no sound", "speaker speakers audio silent quiet hear working volume"],
   ["Report a problem", "How do I report a problem?", "bug feedback contact support idea wish broken wrong help"],
   ["Delete all my chats", "Delete all my chats", "clear erase remove history conversations reset everything wipe"],
   ["Settings", "Open Settings", "options preferences configuration menu"],
@@ -54,7 +62,7 @@ const MORE = Object.freeze({ "reasoning-select": "think longer reasoning slow de
 
 /** A word that means one thing first, whatever else has it in its name: "word" is Writer, not "Guess the word". */
 const MEANT = Object.freeze({ "nav-writer": "word", "nav-sheet": "excel", "nav-books": "book", "nav-draw": "draw drawing", "nav-skies": "background", "nav-home": "lights light", "nav-near": "phone", "nav-now": "news", "nav-memory": "name", "nav-privacy": "everything", "Something to remember": "note",
-  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history" });
+  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history", "Around the house": "car", "nav-photos": "camera", "nav-graphs": "pie", "nav-wake": "wake hands" });
 
 // Every letter keeps its place, so a match in the folded text is one in the real text.
 const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
@@ -135,7 +143,11 @@ export function findThings(entities, query = "", { inLanguage = text => text } =
     const said = chat && judge === fits ? saidIn(chat, left) : null;
     return said ? [{ entity, said, worth: left.length < terms.length ? 5 : 3.5, place }] : [];
   });
-  const found = look(fits), all = found.length ? found : look((term, card) => fits(term, card) || nearly(term, card));
+  const found = look(fits), close = found.length ? found : look((term, card) => fits(term, card) || nearly(term, card));
+  // FIND-PART-1: "translate a photo" stands nowhere as it is. The things that one of its words means are nearer than nothing.
+  // At least half of the words must fit, each a whole word, and a chat with half of them is not what was looked for.
+  const MISS = -100, part = (term, card) => { const worth = fits(term, card); return worth >= 6 ? worth : MISS; };
+  const all = close.length || terms.length < 2 ? close : look(part).filter(({ entity, worth }) => entity.type !== "session" && worth > MISS / 2 - 7);
   return all.sort((a, b) => b.worth - a.worth || rank.get(a.entity.type) - rank.get(b.entity.type) || a.place - b.place).slice(0, MOST_FOUND).map(({ entity, said }) => ({ entity, said }));
 }
 
