@@ -200,8 +200,58 @@ function dateOn(ask, now, dayOf) {
   return date ? `${dateWords(date)}, ${away(date, now)}.` : null;
 }
 
+/** SMALL-SUMS-1: a holiday "this year" or "last year", the Mondays in March, weekends until June, days in a life, a half birthday. */
+function stillAsked(ask, now, dayOf) {
+  const today = midnight(now), year = now.getFullYear(), title = text => text.replace(/^./, c => c.toUpperCase());
+  let m = /^(?:what|which|when)(?: day| date| weekday)?(?: of the week)?(?:'s| is| was| did| does)(?: my)? ([a-z' ]{4,24}?|(?:my |our )?[a-z' ]{3,24} (?:[a-z]{3,9} \d{1,2}(?:st|nd|rd|th)?))(?: (?:on|fall|falls|fall on))* (this|last|next) year$/.exec(ask);
+  if (m) {
+    const named = m[1].replace(/^.*\b(?:birthday|anniversary)(?: on| is)? (?=[a-z]+ \d)/, ""), want = year + { this: 0, last: -1, next: 1 }[m[2]], date = dayOf(`${named} ${want}`, now, true) ?? dayOf(`${named}, ${want}`, now, true);
+    if (!date || date.getFullYear() !== want) return null;
+    const next = m[2] === "this" && date < today ? dayOf(`${named} ${year + 1}`, now) ?? dayOf(`${named}, ${year + 1}`, now) : null;
+    return `${date < today ? "It was " : ""}${dateWords(date)}${date < today ? `, ${away(date, now)}` : `, ${away(date, now)}`}.${next ? ` The next one is ${dateWords(next)}.` : ""}`;
+  }
+  // "How many Mondays in March", and the days left in a month.
+  m = kept(`^how many (?:(${WEEKDAYS.join("|")})s|(weekends?)) (?:are |is )?(?:there )?(?:left )?(?:in|does|has) (this month|the month|next month|last month|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)(?: have| got)?$`).exec(ask);
+  if (m) {
+    const named = monthNamed(m[3], now); if (!named) return null; const y = named.year ?? (named.month < now.getMonth() ? year + 1 : year), days = new Date(y, named.month + 1, 0).getDate(), weekday = m[2] ? 6 : WEEKDAYS.indexOf(m[1]), all = [];
+    for (let day = 1; day <= days; day++) if (new Date(y, named.month, day).getDay() === weekday && (!/ left /.test(ask) || new Date(y, named.month, day) >= today)) all.push(day);
+    const nth = day => `${day}${day % 10 === 1 && day !== 11 ? "st" : day % 10 === 2 && day !== 12 ? "nd" : day % 10 === 3 && day !== 13 ? "rd" : "th"}`, list = all.length > 1 ? `${all.slice(0, -1).map(nth).join(", ")} and ${nth(all.at(-1))}` : nth(all[0] ?? 0); if (!all.length) return `None are left in ${monthWords(new Date(y, named.month, 1))}.`;
+    return `**${all.length} ${m[2] ? "weekend" : title(m[1])}${all.length > 1 ? "s" : ""}** in ${monthWords(new Date(y, named.month, 1))}${m[2] ? `, counted by their Saturdays: the ${list}` : `: the ${list}`}.`;
+  }
+  m = kept(`^how many days (?:are |is )?(?:there )?(?:left|remaining|still) (?:in|of) ${MONTH}$`).exec(ask);
+  if (m) {
+    const month = monthOf(m[1]), y = month < now.getMonth() ? year + 1 : year, days = new Date(y, month + 1, 0).getDate(), name = title(MONTHS[month]);
+    return month === now.getMonth() && y === year ? `**${count(days - now.getDate(), "day")}** after today.` : `${name} has not begun yet, so all **${days} days**. It starts in ${count(daysBetween(today, new Date(y, month, 1)), "day")}.`;
+  }
+  m = /^how many weekends (?:are )?(?:there )?(?:left )?(?:until|till|til|to|before) (.{3,40})$/.exec(ask);
+  if (m) {
+    const bare = MONTHS.includes(m[1]) ? `${m[1]} 1` : m[1], date = dayOf(bare, now); if (!date || date <= today || daysBetween(today, date) > 1500) return null; let many = 0;
+    for (let day = today; day < date; day = plus(day, 1)) if (day.getDay() === 6) many += 1;
+    return `**${count(many, "weekend")}** until ${dateWords(date)}${today.getDay() === 0 || today.getDay() === 6 ? ", this one counted only if Saturday is still to come or today" : ""}.`;
+  }
+  m = kept(`^(?:how (?:long|many (days|weeks|months)|far)(?: (?:is it|are there|are left|left|to go|away is))?)(?: (?:until|till|til|to|before))? ${MONTH}$`).exec(ask);
+  if (m && /\b(?:until|till?|to|before|away)\b/.test(ask)) {
+    const month = monthOf(m[2]), date = new Date(month <= now.getMonth() ? year + 1 : year, month, 1), days = daysBetween(today, date), weeks = Math.floor(days / 7), away_ = `${count(weeks, "week")}${days % 7 ? ` and ${count(days % 7, "day")}` : ""}`;
+    const months = (date.getFullYear() - year) * 12 + month - now.getMonth() - 1, over = new Date(year, now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+    if (m[1] === "months") return `**${months ? `${count(months, "month")} and ` : ""}${count(over, "day")}**, ${count(days, "day")} in all. ${title(MONTHS[month])} begins on ${dateWords(date)}.`;
+    return `**${m[1] === "weeks" && weeks ? away_ : count(days, "day")}**${m[1] !== "weeks" && weeks ? `, that is ${away_}` : ""}. ${title(MONTHS[month])} begins on ${dateWords(date)}.${month === now.getMonth() ? ` It is ${title(MONTHS[month])} now, so that is the next one.` : ""}`;
+  }
+  // A life in days, a round birthday, and the day halfway to the next one.
+  const BORN = "(?:born|birthday is|birthday's|my birthday is)(?: on)? ([a-z]{3,9}\\.? \\d{1,2}(?:st|nd|rd|th)?)(?:,? (?:of )?(\\d{4}))?", when = (text, y) => dayOf(`${text} ${y}`, now, true) ?? dayOf(`${text}, ${y}`, now, true);
+  const born = kept(`^(?:how many (days|weeks|months) old (?:am i|is (?:he|she|someone|somebody))|(?:when|what year) (?:will|do|would) i (?:be|turn) (\\d{1,3})|(?:when is|when's|what is|what's) my (half birthday))(?:,? (?:if|when))?(?: i'm| i was| i am| my| he was| she was)* ${BORN}$`).exec(ask) ?? null;
+  const first = born ? null : kept(`^(?:i was |i'm |my )?${BORN},? (?:and |so )?(?:how many (days|weeks|months) old am i|(?:when|what year) (?:will|do) i (?:be|turn) (\\d{1,3})|when(?:'s| is) my (half birthday))$`).exec(ask);
+  if (!born && !first) return null;
+  const [unit, age, half, day, y] = born ? born.slice(1) : [first[3], first[4], first[5], first[1], first[2]];
+  if (half) { const base = when(day, Number(y ?? year)); if (!base) return null; let date = new Date(year, base.getMonth() + 6, base.getDate()); if (date.getDate() !== base.getDate()) date = new Date(year, base.getMonth() + 7, 0); while (date < today) date = new Date(date.getFullYear() + 1, date.getMonth(), date.getDate()); while (daysBetween(today, date) > 366) date = new Date(date.getFullYear() - 1, date.getMonth(), date.getDate()); return `**${dateWords(date)}**, six months from the day itself. That is ${away(date, now)}.`; }
+  if (!y) return null; const base = when(day, Number(y)); if (!base || base > today) return null;
+  if (age) { const date = new Date(base.getFullYear() + Number(age), base.getMonth(), base.getDate()); return Number(age) > 130 ? null : `${date < today ? "You turned" : "You turn"} ${age} on **${dateWords(date)}**, ${away(date, now)}.`; }
+  const days = daysBetween(base, today); if (unit === "days") return `**${count(days, "day")}** today. That is ${count(Math.floor(days / 7), "week")}${days % 7 ? ` and ${count(days % 7, "day")}` : ""}.`;
+  if (unit === "weeks") return `**${count(Math.floor(days / 7), "week")}**${days % 7 ? ` and ${count(days % 7, "day")}` : ""}.`;
+  const months = (now.getFullYear() - base.getFullYear()) * 12 + now.getMonth() - base.getMonth() - (now.getDate() < base.getDate() ? 1 : 0); return `**${count(months, "month")}**.`;
+}
+
 /** The answer in words, or null. `dayOf` is the reader of plain dates in date-sums.mjs; `tag` is the device's language, as "en-US". */
 export function calendarAsk(ask, now, dayOf, tag = globalThis.navigator?.language ?? "") {
   const said = String(ask ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
-  return !said || said.length > 110 ? null : looseDates(said, now) ?? months(said, now) ?? nthOfMonth(said, now) ?? workdays(said, now, dayOf, tag) ?? clocks(said, now) ?? dateOn(said, now, dayOf);
+  return !said || said.length > 110 ? null : stillAsked(said, now, dayOf) ?? looseDates(said, now) ?? months(said, now) ?? nthOfMonth(said, now) ?? workdays(said, now, dayOf, tag) ?? clocks(said, now) ?? dateOn(said, now, dayOf);
 }
