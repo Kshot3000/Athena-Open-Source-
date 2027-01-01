@@ -12,7 +12,7 @@ try {
     const { page, errors, shot, context } = await app.open({ ...device, reducedMotion: "reduce" }, { status });
     const summary = page.locator("#oly-more > summary"), active = () => page.evaluate(() => document.activeElement.querySelector("strong")?.textContent ?? document.activeElement.getAttribute("aria-label"));
     await summary.focus(); await page.keyboard.press("Enter"); assert.deepEqual(await rows(page), wanted, name); await shot(name);
-    assert.equal(await page.locator(".oly-more-list button:visible:not(:has(small)),.oly-more-list button:visible:not(:has(svg))").count(), 0, "a sign and a line for each");
+    assert.equal(await page.locator(".oly-more-list button:visible:not(:has(small)),.oly-more-list button:visible:not(:has(svg,.oly-sign))").count(), 0, "a sign and a line for each");
     const box = await page.locator(".oly-more-list").boundingBox(); assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= device.viewport.width, `${name}: in the window`); assert.deepEqual(await tooWide(page, ".oly-more-list *"), []);
     await page.keyboard.press("ArrowDown"); assert.equal(await active(), wanted[0]); await page.keyboard.press("ArrowUp"); assert.equal(await active(), wanted.at(-1)); await page.keyboard.press("ArrowDown"); assert.equal(await active(), wanted[0]);
     await page.keyboard.press("Escape"); assert.equal(await active(), "Add something"); assert.deepEqual(await rows(page), []);

@@ -11,8 +11,8 @@
 dialog.pulse.solitaire .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
 .sol-turns {grid-area:turns;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
 dialog.pulse.solitaire .sol-turns button {min-height:var(--a-tap);padding:0 calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
-dialog.pulse.solitaire .sol-turns button:hover {background:var(--a-card)}
-dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+dialog.pulse.solitaire .sol-turns button:hover {background:var(--a-glass)}
+dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 
 .sol-table {grid-area:table;position:relative;isolation:isolate;min-height:calc(300*var(--a-px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .sol-table>* {position:absolute;left:0;top:0;box-sizing:border-box;width:var(--w);height:var(--h);border-radius:calc(var(--w)*.09)}

@@ -24,14 +24,14 @@ dialog.pulse.flash .pulse-bar {position:relative;inset:auto;justify-self:stretch
 .fl-ask.start {min-height:0;margin:0;padding:0}
 .flash .fl-ask h3 {font-size:calc(38*var(--a-px))}
 .flash .fl-ask .start-words {margin-top:calc(12*var(--a-px))}
-.fl-ask > div {box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(8*var(--a-px));width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px));padding:calc(7*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel)}
+.fl-ask > div {box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(8*var(--a-px));width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px));padding:calc(7*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-slate)}
 .fl-ask > div:focus-within {border-color:var(--a-light)}
 .fl-ask input {min-height:calc(48*var(--a-px));border:0;outline:0;background:none;font-size:max(16px,var(--a-type-lead))}
 dialog.pulse.flash .fl-ask button {min-height:calc(48*var(--a-px));padding:0 calc(22*var(--a-px))}
 /* Sets that are ready: a card for each, and two ways to write one's own under them. */
 .fl-ready {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(12*var(--a-px))}
 .fl-ready > p {grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2);margin-top:var(--a-gap-2)}
-dialog.pulse.flash .fl-ready .fl-idea {position:relative;box-sizing:border-box;display:flex;align-items:flex-start;gap:calc(12*var(--a-px));height:auto;min-height:var(--a-tap);padding:calc(15*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel);color:var(--a-ink);text-align:start;white-space:normal;cursor:pointer}
+dialog.pulse.flash .fl-ready .fl-idea {position:relative;box-sizing:border-box;display:flex;align-items:flex-start;gap:calc(12*var(--a-px));height:auto;min-height:var(--a-tap);padding:calc(15*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-glass);color:var(--a-ink);text-align:start;white-space:normal;cursor:pointer}
 dialog.pulse.flash .fl-ready .fl-idea:hover {background:var(--a-raised)}
 .fl-idea strong {display:block;font-weight:600;font-size:var(--a-type);line-height:1.35}
 .fl-idea small {display:block;margin-top:calc(3*var(--a-px));font-size:var(--a-type-small);line-height:1.4;font-weight:400;color:var(--a-ink-3)}

@@ -48,7 +48,7 @@ dialog.pulse button.ps-design:hover {background:var(--a-raised);border-color:var
 .ps-words label {display:grid;gap:calc(4*var(--a-px))}
 .ps-words span {font-size:var(--a-type-small);color:var(--a-ink-3)}
 .ps-words label[data-on=true] span {color:var(--a-gold)}
-dialog.pulse.poster .ps-words textarea {display:block;box-sizing:border-box;width:100%;min-height:var(--a-tap);max-height:calc(150*var(--a-px));resize:none;padding:calc(10*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
+dialog.pulse.poster .ps-words textarea {display:block;box-sizing:border-box;width:100%;min-height:var(--a-tap);max-height:calc(150*var(--a-px));resize:none;padding:calc(10*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
 dialog.pulse.poster :is(.ps-palettes,.ps-colors) button {width:var(--a-tap);height:var(--a-tap);min-height:0;padding:0;border-radius:50%;border:2px solid var(--a-line-strong)}
 dialog.pulse.poster .ps-colors button {background:var(--swatch)}
 dialog.pulse.poster :is(.ps-palettes,.ps-colors) button[aria-pressed=true],.ps-colors input[data-on=true] {border-color:var(--a-night);box-shadow:0 0 0 3px var(--a-gold)}

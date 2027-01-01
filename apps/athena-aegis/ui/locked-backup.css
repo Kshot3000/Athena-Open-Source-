@@ -28,7 +28,7 @@
 .backup-answer[data-sign=good] i::before {content:"";position:absolute;z-index:1;right:calc(var(--a-u)*.75 - 2px);bottom:calc(var(--a-u)*.75 - 1px);width:calc(var(--a-u)*.32);height:calc(var(--a-u)*.65);border:solid var(--a-gold-ink);border-width:0 2.5px 2.5px 0;translate:50% 35%;rotate:40deg}
 #backup .backup-make h3 {margin:var(--a-gap-4) 0 var(--a-gap-2)}
 #backup .backup-make :is(form,.backup-inside) {margin-top:0}
-.backup-inside {margin-top:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-4) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.backup-inside {margin-top:var(--a-gap-3);padding:var(--a-gap-2) var(--a-gap-4) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .backup-inside ul {display:grid;gap:0 var(--a-gap-5);margin:0;padding:0;list-style:none}
 .backup-inside li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--a-gap-3);padding:var(--a-gap-2) 0;border-bottom:1px solid var(--a-line);color:var(--a-ink-2)}
 .backup-inside li strong {color:var(--a-ink);font-weight:600;font-variant-numeric:tabular-nums}
