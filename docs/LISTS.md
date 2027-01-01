@@ -32,6 +32,8 @@ After an answer about a list, the next sentence can be short.
 - Right under a packing list she wrote, "add sunscreen" or "you forgot sunscreen" keeps the whole list with that on it, and nothing lands on the shopping list (LIST-PACK-1). "Make it a list" keeps what she wrote as it is.
 - "Make a list" asks for its name. Then say the things one after another, and "that's all" at the end.
 - "What should I do first?" after your to-do list names the first thing on it.
+- "What did I put on my shopping list yesterday?" and "What's the oldest thing on my to-do list?" are answered from the day each thing came on it.
+- A list answers to part of its name: "my gift list" is "Christmas gifts", "what books are on my reading list" is "Books to read".
 - A list emptied by mistake comes back with **Put it back**.
 
 These sentences are in English for now. The screen is in every language of the menus.

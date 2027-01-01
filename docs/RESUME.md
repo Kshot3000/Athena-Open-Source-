@@ -25,6 +25,8 @@ The paper is Letter in the countries that use it and A4 elsewhere. The headings 
 - "What's on my resume" reads it out. With a lot under the jobs, it names the jobs and leaves the rest to the page.
 - Closed in a child's profile.
 
+In any chat she reads it back: "What's the phone number on my resume?", "How long did I work at the food bank?", "What was my job at Target?".
+
 ## What is kept
 
 What you wrote, on this device only (`athena.resume.v1`), named on the Privacy page.

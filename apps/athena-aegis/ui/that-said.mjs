@@ -85,7 +85,8 @@ export function thatSaid(text, before = [], answer = "") {
   if ((hit = DAY_NEXT.exec(flat(text).replace(/\?$/, "").replace(TAIL, "")))) {
     // "What do I have today", "what about tomorrow", "and Friday".
     const base = [...before].reverse().find(each => !DAY_NEXT.test(flat(each).replace(/\?$/, ""))), ask = base && parseCalendarAsk(plainOrder(base)); if (!ask || !["look", "free", "slots"].includes(ask.do)) return null;
-    return { say: `${ask.do === "free" ? "am i free" : ask.do === "slots" ? "when am i free" : "what do i have"} ${hit[1]}` };
+    // "What's on Friday" asks for what is there, also after "am I busy today". "And Friday" asks the same again.
+    const looks = [text, ...[...before].reverse().slice(0, [...before].reverse().indexOf(base))].some(each => /^(?:so )?what(?:'s| is)\b/i.test(flat(each))), same = looks ? "what do i have" : ask.do === "free" ? `am i ${ask.busy ? "busy" : "free"}` : ask.do === "slots" ? "when am i free" : "what do i have"; return { say: `${same} ${hit[1]}` };
   }
   // "What did I spend this week", "average per day", "compare this week and last week".
   if ((SPENT.test(answer) || /\b(?:spend|spent|expenses?|bought|buy)\b/i.test(last)) && (hit = /^(?:(?:and |so )?(?:what(?:'s| is) )?(?:the |my )?average|how much is (?:that|it)|(?:and )?what(?:'s| is) that)(?: spending)? (?:per|a|each|every) (day|week|month)$/i.exec(said))) return { say: `how much do i spend a ${hit[1].toLowerCase()}` };

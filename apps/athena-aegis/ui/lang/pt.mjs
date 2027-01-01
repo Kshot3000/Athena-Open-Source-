@@ -186,7 +186,7 @@ export default {
   "Put them there": "Pôr todos lá",
   "Open it in Windows Settings": "Abrir nas Configurações do Windows",
   "Regenerate": "Gerar de novo",
-  "Ask again for a new answer to the same message": "Pedir outra resposta para a mesma mensagem",
+  "Try again: a new answer to the same message": "Tentar de novo: outra resposta para a mesma mensagem",
   "Menu": "Menu",
   "Default · Not loaded": "Padrão · Não carregado",
   "Default · Ready": "Padrão · Pronto",
@@ -2684,7 +2684,6 @@ export default {
   "This device did not allow copying to the clipboard.": "Este aparelho não permitiu copiar para a área de transferência.",
   "Quick reply ·": "Resposta rápida ·",
   "That chat is no longer on this device.": "Essa conversa não está mais neste aparelho.",
-  "Do not remember this": "Não lembrar disto",
   "Write the edited message before pressing Ask, or press Esc to cancel the edit.": "Escreva a mensagem editada antes de tocar em Perguntar, ou Esc para cancelar.",
   "Stop asking about": "Parar de perguntar sobre",
   "Ask anything about this photo. It stays on your own devices.": "Pergunte o que quiser sobre esta foto. Ela fica nos seus próprios aparelhos.",
@@ -11006,4 +11005,6 @@ export default {
   "Until then I can do sums, tell you the time anywhere, set reminders and open every page.": "Até lá posso fazer contas, dizer a hora em qualquer lugar, criar lembretes e abrir todas as páginas.",
   "I will answer that.": "Isso eu respondo.",
   "Leave me open, and the answer comes by itself.": "Deixe-me aberta e a resposta chega sozinha.",
+  "Clear sky": "Céu limpo",
+  "Lighting": "Iluminação",
 };

@@ -3,7 +3,7 @@
 // ATHENA_LLM=http://127.0.0.1:8099 sends her questions to a real llama.cpp
 // server holding the app's own model, so wording can be proved for real.
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,14 @@ const sharp = process.env.ATHENA_SHARP === "1", served = (file, body) => sharp &
 export const llm = process.env.ATHENA_LLM;
 export const DESKTOP = { viewport: { width: 1440, height: 860 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" };
 
+/** AXE=<axe.min.js> AXE_OUT=<file>: every picture a proof takes is a page in use, and each is looked at for screen readers and contrast too. */
+async function heard(page, name) {
+  try {
+    await page.evaluate(readFileSync(process.env.AXE, "utf8"));
+    const found = await page.evaluate(async () => (await axe.run([...document.querySelectorAll("dialog[open]")].at(-1) ?? document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] })).violations.flatMap(({ id, impact, nodes }) => nodes.slice(0, 4).map(node => `${impact} ${id}: ${node.target.join(" ")} ${(node.any[0]?.message ?? "").slice(0, 150)}`)));
+    for (const line of found) appendFileSync(process.env.AXE_OUT ?? "/tmp/axe.txt", `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
+  } catch (error) { console.error("axe:", String(error).slice(0, 200)); }
+}
 /** One non-thinking answer with the app's own system prompt and limits. */
 export async function realAnswer(messages, max = 768, edit = false) {
   const reply = await fetch(`${llm}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: edit ? editor : system }, ...messages], max_tokens: max, temperature: edit ? .2 : .65, chat_template_kwargs: { enable_thinking: false } }) });
@@ -68,7 +76,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
     await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
-    return { context, page, errors, calls, shot: name => page.screenshot({ path: join(out, `${name}.png`) }),
+    return { context, page, errors, calls, shot: async name => { await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
   };
