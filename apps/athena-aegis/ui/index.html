@@ -1891,10 +1891,13 @@
   <section class="pulse-panel lists-sheet" aria-labelledby="lists-name">
     <header class="lists-head"><h3 id="lists-name" data-lists="name"></h3><p data-lists="count" aria-live="polite"></p><button type="button" class="lists-quiet" data-lists="copy">Copy</button><button type="button" class="lists-quiet" data-lists="rename">Rename</button><button type="button" class="lists-quiet" data-lists="remove">Delete list</button></header>
     <form class="pulse-form" data-lists="form"><label class="sr-only" for="lists-quick">Add to this list</label><input id="lists-quick" data-lists="quick" maxlength="600" autocomplete="off" enterkeyhint="done" placeholder="Milk, eggs and bread"><button type="submit">Add</button></form>
+    <div class="lists-way" data-lists="way" aria-hidden="true" hidden><i></i></div>
     <div class="lists-scroll" tabindex="0" role="group" aria-labelledby="lists-name">
       <div data-lists="open"></div>
       <img class="lists-art" data-lists="art" src="./assets/start/lists.webp" alt="" decoding="async" hidden>
+      <svg class="lists-figure" data-lists="figure" aria-hidden="true" hidden></svg>
       <p class="lists-none" data-lists="none" hidden></p>
+      <button type="button" class="lists-anew" data-lists="anew" hidden>Clear the list</button>
       <div class="lists-ideas" data-lists="ideas" role="group" aria-label="Often needed" hidden></div>
       <details class="lists-finished" data-lists="finished" hidden><summary data-lists="tally"></summary><ul class="lists-items" data-lists="done"></ul><button type="button" class="lists-clear lists-quiet" data-lists="clear">Clear these</button></details>
     </div>

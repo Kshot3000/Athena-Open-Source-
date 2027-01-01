@@ -69,6 +69,9 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
     assert.ok(await page.$eval('#lists [data-lists="open"]', node => node.parentElement.scrollHeight > node.parentElement.clientHeight)); await page.setViewportSize(PHONE.viewport);
   } else assert.equal(await page.locator("#lists .lists-shelf").first().isVisible(), true);
   await press("Milk"); await press("6 apples"); await page.waitForTimeout(1200);
+  // LISTS-DONE-1: how far along it is, as a line under the name where there is no room for the stars at the side.
+  const way = await page.$eval(ui("way"), node => ({ seen: node.getClientRects().length > 0, part: node.firstElementChild.getBoundingClientRect().width / node.getBoundingClientRect().width }));
+  assert.equal(way.seen, name === "phone"); if (way.seen) { const { items } = await stored(page), mine = items.filter(i => i.list === "shopping"); assert.ok(Math.abs(way.part - mine.filter(i => i.done).length / mine.length) < .02, String(way.part)); }
   assert.ok(!(await rows()).includes("Milk")); assert.ok(!(await left(page, "shopping")).includes("Milk"));
   // Change a thing by pressing on its words.
   await page.locator("#lists .lists-text", { hasText: "Coffee" }).click(); await page.fill("#lists .lists-write input", "Coffee beans"); await page.keyboard.press("Enter");
@@ -88,6 +91,11 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
   for (const text of ["Tent", "Sleeping bags", "A torch"]) await press(text);
   await page.waitForTimeout(1700); assert.equal(await page.textContent(ui("count")), "All done"); await shot(`${name}-5-whole`);
   assert.equal(await page.locator("#lists .lists-sky").evaluate(node => node.hasAttribute("data-whole")), true);
+  // LISTS-DONE-1: its own stars over the temple, one for each thing, drawn because the last one was just done; and the way to a fresh list in sight.
+  const figure = () => page.$eval(ui("figure"), node => ({ seen: node.getClientRects().length > 0, stars: node.querySelectorAll("image").length, lines: node.querySelectorAll("line").length, now: node.hasAttribute("data-now") }));
+  assert.deepEqual(await figure(), { seen: true, stars: 3, lines: 2, now: true }); assert.equal(await page.textContent(ui("none")), "Everything here is done.");
+  await page.click(ui("anew")); assert.deepEqual([(await rows()).length, (await figure()).seen, await page.locator(ui("anew")).isVisible()], [0, false, false]);
+  await page.click(ui("undo")); assert.deepEqual(await figure(), { seen: true, stars: 3, lines: 2, now: false }, "what was done before is not drawn again");
   await page.click(ui("remove")); assert.equal((await stored(page)).lists.length, 0);
   await page.click(ui("undo")); assert.equal((await stored(page)).lists[0].name, "Lake trip");
   assert.deepEqual(await tooWide(page, "#lists, #lists *:not(.lists-side)"), []);
