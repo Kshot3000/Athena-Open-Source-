@@ -57,7 +57,7 @@ const room = async (options, more) => {
     const { context, page, errors, told, hers, left, shot } = await room(options);
     await told("add milk, eggs and bread to my shopping list", /^I put/); await told("start a list called Costco with paper towels and batteries", /^I started/); await told("I got the milk and eggs", /^Done: milk and eggs/);
     await told("they were out of milk", /^Milk: open again on your shopping list\.$/); assert.deepEqual(await left("shopping"), ["Milk", "Bread"]); await told("undo", /done again/);
-    await told("what did I already buy?", /^Crossed off on your shopping list:\s*(?:Eggs\s*Milk|Milk\s*Eggs)$/); await told("which list are the batteries on?", /^Batteries are on your Costco list\.$/);
+    await told("what did I already buy?", /^2 of 3 things on your shopping list: milk and eggs\.$/); await told("which list are the batteries on?", /^Batteries are on your Costco list\.$/);
     await told("move everything from Costco to my shopping list", /^I moved paper towels and batteries from your Costco list to your shopping list\.$/); assert.deepEqual((await left("shopping")).sort(), ["Batteries", "Bread", "Paper towels"]);
     await shot(name); await hers("the store was out of patience"); assert.deepEqual(await tooWide(page, "#messages *"), []); assert.deepEqual(errors, []); await context.close();
   }

@@ -22,6 +22,8 @@ test("each reader a question passes is on the list that practises", () => {
   const readers = new Set([...send.matchAll(/\b(parse[A-Z]\w+)\(/g)].map(hit => hit[1]));
   assert.ok(readers.size > 40);
   assert.deepEqual([...readers].filter(name => !new RegExp(`\\b${name}\\b`).test(list)), []);
+  // These read every question too, whatever they are called: unpractised, they made the first one after the start wait half a second more.
+  for (const name of ["asTyped", "figuresTold", "calendarReal", "timerReal", "listReal", "timesReal", "sendsLetter"]) assert.match(list, new RegExp(`\\b${name}\\b`), name);
 });
 
 test("no style hangs the whole screen on something inside it", () => {

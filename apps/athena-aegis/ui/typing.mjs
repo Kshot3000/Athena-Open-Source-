@@ -82,6 +82,13 @@ export const wellSpelled = text => { const raw = String(text ?? ""); return asIs
 
 /** The words as they were meant. Long texts, code, addresses and quotes stay as they are. */
 export function asTyped(text) {
+  // One question is read here many times, and the ones before it again with each new one.
+  const said = typeof text === "string" ? text : ""; let typed = said && read.get(said);
+  if (!typed) { typed = meantBy(text); if (said && said.length < 400) { if (read.size > 400) read.clear(); read.set(said, typed); } }
+  return typed;
+}
+const read = new Map();
+function meantBy(text) {
   const raw = asSaid(text);
   if (asIs(raw)) return raw;
   const out = letters(raw);
