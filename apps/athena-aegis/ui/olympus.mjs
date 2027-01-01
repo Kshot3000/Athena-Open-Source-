@@ -416,7 +416,9 @@ export function createOlympus(root, host) {
     if (view === "home" || view === "voice") {
       if (!width || !height) return;
       const phone = root.clientWidth <= 820;
-      const home = placeHome({ width, height, u, phone, below: view === "home" ? greeting.offsetHeight + (phone ? u * 2.6 : 0) : u * 9 });
+      let home = placeHome({ width, height, u, phone, below: view === "home" ? greeting.offsetHeight + (phone ? u * 2.6 : 0) : u * 9 });
+      // On a small phone her words and "Show the chat" need more room than that: the orb gives it, or the button lies under the Ask bar.
+      const need = phone && view === "voice" ? $("voice").offsetHeight + u * 2.6 : 0; if (need && home.y + home.across * .52 + need > height) home = placeHome({ width, height, u, phone, below: need });
       const across = home.across * (view === "voice" ? 1.04 : 1);
       Object.assign(goal, { x: stage.offsetLeft + home.x, y: stage.offsetTop + home.y, across });
       stage.style.setProperty("--orb-x", home.x + "px");

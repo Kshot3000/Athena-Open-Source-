@@ -757,8 +757,20 @@ function scrollToLatest(){
   const top=latestTop();
   if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
   scrolledIn=state.selectedId;
+  showSecond();
   updateLatestControl();
   settleLatest(el.workspace.scrollTop);
+}
+// SECOND-WORD-1: "I put 2L milk on your shopping list" comes as a message of its own under her answer. On a
+// small phone it stood under the edge. It comes into sight once, as far as her answer's first line stays there.
+let secondShown="";
+function showSecond(){
+  const messages=current()?.messages??[],[before,last]=messages.slice(-2),key=`${state.selectedId} ${messages.length}`;
+  if(!last||last.role==="user"||before.role==="user"||state.progress||key===secondShown)return;
+  secondShown=key;
+  const [answer,second]=[...el.messages.querySelectorAll(".message")].slice(-2),box=el.workspace.getBoundingClientRect();if(!second)return;
+  const under=Math.min(second.getBoundingClientRect().bottom+12-box.bottom,answer.getBoundingClientRect().top-12-box.top);
+  if(under>0)el.workspace.scrollTop+=under;
 }
 // SCROLL-SETTLE-1: messages out of sight have a guessed height until they are painted, so the end of the
 // chat can move once more: on a phone with timers running the newest answer stayed under the edge.

@@ -101,10 +101,14 @@ async function run(label, options) {
   sent = await ask("How much was the tax?", "The tax was 0.84.");
   assert.deepEqual(sent.messages.map(m => !!m.image), [true, false, false]);
   assert.equal(await page.locator(".message-photo").count(), 1);
+  if (label === "phone") await page.setViewportSize({ width: 360, height: 740 });
   // LISTS-5: what is on the receipt goes on the shopping list.
   sent = await ask("add the stuff from the receipt to my shopping list", "**Shopping list**\n- 2L milk\n- Brown bread\n- 12 eggs", 3);
   assert.match(sent.messages.at(-1).content, /^List every product on it, /); assert.ok(sent.messages.some(m => m.image));
   assert.match(await page.locator("#messages .message").last().textContent(), /I put 2L milk, Brown bread and 12 eggs on your shopping list/);
+  // SECOND-WORD-1: what she did with it stands under her answer, in sight without scrolling, also on a small phone.
+  const seen = await page.evaluate(() => { const [answer, second] = [...document.querySelectorAll("#messages .message")].slice(-2).map(node => node.getBoundingClientRect()), box = document.querySelector("#workspace-body").getBoundingClientRect(); return [answer.top - box.top, box.bottom - second.bottom]; });
+  assert.ok(seen.every(room => room >= 0), String(seen));
   await shot("receipt-to-list");
   // Removing it brings her tools back.
   await chip.getByRole("button").click();

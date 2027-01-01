@@ -179,6 +179,9 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  :where(dialog.pulse) {--card-top:54dvh}
  dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption {top:var(--card-top);bottom:calc(var(--foot-room) + 8*var(--a-px));left:calc(12*var(--a-px));right:calc(12*var(--a-px));width:auto;transform:none;align-items:safe center;gap:calc(16*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-round-m);overflow-y:auto}
  dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption[hidden] {display:none}
+ /* Longer words than the card holds fade at its edge, so nobody takes half a sentence for the whole (as in now.css). */
+ dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption {overflow:hidden}
+ dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption p {max-height:100%;overflow-y:auto;mask:linear-gradient(#000 calc(100% - 1.7em),#0000) top/100% calc(100% + 1.7em) no-repeat;animation:said-more linear both;animation-timeline:scroll(self)}
  dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption img {width:calc(64*var(--a-px));height:calc(64*var(--a-px))}
  @media (max-height:739px) {dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption {padding-block:calc(4*var(--a-px))} dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption p {line-height:1.3} dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption img {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}}
  @media (min-height:740px) {dialog.pulse:is(.solar,.sky,.graphs,.molecules)>.pulse-caption p {font-size:var(--a-type-lead)}}
@@ -276,3 +279,4 @@ progress::-webkit-progress-value {border-radius:var(--a-pill);background:var(--a
 :where(dialog.pulse) :where(input:not([type=range],[type=checkbox],[type=radio],[type=file],[type=color]),textarea,select) {box-shadow:var(--a-carved)}
 /* SMALL-PHONE-1: most Android phones are 360 px wide. One long word and its sign have room beside the arrow or the cross. */
 @media (max-width:389px) {dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(18*var(--a-px))} dialog[data-sign]>:is(.dialog-head,header):not(.pulse-bar,.w-bar) h2 {font-size:calc(16*var(--a-px));hyphens:auto}}
+@keyframes said-more {from{mask-size:100% 100%}to{mask-size:100% calc(100% + 1.7em)}}
