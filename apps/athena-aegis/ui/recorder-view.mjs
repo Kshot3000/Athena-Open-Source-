@@ -82,6 +82,12 @@ export function createRecorderView(root, host) {
     });
   }
   const spoken = text => { const item = make("li"); item.append(own(make("span", "", text))); return item; };
+  /** TAPE-3D-1: two reels, and how much of the tape is on the second. They turn with the moment that is heard, so they also turn when the sound is moved by hand. */
+  function wind(from, to, at, part) {
+    const turning = host.motion?.() ?? true;
+    for (const [reel, full, pace] of [[from, 1 - part, 62], [to, part, 74]]) { const [coil, wheel] = reel.children; coil.style.transform = `scale(${(Math.sqrt(.17 + .57 * Math.min(1, Math.max(0, full)))).toFixed(4)})`; if (turning) wheel.style.transform = `rotate(${(at * pace % 360).toFixed(1)}deg)`; }
+  }
+  let needle = 0;
   function drawWaiting() { ui.writing.hidden = !waiting; }
   async function stopTake() { const was = take; take = null; window.clearInterval(clockOut); void lock?.release().catch(() => {}); lock = null; window.cancelAnimationFrame(frame); await was?.stop(); host.changed(); }
   /** @returns the recording that was made */
@@ -121,7 +127,8 @@ export function createRecorderView(root, host) {
     const level = peakLevel(take.paused ? [] : take.heights.last(Math.round(.3 * PEAKS)));
     if (level.full) hotUntil = now + 1200;
     const hot = !take.paused && now < hotUntil;
-    ui.level.value = level.peak;
+    ui.level.value = level.peak; needle += (level.peak - needle) * (level.peak > needle ? .5 : .16); ui.needle.style.transform = `rotate(${(-48 + 96 * needle).toFixed(1)}deg)`;
+    if (!take.paused) wind(ui.offReel, ui.onReel, take.seconds, take.seconds / (take.seconds + 240));
     ui.level.setAttribute("aria-valuetext", level.text);
     setWords(ui.warning, hot ? "Input too loud. Move back from the microphone." : "");
     root.toggleAttribute("data-hot", hot);
@@ -186,7 +193,7 @@ export function createRecorderView(root, host) {
     if (!one) return; const on = past(one.cuts, at);
     if (until && at >= until) { until = 0; surfer.pause(); }
     else if (on !== at && surfer?.isPlaying()) { if (on >= one.seconds - .05) { surfer.pause(); surfer.setTime(past(one.cuts, 0)); } else surfer.setTime(on); return; }
-    setWords(ui.at, clock(lengthOf(one.cuts, 0, at)));
+    wind(ui.fromReel, ui.toReel, at, at / Math.max(.1, one.seconds)); setWords(ui.at, clock(lengthOf(one.cuts, 0, at)));
     const here = about?.lines.findLastIndex(each => each.t <= at + .05) ?? -1; for (const [nr, node] of [...ui.words.children].entries()) { const now = nr === here && at > 0; if (now !== node.hasAttribute("data-now")) { node.toggleAttribute("data-now", now); if (now && surfer?.isPlaying()) node.scrollIntoView({ block: "nearest" }); } }
   }
   function drawWords() {
