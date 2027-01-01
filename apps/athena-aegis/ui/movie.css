@@ -43,6 +43,8 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {background:none;color:var(--a-ink
 .mov-clip small {font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
 
 .mov-cut {grid-area:cut;min-width:0;display:grid;align-content:start;gap:calc(14*var(--a-px))}
+/* CUT-CARD-1: what is done to the one chosen clip stands on a card, as the parts beside it do; on a phone the pictures need the whole width. */
+@media (min-width:1001px) {.mov-cut {padding:calc(14*var(--a-px)) calc(18*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}.mov[data-film=video] .mov-cut {gap:calc(8*var(--a-px));padding-block:calc(10*var(--a-px))}}
 /* What the clip is called is a file name: it stands as it is written. */
 .mov-head {display:flex;align-items:center;justify-content:space-between;gap:calc(4*var(--a-px)) calc(18*var(--a-px))}
 .mov-cut h3 {min-width:0;font:600 var(--a-type-lead)/1.3 var(--a-face);color:var(--a-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
