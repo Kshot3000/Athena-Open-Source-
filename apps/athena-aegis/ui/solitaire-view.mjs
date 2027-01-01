@@ -15,6 +15,7 @@ export function createSolitaireView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-sol]")].map(node => [node.dataset.sol, node])), tabs = [...root.querySelectorAll("[data-sol-turn]")];
   let play = null, hint = null, asked = false, looking = false, finishing = 0, drag = null, dragged = false, size = null, dealing = false, focus = null;
   const slots = new Map(), at = new Map();
+  let aloft = 0;
   const still = () => globalThis.matchMedia?.("(prefers-reduced-motion:reduce)").matches;
   const drawing = id => { const svg = document.createElementNS(SVG, "svg"), use = document.createElementNS(SVG, "use"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); use.setAttribute("href", `#sol-${id}`); svg.append(use); return svg; };
 
@@ -175,7 +176,8 @@ export function createSolitaireView(root, host) {
   }
   /** Won: the cards leave the homes, whirl through the night and come down as the wreath. */
   function fly() {
-    if (still()) return; for (const [card, node] of cards.entries()) {
+    if (still()) return; flag(root, "flying", true); clearTimeout(aloft); aloft = setTimeout(() => flag(root, "flying", false), 2350);
+    for (const [card, node] of cards.entries()) {
       const [x, y] = spot(HOME + Math.floor(card / RANKS)), turn = card * 2.399, far = .35 + (card * 37 % 52) / 110, round = (more, size_) => `translate(${size.wide / 2 - size.w / 2 + Math.cos(turn + more) * size.wide * far}px,${size.high / 2 - size.h / 2 + Math.sin(turn + more) * size.high * far}px) rotate(${Math.round(Math.cos(turn) * 120 * (1 + more))}deg) scale(${size_})`;
       node.animate?.([{ transform: `translate(${x}px,${y}px)` }, { transform: round(0, .8), offset: .4 }, { transform: round(.7, .6), offset: .62 }, { transform: node.style.transform }], { duration: 2100, delay: card % RANKS * 18 + Math.floor(card / RANKS) * 30, easing: "cubic-bezier(.3,.1,.3,1)", fill: "backwards" });
     }
