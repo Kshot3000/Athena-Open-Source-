@@ -25,7 +25,7 @@ dialog.pulse.drawing .drawing-name {position:absolute;left:var(--view-gap);top:c
 .drawing-status[data-tone=error] {color:#ffd7a0}
 
 /* An empty board: her ideas and the ready-made ones, drawn in her own hand. */
-.drawing-start {--on:#dbeaf5;--soft:#a9c0cf;position:absolute;left:50%;top:calc(50% - 14*var(--a-px));transform:translate(-50%,-50%);width:min(calc(900*var(--a-px)),92vw);text-align:center;pointer-events:none}
+.drawing-start {--on:#dbeaf5;--soft:#a9c0cf;position:absolute;left:50%;top:calc(50% - 14*var(--a-px));transform:translate(-50%,-50%);width:min(calc(900*var(--a-px)),calc(var(--view-w) - 24px));text-align:center;pointer-events:none}
 dialog.pulse .drawing-start h3 {margin:0 0 calc(22*var(--a-px));font:600 calc(46*var(--a-px))/1.1 "Caveat",cursive;color:var(--on)}
 .drawing-start>p {margin:calc(32*var(--a-px)) 0 calc(14*var(--a-px));font-size:var(--a-type);color:var(--soft)}
 .drawing-start>div {display:grid;gap:calc(12*var(--a-px));justify-content:center}
@@ -85,6 +85,12 @@ dialog.pulse.drawing .drawing-looks button {display:grid;gap:calc(6*var(--a-px))
 .drawing-menu p {margin:calc(4*var(--a-px)) 0 0;font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf}
 
 @media (max-width:1300px) {.drawing-see span {display:none}dialog.pulse.drawing .drawing-see {width:var(--a-tap);padding:0;justify-content:center}.drawing-ideas {grid-template-columns:repeat(4,minmax(0,calc(180*var(--a-px))))}.drawing-ready {grid-template-columns:repeat(6,minmax(0,calc(120*var(--a-px))))}}
+/* In half a screen and on a laptop, beside the tabs, one line is too short for it all, and the zoom went past
+   the edge: steps, colours and zoom share a line over the tools. */
+@media (min-width:861px) and (max-width:1340px) {
+ .drawing-foot {grid-template:"back style zoom" auto "tools tools tools" auto/auto minmax(0,1fr) auto;gap:calc(8*var(--a-px)) calc(12*var(--a-px))}
+ .drawing-dock {display:contents}.drawing-foot .drawing-style {grid-area:style;justify-self:center;box-sizing:border-box;max-width:100%;overflow-x:auto;scrollbar-width:none}.drawing-tools {grid-area:tools;justify-self:center}
+}
 @media (max-width:860px) {
  .drawing-foot {grid-template-columns:auto 1fr;inset:auto calc(8*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom))}
  .drawing-dock {grid-column:1/-1;grid-row:2;justify-items:stretch;min-width:0}
