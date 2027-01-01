@@ -136,7 +136,7 @@ test("decimals, numbered markers and abbreviations are not sentence breaks", () 
     ...PASSED,
   });
   assert.deepEqual(list.chunks.map(c => c.text), [
-    "1. Check the build and read the full report before you decide anything.",
+    "First, Check the build and read the full report before you decide anything.",
     "2. Run the tests again and compare the result with the first run.",
   ]);
 });

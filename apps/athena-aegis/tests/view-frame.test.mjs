@@ -153,7 +153,8 @@ test("the menu shows the same 3D pieces as the tools behind it", () => {
 test("each tab of tools has its own hall behind its pages, and a picture view none", () => {
   const sheet = read("view-frame.css"), view = (id, card) => ({ id, ownerDocument: { querySelector: wanted => wanted === `.ability[aria-controls="${id}"]` && card ? { id: card } : null } });
   for (const { id, abilities } of GROUPS.filter(group => group.id !== "settings")) {
-    assert.ok(sheet.includes(`[data-hall=${id}] {--hall:url("./assets/halls/${id}.webp")}`), id);
+    assert.ok(sheet.includes(`:is([data-hall=${id}],.olympus[data-group=${id}]) {--hall:url("./assets/halls/${id}.webp")}`), id); // the tab and its pages
+    assert.ok(read("olympus.css").match(/\.olympus\[data-view=group\]:is\((.+?)\)>\.oly-hall\{opacity:1\}/)[1].includes(`[data-group=${id}]`), id);
     const { size } = statSync(new URL(`../ui/assets/halls/${id}.webp`, import.meta.url)); assert.ok(size > 20_000 && size < 120_000, `${id}: ${size}`);
     assert.equal(hallOf(view("some-view", abilities[0])), id);
   }
@@ -173,4 +174,11 @@ test("sliders, ticks and bars are the same gold in every tool, and what is chose
   }
   assert.match(css, /::-webkit-slider-thumb \{[^}]*background:var\(--a-ball\)/); assert.match(css, /:checked \{background:var\(--a-gilt\)/); assert.match(css, /progress-value \{[^}]*var\(--a-gilt\)/);
   assert.match(css, /animation-range:entry 100% exit 0%!important/, "the light behind the ball stays true with motion off");
+});
+
+// SWITCH-3D-1
+test("every switch is the same: silver in a dark groove when off, gold with light behind it when on", () => {
+  const tokens = read("design.css");
+  for (const name of ["--a-off", "--a-on", "--a-silver", "--a-lane"]) assert.ok(tokens.includes(` ${name}:`), name);
+  for (const [name, off, on] of [["olympus.css", "var(--a-off)", "var(--a-on)"], ["dialogs.css", "var(--a-off)", "var(--a-on)"], ["privacy.css", "var(--a-silver)", "var(--a-lane)"], ["bills.css", "var(--a-silver)", "var(--a-lane)"], ["home.css", "var(--a-silver)", "var(--a-lane)"], ["world.css", "var(--a-silver)", "var(--a-lane)"]]) assert.ok(read(name).includes(off) && read(name).includes(on), name);
 });

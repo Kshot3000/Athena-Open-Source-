@@ -86,7 +86,7 @@ function clampRate(rate) {
 import { HERS, voiceOf } from "./her-voices.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { parseMarkdown } from "./markdown.mjs";
-import { inLanguage } from "./language.mjs";
+import { inLanguage, language, languageOf } from "./language.mjs";
 
 // parseInline is flat, so a span's text can still carry nested
 // markup the screen shows nested or literal: a strikethrough
@@ -139,6 +139,11 @@ function spokenInline(spans) {
   flush();
   return out;
 }
+// STEPS-ALOUD-1: "one. Boil the water. two. Stir in" is a list read off a page. Somebody who explains it says "First, ... Second, ...".
+const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+const COUNTS_ITSELF = /^\W*(?:first|second|third|next|then|finally|last|lastly|after that|now|step \d|day \d|number \d|question \d)\b/i;
+let steps = false;
+const stepWord = (n, words) => !steps || !ORDINALS[n - 1] ? `${n}. ` : COUNTS_ITSELF.test(words) ? "" : `${ORDINALS[n - 1]}, `;
 const asSentence = s => (/[.!?:;]$/.test(s) ? s : s + ".");
 // LINES-ALOUD-1: a poem came out in one breath, "Roses are red Violets are blue Sugar is sweet". A line that ends
 // without a mark gets a small pause when the next begins like a new one, and a stanza or a letter's "Sam" ends there.
@@ -146,7 +151,11 @@ const ENDED = /[.!?:;,…–—-]["'”’»)\]*_]*$/;
 function withPauses(spans) {
   const lines = spans.map(span => span.text ?? "").join("").split("\n"), verse = lines.length > 2 && lines.every(line => line.trim().length < 60);
   if (lines.length < 2) return spans;
-  return spans.map(span => span.type === "text" ? { ...span, text: span.text.replace(/([^\n]*)\n(?=\s*(\S?))/g, (_, line, next) => !line.trim() || ENDED.test(line.trim()) || !(verse || /[\p{Lu}"“]/u.test(next)) ? `${line}\n` : `${line.trimEnd()},\n`) } : span);
+  // "**Notes**" on a line of its own, with the text right under it, ends there too: "Notes Too thick: a splash of broth" was one breath.
+  return spans.map((span, at) => {
+    const before = spans[at - 1]; if (span.type !== "text" || !before || before.type === "text" || !/^[ \t]*\n\s*[\p{Lu}"“]/u.test(span.text) || ENDED.test(before.text.trim())) return span;
+    return { ...span, text: `${before.type === "strong" && (at === 1 || /\n\s*$/.test(spans[at - 2].text)) ? "." : ","}${span.text}` };
+  }).map(span => span.type === "text" ? { ...span, text: span.text.replace(/([^\n]*)\n(?=\s*(\S?))/g, (_, line, next) => !line.trim() || ENDED.test(line.trim()) || !(verse || /[\p{Lu}"“]/u.test(next)) ? `${line}\n` : `${line.trimEnd()},\n`) } : span);
 }
 const endsHere = (s, block) => block.type === "para" || block.type === "quote" ? s && !ENDED.test(s.trim()) && /[\p{L}\p{N})"”’']$/u.test(s.trim()) ? `${s.trimEnd()}.` : s : s;
 
@@ -159,7 +168,7 @@ function spokenBlock(block) {
     case "list": return block.items.map((item, k) => {
       const task = block.tasks?.[k];
       const prefix = task === true ? "done: " : task === false ? "not done: "
-        : block.ordered ? `${block.start + k}. ` : "";
+        : block.ordered ? stepWord(block.start + k, spokenInline(item)) : "";
       const words = spokenInline(item), under = (block.under?.[k] ?? []).map(spokenBlock);
       return [words ? asSentence(prefix + words) : (prefix && task !== null && task !== undefined ? prefix.replace(/: $/, ".") : ""), ...under].filter(Boolean).join(" ");
     }).filter(Boolean).join(" ");
@@ -194,6 +203,7 @@ export function speechText(text) {
   const parked = String(text ?? "").replace(/```mermaid\b[\s\S]*?```/gi, " There is a diagram here. ").replace(/```[\s\S]*?```/g, " code block omitted. ");
   // TABLE-ALOUD-2: the line that leads into a table ends there. With its colon kept, the name of
   // the first row was said as the end of that sentence ("…in a three-column table: Size.").
+  steps = language === "en" && languageOf(parked, "en") === "en";
   const cleaned = parseMarkdown(parked)
     .map((block, at, blocks) => blocks[at + 1]?.type === "table" ? endsHere(spokenBlock(block).replace(/\s*:$/, "."), block) : blocks[at + 1] ? endsHere(spokenBlock(block), block) : spokenBlock(block)).filter(Boolean).join(" ")
     .replace(/\s+/g, " ")

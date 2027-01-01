@@ -751,3 +751,17 @@ It's frustrating. How was it?" and "Hope you manage to get it done." Now about f
 two kinds of each, by turns from day to day. The next sentence goes to her model, which reads her line as its own and goes on in that tone.
 Only whole sentences without a question mark, read last of all readers, and never when somebody died, was fired or is ill in the lines before.
 Don't write an offer into a line ("shall I put it on the list") that a bare "yes" can't keep.
+
+HOUSE-FACTS-1 (`ui/house-facts.mjs`). Twenty-two small questions about house, children and sleep, each with one right answer: paint,
+towels, sheets, coffee without a machine, a toilet that runs, a ring that is stuck, avocados, corn, rice, eggs, fever, cast iron, tire
+pressure, coffee late in the day, jeans, a cactus, a picture on the wall, how far the lightning is, a baby that won't sleep, potty training,
+waking at 3. Her 4B had "equal parts coffee to water" and called 120 to 130 °F warm water. Whole questions only, so that "how do I make rice
+pudding" is not about rice. The sources stand at the top of the file; a new row needs one too.
+
+KITCHEN-BASICS-1 (`ui/kitchen-basics.mjs`). Twenty plain dishes, from gravy to brownies, in the shape her own recipes have, so that Cook
+reads them and "for 8 people" works. Her 4B's gravy had a cup of flour to two spoons of butter. Only the plain ask: with a condition in it
+("without flour", "for six", "in the air fryer"), or with an allergy she knows of, her model writes the recipe.
+SWAP-HERE-1 (`swapInTalk` in `home-facts.mjs`): "I don't have any milk" after one of them gets what takes its place.
+
+QUIT-SMOKING-1 (`ui/quit-smoking.mjs`). Wanting to quit, having quit, and what helps (patches, gum, the quitline). The urge and the slip are
+in `close-talk.mjs`. "How do I drink less" is a row in `heavy-words.mjs`, with the warning about stopping from one day to the next first.

@@ -74,7 +74,7 @@ test("she asks for the figures that are missing, and goes on with the answer", (
 });
 
 test("a formula is said the way a teacher says it", () => {
-  assert.match(speechText(quick("solve 2x + 3 = 11")).text, /^x = 4\. 1\. Start with 2 x \+ 3 = 11\./);
+  assert.match(speechText(quick("solve 2x + 3 = 11")).text, /^x = 4\. First, Start with 2 x \+ 3 = 11\./);
   assert.match(speechText(quick("solve x^2 - 5x + 6 = 0")).text, /x² minus 5 x \+ 6 = 0.*\(x minus 2\) times \(x minus 3\) = 0/);
   assert.equal(speechText("It is 2x faster, and/or 60 km/h.").text, "It is 2x faster, and/or 60 km/h.");
 });

@@ -17,6 +17,8 @@ The five other languages of the app open the page with their short forms: "Schic
 
 What arrives is in the Downloads folder, on the phone in its Downloads. A file with the same name is never written over.
 
+Photos are shown as photos: small in the list of what to send and of what arrived, and up to three as prints when a transfer is done. Kinds a window cannot draw, such as HEIC, and photos over 24 MB keep the plain sign. The page asks for a picture by its number in the list, never by a path, and gets only pictures that were chosen or have just arrived. A phone keeps a copy of up to six of them until the next transfer or until the page is closed.
+
 ## What is open, and when
 
 - Nothing until the page is opened. Closing it ends the search, the sending, the code and the copies made for sending.

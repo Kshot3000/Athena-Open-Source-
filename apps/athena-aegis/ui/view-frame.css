@@ -25,9 +25,9 @@ dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0;width:100vw;height
 @keyframes view-rise {from {opacity:0;transform:translateY(12px)}}
 /* HALLS-3D-1: behind a page stands the hall of its tab, dim and still. The middle, where the words are, is darker than the sides.
    A page that shows it stronger or weaker says so in its own ::before, with var(--hall-back). */
-[data-hall=files] {--hall:url("./assets/halls/files.webp")}[data-hall=world] {--hall:url("./assets/halls/world.webp")}[data-hall=create] {--hall:url("./assets/halls/create.webp")}
-[data-hall=learn] {--hall:url("./assets/halls/learn.webp")}[data-hall=play] {--hall:url("./assets/halls/play.webp")}[data-hall=day] {--hall:url("./assets/halls/day.webp")}
-[data-hall] {--hall-back:radial-gradient(ellipse 50% 60% at 50% 46%,color-mix(in srgb,var(--a-night) 88%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--a-deep) 62%,transparent),color-mix(in srgb,var(--a-deep) 48%,transparent)),var(--hall) 50% 62%/cover no-repeat}
+:is([data-hall=files],.olympus[data-group=files]) {--hall:url("./assets/halls/files.webp")}:is([data-hall=world],.olympus[data-group=world]) {--hall:url("./assets/halls/world.webp")}:is([data-hall=create],.olympus[data-group=create]) {--hall:url("./assets/halls/create.webp")}
+:is([data-hall=learn],.olympus[data-group=learn]) {--hall:url("./assets/halls/learn.webp")}:is([data-hall=play],.olympus[data-group=play]) {--hall:url("./assets/halls/play.webp")}:is([data-hall=day],.olympus[data-group=day]) {--hall:url("./assets/halls/day.webp")}
+:is([data-hall],.olympus[data-group]) {--hall-back:radial-gradient(ellipse 50% 60% at 50% 46%,color-mix(in srgb,var(--a-night) 88%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--a-deep) 62%,transparent),color-mix(in srgb,var(--a-deep) 48%,transparent)),var(--hall) 50% 62%/cover no-repeat}
 :where(dialog.pulse[data-hall])::before,dialog.pulse[data-hall]:is(.jobs,.studio,.lessons,.meeting,.now,.music)::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 :root[data-contrast=more] dialog.pulse[data-hall]::before {opacity:0}
 /* FLIGHT-1 (flight.mjs): the light that grows out of the star that was pressed, and falls back into it. */
