@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { safeSaid } from "../ui/safe-said.mjs";
+import { plainlySaid, safeSaid } from "../ui/safe-said.mjs";
 
 test("SAFE-SAID-1: a step that is wrong in every situation is replaced by the right one", () => {
   for (const [question, wrong, want, gone] of [
@@ -28,5 +28,15 @@ test("good answers stay letter for letter", () => {
 
 test("an unfinished wrong sentence is held back while she writes, and the app uses it", () => {
   assert.equal(safeSaid("Hm. Mix bleach with vinegar", "mold", { done: false }), "Hm."); assert.equal(safeSaid("Hm. Mix bleach with", "mold", { done: false }), "Hm. Mix bleach with");
-  assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /answers\.here\.safeSaid\(smoothed\(text,done\),ownAsk\|\|content,\{done\}\)/);
+  assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /answers\.here\.safeSaid\(answers\.here\.plainlySaid\(smoothed\(text,done\),ownAsk\|\|content\),ownAsk\|\|content,\{done\}\)/);
+});
+
+test("OWN-WORKS-1: how she works is no answer", () => {
+  for (const [question, said, want] of [
+    ["how long will it last", "I don't know how long it will last without a source to check. Just stay safe until the lights come back on.", "I don't know how long it will last. Just stay safe until the lights come back on."],
+    ["its black", "I don't have a source for that specific fact, but health guidelines treat black spots as requiring experts.", "Health guidelines treat black spots as requiring experts."],
+    ["my son wants instagram", "Thirteen is a tricky age. You might want to check if you've already written down that he wants Instagram so we can remember it next time.", "Thirteen is a tricky age."],
+    ["where do you have that from", "My source is the page I read.", "My source is the page I read."], ["do you remember my sister", "You need to tell me if you want me to remember it.", "You need to tell me if you want me to remember it."],
+    ["what is a source of iron", "Spinach is a good source of iron.", "Spinach is a good source of iron."], ["hi", "So we can remember it.", "So we can remember it."],
+  ]) assert.equal(plainlySaid(said, question), want, question);
 });

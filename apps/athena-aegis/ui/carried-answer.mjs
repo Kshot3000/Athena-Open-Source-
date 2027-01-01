@@ -24,6 +24,7 @@ import { bigSteps } from "./big-steps.mjs";
 import { dayByDay } from "./day-by-day.mjs";
 import { plainTrouble } from "./plain-trouble.mjs";
 import { badDay } from "./bad-day.mjs";
+import { goodDays } from "./good-days.mjs";
 import { signHidden, smallMatters } from "./small-matters.mjs";
 
 /** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
@@ -52,5 +53,6 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? dayByDay(text, earlier)
     ?? badDay(text, earlier)
     ?? smallMatters(text, earlier)
+    ?? goodDays(text, earlier)
     ?? carriedFacts(text, earlier, { small, tag });
 }

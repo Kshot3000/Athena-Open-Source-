@@ -54,3 +54,22 @@ export function safeSaid(text, question = "", { done = true } = {}) {
   if (done && BLEACH.test(all) && !given.has(MIX)) { const said = flat(out); if (BLEACH.test(said) && PARTNER.test(said) && !/\b(?:never|dont|do not|not|avoid)\b.{0,40}\b(?:mix|combin|together|bleach|use both|both)\w*|\btoxic\b|\bpoison\w*|\bchlorine gas\b/.test(said)) out = `${out}\n\n${MIX}`; }
   return out;
 }
+
+/**
+ * OWN-WORKS-1: how she works is no answer. "I don't know how long it will last without a source to check", "I left the tool
+ * call undone", "you need to tell me if you want me to remember it": said to people who never heard of a source or a tool
+ * (the real 4B, 2026-12-31 and 2027-01-01). `question`: whoever asks about sources or her memory hears about them.
+ */
+const WORKS = [
+  [/\bI (?:don't|do not) have (?:a|any) sources? (?:for|on|about|to back up|to check) [^,.!?\n]{2,60}, (?:but|so|though) (\p{L})/gu, (_, first) => first.toUpperCase()],
+  [/ (?:without|because I don't have|since I don't have|as I don't have) (?:a|any) sources? (?:to check|to look at|for (?:it|that|this))(?=[,.!?])/g, ""],
+  [/\bI left the tool call undone, so I'm answering from what I know\./g, "I didn't look it up, this is from what I know."],
+  [/\byour tool access was declined\b/g, "I wasn't allowed to look it up"],
+];
+const MEMO = /\b(?:so (?:we|i) can remember (?:it|this|that)|(?:if|when) you want me to remember (?:it|this|that)|already written down that)\b/i;
+export function plainlySaid(text, question = "") {
+  const answer = String(text ?? ""); if (!/source|tool|remember|written down/i.test(answer) || /\b(?:sources?|remember|memor\w*|notes?|tools?|write (?:it|this|that) down)\b/i.test(question)) return answer;
+  let out = answer; for (const [works, plainer] of WORKS) out = out.replace(works, plainer);
+  if (MEMO.test(out)) { const left = pieces(out).filter(piece => !MEMO.test(piece)).join("").trim(); if (left.length > 12) out = left; }
+  return out;
+}

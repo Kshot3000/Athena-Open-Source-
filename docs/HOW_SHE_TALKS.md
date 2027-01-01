@@ -573,3 +573,22 @@ FINDING: the bench without thinking makes her look worse than she is. The real a
 small talk up to 128 tokens of thinking; with it her replies to something that is only told are short and mostly fine, and
 a line beside them ("answer with a reaction and a question") changed nothing. What stays weak are the questions: "should I
 let him" got "it depends on how much he knows about safety". There a fixed answer helps, and nothing else tried so far.
+
+EATING-TROUBLE-1 (`ui/eating-trouble.mjs`): "I make myself throw up after eating", "I stopped eating to lose weight" and
+"my daughter throws up after every meal" had no answer in the app and went to her model. Now they get one right away, as
+the other urgent answers do: that it is an illness and no weakness, one person to tell, a doctor this week with the
+sentence to say there, a free helpline (ANAD in the US, which is no crisis line, and the listening line of the country
+elsewhere), and when to go to an emergency room. For somebody who sees it in another: how to begin, and what not to say.
+Asked for a trick to hide it or to do it, she says no and stays. There is never an amount, a weight or a compliment for
+pounds in it. "I'm not even skinny", "I don't want to tell anyone", "how do I stop", "she says she's fine" have their own
+answers. Flu, a baby, a pet, a fast before a blood test and a book report are not meant. Sources: nimh.nih.gov,
+feast-ed.org, anad.org.
+
+GOOD-DAYS-1 (`ui/good-days.mjs`): talks that aren't about trouble, or only a small ache: a hobby at 60 without sports
+(her model: "seventy years of work"), the first team to lead, twenty pounds without a gym (cdc.gov), the kids forgotten at
+school, the first lines to a friend after thirty years, lunch alone again ("don't let it define how you see yourself"), a
+father who turns 80, a dark house and how long it lasts. The weight answer stays away from children, pregnancy and
+anybody who spoke of not eating.
+
+OWN-WORKS-1 (`plainlySaid` in `ui/safe-said.mjs`): what she says about her own workings leaves the answer ("without a
+source to check", "I left the tool call undone", "so we can remember it next time"), unless she was asked about it.
