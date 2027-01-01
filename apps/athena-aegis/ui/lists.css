@@ -13,8 +13,9 @@ dialog.pulse.lists button:is(.lists-name,.lists-new,.lists-quiet):hover {backgro
 .lists-side ul {list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .lists-name {display:flex;align-items:center;gap:calc(10*var(--a-px));width:100%;text-align:left}
 .lists-name>span:first-child {flex:1;min-width:0;overflow-wrap:anywhere}
+.lists-name::before {content:"";flex:none;width:calc(32*var(--a-px));height:calc(32*var(--a-px));margin:calc(-4*var(--a-px)) 0 calc(-4*var(--a-px)) calc(-4*var(--a-px));background:var(--thing) center/contain no-repeat}
 .lists-name small {font-size:var(--a-type-small);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
-dialog.pulse.lists button.lists-name[aria-current] {background:var(--a-raised);font-weight:600}
+dialog.pulse.lists button.lists-name[aria-current] {background:var(--a-lit);font-weight:600}
 .lists-new {width:100%;margin-top:var(--a-gap-1);text-align:left}
 dialog.pulse.lists button.lists-new {color:var(--a-light)}
 .lists-write {margin:0;flex:1;min-width:0}
@@ -148,7 +149,7 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
 .lists[data-finished] .lists-sky {opacity:0}
 
 @media (min-width:1041px) {dialog.pulse.lists .pulse-bar {top:0}}
-@media (max-width:1240px) {.lists[open] {grid-template-columns:calc(220*var(--a-px)) minmax(0,1fr)}.lists-sky,.lists-hint {display:none}.lists-way {display:block}.lists-status {left:calc(var(--view-gap) + 244*var(--a-px))}}
+@media (max-width:1400px) {.lists[open] {grid-template-columns:calc(220*var(--a-px)) minmax(0,1fr)}.lists-sky,.lists-hint {display:none}.lists-way {display:block}.lists-status {left:calc(var(--view-gap) + 244*var(--a-px))}}
 @media (max-width:760px) {
  .lists[open] {grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .lists-side {display:flex;align-items:center;gap:2px;max-height:none;overflow:auto hidden;padding:calc(4*var(--a-px));scrollbar-width:none}

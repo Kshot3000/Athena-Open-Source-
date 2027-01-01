@@ -1,5 +1,5 @@
 /* MAIL-1. The first page is start-page.css. Bar and buttons are pulse.css, forms are calendar.css. */
-.mail {background:radial-gradient(ellipse 70% 60% at 78% 0,#12406080,transparent 70%),radial-gradient(ellipse 60% 50% at 10% 100%,#3a2a5055,transparent 70%),#040a14}
+.mail {background:radial-gradient(ellipse 70% 60% at 78% 0,#122d6080,transparent 70%),radial-gradient(ellipse 60% 50% at 10% 100%,#3a2a5055,transparent 70%),#040a14}
 .mail h2:focus {outline:none}
 .mail [hidden] {display:none!important}
 .mail .pulse-bar {justify-content:space-between}
@@ -11,7 +11,7 @@
 dialog.pulse.mail .mail-filter button {min-height:max(36px,calc(36*var(--a-px)));padding:0 calc(13*var(--a-px));font-size:var(--a-type-small);background:none;border-color:transparent;color:var(--a-ink-3)}
 dialog.pulse.mail .mail-filter button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-line-strong);color:var(--a-ink)}
 .mail-accounts {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}.mail-accounts:not(:empty) {padding:calc(10*var(--a-px)) calc(14*var(--a-px)) 0}
-.mail .mail-pick {font-size:var(--a-type-small);overflow-wrap:anywhere}.mail-pick[aria-pressed=true] {background:#62e5ff2b!important;border-color:var(--energy)!important}
+.mail .mail-pick {font-size:var(--a-type-small);overflow-wrap:anywhere}.mail-pick[aria-pressed=true] {background:var(--a-lit)!important;border-color:var(--a-light)!important}
 .mail-scroll {flex:1;min-height:0;overflow:auto;padding:calc(8*var(--a-px));}
 .mail-scroll:focus-visible,.mail-sheet:focus-visible {outline:2px solid var(--energy);outline-offset:-3px}
 .mail-scroll ol {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
@@ -114,7 +114,7 @@ dialog.pulse.mail :is(.mail-paper>.sites-field input,.mail-cc input,.mail-paper 
 .mail .mail-paper textarea {flex:1 0 auto;resize:none;field-sizing:content;min-height:calc(200*var(--a-px));padding:calc(16*var(--a-px)) calc(18*var(--a-px));line-height:1.6}
 .mail-paper textarea::placeholder,.mail-brief input::placeholder {color:var(--a-ink-3);opacity:1}
 /* Her help: say it in a few words, and she writes the letter below. */
-.mail-brief {--a-ink:#eef5ff;--a-ink-2:#cfe0f2;--a-ink-3:#a9c0d6;--a-light:#62e5ff;display:flex;align-items:flex-end;gap:calc(12*var(--a-px));margin:calc(12*var(--a-px)) calc(12*var(--a-px)) 0;padding:calc(12*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));border:1px solid #e9bd6266;border-radius:calc(12*var(--a-px));background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);color:var(--a-ink)}
+.mail-brief {--a-ink:#eef5ff;--a-ink-2:#cfe0f2;--a-ink-3:#a9c0d6;--a-light:#8fe0ff;display:flex;align-items:flex-end;gap:calc(12*var(--a-px));margin:calc(12*var(--a-px)) calc(12*var(--a-px)) 0;padding:calc(12*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));border:1px solid #e9bd6266;border-radius:calc(12*var(--a-px));background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);color:var(--a-ink)}
 .mail-brief .sites-field {flex:1}.mail-brief button {flex:none}
 .mail-people {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px));border-bottom:1px solid var(--a-line)}.mail-people p {flex-basis:100%;margin:0;font-size:var(--a-type-small);font-weight:600;color:#7a3206}.mail-people small {flex-basis:100%;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .mail .cal-form .jobs-problem {margin:0}

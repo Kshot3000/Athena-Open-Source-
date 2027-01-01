@@ -41,7 +41,7 @@
 .brain-does .brain-quiet:hover{color:var(--a-ink);text-decoration:underline;background:none}
 .brain-does .oly-button:disabled{opacity:.5;cursor:default}
 .brain-way{display:grid;gap:var(--a-gap-1);margin-top:var(--a-gap-2)}
-.brain-way progress{width:100%;height:6px;accent-color:var(--a-gold)}
+.brain-way progress{width:100%}
 .oly-pref .brain-way small,.oly-pref .brain-paused{font-size:var(--a-type-small);color:var(--a-ink-2);font-variant-numeric:tabular-nums}
 .brain-trouble{font-size:var(--a-type);line-height:1.5;color:var(--a-bad)}
 .brain-own{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a-gap-3) var(--a-gap-4);margin-top:var(--a-gap-5);padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}

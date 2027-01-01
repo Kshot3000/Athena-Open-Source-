@@ -6,7 +6,7 @@
 .watch-kind:has(input:checked) {border-color:var(--a-gold);background:var(--a-raised)}
 .watch-kind:has(input:disabled) {opacity:.6;cursor:default}
 .watch-kind:has(input:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
-.watch-kind input {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin:0;accent-color:var(--a-gold)}
+.watch-kind input {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin:0}
 .watch-kind strong {display:block;font-weight:600;color:var(--a-ink)}
 .watch-kind small {display:block;margin-top:2px;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
 .watch-more {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(240*var(--a-px))),1fr));gap:calc(14*var(--a-px));padding:0 0 calc(8*var(--a-px)) calc(18*var(--a-px))}
