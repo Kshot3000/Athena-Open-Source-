@@ -1,0 +1,17 @@
+/* WIN-3D-1: the rain of a won game lies over the page, takes no press, and is gone when it has fallen. */
+.win-rain {position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+.win-rain img {position:absolute;left:0;top:0;width:calc(32*var(--a-px)*var(--big,1));height:calc(32*var(--a-px)*var(--big,1));margin:calc(-16*var(--a-px)) 0 0 calc(-16*var(--a-px));will-change:transform}
+/* The prize: a laurel wreath round a piece of the game that was won. */
+.win-prize {position:relative;display:grid;place-items:center;width:calc(150*var(--a-px));aspect-ratio:1;justify-self:center;background:url("./assets/win/wreath.webp") center/100% 100% no-repeat}
+.win-prize span {display:grid;place-items:center;width:38%;aspect-ratio:1;background:url("./assets/play/brass.webp") center/100% 100%;color:#231500;font:700 calc(36*var(--a-px))/1 var(--a-face);transform:translateY(-6%)}
+@media (prefers-reduced-motion:no-preference) {
+ .win-prize {animation:win-prize .7s cubic-bezier(.2,1.5,.4,1) backwards}
+ @keyframes win-prize {0% {transform:scale(.2) rotate(-24deg);opacity:0}40% {opacity:1}}
+}
+/* In a side panel the prize stands over the words, on a phone beside them. */
+section:has(>.win-prize) {justify-items:center!important;text-align:center!important}
+@media (max-width:820px),(max-aspect-ratio:1/1),(max-height:520px) {
+ section:has(>.win-prize) {grid-template-columns:auto minmax(0,1fr);justify-items:start!important;align-items:center;column-gap:calc(20*var(--a-px))!important;text-align:start!important}
+ section>.win-prize {grid-row:1/span 3;width:calc(112*var(--a-px))}section>.win-prize span {font-size:calc(27*var(--a-px))}
+}
+@media (max-width:400px) {section>.win-prize {width:calc(92*var(--a-px))}section>.win-prize span {font-size:calc(22*var(--a-px))}}

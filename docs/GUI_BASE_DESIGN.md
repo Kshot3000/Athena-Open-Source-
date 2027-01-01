@@ -958,6 +958,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The whiteboard hangs in a frame and has real tools (DRAW-3D-1, `draw_*` to assets/draw): gold round Night glass, walnut round the Blackboard,
   maple round Paper, no wider than the space that was round the controls, and it takes no press. The ten tools are the things themselves on an enamel
   tray; the one in hand is lifted. Inks are drops. `thing` in draw-panels.mjs: a new tool needs its own `draw_*` picture (test in draw.test.mjs).
+- A won game is a moment (WIN-3D-1, `win_*` to assets/win, win.mjs, win.css): in Solitaire all 52 cards whirl through the night and come down as a wreath with
+  the cup in it; Sudoku and Crossword give a laurel wreath (`.win-prize`, first in the end section). `winRain(root, from)` bursts leaves, stars and ribbons from
+  the prize once, also in Jigsaw, Guess the word and Score keeper, and is gone within five seconds. With reduced motion everything lies where it ends and nothing rains.
 
 ## The first minute (WELCOME-1)
 

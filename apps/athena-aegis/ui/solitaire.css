@@ -55,6 +55,18 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
 @keyframes sol-open {0% {transform:scaleX(.05);filter:brightness(.6)}}
 @keyframes sol-no {25% {transform:translateX(-5%)}60% {transform:translateX(4%)}}
 
+/* WIN-3D-1: the won cards lie as a wreath and the cup stands in it. */
+.sol-table>.sol-cup {display:none;height:auto;border-radius:0;transform:translate(-50%,-50%);z-index:70;pointer-events:none}
+.solitaire[data-done] .sol-cup {display:block}
+.solitaire[data-done] .sol-corner {font-size:calc(var(--sign)*.8)}
+/* Of each card only the edge is seen: its number. The last one lies open. */
+.solitaire[data-done] .sol-card:not([data-card="51"]) :is(.sol-corner svg,.sol-big) {display:none}
+.solitaire[data-done] :is(.sol-slot,.sol-pack) {visibility:hidden}
+@media (prefers-reduced-motion:no-preference) {
+ .solitaire[data-done] .sol-cup {animation:sol-cup .8s cubic-bezier(.2,1.5,.4,1) 1.9s backwards}
+ @keyframes sol-cup {0% {transform:translate(-50%,-10%) scale(.2);opacity:0}45% {opacity:1}}
+}
+
 /* Above the cards that fly when a game is won. */
 .sol-side {position:relative;z-index:1;grid-area:keys;align-self:safe center;display:grid;gap:calc(18*var(--a-px))}
 .sol-words {min-height:calc(110*var(--a-px));display:grid;align-content:end;line-height:1.5;color:var(--a-ink)}
