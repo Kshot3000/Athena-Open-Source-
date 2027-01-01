@@ -3,6 +3,7 @@
  * or with the whole tree, stands beside it, or under it on a phone. Nothing
  * leaves the device unless the owner saves it.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { dayWords, readDay, yearsBetween } from "./family-dates.mjs";
 import { EXAMPLE } from "./family-example.mjs";
 import { gedcomText } from "./family-file.mjs";
@@ -84,10 +85,10 @@ export function createFamilyView(root, host) {
   /** The middle of a photo, small enough to keep hundreds of them. */
   async function takePhoto(file) {
     try {
-      const found = await view.createImageBitmap(file), side = Math.min(found.width, found.height), canvas = document.createElement("canvas"); canvas.width = canvas.height = FACE; const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, FACE, FACE); c.imageSmoothingQuality = "high";
+      const found = await openPicture(file, view), side = Math.min(found.width, found.height), canvas = document.createElement("canvas"); canvas.width = canvas.height = FACE; const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, FACE, FACE); c.imageSmoothingQuality = "high";
       // In a photo that stands upright the face is mostly above the middle.
       c.drawImage(found, (found.width - side) / 2, (found.height - side) * .3, side, side, 0, 0, FACE, FACE); found.close?.(); photo = canvas.toDataURL("image/jpeg", .82); face(ui.formFace, { photo }); ui.photoWords.textContent = "Another photo"; ui.noPhoto.hidden = false; say("");
-    } catch { say("That photo could not be opened.", "error"); }
+    } catch (error) { say(pictureWords(error), "error"); }
   }
 
   /* Files. */

@@ -4,6 +4,7 @@
  * poster-logic.mjs, so the saved poster is the one on the screen. Posters and
  * photos stay while the app runs, and nothing of them is stored or sent.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, colorOf, fitting, fontOf, forgetWidths, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
 import { whenWith } from "./page-next.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
@@ -99,13 +100,13 @@ export function createPosterView(root, host) {
   const pick = () => ui.file.click();
   async function take(file, { into = null } = {}) {
     try {
-      const side = host.phone ? 1800 : 2600; let image = await view.createImageBitmap(file); const long = Math.max(image.width, image.height); if (long > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / long)), resizeHeight: Math.max(1, Math.round(image.height * side / long)), resizeQuality: "high" }); image.close(); image = small; }
+      const side = host.phone ? 1800 : 2600; let image = await openPicture(file, view); const long = Math.max(image.width, image.height); if (long > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / long)), resizeHeight: Math.max(1, Math.round(image.height * side / long)), resizeQuality: "high" }); image.close(); image = small; }
       const id = newId(); photos.set(id, image); if (!poster) { asked = id; return paintList(); } remember();
       const place = into ?? (one()?.type === "photo" ? one() : poster.things.find(thing => thing.type === "photo" && !thing.photo));
       if (place) { place.photo = id; if (poster.design === "caption" && place.fixed && place.w === WIDE) { const things = poster.things; poster = reshape(poster, "square", { high: Math.round(WIDE * Math.min(1.8, Math.max(.5, image.height / image.width))) }); poster.shape = "own"; if (things.length !== poster.things.length) poster.things = things; } }
       else { const w = 460, h = Math.min(poster.high * .5, w * image.height / image.width), thing = { type: "photo", id: newId(), x: 500, y: poster.high / 2, w, h, turn: 0, photo: id, added: true }; poster.things.push(thing); chosen = thing.id; }
       say(""); render();
-    } catch { say("That picture could not be opened. Try a JPG or a PNG.", "error"); }
+    } catch (error) { say(pictureWords(error), "error"); }
   }
 
   /* ── The buttons ───────────────────────────────────────────── */

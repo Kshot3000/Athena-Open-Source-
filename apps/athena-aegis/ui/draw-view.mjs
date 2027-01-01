@@ -2,6 +2,7 @@
  * DRAW-1, DRAW-2: the whiteboard. The owner draws with a pen, a finger or the
  * mouse, and Athena draws on it too, line by line. Every board stays on this device.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { SHAPES, TOOLS, boundsOf, boundsOfAll, createBoard, describeBoard, doodleItems, holds, isLink, moved, pullOf, refOf, settle, sized, sketchItems, touches, writes } from "./draw-board.mjs";
 import { LOOK_NAMES, createShelf, nameOf } from "./draw-boards.mjs";
 import { LOOKS, drawItem, drawTime, fitWords, textBox, textLines, whenPicture, wordsAt } from "./draw-ink.mjs";
@@ -195,8 +196,8 @@ export function createDrawing(root, host) {
   function start(id) { finish(); const items = startItems(id, { t: inLanguage, days: fromMonday(), mark: fresh() }).map(exact); if (!items.length) return; const now = beside(items); pick("move"); void reveal(now, { wait: 120, most: 3600 }); }
 
   // --- Pictures on the board.
-  async function shrink(file) { const own = await createImageBitmap(file), k = Math.min(1, 900 / Math.max(own.width, own.height)), sheet = document.createElement("canvas"); let w = Math.max(1, Math.round(own.width * k)), h = Math.max(1, Math.round(own.height * k)), data = ""; for (const quality of [.84, .72, .6, .5, .4]) { sheet.width = w; sheet.height = h; sheet.getContext("2d").drawImage(own, 0, 0, w, h); data = sheet.toDataURL("image/webp", quality); if (data.length < 170_000) break; w = Math.round(w * .84); h = Math.round(h * .84); } own.close(); const side = 360 / Math.max(w, h); return { data, w: w * side, h: h * side }; }
-  async function addPictures(files, at = { x: eye.x, y: eye.y }) { const good = [...files].filter(f => /^image\//.test(f.type)).slice(0, 8); if (!good.length) return; try { const made = []; let x = at.x; for (const file of good) { const own = await shrink(file); made.push({ kind: "photo", ink: "chalk", seed: 1, data: own.data, w: own.w, h: own.h, x: good.length > 1 ? x : at.x - own.w / 2, y: at.y - own.h / 2 }); x += own.w + 24; } const all = put(...made); tool = "move"; choose(all, { deep: true }); } catch { say("That picture could not be read. Try a JPG or a PNG.", "error"); } }
+  async function shrink(file) { const own = await openPicture(file), k = Math.min(1, 900 / Math.max(own.width, own.height)), sheet = document.createElement("canvas"); let w = Math.max(1, Math.round(own.width * k)), h = Math.max(1, Math.round(own.height * k)), data = ""; for (const quality of [.84, .72, .6, .5, .4]) { sheet.width = w; sheet.height = h; sheet.getContext("2d").drawImage(own, 0, 0, w, h); data = sheet.toDataURL("image/webp", quality); if (data.length < 170_000) break; w = Math.round(w * .84); h = Math.round(h * .84); } own.close(); const side = 360 / Math.max(w, h); return { data, w: w * side, h: h * side }; }
+  async function addPictures(files, at = { x: eye.x, y: eye.y }) { const good = [...files].filter(f => /^image\//.test(f.type) || /\.hei[cf]$/i.test(f.name)).slice(0, 8); if (!good.length) { if (files.length) say("Only pictures can go on the board, such as a JPG or a PNG.", "error"); return; } try { const made = []; let x = at.x; for (const file of good) { const own = await shrink(file); made.push({ kind: "photo", ink: "chalk", seed: 1, data: own.data, w: own.w, h: own.h, x: good.length > 1 ? x : at.x - own.w / 2, y: at.y - own.h / 2 }); x += own.w + 24; } const all = put(...made); tool = "move"; choose(all, { deep: true }); } catch (error) { say(pictureWords(error), "error"); } }
 
   // --- As a picture.
   function picture({ way = look(), most = 2600 } = {}) {

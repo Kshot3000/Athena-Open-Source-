@@ -47,6 +47,6 @@ test("photo preview checks file policy before decoding and omits transparent col
   assert.throws(()=>photoAccess(image,{"file-read":"deny"}));
   assert.throws(()=>photoAccess({...image,name:".env"},{}));
   assert.throws(()=>photoAccess({...image,type:"image/svg+xml"},{}));
-  assert.throws(()=>photoAccess({...image,size:20*1024*1024},{}));
+  assert.throws(()=>photoAccess({...image,size:41*1024*1024},{}));
   assert.deepEqual(palette([255,0,0,255,0,0,255,0,255,0,0,255]),["#FF0000"]);
 });

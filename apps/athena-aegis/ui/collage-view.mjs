@@ -4,6 +4,7 @@
  * collage is one canvas. A photo is dragged to show another part of it, or onto
  * another photo to change places; the buttons and the keys do the same.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { BACKS, FONTS, MOST, SHAPES, aspectOf, choices, cropOf, layoutsFor, measure, paintCollage, pan, placesFor, sizeOf, zoomBy } from "./collage-logic.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", GOLD = "#f1cc74", STEPS = 40;
@@ -77,16 +78,16 @@ export function createCollageView(root, host) {
 
   /** Photos from files, read one after the other: twelve large ones at once are too much for a phone. */
   async function add(files) {
-    const list = [...files].filter(Boolean); if (!list.length) return; const mine = ++batch, room = MOST - photos().length, found = []; let bad = 0; busy++; root.dataset.busy = "true"; say("Opening your photos…");
+    const list = [...files].filter(Boolean); if (!list.length) return; const mine = ++batch, room = MOST - photos().length, found = []; let bad = 0, why = ""; busy++; root.dataset.busy = "true"; say("Opening your photos…");
     for (const file of list.slice(0, Math.max(0, room))) {
       try {
-        let image = await view.createImageBitmap(file); const longest = Math.max(image.width, image.height); if (longest > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / longest)), resizeHeight: Math.max(1, Math.round(image.height * side / longest)), resizeQuality: "high" }); image.close(); image = small; }
+        let image = await openPicture(file, view); const longest = Math.max(image.width, image.height); if (longest > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / longest)), resizeHeight: Math.max(1, Math.round(image.height * side / longest)), resizeQuality: "high" }); image.close(); image = small; }
         found.push({ id: `${mine}-${found.length}`, image, width: image.width, height: image.height, turn: 0, zoom: 1, x: .5, y: .42 });
-      } catch { bad++; }
+      } catch (error) { bad++; why = pictureWords(error); }
     }
     if (!--busy) delete root.dataset.busy; const left = MOST - photos().length, came = found.slice(0, left), more = list.length > room || came.length < found.length;
     if (came.length) { remember(""); photos().push(...came); settle(); }
-    render(); const wrong = bad === 1 ? "One photo could not be opened. Try a JPG or a PNG." : bad ? `${bad} photos could not be opened. Try a JPG or a PNG.` : "";
+    render(); const wrong = bad === 1 ? why : bad ? `${bad} photos could not be opened. Try a JPG or a PNG.` : "";
     say(wrong || (more ? `A collage holds ${MOST} photos, so the rest stayed out.` : photos().length === 1 ? "Add another photo, and it becomes a collage." : came.length ? "Drag a photo to move it, or onto another one to swap them." : ""), wrong ? "error" : "");
   }
 

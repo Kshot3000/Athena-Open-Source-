@@ -20,10 +20,15 @@ dialog.pulse.tuner .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 .tuner-told[data-right] :is(h3,p) {color:var(--a-gold)}
 .tuner-ends {position:absolute;display:flex;justify-content:space-between;color:var(--a-ink-2);font-size:var(--a-type-small)}
 .tuner-ends span {width:0;display:flex;justify-content:center;white-space:nowrap}
-.tuner-strings {display:flex;gap:calc(8*var(--a-px))}
+/* PLAY-3D-1: the strings run over a fingerboard, with frets where the instrument has them, and each has a marble that turns to gold (assets/play). */
+.tuner-wires {border-radius:0 0 calc(10*var(--a-px)) calc(10*var(--a-px));background:url("./assets/play/frets.webp") 50% 0/cover}
+.tuner[data-bowed] .tuner-wires {background-image:url("./assets/play/ebony.webp")}
+.tuner-strings {display:flex;gap:calc(8*var(--a-px));padding-top:calc(8*var(--a-px))}
 dialog.pulse.tuner .tuner-strings button {position:relative;flex:1 1 0;min-width:0;padding:0;height:calc(60*var(--a-px));font-size:calc(22*var(--a-px));font-weight:600}
-dialog.pulse.tuner .tuner-strings button[data-now] {border-color:var(--a-light)}
-dialog.pulse.tuner .tuner-strings button[data-done] {border-color:var(--a-gold);color:var(--a-gold)}
+dialog.pulse.tuner .tuner-strings button {border:0;border-radius:calc(30*var(--a-px));background:url("./assets/play/glass.webp") center/contain no-repeat;color:#fff}
+dialog.pulse.tuner .tuner-strings button:hover {background-color:rgb(120 180 255/.12)}
+dialog.pulse.tuner .tuner-strings button:is([data-now],[aria-pressed=true]) {background:url("./assets/play/blue.webp") center/contain no-repeat!important}
+dialog.pulse.tuner .tuner-strings button[data-done] {background:url("./assets/play/gold.webp") center/contain no-repeat!important;color:#1d1000}
 .tuner-side {grid-area:side;align-self:center;display:grid;gap:calc(18*var(--a-px));min-width:0}
 .tuner-kinds,.tuner-ways {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 dialog.pulse.tuner :is(.tuner-kinds,.tuner-ways) button {padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);white-space:nowrap}

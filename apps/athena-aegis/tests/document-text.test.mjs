@@ -19,9 +19,9 @@ test("files she cannot read say why, in plain words", async () => {
   await assert.rejects(readDocument("scan.pdf", pdf([[], []])), /no readable text in this PDF.*scanned/);
   await assert.rejects(readDocument("cut.pdf", bytes("%PDF-1.7\n" + "junk ".repeat(80))), /damaged/);
   await assert.rejects(readDocument("old.doc", new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 1, 2])), /old \.doc.*password/);
-  await assert.rejects(readDocument("sheet.xlsx", zip({ "xl/workbook.xml": "<x/>" })), /another kind of file/);
+  await assert.rejects(readDocument("sheet.xlsx", zip({ "xl/workbook.xml": "<x/>" })), /spreadsheet.*Spreadsheets/);
   await assert.rejects(readDocument("cut.docx", word(paragraph("hello")).slice(0, 90)), /damaged/);
-  await assert.rejects(readDocument("photo.pdf", new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x80])), /something else/);
+  await assert.rejects(readDocument("photo.pdf", new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x80])), /a picture, not a text/);
   await assert.rejects(readDocument("empty.pdf", new Uint8Array()), /empty/);
   await assert.rejects(readDocument("huge.pdf", { length: DOCUMENT_LIMITS.bytes + 1 }), /over 25 MB/);
 });

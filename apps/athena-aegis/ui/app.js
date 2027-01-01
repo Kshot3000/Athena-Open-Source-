@@ -91,6 +91,7 @@ import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from 
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { createStay, createStayView, parseStayRequest, stayAnswer } from "./stay.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
+import { otherFile } from "./document-source.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
@@ -1898,6 +1899,8 @@ const wordHere=t=>{const held=t?wordHeld.get(t):null;return held&&t.document===h
 async function attachDocument(file){
   if(!file)return;
   if(isBook(file.name)&&!childHere){void books.take(file);return;}
+  // FILES-AS-THEY-ARE-1: a photo or a song chosen here goes where a dropped one goes.
+  const kind=kindOf(file);if(kind==="photo"){void attachPhotoFile(file);return;}if(kind==="song"&&!childHere){music.open();music.choose([file]);return;}
   // An Excel file is opened to be worked on; "Ask Athena" there brings what is in it back here. Rows of a CSV can be read right away.
   if(/\.(?:xls[xmb]?|ods|numbers)$/i.test(file.name)&&sheetKind(file.name)){void sheetView.take(file);return;}
   if(answering()||state.readingDocument){info("Wait for the current step to finish, then add the document.");return;}
@@ -7474,7 +7477,7 @@ document.addEventListener("athena:skill",event=>{
 function takeFiles({to,files}){
   // Photos is open: photos dropped on it are looked at there.
   if(files.every(file=>kindOf(file)==="photo")&&photos.take(files))return;
-  if(to==="nowhere"){info("I can take PDF, Word, Excel and text files, books, photos, songs and 3D scans. This is something else.");return;}
+  if(to==="nowhere"){info(files.length===1&&otherFile(files[0].name)||"I can take PDF, Word, Excel and text files, books, photos, songs and 3D scans. This is something else.");return;}
   if(to==="songs"){music.open();music.choose(files);return;}
   if(to==="book"){void books.take(files[0]);return;}
   if(to==="sheet"){void sheetView.take(files[0]);return;}

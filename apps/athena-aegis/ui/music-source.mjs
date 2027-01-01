@@ -29,7 +29,7 @@ export const QUIETEST = 0.05;
  * picture does not shrink when it is turned down. `render` turns the notes of
  * a piece into sound. */
 export function createPlayer({ makeContext = () => new AudioContext(), onChange = () => {}, render = null, seed = freshSeed, chance = Math.random } = {}) {
-  let context = null, tap = null, out = null, source = null, songs = [], index = -1, buffer = null, began = 0, offset = 0, playing = false, volume = 0.8, ducked = false, ticket = 0, held = false, mixed = false, once = false, order = [], ahead = null, until = null, set = 0, faded = 1, muted = false;
+  let context = null, tap = null, out = null, source = null, songs = [], index = -1, buffer = null, began = 0, offset = 0, playing = false, volume = 0.8, ducked = false, ticket = 0, held = false, mixed = false, once = false, order = [], ahead = null, until = null, set = 0, faded = 1, muted = false, failed = false;
   function ready() { if (!context) { context = makeContext(); tap = context.createGain(); out = context.createGain(); out.gain.value = target(); tap.connect(out); out.connect(context.destination); } return context; }
   const target = () => muted ? 0 : volume * faded * (ducked ? 0.22 : 1);
   // Quick attack for the first word, about 420 ms to recover 95% afterwards.
@@ -51,22 +51,24 @@ export function createPlayer({ makeContext = () => new AudioContext(), onChange 
   }
   /** Start a song. Resolves "" when it plays, or why it does not. */
   async function play(i) {
-    const mine = ++ticket, song = songs[i], kept = ahead?.song === song ? ahead.sound : null; ready(); cut(); playing = false; index = i; buffer = null; offset = 0; ahead = null; onChange();
+    const mine = ++ticket, song = songs[i], kept = ahead?.song === song ? ahead.sound : null; ready(); cut(); playing = failed = false; index = i; buffer = null; offset = 0; ahead = null; onChange();
     try { const sound = await (kept ?? make(song)); if (mine !== ticket) return ""; buffer = sound; run(0); return ""; }
-    catch (error) { if (mine !== ticket) return ""; onChange(); return error?.message === "too-big" ? `${song.name} is too large. Songs up to 80 MB work.` : song.file ? `${song.name} could not be read as music.` : `${song.name} could not be played.`; }
+    catch (error) { if (mine !== ticket) return ""; failed = true; onChange(); return error?.message === "too-big" ? `${song.name} is too large. Songs up to 80 MB work.` : song.file ? `${song.name} could not be read as music. MP3, M4A, FLAC, WAV and OGG work.` : `${song.name} could not be played.`; }
   }
   // Played by chance, every song still comes once before one comes twice.
   function mix() { order = songs.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const k = Math.floor(chance() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; } const at = order.indexOf(index); if (at > 0) [order[0], order[at]] = [order[at], order[0]]; }
   const after = by => { if (!mixed) return (index + by + songs.length) % songs.length; const at = order.indexOf(index); return order[(at + by + order.length) % order.length]; };
-  async function next(by) { if (songs.length) return play(after(by)); return ""; }
+  // FILES-AS-THEY-ARE-1: one broken song in a folder does not end the music. The next one that plays comes instead.
+  async function next(by) { let why = ""; for (let tried = 0; tried < songs.length; tried++) { const mine = ticket + 1; why = await play(after(by)); if (!why || ticket !== mine) return ""; } return why; }
+  async function begin(at) { const mine = ticket + 1, why = await play(at); if (why && songs.length > 1 && ticket === mine) await next(1); return why; }
   return Object.freeze({
     play, next,
     /** Wake the sound inside a tap, before anything slow. */
     wake() { void ready().resume(); },
-    setSongs(list, at = 0) { muted = false; level(); songs = list; index = at; mix(); return play(at); },
+    setSongs(list, at = 0) { muted = false; level(); songs = list; index = at; mix(); return begin(at); },
     /** More songs behind the ones that are there. */
     add(list) { songs = [...songs, ...list]; mix(); onChange(); },
-    toggle() { if (!buffer) return; if (playing) { offset = time(); playing = false; cut(); onChange(); } else run(offset >= buffer.duration - 0.1 ? 0 : offset); },
+    toggle() { if (!buffer) { if (failed) void play(index); return; } if (playing) { offset = time(); playing = false; cut(); onChange(); } else run(offset >= buffer.duration - 0.1 ? 0 : offset); },
     seek(at) { if (!buffer) return; if (playing) run(at); else { offset = at; onChange(); } },
     setVolume(n) { volume = Math.min(1, Math.max(0, n)); muted = false; level(); },
     /** Silent, and going on. The volume stays what it was. */
@@ -88,7 +90,7 @@ export function createPlayer({ makeContext = () => new AudioContext(), onChange 
     fade(now = Date.now()) { if (until === null) return false; if (now >= until) { this.stop(); return true; } const next = fadeAt(now, until, set); if (next !== faded) { faded = next; level(); } return false; },
     get until() { return until; }, get endless() { return endless(songs[index]); },
     stop() { ticket++; until = null; faded = 1; once = muted = false; level(); cut(); playing = false; buffer = null; offset = 0; index = -1; songs = []; ahead = null; void context?.suspend(); onChange(); },
-    get time() { return time(); }, get length() { return buffer?.duration ?? 0; }, get playing() { return playing; }, get held() { return held; }, get volume() { return volume; }, get loading() { return index >= 0 && !buffer; },
+    get time() { return time(); }, get length() { return buffer?.duration ?? 0; }, get playing() { return playing; }, get held() { return held; }, get volume() { return volume; }, get loading() { return index >= 0 && !buffer && !failed; },
     /** What follows, in the order it will be played. */
     get coming() { const line = mixed ? order : songs.map((_, i) => i), at = line.indexOf(index); return [...line.slice(at + 1), ...line.slice(0, Math.max(0, at))]; },
     get song() { return songs[index] ?? null; }, get songs() { return songs; }, get index() { return index; }, get context() { return context; }, get tap() { return tap; },

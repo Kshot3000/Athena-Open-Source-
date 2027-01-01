@@ -14,11 +14,17 @@ def piece(wide, size=256):
     return keep
 
 
+def _steps(im):
+    """How much the shade of a book covers, in steps of 4: a third smaller and no step to be seen. A lower `alpha_quality` leaves blotches."""
+    from PIL import Image
+    im.putalpha(im.getchannel("A").point(lambda v: v if v >= 200 else (v + 2) // 4 * 4)); return im
+
+
 def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else im.convert("RGB") if file.stem == "marble" else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else _steps(im) if file.stem in ("book", "bound") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -138,7 +144,117 @@ def block():
     plate(1.99, 1.99 / 1.2, paint("#f4f4f4", .45, .3, .30), deep=.5, round_=.30, edge=.13)
 
 
+@piece(2.0, 640)
+def body():
+    """The metronome without its rod. The rod turns at the middle, .86 of the way down (metronome-view.mjs, BODY)."""
+    import bmesh
+    def block(w0, d0, w1, d1, z0, z1, m, bevel=.03):
+        me = bpy.data.meshes.new("block"); v = [(sx * w / 2, sy * d / 2, z) for w, d, z in ((w0, d0, z0), (w1, d1, z1)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7)] + [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)]); me.update(); return kit._put(bpy.data.objects.new("block", me), m, bevel=bevel)
+    block(1.36, 1.0, .58, .44, -.84, .78, MARBLE); block(1.50, 1.14, 1.46, 1.10, -.95, -.80, GOLD, .025); block(.66, .52, .62, .48, .76, .84, GOLD, .02); ball(.065, GOLD, (0, 0, .89))
+    for x in (-.60, .60): ball(.05, GOLD, (x, -.4, -.95))
+    for s in (-1, 1): rod(.016, (s * .655, -.47, -.78), (s * .275, -.21, .74), GOLD)
+    lean = -math.degrees(math.atan(.28 / 1.62)); parts = [plate(.34, 1.30, paint("#0c2a78", .7, 0, .05), (0, 0, 0), deep=.05, round_=.05)] + [plate(.25 if k % 3 == 0 else .15, .014, GOLD, (0, -.035, -.56 + k * .094), deep=.02, round_=.004, edge=.003) for k in range(13)]
+    parts.append(line([(x, -.03, z) for x, z in ((-.17, -.65), (.17, -.65), (.17, .65), (-.17, .65))], .008, GOLD, closed=True, smooth=False)); group(parts, (0, -.385, -.02), (lean, 0, 0)); disc(.085, .06, GOLD, (0, -.56, -.72))
+
+
+def _wood(dark, pale, size):
+    m, t, b = kit._principled("wood", Roughness=.34, Coat_Weight=.45, Coat_Roughness=.15); co = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (size, 1, .55); n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 3.2; n.inputs["Detail"].default_value = 8; n.inputs["Distortion"].default_value = .5
+    ramp = t.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements; e[0].position, e[0].color = .34, rgb(dark); e[1].position, e[1].color = .68, rgb(pale)
+    t.links.new(co.outputs["Object"], mp.inputs[0]); t.links.new(mp.outputs[0], n.inputs["Vector"]); t.links.new(n.outputs[0], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Base Color"]); return m
+
+@piece(4.0, 860)
+def frets():
+    """A fingerboard with gold frets, strings running down. The page lets its edges fall away."""
+    plate(4.3, 2.3, _wood("#1d0d08", "#5a2c18", 9), deep=.1, round_=.01); [rod(.022, (-2.1, -.055, z), (2.1, -.055, z), GOLD) for z in (.62, .04, -.50)]
+    disc(.085, .012, MARBLE, (0, -.052, -.23))
+
+@piece(4.0, 860)
+def ebony():
+    """A fingerboard without frets, as a violin has."""
+    plate(4.3, 2.3, _wood("#0b0809", "#2b1d1c", 11), deep=.1, round_=.01)
+
+
+# ---- Books (BOOKS-3D-1) ----
+# A book stands on its ledge, drawn as furniture makers draw: its front is a true 2 x 3, and what lies behind is moved up and to the right, so a cover lies exactly on it.
+BACK = (.34, .30)
+CLOTH = "cloth"
+
+def _cloth():
+    """White cloth over board. `_bind` makes of it only what is darker and what is lighter, and the page gives the color."""
+    m, t, b = kit._principled(CLOTH, Roughness=.78); b.inputs["Base Color"].default_value = (.55, .55, .55, 1); co = t.nodes.new("ShaderNodeTexCoord"); last = None
+    for k, (along, across) in enumerate((((1, 0, 0), 62), ((0, 0, 1), 62))):
+        w = t.nodes.new("ShaderNodeTexWave"); w.bands_direction = "X" if k == 0 else "Z"; w.inputs["Scale"].default_value = across / 2; w.inputs["Distortion"].default_value = 2.2; w.inputs["Detail"].default_value = 2; w.inputs["Detail Scale"].default_value = 9; t.links.new(co.outputs["Object"], w.inputs["Vector"])
+        u = t.nodes.new("ShaderNodeBump"); u.inputs["Strength"].default_value = .15; u.inputs["Distance"].default_value = .012; t.links.new(w.outputs["Fac"], u.inputs["Height"]); last and t.links.new(last.outputs[0], u.inputs["Normal"]); last = u
+    t.links.new(last.outputs[0], b.inputs["Normal"]); return m
+
+def _paper():
+    """The edges of many pages."""
+    m, t, b = kit._principled("paper", Roughness=.8); co = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.6, 90, .6); n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 1.6; n.inputs["Detail"].default_value = 3
+    ramp = t.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements; e[0].position, e[0].color = .30, rgb("#a98d5e"); e[1].position, e[1].color = .62, rgb("#fff3d6")
+    t.links.new(co.outputs["Object"], mp.inputs[0]); t.links.new(mp.outputs[0], n.inputs["Vector"]); t.links.new(n.outputs[0], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Base Color"]); return m
+
+def _board(m):
+    """The front board: round at the back of the book, a groove where it folds, soft edges."""
+    across = [-1 + .004 * k for k in range(60)] + [-.76 + k * .04 for k in range(43)] + [.96 + k * .004 for k in range(11)]; up = [-1.5 + .004 * k for k in range(11)] + [-1.46 + k * .0973333 for k in range(1, 30)] + [1.46 + k * .004 for k in range(11)]
+    def deep(x, z):
+        back = .055 * (1 - min(1, (x + 1) / .10)) ** 2.4; fold = .030 * math.exp(-((x + .855) / .026) ** 2); near = min(x + 1 + .03, 1 - x, 1.5 - abs(z)); edge = .030 - math.sqrt(max(0, .030 ** 2 - (.030 - near) ** 2)) if near < .030 else 0
+        return back + fold + edge
+    v = [(x, deep(x, z), z) for z in up for x in across]; n = len(across); me = bpy.data.meshes.new("board"); me.from_pydata(v, [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(up) - 1) for i in range(n - 1)]); me.update()
+    kit._put(bpy.data.objects.new("board", me), m); box((1.96, .03, 2.98), m, (.01, .045, 0), bevel=.01)
+
+def _lean(move=(0, 0)):
+    """Everything behind the front goes up and to the right."""
+    from mathutils import Matrix
+    bpy.context.view_layer.update(); graph = bpy.context.evaluated_depsgraph_get(); slant = Matrix(((1, BACK[0], 0, move[0]), (0, 1, 0, 0), (0, BACK[1], 1, move[1]), (0, 0, 0, 1)))
+    for o in [o for o in kit.S.objects if o.type in ("MESH", "CURVE") and o.location.y < 8]:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(graph)); me.transform(slant @ o.matrix_world); n = bpy.data.objects.new(o.name, me); kit.S.collection.objects.link(n); n.visible_camera = o.visible_camera; bpy.data.objects.remove(o)
+
+def _book(frame):
+    # Paper is not blue: the ice light from the right is a pale one here.
+    for o in kit.S.objects:
+        if o.type == "LIGHT" and o.data.color[0] < .5: o.data.color = (1, .95, .86); o.data.energy *= .34
+    m = _cloth(); _board(m); box((1.94, .24, 2.90), _paper(), (.005, .175, 0), bevel=.004); box((.05, .28, 2.98), m, (-.972, .18, 0), bevel=.02); box((1.98, .045, 2.99), m, (.008, .318, 0), bevel=.015)
+    if frame:
+        def notched(far, r): return [(sx * (.91 - far) + (.045 if sx < 0 else 0) * 2 - sx * r * math.cos(a), sz * (1.40 - far) - sz * r * math.sin(a)) for sx, sz, turn in ((1, 1, 0), (-1, 1, 1), (-1, -1, 0), (1, -1, 1)) for k in range(7) for a in [math.radians((k if turn else 6 - k) * 15)]]
+        for far, r, thick in ((0, .10, .0115), (.045, .10, .006)): line([(x, -.001, z) for x, z in notched(far, r)], thick, paint("#ffca62", .32, .3, .42, .4), closed=True, smooth=False)
+
+@piece(2.2, 480)
+def book():
+    """A bound book with nothing on it. Made for a picture of 2.2 x 3.24 with the cover at .04 from the left and .07 from the bottom."""
+    _book(False); _lean((-.06, -.05))
+
+@piece(2.2, 480)
+def bound():
+    """The same with a gold frame pressed into the cloth."""
+    _book(True); _lean((-.06, -.05))
+
+@piece(2.32, 560)
+def ledge():
+    """What a book stands on: dark marble with a gold edge. The book is there for its shadow, and is not seen."""
+    _book(False)
+    for o in kit.S.objects:
+        if o.type == "MESH" and o.location.y < 8: o.visible_camera = False
+    box((2.14, .56, .11), paint("#1b4aa6", .20, .9, .16), (0, .16, -1.557), bevel=.012); box((2.16, .012, .022), GOLD, (0, -.122, -1.523), bevel=.004); box((2.16, .012, .022), GOLD, (0, -.122, -1.600), bevel=.004); _lean((-.05, 1.5))
+
+
+def _bind(path):
+    """The cloth becomes shade and light without a color; the pages and the gold stay as they are."""
+    import numpy as np
+    from PIL import Image
+    full = np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255; names = {o: [s.material.name for s in o.material_slots] for o in kit.S.objects if o.type == "MESH"}
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        t = m.node_tree; out = next((n for n in t.nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if out: em = t.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (1, 1, 1, 1) if m.name.startswith(CLOTH) else (0, 0, 0, 1); t.links.new(em.outputs[0], out.inputs[0])
+    kit.S.view_settings.view_transform = "Standard"; kit.S.view_settings.exposure = 0; mask = str(path) + ".mask.png"; kit.S.render.filepath = mask; kit.S.cycles.use_denoising = False; kit.S.cycles.samples = 24; bpy.ops.render.render(write_still=True)
+    cloth = np.asarray(Image.open(mask).convert("RGBA"), np.float32)[..., 0] / 255; Path(mask).unlink(); lit = full[..., :3] @ np.array([.3, .59, .11], np.float32); mid = float(np.median(lit[cloth > .99])); print("middle", round(mid, 3))
+    shade = np.clip(1 - lit / mid, 0, 1); light = np.clip((lit - mid) / (1 - mid), 0, 1) * .45; a = full[..., 3]; veil = np.where(lit < mid, shade, light).clip(0, .92); tone = np.where(lit < mid, 0., 1.)
+    both = cloth * veil + (1 - cloth); rgb_ = (tone[..., None] * (cloth * veil)[..., None] + full[..., :3] * (1 - cloth)[..., None]) / np.maximum(both, 1e-4)[..., None]
+    Image.fromarray((np.concatenate([rgb_, (both * a)[..., None]], 2) * 255).clip(0, 255).round().astype("uint8"), "RGBA").save(path)
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block")); make(); shoot(folder / f"{name}.png", size, 48, tall, lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

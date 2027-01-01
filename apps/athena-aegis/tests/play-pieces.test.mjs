@@ -2,16 +2,17 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
+import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
+const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
 
 test("every piece a game asks for is there, small, and has its scene", () => {
   const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king"), scenes = read("release/abilities/pieces.py");
   assert.deepEqual([...new Set(asked)].sort(), files.map(file => file.replace(".webp", "")).sort());
   for (const name of asked) assert.match(scenes, new RegExp(`@piece\\([^)]*\\)\\ndef ${name}\\(`), name);
-  for (const file of files) assert.ok(statSync(at(`ui/assets/play/${file}`)).size < 60_000, file);
-  assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 200_000);
+  for (const file of files) assert.ok(statSync(at(`ui/assets/play/${file}`)).size < (/^bo(ok|und)\./.test(file) ? 100_000 : 60_000), file);
+  assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 420_000);
 });
 
 test("the three marks differ by more than color: each has a marble of its own, and so has a letter not yet tried", () => {
@@ -35,4 +36,16 @@ test("the dark letters on Kids' blocks can be read on every color", () => {
   const paints = read("ui/kids-view.mjs").match(/PAINTS = \[([^\]]+)\]/)[1].match(/#[0-9a-f]{6}/g), ink = read("ui/kids.css").match(/multiply;color:(#[0-9a-f]{6})/)[1]; assert.equal(paints.length, 7);
   // The block under it takes at most a tenth of the light away.
   for (const paint of paints) assert.ok((light(paint) * .8 + .05) / (light(ink) + .05) > 4.5, paint);
+});
+
+test("the strings of a violin, a viola and a cello run over a board without frets", () => {
+  assert.match(read("ui/tuner.css"), /\.tuner\[data-bowed\] \.tuner-wires \{[^}]*ebony\.webp/); const named = read("ui/tuner-view.mjs").match(/"data-bowed", \[([^\]]+)\]/)[1].match(/[a-z]+/g);
+  assert.deepEqual(named, ["violin", "viola", "cello"]); for (const id of named) assert.ok(TUNINGS.some(each => each.id === id), id);
+});
+
+test("a book's picture lies over the cover just as far as it was drawn past it", () => {
+  const css = read("ui/books.css"), scene = read("release/abilities/pieces.py"), [left, bottom] = scene.match(/the cover at \.(\d+) from the left and \.(\d+) from the bottom/).slice(1).map(v => Number(`.${v}`)), wide = 2.2, tall = 3.24;
+  const [top_, right_, bottom_, left_] = css.match(/\.book-cover::after \{[^}]*inset:(\S+) (\S+) (\S+) (\S+?);/).slice(1).map(v => -parseFloat(v) / 100);
+  for (const [name, is, was] of [["left", left_, left / 2], ["right", right_, (wide - 2 - left) / 2], ["bottom", bottom_, bottom / 3], ["top", top_, (tall - 3 - bottom) / 3]]) assert.ok(Math.abs(is - was) < .001, `${name}: ${is}, drawn ${was}`);
+  assert.match(css, /\.book-drawn::after \{background-image:url\("\.\/assets\/play\/bound\.webp"\)/);
 });

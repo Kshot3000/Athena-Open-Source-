@@ -162,3 +162,11 @@ test("next changes the mood, the end of a made-up piece does not, and softer sta
   context.started.at(-1).onended(); await new Promise(done => setTimeout(done, 20)); assert.equal(player.song.name, "Night over Olympus", "she goes on with another like it");
   player.setVolume(0.15); player.step(-0.2); assert.equal(player.volume, 0.05); assert.match(musicAnswer({ control: "softer" }, player.song, player.volume), /as soft as it goes/); player.step(-0.2); assert.equal(player.volume, 0.05); player.setVolume(0); player.step(-0.2); assert.equal(player.volume, 0, "silence chosen on the slider stays"); player.step(0.2); assert.equal(player.volume, 0.2);
 });
+
+test("a broken song in a folder is named once and passed over", async () => {
+  const context = fakeAudio(), player = createPlayer({ makeContext: () => context }), good = name => ({ name, file: file(100) }), bad = name => ({ name, file: file(0) });
+  assert.match(await player.setSongs([bad("Old"), good("One"), bad("Two"), good("Three")]), /^Old could not be read as music/); assert.equal(player.song.name, "One"); assert.equal(player.playing, true);
+  context.started.at(-1).onended(); await new Promise(done => setTimeout(done, 5)); assert.equal(player.song.name, "Three", "the music goes on by itself"); assert.equal(player.playing, true);
+  assert.match(await player.play(2), /^Two could not/, "asked for by name, she says so and stays"); assert.deepEqual([player.song.name, player.loading, player.playing], ["Two", false, false]);
+  assert.match(await player.setSongs([bad("A"), bad("B")]), /^A could not/); assert.equal(player.loading, false); assert.match(await player.next(1), /could not/);
+});

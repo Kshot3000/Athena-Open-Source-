@@ -4,6 +4,7 @@
  * with a line round each code, and what the code holds stands beside it. It all
  * stays on this device, nothing is kept, and nothing opens by itself.
  */
+import { openPicture } from "./document-source.mjs";
 import { NAMES, meaning } from "./code-read.mjs";
 import { TROUBLE } from "./room-source.mjs";
 
@@ -82,7 +83,7 @@ export function createCodeReader(root, ui, host, finder = createCodeFinder()) {
   }
   /** Reads a picture without showing it yet. @throws Error with words for the owner */
   async function examine(file) {
-    let picture; try { picture = await window.createImageBitmap(file, { imageOrientation: "from-image" }); } catch { throw Error("This picture could not be opened. Try a JPEG, PNG or WebP."); }
+    const picture = await openPicture(file, window);
     try { return told(picture, await finder.find(await window.createImageBitmap(picture))); } catch { picture.close(); throw Error("Reading codes does not work on this device."); }
   }
   /** Shows a picture with what was found in it, and lets go of the picture. */
