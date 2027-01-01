@@ -23,8 +23,15 @@ const PLAIN = [
   [/^Qwen is not running/, "Her brain isn't loaded."],
   [/^(?:The (?:local Qwen server|local server|embedded model registry|PC app (?:could not|requires))|Local Qwen is unreachable|Set [A-Z_]+ in the launch)/, "The brain that was set up for Athena outside the app did not answer. Start it, then open Athena again."],
   [/^(?:Insufficient private storage|Cannot stage |Could not finish saving the (?:model|voice))/, "This phone is full. Free some space and try again."],
-  [/^(?:Bundled |Required Qwen|Invalid (?:bundled|embedded|runtime|model path|Android|Hexagon)|Incomplete (?:Android|Hexagon)|Unknown Android|Unreadable installed|Model (?:release manifest|verification)|Missing (?:bundled|signed|runtime|local)|Could not (?:verify|install the verified|read .* from APK)|Android (?:model|voice|bundle|has not)|Cannot (?:open installed|create the voice)|This APK|Voice files not installed|Speech recognition files are not|Athena's Kokoro)/, MENDED],
+  [/^(?:Bundled |Required Qwen|Invalid (?:bundled|embedded|runtime|model path|Android|Hexagon)|Incomplete (?:Android|Hexagon)|Unknown Android|Unreadable installed|Model (?:release manifest|verification)|Missing (?:bundled|signed|runtime|local)|Could not (?:verify|install the verified|read .* from APK)|Android (?:model|voice|bundle|has not)|Cannot (?:open installed|create the voice)|This APK|Speech recognition files are not)/, MENDED],
   [/^(?:Could not reserve|Port discovery|Local Qwen runtime could not)/, "Her brain could not start. Try again. If it keeps failing, restart this device."],
+  // Her voice. The app names the engine behind it, which nobody has to know.
+  [/^(?:Athena's Kokoro voice files are not|Voice files not) installed/, "Her voice is not on this device yet. Open Models in Settings and get Athena's voice under Downloads."],
+  [/^Athena's Kokoro voice is installed/, "Her voice is on this device."],
+  [/^Checking for Athena's Kokoro voice/, "Looking for her voice. She stays silent until it is ready."],
+  [/^Athena's Kokoro voice failed/, "Her voice failed in the middle of that. Press Listen to hear it again."],
+  [/^(?:Browser preview: |This build does not include )?Athena's Kokoro voice /, "Her voice can't be used right now, so she stays silent."],
+  [/^Voice on\. Athena will read her answers aloud in her Kokoro/, "Voice on. She reads her answers aloud."],
   [/^This photo is .*for the local model|^This photo is .*to the local model/, "This photo is too large for her to look at. Try a smaller one."],
   // The app's own works.
   [/^(?:[A-Z][a-z]+ ?[a-z]* lock unavailable|(?:Runtime status|Update state) unavailable)/, "Something in Athena got stuck. Close her and open her again."],

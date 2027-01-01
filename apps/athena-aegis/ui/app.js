@@ -4,7 +4,7 @@ import { deviceStorage, onSaving } from "./device-storage.mjs";
 import { createNoRoom, unkept } from "./no-room.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
-import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
+import { parseScreenRequest, screenBlind, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
 import { PHOTO_TOKENS, needsWords, photoBlind, photoFrom, readPhoto, wholePhoto, withPhoto, wordsFor } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
@@ -2111,7 +2111,7 @@ function renderVoice(){
   renderPlaybackControl();
   // One of Kokoro's voices or silence, with the native reason she cannot speak.
   const line=$("nav-voice").querySelector(".ability-line");
-  setWords(line,supported?"Read her answers aloud":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}));
+  setWords(line,supported?"Read her answers aloud":plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})));
   $("voice-pace").hidden=!supported;setWords($("pace-now"),PACE_NAMES[paceAt(state.voice.rate)]);
   $("nav-voices").hidden=!supported;$("voice-now").textContent=voiceOf(state.voice.who).name;
 }
@@ -4694,7 +4694,7 @@ function toolsHere(){
 function handleOwnHowTo(how,content,t,options={}){
   let answer=how.answer,show=how.show;
   if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
-  if(how.id==="not-talking")answer=!voiceAvailable()?voiceSilenceReason({status:state.neuralVoice,persona:"athena"})
+  if(how.id==="not-talking")answer=!voiceAvailable()?plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})).replace(/^Her voice/,"My voice").replace("her voice","my voice").replace(/\b[Ss]he stays/,"I stay")
     :state.voice.autoSpeak?platform==="android"?"My voice is on. Press the volume button on the side of your phone and turn up the sound for media.":"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
     :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
   // FIRST-STEPS-1: what this device really does.
@@ -7248,6 +7248,9 @@ async function sendMessage(options={}){
   // Asked again or edited, a question keeps the picture it was asked with.
   const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(said):null;
   if(screenRequest){
+    // NEWCOMER-1: "can you see my screen" is a question, so the no stands in the chat as well, with what does work.
+    const blind=screenBlind({pc:onPc(),ready:state.model.state==="ready",vision:state.model.vision,off:state.model.photos_off}),at=current();
+    if(blind&&at){handleOwnHowTo(blind,content,at,options);return;}
     if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
     content=screenRequest.question;said=content;
   }
@@ -8314,7 +8317,7 @@ const settingsHost={
   },
   thinking:()=>({level:state.reasoning.level,name:REASONING_LABELS[state.reasoning.level]??"Automatic"}),
   graphics:()=>graphics,
-  voiceProblem:()=>voiceAvailable()?"":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}),
+  voiceProblem:()=>voiceAvailable()?"":plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
   voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},

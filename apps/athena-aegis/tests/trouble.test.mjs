@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { plainTrouble } from "../ui/trouble.mjs";
 
 const at = path => new URL(path, import.meta.url), read = path => readFileSync(at(path), "utf8");
-const JARGON = /\b(?:Qwen (?!3|4)|runtime|artifact|manifest|integrity|digest|UTF-8|APK|lock unavailable|localhost|inference|registry|Hexagon|JNI|credential-shaped|injection|malformed|embedded|persona|unreadable (?:JSON|status)|os error|bundled|TypeError|undefined|null)\b/i;
+const JARGON = /\b(?:Qwen (?!3|4)|runtime|artifact|manifest|integrity|digest|UTF-8|APK|lock unavailable|localhost|inference|registry|Hexagon|JNI|credential-shaped|injection|malformed|embedded|persona|unreadable (?:JSON|status)|os error|bundled|TypeError|undefined|null|Kokoro)\b/i;
 // What only her model reads, or only a maker who starts Athena by hand.
 const NOT_SHOWN = /^(?:Connected to|Loading |Folders: |HTTP|Model ids|Content|Aegis withheld this content|Aegis withheld this search|The conversation recap|A conversation turn|Aegis refused (?:a|the) conversation|The messages to recap|A message to recap|A recap covers|Hexagon HTP0 server answered|Android API \{sdk\}, targetSdk)/;
 

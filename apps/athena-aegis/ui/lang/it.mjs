@@ -11626,4 +11626,13 @@ export default {
   "This version of Athena can't do that here.": "Questa versione di Athena non può farlo qui.",
   "One chat isn't saved and is gone when Athena closes.": "Una chat non viene salvata e sparisce quando Athena si chiude.",
   "{} chats aren't saved and are gone when Athena closes.": "{} chat non vengono salvate e spariscono quando Athena si chiude.",
+  "Open Models in Settings and get Athena's voice under Downloads.": "Apri Modelli nelle impostazioni e scarica la voce di Athena in Download.",
+  "Her voice is on this device.": "La sua voce è su questo dispositivo.",
+  "Looking for her voice.": "Cerco la sua voce.",
+  "She stays silent until it is ready.": "Resta in silenzio finché non è pronta.",
+  "Her voice failed in the middle of that.": "La sua voce si è interrotta a metà.",
+  "Press Listen to hear it again.": "Premi Ascolta per sentirlo di nuovo.",
+  "Her voice can't be used right now, so she stays silent.": "La sua voce non è disponibile ora, quindi resta in silenzio.",
+  "Voice on.": "Voce attiva.",
+  "She reads her answers aloud.": "Legge le sue risposte ad alta voce.",
 };

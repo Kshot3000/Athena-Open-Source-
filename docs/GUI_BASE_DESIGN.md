@@ -1412,6 +1412,11 @@ in `PHONE` there. Words that mean her only at the start of a chat ("is it free")
 `MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
 something else first ("where is the universe").
 
+NEWCOMER-1: what people ask before they trust a new app ("do you collect data", "do I need a graphics card", "is there
+a Mac version", "can you control my computer") stands there too, and never goes to her model, which has not seen the app.
+The numbers are those of README.md, and `tests/own-howto.test.mjs` compares them: whoever changes what she needs, or what
+the first set-up downloads, changes both. What she can't do is said with what comes closest.
+
 Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
 HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
 app. What every question looks through stands ready (an index, a memory for words), it is
