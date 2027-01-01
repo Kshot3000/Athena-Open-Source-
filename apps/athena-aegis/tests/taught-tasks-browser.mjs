@@ -63,6 +63,9 @@ async function run(label, options) {
   // On his card beside the stage, or in the conversation on a phone.
   const allow = page.locator("button:visible", { hasText: /^Allow once$/ });
   const row = '.oly-row[data-entity="tool:task:morning check"]';
+  // FIND-RESTS-1: the list of Find is made when Find opens.
+  const find = () => page.evaluate(() => document.getElementById("oly-find").click());
+  const listed = async () => { await find(); const many = await page.locator(row).count(); await find(); return many; };
   await open();
 
   // 1. She does it once, asking as she always does.
@@ -81,12 +84,12 @@ async function run(label, options) {
   await say("Learn that as morning check");
   await answered("Learned “morning check”, version 1");
   assert.equal(await page.evaluate(() => rig.asked.length), before);
-  assert.equal(await page.locator(row).count(), 1, "the task is a real item in the constellation");
+  assert.equal(await listed(), 1, "the task is a real item in the constellation");
   await shot("taught");
 
   // 3. After a restart she still knows it. One card, every step, nothing before the yes.
   await open();
-  assert.equal(await page.locator(row).count(), 1);
+  assert.equal(await listed(), 1);
   await say("run morning check");
   await allow.waitFor();
   const card = await page.textContent("#oly-aegis");
@@ -106,7 +109,7 @@ async function run(label, options) {
 
   // 4. From its orb, with an unsent draft kept. A "no" runs nothing.
   await page.fill("#prompt", "half a thought");
-  await page.evaluate(selector => document.querySelector(selector).click(), row);
+  await find(); await page.evaluate(selector => document.querySelector(selector).click(), row);
   await allow.waitFor();
   assert.equal(await page.isVisible("#oly-card"), false, "nothing covers the run");
   await page.locator("button:visible", { hasText: /^(Don.t allow|Deny)/ }).click();
@@ -127,7 +130,7 @@ async function run(label, options) {
 
   await say("forget the task morning check");
   await answered("Forgotten");
-  assert.equal(await page.locator(row).count(), 0);
+  assert.equal(await listed(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no sideways scrolling");
   assert.deepEqual(errors, []);
   await context.close();

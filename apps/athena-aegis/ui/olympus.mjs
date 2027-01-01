@@ -469,7 +469,12 @@ export function createOlympus(root, host) {
   }
 
   // ── Data ────────────────────────────────────────────────────
-  function refresh() {
+  // FIND-RESTS-1: while Find is closed, what there is to find is gathered once, a moment after the last
+  // change, and its list is only built when it opens. With years of notes in her every question did both.
+  let waits = 0, old = false;
+  function refresh(now = false) {
+    clearTimeout(waits); waits = 0;
+    if (key && panel.hidden && !now) { waits = setTimeout(refresh, 400, true); return; }
     const sources = host.sources();
     const found = olympusEntities({ ...sources, files: picked });
     const next = JSON.stringify([found.entities.map(({ id, name, detail }) => [id, name, detail]), found.withheld, found.disabled]);
@@ -477,13 +482,14 @@ export function createOlympus(root, host) {
     // Something she has just written down gets a pulse of light from her.
     const known = key && new Set(live.entities.map(entity => entity.id));
     live = found; key = next;
-    render();
+    if (panel.hidden && known) old = true; else render();
     if (!known) return;
     const made = live.entities.filter(entity => entity.type === "memory" && !known.has(entity.id));
     if (made.length < 3) for (const { id } of made) { glow.set(groupOf(id) ?? "", performance.now() + 1400); host.tone("keep"); }
   }
 
   function render() {
+    old = false;
     const query = search.value.trim(), all = findThings(live.entities, query, host);
     let chats = 0;
     // Without a search the list begins with the chats used last; the rest of them stand under Chats.
@@ -1165,6 +1171,7 @@ export function createOlympus(root, host) {
   function openFind(open, focus = true) {
     if (open === !panel.hidden) return;
     panel.hidden = !open;
+    if (open) { if (waits) refresh(true); if (old) render(); }
     $("veil").hidden = !open; root.dataset.find = String(open);
     if (!open) clearSelection();
     for (const button of [find, $("find-top")]) button.setAttribute("aria-expanded", String(open));

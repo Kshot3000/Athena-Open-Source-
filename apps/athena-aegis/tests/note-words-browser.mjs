@@ -29,7 +29,7 @@ for (const size of [DESKTOP, PHONE]) {
   // NOTES-REAL-1: she asks for the words, and "never mind" keeps nothing.
   await told("take a note", /^What should I write down\?$/); await told("never mind", /^All right, no note then\.$/);
   await page.fill("#prompt", "");
-  // "Forget it" at any other moment is ordinary talk.
+  // "Forget it" at any other moment is ordinary talk and forgets nothing.
   await told("what notes do you have", /^I hold 2 notes/);
   await told("forget it", /^All right\./);
   assert.deepEqual(await held(), ["Buy stamps.", "My filter size is 20x25."]);

@@ -24,7 +24,7 @@ async function look(app, name, options, code) {
   assert.equal(await at("captions").getAttribute("aria-checked"), "true"); assert.equal((await kept()).captions, true);
   await page.waitForSelector("#access-caption:popover-open"); const sample = await page.textContent("#access-caption");
   if (code) assert.notEqual(sample, "My words will appear here."); else assert.equal(sample, "My words will appear here.");
-  await at("contrast").click(); assert.equal(await page.evaluate(() => document.documentElement.dataset.contrast), "more"); await shot("contrast");
+  await at("contrast").click(); assert.equal(await page.evaluate(() => document.documentElement.dataset.contrast), "more"); await page.waitForFunction(() => getComputedStyle(document.querySelector("#access-motion-hint")).color === "rgb(255, 255, 255)"); await shot("contrast");
   await at("contrast").click(); await at("motion").click(); assert.equal(await at("motion").getAttribute("aria-checked"), "true");
   assert.equal(await page.$eval(".access-pic[data-shows=motion] b", node => getComputedStyle(node).animationPlayState), "paused", "its picture stands still too");
   await shot("on"); await page.waitForSelector("#access-caption:popover-open", { state: "hidden", timeout: 5000 });

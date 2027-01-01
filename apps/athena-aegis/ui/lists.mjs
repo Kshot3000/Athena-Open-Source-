@@ -78,8 +78,14 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
   function keepGone(left) { if (left === written || !left.length) return; storage().setItem(LISTS_GONE_KEY, JSON.stringify({ v: 1, gone: left })); written = left; }
   const gone = ids => { const at = time(); data.gone = [...data.gone, ...ids.map(each => ({ id: each, at }))].slice(-LIST_LIMITS.gone); };
   const nameOf = list => OWN[list] ?? data.lists.find(l => l.id === list)?.name ?? "";
-  const things = list => data.items.filter(i => i.list === list), open = list => things(list).filter(i => !i.done);
-  const names = () => [...Object.keys(OWN), ...data.lists.map(l => l.id)].map(list => ({ id: list, name: nameOf(list), own: !OWN[list], left: open(list).length, done: things(list).length - open(list).length }));
+  // LISTS-QUICK-1: every question looks through all lists, so what is on which stands ready. A thing never changes its list; `data.items` is a new array or a longer one when something comes or goes.
+  let onList = new Map(), from = null, many = -1;
+  function rowsOf(list) {
+    if (from !== data.items || many !== data.items.length) { onList = new Map(); for (const item of data.items) onList.get(item.list)?.push(item) ?? onList.set(item.list, [item]); from = data.items; many = from.length; }
+    return onList.get(list) ?? [];
+  }
+  const things = list => [...rowsOf(list)], open = list => rowsOf(list).filter(i => !i.done);
+  const names = () => [...Object.keys(OWN), ...data.lists.map(l => l.id)].map(list => { const left = open(list).length; return { id: list, name: nameOf(list), own: !OWN[list], left, done: rowsOf(list).length - left }; });
 
   const taught = text => data.shelves?.find(row => row.id === wordsKey(text));
   /** Where a thing is in the owner's shop: a number of AISLES, -1 when nobody knows, FIRST or LAST. */
@@ -169,8 +175,8 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
       if (gap < .01) { const from = placeOf(near[0]); [...near.slice(0, at), ...rows, ...near.slice(at)].forEach((row, i) => put(row, from + i * STEP)); }
       else { const from = low ?? (high ? high - STEP * (rows.length + 1) : Math.min(...rows.map(placeOf)) - STEP); rows.forEach((row, i) => put(row, from + gap * (i + 1))); }
       if (shop) for (const row of rows) { if (to === FIRST || to === LAST) row.shelf = to === FIRST ? "first" : "last"; else { delete row.shelf; if (aisle(row) !== to) teach(row.text, to); } }
-      data.items.sort(byPlace);
-      const restore = stampOf => { for (const { id, place, placed, shelf } of kept) { const row = data.items.find(i => i.id === id); if (!row) continue; delete row.shelf; if (!stampOf) { delete row.place; delete row.placed; Object.assign(row, placed && { place, placed, ...(shelf && { shelf }) }); } else Object.assign(row, { place: place ?? row.at, placed: stampOf() }, shelf && { shelf }); } data.items.sort(byPlace); };
+      data.items = [...data.items].sort(byPlace);
+      const restore = stampOf => { for (const { id, place, placed, shelf } of kept) { const row = data.items.find(i => i.id === id); if (!row) continue; delete row.shelf; if (!stampOf) { delete row.place; delete row.placed; Object.assign(row, placed && { place, placed, ...(shelf && { shelf }) }); } else Object.assign(row, { place: place ?? row.at, placed: stampOf() }, shelf && { shelf }); } data.items = [...data.items].sort(byPlace); };
       if (looks() === was) { data.shelves = shelves; restore(null); return false; }
       const learned = shop ? rows.filter(row => taught(row.text) && !shelves?.some(each => each.id === wordsKey(row.text) && each.shelf === taught(row.text).shelf)).map(row => row.text) : [];
       keep(quiet ? back : () => { for (const text of learned) { const old = shelves?.find(each => each.id === wordsKey(text)); teach(text, old ? AISLES.findIndex(each => each.name === old.shelf) : aisleOf(text)); } restore(time); return { list, words: rows.length === 1 ? `${rows[0].text}: back where it was.` : "Everything is back where it was." }; });

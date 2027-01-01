@@ -121,4 +121,4 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
   content:"";display:inline-block;width:1.4em;height:1em;background:var(--a-gilt);
   clip-path:polygon(0 32%,25% 32%,50% 0,50% 100%,25% 68%,0 68%,0 32%,65% 32%,75% 18%,100% 50%,75% 82%,65% 68%,80% 50%,65% 32%)
 }
-:root[data-motion=paused] dialog.translate :is(.translate-side,.translate-log li) {transition:none}
+:root[data-motion=paused] dialog.translate :is(.translate-side,.translate-log li[data-own]) {transition:none}
