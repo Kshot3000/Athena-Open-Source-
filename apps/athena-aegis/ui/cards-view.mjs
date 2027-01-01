@@ -4,6 +4,7 @@
  * The card stays while the app runs, so nobody loses one by closing the page,
  * and nothing of it is stored or sent.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
 import { KINDS, frontOf, kindOfDay, tonesOf, wordsFor, pictureOf } from "./cards-words.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
@@ -74,8 +75,8 @@ export function createCardsView(root, host) {
   ui.photo.addEventListener("click", () => ui.file.click());
   ui.file.addEventListener("change", async () => {
     const file = ui.file.files?.[0]; ui.file.value = ""; if (!file) return;
-    try { let found = await view.createImageBitmap(file); const long = Math.max(found.width, found.height); if (long > PHOTO_SIDE) { const small = await view.createImageBitmap(found, { resizeWidth: Math.round(found.width * PHOTO_SIDE / long), resizeHeight: Math.round(found.height * PHOTO_SIDE / long), resizeQuality: "high" }); found.close(); found = small; } photo?.close?.(); photo = found; say(""); turn(false); render(); }
-    catch { say("That picture could not be opened. Try a JPG or a PNG.", "error"); }
+    try { let found = await openPicture(file, view); const long = Math.max(found.width, found.height); if (long > PHOTO_SIDE) { const small = await view.createImageBitmap(found, { resizeWidth: Math.round(found.width * PHOTO_SIDE / long), resizeHeight: Math.round(found.height * PHOTO_SIDE / long), resizeQuality: "high" }); found.close(); found = small; } photo?.close?.(); photo = found; say(""); turn(false); render(); }
+    catch (error) { say(pictureWords(error), "error"); }
   });
   ui.noPhoto.addEventListener("click", () => { photo?.close?.(); photo = null; turn(false); render(); ui.photo.focus(); });
   for (const node of [ui.card, ui.turn]) node.addEventListener("click", () => turn(!open));

@@ -3,6 +3,7 @@
  * (the fronts of the greeting cards, each cut to its fullest part), two are of
  * her own world. `cut` is left, top, width and height.
  */
+import { openPicture } from "./document-source.mjs";
 import { DESIGNS, WIDE, paintArt } from "./cards-art.mjs";
 import { LONGEST } from "./jigsaw-logic.mjs";
 
@@ -23,7 +24,7 @@ export async function paintPicture(document, id, side = SIDE) {
 }
 /** The owner's photo, turned the right way up, no larger than needed, and never a sliver. */
 export async function readPhoto(view, file) {
-  const found = await view.createImageBitmap(file); let { width, height } = found, left = 0, top = 0;
+  const found = await openPicture(file, view); let { width, height } = found, left = 0, top = 0;
   if (width > height * LONGEST) { left = (width - height * LONGEST) / 2; width = height * LONGEST; } else if (height > width * LONGEST) { top = (height - width * LONGEST) / 2; height = width * LONGEST; }
   const scale = Math.min(1, PHOTO_SIDE / Math.max(width, height)), canvas = view.document.createElement("canvas"); canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
   const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, canvas.width, canvas.height); c.imageSmoothingQuality = "high"; c.drawImage(found, left, top, width, height, 0, 0, canvas.width, canvas.height); found.close?.();

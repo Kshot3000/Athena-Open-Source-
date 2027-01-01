@@ -3,6 +3,7 @@
  * found, straightened and cleaned (scan-worker.mjs), and one PDF comes out.
  * The pages are in memory only, until the owner starts over or closes Athena.
  */
+import { openPicture } from "./document-source.mjs";
 import { INSIDE, LOOKS, MOST_PAGES, SURE, WHOLE, apart, moveCorner, scanName, scansToPdf, shiftPage } from "./scan-pages.mjs";
 import { TROUBLE } from "./room-source.mjs";
 
@@ -84,7 +85,7 @@ export function createScanView(root, host, scanner = createScanner()) {
     try {
       for (const file of files) {
         if (pages.length >= MOST_PAGES) { trouble = "That is 60 pages. Save these first, then start another."; break; }
-        let picture; try { picture = await window.createImageBitmap(file, { imageOrientation: "from-image" }); } catch { trouble = "A picture could not be opened. Choose JPEG, PNG or WebP."; continue; }
+        let picture; try { picture = await openPicture(file, window); } catch (error) { trouble = error.message; continue; }
         let page; try { page = await take(picture); } catch (error) { trouble = error?.plain ? error.message : "Scanning does not work on this device."; continue; } finally { picture.close(); }
         if (mine !== stay) return;
         pages.push(page); if (!page.sure) unsure.push(pages.length); if (pages.length === first + 1) { at = first; gone = null; } show("pages");

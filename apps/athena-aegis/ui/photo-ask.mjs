@@ -3,12 +3,13 @@
 // place, camera and time stored in the file. It is held in memory with the
 // conversation, goes only to the model on this device, and is never kept.
 
+import { openPicture } from "./document-source.mjs";
+
 /** The model reads a picture in 32 x 32 squares, 1,024 at most. */
 export const PHOTO_PIXELS = 1024 * 1024;
 export const PHOTO_SIDE = 2400;
 /** Room a photo takes in the window (src-tauri/src/vision.rs IMAGE_COST). */
 export const PHOTO_TOKENS = 1040;
-export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
 export const PHOTO_BLIND = "Athena cannot see photos yet. In Settings under Models, get Seeing photos for the brain she uses: Qwen3.5 4B or Muse Glimmer.";
 export const PHOTO_OFF = "She cannot look at photos right now: her brain stopped with its photo file loaded, so she runs without it. Close other programs, then close Athena and open her again.";
 /** Why she cannot see a photo now: the file is missing, or it was too much for this computer. */
@@ -52,9 +53,7 @@ export function photoFile({ name, url }) {
 }
 
 export async function readPhoto(file) {
-  let image;
-  try { image = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-  catch { throw new Error("This photo could not be opened. Try another JPEG, PNG or WebP."); }
+  const image = await openPicture(file);
   try { return keepWhole(photoFrom(image, file.name), file); } finally { image.close(); }
 }
 

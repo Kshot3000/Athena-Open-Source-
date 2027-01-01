@@ -4,6 +4,7 @@
  * not touched stays in it as it was. Everything around the pages is here: opening,
  * the buttons, her suggestions for chosen words, saving, printing and keeping.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { KEEP_BYTES, MOST_BYTES, MOST_WORDS, bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom, isLocked, isZip, nextZoom, pictureSize, starter, stylesOf, writerKind } from "./writer-logic.mjs";
 import { phonePage } from "./writer-phone.mjs";
 
@@ -137,11 +138,11 @@ export function createWriterView(root, host) {
   /* A picture, saving and the paper. */
   async function addPicture(file) {
     if (!editor || !file) return; try {
-      let mime = file.type, data = new Uint8Array(await file.arrayBuffer()); const bitmap = await view.createImageBitmap(file), setup = editor.getPageSetup(), room = setup ? (setup.pageWidthTwips - setup.marginsTwips.left - setup.marginsTwips.right) / 20 : 450; let { width, height } = bitmap;
+      let mime = file.type, data = new Uint8Array(await file.arrayBuffer()); const bitmap = await openPicture(file, view), setup = editor.getPageSetup(), room = setup ? (setup.pageWidthTwips - setup.marginsTwips.left - setup.marginsTwips.right) / 20 : 450; let { width, height } = bitmap;
       // Large photos, and kinds Word does not know, are drawn once more: a page needs no more than 2000 pixels.
       if (Math.max(width, height) > 2000 || !["image/png", "image/jpeg"].includes(mime)) { const by = Math.min(1, 2000 / Math.max(width, height)), canvas = make("canvas"); canvas.width = Math.round(width * by); canvas.height = Math.round(height * by); canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height); mime = mime === "image/jpeg" ? mime : "image/png"; const blob = await new Promise(done => canvas.toBlob(done, mime, .9)); data = new Uint8Array(await blob.arrayBuffer()); ({ width, height } = canvas); } bitmap.close?.();
       const done = await editor.executeImageCommand({ type: "insertImage", data, mime, ...pictureSize(width, height, room) }); if (!done.ok) throw new Error(done.reason); say(""); editor.focus(); later();
-    } catch (error) { console.warn("writer:", error); say("This picture could not be put in. PNG and JPEG work best.", "error"); }
+    } catch (error) { console.warn("writer:", error); say(error?.plain ? pictureWords(error) : "This picture could not be put in. PNG and JPEG work best.", "error"); }
   }
   function resize(by) { const picture = editor?.getSelectedImage(); if (!picture) return; act({ type: "setImageProperties", widthEmu: Math.round(picture.widthEmu * by), heightEmu: Math.round(picture.heightEmu * by) }); }
   async function save() {

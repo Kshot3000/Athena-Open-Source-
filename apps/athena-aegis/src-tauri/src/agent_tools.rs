@@ -344,9 +344,31 @@ fn read_text(path: &Path, cap: u64) -> Option<String> {
     let mut file = fs::File::open(path).ok()?;
     let mut raw = Vec::new();
     file.by_ref().take(cap).read_to_end(&mut raw).ok()?;
-    if raw.iter().take(8192).any(|&b| b == 0) { return None; }
-    Some(String::from_utf8_lossy(&raw).into_owned())
+    decode_text(&raw)
 }
+
+/// FILES-AS-THEY-ARE-1, as decodeText in ui/document-source.mjs: UTF-8, the
+/// UTF-16 of Notepad's "Unicode", or the old Windows letters. None is no text.
+fn decode_text(raw: &[u8]) -> Option<String> {
+    if let Some(big) = match raw { [0xff, 0xfe, ..] => Some(false), [0xfe, 0xff, ..] => Some(true), _ => None } {
+        let units = raw[2..].chunks_exact(2).map(|pair| if big { u16::from_be_bytes([pair[0], pair[1]]) } else { u16::from_le_bytes([pair[0], pair[1]]) });
+        return Some(char::decode_utf16(units).map(|letter| letter.unwrap_or('\u{fffd}')).collect());
+    }
+    if raw.iter().take(8192).any(|&b| b == 0) { return None; }
+    let raw = raw.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(raw);
+    match std::str::from_utf8(raw) {
+        Ok(text) => Some(text.to_owned()),
+        // The read ended in the middle of a letter.
+        Err(error) if error.error_len().is_none() => Some(String::from_utf8_lossy(&raw[..error.valid_up_to()]).into_owned()),
+        Err(_) => Some(raw.iter().map(|&byte| match byte { 0x80..=0x9f => OLD_WINDOWS[usize::from(byte - 0x80)], _ => char::from(byte) }).collect()),
+    }
+}
+
+/// Windows-1252 where it differs from Latin-1.
+const OLD_WINDOWS: [char; 32] = [
+    '\u{20ac}', '\u{fffd}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{fffd}', '\u{17d}', '\u{fffd}',
+    '\u{fffd}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}', '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{fffd}', '\u{17e}', '\u{178}',
+];
 
 fn cut(text: &str, limit: usize) -> (&str, bool) {
     if text.len() <= limit { return (text, false); }
@@ -383,7 +405,7 @@ pub struct DocumentFile {
 }
 
 pub const MAX_DOCUMENT: u64 = 25 * 1024 * 1024;
-const DOCUMENT_TYPES: [&str; 3] = ["pdf", "docx", "doc"];
+const DOCUMENT_TYPES: [&str; 4] = ["pdf", "docx", "doc", "rtf"];
 
 pub fn read_document(roots: &[PathBuf], requested: &str) -> Result<DocumentFile, String> {
     use base64::Engine;
@@ -610,6 +632,20 @@ mod tests {
             assert!(out.text.contains("L1 | Launch on Friday"), "{path}");
             assert_eq!(out.target, "Projects/notes/plan.md");
         }
+    }
+
+    #[test]
+    fn texts_from_old_windows_programs_keep_their_letters() {
+        let (_d, roots) = tree();
+        let wide: Vec<u8> = [0xfeffu16].into_iter().chain("Café 5 €".encode_utf16()).flat_map(u16::to_le_bytes).collect();
+        fs::write(roots[0].join("unicode.txt"), wide).unwrap();
+        fs::write(roots[0].join("ansi.csv"), b"Name;Preis\n\xc4pfel;5 \x80\n").unwrap();
+        fs::write(roots[0].join("mark.txt"), "\u{feff}Grüße").unwrap();
+        assert!(read_file(&roots, "unicode.txt").unwrap().text.contains("L1 | Café 5 €"));
+        assert!(read_file(&roots, "ansi.csv").unwrap().text.contains("L2 | Äpfel;5 €"));
+        assert!(read_file(&roots, "mark.txt").unwrap().text.contains("L1 | Grüße"));
+        assert!(search_files(&roots, "äpfel", ".").unwrap().text.contains("ansi.csv"));
+        assert_eq!(decode_text("Grü".as_bytes().split_last().unwrap().1).unwrap(), "Gr");
     }
 
     #[test]

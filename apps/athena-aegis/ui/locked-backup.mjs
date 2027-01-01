@@ -209,7 +209,11 @@ export function createBackup(root, host) {
       opened = found; forgetPasswords(); say(""); draw(); root.scrollTop = 0; ui.when.focus({ preventScroll: true });
     });
   });
-  ui.file.addEventListener("change", () => { reset(); say(""); file(); draw(); if (ui.file.files[0]) ui.key.focus(); });
+  ui.file.addEventListener("change", async () => {
+    reset(); say(""); file(); draw(); const chosen = ui.file.files[0]; if (!chosen) return; ui.key.focus();
+    // FILES-AS-THEY-ARE-1: another file is told at once, not after its password was typed.
+    const mark = await chosen.slice(0, 9).text().catch(() => "ATHBACKUP"); if (mark !== "ATHBACKUP" && ui.file.files[0] === chosen) say("This is not a backup Athena can read. Its name ends in .athena-backup.", "error");
+  });
   for (const [name, on] of [["dragenter", true], ["dragleave", false], ["drop", false]]) ui.file.addEventListener(name, () => { ui.file.parentElement.toggleAttribute("data-over", on); });
   ui.other.addEventListener("click", () => { reset(); say(""); ui.file.value = ""; file(); draw(); ui.file.focus(); });
   ui.restore.addEventListener("click", () => {

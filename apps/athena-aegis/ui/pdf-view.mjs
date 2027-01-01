@@ -4,6 +4,7 @@
  * writes. Files are read into memory only: nothing is stored or sent, and what is
  * saved is always a new file.
  */
+import { openPicture } from "./document-source.mjs";
 import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
 import { bare, covered, findOn, lettersOf, mayHave } from "./pdf-hide.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
@@ -78,7 +79,7 @@ export function createPdfView(root, host) {
     }
   }
   async function readPhoto(file) {
-    let picture; try { picture = await window.createImageBitmap(file, { imageOrientation: "from-image" }); } catch { throw plain(`${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`); }
+    let picture; try { picture = await openPicture(file, window); } catch (error) { throw plain(/^This is (?:not )?a/.test(error.message) ? `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.` : error.message); }
     const less = Math.min(1, PHOTO_SIDE / Math.max(picture.width, picture.height)), canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(picture.width * less)); canvas.height = Math.max(1, Math.round(picture.height * less));
     const pen = canvas.getContext("2d"); pen.fillStyle = "#fff"; pen.fillRect(0, 0, canvas.width, canvas.height); pen.imageSmoothingQuality = "high"; pen.drawImage(picture, 0, 0, canvas.width, canvas.height); picture.close();
     return photoPdf(await bytesOf(canvas, "image/jpeg", .88));
