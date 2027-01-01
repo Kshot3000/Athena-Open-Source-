@@ -1101,6 +1101,55 @@ def meet_mic():
     stage(); group([ball(.56, paint("#c9d6ea", .30, .6, .06, .7), (0, 0, .46), (1, 1, 1.05))] + [ring(.56 * math.cos(math.radians(a)) + .012, .014, NAVY, (0, 0, .46 + .588 * math.sin(math.radians(a))), (0, 0, 0)) for a in (-50, -32, -14, 14, 32, 50)] + [ring(.57, .065, GOLD, (0, 0, .46), (0, 0, 0)), lathe([(.30, -.06), (.36, -.14), (.30, -.50), (.20, -1.05), (.17, -1.12), (0, -1.12)], paint("#1c4fb4", .14, 1, .16)), ring(.335, .05, GOLD, (0, 0, -.10), (0, 0, 0)), ball(.075, LIGHT, (0, -.30, -.42))], (.10, 0, 1.05), (0, 24, 0))
 
 
+# TAPE-3D-1: what can be done with a recording, each as large as a thumb on its button.
+@scene
+def tape_clean():
+    stage(); blue = paint("#1c55c4", .14, 1, .22)   # a brush that sweeps the noise out
+    brush = [lathe([(0, .30), (.13, .32), (.15, .46), (.10, .80), (.12, 1.15), (.09, 1.28), (0, 1.32)], blue), lathe([(0, .0), (.40, .0), (.43, .10), (.38, .22), (.20, .32), (0, .33)], GOLD)]
+    for k in range(9): x = -.34 + k * .085; brush.append(rod(.052, (x, 0, .02), (x * 1.75, 0, -.52 - .03 * (k % 2)), PEARL, r2=.060, bevel=.01))
+    group(brush, (.14, 0, .74), (0, 32, 0), 1.10); [ball(r, LIGHT, at) for r, at in ((.085, (-.98, -.1, .34)), (.055, (-1.06, -.1, .68)), (.045, (-.78, -.1, .14)))]
+
+
+@scene
+def tape_cut():
+    stage(); steel = paint("#e3edfb", .18, .8, .14, .5)   # scissors
+    half = lambda s: group([shape([(-.10, -.02), (.10, -.02), (.075, .70), (0, 1.02), (-.085, .62)], .07, steel, bevel=.02), line([(0, 0, 0), (s * .05, 0, -.22), (s * .18, 0, -.42)], .075, paint("#1c55c4", .14, 1, .22)), ring(.25, .075, paint("#1c55c4", .14, 1, .22), (s * .30, 0, -.66))], (0, -.045 * s, 0), (0, -s * 24, 0))
+    group([half(-1), half(1), disc(.085, .24, GOLD, bevel=.03)], (-.06, 0, .94), (0, 22, 0), 1.04)
+
+
+@scene
+def tape_back():
+    stage(); a = [(.62 * math.sin(math.radians(t)), 0, .62 * math.cos(math.radians(t))) for t in range(-52, 226, 12)]   # an arrow that turns back
+    group([line(a, .135, _bright()), shape([(-.36, 0), (.36, 0), (0, .50)], .22, _bright(), (a[0][0] - .06, 0, a[0][2] - .02), (90, 0, 0), bevel=.05)], (.04, 0, .92), (-4, 0, 14), 1.06)
+
+
+def _sheet(lines=4, at=(0, 0, 0)):
+    return [plate(1.06, 1.38, PEARL, at, deep=.08, round_=.07, edge=.02)] + [box((w, .03, .080), paint("#1b57d6", .3, .7, .2), (at[0] + (w - .74) / 2, at[1] - .055, at[2] + .44 - k * .25), bevel=.012) for k, w in enumerate((.74, .74, .60, .74, .40)[:lines])]
+
+@scene
+def tape_copy():
+    stage(); group([plate(1.06, 1.38, paint("#2b7bff", .2, 1, .25), (.30, .16, .20), deep=.08, round_=.07, edge=.02)] + _sheet(4, (-.14, -.06, -.08)), (-.04, 0, .92), (0, 0, 14), 1.0)
+
+
+@scene
+def tape_words():
+    stage(); arrow = [(-.13, .42), (.13, .42), (.13, .02), (.34, .02), (0, -.40), (-.34, .02), (-.13, .02)]
+    group(_sheet(5, (-.16, 0, .06)) + [shape(arrow, .16, _bright(), (.44, -.20, -.34), bevel=.045)], (-.04, 0, .90), (0, 0, 14), 1.04)
+
+
+@scene
+def tape_sound():
+    stage(); arrow = [(-.13, .42), (.13, .42), (.13, .02), (.34, .02), (0, -.40), (-.34, .02), (-.13, .02)]; wave = (.26, .58, .96, .66, 1.16, .74, .40)
+    group([rod(.062, (-.80 + k * .22, 0, -h / 2), (-.80 + k * .22, 0, h / 2), LIGHT, bevel=.05) for k, h in enumerate(wave)] + [shape(arrow, .16, _bright(), (.72, -.20, -.30), bevel=.045)], (.06, 0, .92), (0, 0, 10), 1.06)
+
+
+@scene
+def tape_bin():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .85)); blue = paint("#1c55c4", .14, 1, .20); r = lambda z: .44 + .13 * z / 1.1
+    group([lathe([(0, 0), (.42, 0), (.44, .04), (.57, 1.10), (.53, 1.10), (.40, .06), (0, .06)], blue), ring(.575, .040, GOLD, (0, 0, 1.10), (0, 0, 0)), ring(.45, .030, GOLD, (0, 0, .05), (0, 0, 0))] + [rod(.022, (r(.14) * math.sin(math.radians(a)), -r(.14) * math.cos(math.radians(a)), .14), (r(1.0) * math.sin(math.radians(a)), -r(1.0) * math.cos(math.radians(a)), 1.0), GOLD) for a in range(-75, 90, 25)]
+          + [lathe([(.64, 1.20), (.65, 1.26), (.50, 1.36), (.12, 1.42), (0, 1.42)], blue), ring(.64, .034, GOLD, (0, 0, 1.22), (0, 0, 0)), line([(-.16, 0, 1.40), (-.14, 0, 1.56), (.14, 0, 1.56), (.16, 0, 1.40)], .045, GOLD)], (0, 0, .06), (0, -4, 0), 1.06)
+
+
 # DESK-3D-1: how an invoice stands, in front of its page in the list.
 @scene
 def bill_open():

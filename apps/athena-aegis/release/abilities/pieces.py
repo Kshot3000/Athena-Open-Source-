@@ -387,6 +387,48 @@ def slot():
     ball(.05, paint("#5fe0a6", .1, 1, 1.2), (1.84, -.17, -.05)); ball(.05, GOLD, (-1.84, -.17, -.05))
 
 
+# ---- TAPE-3D-1: the Voice recorder is a tape machine. The reel turns over its coil, and the coil grows or shrinks; the needle of the dial is drawn by the page. ----
+def _arc(r, a, b, n=18): return [(r * math.sin(math.radians(a + (b - a) * k / n)), r * math.cos(math.radians(a + (b - a) * k / n))) for k in range(n + 1)]
+
+@piece(2.0, 400)
+def reel():
+    """Seen from the front, with three windows through which the tape shows. It looks the same after every third of a turn."""
+    metal = paint("#dbe6f7", .26, .7, .16, .55); hub = paint("#123a86", .16, 1, .16)
+    shape(_arc(.95, 0, 360, 96)[:-1], .05, metal, bevel=.02, holes=[_arc(.84, t - 43, t + 43) + _arc(.40, t + 30, t - 30) for t in (0, 120, 240)])
+    ring(.95, .040, GOLD, (0, -.02, 0)); disc(.345, .10, hub, (0, -.03, 0), bevel=.03); ring(.345, .030, GOLD, (0, -.06, 0)); disc(.105, .10, GOLD, (0, -.10, 0), bevel=.035)
+    for t in (0, 120, 240):
+        a = math.radians(t + 60); x, z = math.sin(a), math.cos(a); box((.085, .05, .17), GOLD, (x * .20, -.09, z * .20), (0, math.degrees(a), 0), bevel=.02); ball(.042, paint("#39a8ff", .1, 1, .6), (x * .66, -.05, z * .66), (1, .6, 1)); ring(.046, .012, GOLD, (x * .66, -.05, z * .66))
+
+@piece(2.0, 320)
+def coil():
+    """Tape wound on a reel, as large as it gets. It is a surface of turned rings."""
+    edge = [(0, 0)] + [(.30 + .0034 * k, .014 + .0016 * math.sin(k * 2.4) * (1 + math.sin(k * .31)) - (.006 if k % 37 == 0 else 0)) for k in range(200)] + [(.985, -.04)]; lathe(edge, paint("#4a2a1e", .24, .9, .05, .3), turn=(90, 0, 0))
+
+@piece(2.0, 360)
+def console():
+    """The front of the machine by its corners (border-image): blue enamel in a gold edge, a screw in each corner."""
+    plate(1.97, 1.97, GOLD, deep=.24, round_=.20, edge=.06); plate(1.86, 1.86, paint("#0f3076", .20, 1, .10), (0, -.07, 0), deep=.20, round_=.15, edge=.03)
+    for x in (-1, 1):
+        for z in (-1, 1): disc(.050, .05, GOLD, (x * .855, -.18, z * .855), bevel=.018); box((.070, .012, .013), NAVY, (x * .855, -.208, z * .855), (0, 35 * x * z + 10, 0), bevel=0)
+
+@piece(2.0, 420)
+def dial():
+    """How loud it is. The needle stands at 0, -.74 and goes from 48 degrees left to 48 degrees right."""
+    plate(1.96, 1.24, GOLD, deep=.24, round_=.16, edge=.05); plate(1.80, 1.08, paint("#ffe9bd", .42, .9, .62), (0, -.08, 0), deep=.14, round_=.10, edge=.012); z0 = -.74
+    def at(r, a): return (r * math.sin(math.radians(a)), -.158, z0 + r * math.cos(math.radians(a)))
+    for a, b, c in ((-48, 14, "#173a7c"), (14, 40, "#c98412"), (40, 48, "#c8202c")): line([at(1.06, a + (b - a) * k / 16) for k in range(17)], .020, paint(c, .4, .3, .1))
+    for k in range(13): a = -48 + 8 * k; line([at(1.06, a), at(1.17 if k % 3 == 0 else 1.12, a)], .014 if k % 3 == 0 else .009, paint("#173a7c" if a < 14 else "#c98412" if a < 40 else "#c8202c", .4, .3, .1), smooth=False)
+    plate(1.80, .20, paint("#123a86", .16, 1, .14), (0, -.17, -.44), deep=.16, round_=.06, edge=.03); ball(.055, GOLD, (0, -.27, -.44), (1, .6, 1))
+
+@piece(2.0, 260)
+def cassette():
+    """A recording in the list."""
+    plate(1.90, 1.22, GOLD, deep=.22, round_=.14, edge=.05); plate(1.78, 1.10, paint("#1b57d6", .18, 1, .18), (0, -.08, 0), deep=.14, round_=.10, edge=.03); plate(1.46, .62, paint("#f6efdd", .45, .5, .22), (0, -.15, .12), deep=.04, round_=.06, edge=.01)
+    plate(1.06, .36, paint("#0a1a3d", .12, 1, .06), (0, -.18, .04), deep=.04, round_=.17, edge=.01)
+    for x in (-1, 1): disc(.165 if x < 0 else .135, .02, paint("#6b3c28", .3, .8, .08), (x * .30, -.205, .04), bevel=0); ring(.10, .034, PEARL, (x * .30, -.22, .04)); disc(.03, .03, GOLD, (x * .30, -.22, .04), bevel=.01)
+    shape([(-.56, -.56), (.56, -.56), (.47, -.34), (-.47, -.34)], .06, GOLD, (0, -.17, 0), bevel=.02); [disc(.045, .03, NAVY, (x, -.22, -.46), bevel=0) for x in (-.30, .30)]
+
+
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
 def _medallion(color, metal=False):
     disc(.90, .12, paint(color, .18, 1, .16) if not metal else paint("#ffc04d", .3, .8, .2, .55), bevel=.03); ring(.90, .085, GOLD if not metal else paint("#1b4fb8", .2, 1, .2), (0, -.04, 0))
@@ -510,4 +552,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
