@@ -728,3 +728,26 @@ today in Texas" are not meant.
 table and turned one around ("just a little older than the Earth"). "What about Jupiter", after "how big is Mars", asks the same of the
 other one. Only for what is left, such as "tell me more about Saturn", `planetFacts` gives her model what is true, and she doesn't think
 first then.
+
+WATCH-TONIGHT-1 (`ui/film-picks.mjs`). "What should I watch tonight" holds no word for a film, so it went to her model: "I don't have
+access to current TV or movie recommendations." It gets the same list as "recommend a movie" now, and "something funny" or "something
+scary" goes on from there. Scary films come only when asked for, never for a child. Shows, games and "what to watch out for" stay out.
+
+ACHE-MOVED-1 (`ui/aches.mjs`). "My back hurts" had its answer, "my back hurts when I get up" had not. For back, neck, shoulder and knee an
+everyday time or cause may stand behind it: getting up, stairs, shoveling, a long drive, at night. A fall, breathing or "when I pee" may not.
+
+MICROWAVE-SAFE-1 (`ui/in-microwave.mjs`). "Can I put foil in the microwave" and its kin: foil, metal, foam, plastic, bags, tubs, paper,
+glass, eggs, water, grapes, and the list of what stays out. "Can I put foil in it" and "and plastic" belong to the microwave she was asked
+about a moment ago. Read at fsis.usda.gov and fda.gov on 2027-01-01. Food and baby milk are not in it.
+
+MEALS-1 (`ui/dinner-talk.mjs`). "What should we have for dessert" had got pancakes, eggs and a tofu stir-fry from her 4B. Now dinner, lunch,
+dessert, breakfast and a snack each have a table and the first question gets three names at once, another three every day. They are short,
+because she says them aloud; "the second one" or "the brownies" tells how it is made, and "no oven", "I have apples" and "something else"
+go on from there. Whoever is ill, keeps a diet, has guests or a holiday gets no table, and neither does an owner whose notes say anything
+about food (`foodNoted` in app.js): her model knows the notes and picks from them.
+
+GRUMBLE-1 (`ui/grumbles.mjs`). Small complaints: traffic, the boss, a burned dinner, the line at the DMV. Her 4B wrote "Terrible traffic.
+It's frustrating. How was it?" and "Hope you manage to get it done." Now about fifty of them get one dry line and one question at once,
+two kinds of each, by turns from day to day. The next sentence goes to her model, which reads her line as its own and goes on in that tone.
+Only whole sentences without a question mark, read last of all readers, and never when somebody died, was fired or is ill in the lines before.
+Don't write an offer into a line ("shall I put it on the list") that a bare "yes" can't keep.

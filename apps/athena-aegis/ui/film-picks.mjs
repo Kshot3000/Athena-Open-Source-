@@ -76,13 +76,21 @@ const GROWN = [
   ["The Greatest Showman", 2017, "PG", 0, "songs", "turn it up"],
   ["Little Miss Sunshine", 2006, "R", 0, "funny cozy", "a family that is a mess, in a van that is worse"],
 ];
+// Only for who asks for it.
+const SCARY = [
+  ["Jaws", 1975, "PG", 0, "scary", "you don't see the shark for a long time, and that's the worst part"],
+  ["The Sixth Sense", 1999, "PG-13", 0, "scary", "a boy, a secret, and an ending nobody may tell you"],
+  ["A Quiet Place", 2018, "PG-13", 0, "scary", "a family that must not make a sound"],
+  ["The Others", 2001, "PG-13", 0, "scary", "an old house in the fog, no blood at all"],
+  ["Poltergeist", 1982, "PG", 0, "scary", "stronger than its rating. The television is on"],
+];
 const TAGS = [[/\bhorses?\b|\bpon(?:y|ies)\b/, "horses"], [/\banimals?\b|\bdogs?\b|\bpupp(?:y|ies)\b|\bcats?\b/, "animals"], [/\bfunny\b|\bcomed(?:y|ies)\b|\blaugh\w*\b|\bhilarious\b|\blight\b/, "funny"], [/\bsing\w*\b|\bsongs?\b|\bmusicals?\b|\bmusic\b/, "songs"], [/\bspace\b|\baliens?\b|\bsci ?-?fi\b|\brobots?\b/, "space"], [/\bmagic\w*\b|\bprincess\w*\b|\bfair(?:y|ies)\b|\bwizards?\b|\bdragons?\b|\bfantasy\b/, "magic"],
-  [/\bromantic\b|\bromance\b|\brom ?-?coms?\b|\blove story\b|\bdate night\b/, "romantic"], [/\baction\b|\bexciting\b|\bthrillers?\b|\bsuspense\w*\b|\bmyster(?:y|ies)\b/, "exciting"], [/\badventure\w*\b/, "adventure"], [/\btrue stor(?:y|ies)\b|\breal (?:life|stor(?:y|ies))\b|\bdocumentar\w+\b/, "true"], [/\bcalm\w*\b|\bquiet\b|\bgentle\b|\bbefore bed\b|\bnot (?:too )?scary\b|\bisnt (?:too )?scary\b/, "calm"], [/\bcozy\b|\bfeel ?-?good\b|\brelax\w*\b/, "cozy"], [/\bsad\b|\bcry\b|\btear ?-?jerker\b/, "sad"], [/\bsports?\b|\bbasketball\b/, "sports"]];
+  [/\bromantic\b|\bromance\b|\brom ?-?coms?\b|\blove story\b|\bdate night\b/, "romantic"], [/\baction\b|\bexciting\b|\bthrillers?\b|\bsuspense\w*\b|\bmyster(?:y|ies)\b/, "exciting"], [/\badventure\w*\b/, "adventure"], [/\btrue stor(?:y|ies)\b|\breal (?:life|stor(?:y|ies))\b|\bdocumentar\w+\b/, "true"], [/\bcalm\w*\b|\bquiet\b|\bgentle\b|\bbefore bed\b|\bnot (?:too )?scary\b|\bisnt (?:too )?scary\b/, "calm"], [/\bcozy\b|\bfeel ?-?good\b|\brelax\w*\b/, "cozy"], [/\bsad\b|\bcry\b|\btear ?-?jerker\b/, "sad"], [/\bsports?\b|\bbasketball\b/, "sports"], [/(?<!not |not too |isnt |too |less |nothing |never |not so )\bscary\b|\bhorror\b|\bcreepy\b|\bspooky\b/, "scary"]];
 const KID = /\b(?:kids?|child|children|toddlers?|little ones?|sons?|daughters?|daughter|niece|nephew|grand ?(?:son|daughter|kids?|children)|boys?|girls?|(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) ?-?(?:year|yr)s?(?: ?-?olds?)?)\b/, WORDS = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const TOPIC = /\b(?:movies?|films?)\b/;
 const ASK = /\b(?:recommend\w*|pick|choose|find me|suggest\w*|suggestions?|ideas?|good|great|best|nice|fun|what|which|any|some|should (?:we|i)|can (?:we|i)|to watch|watch (?:a|tonight)|need|want|looking for|for (?:a|my|our|the|kids?|toddlers?|\d))\b/;
 // Where a film runs, who is in it or what it was called, is for a search, and a taste of hers for her own words.
-const NOT = /\b(?:theat(?:er|re)s?|cinema|near me|tickets?|showtimes?|playing|out yet|come out|coming out|new(?:est)?|latest|netflix|hulu|disney ?(?:plus)?|prime|max|stream\w*|youtube|download|who (?:played|was|is|plays|directed)|what year|when (?:was|did|is)|name of|whats the name|remember|called|soundtrack|christmas|xmas|hallmark|halloween|horror|scariest|youve (?:ever )?seen|you (?:ever )?(?:seen|watched|like|love)|your favou?rite|did you|do you (?:like|know)|review|ending|plot|make a|making|edit|record|write|maker|trailer|rated|rating|budget|oscar\w*|popcorn|cost|price|buy|lists?|add|remind\w*|translate|about the (?:movie|film)|the movie was|calendar|cancel|schedule|snacks?|drinks?|food|dinner|is a name|on tonight|on tv|time for a|(?:in|for after|for)$|in (?:korean|spanish|french|german|italian|japanese|chinese|hindi)|i (?:just )?(?:saw|watched))\b/;
+const NOT = /\b(?:theat(?:er|re)s?|cinema|near me|tickets?|showtimes?|playing|out yet|come out|coming out|new(?:est)?|latest|netflix|hulu|disney ?(?:plus)?|prime|max|stream\w*|youtube|download|who (?:played|was|is|plays|directed)|what year|when (?:was|did|is)|name of|whats the name|remember|called|soundtrack|christmas|xmas|hallmark|halloween|scariest|youve (?:ever )?seen|you (?:ever )?(?:seen|watched|like|love)|your favou?rite|did you|do you (?:like|know)|review|ending|plot|make a|making|edit|record|write|maker|trailer|rated|rating|budget|oscar\w*|popcorn|cost|price|buy|lists?|add|remind\w*|translate|about the (?:movie|film)|the movie was|calendar|cancel|schedule|snacks?|drinks?|food|dinner|is a name|on tonight|on tv|time for a|(?:in|for after|for)$|in (?:korean|spanish|french|german|italian|japanese|chinese|hindi)|i (?:just )?(?:saw|watched))\b/;
 // "Movies about the civil war", "like Inception", "with Tom Hanks": only what stands in the table is picked here.
 const NARROW = /\b(?:about|like|by|from|starring|based on|set in|with(?! (?:my|our|the|a|kids?|children|friends|family|him|her|them|everyone)\b))\b/;
 const OPENS = "(?:(?:ok|okay|hmm+|no|nah|and|so|but|yeah|well|then|maybe|how about|what about|do you have|have you got|got|any|is there|id like|i want|we want|lets have|rather|please|give me|show me|some|a few) ?)*";
@@ -98,7 +106,10 @@ function read(line) {
   return { said, age: years > 0 && years < 18 ? years : /\btoddlers?\b/.test(said) ? 3 : NaN, small: /\btoddlers?\b/.test(said), kid: KID.test(said) && !/\b(?:without|no) (?:the )?(?:kids|children)\b/.test(said), family: /\b(?:family|everyone|everybody|all of us|all ages)\b/.test(said), tags: tags.includes("horses") ? ["horses"] : tags, grown: /\b(?:adults?|grown ?-?ups?|without (?:the )?(?:kids|children)|just us|date night|kids are (?:asleep|in bed)|my (?:wife|husband|girlfriend|boyfriend|partner))\b/.test(said) };
 }
 const many = said => { const hit = /\b([2-8]|two|three|four|five|six)\b (?:\w+ ){0,2}(?:movies?|films?)\b/.exec(said)?.[1]; return hit ? WORDS.indexOf(hit) > 1 ? WORDS.indexOf(hit) : Number(hit) : 3; };
-const asksFilm = said => TOPIC.test(said) && ASK.test(said) && !NOT.test(said) && (!NARROW.test(said) || TAGS.some(([is]) => is.test(said)));
+// "What should I watch tonight" names no film. Her model said it had no access to movies (WATCH-TONIGHT-1, 2027-01-01).
+const WATCH = /^(?:(?:hey|hi|ok|okay|so|and|athena|im bored|were bored|im so bored|were so bored|any idea|any ideas|help me decide|do you know|tell me) )*(?:(?:what|which one) (?:should|can|could|do|shall) (?:i|we|you think (?:i|we) should|you recommend (?:i|we)) watch|what(?:s| is)? (?:good |there |something good |a good thing )?to watch|(?:what should|what can) (?:me and|my) .{2,30} watch|(?:i|we)(?: really)? (?:want|need|feel like|wanna|would like|d like)(?: to)? (?:watch(?:ing)? something|something to watch)|(?:give me |recommend(?: me)? |find me |i need |suggest )?(?:something|anything)(?: \w+)? (?:good )?(?:to|i can|we can) watch)(?! (?:out|for|over|my weight|next (?:week|month)))\b(?! out\b)/;
+const watches = said => WATCH.test(said) && !/\b(?:shows?|series|tv|game|news|football|birds?|episodes?|youtube)\b/.test(said), opens = said => TOPIC.test(said) || watches(said);
+const asksFilm = said => opens(said) && (watches(said) || ASK.test(said)) && !NOT.test(said) && (!NARROW.test(said) || TAGS.some(([is]) => is.test(said)));
 const goesOn = ({ said, age, kid, tags, family, grown }) => said.length < 70 && !NOT.test(said.replace(/\b(?:i|we) (?:just |already )?(?:saw|watched) (?:that|those|them|it)\b/, "")) && (MORE.test(said) || LED.test(said) && (!Number.isNaN(age) || kid || family || grown || tags.length > 0));
 
 /** Films that fit, three at a time, never one of them twice in a talk; or null. `earlier`: the owner's lines before, oldest first. */
@@ -108,7 +119,7 @@ export function filmPicks(text, earlier = []) {
   const talk = first && !now.tags.length && !MORE.test(now.said) ? [now] : [...since(lines), now], shown = new Set(); let wants = { age: NaN, kid: false, family: false, grown: false, tags: [] }, picks = [], older = false, other = false;
   for (const line of talk) {
     wants = { age: Number.isNaN(line.age) ? wants.age : line.age, kid: !line.grown && (line.kid || wants.kid || !Number.isNaN(line.age)), family: line.family || wants.family, grown: line.grown || wants.grown && !line.kid, tags: line.tags.length ? line.tags : wants.tags, count: line === now ? many(now.said) : 3 };
-    for (const [title] of KIDS.concat(GROWN)) if (line.said.includes(plain(title))) shown.add(title);
+    for (const [title] of KIDS.concat(GROWN, SCARY)) if (line.said.includes(plain(title))) shown.add(title);
     if (line !== now && !asksFilm(line.said) && !goesOn(line)) continue;
     picks = choose(wants, shown);
     // Left without one, the PC's model named "Horse Girl" for a six-year-old. So: a little older, and it says so; then another kind; then the truth.
@@ -125,12 +136,12 @@ export function filmPicks(text, earlier = []) {
 }
 /** The lines from the last question about films on, if nothing else came in between. */
 function since(lines) {
-  let at = lines.length - 1; while (at >= 0 && !TOPIC.test(lines[at].said) && (goesOn(lines[at]) || HUM.test(lines[at].said))) at--;
-  return at >= 0 && TOPIC.test(lines[at].said) ? lines.slice(at) : [];
+  let at = lines.length - 1; while (at >= 0 && !opens(lines[at].said) && (goesOn(lines[at]) || HUM.test(lines[at].said))) at--;
+  return at >= 0 && opens(lines[at].said) ? lines.slice(at) : [];
 }
 function choose({ age, kid, family, grown, tags, count = 3 }, shown) {
-  const old = !Number.isNaN(age) && age > 12, table = (kid || family) && !grown && !old ? KIDS : GROWN, most = Number.isNaN(age) ? family && !kid ? 8 : 6 : age, least = Number.isNaN(age) ? family && !kid ? 5 : 4 : Math.min(age - 3, 8);
-  const fits = table.filter(film => !shown.has(film[0]) && (table === GROWN ? film[2] !== "R" || !old && !kid : film[3] <= most && (film[3] >= least || age < 4)) && tags.every(tag => film[4].split(" ").includes(tag)));
+  const old = !Number.isNaN(age) && age > 12, table = (kid || family) && !grown && !old ? KIDS : tags.includes("scary") && !kid && !old ? SCARY : GROWN, most = Number.isNaN(age) ? family && !kid ? 8 : 6 : age, least = Number.isNaN(age) ? family && !kid ? 5 : 4 : Math.min(age - 3, 8);
+  const fits = table.filter(film => !shown.has(film[0]) && (table !== KIDS ? film[2] !== "R" || !old && !kid : film[3] <= most && (film[3] >= least || age < 4)) && tags.every(tag => film[4].split(" ").includes(tag)));
   // For a seven-year-old the films from 7 on first, then those for 6 and 5.
   return (table === KIDS && !Number.isNaN(age) ? fits.map((film, at) => [film, at]).sort(([a, i], [b, j]) => b[3] - a[3] || i - j).map(([film]) => film) : fits).slice(0, count);
 }

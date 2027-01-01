@@ -7,6 +7,27 @@
  */
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const ASKS = /\bwhat (?:should|can|could|do|shall) (?:i|we) (?:cook|make|have|eat|fix)\b(?!.*\b(?:dessert|drink|cocktail|party|birthday|thanksgiving|christmas)\b)|\b(?:dinner|supper|lunch|meal) ideas?\b|\bwhats for (?:dinner|supper|lunch)\b|\b(?:dont know|no idea) what to (?:cook|make)\b|\bwhat to (?:cook|make) (?:for (?:dinner|lunch|supper)|tonight)\b/;
+// MEALS-1: dessert, breakfast and a snack have their own tables. "What should we have for dessert" had got "pancakes, eggs, and butter in the
+// morning" and a tofu stir-fry from her 4B, and "something else" after breakfast a pot of chicken and rice.
+const SWEET = /\b(?:desserts?|something sweet|sweet tooth)\b/, EARLY = /\bbreakfast\b/, SNACK = /\b(?:snacks?|munchies|something to (?:snack|nibble|munch) on)\b/;
+const kindOf = said => SWEET.test(said) ? "dessert" : EARLY.test(said) ? "breakfast" : SNACK.test(said) ? "snack" : "dinner";
+const HOWEVER = "(?:(?:an? |some |any |good |nice |new |really |super |very )*(?:quick|fast|easy|simple|healthy|light|cheap|warm|cozy|filling|good|nice)(?: and (?:quick|fast|easy|simple|healthy|cheap))? )?";
+const WHEN = "(?: (?:tonight|today|now|right now|later|this evening|this morning|tomorrow|tomorrow morning|tomorrow night))?", WITHIT = "(?: (?:with|using|without) (?:[\\p{L}]+(?: [\\p{L}]+){0,4}))?";
+const FIRST = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|um|hmm|ugh|well|athena|im (?:so )?hungry|were (?:so )?hungry|help me decide|help|now|please) )*(?:${[
+  `what (?:should|can|could|do|shall) (?:i|we) (?:cook|make|have|eat|fix|bake|do|get) (?:for |as )(?:an? |the )?${HOWEVER}(?:dinner|supper|lunch|dessert|breakfast|snack)`, "what (?:should|can|could|shall) (?:i|we) cook", "what (?:should|can|could|shall) (?:i|we) (?:make|eat|cook)(?= (?:tonight|this evening))",
+  "whats for (?:dinner|supper|lunch|breakfast|dessert)", `(?:give me |got |do you have |have you got |i need |any |some |give us )*${HOWEVER}(?:dinner|supper|lunch|dessert|breakfast|snack) (?:ideas?|suggestions?)`, `whats (?:an? |some )?${HOWEVER}(?:dinner|lunch|dessert|breakfast|snack)(?: (?:i|we) (?:can|could) (?:make|have|cook|bake))?`,
+  "(?:i |we )?(?:dont know|no idea|cant decide) what to (?:cook|make|have|eat|bake) for (?:dinner|supper|lunch|dessert|breakfast)", "(?:i |we )?(?:dont know|no idea|cant decide) what to (?:cook|make)(?= tonight)", "what to (?:cook|make|have) for (?:dinner|supper|lunch|dessert|breakfast)",
+  `(?:i |we )?(?:just )?(?:want|need|feel like|could use|am craving|m craving|crave|im craving|were craving)(?: to (?:eat|have|make))? (?:something sweet|something to (?:snack|nibble|munch) on|(?:an? )?${HOWEVER}(?:snack|dessert))`, "i (?:have|have got) a sweet tooth", "what (?:snack|dessert)s? (?:should|can|could) (?:i|we) (?:make|have|eat|bake)"].join("|")})${WHEN}${WITHIT}${WHEN}$`, "u");
+// Somebody who is ill, keeps a diet or has guests needs more than a table: that goes to her model.
+const OTHER_NEED = /\b(?:allerg\w*|celiac|gluten|vegans?|vegetarians?|pescatarian|kosher|halal|diabet\w*|keto|low carb|low sodium|diet|cholesterol|blood pressure|kidney|pregnan\w*|sick|flu|fever|nause\w*|throwing up|threw up|stomach (?:bug|ache|hurts)|diarrhea|wisdom teeth|tooth pulled|surgery|guests?|party|potluck|thanksgiving|christmas|easter|hanukkah|ramadan|birthday|anniversary|date night|camping|lose weight|losing weight|calories|toddler|baby)\b/i;
+/** Whether something that was said makes a plain list of dishes the wrong answer. */
+const eatsOtherwise = texts => texts.some(text => OTHER_NEED.test(String(text ?? "")));
+/** The ask itself, and what it already says: "with apples", "easy". */
+function firstLines(said) {
+  if (said.length > 110 || !FIRST.test(said) || OTHER_NEED.test(said)) return [];
+  const withIt = /\b(with|using|without) (.+?)(?: (?:tonight|today|now|later))?$/.exec(said), like = /\b(quick|fast|easy|simple|healthy|light|cheap|warm|cozy|filling)\b/.exec(said);
+  return [said, ...(like ? [`something ${like[1]}`] : []), ...(withIt ? [`something ${withIt[1] === "without" ? "without" : "with"} ${withIt[2].replace(/^(?:some|the|my|an?) /, "")}`] : [])];
+}
 const LEAD = "(?:(?:ok|okay|and|but|also|oh|well|um|no|so|all|only|just) )*";
 const HAVE = new RegExp(`^${LEAD}(?:(?:i|we)(?:ve)? (?:only |just |still |also )*(?:have|got|have got)|theres|there is|the fridge has|in the fridge(?: is| are)?|ive got) (?!no\\b|to\\b|been\\b|a (?:question|problem|meeting|date|headache|cold|fever|dog|cat|car)\\b|the flu\\b)[\\p{L}0-9 ,&-]{3,120}$`, "u");
 const WITHOUT = new RegExp(`^${LEAD}(?:(?:i|we) (?:dont|do not) have (?:an? |any |much )?|(?:i |we )?(?:have |got )?no |without (?:an? |any |the )?|(?:my |the )?(?=(?:oven|stove|microwave) (?:is broken|is broke|broke|is out)))(oven|stove|microwave|time|meat|eggs?|milk|dairy|butter|cheese|pasta|rice|potatoes|vegetables|garlic|onions?|mushrooms?|peppers?|chicken|beef|pork|ham|fish|seafood|tuna|beans|bread|tomato(?:es)?|money|energy|pan)(?: (?:is broken|is broke|broke|is out|though|left|today|tonight|at all|right now))?$`);
@@ -14,16 +35,19 @@ const DISLIKES = new RegExp(`^${LEAD}(?:(?:my|our) \\w+|he|she|they|i|we|the kid
 const WISH = new RegExp(`^${LEAD}(?:something |make it |it has to be |needs to be |has to be )(?:quick|fast|easy|simple|healthy|light|cheap|warm|cozy|spicy|new|different|for (?:the )?kids|filling|without [\\p{L} ]{3,30}|with [\\p{L} ]{3,40})(?: (?:and|but) \\w+)?$|^${LEAD}(?:quick|fast|easy|healthy|cheap) please$`, "u");
 const ELSE = new RegExp(`^${LEAD}(?:(?:give me |show me |got |any |do you have )?(?:something else|anything else|another (?:one|idea)|other ideas|more ideas|different ones|others)|(?:no |nah |not |none of )(?:any of )?(?:those|them|that|these)|we had (?:that|those) (?:yesterday|last (?:night|week)|already))(?: please)?$`);
 // "I hate mondays" is no wish for dinner.
-const FOOD = /^(?:chicken|rice|eggs?|potato(?:es)?|pasta|spaghetti|noodles|tomato(?:es)?|garlic|beans|chickpeas|lentils|beef|meat|red meat|fish|seafood|shrimp|tuna|salmon|pork|ham|bacon|lamb|turkey|cheese|milk|dairy|butter|bread|tortillas|soy|onions?|mushrooms?|(?:bell )?peppers?|cilantro|spinach|kale|broccoli|cauliflower|olives|pickles|mayo|mustard|corn|peas|carrots|celery|squash|zucchini|eggplant|cabbage|brussels sprouts|vegetables|veggies|greens|salad|soup|curry|tofu|spicy (?:food|things|stuff)|leftovers|avocado|coconut|nuts)$/;
+const FOOD = /^(?:chicken|rice|eggs?|potato(?:es)?|pasta|spaghetti|noodles|tomato(?:es)?|garlic|beans|chickpeas|lentils|beef|meat|red meat|fish|seafood|shrimp|tuna|salmon|pork|ham|bacon|lamb|turkey|cheese|milk|dairy|butter|bread|tortillas|soy|onions?|mushrooms?|(?:bell )?peppers?|cilantro|spinach|kale|broccoli|cauliflower|olives|pickles|mayo|mustard|corn|peas|carrots|celery|squash|zucchini|eggplant|cabbage|brussels sprouts|vegetables|veggies|greens|salad|soup|curry|tofu|spicy (?:food|things|stuff)|leftovers|avocado|coconut|nuts|peanut butter|apples?|bananas?|berries|strawberries|blueberries|raspberries|chocolate|cocoa|flour|oats|yogurt|cream|ice cream|fruit)$/;
 const foods = text => String(text ?? "").replace(/\b(?:it|anymore|at all|though|too|either|very much|so much|anything with|any|all|the|that much)\b/g, " ").split(/,| and | or /).map(one => one.replace(/\s+/g, " ").trim()).filter(Boolean);
 const disliked = said => { const names = foods(DISLIKES.exec(said)?.[1]); return names.length && names.every(name => FOOD.test(name)) ? names : []; };
 const bare = said => { const names = foods(said.replace(new RegExp(`^${LEAD}(?:maybe |some )?`), "")); return !/^(?:\w+ )?(?:no|not|without)\b/.test(said) && names.length > 0 && names.every(name => FOOD.test(name)); };
 const isPart = said => !/\b(?:what|how|which|list|bake)\b/.test(said) && (HAVE.test(said) || WITHOUT.test(said) || WISH.test(said) || ELSE.test(said) || disliked(said).length > 0 || bare(said));
 
+const DIET = /\b(?:allerg\w*|intoleran\w*|celiac|gluten|vegans?|vegetarians?|pescatarian|kosher|halal|diabet\w*|keto|low (?:carb|sodium)|diet|cholesterol|blood pressure|kidney|pregnan\w*|calories|lose weight|losing weight|eats?|eating|foods?|meals?|dinners?|lunch|breakfasts?|desserts?|snacks?|cook\w*|sweets|sugar|tacos|pizza|sushi|burgers?)\b/;
+/** Whether one of her notes says something about what they eat: then her model, which knows the notes, picks the meal. */
+export const foodNoted = notes => notes.some(note => { const said = plain(note); return DIET.test(said) || said.split(/[^\p{L}]+/u).some(word => word.length > 2 && FOOD.test(word)); });
 /** What was said about a meal that is still being chosen: the lines, the question first; or []. */
 export function dinnerLines(question, earlier = []) {
   const said = plain(question), lines = earlier.slice(-6).map(plain); if (!said || said.length > 140 || !isPart(said)) return [];
-  const at = lines.findLastIndex(line => ASKS.test(line)); return at < 0 || lines.slice(at + 1).filter(line => !isPart(line)).length > 1 ? [] : [...lines.slice(at).filter((line, i) => !i || isPart(line)), said];
+  const at = lines.findLastIndex(line => ASKS.test(line) || FIRST.test(line)); return at < 0 || lines.slice(at + 1).filter(line => !isPart(line)).length > 1 ? [] : [...(firstLines(lines[at]).length ? firstLines(lines[at]) : [lines[at]]), ...lines.slice(at + 1).filter(isPart), said];
 }
 
 // Her 4B roasted potatoes in twenty minutes, and a carrot was the whole dinner. So the dishes stand here, as anybody
@@ -53,20 +77,57 @@ const DISHES = [
   ["Grilled cheese and tomato soup", 15, "bread milk cheese butter tomatoes stove kids cozy quick", "Butter on the outside, cheese inside, slow heat, about 4 minutes a side, while the soup gets hot."],
   ["Baked salmon with rice and broccoli", 30, "fish rice oven healthy", "Salmon with oil, salt and lemon at 400 °F for 12 to 15 minutes, until it flakes. The broccoli can roast beside it."],
   ["Loaded baked potatoes", 65, "potatoes milk cheese butter oven kids cozy cheap", "Prick them, an hour at 400 °F. Cut them open, butter, cheese and whatever is in the fridge. In a hurry, 8 to 10 minutes in the microwave."],
-  ["Pork chops with potatoes and apples", 35, "pork potatoes stove cozy", "Boil the potatoes. Chops in a hot pan, about 4 minutes a side, to 145 °F, then let them rest while apple slices brown in the same pan."],
+  ["Pork chops with potatoes and apples", 35, "pork potatoes apples stove cozy", "Boil the potatoes. Chops in a hot pan, about 4 minutes a side, to 145 °F, then let them rest while apple slices brown in the same pan."],
   ["Lentil soup", 45, "beans potatoes garlic stove healthy cheap cozy", "Lentils, carrots, a potato and garlic in broth, 30 minutes on low. A splash of vinegar at the end wakes it up."],
 ];
-const KNOWN = { chicken: "chicken", rice: "rice", egg: "egg", eggs: "egg", potato: "potatoes", potatoes: "potatoes", pasta: "pasta", spaghetti: "pasta", noodles: "pasta", macaroni: "pasta", tomato: "tomatoes", tomatoes: "tomatoes", garlic: "garlic", beans: "beans", chickpeas: "beans", lentils: "beans", beef: "beef", hamburger: "beef", fish: "fish", tuna: "fish", salmon: "fish", pork: "pork", ham: "pork", cheese: "cheese", milk: "milk", dairy: "milk", butter: "butter", bread: "bread", tortillas: "bread", buns: "bread", soy: "soy" };
+// Amounts as in the plain recipes everybody has; "stove" and "oven" say what it needs, neither of them: no heat, or the microwave.
+const DESSERTS = [
+  ["Chocolate mug cake", 5, "chocolate milk flour kids cheap quick", "In a big mug: a quarter cup of flour, 2 tablespoons of sugar, 2 of cocoa, a quarter teaspoon of baking powder and a pinch of salt. Stir in a quarter cup of milk and 2 tablespoons of oil. About 70 to 90 seconds in the microwave, and let it cool a minute."],
+  ["Warm cinnamon apples over ice cream", 12, "apples butter milk stove cozy quick", "Apple slices in a pan with butter, brown sugar and cinnamon, about 8 minutes, until they're soft. Over vanilla ice cream."],
+  ["Brownies", 45, "chocolate egg butter flour oven kids", "Melt half a cup of butter and stir in a cup of sugar, 2 eggs, a third of a cup of cocoa, half a cup of flour and a quarter teaspoon each of salt and baking powder. Into an 8-inch pan, 350 °F for 25 to 30 minutes."],
+  ["Berries with whipped cream", 5, "berries milk healthy quick", "Beat cold heavy cream with a spoon of sugar until it holds soft peaks, and spoon it over the berries."],
+  ["Apple crisp", 60, "apples butter flour oats oven cozy", "Six sliced apples with a little sugar and cinnamon in a baking dish. Rub half a cup each of flour, oats and brown sugar with half a cup of cold butter, crumble it on top. 350 °F for about 45 minutes, until it bubbles."],
+  ["Banana ice cream", 5, "bananas healthy cheap kids quick", "Blend frozen banana slices until they're creamy, with a spoon of cocoa if you like. The slices need a night in the freezer first."],
+  ["Fried bananas with cinnamon", 8, "bananas butter stove cheap quick", "Halve them the long way, 2 minutes a side in butter with brown sugar and cinnamon."],
+  ["Peanut butter cookies", 25, "nuts egg oven kids cheap quick", "Only three things: a cup of peanut butter, a cup of sugar, one egg. Roll small balls, press them flat with a fork, 350 °F for 10 to 12 minutes. Let them cool on the tray, or they break."],
+  ["Chocolate strawberries", 20, "chocolate berries quick", "Melt chocolate chips in the microwave, 30 seconds at a time, stirring in between. Dip dry strawberries, and 15 minutes in the fridge."],
+  ["Rice pudding", 40, "rice milk stove cheap cozy kids", "Half a cup of short-grain rice, 4 cups of milk and a third of a cup of sugar on low heat for 30 to 40 minutes. Stir often. Cinnamon on top."],
+  ["Ice cream sundae", 5, "milk chocolate kids quick", "Vanilla ice cream, warm chocolate syrup, and whatever is there: crushed cookies, fruit, whipped cream."],
+  ["Baked apples", 45, "apples butter oats oven cozy healthy", "Take out the cores and fill them with butter, brown sugar, cinnamon and oats. A splash of water in the dish, 375 °F for 35 to 40 minutes, until they're soft."],
+];
+const BREAKFASTS = [
+  ["Scrambled eggs on toast", 10, "egg butter milk bread stove kids quick", "Low heat, butter, and keep stirring. Take them off while they still look a little wet: they go on cooking on the plate."],
+  ["Oatmeal with banana and cinnamon", 10, "oats bananas stove healthy cheap cozy quick", "Half a cup of rolled oats in a cup of water or milk, 5 minutes on low, stirring. Banana slices and cinnamon on top."],
+  ["Pancakes", 25, "egg milk butter flour stove kids cheap quick", "Whisk a cup of flour, a tablespoon of sugar, 2 teaspoons of baking powder and a pinch of salt with a cup of milk, an egg and 2 tablespoons of melted butter. Lumps are fine. Medium heat, and turn them when the bubbles pop."],
+  ["French toast", 15, "egg milk butter bread stove kids quick", "Beat 2 eggs with half a cup of milk and some cinnamon, dip four slices of bread, 3 minutes a side in butter."],
+  ["Yogurt with fruit and granola", 3, "milk oats berries healthy quick", "A bowl, whatever fruit there is, and something crunchy on top."],
+  ["Breakfast burrito", 15, "egg beans cheese milk bread stove quick", "Scramble two eggs, warm some black beans beside them, roll it all up in a tortilla with cheese and salsa."],
+  ["Peanut butter and banana toast", 5, "nuts bananas bread healthy cheap kids quick", "Toast, peanut butter, banana slices, a little cinnamon."],
+  ["Avocado toast with an egg", 10, "egg avocado bread stove healthy quick", "Mash the avocado with lemon and salt on toast, and a fried egg on top."],
+  ["A smoothie", 5, "bananas berries milk healthy kids quick", "A banana, a handful of frozen berries and a cup of milk or yogurt in the blender."],
+];
+const SNACKS = [
+  ["Apple slices with peanut butter", 3, "apples nuts healthy kids quick", "Sweet, and it keeps you full for a while."],
+  ["Popcorn from the pot", 8, "corn stove cheap quick", "3 tablespoons of oil and a third of a cup of kernels, lid on, medium heat, and shake it. Off the stove when the pops are 2 seconds apart."],
+  ["Cheese and crackers", 3, "cheese milk bread quick kids", "With a few grapes or apple slices beside it."],
+  ["Carrots and hummus", 3, "beans healthy quick", "Cucumber or peppers are just as good for dipping."],
+  ["Cinnamon toast", 5, "bread butter kids cheap quick", "Butter on hot toast, then sugar and cinnamon."],
+  ["Yogurt with berries", 3, "milk berries healthy quick", "A few oats or nuts on top if you want it to last longer."],
+  ["A boiled egg with salt and pepper", 12, "egg stove healthy cheap quick", "Into boiling water for 10 minutes, then under cold water."],
+  ["A cheese quesadilla", 8, "cheese milk bread stove kids quick", "Cheese in a folded tortilla, 2 to 3 minutes a side in a dry pan."],
+];
+const TABLES = { dinner: DISHES, dessert: DESSERTS, breakfast: BREAKFASTS, snack: SNACKS };
+const KNOWN = { apple: "apples", apples: "apples", banana: "bananas", bananas: "bananas", berries: "berries", strawberries: "berries", blueberries: "berries", raspberries: "berries", chocolate: "chocolate", cocoa: "chocolate", nuts: "nuts", peanut: "nuts", flour: "flour", oats: "oats", yogurt: "milk", cream: "milk", avocado: "avocado", chicken: "chicken", rice: "rice", egg: "egg", eggs: "egg", potato: "potatoes", potatoes: "potatoes", pasta: "pasta", spaghetti: "pasta", noodles: "pasta", macaroni: "pasta", tomato: "tomatoes", tomatoes: "tomatoes", garlic: "garlic", beans: "beans", chickpeas: "beans", lentils: "beans", beef: "beef", hamburger: "beef", fish: "fish", tuna: "fish", salmon: "fish", pork: "pork", ham: "pork", cheese: "cheese", milk: "milk", dairy: "milk", butter: "butter", bread: "bread", tortillas: "bread", buns: "bread", soy: "soy" };
 const MEAT = ["chicken", "beef", "pork", "fish"], OUT = { meat: MEAT, "red meat": ["beef", "pork"], seafood: ["fish"], bacon: ["pork"], dairy: ["milk", "cheese", "butter"], onion: [], onions: [], mushrooms: [], mushroom: [], peppers: [] }, listed = items => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** What everything they said comes to, or null when the table does not know a word of it. */
 function wanted(lines) {
-  const want = { have: [], out: [], oven: true, stove: true, most: 999, like: [], seen: [] };
+  const kind = kindOf(lines[0]), want = { kind, have: [], out: [], oven: true, stove: true, most: /\blunch\b/.test(lines[0]) ? 30 : 999, like: [], seen: [] };
   for (const [at, line] of lines.slice(1).entries()) {
     if (ELSE.test(line)) { want.seen.push(...picked(lines.slice(0, at + 1))?.dishes ?? []); continue; }
     const no = WITHOUT.exec(line)?.[1], hated = disliked(line);
     if (no) { if (no === "oven") want.oven = false; else if (no === "stove") want.stove = false; else if (no === "time" || no === "energy") want.most = 20; else if (no === "money") want.like.push("cheap"); else if (no !== "microwave" && no !== "pan" && no !== "vegetables") want.out.push(no); continue; }
-    if (hated.length) { if (hated.some(one => /^(?:vegetables|veggies|greens|nuts)$/.test(one))) return null; want.out.push(...hated); continue; }
+    if (hated.length) { if (kind === "dinner" && hated.some(one => /^(?:vegetables|veggies|greens|nuts)$/.test(one))) return null; want.out.push(...hated); continue; }
     if (HAVE.test(line) || bare(line)) { const found = line.split(/[ ,]+/).map(word => KNOWN[word]).filter(Boolean); if (!found.length) return null; want.have.push(...found); continue; }
     if (/\b(?:quick|fast|easy|simple)\b/.test(line)) want.most = 25;
     for (const [sounds, tag] of [[/\bhealthy|light\b/, "healthy"], [/\bcheap\b/, "cheap"], [/\bkids\b/, "kids"], [/\bwarm|cozy|filling\b/, "cozy"], [/\bspicy\b/, "spicy"]]) if (sounds.test(line)) want.like.push(tag);
@@ -79,15 +140,45 @@ const barred = (dish, want) => { const tags = dish[2].split(" "); return want.ou
 function picked(lines) {
   const want = wanted(lines); if (!want) return null;
   const score = dish => { const tags = dish[2].split(" "); return want.have.filter(one => tags.includes(one)).length * 3 + want.like.filter(one => tags.includes(one)).length * 2 - (want.have.length ? MEAT.filter(one => tags.includes(one) && !want.have.includes(one)).length * 2 : 0); };
-  const fits = DISHES.filter(dish => !barred(dish, want)).map(dish => [score(dish), dish]).filter(([points]) => points > 0 || !want.have.length && !want.like.length).sort((a, b) => b[0] - a[0]), best = fits[0]?.[0] ?? 0;
+  // Nothing said yet: another three every day, and the same three for the rest of it.
+  const table = TABLES[want.kind], turn = want.have.length || want.like.length ? 0 : Math.floor(Date.now() / 86400000) * 3 % table.length;
+  const fits = [...table.slice(turn), ...table.slice(0, turn)].filter(dish => !barred(dish, want)).map(dish => [score(dish), dish]).filter(([points]) => points > 0 || !want.have.length && !want.like.length).sort((a, b) => b[0] - a[0]), best = fits[0]?.[0] ?? 0;
   const near = fits.filter(([points]) => points >= best - 2), left = near.length > 1 ? near : fits.filter(([points]) => points >= best - 3), close = [];
   // Three kinds of egg are no choice: among equals the next one is the one most unlike those before.
   const like = dish => close.reduce((sum, one) => sum + one[2].split(" ").slice(0, 3).filter(tag => tag !== "stove" && dish[2].split(" ").includes(tag)).length, 0);
   while (close.length < 3 && left.length) { const top = left.filter(([points]) => points === left[0][0]), next = top.reduce((best, one) => like(one[1]) < like(best[1]) ? one : best); close.push(next[1]); left.splice(left.indexOf(next), 1); }
   return close.length ? { want, dishes: close } : null;
 }
+/** "The second one", "let's do the brownies", "how do I make tacos", after she named them. */
+function theOne(said, earlier) {
+  if (!said || said.length > 80 || !earlier.length) return "";
+  const lines = earlier.slice(-6), at = lines.map(plain).findLastIndex(line => ASKS.test(line) || FIRST.test(line)); if (at < 0 || eatsOtherwise(lines)) return "";
+  const shown = []; let last = null;
+  for (let i = at; i < lines.length; i++) { const line = plain(lines[i]), then = i === at ? firstLines(line) : dinnerLines(line, lines.slice(at, i)), now = then.length ? picked(then) : null; if (now) { last = now.dishes; shown.push(...last); } else if (i > at && !theOne(line, lines.slice(at, i))) return ""; }
+  if (!last) return "";
+  const nth = /^(?:(?:ok|okay|yes|yeah|hmm|um|oh|lets do|lets make|lets go with|ill take|ill make|ill do|i like|maybe|id like|how do (?:i|you|we) make|how about|make|tell me about|go with) )*(?:the )?(?:number |option )?(first|1|one|second|2|two|third|3|three|last)(?: one)?(?: (?:sounds (?:good|great|nice)|please|then|it is))?$/.exec(said)?.[1];
+  const word = one => one.toLowerCase().replace(/^an? /, ""), bared = said.replace(/^(?:(?:ok|okay|yes|yeah|hmm|um|oh|mmm|ooh|lets do|lets make|lets have|lets go with|ill take|ill make|ill do|ill have|i like|i love|maybe|id like|how do (?:i|you|we) make|how about|what about|make|tell me about|tell me how to make|go with|the|some|those|that|an?) )+/, "").replace(/(?: (?:sounds? (?:good|great|nice|amazing|perfect|delicious)|please|then|it is|idea|one))+$/, "");
+  const at3 = { first: 0, 1: 0, one: 0, second: 1, 2: 1, two: 1, third: 2, 3: 2, three: 2 }, dish = nth ? nth === "last" ? last.at(-1) : last[at3[nth]] : bared.length > 3 ? [...shown, ...TABLES[kindOf(plain(lines[at]))]].find(([name]) => word(name) === bared) ?? (() => { const near = [...new Set(shown)].filter(([name]) => word(name).startsWith(bared) || word(name).endsWith(` ${bared}`) || bared.split(" ").length > 1 && bared.split(" ").every(each => word(name).split(" ").includes(each))); return near.length === 1 ? near[0] : null; })() : null;
+  return dish ? `**${dish[0]}**, ${dish[1]} minutes. ${dish[3]}` : "";
+}
 /** Two or three dishes that fit everything they said, or "". */
 export function dinnerAnswer(question, earlier = []) {
+  const first = firstLines(plain(question));
+  if (first.length) {
+    const now = !eatsOtherwise(earlier.slice(-8)) && picked(first); if (!now) return "";
+    const names = now.dishes.map(([name, minutes]) => `- **${name}**, ${minutes} minutes`).join("\n");
+    return now.dishes.length > 1 ? `${now.dishes.length === 3 ? "Three" : "Two"} ideas:\n${names}\n\nWhich one sounds good? Or tell me what's in the kitchen, and I'll go by that.` : `${names.slice(2)}. ${now.dishes[0][3]}`;
+  }
+  const chosen = theOne(plain(question), earlier); if (chosen) return chosen;
+  const spare = /^(?:(?:ok|okay|but|and|hmm|what if i) )*(?:can|could) (?:i|you|we) (?:make|do|cook|bake) (?:it|that|this|them|those) without (?:an? |any |the )?([a-z]+(?: [a-z]+)?)$/.exec(plain(question))?.[1], made = spare && earlier.length > 1 && /^\*\*(.+?)\*\*/.exec(theOne(plain(earlier.at(-1)), earlier.slice(0, -1)))?.[1];
+  if (made) {
+    const table = Object.values(TABLES).find(each => each.some(([name]) => name === made)), dish = table.find(([name]) => name === made), want = { out: /^(?:oven|stove|microwave)$/.test(spare) ? [] : [spare], oven: spare !== "oven", stove: spare !== "stove", most: 999, seen: [] };
+    if (spare !== "microwave" && !want.out.some(out => !FOOD.test(out))) {
+      if (!barred(dish, want)) return `Yes, it needs no ${spare}.`;
+      const near = table.filter(one => !barred(one, want)).map(one => [one[2].split(" ").slice(0, 3).filter(tag => dish[2].split(" ").includes(tag)).length, one]).sort((x, y) => y[0] - x[0])[0]?.[1];
+      if (near) return `Not that one, it needs ${/^(?:oven|stove)$/.test(spare) ? "the " : ""}${spare}. This works without: **${near[0]}**, ${near[1]} minutes. ${near[3]}`;
+    }
+  }
   const lines = dinnerLines(question, earlier); if (!lines.length || lines.some(line => /\b(?:cant have|allerg\w*|celiac|gluten|vegan|vegetarian|kosher|halal|diabet\w*)\b/.test(line))) return "";
   const now = picked(lines); if (!now) return "";
   const before = lines.length > 2 ? picked(lines.slice(0, -1)) : null, { want, dishes } = now, out = WITHOUT.exec(lines.at(-1))?.[1] ?? listed(disliked(lines.at(-1)));

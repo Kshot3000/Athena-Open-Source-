@@ -7,6 +7,8 @@
 import { homeTalk } from "./home-talks.mjs";
 import { asideSaid } from "./passing.mjs";
 import { planetAnswer } from "./planet-answers.mjs";
+import { inMicrowave } from "./in-microwave.mjs";
+import { grumbleAnswer } from "./grumbles.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
 import { sharedSum } from "./shared-costs.mjs";
@@ -73,7 +75,8 @@ import { petSick } from "./pet-sick.mjs";
 import { petSwallowed } from "./pet-swallowed.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
-import { dinnerAnswer, dinnerLines } from "./dinner-talk.mjs";
+import { dinnerAnswer, dinnerLines, foodNoted } from "./dinner-talk.mjs";
+export { foodNoted };
 import { holidayTrouble } from "./holiday-trouble.mjs";
 import { familyPeace } from "./family-peace.mjs";
 import { familyEvening } from "./family-evening.mjs";
@@ -93,7 +96,7 @@ import { oddMorning } from "./close-home.mjs";
 import { herLife } from "./her-life.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
 import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
-import { partyCarried, partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
+import { meatForDish, partyCarried, partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextLoanSum } from "./loan-sums.mjs";
 import { dailyNext, dailySum } from "./daily-sums.mjs";
@@ -394,10 +397,10 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const own = readAlone(...arguments), aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
   if (own || arguments.length < 2) return own;
   // HOME-TALKS-1: the second and third line of an everyday talk.
-  const home = homeTalk(text, earlier, question => readAlone(question, now, "", [], known)?.answer ?? ""); if (home) return { answer: home, source: "" };
+  const home = homeTalk(text, earlier, question => { const one = readAlone(question, now, "", [], known); return one && !one.grumble ? one.answer : ""; }); if (home) return { answer: home, source: "" };
   if (!earlier.length) return own;
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
-  let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith ? one.answer : ""; });
+  let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith && !one.grumble ? one.answer : ""; });
   return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
 }
 /** One line alone, or with the lines before where a reader asks for them. */
@@ -427,8 +430,8 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const carriedOn = carriedAnswer(text, earlier);
   if (carriedOn) return { answer: carriedOn, source: "", ...(carriedOn === MEETING ? { young: NOT_ALONE } : {}) };
   // DINNER-TALK-1: "I have chicken and rice", "no oven", after "what should I cook".
-  const dishes = dinnerAnswer(text, earlier);
-  if (dishes) return { answer: dishes, source: "" };
+  const dishes = !sent || known.some(one => /allerg/i.test(one?.text ?? "")) || mealsWithoutEggs(text) ? "" : dinnerAnswer(text, earlier);
+  if (dishes) return { answer: dishes, source: "", meal: true };
   // HER-LIFE-1: "do you ever get lonely" gets the truth, and no story of waiting at the kitchen table.
   const life = herLife(text, earlier);
   if (life) return { answer: life, source: "" };
@@ -443,10 +446,12 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask) ?? sameAsk(other.ask, now)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
-  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? partyCarried(text, earlier) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? meatForDish(text, asks) ?? partySum(text) ?? partyCarried(text, earlier) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   // PLANETS-TOLD-1: how far the moon is, how big Mars is, and "does it have rings" after that.
   const planet = planetAnswer(text, asks, now); if (planet) return { answer: planet, source: "" };
+  // MICROWAVE-SAFE-1: foil, foam, plastic, an egg; "can I put foil in it" after a talk about the microwave.
+  const heated = inMicrowave(text, asks); if (heated) return { answer: heated, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
@@ -469,7 +474,9 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   // DATE-ASKS-2: "how many sleeps" are days, and the looser dates and the clocks of two places come first.
   const days = ask.replace(/^how many (?:more )?sleeps\b/i, "how many days");
   const answer = ask && (calendarAsk(days, now, dayOf) ?? placesTold(ask, now, asks) ?? clock(days, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now) ?? goodsSum(text) ?? changeSum(text) ?? spokenSum(text) ?? nextSum(text, asks, sumState));
-  return answer ? { answer } : null;
+  if (answer) return { answer };
+  // GRUMBLE-1: "traffic was terrible today", when nothing above knew it.
+  const grumble = grumbleAnswer(text, asks, now); return grumble ? { answer: grumble, source: "", grumble: true } : null;
 }
 
 /** SMOOTH-CHAT-2: the parts of the long reader above, each to be practised alone (warm-up.mjs). In one
