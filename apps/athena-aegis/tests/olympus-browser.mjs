@@ -150,7 +150,7 @@ async function constellation(label, options, phone) {
   for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"],
     ["What's in the sky tonight?", "#sky", "[data-sky=close]"], ["bitcoin price", "#now", "[data-now=close]"]]) {
     await page.fill("#prompt", words);
-    await page.press("#prompt", "Enter");
+    await page.press("#prompt", "Enter"); await page.waitForSelector("#composer:not([data-sent])", { state: "attached" });
     await page.waitForSelector(dialog + "[open]");
     if (!phone) assert.equal(await page.getAttribute(".oly-tab[aria-current]", "data-group"), "world", `the menu marks where ${dialog} belongs`);
     await page.click(`${dialog} ${close}`);
@@ -184,7 +184,7 @@ async function constellation(label, options, phone) {
   // Real entries through the app's own paths: notes and the chat they create.
   for (const note of ["remember that I like short updates", "remember that the garden plan is due in May"]) {
     await page.fill("#prompt", note);
-    await page.press("#prompt", "Enter");
+    await page.press("#prompt", "Enter"); await page.waitForSelector("#composer:not([data-sent])", { state: "attached" });
   }
   assert.ok(await page.isVisible("#oly-talk"), "her answer opens the conversation");
   await page.keyboard.press("Escape");
@@ -319,7 +319,7 @@ async function coreStates(label, options, phone, orb = false) {
     await page.waitForFunction(want => document.querySelector("#olympus").dataset.state === want, state, { timeout: 8000 });
     await page.waitForTimeout(1100);
   };
-  const say = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); };
+  const say = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); await page.waitForSelector("#composer:not([data-sent])", { state: "attached" }); };
   await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
   await reaches("standby");
   await shot("standby");
