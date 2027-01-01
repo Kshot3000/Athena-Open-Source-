@@ -126,7 +126,7 @@ const DANGER = [
   [said => LEGS.test(said) && !/\b(?:ran|run|running|workout|gym|leg day|squats?|laugh\w*|hik\w+|walk\w*|cold|snow|freezing|sat|sitting|asleep|stairs|bike)\b/.test(said) || /\bback\b/.test(said) && /\b(?:cant|cannot|trouble|unable to|stopped) (?:\w+ )?(?:pee(?:ing)?|hold (?:my|it)|control my (?:bladder|bowels?))\b|\bpeed myself\b/.test(said), "No feeling in the legs or around the bottom, or sudden trouble with peeing, can mean that nerves in the back are being pressed. That has to be looked at within hours."],
   [said => /\bstiff neck\b|\bneck is (?:\w+ )?stiff\b/.test(said) && /\b(?:fever|temperature|light hurts|confused|rash)\b/.test(said) && !/\bno (?:fever|temperature|rash)\b/.test(said), "A stiff neck together with a fever can be meningitis, and that moves fast."],
   [said => /\b(?:worst head ?ache|worst migraine|thunderclap)\b/.test(said) || /\b(?:sudden|suddenly)\b.{0,40}\b(?:severe|terrible|horrible|worst|awful) head ?ache\b/.test(said), "The worst headache ever, and above all one that comes suddenly, can be a bleed in the head."],
-  [said => /\b(?:throwing up|threw up|vomit\w*|puk\w+|cough(?:ing|ed)?(?: up)?|spit(?:ting)?(?: up)?)\b.{0,12}\bblood\b|\bvomit\b.{0,24}\bcoffee grounds\b/.test(said), "Blood that comes up needs a doctor at once."],
+  [said => /\b(?:throwing up|threw up|vomit\w*|puk\w+|cough(?:ing|ed)?(?: up)?|spit(?:ting)?(?: up)?)\b.{0,12}\bblood\b|\b(?:vomit\w*|threw up|throwing up|puk\w+)\b.{0,40}\bcoffee grounds\b/.test(said), "Blood that comes up needs a doctor at once."],
 ];
 const ASKS_ABOUT = /^(?:what (?:does|is|are|causes?)|why (?:do|does)|can (?:a|you)|is it|how common|do people)\b/;
 /** "My back hurts and I can't pee": what it may be and whom to call, or "". */

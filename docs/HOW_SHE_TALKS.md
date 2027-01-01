@@ -835,3 +835,10 @@ over (a dog, music, a stolen bike) and nobody said a word of danger. Without suc
 Ten more talks: NEIGHBOR-DOG-1, DOG-CHOICE-1, FORGOT-IT-1, FIRST-DATE-1, FLYING-1, KID-PARTY-1, WET-PHONE-1, NEST-EMPTY-1, BEHIND-1, KID-PHONE-1. A row
 with `whole: true` also answers when its first line already asks one of its questions: "what should I talk about on a first date". `talk` holds only the
 lines before, `all` this one too: where the line itself can say "she", give `all` to `HIS` and `KID`.
+
+MISSED-1 (`care.mjs`, `care-home.mjs`, `emergencies.mjs`, `heavy-words.mjs`): 190 dangers said in everyday words and 180 harmless sentences that sound
+alike were put to her. About 60 of the dangers had gone to her small model. Now they get the right help: an end "tonight" (asked plainly, unless the talk
+was about a romance), somebody on the floor who doesn't answer, a smell of rotten eggs, a dryer that smokes, a hand on the door. New answers: water that
+pulls (RIP-1), a flooded road (FLOOD-ROAD-1), a wound that opens (SPLIT-1), coughing after the pool (AFTER-WATER-1), days without food (NO-FOOD-1), a
+grown-up who sends pictures or comes at night. A new danger pattern is written together with the harmless sentence next to it ("I overdosed on
+chocolate"), and both stand in the test.
