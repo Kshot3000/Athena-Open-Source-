@@ -21,20 +21,21 @@ const menu = () => page.evaluate(() => {
   const tabs = [...column.querySelectorAll(".oly-tab")].filter(tab => tab.checkVisibility());
   return { room: column.dataset.room ?? "", fits: column.scrollHeight <= column.clientHeight + 1, find: seen("#oly-find"), settings: seen('.oly-tab[data-group="settings"]'), made: seen("#workspace-menu .oly-made"), tabs: tabs.length, apart: tabs.every((tab, at) => !at || tab.getBoundingClientRect().top >= tabs[at - 1].getBoundingClientRect().bottom - .5), list: Math.round(document.querySelector("#threads").clientHeight), head: document.querySelector(".oly-recent-head").checkVisibility(), low: Math.round(Math.min(...tabs.map(tab => tab.getBoundingClientRect().height))) };
 });
-const steps = [];
-for (const height of [889, 800, 768, 740, 720, 700, 688, 650, 620, 610]) {
+const steps = [], lists = {};
+for (const height of [889, 800, 768, 740, 720, 700, 688, 650, 610, 580, 550]) {
   await page.setViewportSize({ width: 1366, height }); await page.waitForTimeout(350);
-  const now = await menu(); steps.push(`${height}:${now.room || "all"}`);
+  const now = await menu(); steps.push(`${height}:${now.room || "all"}`); lists[height] = now.list;
   assert.deepEqual({ fits: now.fits, find: now.find, settings: now.settings, made: now.made, tabs: now.tabs, apart: now.apart }, { fits: true, find: true, settings: true, made: true, tabs: 11, apart: true }, `${height} lines high: ${JSON.stringify(now)}`);
   // A list is whole rows or it is not there: never a sliver nobody can read.
   assert.ok(now.list === 0 || now.list >= 36, `${height}: a list of ${now.list}px`);
   assert.equal(now.head, now.room !== "lowest", `${height}: the heading with its magnifier stays as long as it can`);
-  assert.ok(now.low >= 34, `${height}: rows of ${now.low}px`);
+  assert.ok(now.low >= 32, `${height}: rows of ${now.low}px`);
   if (height === 768 || height === 688 || height === 610) await shot(`menu-${height}`);
 }
-console.log(steps.join(" "));
-assert.equal(steps[0], "889:all"); assert.equal(steps.at(-1), "610:lowest");
-assert.ok(steps.includes("768:all"), "768 lines of window still show everything");
+console.log(JSON.stringify(lists), steps.join(" "));
+assert.equal(steps[0], "889:all"); assert.ok(steps.includes("610:close"), "the smallest window still shows recent chats"); assert.equal(steps.at(-1), "550:lowest");
+// FOUR-CHATS-1: on a common laptop three recent chats are in sight, and four where the menu has its full rows.
+assert.ok(lists[688] >= 110, `688 lines: a list of ${lists[688]}px`); assert.ok(lists[889] >= 160, `889 lines: a list of ${lists[889]}px`);
 assert.ok(steps.includes("688:close"), "a maximised window on a laptop with 768 lines still shows recent chats");
 // Every step is used on the way down, in order.
 assert.deepEqual([...new Set(steps.map(step => step.split(":")[1]))], ["all", "close", "low", "lowest"]);
@@ -44,7 +45,7 @@ await page.setViewportSize({ width: 1366, height: 889 }); await page.waitForTime
 const back = await menu();
 assert.equal(back.room, ""); assert.ok(back.list > 150, `list ${back.list}`); assert.ok(back.low >= 40);
 // The magnifier still opens every chat when the list itself is gone.
-await page.setViewportSize({ width: 1366, height: 650 }); await page.waitForTimeout(400);
+await page.setViewportSize({ width: 1366, height: 580 }); await page.waitForTimeout(400);
 assert.equal((await menu()).list, 0);
 await page.click(".oly-recent-head button"); await page.waitForSelector("#search-dialog[open]");
 assert.equal(await page.locator("#search-results .search-result").count(), 9);

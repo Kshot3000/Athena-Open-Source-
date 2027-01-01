@@ -144,3 +144,5 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  .cw-tools {display:flex;gap:calc(5*var(--a-px))}
  dialog.pulse.crossword .cw-tools button {flex:1 1 0;min-width:min-content;padding-inline:calc(3*var(--a-px))}
 }
+/* LAPTOP-1. On a common laptop what she says while she writes stands in the window, under a lower field. */
+@media (min-width:821px) and (max-height:760px) {.cw-own textarea {min-height:calc(140*var(--a-px));height:calc(140*var(--a-px))}}

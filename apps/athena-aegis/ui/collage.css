@@ -64,3 +64,8 @@ dialog.pulse.collage .clg-words input {box-sizing:border-box;width:100%;min-heig
  .clg-side {gap:calc(14*var(--a-px))}
  dialog.pulse.collage .clg-acts button {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
 }
+/* LAPTOP-1. On a common laptop what is done to one thing is a row of signs with their names under them, as on a phone, and never wider than its place. */
+@media (min-width:821px) and (max-width:1500px) and (min-height:521px) {
+ .clg-one {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(6*var(--a-px));width:100%}
+ dialog.pulse.collage .clg-one button {flex-direction:column;gap:calc(3*var(--a-px));min-width:0;height:calc(58*var(--a-px));padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+}

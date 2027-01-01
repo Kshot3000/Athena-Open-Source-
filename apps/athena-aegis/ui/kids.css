@@ -168,3 +168,10 @@ dialog.pulse.kids .kids-tile[data-right] {border:3px solid var(--a-gold);backgro
  .kids-paints {justify-self:stretch;flex-wrap:nowrap;gap:calc(4*var(--a-px))}
  dialog.pulse.kids .kids-dip {width:auto;flex:0 1 var(--a-tap);min-width:0;min-height:0;aspect-ratio:1;height:auto}
 }
+/* LAPTOP-1. On a common laptop the whole alphabet stands in the window, and so does the way to the next letter. */
+@media (min-width:821px) and (max-height:760px) {.kids-cards[data-tab=letters] {grid-template-columns:repeat(auto-fill,minmax(calc(92*var(--a-px)),1fr));gap:calc(12*var(--a-px))}}
+@media (min-width:821px) and (min-height:521px) and (max-height:760px) {
+ .kids-side {gap:calc(9*var(--a-px))}.kids-look > .kids-toy {height:calc(138*var(--a-px))}.kids-said {min-height:1.5em}.kids-word {font-size:calc(28*var(--a-px))}
+ dialog.pulse.kids .kids-thing {height:calc(48*var(--a-px));padding:calc(3*var(--a-px))}.kids-look[data-many]:not([data-many=""]) {gap:calc(5*var(--a-px))}
+ dialog.pulse.kids .kids-side button {padding-inline:calc(11*var(--a-px))}
+}

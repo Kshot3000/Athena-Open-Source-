@@ -242,7 +242,7 @@ export function createCalendarView(root, host) {
       return same ? { ...moveAll({ ...first, allDay: when.allDay }, first, when)?.every ?? rule, until } : simpleRule(repeats.value, when.start, until);
     }
     if (change.kind === "add" && choices.length > 1) form.append(field("Calendar", where)); else if (change.event) form.append(make("p", "cal-where", change.event.source === "own" ? "Athena's own calendar" : change.event.calendar));
-    const send = make("button", "jobs-main", change.kind === "add" ? "Add it" : "Save the change"); send.type = "submit"; const actions = make("div", "pulse-actions"); actions.append(send, button("Not now", shut)); form.append(problem, actions);
+    const send = make("button", "jobs-main", change.kind === "add" ? "Add it" : "Save the change"); send.type = "submit"; const actions = make("div", "pulse-actions"); actions.append(problem, send, button("Not now", shut)); form.append(actions);
     form.addEventListener("submit", event => {
       event.preventDefault(); let when;
       if (all.checked) when = { start: fromInputs(day.value), end: dayStart(fromInputs(until.value), 1), allDay: true };

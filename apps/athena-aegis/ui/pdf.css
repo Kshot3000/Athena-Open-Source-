@@ -164,3 +164,5 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
  .pdf-pad {height:calc(130*var(--a-px))}
  .pdf-do {position:sticky;bottom:calc(-14*var(--a-px));margin-bottom:calc(-14*var(--a-px));padding-block:calc(8*var(--a-px));background:var(--a-panel)}
 }
+/* LAPTOP-1. On a common laptop Undo stands in the row of the tools, not in one of its own. */
+@media (min-width:1101px) and (max-width:1500px) {.pdf .pdf-all .pdf-tools {gap:calc(6*var(--a-px))}dialog.pulse.pdf .pdf-all .pdf-tools button {padding-inline:calc(9*var(--a-px))}}
