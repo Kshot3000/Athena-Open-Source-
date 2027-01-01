@@ -198,3 +198,5 @@ dialog.pulse .jobs-side:has([data-addons=list]:empty):has([data-addons=status]:e
  dialog.pulse>.pulse-bar:has(input:focus)~:is(.pulse-foot,.drawing-foot) {display:none}
  dialog.pulse:is(.solar,.sky,.chess,.graphs,.molecules,.body)>.pulse-bar:has(input:focus)~:is(.pulse-side,.pulse-info,.pulse-caption) {bottom:calc(8*var(--a-px))}
 }
+/* FOCUS-STAYS-1: a group that only holds the keyboard's place shows no ring. */
+[data-holds]:focus {outline:none}

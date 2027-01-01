@@ -1363,6 +1363,15 @@ subject, all subjects, and then to the chat.
 part itself does that in its own `cancel` listener, which is asked first. Proof:
 `tests/back-step-browser.mjs`.
 
+## The keyboard keeps its place (FOCUS-STAYS-1)
+
+A button that goes dark or disappears when it is pressed takes the keyboard with
+it: Enter and the arrows then reach nothing, and a screen reader starts again at
+the top. `keepPlace` in `view-frame.mjs` looks after every dialog. The button that
+stands there now gets the keyboard back; is there none, the group it was in holds
+the place, so that pressing Enter once more does nothing by mistake. A tool that
+moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - While her brain is downloaded she can be spoken to (WHILE-ARRIVING-1). A hello,
