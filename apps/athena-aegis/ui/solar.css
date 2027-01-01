@@ -89,6 +89,7 @@ dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
  .solar:not([data-scale=planets]) {--card-top:62dvh}
  .solar-scales {gap:0}
  dialog.pulse.solar .solar-scales button {flex:1 1 auto;padding:0 calc(6*var(--a-px));font-size:var(--a-type-small);white-space:nowrap}
+ @media (max-width:400px) {dialog.pulse.solar .solar-scales button {padding:0 1px;letter-spacing:-.02em}}
  .solar-far {font-size:min(calc(19*var(--a-px)),4.3vw);white-space:nowrap}
  .solar .pulse-side,.solar[data-browse] .pulse-info {display:none}
  .solar[data-browse] .pulse-side {display:flex}
