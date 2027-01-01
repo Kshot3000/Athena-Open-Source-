@@ -44,7 +44,9 @@ export { comeBack, olderQuestions } from "./come-back.mjs";
 export { madeAsk, madeReply } from "./made-before.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { eatingTrouble } from "./eating-trouble.mjs";
-import { heavyNext, heavyWords } from "./heavy-words.mjs";
+import { griefNext } from "./grief.mjs";
+import { hardNext } from "./hard-places.mjs";
+import { heavyNext, heavyWords, talkOn } from "./heavy-words.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
 import { toldTogether } from "./told-together.mjs";
 import { afterFall, elderAnswer } from "./elder-care.mjs";
@@ -347,6 +349,10 @@ function sumState(text, named = false) {
 /** The last thing asked that wasn't only "another one" or "roll again". */
 export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(words) && !isOnceMore(words)) ?? "";
 
+/** What comes after a heavy line (what-next.mjs, grief.mjs), before any tool reads it. Null when the line is dangerous by itself. */
+export function heavyAfter(text, earlier = []) {
+  const next = talkOn(text, earlier) ?? hardNext(text, earlier) ?? griefNext(text, earlier); return next && parseQuickRequest(text, new Date(), earlier.at(-1) ?? "", earlier)?.answer === next ? next : null;
+}
 /** Two plain clock times are answered further down, by dateSum, in the unit that was asked for. */
 const hoursWorked = (text, now) => { const answer = timeWork(text); return answer && !dateSum(tidy(text), now) ? answer : null; };
 /** "How much is that at 18 an hour", right after the hours were worked out. */
@@ -387,7 +393,7 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const grown = (text, asks) => { const both = sent ? together(text, asks) : "", read = text => plainDanger(text) ?? danger(text) ?? crisisAnswer(text), said = both && read(both); return said && said !== read(both.slice(0, both.lastIndexOf(" and "))) ? said : null; };
   const whole = sent ? inOne(text, asks) : text, safe = (sent ? heavyNext(text, asks) ?? feverAge(text, asks) ?? feverWhen(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? heavyWords(text, sent ? asks : []);
+  const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? (sent ? talkOn(text, asks) ?? hardNext(text, asks) ?? griefNext(text, asks) : null) ?? heavyWords(text, sent ? asks : []);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };
