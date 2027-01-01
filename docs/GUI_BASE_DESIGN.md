@@ -947,6 +947,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   only while the video is made, as far as it is. The finished video gets the Studio's curtains.
 - A file in the chat, in a plan to tidy and in Your PC stands as the thing it is, with its letters on it (FILES-3D-1,
   work-tools.css). The things are those of Send files and Studio; a new kind of file goes into `near_*`.
+- The weather is ten things (WEATHER-3D-1, `sky_*` in pieces.py, packed to `ui/assets/weather`): sun, moon, clouds, fog, rain,
+  sleet, snow, storm. They stand in the days and large beside the temperature. The words always say the same.
 
 ## The first minute (WELCOME-1)
 

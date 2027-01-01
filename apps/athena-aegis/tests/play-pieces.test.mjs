@@ -149,3 +149,9 @@ test("FILES-3D-1: every kind of file she finds on the PC has its thing", async (
   assert.equal(kinds.size, 11); assert.equal(fileSign("a.txt").family, "other");
   for (const kind of kinds) { const file = css.match(new RegExp(`\\[data-family=${kind}\\] \\{--thing:url\\("\\./([^"]+)"`))?.[1]; assert.ok(file || kind === "other", kind); if (file) assert.ok(statSync(at(`ui/${file}`)).size < 14_000, file); }
 });
+test("WEATHER-3D-1: every sky a report can name has its picture, by day and by night", async () => {
+  const draw = read("ui/now-draw.mjs"), feeds = read("ui/now-feeds.mjs"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/weather")).map(file => file.replace(".webp", "")), { skyFor } = await import("../ui/now-feeds.mjs");
+  const known = [...draw.match(/const MARKS = new Set\(\[(.+?)\]/)[1].matchAll(/"(\w+)"/g)].map(([, name]) => name); assert.deepEqual([...known].sort(), there.sort());
+  for (let code = 0; code < 100; code++) assert.ok(known.includes(skyFor(code).icon), String(code)); assert.match(feeds, /export const skyFor/);
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef sky_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/weather/${name}.webp`)).size < 12_000, name); }
+});

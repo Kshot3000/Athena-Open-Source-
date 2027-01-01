@@ -742,6 +742,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .scene-under[data-way=up]{color:#7fe0b2}
 .scene-under[data-way=down]{color:#ffb3a1}
 .scene-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 36px}
+.scene-thing.now-mark{width:clamp(72px,min(10vw,17vh),150px);height:auto;aspect-ratio:1;margin-inline-end:-14px;filter:drop-shadow(0 10px 18px #02081188)}
 .scene-facts{display:flex;flex-wrap:wrap;gap:6px 26px;margin:8px 0 0}
 .scene-facts dd{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
 .oly-scene .now-chart{height:clamp(80px,18vh,190px);margin-top:18px}
@@ -752,7 +753,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .scene-days li{display:grid;justify-items:center;gap:3px;padding:10px 2px 7px;border-radius:18px;border:1px solid #62e5ff2e;background:linear-gradient(170deg,#1a3a5570,#07142266);box-shadow:inset 0 1px 0 #ffffff1f,0 14px 34px #02081180;animation:oly-tile 5.5s ease-in-out calc(var(--i)*-.8s) infinite alternate}
 @keyframes oly-tile{from{translate:0 -3px}to{translate:0 4px}}
 .scene-days li[data-asked]{border-color:#f0cd79a8;background:linear-gradient(170deg,#4a3a1c70,#1a142266)}
-.scene-days .now-mark{width:30px;height:30px}
+.scene-days .now-mark{width:44px;height:44px}
 .scene-days b{font-size:19px;font-weight:600}
 .scene-days .scene-low{color:var(--soft);font-size:15px}
 .scene-days small{min-height:1.4em}
@@ -811,8 +812,14 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
  .oly-scene footer{flex-wrap:wrap;margin-top:12px}
  .oly-scene footer small{flex:1 0 100%;text-wrap:pretty}
  .oly-scene footer .oly-button{flex:1 1 auto;padding:0 12px}
- .scene-days .now-mark{width:24px;height:24px}
+ .scene-days .now-mark{width:34px;height:34px}
+ .scene-thing.now-mark{width:72px;height:72px;align-self:center}
  .oly-scene .now-chart{height:84px;margin-top:12px}
+}
+/* A small phone: the seven days stay above the field to ask. */
+@media (max-width:820px) and (max-height:720px){
+ .scene-days .now-mark{width:28px;height:28px}
+ .scene-thing.now-mark{width:62px;height:62px}
 }
 @media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
 @media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
