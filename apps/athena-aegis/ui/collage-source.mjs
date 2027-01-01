@@ -31,12 +31,16 @@ const TONGUES = [
   /^(?:quero |queria |você pode |pode |vamos )?(?:fazer|faça|faz|criar?|crie|abra|abrir) (?:uma?|a|o|outra) (?:colagem|collage)(?: (?:de fotos|(?:com|das) (?:as )?(?:minhas |nossas |estas )?(?:fotos|imagens)))?$/iu,
 ];
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /coll?a[gj]|photo|pic|image|selfie|snapshot|p[êe]le|montage|colagem/iu;
+export const cuedCollages = () => [...ASKS, ...TONGUES].map(form => [CUE, form]);
+
 /** @param photo whether a photo is attached to the chat, which is then the first one
  *  @returns {{shape?: string, side?: true, here?: true} | null} */
 export function parseCollageRequest(content, { photo = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160 || /\n/.test(raw)) return null;
   const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
-  if (NOT.test(plain)) return null;
+  if (!CUE.test(text) || NOT.test(plain)) return null;
   // "Put my photos together" ends in a word that is dropped from other sentences.
   const whole = `${plain}${/\btogether[.?!\s]*$/i.test(raw) && !/together$/i.test(plain) ? " together" : ""}`;
   let hit = null; for (const form of ASKS) if (hit = form.exec(plain) ?? form.exec(whole)) break;

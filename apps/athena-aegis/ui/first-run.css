@@ -92,6 +92,7 @@
  .first-run.first-run[data-scene=on] .first-pack{padding:3px 0;border:0;text-align:left;font-weight:500}
  .first-run[data-scene=on][data-step=loading] .first-dot{width:1.5em;height:1.5em;margin:0}
  .first-run.first-run[data-scene=on] .first-actions{gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
+ .first-run.first-run[data-scene=on][data-step=loading] details{margin-top:var(--a-gap-3)}
  .first-run.first-run[data-scene=on] h2{font-size:calc(var(--a-u)*1.72)}
  .first-run.first-run[data-scene=on] [data-first=intro]{font-size:var(--a-type)}
  .first-run.first-run[data-scene=on] .first-actions button{min-height:var(--a-tap);padding-inline:1.25em}

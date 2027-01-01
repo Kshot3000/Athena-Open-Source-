@@ -10897,4 +10897,13 @@ export default {
   "It stands in the middle now.": "Ora sta al centro.",
   "The words are larger now.": "Ora le parole sono più grandi.",
   "The words are smaller now.": "Ora le parole sono più piccole.",
+  "Hello!": "Ciao!",
+  "I am Athena, your own assistant, and I live on this device.": "Sono Athena, la tua assistente personale, e vivo su questo dispositivo.",
+  "My brain is still on its way here: {}% has arrived.": "Il mio cervello è ancora in viaggio: è arrivato il {} %.",
+  "My brain is still on its way here.": "Il mio cervello è ancora in viaggio.",
+  "About one hour left.": "Manca circa un'ora.",
+  "About {} hours left.": "Mancano circa {} ore.",
+  "Until then I can do sums, tell you the time anywhere, set reminders and open every page.": "Intanto posso fare i conti, dirti l'ora ovunque, impostare promemoria e aprire ogni pagina.",
+  "I will answer that.": "A questo rispondo.",
+  "Leave me open, and the answer comes by itself.": "Lasciami aperta e la risposta arriverà da sola.",
 };

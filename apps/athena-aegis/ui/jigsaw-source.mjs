@@ -34,6 +34,10 @@ const SUBJECTS = [["sea", /\b(?:sea|ocean|sunset|beach|boat|sailboat|ship|evenin
 /** A tool for wood, or words that say nothing about a picture. */
 const SAW = /\b(?:blades?|wood|plywood|cutting|metal|saw|bosch|dewalt|makita|pieces?|cardboard|table|frame|glue|box)\b/i;
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /puz|jig|rompecabezas|quebra/iu;
+export const cuedJigsaws = () => [...ASKS, ...TONGUES].map(form => [CUE, form]);
+
 /** @param photo whether a photo is attached to the chat
  *  @returns {{count?: number, asked?: true, own?: true, here?: true, picture?: string, unknown?: true} | null} */
 export function parseJigsawRequest(content, { photo = false } = {}) {
@@ -43,6 +47,7 @@ export function parseJigsawRequest(content, { photo = false } = {}) {
   if (/^(?:a |the )?(?:picture|photo) puzzles?$/i.test(plain)) return null;
   // Who needs a jigsaw may be building a shelf.
   if (/\b(?:need|want|get|have|buy|like)\b/i.test(text) && !/\bdo\b|puzzle|piece|game|play/i.test(text)) return null;
+  if (!photo && !CUE.test(text)) return null;
   let hit = null; for (const form of [...(photo ? HERE : []), ...ASKS]) if (hit = form.exec(plain)) break; if (!hit) for (const form of TONGUES) if (hit = form.exec(text)) break; if (!hit) return null;
   const { count, count2, own, of } = hit.groups, wish = {}, many = Number(count ?? count2);
   if (of) { if (SAW.test(of)) return null; const known = SUBJECTS.find(([, words]) => words.test(of.toLowerCase())); if (known) wish.picture = known[0]; else wish.unknown = true; }
