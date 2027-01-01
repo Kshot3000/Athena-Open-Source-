@@ -783,3 +783,15 @@ Somebody tells her a thing first, and says what to do with it second: "I weigh 1
 Nothing is kept because it was only told. The second sentence is the owner's own order.
 
 A new tool gets one rule in `thatSaid`, one pair in `tests/that-said.test.mjs`, and must not take any line of `tests/everyday/requests.txt`, which the same test checks.
+
+### A whole day of it (THAT-SAID-2, 2027-01-01)
+
+Long conversations of an ordinary day, each across several tools, lost about every second sentence that leaned on the one before. The same module now also knows:
+
+- **Days:** "what do I have today", "what about tomorrow", "and Friday".
+- **Money:** "how much is that this week", a bill's "when is it due" and "I paid it", "how much is that at 35 a gallon".
+- **Health:** "when did I last take it", "is that ok" and "log that" for blood pressure and blood sugar, "how many calories is that" after a walk.
+- **Plans:** "I'm having 8 people over for dinner Saturday", then "how much pasta do I need", "put it on my calendar at 6", "remind me to clean the house the day before".
+- **Lists:** "put that on a list" after a packing list, "add that too", "cancel the one for the kids".
+
+A reminder is never called "it": without a thing to remind of, she asks what it is. `ui/before-due.mjs` `beforeDate` knows holidays and dates: "remind me a week before Easter". Tests: `tests/ordinary-day.test.mjs`.

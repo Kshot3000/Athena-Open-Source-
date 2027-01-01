@@ -32,7 +32,7 @@ export function daysIn(text, now = new Date()) {
 const long = date => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date);
 
 /** { action: "set", text, due } for the reminders, { reply } when that day has gone by, or null. */
-export function beforeDue(text, answer, now = new Date()) {
+export function beforeDue(text, answer, now = new Date(), asked = "") {
   const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, ""), hit = ASK.map(pattern => pattern.exec(said)), same = ON_DAY.test(said);
   if (!answer || !same && !hit.some(Boolean)) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), plain = String(answer).replace(/\*\*/g, ""), days = daysIn(plain, now).filter(({ date }) => date >= today);
@@ -44,7 +44,9 @@ export function beforeDue(text, answer, now = new Date()) {
   if (hours) return null;
   const due = new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate() - n * (/^w/i.test(amount[1]) ? 7 : 1), 9), own = (hit[0]?.[3] ?? hit[1]?.[1] ?? "").trim();
   const line = plain.split(/(?<=[.!?])\s+|\n/).find(sentence => daysIn(sentence, now).some(({ date }) => +date === +day.date))?.replace(/^[-*•\s]+/, "").replace(/[.\s]+$/, "").trim() ?? "";
-  const what = own && !/^(?:it|that|this)$/i.test(own) ? `${own.replace(/^(?:to|about) /i, "")} (due ${long(day.date)})` : line && line.length <= 110 ? line : `it is due on ${long(day.date)}`;
+  // "Sunday, March 28, 2027, 87 days from now" is the day alone: what it is stands in the question.
+  const named = /^(?:it falls on |(?:sun|mon|tues|wednes|thurs|fri|satur)day,|\d+ (?:days|weeks)\b)/i.test(line) ? /^(?:so |and )?(?:what (?:day|date)(?: of the week)?|when|how (?:long|many (?:days|weeks|months)))(?:'s| is| does| are| until| till| to| left| there| it| fall| the)* (?!then\b|that\b|it\b)(.{3,40}?)(?: (?:fall(?: on)?|this year|next year|in \d{4}|\d{4}|on|due))*$/i.exec(String(asked).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""))?.[1] : "";
+  const what = named && !own ? `${named.replace(/^\p{Ll}/u, letter => letter.toUpperCase())} (${long(day.date)})` : own && !/^(?:it|that|this)$/i.test(own) ? `${own.replace(/^(?:to|about) /i, "")} (due ${long(day.date)})` : line && line.length <= 110 ? line : `it is due on ${long(day.date)}`;
   if (due <= now && !n) return { reply: "It is due today." };
   if (due <= now) return { reply: `It is due on ${long(day.date)}, so ${n === 1 ? "the day before" : `${n} ${amount[1]} before`} has gone by already. Tell me another time, such as “remind me tomorrow at 9”.` };
   return { action: "set", text: what, due, reason: null };
@@ -85,6 +87,17 @@ export function beforeEvent(text, now = new Date()) {
   const when = `${long(date)}${at === null ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(clock)}`}`;
   if (due <= now) return { reply: `${what[0].toUpperCase()}${what.slice(1)} is on ${when}, so that time has gone by already. Tell me another one, such as “remind me in an hour”.` };
   return { action: "set", text: `${what} (${when})`, due, reason: null };
+}
+
+// "Remind me a week before easter", "remind me to buy flowers 3 days before mother's day": the calendar on the wall knows the day.
+const AHEAD = new RegExp(`^(?:(?:hey|ok|okay|and|so|please|can you|could you) )*remind me (?:(?:to|about) (.{2,80}?) )?(?:${AMOUNT}|(?:the )?(day|night|evening)) before (.{3,40}?)(?: (?:to|about) (.{2,80}))?$`, "i");
+/** @param dayOf the day a phrase such as "easter" or "june 12" stands for, or null */
+export function beforeDate(text, now, dayOf) {
+  const m = AHEAD.exec(String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")); if (!m) return null;
+  const name = m[5], date = /^(?:it|that|this|then|the (?:date|day|appointment|event|meeting))$/i.test(name) ? null : dayOf(name.toLowerCase().replace(/^(?:the|my|our) (?=.*day$)/, ""), now), unit = (m[3] ?? "day")[0].toLowerCase(), n = m[2] ? NUMBER[m[2].toLowerCase()] ?? Number(m[2]) : 1; if (!date || !n || unit === "h") return null;
+  const due = new Date(date.getFullYear(), date.getMonth(), date.getDate() - n * (unit === "w" ? 7 : 1), /night|evening/i.test(m[4] ?? "") ? 19 : 9), errand = (m[1] ?? m[6] ?? "").trim(), dated = !/^(?:(?:on |next |this )?\w+day|tomorrow|(?:the )?\d.*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d.*)$/i.test(name) || /'?s day$/i.test(name), title = name.replace(/\b(valentine|mother|father|new year|president|veteran|parent|patrick)s(?= (?:day|eve)\b)/i, "$1's").replace(/(?<=^|\s)\p{Ll}/gu, letter => letter.toUpperCase()).replace(/ (?=Of |The )/g, " ");
+  if (due <= now) return { reply: `${title} is on ${long(date)}, so that time has gone by already. Tell me another one, such as “remind me tomorrow at 9”.` };
+  return { action: "set", text: errand ? dated ? `${errand} (${title} is on ${long(date)})` : errand : `${title} (${long(date)})`, due, reason: null };
 }
 
 /**

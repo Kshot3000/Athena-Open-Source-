@@ -61,6 +61,8 @@ const GOODS = new RegExp(`^(\\d{1,4}(?:\\.\\d{1,3})?|an?)((?: (?!at\\b|for\\b|x\
 const EXTRA = new RegExp(`^${P}(?: (?:for |of )?((?:the )?[a-z]+(?: [a-z]+)?))?$`), RATED = /^(\d{1,2}(?:\.\d+)?) ?% (?:sales )?(tax|tip|vat|gst)$/;
 const ASKED = /^(?:how much (?:is|are|for|would|will|do|does)(?: it cost for| it be for)?|what(?:'s| is| would| do| does)?(?: the)?(?: total| cost| price)?(?: be)?(?: of| for)?|(?:the )?(?:total|cost|price)(?: of| for)|add up|calculate|work out) /;
 const AFTER = /,? (?:(?:so )?(?:how much|what)(?:'s| is| does| do| will| would| are)?(?: (?:that|it|this|they|i|we|the))?(?: (?:cost|total|be|come to|pay|owe|spend|add up to))?(?: (?:in total|total|altogether|in all|all together))?|(?:in )?total|altogether|in all|cost)$/;
+// "3 lbs of beef at 5.99 a pound": the price is for the pound, not for the beef.
+const weighed = word => one(word).replace(/^lbs?$/, "pound").replace(/^oz$/, "ounce").replace(/^(?:kg|kilogram)$/, "kilo");
 /** "3 shirts at $15 each", "2 pizzas at 14.99 and a 5 dollar tip", "2.5 lb at 3.99 a pound". */
 export function goodsSum(text) {
   let said = inFigures(text).replace(/[?.!\s]+$/, ""); if (said.length > 160 || !/\b(?:at|x|each|apiece)\b|@/.test(said)) return null;
@@ -74,7 +76,7 @@ export function goodsSum(text) {
     if (m) {
       const many = /^a/.test(m[1]) ? 1 : Number(m[1]), price = num(m[5]), noun = m[2].trim(), per = m[7];
       // "3 for $5" is the price of all three.
-      if (m[3] === "for" && !m[6] || per && per !== "piece" && (!noun || one(noun.split(" ").at(-1)) !== one(per)) || !(many > 0)) return null;
+      if (m[3] === "for" && !m[6] || per && per !== "piece" && (!noun || one(noun.split(" ").at(-1)) !== one(per) && !(/^[a-z]+ of /.test(noun) && weighed(noun.split(" ")[0]) === weighed(per))) || !(many > 0)) return null;
       if (m[6]) priced = true; else if (asked && /\.\d\d$/.test(m[5])) priced = true;
       wares += many * price; sum += many * price; rows.push([`${m[1]}${noun ? ` ${noun}` : ""} at ${cash(price)}${per ? ` a ${per}`.replace(/ a (?=[aeiou])(?!one)/, " an ") : " each"}`, many * price]); continue;
     }
