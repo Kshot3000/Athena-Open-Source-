@@ -114,6 +114,7 @@ import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPageOpener } from "./open-page.mjs";
 import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
 import { asTyped, wellSpelled } from "./typing.mjs";
+import { asSaid, nodSaid } from "./spoken.mjs";
 import { plainOrder } from "./run-up.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { onlyEcho, putHeard } from "./misheard.mjs";
@@ -3326,6 +3327,8 @@ const appSaid=new WeakSet(),lookedUp=new WeakSet(),trailHere=()=>(current()?.mes
 const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.toldSum(said,toldPairs(current()),ask=>parseQuickRequest(ask,now)?.answer??null,{late,now})??(late?answers.here?.loneSum(said):null);return answer?{answer}:null;};
 // What the calendar or a bill already took is not told a second time.
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
+// SPOKEN-2: "uh huh" after something she told is a nod.
+const nodTo=(said,t)=>{const last=t?.messages.at(-1),answer=last?.role==="assistant"&&!last.care?nodSaid(said,last.content):"";return answer?{answer,source:""}:null;};
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),
@@ -6932,7 +6935,7 @@ async function sendMessage(options={}){
   const textWork=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo?parseTextWork(content,textHere(current())):null;
   if(textWork){const xt=current();if(xt)handleQuickRequest(textWork,content,xt,options);return;}
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
-  const parts=!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(content),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
+  const parts=!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
@@ -7147,7 +7150,7 @@ async function sendMessage(options={}){
   // PRACTICE-TALK-1: "ask me a question like they would", before a job interview.
   const rehearsal=language==="en"&&!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answers.here?.practiceTurn(said,current()?.messages??[]):null;
   if(rehearsal){handleQuickRequest({answer:rehearsal,source:""},content,current(),options);return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse())??(language==="en"&&!current()?.document?toldSum(said,true)??(childHere?null:toldDate(said,true)):null):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse())??(language==="en"&&!current()?.document?toldSum(said,true)??(childHere?null:toldDate(said,true)):null)??(language==="en"?nodTo(said,current()):null):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(childHere&&quickRequest?.young)quickRequest.answer=quickRequest.young;
   if(childHere&&quickRequest?.ache)quickRequest.answer="**Tell your mom, your dad or another grown-up that it hurts.** Read this with them.\n\n"+quickRequest.answer;

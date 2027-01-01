@@ -13,7 +13,7 @@ const orders = new RegExp(`^(?:(?:can|could|would|will) you (?:please )?)?(?:${O
 const MADE = "build|convert|create|design|draw|edit|fill|find|make|merge|open|organi[sz]e|plan|print|scan|set up|sign|start|track|translate|write";
 const CAN = "(?:can|could|would|will) you";
 /** Said before anything: an order, a question or "can you" may follow. */
-const PASSING = /^(?:good (?:morning|afternoon|evening|night)(?: athena| sunshine)?|u+m+|u+h+|uh+m+|e+rm+|h+m+|yo|hiya|hello(?: there)?|hey(?: there)?|hi(?: there)?|(?:just )?(?:a )?(?:real )?quick(?: question| one| thing)?|(?:i have |i've got |i got )?(?:a |one )?(?:quick |small |little )question|real quick(?:ly)?|one (?:more|last|other) thing|sorry to bother you|excuse me)[,.:;!? ]+|^(?:like|anyway|anyways|right|good|great|cool|perfect|thanks|thank you|sorry|dude|bro|man|question|listen)[,.:;!]+ */i;
+const PASSING = /^(?:good (?:morning|afternoon|evening|night)(?: athena| sunshine)?|u+m+|u+h+|uh+m+|e+rm+|h+m+|yo|hiya|hello(?: there)?|hey(?: there)?|hi(?: there)?|(?:just )?(?:a )?(?:real )?quick(?: question| one| thing)?|(?:i have |i've got |i got )?(?:a |one )?(?:quick |small |little )question|real quick(?:ly)?|one (?:more|last|other) thing|sorry to bother you|excuse me|(?:and )?(?:while|since) (?:you're|you are) (?:at it|there)|when(?:ever)? you (?:get|have) a (?:chance|minute|second|moment)|if you (?:don't|do not) mind|you know what|yeah,? (?:so|and|also)|let me (?:think|see))[,.:;!? ]+|^(?:like|actually|wait|yeah|yep|yup|anyway|anyways|right|good|great|cool|perfect|thanks|thank you|sorry|dude|bro|man|question|listen)[,.:;!]+ */i;
 /** Small words before an order. Before a question they stay, and every tool knows them there. */
 const SMALL = /^(?:ok|okay|alright|all right|so|well|now|please|athena|oh|and)[,.:! ]+/i;
 /** "Could you maybe", "would you be able to", "I want you to": only an order may follow. */
@@ -50,5 +50,6 @@ export function plainOrder(said) {
     if (ordered && best === text) best = text.replace(/[\s?]+$/, "");
     if (text === start) break;
   }
-  return best || whole;
+  // "Can you cancel the timer?": some tools know only the bare order.
+  return (best || whole).replace(/^(?:can|could|would|will) you (?:please |just )*(?=(?:cancel|stop|snooze|pause|delete|remove|resume|clear) (?:the|my|our|that|this|all|every|it|both)\b)(.+?)[?\s]*$/i, "$1");
 }

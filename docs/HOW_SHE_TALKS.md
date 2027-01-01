@@ -671,3 +671,20 @@ about them in the next.
 
 When you add a question here, also run every sentence of the tests against a handful of told facts, and read what
 changed. Of 45,000 lines only the questions above may get a new answer.
+
+## Said aloud: what stands around an order, and what is only said in passing
+
+SPOKEN-2 (`ui/spoken.mjs`, `ui/run-up.mjs`), tried in the real app on 2027-01-01 with 70 lines written down as people say
+them. "You know what, cancel the timer" did nothing. "In twenty, twenty five minutes" set two reminders. "Okay so, I need to,
+uh, add milk and, oh, bread to my list" got "Got it" from her model, and nothing was on the list. "Speak up, I can't hear you"
+got advice about a microphone. Now:
+
+- what stands before or inside an order is taken off for her tools only: "you know what", "one more thing", "what else", "oh";
+- an order that is taken back is not done: "Add eggs to my list. Scratch that, we have eggs." With a new order behind it, the
+  new one counts;
+- `asideSaid`: "never mind", "hold on a second", "that's enough, thanks" are answered at once. Her model took 15 to 30 seconds
+  and came back to the list nobody asked about;
+- `nodSaid`: "uh huh", "got it", "that's fine" are a nod where she had asked nothing. After a question of hers, and after an
+  answer in a hard moment (`care`), they go on as before, because there they mean something.
+
+Whole sentences only. "Nothing works", "hold on to your dreams" and "I didn't get it", after a joke, are talk.
