@@ -111,7 +111,7 @@ import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun
 import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPageOpener } from "./open-page.mjs";
 import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
-import { asTyped } from "./typing.mjs";
+import { asTyped, wellSpelled } from "./typing.mjs";
 import { plainOrder } from "./run-up.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { parseAppRequest, parsePageRequest, videoSearch } from "./app-asks.mjs";
@@ -135,7 +135,7 @@ import { remindOffer, takesOffer } from "./remind-offer.mjs";
 import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
-import { quickNext } from "./quick-next.mjs";
+import { quickNext, rightedAsk, steadOf, turnedTo } from "./quick-next.mjs";
 import { plainWish } from "./plain-wish.mjs";
 import { thatSaid } from "./that-said.mjs";
 import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
@@ -202,7 +202,7 @@ import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
 import { readySet } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
-import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext } from "./page-next.mjs";
+import { parseCardNext, parsePasswordNext, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
 import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
 import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
@@ -6295,9 +6295,9 @@ const drawnIn=message=>[...String(message?.content??"").matchAll(/```mermaid\s*\
 const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(!!drawnIn(last)||viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
 /** @returns true when it was answered, a whole question for the readers after this one, or false */
 const PDF_ON={sign:"Go to the page that needs your name, then press Sign.",fill:"Press Write, Today's date or Tick, then drag it to its place."};
-async function viewNext(asked,t,options,draft){
-  // RUN-UP-1: "could you maybe make it brighter" is "make it brighter".
-  const content=plainOrder(asked);
+async function viewNext(asked,t,options,draft,meant=asked){
+  // RUN-UP-1: "could you maybe make it brighter" is "make it brighter". TYPED-2: "make it prple" comes here again as it was meant.
+  const content=plainOrder(meant);
   const last=t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,asked,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
@@ -6323,8 +6323,8 @@ async function viewNext(asked,t,options,draft){
   if(last.source==="beats"){const now=beatsView.asked(content);return !!now&&tell(now==="stop"?"Stopped.":beatAnswer({limits:now.limits},now.beat),null,"beats",true);}
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
   if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
-  if(last.source==="sheet"){const now=await sheetView.asked(content);if(now?.chart){$("sheet").close();await handleGraphRequest({numbers:now.chart},content,t,options);return true;}if(now)return tell(now.say,null,"sheet");}
-  if(held?.pie){const now=chartTalk(content,{typed:held.pie,look:"pie"});if(now?.look&&now.look!=="pie"){await handleGraphRequest({numbers:held.pie,look:now.look},content,t,options);return true;}if(now)return now.typed&&pieOf(now.typed)?tell(`${now.say}\n\n${pieOf(now.typed)}`,{pie:now.typed}):tell(now.say,held);}
+  if(last.source==="sheet"){const now=await sheetView.asked(content);if(now?.chart){$("sheet").close();await handleGraphRequest({numbers:now.chart},asked,t,options);return true;}if(now)return tell(now.say,null,"sheet");}
+  if(held?.pie){const now=chartTalk(content,{typed:held.pie,look:"pie"});if(now?.look&&now.look!=="pie"){await handleGraphRequest({numbers:held.pie,look:now.look},asked,t,options);return true;}if(now)return now.typed&&pieOf(now.typed)?tell(`${now.say}\n\n${pieOf(now.typed)}`,{pie:now.typed}):tell(now.say,held);}
   if(held?.numbers){const now=graphs.asked(content);if(now?.look==="pie"){graphs.close();return tell(`${now.say}\n\n${pieOf(now.numbers)}`,{pie:now.numbers},"pie");}if(now)return tell(now.say,held);}
   if(last.source==="sky"){const whole=skyNext(content,skyAbout.get(last));if(whole)return whole;}
   if(last.source==="watch"){const said=watchSays(watchNext(content));return !!said&&tell(said,null,"watch");}
@@ -6334,17 +6334,17 @@ async function viewNext(asked,t,options,draft){
   if(last.source==="tuner"){const wish=tunerNext(content);if(wish?.string)return tell("Just play it. I hear by myself which string it is.",null,"tuner",true);if(wish&&"listen" in wish){if(wish.listen!==tunerView.listening){if(!tunerView.isOpen)tunerView.open();$("tuner").querySelector('[data-tuner="listen"]').click();}return tell(wish.listen?"I'm listening.":"I stopped listening.",null,"tuner",true);}if(wish){tell(tunerAnswer(wish.open),null,"tuner",true);tunerView.open(wish.open);return true;}}
   if(last.source==="reps"&&!childHere){const wish=repsNext(content,held);if(wish){tell(`${repsAnswer(wish.open)}${wish.sets?` That is one set. Say “again” for each of the other ${wish.sets-1}.`:""}`,wish.open);repsView.open(wish.open);return true;}}
   if(last.source==="wallcal"){const wish=wallcalNext(content,held);if(wish){tell(wallcalAnswer(wish,LOCALE),wish);wallcalView.open(wish);return true;}}
-  if(last.source==="physics"){const wish=physicsNext(content,held);if(wish?.open){await handlePhysicsRequest(wish.open,content,t,options);return true;}if(wish)return pressHere(wish,"physics",held,tell);}
+  if(last.source==="physics"){const wish=physicsNext(content,held);if(wish?.open){await handlePhysicsRequest(wish.open,asked,t,options);return true;}if(wish)return pressHere(wish,"physics",held,tell);}
   const drawn=last.source==="draw"?boardNext(content):null;if(drawn){await handleDrawRequest(drawn,asked,t,options);return true;}
   const press=pressNext(content,last.source);if(press)return pressHere(press,last.source,held,tell);
   if(!held)return false;
-  if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){await handleBodyRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,held);}
-  if(last.source==="world"){const now=worldNext(content,held);if(now?.command){handleWorldRequest({action:"command",text:now.command,place:now.place},content,t,options.keepDraft);return true;}return now?.ask??false;}
+  if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){await handleBodyRequest(now.open,asked,t,options);return true;}return !!now&&tell(now.answer,held);}
+  if(last.source==="world"){const now=worldNext(content,held);if(now?.command){handleWorldRequest({action:"command",text:now.command,place:now.place},asked,t,options.keepDraft);return true;}return now?.ask??false;}
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
-  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
-  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
-  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
-  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):await handleMarketsRequest(now.markets,content,t,options));}
+  if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,asked,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
+  if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,asked,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
+  if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,asked,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
+  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,asked,t,options):await handleMarketsRequest(now.markets,asked,t,options));}
   if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&await handleMarketsRequest(now,asked,t,options);}
   return false;
 }
@@ -6379,7 +6379,14 @@ async function sendMessage(options={}){
   }
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
-  let said=plainOrder(asTyped(content));
+  let typed=asTyped(content),spelled=wellSpelled(content);let said=plainOrder(typed);
+  // MEANT-1: "no, I meant 50", right after something worked out here, asks that again with 50 in it.
+  const righted=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?rightedAsk(said,quickHere(),answeredHere,ask=>!!parseQuickRequest(ask,new Date(),quickHere()?.ask??"",[])?.answer):null;
+  if(righted?.answer){const qt=current();wholeAsk={said:content,ask:wholeAsk?.ask??"",wants:righted.wants};handleQuickRequest(righted,content,qt,options);return;}
+  if(righted)said=righted;
+  // MEANT-2: the same about a reminder, an appointment, a list, an expense, an invoice, a card or a flyer she just made.
+  const stead=language==="en"&&!righted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?steadOf(said,current()?.messages.at(-1)?.source,{title:calendarLately()?.title}):"";
+  if(stead)said=spelled=typed=stead;
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
   const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:heard&&!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
@@ -6435,7 +6442,7 @@ async function sendMessage(options={}){
   // TRANSLATE-CHAT-1: "translate this to Spanish: remind me tomorrow at 9". Nothing below may read the text as said to her.
   const toTranslate=!about&&!reshape&&!options.replaceTail&&!options.restoreOnFailure&&(!current()?.photo||!!current().photo.message)&&translatesText(content);
   if(toTranslate){
-    const at=current(),knows=parseSayInRequest(content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
+    const at=current(),knows=parseSayInRequest(righted||content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
     said="";
   }
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
@@ -6462,9 +6469,9 @@ async function sendMessage(options={}){
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   // A sentence such as "when does it set" comes back whole, for the readers below.
-  const viewed=pageNext&&hasNext(current())&&!screenInput(content).length&&await viewNext(content,current(),options,draft);if(viewed===true)return;if(viewed)said=viewed;
+  const nextOn=pageNext&&hasNext(current())&&!screenInput(content).length,viewed=nextOn&&(await viewNext(content,current(),options,draft,spelled)||typed!==spelled&&await viewNext(content,current(),options,draft,typed));if(viewed===true)return;if(viewed)said=viewed;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
-  const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1))):null,qrWish=qrRequest??qrNext;
+  const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1)))??(/\b(?:pass ?(?:word|code|phrase)|pin|network|wi-?fi|name)\b/i.test(typed)?null:parseQrNext(spelled,qrLately.get(current()?.messages.at(-1)))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
     answerLocally(qt,kept,qrAnswer(qrWish),"qr",options);const {password:_,...fields}=qrWish.fields;qrLately.set(qt.messages.at(-1),{kind:qrWish.kind,fields});qrView.open(qrWish);return;}}
   // Only a card to be made: "write a card" and "what do I write in one" are answered with the words alone.
@@ -6478,12 +6485,12 @@ async function sendMessage(options={}){
   // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
   const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
   if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
-  const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(content,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
+  const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(spelled,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))})??parseRoomTalk(typed,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
   if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
-  const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"&&posterView.begun?parsePosterNext(content,true):null;
+  const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"&&posterView.begun?parsePosterNext(spelled,true)??parsePosterNext(typed,true):null;
   if(posterNext){const pt=current(),told=await posterView.change(posterNext);if(told){answerLocally(pt,content,told,"poster",options);return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
@@ -6498,7 +6505,7 @@ async function sendMessage(options={}){
   if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
-  const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(content,true):null;
+  const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(spelled,true)??parseCardNext(typed,true):null;
   if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
   if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});viewLately.set(gt.messages.at(-1),songWish);songbookView.open(songWish);return;}}
@@ -6519,7 +6526,7 @@ async function sendMessage(options={}){
   if(resumeWish){const rt=current();if(rt){const was=resume.begun,filled=resumeWish.facts?tellResume(resumeWish.facts,resume,{owner:ownerNameFromNotes(state.memory)??""}):null;answerLocally(rt,content,filled?.text??resumeAnswer(resumeWish,{begun:was}),"resume",options);resumeLately.set(rt.messages.at(-1),filled?.lately??{});resumeView.open(resumeWish);return;}}
   const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
   // "My name is John and I worked at Home Depot for 5 years": more than one thing in a breath.
-  const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
+  const resumeTold=resumeFree?parseResumeTalk(spelled,resume.now,resumeNow)??parseResumeTalk(typed,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
   if(resumeTold){const rt=current();if(rt){
     const owner=ownerNameFromNotes(state.memory)??"",told=resumeTold.do==="facts"?tellResume(content,resume,{owner}):answerResumeTalk(resumeTold,resume,{owner,lately:resumeNow});
     answerLocally(rt,content,told.text,"resume",options);resumeLately.set(rt.messages.at(-1),told.lately);
@@ -6545,7 +6552,7 @@ async function sendMessage(options={}){
   // FAMILY-TALK-1: "my mom is Linda Cole" and "she was born in 1950" are about the tree while it is open, or right after she spoke of it.
   const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null;
   const familyWish=familyFree?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
-  const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?null:familyNow&&parseFamilyTalk(content,family,familyNow);
+  const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?null:familyNow&&(parseFamilyTalk(spelled,family,familyNow)??parseFamilyTalk(typed,family,familyNow));
   if(familyTold||familyWish){const ft=current();if(ft){
     const told=familyTold?answerFamilyTalk(familyTold,family,{locale:LOCALE,owner:ownerNameFromNotes(state.memory)??"",lately:familyNow}):answerFamily(familyWish,family,{locale:LOCALE});
     answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),told.lately??{person:told.person??"",...(familyNow?.pending?.rows&&!family.size?{pending:familyNow.pending}:{}),...(told.added?{steps:1}:{}),...(told.sides?{pending:{sides:told.sides,rows:[{...familyWish,at:family.me}]}}:{})});
@@ -6556,7 +6563,7 @@ async function sendMessage(options={}){
   const scoreHere={lately:scoresView.isOpen||current()?.messages.at(-1)?.source==="scores"};
   const scoreWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseScoreRequest(content,scores,scoreHere)??parseScoreRequest(said,scores,scoreHere):null;
   if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
-  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(content):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
+  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(spelled)??hearWheel(typed):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
   if(wheelWish){
     const wt=current();
     if(wt){
@@ -6616,8 +6623,10 @@ async function sendMessage(options={}){
   if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);if(bookWish.action!=="shelf")viewLately.set(bt.messages.at(-1),{read:true,id:bookWish.id});void books.open(bookWish);return;}}
   const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
   if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);viewLately.set(lt.messages.at(-1),libraryWish.action==="get"?{read:true}:{found:true});void books.library(libraryWish);return;}}
+  // A code has one look, so that every phone can read it: said, instead of a talk about colors.
+  if(pageNext&&qrLately.has(current()?.messages.at(-1))){const look=qrLook(spelled);if(look){const qt=current(),held=qrLately.get(qt.messages.at(-1));answerLocally(qt,content,look,"qr",options);qrLately.set(qt.messages.at(-1),held);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
-  const passwordNext=!passwordWish&&pageNext?parsePasswordNext(content,passwordLately.get(current()?.messages.at(-1))):null;
+  const passwordNext=!passwordWish&&pageNext?parsePasswordNext(spelled,passwordLately.get(current()?.messages.at(-1)))??parsePasswordNext(typed,passwordLately.get(current()?.messages.at(-1))):null;
   if(passwordNext?.copy){const pt=current(),was=passwordLately.get(pt.messages.at(-1));answerLocally(pt,content,"I don't copy it from the chat, because it isn't in here. Press Copy beside it on the page. A page that was closed has forgotten it: say “another one” for a new one.","password",options);passwordLately.set(pt.messages.at(-1),was);return;}
   if(passwordWish??passwordNext){const pt=current(),wish=passwordWish??passwordNext;if(pt){answerLocally(pt,content,passwordAnswer(wish),"password",options);passwordLately.set(pt.messages.at(-1),wish);passwordView.open(wish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
@@ -6884,7 +6893,7 @@ async function sendMessage(options={}){
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
   if(marketsRequest){const mt=current();if(mt&&await handleMarketsRequest(marketsRequest,content,mt,options))return;}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??followWeather(turnedTo(said),weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){await handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}

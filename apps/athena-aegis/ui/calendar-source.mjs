@@ -257,7 +257,7 @@ export function parseCalendarRequest(content, now) {
 // count only right after she put something there.
 const DROP_CALLED = /^(?:cancel|delete|remove|scrap|drop|take off|skip|(?:there(?:'s| is|s) )?no)\s+(?:all\s+(?:of\s+)?|every\s+)?(?:my\s+|the\s+|that\s+)?(.{2,60}?)(?:\s+(?:thing|one|entry))?$/i;
 const FIX = /^(?:(?:no|nope|oh|sorry|wait|oops|actually|i mean|i meant)[,.]?\s+)+/i;
-const FIX_TO = /^(?:(?:it'?s|its|it is|that'?s|thats|make (?:it|that)|move (?:it|that) to|change (?:it|that) to|put (?:it|that) on|it should be|should be|it was supposed to be)\s+)?(?:actually\s+)?(?:(?:on|at|for)\s+)?(.{2,60}?)(?:\s+(?:instead|not \w+))*$/i;
+const FIX_TO = /^(?:(?:it'?s|its|it is|that'?s|thats|make (?:it|that)|move (?:it|that) to|change (?:it|that) to|put (?:it|that) on|it should be|should be|it was supposed to be)\s+)?(?:actually\s+)?(?:(?:on|at|for)\s+)?(.{1,60}?)(?:\s+(?:instead|not \w+))*$/i;
 // "N every saturday after that", "make it weekly", "only till june": right after she put it there.
 const AGAIN = /^(?:(?:and|n|then|also|ok|please|have (?:it|that)|let (?:it|that)|make (?:it|that)|set (?:it|that)(?: to)?|do (?:it|that)|put (?:it|that)(?: on)?|repeat(?:s|ing)?(?: (?:it|that))?|same(?: (?:thing|time))?|it(?:'s| is)?|its|that(?:'s| is)?|happens?)[, ]+)*/i, AFTER = /\b(?:after (?:that|this)|from (?:then|now|there) on|as well|too|also|please|repeat(?:ing|s)?|again|onwards?|forever|same time)\b/gi;
 const BARE_HOUR = /^(?:(?:make|move|change|push|switch|put) (?:it|that)(?: (?:back|up))?(?: to| at)? |(?:to|at) )?(?:at )?(1[0-2]|[1-9])(?::?([0-5]\d))?(?: instead)?$/i;

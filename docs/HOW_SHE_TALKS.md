@@ -203,6 +203,14 @@ part in, on the PC too: a neighbor's noise got "explain that Lily loves horses
 and needs rest". They may come in when the owner speaks of food, a trip, a gift,
 a weekend or the family (`INVITED`), or named them.
 
+## Facts of every day
+
+Ask the small models 40 plain questions about the house and a dozen answers are
+wrong in a calm voice: black tomatoes have bacteria, water goes by "the label on
+your bottle", an egg is tested by knocking on it. ASKED-OFTEN-1
+(`ui/asked-often.mjs`) answers those itself, from sources named at the top of
+the file. Before adding one, ask both models: what they get right stays theirs.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

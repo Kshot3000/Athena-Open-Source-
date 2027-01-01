@@ -240,7 +240,7 @@ export function whereTo(content, { bare = false } = {}) {
   // A town, a country or a landmark: God's Eye flies there.
   if (way) {
     const sure = /^(?:take|bring|go|get|fly|move|send|head)/i.test(way[1]) && /to$/i.test(way[1]), town = cut(way[2]).replace(/ (?:on|in|with|using) (?:the |your |my )?(?:god'?s? eye|gods eye|globe|world(?: view)?|map)$/i, "");
-    if ((sure || /^(?:show|see|pull|bring|look at|view|open|visit)/i.test(way[1])) && isPlace(town, sure || town !== cut(way[2]))) return { ask: `/world fly me to ${capitals(town.replace(/^the /i, ""))}`, town: true };
+    if ((sure || /^(?:show|see|pull|bring|look at|view|open|visit)/i.test(way[1])) && !/^jupiter$/i.test(town) && isPlace(town, sure || town !== cut(way[2]))) return { ask: `/world fly me to ${capitals(town.replace(/^the /i, ""))}`, town: true };
     // The other screens listen for "show me": "pull up the heart", "let me see Saturn".
     if (/^(?:pull|bring)(?: me)? up$/i.test(way[1]) || /^see$/i.test(way[1]) && /\blet (?:me|us) see\b/i.test(raw)) return { ask: `show me ${cut(way[2])}`, soft: true };
   }
