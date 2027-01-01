@@ -340,3 +340,12 @@ wedding without money, a card declined at the store, a forgotten anniversary, a 
 a strict boss, losing weight and loving bread, "am I weird", 1000 dollars and some debt, the
 question about Santa, slow Wi-Fi. "Am I weird" keeps quiet when a line before it says
 something heavier: then care answers, not this.
+
+STRAIGHT-TALK-1 (`ui/straight-talk.mjs`): worries where a wrong word does harm. "I hate my
+body" (never a word about weight), no heat and a landlord who does nothing, a parent in the
+hospital five hours away, saying sorry after two years, a teenager who fails math and takes no
+help, "my phone is listening to me", hives from nobody knows what, two tastes and one baby
+name, the phone first thing in the morning, learning to cook, an interview and nothing to
+wear. The phone's model had made a gas leak out of "it's freezing in here", because the facts
+beside the question spoke of a gas smell. So a follow-up about something broken gets its facts
+without that sentence; the first list says it, and "I smell gas" has its own answer.
