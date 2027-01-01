@@ -20,6 +20,8 @@ The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4
 
 Some questions could mean something else: "What's on Friday?", "When is the dentist?". Those are answered from the calendar only when it holds something that fits. Otherwise they go to her model like any other question.
 
+Counting (COUNT-UP-2, `ui/kept-figures.mjs`): "how many hours am I busy this week" (two things at one hour count once), "what comes after the dentist", "how long between the dentist and lunch with Maria", "what's my busiest day", "which days are free this week", "how many team meetings are there in January".
+
 ## Putting something on it
 
 Said the way people say it (CAL-TALK-2, `ui/calendar-add.mjs`; PC_TEST 4.195):

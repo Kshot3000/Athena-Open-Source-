@@ -6755,6 +6755,7 @@ export default {
   "This picture is very long, so she reads its writing first.": "Esta imagem é muito longa, por isso ela lê primeiro o texto.",
   "One moment, she is still reading the writing in the picture.": "Um momento, ela ainda está lendo o texto da imagem.",
   "Nobody could read that color on this background. Tell me another one, or change the background first.": "Neste fundo ninguém conseguiria ler essa cor. Diga outra, ou mude primeiro o fundo.",
+  "{} costs {}, {}. That is {} a month, {} a year.": "{} custa {}, {}. São {} por mês, {} por ano.",
   "I can't reach the internet right now.": "Não consigo acessar a internet agora.",
   "This source can't be reached right now.": "Não dá para acessar esta fonte agora.",
   "{} is not answering right now.": "{} não está respondendo agora.",

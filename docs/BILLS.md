@@ -37,6 +37,8 @@ The sentences are in English only. The page and her answers have all six languag
 - Bills in two moneys are added up apart. Up to 60 bills.
 - "What bills do I have" and "what bills are due this month" name every one: up to four in the sentence, more as a list. Property, school, car and estimated taxes are bills; a refund or the pay is not (FULL-TOOLS-1).
 
+"How much are my bills without the rent", "how much is Netflix plus my phone", "what percent of my bills is rent", "how much should I set aside a month for my car insurance" and "do I have enough for my bills with 500 dollars" are added up in `ui/kept-figures.mjs` (COUNT-UP-2), from the bills alone. A weekly bill is also said by the month and the year.
+
 ## A reminder
 
 **On the day** or **The day before**, at 9 in the morning, makes an ordinary repeating reminder. It is in **Reminders** like any other, goes along when the bill gets another name or day, goes when it is deleted, and comes back with **Undo**. It also rings when the bill is paid already. For a bill on the 31st, "the day before" is the 30th.
