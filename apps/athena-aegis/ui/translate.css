@@ -21,8 +21,9 @@ dialog.translate .translate-side[data-flow=out] {border-color:var(--a-light)}
 .translate-head small {font-size:var(--a-type-small);color:var(--a-ink-3)}
 .translate-state {margin-left:auto;padding-right:calc(8*var(--a-px));color:var(--a-light);font-size:var(--a-type-small)}
 .translate-room {flex:1;min-height:0;position:relative}
-.translate-log {position:absolute;inset:0;list-style:none;overflow:auto;margin:0;padding:calc(6*var(--a-px)) calc(22*var(--a-px)) calc(12*var(--a-px));display:flex;flex-direction:column;gap:calc(14*var(--a-px))}
-.translate-log li:first-child {margin-top:auto}
+.translate-log {position:absolute;inset:0;list-style:none;overflow:auto;margin:0;padding:calc(12*var(--a-px)) calc(4*var(--a-px));display:flex;flex-direction:column;gap:calc(12*var(--a-px));scrollbar-gutter:stable both-edges;-webkit-mask:linear-gradient(transparent,#000 calc(12*var(--a-px)),#000 calc(100% - 12*var(--a-px)),transparent);mask:linear-gradient(transparent,#000 calc(12*var(--a-px)),#000 calc(100% - 12*var(--a-px)),transparent)}
+/* A short talk stands in the middle, by her orb; a long one fills the half and fades out under its edge. */
+.translate-log li:first-child {margin-top:auto}.translate-log li:last-child {margin-bottom:auto}
 /* Nothing said yet: a greeting and three things to say, as many as there is room for. */
 .translate-none {position:absolute;inset:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(26*var(--a-px));padding:0 calc(16*var(--a-px));text-align:center}
 .translate[data-said] .translate-none {display:none}
@@ -34,16 +35,31 @@ dialog.translate button.translate-idea:hover {color:var(--a-ink);background:var(
 @container (max-height:215px) {.translate-idea:nth-child(n+3) {display:none}}
 @container (max-height:160px) {.translate-idea:nth-child(n+2) {display:none}}
 @container (max-height:104px) {.translate-ideas {display:none}}
-.translate-log li {display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px calc(10*var(--a-px));font-size:var(--a-type-lead);line-height:1.4;color:#dce8f0;overflow-wrap:anywhere}
-.translate-log li>span:first-child {flex:1 1 60%}
-.translate-log li[data-own=true] {color:#a9c0cf;font-size:var(--a-type)}
-.translate-log li[data-own=false]:last-child,.translate-log li[data-own=false]:nth-last-child(2):has(+[data-own=true]) {font-size:clamp(calc(24*var(--a-px)),2.5vw,calc(36*var(--a-px)));line-height:1.28;color:#fff}
-.translate-log small {flex-basis:100%;font-size:var(--a-type-small);color:#ffd7a0}
-.translate-log .translate-soon {color:#a9c0cf}
+/* TRANSLATE-TALK-1: blue is what this person said, the gold rim is what she says to them. */
+.translate-log li {position:relative;flex:none;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;align-content:center;gap:calc(4*var(--a-px)) calc(12*var(--a-px));padding:calc(12*var(--a-px)) calc(10*var(--a-px)) calc(12*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);font-size:var(--a-type-lead);line-height:1.4;color:var(--a-ink);overflow-wrap:anywhere;transition:border-color .4s,box-shadow .4s}
+.translate-log li>span:first-child {min-width:0;grid-column:1;align-self:center}
+.translate-log li[data-own=true] {background:#7fb2ff14;color:var(--a-ink-2)}
+.translate-log li[data-own=false] {border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.translate-log li[data-own=true][data-now] {border-color:var(--a-light)}
+.translate-log li[data-own=false][data-now] {border-color:var(--a-gold);box-shadow:0 0 calc(26*var(--a-px)) #f1cc7438}
+.translate-log li:last-child {color:var(--a-ink)}
+.translate-log li[data-own=false]:last-child,.translate-log li[data-own=false]:nth-last-child(2):has(+[data-own=true]) {font-size:clamp(calc(24*var(--a-px)),2.3vw,calc(36*var(--a-px)));line-height:1.28;color:#fff}
+/* A long sentence is a little smaller, so that the whole of it is in sight. */
+.translate .translate-log li[data-long][data-own=false]:is(:last-child,:nth-last-child(2):has(+[data-own=true])) {font-size:clamp(calc(20*var(--a-px)),1.7vw,calc(28*var(--a-px)));line-height:1.35}
+.translate-log small {grid-column:1/-1;justify-self:start;padding:calc(3*var(--a-px)) calc(12*var(--a-px));border:1px solid #ffd7a066;border-radius:var(--a-pill);font-size:var(--a-type-small);line-height:1.4;color:#ffd7a0}
+.translate-log .translate-soon {color:var(--a-ink-2);font-size:var(--a-type-lead)}
+.translate-soon:not(.translate-lost)::after {content:"";display:inline-block;width:1.5em;height:.3em;margin-left:.5em;vertical-align:.12em;background:radial-gradient(circle closest-side,var(--a-gold) 90%,transparent) 0 0/.5em 100%}
+:root[data-motion=running] .translate-soon:not(.translate-lost)::after {animation:translate-wait 1.2s steps(4,jump-none) infinite}
+@keyframes translate-wait {from {clip-path:inset(0 100% 0 0)}to {clip-path:inset(0)}}
+:root[data-contrast=more] .translate :is(.translate-log li,.translate-start) {border-color:#fff}
 .translate [contenteditable]:hover {outline:1px dashed #62e5ff90;outline-offset:3px;border-radius:3px}
 .translate [contenteditable]:focus {outline:2px solid #62e5ff;outline-offset:3px;border-radius:3px;background:#62e5ff14}
-.translate .translate-play {width:calc(44*var(--a-px));padding:0;flex:none;border-color:transparent;background:none;display:grid;place-items:center}
-.translate-play::before {content:"";border:solid transparent;border-width:calc(8*var(--a-px)) 0 calc(8*var(--a-px)) calc(13*var(--a-px));border-left-color:#f0d9a6}
+dialog.pulse.translate .translate-log li button {width:var(--a-tap);min-width:0;min-height:var(--a-tap);padding:0;border:1px solid transparent;border-radius:50%;background:none;display:grid;place-items:center}
+dialog.pulse.translate .translate-log li button.translate-play {border-color:#e9bd6280;background:#050b1866}
+dialog.pulse.translate .translate-log li button:hover {background:var(--a-raised)}
+.translate-log button::before {content:"";width:calc(20*var(--a-px));height:calc(20*var(--a-px));background:var(--a-ink-3);-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
+.translate-mend {--sign:url(./assets/olympus/app-write.svg)}
+.translate-play {--sign:url(./assets/olympus/app-voice.svg)}.translate-log .translate-play::before {background:var(--a-gold)}
 .translate-foot {display:flex;align-items:center;gap:calc(8*var(--a-px));margin:0;padding:calc(8*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px))}
 .translate-foot input {flex:1 1 0;width:auto;min-width:0;min-height:var(--a-tap);box-sizing:border-box;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face);padding:calc(8*var(--a-px)) calc(14*var(--a-px))}
 .translate-foot input::placeholder {color:var(--a-ink-3);opacity:1}
@@ -69,9 +85,9 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
  .translate-sides {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:calc(40*var(--a-px));inset-inline:calc(10*var(--a-px))}
  .translate-side:first-child {order:2}
  .translate[data-facing] .translate-side:last-child {transform:rotate(180deg)}
- .translate-head {padding:calc(6*var(--a-px)) calc(8*var(--a-px)) 0}.translate-foot {padding:calc(6*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px))}.translate-log {padding:4px calc(16*var(--a-px)) calc(8*var(--a-px));gap:calc(9*var(--a-px))}
+ .translate-head {padding:calc(6*var(--a-px)) calc(8*var(--a-px)) 0}.translate-foot {padding:calc(6*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px))}.translate-log {padding:calc(10*var(--a-px)) calc(8*var(--a-px));gap:calc(8*var(--a-px));scrollbar-gutter:auto}.translate-log li {padding:calc(6*var(--a-px)) calc(4*var(--a-px)) calc(6*var(--a-px)) calc(14*var(--a-px))}
  .translate-none {gap:calc(16*var(--a-px))}
- .translate-log li {font-size:var(--a-type)}.translate-log li[data-own=true] {font-size:var(--a-type-small)}
+ .translate-log li {font-size:var(--a-type)}
  .translate-orb {display:none}
  /* What it is for stands where news about it stands, until there is some. */
  .translate-hint {top:auto;left:calc(10*var(--a-px));right:calc(10*var(--a-px));bottom:calc(68*var(--a-px));width:auto;transform:none;line-height:1.3}.translate[data-tells] .translate-hint {display:none}
@@ -105,4 +121,4 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
   content:"";display:inline-block;width:1.4em;height:1em;background:var(--a-gold);
   clip-path:polygon(0 32%,25% 32%,50% 0,50% 100%,25% 68%,0 68%,0 32%,65% 32%,75% 18%,100% 50%,75% 82%,65% 68%,80% 50%,65% 32%)
 }
-:root[data-motion=paused] dialog.translate .translate-side {transition:none}
+:root[data-motion=paused] dialog.translate :is(.translate-side,.translate-log li) {transition:none}

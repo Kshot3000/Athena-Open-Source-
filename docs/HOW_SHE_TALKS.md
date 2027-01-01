@@ -406,3 +406,30 @@ blues and their two weeks, the doctor or midwife, the free line for mothers, and
 emergency. A crying baby, a loss and a birth years ago stay out of it. MEDICINE-WHEEL-1
 (`ui/medicine-wheel.mjs`): a medicine that makes dizzy or sleepy, and then the car. A flat tire on a
 highway gets the steps of a breakdown there, and no jack.
+
+PET-SICK-1 (`ui/pet-sick.mjs`): a dog or cat that throws up or has the runs. Now (blood, a hard belly,
+retching with nothing coming up, can't stand), today (often, won't eat, very young or old), or watched at
+home, also over several lines. A pet is never sent to 911.
+
+FACE-TO-FACE-1 (`ui/face-to-face.mjs`): what has to be said to somebody. A wedding without an
+invitation, a child and the dentist, pounds since the last cigarette, a loud neighbor, a son who wants
+to quit college, interrupting, a boss who texts at ten, a house as a gift.
+
+FAIR-SHARE-1 (`ui/fair-share.mjs`): a lie about a grade, advice nobody asked for, earning less than the new
+colleague, a friend who always cancels, a couple and money, a brother after five years, a first phone at
+ten, and what comes after "I dropped my phone in the toilet". Nobody is told to call somebody who hurt them.
+
+## The first line, on the phone
+
+FIRST-WORDS-1 (`ui/first-words.mjs`): most talks begin with telling, and the small model often took the
+wrong end of it. About 75 such lines get one or two right sentences at once, with the question the talk
+goes on with. app.js asks it last, after every tool and every other reader; only on the phone, never for
+a child's profile, a document or a big brain. A line there is short, ends with a question, and bends its
+words to the person ("do they", "does he"). Nobody's own loss and no body in danger gets one. Two general
+cures in the small model's instructions (an example talk, a note to take both lines together) were tried
+on sixteen talks and brought nothing.
+
+SECOND-WORDS-1 (`secondWords` in the same file): the owner answers that question, and the advice the app has
+for the talk comes by itself, without "what do I do". It asks `carriedAnswer`, so no list of talks is kept
+twice. Nobody who is "just venting" gets one, and nobody who tells of a death, blows or an illness. Asked for
+afterwards, the same advice isn't read out again: a yes-or-no question gets its first sentences.

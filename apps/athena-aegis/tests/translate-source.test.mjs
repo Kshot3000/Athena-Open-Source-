@@ -45,6 +45,7 @@ test("every language has a greeting, and an empty half shows it", () => {
   assert.equal(T.LANGUAGES.es.hello, "Hola"); assert.equal(T.LANGUAGES.ja.hello, "こんにちは");
   const view = read("../ui/translate-view.mjs"), css = read("../ui/translate.css");
   assert.match(view, /make\("p", "translate-hello", l\.hello\)/); assert.match(view, /side\.none\.lang = l\.code/);
+  assert.match(view, /align\(\); showLast\(\)/, "a sentence and its translation stand at one height, the newest in sight"); assert.match(css, /data-motion=running\] \.translate-soon/, "nothing blinks when motion is off");
   assert.match(css, /\.translate\[data-said\] \.translate-none \{display:none\}/, "shown only while nothing was said, and beside the talk, not a line of it");
 });
 

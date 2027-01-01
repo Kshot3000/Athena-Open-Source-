@@ -7,7 +7,9 @@ Two people who speak different languages talk, and Athena stands between them. S
 1. Each person has a half of the screen in their own language, buttons included. On a phone the far half is turned round, so the phone can lie between you.
 2. Athena hears which of the two languages is being spoken. If she gets it wrong, that person presses **Speak** on their half first.
 3. The model on this device translates. The translation is shown large, and spoken in her own voice where she can say that language.
-4. Anyone can correct a misheard word by clicking it; she translates the line again. You can also type in your own half, or press the arrow beside a line to hear it again.
+4. Anyone can correct a misheard word by clicking it or the pen beside it; she translates the line again. You can also type in your own half, or press the loudspeaker beside a line to hear it again.
+
+What a person said stands on a quiet blue card, what the other one said to them on a brighter card with a gold rim (TRANSLATE-TALK-1). The newest is the largest. On a PC a sentence and its translation stand side by side at one height and scroll together. The pair she is working on or saying is lit.
 
 Before anything is said, each half greets in its language ("Hello", "Hola"), so two people see at once whose half is whose, and offers three sentences to press ("Where is the restroom?"). Both go with the first line. An AI wrote the sentences, and no native speaker has read them. Her model translates them like anything else. Typing and the sentences work without the download below. **Start listening** is the one gold button until she listens.
 

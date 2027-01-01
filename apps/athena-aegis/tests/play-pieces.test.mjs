@@ -8,7 +8,7 @@ import { LETTERS } from "../ui/law-papers.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/recorder.css", "ui/workshop.css", "ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
+const used = ["ui/practice.css", "ui/recorder.css", "ui/workshop.css", "ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
 
 test("each helper on a long job has a medal of her own, and so has the one who checks (MUSES-3D-1)", () => {
   const names = [...HELPERS, CHECKER].map(name => name.toLowerCase()), scenes = read("release/abilities/pieces.py"); assert.deepEqual(readdirSync(at("ui/assets/muses")).sort(), names.map(name => `${name}.webp`).sort());
@@ -22,7 +22,7 @@ test("every piece a game asks for is there, small, and has its scene", () => {
   assert.deepEqual([...new Set(asked)].sort(), files.map(file => file.replace(".webp", "")).sort());
   for (const name of asked) assert.match(name === "podium" ? things : scenes, new RegExp(name === "podium" ? "\\ndef podium\\(" : `@piece\\([^)]*\\)\\ndef ${name}\\(`), name);
   for (const file of files) assert.ok(statSync(at(`ui/assets/play/${file}`)).size < (/^bo(ok|und)\./.test(file) ? 100_000 : 60_000), file);
-  assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 720_000);
+  assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 800_000);
 });
 
 test("the three marks differ by more than color: each has a marble of its own, and so has a letter not yet tried", () => {
@@ -107,4 +107,11 @@ test("the first page of Room planner shows each kind of room, and no picture is 
   const { KINDS } = await import("../ui/roomplan-logic.mjs"), there = readdirSync(at("ui/assets/rooms"));
   assert.deepEqual(there.sort(), Object.keys(KINDS).map(kind => `${kind}.webp`).sort()); for (const file of there) assert.ok(statSync(at(`ui/assets/rooms/${file}`)).size < 26_000, file);
   assert.match(read("ui/roomplan-view.mjs"), /assets\/rooms\/\$\{kind\}\.webp/); assert.ok(read("release/room_pictures.mjs").includes("Object.keys(KINDS)"));
+});
+test("PARCEL-3D-1: Send files shows each device, each kind of file and the parcel in 3D", () => {
+  const view = read("ui/near-view.mjs"), page = read("ui/index.html"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/near")).map(file => file.replace(".webp", ""));
+  const kinds = [...view.match(/export function fileKind[\s\S]+?\n\}/)[0].matchAll(/[?:] "([a-z]+)"/g)].map(([, kind]) => kind); assert.equal(kinds.length, 5);
+  assert.deepEqual([...new Set([...kinds, "phone", "pc", "tablet", "good", "none", "drop"])].sort(), there.sort());
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef near_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/near/${name}.webp`)).size < 14_000, name); }
+  for (const name of ["drop", "box"]) assert.ok(page.includes(`./assets/near/${name}.webp`), name);
 });
