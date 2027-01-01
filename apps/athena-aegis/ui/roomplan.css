@@ -1,6 +1,6 @@
 /* ROOM-PLAN-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .roomplan {background:var(--a-night);-webkit-tap-highlight-color:transparent}
-.roomplan::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1766,#030a1708 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.26}
+.roomplan::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 .roomplan h2:focus {outline:none}
 .roomplan :is(p,h3) {margin:0}
 .roomplan[open] {isolation:isolate;display:grid;grid-template:"bar bar" auto "main side" minmax(0,1fr) "main acts" auto/minmax(0,1fr) calc(360*var(--a-px));gap:calc(12*var(--a-px)) calc(24*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
