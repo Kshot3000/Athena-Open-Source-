@@ -1,4 +1,5 @@
 /** PRIVACY-1: the Privacy page. */
+import { dressSign } from "./signs.mjs";
 import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
 import { olympusMark } from "./olympus-entities.mjs";
 
@@ -28,8 +29,8 @@ export function createPrivacy(root, host) {
     return false;
   }
   /** The app's own mark of a screen or a site, beside its name. */
-  const glyph = icon => { const node = make("span", "oly-glyph"); node.style.setProperty("--icon", icon); node.setAttribute("aria-hidden", "true"); return node; };
-  const markOf = kind => glyph(`url(./assets/olympus/app-${{ chats: "sessions", tasks: "skills", places: "places", visits: "now" }[kind.id] ?? olympusMark({ ref: { app: { target: kind.open } } })}.svg)`);
+  const glyph = name => dressSign(make("span", "oly-glyph"), name);
+  const markOf = kind => glyph({ chats: "sessions", tasks: "skills", places: "places", visits: "now" }[kind.id] ?? olympusMark({ ref: { app: { target: kind.open } } }));
   /** Quiet until it is pressed: a bin beside each line, and words for what is asked next. */
   const bin = (id, label, act) => { const node = danger(id, "Delete", label, act); if (sure !== id) { node.classList.add("privacy-bin"); node.title = "Delete"; node.innerHTML = BIN; } return node; };
   const danger = (id, text, label, act) => { const node = button(sure === id ? "Delete for good?" : text, sure === id ? `Delete for good: ${label}` : `${text}: ${label}`, async () => { if (confirmed(id)) await act(); }, "privacy-delete"); node.dataset.sure = id; return node; };
@@ -80,7 +81,7 @@ export function createPrivacy(root, host) {
       if (today !== last) { lines.push(make("li", "privacy-day", today)); last = today; }
       const row = make("li"), more = make("details"), head = make("summary"), words = make("span");
       words.append(make("strong", "", line.site), make("small", "", line.words ? `${line.why}: “${line.words}”` : line.why));
-      head.append(glyph(`url(./assets/olympus/app-${markFor(line.why)}.svg)`), words, make("time", "", line.times > 1 ? `${clock(line.last)} · ${line.times} times` : clock(line.last)));
+      head.append(glyph(markFor(line.why)), words, make("time", "", line.times > 1 ? `${clock(line.last)} · ${line.times} times` : clock(line.last)));
       more.append(head, make("code", "", line.address)); row.append(more); lines.push(row);
     }
     ui.online.replaceChildren(...lines);

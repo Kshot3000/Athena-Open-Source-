@@ -2,6 +2,7 @@
 
     python release/abilities/pack.py <folder> ui/assets/abilities           640 x 400, for the cards
     python release/abilities/pack.py <folder of --clear> ui/assets/start    the things alone, for first pages
+    python release/abilities/pack.py <folder of --clear> ui/assets/signs    the same as small signs for lists (SIGNS-3D-1)
 """
 import io, sys
 from pathlib import Path
@@ -12,10 +13,10 @@ def sign_of(im, name):
     to = home.parent / "signs" / f"{name}.webp"; to.parent.mkdir(exist_ok=True); square.save(to, "WEBP", quality=84, alpha_quality=80, method=6); print(f"signs/{to.name} {to.stat().st_size} B")
 
 
-source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; total = 0
+source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; signs = home.name == "signs"; total = 0
 for file in sorted(source.glob("*.png")):
     im = Image.open(file); to = home / f"{file.stem}.webp"; most = 78_000 if alone else 29_000
-    if alone and file.stem.startswith("set-"): sign_of(im, file.stem[4:]); continue
+    if signs: sign_of(im, file.stem.removeprefix("set-")); continue
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")
     if sign: to = home.parent / "track" / f"{file.stem[6:]}.webp"; to.parent.mkdir(exist_ok=True); most = 26_000
@@ -37,7 +38,8 @@ for file in sorted(source.glob("*.png")):
 if home.name == "abilities":
     (home / "small").mkdir(exist_ok=True)
     for file in sorted(home.glob("*.webp")): Image.open(file).convert("RGB").resize((168, 105), Image.LANCZOS).save(home / "small" / file.name, "WEBP", quality=82, method=6)
-# Four of them are things that other pages show large.
-if alone:
+# Many of them are things that other pages show large. The tools that stand here in neither list are rendered with --clear from the scene of their card.
+if signs:
     for name, large in {"privacy": "lock-shield", "memory": "memory-owl", "chats": "memory-answers", "permissions": "memory-place"}.items(): sign_of(Image.open(home.parent / "shelves" / f"{large}.webp"), name)
+    for name in "beats bills collage cook family flash habits home jobs law lessons lists mail map meeting movie offline pdf photos practice prompter qr recorder room roomplan scan scores sheet sites watch wiki words workshop writer".split(): sign_of(Image.open(home.parent / "start" / f"{name}.webp"), name)
 print(f"{total / 1e6:.2f} MB")

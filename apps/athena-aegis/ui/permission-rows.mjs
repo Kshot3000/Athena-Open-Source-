@@ -2,6 +2,7 @@
 // be allowed, sorted by what it touches, and under its name what the choice
 // means right now. It only draws: the gate (tool-layer.mjs) and the rule for
 // what always waits for a yes (agent-tools.mjs) decide, as before.
+import { dressSign } from "./signs.mjs";
 import { TOOLS } from "./tool-layer.mjs";
 import { ALWAYS_ASK } from "./agent-tools.mjs";
 
@@ -40,7 +41,7 @@ const make = (tag, className, text) => { const node = document.createElement(tag
 export function drawPermissions(box, { permissions, windows, offline, choose }) {
   const row = id => {
     const line = make("div", "tool-row"), sign = make("span", "oly-glyph"), copy = make("div", "tool-copy"), name = make("strong", "", TOOLS[id].label), says = make("small"), choice = make("div", "oly-choice");
-    sign.style.setProperty("--icon", `url(./assets/olympus/app-${SIGNS[id]}.svg)`); sign.setAttribute("aria-hidden", "true");
+    dressSign(sign, SIGNS[id]);
     name.id = `tool-perm-${id}`; says.id = `tool-says-${id}`; says.setAttribute("aria-live", "polite");
     choice.setAttribute("role", "radiogroup"); choice.setAttribute("aria-labelledby", name.id); choice.setAttribute("aria-describedby", says.id);
     const show = permission => { line.dataset.choice = permission; says.textContent = saysOf(id, permission, offline); };

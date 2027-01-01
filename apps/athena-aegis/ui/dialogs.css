@@ -43,14 +43,14 @@
 .oly-pref small{font-size:var(--a-type-small);color:var(--a-ink-3)}
 /* Tool permissions: what she may do, and in words what the choice means. The choices stand under each other, whether there are two or three. */
 .tool-promise{display:flex;align-items:center;gap:var(--a-gap-3);margin:0;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.5}
-.tool-promise .oly-glyph{width:1.6em;height:1.6em;color:var(--a-gold)}
+.tool-promise .oly-glyph{width:calc(var(--a-u)*2.5);height:calc(var(--a-u)*2.5)}
 .tool-group{margin-top:var(--a-gap-4)}
 .oly-prefs .tool-group h3{margin:0 0 var(--a-gap-2) var(--a-gap-1);color:var(--a-ink-2);font:600 var(--a-type)/1.4 var(--a-face)}
 .tool-group .oly-pref{padding-block:0}
 .oly-pref .tool-row{display:grid;grid-template-columns:auto minmax(0,1fr) calc(var(--a-u)*16);align-items:center;gap:var(--a-gap-2) var(--a-gap-4);padding:var(--a-gap-3) 0}
 .oly-pref .tool-row+.tool-row{border-top:1px solid var(--a-line)}
-.tool-row .oly-glyph{width:1.6em;height:1.6em;color:var(--a-light);transition:color var(--a-quick)}
-.tool-row[data-choice=deny] .oly-glyph{color:var(--a-ink-3)}
+.tool-row .oly-glyph{width:calc(var(--a-u)*2.6);height:calc(var(--a-u)*2.6);transition:opacity var(--a-quick)}
+.tool-row[data-choice=deny] .oly-glyph{opacity:.4}
 .tool-copy{display:grid}
 .tool-copy strong{color:var(--a-ink);font-size:var(--a-type);font-weight:600}
 .tool-row .oly-choice{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
@@ -230,10 +230,10 @@
 .skill-dialog #skill-choose button:is(.skill-use,.skill-new){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:var(--a-gap-3);padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);font-weight:400;text-align:left}
 .skill-dialog .skill-list .skill-use,.skill-dialog .skill-list .skill-use:hover{border-color:transparent}
 .skill-dialog #skill-choose .skill-new{width:100%;margin-top:var(--a-gap-3);border:1px dashed var(--a-line-strong)}
-:is(.skill-use,.skill-new) .oly-glyph{grid-row:1/3;align-self:center;width:1.7em;height:1.7em;color:var(--a-light)}
+:is(.skill-use,.skill-new) .oly-glyph{grid-row:1/3;align-self:center;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*2.7)}
 :is(.skill-use,.skill-new) strong{align-self:end;overflow-wrap:anywhere}
 .skill-dialog :is(.skill-use,.skill-new) small{color:var(--a-ink-2);line-height:1.45;text-wrap:balance;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.skill-use[aria-pressed=true] :is(.oly-glyph,small){color:var(--a-gold)}
+.skill-use[aria-pressed=true] small{color:var(--a-gold)}
 .skill-dialog .skill-list .skill-look{display:grid;place-items:center;align-self:stretch;width:var(--a-tap);padding:0;border-color:transparent;border-radius:var(--a-round-m)}
 .skill-look::before{content:"";width:.5em;height:.5em;border:solid var(--a-light);border-width:1.6px 1.6px 0 0;rotate:45deg;translate:-.12em 0}
 .skill-reader{display:grid;justify-items:start;margin-top:var(--a-gap-3)}

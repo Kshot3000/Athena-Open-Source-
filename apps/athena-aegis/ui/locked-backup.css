@@ -21,8 +21,8 @@
 .backup-answer {display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:var(--a-gap-4);padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:radial-gradient(ellipse 60% 120% at 0 50%,#8fe0ff1f,transparent) var(--a-card)}
 .backup-answer strong {grid-area:2/2;color:var(--a-ink);font:600 calc(var(--a-u)*1.25)/1.3 var(--a-face);text-wrap:balance}
 #backup .backup-answer p {grid-area:3/2;margin:2px 0 0}
-.backup-answer i {--sign:var(--a-gold);position:relative;display:grid;place-items:center;grid-row:1/-1;align-self:center;box-sizing:border-box;width:calc(var(--a-u)*4);height:calc(var(--a-u)*4);border:2px solid var(--sign);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sign) 22%,transparent),transparent 72%);color:var(--sign)}
-.backup-answer i .oly-glyph {width:calc(var(--a-u)*1.9);height:calc(var(--a-u)*1.9)}
+.backup-answer i {--sign:var(--a-gold);position:relative;display:grid;place-items:center;grid-row:1/-1;align-self:center;box-sizing:border-box;width:calc(var(--a-u)*4);height:calc(var(--a-u)*4);color:var(--sign)}
+.backup-answer i .oly-glyph {width:100%;height:100%}
 .backup-answer[data-sign=good] i {--sign:var(--a-good)}
 .backup-answer[data-sign=good] i::after {content:"";position:absolute;right:-5px;bottom:-5px;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);border:3px solid var(--a-panel);border-radius:50%;background:var(--sign)}
 .backup-answer[data-sign=good] i::before {content:"";position:absolute;z-index:1;right:calc(var(--a-u)*.75 - 2px);bottom:calc(var(--a-u)*.75 - 1px);width:calc(var(--a-u)*.32);height:calc(var(--a-u)*.65);border:solid var(--a-gold-ink);border-width:0 2.5px 2.5px 0;translate:50% 35%;rotate:40deg}
@@ -32,7 +32,7 @@
 .backup-inside ul {display:grid;gap:0 var(--a-gap-5);margin:0;padding:0;list-style:none}
 .backup-inside li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--a-gap-3);padding:var(--a-gap-2) 0;border-bottom:1px solid var(--a-line);color:var(--a-ink-2)}
 .backup-inside li strong {color:var(--a-ink);font-weight:600;font-variant-numeric:tabular-nums}
-.backup-inside li .oly-glyph {width:calc(var(--a-u)*1.2);height:calc(var(--a-u)*1.2);color:var(--a-gold)}
+.backup-inside li .oly-glyph {width:calc(var(--a-u)*1.9);height:calc(var(--a-u)*1.9)}
 .backup-inside li small {grid-column:2/-1;color:#ffd7a0}
 .backup-found li:last-child {border-bottom:0}
 .backup-rest {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--a-gap-3)}
@@ -54,7 +54,7 @@
 #backup .backup-file:is(:hover,[data-over]) {border-color:var(--a-light);background-color:var(--a-raised)}
 #backup .backup-file[data-over] {border-style:solid}
 #backup .backup-file:has(:focus-visible) {outline:2px solid #fff;outline-offset:2px}
-#backup .backup-file .oly-glyph {width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);color:var(--a-gold)}
+#backup .backup-file .oly-glyph {width:calc(var(--a-u)*3);height:calc(var(--a-u)*3)}
 #backup .backup-file strong {display:block;color:var(--a-ink);font-size:var(--a-type-lead);font-weight:600;overflow-wrap:anywhere}
 #backup .backup-file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 @media (hover:none) {#backup .backup-file small:not([data-chosen=true]) {display:none}}

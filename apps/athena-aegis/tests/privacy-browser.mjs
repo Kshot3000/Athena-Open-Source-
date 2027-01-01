@@ -55,9 +55,9 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   if (phone) assert.deepEqual([await tab("kept").textContent(), await tab("online").textContent()].map(words => words.trim().replace(/\s+/g, " ")), ["3What she remembers", "5What went online"]);
   assert.equal(await page.locator(".privacy-words h3").textContent(), "She thinks on this device");
   // Every line has a mark that is really there, and every button is large enough for a finger.
-  const marks = await page.locator(".privacy-list .oly-glyph").evaluateAll(all => [...new Set(all.map(node => /app-[\w-]+\.svg/.exec(node.style.getPropertyValue("--icon"))[0]))]);
-  for (const mark of marks) await readFile(join(ui, "assets/olympus", mark));
-  assert.ok(marks.includes("app-search.svg") && marks.includes("app-weather.svg") && marks.includes("app-memory.svg"), marks.join());
+  const marks = await page.locator(".privacy-list .oly-glyph").evaluateAll(all => [...new Set(all.map(node => /[\w-]+\.webp/.exec(node.style.getPropertyValue("--icon"))[0]))]);
+  for (const mark of marks) await readFile(join(ui, "assets/signs", mark));
+  assert.ok(marks.includes("search.webp") && marks.includes("skies.webp") && marks.includes("memory.webp"), marks.join());
   assert.deepEqual(await page.locator("#privacy button").evaluateAll(all => all.filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect()).filter(box => box.width < 43.5 || box.height < 43.5).length), 0);
   assert.match(await page.locator(".privacy-online").textContent(), /DuckDuckGoWeb search: “quiet family tents”/);
   assert.match(await page.locator(".privacy-online").textContent(), /64 times/);

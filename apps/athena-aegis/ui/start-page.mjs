@@ -4,12 +4,13 @@
  * The box is the screen's own form: it stands here while nothing is open and
  * goes back to the bar at the top when something is.
  */
+import { dressSign } from "./signs.mjs";
 const make = (document, tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 
 /** Things to press: {title, line, icon, tag, act}. */
 export const ideaCards = (document, ideas) => ideas.map(({ title: name, line, icon, tag, act }) => {
   const card = make(document, "button", "start-idea"); card.type = "button"; card.addEventListener("click", act);
-  if (icon) { const glyph = make(document, "span", "start-glyph"); glyph.style.setProperty("--icon", `url(./assets/olympus/app-${icon}.svg)`); card.append(glyph); }
+  if (icon) { card.append(dressSign(make(document, "span", "start-glyph"), icon)); }
   const said = make(document, "span"); said.append(make(document, "strong", "", name)); if (line) said.append(make(document, "small", "", line)); if (tag) said.append(make(document, "em", "", tag)); card.append(said);
   return card;
 });
