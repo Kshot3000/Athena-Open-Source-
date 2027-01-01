@@ -186,8 +186,8 @@ export function createMarkets(root, host) {
   /** Nothing came back: one page says why, as in Right now. */
   function showGap(reason) {
     const why = reason ? cutOff([reason], navigator.onLine !== false) : ""; root.toggleAttribute("data-gap", Boolean(reason)); ui.gap.hidden = !reason; if (!reason) return ui.gap.replaceChildren();
-    const page = why ? reachWords({ kind: why === "stay" ? "stay" : "none" }) : { title: "No chart right now", words: plainReason(reason), line: plainReason(reason) };
-    ui.gap.replaceChildren(startPage(document, { picture: "offline", title: page.title, words: page.words, ask: false, more: [], ideas: why ? WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) : [] })); say(page.line, "error"); status(page.line);
+    const page = why ? reachWords({ kind: why === "stay" ? "stay" : "none" }) : { picture: "quiet", title: "No chart right now", words: plainReason(reason), line: plainReason(reason) };
+    ui.gap.replaceChildren(startPage(document, { picture: page.picture, title: page.title, words: page.words, ask: false, more: [], ideas: why ? WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) : [] })); say(page.line, "error"); status(page.line);
   }
 
   /** Load one instrument, and one beside it when they are compared. */

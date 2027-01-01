@@ -9,7 +9,7 @@ import { readTags } from "./music-tags.mjs";
 
 const HEAD = 2 * 1024 * 1024, WHOLE = 40 * 1024 * 1024, COVER = 192;
 export const isSong = file => /^audio\//.test(file.type ?? "") || /\.(?:mp3|m4a|aac|flac|wav|ogg|oga|opus|weba|webm)$/i.test(file.name ?? "");
-const plain = text => String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const plain = text => String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** A song out of a file the page was handed. */
 export const songOfFile = file => ({ name: songName(file.name), by: "", file, head: () => file.slice(0, HEAD).arrayBuffer() });
@@ -18,12 +18,23 @@ export function songOfFolder({ path, size, away }, read) {
   const parts = path.split("/"), file = parts.pop();
   return { name: songName(file), by: "", where: parts.slice(-2).join(" · "), path, away, file: { name: file, size, arrayBuffer: () => read(path, false) }, head: () => read(path, true) };
 }
+/** One letter wrong, missing, too many or two swapped; two in a long word. */
+function nearly(a, b) {
+  const most = Math.min(a.length, b.length) < 4 ? 0 : Math.max(a.length, b.length) > 7 ? 2 : 1; if (a === b) return true; if (Math.abs(a.length - b.length) > most || a[0] !== b[0]) return false;
+  let old = [], row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) { next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], old[j - 2] + 1); } old = row; row = next; }
+  return row[b.length] <= most;
+}
 /** Songs whose name, maker or folder holds every word asked for. */
 export function findSongs(songs, asked) {
-  const words = plain(asked).split(" ").filter(w => w && !/^(?:by|from|the|a|an|song|songs|music|album|some|my)$/.test(w)); if (!words.length || words.join("").length < 3) return [];
+  const words = plain(asked).split(" ").filter(w => w && !/^(?:by|from|the|teh|hte|a|an|song|songs|music|album|some|my)$/.test(w)); if (!words.length || words.join("").length < 3) return [];
   const name = [], rest = []; for (const song of songs) { const title = ` ${plain(song.name)} `, all = `${title}${plain(`${song.by} ${song.album ?? ""} ${song.where ?? ""}`)} `; if (words.every(w => title.includes(` ${w} `))) name.push(song); else if (words.every(w => all.includes(` ${w} `))) rest.push(song); }
   // A name is meant before a maker: "play Hello" is one song, "play Adele" is all of hers.
-  return name.length ? name : rest;
+  if (name.length || rest.length || words.join("").length < 5) return name.length ? name : rest;
+  // "Bohemian rapsody": nothing is called that, but one name nearly is. Every word has to be nearly there, and nearly all of the name has to be asked for.
+  const asks = ` ${plain(asked)} `, inside = songs.filter(song => { const title = plain(song.name); return title.split(" ").length > 2 && asks.includes(` ${title} `); }); if (inside.length) return inside;
+  const near = text => { const there = plain(text).split(" ").filter(w => !/^(?:the|a|an)$/.test(w)); return there.length && there.length <= words.length + 1 && words.every(w => there.some(t => nearly(w, t))); };
+  const close = songs.filter(song => near(song.name) || near(`${song.name} ${song.by}`)); return close.length ? close : songs.filter(song => song.by && near(song.by) || (song.where ?? "").split(" · ").some(near));
 }
 
 /** Make a cover small enough to keep by the hundred. */

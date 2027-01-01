@@ -6,11 +6,38 @@
  */
 const WH = "(?:what|whats|which|who|whos|when|where|wheres|why|how|hows)", AUX = "(?:is|are|am|was|were|do|does|did|can|could|should|would|will|has|have|had|might|must)";
 // Each may stand before the next: "um, hey Athena, quick question, do you know".
-const SMALL = "(?:um+|uh+|uhm+|er+m?|hm+|like|well|so|ok|okay|alright|all right|now|and|but|oh|hey|hi|hello|yo|please|athena|also|thanks|thank you|right|yeah|yes|sure|cool|great|nice|sorry|wait|actually|anyway|anyways|listen|then|maybe|just curious|out of curiosity|one more thing|one more question|another question|last question|next question|(?:a )?(?:quick|random|weird|silly|stupid|dumb|serious|honest) question|this (?:is|may be|might be) a (?:dumb|stupid|silly|weird|random) question|(?:i(?:ve)?(?: have| got)?|i have) (?:a|one|another|one more) (?:quick |small |little |random |weird |stupid |dumb |silly )?question(?: for you)?|(?:let me|can i|could i|may i|i want to|i wanna) ask you (?:something|a (?:quick )?question)|my question is|what i want to know is|help me out)";
+const SMALL = "(?:um+|uh+|uhm+|er+m?|hm+|like|well|so|ok|okay|alright|all right|now|and|but|oh|hey|hi|hello|yo|good (?:morning|afternoon|evening|night)|please|athena|also|thanks|thank you|right|yeah|yes|sure|cool|great|nice|sorry|wait|actually|anyway|anyways|listen|then|maybe|just curious|out of curiosity|one more thing|one more question|another question|last question|next question|(?:a )?(?:quick|random|weird|silly|stupid|dumb|serious|honest) question|this (?:is|may be|might be) a (?:dumb|stupid|silly|weird|random) question|(?:i(?:ve)?(?: have| got)?|i have) (?:a|one|another|one more) (?:quick |small |little |random |weird |stupid |dumb |silly )?question(?: for you)?|(?:let me|can i|could i|may i|i want to|i wanna) ask you (?:something|a (?:quick )?question)|my question is|what i want to know is|help me out)";
 const WRAP = "(?:(?:i was|im|i am|ive been|i) (?:just |always |kind of |kinda )?(?:wondering|wonder|curious)(?: about)?|(?:can|could|would|will) (?:you|u) (?:please |maybe |quickly |just )?(?:tell me|remind me|explain(?: to me)?|explain me|let me know|look up)|(?:please )?(?:tell|remind) me|(?:do )?(?:you|u) (?:happen to )?know|(?:do )?you (?:have )?any idea|any idea|(?:do you )?remember|(?:i|we) (?:just |really |also )?(?:want|wanted|need|would like|d like)(?:ed)? to (?:know|find out|ask(?: you)?)|id like to (?:know|ask(?: you)?)|(?:i|we) (?:really |honestly |still )?(?:dont|do not) (?:know|remember|understand|get)|(?:i have|ive got|i got) no (?:idea|clue)|(?:im|i am|were) not sure|(?:i|we) (?:cant|can never|never) (?:remember|figure out)|i (?:forgot|forget|always forget)|trying to (?:figure out|remember)|im trying to (?:figure out|remember))";
 // What only asks may be read by every tool; "I don't know" and "I wonder" say something of their own, and "remind me" and "do you remember" are for her notes.
 const ASKING = "(?:(?:i was|im|i am|ive been) (?:just )?(?:wondering|curious)(?: about)?|(?:can|could|would|will) (?:you|u) (?:please |maybe |quickly |just )?(?:tell me|explain(?: to me)?|let me know)|(?:please )?tell me|do (?:you|u) (?:happen to )?know|(?:do )?you have any idea|any idea|(?:i|we) (?:just |really )?(?:want|wanted|need|would like|d like) to know|id like to know)";
 const TAIL = "(?:do you know|you know|ya know|if you know|(?<!\\b(?:update|up|open|close|quit|call|about|with|restart|install|uninstall|ask|delete|remove|use|using|is|are|does|to|on|in|for|made|of|get|stop|like|move|than) )athena|please|real quick|really quick|quickly|again|by any chance|for me|exactly|thanks|thank you|though|anyway|by the way|or what|or something|any idea|do you have any idea|i forgot|i cant remember|just curious|just wondering|im curious|i wonder)";
+// IDLE-LINE-1: a sentence beside the question that changes nothing about its answer. Only these: "my son is allergic to eggs" and "I have
+// kidney trouble" change everything, so whatever is not in this list keeps the whole with her model.
+const KIN = "(?:my (?:husband|wife|boyfriend|girlfriend|partner|mom|mother|mum|dad|father|son|daughter|kids?|sister|brother|friends?|boss|roommate|grandma|grandpa|grandson|granddaughter|neighbou?r|coworkers?|teacher)|(?:someone|somebody|a friend|everyone|everybody))";
+const IDLE = `(?:${[
+  "i (?:really |just |kind of )?(?:need|want|have|would like) to know(?: this| that| it)?(?: (?:for (?:tomorrow|tonight|today|work|school|a (?:quiz|test|class|party|project|friend)|dinner|my (?:homework|class|test|job|kid|kids|son|daughter))|right now|asap|quickly|soon|before .{3,30}))?",
+  "(?:im|i am) (?:just |really |not )*(?:sure|curious|confused|wondering|interested|lost)(?: (?:about (?:it|this|that)|anymore|right now))?", "i (?:can never|never|always|keep|cant|dont|dont really|honestly dont) (?:remember|forget(?:ting)?|know|mix (?:it|them) up)(?: (?:it|this|that|these things))?", "(?:ive|i have) (?:always|often|never) (?:wondered|known|understood)(?: (?:about )?(?:it|this|that))?", "i was (?:just )?thinking about (?:it|this|that)(?: .{2,20})?",
+  "(?:its|this is|that is|thats) (?:just )?(?:for (?:school|work|homework|a (?:quiz|friend|project|test|bet|class|crossword)|my (?:homework|class|kid|kids|son|daughter|sons homework|daughters homework|kids homework))|driving me (?:crazy|nuts|insane)|bugging me|been bugging me|on my mind|important|urgent)", "asking for a friend", "no rush", "(?:im|i am) in a (?:hurry|rush)",
+  `${KIN} (?:and i )?(?:says?|thinks?|told me|keeps? saying|insists?|swears?|claims?)(?: that)? (?:(?:im|i am|thats|its|he is|hes|shes|she is) (?:wrong|right|not true|true|impossible|crazy)|i (?:was|am) wrong|(?:he|she) (?:doesnt|dont) believe me|otherwise)`, `${KIN} (?:doesnt|didnt|dont) (?:know|believe me|know either)`, `${KIN} (?:just |always |keeps |also )?(?:asked|asks|asking|wants to know|want to know|was asking|is asking)(?: me)?(?: (?:this|that|about (?:it|this|that)|a question|something))?`,
+  `(?:${KIN} and i|me and ${KIN}|we) (?:were|are|got into|had|have) (?:just |been |still |having |in )*(?:talking|arguing|debating|wondering|fighting|a (?:bet|debate|disagreement|argument|discussion))(?: about (?:it|this|that))?`, "(?:help me |i need to |lets )?settle (?:a bet|an argument|a debate|something)(?: for (?:me|us))?",
+  "(?:im|i am|we are|were) (?:just |here |currently |still |sitting |standing )*(?:in the (?:kitchen|car|garden|garage|store|bath|shower|office|living room|bathroom)|at (?:home|work|school|the (?:store|grocery store|supermarket|office|park|beach|airport))|home(?: alone)?|outside|on (?:a|the|my) (?:break|bus|train|couch|way home|way to work)|driving|in bed|bored|cooking(?: dinner| lunch)?|making (?:dinner|lunch|breakfast)|getting ready|about to (?:cook|leave|start|go out|make dinner|make lunch|go to bed)|watching tv|doing (?:homework|the dishes|laundry))(?: (?:right now|now|tonight|today|and))?",
+  "i (?:just )?(?:got|came|woke) (?:home|back|up|here)(?: from work)?", "(?:its|this is) (?:a )?(?:late|early|nice|quick one|easy one|hard one)(?: day| today)?", "(?:its )?nice to (?:see|talk to) you(?: again)?", "how are you(?: doing)?(?: today)?", "hope youre (?:well|doing well|ok|good)", "i hope you can help(?: me)?", "(?:can|could) you help me(?: with something| out)?", "i need (?:your |some )?help(?: with something)?",
+].join("|")})`;
+// Before an order only where somebody is and what they do: "we had a fight about it, write her a message" needs the fight.
+const PLACED = new RegExp(`^(?:(?:im|i'm|i am|we are|we're) (?:just |here |currently |still |sitting |standing |kind of |so )*(?:in the (?:kitchen|car|garden|garage|store|bath|shower|office|living room|bathroom)|at (?:home|work|school|the (?:store|grocery store|supermarket|office|park|beach|airport))|home(?: alone)?|outside|on (?:a|the|my) (?:break|bus|train|couch|way home|way to work)|driving|in bed|bored|tired|in a (?:hurry|rush)|cooking(?: dinner| lunch)?|making (?:dinner|lunch|breakfast)|getting ready|about to (?:cook|leave|start|go out|go to bed))(?: (?:right now|now|tonight|today))?|i (?:just )?(?:got|came|woke) (?:home|back|up|here)(?: from work)?|how are you(?: doing)?(?: today)?|nice to (?:see|talk to) you(?: again)?|(?:can|could) you help me(?: with something| out)?|i need (?:your |some |a little )?help(?: with something)?|i have (?:a|one) (?:quick |small |little )?(?:favor|thing|request)(?: to ask)?)(?:[.!,;:?-]+\\s*(?:and |so |but )*|\\s+(?:and|so)\\s+)(?=\\S)`, "i");
+const ENDS = /(?:[\s,.!]+(?:please|for me|real quick|really quick|if you can|if you could|when you (?:can|get a (?:chance|minute|second))|(?<=[,.!]\s*)(?:athena|can you|could you|would you|will you|ok|okay|thanks?(?: you)?(?: so much| a lot)?(?:,? athena)?|thx)))+[\s.!?]*$/i, TOLD = /\b(?:say(?:s|ing)?|said|spell|tell|message|reply|caption|translate|named?|titled?)\b|^(?:please )?text\b/i;
+/**
+ * An order without where somebody is, and without the thanks behind it: "I just got home. Turn on the news, please. Thanks!"
+ * @param {string} text @returns {string} the same text when there is nothing of that
+ */
+export function bareOrder(text) {
+  const whole = String(text ?? "").trim(); if (!whole || whole.length > 300 || /\n|["“”]/.test(whole)) return whole;
+  const begun = whole.replace(/’/g, "'").replace(PLACED, ""), end = ENDS.exec(begun);
+  // "Write a card that says thank you, mom" and "remind me to say please": the last words may be what is to be said.
+  if (!end || TOLD.test(begun) && !/^\s*[.!]/.test(end[0]) && !/^\s*,?\s*(?:for me|real quick|really quick|if you|when you)/i.test(end[0])) return begun;
+  return begun.slice(0, end.index).trim() || begun;
+}
+const IDLE_BEFORE = new RegExp(`^${IDLE}(?:[.!,;:?-]+\\s*(?:and |so |but |because )*|\\s+(?:and|so|but|because)\\s+)(?=\\S)`, "i"), IDLE_AFTER = new RegExp(`(?:[?.!,;-]+\\s*(?:because |cause |and |but |so )*|\\s+(?:because|cause)\\s+)${IDLE}[\\s.!]*$`, "i");
 const BEFORE = new RegExp(`^${SMALL}(?:[\\s,.:;!?-]+(?=\\S))`, "i"), ROUND = new RegExp(`^${WRAP}[\\s,.:;-]+(?=\\S)`, "i"), ROUND_ASKING = new RegExp(`^${ASKING}[\\s,.:;-]+(?=\\S)`, "i"), AFTER = new RegExp(`[\\s,.;:!?-]+${TAIL}[\\s.!?]*$`, "i");
 const STANDS = new RegExp(`^(?:${AUX}\\b|(?:${WH}\\b)(?: [\\w'-]+){0,5}? (?:${AUX}|cant|dont|about)\\b|(?:what|who|where|how|when)'?s\\b|who (?!(?:i|you|he|she|they|we|it|the|my)\\b)\\w|what \\w+(?:s|ed)\\b|how (?:much|many|long|far|old|big)\\b)`, "i"), PAST = /^(?:\w+ed|left|put|went|said|told|bought|got|had|ate|took|did|made|saw|spent|gave|lost|found|wrote|came|ran|slept|drank|paid|met|sent|kept|thought|felt)$/i;
 const ASKED = new RegExp(`^(?:${WH}|${AUX}|whats|isnt|arent|dont|doesnt)\\b`, "i");
@@ -52,12 +79,13 @@ export function bareQuestion(text, { tools = false } = {}) {
   if (tools && /^\W*(?:\w+\W+){0,3}do you know how to\b/i.test(flat)) return "";
   // "Now what do I need to buy for that, put it on my list" asks for two things, and the tools know how to part them.
   if (tools && /, ?(?:(?:and|then|also|please) )*(?:put|add|set|remind|send|write|make|open|show|play|save|email|text|call|print|read|start)\b/i.test(flat)) return "";
-  let said = flat.replace(/[\s.!?]+$/, ""), wrapped = false;
+  let said = flat.replace(/[\s.!?]+$/, ""), wrapped = false, idle = false;
   for (let round = 0; round < 8; round++) {
-    const before = said; said = said.replace(BEFORE, "");
+    const before = said; said = said.replace(BEFORE, ""); const ask = said.replace(IDLE_BEFORE, ""); if (ask !== said) { said = ask; idle = true; }
     const open = said.replace(tools ? ROUND_ASKING : ROUND, ""); if (open !== said) { said = open; wrapped = true; }
     if (said === before) break;
   }
+  for (let round = 0; round < 2; round++) { const ask = said.replace(IDLE_AFTER, ""); if (ask === said) break; said = ask; idle = true; }
   // "What was that again" asks for the same words once more.
   for (let round = 0; round < 3 && !(tools && /^(?:can|could|would|will) you\b/i.test(said)); round++) { const cut = said.replace(AFTER, ""), again = /again$/i.test(said); if (again && !new RegExp(tools ? `^${WH}\\b` : `^(?:${WH}|is|are|do|does)\\b`, "i").test(cut) || again && /^(?:what|who|where|how)(?:s| is| was| were| did you say)? (?:that|it|this)(?: one)?$/i.test(cut)) break; said = cut; }
   // "What's the best way to cook rice", "I need to learn how to cook rice", "can you help me cook rice".
@@ -72,3 +100,23 @@ const same = text => text.toLowerCase().replace(/['’?.!]/g, "").trim();
   // The tools get a question mark only where the owner set one, as with every other sentence.
   return same(written) === same(flat) ? "" : `${written}${end || (!tools && ASKED.test(written) ? "?" : "")}`;
 }
+
+const LEAD = /^(?:(?:um+|uh+|uhm|er+m?|hm+|like|well|so|ok|okay|alright|oh|yeah|yes|yep|and|but|also|now|i mean|you know|actually|honestly|to be honest|basically|athena|hey|hi|hello|good (?:morning|afternoon|evening|night)|sorry|wait|look|listen|no wait|please|(?:please )?help(?: me)?|i need help|(?:can|could) you (?:please )?help me)(?:[,.…:;!?-]+\s*|\s+))+(?=\S)/i;
+// "I think my mom is being abused" has an answer of its own, and "I think it was an accident" has none: both ways are tried.
+const THINK = /^(?:i think|i guess|i feel like|i dont know|i don't know)(?:[,.…:;!?-]+\s*|\s+)(?=\S)/i;
+const TRAIL = /(?:[\s,.…]+(?:honestly|to be honest|you know|ya know|athena|i guess|i think|i mean|actually|though|or something|or whatever|like|so yeah|so|um+|uh+))+[\s.!?]*$/i;
+// Fear and asking for help stand beside the worst sentences, and hid them: "I cut myself last night, I don't know what to do".
+const HELP = /[\s,.!?…-]+(?:(?:and|so|but) )?(?:what (?:should|do|can) (?:i|we) do(?: now)?|now what|i (?:really |just )?(?:dont|don't|do not) know what (?:to do|i should do|to say)(?: anymore| about it)?|(?:im|i'm|i am) (?:so |really |very |just |kind of |a little )*(?:scared|worried|afraid|terrified|freaking out|nervous|panicking)(?: (?:right )?now)?|(?:please |can you |could you )?help(?: me)?(?: please)?|please|is that (?:bad|ok|okay|normal|dangerous|serious)|(?:and )?how are you(?: doing)?(?: today)?|how about you|(?:and )?you|thanks|thank you)[\s.!?]*$/i;
+/**
+ * A-LINE-SAID-1: "yeah, well, it was an accident" after "I cut myself" is "it was an accident". A line without the small words, the small
+ * talk and the call for help around it. "No" stays, and so does a line that is nothing else.
+ * @param {string} text @returns {string[]} none, one or two ways to read it, never the line as it was
+ */
+export function bareLines(text) {
+  const whole = String(text ?? "").trim(); if (!whole || whole.length > 300 || /\n/.test(whole)) return [];
+  const keep = (next, last) => /\p{L}.*\s.*\p{L}|\d/u.test(next) || next.length > 3 ? next : last;
+  const without = cuts => { let said = whole; for (let round = 0; round < 4; round++) { const before = said; for (const cut of cuts) said = keep(said.replace(cut, ""), said); if (said === before) break; } return said.replace(/[\s.!]+$/, "") || said; };
+  return [...new Set([without([LEAD, PLACED, TRAIL, HELP]), without([LEAD, PLACED, THINK, TRAIL, HELP])])].filter(said => said !== whole);
+}
+/** The shorter of them, or the line itself. */
+export const bareLine = text => bareLines(text).at(-1) ?? String(text ?? "").trim();

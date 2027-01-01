@@ -244,6 +244,13 @@ should boil corn" is "how long should I boil corn").
 - "I don't know how to do CPR", "I forgot how to boil an egg" and "what's the best way to cook rice" are for the fixed answers only, and only
   after the words as they were said found none. Somebody who says "I don't know where my life is going" is not looking for a map.
 - "Do you remember" and "remind me what I said" are for her notes and stay whole. "What was that again?" stays too.
+- IDLE-LINE-1: a sentence of small talk beside the question goes too ("I'm in the kitchen right now", "my husband says I'm wrong"), but only
+  the ones in `IDLE`. "My son is allergic to eggs. How do I make pancakes?" stays whole, and so does everything the list doesn't know.
+- BARE-ORDER-1: "I just got home. Open the globe, please. Thanks!" is "open the globe". 250 to 370 of 383 orders were lost that way. Before an
+  order only where somebody is and what they do may go, and behind it only thanks and "can you"; "write a card that says thank you" stays.
+- A-LINE-SAID-1 (`bareLines`): the small words of speaking in any line of a talk, "yeah, well, it was an accident", and fear or a call for help
+  beside a sentence: "I cut myself last night, I don't know what to do". About 100 of 516 sentences for `care` and the danger answers found
+  no help with such words around them. Tried only after the line as it was said found nothing.
 - `tests/bare-question.test.mjs` says every quick question of `tests/everyday/requests.txt` in five of these ways.
 
 ### Heard a little wrong (MISHEARD-1)
@@ -325,7 +332,7 @@ are now fail-closed:
   runners stay disabled by vars; correctness re-enables nothing.
 
 A fresh VM synthesis proof ran 2026-12-12 with the app's exact
-engine parameters (speaker 22, speed 1.0, own lexicon, 4 threads;
+engine parameters (speaker 22, speed 1.0, own lexicon, 4 threads, 6 on a big PC;
 standalone sherpa-onnx 2.0.3 harness, since this container has no
 WebKitGTK for the Tauri crate) against the pinned files: "The shield
 logged it. Aegis passes nothing." gave 66,395 samples, 2.77 s of
@@ -658,6 +665,20 @@ kilometers)" has 44 letters and takes 8 seconds to say. Three changes in
   breath inside one long first sentence is still looked for up to 80.
 - More places for a breath: before "mostly", "called", "located in" and words like
   "producing a gas". A list ("flour, baking powder and warm milk") still has none.
+
+VOICE-THREADS-1: on a PC with twelve logical cores or more her voice is made with six threads instead of four (`threads_for` in
+`speech_out.rs`). Measured on a PC with 8 cores and 16 logical ones, unoptimized test build, seconds for 40, 103 and 177 letters:
+
+| Threads | 40 | 103 | 177 | the same, with other programs at 40 to 54 % |
+|---|---|---|---|---|
+| 1 | 1.82 | 3.50 | 6.06 | 2.99, 5.76, 8.92 |
+| 4 | 1.07 | 2.28 | 2.75 | 1.44, 2.89, 5.15 |
+| 6 | 0.77 | 1.55 | 2.46 | 1.43, 2.66, 4.19 |
+| 8 | 0.77 | 1.48 | 2.49 | 1.16, 2.32, 3.92 |
+| 16 | 0.88 | 1.86 | 3.64 | 1.42, 3.73, 4.71 |
+
+Six and not eight, because many newer processors have only six fast cores, and a slow one holds up the rest. The ignored test `voice_speed`
+prints this table on any machine.
 
 How long making takes is measured with `voice_speed`, an ignored test at the end of
 `src-tauri/src/speech_out.rs`; the command stands above it.
