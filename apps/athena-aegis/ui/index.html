@@ -2818,7 +2818,6 @@
     <button type="button" class="pulse-close" data-rp="close" aria-label="Close Room planner">×</button>
   </header>
   <section class="rp-setup" data-rp="setup" aria-label="A new room" hidden>
-    <img class="start-art" src="./assets/start/roomplan.webp" alt="" loading="lazy">
     <h3>Which room is it?</h3>
     <p>Give its size and press the room. It comes furnished, and you move everything to where you want it.</p>
     <div class="rp-size"><label><span>Wide</span><input data-rp="newWide" translate="no" autocomplete="off" maxlength="20"></label><label><span>Long</span><input data-rp="newDeep" translate="no" autocomplete="off" maxlength="20"></label><div class="rp-units" role="group" aria-label="Feet or meters"><button type="button" data-unit="feet">Feet</button><button type="button" data-unit="meters">Meters</button></div></div>
@@ -3442,6 +3441,7 @@
 </dialog>
 <dialog id="stay" class="about-dialog access-dialog stay" aria-labelledby="stay-title" closedby="any">
   <div class="dialog-head"><h2 id="stay-title" tabindex="-1" autofocus>Always ready</h2><button type="button" data-stay="close" aria-label="Close always ready">×</button></div>
+  <i class="stay-face" aria-hidden="true"></i>
   <p>Close her window, and she stays by the clock at the bottom right of your screen. One click on her icon opens her again. Windows may keep it behind the small arrow there.</p>
   <div class="access-row"><div><strong id="stay-on-label">Stay ready when the window closes</strong><span id="stay-on-hint">Your keys, reminders, routines and long jobs go on. Her voice, a talk, music and the camera stop.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="stay-on-label" aria-describedby="stay-on-hint" data-stay="on"><i></i></button></div>
@@ -3454,6 +3454,7 @@
 </dialog>
 <dialog id="stay-ask" class="about-dialog access-dialog stay" aria-labelledby="stay-ask-title">
   <div class="dialog-head"><h2 id="stay-ask-title">Stay ready for you?</h2></div>
+  <i class="stay-face" aria-hidden="true"></i>
   <p>This only works while Athena runs: <strong data-stay="uses" translate="no"></strong>.</p>
   <p>She can stay by the clock at the bottom right of your screen. One click on her icon opens this window again.</p>
   <p data-stay="hears" hidden>The microphone goes on listening for her name. What it hears stays on this PC and isn't kept.</p>
