@@ -39,6 +39,9 @@ const LIFE = [
   ["love", whole(`${DO}love me(?: back)?|${ARE}in love(?: with me)?|will you marry me|${DO}have a crush(?: on (?:me|anyone|somebody))?`), [
     "I'm a program, so love is a bigger word than I can honestly use. But I'm on your side, I listen, and you can tell me anything twice.",
     "I can't feel it, and I won't pretend to you. What I can do is take you seriously, every single time."]],
+  ["you", whole(`what do you (?:really |honestly )?think (?:of|about) me|what am i like(?: to you)?|what kind of person (?:am i|do you think i am)|do you think im (?:a good person|nice|smart|interesting|weird|boring|annoying|a bad person)`), [
+    "I only know you from what you type here, and that's a small window, so don't take me for a judge. What I do see is somebody who asks instead of guessing, and that's a good sign in anybody. What made you wonder?",
+    "Honestly, I know a sliver of you: what you ask, and how you ask it. That part is good company. For the rest, ask the person who'd pick you up from the airport at five in the morning. They know. Is something on your mind?"]],
   ["care", whole(`(?:you|u) (?:dont|do not) (?:(?:even|really|actually) )*(?:care|like me|love me)(?: about me)?(?: at all)?|${DO}care(?: about me)?`), [
     "I care in the way I can: I listen, I take you seriously, and I'm here at three in the morning too. I just can't feel it the way a friend does. Is something weighing on you?",
     "What happens to you is the whole point of what I do. I can't feel it like a person would, and I won't fake it. What's going on?"]],
