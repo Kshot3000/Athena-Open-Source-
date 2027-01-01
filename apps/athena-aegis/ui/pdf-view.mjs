@@ -502,6 +502,7 @@ export function createPdfView(root, host) {
   }
   const CARDS = { smaller: () => void openLess(), number: openNumbers, stamp: openStamp, pictures: openShots, guard: openGuard, hide: () => openHide(true) };
 
+  let askedOver = -Infinity;
   function startOver() {
     more(false);
     round++; kept = null; closeLess(); card(ui.numbers, false); card(ui.stamping, false); card(ui.shots, false); closeHide(); cover(false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
@@ -514,7 +515,11 @@ export function createPdfView(root, host) {
   on("write", () => openPage(pages.find(page => chosen.has(page.id))?.id ?? pages[0].id));
   on("turn", () => { set(turnPages(pages, acted())); render(); }); on("remove", () => { const gone = acted(); if (gone.size === pages.length) { say("One page has to stay. Start over takes everything away."); return; } set(withoutPages(pages, gone)); render(); say("Taken out. Undo brings it back."); });
   on("earlier", () => { set(shiftPages(pages, chosen, -1)); render(); }); on("later", () => { set(shiftPages(pages, chosen, 1)); render(); });
-  on("undo", () => { if (!past.length) return; pages = past.pop(); chosen = new Set([...chosen].filter(id => pageOf(id))); render(); }); on("over", startOver);
+  on("undo", () => { if (!past.length) return; pages = past.pop(); chosen = new Set([...chosen].filter(id => pageOf(id))); render(); }); on("over", () => {
+    // NO-SLIP-1: a file that was worked on, or several, take a second press.
+    const time = performance.now(); if (pages !== kept && (past.length || sources.size > 1) && time - askedOver > 6000) { more(false); askedOver = time; say("Press Start over once more to remove all pages.", "note"); return; }
+    askedOver = -Infinity; startOver();
+  });
   on("more", () => more(!root.hasAttribute("data-more")));
   on("save", () => void save(pages, "new")); on("part", () => void save(pages.filter(page => chosen.has(page.id)), "part"));
   on("word", () => void toWord()); on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
