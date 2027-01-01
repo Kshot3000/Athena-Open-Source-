@@ -209,6 +209,15 @@ Nothing is written anywhere before "save it" or **Save picture**. The rules are 
 A phone shows these changes too. Until now the rule that saves a phone from
 drawing blur and glow also hid "brighter" and "black and white" on the photo.
 
+## As people really ask (PAPER-REAL-1)
+
+`ui/paper-real.mjs` reads photos too: "it came out too dark", "cut off the left
+side", "make them all black and white", "print it", "when was this taken", "how big
+is it". The last two are read from the photo's own details, never guessed; the chat
+keeps only a smaller copy, so for a photo whose own file is gone she asks for it
+again. Taking a thing or a person out of a picture is not something she can do, and
+she says so.
+
 ## What happens to the photo
 
 - The app draws it again at up to about one megapixel. That also leaves behind

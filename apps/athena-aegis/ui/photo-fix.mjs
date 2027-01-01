@@ -54,6 +54,11 @@ export function pulled(box, hold, dx, dy, ratio, W, H) {
   const most = Math.min(room(hold.x, left, right), k * room(hold.y, top, bottom)), w = within(Math.max(...wishes), Math.min(most, Math.max(LEAST, k * LEAST)), most), h = w / k;
   return { x: hold.x > 0 ? left : hold.x < 0 ? right - w : (left + right - w) / 2, y: hold.y > 0 ? top : hold.y < 0 ? bottom - h : (top + bottom - h) / 2, w, h };
 }
+/** PAPER-REAL-1: "crop off the left side": a fifth of what is left goes there, or a half. */
+export function trimmedBox({ x, y, w, h }, side, half = false) {
+  const less = half ? .5 : .2, a = Math.min(w * less, Math.max(0, w - LEAST)), b = Math.min(h * less, Math.max(0, h - LEAST));
+  return side === "left" ? { x: x + a, y, w: w - a, h } : side === "right" ? { x, y, w: w - a, h } : side === "top" ? { x, y: y + b, w, h: h - b } : { x, y, w, h: h - b };
+}
 /** One quarter turn to the right of what is seen: the box goes with it. */
 export function turnedLook(look) {
   const { x, y, w, h } = look.box;

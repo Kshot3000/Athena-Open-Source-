@@ -7,6 +7,7 @@
 import { openPicture } from "./document-source.mjs";
 import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
 import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable, unseen } from "./pdf-hide.mjs";
+import { pagesIn } from "./paper-talk.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { createTextReader, doubtful } from "./text-reader.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
@@ -27,7 +28,7 @@ const plain = text => Object.assign(new Error(text), { plain: true });
 export function createPdfView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-pdf]")].map(node => [node.dataset.pdf, node]));
   const sources = new Map(), images = new Map(), thumbs = new Map();
-  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, wish = {}, kept = null, making = 0, made = null, covering = false, kind = "", places = null, looking = 0, reader = null;
+  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, wish = {}, kept = null, making = 0, made = null, covering = false, kind = "", topic = "", touched = "", saved = "", places = null, looking = 0, reader = null;
 
   function say(text, tone = "") { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text && !tone) saying = setTimeout(() => say(""), 7000); }
   const pageOf = id => pages.find(page => page.id === id), sizeOf = page => sources.get(page.source).sheets[page.index];
@@ -328,7 +329,7 @@ export function createPdfView(root, host) {
   const build = (list, more = {}) => buildPdf(list, sources, wordsAsPicture, { flat, ...more });
   async function save(list, how) {
     if (busy || !list.length) return; busy = true; refresh(); say("Making your PDF…", "wait");
-    try { const black = list.some(isBlacked), bytes = await build(list), name = await host.save(newName(sources.get(list[0].source).name, black && how === "new" ? "blacked out" : how), bytes); if (name && list === pages) kept = pages; say(!name ? "" : black ? "Saved. What is under the black boxes is not in the new file. Your own file still has it." : "Saved. The files you chose are as they were."); }
+    try { const black = list.some(isBlacked), bytes = await build(list), name = await host.save(newName(sources.get(list[0].source).name, black && how === "new" ? "blacked out" : how), bytes); if (name) saved = name; if (name && list === pages) kept = pages; say(!name ? "" : black ? "Saved. What is under the black boxes is not in the new file. Your own file still has it." : "Saved. The files you chose are as they were."); }
     catch (error) { say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; refresh(); }
   }
 
@@ -337,6 +338,73 @@ export function createPdfView(root, host) {
     if (busy || !pages.length) return; busy = true; refresh(); say("Making your PDF…", "wait"); const list = pages, name = sources.get(list[0].source).name.replace(/\.[a-z\d]{2,4}$/i, ""); let bytes = null;
     try { bytes = await build(stampPages(list, null)); say(""); } catch (error) { console.warn("pdf:", error); say("That could not be saved.", "error"); } finally { busy = false; refresh(); }
     if (bytes) { root.close(); host.word(new window.File([bytes], `${name}.pdf`, { type: "application/pdf" })); }
+  }
+
+  // ── What is said of the pages (PAPER-REAL-1) ───────────────
+  const nr = page => pages.indexOf(page) + 1, isSigned = text => /\bsignature\b|\bsign (?:here|below)\b|\bsigned(?: by)?\s*[:_]|\binitials?\s*[:_]/i.test(text);
+  const isOpenCard = () => root.open ? root.querySelector(".pdf-card:not([hidden])") : null;
+  /** The mark that is meant: the one that is held, or the last one that was put on a page. */
+  function lastMark(sign) { const fits = each => !sign || each.kind === "sign", has = page => page?.marks.some(fits), page = has(pageOf(one)) ? pageOf(one) : pages.findLast(has); if (!page) return false; const at = page.id === one && mark !== null && fits(page.marks[mark]) ? mark : page.marks.findLastIndex(fits); if (page.id !== one) openPage(page.id); pick(at); return true; }
+  /** Almost no ink on it: a small picture of the page is looked at. */
+  async function isBlank(page) {
+    if (page.marks.length) return false; const canvas = document.createElement("canvas"), { width, height } = viewOf(page, 1); await paint(canvas, { ...page, stamp: null, number: null }, 300 / Math.max(width, height));
+    const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height); let ink = 0; for (let at = 0; at < data.length; at += 4) if (data[at] + data[at + 1] + data[at + 2] < 690) ink++; canvas.width = canvas.height = 0; return ink < data.length / 4 * .0004;
+  }
+  /** Every page a PDF of its own, all in one folder. */
+  async function saveSingle() {
+    busy = true; refresh(); const list = pages; let where = "", done = 0, trouble = "";
+    try {
+      where = await host.saveMany.folder(); if (!where) return;
+      for (const page of list) { say(`Page ${done + 1} of ${list.length}…`, "wait"); await host.saveMany.add(pictureName(sources.get(page.source).name, done + 1, list.length, "pdf"), await build([page])); done++; }
+      saved = where; kept = list;
+    } catch (error) { trouble = typeof error === "string" ? error : "That could not be saved."; }
+    finally { busy = false; say(trouble || (done ? `${done} pages saved in ${where}, one PDF each.` : ""), trouble ? "error" : ""); refresh(); }
+  }
+  /** @returns what she says to a wish from pagesReal */
+  async function done(wish) {
+    const many = pages.length, whole = pages, at = wish.page ? /^this page$/.test(wish.page) ? [pages.findIndex(page => page.id === (one ?? touched))] : pagesIn(wish.page, many) : null, page = at ? pages[at[0]] : null;
+    if (at && !page) return many === 1 ? "There is only one page." : `There are ${many} pages, and that one is not among them.`;
+    if (wish.do === "yes") { const gold = isOpenCard()?.querySelector(".pdf-gold"); if (!gold) return "Done already."; if (gold.disabled) return "Something is still missing there. Look at the small window on the page."; const saves = /smaller|picture|locked/i.test(gold.textContent); gold.click(); return saves ? "I'm saving it as a new file. Yours stays as it is." : "Done. Say “save it” when it looks right."; }
+    if (wish.do === "word") { void toWord(); return "I'm making a Word document of it. It opens in Writer, where you can change the words."; }
+    if (wish.do === "saved") return pages === kept ? "Yes, it is saved." : "Not yet. Say “save it”, and it becomes a new PDF. Your own file stays as it is.";
+    if (wish.do === "place") return saved ? `It went where you chose in the window, as “${saved}”.` : "It is not saved yet. Say “save it”, and you choose the place for it.";
+    if (wish.do === "print" || wish.do === "send" || wish.do === "save") { const had = pages === kept; if (!had || wish.do === "save") ui.save.click(); return wish.do === "save" ? "I'm saving it. Type the name you want in the window that opens." : wish.do === "print" ? had ? "It is saved. Open the file and print it from there." : "I'm saving it first. Then open the file and print it from there." : had ? "It is saved. I can't send the file itself: attach it in your mail. I can write the letter for it." : "I'm saving it first. I can't send the file itself: attach it in your mail. I can write the letter for it."; }
+    if (wish.do === "size") { const used = [...new Set(pages.map(each => each.source))], all = pages.length === used.reduce((sum, id) => sum + sources.get(id).sheets.length, 0); if (all) return `It is ${sizeText(used.reduce((sum, id) => sum + sources.get(id).bytes.length, 0))} now. Say “make it smaller” to see how small it gets.`; say("Working out how small it can get…", "wait"); const bytes = await build(pages); say(""); return `It is ${sizeText(bytes.length)} now. Say “make it smaller” to see how small it gets.`; }
+    if (wish.do === "read") {
+      const words = (await plainOf(page)).text.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim(), n = nr(page); if (!bare(words)) return `Page ${n} is a picture, such as a scan, so I can't read it here. Say “copy the text from my photo”, and choose a photo of the page.`;
+      // It is the paper's own text, so nothing in it is a link, a heading or a picture here.
+      const shown = (words.length > 1500 ? words.slice(0, 1500).replace(/\s+\S*$/, "") + " …" : words).replace(/`/g, "'").replace(/\]\(/g, "] (").split("\n").map(line => `> ${line.replace(/^[#>*+|-]+\s*/, "")}`).join("  \n"); return [`Page ${n} says:`, shown].join("\n\n");
+    }
+    if (wish.do === "where") {
+      const found = []; let blind = 0; for (const each of pages) { const { text } = await plainOf(each); if (pages !== whole) return "The pages have changed. Ask me once more."; if (isSigned(text)) found.push(each); else if (!bare(text)) blind++; }
+      const go = found[0] ?? pages.at(-1); openPage(go.id); if (!found.length) return blind ? "I can't read all of the pages, because some are pictures, such as a scan. Look through them yourself. The last one is open now, where most papers are signed." : "I found no line for a signature. Most papers are signed on the last page, and that one is open now.";
+      return found.length === 1 ? many === 1 ? "There is a line for it on this page. Press Sign, then drag your name to it." : `Page ${nr(go)} has a line for it, and it is open now. Press Sign, then drag your name to it.` : `Pages ${found.slice(0, 8).map(nr).join(", ").replace(/, (\d+)$/, " and $1")} speak of a signature. Page ${nr(go)} is open now: press Sign, then drag your name to its place.`;
+    }
+    if (wish.do === "first") { if (!past.length) return "Nothing has been changed yet."; const old = past[0]; past.push(pages); pages = old; one = null; chosen.clear(); render(); return "It is as it was when you opened it. “Undo that” brings your changes back."; }
+    if (wish.do === "mark") {
+      if (!lastMark(wish.sign)) return wish.sign ? "There is no signature on it yet. Say “sign it”." : "There is nothing on the pages yet. Say “sign it”, “put the date on it” or “write my name on page 1”."; if (wish.by === "away") { takeAway(); return "It is gone from the page."; }
+      if (wish.by === "move") return "Drag it to where you want it. The arrow keys move it too."; hold(resize(wish.by === "larger" ? 1.3 : 1 / 1.3)); return wish.by === "larger" ? "It is bigger now." : "It is smaller now.";
+    }
+    if (/^(?:sign|date|tick|write)$/.test(wish.do)) {
+      const signed = pages.findLast(each => each.marks.some(every => every.kind === "sign")), to = page ?? pageOf(one) ?? (wish.do === "date" ? signed : null) ?? pageOf(touched) ?? (wish.do === "sign" || wish.do === "date" ? pages.at(-1) : pages[0]); if (one !== to.id) openPage(to.id); cover(false);
+      if (wish.do === "sign") { void openPad(); return "Draw your signature or type your name, and put it on the page. Then drag it to its place."; }
+      if (wish.do === "tick") { await putTick(); return "Here is a tick. Drag it to its box."; } if (wish.do === "write") { await putText(wish.words); return wish.words ? "It stands on the page now. Drag it to its place." : "Write it beside the page, then drag it to its place."; }
+      await putText(new Date().toLocaleDateString(host.locale)); const held = to.marks.findLast(each => each.kind === "sign"); if (held && markOf()) { const view = viewOf(pageOf(one), scale), [x, y] = view.convertToViewportPoint(held.x, held.y); if (x + (held.w / 2 + markOf().w) * scale + 14 < view.width) hold(moveTo(x + (held.w / 2 + markOf().w / 2) * scale + 12, y), false); return "Today's date stands beside your signature."; }
+      return "Today's date is on the page. Drag it to its place.";
+    }
+    if (wish.do === "number") {
+      const now = numbersOf(pages); if (wish.off) { if (!now) return "There are no page numbers on it that I put there."; openNumbers(); ui.unnumber.click(); return "The page numbers are gone."; }
+      openNumbers(); if (wish.place) spots.find(row => row.dataset.spot === wish.place).querySelector("input").checked = true; if (wish.skip) ui.skipfirst.checked = true; if (wish.of) ui.of.checked = true; topic = "number"; ui.numbered.click();
+      return wish.skip ? "The first page has no number now." : wish.of ? "Each page says how many there are." : wish.place === "top" ? "The numbers stand at the top right now." : wish.place === "right" ? "The numbers stand at the bottom right now." : "The numbers stand at the bottom now.";
+    }
+    if (wish.do === "stamp") { if (!stampOf(pages)) return "There is no watermark on it that I put there."; openStamp(); ui.nostamp.click(); return "The watermark is gone."; }
+    if (wish.do === "single") { if (many === 1) return "It has only one page."; void saveSingle(); return "Choose a folder, and I save every page as a PDF of its own."; }
+    if (wish.do === "half") { if (many < 2) return "It has only one page."; const first = Math.ceil(many / 2); chosen = new Set(pages.slice(0, first).map(each => each.id)); render(); ui.part.click(); return many - first === 1 ? "I'm saving the first half as a PDF of its own. Then say “save the last page” for the rest." : `I'm saving the first half as a PDF of its own. Then say “save the last ${many - first} pages” for the rest.`; }
+    if (wish.do === "blank") {
+      say("Looking for blank pages…", "wait"); const empty = new Set(), at = []; for (const [n, each] of pages.entries()) { if (await isBlank(each)) { empty.add(each.id); at.push(n + 1); } if (pages !== whole) { say(""); return "The pages have changed. Ask me once more."; } } say("");
+      if (!at.length) return "I found no blank page."; if (at.length === many) return "Every page looks blank to me, so I left them all."; set(withoutPages(pages, empty)); render(); return at.length === 1 ? `Page ${at[0]} was blank, and it is out now. Say “undo that” to bring it back.` : `I took out ${at.length} blank pages: ${at.join(", ")}. Say “undo that” to bring them back.`;
+    }
+    return "";
   }
 
   // ── The same file, smaller ─────────────────────────────────
@@ -583,6 +651,9 @@ export function createPdfView(root, host) {
   const same = file => sources.size === 1 && [...sources.values()].every(each => each.file.name === file.name && each.file.size === file.size && each.file.lastModified === file.lastModified);
   return {
     get isOpen() { return root.open; }, get pages() { return pages; }, add,
+    /** PAPER-REAL-1: the page "it" means, from 0, or -1; and what the next sentence may be about. */
+    get at() { return pages.length === 1 ? 0 : pages.findIndex(page => page.id === (one ?? touched)); }, get state() { return { numbered: topic === "number" || !!numbersOf(pages), stamped: topic === "stamp" || !!stampOf(pages), card: !!isOpenCard(), held: topic === "mark" && pages.some(page => page.marks.length) }; },
+    async real(wish) { if (!root.open) this.open(); if (busy) return "One moment, the page is still working."; if (/^(?:sign|date|tick|write|mark)$/.test(wish.do)) topic = "mark"; else if (topic === "mark") topic = ""; if (wish.do !== "yes") for (const each of [ui.numbers, ui.stamping, ui.pad]) if (!each.hidden) card(each, false); return done(wish); },
     /** PAPER-TALK-1: what was said about the pages. @param wish from pagesNext  @returns what she says */
     said(wish) {
       if (!root.open) this.open(); if (wish.do === "add") { ui.files.click(); return "Choose the files that come in. If nothing opens, press Add files."; } if (busy) return "One moment, the page is still working."; if (one) closePage();
@@ -590,7 +661,7 @@ export function createPdfView(root, host) {
       if (wish.do === "save") { ui.save.click(); return "I'm saving it as a new PDF. Your own file stays as it is."; } if (wish.do === "count") return many === 1 ? "It has one page." : `It has ${many} pages.`; if (wish.do === "over") { startOver(); return "The page is empty again. Choose the next PDF."; }
       if (wish.do === "undo") { if (!past.length) return "There is nothing to take back yet."; ui.undo.click(); return "Taken back."; }
       if (wish.pages && !ids.size || wish.to === -1 || ids.has(undefined)) return many === 1 ? "There is only one page." : `There are ${many} pages, and that one is not among them.`; if (wish.pages?.[0] === -1) return "Which page? Say its number, such as “page 2”.";
-      const done = (next, words) => { set(next); chosen.clear(); more(false); render(); thumbs.get([...ids][0])?.item?.scrollIntoView?.({ block: "nearest" }); return words; };
+      if (topic === "mark") topic = ""; const done = (next, words) => { touched = ids.size === 1 && wish.do !== "remove" ? [...ids][0] : ""; set(next); chosen.clear(); more(false); say(""); render(); thumbs.get([...ids][0])?.item?.scrollIntoView?.({ block: "nearest" }); return words; };
       if (wish.do === "turn") return done(turnPages(pages, ids, wish.by), ids.size === many ? many === 1 ? "I turned the page." : "I turned every page." : `I turned ${named(wish.pages)}.`);
       if (wish.do === "remove") return ids.size === many ? "One page has to stay. Say “start over” to take everything away." : done(withoutPages(pages, ids), `I took out ${named(wish.pages)}. Say “undo that” to bring ${ids.size > 1 ? "them" : "it"} back.`);
       if (wish.do === "part") { chosen = new Set(ids); render(); ui.part.click(); return `I'm saving ${named(wish.pages)} as a PDF of ${ids.size > 1 ? "their" : "its"} own.`; }
@@ -603,7 +674,7 @@ export function createPdfView(root, host) {
     /** What was begun is still there when the page opens again. `file` comes from the chat. */
     open(request = {}) {
       if (request.file && pages.length && !same(request.file)) startOver();
-      task = request.task ?? ""; under = request.under ?? 0; wish = { pages: request.pages, words: request.words, kind: request.kind, find: request.find }; if (!root.open) root.showModal();
+      task = topic = request.task ?? ""; under = request.under ?? 0; wish = { pages: request.pages, words: request.words, kind: request.kind, find: request.find }; if (!root.open) root.showModal();
       if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); if (request.file) void add([request.file]); }
       else if (CARDS[task] || wish.pages?.length) { if (one) closePage(); else render(); chooseAsked(); CARDS[task]?.(); } else if (one) void showPage(); else render();
       // "Sign it", said of pages that lie here already, goes straight to one.

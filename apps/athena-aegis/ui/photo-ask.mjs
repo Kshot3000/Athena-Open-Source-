@@ -58,6 +58,8 @@ export function photoFrom(source, name, document = globalThis.document) {
 // of its pixels. Held as long as the photo is, on this device only.
 const whole = new WeakMap();
 export const keepWhole = (photo, file) => { whole.set(photo, file); return photo; };
+/** Is the file itself still at hand, or only the smaller picture? */
+export const isWhole = photo => whole.has(photo);
 /** That file, or the chat's own smaller picture where there is none. */
 export const wholePhoto = photo => whole.get(photo) ?? photoFile(photo);
 
