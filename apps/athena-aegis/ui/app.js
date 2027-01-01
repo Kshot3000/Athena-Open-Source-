@@ -191,7 +191,7 @@ import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
 import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
-import { answerResumeTalk, parseResumeTalk, tellResume } from "./resume-talk.mjs";
+import { answerResumeTalk, parseResumeTalk, tellResume, tellsResume } from "./resume-talk.mjs";
 import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createFlash } from "./flash-store.mjs";
@@ -280,7 +280,8 @@ import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./every
 import { withCarried } from "./carried.mjs";
 import { followOn } from "./follow-on.mjs";
 import { stems } from "./list-words.mjs";
-import { beforeBooked, beforeDue, beforeEvent, remindersAlong, thenSaid } from "./before-due.mjs";
+import { beforeBooked, beforeDate, beforeDue, beforeEvent, remindersAlong, thenSaid } from "./before-due.mjs";
+import { dayOf } from "./date-sums.mjs";
 import { beforeThing } from "./before-thing.mjs";
 import { remindAbout } from "./remind-about.mjs";
 import { createRecall, recallInto } from "./ask-again.mjs";
@@ -6511,9 +6512,10 @@ async function sendMessage(options={}){
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){const was=resume.begun,filled=resumeWish.facts?tellResume(resumeWish.facts,resume,{owner:ownerNameFromNotes(state.memory)??""}):null;answerLocally(rt,content,filled?.text??resumeAnswer(resumeWish,{begun:was}),"resume",options);resumeLately.set(rt.messages.at(-1),filled?.lately??{});resumeView.open(resumeWish);return;}}
   const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
-  const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow):null;
+  // "My name is John and I worked at Home Depot for 5 years": more than one thing in a breath.
+  const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
   if(resumeTold){const rt=current();if(rt){
-    const told=answerResumeTalk(resumeTold,resume,{owner:ownerNameFromNotes(state.memory)??"",lately:resumeNow});
+    const owner=ownerNameFromNotes(state.memory)??"",told=resumeTold.do==="facts"?tellResume(content,resume,{owner}):answerResumeTalk(resumeTold,resume,{owner,lately:resumeNow});
     answerLocally(rt,content,told.text,"resume",options);resumeLately.set(rt.messages.at(-1),told.lately);
     if(resumeView.isOpen)resumeView.refresh();else if(told.open)resumeView.open();
     if(told.save)void resumeView.save(told.save);return;}}
@@ -6716,7 +6718,7 @@ async function sendMessage(options={}){
   if(doneAsk&&current()&&handleDone(doneAsk,content,current(),options))return;
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const named=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeNamed(said):null;
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??(named?.open?null:named)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??(named?.open?null:named)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date(),askedUpTo(current()?.messages??[]).find(each=>!/^\W*how (?:many|long|far)\b.*\b(?:then|that|it)\W*$/i.test(each)))??beforeDate(said,new Date(),dayOf):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   // REMIND-TONGUES-1: "recuérdame mañana a las 9 llamar al banco". Read from the owner's own letters, since `said` is tidied as English.
   const inTongue=!task&&said&&!filled&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?reminderInTongue(content,new Date(),language):null;
