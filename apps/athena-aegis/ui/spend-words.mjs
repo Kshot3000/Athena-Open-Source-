@@ -7,9 +7,10 @@
  * Whole sentences only. "My budget is 800 dollars" may be about a laptop, so
  * what is no order has to name the week or the month.
  */
+import { kept } from "./kept-pattern.mjs";
 import { PAID, dayStart, fits, moneyOf, pastDay, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
 
-const rule = (source, flags = "i") => new RegExp(source, flags);
+const rule = (source, flags = "i") => kept(source, flags);
 const W = "(.{1,60}?)", MINE = "(?:my|our|the)", BUDGET = "(?:spending |money )?(?:budget|spending limit)";
 const EACH = /,? ?\b(?:(?:a|per|each|every) (week|month)|(weekly|monthly)|(?:for |in |of )?(?:the|this) (week|month))\b/i;
 /** Takes "a month" or "weekly" out of a sentence, wherever it stands. */

@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { everyWords, moveAll, nextOnes, readEvery, ruleKind, ruleLine, simpleRule, spread, tidyRule } from "../ui/calendar-repeats.mjs";
 import { createCalendarBook } from "../ui/calendar-book.mjs";
-import { eventNotices, eventWords, loadOwn, lookReply, makeEvent, newFile, parseCalendarFollow, parseCalendarRequest, readBatch, saveOwn } from "../ui/calendar-source.mjs";
+import { eventNotices, eventWords, loadOwn, lookReply, makeEvent, parseCalendarFollow, parseCalendarRequest, saveOwn } from "../ui/calendar-source.mjs";
+import { newFile, readBatch } from "../ui/calendar-files.mjs";
 
 const NOW = new Date(2026, 11, 22, 13, 5); // a Tuesday
 const asked = text => { const r = parseCalendarRequest(text, NOW); return r?.do === "add" && r.when ? makeEvent(r, "x") : null; };

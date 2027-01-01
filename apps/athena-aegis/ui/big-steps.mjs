@@ -14,11 +14,12 @@
  * Partnerships. Joining up: todaysmilitary.com, Questions to Ask a Recruiter. A house: redfin.com and
  * myhome.freddiemac.com, what to do first.
  */
+import { kept } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => kept(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can) (?:i|we) (?:even )?do(?: (?:now|about (?:it|this|that|him|her|them)))?|what now|any (?:advice|tips|ideas|suggestions)|i dont know what to do|help(?: me)?";
 const SAY = "(?:how|what) (?:do|should|can) (?:i|we) (?:even )?(?:say|tell|talk|put|word)(?: (?:it|this|that|him|her|them|about it))?(?: to (?:him|her|them|my (?:son|daughter|kids|husband|wife)))?(?: about (?:it|this))?";
 const BEGIN = "(?:how|where) (?:do|should|can|would) i (?:even )?(?:start|begin|get started)|what (?:do|should) i do first|what do i need(?: to start)?";

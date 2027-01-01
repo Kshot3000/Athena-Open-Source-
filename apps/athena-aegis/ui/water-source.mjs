@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * WATER-1: what the Living water view can do, and when it is asked for.
  * Breathing patterns are counted here, so they can be tested without a clock.
@@ -42,7 +43,7 @@ export function parseWaterRequest(content) {
   if (/^\/water$/.test(text) || /^(?:show(?: me)?|open|pull up|bring up|play with|let me play with) (?:the |some |your )?(?:living |liquid )(?:water|light)$/.test(text)) return {};
   if (/^\/(?:breathe|relax)\b/.test(text)) return session();
   const time = "(?: for (?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few) ?-?(?:minutes?|min))?";
-  if (new RegExp(`^(?:help me (?:to )?(?:relax|calm down|unwind|wind down|de-?stress)|(?:let's|i want to|i need to) (?:relax|unwind|wind down|calm down)|calm me down|(?:let's )?(?:breathe with me|breathe together|do (?:some |a )?(?:deep |slow |box )?breathing(?: exercises?)?))(?: (?:with you|before (?:bed|sleep)|to sleep))?${time}$`).test(text)) return session();
+  if (kept(`^(?:help me (?:to )?(?:relax|calm down|unwind|wind down|de-?stress)|(?:let's|i want to|i need to) (?:relax|unwind|wind down|calm down)|calm me down|(?:let's )?(?:breathe with me|breathe together|do (?:some |a )?(?:deep |slow |box )?breathing(?: exercises?)?))(?: (?:with you|before (?:bed|sleep)|to sleep))?${time}$`).test(text)) return session();
   if (/^(?:start|open|begin|do|give me|show me|i need|i want|let's do|let's try|guide me through|take me through|walk me through|lead me through|lead) (?:a |an |some |the )?(?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ]?(?:minutes?|min) (?:of )?)?(?:guided |deep |slow |quick |short |box |square |calming |4[- ]7[- ]8 |four[- ]seven[- ]eight )*breath(?:ing|s)(?: exercises?| sessions?| breaks?)?(?: for (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?:minutes?|min))?$/.test(text)) return session();
   return null;
 }

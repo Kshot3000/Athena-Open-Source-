@@ -1,3 +1,4 @@
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { capBytes, MAX_TOOL_RESULT_BYTES, parseToolCall, planAgentToolCall } from "./agent-tools.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
@@ -59,7 +60,7 @@ export function parseTaskCommand(text, tasks) {
   m = flat.match(RUN_TASK);
   if (m) return { action: "unknown", name: cleanName(m[1]) };
   // The name alone runs it, unless it is a single everyday word.
-  const bare = find(tasks, cleanName(flat.replace(new RegExp(LEAD, "i"), "")));
+  const bare = find(tasks, cleanName(flat.replace(keptForm(LEAD, "i"), "")));
   return bare && /[\s-]/.test(bare.name) ? { action: "run", task: bare } : null;
 }
 

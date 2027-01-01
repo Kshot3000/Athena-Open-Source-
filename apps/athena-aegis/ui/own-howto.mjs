@@ -1,3 +1,4 @@
+import { kept as keptForm } from "./kept-pattern.mjs";
 /**
  * OWN-HOWTO-1: "how do i print an answer", "where are my reminders", "why
  * can't you hear me". Her model has never seen her own screens and made the
@@ -411,7 +412,7 @@ export function parseOwnHowTo(text, { phone = false, fresh = false } = {}) {
 function ownHowTo(text, fresh) {
   const said = tidy(text);
   if (said.length < 5 || said.length > 120) return null;
-  const bare = said.replace(new RegExp(`^${CALL}`), ""), short = bare.replace(TAIL, ""), plain = PLAIN.find(({ form }) => form.test(bare) || form.test(short)) ?? (fresh ? FRESH.find(({ form }) => form.test(short)) : null);
+  const bare = said.replace(keptForm(`^${CALL}`), ""), short = bare.replace(TAIL, ""), plain = PLAIN.find(({ form }) => form.test(bare) || form.test(short)) ?? (fresh ? FRESH.find(({ form }) => form.test(short)) : null);
   if (plain) return plain;
   const place = WHERE.exec(said.replace(TAIL, ""))?.[1], found = place && PLACES.find(({ form }) => form.test(place));
   if (found) return { id: "place", answer: found.answer, show: found.show, phone: found.phone };

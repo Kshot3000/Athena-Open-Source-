@@ -6,6 +6,7 @@
  * message goes to Athena's model as usual. It never guesses: "the price of
  * milk" is not a stock and "how do I weather a storm" is not a forecast.
  */
+import { kept } from "./kept-pattern.mjs";
 import { followGame, parseLeagueDay, parseTeamAsk } from "./game-ask.mjs";
 import { parseMoneyAbroad } from "./money-abroad.mjs";
 import { parsePriceAsk } from "./price-ask.mjs";
@@ -16,7 +17,7 @@ import { weatherPlain } from "./weather-real.mjs";
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|tell|give|get|find|read|check|look up|pull up)(?: me| us)?(?: up)? )?";
 const NOW = "(?: right now| now| today| currently| at the moment| this morning| this afternoon)?";
-const make = source => new RegExp(`^${LEAD}${source}$`, "i");
+const make = source => kept(`^${LEAD}${source}$`, "i");
 
 export { LEAGUES, teamNamed };
 

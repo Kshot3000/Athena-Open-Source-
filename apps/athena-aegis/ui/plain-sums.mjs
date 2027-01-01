@@ -5,6 +5,7 @@
  * Roman numerals. Each pattern reads the whole message from start to end, so
  * a message that says more than the sum still goes to Athena.
  */
+import { kept } from "./kept-pattern.mjs";
 import { cashIn, cents, signOf } from "./money-read.mjs";
 import { sharedSum } from "./shared-costs.mjs";
 
@@ -14,7 +15,7 @@ const num = text => Number(String(text).replaceAll(",", ""));
 const neat = (value, places = 4) => value.toLocaleString("en-US", { maximumFractionDigits: places });
 const near = (value, places) => (Math.abs(Number(value.toFixed(places)) - value) < 1e-9 * Math.max(1, Math.abs(value)) ? "" : "about ");
 const bold = (value, places = 2, unit = "") => `${near(value, places)}**${neat(value, places)}${unit}**`;
-const whole = (words, flags = "") => new RegExp(`^(?:${words})$`, flags);
+const whole = (words, flags = "") => kept(`^(?:${words})$`, flags);
 // "About" is empty when a price divides evenly.
 const upper = text => text.charAt(0).toUpperCase() + text.slice(1);
 /** Money keeps the sign it was written with; a plain number gets none. */

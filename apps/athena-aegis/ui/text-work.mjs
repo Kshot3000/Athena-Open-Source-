@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * EXACT-ANSWERS-1: work on the owner's own words that a language model does
  * badly, because it never sees single letters: how many r's are in a word, how
@@ -72,10 +73,10 @@ function counting(said, { last, document } = {}) {
   }
   const KIND = "(word|letter|character|sentence|line|paragraph)";
   // The text itself, after a colon, on the next line or in quotes.
-  m = new RegExp(`^(?:how many ${KIND}s?(?: (?:are|is|does|do))?(?: there)?(?: in)?|count(?: up)?(?: (?:all|how many))?(?: the)? ${KIND}s?(?: (?:in|of|are in))?|${KIND} count(?: (?:of|for|on|in))?)(?: (?:this|the following|the|my|these)(?: following)?(?: ${TEXT})?)?(?: (?:have|has|is|are|contain))?\\s*(?::\\s*|\\n\\s*|(?=["“]))([\\s\\S]+)$`, "i").exec(said);
+  m = kept(`^(?:how many ${KIND}s?(?: (?:are|is|does|do))?(?: there)?(?: in)?|count(?: up)?(?: (?:all|how many))?(?: the)? ${KIND}s?(?: (?:in|of|are in))?|${KIND} count(?: (?:of|for|on|in))?)(?: (?:this|the following|the|my|these)(?: following)?(?: ${TEXT})?)?(?: (?:have|has|is|are|contain))?\\s*(?::\\s*|\\n\\s*|(?=["“]))([\\s\\S]+)$`, "i").exec(said);
   if (m) return size(unquote(m[4]).text, (m[1] ?? m[2] ?? m[3]).toLowerCase());
   // About her last answer, or the document in the chat.
-  const plain = said.replace(/[?!.\s]+$/, ""), back = new RegExp(`^(?:how many ${KIND}s (?:is|was|are|does|did|were)(?: there)?(?: in)? (it|that|this|your (?:last )?(?:answer|reply)|(?:this|the|my) (?:document|file|pdf|essay|text))(?: have| has| contain)?|(?:what(?:'s| is|s) the )?${KIND} count(?: (?:of|for|on) (it|that|this|your (?:last )?(?:answer|reply)|(?:this|the|my) (?:document|file|pdf|essay|text)))?|count the ${KIND}s in (it|that|this|your (?:last )?(?:answer|reply)|(?:this|the|my) (?:document|file|pdf|essay|text)))$`, "i").exec(plain);
+  const plain = said.replace(/[?!.\s]+$/, ""), back = kept(`^(?:how many ${KIND}s (?:is|was|are|does|did|were)(?: there)?(?: in)? (it|that|this|your (?:last )?(?:answer|reply)|(?:this|the|my) (?:document|file|pdf|essay|text))(?: have| has| contain)?|(?:what(?:'s| is|s) the )?${KIND} count(?: (?:of|for|on) (it|that|this|your (?:last )?(?:answer|reply)|(?:this|the|my) (?:document|file|pdf|essay|text)))?|count the ${KIND}s in (it|that|this|your (?:last )?(?:answer|reply)|(?:this|the|my) (?:document|file|pdf|essay|text)))$`, "i").exec(plain);
   if (!back) return null;
   const want = (back[1] ?? back[3] ?? back[5]).toLowerCase(), what = (back[2] ?? back[4] ?? back[6] ?? "that").toLowerCase(), paper = /document|file|pdf|essay|text/.test(what), doc = document?.() || null;
   // "How many words is that" with a document in the chat could mean either, so it goes on to Athena.
@@ -108,7 +109,7 @@ const CASES = [
 const asIs = text => (/[*_`#<>|~\\$[\]]|^\s*(?:[-+]|\d+[.)])\s|^ {2,}/m.test(text) ? `\`\`\`text\n${text.replace(/```/g, "'''")}\n\`\`\`` : text.replace(/\n(?!\n)/g, "  \n"));
 function capitals(said) {
   const NAME = "((?:all )?(?:upper ?-?case|lower ?-?case|caps|capitals|capital letters|small letters)|title ?-?case|sentence ?-?case)";
-  const m = new RegExp(`^(?:(?:make|turn|put|convert|change|write|rewrite|set|type)(?: (?:this|it|these|the following|the))?(?: (?:text|sentence|words?|title|paragraph|phrase))?(?: (?:all|in|into|to|as))*|) ?${NAME}(?: (?:this|the following|for)(?: (?:text|sentence|title))?)?\\s*(?::\\s*|\\n\\s*|(?=["“]))([\\s\\S]+)$`, "i").exec(said);
+  const m = kept(`^(?:(?:make|turn|put|convert|change|write|rewrite|set|type)(?: (?:this|it|these|the following|the))?(?: (?:text|sentence|words?|title|paragraph|phrase))?(?: (?:all|in|into|to|as))*|) ?${NAME}(?: (?:this|the following|for)(?: (?:text|sentence|title))?)?\\s*(?::\\s*|\\n\\s*|(?=["“]))([\\s\\S]+)$`, "i").exec(said);
   if (m) return asIs(CASES.find(([test]) => test.test(m[1].toLowerCase().trim()))[1](unquote(m[2]).text));
   const each = /^capitali[sz]e (?:the first letter (?:of|in) )?(?:every|each) word(?: (?:in|of) (?:this|the following)(?: (?:text|sentence|title))?)?\s*(?::\s*|\n\s*|(?=["“]))([\s\S]+)$/i.exec(said);
   return each ? asIs(CASES.at(-1)[1](unquote(each[1]).text)) : null;

@@ -5,6 +5,7 @@
  * of PDF pages and Photos know, as a wish for the page, or as { say }, where
  * the honest answer is that she can't. Fixed rules, no model, no DOM.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { parseCutRequest } from "./cut-source.mjs";
 import { parseFaceRequest } from "./face-source.mjs";
 import { parseFixRequest } from "./fix-source.mjs";
@@ -141,9 +142,9 @@ export function photoReal(content, { words = false, many = false } = {}) {
 /** What is asked about the file of the photo itself: "when", "where" or "size", or "". */
 export function photoAsk(content) {
   const low = flat(content).toLowerCase(), P = "(?:it|this|that|(?:this|that|the|my) (?:photo|picture|pic|image|selfie|shot))";
-  if (new RegExp(`^(?:when|what (?:day|date|year|time)) (?:was|is|did (?:i|we|they)) (?:take )?${P}(?: (?:taken|from|made|shot))?$|^how old is ${P}$|^(?:when|what day) did (?:i|we) take ${P}$`).test(low) && !/^(?:when|what (?:day|date|year|time)) (?:is|was) (?:it|this|that)$/.test(low)) return "when";
-  if (new RegExp(`^where (?:was|is|did (?:i|we)) (?:take )?${P} (?:taken|from|made|shot)$|^where did (?:i|we) take ${P}$|^(?:what|which) (?:place|city|town|country) (?:is|was) ${P}(?: taken)?(?: in)?$`).test(low)) return "where";
-  return new RegExp(`^how (?:big|large|heavy) is ${P}(?: file)?$|^what(?:'s| is)? (?:the )?(?:file )?(?:size|resolution|dimensions?)(?: is| are| of| does)? ?${P}(?: have)?$|^how many (?:mb|megabytes|pixels|megapixels) (?:is|does|has) ${P}(?: have| got)?$`).test(low) ? "size" : "";
+  if (keptForm(`^(?:when|what (?:day|date|year|time)) (?:was|is|did (?:i|we|they)) (?:take )?${P}(?: (?:taken|from|made|shot))?$|^how old is ${P}$|^(?:when|what day) did (?:i|we) take ${P}$`).test(low) && !/^(?:when|what (?:day|date|year|time)) (?:is|was) (?:it|this|that)$/.test(low)) return "when";
+  if (keptForm(`^where (?:was|is|did (?:i|we)) (?:take )?${P} (?:taken|from|made|shot)$|^where did (?:i|we) take ${P}$|^(?:what|which) (?:place|city|town|country) (?:is|was) ${P}(?: taken)?(?: in)?$`).test(low)) return "where";
+  return keptForm(`^how (?:big|large|heavy) is ${P}(?: file)?$|^what(?:'s| is)? (?:the )?(?:file )?(?:size|resolution|dimensions?)(?: is| are| of| does)? ?${P}(?: have)?$|^how many (?:mb|megabytes|pixels|megapixels) (?:is|does|has) ${P}(?: have| got)?$`).test(low) ? "size" : "";
 }
 /** @param facts what the file says: { when, from, wide, high, bytes }, each maybe missing */
 export function photoFacts(ask, { when = "", from = "", wide = 0, high = 0, size = "" } = {}) {

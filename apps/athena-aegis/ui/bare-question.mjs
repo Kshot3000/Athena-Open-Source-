@@ -1,3 +1,4 @@
+import { kept as keptForm } from "./kept-pattern.mjs";
 /**
  * BARE-QUESTION-1: aloud, a question comes wrapped: "okay so, how do I cook rice", "do you know if eggs are bad", "I have a question.
  * What's 15% of 80?", "I was wondering how long corn takes". Asked that way a third of what she answers at once went to her model instead
@@ -56,7 +57,7 @@ function turned(said, wrapped, tools) {
   if ((wrapped || !tools) && /^how to \S/i.test(said)) return said.replace(/^how to /i, "how do I ");
   const asks = /^(what(?: kind of \w+| (?:time|size|temperature|day(?: of the \w+)?|date|year|month|color|number|age|language|country|state|season))?|which \w+|who|when|where|why|how(?: (?:(?:much|many)(?: (?!(?:is|are|do|does|did|should|can|could|would|will|it|the|a|i|you|we) )[\w-]+)?|long|often|far|old|big|tall|high|deep|hot|cold|warm|windy|rainy|humid|strong|expensive|busy|healthy|dangerous|wide|thick|loud|hard|bright|likely|fast|heavy|late|early|soon|bad|good|safe)(?: away| off)?)?) (.+)$/i.exec(said); if (!asks) return "";
   // "What day is it", "what day of the week was July 4": a question already.
-  const [, word, rest] = asks; if (new RegExp(`^(?:${AUX}|to)\\b`, "i").test(rest) || /^wh|many|much/i.test(word) && new RegExp(`^(?!(?:the|a|an|my|your|it|this|that|i|you|we|they|he|she)\\b)[\\w-]+(?: (?!(?:the|a|an|my|your|it|this|that|i|you|we|they|he|she)\\b)[\\w-]+| of the \\w+){0,2} (?:${AUX}) \\S`, "i").test(rest) || /^(?:until|till|before|after|since)\b/i.test(rest)) return "";
+  const [, word, rest] = asks; if (keptForm(`^(?:${AUX}|to)\\b`, "i").test(rest) || /^wh|many|much/i.test(word) && keptForm(`^(?!(?:the|a|an|my|your|it|this|that|i|you|we|they|he|she)\\b)[\\w-]+(?: (?!(?:the|a|an|my|your|it|this|that|i|you|we|they|he|she)\\b)[\\w-]+| of the \\w+){0,2} (?:${AUX}) \\S`, "i").test(rest) || /^(?:until|till|before|after|since)\b/i.test(rest)) return "";
   const modal = new RegExp(`^((?:the |a |an |my |your |his |her |our |this |that |these |those )?[\\w-]+(?: [\\w-]+){0,3}?) (${MODAL})(?: (.+))?$`, "i").exec(rest);
   const own = wrapped && new RegExp(`^(${ME}) ([a-z]+)\\b(.*)$`, "i").exec(rest);
   if (own && PAST.test(own[2])) return "";

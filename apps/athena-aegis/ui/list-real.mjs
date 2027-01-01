@@ -7,6 +7,7 @@
  * stands on a list, or to a sentence that says "list" itself. What is only told
  * ("the kids want cookies") is offered, never written down by itself.
  */
+import { kept } from "./kept-pattern.mjs";
 import { AISLES, isGrocery } from "./list-aisles.mjs";
 import { capital, flat, inWords, isPast, noAmount, sameThing, several, splitItems, stems } from "./list-words.mjs";
 import { CHORE } from "./list-talk.mjs";
@@ -15,7 +16,7 @@ const SHOPPING = "shopping", TODO = "todo";
 const plain = text => flat(String(text ?? "").replace(/[‘’]/g, "'")).replace(/^(?:(?:hey|hi|ok|okay|so|and|also|oh|wait|sorry|well|um+|uh+|athena|please|actually|oops|btw)[,.! ]+)+(?=\S)/i, "").replace(/(?:,? (?:please|thanks|thank you|for me))+[.!?]*$/i, "").replace(/[.!?\s]+$/, "")
   .replace(/^were (?=(?:at|in|on|off|going|headed|heading|stopping|all out|almost out|out of|low|running)\b)/i, "we're ").replace(/\b(what|where|when|who|that|it|there)s\b/gi, "$1's").replace(/\b(do|does|did|is|are|was|have|has|had|could|would|should|wo|ca)nt\b/gi, "$1n't").replace(/\bi(m|ve)\b/gi, "i'$1").replace(/\b(they|we|you)(ve)\b/gi, "$1'$2");
 const LIST = "(?:my|the|our) (?:([\\p{L}\\d][\\p{L}\\d'& -]{0,30}?) )?list", WHEN = "(?:tonight|today|tomorrow|this (?:morning|afternoon|evening|weekend|week)|(?:on |next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: (?:morning|afternoon|evening|night))?(?: at [\\d:]+ ?(?:[ap]m)?)?";
-const rule = text => new RegExp(`^(?:${text})$`, "iu"), lower = text => /^(?:I\b|\p{Lu}{2})/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
+const rule = text => kept(`^(?:${text})$`, "iu"), lower = text => /^(?:I\b|\p{Lu}{2})/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
 
 // ── Said another way: the sentence the older readers know ──
 const BOTH_LISTS = rule(`(?:add|put) (.+) (?:to|on) (?:both )?(?:my |the |our )?([\\p{L}' -]{2,24}?) (?:list )?and (?:my |the |our )?([\\p{L}' -]{2,24}?) lists?`);

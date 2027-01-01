@@ -1,8 +1,9 @@
+import { kept } from "./kept-pattern.mjs";
 /** TOLD-SUMS-1: how amounts, times and prices are read and written in told-sums.mjs and told-sums-more.mjs. */
 export const M = "\\$?(\\d[\\d,]*(?:\\.\\d+)?)(?: ?(?:dollars|bucks|usd))?", N = "(\\d[\\d,]*(?:\\.\\d+)?)", T = "(\\d{1,2}(?::\\d{2})? ?(?:am|pm)?|noon|midnight)";
 export const num = text => Number(String(text).replace(/,/g, "")), plain = value => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 export const money = value => `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-export const upper = text => text.charAt(0).toUpperCase() + text.slice(1), whole = pattern => new RegExp(`^(?:${pattern})$`);
+export const upper = text => text.charAt(0).toUpperCase() + text.slice(1), whole = pattern => kept(`^(?:${pattern})$`);
 
 export const hm = minutes => { const h = Math.floor(minutes / 60), m = minutes % 60; return [h && `${h} hour${h > 1 ? "s" : ""}`, m && `${m} minute${m > 1 ? "s" : ""}`].filter(Boolean).join(" ") || "0 minutes"; };
 /** Minutes from one clock time to the next one named. Without am or pm the later one is the next time that hour comes round. */

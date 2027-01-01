@@ -7,7 +7,7 @@ import { FEW, SKY, placeHome } from "../ui/olympus.mjs";
 import { FIRST, GROUPS, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "../ui/groups.mjs";
 import { routeOf } from "./everyday/route.mjs";
 import { READY_TOOLS } from "../ui/tool-library.mjs";
-import { graphicsLevel, heroFrameRate, strongCard } from "../ui/pace.mjs";
+import { graphicsLevel, heroFrameRate, skyPixels, strongCard } from "../ui/pace.mjs";
 
 const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
 const all = GROUPS.flatMap(group => group.abilities);
@@ -86,4 +86,11 @@ test("a strong graphics card gets the richest picture by itself, and gives it ba
   assert.equal(graphicsLevel({ choice: "ultra" }), "ultra");
   assert.equal(heroFrameRate({ platform: "windows", busy: true, graphics: "ultra" }), 60);
   assert.equal(heroFrameRate({ platform: "windows", busy: true }), 30);
+});
+
+test("FINE-SKY-1: a strong card draws Olympus in the real pixels of an enlarged screen, never more than a plain 2560 x 1440 window has", () => {
+  assert.equal(skyPixels(1396, 889, 1), 1); assert.equal(skyPixels(1396, 889, 1.5), 1.5); assert.equal(skyPixels(1396, 889, 3), 1.5); assert.equal(skyPixels(1396, 889, .8), 1); assert.equal(skyPixels(1396, 889, undefined), 1);
+  assert.equal(skyPixels(2560, 1440, 1.5), 1); assert.equal(skyPixels(3840, 2160, 1), 1, "as before");
+  for (const [wide, high] of [[1920, 1080], [2048, 1152]]) { const fine = skyPixels(wide, high, 1.5); assert.ok(fine > 1.2 && wide * high * fine * fine <= 2560 * 1440 * 1.001, `${wide}: ${fine}`); }
+  assert.equal(skyPixels(0, 0, 2), 1.5);
 });

@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, loadOwn, lookReply, makeEvent, movedFile, movedTo, newFile, parseCalendarFollow, parseCalendarRequest, readBatch, readWhen, saveOwn, timeWords } from "../ui/calendar-source.mjs";
+import { dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, loadOwn, lookReply, makeEvent, movedTo, parseCalendarFollow, parseCalendarRequest, readWhen, saveOwn, timeWords } from "../ui/calendar-source.mjs";
+import { movedFile, newFile, readBatch } from "../ui/calendar-files.mjs";
 import { parseReminderCommand } from "../ui/athena-reminders.mjs";
 
 const NOW = new Date(2026, 11, 22, 13, 5); // a Tuesday

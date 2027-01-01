@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * PET-FOODS-1: "can dogs eat grapes". The small model said "only if they are
  * washed and cooked", and grapes can stop a dog's kidneys. The answers here are
@@ -64,7 +65,7 @@ const ATE = /\b(?:ate|eaten|swallowed|got into|chewed|licked|just had|stole)\b/,
 export function petFood(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’']/g, "").replace(/[?!.]+$/g, "").replace(/\s+/g, " ").trim();
   if (said.length > 140 || ATE.test(said) || OTHER.test(said)) return null;
-  const list = new RegExp(`^(?:so |ok )?what (?:(?:human |people |other )?foods? )?(?:can|cant|should|shouldnt|are) ?(?:i (?:give|feed) |not )?${MINE}${PET}(?: not)?(?: eat| have)?$`).exec(said);
+  const list = kept(`^(?:so |ok )?what (?:(?:human |people |other )?foods? )?(?:can|cant|should|shouldnt|are) ?(?:i (?:give|feed) |not )?${MINE}${PET}(?: not)?(?: eat| have)?$`).exec(said);
   if (list) return whole(/^(?:cat|kit)/.test(list[1]));
   const m = ASK.map(pattern => pattern.exec(said)).find(Boolean); if (!m) return null;
   const pet = [m[1], m[2]].find(word => new RegExp(`^${PET}$`).test(word)), what = m[1] === pet ? m[2] : m[1]; if (!what) return null;

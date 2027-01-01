@@ -3,6 +3,7 @@
  * sudoku, a sentence counts when it says nothing but that somebody wants one.
  * "Help me with a crossword clue" goes to her model.
  */
+import { kept } from "./kept-pattern.mjs";
 import { PLAIN } from "./sudoku-source.mjs";
 
 /** CROSS-OWN-1: the longest word a crossword of one's own can hold, and the most words that are read. */
@@ -66,7 +67,7 @@ function ownWish(raw) {
 }
 /** @returns {{kind?: "today" | "small" | "medium" | "large", print?: true} | {topic, size?, print?} | {words, out, print?} | {own: true} | null} */
 export function parseCrosswordRequest(content) {
-  const raw = String(content ?? "").trim(); if (!raw || raw.length > 2000 || !new RegExp(NAME.source, "iu").test(raw)) return null;
+  const raw = String(content ?? "").trim(); if (!raw || raw.length > 2000 || !kept(NAME.source, "iu").test(raw)) return null;
   const own = ownWish(raw); if (own) return own; if (raw.length > 90 || /\n/.test(raw)) return null;
   const text = raw.toLowerCase().replace(/[‘’]/g, "'"), rest = text.replace(NAME, " "); if (rest === text) return null;
   // "This" and "my" crossword is one on paper: "solve this crossword" is no wish to play.

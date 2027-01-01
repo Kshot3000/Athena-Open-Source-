@@ -3,6 +3,7 @@
  * Gravity and air are NASA's planetary fact sheets: metres per second squared
  * and kilograms per cubic metre at the surface (Jupiter: at the cloud tops).
  */
+import { kept } from "./kept-pattern.mjs";
 import { FALLERS, fallTimeInAir } from "./physics-fall.mjs";
 
 export const WORLDS = Object.freeze([
@@ -65,7 +66,7 @@ export function parsePhysicsRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /[\n\r]/.test(raw)) return null;
   const text = fold(raw).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) (?:you|we|i) )?(?:please )?/, "").replace(/ (?:please|with me|for me)$/, ""), found = (kind = scene(text)) => ({ scene: kind, world: kind === "orbits" ? "earth" : world(text) });
   if (/^\/physics\b/.test(text)) return found();
-  const is = pattern => new RegExp(`^(?:${pattern})$`).test(text), open = "(?:show(?: me)?|open|start|play with|let's play with|let me play with|i want to play with|pull up|bring up|give me|set up|make|build)(?: me)? ", at = `(?: ${PLACE})?`;
+  const is = pattern => kept(`^(?:${pattern})$`).test(text), open = "(?:show(?: me)?|open|start|play with|let's play with|let me play with|i want to play with|pull up|bring up|give me|set up|make|build)(?: me)? ", at = `(?: ${PLACE})?`;
   if (is(`${open}(?:the |a |your |some )?(?:3d )?(?:physics(?: playground| sandbox| toys?| simulation| simulator| engine)?|gravity (?:playground|sandbox|simulator|simulation))${at}`)) return found();
   if (is(`(?:let's |let me |i want to )?(?:knock|smash|topple|tip|bring)(?: down| over)? (?:down |over )?(?:a |the |some )?(?:tower|blocks|block tower|jenga tower|tower of blocks|dominoe?s|(?:little |small |greek )?temple)(?: down| over)?${at}`)) return found();
   if (is(`${open}(?:a |the |some |your )?(?:(?:line|row|spiral) of )?(?:block tower|tower of blocks|falling dominoe?s|dominoe?s|newton'?s cradle|pendulum wave|pendulum waves|pendulums|(?:double|two-armed|chaotic) pendulums?|chaos(?: pendulums?)?|orbit (?:playground|sandbox|simulator|simulation)|(?:three|n)[- ]body (?:problem|simulation|simulator))${at}`)) return found();

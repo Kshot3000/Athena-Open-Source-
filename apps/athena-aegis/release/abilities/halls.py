@@ -1,6 +1,6 @@
 """HALLS-3D-1: a hall of Olympus for each group of tools. It stands dim and still behind their pages.
 
-    python release/abilities/halls.py ui/assets/halls [files world create learn play day]
+    python release/abilities/halls.py ui/assets/halls [files world create learn play day settings]
 
 With --tall it makes the same halls for a phone held upright (<name>-tall.webp): narrow, high and open above.
 
@@ -174,6 +174,32 @@ def day():
         for _ in range(150): a, b, q = n.random() * 2 * pi, n.random() * pi, .46 * n.random() ** .33; ball(.055, paint(n.choice(("#4f8f55", "#3f7a4a", "#6aa864")), .6, .2), (x + q * sin(b) * cos(a), y + q * sin(b) * sin(a), 1.5 + q * 1.1 * cos(b)), (1, .5, 1.5))
 
 
+def wheel(r, teeth, m, at, side=0, spokes=5, deep=.12, phase=0):
+    """A cogwheel with spokes. `side` -1 or 1: on the wall on that side; 0: facing the eye. Its rim is at r, its teeth stand out of it."""
+    t = .17 if r > .5 else .22; edge = []
+    for k in range(teeth):
+        for off, q in ((-.27, 1 - t * .5), (-.17, 1 + t * .5), (.17, 1 + t * .5), (.27, 1 - t * .5)): a = (k + off) * 2 * pi / teeth + phase; edge.append((r * q * cos(a), r * q * sin(a)))
+    holes = []
+    for k in range(spokes):
+        a0, a1 = (k + .16) * 2 * pi / spokes + phase, (k + .84) * 2 * pi / spokes + phase; b0, b1 = (k + .30) * 2 * pi / spokes + phase, (k + .70) * 2 * pi / spokes + phase
+        holes.append([(r * .74 * cos(a0 + (a1 - a0) * q / 8), r * .74 * sin(a0 + (a1 - a0) * q / 8)) for q in range(9)] + [(r * .30 * cos(b1 + (b0 - b1) * q / 4), r * .30 * sin(b1 + (b0 - b1) * q / 4)) for q in range(5)])
+    turn = (90, 0, 90) if side else (90, 0, 0); shape(edge, deep, m, at, turn, bevel=.012, holes=holes)
+    x, y, z = at; rod(r * .11, (x - .12, y, z) if side else (x, y - .12, z), (x + .12, y, z) if side else (x, y + .12, z), paint("#1d62e8", .15, 1, .25) if m is GOLD else GOLD)
+
+
+def settings():
+    """Where things are set: a great clockwork on both walls, and a workbench."""
+    hall(rows=(0, 6.2) if TALL else (0, 2.9, 5.8, 8.7)); sky((16, 40, 96), (8, 22, 62), (3, 9, 30), moon=(800, 300, 34))
+    wide = 3.15 if TALL else 5.5; steel = paint("#2b62c8", .22, .9); pale = MARBLE; high = 9 if TALL else 4.9
+    for s in (-1, 1):
+        box((.12, 11, high), paint("#0e2250", .9, 0), (s * (wide + .45), 4.2, high / 2)); [box((.05, 11, .05), GOLD, (s * (wide + .36), 4.2, z), bevel=.008) for z in (.1, high - .05)]
+        for y, z, r, n, m in ((-.1, 3.1, .95, 20, GOLD), (1.35, 1.9, .78, 16, steel), (2.75, 3.3, 1.12, 24, GOLD), (4.45, 2.1, .98, 20, steel), (4.5, 4.15, .6, 12, GOLD), (6.2, 3.3, 1.0, 20, GOLD), (7.6, 1.9, .8, 16, steel), (.2, 1.05, .55, 12, pale), (3.0, 1.1, .62, 14, pale), (6.1, 1.25, .5, 12, GOLD)) + (((.4, 5.6, 1.1, 24, steel), (2.9, 6.1, 1.0, 20, GOLD), (5.3, 6.0, 1.1, 24, steel)) if TALL else ()):
+            wheel(r, n, m, (s * (wide + .18 - (.1 if m is GOLD else 0)), y, z), s, 6 if r > .9 else 5, phase=.1 * y)
+    for o in kit.S.collection.objects: o["hall"] = 1
+    table(-2.6, 3.9); wheel(.30, 12, GOLD, (-2.95, 3.75, 1.30)); wheel(.19, 9, steel, (-2.50, 3.78, 1.19)); rod(.03, (-2.25, 3.55, 1.0), (-2.05, 4.0, 1.0), GOLD); ball(.07, paint("#1d62e8", .15, 1, .25), (-2.04, 4.02, 1.02))
+    lathe([(0, 0), (.46, 0), (.46, .10), (.20, .20), (.12, .34), (.10, .52), (.18, .60)], MARBLE, (2.65, 4.0, 0)); ring(.89, .05, GOLD, (2.65, 4.0, 1.5)); wheel(.66, 18, GOLD, (2.65, 4.0, 1.5), 0, 6); wheel(.27, 10, steel, (2.65, 3.86, 1.5), 0, 5)
+
+
 def nearer():
     """In a narrow hall what stands at the sides stands nearer to the middle."""
     bpy.context.view_layer.update()
@@ -183,7 +209,7 @@ def nearer():
         if 1.2 < abs(x) < 4.2: o.location.x -= math.copysign(1.95 if abs(x) > 3.75 else 1.15, x)
 
 
-HALLS = {f.__name__: f for f in (files, world, create, learn, play, day)}
+HALLS = {f.__name__: f for f in (files, world, create, learn, play, day, settings)}
 if __name__ == "__main__":
     from PIL import Image
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); small = "--draft" in sys.argv

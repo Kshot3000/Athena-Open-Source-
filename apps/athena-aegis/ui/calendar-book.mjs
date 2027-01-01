@@ -5,7 +5,10 @@
  */
 import { dayKey, moveAll, nextOnes, spread } from "./calendar-repeats.mjs";
 import { restored } from "./take-back.mjs";
-import { LIMITS, dayStart, eventWords, fixedReason, loadOwn, loadSettings, makeEvent, moment, movedFile, newFile, readBatch, saveOwn, saveSettings, within } from "./calendar-source.mjs";
+import { LIMITS, dayStart, eventWords, fixedReason, loadOwn, loadSettings, makeEvent, moment, saveOwn, saveSettings, within } from "./calendar-source.mjs";
+
+/** What reads and writes a linked calendar's files: nobody without one needs it. */
+const files = () => import("./calendar-files.mjs");
 
 export function createCalendarBook(host) {
   let own = loadOwn(host.storage()), settings = loadSettings(host.storage()), links = [], linked = [], problems = [], span = null, reading = null, read = 0;
@@ -21,7 +24,7 @@ export function createCalendarBook(host) {
     if (!host.native() || !links.length) { linked = []; problems = []; span = wide; return; }
     const mine = ++read;
     const work = (async () => {
-      let batches; try { batches = await host.call("events", { from: moment(wide.from), to: moment(wide.to) }); } catch (error) { if (mine === read) { problems = [String(error?.message ?? error)]; host.changed(); } return; }
+      let batches, readBatch; try { ({ readBatch } = await files()); batches = await host.call("events", { from: moment(wide.from), to: moment(wide.to) }); } catch (error) { if (mine === read) { problems = [String(error?.message ?? error)]; host.changed(); } return; }
       if (mine !== read) return;
       const failed = new Set(batches.filter(b => b.problem).map(b => `${b.link}|${b.calendar}`));
       // A calendar that did not answer keeps what was last read from it.
@@ -76,7 +79,7 @@ export function createCalendarBook(host) {
         if (one) { const rest = makeEvent({ ...row, when: row, skip: [...row.skip, dayKey(event.start)] }, row.id); keepOwn([...own.flatMap(e => e.id !== row.id ? [e] : spread(rest, rest.start, new Date(8.64e15), 1).length ? [rest] : []), ...(to ? [to] : [])]); return `${to ? "Changed" : "Removed"}: ${eventWords(to ?? event, now())}.`; }
         keepOwn(kind === "drop" ? own.filter(e => e.id !== event.id) : own.map(e => e.id === event.id ? to : e)); }
     } else {
-      const at = { link: place[0], calendar: place[1] };
+      const at = { link: place[0], calendar: place[1] }, { movedFile, newFile } = await files();
       if (kind === "add") { const id = newId(); await host.call("save", { ...at, href: `${id}.ics`, etag: "", ics: newFile(to, id, now()) }); }
       else if (kind === "move") await host.call("save", { ...at, href: event.href, etag: event.etag, ics: movedFile(event, to, now(), to) });
       else await host.call("remove", { ...at, href: event.href, etag: event.etag });

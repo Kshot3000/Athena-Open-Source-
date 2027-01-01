@@ -6,6 +6,7 @@
  * answer is null and the words go on to the next reader. "Is it clear?" is
  * not about the sky until a day or a place says so.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { OUTING, degreesSaid, weatherAround, weatherOn, weatherPlain } from "./weather-real.mjs";
 
 export const WEEKDAYS = Object.freeze(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]);
@@ -43,9 +44,9 @@ export function takeTime(text, now = new Date()) {
   if (!when) take(NTH, hit => { const day = Number(hit[1]); dated((now.getMonth() + (day < now.getDate() ? 1 : 0)) % 12 + 1, day, hit[2]); });
   if (!when) take(LATER, hit => { const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (hit[1] ? 2 : COUNT[hit[2].toLowerCase()] ?? Number(hit[2]))); dated(date.getMonth() + 1, date.getDate()); });
   if (!when) take(DAY, hit => { when = `${hit[1] ? "next " : ""}${hit[2].toLowerCase()}`; part = partOf(hit[3]); });
-  if (!when) take(new RegExp(`(?:^| )(?:for |by )?tomorrow(?:'s)?${PART}${end}`, "i"), hit => { when = "tomorrow"; part = partOf(hit[1]); });
-  if (!when) take(new RegExp(`(?:^| )(?:(?:for|over|on|this|the|all|coming|rest of the) )*(?<!next )weekend(?:'s)?${end}`, "i"), () => { when = "weekend"; });
-  if (!when) take(new RegExp(`(?:^| )(?:(?:for|over|in|of|this|next|the|all|whole|coming|rest of the) )*(?:week(?:'s)?|(?:next|coming) (?:\\d+|few|couple(?: of)?|three|five|seven|ten) days)${end}`, "i"), () => { when = "week"; });
+  if (!when) take(keptForm(`(?:^| )(?:for |by )?tomorrow(?:'s)?${PART}${end}`, "i"), hit => { when = "tomorrow"; part = partOf(hit[1]); });
+  if (!when) take(keptForm(`(?:^| )(?:(?:for|over|on|this|the|all|coming|rest of the) )*(?<!next )weekend(?:'s)?${end}`, "i"), () => { when = "weekend"; });
+  if (!when) take(keptForm(`(?:^| )(?:(?:for|over|in|of|this|next|the|all|whole|coming|rest of the) )*(?:week(?:'s)?|(?:next|coming) (?:\\d+|few|couple(?: of)?|three|five|seven|ten) days)${end}`, "i"), () => { when = "week"; });
   take(/(?:^| )(?:(?:at|around|by|about|for) )?(?:noon|midday)(?= |,|$)/i, () => { hour = 12; });
   take(/ (?:at|around|by|about) (\d{1,2})(?::(\d{2}))? ?([ap])?\.?(?:m\b\.?)?(?: ?o'clock)?(?= |,|$)/i, hit => {
     const h = Number(hit[1]), m = Number(hit[2] ?? 0), half = hit[3]?.toLowerCase(); if (h < 1 || h > 12 || m > 59) { wrong = true; return; }

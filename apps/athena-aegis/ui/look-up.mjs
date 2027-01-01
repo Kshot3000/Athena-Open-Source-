@@ -14,6 +14,7 @@
  * permission, the same approval card when the words hold something private.
  * Only the search words are made here, and only from what the owner typed.
  */
+import { kept } from "./kept-pattern.mjs";
 import { placesIn } from "./map-source.mjs";
 import { webSearchUrl } from "./search-service.mjs";
 
@@ -28,7 +29,7 @@ const VERBS = {
   it: String.raw`cerca(?:mi|re)?(?: (?:su|in) (?:internet|google)| sul web| online)?`,
   pt: String.raw`(?:pesquis[ea]r?|procur[ea]r?|busqu?[ea]r?)(?: (?:na internet|na web|no google|online))?(?: por| sobre)?`,
 };
-const asking = code => new RegExp(`^${LEAD}(${VERBS.en}${code !== "en" && VERBS[code] ? `|${VERBS[code]}` : ""})[ :,]+(.+)$`, "iu");
+const asking = code => kept(`^${LEAD}(${VERBS.en}${code !== "en" && VERBS[code] ? `|${VERBS[code]}` : ""})[ :,]+(.+)$`, "iu");
 // "When did Apollo 11 land? Look it up."
 const POLITE = String.raw`(?:(?:can|could|would|will) you |please |and |then |just |go )*`, CLOSE = String.raw`(?: (?:for me|please|online|on (?:the )?(?:web|internet|google)))*[\s.!?]*$`;
 // Said aloud there is no comma, and "look it up" at the end can mean nothing else.

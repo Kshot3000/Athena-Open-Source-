@@ -8,11 +8,12 @@
  *
  * Read 2027-01-01. Weight: cdc.gov, "Steps for Losing Weight" and "Rethink Your Drink" (a can of soda).
  */
+import { kept } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please|honestly) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => kept(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can|could) (?:i|we) (?:even )?do(?: (?:now|first|for (?:him|her|them)|about (?:it|this|that|him|her|them)))?|what now|(?:any|got any) (?:advice|tips|ideas|suggestions)|i dont know what to do|help(?: me)?";
 const ANY = /./;
 

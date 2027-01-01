@@ -4,6 +4,7 @@
 // gives the plain request its parser already reads. Whole sentences only: one that
 // names no screen comes back as null and goes on as it was said.
 
+import { kept } from "./kept-pattern.mjs";
 import { citiesCalled, isState } from "./world-cities.mjs";
 import { countryCalled } from "./world-places.mjs";
 import { regionCalled } from "./world-waters.mjs";
@@ -220,7 +221,7 @@ export function whereTo(content, { bare = false } = {}) {
   if (/^(?:what|which) (?:files|documents|files and documents) do i have$/i.test(text)) return { do: "files" };
   const month = MONTH_OF.exec(text)?.[1] ?? HAPPENED.exec(text)?.[1] ?? OF_MONTH.exec(text)?.[1];
   if (month && !NOT_TOPIC.test(month) && month.length > 1) return ANY_TOPIC.test(month) ? { ask: "open last 30 days", name: "Last 30 days" } : { ask: `show me the last 30 days of ${month}`, name: "Last 30 days" };
-  const page = new RegExp(`^(?:${GO}|${SEE}) (?:the |a )?(?:(wikipedia)(?: (?:page|article|entry))?|lessons?|class) (?:on|about|for|of) (.+)$`, "i").exec(text);
+  const page = kept(`^(?:${GO}|${SEE}) (?:the |a )?(?:(wikipedia)(?: (?:page|article|entry))?|lessons?|class) (?:on|about|for|of) (.+)$`, "i").exec(text);
   if (page) return page[1] ? { ask: `show me the wikipedia page for ${page[2]}`, name: "Wikipedia" } : { ask: `teach me about ${page[2]}`, name: "Lessons" };
   const way = WAY.exec(tailed) ?? WAY.exec(text), alone = !way;
   if (alone && !bare) return null;

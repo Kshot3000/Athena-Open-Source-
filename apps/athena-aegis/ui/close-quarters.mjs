@@ -5,11 +5,12 @@
  * distance). Cats on the table: wihumane.org. Basil: rhs.org.uk (read 2026-12-31; the 4B had put a
  * bird feeder on the table for the cat, and repotted basil every two years). The dark: seattlechildrens.org. Paint: thisoldhouse.com (350 to 400 square feet a gallon, two coats).
  */
+import { kept } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => kept(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can) (?:i|we) (?:even )?do(?: (?:now|about (?:it|this|that|him|her|them)))?|what now|any (?:advice|tips|ideas|suggestions)|i dont know what to do|help(?: me)?";
 const SAY = "(?:how|what) (?:do|should|can) i (?:even )?(?:say|tell|bring|put|word)(?: (?:it|this|that|him|her|them))?(?: up)?(?: to (?:him|her|them))?(?: without (?:a fight|fighting|(?:hurting|starting|making|being|sounding|upsetting) .{2,24}))?|should i (?:say (?:something|anything)|tell (?:him|her|them)|bring it up|let it go)";
 const HE = ["he", "him", "his"], SHE = ["she", "her", "her"], THEY = ["they", "them", "their"];

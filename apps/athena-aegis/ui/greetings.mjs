@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * GREETINGS-1: "translate merry christmas grandma we miss you to spanish" came
  * back as "te missamos", and Polish was wrong as well. The few sentences that go
@@ -35,7 +36,7 @@ const plain = text => String(text ?? "").toLowerCase().normalize("NFD").replace(
 /** What is to be put into which language: { words, at }, or null. */
 function asked(text) {
   const said = plain(text).replace(/^(?:(?:hey|ok|okay|so|and|please|pls|athena|can you|could you)[, ]+)*/, "");
-  const m = new RegExp(`^(?:translate|say|write|put|how (?:do|would|can) (?:you|i|we) (?:say|write|spell)|how to say|whats|what is) (.{2,140}?),? (?:(?:in)?to|in) ${NAMES}(?: (?:please|for me|for a card|for my card))*$`).exec(said) ?? new RegExp(`^(.{2,80}?),? in ${NAMES}$`).exec(said);
+  const m = kept(`^(?:translate|say|write|put|how (?:do|would|can) (?:you|i|we) (?:say|write|spell)|how to say|whats|what is) (.{2,140}?),? (?:(?:in)?to|in) ${NAMES}(?: (?:please|for me|for a card|for my card))*$`).exec(said) ?? kept(`^(.{2,80}?),? in ${NAMES}$`).exec(said);
   return m && { words: m[1].replace(/^(?:this|the following|it)[:,]? /, ""), at: LANGUAGES.findIndex(([, name]) => name.test(m[2])) };
 }
 /** The pieces it is made of, and whether that is all of it. */
@@ -51,7 +52,7 @@ function pieces(words, at) {
 /** Everything she has by heart, as an answer, or null. `before` is the message in front: "n polish" means the same words. */
 export function greeting(text, before = "") {
   let ask = asked(text);
-  const again = !ask && new RegExp(`^(?:(?:n|and|now|also|ok|what about|how about|same|the same|same thing|it|that)[, ]+)*(?:in(?:to)? |to )?${NAMES}(?: too| please| as well)*$`).exec(plain(text)), was = again && asked(before);
+  const again = !ask && kept(`^(?:(?:n|and|now|also|ok|what about|how about|same|the same|same thing|it|that)[, ]+)*(?:in(?:to)? |to )?${NAMES}(?: too| please| as well)*$`).exec(plain(text)), was = again && asked(before);
   if (was) ask = { ...was, at: LANGUAGES.findIndex(([, name]) => name.test(again[1])) };
   if (!ask || ask.at < 0) return null;
   const { found, whole } = pieces(ask.words, ask.at); if (!whole || !found.length) return null;
