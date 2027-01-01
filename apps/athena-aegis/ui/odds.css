@@ -22,8 +22,7 @@ dialog.pulse.sports .odds-game[aria-pressed=true] {border-color:var(--a-light);o
 .odds-game .now-badge[data-long]:not([data-big]) {width:auto;padding:0 calc(6*var(--a-px));border-radius:calc(20*var(--a-px))}
 /* The game that leads a phone's list: the picture fills the card. */
 dialog.pulse.sports .odds-game[data-large] {padding:0 0 calc(14*var(--a-px));overflow:hidden;background:#091831;border-radius:calc(20*var(--a-px))}
-.odds-game[data-large] .now-match {border:0;border-radius:0;padding-top:calc(24*var(--a-px));font-weight:400;
- background:radial-gradient(ellipse 66% 120% at 0 30%,color-mix(in srgb,var(--away) 78%,transparent),transparent),radial-gradient(ellipse 66% 120% at 100% 30%,color-mix(in srgb,var(--home) 78%,transparent),transparent),linear-gradient(#04101e,#091831)}
+.odds-game[data-large] .now-match {border:0;border-radius:0;padding-top:calc(24*var(--a-px));font-weight:400}
 .odds-game[data-large] .odds-share {margin-inline:calc(16*var(--a-px))}
 .odds-share {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(10*var(--a-px))}
 .odds-share small {font-size:var(--a-type-small);font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
@@ -104,6 +103,14 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 .odds-page:has(>:only-child) {grid-template-columns:minmax(0,calc(1000*var(--a-px)));justify-content:center}
 .odds-page>.odds-card {margin:0}
 .odds-page.odds-tables:not(:has(>:only-child)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.odds-who small[data-place] {flex:none;width:calc(28*var(--a-px));height:calc(28*var(--a-px));color:transparent;background:url("./assets/play/first.webp") center/contain no-repeat}
+.odds-who small[data-place="2"] {background-image:url("./assets/play/second.webp")}
+.odds-who small[data-place="3"] {background-image:url("./assets/play/third.webp")}
+.odds-runner strong:has(>.odds-crest) {position:relative;padding-left:calc(30*var(--a-px))}
+.odds-crest {position:absolute;left:0;top:50%;translate:0 -50%;width:calc(20*var(--a-px));height:calc(20*var(--a-px));box-sizing:border-box;border-radius:50%;border:2px solid var(--edge);background:radial-gradient(ellipse 64% 40% at 50% 18%,#ffffff85,#fff0),radial-gradient(circle at 50% 118%,#0009,#0000 62%),var(--fill)}
+.odds-cup {justify-content:flex-start!important;align-items:center!important}
+.odds-cup::before {content:"";flex:none;width:calc(54*var(--a-px));height:calc(54*var(--a-px));margin:calc(-6*var(--a-px)) 0;background:url("./assets/play/cup.webp") center/contain no-repeat}
+.odds-cup small {margin-left:auto}
 .odds-race {display:grid;gap:calc(4*var(--a-px))}
 .sports .odds-runner {width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) calc(76*var(--a-px)) calc(56*var(--a-px));align-items:center;gap:calc(12*var(--a-px));padding:0 calc(12*var(--a-px));text-align:left;background:none;border-color:transparent}
 .sports .odds-runner:hover {background:var(--a-card)}
@@ -161,7 +168,7 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
  .sports .sports-tabs button {padding-inline:calc(12*var(--a-px))}
  .odds-who strong {font-size:var(--a-type-small)}
  .odds-row {grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:calc(6*var(--a-px))}
- .sports .odds-runner {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) calc(62*var(--a-px)) calc(50*var(--a-px));gap:calc(8*var(--a-px));padding-inline:4px}
+ .sports .odds-runner {grid-template-columns:minmax(0,2fr) minmax(0,.7fr) calc(62*var(--a-px)) calc(50*var(--a-px));gap:calc(8*var(--a-px));padding-inline:4px}
  .odds-runner strong {white-space:normal;line-height:1.2;padding-block:4px}
  .odds-table :is(th,td) {padding-inline:calc(4*var(--a-px))}
  .odds-table .odds-who small {display:none}
