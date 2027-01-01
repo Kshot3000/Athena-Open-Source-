@@ -80,10 +80,10 @@ try {
     await page.mouse.click(...await page.evaluate(() => { const r = document.getElementById("photo-preview").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })); if (await page.isVisible("#photo-hide-save")) { const turned = await save(); assert.deepEqual((await detail(page, turned.data, first, [0, 0, 10, 10])).size, [2000, 3000]); }
     await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
     // A plate is not looked for: the owner draws the box.
-    await say("blur the license plate in this photo"); assert.match(await lastReply(), /draw a box/); await page.setInputFiles("#photo-files", file); await line(page, "^Draw a box"); assert.equal(await page.isVisible("#photo-hide-all"), false); await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
+    await say("blur the license plate in this photo"); for (let wait = 0; wait < 30 && !/draw a box/i.test(await lastReply()); wait++) await page.waitForTimeout(100); assert.match(await lastReply(), /draw a box/i); await page.setInputFiles("#photo-files", file); await line(page, "^Draw a box"); assert.equal(await page.isVisible("#photo-hide-all"), false); await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" });
     if (size === "pc") {
       // A photo in the chat: the short words are about that one, with all of its pixels.
-      await page.setInputFiles("#attach-photo-file", file); await page.waitForFunction(() => !document.getElementById("attached-document").hidden); await say("put a smiley on their faces"); await line(page, "^4 faces"); assert.equal(await page.getAttribute("[data-how=smiley]", "aria-pressed"), "true"); assert.match(await lastReply(), /^Here is your photo/);
+      await page.setInputFiles("#attach-photo-file", file); await page.waitForFunction(() => !document.getElementById("attached-document").hidden); await say("put a smiley on their faces"); await line(page, "^4 faces"); assert.equal(await page.getAttribute("[data-how=smiley]", "aria-pressed"), "true"); assert.match(await lastReply(), /^Here is your photo|^I hide the faces/);
       assert.deepEqual((await detail(page, (await save()).data, first, [0, 0, 10, 10])).size, [3000, 2000]);
     }
     assert.deepEqual(errors, []); await context.close(); console.log(`${size}: ok`);

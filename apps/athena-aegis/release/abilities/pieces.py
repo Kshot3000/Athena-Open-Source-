@@ -909,6 +909,16 @@ def make_frame():
                 parts.append(group([ball(1, old, (long / 2 + .05, 0, 0), (long / 2, .055, .060))], (0, -.06, 0), (0, -a, 0)))
             group(parts, (x * 1.80, -.10, z * 1.05)).scale = (-x, 1, -z)
 
+@piece(3.0, 420)
+def make_lamp():
+    """The light over a picture: a brass shade on two bent arms, its foot behind the frame."""
+    warm = paint("#ffe9b0", .4, .2, 2.4)
+    for x in (-.52, .52): line([(x, .10, -.30), (x, .06, -.12), (x, 0, .06)], .034, GOLD); ring(.055, .020, GOLD, (x, .02, -.10), (0, 0, 0))
+    rod(.046, (-.70, .08, -.20), (.70, .08, -.20), GOLD)
+    rod(.125, (-1.28, -.04, .10), (1.28, -.04, .10), GOLD, bevel=.03); rod(.060, (-1.20, -.13, .012), (1.20, -.13, .012), warm)
+    for x in (-1, 1): ball(.128, GOLD, (x * 1.28, -.04, .10), (.55, 1, 1)); ring(.128, .020, GOLD, (x * 1.20, -.04, .10), (0, 90, 0)); ball(.05, paint("#1f6dff", .1, 1, .35), (x * 1.37, -.04, .10))
+
+
 @piece(1.0, 260)
 def make_curtain():
     """The left one, held by a cord; the page turns it round for the right side. 2.4 times as high as wide."""
@@ -1279,7 +1289,7 @@ def code_contact():
 def render(folder, names):
     folder = Path(folder).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in names:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "make_lamp": .62 / 3, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
 
 
 if __name__ == "__main__": render(sys.argv[1], sys.argv[2:] or PIECES)
