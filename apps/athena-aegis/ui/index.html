@@ -1208,7 +1208,7 @@
   <aside class="pulse-panel music-panel" data-music="looks" aria-label="Visuals" hidden><h3>Visuals</h3><div class="music-scenes" data-music="scenes" role="group" aria-label="Visuals"></div><button type="button" data-music="auto">Change by itself</button></aside>
   <footer class="pulse-foot music-bar">
     <div class="music-line"><span data-music="at"></span><div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div><span data-music="long"></span></div>
-    <button type="button" class="music-now" data-music="now" aria-label="Show the visuals"><i class="music-cover" data-music="cover"></i><span><strong data-music="name"></strong><small data-music="by"></small></span></button>
+    <button type="button" class="music-now" data-music="now" title="Show the visuals"><i class="music-cover" data-music="cover"></i><span><strong data-music="name"></strong><small data-music="by"></small></span></button>
     <div class="music-keys" role="group" aria-label="Playing">
       <button type="button" data-music="mixed" aria-label="Shuffle" title="Shuffle"></button>
       <button type="button" data-music="back" aria-label="Previous" title="Previous"></button>
@@ -2469,7 +2469,7 @@
     <div class="rec-sound" data-rec="playing">
       <div class="rec-wave" data-rec="wave" role="img" aria-label="The sound of the recording"></div>
       <progress class="rec-cleaning" data-rec="cleaning" max="1" value="0" aria-label="Taking the noise out" hidden></progress>
-      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" aria-label="Speed">1×</button></div>
+      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" title="Speed">1×</button></div>
       <div class="rec-cutting" data-rec="cutting" hidden><p>Drag the ends of the golden part, or press these while it plays.</p><div><button type="button" data-rec="from">Starts here</button><button type="button" data-rec="to">Ends here</button><button type="button" data-rec="hear">Hear this part</button><b data-rec="picked" translate="no"></b></div><div><button type="button" class="rec-gold" data-rec="out">Cut it out</button><button type="button" data-rec="only">Keep only this</button><button type="button" data-rec="leave">Cancel</button></div></div>
     </div>
     <div class="rec-said"><ul data-rec="words" tabindex="0" aria-label="What was said"></ul><p data-rec="wordsay"></p></div>
@@ -3360,7 +3360,7 @@
   <div class="meeting-tabs"><button type="button" data-meeting="tab-notes" aria-pressed="true">Notes</button><button type="button" data-meeting="tab-words" aria-pressed="false">What was said</button></div>
   <div class="meeting-stage" data-meeting="stage" hidden>
     <section class="pulse-panel meeting-paper" aria-label="Notes"><div class="meeting-notes" data-meeting="notes"></div></section>
-    <section class="pulse-panel meeting-said" aria-label="What was said"><h3>What was said</h3><p data-meeting="quiet">Words appear here a moment after they are said.</p><ol class="meeting-lines" data-meeting="lines"></ol></section>
+    <section class="pulse-panel meeting-said" aria-label="What was said"><h3>What was said</h3><p data-meeting="quiet">Words appear here a moment after they are said.</p><ol class="meeting-lines" tabindex="0" data-meeting="lines"></ol></section>
   </div>
   <footer class="pulse-foot" data-meeting="foot" hidden>
     <canvas class="meeting-line" data-meeting="canvas" aria-hidden="true"></canvas>

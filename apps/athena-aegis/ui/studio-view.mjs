@@ -165,7 +165,9 @@ export function createStudio(root, host) {
         if (!busy) editable(node, piece, ["blocks", b, "text"], item ? "List item" : "Paragraph", block);
         if (block.level) node.dataset.level = block.level;
         if (!item) { list = null; part.append(node); return; }
-        if (list?.localName !== block.type) { const deep = String(block.level ?? 0); if (list && list.dataset.deep !== deep) list.classList.add("studio-goes-on"); list = make(block.type); list.dataset.deep = deep; part.append(list); }
+        if (list?.localName !== block.type) { const deep = String(block.level ?? 0); if (list && list.dataset.deep !== deep) list.classList.add("studio-goes-on"); list = make(block.type); list.dataset.deep = deep; part.append(list);
+          // Its points are fields to write in, and a list of fields is a group to a screen reader.
+          if (!busy) list.setAttribute("role", "group"); }
         if (typeof block.box === "boolean") node.dataset.box = block.box; if (block.n !== undefined) node.value = block.n;
         list.append(node);
       }); else part.append(waiting(piece));

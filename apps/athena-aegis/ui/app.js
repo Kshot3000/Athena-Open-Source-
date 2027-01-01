@@ -1620,7 +1620,7 @@ function memoryProposalRow(m){
     renderAll();
   });
   const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action";
-  dismiss.textContent=PROPOSAL_LABELS.dismiss;dismiss.setAttribute("aria-label","Do not remember this");
+  dismiss.textContent=PROPOSAL_LABELS.dismiss;
   dismiss.addEventListener("click",()=>{p.state="dismissed";state.declinedProposals.add(p.note);renderMessages();});
   row.append(ask,note,keep,dismiss);
   return row;

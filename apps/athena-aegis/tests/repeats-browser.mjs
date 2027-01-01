@@ -58,15 +58,17 @@ async function form(label, options, more = {}) {
   const { page, errors, shot, repeats, held } = await room(options, more);
   await page.evaluate(() => document.querySelector("#nav-reminders").click()); await page.waitForSelector("#reminders[open]");
   const type = async line => { await page.fill("[data-remind=what]", line); return page.evaluate(() => { const of = name => document.querySelector(`[data-remind=${name}]`); return [of("day").value, of("time").value, of("repeat").selectedOptions[0].value, of("status").textContent]; }); };
+  // On a phone the day and the time lie under the line that says when.
+  const byHand = async () => { if (!await page.isVisible("[data-remind=day]")) await page.click("[data-remind=when]"); };
   const add = async () => { await page.click("[data-remind=add] [type=submit]"); assert.equal(await page.inputValue("[data-remind=what]"), "", await page.textContent("[data-remind=status]")); };
   assert.deepEqual((await type("pay the rent on the 1st of every month")).slice(0, 3), ["2027-01-01", "09:00", "month"]); await shot(`${label}-month`); await add();
   assert.deepEqual((await type("recycling every other thursday at 7")).slice(0, 3), ["2026-12-24", "07:00", "week2"]); await add();
   assert.deepEqual(await type("drink water every 2 hours"), ["2026-12-23", "13:00", "own", "Every 2 hours from 9:00 am to 9:00 pm"]); assert.equal(await page.locator("[data-remind=repeat] option:not([hidden])").count(), 8); await shot(`${label}-own`); await add();
   assert.equal(await page.locator("[data-remind=repeat] option:not([hidden])").count(), 7, "only for a line that needs it");
   // By hand, without a word about when.
-  await type("renew my passport"); await page.fill("[data-remind=day]", "2027-03-03"); await page.fill("[data-remind=time]", "10:00"); await page.selectOption("[data-remind=repeat]", "year"); await add();
+  await type("renew my passport"); await byHand(); await page.fill("[data-remind=day]", "2027-03-03"); await page.fill("[data-remind=time]", "10:00"); await page.selectOption("[data-remind=repeat]", "year"); await add();
   // Another time by hand turns what was read into a plain one.
-  await type("stretch every 30 minutes from 9 to 5"); await page.fill("[data-remind=time]", "16:00"); await page.dispatchEvent("[data-remind=time]", "change"); assert.equal(await page.inputValue("[data-remind=repeat]"), ""); await add(); assert.deepEqual(await held(), ["stretch"]);
+  await type("stretch every 30 minutes from 9 to 5"); await byHand(); await page.fill("[data-remind=time]", "16:00"); await page.dispatchEvent("[data-remind=time]", "change"); assert.equal(await page.inputValue("[data-remind=repeat]"), ""); await add(); assert.deepEqual(await held(), ["stretch"]);
   assert.deepEqual((await repeats()).map(r => [r.text, r.every?.unit, r.times.length]), [["pay the rent", "month", 1], ["recycling", "week", 1], ["drink water", undefined, 7], ["renew my passport", "year", 1]]);
   await page.locator("#routine-list").scrollIntoViewIfNeeded(); assert.match(await page.textContent("#routine-list"), /every year on March 3 at 10:00 am/); await shot(`${label}-list`);
   assert.deepEqual(await tooWide(page), []); assert.deepEqual(errors, []); await page.close(); console.log(`${label}: the window takes the same`);

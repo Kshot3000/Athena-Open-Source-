@@ -2684,7 +2684,6 @@ export default {
   "This device did not allow copying to the clipboard.": "Dieses Gerät hat das Kopieren nicht erlaubt.",
   "Quick reply ·": "Schnelle Antwort ·",
   "That chat is no longer on this device.": "Dieser Chat ist nicht mehr auf diesem Gerät.",
-  "Do not remember this": "Das nicht merken",
   "Write the edited message before pressing Ask, or press Esc to cancel the edit.": "Schreib die geänderte Nachricht, bevor du Fragen drückst, oder brich mit Esc ab.",
   "Stop asking about": "Nicht mehr fragen nach",
   "Ask anything about this photo. It stays on your own devices.": "Frag alles zu diesem Foto. Es bleibt auf deinen eigenen Geräten.",
