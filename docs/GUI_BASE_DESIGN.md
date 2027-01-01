@@ -316,6 +316,8 @@ gold stays for what can be pressed or ticked.
 
 - A heading is set in her capitals up to 34 letters; a longer one (`md-long`)
   is set like the text, because a whole sentence in capitals shouts.
+- "Morning:" or "What you need:" on a line of its own looks like a heading too
+  (`isLabel`): her 4B model writes those where a larger one writes `##`.
 - A column of amounts ("18 €", "45%", "12 kg") stands at the right, digit under
   digit (`md-number`, `NUMBER` in `markdown.mjs`). The first column never does,
   and a side the answer itself asks for is kept.

@@ -26,7 +26,7 @@ The first start needs the internet so Athena can download her brain, voice, and 
 
 ## What she looks like
 
-These are screens of the app itself, in today's source. Release 0.1.7 is a little older and looks a little different. The answers in the chat are her own, from Qwen3.5 4B, the model that comes with her on a PC.
+These are screens of the app itself. The home screen and the chat show the source as it is now; release 0.1.7 looks a little different. The answers in the chat are her own, from Qwen3.5 4B, the model she downloads on a PC.
 
 <img src="docs/pictures/chat.webp" width="100%" alt="A chat on a PC: Athena answers how to make pizza dough with a table of ingredients, and stands beside it under the northern lights">
 
@@ -36,7 +36,7 @@ These are screens of the app itself, in today's source. Release 0.1.7 is a littl
 <td width="50%" valign="top"><img src="docs/pictures/universe.webp" alt="The Universe view: the black hole at the center of the Milky Way"><br><b>Universe.</b> From the planets to the edge of what can be seen.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/human-body.webp" alt="The Human body view: a heart in 3D with its parts in a list"><br><b>Human body.</b> Every organ in 3D, explained.</td>
+<td width="50%" valign="top"><img src="docs/pictures/human-body.webp" alt="The Human body view: a heart in 3D with its parts in a list"><br><b>Human body.</b> Heart, bones, nerves and more in 3D, explained.</td>
 <td width="50%" valign="top"><img src="docs/pictures/physics.webp" alt="The Physics playground: a small marble temple floating above the Earth"><br><b>Physics playground.</b> Build it, throw a ball at it, turn time back.</td>
 </tr>
 <tr>
