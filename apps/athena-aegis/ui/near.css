@@ -77,7 +77,7 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
 .ns-sign:not([data-prints="1"]) canvas:first-child {rotate:-7deg}
 .ns-sign[data-prints="2"] canvas:nth-child(2),.ns-sign[data-prints="3"] canvas:nth-child(3) {rotate:6deg;translate:0 calc(6*var(--a-px))}
 .ns-sign[data-prints="3"] canvas:nth-child(2) {z-index:1;translate:0 calc(-8*var(--a-px))}
-.ns-sign span {z-index:2;flex:none;align-self:end;width:calc(44*var(--a-px));height:calc(44*var(--a-px));margin-inline-start:calc(-30*var(--a-px));margin-bottom:calc(-8*var(--a-px));border:calc(3*var(--a-px)) solid #ffe3a3;border-radius:50%;background:#149a5b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat;box-shadow:0 calc(4*var(--a-px)) calc(10*var(--a-px)) #020a1c80}
+.ns-seal {z-index:2;flex:none;align-self:end;width:calc(44*var(--a-px));height:calc(44*var(--a-px));margin-inline-start:calc(-30*var(--a-px));margin-bottom:calc(-8*var(--a-px));border:calc(3*var(--a-px)) solid #ffe3a3;border-radius:50%;background:#149a5b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat;box-shadow:0 calc(4*var(--a-px)) calc(10*var(--a-px)) #020a1c80}
 @keyframes ns-print {from {opacity:0;scale:.9}}
 .ns-warn {color:#ffcabf!important}
 .ns-text {white-space:pre-wrap;user-select:text;max-height:40vh;overflow:auto;padding:calc(16*var(--a-px))!important;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#12264a;color:var(--a-ink)!important;text-align:start}
@@ -132,8 +132,8 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
 @media (prefers-reduced-motion:no-preference) {
  :root[data-motion=running] .ns-me::before {animation:ns-call 4.500s ease-out infinite}
  :root[data-motion=running] .ns-way progress:indeterminate {animation:ns-wait 1.200s linear infinite}
- :root[data-motion=running] .ns-sign :is(canvas,span) {animation:ns-print .35s ease-out backwards}
- :root[data-motion=running] .ns-sign canvas:nth-child(2) {animation-delay:.08s} :root[data-motion=running] .ns-sign :is(canvas:nth-child(3),span) {animation-delay:.16s}
+ :root[data-motion=running] .ns-sign :is(.ns-print,.ns-seal) {animation:ns-print .35s ease-out backwards}
+ :root[data-motion=running] .ns-print:nth-child(2) {animation-delay:.08s} :root[data-motion=running] .ns-print:nth-child(3),:root[data-motion=running] .ns-seal {animation-delay:.16s}
  :root[data-motion=running] dialog.pulse.near .ns-device {animation:ns-come .5s ease-out}
 }
 /* LOW-1: see view-frame.css. The ring of devices takes the height there is, and never lies over what stands below it. */

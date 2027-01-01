@@ -120,7 +120,7 @@ export function createNearView(root, host) {
     if (!photos.length || !host.invoke) return parcel();
     ui.sign.dataset.prints = photos.length; ui.sign.replaceChildren(); const late = setTimeout(() => { if (mine === ending) parcel(); }, 1500), found = (await Promise.all(photos.map(look))).filter(Boolean); clearTimeout(late);
     if (mine !== ending) return; if (!found.length) return parcel();
-    ui.sign.dataset.prints = found.length; ui.sign.replaceChildren(...found.map(copyOf), make("span"));
+    ui.sign.dataset.prints = found.length; ui.sign.replaceChildren(...found.map(small => Object.assign(copyOf(small), { className: "ns-print" })), make("span", { className: "ns-seal" }));
   }
   function result(title, line, list = [], link = false, good = false) {
     if (good) void prints(list); else { ending++; delete ui.sign.dataset.prints; ui.sign.innerHTML = drawn("none"); } ui.sign.dataset.good = String(good); ui.ended.textContent = title; ui.where.textContent = line;
