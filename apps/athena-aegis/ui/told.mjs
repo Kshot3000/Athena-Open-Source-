@@ -252,7 +252,19 @@ const WHAT = new RegExp(String.raw`^(?:${KNOW})?(?:what|who)(?:'s|s| is| are| wa
 function factAsked(ask) {
   const size = WEAR.exec(ask); if (size) return `${size[3]}'s ${size[1] ?? size[2]} size`;
   const m = WHAT.exec(ask), name = m?.[2] ?? "";
-  return !name || /\b(?:name|birthday|age|plan|plans|weather|schedule|calendar|day|time|date|news|next)\b/i.test(name) || !/^(?:my|our)$/i.test(m[1] ?? "") && !/\b(?:pass ?(?:word|code)|code|combination|combo|pin|plate|(?:account|member(?:ship)?|serial|model|phone|policy|room|locker) (?:number|no)|(?:shoe|ring|shirt|dress|pants|filter|tire) size)\b/i.test(name) ? "" : name;
+  return !name || /\b(?:name|birthday|age|plan|plans|weather|schedule|calendar|day|time|date|news|next)\b/i.test(name) || !/^(?:my|our)$/i.test(m[1] ?? "") && !/\b(?:pass ?(?:word|code)|code|combination|combo|pin|plate|(?:account|member(?:ship)?|serial|model|phone|policy|room|locker) (?:number|no)|wi-?fi|(?:shoe|ring|shirt|dress|pants|filter|tire) size)\b/i.test(name) ? "" : name;
+}
+/** "The plumber is Mike 555-0188", "what's the plumber's number". */
+const OF_ONE = /^what(?:'s|s| is| was) (?:the |my |our )?([\p{L}][\p{L} ]{1,30}?)'s (?:(?:phone |cell |telephone )?(number)|(name)|(email)(?: address)?)$/iu;
+function personReply(ask, facts, now) {
+  const m = OF_ONE.exec(ask), asked = m && stems(m[1]); if (!asked?.length) return null;
+  for (const fact of facts) {
+    const said = trim(plain(fact.text)), own = m[3] ? null : new RegExp(`^(?:the |my |our )?${m[1].replace(/[^\p{L} ]/gu, "")}'s (?:(?:phone|cell|telephone) )?(?:${m[2] ? "number" : "email(?: address)?"}) is (?:now )?(.{3,60}?)$`, "iu").exec(said), got = own ? null : FACT.exec(said);
+    const value = own ? own[1] : got && same(stems(got[1]), asked) ? got[2] : ""; if (!value || /\?\s*$/.test(fact.text)) continue;
+    const held = m[2] ? /\+?\(?\d[\d\s().-]{5,}\d/.exec(value)?.[0] : m[4] ? /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.exec(value)?.[0] : /^\p{Lu}[\p{L}'-]+(?: \p{Lu}[\p{L}'-]+){0,2}/u.exec(value)?.[0]; if (!held) continue;
+    return { answer: `${capital(held)}. You told me that ${saidOn(fact.ts, now)}.`, from: fact.text };
+  }
+  return null;
 }
 /** Asked for by the name it was told under, a number or a code is read back as it stands: her model may miss a digit. */
 function factReply(ask, facts, now) {
@@ -286,10 +298,10 @@ export function parseToldAsk(said, facts = [], now = new Date()) {
     // "Do you remember where I work" is the same question, and took her model 85 seconds.
     .replace(/^(?:do|can|did) you (?:still |even )?(?:remember|recall|know) (?=(?:what|when|where|who|how)(?:'?s)? )/i, "").replace(/^((?:what|when|where|who)) (my|our) (.+?) (is|are|was)$/i, "$1 $4 $2 $3").replace(/^(what|where|who) (my|our) (.+?) (is|are) (called|named)$/i, "$1 $4 $2 $3 $5").replace(/^(what|when|where|who|how) i (work|live|do|start|like|drive|want|go|need)\b/i, "$1 do i $2").replace(/^(where|when) i (?:parked|left|put)\b/i, (all, w) => `${w} did i ${/parked/i.test(all) ? "park" : /left/i.test(all) ? "leave" : "put"}`);
   if (!ask || ask.length > 110) return null;
-  if (![NAME, KNOW_ME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask) && !lifeAsked(ask)) return null;
+  if (![NAME, KNOW_ME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask) && !OF_ONE.test(ask) && !lifeAsked(ask)) return null;
   const newest = (typeof facts === "function" ? facts() : facts).filter(fact => fact?.text && !Number.isNaN(new Date(fact.ts).getTime())).sort((a, b) => new Date(b.ts) - new Date(a.ts));
   const answer = nameReply(ask, newest) ?? knowsMe(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn) ?? dueTold(ask, newest, now);
-  return answer ? { answer } : factReply(ask, newest, now) ?? lifeReply(ask, newest, now, saidOn);
+  return answer ? { answer } : personReply(ask, newest, now) ?? factReply(ask, newest, now) ?? lifeReply(ask, newest, now, saidOn);
 }
 
 // "I left my laptop at work" is talk; a drawer, a level or a hiding place is

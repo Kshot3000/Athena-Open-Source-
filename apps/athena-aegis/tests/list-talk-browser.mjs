@@ -78,7 +78,7 @@ const room = async (options, more) => {
 {
   // In another language the press is in that language, and the owner's own words stay.
   const { context, errors, told, steps } = await room({ viewport: { width: 1396, height: 889 }, locale: "de-DE" }, { storage: { ...storage, "athena.language.v1": "de" } });
-  await told("is milk on my shopping list?", /Shall I put it there\?$/); assert.deepEqual(await steps(), ["Dort hinzufügen"]); await told("yes", /milk zu deiner Einkaufsliste/); await told("add milk chocolate and milk rolls to my shopping list", /milk rolls/); await told("clear my shopping list", /empty now/); assert.deepEqual(await steps(), ["Zurückholen"]); assert.deepEqual(errors, []); await context.close();
+  await told("is milk on my shopping list?", /Shall I put it there\?$/); assert.deepEqual(await steps(), ["Dort hinzufügen"]); await told("yes", /milk auf deine Einkaufsliste/); await told("add milk chocolate and milk rolls to my shopping list", /milk rolls/); await told("clear my shopping list", /empty now/); assert.deepEqual(await steps(), ["Zurückholen"]); assert.deepEqual(errors, []); await context.close();
 }
 {
   const { context, page, errors, told, steps, shot } = await room(PHONE); await told("add oat milk and almond milk to my shopping list", /^I put/); await told("remove milk from my shopping list", /^Which one/); assert.equal((await steps()).length, 2);

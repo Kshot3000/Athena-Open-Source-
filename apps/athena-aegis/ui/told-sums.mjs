@@ -212,7 +212,7 @@ function from(ask, answer, now) {
   if ((m = /\$([\d,.]+), or \$([\d,.]+) there and back/.exec(clean))) return { kind: "money", value: num(m[1]), both: num(m[2]), per: "" };
   if ((m = /\$([\d,.]+) each, \$([\d,.]+) split (\d+) ways/.exec(clean))) return { kind: "each", total: num(m[2]), people: +m[3] * (COUNT[/\b(couples?|pairs)\b/.exec(said)?.[1]] ?? 1) };
   if ((m = /^\$([\d,]+\.\d{2})(?: a (week|month|year|day))?\b/.exec(clean))) return { kind: "money", value: num(m[1]), per: m[2] ?? "" };
-  if ((m = / is (?:about )?\$?(-?[\d,]+(?:\.\d+)?)\.?(?: |$)/.exec(clean)) && /\d.*(?:[+×÷-]|\b(?:plus|minus|times|divided|less)\b).*\d/.test(said) && num(m[1]) > 0) return { kind: "money", value: num(m[1]), per: "" };
+  if ((m = / is (?:about )?\$?(-?[\d,]+(?:\.\d+)?)\.?(?: |$)/.exec(clean)) && /\d.*(?:[+×÷-]|\b(?:plus|minus|times|divided|less)\b).*\d/.test(said) && num(m[1]) > 0) return { kind: "money", value: num(m[1]), per: "", bare: !/[$€£]/.test(clean) && !/[$€£]|\b(?:dollars?|bucks|euros?|pounds?|cents?|rent|bill|pay|cost|price|tip|tax)\b/.test(said) };
   return null;
 }
 

@@ -3317,6 +3317,8 @@ const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
 // TOLD-SUMS-1: what was asked in this chat, each with what the app itself answered. Her model's figures are not built on.
 const toldPairs=t=>(t?.messages??[]).slice(-16).flatMap((m,i,all)=>m.role==="user"&&typeof m.content==="string"?[[inAsked(m.content),all[i+1]?.role==="assistant"&&all[i+1].source?all[i+1].content:""]]:[]);
+/** COME-BACK-1: the exchanges of this chat, oldest first; one without a source was talk with her model. */
+const appSaid=new WeakSet(),trailHere=()=>(current()?.messages??[]).slice(-36).flatMap((m,i,all)=>m.role==="assistant"&&all[i-1]?.role==="user"&&typeof all[i-1].content==="string"?[{ask:inAsked(all[i-1].content),answer:m.content,source:m.source||(appSaid.has(m)?"app":"")}]:[]);
 const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.toldSum(said,toldPairs(current()),ask=>parseQuickRequest(ask,now)?.answer??null,{late,now})??(late?answers.here?.loneSum(said):null);return answer?{answer}:null;};
 // What the calendar or a bill already took is not told a second time.
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
@@ -3333,6 +3335,7 @@ const gameAsked=t=>gameLast((t?.messages??[]).filter(m=>m.role==="user").slice(-
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>inAsked(m.content)));
 function handleQuickRequest({answer,source="exact",urgent=false},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
+  if(!source)appSaid.add(message);
   state.aegisBlock=0;
   // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
   const proposal=urgent||translatesText(content)?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
@@ -4245,7 +4248,7 @@ function handleAddonRequest(request,content,t,options={}){
   const addon=addons.find(request.id);
   if(request.action==="use"){el.prompt.value="";const refused=useAddonSkill(addon,request.text);if(refused)info(refused);return true;}
   addonsView.open(addon?.id);
-  const message={role:"assistant",content:addon?`${addon.name} is open.`:"Your add-ons are open.",mode:"athena",ts:new Date(),source:"addon"};
+  const message={role:"assistant",content:addon?`${addon.name} ${/[^s]s$/.test(addon.name)?"are":"is"} open.`:"Your add-ons are open.",mode:"athena",ts:new Date(),source:"addon"};
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4653,7 +4656,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
       setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
       // Answered. Reading a full Downloads folder takes a moment, and Windows asks nothing more.
-      setActivity("Working");
+      setActivity("Working");syncOlympus();
     }
     if(needs&&!state.pcFolders.length){reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";extra.askAgain={request,content};}
     else{
@@ -6615,15 +6618,18 @@ async function sendMessage(options={}){
   if(page&&goThere(page,options))return;
   if(goes?.pc&&platform==="android"){const ct=current();if(ct){answerLocally(ct,content,PC_ONLY_WORDS,"access",options);return;}}
   // PLAIN-WISH-1: "I need to focus for 25 minutes" and "count down to New Year" name no tool, and one of them does it.
-  const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
+  const wishes=()=>language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
+  // COME-BACK-1: "make an invitation for it" is first given the day it is for.
+  const forIt=/ for (?:it|that|this)\W*$/i.test(said),wished=forIt?"":wishes();
   if(goes?.ask||wished)said=goes?.ask||wished;
   // THAT-SAID-1: "log that" and "remind me of that at 9", with the thing in the sentence before.
-  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content):null;
+  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm"))}):null):null;
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
   if(meant?.say)said=meant.say;
+  if(forIt)said=wishes()||said;
   // REMIND-WHEN-1: "when do I call the dentist" and "when is trash day": a reminder says it, unless the calendar does.
-  else if(language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
-  else if(heard&&language==="en")said=withoutRunUp(said);
+  if(!meant?.say&&language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
+  else if(!meant?.say&&heard&&language==="en")said=withoutRunUp(said);
   // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
   // lists. Anything else is a question about them, or a change to them.
   const marked=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.about?.part?current().about.text:"";
@@ -6690,6 +6696,9 @@ async function sendMessage(options={}){
   }
   // QR-CODE-1: read from the owner's own letters, for an address or a password has no typing mistakes.
   // The chat keeps the sentence without the password.
+  // ADDON-NAME-1: an add-on is opened by its own name before a tool takes the words ("open the focus timer", "open quick flash cards").
+  const addonNamed=!about&&said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&addons.installed.length?parseAddonRequest(said,addons.installed):null;
+  if(addonNamed?.action==="open"&&said.toLowerCase().includes(addons.find(addonNamed.id).name.toLowerCase())&&current()&&handleAddonRequest(addonNamed,content,current(),options))return;
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   // A sentence such as "when does it set" comes back whole, for the readers below.
@@ -6712,7 +6721,7 @@ async function sendMessage(options={}){
   const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(spelled,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))})??parseRoomTalk(typed,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
   if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
-  const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
+  const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?(meant?.say?null:parsePosterRequest(content,{photo:!!current()?.photo}))??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?wholePhoto(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
   // START-OVER-1: "start over" and "clear it", said of the page she just opened or changed.
   const overOn=pageNext&&language==="en"&&startsOver(said)?current()?.messages.at(-1)?.source:"";
@@ -6927,7 +6936,9 @@ async function sendMessage(options={}){
   else if(dateTold?.remind){handleReminderCommand({action:"set",...dateTold.remind,reason:null},content,current(),options);return;}
   else if(dateTold){handleQuickRequest(dateTold,content,current(),options);return;}
   const foundDay=!about&&!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&answers.here?.foundNow(said,current()?.messages.at(-1)?.content);if(foundDay)said=foundDay;
-  const quickLast=about||task||filled||offered||follows||!inWords||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  const quickLast=about||task||filled||offered||follows||!inWords||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere();let quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  // "And in a kilo", with a list or a reminder between it and "how many ounces in a pound".
+  if(!quickOn&&!about&&!task&&!filled&&!offered&&!follows&&inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure)for(const old of answers.here?.olderQuestions(said,trailHere())??[]){const next=quickNext(said,{...old,word:""},answeredHere);if(typeof next==="string"){quickOn=next;break;}}
   if(quickOn?.answer){const qt=current();if(qt){wholeAsk={said:content,ask:quickLast.ask,wants:quickOn.wants};handleQuickRequest(quickOn,content,qt,options);return;}}
   if(quickOn)said=quickOn;
   wholeAsk={said:content,ask:quickOn||(quickLast&&!answeredHere(said)?quickLast.ask:said)};
@@ -7003,8 +7014,7 @@ async function sendMessage(options={}){
     if(about&&rt.messages.at(-1)?.role==="assistant")calendarAbout.set(rt.messages.at(-1),about);
     return;
   }
-  // An add-on of that name is meant before a timer that lacks its time ("open the focus timer").
-  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!parseAddonRequest(said,addons.installed)?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
+  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
@@ -7018,7 +7028,7 @@ async function sendMessage(options={}){
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // WRITE-ABOUT-1: "write a text to my landlord" says nothing yet about what is in it.
-  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current()).length>0):"";
+  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current())):"";
   if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}
@@ -7448,6 +7458,14 @@ async function sendMessage(options={}){
       }
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // LAST-WORD-1: no step is left, or the owner said no, and she still reaches for a tool. She is asked once more with none
+      // to call and answers from what she has read, instead of leaving the owner with an error.
+      if(!offer){
+        onStreamEvent(t,id,{kind:"reset"});
+        answer=await chatWithQwenStream(mode,work,"off",event=>onStreamEvent(t,id,event),{said:content,talk:true,tools:true,webTools,views,openTools,continuity});
+        if(id!==state.requestSeq)return;
+        if(!answer.tool_call)break;
+      }
       // "Let me look that up" is said to its end. The answer comes after it.
       dropEarly(reading,true);readThis();
       // A view covers the chat, so nothing may ask for approval behind it.

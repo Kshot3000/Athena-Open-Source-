@@ -24,8 +24,8 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
 /* PLAY-3D-1: the back is blue enamel with gold laid in, and the court has a gold crown, diadem or laurel wreath (assets/play, release/abilities/pieces.py). */
 .sol-card::before {content:"";position:absolute;inset:0;border-radius:inherit;background:#123a94 url("./assets/play/back.webp") center/100% 100%}
 .sol-face {position:absolute;inset:0;display:none;overflow:hidden;border:1px solid #071a3a;border-radius:inherit;background:linear-gradient(165deg,#fffdf6,#e9eefa);color:#10203c}
-.sol-card[data-up] .sol-face {display:block}
-.sol-card[data-up]::before {display:none}
+.sol-card[data-faced] .sol-face {display:block}
+.sol-card[data-faced]::before {display:none}
 .sol-card[data-red] .sol-face {color:#c3183a}
 .sol-corner {position:absolute;left:calc(var(--w)*.07);top:calc(var(--sign)*.14);display:flex;align-items:center;gap:calc(var(--w)*.04);font:700 var(--sign)/1 var(--a-face);letter-spacing:-.05em}
 .sol-corner svg {width:calc(var(--sign)*.78);height:calc(var(--sign)*.78)}

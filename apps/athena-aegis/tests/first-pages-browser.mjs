@@ -51,7 +51,7 @@ try {
     await open("nav-track", "track"); await page.fill("#track-quick", "12.50 lunch"); await page.keyboard.press("Enter"); await page.waitForSelector("#track .track-item");
     assert.equal(await page.isVisible("#track .track-art"), false); await shut();
     // Cook with me: a dish to press is written and opens as steps.
-    await open("nav-cook", "cook"); await page.click("#cook .start-idea"); await page.waitForFunction(() => !document.querySelector("#cook [data-cook=go]").hidden, null, { timeout: 20000 });
+    await open("nav-cook", "cook"); await page.click("#cook .cook-none .start-idea"); await page.waitForFunction(() => !document.querySelector("#cook [data-cook=go]").hidden, null, { timeout: 20000 });
     assert.equal(await page.textContent("#cook-title"), "Tomato soup"); assert.equal(await page.isVisible("#cook .cook-none"), false); await shot(`${size}-cook-begun`); await shut();
     // Studio: a card says what it is to be and what about, and nothing is made before Make is pressed. Before anything is made there is no empty list beside the page.
     await open("nav-studio", "studio"); assert.equal(await page.isVisible("#studio .pulse-side"), false); await page.click('#studio .start-kind[data-kind="sheet"]');

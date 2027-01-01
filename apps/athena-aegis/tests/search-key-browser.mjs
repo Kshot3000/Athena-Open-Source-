@@ -57,7 +57,9 @@ try {
     await page.evaluate(() => document.querySelector('.oly-tab[data-group="chat"]').click());
     replies = [call("https://html.duckduckgo.com/html/?q=best+board+games+2026"), "The first result is from games.example: twelve games its testers kept playing."];
     await say("what are the best board games of 2026"); await answered("games.example");
-    assert.deepEqual(asked, { key: ["best board games 2026"], web: [] });
+    // On a phone Athena searches such a question herself. Her model still reaches for a search there, and is asked once more with none to call (LAST-WORD-1).
+    const games = name === "phone" ? "what are the best board games of 2026" : "best board games 2026";
+    assert.deepEqual(asked, { key: [games], web: [] });
     assert.equal(await last.locator(".web-source").count(), 1); assert.match(await last.locator(".web-source").first().innerText(), /^games\.example\nThe best board games of 2026/);
     assert.deepEqual(await steps(), [["Done", "Searched the web with your own key"]]);
     await shot(`${name}-searched`);
@@ -66,7 +68,7 @@ try {
     limit = true;
     replies = [call("https://html.duckduckgo.com/html/?q=tallest+lighthouse"), "The web search service turned me away just now, so I could not look this up. It may work again in half an hour."];
     await say("what is the tallest lighthouse"); await answered("turned me away");
-    assert.deepEqual(asked.key, ["best board games 2026", "tallest lighthouse"]); assert.equal(asked.web.filter(url => /duckduckgo/.test(url)).length, 1);
+    assert.deepEqual(asked.key, [games, "tallest lighthouse"]); assert.equal(asked.web.filter(url => /duckduckgo/.test(url)).length, 1);
     assert.deepEqual((await steps()).at(-1), ["Failed", "The web search service turned this search away. It can be asked again in half an hour."]);
     await settings();
     assert.equal(await box.locator(".search-key-problem").innerText(), "This key's searches for the month are used up. Until it works again she searches as before.");
