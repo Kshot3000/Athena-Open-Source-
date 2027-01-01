@@ -31,6 +31,7 @@ const PLACE = /(?:^|[\s,])(?:(?:last seen |near |held )?(?:at|near|in|on|by)) (?
 const upper = text => text.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase());
 const tidy = text => text.replace(/\s+/g, " ").replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, "");
 const NAMES = /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|june|july|august|september|october|november|december)\b/g;
+const ADDRESS = /(?:^|[\s,])(?<where>\d{1,5}[a-z]? (?:[\p{L}\d.']+ ){1,3}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way|place|pl|circle|cir|terrace|trail|parkway|pkwy)\b\.?(?:, \p{L}[\p{L} ]{2,24}(?=\s*(?:,|$)))?)/iu;
 /** Takes when, where, a number and a price out of what follows. What is left over comes back as `left`. */
 export function readDetails(text) {
   // "Call Emma 555-0101": whose number it is stands beside it.
@@ -38,6 +39,8 @@ export function readDetails(text) {
   const found = {}; let left = ` ${text} `; const take = (pattern, name, shape = upper) => { const hit = pattern.exec(left); if (!hit) return; const said = tidy(`${hit.groups[name]}${hit.groups.per ?? ""}`); if (!said) return; found[name] = shape(said); left = `${left.slice(0, hit.index)} , ${left.slice(hit.index + hit[0].length)}`; };
   if ((CALL.exec(left)?.groups.phone.match(/\d/g) ?? []).length >= 7) take(CALL, "phone");
   take(COST, "price"); take(WHEN, "when", said => upper(said.replace(/^(?:from|at) /i, "").replace(NAMES, upper).replace(/(?<=\d ?)([ap])\.?m\b\.?/gi, (_, part) => `${part.toUpperCase()}M`))); take(PLACE, "where", said => upper(properPlace(said)));
+  // "Saturday at 8, 12 oak street": an address needs no "at".
+  if (!found.where) take(ADDRESS, "where", properPlace);
   if (found.price) found.price = found.price.replace(/\d{4,}/, digits => Number(digits).toLocaleString("en-US")); if (whose && found.phone) found.whose = properName(whose);
   return { ...found, left: tidy(left.replace(/(?:\s*,\s*)+/g, ", ")) };
 }
