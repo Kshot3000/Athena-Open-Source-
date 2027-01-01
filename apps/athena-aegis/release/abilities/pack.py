@@ -12,11 +12,11 @@ for file in sorted(source.glob("*.png")):
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")
     if sign: to = home.parent / "track" / f"{file.stem[6:]}.webp"; to.parent.mkdir(exist_ok=True); most = 26_000
-    # So are the shelves of a shopping list and what the Reminders window shows.
-    shelf = alone and file.stem.startswith(("shelf-", "remind-"))
-    if shelf: to = home.parent / "shelves" / f"{file.stem.removeprefix('shelf-')}.webp"; to.parent.mkdir(exist_ok=True); most = 15_000
+    # So are the shelves of a shopping list and what the Reminders and Memory windows show.
+    shelf = alone and file.stem.startswith(("shelf-", "remind-", "memory-"))
+    if shelf: to = home.parent / "shelves" / f"{file.stem.removeprefix('shelf-')}.webp"; to.parent.mkdir(exist_ok=True); most = 34_000 if file.stem == "memory-owl" else 15_000
     if alone and file.stem == "podium": to = home.parent / "play" / "podium.webp"; most = 56_000
-    if alone: im.thumbnail((400, 360) if sign else (260, 240) if shelf else (900, 560) if file.stem == "podium" else (760, 560), Image.LANCZOS)
+    if alone: im.thumbnail((400, 360) if sign else (420, 440) if file.stem == "memory-owl" else (260, 240) if shelf else (900, 560) if file.stem == "podium" else (760, 560), Image.LANCZOS)
     else: im = im.convert("RGB").resize((640, 400), Image.LANCZOS)
     # The shelves are all of one size, each in the middle, so that they stand in one column.
     if shelf and file.stem.startswith("shelf-"): square = Image.new("RGBA", (260, 240)); square.paste(im, ((260 - im.width) // 2, (240 - im.height) // 2)); im = square
@@ -26,4 +26,8 @@ for file in sorted(source.glob("*.png")):
     # Studio's cards are kept with the first pages and have the night behind them.
     if not alone and file.stem.startswith("make-"): to = home.parent / "start" / to.name
     to.write_bytes(out.getvalue()); total += out.tell(); print(f"{to.name} {im.size[0]}x{im.size[1]} {out.tell() // 1000} KB, quality {quality}")
+# FIND-3D-1: the same pictures as small as a line in Find shows them, made from the cards themselves.
+if home.name == "abilities":
+    (home / "small").mkdir(exist_ok=True)
+    for file in sorted(home.glob("*.webp")): Image.open(file).convert("RGB").resize((168, 105), Image.LANCZOS).save(home / "small" / file.name, "WEBP", quality=82, method=6)
 print(f"{total / 1e6:.2f} MB")

@@ -789,6 +789,11 @@ pictures look like one set.
     python release/abilities/scenes.py alone addons cook law ... --clear --size 1100 --spp 18 --prints prints
     python release/abilities/pack.py alone ui/assets/start
 
+Find shows the same pictures, small, in front of each tool (FIND-3D-1, `assets/abilities/small`,
+written by `pack.py` whenever the cards are packed). Chats, settings and things to say have their
+sign on a small enamel plate of the same size, so all the words stand in one column. On a phone the
+kind is not written out as well: the words get that room.
+
 ## What the games are played with (PLAY-3D-1)
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
@@ -852,6 +857,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   shelf in `list-aisles.mjs` needs a scene, a name in `THINGS` (`lists-view.mjs`) and a line in
   `lists.css`. What is ticked becomes a glass marble with a gold star, the same star as in the sky
   beside the list. Reminders has a bell while nothing is set, and a thing for each of its ideas.
+  What Athena remembers is kept by her owl (`memory_owl`): large while there is no note, small
+  beside the first line after that.
 
 ## The first minute (WELCOME-1)
 

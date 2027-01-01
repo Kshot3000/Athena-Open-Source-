@@ -231,6 +231,26 @@ meal or a film. In other talk the half sentence goes (`likedIn` in
 `ui/names-once.mjs`): before a first soccer game it was "even the horses in the
 field don't win every race". The owner's own likes stay, and so does an allergy.
 
+## A text she is asked to write, and questions about herself
+
+WRITE-ABOUT-1 (`ui/write-about.mjs`): "help me write a text to my landlord" says
+nothing about what is in it. Her model made something up, and the next line, "the
+heater is broken", brought a repair list. Now the app asks what it should say, the
+next line becomes the order with both parts in it, and a detail after that
+("since monday", "ask him when he can come") goes into the same text. The chat
+shows what was typed; only her model gets the whole order. While a text is being
+written, no list of repairs and no other facts stand beside it.
+
+HER-LIFE-1 (`ui/her-life.mjs`): "do you ever get lonely" brought a story of waiting
+at the kitchen table. Between two talks no model runs, so the app answers such
+questions itself: true, short, a little humor, and then about them again. A line
+with the truth beside the question came back word for word on the phone.
+
+CLOSE-TALK-1 (`ui/close-talk.mjs`): a craving while quitting, the number for a
+raise, a burnt dinner, a child asking where babies come from, somebody coming after
+years of silence. The sources stand in the file. Each goes on from the lines
+before it, and none says the same list twice.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

@@ -7,6 +7,9 @@
 //   cdc.gov/groupastrep/diseases-hcp/strep-throat.html, and the NHS plan for a first run
 //   (nhs.uk/better-health/get-active/get-running-with-couch-to-5k) with its page on knee pain.
 
+import { closeTalk } from "./close-talk.mjs";
+import { ORDERED } from "./write-it.mjs";
+
 const plain = text => String(text ?? "").toLowerCase().normalize("NFKC").replace(/[’‘']/g, "").replace(/\s+/g, " ").trim();
 
 const ME = String.raw`\b(?:i|im|ive|we|weve|my (?:son|daughter|kid|kids|child|baby|husband|wife|partner|toddler|boy|girl)|he|she|hes|shes)\b`;
@@ -58,7 +61,7 @@ const SCENES = [
   { kind: "noise", once: true, about: /\bneighbou?rs?\b.{0,40}\b(?:loud|noisy|noise|music|party(?:ing)?|parties|stomp\w*|bark\w*|yell\w*|drums?|tv)\b|\b(?:loud|noisy|noise|music|stomp\w*|bark\w*)\b.{0,30}\bneighbou?rs?\b/, not: /\b(?:hit|threatened|gun|screaming for help|gunshots?)\b/,
     asks: /\b(?:what (?:now|next|can|do|should)|should i|how do i|say|landlord|police)\b/,
     fact: () => `What works, in this order: a friendly word at a quiet moment, because many don't know how much is heard. Then write down days and times for a week or two, and give him a short, friendly note with them. Then the landlord or building manager, with that list, who can do it without your name. The town's noise line, never the emergency number, is the last step.` },
-  { kind: "friends", once: true, about: /\b(?:dont|do not|no|havent|without|need|lost all my|make|making|find|finding) (?:really |got |have |any |many |new |real |more )*friends?\b|\blonely\b|\beveryone (?:else )?already has\b|\bdont know (?:anyone|anybody)\b/, not: /\b(?:kill|die|hurt myself|suicid\w*|son|daughter)\b/,
+  { kind: "friends", once: true, about: /\b(?:dont|do not|no|havent|without|need|lost all my|make|making|find|finding) (?:really |got |have |any |many |new |real |more )*friends?\b|\blonely\b|\beveryone (?:else )?already has\b|\bdont know (?:anyone|anybody)\b/, not: /\b(?:kill|die|hurt myself|suicid\w*|son|daughter|(?:do|are|dont|would|will) you (?:\w+ ){0,3}lonely)\b/,
     asks: /\b(?:how|where|what (?:can|do|should)|meet|make friends|start|ideas?|tips)\b/,
     fact: () => `What works: seeing the same people again and again, not one big evening. So pick one thing that happens every week, such as a class, a walking group, a choir, a card night at the library or helping somewhere, and go for two months. Then ask one person for a coffee right after it. It feels slow at first, and that is normal.` },
 ];
@@ -125,6 +128,7 @@ function fallsAnswer(said, lines, tag) {
  */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
   const said = plain(text); if (!said || said.length > 120) return null;
+  const close = closeTalk(text, earlier, { small, tag }); if (close) return close;
   const kind = carried([...earlier.slice(-5).map(content => ({ role: "user", content })), { role: "user", content: text }], text);
   if (kind in REST || kind === "home") {
     const before = earlier.slice(-5).map(plain), line = [...before, said].findLast(sick), what = kind === "home" ? carriedIll(before) : kind, child = CHILD.test(line) && !/\bi (?:have|think|got|feel)\b|\b(?:im|ive)\b/.test(line);
@@ -169,7 +173,7 @@ export function withCarried(messages, question, tag = globalThis.navigator?.lang
   // The small brain turned the good words around, or gave all of them each time. It does better without.
   // All of it again beside the next line, she said all of it again.
   const given = SCENES.find(scene => scene.once && scene.kind === kind); if (given && messages.slice(-9, -1).some(m => m.role === "user" && given.asks.test(plain(m.content)) && !given.about.test(plain(m.content)))) return messages;
-  if (!kind || small && SCENES.some(scene => scene.kind === kind)) return messages;
+  if (!kind || ORDERED.test(question) || small && SCENES.some(scene => scene.kind === kind)) return messages;
   const own = messages.filter(m => m.role === "user" && typeof m.content === "string").map(m => plain(m.content)).findLast(sick), who = /\bmy (?!self)|\b(?:he|she|hes|shes)\b/.test(own ?? "") ? "Somebody in their house is ill" : "They are ill themselves, not the person they want to see";
   const hint = kind === "running" ? `What is known: ${runFact(plain(question))} Answer this line alone, in two or three plain sentences, the way a friend who runs would.`
     : kind === "home" ? `${who}. They stay home so that nobody catches it. Answer this line alone, in two or three warm sentences.`
