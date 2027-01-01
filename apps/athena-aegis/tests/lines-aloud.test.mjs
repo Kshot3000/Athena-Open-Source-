@@ -14,3 +14,17 @@ test("a letter and a lead-in end where they end, everything else stays as it was
   assert.equal(said("This is a long sentence that wraps\nover two lines because of the writer."), "This is a long sentence that wraps over two lines because of the writer.");
   assert.equal(said("Hello"), "Hello", "what is still being written gets no end");
 });
+
+// STEPS-ALOUD-1
+test("steps are counted the way somebody explains them", () => {
+  assert.equal(speechText("Like this:\n1. Boil the water.\n2. Stir in the coffee\n3. Wait").text, "Like this: First, Boil the water. Second, Stir in the coffee. Third, Wait.");
+  assert.equal(speechText("1. First, preheat the oven.\n2. Then mix it.\n3. Step 3: bake").text, "First, preheat the oven. Then mix it. Step 3: bake.");
+  assert.equal(speechText("4. Pour it").text, "Fourth, Pour it."); assert.equal(speechText("11. Serve it").text, "11. Serve it.");
+  assert.equal(speechText("- Milk\n- Eggs").text, "Milk. Eggs.");
+  // An answer in German keeps its figures: her German voice says them.
+  assert.match(speechText("1. Das Wasser ist heiß und der Kaffee ist fertig.\n2. Gieß es auf.").text, /^1\. Das Wasser/);
+});
+test("a bold line of its own ends there, with its text right under it", () => {
+  assert.equal(speechText("**Notes**\nToo thick: a splash of broth.").text, "Notes. Too thick: a splash of broth.");
+  assert.equal(speechText("Use **cold water**\nand stir.").text, "Use cold water and stir.");
+});

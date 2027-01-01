@@ -153,7 +153,10 @@ function scale(said) {
 function petYears(said) {
   if (!/\b(?:human|people|person|dog|cat) years?\b/.test(said)) return null;
   const dog = /\b(?:dogs?|puppy)\b/.test(said), cat = /\b(?:cats?|kitten|kitty)\b/.test(said); if (dog === cat) return null;
-  const figures = said.match(/\d+(?:\.5)?/g) ?? [], age = Number(figures[0]); if (figures.length !== 1 || !age || age > 30 || /\bmonths?\b|\bi(?:'m| am)\b|\bmy (?:son|daughter|kid)\b/.test(said) || !/\b(?:how|what|what's|convert)\b/.test(said)) return null;
+  const figures = said.match(/\d+(?:\.5)?/g) ?? [], age = Number(figures[0]);
+  // Her 4B: "a dog of 3 is roughly 31".
+  if (!figures.length && /^(?:so |and |hey |athena )*(?:how old is (?:my|our|a|the) (?:\w+ )?(?:dog|cat|puppy|kitten)(?: \w+)? in (?:human|people|person) years|(?:how do|how does|how) (?:i |you |they )?(?:work|calculate|figure out|convert)? ?(?:dog|cat) years(?: work| to human years)?)[?. ]*$/.test(said)) return `The first year counts for 15, the second for 9, and each one after that for about ${dog ? 5 : 4}. So a ${dog ? "dog" : "cat"} of 3 is about **${dog ? 29 : 28}**, one of 7 about **${dog ? 49 : 44}**, one of 12 about **${dog ? 74 : 64}**.${dog ? " Big dogs age faster than that, and small ones slower." : ""}\n\nHow old is yours?`;
+  if (figures.length !== 1 || !age || age > 30 || /\bmonths?\b|\bi(?:'m| am)\b|\bmy (?:son|daughter|kid)\b/.test(said) || !/\b(?:how|what|what's|convert)\b/.test(said)) return null;
   const each = dog ? 5 : 4, years = Math.round(age <= 1 ? age * 15 : age <= 2 ? 15 + (age - 1) * 9 : 24 + (age - 2) * each);
   return `A ${dog ? "dog" : "cat"} of ${age} is about as old as a person of **${years}**. The first year counts for 15, the second for 9, and each one after that for about ${each}.${dog && age > 5 ? " Big dogs age faster than that, and small ones slower." : ""}`;
 }
@@ -178,7 +181,7 @@ const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|athena)[, ]+)*(?:(?:can|could|would) 
 /** The exact answer in words, or null when Athena should answer. */
 export function everydaySum(text) {
   let said = String(text ?? "").toLowerCase().replace(/[’`]/g, "'").replace(/[½⅓⅔¼¾⅕⅙⅛⅜⅝⅞]/g, (glyph, at, all) => `${/\d/.test(all[at - 1] ?? "") ? " " : ""}${GLYPHS[glyph]}`).replace(/⁄/g, "/").replace(/\s+/g, " ").trim();
-  if (!said || said.length > 260 || !/\d|\b(?:cup|marathon|sticks?|half|gallon|quart|pint)\b/.test(said)) return null;
+  if (!said || said.length > 260 || !/\d|\b(?:cup|marathon|sticks?|half|gallon|quart|pint)\b|\b(?:dog|cat|human) years\b/.test(said)) return null;
   const whole = said.replace(/[?!.\s]+$/, "");
   said = whole.replace(LEAD, "").replace(/,? (?:please|for me)$/, "").replace(/ ?=$/, "").replace(/ is what$/, "");
   const sum = said.replace(/^(?:what(?:'?s| is) |how much is )/, "");
