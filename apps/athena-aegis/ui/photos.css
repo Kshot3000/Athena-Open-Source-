@@ -142,4 +142,8 @@ dialog.pulse .photos-inks button[data-ink] {position:relative;flex:none;width:va
  .photos-do {flex:1 1 100%}.photos-do button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
  .photos-do .photos-gold {flex-basis:100%;order:-1}
  .photos-line {flex:1 1 100%}
+ .photos-fix {justify-content:flex-start;gap:calc(8*var(--a-px))}
+ .photos-fix .photos-line {min-height:1.45em}
+ :is(#photo-shapes,.photos-fix .photos-do) {gap:calc(5*var(--a-px))} :is(#photo-shapes,.photos-fix .photos-do) button {padding-inline:calc(5*var(--a-px))}
+ .photos-fix .photos-do {position:sticky;bottom:0;z-index:1;padding-top:calc(8*var(--a-px));background:var(--a-night)}
 }

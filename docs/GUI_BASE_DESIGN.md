@@ -1265,6 +1265,10 @@ patterns cost memory, a long one up to half a megabyte, so the cue matters.
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
 yet is made when it is looked at, and long work over many things goes in pieces of
 9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
+A large picture is unpacked beside the page: `createImageBitmap` of the fetched
+file, with the size it is wanted in, not an `<img>` drawn on a canvas. What the
+graphics card has to learn is asked for with `compileAsync` before the first
+picture (three.js), or comes one effect after the other (Cesium in World).
 
 ## A low, wide window (LOW-1)
 
