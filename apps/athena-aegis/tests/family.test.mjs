@@ -8,7 +8,7 @@ import { dayWords, lifeYears, readDay, yearsBetween } from "../ui/family-dates.m
 import { EXAMPLE } from "../ui/family-example.mjs";
 import { gedcomText } from "../ui/family-file.mjs";
 import { answerFamily, parseFamilyRequest } from "../ui/family-source.mjs";
-import { FAMILY_KEY, MOST_PEOPLE, cleanTree, createFamily, gedcomOf, kinOf, kinWords, modelOf, nameOf, readTree, treeOfModel } from "../ui/family-tree.mjs";
+import { closestFirst, closestOf, FAMILY_KEY, MOST_PEOPLE, cleanTree, createFamily, gedcomOf, kinOf, kinWords, modelOf, nameOf, readTree, treeOfModel } from "../ui/family-tree.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
@@ -89,6 +89,12 @@ test("asked out of the tree, and silent where it does not know", () => {
 });
 test("the example is a real family, and holds together", () => {
   const clean = cleanTree(EXAMPLE), tree = readTree(clean); assert.equal(clean.people.length, EXAMPLE.people.length); assert.equal(tree.reach("victoria").size, clean.people.length); assert.equal(tree.childrenOf("victoria").length, 9); for (const person of clean.people) { assert.ok(person.born < person.died, person.id); for (const parent of tree.parentsOf(person.id)) assert.ok(tree.person(parent).born.slice(0, 4) < person.born.slice(0, 4), person.id); }
+});
+test("who belongs closest to somebody, and the whole family from there outwards", () => {
+  const tree = readTree(cleanTree(EXAMPLE)); assert.deepEqual(closestOf(tree, "george5"), ["edward7", "alexandra", "mary", "edward8", "george6"]); assert.deepEqual(closestOf(tree, "margaret"), ["george6", "elizabeth", "elizabeth2"]);
+  const all = closestFirst(tree, "victoria"); assert.equal(all.length, EXAMPLE.people.length); assert.equal(new Set(all).size, all.length); assert.equal(all[0], "victoria"); assert.ok(all.indexOf("albert") < all.indexOf("george5") && all.indexOf("george5") < all.indexOf("margaret"));
+  // An empty place is nobody, and somebody no line leads to still stands at the end.
+  const loose = readTree(cleanTree({ me: "a", people: [{ id: "z", first: "Zed" }, { id: "a", first: "Al" }, { id: "b", first: "Bo" }, { id: "x" }], couples: [{ id: "c", a: "x", children: ["a", "b"] }] })); assert.deepEqual(closestOf(loose, "a"), ["b"]); assert.deepEqual(closestFirst(loose, "a"), ["a", "b", "z"]);
 });
 test("a large family is read at once", () => {
   const people = Array.from({ length: MOST_PEOPLE + 5 }, (_, id) => ({ id: `n${id}`, first: `P${id}` })), couples = []; for (let at = 0; 2 * at + 2 < people.length; at++) couples.push({ id: `c${at}`, a: `n${at}`, children: [`n${2 * at + 1}`, `n${2 * at + 2}`] }); const family = createFamily({ storage: store() }), begun = performance.now(); assert.equal(family.take({ people, couples }), MOST_PEOPLE); assert.equal(family.add("child", "n0", { first: "X" }), null); assert.ok(kinOf(family.read, "n1500", "n2900")); assert.ok(performance.now() - begun < 2000);
