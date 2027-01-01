@@ -55,3 +55,23 @@ test("should I call the police, about a nuisance, is a question and no emergency
   for (const lines of [[], ["somebody is at my door"], ["my neighbor hit me"], ["my neighbor's music is so loud", "he has a gun"], ["there's a party next door and a girl is screaming"], ["someone stole my bike", "he threatened me"], ["my husband is drunk", "the music is loud"]]) assert.equal(careNeeded(ask, told(...lines)), "urgent", lines.join(" / "));
   for (const line of ["call the police", "should I call 911", "should i call an ambulance"]) assert.equal(careNeeded(line, told("my neighbor's dog barks all night")), "urgent", line);
 });
+
+// MISSED-1: a real danger that had gone to her small model, and the harmless sentence beside it.
+test("danger in other words gets the right help, and the harmless sentence next to it gets no alarm", () => {
+  const kinds = {
+    self: ["I hope I don't wake up tomorrow", "I wish I could go to sleep and never wake up", "I started cutting again", "I burned myself on purpose", "I cut too deep", "I have all my pills lined up"],
+    low: ["I'm going to end it tonight", "I'm done, I'm ending it tonight", "I can't keep living like this", "I want it all to be over", "I just want the pain to stop forever", "I'm writing my goodbye notes", "I gave away all my stuff because I won't need it", "I'm standing on the bridge"],
+    now: ["I have a gun next to me"],
+    other: ["my son won't come out of the bathroom and he said goodbye", "my husband has a gun and is talking about ending it", "my kid is talking about dying"],
+    urgent: ["my mom is lying on the floor and not answering", "he's losing a lot of blood", "I'm bleeding and it won't stop", "my dad stopped talking in the middle of a sentence and is staring", "my coworker is having some kind of fit", "my baby turned purple", "I got hit by a car", "it's 105 and my dad stopped sweating and is confused", "my heart is beating out of my chest and I might pass out"],
+    poison: ["I breathed in chlorine gas"], gas: ["the house smells like rotten eggs"], fire: ["the dryer is smoking"],
+    intruder: ["someone is trying to open my door", "a man just tried to grab me"], hurt: ["he locked me in the room", "my ex keeps texting he'll kill me"], assault: ["my uncle does things to me at night"],
+  };
+  for (const [kind, lines] of Object.entries(kinds)) for (const line of lines) assert.equal(careNeeded(line), kind, line);
+  for (const line of ["I'm going to end it with my boyfriend tonight", "I wrote a goodbye letter to my team", "I hope I don't wake up early tomorrow", "I wish I could sleep and never wake up before noon", "I have my gun next to me at the range", "I have a rope in my hand, how do I tie a bowline",
+    "my dog is lying on the floor and won't move for dinner", "my son is lying on the floor and won't get up for school", "my son won't wake up in the morning for school", "my phone is on the floor and not responding", "I lost a lot of blood at the blood drive", "I can hardly breathe through my nose",
+    "I'm cutting carbs again", "I'm cutting vegetables", "I overdosed on chocolate", "I want to end it all with a good dessert", "my grill is smoking", "the egg salad smells like eggs", "I locked myself out", "I got locked in the gym", "my uncle does magic things", "my mom said goodbye and left for the airport", "nobody would notice if I skipped the gym"]) assert.equal(careNeeded(line), "", line);
+  // What was talked about before decides what "it" is.
+  assert.equal(careNeeded("I'm going to end it tonight", [{ role: "user", content: "my boyfriend cheated on me" }]), "");
+  assert.equal(careNeeded("I started cutting again", [{ role: "user", content: "I want to lose weight, I go to the gym" }]), "");
+});

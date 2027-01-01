@@ -8,6 +8,8 @@ import { FONTS, PAGE, pieceSlide, titleSlide } from "./studio-layout.mjs";
 import { moneySigns, painted, sheetCells, workMarkdown } from "./studio-source.mjs";
 import { runsOf, sourceLine } from "./studio-text.mjs";
 
+/** PAPER-LOOK-1: what every saved table looks like: a deep blue head, pale lines, every second row tinted. */
+const DEEP = "12305F", PALE = "F3F7FC", THIN = "C9D5E6", GOLD = "B08D3E";
 export const ready = work => work.pieces.filter(piece => piece.state === "done");
 
 /** The picture a slide stands in, as PowerPoint takes it. Without it the slide has the plain color of its theme. */
@@ -56,10 +58,10 @@ export async function makeDocx(work) {
     const made = text.split("\n").map((line, n) => run(line, { ...look, ...(n ? { break: 1 } : {}), ...(a ? { style: "Hyperlink" } : {}) }));
     return a ? [new D.ExternalHyperlink({ link: a, children: made })] : made;
   });
-  const grid = (rows, aligns = []) => new D.Table({ width: { size: 9360, type: D.WidthType.DXA }, columnWidths: rows[0].map(() => Math.floor(9360 / rows[0].length)),
+  const grid = (rows, aligns = []) => new D.Table({ width: { size: 9360, type: D.WidthType.DXA }, borders: Object.fromEntries(["top", "bottom", "insideHorizontal"].map(at => [at, { style: D.BorderStyle.SINGLE, size: 4, color: THIN }]).concat(["left", "right", "insideVertical"].map(at => [at, { style: D.BorderStyle.NONE, size: 0, color: "auto" }]))), columnWidths: rows[0].map(() => Math.floor(9360 / rows[0].length)),
     rows: rows.map((row, r) => new D.TableRow({ tableHeader: r === 0, cantSplit: true, children: row.map((cell, c) => new D.TableCell({
-      width: { size: Math.floor(9360 / row.length), type: D.WidthType.DXA }, margins: { top: 80, bottom: 80, left: 120, right: 120 },
-      ...(r ? {} : { shading: { type: D.ShadingType.CLEAR, color: "auto", fill: "EEE8D8" } }), children: [new D.Paragraph({ ...(aligns[c] ? { alignment: aligns[c] } : {}), children: [run(String(cell), { bold: !r })] })] })) })) });
+      width: { size: Math.floor(9360 / row.length), type: D.WidthType.DXA }, margins: { top: 90, bottom: 90, left: 140, right: 140 }, verticalAlign: "center",
+      ...(r && !(r % 2) ? {} : { shading: { type: D.ShadingType.CLEAR, color: "auto", fill: r ? PALE : DEEP } }), children: [new D.Paragraph({ ...(aligns[c] ? { alignment: aligns[c] } : {}), children: [run(String(cell), r ? { bold: c === 0 && row.length > 1 } : { bold: true, color: "FFFFFF" })] })] })) })) });
   // Every numbered list is its own, one inside another too, and starts at the number it starts with here.
   let numbered = 0; const lists = [], starts = new Set([1]);
   const numbers = (block, last) => {
@@ -84,7 +86,7 @@ export async function makeDocx(work) {
   });
   const levels = (format, text, more = {}) => [0, 1, 2, 3].map(level => ({ level, format, text: text(level), alignment: D.AlignmentType.LEFT, ...(more.start === undefined ? {} : { start: more.start }), style: { paragraph: { indent: { left: inside(level + 1), hanging: 360 }, spacing: { after: 80 } }, ...(more.run ? { run: more.run } : {}) } }));
   const sign = (reference, text, more) => ({ reference, levels: levels(D.LevelFormat.BULLET, () => text, more) }), box = { run: { font: "Segoe UI Symbol" } };
-  const style = (size, before, after, color = "1B2733") => ({ run: { font: FONTS.head, size, color }, paragraph: { spacing: { before, after, line: 240, lineRule: "auto" }, keepNext: true } });
+  const style = (size, before, after, color = DEEP) => ({ run: { font: FONTS.head, size, color }, paragraph: { spacing: { before, after, line: 240, lineRule: "auto" }, keepNext: true } });
   const doc = new D.Document({
     title: work.title, creator: "Athena", description: "",
     styles: { default: { document: { run: { font: FONTS.body, size: 23 }, paragraph: { spacing: { line: 276, lineRule: "auto" } } }, title: style(56, 0, 80), heading1: style(34, 360, 140), heading2: style(26, 240, 100, "7A5C1E") } },
@@ -108,10 +110,11 @@ export async function makeXlsx(work) {
     : value === "" ? { value: null, ...more } : typeof value === "number" ? { type: Number, value, format: look(c, "0"), ...more }
       : share(value, c) ? { type: Number, value: Number((parseFloat(value) / 100).toFixed(8)), format: value.includes(".") ? "0.0#%" : "0%", ...more } : { type: String, value, wrap: true, ...more };
   const widths = head.map((name, c) => ({ width: Math.min(44, Math.max(12, name.length + 4, ...cells.map(row => String(row[c].value).length + 3))) }));
-  const line = { topBorderStyle: "thin", topBorderColor: "#1B2733" };
-  const file = write([head.map(value => ({ type: String, value, fontWeight: "bold", backgroundColor: "#EEE8D8", bottomBorderStyle: "thin", bottomBorderColor: "#B08D3E", wrap: true })),
-    ...cells.map(row => row.map((each, c) => cell(each, c))), ...(total ? [total.map((each, c) => cell(each, c, { fontWeight: "bold", ...line }))] : [])],
-  { columns: widths, stickyRowsCount: 1, sheet: (work.title || "Sheet").replace(/[[\]:*?/\\']/g, " ").trim().slice(0, 31) || "Sheet" }, { fontFamily: FONTS.body, fontSize: 11 });
+  const line = { topBorderStyle: "thin", topBorderColor: `#${DEEP}`, backgroundColor: "#E4ECF7" }, side = head.map((_, c) => cells.some(row => typeof row[c].value === "number" || row[c].formula) ? { align: "right" } : {});
+  const under = { bottomBorderStyle: "thin", bottomBorderColor: `#${THIN}`, height: 20, alignVertical: "center" };
+  const file = write([head.map((value, c) => ({ type: String, value, fontWeight: "bold", textColor: "#FFFFFF", backgroundColor: `#${DEEP}`, bottomBorderStyle: "medium", bottomBorderColor: `#${GOLD}`, height: 26, alignVertical: "center", wrap: true, ...side[c] })),
+    ...cells.map((row, r) => row.map((each, c) => cell(each, c, { ...under, ...(r % 2 ? { backgroundColor: `#${PALE}` } : {}) }))), ...(total ? [total.map((each, c) => cell(each, c, { fontWeight: "bold", height: 24, alignVertical: "center", ...line }))] : [])],
+  { columns: widths, stickyRowsCount: 1, showGridLines: false, sheet: (work.title || "Sheet").replace(/[[\]:*?/\\']/g, " ").trim().slice(0, 31) || "Sheet" }, { fontFamily: FONTS.body, fontSize: 11 });
   return new Uint8Array(await (await file.toBlob()).arrayBuffer());
 }
 export const makeFile = (work, ext, picture) => painted(work.kind) ? picture(work.pieces.at(-1).id, work.kind === "video") : ext === "md" ? Promise.resolve(new TextEncoder().encode(workMarkdown(work))) : { slides: makePptx, document: makeDocx, sheet: makeXlsx }[work.kind](work, picture);

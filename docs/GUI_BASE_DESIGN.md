@@ -345,6 +345,22 @@ gold stays for what can be pressed or ticked.
 - On a phone the temple fades behind a chat: its bright columns stood under the
   newest lines.
 
+### What the app worked out itself (EXACT-CARD-1)
+
+A coin, dice, a sum, an amount in another unit, a time or a date stands on the
+same card as a night's sleep: the question small, the result large, a thing
+beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
+
+- Her words stay letter for letter; the parts are read from her own sentence.
+  What fits no form stays a sentence, and so does anything about an emergency
+  or a medicine.
+- The thing says what she says: the coin lies on its side, each die shows its
+  number, the clock has its hands and the leaf its date. Dice with other than
+  six sides are named in the sentence and shown as the wheel, never as a die.
+- The pictures are made by `release/abilities/exact.py`. A new one needs a use
+  in `exact-answer.mjs` or `olympus.css` and stays under 12 KB.
+- In other languages only one coin and one die have a card so far.
+
 ### What can be done with an answer
 
 Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
@@ -1794,3 +1810,10 @@ the words; every other slide stands in the same place far out of focus. What is
 read has a card, letters are as large as the words allow, and ink, soft words and
 accent keep at least 4.5 to 1 on both the ground and the cards (studio.test.mjs).
 A look is chosen by its picture. While a talk runs it has the whole window.
+
+Invoices (INVOICE-LOOK-1), Word documents and Excel sheets (PAPER-LOOK-1) share one
+quiet look: deep blue #12305F with a line of gold, white words on the head of a
+table, pale lines instead of black frames, every second row tinted. An invoice has
+the first letter of its name as a mark and its sum in a box.
+
+**What is pressed gives way (PRESS-1, `ui/press.mjs`).** Every button, link, tab and ticked line sinks by about five pixels whatever its size while it is held, and springs back. It is done once for the whole app; a page must not add its own `:active` look. A finger that starts to scroll presses nothing. What is dragged or played (`touch-action: none`) and an element with its own `scale` are left alone, and nothing moves for someone who wants less motion. The system's blue tap box is off everywhere (`design.css`). Proof: `tests/press-browser.mjs`.
