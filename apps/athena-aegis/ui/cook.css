@@ -65,6 +65,19 @@ dialog.pulse.cook .cook-unsaid button {margin-inline-start:calc(8*var(--a-px));p
 .cook-earlier ul {list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px))}
 dialog.pulse.cook button.cook-before {height:auto;min-height:calc(40*var(--a-px));padding:calc(6*var(--a-px)) calc(16*var(--a-px));border-radius:var(--a-round-l);font-size:var(--a-type);text-align:left;white-space:normal;overflow-wrap:anywhere}
 
+/* COOK-CARD-1: what to get ready and every step stand on a recipe card in a walnut frame (`desk`, as under Sheet music). Ink on paper, so all its colors are set here. */
+.cook:is([data-page=ready],[data-page=step]) .cook-stage {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;--a-bad:#a3261b;--a-line-strong:#8a6a2c;align-self:center;max-height:100%;padding:calc(36*var(--a-px)) calc(44*var(--a-px)) calc(40*var(--a-px));border:calc(20*var(--a-px)) solid #0000;border-image:url("./assets/play/desk.webp") 34/calc(20*var(--a-px)) stretch;background:radial-gradient(ellipse 90% 80% at 42% 24%,#fffaf0,#f8eed8 62%,#ead9b8) padding-box;color:var(--a-ink);scrollbar-gutter:auto}
+.cook:is([data-page=ready],[data-page=step]) .cook-where {padding-bottom:calc(10*var(--a-px));border-bottom:2px solid #c0453a8c}
+.cook[data-page=step] .cook-uses li {background:#f1cc7466;box-shadow:inset 0 0 0 1px #a8782a73;color:#4a3208}
+.cook .cook-stage .cook-need path {stroke:#1a4fa3}
+.cook .cook-stage .cook-need[aria-checked=true] path {fill:#e0a526;stroke:#8a5a08}
+.cook .cook-stage .cook-need[aria-checked=true] svg {filter:none}
+.cook .cook-stage .cook-need[aria-checked=true] span {text-decoration:line-through;text-decoration-color:#56607999}
+dialog.pulse.cook .cook-stage button.cook-need {color:var(--a-ink)}
+dialog.pulse.cook .cook-stage button.cook-need:hover {background:#e9bd624d}
+dialog.pulse.cook .cook-stage :is(.cook-start,.cook-unsaid button) {border-color:#0d2a5e;background:linear-gradient(170deg,#2a62bb,#153f8a);color:#fff}
+dialog.pulse.cook .cook-stage :is(.cook-start,.cook-unsaid button):hover {background:linear-gradient(170deg,#3470cd,#1a4b9f)}
+
 /* Timers */
 .cook-timers {grid-row:3;list-style:none;margin:0 auto;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12*var(--a-px))}
 .cook-timer {display:flex;align-items:center;gap:calc(14*var(--a-px));padding:calc(8*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px)) calc(14*var(--a-px));border-radius:var(--a-pill);background:var(--a-panel);border:1px solid var(--a-line)}
@@ -100,6 +113,8 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
 @keyframes cook-in {from {opacity:0;transform:translateX(calc(18*var(--a-px)))}}
 @media (max-height:640px) {.cook-art {display:none}}
 @media (max-width:760px) {
+ .cook:is([data-page=ready],[data-page=step]) .cook-stage {padding:calc(16*var(--a-px)) calc(18*var(--a-px)) calc(18*var(--a-px));border-width:calc(12*var(--a-px));border-image-width:calc(12*var(--a-px))}
+ .cook[data-page=ready] .cook-step {font-size:calc(27*var(--a-px))} .cook[data-page=ready] .cook-needs {margin-top:calc(8*var(--a-px))}
  .cook-step {font-size:calc(31*var(--a-px))} .cook-step[data-long=yes] {font-size:calc(27*var(--a-px))} .cook-step[data-long=very] {font-size:calc(23*var(--a-px))}
  .cook[data-page=end] .cook-step {font-size:calc(30*var(--a-px))}
  .cook[data-page=end] .cook-said {font-size:var(--a-type-lead)}
