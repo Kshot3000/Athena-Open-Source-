@@ -1649,6 +1649,14 @@ name in that rule. A button that shows a color keeps it.
 - They are made by `release/abilities/sounds.py` into `ui/assets/sounds/<id>.webp`. The name is the id in
   `tuner-source.mjs` or `beats-logic.mjs`, so a new instrument or style needs a picture there (a test checks it).
 
+## Halls on a phone, numbers in beads (HALLS-TALL-1, BEAD-1)
+
+- A window taller than it is wide (`max-aspect-ratio: 4/5`) gets a hall made for it: `ui/assets/halls/<tab>-tall.webp`, from
+  `release/abilities/halls.py <folder> --tall`. It is narrow, high and open above. The wide picture, cut to a phone, put
+  a grey beam right behind the headline. A page sets no `background-size` of its own on `--hall-back`.
+- A number that counts steps stands in an enamel bead (`--a-bead`) with a golden rim: the steps of a first page, a
+  numbered list in an answer, the points in Law. The last step of a first page is a golden ball.
+
 ## Nothing came (NONE-3D-1, HELLO-1)
 
 - A page that has nothing to show is never one grey line. It has a picture and the reason under it, in the middle.

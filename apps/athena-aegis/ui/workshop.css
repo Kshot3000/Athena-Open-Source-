@@ -46,8 +46,9 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-lit);bord
 /* While she writes: the code, and beside it the page as it takes shape. */
 .start-steps.shop-track {width:min(calc(560*var(--a-px)),100%);margin:calc(22*var(--a-px)) 0 0;flex-direction:row;text-align:center}
 .shop-track li {transition:color .4s}
-.start-steps.shop-track li:nth-child(n)::before {width:calc(20*var(--a-px));height:calc(20*var(--a-px));top:calc(-4*var(--a-px));margin-left:calc(-10*var(--a-px));background:url("./assets/play/dark.webp") center/contain no-repeat;border:1.5px solid #6f9fe0;border-radius:50%;box-sizing:border-box;box-shadow:none}
+.start-steps.shop-track li:nth-child(n)::before {content:"";filter:none;translate:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));top:calc(-4*var(--a-px));margin-left:calc(-10*var(--a-px));background:url("./assets/play/dark.webp") center/contain no-repeat;border:1.5px solid #6f9fe0;border-radius:50%;box-sizing:border-box;box-shadow:none}
 .start-steps.shop-track li[data-at=past]:nth-child(n)::before {border:0;background-image:url("./assets/play/blue.webp")}
+.start-steps.shop-track li {padding-top:calc(20*var(--a-px))}
 .start-steps.shop-track li[data-at=now] {color:var(--a-ink)}
 .start-steps.shop-track li+li::after {right:calc(50% + 15*var(--a-px));left:calc(-50% + 15*var(--a-px));top:calc(5*var(--a-px));height:2px;background:linear-gradient(90deg,#f0c77880,#a9772c80)}
 .start-steps.shop-track li[data-at=now]:nth-child(n)::before {border:0;background-image:url("./assets/play/gold.webp");box-shadow:0 0 calc(14*var(--a-px)) #f1cc74c0;animation:team-glow 1.6s ease-in-out infinite;animation-play-state:var(--motion-play)}
@@ -88,7 +89,7 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-lit);bord
 .shop-build~.sites-log {margin-top:calc(20*var(--a-px))}
 @media (max-width:760px) {
  .shop-stage {height:clamp(calc(360*var(--a-px)),66vh,calc(640*var(--a-px)))}
- .start-steps.shop-track li {padding:calc(20*var(--a-px)) calc(4*var(--a-px)) 0;text-align:center}.start-steps.shop-track li:nth-child(n)::before {left:50%;top:calc(-4*var(--a-px));margin-left:calc(-10*var(--a-px))}
+ .start-steps.shop-track li {display:block;padding:calc(20*var(--a-px)) calc(4*var(--a-px)) 0;text-align:center}.start-steps.shop-track li:nth-child(n)::before {left:50%;top:calc(-4*var(--a-px));margin-left:calc(-10*var(--a-px))}
  .shop-tools {flex-wrap:wrap}
  #workshop .pulse-form {flex-wrap:wrap}
  #workshop [data-shop=topic] {flex:1 1 100%}

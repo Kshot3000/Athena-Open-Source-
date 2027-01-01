@@ -48,7 +48,6 @@ dialog.pulse.wallcal .wc-acts button {padding:0 calc(10*var(--a-px));white-space
 .wc-said[data-tone=error] {color:#ffb4a8}
 .wc-said:empty {min-height:0}
 @media (max-width:820px) and (min-height:521px),(max-width:599px),(max-aspect-ratio:1/1) {
- .wallcal::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .wallcal[open] {grid-template:"bar" auto "main" auto "side" auto "acts" auto/minmax(0,1fr);align-content:start}
  .wc-main,.wc-side {min-height:auto}
  .wc-main {grid-template-rows:auto auto}
