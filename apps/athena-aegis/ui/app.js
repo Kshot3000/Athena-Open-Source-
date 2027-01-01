@@ -666,11 +666,14 @@ const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null,stay={hidden:false,resting:false,quiet:false,gone:null,wake(){},up(){},tell(){}};
 // What the line under the Ask bar says now, as it was written here. In another
 // language the page shows its translation, so the line itself cannot be asked.
-let hintNow = "";
+// HINT-OLD-1: a line about one moment ("Wait for the current step to finish.") leaves once it
+// could be read, and the answer to the next question takes an older line away. What tells of
+// something that still goes on ("Listening…", "Saving is paused") stays.
+let hintNow = "", hintAt = 0, askedAt = 0;
+const MOMENT = /^(?:A file window is already open|Wait for |Send or clear |Queued message cancelled|Stopped\. |She is still (?:answering|writing)|She is (?:writing down|taking notes)|Finish (?:that|or cancel)|The (?:microphone is in use|translator is using)|That (?:chat is no longer|file has moved|is as many)|There is nothing in this chat|I could not find an app|This (?:tool|control) is unavailable|This device did not allow copying|This file was moved|I can take PDF|Microphone off|Okay\.|Athena (?:no longer has|can now read)|Load her brain first\. Your message|.+ is (?:no longer part of this chat|off\. She answers as usual again)\.)/;
 const info = message => {
-  hintNow = message; $("composer-hint").textContent = message; syncOlympus();
-  // True only while that window is open, and nothing says when it closed.
-  if (/A file window is already open/.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000);
+  hintNow = message; hintAt = Date.now(); $("composer-hint").textContent = message; syncOlympus();
+  if (MOMENT.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000 + message.length * 50);
 };
 watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
@@ -1140,6 +1143,7 @@ function showMessages(nodes){
   nodes.forEach((node,at)=>{const older=at<nodes.length-NEWEST;if(node.hasAttribute("data-older")!==older)node.toggleAttribute("data-older",older);});
 }
 function renderMessages(){
+  if(hintNow&&hintAt<askedAt&&!talking()&&current()?.messages.at(-1)?.ts>=askedAt)info("");
   const thread=current();
   if(!thread){el.messages.replaceChildren();return;}
   if(!thread.messages.length&&!state.progress&&!el.messages.childElementCount&&!spare){
@@ -6665,6 +6669,7 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  askedAt=Date.now();
   if(!answers.here&&!await haveAnswers(draft))return;
   if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
   readTalk();bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}

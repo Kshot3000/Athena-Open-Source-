@@ -46,9 +46,12 @@ export function createAccess(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-access]")].map(node => [node.dataset.access, node])), html = document.documentElement;
   const strong = matchMedia("(prefers-contrast: more)");
   let settings = loadAccess(host.storage()), hide = 0;
+  // CONTRAST-APART-1: its rules cost something at every change on the screen, so they are only there when wanted.
+  const look = document.querySelector('link[href$="contrast.css"]'), wear = () => { if (look) look.media = html.dataset.contrast === "more" ? "all" : "not all"; };
+  new MutationObserver(wear).observe(html, { attributes: true, attributeFilter: ["data-contrast"] });
 
   function apply() {
-    html.dataset.contrast = settings.contrast || strong.matches ? "more" : "normal";
+    html.dataset.contrast = settings.contrast || strong.matches ? "more" : "normal"; wear();
     if (!settings.captions) caption("");
     void Promise.resolve(host.zoom?.(settings.text)).catch(() => { ui.hint.textContent = "This device would not change the text size."; });
     draw();

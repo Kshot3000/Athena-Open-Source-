@@ -29,9 +29,9 @@ for (const size of [DESKTOP, PHONE]) {
   { const before = asked.length; await say("take a note"); await page.waitForTimeout(500);
     assert.match(await page.textContent("#composer-hint"), /Tell me what to keep/); assert.equal(await page.inputValue("#prompt"), "take a note"); assert.equal(asked.length, before); }
   await page.fill("#prompt", "");
-  // "Forget it" at any other moment is ordinary talk.
+  // "Forget it" at any other moment is ordinary talk and forgets nothing.
   await told("what notes do you have", /^I hold 2 notes/);
-  { const before = asked.length; await say("forget it"); await page.waitForTimeout(700); assert.equal(asked.length, before + 1, "this one goes to her model"); }
+  await told("forget it", /^All right\./);
   assert.deepEqual(await held(), ["Buy stamps.", "My filter size is 20x25."]);
   await shot(size === DESKTOP ? "desktop-end" : "phone-end");
   assert.deepEqual(errors, []);

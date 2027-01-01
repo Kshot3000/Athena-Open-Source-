@@ -36,7 +36,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .sr-only{position:absolute!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;height:1px;width:1px;white-space:nowrap}
 .skip-link{position:fixed;top:-70px;left:15px;background:#f5e2c5;color:#101721;padding:.7rem 1rem;z-index:1000}
 .skip-link:focus{top:12px}
-::selection{background:var(--accent);color:#071018}
+::selection{background:var(--pick,var(--accent));color:var(--pick-ink,#071018)}
 
 /* The artwork spans both panes. Only transform and opacity animate. */
 .ambient-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:var(--bg)}

@@ -115,7 +115,7 @@ export function createSitesView(root, host) {
     box.append(actions);
     const legs = make("ol", "sites-legs");
     for (const leg of task.legs) {
-      const item = make("li", "sites-leg"), top = make("header"), log = make("ol", "sites-steps"), working = leg.state === "running" && busy;
+      const item = make("li", "sites-leg"), top = make("header"), working = leg.state === "running" && busy, log = make("ol", working ? "sites-steps at-work" : "sites-steps");
       item.dataset.state = working ? "running" : leg.state;
       const badge = make("i", "sites-badge", leg.site.replace(/^www\./, "").slice(0, 1)); badge.setAttribute("aria-hidden", "true");
       top.append(badge, make("strong", "", leg.site), make("small", "", LEG[leg.state] ?? "")); item.append(top);
