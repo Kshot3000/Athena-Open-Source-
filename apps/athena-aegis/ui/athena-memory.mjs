@@ -199,6 +199,11 @@ function named(rest, first) {
     .replace(/\b(january|february|april|june|july|august|september|october|november|december|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(s?)\b/g, (all, day, more) => up(day) + more).replace(/\b(march|may) (?=\d{1,2}\b)/g, up).slice(1);
 }
 
+/**
+ * NO-SLIP-1: these notes, with the ones that had been forgotten since. Those get a new id: under the old
+ * one a connected device has noted them as forgotten, and would take them away again (memory-share.mjs).
+ */
+export const notesBack = (wanted, notes, now = Date.now()) => wanted.map(note => notes.includes(note) ? note : Object.freeze({ ...note, id: newId(now) }));
 // MEMORY-SHARE-1: the random part keeps ids apart on two of the owner's
 // devices, so a note made on each at the same moment stays two notes.
 export const newId = now => `m${now.toString(36)}-${[...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
