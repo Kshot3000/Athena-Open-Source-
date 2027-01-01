@@ -850,7 +850,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The Score keeper gives medals (`first`, `second`, `third`) by place, the same one for the
   same points, and a `cup` at the end.
 - A flash card is paper in front and blue with a gold frame behind, drawn in CSS, and lies on
-  the cards that are left (`data-pile`).
+  the cards that are left (`data-pile`). On the last page `data-went` colors a card in the hand, in
+  the counts and in the list alike (FLASH-END-1); in high contrast no card stays on light paper.
 - The Jigsaw lies on `desk` too (JIGSAW-3D-1). `well()` lets the felt and the tray into the
   wood and `side()` makes a piece thick; the sides of all that hang together are drawn before
   their pictures, or an edge would show between two joined pieces.
