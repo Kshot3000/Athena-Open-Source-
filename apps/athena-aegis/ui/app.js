@@ -79,6 +79,7 @@ import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
+import { namesOnce } from "./names-once.mjs";
 import { namedNote, outdatedNote, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
@@ -1205,7 +1206,7 @@ function onStreamEvent(thread,id,event){
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft=state.progress.raw="";dropEarly(early);beginEarly(early);}
   // SOUND-AMOUNTS-1: a recipe is shown, and read aloud, without salt or pepper by the cup from its first letter on.
-  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else if(state.progress.before){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=notAgain(state.progress.raw,state.progress.before,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
+  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else if(state.progress.smooth){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=state.progress.smooth(state.progress.raw,false);}else state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -7064,7 +7065,9 @@ async function sendMessage(options={}){
   // BOXES-1: tick boxes that were asked for are there, also while she writes.
   state.progress.draft="";state.progress.recipe=recipeAsked;
   // NOT-AGAIN-1: what she said in her last three answers, for plain talk.
-  const lately=state.progress.before=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
+  const lately=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
+  // NAME-ONCE-1: and the owner's name, or somebody from the notes, brought up again and again.
+  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(lately?notAgain(text,lately,{done}):text,state.memory,baseMessages,question,{done}):null;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
@@ -7217,7 +7220,7 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
-    if(chatty&&!answer.tool_call&&answer.content)answer={...answer,content:notAgain(answer.content,lately)};
+    if(smooth&&!answer.tool_call&&answer.content)answer={...answer,content:smooth(answer.content)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});
