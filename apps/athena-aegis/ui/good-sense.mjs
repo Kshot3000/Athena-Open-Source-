@@ -110,7 +110,7 @@ function backWork(said, lines) {
 }
 
 // One eats meat, the other doesn't.
-const MEATLESS = /\b(?:im|i am|shes|hes|my \w+ is|were|they are) (?:a |now )?(?:vegetarian|vegan)\b/, MEAT = /\b(?:eats?|loves?|wants?|needs?) (?:\w+ )?(?:meat|steak|burgers|bacon)\b|\bmeat (?:eater|every day)\b/, TABLE = whole(WHAT, "what (?:can|do|should) (?:i|we) (?:cook|make|eat)(?: (?:then|for both(?: of us)?))?", "how do we (?:eat together|make (?:it|that) work)");
+const MEATLESS = /\b(?:im|i am|shes|hes|my \w+ is|were|they are) (?:a |now )?(?:vegetarian|vegan)\b/, MEAT = /\b(?:eats?|loves?|wants?|needs?) (?:\w+ )?(?:meat|steak|burgers|bacon)\b|\bmeat (?:eater|every day)\b/, TABLE = whole(WHAT, "(?:every )?(?:dinner|cooking|eating)(?: together)? (?:is|has become|turns into) (?:\\w+ )?(?:a |an )?(?:\\w+ )?(?:fight|war|problem|nightmare|struggle|hard|difficult|argument)(?: every (?:night|day|time))?", "what (?:can|do|should) (?:i|we) (?:cook|make|eat)(?: (?:then|for both(?: of us)?))?", "how do we (?:eat together|make (?:it|that) work)");
 function twoPlates(said, lines) {
   if (!TABLE.test(said) || before(lines, TABLE) || !lines.some(line => MEATLESS.test(line)) || !lines.some(line => MEAT.test(line)) || !near(lines, MEATLESS, /\b(?:dinner|fight|meat|cook\w*|he|she)\b/)) return null;
   const vegan = lines.some(line => /\bvegan\b/.test(line));

@@ -85,3 +85,8 @@ test("a question is under way until the page it opens was read", () => {
   assert.ok(waits.length > 12);
   assert.deepEqual(waits.filter(name => new RegExp(`(?<!await |function )\\b${name}\\(`).test(app.slice(app.indexOf("async function viewNext("), app.indexOf("DIAGRAM-1", app.indexOf("async function sendMessage("))))), []);
 });
+
+// FREE-START-1, 2027-01-01, the real app: loaded again in the middle of an answer, she said "Finish or cancel the current generation first" to every message.
+test("A new page ends the answer of the page before it", () => {
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"); assert.match(app, /if\(nativeAvailable\(\)\)void cancelQwen\(\)\.catch\(\(\)=>\{\}\);\nmountModelsPage\(\);/);
+});

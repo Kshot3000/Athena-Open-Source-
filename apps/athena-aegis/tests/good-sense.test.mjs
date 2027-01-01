@@ -34,7 +34,7 @@ test("Too many yeses, a husband without a job, words for a funeral", () => {
 test("A dog and a full day of work, an order that never came, meat and no meat", () => {
   const [, mean, kind] = talk("we want to get a dog but i work all day", "is that mean", "what kind would be ok"); assert.match(mean, /four to six hours alone[^]*Somebody comes at noon/); assert.match(kind, /calm grown dog[^]*border collies/); assert.equal(last("we want to get a dog", "is that mean"), null);
   assert.match(last("i bought something online and it never came", "the seller doesnt answer", "how do i get my money back"), /Credit card[^]*60 days[^]*second scam/); assert.equal(last("how do i get my money back"), null);
-  assert.match(last("im vegetarian and my boyfriend eats meat every day", "dinner is a fight", "any ideas"), /finished without meat[^]*two pans/); assert.doesNotMatch(last("im vegan and my husband loves meat", "what can we cook"), /cheese|egg/);
-  const all = ["im vegetarian and my boyfriend eats meat every day", "dinner is a fight"]; assert.match(parseQuickRequest("any ideas", new Date(2027, 0, 1), all[1], all, [], all).answer, /^Cook one dinner/);
+  assert.match(last("im vegetarian and my boyfriend eats meat every day", "dinner is a fight"), /finished without meat[^]*two pans/); assert.doesNotMatch(last("im vegan and my husband loves meat", "what can we cook"), /cheese|egg/);
+  const all = ["im vegetarian and my boyfriend eats meat every day"]; assert.match(parseQuickRequest("any ideas", new Date(2027, 0, 1), all[0], all, [], all).answer, /^Cook one dinner/);
   for (const text of [...talk("my partner lost their job", "how can i help them"), ...talk("my kid wants to quit", "what do i do"), ...talk("my toddler bites", "what do i do"), ...talk("i have to write a eulogy for my friend", "where do i start")].filter(Boolean)) assert.doesNotMatch(text, /undefined|they is|they's|theys/);
 });
