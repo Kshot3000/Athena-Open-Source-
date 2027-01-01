@@ -1744,3 +1744,5 @@ what a plain 2560 x 1440 window has always cost (`skyPixels` in `ui/pace.mjs`). 
 screen, and a few are larger than the rest. Home sky shows its six pictures three beside each other, each large enough
 to choose by looking. In Privacy what she keeps and what went online stand on one card each: no line of words lies on
 the picture of a hall. A hint that is longer than its field ends in three dots, everywhere (`design.css`).
+
+A jigsaw that is whole comes to the middle of the table and grows until it fills it (WHOLE-1).
