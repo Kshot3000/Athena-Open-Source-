@@ -121,6 +121,10 @@
  .studio [data-studio=browse] {display:block;padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
  .studio .pulse-bar {inset:max(calc(10*var(--a-px)),env(safe-area-inset-top)) calc(12*var(--a-px)) auto}
  .studio .pulse-form select {max-width:calc(112*var(--a-px));padding-inline:calc(8*var(--a-px))}
+ /* On the first page the field has a line of its own, as in Workshop, and its example is read whole. */
+ dialog.pulse.studio .start-ask .pulse-form {flex-wrap:wrap}
+ dialog.pulse.studio .start-ask .pulse-form input {flex:1 0 100%;order:-1}
+ dialog.pulse.studio .start-ask .pulse-form select {flex:1 1 0;max-width:none}
  .studio .pulse-side {display:none}
  .studio[data-browse] .pulse-side {display:flex;top:calc(124*var(--a-px));left:calc(12*var(--a-px));right:calc(12*var(--a-px));bottom:calc(12*var(--a-px));width:auto;max-height:none;z-index:4;background:var(--a-slate)}
  .studio-status {top:calc(112*var(--a-px));left:calc(14*var(--a-px));right:calc(14*var(--a-px));font-size:var(--a-type-small)}

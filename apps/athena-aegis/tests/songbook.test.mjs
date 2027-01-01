@@ -86,3 +86,10 @@ test("the drawing program is the published one, with its licence, and fetches no
   // Its own player would load recordings from another site: the page plays with the app's instruments.
   const view = read("songbook-view.mjs"); assert.doesNotMatch(view, /https?:\/\/(?!www\.w3\.org)|CreateSynth|SynthController|loadMidi|localStorage/); assert.doesNotMatch(read("index.html"), /abcjs/); assert.doesNotMatch(read("app.js"), /abcjs/);
 });
+
+test("every song has its own thing before its name, and the file is there", async () => {
+  const { tuneThing } = await import("../ui/tune-things.mjs"), { existsSync } = await import("node:fs"), { SONGS: songs } = await import("../ui/songbook-list.mjs");
+  for (const song of songs) assert.ok(existsSync(new URL(`../ui/assets/${tuneThing(song)}.webp`, import.meta.url)), `${song.title}: ${tuneThing(song)}`);
+  assert.equal(new Set(songs.slice(0, 29).map(tuneThing)).size, 29, "a song everyone knows shares its picture with no other");
+  assert.equal(tuneThing({ id: "own-0", title: "Silent file", kind: "own" }), "tunes/hymnal");
+});
