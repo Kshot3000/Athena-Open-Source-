@@ -17,8 +17,8 @@ const AIRWAY = /\b(?:the flu|flu|covid|corona|a (?:bad |nasty |terrible |head )?
 const NOT_SICK = /\b(?:flu shot|vaccin\w*|booster|last (?:week|month|year|winter)|had (?:the flu|covid) (?:in|last|before)|dont have|do not have|difference between|whats|what is|what are|afraid|worried about (?:getting|catching))\b/;
 const sick = line => new RegExp(ME).test(line) && !NOT_SICK.test(line) && (GUT.test(line) ? "gut" : STREP.test(line) ? "strep" : AIRWAY.test(line) ? "airway" : "");
 const WELL_AGAIN = /\b(?:(?:im|i am|i feel|hes|shes|is|feels?|feeling) (?:all |much |totally |completely |fully )?(?:better|fine|well|healthy|recovered)(?: again| now)?|(?:test|tested|came back) (?:was )?negative|it was just)\b/;
-const AMONG = /\b(?:(?:should|can|could|may|do) (?:i|we|he|she|they)(?: still| even| just)? (?:go|visit|come|see|send|have|host|meet|fly|travel|attend|take (?:him|her|them)|work|cook)|(?:ok(?:ay)?|safe|all ?right|fine) (?:for me |for us )?(?:to|if i) (?:still )?(?:go|visit|see|send|come|have|cook|hug|hold)|(?:should|can) i (?:stay home|skip|cancel|call (?:in|out) sick)|go(?:ing)? back to (?:work|school|daycare|the office|the gym)|contagious|spread it|give it to (?:him|her|them|my|the)|stay away)\b/;
-const ASIDE = /\b(?:doctor|er\b|emergency|hospital|urgent care|pharmacy|clinic|bed|sleep|shower|bath)\b/;
+const AMONG = /\b(?:(?:should|can|could|may|do) (?:i|we|he|she|they)(?: still| even| just)? (?:go|visit|come|(?:see|hug|kiss|meet|take|send) (?:my|our|him|her|them|the (?:kids?|baby|family))|have (?:my |our )?(?:people|friends?|guests?|company|family|parents|them|him|her|a party|everyone|everybody)|host|fly|travel|attend|work|cook)|(?:ok(?:ay)?|safe|all ?right|fine) (?:for me |for us )?(?:to|if i) (?:still )?(?:go|visit|see|send|come|have|cook|hug|hold)|(?:should|can) i (?:stay home|skip|cancel|call (?:in|out) sick)|go(?:ing)? back to (?:work|school|daycare|the office|the gym)|contagious|spread it|give it to (?:him|her|them|my|the)|stay away)\b/;
+const ASIDE = /\b(?:doctor|er\b|emergency|hospital|urgent care|pharmacy|clinic|bed|sleep|shower|bath|outside|walk|from home|online|call (?:him|her|them|my))\b/;
 const REST = {
   airway: "What they have spreads. Health advice is to stay home until they have felt better for a whole day, with no fever for 24 hours without medicine for it, and for five days after that to keep some distance or wear a mask. Flu and COVID can be dangerous for somebody older, a baby or a pregnant woman.",
   gut: "A stomach bug spreads very easily. Health advice is to stay home, and to cook for nobody, until two whole days after the last time they threw up or had diarrhea.",
@@ -41,22 +41,92 @@ const START = `A good beginning is short and easy. Three times a week: ${WALK_RU
 /** What is known about the one thing this line says of running, or "". */
 const runFact = said => RUNS.find(([words]) => words.test(said))?.[1] ?? (STARTS_RUNNING.test(said) ? START : "");
 
-/** What the earlier lines make of this question: "airway", "gut", "strep", "running" or "". */
+// The phone's small brain, to a rent going up: "tell him you will leave the house soon". To a boss who yelled:
+// "say, I feel bad about yelling at me". To a speech: "start by taking a deep breath". Good words shown to it
+// work where rules do not. Rent: nolo.com (Renters' Rights, ch. 3) and findlaw.com, read 2027-01-01.
+const SCENES = [
+  { kind: "rent", about: /\brent\b.{0,30}\b(?:raise|raising|raised|increase\w*|up|higher|more)\b|\b(?:raise|raising|raised|increas\w+|hik\w+|up(?:ping|ped)?)\b.{0,24}\brent\b/, not: /\b(?:my tenants?|i(?: am|m)? (?:a |the )?landlord|our tenants?)\b/,
+    asks: /\b(?:can|could|should|what|how|is (?:that|it|this)|legal|allowed|law|fair|lived|years|lease|say|tell|write|nice|guy|afford|move)\b/,
+    fact: (us, said) => /\b(?:say|tell|write|nice|guy|afford|ask)\b/.test(said) ? `Good words for the landlord are like these: "I like living here, and I'd like to stay. This is more than I can manage at once. Could we agree on a smaller raise, or do it in two steps?"`
+      : `What is known: in most places rent cannot go up in the middle of a lease with a fixed end, unless the lease says so. Without one it can, with ${us ? "written notice, often 30 to 90 days ahead" : "written notice some time ahead"}. Some cities and states also limit how much. The lease and a local tenants' group, which is free, tell what counts for them.` },
+  { kind: "boss", about: /\b(?:boss|manager|supervisor|coworker|co worker|colleague|teacher|coach)\b.{0,20}\b(?:yelled|screamed|shouted|yelling|screaming|shouting|snapped|embarrassed|humiliated|insulted|mocked|made fun of)\b/, not: /\b(?:hit|touched|hurt|threatened)\b/,
+    asks: /\b(?:say|tell|talk|bring (?:it|this) up|words|write|do (?:now|about)|should i|what do i)\b/,
+    fact: () => `Good advice here: sleep on it, then ask for five minutes alone, calm and short. Good words are like these: "Yesterday you raised your voice at me in front of everyone. That was hard for me. If something is wrong with my work, please tell me in private." If it happens again, write down the day and the words.` },
+  { kind: "toast", about: /\b(?:maid of honou?r|matron of honou?r|best man|father of the bride|mother of the (?:bride|groom)|wedding (?:speech|toast)|speech at (?:\w+ ){1,3}wedding|toast at (?:\w+ ){1,3}wedding)\b/, not: /\b(?:dress|suit|shoes|hair|gift|shower|bachelor\w*)\b/,
+    asks: /\b(?:speech|toast|speaking|nervous|start|begin|open(?:ing)?|say|write|help|words|end|finish|met)\b/,
+    fact: () => `What is known: three to five minutes, one true story about the friend, one line about the two together, then everybody raises a glass. Good first words are like these: "Good evening, everybody. I've known her longer than I've known how to tie my shoes." Use what they told you about the friend, and make nothing up.` },
+];
+const ELSE = /\b(?:jokes?|weather|movies?|music|songs?|recipes?|timer|remind|poem|games?|news)\b/;
+const sceneOf = (before, said) => ELSE.test(said) ? undefined : SCENES.find(({ about, not, asks }) => asks.test(said) && !not.test(said) && [...before.slice(-6), said].some(line => about.test(line) && !not.test(line)));
+const HER_OR_HIM = /\b(?:she|shes|he|hes|her|him|they|them|tell|say|party|birthday)\b/;
+
+const carriedIll = lines => { const last = lines.findLast(line => WELL_AGAIN.test(line) || sick(line)); return last && !WELL_AGAIN.test(last) ? sick(last) : ""; };
+/** What the earlier lines make of this question: "airway", "gut", "strep", "home", "running", "rent", "boss", "toast" or "". */
 export function carried(messages, question) {
   const said = plain(question); if (!said || said.length > 240) return "";
   const before = messages.slice(-11, -1).filter(m => m.role === "user" && typeof m.content === "string" && m.content.length <= 400).map(m => plain(m.content));
   if (AMONG.test(said) && !ASIDE.test(said) && !WELL_AGAIN.test(said)) {
-    const last = [...before, said].findLast(line => WELL_AGAIN.test(line) || sick(line)), what = last && !WELL_AGAIN.test(last) && sick(last);
+    const what = carriedIll([...before, said]);
     if (what) return what;
   }
+  if (WORDS.test(said) && /\b(?:boss|work|manager|office|school|teacher)\b/.test(said) && carriedIll(before)) return "home";
+  if (said.length < 80 && HER_OR_HIM.test(said) && !WELL_AGAIN.test(said) && !ASIDE.test(said) && before.slice(-3).some((line, at, all) => AMONG.test(line) && !ASIDE.test(line) && carriedIll([...before.slice(0, before.length - all.length + at), line]))) return "home";
+  const scene = sceneOf(before, said); if (scene) return scene.kind;
   const near = [...before.slice(-4), said];
   return near.some(line => STARTS_RUNNING.test(line) && !NO_RUN.test(line)) && runFact(said) && !NO_RUN.test(said) ? "running" : "";
 }
 
-export function withCarried(messages, question) {
+const ILLNESS = [[/\bcovid|corona\b/, "COVID"], [/\bflu\b/, "the flu"], [/\bcold\b/, "a cold"], [/\brsv\b/, "RSV"]];
+const CHILD = /\bmy (?:son|daughter|kids?|child|baby|toddler|boy|girl)\b|\b(?:he|she|hes|shes)\b/;
+const capital = text => text[0].toUpperCase() + text.slice(1);
+const WORDS = /\b(?:what (?:do|should|can|could|would) (?:i|we) (?:tell|say|write|text)|how (?:do|should|can) (?:i|we) (?:tell|say|put)|(?:help me|what to) (?:say|tell|write|start|begin))\b/;
+
+/**
+ * What the app answers by itself, because a wrong word here costs something and the small brain got it wrong even
+ * with the facts beside it ("stay home until your mom feels better"). `earlier`: the owner's lines before, oldest
+ * first. `small`: the phone's brain, which also gets the words for a landlord, a boss and a wedding from here.
+ */
+export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
+  const said = plain(text); if (!said || said.length > 120) return null;
+  const kind = carried([...earlier.slice(-5).map(content => ({ role: "user", content })), { role: "user", content: text }], text);
+  if (kind in REST || kind === "home") {
+    const before = earlier.slice(-5).map(plain), line = [...before, said].findLast(sick), what = kind === "home" ? carriedIll(before) : kind, child = CHILD.test(line) && !/\bi (?:have|think|got|feel)\b|\b(?:im|ive)\b/.test(line);
+    const name = what === "gut" ? "a stomach bug" : what === "strep" ? "strep throat" : ILLNESS.find(([words]) => words.test(line))?.[1] ?? "this", event = /\b(?:birthday|party|wedding|dinner|christmas|thanksgiving|easter|shower|graduation|reunion)\b/.test([...before.slice(-3), said].join(" "));
+    if (kind === "home") {
+      const age = /^(?:but |and |well )*(she|he)(?:s| is) (?:already |over |almost |about |nearly )*(\d{2,3})\b/.exec(said);
+      if (age && +age[2] >= 65 && +age[2] < 115) return `Then staying home is the kindest thing you can do for ${age[1] === "she" ? "her" : "him"}. At ${age[2]}, ${name === "this" || name === "a cold" ? "even a cold" : name} can turn serious. Call today, and visit when ${child ? "everybody is" : "you're"} well again.`;
+      if (!WORDS.test(said)) return null;
+      const ours = child ? "My little one is sick" : name === "this" ? "I've come down with something" : `I've come down with ${name}`;
+      return /\b(?:boss|work|manager|office|school|teacher)\b/.test(said) ? `You could say: "${ours}, and it spreads, so ${child ? "we're" : "I'm"} staying home today. I'll let you know tomorrow how it looks."`
+        : `You could say: "${ours}, and I don't want you to catch it. I'm so sorry${event ? " to miss it" : ""}. I'll call you today, and we'll make up for it as soon as ${child ? "everybody is" : "I'm"} well."`;
+    }
+    const they = child ? "they've" : "you've", first = /\b(?:contagious|spread it|give it to)\b/.test(said) ? "Yes." : /\b(?:stay home|skip|cancel|call (?:in|out)|stay away)\b/.test(said) ? "Yes, I would." : /^(?:so |and )?when\b/.test(said) ? "Not just yet." : /\b(?:over|a party|host|guests?|company)\b/.test(said) ? "I'd call it off this time." : child ? "I'd keep them home this time." : "I'd stay home this time.";
+    const why = what === "gut" ? "A stomach bug passes to others very easily." : what === "strep" ? "Strep passes to others easily until the antibiotic has started to work." : `${capital(name === "this" ? child ? "what they have" : "what you have" : name)} passes to others easily, and ${name === "a cold" ? "what is mild for you can be hard on somebody older or a baby" : "it can be serious for somebody older, a baby or somebody pregnant"}.`;
+    const back = what === "gut" ? `Wait until two whole days after the last time anybody threw up or had diarrhea, and cook for nobody else until then.` : what === "strep" ? `It's fine again once the fever is gone and ${they} taken the antibiotic for a full day.`
+      : `It's fine again once ${they} felt better for a whole day, with no fever for 24 hours without medicine for it. For five days after that, keep a little distance or wear a mask.`;
+    return `${first} ${why}\n\n${back}${event || /\b(?:visit|see|mom|mum|dad|grand\w+|friends?)\b/.test(said) ? `\n\nA call today and a real visit when ${child ? "everybody is" : "you're"} well would make them happy too.` : ""}`;
+  }
+  if (!small) return null;
+  const all = [...earlier.slice(-5), text].map(plain);
+  if (kind === "rent" && (WORDS.test(said) || /\b(?:nice|guy)\b/.test(said) && !earlier.some(line => WORDS.test(plain(line))))) return `You could say something like this: "I like living here, and I'd like to stay. This is more than I can manage at once. Could we agree on a smaller raise, or do it in two steps?"\n\nAsk for the answer in writing, and don't offer to move out.`;
+  if (kind === "rent" && /\b(?:can|legal|allowed|law|is (?:that|this|it))\b/.test(said)) return `It depends on your lease and on where you live. In most places the rent can't go up in the middle of a lease with a fixed end, unless the lease says so. Without one it can, but the landlord has to tell you in writing first${/-US\b/i.test(tag) ? ", often 30 to 90 days ahead" : ""}. Some places also limit how much.\n\nYour lease and a local tenants' group, which is usually free, can tell you what counts for you.`;
+  if (kind === "boss" && (WORDS.test(said) || /\bshould i (?:say|tell|talk|do)\b/.test(said))) return `Sleep on it first, and then yes, calmly. Ask for five minutes alone and say something like: "Yesterday you raised your voice at me in front of everyone. That was hard for me. If something is wrong with my work, please tell me in private."\n\nIf it happens again, write down the day and the words.`;
+  if (kind === "toast" && /\bhow (?:long|many minutes)\b/.test(said)) return "Three to five minutes is just right. That's enough for one good story about the two of you, one kind line to the couple, and a raised glass.";
+  if (kind === "toast" && (WORDS.test(said) || /\b(?:start|begin|write|open) (?:it|the speech|my speech|the toast|my toast)\b/.test(said))) {
+    const groom = all.some(line => /\bbest man\b/.test(line)), met = all.map(line => /\bwe met (in|at|on|when) ([\p{L} ]{3,40})$/u.exec(line.replace(/[.!]+$/, ""))).findLast(Boolean), [who, he] = groom ? ["the groom", "he"] : ["the bride", "she"];
+    return `Here's a beginning you can make your own:\n\n"Good evening, everybody. For those who don't know me yet: I'm the one who has known ${who} ${met && met[1] !== "when" ? `since we met ${met[1]} ${met[2]}` : "the longest, or at least it feels that way"}. And in all that time ${he} has never once been boring."\n\nThen tell one true story about the two of you, say one kind line to the couple, and ask everybody to raise a glass. What's a moment with ${groom ? "him" : "her"} that still makes you laugh?`;
+  }
+  return null;
+}
+
+export function withCarried(messages, question, tag = globalThis.navigator?.language ?? "", small = /android/i.test(globalThis.navigator?.userAgent ?? "")) {
   const last = messages.at(-1), kind = last?.role === "user" && typeof last.content === "string" ? carried(messages, question) : "";
-  if (!kind) return messages;
+  // The small brain turned the good words around, or gave all of them each time. It does better without.
+  if (!kind || small && SCENES.some(scene => scene.kind === kind)) return messages;
+  const own = messages.filter(m => m.role === "user" && typeof m.content === "string").map(m => plain(m.content)).findLast(sick), who = /\bmy (?!self)|\b(?:he|she|hes|shes)\b/.test(own ?? "") ? "Somebody in their house is ill" : "They are ill themselves, not the person they want to see";
   const hint = kind === "running" ? `What is known: ${runFact(plain(question))} Answer this line alone, in two or three plain sentences, the way a friend who runs would.`
-    : `${REST[kind]} Begin with a clear and kind yes or no to what they ask. Then, in two or three warm sentences, why, and what they could do instead, like a call today and a visit next week.`;
+    : kind === "home" ? `${who}. They stay home so that nobody catches it. Answer this line alone, in two or three warm sentences.`
+    : SCENES.find(scene => scene.kind === kind)?.fact(/-US\b/i.test(tag), plain(question)).concat(" Answer this line alone, in two or three plain sentences, as a good friend would.")
+    ?? `${who}. ${REST[kind]} Begin with a clear and kind yes or no to what they ask. Then, in two or three warm sentences, why, and what they could do instead, like a call today and a visit next week.`;
   return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${hint})` }];
 }

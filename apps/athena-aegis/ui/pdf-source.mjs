@@ -41,6 +41,24 @@ const stamp = what => [
   `(?:put|add|write|stamp|print|type) (?:the words? )(?<words>.{1,40}?) (?:to|on|onto|in|over|across|all over) ${ALL_PAGES}${what}${SO}`,
   `(?:put|add|write|stamp|print|type) (?<words>["“].{1,40}?["”]|(?:${KNOWN})) (?:to|on|onto|in|over|across|all over) ${ALL_PAGES}${what}${SO}`,
 ];
+// PDF-BLACKOUT-1. "Black out" and "redact" can only mean that. "Hide", "remove" and "cover" need the PDF named, and "remove" something private besides.
+const BLACK = "(?:(?:black|blank|block|blot|white)(?:ing)?[ -]?out|redact|censor)", HIDE = `(?:${BLACK}|cover(?: up)?(?! (?:letters?|pages?|sheets?)\\b)|hide|mask|obscure|blur(?: out)?)`, ACROSS = "(?:from|of|in|on|inside|within|across|throughout|everywhere in)";
+const PRIVATE = "(?:(?:all|every|any|the|my|our|his|her|their|a|an|of|first|last|full|home|street|e-?mail|personal|private|sensitive|confidential|phone|telephone|mobile|cell|bank|account|card|credit|debit|social|security|and) )*(?:names?|address(?:es)?|e-?mails?|(?:phone|telephone|mobile|cell|account|card|security|bank) numbers?|phones?|ssns?|ibans?|date of birth|birth ?dates?|birthdays?|salary|details|info(?:rmation)?|data|signatures?)";
+const PRIVATE_WHOLE = new RegExp(`^${PRIVATE}$`, "i"), ALSO = "(?:,? (?:too|as well|also))?", hide = what => [
+  `${HIDE} (?<gone>.{1,80}?) ${ACROSS} ${ALL_PAGES}${what}${ALSO}${SO}`, `${BLACK} ${ALL_PAGES}${what}${SO}`, `(?:delete|remove|erase|take(?: out)?|get rid of|scrub|strip|clear) (?<gone>${PRIVATE}) (?:from|in|out of|off|on|of) ${ALL_PAGES}${what}${SO}`,
+  `(?:put|draw|add|place) (?:an? |some )?black (?:box|boxes|bars?|lines?|rectangles?|marks?)(?: (?:over|on|across|on top of) (?<gone>.{1,80}?))?(?: ${ACROSS} ${ALL_PAGES}${what})${SO}`,
+];
+const KIND_OF = [["email", /^(?:e-?mails?|e-?mail addresses|e-?mail address)$/i], ["phone", /^(?:(?:phone|telephone|mobile|cell)(?: ?phone)? numbers?|phones?)$/i], ["number", /^(?:(?:bank|account|card|credit|debit|social|security|iban|policy|customer|and|or) )+numbers?$|^(?:ssns?|ibans?)$/i]];
+const VAGUE = /^(?:my|his|her|their|our|your|its|it|this|that|these|those|them|a|an|one|two|some|parts?|bits?|personal|private|sensitive|confidential|certain|names?|words?|text|writing|lines?|something|things?|stuff|info|information|data|details|sections?|paragraphs?|sentences?|pages?|first|last|second|third|top|bottom|whole|everything|faces?|pictures?|photos?|logos?|signatures?|numbers?|dates?|addresses|address|prices?|salary|salaries|what|who|where|date of birth)\b/i;
+/** What should go: a kind of thing, words as they were written, or nothing that could be looked for. */
+function goneWords(given = "") {
+  let gone = given.trim().replace(/ (?:everywhere|wherever it (?:is|says it|appears|stands)|(?:on|from|of|in) (?:the )?(?:\w+ )?pages?(?: \d.*)?)$/i, ""); const quoted = /^(?:.*? )?["“'](.{2,80})["”']$/.exec(gone); if (quoted) return { words: quoted[1] };
+  const plain = gone.replace(/^(?:(?:all|every|each|any|both)(?: of)?|the|my|our|his|her|their)(?: (?:the|my|our|his|her|their|of))* /i, ""), kind = KIND_OF.find(([, form]) => form.test(plain))?.[0]; if (kind) return { find: kind };
+  gone = gone.replace(/^(?:(?:all|every|each|any)(?: of)? (?:the )?)?(?:mentions?|instances?|occurrences?) of /i, "").replace(/^(?:anything|everything|wherever it|every(?:where| place) it|all that) (?:that )?says? /i, "");
+  // "The name John Smith", but not "the names": a name or a number has to follow.
+  const named = /^(?:(?:the|my|our|his|her|their) )?(?:full )?(?:words?|names?|phrase|text|numbers?|address|company|e-?mail) (?=[\p{Lu}\d])(.+)$/u.exec(gone); if (named) return { words: named[1] };
+  gone = gone.replace(/^(?:all|every|each|any|the) (?=\S)/i, ""); return gone.length < 2 || VAGUE.test(gone) ? {} : { words: gone };
+}
 /** What is to stand there: as it was written, known stamps in capitals. "My logo" is not words: then the page asks. */
 function stampWords(hit) {
   const words = (hit.groups?.words ?? hit.groups?.after ?? "").replace(/^["“'\s]+|["”'\s]+$/g, "").slice(0, 40);
@@ -82,6 +100,7 @@ const ASKS = [
   ["unlock", `(?:unlock|remove the password (?:from|on|of)|take the password off(?: of)?|get the password off(?: of)?) ${ONE}`],
   ...guard(ONE).map(words => ["guard", words]), ["guard", "(?:pdf (?:password(?: protection)?|encryption|locker)|password[- ]?protected pdf)"],
   ...stamp(ONE).map(words => ["stamp", words]), ["stamp", "(?:pdf watermarks?|watermark(?:ed)? pdfs?)"],
+  ...hide(ONE).map(words => ["hide", words]), ["hide", `(?:pdf (?:redact(?:ion|or|ing)?|black ?out|censor)(?: tool)?|(?:redacted|blacked[- ]out) pdf|${BLACK} ${PRIVATE})`],
   ...shots(ONE).map(words => ["pictures", words]), ["pages", wrongWay(`(?:${PART} ${IN} )?${ONE}`)], ["pages", `(?:fix|correct|straighten) ${ANY}(?:upside[- ]down|sideways) (?:pdfs?|pages? ${IN} ${ONE})`],
   ...number(ONE).map(words => ["number", words]), ["number", `(?:page numbers|pdf page numbers|page numbering)(?: (?:on|in|for|to) ${ONE})?`],
   ["pages", `(?:rotate|turn|flip|straighten|delete|remove|take out|move|reorder|rearrange|swap|extract|sort) ${ANY}pdf pages?(?: (?:around|over|upright|sideways|the right way up))?`],
@@ -100,6 +119,10 @@ const TONGUES = [
   ["join", /^(?:füge |verbinde |vereine )?(?:(?:die|meine|diese|zwei|mehrere) )*pdfs?(?:-dateien)?(?: (?:zusammenfügen|zusammen|verbinden|vereinen|zusammenführen))$/i], ["sign", /^(?:unterschreibe |unterschreib |ich möchte |ich will )?(?:ein|eine|das|die|diese|dieses|mein|meine) pdf(?:-datei)?(?: unterschreiben| signieren)$/i],
   ["join", /^(?:unisci|unire|combina|combinare) (?:(?:i|miei|questi|due|più|dei) )*(?:file )?pdf(?: in uno(?: solo)?)?$/i], ["sign", /^(?:firma|firmare|voglio firmare) (?:un|il|questo|il mio)(?: (?:file|documento))? pdf$/i],
   ["join", /^(?:junte|juntar|una|unir|combine|combinar) (?:(?:meus|esses|estes|os|dois|vários) )*(?:arquivos )?pdfs?(?: em um(?: só)?)?$/i], ["sign", /^(?:assine|assinar|quero assinar) (?:um|o|este|esse|meu)(?: (?:arquivo|documento))? pdf$/i],
+  // PDF-BLACKOUT-1: something in it covered for good.
+  ["hide", /^(?:tacha|tachar|censura|censurar|oculta|ocultar|tapa|tapar) .{1,60} (?:en|de|del) (?:(?:un|el|este|mi) )?pdf$|^(?:censura|censurar) (?:un|el|este|mi) pdf$/i], ["hide", /^(?:noircis|noircir|caviarde|caviarder|censure|censurer|masque|masquer|cache|cacher) .{1,60} (?:dans|sur|d'|du|de) ?(?:(?:un|le|ce|mon) )?pdf$|^(?:caviarde|caviarder|censure|censurer) (?:un|le|ce|mon) pdf$/i],
+  ["hide", /^(?:schwärze |verdecke |zensiere )?.{1,60} (?:in|im|auf) (?:(?:einem|dem|diesem|meinem) )?pdf(?: schwärzen| verdecken| zensieren| unkenntlich machen)?$|^(?:schwärze )?(?:ein|das|dieses|mein) pdf(?: schwärzen)?$/i, /schwärz|verdeck|zensier|unkenntlich/i],
+  ["hide", /^(?:oscura|oscurare|censura|censurare|annerisci|annerire|nascondi|nascondere|copri|coprire) .{1,60} (?:in|nel|del|sul|di) (?:(?:un|questo|mio) )?pdf$|^(?:censura|censurare) (?:un|il|questo|il mio) pdf$/i], ["hide", /^(?:tarje|tarjar|censure|censurar|oculte|ocultar|esconda|esconder|cubra|cobrir|apague|apagar) .{1,60} (?:em|no|do|neste|nesse|de) (?:(?:um|meu) )?pdf$|^(?:censure|censurar|tarje|tarjar) (?:um|o|este|esse|meu) pdf$/i],
   // PDF-PICTURES-1: pages as pictures, and a watermark.
   ["pictures", /^(?:convierte|convertir|pasa|pasar|guarda|guardar) (?:un|el|este|mi)(?: archivo)? pdf (?:a|en|como) (?:(?:una |unas )?(?:imagen|imágenes|fotos?)|jpe?g|png)$/i], ["stamp", /^(?:pon|poner|añade|añadir|agrega|agregar) una marca de agua (?:a un|al|a este|a mi|en el|en un) pdf$/i],
   ["pictures", /^(?:convertis|convertir|transforme|transformer|enregistre|enregistrer) (?:un|le|ce|mon)(?: fichier)? pdf en (?:(?:une )?images?|photos?|jpe?g|png)$/i], ["stamp", /^(?:ajoute|ajouter|mets|mettre) un filigrane (?:à un|au|à ce|à mon|sur le|sur un|sur mon) pdf$/i],
@@ -124,6 +147,7 @@ const whole = words => new RegExp(`^${words}$`, "i"), ITS = smaller(THIS, LIMIT)
 const ITS_LOCK = guard(THIS).map(whole), LOCK_MEANT = /pass ?(?:word|code)|encrypt|\b(?:file|document|attachment|scan)\b/i, ITS_NUMBERS = [`(?:add|put(?: in)?|insert|include) ${THE_NUMBERS}`, ...number(`(?:${THIS}|(?:the |all (?:the )?|its |every |each )?pages?)`)].map(whole);
 /** PDF-PICTURES-1, about the PDF in the chat: "watermark it", "turn it into pictures", "rotate page 2". */
 const ITS_PAGES = `(?:${THIS}|(?:the |all (?:the )?|all of the |its |every |each )?pages?)`, ITS_STAMP = [`(?:add|put(?: in| on)?|insert|use|make) ${MARK}${SAYING}${SO}`, ...stamp(ITS_PAGES)].map(whole);
+const ITS_HIDE = [...hide(ITS_PAGES), `(?:black(?:ing)?[ -]?out|redact|censor) (?<gone>(?!and\\b|the (?:windows?|lights?|sun)\\b).{2,80}?)${ALSO}`, `(?:hide|mask|cover up) (?<gone>${PRIVATE})${ALSO}`].map(whole);
 const ITS_SHOTS = [...shots(THIS), `(?:turn|convert|change|make|save|export|get) (?:${EACH}|the pages?|${PART}) (?:${KIND} )?${PICTURES}`].map(whole);
 const ITS_TURN = [`(?:rotate|turn|flip|straighten)(?: around)? (?:(?:${PART}|${EACH}) ${IN} )?${THIS} (?:around|over|upright|sideways|upside down|the right way up)`, `rotate (?:(?:${PART}|${EACH}) ${IN} )?${THIS}`,
   `(?:rotate|turn|flip|straighten|delete|remove|take out|extract|split off|save only|keep only|move) ${PART}(?: ${IN} ${THIS})?(?: (?:around|over|upright|sideways|upside down|the right way up))?`, wrongWay(`(?:${THIS}|${PART}(?: ${IN} ${THIS})?)`)].map(whole);
@@ -149,7 +173,7 @@ const limitIn = text => { const [, count, unit] = /(\d+(?:[.,]\d+)?) ?(mb|megaby
 
 /**
  * @param here is there a PDF in the chat, which "compress this file" can mean?
- * @returns {{task: ""|"photos"|"join"|"sign"|"fill"|"pages"|"unlock"|"smaller"|"guard"|"number"|"stamp"|"pictures", under?: number, words?: string, kind?: "jpg"|"png"} | null}
+ * @returns {{task: ""|"photos"|"join"|"sign"|"fill"|"pages"|"unlock"|"smaller"|"guard"|"number"|"stamp"|"pictures"|"hide", under?: number, words?: string, kind?: "jpg"|"png", find?: "email"|"phone"|"number"} | null}
  */
 export function parsePdfRequest(content, { here = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 200 || !here && !/\bpdf|\bsign(?:ature)?\b/i.test(raw)) return null;
@@ -159,12 +183,13 @@ export function parsePdfRequest(content, { here = false } = {}) {
   if (here && (limitIn(plain) || !BARE.test(plain)) && ITS.some(form => form.test(plain))) return smallerAsk();
   if (here && LOCK_MEANT.test(plain) && ITS_LOCK.some(form => form.test(plain))) return { task: "guard" };
   if (here && /page|number the/i.test(plain) && ITS_NUMBERS.some(form => form.test(plain))) return { task: "number" };
-  const stampAsk = hit => ({ task: "stamp", ...stampWords(hit) }), shotsAsk = () => ({ task: "pictures", ...PNG.test(plain) && { kind: "png" } });
+  const stampAsk = hit => ({ task: "stamp", ...stampWords(hit) }), hideAsk = hit => ({ task: "hide", ...goneWords(hit.groups?.gone) }), shotsAsk = () => ({ task: "pictures", ...PNG.test(plain) && { kind: "png" } });
   if (here) {
     for (const form of ITS_STAMP) { const hit = form.exec(plain); if (hit) return stampAsk(hit); }
+    if (!/\bpdfs?\b/i.test(plain)) for (const form of ITS_HIDE) { const hit = form.exec(plain); if (hit) return hideAsk(hit); }
     if (ITS_SHOTS.some(form => form.test(plain))) return shotsAsk(); if (ITS_TURN.some(form => form.test(plain))) return { task: "pages" };
   }
-  for (const [task, form] of ASKS) { const hit = form.exec(plain); if (hit) return task === "smaller" ? smallerAsk() : task === "stamp" ? stampAsk(hit) : task === "pictures" ? shotsAsk() : { task }; }
+  for (const [task, form] of ASKS) { const hit = form.exec(plain); if (hit) return task === "smaller" ? smallerAsk() : task === "stamp" ? stampAsk(hit) : task === "hide" ? hideAsk(hit) : task === "pictures" ? shotsAsk() : { task }; }
   for (const [task, form, also] of TONGUES) if (form.test(text) && (!also || also.test(text))) return task === "pictures" ? { task, ...PNG.test(text) && { kind: "png" } } : { task };
   return null;
 }
@@ -174,15 +199,18 @@ export function pdfFollow(content) {
   const plain = String(content ?? "").trim().replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, "").replace(WISH, ""); if (!plain || plain.length > 120) return null;
   if (/^(?:add|put|place|insert)(?: in)? (?:my |a |the )?signature(?: (?:there|here|on (?:it|this|that|the (?:last |first )?page)))?$|^sign(?: (?:here|there))?$/i.test(plain)) return { task: "sign" }; if (/^(?:add|put|set|use)(?: in)? an? (?:password|passcode)$/i.test(plain)) return { task: "guard" };
   if (/^(?:write|type|put|add) (?:something|some words|some text|text|words|a note|the date|today's date|a date|my name)(?: (?:on|in|into) (?:it|this|that|the (?:\w+ )?page))?$|^fill (?:it|this|that) (?:in|out)$/i.test(plain)) return { task: "fill" };
+  // "Remove my name" alone could be about what she remembers. Said of the PDF on the page it cannot.
+  const gone = /^(?:delete|remove|erase|take out|get rid of) (.+)$/i.exec(plain)?.[1]; if (gone && PRIVATE_WHOLE.test(gone) && !/\b(?:data|info(?:rmation)?|details)$/i.test(gone)) return { task: "hide", ...goneWords(gone) };
   return parsePdfRequest(plain.replace(/\b(?:it|this|that)\b(?! (?:pdf|file|document|attachment|scan|page)\b)/i, "this pdf"), { here: true });
 }
 
 /** Does the owner mean the PDF in the chat? "Sign this PDF" does; "a PDF", "two PDFs" and photos are still to be chosen. */
-export const meansThatPdf = (content, task = "") => task === "pictures" ? !/\b(?:an?|another|some|several|two|three|multiple|many|other|different)(?: \w+)? pdf|\bpdfs\b/i.test(String(content ?? "")) : !/\b(?:an?|another|some|several|two|three|four|five|multiple|many|other|different|these|those|un|une|ein|eine|um)(?: \w+)? pdf|\bpdfs\b|\b(?:photos?|pictures?|images?|scans)\b/i.test(String(content ?? ""));
+export const meansThatPdf = (content, task = "") => task === "pictures" || task === "hide" ? !/\b(?:an?|another|some|several|two|three|multiple|many|other|different)(?: \w+)? pdf|\bpdfs\b/i.test(String(content ?? "")) : !/\b(?:an?|another|some|several|two|three|four|five|multiple|many|other|different|these|those|un|une|ein|eine|um)(?: \w+)? pdf|\bpdfs\b|\b(?:photos?|pictures?|images?|scans)\b/i.test(String(content ?? ""));
 
 /** What she says. Whole sentences without the owner's words, so each has its translation. */
 export const pdfAnswer = (task, here = false) => here ? ({
   smaller: "Your PDF is on the page. Pick a size there and save it as a new file. Yours stays as it is.",
+  hide: "Your PDF is on the page. I cover the words you name on every page, and what is under a black box is not in the file you save. Look through the pages before you send it.",
   guard: "Your PDF is on the page. Type the password there twice and save a locked copy. Yours stays as it is.",
   number: "Your PDF is on the page. Choose where the numbers stand, then save it as a new file. Yours stays as it is.",
   pictures: "Your PDF is on the page. Choose the kind of picture there and save. Each page becomes one picture.",
@@ -190,6 +218,7 @@ export const pdfAnswer = (task, here = false) => here ? ({
 })[task] ?? "Your PDF is open on the page. What you save there is a new file, so yours stays as it is." : ({
   pictures: "Here is the page. Choose the PDF, then the kind of picture. Each page becomes one picture.",
   stamp: "Here is the page. Choose the PDF, then the words that go lightly across every page, such as DRAFT or COPY.",
+  hide: "Here is the page. Choose the PDF, then type the words nobody should read, or draw over them. What is under a black box is not in the file you save.",
   smaller: "Here is the page. Choose the PDF, and I show you how small it can get before you save it.",
   join: "Here is the page. Choose the PDFs and photos that belong together, put the pages in order, and save them as one.",
   photos: "Here is the page. Choose your photos, put them in order, and save them as one PDF.",

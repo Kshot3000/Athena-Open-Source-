@@ -1489,6 +1489,9 @@ pdf | remove a page from my pdf
 pdf | put a password on my pdf
 pdf | how do I password protect a pdf
 pdf | add page numbers to my pdf
+pdf | black out my address in a pdf
+pdf | redact John Smith from this pdf
+pdf | how do i hide my phone number in a pdf
 qr | make a QR code for my wifi
 qr | turn example.com into a QR code
 qr | share my wifi with my guests

@@ -4,7 +4,8 @@
  * writes. Files are read into memory only: nothing is stored or sent, and what is
  * saved is always a new file.
  */
-import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
+import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
+import { bare, covered, findOn, lettersOf, mayHave } from "./pdf-hide.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
 
@@ -24,7 +25,7 @@ const plain = text => Object.assign(new Error(text), { plain: true });
 export function createPdfView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-pdf]")].map(node => [node.dataset.pdf, node]));
   const sources = new Map(), images = new Map(), thumbs = new Map();
-  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, wish = {}, kept = null, making = 0, made = null;
+  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, wish = {}, kept = null, making = 0, made = null, covering = false, kind = "", places = null, looking = 0;
 
   function say(text, tone = "") { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text && !tone) saying = setTimeout(() => say(""), 7000); }
   const pageOf = id => pages.find(page => page.id === id), sizeOf = page => sources.get(page.source).sheets[page.index];
@@ -92,7 +93,7 @@ export function createPdfView(root, host) {
         const bytes = new Uint8Array(await file.arrayBuffer()), isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
         const read = await readPdf(file.name, isPdf ? bytes : await readPhoto(file)); if (mine !== round) { void read?.loading.destroy(); return; }
         if (!read) continue;
-        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
+        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
       } catch (error) { trouble = error?.plain ? error.message : `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`; }
     }
     busy = false; if (added && before.length) past.push(before);
@@ -117,7 +118,8 @@ export function createPdfView(root, host) {
     const pen = canvas.getContext("2d"); canvas.width = fresh.width; canvas.height = fresh.height; pen.drawImage(fresh, 0, 0);
     for (const each of [...page.stamp ? [page.stamp] : [], ...marks ? page.marks : [], ...page.number ? [page.number] : []]) {
       const [x, y] = view.convertToViewportPoint(each.x, each.y); pen.save(); pen.globalAlpha = each.clear ?? 1; pen.translate(x, y); pen.rotate((standing(page) - each.up) * Math.PI / 180);
-      if (each.kind === "text") { pen.font = `${each.size * scale}px ${LETTERS}`; pen.fillStyle = each.ink ?? INK; pen.textBaseline = "alphabetic"; pen.fillText(each.text, -each.w * scale / 2, each.h * scale * .29); }
+      if (each.kind === "cover") { pen.fillStyle = "#000"; pen.fillRect(-each.w * scale / 2, -each.h * scale / 2, each.w * scale, each.h * scale); }
+      else if (each.kind === "text") { pen.font = `${each.size * scale}px ${LETTERS}`; pen.fillStyle = each.ink ?? INK; pen.textBaseline = "alphabetic"; pen.fillText(each.text, -each.w * scale / 2, each.h * scale * .29); }
       else pen.drawImage(await imageOf(each.url), -each.w * scale / 2, -each.h * scale / 2, each.w * scale, each.h * scale);
       pen.restore();
     }
@@ -148,7 +150,7 @@ export function createPdfView(root, host) {
     ui.turn.hidden = !some; ui.earlier.hidden = ui.later.hidden = ui.remove.hidden = !chosen.size || only; root.toggleAttribute("data-few", pages.length <= FEW); ui.undo.hidden = !past.length; ui.turn.disabled = ui.remove.disabled = busy;
     if (document.activeElement?.hidden && ui.undo.closest(".pdf-all").contains(document.activeElement)) ui.list.focus({ preventScroll: true });
     ui.earlier.disabled = busy || !chosen.size || shiftPages(pages, chosen, -1).every((page, at) => page === pages[at]); ui.later.disabled = busy || !chosen.size || shiftPages(pages, chosen, 1).every((page, at) => page === pages[at]);
-    for (const name of ["choose", "add", "write", "shrink", "number", "stamp", "pictures", "protect", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
+    for (const name of ["choose", "add", "write", "shrink", "number", "stamp", "blackout", "pictures", "protect", "save", "part", "over"]) ui[name].disabled = busy; ui.undo.disabled = busy;
     ui.part.hidden = !chosen.size || chosen.size === pages.length;
     ui.count.textContent = chosen.size ? `${chosen.size} of ${pages.length} chosen` : pages.length === 1 ? "1 page" : `${pages.length} pages. Press one to choose it.`;
     pages.forEach((page, at) => { const thumb = thumbs.get(page.id); if (!thumb) return; const words = `Page ${at + 1}`; if (thumb.words.textContent !== words) thumb.words.textContent = words; thumb.button.setAttribute("aria-pressed", String(chosen.has(page.id))); });
@@ -193,7 +195,7 @@ export function createPdfView(root, host) {
   const markOf = () => pageOf(one)?.marks[mark] ?? null;
   let scale = 1, painted = null;
   function openPage(id) { one = id; mark = null; painted = null; refresh(); void showPage(); }
-  function closePage() { dropEmpty(); say(""); one = null; mark = null; render(); }
+  function closePage() { dropEmpty(); say(""); cover(false); one = null; mark = null; render(); }
   function dropEmpty() { const page = pageOf(one); if (page?.marks.some(each => each.kind === "text" && !each.text.trim())) { set(markPage(pages, one, page.marks.filter(each => each.kind !== "text" || each.text.trim())), false); mark = null; } }
   async function showPage() {
     const page = pageOf(one); if (!page) return; const at = pages.indexOf(page), full = viewOf(page, 1), box = ui.stage.getBoundingClientRect();
@@ -209,9 +211,9 @@ export function createPdfView(root, host) {
     const page = pageOf(one); if (!page) return; const view = viewOf(page, scale), nodes = [...ui.sheet.querySelectorAll(".pdf-mark")];
     page.marks.forEach((each, at) => {
       let node = nodes[at];
-      if (!node || node.dataset.kind !== each.kind) { const made = document.createElement("div"); made.className = "pdf-mark"; made.dataset.kind = each.kind; made.tabIndex = 0; made.setAttribute("role", "button"); made.append(each.kind === "text" ? document.createElement("span") : document.createElement("img"), document.createElement("i")); if (node) node.replaceWith(made); else ui.sheet.append(made); node = made; }
+      if (!node || node.dataset.kind !== each.kind) { const made = document.createElement("div"); made.className = "pdf-mark"; made.dataset.kind = each.kind; made.tabIndex = 0; made.setAttribute("role", "button"); if (each.kind === "cover") made.setAttribute("aria-label", "Black box"); made.append(document.createElement(each.kind === "text" || each.kind === "cover" ? "span" : "img"), document.createElement("i")); if (node) node.replaceWith(made); else ui.sheet.append(made); node = made; }
       node.dataset.at = at; node.toggleAttribute("data-on", at === mark); node.toggleAttribute("data-empty", each.kind === "text" && !each.text);
-      if (each.kind === "text") { const words = each.text || "Your words"; if (node.firstChild.textContent !== words) node.firstChild.textContent = words; node.style.fontSize = `${each.size * scale}px`; } else if (node.firstChild.src !== each.url) { node.firstChild.src = each.url; node.firstChild.alt = each.kind === "sign" ? "Your signature" : "Tick"; }
+      if (each.kind === "text") { const words = each.text || "Your words"; if (node.firstChild.textContent !== words) node.firstChild.textContent = words; node.style.fontSize = `${each.size * scale}px`; } else if (each.kind !== "cover" && node.firstChild.src !== each.url) { node.firstChild.src = each.url; node.firstChild.alt = each.kind === "sign" ? "Your signature" : "Tick"; }
       const [x, y] = view.convertToViewportPoint(each.x, each.y), w = each.w * scale, h = each.h * scale;
       node.style.width = `${w}px`; node.style.height = `${h}px`; node.style.transform = `translate(${x - w / 2}px,${y - h / 2}px) rotate(${standing(page) - each.up}deg)`;
     });
@@ -233,14 +235,38 @@ export function createPdfView(root, host) {
     const now = markOf(); if (!now) return; const full = viewOf(pageOf(one), 1), factor = clamp(by, 6 / now.h, Math.max(full.width, full.height) / Math.max(now.w, now.h));
     if (now.kind === "text") { const size = now.size * factor; return { size, ...roomFor(now.text, size) }; } return { w: now.w * factor, h: now.h * factor };
   }
+  // ── Black boxes (PDF-BLACKOUT-1) ───────────────────────────
+  /** While it is on, a box is drawn over what should go. */
+  function cover(on) { covering = on; root.toggleAttribute("data-covering", on); ui.cover.setAttribute("aria-pressed", String(on)); }
+  /** A box between two corners, as the page is seen now. */
+  function boxOver([ax, ay], [bx, by]) { const [x, y] = viewOf(pageOf(one), scale).convertToPdfPoint((ax + bx) / 2, (ay + by) / 2); return { kind: "cover", x, y, w: Math.abs(ax - bx) / scale, h: Math.abs(ay - by) / scale, up: standing(pageOf(one)) }; }
+  function drawCover(event) {
+    event.preventDefault(); ui.stage.focus({ preventScroll: true }); const first = pages, page = pageOf(one), sheet = ui.sheet.getBoundingClientRect(), at = now => [clamp(now.clientX - sheet.left, 0, sheet.width), clamp(now.clientY - sheet.top, 0, sheet.height)], from = at(event); let drawn = false;
+    const move = now => {
+      if (now.pointerId !== event.pointerId) return; const to = at(now); if (!drawn && Math.hypot(to[0] - from[0], to[1] - from[1]) < 5) return; drawn = true;
+      set(markPage(pages, one, [...page.marks, Object.freeze(boxOver(from, to))]), false); pick(page.marks.length);
+    };
+    const end = now => {
+      if (now.pointerId !== event.pointerId) return; window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); if (!drawn) { mark = null; showMarks(); return; }
+      const { w, h } = markOf(); if (Math.min(w, h) * scale < 4) { pages = first; mark = null; showMarks(); return; } past.push(first); refresh();
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+  }
+  /** The dot of a black box moves its corner, wider or higher alone too. The corner across from it stays. */
+  function stretch(held, x, y) {
+    const page = pageOf(one), view = viewOf(page, scale), [cx, cy] = view.convertToViewportPoint(held.x, held.y), at = (standing(page) - held.up) * Math.PI / 180, cos = Math.cos(at), sin = Math.sin(at), w = held.w * scale, h = held.h * scale;
+    const left = cx - (cos * w - sin * h) / 2, top = cy - (sin * w + cos * h) / 2, wide = Math.max(6, (x - left) * cos + (y - top) * sin), high = Math.max(6, (y - top) * cos - (x - left) * sin), [px, py] = view.convertToPdfPoint(left + (cos * wide - sin * high) / 2, top + (sin * wide + cos * high) / 2);
+    return { x: px, y: py, w: wide / scale, h: high / scale };
+  }
   function moveTo(x, y) { const view = viewOf(pageOf(one), scale), [px, py] = view.convertToPdfPoint(clamp(x, 4, view.width - 4), clamp(y, 4, view.height - 4)); return { x: px, y: py }; }
   ui.sheet.addEventListener("pointerdown", event => {
-    const node = event.target.closest(".pdf-mark"); if (!node) { dropEmpty(); mark = null; showMarks(); return; }
+    const node = event.target.closest(".pdf-mark"); if (!node) { dropEmpty(); mark = null; showMarks(); if (covering && event.button === 0) drawCover(event); return; }
     event.preventDefault(); node.focus({ preventScroll: true }); if (+node.dataset.at !== mark) pick(+node.dataset.at);
     const first = pages, held = markOf(), [cx, cy] = viewOf(pageOf(one), scale).convertToViewportPoint(held.x, held.y), sheet = ui.sheet.getBoundingClientRect(), larger = event.target.tagName === "I", reach = Math.hypot(event.clientX - sheet.left - cx, event.clientY - sheet.top - cy) || 1; let moved = false;
     const move = now => {
       if (now.pointerId !== event.pointerId) return; if (!moved && Math.hypot(now.clientX - event.clientX, now.clientY - event.clientY) < 3) return; moved = true;
-      if (larger) { pages = first; hold(resize(Math.hypot(now.clientX - sheet.left - cx, now.clientY - sheet.top - cy) / reach), false); }
+      if (larger && held.kind === "cover") hold(stretch(held, now.clientX - sheet.left, now.clientY - sheet.top), false);
+      else if (larger) { pages = first; hold(resize(Math.hypot(now.clientX - sheet.left - cx, now.clientY - sheet.top - cy) / reach), false); }
       else hold(moveTo(cx + now.clientX - event.clientX, cy + now.clientY - event.clientY), false);
     };
     const end = now => { if (now.pointerId !== event.pointerId) return; window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); if (moved) { past.push(first); refresh(); } };
@@ -295,16 +321,19 @@ export function createPdfView(root, host) {
   }
 
   // ── The new file ───────────────────────────────────────────
+  /** A page with black boxes as it is seen, so that nothing is left under them. */
+  async function flat(page) { const { width, height } = viewOf(page, 1), canvas = document.createElement("canvas"); await paint(canvas, page, pictureScale(width, height, "jpg")); const jpeg = await bytesOf(canvas, "image/jpeg", PICTURES.jpg.quality); canvas.width = canvas.height = 0; return { jpeg, width, height }; }
+  const build = (list, more = {}) => buildPdf(list, sources, wordsAsPicture, { flat, ...more });
   async function save(list, how) {
     if (busy || !list.length) return; busy = true; refresh(); say("Making your PDF…", "wait");
-    try { const bytes = await buildPdf(list, sources, wordsAsPicture), name = await host.save(newName(sources.get(list[0].source).name, how), bytes); if (name && list === pages) kept = pages; say(name ? "Saved. The files you chose are as they were." : ""); }
+    try { const black = list.some(isBlacked), bytes = await build(list), name = await host.save(newName(sources.get(list[0].source).name, black && how === "new" ? "blacked out" : how), bytes); if (name && list === pages) kept = pages; say(!name ? "" : black ? "Saved. What is under the black boxes is not in the new file. Your own file still has it." : "Saved. The files you chose are as they were."); }
     catch (error) { say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; refresh(); }
   }
 
   /** PDF-WORD-1: the words of a PDF are changed in Writer, in a Word document made of these pages. */
   async function toWord() {
     if (busy || !pages.length) return; busy = true; refresh(); say("Making your PDF…", "wait"); const list = pages, name = sources.get(list[0].source).name.replace(/\.[a-z\d]{2,4}$/i, ""); let bytes = null;
-    try { bytes = await buildPdf(stampPages(list, null), sources, wordsAsPicture); say(""); } catch (error) { console.warn("pdf:", error); say("That could not be saved.", "error"); } finally { busy = false; refresh(); }
+    try { bytes = await build(stampPages(list, null)); say(""); } catch (error) { console.warn("pdf:", error); say("That could not be saved.", "error"); } finally { busy = false; refresh(); }
     if (bytes) { root.close(); host.word(new window.File([bytes], `${name}.pdf`, { type: "application/pdf" })); }
   }
 
@@ -328,7 +357,7 @@ export function createPdfView(root, host) {
     if (busy || !pages.length) return; const mine = ++making, list = pages; made = null;
     for (const row of rows) row.hidden = true; ui.fits.textContent = ""; ui.least.hidden = false; ui.least.disabled = true; ui.now.textContent = "Working out how small it can get…"; card(ui.less, true); ui.keep.focus({ preventScroll: true });
     try {
-      const whole = await buildPdf(list, sources, wordsAsPicture); if (mine !== making) return;
+      const whole = await build(list); if (mine !== making) return;
       // A file nothing was taken out of is measured as it was chosen.
       const used = new Set(list.map(page => page.source)), all = list.length === [...used].reduce((sum, id) => sum + sources.get(id).sheets.length, 0), now = all ? [...used].reduce((sum, id) => sum + sources.get(id).bytes.length, 0) : whole.length;
       const files = await smallerPdfs(whole, drawSmaller, (at, of) => { if (mine !== making) return false; if (of > 1) ui.now.textContent = `Picture ${at} of ${of}…`; return true; }); if (!files || mine !== making) return;
@@ -385,6 +414,42 @@ export function createPdfView(root, host) {
     const next = stampPages(pages, text ? Object.freeze({ text }) : null, stampPlace); closeStamp(); if (next.some((page, at) => page !== pages[at])) { past.push(pages); pages = next; render(); }
     say(text ? "Every page has it now. Save PDF makes the new file." : "The watermark is gone.");
   }
+  // ── Words that should go (PDF-BLACKOUT-1) ──────────────────
+  const kinds = [...root.querySelectorAll("[data-kind-of]")];
+  /** The page's own words, and whether there is more on it that can be read, such as a filled form. */
+  async function plainOf(page) { const { texts } = sources.get(page.source), sheet = sizeOf(page); return texts[page.index] ??= { text: (await sheet.getTextContent()).items.map(item => item.str + (item.hasEOL ? "\n" : "")).join(""), notes: (await sheet.getAnnotations()).length > 0 }; }
+  async function lettersOn(page) {
+    const { letters } = sources.get(page.source), sheet = sizeOf(page); if (letters[page.index]) return letters[page.index];
+    const { OPS } = await drawer(), list = await sheet.getOperatorList(); return letters[page.index] = lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } });
+  }
+  async function look() {
+    const mine = ++looking, wanted = { words: ui.gone.value.trim(), kind }, some = !!(kind || wanted.words), list = pages, found = new Map(); let count = 0, all = 0, blind = 0; places = null; ui.hide.disabled = true; ui.found.textContent = some ? "Looking…" : "";
+    try {
+      for (const page of list) {
+        const { text, notes } = await plainOf(page); if (mine !== looking) return; if (!bare(text) && !notes) { blind++; continue; }
+        if (!some || !notes && !mayHave(text, wanted)) continue; const letters = await lettersOn(page); if (mine !== looking) return;
+        // Words she can read but not place to the letter are not covered by guessing.
+        if (!bare(letters.map(each => each.text).join("")) && bare(text)) { blind++; continue; }
+        const covers = page.marks.filter(each => each.kind === "cover"), at = findOn(letters, wanted), open = at.filter(boxes => !boxes.every(box => covered(box, covers))); all += at.length; count += open.length; if (open.length) found.set(page.id, open.flat());
+      }
+    } catch (error) { console.warn("pdf:", error); if (mine === looking) ui.found.textContent = "That could not be searched. Draw over it by hand."; return; }
+    ui.blind.textContent = !blind ? "" : blind === list.length ? "I can't search here: the pages are pictures, such as a scan. Draw over the words by hand." : `I can't search ${blind} of the ${list.length} pages: they are pictures, such as a scan. Look at those yourself.`;
+    if (!some || blind === list.length) { ui.found.textContent = ""; return; } ui.hide.disabled = !count; if (count) places = { found, count };
+    ui.found.textContent = count === 1 ? "Found in one place." : count ? found.size === 1 ? `Found in ${count} places on one page.` : `Found in ${count} places on ${found.size} pages.` : all ? "That is covered already." : "I did not find that. Check how it is written, or draw over it by hand.";
+  }
+  function pickKind(next) { kind = next; for (const button of kinds) button.setAttribute("aria-pressed", String(button.dataset.kindOf === kind)); }
+  let waiting = 0; const soon = () => { clearTimeout(waiting); looking++; ui.hide.disabled = true; waiting = setTimeout(() => void look(), 250); };
+  /** @param asked by a sentence: "black out part of page 2" goes straight to that page */
+  function openHide(asked = false) {
+    if (busy || !pages.length) return; const { words = "", find = "" } = wish; wish = {}; if (asked && chosen.size && !words && !find) { byHand(); return; }
+    ui.gone.value = words; ui.found.textContent = ui.blind.textContent = ""; pickKind(find); card(ui.hiding, true); ui.gone.focus({ preventScroll: true }); void look();
+  }
+  function closeHide() { clearTimeout(waiting); looking++; places = null; card(ui.hiding, false); }
+  function hideFound() {
+    if (!places || busy) return; const { found, count } = places; closeHide(); past.push(pages); pages = coverPages(pages, found); render(); thumbs.get(pages.find(page => found.has(page.id)).id)?.item.scrollIntoView({ block: "nearest" }); ui.save.focus({ preventScroll: true });
+    say(count === 1 ? "One place is black now. Look through the pages before you save." : `${count} places are black now. Look through the pages before you save.`, "note");
+  }
+  function byHand() { if (!ui.hiding.hidden) closeHide(); openPage(pages.find(page => chosen.has(page.id))?.id ?? pages[0].id); cover(true); ui.stage.focus({ preventScroll: true }); say("Drag over what nobody should read. A page with a black box is saved as a picture.", "note"); }
   /** "Rotate page 3": the pages that were named are chosen already. -1 is the last one. */
   function chooseAsked() {
     const named = wish.pages ?? []; if (!named.length || !pages.length) return; const all = named.map(at => at < 0 ? pages.length + at : at - 1), there = [...new Set(all.filter(at => pages[at]))]; wish = { ...wish, pages: null };
@@ -430,15 +495,15 @@ export function createPdfView(root, host) {
   async function saveGuarded() {
     if (busy || ui.guarded.disabled) return; const list = pages, password = ui.secret.value.normalize("NFC"); busy = true; matchSecret(); ui.match.textContent = "Making your PDF…";
     try {
-      const bytes = await buildPdf(list, sources, wordsAsPicture, { password }), name = await host.save(newName(sources.get(list[0].source).name, "locked"), bytes);
+      const bytes = await build(list, { password }), name = await host.save(newName(sources.get(list[0].source).name, "locked"), bytes);
       if (name) { if (list === pages) kept = pages; closeGuard(); say("Saved. That copy opens only with your password. Your own file is as it was."); }
     } catch (error) { closeGuard(); say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; if (!ui.guard.hidden) matchSecret(); refresh(); }
   }
-  const CARDS = { smaller: () => void openLess(), number: openNumbers, stamp: openStamp, pictures: openShots, guard: openGuard };
+  const CARDS = { smaller: () => void openLess(), number: openNumbers, stamp: openStamp, pictures: openShots, guard: openGuard, hide: () => openHide(true) };
 
   function startOver() {
     more(false);
-    round++; kept = null; closeLess(); card(ui.numbers, false); card(ui.stamping, false); card(ui.shots, false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
+    round++; kept = null; closeLess(); card(ui.numbers, false); card(ui.stamping, false); card(ui.shots, false); closeHide(); cover(false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
     pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; painted = null; strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
   }
 
@@ -454,11 +519,15 @@ export function createPdfView(root, host) {
   on("word", () => void toWord()); on("shrink", () => { under = 0; void openLess(); }); on("keep", () => { closeLess(); ui.shrink.focus({ preventScroll: true }); }); on("least", () => void saveLess());
   on("number", openNumbers); on("unmake", closeNumbers); on("unnumber", () => void putNumbers(null)); on("numbered", () => void putNumbers(Object.freeze({ place: spots.find(row => row.querySelector("input").checked).dataset.spot, of: ui.of.checked, skip: ui.skipfirst.checked && pages.length > 1 })));
   on("stamp", openStamp); on("unstamp", closeStamp); on("nostamp", () => void putStamp("")); ui.across.addEventListener("input", matchStamp); ui.stamping.addEventListener("submit", event => { event.preventDefault(); if (ui.across.value.trim()) void putStamp(ui.across.value.trim()); });
-  for (const quick of root.querySelectorAll(".pdf-quick button")) quick.addEventListener("click", () => { ui.across.value = quick.textContent; matchStamp(); ui.stamped.focus({ preventScroll: true }); });
+  for (const quick of ui.stamping.querySelectorAll(".pdf-quick button")) quick.addEventListener("click", () => { ui.across.value = quick.textContent; matchStamp(); ui.stamped.focus({ preventScroll: true }); });
+  on("blackout", () => openHide()); on("unhide", () => { closeHide(); ui.blackout.focus({ preventScroll: true }); }); on("byhand", byHand); ui.hiding.addEventListener("submit", event => { event.preventDefault(); hideFound(); });
+  ui.gone.addEventListener("input", () => { pickKind(""); soon(); }); for (const button of kinds) button.addEventListener("click", () => { ui.gone.value = ""; pickKind(kind === button.dataset.kindOf ? "" : button.dataset.kindOf); void look(); });
+  // With the keyboard there is no dragging: a box comes to the middle, and the arrow keys move it.
+  on("cover", event => { dropEmpty(); if (covering) { cover(false); say(""); return; } cover(true); mark = null; showMarks(); if (event.detail === 0) { const view = viewOf(pageOf(one), 1); put({ kind: "cover", w: view.width * .3, h: view.height * .03 }); ui.sheet.querySelector(".pdf-mark[data-on]")?.focus({ preventScroll: true }); } say("Drag over what nobody should read. A page with a black box is saved as a picture.", "note"); });
   on("pictures", openShots); on("shoot", () => void saveShots()); on("unshoot", () => { closeShots(); if (!busy) ui.pictures.focus({ preventScroll: true }); }); ui.onlychosen.addEventListener("change", tellShots);
   on("protect", openGuard); on("unguard", () => { closeGuard(); ui.protect.focus({ preventScroll: true }); }); ui.see.addEventListener("change", showSecret);
   for (const input of [ui.secret, ui.again]) input.addEventListener("input", matchSecret); ui.guard.addEventListener("submit", event => { event.preventDefault(); void saveGuarded(); });
-  on("done", closePage); on("sign", () => void openPad()); on("text", () => void putText("")); on("date", () => void putText(new Date().toLocaleDateString(host.locale))); on("tick", () => void putTick()); on("away", takeAway);
+  on("done", closePage); on("sign", () => { cover(false); void openPad(); }); on("text", () => { cover(false); void putText(""); }); on("date", () => { cover(false); void putText(new Date().toLocaleDateString(host.locale)); }); on("tick", () => { cover(false); void putTick(); }); on("away", takeAway);
   on("smaller", () => hold(resize(1 / 1.15))); on("larger", () => hold(resize(1.15)));
   ui.words.addEventListener("input", () => { const now = markOf(); if (now) hold({ text: ui.words.value, ...roomFor(ui.words.value, now.size) }, false); }); ui.words.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); ui.words.blur(); } });
   const step = way => { dropEmpty(); const next = pages[pages.findIndex(page => page.id === one) + way]; if (next) openPage(next.id); }; on("before", () => step(-1)); on("after", () => step(1));
@@ -469,8 +538,8 @@ export function createPdfView(root, host) {
   });
   on("close", () => root.close());
   // Escape goes one step back, not out of the page.
-  root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.less.hidden) { event.preventDefault(); ui.keep.click(); } else if (!ui.numbers.hidden) { event.preventDefault(); closeNumbers(); } else if (!ui.stamping.hidden) { event.preventDefault(); closeStamp(); } else if (!ui.shots.hidden) { event.preventDefault(); ui.unshoot.click(); } else if (!ui.guard.hidden) { event.preventDefault(); ui.unguard.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
-  root.addEventListener("close", () => { closePad(); if (!ui.less.hidden) closeLess(); if (!ui.shots.hidden) closeShots(); card(ui.numbers, false); card(ui.stamping, false); closeGuard(); dropEmpty(); });
+  root.addEventListener("cancel", event => { if (!ui.lock.hidden) { event.preventDefault(); ui.skip.click(); } else if (!ui.less.hidden) { event.preventDefault(); ui.keep.click(); } else if (!ui.numbers.hidden) { event.preventDefault(); closeNumbers(); } else if (!ui.stamping.hidden) { event.preventDefault(); closeStamp(); } else if (!ui.hiding.hidden) { event.preventDefault(); ui.unhide.click(); } else if (!ui.shots.hidden) { event.preventDefault(); ui.unshoot.click(); } else if (!ui.guard.hidden) { event.preventDefault(); ui.unguard.click(); } else if (!ui.pad.hidden) { event.preventDefault(); ui.leave.click(); } else if (one) { event.preventDefault(); closePage(); } });
+  root.addEventListener("close", () => { closePad(); if (!ui.less.hidden) closeLess(); if (!ui.shots.hidden) closeShots(); card(ui.numbers, false); card(ui.stamping, false); closeHide(); closeGuard(); dropEmpty(); });
   // The keyboard of a phone makes the window low for a moment: the page keeps its size then.
   let wide = 0; new window.ResizeObserver(() => { if (!one || !root.open || document.activeElement === ui.words && ui.stage.clientWidth === wide) return; wide = ui.stage.clientWidth; void showPage(); }).observe(ui.stage);
 
@@ -497,7 +566,7 @@ export function createPdfView(root, host) {
     /** What was begun is still there when the page opens again. `file` comes from the chat. */
     open(request = {}) {
       if (request.file && pages.length && !same(request.file)) startOver();
-      task = request.task ?? ""; under = request.under ?? 0; wish = { pages: request.pages, words: request.words, kind: request.kind }; if (!root.open) root.showModal();
+      task = request.task ?? ""; under = request.under ?? 0; wish = { pages: request.pages, words: request.words, kind: request.kind, find: request.find }; if (!root.open) root.showModal();
       if (!pages.length) { say(""); refresh(); ui.choose.focus({ preventScroll: true }); if (request.file) void add([request.file]); }
       else if (CARDS[task] || wish.pages?.length) { if (one) closePage(); else render(); chooseAsked(); CARDS[task]?.(); } else if (one) void showPage(); else render();
       // "Sign it", said of pages that lie here already, goes straight to one.
