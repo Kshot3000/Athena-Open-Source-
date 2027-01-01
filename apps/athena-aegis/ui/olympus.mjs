@@ -9,7 +9,7 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { CHATS_FIRST, findThings, isQuestion } from "./find-things.mjs";
+import { CHATS_FIRST, findThings, fold, isQuestion, termsOf } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { keepOpening } from "./opening-place.mjs";
@@ -331,13 +331,13 @@ export function createOlympus(root, host) {
   const explore = $("explore"), allPages = [...pages.querySelectorAll(".oly-page")];
   /** Everyday words find a card by its name, its line, its page or its example. */
   function filterCards() {
-    const terms = wordsOf(explore.value), all = group === "explore";
+    const own = host.ownWords?.(), terms = own ? termsOf(explore.value, own.SMALL) : wordsOf(fold(explore.value)), all = group === "explore", idOf = card => (card.matches(".ability") ? card : card.firstElementChild).id;
     let found = 0;
     for (const page of allPages) {
       const title = page.querySelector("h2").textContent;
       let any = 0;
       for (const card of page.querySelectorAll(".oly-abilities>*")) {
-        const words = `${title} ${card.textContent} ${WORDS[(card.matches(".ability") ? card : card.firstElementChild).id] ?? ""}`.toLowerCase();
+        const words = fold(`${title} ${card.textContent} ${WORDS[idOf(card)] ?? ""} ${own?.WORDS[idOf(card)] ?? ""}`);
         const hit = !all || terms.every(term => words.includes(term)), usable = !(card.matches(".ability") ? card : card.firstElementChild).hidden;
         card.classList.toggle("oly-away", !hit || !usable);
         if (hit && usable) any++;

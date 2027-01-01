@@ -123,11 +123,15 @@ let translator = null;
 export const LOCALE = { en: "en-US", pt: "pt-BR" }[language] ?? language;
 /** One text in the chosen language, for what is spoken or kept rather than drawn. */
 export const inLanguage = text => translator?.(text) ?? text;
+/** FIND-OWN-1: the words people look for things with in this language, once they are read. */
+let found = null;
+export const ownWords = () => found;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
   try { translator = makeTranslator((await import(`./lang/${language}.mjs`)).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); } catch { return; }
   document.documentElement.lang = language;
   translatePage(root, translator);
+  import(`./findwords/${language}.mjs`).then(words => { found = words; }, () => {});
 }
 
 const OPEN = {
