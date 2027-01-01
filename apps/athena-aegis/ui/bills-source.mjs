@@ -5,7 +5,7 @@
  * such a bill, and "I paid 1200 for rent" is spending, which Keep track writes down.
  */
 import { kept } from "./kept-pattern.mjs";
-import { EVERY, MOST, aMonth, aYear, addUp, cleanName, dateOf, dayNumber } from "./bills-logic.mjs";
+import { MOST, aMonth, aYear, addUp, cleanName, costOn, dateOf, dayNumber, openOn, rhythmFor, rhythmOf, turnDay, turnsIn } from "./bills-logic.mjs";
 import { moneyText } from "./invoice-sums.mjs";
 import { stems } from "./list-words.mjs";
 import { DAY_SAID, MONTHS, namedDays } from "./named-days.mjs";
@@ -24,8 +24,15 @@ const COUNT = "two|2|three|3|six|6", EACH = "(?:a|an|per|each|every)";
 /** Each way to say how often, the most particular first. */
 const RHYTHMS = [["fortnight", new RegExp(`\\b(?:(?:every|each) (?:other|two|2|second) weeks?|fortnightly|bi-?weekly|${EACH} fortnight)\\b`, "i")], ["quarter", new RegExp(`\\b(?:every (?:three|3|third) months?|quarterly|${EACH} quarter|four times a year)\\b`, "i")],
   ["half", /\b(?:every (?:six|6) months?|twice (?:a|per) year|(?:every )?half[- ]year(?:ly)?|semi-?annual(?:ly)?)\b/i], ["week", new RegExp(`\\b(?:${EACH} (?:single )?week|weekly)\\b|/ ?w(?:ee)?k\\b`, "i")], ["month", new RegExp(`\\b(?:of )?(?:${EACH} (?:single )?month|monthly)\\b|/ ?mo(?:nth)?\\b`, "i")], ["year", new RegExp(`\\b(?:${EACH} (?:single )?year|yearly|annual(?:ly)?|once a year)\\b|/ ?y(?:ea)?r\\b`, "i")]];
-/** Takes how often out of a sentence: { rest, every }. */
-export function takeRhythm(text) { if (new RegExp(`\\bevery (?!${COUNT}|other|second|third|single)\\d+ (?:weeks|months|years)\\b|\\bevery (?:other|two|2) (?:months?|years?)\\b|\\b${EACH} day\\b`, "i").test(text)) return { rest: text, every: null, odd: true }; for (const [every, form] of RHYTHMS) { const hit = form.exec(text); if (hit) return { rest: cut(text, hit), every }; } return { rest: text, every: null }; }
+const MANY = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"], OWN = new RegExp(`\\b(?:once )?(?:every|each) (other|second|third|fourth|\\d{1,3}|${MANY.join("|")})(?:nd|rd|th)? (day|week|month|year)s?\\b`, "i");
+/** Takes how often out of a sentence: { rest, every }. "Every 2 months" and "every 10 days" are kept as said (BILLS-REAL-1). */
+export function takeRhythm(text) {
+  if (new RegExp(`\\b${EACH} day\\b`, "i").test(text)) return { rest: text, every: null, odd: true };
+  const two = /\b(?:bi|semi)[- ]?monthly\b/i.exec(text); if (two) return { rest: cut(text, two), every: null, odd: true }; // Every 2 months, or twice in one: she asks.
+  const own = OWN.exec(text); if (own) { const said = own[1].toLowerCase(), many = { other: 2, second: 2, third: 3, fourth: 4 }[said] ?? (Number(said) || MANY.indexOf(said) + 2), every = rhythmFor(many, own[2].toLowerCase()); return every ? { rest: cut(text, own), every } : { rest: text, every: null, odd: true }; }
+  for (const [every, form] of RHYTHMS) { const hit = form.exec(text); if (hit) return { rest: cut(text, hit), every }; }
+  return { rest: text, every: null };
+}
 const cut = (text, hit) => `${text.slice(0, hit.index)} ${text.slice(hit.index + hit[0].length)}`.replace(/\s+/g, " ").trim();
 
 const NTHS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth"], MONTH = `(?:${MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|")}|sept)\\.?`;
@@ -60,7 +67,7 @@ export const NO_BILL = /\b(?:salary|income(?! tax)|wages?|pay ?check|pension|all
 const WRITTEN = new Map(["HOA", "iCloud", "YouTube", "HBO", "ChatGPT", "PlayStation", "Xbox", "TV", "AT&T", "Amazon Prime", "Apple Music", "Apple One", "Google One", "Game Pass", "Disney Plus", "New York Times"].map(name => [name.toLowerCase(), name])), WRITE = kept([...WRITTEN.keys()].map(name => `\\b${name}\\b`).join("|"), "gi");
 /** A name somebody would give a bill, not half a sentence. */
 export function nameOf(text) {
-  const name = text.replace(/^[\s,:;-]+|[\s,:;-]+$/g, "").replace(/^(?:(?:my|our|the|a|an|for|to|i pay|we pay|i'm paying|we're paying)\b ?)+/i, "").replace(/(?:,? (?:is|are|costs?(?: me| us)?|for|of|at|and|bill|payment|every|each|on|it's|that's))+$/i, "").replace(/^['"“]|['"”]$/g, "").trim();
+  const name = text.replace(/^[\s,:;-]+|[\s,:;-]+$/g, "").replace(/^(?:(?:my|our|the|a|an|for|to|i pay|we pay|i'm paying|we're paying)\b ?)+/i, "").replace(/(?:,? (?:is|are|costs?(?: me| us)?|for|of|at|and|bill|payment|due|every|each|on|it's|that's))+$/i, "").replace(/^['"“]|['"”]$/g, "").trim();
   return !name || AIMLESS.test(name) || name.includes(",") || name.length > NAME_MOST || name.split(" ").length > 7 || TALK.test(name) || /\d{3}|[$€£]/.test(name) ? "" : cleanName(/^electric$/i.test(name) ? "Electricity" : name.replace(WRITE, word => WRITTEN.get(word.toLowerCase())));
 }
 const NAME_MOST = 40;
@@ -149,6 +156,8 @@ export function unknownBill(content) {
 
 /** "Every month" for one of EVERY. */
 export const EVERY_WORDS = Object.freeze({ week: "Every week", fortnight: "Every 2 weeks", month: "Every month", quarter: "Every 3 months", half: "Every 6 months", year: "Every year" });
+/** The same for any rhythm: "Every 2 months". */
+export function everyWords(every) { if (EVERY_WORDS[every]) return EVERY_WORDS[every]; const [unit, many] = every.split("-"); return unit === "months" && many % 12 === 0 ? `Every ${many / 12} years` : `Every ${many} ${unit}`; }
 /** Sums of more than one money stand beside each other: "$120.00 + €9.99". */
 export const sumText = (sums, locale = "en-US") => sums.map(({ money, cents }) => priceText(cents, money, locale)).join(" + ");
 /** Whole cents as a price. Money without cents, such as yen, is rounded to its own coin. */
@@ -156,32 +165,33 @@ export function priceText(cents, money, locale = "en-US") { const digits = new I
 
 /** The parts her answers are made of: a price, a day, how often, a list that ends with how many more. */
 export function tellers(bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
-  const often = bill => { const said = words(EVERY_WORDS[bill.every]); return said[0].toLocaleLowerCase(locale) + said.slice(1); };
+  const often = bill => { const said = words(everyWords(bill.every)); return said[0].toLocaleLowerCase(locale) + said.slice(1); };
   // Said and translated in one piece, so a long list ends with how many more there are.
   const some = rows => { const shown = []; for (const row of rows) if (shown.join("; ").length + row.length < 210) shown.push(row); else break; const more = rows.length - shown.length; return [...shown, ...(more ? [words(more === 1 ? "1 more bill" : `${more} more bills`)] : [])].join("; "); };
   /** Up to four stand in the sentence; more are a list, one under the other. */
   const all = (head, rows) => (rows.length < 5 ? `${head} ${rows.join("; ")}.` : `${head}\n\n${rows.map(row => `- ${row}`).join("\n")}`);
-  const today = bills.today(), price = (cents, money) => priceText(cents, money, locale), sum = sums => sumText(sums, locale), cost = bill => price(bill.cents, bill.money), far = day => dateOf(day).getFullYear() !== dateOf(today).getFullYear() && day - today > 60;
+  const today = bills.today(), price = (cents, money) => priceText(cents, money, locale), sum = sums => sumText(sums, locale), cost = bill => price(bill.cents, bill.money), costAt = (bill, day) => price(bills.settled(bill, day) ? costOn(bill, day) : openOn(bill, day), bill.money), far = day => dateOf(day).getFullYear() !== dateOf(today).getFullYear() && day - today > 60;
   const date = day => dateOf(day).toLocaleDateString(locale, { month: "long", day: "numeric", ...(far(day) && { year: "numeric" }) }), which = ids => ({ open: true, text: `Which one do you mean: ${listed(ids.map(id => bills.find(id).name))}?` });
   const totals = list => [sum(addUp(list.map(bill => ({ money: bill.money, cents: aMonth(bill) })))), sum(addUp(list.map(bill => ({ money: bill.money, cents: aYear(bill) }))))];
-  return { often, some, all, price, sum, cost, date, which, totals };
+  return { often, some, all, price, sum, cost, costAt, date, which, totals };
 }
 
 /** What is to be paid between two moments, for "what's due this week": { at, name, cost, late }. What pays itself is not waiting. */
 export function billsDue(bills, { from, to }, now, locale = "en-US") {
   if (!bills?.list.length) return []; const today = dayNumber(now), first = Math.max(today, dayNumber(from)), last = dayNumber(new Date(+to - 1)); if (last < today) return [];
-  return bills.between(first, last, { late: first === today }).filter(({ paid, bill }) => !paid && !bill.auto).map(({ bill, day, late }) => ({ at: new Date(dateOf(late ? today : day).setHours(0, 0, 0, 0)), name: bill.name, cost: priceText(bill.cents, bill.money, locale), late: !!late }));
+  return bills.between(first, last, { late: first === today }).filter(({ paid, bill }) => !paid && !bill.auto).map(({ bill, day, late }) => ({ at: new Date(dateOf(late ? today : day).setHours(0, 0, 0, 0)), name: bill.name, cost: priceText(openOn(bill, day), bill.money, locale), late: !!late }));
 }
 
+const KIN = new RegExp(` (?:\\d{1,2}(?:st|nd|rd|th)|${MONTHS.join("|")})$`, "i");
 /** Does what was said. @param words turns a text into the owner's language  @returns {{text, open, form, id, ahead}} `form` is what to fill the page's form with */
 export function answerBill(wish, bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
-  const { often, all: every, price, sum, cost, date, which, totals } = tellers(bills, { words, listed, locale }), today = bills.today();
+  const { often, all: every, price, sum, cost, costAt, date, which, totals } = tellers(bills, { words, listed, locale }), today = bills.today();
   if (wish.do === "add") {
-    const { name, cents, first, auto } = wish, there = bills.list.find(bill => bill.name.toLocaleLowerCase() === name.toLocaleLowerCase()); if (there) return { open: true, form: { ...there, ...(cents && { cents, money: wish.money }), ...(first && { first }), ...(wish.every && { every: wish.every }) }, text: `${there.name} is one of your bills already.` };
+    const { name, cents, first, auto, whole, turns } = wish, last = wish.until ?? (turns && first !== null ? turnDay({ first, every: wish.every ?? "month" }, turns - 1) : null), there = bills.list.find(bill => bill.name.toLocaleLowerCase() === name.toLocaleLowerCase()); if (there) return { open: true, form: { ...there, ...(cents && { cents, money: wish.money }), ...(first && { first }), ...(wish.every && { every: wish.every }) }, text: `${there.name} is one of your bills already.` };
     if (bills.full) return { open: true, text: `${MOST} bills fit here. Delete one first.` };
-    const form = { name, cents, money: wish.money, first, every: wish.every ?? "month", auto };
+    const form = { name, cents, money: wish.money, first, every: wish.every ?? "month", auto, ...(whole && { whole }), ...(last && { until: last }), ...(turns && { turns }) };
     if (wish.odd || cents === null || first === null) return { open: true, form, text: wish.odd ? `How often does this come: ${name}?` : cents === null ? `How much is it, and when is it due: ${name}?` : `When is it due next: ${name}, ${price(cents, wish.money)}?` };
-    const bill = bills.add(form); return bill ? { open: true, id: bill.id, text: `Added to your bills: ${bill.name}, ${cost(bill)}, ${often(bill)}. Next on ${date(bills.current(bill))}.` } : { open: true, form, text: `How much is it, and when is it due: ${name}?` };
+    const bill = bills.add(form); return bill ? { open: true, id: bill.id, text: `Added to your bills: ${bill.name}, ${cost(bill)}, ${often(bill)}. Next on ${date(bills.current(bill))}.${bill.whole ? ` That is your part of ${price(bill.whole, bill.money)}.` : ""}${bill.until ? ` The last one is on ${date(turnsIn(bill, bill.first, bill.until).at(-1) ?? bill.first)}.` : ""}` } : { open: true, form, text: `How much is it, and when is it due: ${name}?` };
   }
   if (wish.do === "new") return { open: true, form: {}, text: "What do you have to pay?" };
   if (!bills.list.length) return { open: true, form: {}, text: "You have no bills here yet. What do you have to pay?" };
@@ -198,13 +208,20 @@ export function answerBill(wish, bills, { words = text => text, listed = names =
   if (wish.do === "due") {
     const { span } = wish, week = today - (dateOf(today).getDay() + 6) % 7, month = bills.month(span === "nextmonth" ? 1 : 0), [from, to] = { today: [today, today], tomorrow: [today + 1, today + 1], week: [today, week + 6], nextweek: [week + 7, week + 13], month: [today, month.to], nextmonth: [month.from, month.to], soon: [today, today + 30] }[span];
     const rows = bills.between(from, to, { late: from === today }).filter(({ paid }) => !paid); if (!rows.length) return { open: false, text: { today: "Nothing is due today.", tomorrow: "Nothing is due tomorrow.", week: "Nothing more is due this week.", nextweek: "Nothing is due next week.", month: "Nothing more is due this month.", nextmonth: "Nothing is due next month.", soon: "Nothing is due in the next 30 days." }[span] };
-    const shown = rows.map(({ bill, day, late }) => `${bill.name}, ${cost(bill)}, ${late ? words("late") : date(day)}`);
+    const shown = rows.map(({ bill, day, late }) => `${bill.name}, ${costAt(bill, day)}, ${late ? words("late") : date(day)}`);
     return { open: false, text: every(`${{ today: "Due today", tomorrow: "Due tomorrow", week: "Still to pay this week", nextweek: "Due next week", month: "Still to pay this month", nextmonth: "Due next month", soon: "Due in the next 30 days" }[span]}, ${sum(addUp(rows))}:`, shown) };
   }
-  if (wish.ids.length > 1) return which(wish.ids);
+  if (wish.ids.length > 1) {
+    // "Rent 1st" and "Rent 15th" are one thing on two days: the one that comes first is meant.
+    const all = wish.ids.map(bills.find), kin = new Set(all.map(({ name }) => name.replace(/ (?:\d{1,2}(?:st|nd|rd|th)|\p{L}+)$/u, ""))).size === 1 && all.every(({ name }) => KIN.test(name)), soon = [...all].sort((a, b) => bills.current(a) - bills.current(b));
+    if (kin && ["when", "paid", "did", "not"].includes(wish.do)) return answerBill({ ...wish, ids: [soon[0].id] }, bills, { words, listed, locale });
+    return which(wish.ids);
+  }
   const bill = bills.find(wish.ids[0]), { name } = bill, day = bills.current(bill), left = day - today;
-  if (wish.do === "when") return { open: false, text: left < 0 ? `${name}, ${cost(bill)}, was due on ${date(day)} and is not marked as paid.` : left === 0 ? `${name}, ${cost(bill)}, is due today.` : left === 1 ? `${name}, ${cost(bill)}, is due tomorrow.` : `${name}, ${cost(bill)}, is due on ${date(day)}, in ${left} days.` };
-  if (wish.do === "cost") return { open: false, text: bill.every === "year" ? `${name} costs ${cost(bill)} a year, which is ${price(aMonth(bill), bill.money)} a month.` : bill.every !== "month" ? `${name} costs ${cost(bill)}, ${often(bill)}. That is ${price(aMonth(bill), bill.money)} a month, ${price(aYear(bill), bill.money)} a year.` : `${name} costs ${cost(bill)}, ${often(bill)}. That is ${price(aYear(bill), bill.money)} a year.` };
+  if (wish.do === "when") return { open: false, text: left < 0 ? `${name}, ${costAt(bill, day)}, was due on ${date(day)} and is not marked as paid.` : left === 0 ? `${name}, ${costAt(bill, day)}, is due today.` : left === 1 ? `${name}, ${costAt(bill, day)}, is due tomorrow.` : `${name}, ${costAt(bill, day)}, is due on ${date(day)}, in ${left} days.` };
+  if (wish.do === "cost") { const now = costOn(bill, day), once = now === bill.cents ? "" : ` This time it is ${price(now, bill.money)}, due on ${date(day)}.`; return { open: false, text: bill.every === "year" ? `${name} costs ${cost(bill)} a year, which is ${price(aMonth(bill), bill.money)} a month.${once}` : bill.every !== "month" ? `${name} costs ${cost(bill)}, ${often(bill)}. That is ${price(aMonth(bill), bill.money)} a month, ${price(aYear(bill), bill.money)} a year.${once}` : `${name} costs ${cost(bill)}, ${often(bill)}. That is ${price(aYear(bill), bill.money)} a year.${once}` }; }
+  // Of one that is split, the price that is said is the whole one.
+  if (wish.do === "price" && bill.whole) { const whole = wish.cents, many = Math.round(bill.whole / bill.cents), cents = Math.abs(bill.whole / many - bill.cents) < 1 ? Math.round(whole / many) : Math.round(whole * bill.cents / bill.whole); bills.change(bill.id, { cents, whole }); return { open: false, text: `${name} costs ${price(whole, bill.money)} now, and your part is ${cost(bills.find(bill.id))}.` }; }
   if (wish.do === "price") { const was = aYear(bill); if (bill.cents === wish.cents) return { open: false, text: `${name} is written down with ${cost(bill)} already.` }; bills.change(bill.id, { cents: wish.cents, money: wish.money ?? bill.money }); const now = bills.find(bill.id), by = aYear(now) - was; return { open: false, text: `${name} costs ${cost(now)} now. That is ${price(Math.abs(by), now.money)} ${by > 0 ? "more" : "less"} a year.` }; }
   if (wish.do === "remove") { const year = price(aYear(bill), bill.money); bills.remove(bill.id); return { open: true, text: `Removed from your bills: ${name}. It was ${year} a year. Undo brings it back.` }; }
   if (bill.auto) return { open: false, text: `${name} pays itself, next on ${date(day)}.` };
@@ -212,6 +229,6 @@ export function answerBill(wish, bills, { words = text => text, listed = names =
   if (wish.do === "did") return { open: false, text: done ? `Yes, it is marked as paid: ${name}. Next on ${date(day)}.` : `Not marked as paid yet: ${name}, ${cost(bill)}, due on ${date(day)}.` };
   if (wish.do === "not") { if (last) bills.mark(bill.id, last, false); return { open: false, text: `Not paid: ${name}, ${cost(bill)}, due on ${date(bills.current(bill))}.` }; }
   // A second "I paid the rent" on the same day must not mark the next one.
-  if (done && left * EVERY[bill.every].year > 240) return { open: false, text: `It is marked as paid already: ${name}. Next on ${date(day)}.` };
-  bills.mark(bill.id, day, true); return { open: false, text: `Paid: ${name}, ${cost(bill)}. Next on ${date(bills.current(bill))}.` };
+  if (done && left * rhythmOf(bill.every).year > 240) return { open: false, text: `It is marked as paid already: ${name}. Next on ${date(day)}.` };
+  bills.mark(bill.id, day, true); return { open: false, text: `Paid: ${name}, ${price(costOn(bill, day), bill.money)}. ${bills.over(bill) ? "That was the last one." : `Next on ${date(bills.current(bill))}.`}` };
 }

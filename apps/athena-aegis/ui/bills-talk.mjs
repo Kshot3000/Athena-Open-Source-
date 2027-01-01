@@ -7,7 +7,7 @@
  * said, so talk stays talk. Fixed rules, no model.
  */
 import { datesHeard, saidFigures } from "./reminder-times.mjs";
-import { EVERY, aMonth, aYear, addUp, dateOf, dayNumber } from "./bills-logic.mjs";
+import { EVERY, rhythmOf, aMonth, aYear, addUp, dateOf, dayNumber, openOn } from "./bills-logic.mjs";
 import { END, KNOWN, NO_BILL, START, WISH, answerBill as answerPlain, centsOf, meant, nameOf, parseBillRequest as parsePlain, readBill, takeDue, takeRhythm, tellers } from "./bills-source.mjs";
 import { DAY_SAID, MONTHS } from "./named-days.mjs";
 import { PAID } from "./track-words.mjs";
@@ -75,7 +75,7 @@ const months = MONTHS.map(name => name.toLowerCase());
 /** The day of the turn it is about now, moved to another day of its month, never one that is over. */
 function movedTo(bill, spoken, bills, now) {
   const due = takeDue(spoken, now); if (due.first === null || due.rest.replace(/\b(?:now|on|the|due|every|each|month|of|instead)\b|[\s,]/gi, "")) return null;
-  const weekly = !!EVERY[bill.every].weeks; if (weekly || due.kind === "date") return due.kind === "last" ? null : due.first;
+  const weekly = !rhythmOf(bill.every).months; if (weekly || due.kind === "date") return due.kind === "last" ? null : due.first;
   if (!["day", "last"].includes(due.kind)) return null;
   const want = due.kind === "last" ? 31 : Number(/\d{1,2}/.exec(spoken)?.[0]) || dateOf(due.first).getDate(), at = dateOf(bills.current(bill));
   for (let add = 0; add < 4; add++) { const size = new Date(at.getFullYear(), at.getMonth() + add + 1, 0).getDate(); if (want > size && want !== 31) continue; const day = dayNumber(new Date(at.getFullYear(), at.getMonth() + add, Math.min(want, size), 12)); if (day >= bills.today()) return day; }
@@ -112,7 +112,7 @@ function readFollow(text, plain, lately, bills, now) {
   if (lately.ids?.length === 1 && /^i(?:'ve| have)? (?:just |now )*cancell?ed (?:it|that|that one)$/i.test(plain)) return { do: "remove", ids: lately.ids };
   return null;
 }
-const PRICED = /[$€£]|\d\.\d\d\b|\d ?(?:dollars?|bucks?|euros?|pounds?|quid|usd|eur|gbp)\b/i, BEFORE_RHYTHM = /(\d[\d,]*) ?(?:\/|(?:an?|per|each|every|monthly|weekly|yearly|annually|quarterly|biweekly|fortnightly)\b)/i;
+const PRICED = /[$€£]|\d\.\d\d\b|\d ?(?:dollars?|bucks?|euros?|pounds?|quid|usd|eur|gbp)\b/i, BEFORE_RHYTHM = /(\d[\d,]*) ?(?:\/|(?:an?|per|each|every|twice|once|monthly|weekly|yearly|annually|quarterly|biweekly|fortnightly)\b)/i;
 /** What is as likely an appointment as a bill. */
 const MEETS = /\b(?:gym|class|lessons?|yoga|course|clean(?:er|ing)|dentist|doctor|therapy|club|school|daycare)\b/i, SAYS_BILL = /\b(?:bill|payment|subscription|membership|due|price)\b/i;
 /** BILLS-HOUSE-1: "car insurance 600 every 6 months": what a household pays, noted down without a verb. "My rent is 1200 a month", in passing, is only talk. */
@@ -200,24 +200,25 @@ export function parseBillRequest(content, bills = null, now = new Date(), lately
 
 /**
  * Does what was said. @param ring(bill, early) sets or takes away its reminder and tells what went wrong, or null
+ * @param real answerRealBill() of bills-real.mjs, asked first
  * @returns {{text, open, form, id, lately}} `lately` is what the next sentence may be about
  */
-export function answerBill(wish, bills, { words, listed = names => names.join(", "), locale, ring = () => null } = {}) {
-  const ways = { words, listed, locale }, before = stateOf(bills), told = answerMore(wish, bills, { ...ways, ring }) ?? answerPlain(wish, bills, ways);
+export function answerBill(wish, bills, { words, listed = names => names.join(", "), locale, ring = () => null, real = null } = {}) {
+  const ways = { words, listed, locale }, before = stateOf(bills), told = real?.(wish, bills, ways) ?? answerMore(wish, bills, { ...ways, ring }) ?? answerPlain(wish, bills, ways);
   const many = wish.ids?.length > 1, asked = many && told.open && !["paidall", "ring", "hush", "save"].includes(wish.do);
   const ids = told.ids ?? (asked ? [] : (wish.ids ?? (told.id ? [told.id] : [])).filter(id => bills.find(id)));
-  return { ...told, lately: { ids, ...(asked && { wish }), ...(told.form?.name && !bills.list.some(({ name }) => name === told.form.name) && { form: told.form }), undo: wish.do !== "undo" && before !== stateOf(bills), state: stateOf(bills) } };
+  return { ...told, lately: { ids, ...(told.howmany && { howmany: told.howmany }), ...(told.payday && { payday: true }), ...(told.part && { part: told.part }), ...(asked && { wish }), ...(told.form?.name && !bills.list.some(({ name }) => name === told.form.name) && { form: told.form }), undo: wish.do !== "undo" && before !== stateOf(bills), state: stateOf(bills) } };
 }
 function answerMore(wish, bills, { words = text => text, listed, locale, ring }) {
-  const { often, some, price, sum, cost, date, which } = tellers(bills, { words, listed, locale }), today = bills.today(), plain = more => answerPlain({ ...wish, ...more }, bills, { words, listed, locale });
-  const names = ids => listed(ids.map(id => bills.find(id).name)), rowText = rows => some(rows.map(({ bill, day, late }) => `${bill.name}, ${cost(bill)}, ${late ? words("late") : date(day)}`)), ids = rows => [...new Set(rows.map(({ bill }) => bill.id))];
+  const { often, some, price, sum, cost, costAt, date, which } = tellers(bills, { words, listed, locale }), today = bills.today(), plain = more => answerPlain({ ...wish, ...more }, bills, { words, listed, locale });
+  const names = ids => listed(ids.map(id => bills.find(id).name)), rowText = rows => some(rows.map(({ bill, day, late }) => `${bill.name}, ${costAt(bill, day)}, ${late ? words("late") : date(day)}`)), ids = rows => [...new Set(rows.map(({ bill }) => bill.id))];
   if (wish.do === "undo") { bills.undo(); return { open: false, text: "I took that back. Your bills are as they were before." }; }
   // Its rows are what "I paid them all" is about.
   if (wish.do === "due" && bills.list.length && wish.span !== "next") { const said = plain(), week = today - (dateOf(today).getDay() + 6) % 7, month = bills.month(wish.span === "nextmonth" ? 1 : 0), [from, to] = { today: [today, today], tomorrow: [today + 1, today + 1], week: [today, week + 6], nextweek: [week + 7, week + 13], month: [today, month.to], nextmonth: [month.from, month.to], soon: [today, today + 30] }[wish.span]; return { ...said, ids: ids(bills.between(from, to, { late: from === today }).filter(({ paid, bill }) => !paid && !bill.auto)) }; }
   if (!bills.list.length) return null;
   if (wish.do === "due" || wish.do === "add" && !wish.follow) return null;
   if (wish.do === "add") { const { follow, ...rest } = wish; return answerPlain({ do: "add", ...rest }, bills, { words, listed, locale }); }
-  const late = () => bills.list.filter(bill => !bill.auto && bills.current(bill) < today).map(bill => ({ bill, day: bills.current(bill), money: bill.money, cents: bill.cents }));
+  const late = () => bills.list.filter(bill => !bill.auto && bills.current(bill) < today).map(bill => ({ bill, day: bills.current(bill), money: bill.money, cents: openOn(bill, bills.current(bill)) }));
   if (wish.do === "late") { const rows = late(); return { open: false, ids: ids(rows), text: rows.length ? `Late, ${sum(addUp(rows))}: ${rowText(rows)}.` : "None of your bills is late." }; }
   if (wish.do === "allpaid") { const rows = bills.between(today, bills.month().to, { late: true }).filter(({ paid, bill }) => !paid && !bill.auto); return { open: false, ids: ids(rows), text: rows.length ? `Still to pay this month, ${sum(addUp(rows))}: ${rowText(rows)}.` : "Yes, everything for this month is paid." }; }
   if (wish.do === "whichpaid") { const { rows } = bills.month(), done = rows.filter(({ paid }) => paid); return { open: false, text: done.length ? `Paid this month, ${sum(addUp(done))}: ${rowText(done)}.` : "No bill is marked as paid this month." }; }
@@ -231,7 +232,7 @@ function answerMore(wish, bills, { words = text => text, listed, locale, ring })
   }
   if (wish.do === "save") { const list = wish.ids.map(bills.find); return { open: false, text: `Without ${names(wish.ids)} you pay ${sum(addUp(list.map(bill => ({ money: bill.money, cents: aMonth(bill) }))))} less a month, ${sum(addUp(list.map(bill => ({ money: bill.money, cents: aYear(bill) }))))} less a year.` }; }
   if (wish.do === "paidall") {
-    const end = bills.month().to, chosen = (wish.ids ?? bills.list.filter(bill => bills.current(bill) <= end).map(({ id }) => id)).filter(id => { const bill = bills.find(id); return bill && !bill.auto && (!wish.ids || bills.current(bill) <= today + 240 / EVERY[bill.every].year); });
+    const end = bills.month().to, chosen = (wish.ids ?? bills.list.filter(bill => bills.current(bill) <= end).map(({ id }) => id)).filter(id => { const bill = bills.find(id); return bill && !bill.auto && (!wish.ids || bills.current(bill) <= today + 240 / rhythmOf(bill.every).year); });
     if (!chosen.length) return { open: false, text: "All of that is marked as paid already." }; const rows = chosen.map(bills.find); bills.markAll(chosen); return { open: false, ids: chosen, text: `Marked as paid, ${sum(addUp(rows))}: ${names(chosen)}. Say “undo that” if one is wrong.` };
   }
   if (wish.do === "ring") {
