@@ -41,6 +41,7 @@ export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 export { comeBack, olderQuestions } from "./come-back.mjs";
+export { madeAsk, madeReply } from "./made-before.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { eatingTrouble } from "./eating-trouble.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";

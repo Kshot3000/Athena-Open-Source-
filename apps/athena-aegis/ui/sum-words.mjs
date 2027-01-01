@@ -46,7 +46,7 @@ export function inFigures(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, " ").trim()
     .replace(/\b(one|two|three|four|five|six|seven|\d) (half|third|quarter|fourth|fifth|sixth|eighth|tenth)s?\b(?= of\b)/g, (all, top, bottom) => `${SMALL[top] ?? top}/${PARTS[bottom]}`);
   return wordsToFigures(said)
-    .replace(/(?<![\d.,])(\d{1,6}) and a half\b/g, "$1.5").replace(new RegExp(`(?<![\\w.,])([$€£]?)${D}k\\b`, "g"), (all, sign, digits) => sign + plainNumber(Number(digits.replaceAll(",", "")) * 1000))
+    .replace(/(?<![\d.,])(\d{1,6}) and a half\b/g, "$1.5").replace(/(?<![\d.,/])(\d{1,6}) and (a|one|1|three|3) (?:quarters?|fourths?)\b(?! (?:of|to|past|after|till))/g, (all, whole, top) => `${whole}.${/^(?:three|3)$/.test(top) ? "75" : "25"}`).replace(new RegExp(`(?<![\\w.,])([$€£]?)${D}k\\b`, "g"), (all, sign, digits) => sign + plainNumber(Number(digits.replaceAll(",", "")) * 1000))
     .replace(new RegExp(`(?<![\\w.,$€£])${D} ?-?(dollars?|bucks?|euros?|quid)\\b`, "g"), (all, digits, word) => `${/^e/.test(word) ? "€" : /^q/.test(word) ? "£" : "$"}${digits}`)
     .replace(/(?<![\w.,$€£])(\d{1,3}) ?(?:cents?|¢)(?![a-z])/g, (all, many) => `$${(Number(many) / 100).toFixed(2)}`)
     .replace(/([$€£]\d+)(?: and)? \$0\.(\d\d)\b/g, "$1.$2").replace(/\b(\d{1,3}) percent\b/g, "$1%")

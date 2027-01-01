@@ -97,7 +97,7 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
   if (/^what .*(?:add|put|writ)/i.test(text)) { const { rest, period } = withoutPeriod(text, now), list = period && (m = CAME_ON.exec(rest)) && book.find(m[1]); if (list) return { do: "came", list, period }; }
   if (m = HAS.exec(text)) { m[1] = calledIt(m[1]); if (!m[1]) return null; const list = m[2] ? book.find(m[2]) : last || /\blist\b/i.test(text) ? isGrocery(m[1]) && (!last || last === TODO) ? SHOPPING : last ?? TODO : isGrocery(m[1]) && open(SHOPPING).length ? SHOPPING : null; if (list) return { do: "has", list, item: m[1] }; }
   const crossed = words => pick(words, SHOPPING, true).ids.length > 0;
-  if ((m = BOUGHT.exec(text)) && isGrocery(m[1]) && (held(m[1], SHOPPING) || crossed(m[1]))) return { do: "has", list: SHOPPING, item: m[1] };
+  if ((m = BOUGHT.exec(text)) && isGrocery(m[1]) && (held(m[1], SHOPPING) || crossed(m[1]))) return { do: "has", list: SHOPPING, item: m[1], packed: true };
   if (last === SHOPPING && (m = HOW_MANY.exec(text)) && shop(m[1])) return { do: "has", list: SHOPPING, item: m[1], much: true };
   // "Do I have to call the bank": only where the to-do list says so.
   if ((m = /^(?:do|did) (?:i|we)(?: still)? (?:have|need) to (.{3,80})$/i.exec(text)) && held(m[1], TODO)) return { do: "has", list: TODO, item: m[1] };
