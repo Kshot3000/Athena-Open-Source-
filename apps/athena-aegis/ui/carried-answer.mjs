@@ -15,10 +15,13 @@ import { talkOver } from "./talk-over.mjs";
 import { straightTalk } from "./straight-talk.mjs";
 import { hardNews } from "./hard-news.mjs";
 import { goodSense } from "./good-sense.mjs";
+import { closeQuarters } from "./close-quarters.mjs";
+import { openTalk } from "./open-talk.mjs";
 
 /** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
   const said = String(text ?? "").replace(/\s+/g, " ").trim(); if (!said || said.length > 120) return null;
+  const green = openTalk(text, earlier, "vegan"); if (green) return green;
   return closeTalk(text, earlier, { small, tag })
     ?? goodAdvice(text, earlier, { tag })
     ?? lifeTurns(text, earlier, { tag })
@@ -30,5 +33,7 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? straightTalk(text, earlier, { tag })
     ?? hardNews(text, earlier, { tag })
     ?? goodSense(text, earlier, { tag })
+    ?? closeQuarters(text, earlier)
+    ?? openTalk(text, earlier)
     ?? carriedFacts(text, earlier, { small, tag });
 }
