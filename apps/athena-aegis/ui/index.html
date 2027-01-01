@@ -2521,14 +2521,18 @@
   </header>
   <section class="wh-main" aria-label="Spinning wheel">
     <div class="wh-stage">
-      <svg data-wh="stage" viewBox="-216 -216 452 432" aria-hidden="true">
+      <svg data-wh="stage" viewBox="-226 -226 462 452" aria-hidden="true">
         <defs>
-          <radialGradient id="wh-depth" cx="44%" cy="38%" r="64%"><stop offset="0" stop-color="#d9f1ff" stop-opacity=".2"/><stop offset=".45" stop-color="#7cc4ff" stop-opacity=".04"/><stop offset="1" stop-color="#020a1c" stop-opacity=".5"/></radialGradient>
-          <radialGradient id="wh-hub" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#a9e0ff"/><stop offset="1" stop-color="#2f7fc6"/></radialGradient>
+          <radialGradient id="wh-depth" cx="38%" cy="26%" r="82%"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".34" stop-color="#dcefff" stop-opacity=".06"/><stop offset="1" stop-color="#020a1c" stop-opacity=".46"/></radialGradient>
+          <radialGradient id="wh-blue" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="200"><stop offset=".1" stop-color="#1238a0"/><stop offset=".86" stop-color="#2a6cf2"/><stop offset="1" stop-color="#5b9bff"/></radialGradient>
+          <radialGradient id="wh-night" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="200"><stop offset=".1" stop-color="#071644"/><stop offset=".86" stop-color="#123178"/><stop offset="1" stop-color="#2b55b4"/></radialGradient>
+          <radialGradient id="wh-sky" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="200"><stop offset=".1" stop-color="#1b6fae"/><stop offset=".86" stop-color="#2f8fd6"/><stop offset="1" stop-color="#74c4f5"/></radialGradient>
+          <radialGradient id="wh-won" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="200"><stop offset=".1" stop-color="#d08c2c"/><stop offset=".7" stop-color="#ffd27a"/><stop offset="1" stop-color="#fff0c4"/></radialGradient>
+          <pattern id="wh-marble" patternUnits="userSpaceOnUse" x="-200" y="-200" width="400" height="400"><image href="./assets/play/marble.webp" width="400" height="400"/></pattern>
         </defs>
-        <circle class="wh-glow" r="205"/><circle class="wh-back" r="202"/>
+        <circle class="wh-glow" r="212"/><circle class="wh-back" r="204"/>
         <g class="wh-face" data-wh="face" translate="no"></g>
-        <g class="wh-shine"><circle class="wh-depth" r="200" fill="url(#wh-depth)"/><circle class="wh-rim-light" r="205"/><circle class="wh-rim" r="203"/><circle r="29" fill="#061327" opacity=".75"/><circle class="wh-hub" r="22" fill="url(#wh-hub)"/></g>
+        <g class="wh-shine"><circle class="wh-depth" r="200" fill="url(#wh-depth)"/><image class="wh-rim" href="./assets/play/rim.webp" x="-224" y="-224" width="448" height="448"/></g>
         <g class="wh-pegs" data-wh="pegs"></g>
         <path class="wh-pointer" data-wh="pointer" d="M184 0L229 -17Q234 0 229 17Z"/>
       </svg>
@@ -2629,9 +2633,6 @@
     <symbol id="sol-1" viewBox="0 0 24 24"><path d="M12 22C8.500 17.500 1.800 13.200 1.800 7.900A5.400 5.400 0 0 1 12 5.200a5.400 5.400 0 0 1 10.200 2.700c0 5.300-6.700 9.600-10.200 14.100z"/></symbol>
     <symbol id="sol-2" viewBox="0 0 24 24"><path d="M12 1.500a4.900 4.900 0 0 0-3.900 7.900A4.900 4.900 0 1 0 10.700 17c-.1 2.300-.9 4.100-2.400 5.500h7.400c-1.500-1.400-2.300-3.200-2.400-5.500a4.900 4.900 0 1 0 2.600-7.600A4.900 4.900 0 0 0 12 1.500z"/></symbol>
     <symbol id="sol-3" viewBox="0 0 24 24"><path d="M12 1.200c2.200 4.200 5 7.700 8.400 10.800-3.400 3.100-6.200 6.600-8.400 10.800C9.800 18.600 7 15.100 3.600 12 7 8.900 9.800 5.400 12 1.200z"/></symbol>
-    <symbol id="sol-J" viewBox="0 0 24 24"><path d="M5 20.500C5 11 10 4.500 19.500 2.500c.6 7.500-3 13-10.300 14.200L7.300 20.500zM8.800 14.800l6.900-8.300-5.300 8z" fill-rule="evenodd"/></symbol>
-    <symbol id="sol-Q" viewBox="0 0 24 24"><path d="M3 19.500L1.800 9l5 4L12 5l5.200 8 5-4L21 19.500z"/><circle cx="12" cy="3.400" r="1.900"/><circle cx="1.900" cy="7.200" r="1.500"/><circle cx="22.100" cy="7.200" r="1.500"/></symbol>
-    <symbol id="sol-K" viewBox="0 0 24 24"><path d="M3.500 20.500v-3h17v3zM3.500 16L1.500 7.500l5.700 3.200L10.500 6h3l3.300 4.700 5.700-3.200-2 8.500zM11.200 1h1.600v1.500h1.500v1.600h-1.500V6h-1.600V4.100H9.700V2.500h1.500z"/></symbol>
   </defs></svg>
   <header class="pulse-bar">
     <h2 id="solitaire-title" tabindex="-1">Solitaire</h2>
