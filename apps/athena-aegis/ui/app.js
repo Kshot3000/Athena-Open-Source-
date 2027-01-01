@@ -20,7 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
-import { asksOwnLife, justTalking, onlyDoubts, thinkingFor, withTalkNote } from "./just-talk.mjs";
+import { asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -6793,7 +6793,7 @@ async function sendMessage(options={}){
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
   if(marketsRequest){const mt=current();if(mt&&await handleMarketsRequest(marketsRequest,content,mt,options))return;}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){await handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
@@ -6899,7 +6899,8 @@ async function sendMessage(options={}){
   const ownLines=baseMessages.filter(m=>m.role==="user").map(m=>m.content);
   // TALK-STEADY-1: in the middle of plain talk no other chat is called up. "I miss him already", about a boyfriend, brought back the line
   // about the dog, and made her read everything again (34 s on a PC without a graphics card).
-  const midTalk=ownLines.length>0&&justTalking(content,ownLines);
+  // Nor by "what do I tell him", which says nothing without the lines before it.
+  const midTalk=ownLines.length>0&&!asksOwnLife(content)&&(justTalking(content,ownLines)||leansBack(content));
   const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(midTalk?[]:pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
@@ -7049,6 +7050,10 @@ async function sendMessage(options={}){
       // "Are you sure?" is for her to think about again, not a reason to ask for the internet.
       if(decision.decision==="ask"&&needsInternet(decision)&&onlyDoubts(content)){
         exchanges.push({call:answer.tool_call,text:"Nothing is looked up for this. Go through your last answer once more yourself, and say in one or two sentences if it holds.",state:"refused"});continue;
+      }
+      // "I mean the interview tomorrow" is no reason to ask for the internet either: they told her something.
+      if(decision.decision==="ask"&&needsInternet(decision)&&onlyTold(content)){
+        exchanges.push({call:answer.tool_call,text:"Nothing is looked up for this. They told you something. Answer them in one or two sentences from what you know.",state:"refused"});continue;
       }
       // What she knows of the owner is in her notes and in this chat. Nothing about it goes to a search page.
       if(decision.ok&&needsInternet(decision)&&asksOwnLife(content)){
