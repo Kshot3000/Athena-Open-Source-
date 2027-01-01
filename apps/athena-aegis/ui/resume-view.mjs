@@ -4,7 +4,7 @@
  * letter from the same plan as the PDF.
  */
 import { LOOKS, PAPERS, layoutResume } from "./resume-layout.mjs";
-import { pagePicture } from "./paper-draw.mjs";
+import { pagePicture, smallPage } from "./paper-draw.mjs";
 import { makePdf, makeWord, rulerFor, settledResume, unknownLetters } from "./resume-files.mjs";
 import { LIMITS, isEmpty, newJob, newSchool } from "./resume-store.mjs";
 import { betterPrompt, checkBetter } from "./resume-source.mjs";
@@ -27,7 +27,7 @@ export const fileName = (name, word = "Resume") => [String(name ?? "").replace(/
 export function createResumeView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-rs]")].map(node => [node.dataset.rs, node])), translate = host.translate ?? (text => text);
   const fields = [...root.querySelectorAll("[data-rs-field]")], looks = [...root.querySelectorAll("[data-rs-look]")], ways = [...root.querySelectorAll("[data-rs-way]")];
-  let ruler = null, wanted = 0, before = null, busy = false, asking = 0, kept = true, nameless = false;
+  let ruler = null, wanted = 0, small = 0, waiting = 0, before = null, busy = false, asking = 0, kept = true, nameless = false;
   const oneEach = () => ({ jobs: [newJob()], schools: [newSchool()] }), now = () => host.resume.now, make = (tag, name, text) => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; return node; };
   const button = (text, name, act) => { const node = make("button", name, text); node.type = "button"; node.addEventListener("click", act); return node; };
 
@@ -50,10 +50,17 @@ export function createResumeView(root, host) {
       ui.paper.animate([{ opacity: .62, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "ease-out" });
     ui.paper.replaceChildren(...pages.map((ops, at) => pagePicture(document, ops, { family: style.family, size: PAPERS[host.paper], label: empty ? "An example of a finished page" : pages.length > 1 ? `Page ${at + 1} of ${pages.length}` : "Your resume" })));
     if (empty) ui.paper.append(make("p", "rs-example", "An example. Yours appears here as you write.")); ui.paper.dataset.empty = String(empty);
+    // The three small ones follow when the fingers rest.
+    view.clearTimeout(waiting); waiting = view.setTimeout(() => { if (root.open) void drawSmall(); }, looks[0].querySelector(".rs-mini") ? 300 : 0);
   }
   const sample = () => Object.fromEntries(Object.entries(EXAMPLE).map(([field, value]) => [field, Array.isArray(value) ? value.map(one => Object.fromEntries(Object.entries(one).map(([key, text]) => [key, text.split("\n").map(line => translate(line)).join("\n")]))) : translate(value)]));
   const later = () => { wanted ||= view.requestAnimationFrame(drawPaper); };
   async function measureFor(look) { const got = await rulerFor(look).catch(() => null); if (look !== now().look) return; ruler = got; if (got) later(); else say("The page could not be drawn. Close it and open it again.", { tone: "error" }); }
+  /** DESK-3D-1: each look shows the top of this very resume in it. */
+  async function drawSmall() {
+    if (root.dataset.way !== "see" && view.matchMedia("(max-width:820px)").matches) return; const wish = ++small, resume = isEmpty(now()) ? sample() : now();
+    for (const one of looks) { const look = one.dataset.rsLook, measure = await rulerFor(look).catch(() => null); if (wish !== small || !measure) return; const page = smallPage(document, layoutResume(settledResume({ ...resume, look }), { paper: host.paper, measure, words: translate })[0], { family: LOOKS[look].family, size: PAPERS[host.paper], part: 1, name: "rs-mini" }); one.querySelector(".rs-mini")?.remove(); one.prepend(page); }
+  }
   function drawLook() { for (const one of looks) one.setAttribute("aria-pressed", String(one.dataset.rsLook === now().look)); }
 
   // ── The fields ──

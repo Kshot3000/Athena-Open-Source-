@@ -1,4 +1,5 @@
 # The test on a real PC and phone
+| 4.454 | Person | Open the Invoice maker with one paid and one unpaid invoice, press each row, then **Mark as paid**. Open the Resume maker, write a name, try the three looks. The same on a phone ([INVOICES.md](INVOICES.md)) | The page lies in a blue leather folder with four gold corners. Each row shows its own page and a small thing: envelope, clock, seal or pencil. The seal comes onto the folder when paid. The looks show your own name. Nothing covers a word |
 
 Everything here has passed its tests in a Linux container, much of it with the
 real models. This list holds only what a container **cannot** prove: Windows

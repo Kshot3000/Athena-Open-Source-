@@ -42,8 +42,8 @@ async function proof([size, options]) {
   const words = await paper(); for (const text of [name, "ann@example.com  |  555 0100  |  Springfield", "EXPERIENCE", "Trained 3 new employees", "Dishwasher", "High school diploma", "Cash register, Spanish", "Volunteer at the animal shelter"]) assert.ok(words.includes(text), text);
   await tap(`${job(2)} .rs-two > button`); await told("The job is gone."); assert.equal((await kept()).jobs.length, 1); await press("back"); assert.equal((await kept()).jobs[1].role, "Dishwasher");
 
-  // Seen in each look, and saved.
-  await see(); for (const look of ["classic", "bold", "modern"]) { await tap(`#resume [data-rs-look=${look}]`); await page.waitForTimeout(250); assert.ok((await paper()).includes("Dishwasher")); await inside(look); await shot(`${size}-${look}`); }
+  // Seen in each look, and saved. DESK-3D-1: each look shows the top of this resume.
+  await see(); await page.waitForFunction(name => [...document.querySelectorAll("#resume .rs-mini")].filter(one => one.textContent.includes(name)).length === 3, name); for (const look of ["classic", "bold", "modern"]) { await tap(`#resume [data-rs-look=${look}]`); await page.waitForTimeout(250); assert.ok((await paper()).includes("Dishwasher")); await inside(look); await shot(`${size}-${look}`); }
   await press("pdf"); await told("Saved. This is the file to send."); assert.equal(saved.at(-1).name, `${name}, Resume.pdf`); const pdf = Buffer.from(saved.at(-1).data, "base64"); assert.equal(pdf.subarray(0, 5).toString(), "%PDF-"); writeFileSync(join(folder, `${size}.pdf`), pdf);
   await press("word"); await told("Saved. You can change it in Word."); writeFileSync(join(folder, `${size}.docx`), Buffer.from(saved.at(-1).data, "base64")); assert.equal(saved.at(-1).name, `${name}, Resume.docx`);
   await write(); await page.fill(field("place"), "Łódź"); await see(); const before = saved.length; await press("pdf"); await page.waitForFunction(() => /these letters: Ł ź /.test(document.querySelector("#resume [data-rs=said]").textContent)); assert.equal(saved.length, before); await inside("letters");
