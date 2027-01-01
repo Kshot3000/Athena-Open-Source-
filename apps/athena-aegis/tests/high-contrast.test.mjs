@@ -13,7 +13,7 @@ test("the rule for white words keeps its exceptions in :where(), which weighs no
 });
 
 test("white paper, playing cards and colored cells keep their dark ink", () => {
-  for (const paper of [".studio-slide *", ".books[data-page=light] .books-words", ".studio-paper", ".docx-page", ".sb-head", ".sht-cell[style*=background-color]", ".sol-face *"]) assert.ok(white.includes(paper), paper);
+  for (const paper of [".studio-slide *", ".books[data-page=light] .books-words", ".studio-paper", ".docx-page", ".sb-head", ".sht-cell[style*=background-color]", ".sol-face *", ".who-face", ".pdf-pad"]) assert.ok(white.includes(paper), paper);
 });
 
 test("a pressed button is dark on gold, and a button that shows a color keeps it", () => {

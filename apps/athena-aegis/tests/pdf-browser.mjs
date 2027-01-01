@@ -52,6 +52,8 @@ try {
       const at0 = (await page.locator(at("list")).boundingBox()).y; assert.equal(await page.isVisible(at("word")), false); await press("more"); assert.equal(await page.getAttribute(at("more"), "aria-expanded"), "true"); await inside(); await shot("phone-more"); await page.click(thumb(1)); assert.equal(await page.isVisible(at("word")), false); await page.click(thumb(1)); assert.ok(Math.abs((await page.locator(at("list")).boundingBox()).y - at0) < 1); await press("more");
     }
     if (size === "pc") { assert.equal(await page.isVisible(at("over")), false); await press("more"); }
+    // NO-SLIP-1: a file that was worked on takes a second press.
+    await press("over"); assert.equal(await page.getAttribute("#pdf", "data-state"), "all"); assert.match(await page.textContent("#pdf"), /once more to remove all pages/); await press("more");
     await press("over"); assert.equal(await page.getAttribute("#pdf", "data-state"), "none"); assert.equal(await page.getAttribute("#pdf", "data-more"), null); await press("close");
 
     // Asked for in the chat: the last page is there to be signed.
