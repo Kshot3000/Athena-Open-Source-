@@ -135,10 +135,10 @@ void main(){
  float clear=1.-moon.w*(1.-smoothstep(.96,1.02,length(at-moon.xy)/moon.z));
  c+=(vec3(.75,.90,1.)*(stars(far,size.y*.031)+.6*stars(far+91.,size.y*.018))*.72+vec3(.62,.76,1.)*stars(far+17.,size.y*.0085)*.34)*above*starry*clear;
  // The light of the hour, along the horizon behind the temple, and in the clouds over it.
- float up=.575-p.y,along=(at.x-dusk.w*size.x)/(size.x*.34);
- float side=exp(-along*along),glow=exp(-max(up,0.)*8.)*exp(min(up,0.)*6.)*(.07+.93*side);
+ float up=.530-p.y,along=(at.x-dusk.w*size.x)/(size.x*.34);
+ float side=exp(-along*along),glow=exp(-max(up,0.)*7.)*exp(min(up,0.)*5.)*(.07+.93*side);
  float cloud=bank(unit*vec2(.8,1.9)+vec2(.2,.0)-look*.012,.34,.0030),over=exp(-pow((up-.13)/(.17+.05*cloud),2.))*(.16+.84*side);
- vec3 hour=dusk.rgb*glow*(1.02+.55*cloud)+blush*over*(.50+.80*cloud);
+ vec3 hour=dusk.rgb*(glow*(1.22+.60*cloud)+.85*side*exp(-pow((up-.02)*8.5,2.)))+blush*over*(.50+.80*cloud);
  // It takes the place of the blue instead of lying on it, or gold on blue turns to mud.
  c=c*(1.-.85*clamp(max(hour.r,hour.b)*1.35,0.,1.))+hour+high*above;
  if(rare.x+rare.y>.004){
@@ -154,7 +154,7 @@ void main(){
  float beat=energy;
  // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
  vec4 m=card(farther,p+look*vec2(.0016,.0010),FAR);
- vec3 snow=m.rgb*m.rgb*(vec3(.68)+dusk.rgb*.9+blush*1.1+vec3(.02,.55,.32)*rare.x);
+ vec3 snow=m.rgb*m.rgb*(vec3(.68)+dusk.rgb*1.7+blush*1.1+vec3(.02,.55,.32)*rare.x);
  float air=.46+.50*smoothstep(.30,SEA-.03,p.y);
  c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);
  vec4 mist=clouds(p,lampAt,beat);

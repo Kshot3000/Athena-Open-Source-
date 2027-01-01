@@ -17,6 +17,7 @@ import { createFirstLight } from "./first-light.mjs";
 import { lightCards } from "./card-light.mjs";
 import { AWAKE, createNight, runOut } from "./night.mjs";
 import { under } from "./skies.mjs";
+import { createPhoneSky, stillOf } from "./phone-sky.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, goddessFrame, headPose, statuePose } from "./statue.mjs";
@@ -177,7 +178,9 @@ export function createOlympus(root, host) {
   if (simple) root.dataset.night = "still"; else { rekindle(sky, wakeNight); wakeNight(); }
   // SKY-HOUR-1: the light of the owner's real hour and tonight's Moon, read again every minute.
   let hour = PLAIN, hourNow = null, moon = null, skyAgain = () => {};
+  const phoneSky = simple ? createPhoneSky(root) : null;
   function readHour(read) {
+    if (phoneSky) return void phoneSky(stillOf(host.homeSky?.() ?? "outside", read()));
     hourNow = under(read(), host.homeSky?.() ?? "outside");
     // Without a running picture the sky changes at once, in one still frame.
     if (!running() || graphicsNow() === "light") { hour = hourNow; painted = false; if (!frame) draw(); }
@@ -188,7 +191,7 @@ export function createOlympus(root, host) {
   const moonlit = action("", () => host.moon?.(), "oly-moon");
   moonlit.hidden = true;
   her.append(moonlit);
-  if (!simple) void readSky({ place: host.skyPlace ?? (() => null) }).then(read => {
+  void readSky({ place: host.skyPlace ?? (() => null) }).then(read => {
     readHour(read); skyAgain = () => readHour(read);
     const again = () => { if (!document.hidden) readHour(read); };
     setInterval(again, 60_000); document.addEventListener("visibilitychange", again);
@@ -1215,5 +1218,5 @@ export function createOlympus(root, host) {
   }
   return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest, take, expect,
     /** Another sky was chosen (SKIES-1). */
-    changeSky: () => skyAgain(), get hasSky() { return Boolean(night) && !night.lost; } };
+    changeSky: () => skyAgain(), get hasSky() { return simple || Boolean(night) && !night.lost; } };
 }

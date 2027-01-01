@@ -53,5 +53,6 @@ shader, not pictures, and cost nothing while another sky is shown.
 Every word on the home screen must have a contrast of 4.5 or more on every sky;
 `tests/skies-browser.mjs` measures it (4.7 or more on 2026-12-28). With
 `pictures` as its last word it also draws the small pictures of the page again.
-A phone keeps its still night and does not show the row. Not yet seen on a real
+A phone shows a still picture of each sky, and "Like outside" changes with the
+hour there too (`ui/phone-sky.mjs`). Not yet seen on a real
 PC with a graphics card (row 4.320 in PC_TEST.md).

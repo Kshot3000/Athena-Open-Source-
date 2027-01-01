@@ -5960,7 +5960,6 @@ export default {
   "The sky on the home screen follows your real day again.": "Le ciel de l’écran d’accueil suit de nouveau votre vraie journée.",
   "The sky on the home screen is “{}” now.": "Le ciel de l’écran d’accueil est maintenant “{}”.",
   "Say “change the sky” to see the others.": "Dites “change the sky” pour voir les autres.",
-  "The sky behind the orb can be changed on a PC. On a phone it stays a still night.": "Le ciel derrière l’orbe se change sur un PC. Sur un téléphone, il reste une nuit immobile.",
   "This device cannot draw the living sky, so it stays a still night.": "Cet appareil ne peut pas dessiner le ciel vivant : il reste une nuit immobile.",
   "Choose the sky behind the home screen: the real one, stars, the Milky Way, northern lights, dawn or sunset": "Choisissez le ciel de l’écran d’accueil : le vrai, les étoiles, la Voie lactée, les aurores boréales, l’aube ou le coucher de soleil",
   "Eight to choose from, British and American": "Huit au choix, britanniques et américaines",

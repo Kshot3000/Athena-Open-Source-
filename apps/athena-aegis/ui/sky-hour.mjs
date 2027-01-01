@@ -65,7 +65,7 @@ export function hourOf(sky, near, morning) {
     // As bright as it is in a dark sky, for the skies of skies.mjs.
     full: rise(-.5, 5, Moon.alt),
     face: [near.east, near.pole, near.prime].flatMap(turn), sunward: turn(near.sun),
-    lit: Moon.lit, alt: Moon.alt, az: Moon.az, south: sky.place.lat < 0, phase: sky.moonPhase
+    sunAlt: sky.sunAlt, morning, lit: Moon.lit, alt: Moon.alt, az: Moon.az, south: sky.place.lat < 0, phase: sky.moonPhase
   };
 }
 

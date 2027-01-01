@@ -1,8 +1,8 @@
 /**
  * SKIES-1: the sky over Olympus on the home screen. As it comes, it follows the
  * owner's real day (sky-hour.mjs). The owner may keep one of five others there
- * instead. The Moon stays the real one in all of them. PC only: a phone shows
- * a still night. Drawn by night.mjs; the words on it are easy to read in every
+ * instead. The Moon stays the real one in all of them. A phone
+ * shows a still picture of each (phone-sky.mjs). Drawn by night.mjs; the words on it are easy to read in every
  * one (tests/skies-browser.mjs measures it).
  */
 import { PLAIN, lightOf } from "./sky-hour.mjs";
