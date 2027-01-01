@@ -80,6 +80,9 @@ export async function createUniverse(T, { renderer, camera, canvas, labels, phon
   const mapped = points({ ...lists[1], unit: 1, from: HOME, vertex: GALAXY_POINTS, turn: turned });
   const web = points({ ...webPoints(phone ? 26000 : 120000), wide: 4, unit: EDGE_LY, from: HOME, vertex: DUST_POINTS });
   const band = milkyWay(T, { equator, strength: 0.34, changed }); root.add(band);
+  // Deep blue and not black out to where the map ends. A thing in the scene and no clear color:
+  // the passes that make light glow turn a clear color into another one.
+  const night = add(new T.Mesh(new T.SphereGeometry(5, 16, 12), shader({ side: T.BackSide, depthTest: false, uniforms: { uOn: { value: 1 } }, vertexShader: "void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }", fragmentShader: "uniform float uOn; void main(){ gl_FragColor=vec4(vec3(0.0011,0.0029,0.0092)*uOn,1.0);\n#include <colorspace_fragment>\n}" })), -5);
   const behind = add(starfield(T, { phone, pixel }), -3);
 
   // ---- Galaxies: a painted disc, stars in the round, and a soft middle. ----
@@ -151,7 +154,7 @@ export async function createUniverse(T, { renderer, camera, canvas, labels, phon
   const put = (thing, from, unit) => { const f = look.far; thing.position.set((from[0] - look.at[0]) / f, (from[1] - look.at[1]) / f, (from[2] - look.at[2]) / f); if (unit !== undefined) thing.scale.setScalar(Math.max(unit / f, 1e-9)); return thing.position; };
   const on = (thing, much) => { thing.visible = much > 0.004; if (thing.visible && thing.material.uniforms?.uOn) thing.material.uniforms.uOn.value = much; return thing.visible; };
   function draw(level) {
-    const far = look.far, px = renderer.getPixelRatio(), out = near3(look.at, HOME), c = Math.cos(look.pitch); pixel.value = px; voice.value = level;
+    const far = look.far, px = renderer.getPixelRatio(); night.material.uniforms.uOn.value = 1 - rise(far, 2e7, 1.5e9); night.position.copy(camera.position); night.visible = far < 1.5e9; const out = near3(look.at, HOME), c = Math.cos(look.pitch); pixel.value = px; voice.value = level;
     camera.position.set(Math.sin(look.yaw) * c, Math.sin(look.pitch), Math.cos(look.yaw) * c); camera.lookAt(0, 0, 0); camera.near = 0.002; camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, (panel().right - panel().left) / 2, (panel().bottom - panel().top) / 2, canvas.clientWidth, canvas.clientHeight); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     const p = placeById(focus), inMilky = 1 - rise(near3(look.at, CENTER) + far, 4e4, 9e4), holeOn = p?.look.hole ? 1 - rise(far, p.size * 120, p.size * 2200) : 0;
     put(stars, HOME, 1); stars.material.uniforms.uFar.value = far; on(stars, (1 - rise(far, 1800, 16000)) * (1 - rise(near3(look.at, HOME), 1500, 4500)) * (1 - holeOn));

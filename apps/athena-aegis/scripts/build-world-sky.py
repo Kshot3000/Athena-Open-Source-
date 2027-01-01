@@ -70,7 +70,12 @@ def milky(name, band, size):
     c, d = band[r0 + 1, c0 % wide], band[r0 + 1, (c0 + 1) % wide]
     found = (a * (1 - fc) + b * fc) * (1 - fr) + (c * (1 - fc) + d * fc) * fr
     # Faint where the stars are few, and it never hides the Earth's own light.
-    return found * (0.05 + 1.15 * found.mean(2, keepdims=True)) * 0.44
+    # The tints are the ones of `spaceTint` in ui/stage-kit.mjs: blue at the edges, gold at the heart.
+    light = found.mean(2, keepdims=True)
+    ease = lambda a, b: (lambda n: n * n * (3 - 2 * n))(np.clip((light - a) / (b - a), 0, 1))
+    tint = np.array([0.46, 0.80, 1.70]) * (1 - ease(0.05, 0.24)) + np.array([1.16, 0.86, 1.10]) * ease(0.05, 0.24)
+    tint = tint * (1 - ease(0.20, 0.62)) + np.array([1.36, 0.98, 0.60]) * ease(0.20, 0.62)
+    return (found * (0.34 + 0.42 * np.exp(-light * 9) + 1.7 * light) * tint + np.array([0.0047, 0.0118, 0.0353])) * 0.22
 
 
 def side(name, band, where, mag, tint, size):

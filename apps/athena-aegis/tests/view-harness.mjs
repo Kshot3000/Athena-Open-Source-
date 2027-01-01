@@ -98,7 +98,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
     await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
-    return { context, page, errors, calls, shot: async name => { await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await looked(page, name); },
+    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await looked(page, name); return picture; },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
   };

@@ -65,7 +65,7 @@ export const cloud = steps => `#define OCT 4
 export const hole = steps => `#define OCT 4
   varying vec2 vUv; uniform vec3 uEye,uRight,uUp,uAhead,uUpright; uniform vec2 uView,uShift; uniform float uTime,uOn,uVoice; uniform mat3 uEquator; ${NOISE}
   MILKY
-  vec3 sky(vec3 d){ vec3 c=milky(d*uEquator); c*=(0.2+1.7*dot(c,vec3(0.33)))*0.4; vec3 g=d*90.0, i=floor(g); float s=h3(i+0.5); if(s>0.965){ vec3 o=vec3(h3(i+3.1),h3(i+7.7),h3(i+11.3))*0.6+0.2; float r=length(g-i-o); c+=mix(vec3(0.7,0.82,1.0),vec3(1.0,0.8,0.6),h3(i+21.0))*exp(-r*r*34.0)*(s-0.965)*46.0; } return c; }
+  vec3 sky(vec3 d){ vec3 c=milky(d*uEquator); c=spaceTint(c)*0.30; vec3 g=d*90.0, i=floor(g); float s=h3(i+0.5); if(s>0.965){ vec3 o=vec3(h3(i+3.1),h3(i+7.7),h3(i+11.3))*0.6+0.2; float r=length(g-i-o); c+=mix(vec3(0.7,0.82,1.0),vec3(1.0,0.8,0.6),h3(i+21.0))*exp(-r*r*34.0)*(s-0.965)*46.0; } return c; }
   vec4 disc(vec3 p, vec3 way){ float r=length(p); float on=smoothstep(2.7,3.4,r)*smoothstep(12.5,6.5,r); if(on<=0.0)return vec4(0.0); vec3 side=normalize(cross(uUpright,vec3(0.31,0.2,0.93))), other=cross(uUpright,side); float a=atan(dot(p,other),dot(p,side)), turn=a-uTime*2.4/pow(r,1.5);
     vec2 u=vec2(cos(turn),sin(turn)); float f=fbm(vec3(u*r*0.55,r*1.9)), band=fbm(vec3(u*0.7,r*4.2)); vec3 along=normalize(cross(uUpright,p)); float speed=0.72/sqrt(max(r-1.0,0.6)), beam=1.0/(1.0+speed*dot(along,way)); beam=pow(clamp(beam,0.4,2.4),3.0);
     float hot=pow(3.2/r,1.15); vec3 c=mix(vec3(1.0,0.36,0.09),vec3(1.0,0.83,0.58),clamp(hot*0.95+0.25*(beam-1.0),0.0,1.0)); float body=on*(0.25+1.35*f)*(0.55+0.8*band); return vec4(c*body*hot*beam*(1.35+uVoice),clamp(body*1.25,0.0,0.93)); }
