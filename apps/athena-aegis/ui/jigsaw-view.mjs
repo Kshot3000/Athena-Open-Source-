@@ -44,11 +44,23 @@ export function createJigsawView(root, host) {
     s.imageSmoothingQuality = "high"; s.drawImage(picture, -left, -up, F, at.high); s.lineWidth = 2; s.lineJoin = "round";
     s.translate(.9, .9); s.strokeStyle = "rgb(255 255 255/.5)"; s.stroke(path); s.translate(-1.8, -1.8); s.strokeStyle = "rgb(4 10 24/.55)"; s.stroke(path); sprites.set(id, made); return made;
   }
+  /** What makes a piece thick: its cut in gray board under the picture, with the shadow it throws. Drawn before the pictures of all that hang together. */
+  const DEEP = () => Math.max(1.5, Math.min(4.5, at.w * at.F * .035));
+  function side(id, x, y, { scale = 1, lifted = false } = {}) {
+    const deep = DEEP() * scale, { sharp } = at; c.save(); c.shadowColor = lifted ? "rgb(0 0 0/.6)" : "rgb(0 0 0/.62)"; c.shadowBlur = (lifted ? 20 : 5) * sharp; c.shadowOffsetX = (lifted ? 5 : 1.5) * sharp; c.shadowOffsetY = (lifted ? 13 : 3) * sharp;
+    c.translate(x - at.w * at.F * scale / 2, y - at.h * at.F * scale / 2 + deep); c.scale(scale, scale); c.fillStyle = "#6f5b42"; c.fill(paths[id]); c.shadowColor = "transparent"; c.translate(0, -deep / scale / 2); c.fillStyle = "#a08a68"; c.fill(paths[id]); c.restore();
+  }
   const stamp = (on, id, x, y, scale = 1) => { const made = sprite(id), wide = made.width / at.sharp * scale, high = made.height / at.sharp * scale; on.drawImage(made, x - wide / 2, y - high / 2, wide, high); };
   function lay(id) { const { cols } = game(); onLayer.setTransform(at.sharp, 0, 0, at.sharp, 0, 0); stamp(onLayer, id, (id % cols + .5) * at.w * at.F, (Math.floor(id / cols) + .5) * at.h * at.F); }
   const cellAt = index => { const lane = index % at.lanes, step = Math.floor(index / at.lanes), across = 6 + (lane + .5) * at.cell, along = 6 + (step + .5) * at.cell - roll; return at.wide ? [at.tray.x + across, along] : [along, at.tray.y + across]; };
   const farthest = () => Math.max(0, Math.ceil(waitingPieces().length / at.lanes) * at.cell + 12 - at.long);
   function outline(id, x, y, color, scale = 1) { c.save(); c.translate(x - at.w * at.F * scale / 2, y - at.h * at.F * scale / 2); c.scale(scale, scale); c.lineWidth = 3 / scale; c.lineJoin = "round"; c.strokeStyle = color; c.stroke(paths[id]); c.restore(); }
+
+  /** A place let into the wood: lined with felt, dark under its upper edge, lit at its lower one. */
+  function well(x, y, w, h, r, felt) {
+    c.save(); c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = felt; c.fill(); c.clip(); c.shadowColor = "rgb(0 0 0/.85)"; c.shadowBlur = 12 * at.sharp; c.shadowOffsetY = 4 * at.sharp; c.shadowOffsetX = 2 * at.sharp; c.beginPath(); c.rect(x - 40, y - 40, w + 80, h + 80); c.roundRect(x, y, w, h, r); c.fillStyle = "#000"; c.fill("evenodd"); c.restore();
+    c.beginPath(); c.roundRect(x, y, w, h, r); c.lineWidth = 1.5; c.strokeStyle = "rgb(233 189 98/.75)"; c.stroke();
+  }
 
   function later() { frame ||= view.requestAnimationFrame(now => { frame = 0; paint(now); }); }
   function paint(now) {
@@ -57,8 +69,8 @@ export function createJigsawView(root, host) {
     // Where things are drawn, for the proof in tests/jigsaw-browser.mjs.
     ui.board.dataset.spots = JSON.stringify({ x: at.x, y: at.y, F, wide: at.wide, tray: at.wide ? tray.x : tray.y, lanes: at.lanes, cell: at.cell, roll });
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, W, H);
-    c.fillStyle = "rgb(10 29 64/.55)"; c.fillRect(at.x, at.y, F, high); c.globalAlpha = look ? .5 : .1; c.drawImage(picture, at.x, at.y, F, high); c.globalAlpha = 1; c.lineWidth = 1.5; c.strokeStyle = "rgb(143 196 255/.45)"; c.strokeRect(at.x - .75, at.y - .75, F + 1.5, high + 1.5);
-    c.drawImage(layer, at.x, at.y, layer.width / sharp, layer.height / sharp);
+    well(at.x - 5, at.y - 5, F + 10, high + 10, 7, "rgb(13 32 74)"); c.globalAlpha = look ? .55 : .13; c.drawImage(picture, at.x, at.y, F, high); c.globalAlpha = 1;
+    c.save(); c.shadowColor = "rgb(0 0 0/.7)"; c.shadowBlur = 4 * sharp; c.shadowOffsetX = sharp; c.shadowOffsetY = 2.5 * sharp; c.drawImage(layer, at.x, at.y, layer.width / sharp, layer.height / sharp); c.restore();
     if (finale) {
       const part = Math.min(1, (now - finale) / 1700); c.globalAlpha = Math.min(1, part * 1.6); c.drawImage(picture, at.x, at.y, F, high); c.globalAlpha = 1;
       if (part < 1) { c.save(); c.beginPath(); c.rect(at.x, at.y, F, high); c.clip(); const spot = at.x - high + (F + high * 2) * part, light = c.createLinearGradient(spot, 0, spot + F * .3, F * .12); light.addColorStop(0, "rgb(255 255 255/0)"); light.addColorStop(.5, "rgb(255 250 230/.55)"); light.addColorStop(1, "rgb(255 255 255/0)"); c.fillStyle = light; c.fillRect(at.x, at.y, F, high); c.restore(); more = true; }
@@ -67,15 +79,16 @@ export function createJigsawView(root, host) {
     for (const [id, since] of flashes) { const part = (now - since) / 420; if (part >= 1) { flashes.delete(id); continue; } const [x, y] = middle(id); c.save(); c.translate(x - at.w * F / 2, y - at.h * F / 2); c.fillStyle = `rgb(255 246 214/${.6 * (1 - Math.max(0, part))})`; c.fill(paths[id]); c.restore(); more = true; }
     if (hint !== null) { const w = at.w * F, h = at.h * F; outline(hint, at.x + (hint % cols + .5) * w, at.y + (Math.floor(hint / cols) + .5) * h, GOLD); }
     // The tray, and what waits in it.
-    c.beginPath(); c.roundRect(tray.x, tray.y, tray.w, tray.h, 16); c.fillStyle = "rgb(6 20 46/.72)"; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgb(143 196 255/.28)"; c.stroke();
-    c.save(); c.clip(); const list = waitingPieces();
-    for (const [index, id] of list.entries()) { const [x, y] = cellAt(index); if (x < -at.cell || y < -at.cell || x > W + at.cell || y > H + at.cell) continue; stamp(c, id, x, y, at.small); if (id === hint) outline(id, x, y, BLUE, at.small); if (id === chosen) outline(id, x, y, "#fff", at.small); }
+    well(tray.x, tray.y, tray.w, tray.h, 14, "rgb(9 24 57)");
+    c.save(); c.beginPath(); c.roundRect(tray.x, tray.y, tray.w, tray.h, 14); c.clip(); const list = waitingPieces();
+    for (const [index, id] of list.entries()) { const [x, y] = cellAt(index); if (x < -at.cell || y < -at.cell || x > W + at.cell || y > H + at.cell) continue; side(id, x, y, { scale: at.small }); stamp(c, id, x, y, at.small); if (id === hint) outline(id, x, y, BLUE, at.small); if (id === chosen) outline(id, x, y, "#fff", at.small); }
     const far = farthest(); if (far) { const thumb = Math.max(36, at.long * at.long / (far + at.long)), along = 6 + (at.long - thumb - 12) * roll / far; c.beginPath(); if (at.wide) c.roundRect(W - 6, along, 3, thumb, 2); else c.roundRect(along, H - 6, thumb, 3, 2); c.fillStyle = "rgb(190 222 255/.6)"; c.fill(); }
     c.restore();
     // What lies on the table, the last one touched on top.
     const lifted = drag?.group ?? (carried ? piece(chosen).group : null);
-    for (const one of pieces.filter(({ where }) => where === "table").sort((a, b) => (tops.get(a.group) ?? 0) - (tops.get(b.group) ?? 0))) {
-      const [x, y] = middle(one.id); c.save(); if (one.group === lifted) { c.shadowColor = "rgb(0 0 0/.65)"; c.shadowBlur = 16 * sharp; c.shadowOffsetY = 7 * sharp; } else { c.shadowColor = "rgb(0 0 0/.5)"; c.shadowBlur = 4 * sharp; c.shadowOffsetY = 1.5 * sharp; } stamp(c, one.id, x, y); c.restore();
+    const lying = new Map(); for (const one of pieces.filter(({ where }) => where === "table").sort((a, b) => (tops.get(a.group) ?? 0) - (tops.get(b.group) ?? 0))) lying.set(one.group, [...lying.get(one.group) ?? [], one]);
+    for (const [group, held] of lying) {
+      for (const { id } of held) side(id, ...middle(id), { lifted: group === lifted }); for (const { id } of held) stamp(c, id, ...middle(id));
     }
     for (const id of new Set([hint, chosen])) if (id !== null && piece(id).where === "table") outline(id, ...middle(id), id === hint ? BLUE : "#fff");
     if (more) later();

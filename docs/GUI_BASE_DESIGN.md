@@ -801,6 +801,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   same points, and a `cup` at the end.
 - A flash card is paper in front and blue with a gold frame behind, drawn in CSS, and lies on
   the cards that are left (`data-pile`).
+- The Jigsaw lies on `desk` too (JIGSAW-3D-1). `well()` lets the felt and the tray into the
+  wood and `side()` makes a piece thick; the sides of all that hang together are drawn before
+  their pictures, or an edge would show between two joined pieces.
+- The Family tree has enamel cards and marbles on the page only (TREE-3D-1): a saved picture
+  cannot reach those gradients, so `NIGHT` in `ui/family-chart.mjs` keeps plain colors.
 
 ## The first minute (WELCOME-1)
 
