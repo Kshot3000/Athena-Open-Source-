@@ -22,7 +22,7 @@ export function aboutNow({ state, brain_on: on, runtime_source: source }, { phon
 
 /**
  * @param {HTMLDialogElement} root
- * @param {{ phone: boolean, model(): object, starting(): boolean, version(): Promise<string|null>, ready(): void }} host
+ * @param {{ phone: boolean, model(): object, starting(): boolean, version(): Promise<string|null>, ready(): void, agreement(): void }} host
  */
 export function createAboutView(root, host) {
   const part = Object.fromEntries([...root.querySelectorAll("[data-about]")].map(node => [node.dataset.about, node]));
@@ -41,5 +41,6 @@ export function createAboutView(root, host) {
   };
   part.close.addEventListener("click", () => root.close());
   part.missing.addEventListener("click", () => { root.close(); host.ready(); });
+  part.agreement.addEventListener("click", () => { root.close(); host.agreement(); });
   return { draw, open() { draw(); void readVersion(); if (!root.open) root.showModal(); } };
 }

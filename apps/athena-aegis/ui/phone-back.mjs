@@ -24,6 +24,8 @@ export function goBack(doc, { menu, home }) {
   if (dialog) {
     // The door to a locked profile cannot be put away.
     if (dialog.classList.contains("who-door")) return false;
+    // Nor the agreement, as long as it waits for an answer.
+    if (dialog.id === "agreement" && dialog.querySelector("[data-agree=close]").hidden) return false;
     // The same question the Escape key asks: a view may close a part of itself.
     const Ask = doc.defaultView.Event;
     if (dialog.dispatchEvent(new Ask("cancel", { cancelable: true }))) { const out = wayOut(dialog); if (out) out.click(); else dialog.close(); }
