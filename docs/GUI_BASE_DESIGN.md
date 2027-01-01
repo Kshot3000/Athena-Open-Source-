@@ -451,6 +451,11 @@ Proof: `tests/ask-part-browser.mjs`.
   that have at least half of them as whole words are shown, never a chat. What
   she only answers, with no page of its own ("no sound", "gift ideas"), stands
   in `SAYINGS`, and a test makes sure that the app itself answers each of them.
+- FIND-OWN-1: the everyday words of the five other languages stand in
+  `ui/findwords/<language>.mjs`, read after the start and only in that language,
+  for Find and for Explore. `WORDS` are other words for a thing, `MEANT` a word
+  that means one thing first, `SMALL` the words that say nothing. A new page
+  gets a few words there too.
 - A line out of view is not styled or laid out (`content-visibility`), so
   opening Find costs what the screen shows, not what the list holds.
 - The first line is the best match, stands on a lighter ground, and Enter opens

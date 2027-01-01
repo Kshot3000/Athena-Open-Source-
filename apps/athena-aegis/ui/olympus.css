@@ -612,7 +612,9 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-ask{position:relative;display:flex;align-items:center;gap:var(--a-gap-2);padding:calc(var(--a-u)*.42);border-radius:calc(var(--a-u)*1.9);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);transition:border-color var(--a-quick)}
 .oly-ask:focus-within{border-color:var(--a-light)}
 .oly-ask textarea{flex:1;min-width:0;min-height:var(--a-tap);max-height:min(30vh,240px);padding:calc((var(--a-tap) - 1.45em)/2) var(--a-gap-2);border:0;outline:none!important;background:none;color:var(--a-ink);font:400 var(--a-type-lead)/1.45 var(--a-face);resize:none;field-sizing:content}
-.oly-ask textarea::placeholder{color:var(--a-ink-3);white-space:nowrap}
+.oly-ask textarea::placeholder{color:var(--a-ink-3);white-space:nowrap;overflow:hidden}
+/* "Demandez à Athena" is longer than the field beside the orb on a phone. */
+@media (max-width:430px) {.oly-ask textarea:is(:lang(es),:lang(fr),:lang(pt))::placeholder{font-size:.77em;line-height:1.95}}
 .oly-ask .oly-button{flex:none}
 .oly-ask #send-button{background:var(--a-gold);border-color:var(--a-gold);color:var(--a-gold-ink)}
 .oly-ask #send-button:disabled{background:none;border-color:transparent;color:var(--a-ink-3);opacity:1;cursor:default}

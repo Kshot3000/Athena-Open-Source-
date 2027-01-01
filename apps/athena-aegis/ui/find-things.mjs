@@ -65,12 +65,15 @@ const MEANT = Object.freeze({ "nav-writer": "word", "nav-sheet": "excel", "nav-b
   "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history", "Around the house": "car", "nav-photos": "camera", "nav-graphs": "pie", "nav-wake": "wake hands" });
 
 // Every letter keeps its place, so a match in the folded text is one in the real text.
-const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
+export const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
 const plain = text => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 // "how do i make my text bigger" is about "text bigger".
 const ASIDE = new Set("make get change set turn put use where what's what are does it this be open show find go have more need see switch some any off out up".split(" "));
 const telling = words => { const left = words.filter(word => !ASIDE.has(word)); return left.length ? left : words; };
-const termsOf = query => telling(wordsOf(fold(query))).map(term => term.replace(/'s$/, "").replace(/'/g, " ").trim()).filter(Boolean);
+/** In English, and until the words in the owner's language are read. */
+const NONE = Object.freeze({ WORDS: {}, MEANT: {}, SMALL: "" });
+const without = (words, small) => { const gone = small && new Set(plain(small).split(" ")), left = gone ? words.filter(word => !gone.has(word)) : words; return left.length ? left : words; };
+export const termsOf = (query, small = "") => telling(without(wordsOf(fold(query)), small)).map(term => term.replace(/'s$/, "").replace(/'/g, " ").trim()).filter(Boolean);
 /** "photos" also finds a photo. */
 const forms = term => term.length > 3 && term !== "news" && /[^s]s$/.test(term) ? [term, term.slice(0, -1)] : [term];
 
@@ -123,21 +126,22 @@ function saidIn({ messages }, terms) {
 
 const ORDER = ["helper", "file", "photo", "session", "app", "setting", "say", "memory", "tool"];
 export const CHATS_FIRST = 5, MOST_FOUND = 120;
-const wordsFor = ({ ref }) => ref.say?.words ?? `${WORDS[ref.app?.target ?? ref.setting?.id] ?? ""} ${MORE[ref.setting?.id] ?? ""}`;
-const meantFor = ({ ref }) => MEANT[ref.say?.name ?? ref.app?.target ?? ref.setting?.id] ?? "";
+const wordsFor = ({ ref }, own) => { const id = ref.app?.target ?? ref.setting?.id; return ref.say?.words ?? `${WORDS[id] ?? ""} ${MORE[ref.setting?.id] ?? ""} ${own[id] ?? ""}`; };
+const meantFor = ({ ref }, own) => { const id = ref.say?.name ?? ref.app?.target ?? ref.setting?.id; return `${MEANT[id] ?? ""} ${own[id] ?? ""}`; };
 
 /**
  * What fits the search, the best first: [{ entity, said }]. `said` is the place
  * in a chat where the words stand. `inLanguage` gives a name in the owner's
- * language, so both names find it.
+ * language, so both names find it; `ownWords` the other words people who speak
+ * it use (findwords/, FIND-OWN-1).
  */
-export function findThings(entities, query = "", { inLanguage = text => text } = {}) {
-  const terms = termsOf(query), rank = new Map(ORDER.map((type, at) => [type, at]));
+export function findThings(entities, query = "", { inLanguage = text => text, ownWords = null } = {}) {
+  const own = ownWords?.() ?? NONE, terms = termsOf(query, own.SMALL), rank = new Map(ORDER.map((type, at) => [type, at]));
   if (!terms.length) return entities.map(entity => ({ entity, said: null })).toSorted((a, b) => rank.get(a.entity.type) - rank.get(b.entity.type));
   const look = judge => entities.flatMap((entity, place) => {
     const chat = entity.ref.kind === "session" ? entity.ref.thread : null;
     const both = text => { const own = inLanguage(text); return own === text ? text : `${text} ${own}`; };
-    const card = { name: plain(chat ? chat.title : both(entity.name)), more: plain(wordsFor(entity)), meant: plain(meantFor(entity)), line: chat ? " " : plain(both(entity.detail)) };
+    const card = { name: plain(chat ? chat.title : both(entity.name)), more: plain(wordsFor(entity, own.WORDS)), meant: plain(meantFor(entity, own.MEANT)), line: chat ? " " : plain(both(entity.detail)) };
     const marks = terms.map(term => judge(term, card)), left = terms.filter((term, at) => !marks[at]);
     if (!left.length) return [{ entity, said: null, worth: marks.reduce((sum, mark) => sum + mark, 0) / marks.length - (entity.type === "tool" ? 7 : 0), place }];
     const said = chat && judge === fits ? saidIn(chat, left) : null;

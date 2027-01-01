@@ -78,6 +78,74 @@ test("names in the owner's language are found as well as the English ones", () =
   assert.equal(names("kalender", [], { inLanguage })[0], "Calendar"); assert.equal(names("calendar", [], { inLanguage })[0], "Calendar");
 });
 
+test("people who read another language find things by their own everyday words (FIND-OWN-1)", async () => {
+  const FIRST = {
+    "de": {
+        "wecker": "Reminders",
+        "einkaufsliste": "Lists",
+        "landkarte": "Maps",
+        "termin": "Calendar",
+        "brief": "Writer",
+        "bild": "Photos",
+        "anwalt": "Law",
+        "mindmap": "Whiteboard",
+        "wie kann ich meine miete": "Bills",
+        "möbel": "Room planner",
+        "mobel": "Room planner"
+    },
+    "es": {
+        "traducir": "Translator",
+        "lista de la compra": "Lists",
+        "terremoto": "World",
+        "trabajo": "Resume maker",
+        "mapa mental": "Whiteboard",
+        "voz": "Voice",
+        "matematicas": "Lessons"
+    },
+    "fr": {
+        "réveil": "Reminders",
+        "reveil": "Reminders",
+        "liste de courses": "Lists",
+        "carte": "Maps",
+        "avocat": "Law",
+        "jeu": "Chess",
+        "programmer": "Coding blocks"
+    },
+    "it": {
+        "sveglia": "Reminders",
+        "lista della spesa": "Lists",
+        "tradurre": "Translator",
+        "calcio": "Sports and odds",
+        "voce": "Voice"
+    },
+    "pt": {
+        "remédio": "Reminders",
+        "convite": "Greeting cards",
+        "rota": "Maps",
+        "carta": "Writer",
+        "futebol": "Sports and odds"
+    }
+};
+  // None of these may find nothing.
+  const SOME = {
+    "de": "wecker|einkaufsliste|rezept|backen|wetter|nachrichten|aktien|landkarte|weg|stadtplan|wörterbuch|synonym|reim|übersetzen|dolmetscher|brief|bewerbung|lebenslauf|rechnung|tabelle|excel|präsentation|folien|bild|foto|foto bearbeiten|hintergrund entfernen|scannen|unterschreiben|pdf|passwort|qr code|schach|spiel|rätsel|kreuzworträtsel|klavier|gitarre|stimmgerät|musik|aufnahme|diktieren|termin|kalender|erinnerung|tabletten|gewicht|ausgaben|blutdruck|geld|gewohnheit|sport|training|liegestütze|bücher|hörbuch|lernen|mathe|hausaufgaben|vokabeln|kinder|alphabet|sterne|mond|planeten|erdbeben|flugzeug|anatomie|chemie|stammbaum|geburtstagskarte|einladung|plakat|flyer|einrichten|möbel|video|website|größere schrift|sprache|stimme|sicherung|datenschutz|löschen|update|dateien senden|handy|vertrag|anwalt|miete|notizen|gedächtnis|schlafen|entspannen|atmen|fußball|ergebnisse|glücksrad|metronom|noten|lieder|licht|heizung|programmieren|mindmap|recherche",
+    "es": "alarma|lista de la compra|receta|cocinar|tiempo|clima|noticias|acciones|mapa|ruta|diccionario|sinónimo|rima|traducir|intérprete|carta|currículum|trabajo|factura|hoja de cálculo|excel|presentación|diapositivas|imagen|foto|editar foto|quitar fondo|escanear|firmar|pdf|contraseña|código qr|ajedrez|juego|crucigrama|piano|guitarra|afinador|música|grabar|dictar|cita|calendario|recordatorio|pastillas|peso|gastos|dinero|hábito|ejercicio|entrenamiento|libros|aprender|matemáticas|deberes|niños|estrellas|luna|planetas|terremoto|avión|anatomía|química|árbol genealógico|tarjeta de cumpleaños|invitación|cartel|muebles|video|letra más grande|idioma|voz|copia de seguridad|privacidad|borrar|enviar archivos|teléfono|contrato|abogado|alquiler|notas|memoria|dormir|relajar|fútbol|resultados|partitura|luz|programar|mapa mental",
+    "fr": "réveil|liste de courses|recette|cuisine|météo|actualités|bourse|carte|itinéraire|dictionnaire|synonyme|rime|traduire|lettre|cv|emploi|facture|tableur|excel|présentation|diapositives|image|photo|modifier photo|supprimer fond|scanner|signer|pdf|mot de passe|qr|échecs|jeu|mots croisés|piano|guitare|accordeur|musique|enregistrer|dicter|rendez-vous|calendrier|rappel|médicaments|poids|dépenses|argent|habitude|sport|entraînement|livres|apprendre|maths|devoirs|enfants|étoiles|lune|planètes|séisme|avion|anatomie|chimie|arbre généalogique|carte anniversaire|invitation|affiche|meubles|vidéo|texte plus grand|langue|voix|sauvegarde|confidentialité|effacer|envoyer fichiers|téléphone|contrat|avocat|loyer|notes|mémoire|dormir|détente|foot|résultats|partition|lumière|programmer",
+    "it": "sveglia|lista della spesa|ricetta|cucinare|meteo|notizie|borsa|mappa|percorso|dizionario|sinonimo|rima|tradurre|lettera|curriculum|lavoro|fattura|foglio di calcolo|excel|presentazione|immagine|foto|modificare foto|togliere sfondo|scansionare|firmare|pdf|password|qr|scacchi|gioco|cruciverba|pianoforte|chitarra|accordatore|musica|registrare|dettare|appuntamento|calendario|promemoria|medicine|peso|spese|soldi|abitudine|ginnastica|allenamento|libri|imparare|matematica|compiti|bambini|stelle|luna|pianeti|terremoto|aereo|anatomia|chimica|albero genealogico|biglietto di auguri|invito|volantino|mobili|video|testo più grande|lingua|voce|backup|privacy|cancellare|inviare file|telefono|contratto|avvocato|affitto|note|memoria|dormire|rilassarsi|calcio|risultati|spartito|luce|programmare",
+    "pt": "alarme|lista de compras|receita|cozinhar|tempo|clima|notícias|ações|mapa|rota|dicionário|sinônimo|rima|traduzir|carta|currículo|emprego|fatura|planilha|excel|apresentação|imagem|foto|editar foto|remover fundo|digitalizar|assinar|pdf|senha|qr|xadrez|jogo|palavras cruzadas|piano|violão|afinador|música|gravar|ditar|compromisso|calendário|lembrete|remédio|peso|gastos|dinheiro|hábito|exercício|treino|livros|aprender|matemática|lição de casa|crianças|estrelas|lua|planetas|terremoto|avião|anatomia|química|árvore genealógica|cartão de aniversário|convite|cartaz|móveis|vídeo|texto maior|idioma|voz|backup|privacidade|apagar|enviar arquivos|celular|contrato|advogado|aluguel|notas|memória|dormir|relaxar|futebol|resultados|partitura|luz|programar"
+};
+  const ids = new Set([...tools.map(tool => tool.target), ...settings.map(({ id }) => id)]), pages = await (await import("node:fs/promises")).readFile(new URL("../ui/index.html", import.meta.url), "utf8");
+  for (const [code, first] of Object.entries(FIRST)) {
+    const { default: pack } = await import(`../ui/lang/${code}.mjs`), own = await import(`../ui/findwords/${code}.mjs`);
+    for (const id of [...Object.keys(own.WORDS), ...Object.keys(own.MEANT)]) assert.ok(ids.has(id) || pages.includes(`id="${id}"`), `${code}: ${id} is something she has`);
+    const look = query => findThings(olympusEntities({ threads: [], settings, sayings: [], apps: tools.filter(tool => tool.target && !settings.some(({ id }) => id === tool.target)), tools: tools.filter(tool => tool.runner), notes: [] }).entities, query,
+      { inLanguage: text => pack[text] ?? text, ownWords: () => own }).map(({ entity }) => entity.name);
+    for (const [query, name] of Object.entries(first)) assert.equal(look(query)[0], name, `${code}: ${query}`);
+    for (const query of SOME[code].split("|")) assert.ok(look(query).length, `${code}: ${query} finds something`);
+    assert.deepEqual(look("qwzxv"), [], code);
+  }
+});
+
 test("without a search the chats come first and the technical tools last", () => {
   const types = findThings(everything([said("a", "Trip", "x", "y")])).map(({ entity }) => entity.type);
   assert.equal(types[0], "session"); assert.equal(types.at(-1), "tool");
