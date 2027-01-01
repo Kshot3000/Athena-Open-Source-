@@ -4,6 +4,7 @@
 // The first line that fits wins. A sad or solemn day gets no picture, and what
 // no line knows gets none either: nothing is better than a wrong one.
 import { SHELVES, aisleOf } from "./list-aisles.mjs";
+import { foodThing } from "./food-things.mjs";
 const plan = name => `plan/${name}`;
 const THINGS = [
   // Nothing cheerful beside these. Faith is the owner's own matter: she draws nothing for it.
@@ -118,9 +119,20 @@ export function showThing(node, words, thing = thingFor(words)) { if (thing) { n
 export const plannedThings = () => [...new Set([...THINGS, ...PAID, ...TOLD, ...ALSO].map(([thing]) => thing).filter(Boolean))];
 
 // ANSWER-THINGS-1: what stands in a list of an answer about the owner's own day shows what it is about.
-const OF_ANSWER = { calendar: thingFor, reminder: thingFor, routine: thingFor, memory: words => first(words, TOLD, THINGS, ALSO), bills: paidThing, list: words => { const shelf = aisleOf(words); return shelf < 0 ? first(words, THINGS) : `./assets/shelves/${SHELVES[shelf]}.webp`; } };
+const OF_ANSWER = { calendar: thingFor, reminder: thingFor, routine: thingFor, memory: words => first(words, TOLD, THINGS, ALSO), bills: paidThing, list: words => { const shelf = aisleOf(words), food = foodThing(words); return food || (shelf < 0 ? first(words, THINGS) : `./assets/shelves/${SHELVES[shelf]}.webp`); } };
+// FOOD-3D-1: what goes into a dish, in whatever she writes: a list most of whose lines name a food, one thing a line.
+const COOKS = new Set(["", "exact", "cook"]);
+export function dressFood(node, least = 3) {
+  for (const list of node.querySelectorAll("ul:not(.md-tasks,[data-things])")) {
+    const lines = [...list.children]; if (lines.length < least || list.querySelector("ul,ol,p,pre")) continue;
+    const found = lines.map(item => { const words = item.textContent; return words.length < 110 ? foodThing(words) : ""; });
+    if (found.filter(Boolean).length < lines.length * .6) continue;
+    list.dataset.things = "true"; lines.forEach((item, at) => showThing(item, "", found[at]));
+  }
+}
 export function dressAnswer(node, source) {
-  const of = Object.hasOwn(OF_ANSWER, source ?? "") && OF_ANSWER[source]; if (!of) return;
+  if (COOKS.has(source ?? "")) return dressFood(node);
+  const of = Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;
   for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {
     // "Friday, 3 pm to 4 pm: Dentist" is about what stands behind the time.
     const found = [...list.children].map(item => { const words = item.textContent; return [item, of(words.slice(words.indexOf(": ") + 1))]; });

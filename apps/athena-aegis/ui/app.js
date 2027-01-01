@@ -95,7 +95,7 @@ import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editabl
 import { openPicture, otherFile } from "./document-source.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
-import { dressAnswer } from "./planned-things.mjs";
+import { dressAnswer, dressFood } from "./planned-things.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages, readInParts, readyWords } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
@@ -1019,7 +1019,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  dressAnswer(text,m.source);
+  if(m.role!=="user"&&!m.plain)dressAnswer(text,m.source);
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
   return text;
@@ -1229,6 +1229,8 @@ function fillStreamingDraft(text){
   if(p.writing?.text!==text)p.writing=createDraft(document,text);
   text.classList.add("md");
   p.writing.show(openLists(p.draft,p));
+  // FOOD-3D-1: the flour and the eggs come with their lines, not all at once at the end.
+  dressFood(text,p.recipe?1:3);
 }
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;

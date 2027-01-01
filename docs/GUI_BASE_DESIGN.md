@@ -975,6 +975,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   the others as small framed pictures, its name on an enamel plate. Cropping, hiding, cutting out and reading take the frame away, because places on the photo are counted from its edge.
 - A kind of place in Maps has its thing (MAP-3D-1, `placeThing(kind)` in map-source.mjs, `map_*` in pieces.py to assets/map): on the tiles, in the list, and large on the card. The city itself is
   royal blue with golden roads, lit windows and dark roofs (MAP-GLOW-1, `mapStyle`); a name of a place is never translated.
+- What goes into a dish or a basket is shown as itself (FOOD-3D-1, food-things.mjs, `release/abilities/food.py` to assets/food, 91 pieces): `foodThing(words)` knows it in six languages, the longest words win
+  ("chicken broth" is a pot), what has no piece is shown by its shelf. In recipes in the chat while she writes them (`dressFood`), in Cooking and on the shopping list.
 - An entry of the Calendar and a reminder have the thing they are about beside them (PLANNED-3D-1, planned-things.mjs, `plan_*` to assets/plan): `thingFor(words)` reads the words in
   six languages, the first line that fits wins. A funeral, an illness and matters of faith get none, nor does what no line knows: no picture is better than a wrong one. In the week
   a name comes before its picture: where both do not fit, the picture goes.

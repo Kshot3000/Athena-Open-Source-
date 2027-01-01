@@ -5,9 +5,11 @@
  * so how far along a list is can be seen without counting.
  */
 import { createRowDrag } from "./drag-rows.mjs";
+import { foodThing } from "./food-things.mjs";
 import { inLanguage } from "./language.mjs";
 import { AISLES, SHELVES } from "./list-aisles.mjs";
 import { pastedLines, splitItems } from "./list-words.mjs";
+import { showThing } from "./planned-things.mjs";
 import { FIRST, LAST, LIST_REFUSED, SHOPPING, TODO, refusal } from "./lists.mjs";
 
 const STAR = "M12 1.6c.8 6.3 2.300 7.900 10.400 10.400-8.100 2.500-9.600 4.100-10.400 10.400-.8-6.300-2.300-7.900-10.400-10.400 8.100-2.500 9.600-4.100 10.400-10.400z";
@@ -77,7 +79,7 @@ export function createListsView(root, host) {
     const row = make("li", "lists-item"), box = button("", () => cross(item, row, box), "lists-star"), words = make("div", "lists-words");
     box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!item.done)); box.append(star(), own(make("span", "sr-only", item.text)));
     if (writing === item.id) words.append(field("Change it", item.text, text => { if (text && refused([text])) { render(); return; } if (text && book().edit(item.id, text)) kept(); render(); }, 160));
-    else { const edit = own(button(item.text, () => write(item.id), "lists-text")); edit.title = ""; words.append(edit); }
+    else { const edit = own(button(item.text, () => write(item.id), "lists-text")); edit.title = ""; words.append(edit); if (list === SHOPPING) showThing(words, "", foodThing(item.text, false) || `./assets/shelves/${SHELVES[book().aisle(item)] ?? "other"}.webp`); }
     const off = button("×", () => { const next = row.nextElementSibling ?? row.previousElementSibling, at = next?.dataset.item; book().remove([item.id]); say("Taken off.", { undo: true }); kept(); focusOn(at); }, "lists-off"); off.setAttribute("aria-label", "Take it off");
     row.dataset.item = item.id; if (item.done) row.dataset.done = "true"; row.append(box, words);
     if (shelf) { const where = make("span", "lists-shelf", shelf); where.setAttribute("aria-hidden", "true"); row.append(where); }
