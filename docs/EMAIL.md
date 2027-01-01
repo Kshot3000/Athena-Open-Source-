@@ -41,6 +41,7 @@ Outlook.com and Hotmail accept only apps registered with Microsoft. That needs t
 - A letter is shown as plain words. Pictures, links and scripts in it never load, so its sender does not learn that it was opened.
 - To sum one up, the model gets that one letter, fenced off, in a request of its own with no tools. What it answers is shown as text without links.
 - Her draft is written from the owner's words and the subject line only, not from the letter being answered. With the letter in view, the bundled 4B model agreed to things the owner had not said.
+- In the chat each letter stands with its seal, its sender, subject and time apart from what Athena says of it (MAIL-CHAT-1). A press opens it in Email. After a restart the chat keeps the look, but no longer knows the letters, so a press does nothing then.
 - Answers about email are left out of what the model reads in later turns of the chat.
 - The full address is always shown. A warning appears when an answer would go to another domain than the sender's, or when the sender's name is itself a different address.
 
