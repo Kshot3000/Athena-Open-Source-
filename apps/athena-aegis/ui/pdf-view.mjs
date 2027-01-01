@@ -6,7 +6,7 @@
  */
 import { openPicture } from "./document-source.mjs";
 import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
-import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable } from "./pdf-hide.mjs";
+import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable, unseen } from "./pdf-hide.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { createTextReader, doubtful } from "./text-reader.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
@@ -423,7 +423,7 @@ export function createPdfView(root, host) {
   /** The typed letters of the page, and how much of it is covered by pictures. */
   async function lettersOn(page) {
     const { letters } = sources.get(page.source), sheet = sizeOf(page); if (letters[page.index]) return letters[page.index];
-    const { OPS } = await drawer(), list = await sheet.getOperatorList(), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height) };
+    const { OPS } = await drawer(), list = await sheet.getOperatorList(), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height), hidden: unseen(list, OPS) > .5 };
   }
   /** BLACKOUT-SCAN-1: the words in a picture of the page, read once by the text reader and then kept. */
   function seenOn(page) {
@@ -448,18 +448,20 @@ export function createPdfView(root, host) {
     };
     try {
       for (const page of list) {
-        const { text, notes } = await plainOf(page); if (mine !== looking) return; let scan = !bare(text), typed = [];
-        if (notes || bare(text) && (fewWords(text) || some && mayHave(text, wanted))) {
-          const on = await lettersOn(page); if (mine !== looking) return; if (some) typed = take(page, on.typed);
+        const { text, notes } = await plainOf(page); if (mine !== looking) return; let scan = !bare(text), typed = [], own = false;
+        if (notes || bare(text) && (some || fewWords(text))) {
+          const on = await lettersOn(page); if (mine !== looking) return; if (some && (notes || fewWords(text) || mayHave(text, wanted))) typed = take(page, on.typed);
           // Few words on a large picture, and words that can be read but not placed: what is seen there counts.
           if (fewWords(text) && on.share >= SCAN_SHARE || bare(text) && !bare(on.typed.map(each => each.text).join(""))) scan = true;
+          // SCAN-WORDS-1: the words a scanner laid under its picture can be misread, so the picture is read as well.
+          else if (on.hidden && on.share >= SCAN_SHARE && (kind || readable(wanted.words))) scan = own = true;
         }
-        if (scan) scans.push([page, typed]);
+        if (scan) scans.push([page, typed, own]);
       }
       if (some && scans.length && wanted.words && !kind && !readable(wanted.words)) blind = scans.length;
-      else if (some) for (const [at, [page, typed]] of scans.entries()) {
-        if (failed > 1) { blind++; continue; } ui.found.textContent = scans.length === 1 ? "Reading the scanned page…" : `Reading scanned page ${at + 1} of ${scans.length}…`;
-        try { const seen = await seenOn(page); if (mine !== looking) return; take(page, seen.letters, typed); if (seen.hard) hard.push(list.indexOf(page) + 1); } catch (error) { if (mine !== looking) return; console.warn("pdf:", error); failed++; blind++; }
+      else if (some) for (const [at, [page, typed, own]] of scans.entries()) {
+        if (failed > 1) { blind += own ? 0 : 1; continue; } ui.found.textContent = scans.length === 1 ? "Reading the scanned page…" : `Reading scanned page ${at + 1} of ${scans.length}…`;
+        try { const seen = await seenOn(page); if (mine !== looking) return; take(page, seen.letters, typed); if (seen.hard) hard.push(list.indexOf(page) + 1); } catch (error) { if (mine !== looking) return; console.warn("pdf:", error); failed++; blind += own ? 0 : 1; }
       }
     } catch (error) { console.warn("pdf:", error); if (mine === looking) ui.found.textContent = "That could not be searched. Draw over it by hand."; return; }
     ui.blind.textContent = !blind ? "" : blind === list.length ? "I can't search here: the pages are pictures, such as a scan. Draw over the words by hand." : `I can't search ${blind} of the ${list.length} pages: they are pictures, such as a scan. Look at those yourself.`;

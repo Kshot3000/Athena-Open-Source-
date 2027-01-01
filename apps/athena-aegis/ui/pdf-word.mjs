@@ -8,6 +8,7 @@
  * come along as a picture, so nothing of the PDF is silently missing.
  */
 import { loadPdf, scrambled } from "./document-text.mjs";
+import { unseen } from "./pdf-hide.mjs";
 import { furniture, goesOn, join, most, partsOf, readPage } from "./pdf-layout.mjs";
 
 export const WORD_LIMITS = Object.freeze({ pages: 200, scans: 60, pictures: 200, side: 2200 });
@@ -113,7 +114,7 @@ async function lookAt(page, OPS) {
     const rows = value.split("\u2028").filter(row => row.trim()), size = Math.max(7, Math.min(11, Math.round(tall / Math.max(1, rows.length) * 1.4) / 2));
     rows.forEach((text, at) => pieces.push({ text, x0: box.x0 + 2, x1: box.x0 + 2 + text.length * size * .5, base: box.top + (at + .5) * tall / rows.length + .32 * size, size, font: "Arial", bold: false, italic: false, link: "" }));
   }
-  return { width: view.width, height: view.height, pieces, slanted, ...drawings(ops, OPS, turn) };
+  return { width: view.width, height: view.height, hidden: unseen(ops, OPS) > .5, pieces, slanted, ...drawings(ops, OPS, turn) };
 }
 
 /** What the text reader found in a picture of the page, as pieces with places. */
@@ -154,6 +155,8 @@ export async function readPdfPages(bytes, { scans = null, told = () => {}, alive
       if (seen && /[\p{L}\p{N}]/u.test(text) && !scrambled(text)) {
         const { across, uprights, slanted } = seen, parts = partsOf(seen), shown = figures(seen, parts, seen); Object.assign(made, { across, uprights, slanted });
         const inFigure = new Set(shown.flatMap(({ held }) => [...held])); made.parts = parts.filter(part => !inFigure.has(part));
+        // SCAN-WORDS-1: words a scanner laid under its picture were read from it.
+        if (seen.hidden) { made.scanned = true; scanned.push(number); }
         for (const box of [...seen.pictures.map(one => ({ ...one, x0: Math.max(0, one.x0), x1: Math.min(width, one.x1), top: Math.max(0, one.top), bottom: Math.min(height, one.bottom) })).filter(one => one.x1 - one.x0 > 10 && one.bottom - one.top > 10
           // Behind the words it is a background, and in a drawing it is drawn already.
           && !parts.some(part => within(one, part)) && !shown.some(other => touching(one, other, 0))), ...shown]) {
