@@ -10,6 +10,7 @@ import { SUBJECTS } from "../ui/lesson-courses.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), packs = ["de", "es", "fr", "it", "pt"].map(code => [code, read(`lang/${code}.mjs`)]);
+const scenes = readFileSync(new URL("../release/abilities/scenes.py", import.meta.url), "utf8");
 const view = id => html.match(new RegExp(`<dialog id="${id}"[\\s\\S]*?</dialog>`))[0];
 const known = text => { for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`); };
 
@@ -18,8 +19,8 @@ test("each of the six has its picture, and it is a small file", () => {
     assert.ok((where === html ? view(id) : where).includes(`./assets/start/${name}.webp`), id);
     const file = new URL(`../ui/assets/start/${name}.webp`, import.meta.url); assert.ok(existsSync(file), name); assert.ok(statSync(file).size < 130_000, `${name}: ${statSync(file).size} bytes`);
   }
-  // Made again by one command, which names them all.
-  assert.match(readFileSync(new URL("../release/ability_pictures.mjs", import.meta.url), "utf8"), /CLEAR=1 .*cook lists track home room map lessons photos/);
+  // Each can be made again from its scene.
+  for (const name of ["cook", "room", "map", "lists", "track", "photos", "home", "lessons"]) assert.match(scenes, new RegExp(`@scene\\ndef ${name}\\(`), name);
 });
 
 test("Cook with me, In your room and Maps say what will happen, in every language", () => {
@@ -94,5 +95,5 @@ test("Voice recorder, Flash cards, Score keeper and Family tree open on their pi
   }
   for (const id of ["recorder", "family"]) { const steps = [...view(id).match(/<ol class="start-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([^<]+)<\/li>/g)]; assert.equal(steps.length, 4, id); steps.forEach(([, text]) => known(text)); }
   const ready = [...view("flash").matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small>/g)]; assert.equal(ready.length, 3); for (const [, name, line] of ready) { known(name); known(line); }
-  assert.match(readFileSync(new URL("../release/ability_pictures.mjs", import.meta.url), "utf8"), /CLEAR=1 .* recorder flash scores family/);
+  for (const name of ["recorder", "flash", "scores", "family"]) assert.match(scenes, new RegExp(`@scene\\ndef ${name}\\(`), name);
 });

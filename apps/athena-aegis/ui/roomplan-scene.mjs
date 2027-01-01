@@ -60,7 +60,7 @@ export function wallPieces(room, wall) {
 }
 
 export async function createRoomScene(canvas, { phone = false, motion = () => true, size, clear: bare = false } = {}) {
-  // `clear` leaves out what is behind the room, for the pictures of release/ability_pictures.mjs.
+  // `clear` leaves out what is behind the room, for a picture of it alone.
   const T = await import("./vendor/three/three-pulse.min.js"), renderer = new T.WebGLRenderer({ canvas, antialias: phone, alpha: bare, powerPreference: "high-performance", preserveDrawingBuffer: false });
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, .05, 120), house = new T.Group(), stars = starfield(T, { phone, many: phone ? 260 : 700, far: 60, seed: 41 }); if (!bare) scene.background = new T.Color("#050d1e"); scene.add(house, stars);

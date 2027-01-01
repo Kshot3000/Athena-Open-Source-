@@ -7,7 +7,7 @@
 import { createEta, packReady, percent, progressText, sizeText, timeText } from "./packs.mjs";
 import { WIKI_DATE, WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_FULL_DATE, WIKI_PACK, articleParts, readArticle, readHits, snippetText } from "./wiki-source.mjs";
 
-// Each has a picture in assets/topics (release/ability_pictures.mjs draws them).
+// Each has a picture in assets/topics (release/topic_pictures.mjs draws them).
 const START = [["Black hole", "black-hole"], ["Ancient Egypt", "ancient-egypt"], ["Octopus", "octopus"], ["Leonardo da Vinci", "leonardo-da-vinci"], ["Volcano", "volcano"], ["Northern lights", "northern-lights"], ["Samurai", "samurai"], ["Chocolate", "chocolate"]];
 /** A big first letter is two lines high, so only a longer opening gets one. */
 const LONG_OPENING = 170;
