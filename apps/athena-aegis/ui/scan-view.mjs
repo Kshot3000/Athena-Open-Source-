@@ -35,6 +35,7 @@ export function createScanner(make = () => new Worker(new URL("./scan-worker.mjs
  * @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
  * @param host.ask(file) hands the finished PDF to the chat, as if it had been attached there
  * @param host.phone whether the camera comes first, as it does in the hand
+ * @param host.work createKeptWork: where pages that are not saved yet stay when the app is closed
  * @param host.claimCamera() lets go of the camera elsewhere
  */
 export function createScanView(root, host, scanner = createScanner()) {
@@ -47,9 +48,31 @@ export function createScanView(root, host, scanner = createScanner()) {
   function say(text, tone = "") { window.clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text && !tone) saying = window.setTimeout(() => say(""), 9000); }
   const outline = (shape, list) => shape.setAttribute("points", (list ?? []).map(([x, y]) => `${x * 100},${y * 100}`).join(" "));
   const now = () => pages[at];
+  /**
+   * KEEP-WORK-1: pages that are not saved yet stay on the device. A phone closes an app it has put away, and
+   * somebody had photographed ten pages. Once they are saved as a PDF nothing more is kept here.
+   */
+  const put = new Set(), plainly = () => pages.length ? { look, pages: pages.map(({ id, photo: { width, height }, corners, sure, turn, look: own }) => ({ id, width, height, corners, sure, turn, look: own })) } : null;
+  let saved = "", coming = false;
+  function keepIt() {
+    if (!host.work || coming || pages.length && JSON.stringify(plainly()) === saved) return; saved = "";
+    for (const { id, photo } of pages) if (!put.has(id)) { put.add(id); void host.work.photo(id, photo.blob); }
+    host.work.changed(plainly);
+  }
+  function letGo() { saved = JSON.stringify(plainly()); put.clear(); host.work?.forget(); }
+  async function restore() {
+    const fine = page => Number.isSafeInteger(page?.id) && page.id > 0 && page.width > 0 && page.height > 0 && [0, 1, 2, 3].includes(page.turn) && LOOKS.includes(page.look) && Array.isArray(page.corners) && page.corners.length === 4 && page.corners.every(corner => Array.isArray(corner) && corner.length === 2 && corner.every(part => part >= 0 && part <= 1));
+    const was = host.work?.read(({ pages }) => pages.map(({ id }) => String(id))), all = (was?.pages ?? []).filter(fine).slice(0, MOST_PAGES); if (!all.length) return;
+    if (LOOKS.includes(was.look)) look = was.look; names = Math.max(names, ...all.map(({ id }) => id)); coming = true; busy++; if (root.open) say("Bringing back your pages…", "wait");
+    for (const { id, width, height, corners, sure, turn, look: own } of all) {
+      const blob = await host.work.file(id); if (!blob || !coming) continue; const page = { id, photo: { blob, width, height }, corners, sure: sure === true, turn, look: own, made: null, thumb: null };
+      try { await develop(page); } catch { continue; } if (!coming) break; put.add(id); pages.push(page); if (root.open && !stream && !edge) show("pages");
+    }
+    busy--; coming = false; if (root.open) { say(""); if (!stream && !edge) home(); }
+  }
   /** The four parts of the page: the start, the camera, the pages, and the edges of one. */
   function show(state) {
-    root.dataset.state = state; root.toggleAttribute("aria-busy", busy > 0); rest(false);
+    keepIt(); root.dataset.state = state; root.toggleAttribute("aria-busy", busy > 0); rest(false);
     // The last page can be brought back too, from the start.
     const place = pages.length ? tools : ui.start; if (ui.undo.parentNode !== place) place.append(ui.undo); ui.undo.hidden = !gone;
     if (state === "pages") render();
@@ -80,7 +103,7 @@ export function createScanView(root, host, scanner = createScanner()) {
     await develop(page); return page;
   }
   async function add(files) {
-    if (busy || !files.length) return; busy++; const mine = stay, first = pages.length; let trouble = "", unsure = [];
+    await back; if (busy || !files.length) return; busy++; const mine = stay, first = pages.length; let trouble = "", unsure = [];
     stopCamera(); home(); say("Looking for the edges…", "wait");
     try {
       for (const file of files) {
@@ -103,7 +126,7 @@ export function createScanView(root, host, scanner = createScanner()) {
   // ── The camera ─────────────────────────────────────────────
   function stopCamera() { live++; window.clearTimeout(timer); for (const track of stream?.getTracks() ?? []) track.stop(); stream = null; ui.video.srcObject = null; seen = null; taking = false; outline(ui.live, null); }
   async function camera() {
-    if (stream || busy) return; stopCamera(); const mine = live; say("Starting the camera…", "wait"); host.claimCamera();
+    await back; if (stream || busy) return; stopCamera(); const mine = live; say("Starting the camera…", "wait"); host.claimCamera();
     try {
       if (!window.navigator.mediaDevices?.getUserMedia) throw new window.DOMException("", "NotFoundError");
       // Small print needs every dot the camera has.
@@ -133,7 +156,7 @@ export function createScanView(root, host, scanner = createScanner()) {
     const mine = live; taking = true; ui.shoot.disabled = true; ui.view.dataset.flash = "";
     try {
       const picture = await window.createImageBitmap(ui.video), page = await take(picture, seen?.corners ?? null).finally(() => picture.close()); if (mine !== live && !root.open) return;
-      pages.push(page); at = pages.length - 1; gone = null; counted(); if (mine !== live) home();
+      pages.push(page); at = pages.length - 1; gone = null; keepIt(); counted(); if (mine !== live) home();
       if (!page.sure) ui.aim.textContent = "Taken, but I am not sure about its edges. You can set them afterwards.";
     } catch { if (mine === live) ui.aim.textContent = "That did not work. Try once more."; }
     finally { ui.shoot.disabled = false; delete ui.view.dataset.flash; window.setTimeout(() => { taking = false; }, 900); }
@@ -147,7 +170,7 @@ export function createScanView(root, host, scanner = createScanner()) {
     ui.sheet.width = picture.width; ui.sheet.height = picture.height; ui.sheet.getContext("2d").drawImage(picture, 0, 0); picture.close(); drawnOf = made; ui.sheet.style.setProperty("--wide", String(made.width / made.height));
   }
   function render() {
-    at = Math.max(0, Math.min(pages.length - 1, at)); const page = now(), many = pages.length > 1; root.toggleAttribute("aria-busy", busy > 0);
+    keepIt(); at = Math.max(0, Math.min(pages.length - 1, at)); const page = now(), many = pages.length > 1; root.toggleAttribute("aria-busy", busy > 0);
     ui.strip.hidden = !many; ui.earlier.hidden = ui.later.hidden = !many; ui.earlier.disabled = at === 0; ui.later.disabled = at === pages.length - 1; ui.undo.hidden = !gone;
     for (const each of looks) each.setAttribute("aria-pressed", String(each.dataset.scanLook === page?.look));
     ui.count.textContent = many ? "Page {} of {}".replace("{}", at + 1).replace("{}", pages.length) : "One page"; for (const each of [ui.save, ui.ask]) each.disabled = busy > 0 || !pages.length;
@@ -172,7 +195,7 @@ export function createScanView(root, host, scanner = createScanner()) {
   async function pdf() { return scansToPdf(await Promise.all(pages.map(async ({ made }) => ({ bytes: new Uint8Array(await made.blob.arrayBuffer()), width: made.width, height: made.height })))); }
   async function hand(over) {
     if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
-    try { await Promise.all(pages.map(({ work }) => work)); say(await over(scanName(), await pdf()) ? "Saved as a PDF." : ""); } catch { say("That could not be saved.", "error"); } finally { busy--; if (root.dataset.state === "pages") render(); }
+    try { await Promise.all(pages.map(({ work }) => work)); const done = await over(scanName(), await pdf()); if (done) letGo(); say(done ? "Saved as a PDF." : ""); } catch { say("That could not be saved.", "error"); } finally { busy--; if (root.dataset.state === "pages") render(); }
   }
 
   /** One page on or back. */
@@ -231,16 +254,18 @@ export function createScanView(root, host, scanner = createScanner()) {
   press("close", () => root.close());
   if (host.phone) { ui.choose.before(ui.camera); ui.camera.classList.add("scan-gold"); ui.choose.classList.remove("scan-gold"); }
   root.addEventListener("cancel", event => { if (event.target !== root) return; if (root.hasAttribute("data-rest")) { event.preventDefault(); rest(false); ui.dots.focus({ preventScroll: true }); } else if (edge) { event.preventDefault(); closeEdges(false); } else if (stream) { event.preventDefault(); finish(); } });
-  root.addEventListener("close", () => { stay++; stopCamera(); if (edge) { edge.picture?.close(); edge = null; } ui.loupe.hidden = true; say(""); show(pages.length ? "pages" : "none"); if (!busy && !pages.length) scanner.end(); });
+  root.addEventListener("close", () => { stay++; stopCamera(); if (edge) { edge.picture?.close(); edge = null; } ui.loupe.hidden = true; say(""); show(pages.length ? "pages" : "none"); host.work?.save(); if (!busy && !pages.length) scanner.end(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && stream) { stopCamera(); home(); say("The camera stopped because the app was hidden.", "note"); } });
   const pictures = list => [...list ?? []].filter(({ type }) => type.startsWith("image/")), takes = () => root.open && !stream && !edge;
   root.addEventListener("paste", event => { const files = takes() ? pictures(event.clipboardData?.files) : []; if (files.length) { event.preventDefault(); void add(files); } });
   root.addEventListener("dragover", event => { if ([...event.dataTransfer?.types ?? []].includes("Files")) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = takes() ? "copy" : "none"; } });
   root.addEventListener("drop", event => { event.preventDefault(); event.stopPropagation(); if (!takes()) return; const files = pictures(event.dataTransfer?.files); if (files.length) void add(files); else say("That is not a picture.", "error"); });
-  show("none");
+  show("none"); const back = restore();
 
   return {
     get isOpen() { return root.open; }, get count() { return pages.length; }, get at() { return at; },
+    /** Deleted on the Privacy page. */
+    forget() { coming = false; letGo(); pages = []; saved = ""; gone = null; at = 0; drawnOf = null; if (root.open) show("none"); },
     /** PAPER-TALK-1: what was said about the scans. @param wish from pagesNext, or { look } or { do: "edges" }  @returns what she says */
     said(wish) {
       if (!root.open) this.open(); if (wish.do === "add") { const more = pages.length ? ui.more : ui.choose; (host.phone ? pages.length ? ui.another : ui.camera : more).click(); return host.phone ? "Hold the phone over the next page." : "Choose the photo of the next page. If nothing opens, press Add photos."; }

@@ -24,6 +24,8 @@ export const KEPT = Object.freeze([
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
   { id: "writer", label: "The document you have open in Writer", keys: ["athena.writer.v1"], one: "document", many: "documents", open: "nav-writer" },
+  { id: "cook", label: "The recipe you are cooking, and your step", keys: ["athena.cook.v1"], one: "recipe", many: "recipes", open: "nav-cook" },
+  { id: "scan", label: "Pages you scanned and have not saved yet", keys: ["athena.scan.v1"], one: "scan", many: "scans", open: "nav-scan" },
   { id: "poster", label: "The poster you are making, with its photos", keys: ["athena.poster.v1"], one: "poster", many: "posters", open: "nav-poster" },
   { id: "cards", label: "The greeting card you are making", keys: ["athena.cards.v1"], one: "card", many: "cards", open: "nav-cards" },
   { id: "collage", label: "The collage you are making, with its photos", keys: ["athena.collage.v1"], one: "collage", many: "collages", open: "nav-collage" },
@@ -153,7 +155,7 @@ export function admitOnline(raw) {
 
 // FORGET-KIND-1: "delete all my bills". Her model would say "done" to it and nothing would be gone.
 const NAMED = [["bills", "bills?|subscriptions?"], ["habits", "habits?|streaks?"], ["invoices", "invoices?|receipts?"], ["lists", "lists"], ["calendar", "calendar|appointments|events|meetings on my calendar"], ["reminders", "reminders"], ["routines", "routines"], ["meetings", "meeting notes|notes from (?:my |the )?meetings|meetings"],
-  ["recordings", "recordings|voice notes|voice memos"], ["watches", "page watch(?:es)?|watched pages|(?:web)?pages you(?:'re| are)? watch(?:ing)?"], ["family", "family tree"], ["poster", "posters?|flyers?"], ["cards", "greeting cards?"], ["collage", "(?:photo )?collages?"], ["resume", "resumes?|cv"], ["flash", "flash ?-?cards|(?:card )?decks"], ["board", "whiteboards|boards|drawings"], ["beats", "beats"], ["roomplan", "room ?plans?|floor ?plans?|rooms"],
+  ["recordings", "recordings|voice notes|voice memos"], ["watches", "page watch(?:es)?|watched pages|(?:web)?pages you(?:'re| are)? watch(?:ing)?"], ["family", "family tree"], ["poster", "posters?|flyers?"], ["scan", "scans|scanned pages"], ["cards", "greeting cards?"], ["collage", "(?:photo )?collages?"], ["resume", "resumes?|cv"], ["flash", "flash ?-?cards|(?:card )?decks"], ["board", "whiteboards|boards|drawings"], ["beats", "beats"], ["roomplan", "room ?plans?|floor ?plans?|rooms"],
   ["studio", "slides|presentations|documents|spreadsheets"], ["lessons", "lessons|courses"], ["books", "books|reading history"], ["scores", "scores|score keeper"], ["skills", "skills"], ["workshop", "apps(?: and scripts)? you (?:built|made)"], ["jobs", "long jobs|reports"], ["sports", "teams"], ["markets", "watch ?list|stocks|stock list"], ["chess", "chess games?"],
   ["track", "journal|diary|expenses|spending|purchases|weights?|weigh-ins|sleep|water|workouts?|exercises?|medicines?|blood pressure|blood sugar"]].map(([kind, words]) => [kind, new RegExp(`^(?:${words})(?: (?:log|history|data|entries|list|book|readings|from (?:here|the app|athena)))?$`)]);
 /** @returns {{kind: string, name: string}|null} one sort of thing she keeps, all of it */

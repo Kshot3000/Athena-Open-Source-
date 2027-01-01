@@ -44,7 +44,7 @@ try {
 
     // A picture without a code, and a file that is no picture.
     await page.setInputFiles("#qr [data-qr=file]", { name: "wall.jpg", mimeType: "image/jpeg", buffer: Buffer.from(await photo(page, []), "base64") }); await page.waitForFunction(() => /no code in this picture/.test(document.querySelector("#qr [data-qr=read-said]").textContent)); assert.deepEqual(await cards(), []);
-    await page.setInputFiles("#qr [data-qr=file]", { name: "x.png", mimeType: "image/png", buffer: Buffer.from("no picture") }); await page.waitForFunction(() => /could not be opened/.test(document.querySelector("#qr [data-qr=read-said]").textContent));
+    await page.setInputFiles("#qr [data-qr=file]", { name: "x.png", mimeType: "image/png", buffer: Buffer.from("no picture") }); await page.waitForFunction(() => /is not a picture, whatever its name says/.test(document.querySelector("#qr [data-qr=read-said]").textContent));
 
     // The camera starts only on a press, stops by itself with the code, and stops with the page.
     await page.click("#qr [data-qr=camera]"); await page.waitForSelector("#qr [data-qr=video]:not([hidden])"); await page.waitForTimeout(400); await inside(); await shot(`${size}-camera`);

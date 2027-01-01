@@ -4756,6 +4756,8 @@ const forgetKept={
   sheet(){sheetView.forget();},
   writer(){writer.forget();},
   poster(){posterView.forget();void workFiles.clear("poster").catch(()=>{});},
+  cook(){kitchen.forget();},
+  scan(){scanView.forget();void workFiles.clear("scan").catch(()=>{});},
   cards(){cardsView.forget();void workFiles.clear("cards").catch(()=>{});},
   collage(){collageView.forget();void workFiles.clear("collage").catch(()=>{});},
   kids(){kidsView.forget();},
@@ -5312,7 +5314,10 @@ function recipeUnder(t,m){
 /** "Add eggs to my shopping list" is no question about the sauce. */
 // "And eggs" goes on after a list. "How much milk do I need" is about the pan, also right after one.
 const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists)||["add","undo"].includes(parseListAsk(said,current().messages.at(-1),lists)?.do)||parseReminderCommand(said,new Date()));};
+// KEEP-WORK-1: what is being made stays when the phone closes an app that was put away.
+const workFiles=createWorkFiles(who.active.id),unfinished=(tool,key)=>createKeptWork({storage:deviceStorage(),files:workFiles,tool,key});
 kitchen=createCookView($("cook"),{
+  work:unfinished("cook","athena.cook.v1"),
   now:()=>Date.now(),
   ask:(prompt,said)=>askAside(prompt,"off",said),leave:stopAside,
   speak:text=>speakInView(inLanguage(text)),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},speaking:()=>state.speechStream==="speaking",
@@ -5391,8 +5396,6 @@ const qrView=pageLater(()=>import("./qr-view.mjs"),({createQrView})=>createQrVie
     look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}}));
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
-// KEEP-WORK-1: what is being made stays when the phone closes an app that was put away.
-const workFiles=createWorkFiles(who.active.id),unfinished=(tool,key)=>createKeptWork({storage:deviceStorage(),files:workFiles,tool,key});
 const collageView=pageLater(()=>import("./collage-view.mjs"),({createCollageView})=>createCollageView($("collage"),{work:unfinished("collage","athena.collage.v1"),save:saveMadeFile,translate:inLanguage,phone:platform==="android"}),{count:0,look:{}});
 $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
 // POSTER-1: posters, flyers and signs. Nothing of them is stored or sent.
@@ -5682,7 +5685,7 @@ async function handleLawRequest(request,content,t,options={}){
 const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,saveMany,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true,pages:[]});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 // SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
-const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}),{count:0,at:-1});
+const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{work:unfinished("scan","athena.scan.v1"),save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}),{count:0,at:-1});
 $("nav-scan").addEventListener("click",()=>{closeMenu();scanView.open();});
 /** What her last answer wrote down or looked up, which is what "make that 15" means. */
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;

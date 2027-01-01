@@ -479,7 +479,8 @@ Proof: `tests/ask-part-browser.mjs`.
   somebody makes something must bring it back: the words of it in the person's
   storage, photos as the files they came from in the window's database
   `athena-work` (`ui/kept-work.mjs`, `unfinished(tool, key)` in app.js). Posters,
-  greeting cards and collages use it.
+  greeting cards, collages, scanned pages (until they are saved) and the kitchen
+  (for twelve hours) use it.
 - The page calls `host.work.changed(() => what to keep, or null)` from the same
   place that draws, `read()` once when it is made, `photo(id, file)` for each
   photo taken in, `save()` when it closes. Null means there is nothing worth
@@ -487,7 +488,8 @@ Proof: `tests/ask-part-browser.mjs`.
 - What is read back is checked like a stranger's file. A photo that is gone
   leaves its place empty.
 - The key stands in `KEPT` in `ui/privacy.mjs`, and `forgetKept` in app.js throws
-  the photos away too. Proof: `tests/kept-work-browser.mjs`.
+  the photos away too. Proofs: `tests/kept-work-browser.mjs`,
+  `kept-scan-browser.mjs`, `kept-cook-browser.mjs`.
 
 ## Questions about her own app (OWN-HOWTO-1)
 
