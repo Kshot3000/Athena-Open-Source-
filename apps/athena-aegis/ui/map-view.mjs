@@ -13,19 +13,27 @@ import { restAfter } from "./rest.mjs";
 import { createEta, progressText, sizeText } from "./packs.mjs";
 import { parseFind } from "./world-place.mjs";
 import { inLanguage } from "./language.mjs";
-import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "./map-source.mjs";
+import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, placeThing, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "./map-source.mjs";
 
 const HOME = new URL("./vendor/streets/", import.meta.url).href;
 const SIZES = [[5, "Center", "about 5 km around"], [15, "City", "about 15 km around"], [40, "Region", "about 40 km around"]];
 const TAPPED = ["pois", "places_locality", "places_subplace", "places_region", "places_country"];
 // What people look for around them, and the word the search knows it by.
-const KINDS = [["Food", "food"], ["Coffee", "coffee"], ["Groceries", "grocery"], ["Pharmacy", "pharmacy"], ["ATM", "atm"], ["Toilets", "toilet"], ["Parking", "parking"], ["Sights", "sight"]];
-const MODES = [["walk", "On foot"], ["bike", "By bike"], ["drive", "By car"]], NONE = { type: "FeatureCollection", features: [] };
+const KINDS = [["Food", "food", "restaurant"], ["Coffee", "coffee", "cafe"], ["Groceries", "grocery", "grocery"], ["Pharmacy", "pharmacy", "pharmacy"], ["ATM", "atm", "atm"], ["Toilets", "toilet", "toilets"], ["Parking", "parking", "parking"], ["Sights", "sight", "attraction"]];
+const MODES = [["walk", "On foot", "./assets/toys/shoe.webp"], ["bike", "By bike", "./assets/map/bike.webp"], ["drive", "By car", "./assets/plan/car.webp"]], NONE = { type: "FeatureCollection", features: [] };
+
+/** A piece of a wall at night: some windows lit, most of them dark. It repeats on every side of a house. */
+function litWindows(document) {
+  const side = 128, step = 16, canvas = Object.assign(document.createElement("canvas"), { width: side, height: side }), pen = canvas.getContext("2d");
+  for (let y = 0, n = 7; y < side; y += step) for (let x = 0; x < side; x += step) { n = n * 73 % 211; if (n % 5 > 1) continue; pen.fillStyle = n % 3 ? "#ffd98ae6" : "#fff1cce6"; pen.fillRect(x + 4, y + 4, 7, 8); }
+  return pen.getImageData(0, 0, side, side);
+}
 
 export function createMap(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-map]")].map(node => [node.dataset.map, node]));
   const make = (tag, className = "", words) => { const node = document.createElement(tag); if (className) node.className = className; if (words !== undefined) node.textContent = words; return node; };
   const button = (words, act) => { const node = make("button", "", words); node.type = "button"; node.addEventListener("click", act); return node; };
+  const withThing = (node, thing) => { node.style.setProperty("--thing", `url("${thing}")`); return node; };
   let areas = [], known = false, map = null, kit = null, loading = null, places = [], marks = [], turn = 0, rest = 0;
   let getting = false, target = null, km = 15, plan = null, busy = false, chosen = null, removing = "", street = "", spot = null, taps = 0;
   // Directions: both ends, how one travels, and the three ways once they are worked out.
@@ -54,23 +62,23 @@ export function createMap(root, host) {
     ui.sizes.hidden = ui.go.hidden = !target; ui.go.textContent = busy ? "Stop" : plan ? `Download ${sizeText(plan.bytes)}` : "Download"; ui.go.disabled = !busy && !plan; ui.meter.hidden = !busy; ui.where.disabled = ui.look.disabled = busy;
     ui.target.textContent = target ? `${target.name}${target.region ? `, ${target.region}` : ""}` : "Which place would you like to keep?"; ui.how.hidden = !!target;
     ui.head.textContent = places.length ? "Places" : "On this device"; ui.side.hidden = pick; ui.route.hidden = pick || going; ui.kinds.hidden = ui.head.parentElement.hidden = ui.list.hidden = going; ui.way.hidden = !going;
-    ui.list.replaceChildren(...(places.length ? places.map((p, i) => row(p.name, `${kindName(p.kind)} · ${far(p.from, p)} away`, p === chosen, () => choose(p), String(i + 1))) : areas.map(a => {
-      const item = row(a.name, `${a.km} km around · ${sizeText(a.bytes)} · ${a.places.toLocaleString("en-US")} places`, false, () => fly(a)), gone = button(removing === a.id ? "Tap again to remove" : "Remove", () => void remove(a)); gone.className = "map-gone"; gone.setAttribute("aria-label", `${gone.textContent}: ${a.name}`); item.append(gone); return item;
+    ui.list.replaceChildren(...(places.length ? places.map((p, i) => row(p.name, `${kindName(p.kind)} · ${far(p.from, p)} away`, p === chosen, () => choose(p), String(i + 1), placeThing(p.kind), !p.unnamed)) : areas.map(a => {
+      const item = row(a.name, `${a.km} km around · ${sizeText(a.bytes)} · ${a.places.toLocaleString("en-US")} places`, false, () => fly(a), "", "./assets/signs/map.webp", true), gone = button(removing === a.id ? "Tap again to remove" : "Remove", () => void remove(a)); gone.className = "map-gone"; gone.setAttribute("aria-label", `${gone.textContent}: ${a.name}`); item.append(gone); return item;
     })));
     ui.clear.hidden = !places.length; ui.card.hidden = !chosen || pick;
-    if (chosen) { ui.name.textContent = chosen.name; ui.kind.textContent = chosen.unnamed ? "" : kindName(chosen.kind); ui.street.textContent = street; ui.point.textContent = `${Math.abs(chosen.lat).toFixed(4)}° ${chosen.lat < 0 ? "S" : "N"}, ${Math.abs(chosen.lon).toFixed(4)}° ${chosen.lon < 0 ? "W" : "E"}`; ui.reach.setAttribute("aria-pressed", String(lit === chosen)); ui.me.setAttribute("aria-pressed", String(isHere(chosen))); }
+    if (chosen) { withThing(ui.card, placeThing(chosen.kind)); ui.name.translate = !!chosen.unnamed; ui.name.textContent = chosen.name; ui.kind.textContent = chosen.unnamed ? "" : kindName(chosen.kind); ui.street.textContent = street; ui.point.textContent = `${Math.abs(chosen.lat).toFixed(4)}° ${chosen.lat < 0 ? "S" : "N"}, ${Math.abs(chosen.lon).toFixed(4)}° ${chosen.lon < 0 ? "W" : "E"}`; ui.reach.setAttribute("aria-pressed", String(lit === chosen)); ui.me.setAttribute("aria-pressed", String(isHere(chosen))); }
     if (going) drawWay();
   }
   /** The directions panel: three ways to travel with their times, then every turn. */
   function drawWay() {
-    ui.modes.replaceChildren(...MODES.map(([id, name]) => { const got = ways[id], node = button("", () => { mode = id; drawWay(); void line(); }); node.append(make("strong", "", name), make("small", "", got?.steps ? timeText(got.seconds) : got ? "No way" : ends.from && ends.to ? "…" : "")); node.setAttribute("aria-pressed", String(id === mode)); node.disabled = !got?.steps; return node; }));
+    ui.modes.replaceChildren(...MODES.map(([id, name, thing]) => { const got = ways[id], node = withThing(button("", () => { mode = id; drawWay(); void line(); }), thing); node.append(make("strong", "", name), make("small", "", got?.steps ? timeText(got.seconds) : got ? "No way" : ends.from && ends.to ? "…" : "")); node.setAttribute("aria-pressed", String(id === mode)); node.disabled = !got?.steps; return node; }));
     const way = ways[mode]; ui.sum.dataset.tone = way?.error ? "error" : "";
     ui.sum.textContent = !ends.from || !ends.to ? "Type a place or an address, or tap the map and choose where to start and where to go." : !way ? "Working out the way…" : way.error ?? `${long(way.meters)} · ${timeText(way.seconds)}`;
     ui.steps.replaceChildren(...(way?.steps ?? []).map((step, at, all) => { const item = make("li"), look = button("", () => { const [lon, lat] = way.line[step.at]; root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); go(lat, lon, 16.6, 40); }); look.dataset.turn = step.turn.replace(" ", "-"); look.append(make("span", "", stepWords(step, all[at - 1])), ...stepAlong(step) ? [make("small", "", stepAlong(step))] : [], make("small", "", long(step.meters))); item.append(look); return item; }));
     if (way?.steps) ui.steps.append(make("li", "streets-arrive", `You arrive at ${ends.to.name}.`), make("li", "streets-caution", "Worked out on this device from the saved map. It knows no traffic, no closed roads and no turn bans, so go by the signs."));
     ui.steps.hidden = ui.listen.hidden = !way?.steps; ui.listen.textContent = reading ? "Stop reading" : "Read aloud"; ui.listen.hidden ||= !host.speak;
   }
-  function row(title, words, on, act, mark) { const item = make("li"), pick = button("", act); pick.className = "pulse-story"; if (mark) pick.dataset.mark = mark; pick.setAttribute("aria-pressed", String(on)); pick.append(make("strong", "", title), make("small", "", words)); item.append(pick); return item; }
+  function row(title, words, on, act, mark, thing, named) { const item = make("li"), pick = withThing(button("", act), thing), name = make("strong", "", title); name.translate = !named; pick.className = "pulse-story"; if (mark) pick.dataset.mark = mark; pick.setAttribute("aria-pressed", String(on)); pick.append(name, make("small", "", words)); item.append(pick); return item; }
 
   async function refresh() {
     if (!host.native()) { known = true; draw(); return; }
@@ -89,8 +97,8 @@ export function createMap(root, host) {
         if (!data.byteLength) throw Object.assign(new Error("Not on this device"), { status: 404 }); return { data };
       });
       const start = areas.at(-1);
-      map = new gl.Map({ container: ui.canvas, style: mapStyle(base, HOME, lights), center: [start?.lon ?? 0, start?.lat ?? 20], zoom: host.motion() ? 1.9 : 12, maxPitch: 75, attributionControl: false, pixelRatio: Math.min(isLight() ? 1.5 : 2, globalThis.devicePixelRatio || 1), fadeDuration: host.motion() ? 250 : 0, reduceMotion: !host.motion(), localIdeographFontFamily: "sans-serif" });
-      map.on("error", () => {}); map.on("click", tap); map.getCanvas().setAttribute("aria-label", "Map. Arrow keys move it, plus and minus zoom.");
+      map = new gl.Map({ container: ui.canvas, style: mapStyle(base, HOME, lights, isLight()), center: [start?.lon ?? 0, start?.lat ?? 20], zoom: host.motion() ? 1.9 : 12, maxPitch: 75, attributionControl: false, pixelRatio: Math.min(isLight() ? 1.5 : 2, globalThis.devicePixelRatio || 1), fadeDuration: host.motion() ? 250 : 0, reduceMotion: !host.motion(), localIdeographFontFamily: "sans-serif" });
+      map.on("error", () => {}); map.on("styleimagemissing", ({ id }) => { if (id === "lit-windows" && !map.hasImage(id)) map.addImage(id, litWindows(document), { pixelRatio: 2 }); }); map.on("click", tap); map.getCanvas().setAttribute("aria-label", "Map. Arrow keys move it, plus and minus zoom.");
       map.on("move", () => { ui.north.style.setProperty("--turn", `${-map.getBearing()}deg`); });
       await new Promise(done => map.once("load", done)); markHere(); return map;
     })().catch(error => { loading = null; say("The map could not be drawn here. This device may lack 3D graphics (WebGL 2).", "error"); throw error; });
@@ -235,7 +243,7 @@ export function createMap(root, host) {
   ui.pick.addEventListener("submit", event => { event.preventDefault(); void look(ui.where.value); }); ui.go.addEventListener("click", () => void download()); ui.clear.addEventListener("click", clear);
   ui.get.addEventListener("click", () => { getting = !getting; say(""); draw(); if (getting) ui.where.focus(); else void show().catch(() => {}); }); ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse"))));
   ui.in.addEventListener("click", () => map?.zoomIn()); ui.out.addEventListener("click", () => map?.zoomOut()); ui.north.addEventListener("click", () => map?.easeTo({ bearing: 0, pitch: map.getPitch() > 5 ? 0 : 52 })); ui.world.addEventListener("click", () => { const at = middle(); drop(); draw(); go(at.lat, at.lon, 1.9, 0); });
-  ui.kinds.replaceChildren(...KINDS.map(([name, words]) => button(name, () => void find(words)))); ui.route.addEventListener("click", () => void openWay()); ui.done.addEventListener("click", closeWay); ui.listen.addEventListener("click", () => void listen());
+  ui.kinds.replaceChildren(...KINDS.map(([name, words, kind]) => withThing(button(name, () => void find(words)), placeThing(kind)))); ui.route.addEventListener("click", () => void openWay()); ui.done.addEventListener("click", closeWay); ui.listen.addEventListener("click", () => void listen());
   ui.toHere.addEventListener("click", () => { if (chosen) void openWay({ to: chosen, ...(!ends.from && own && !own.town && covers(own) && !isHere(chosen) && { from: own }) }); }); ui.fromHere.addEventListener("click", () => { if (chosen) void openWay({ from: chosen }); }); ui.reach.addEventListener("click", () => void reach());
   ui.me.addEventListener("click", () => { if (!chosen) return; const on = !isHere(chosen); keepHere(on ? { name: street || chosen.name, lat: chosen.lat, lon: chosen.lon, area: areas.find(area => apart(area, chosen) <= area.km)?.name } : null); say(on ? "“Near me” and directions start from here now. It stays on this device." : "This spot is forgotten."); draw(); });
   ui.swap.addEventListener("click", () => { ends = { from: ends.to, to: ends.from }; void openWay(); });

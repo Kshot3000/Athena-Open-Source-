@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, parseMapRequest, placeWord, placesIn, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
+import { MAP_HERE_KEY, apart, areaId, farText, kindName, mapGaps, mapStyle, mapUrgent, parseMapRequest, placeThing, placeThings, placeWord, placesIn, readAreas, readHere, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import * as kit from "../ui/vendor/streets/basemaps.mjs";
 import { lookUpAsk } from "../ui/look-up.mjs";
@@ -151,6 +151,14 @@ test("every turn is said in words, in all five languages", async () => {
   }
 });
 
+test("MAP-3D-1: every kind of place has its thing, and the city glows only where it may", () => {
+  for (const file of placeThings()) assert.ok(existsSync(new URL(`../ui/assets/${file}.webp`, import.meta.url)), file);
+  assert.match(placeThing("cafe"), /remind-break/); assert.match(placeThing("something new"), /pin/); assert.match(placeThing(""), /pin/);
+  const ids = (...more) => mapStyle(kit, "http://localhost/vendor/streets/", [], ...more).layers.map(l => l.id), lit = ids(), calm = ids(true);
+  for (const id of ["road-glow", "windows", "roofs"]) { assert.ok(lit.includes(id), id); assert.ok(!calm.includes(id), id); }
+  assert.ok(lit.indexOf("buildings") < lit.indexOf("windows") && lit.indexOf("windows") < lit.indexOf("roofs") && lit.indexOf("roofs") < mapStyle(kit, "http://localhost/", []).layers.findIndex(l => l.type === "symbol"));
+});
+
 test("the screen asks the device for the way, and draws it under the names", () => {
   const view = read("../ui/map-view.mjs"), shelf = read("../src-tauri/src/maps_shelf.rs"), lib = read("../src-tauri/src/lib.rs");
   for (const command of ["map_route", "map_reach", "map_here"]) { assert.match(view, new RegExp(`host\\.invoke\\("${command}"`), command); assert.match(shelf, new RegExp(`pub async fn ${command}\\(`), command); assert.match(lib, new RegExp(`maps_shelf::${command}\\b`), command); }
@@ -162,7 +170,8 @@ test("the screen asks the device for the way, and draws it under the names", () 
   // Escape steps out of the directions before it closes the map.
   assert.match(view, /root\.addEventListener\("cancel", event => \{ if \(going\) \{ event\.preventDefault\(\); closeWay\(\);/);
   // Each thing to look for around here is a word the search on the device knows.
-  const near = read("../src-tauri/src/map_near.rs"); for (const [, word] of view.matchAll(/\["[A-Za-z]+", "([a-z]+)"\]/g)) assert.match(near, new RegExp(`\\("[^"]*\\b${word}\\b[^"]*", &\\[`), word);
+  const near = read("../src-tauri/src/map_near.rs"), kinds = [...view.matchAll(/\["[A-Za-z]+", "([a-z]+)", "([a-z]+)"\]/g)]; assert.equal(kinds.length, 8);
+  for (const [, word] of kinds) assert.match(near, new RegExp(`\\("[^"]*\\b${word}\\b[^"]*", &\\[`), word);
   // Nothing of it goes online: these three read the saved files only.
   for (const file of ["map_route.rs", "map_roads.rs", "map_near.rs"]) assert.doesNotMatch(read(`../src-tauri/src/${file}`), /reqwest|client\.get|https?:\/\//, file);
 });
