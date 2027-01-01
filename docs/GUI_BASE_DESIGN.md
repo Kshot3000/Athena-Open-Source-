@@ -933,6 +933,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   pieces.py, packed to `ui/assets/mail`). Who wrote is a wax seal with their first letter; one address keeps one color,
   in the list and on the letter. What Athena says of a letter never stands on the paper: it is on her own blue plate
   with her face, above it. The paper sets its own ink, and turns dark with white words in high contrast.
+- A step of a lesson is written on a board (BOARD-3D-1, `learn_*` in pieces.py, packed to `ui/assets/learn`): slate in a
+  walnut frame with gold corners (border-image), an example in a chalk line. Only the lesson itself stands there; what
+  she answers or explains again comes under it on her plate. A, B and C are glass balls, gold for the right answer and
+  red for a wrong one. A finished lesson gives a diploma, where the window is high enough for it.
 
 ## The first minute (WELCOME-1)
 
