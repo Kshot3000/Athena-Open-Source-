@@ -232,6 +232,17 @@ function nameReply(ask, facts) {
   return /^who am i$/i.test(ask) || facts.some(fact => /\bname\b|\bcall me\b/i.test(fact.text)) ? null : "You have not told me yet. Say “remember my name is”, then your name, and I will know it from then on.";
 }
 
+// KNOW-ME-1: "do you remember me" got "No, I don't remember you yet" from her model. She says what she does know.
+const KNOW_ME = /^(?:do|don't|dont) you (?:still |even |really )?(?:remember|know|recognize) me$/i;
+const TELLS = /^(?:my|our) (?:wife|husband|son|daughter|partner|girlfriend|boyfriend|dog|cat|mom|dad|sister|brother|birthday|anniversary|job|favou?rite)\b|^(?:i|we) (?:work|live|have|am|love|play|drive|study)\b|^i'm (?:a|an|from|allergic)\b/i;
+function knowsMe(ask, facts) {
+  if (!KNOW_ME.test(ask)) return null;
+  const name = /is (.+)\.$/.exec(nameReply("who am i", facts) ?? "")?.[1] ?? "", told = [];
+  for (const fact of facts) { const said = plain(String(fact.text)).replace(/[.! ]+$/, ""); if (said.length < 70 && !/[.!?]/.test(said) && !NOT_SAID.test(said) && TELLS.test(said) && !/\b(?:today|tomorrow|tonight|now|not|no longer|any ?more|hate|died|sick|scared|sad)\b|n't\b/i.test(said)) told.push(said); if (told.length === 2) break; }
+  if (!name && !told.length) return "Not yet, this is where we begin. What should I call you? And anything you want me to keep, just say “remember that” in front of it.";
+  return `Of course${name ? `, ${name}` : ""}.${told.length ? ` You told me: ${told.map(each => `“${capital(each)}.”`).join(" And: ")}` : ""} Ask “what do you know about me” and I'll show you everything I keep.`;
+}
+
 // ---- a fact with a name: "my locker combination is 12-30-8" ----
 const FACT = /^(?:(?:remember|note|fyi|btw|by the way|just so you know|also|and|oh|so|ok(?:ay)?)[,:]? (?:that )?)*(.{2,80}?)(?: is| are|:|=) (?!(?:not|very|so|too|really|pretty|quite|a bit|a little|getting|going|being|coming|gone|broken|late|done|over|off|on(?! (?:the|my|our|an?) \w)|out|back|up|down|here|there|killing|driving)\b)(.{1,160})$/i;
 /** "Dr. Lee" is one name, not the end of a sentence. */
@@ -271,11 +282,13 @@ function factReply(ask, facts, now) {
  *   because the Ask bar reads every letter typed
  */
 export function parseToldAsk(said, facts = [], now = new Date()) {
-  const ask = plain(said).replace(/^(?:(?:hey|hi|ok(?:ay)?|so|um|please|wait|and|athena)[,:]? )+/i, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|again|thanks|athena)$/i, "");
+  const ask = plain(said).replace(/^(?:(?:hey|hi|ok(?:ay)?|so|um|please|wait|and|athena)[,:]? )+/i, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|again|thanks|athena)$/i, "")
+    // "Do you remember where I work" is the same question, and took her model 85 seconds.
+    .replace(/^(?:do|can|did) you (?:still |even )?(?:remember|recall|know) (?=(?:what|when|where|who|how)(?:'?s)? )/i, "").replace(/^((?:what|when|where|who)) (my|our) (.+?) (is|are|was)$/i, "$1 $4 $2 $3").replace(/^(what|where|who) (my|our) (.+?) (is|are) (called|named)$/i, "$1 $4 $2 $3 $5").replace(/^(what|when|where|who|how) i (work|live|do|start|like|drive|want|go|need)\b/i, "$1 do i $2").replace(/^(where|when) i (?:parked|left|put)\b/i, (all, w) => `${w} did i ${/parked/i.test(all) ? "park" : /left/i.test(all) ? "leave" : "put"}`);
   if (!ask || ask.length > 110) return null;
-  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask) && !lifeAsked(ask)) return null;
+  if (![NAME, KNOW_ME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask) && !lifeAsked(ask)) return null;
   const newest = (typeof facts === "function" ? facts() : facts).filter(fact => fact?.text && !Number.isNaN(new Date(fact.ts).getTime())).sort((a, b) => new Date(b.ts) - new Date(a.ts));
-  const answer = nameReply(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn) ?? dueTold(ask, newest, now);
+  const answer = nameReply(ask, newest) ?? knowsMe(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn) ?? dueTold(ask, newest, now);
   return answer ? { answer } : factReply(ask, newest, now) ?? lifeReply(ask, newest, now, saidOn);
 }
 

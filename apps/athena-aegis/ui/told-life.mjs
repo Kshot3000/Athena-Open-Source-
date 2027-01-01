@@ -18,7 +18,7 @@ const same = kin => SAME[kin.toLowerCase()] ?? kin.toLowerCase();
 // What is asked, maybe, or not so, is nothing that was told.
 const NOT_TOLD = /\?\s*$|\b(?:if|maybe|perhaps|might|suppose|imagine|pretend|wish|should|could|would|used to|no longer|any ?more|not)\b|n't\b/i;
 const SELF = { i: "you", "i'm": "you're", "i've": "you've", my: "your", me: "you", mine: "yours", myself: "yourself", we: "you", "we're": "you're", "we've": "you've", our: "your", us: "you" };
-const toYou = text => text.replace(/\bi am\b/gi, "you are").replace(/(?<![\p{L}'])(?:i'm|i've|i|my|me|mine|myself|we're|we've|we|our|us)(?![\p{L}'])/giu, word => SELF[word.toLowerCase()]);
+const toYou = text => text.replace(/\b(do|does|did|ca|wo|is|are|was|have|has)nt\b/gi, "$1n't").replace(/\bi am\b/gi, "you are").replace(/(?<![\p{L}'])(?:i'm|i've|i|my|me|mine|myself|we're|we've|we|our|us)(?![\p{L}'])/giu, word => SELF[word.toLowerCase()]).replace(/\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b/g, capital);
 const PILL = /\b(?:pills?|tablets?|medicine|medication|meds|blood thinners?|insulin|metformin|warfarin|statins?|levothyroxine|lisinopril|antidepressants?|inhaler)\b/i;
 const DAY = /\b(?:mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|today|tonight|tomorrow|next (?:week|month|year)|in (?:\d+|a|two|three|four|five|six) (?:days?|weeks?|months?)|\d{1,2}[/.]\d{1,2}|\d{1,2}(?:st|nd|rd|th)|at \d{1,2}(?::\d\d)?)\b/i;
 
@@ -115,11 +115,15 @@ export function lifeReply(ask, facts, now, saidOn) {
     return found?.answer ?? null;
   }
   if (kind === "work") {
-    // The job ended, or they are looking for one: that is no line to read back.
-    for (const fact of facts.slice(0, 200)) if (/\bi (?:(?:just |got |was )*(?:quit|fired|laid off|retired)|lost my job|don't work)\b|\bi'm retired\b/i.test(plain(fact.text))) return null;
-    const hit = told.find(({ said }) => /^i (?:work|am working) (?:as|at|for|in|nights|days|evenings|weekends|part[- ]time|full[- ]time|from home|the \w+ shift) ?.{0,70}$/i.test(said) && !/\b(?:today|tomorrow|tonight|this week(?:end)?|on (?:my|the|a)|now)\b/i.test(said)
+    // The newest word counts. "I don't work at the hospital anymore" ends the old job, "I start at a bakery on Monday" begins one.
+    const all = facts.slice(0, 200).flatMap(fact => parts(fact.text).map(part => ({ said: bare(part), from: fact.text, ts: fact.ts })));
+    const ended = all.find(({ said }) => /\bi (?:(?:just |got |was )*(?:quit|fired|laid off|retired)|lost my job|don'?t (?:work(?= (?:at|for|there|in|as|any ?more)|$)|have a job)|no longer work)\b|\bi'?m retired\b/i.test(said)), later = (a, b) => !b || new Date(a.ts) > new Date(b.ts);
+    const begun = told.find(({ said }) => /^i(?:'m| am|'ll| will)?(?: just| finally)? (?:start|starting|started|be starting|got a (?:new )?job|have a new job)(?: a new job| working| work)? (?:at|as|in|with|for) .{2,70}$/i.test(said));
+    const hit = told.find(({ said }) => /^i (?:work|am working) (?:as|at|for|in|(?:\w+ ){1,3}(?:shifts?|hours) (?:as|at|for|in)|nights|days|evenings|weekends|part[- ]time|full[- ]time|from home|the \w+ shift) ?.{0,70}$/i.test(said) && !/\b(?:today|tomorrow|tonight|this week(?:end)?|on (?:my|the|a)|now)\b/i.test(said)
       || /^(?:i'm|i am) an? (?:\w+ ){0,3}(?:nurse|teacher|doctor|driver|cook|chef|waiter|waitress|plumber|electrician|carpenter|mechanic|engineer|lawyer|accountant|cashier|clerk|manager|programmer|developer|designer|farmer|firefighter|officer|pilot|pharmacist|dentist|hairdresser|barber|cleaner|janitor|secretary|receptionist|writer|journalist|painter|welder|builder|contractor|realtor|student|librarian|therapist|scientist|salesman|salesperson|bartender|baker|butcher|photographer|musician|artist|nanny|caregiver|paramedic|soldier)\b.{0,50}$/i.test(said) || /^i(?:'ve| have)? got a (?:new )?job (?:at|as|with|in) .{2,50}$/i.test(said));
-    return hit ? as(toYou(hit.said), hit) : null;
+    if (begun && later(begun, ended) && later(begun, hit)) return as(toYou(begun.said), begun);
+    if (hit && later(hit, ended)) return as(toYou(hit.said), hit);
+    return ended && /\bany ?more\b|\bno longer\b/i.test(ended.said) ? { answer: `${capital(toYou(ended.said))}. ${day(ended)} Where you work now, you haven't told me yet.`, from: ended.from } : null;
   }
   if (kind === "pills") {
     const hits = told.filter(({ said }) => /\b(?:i|i'm) (?:\w+ ){0,3}(?:take|taking|on)\b/i.test(said) && PILL.test(said) && !/\b(?:today|forgot|this morning|just)\b/i.test(said)).slice(0, 4);

@@ -67,7 +67,7 @@ export function promisedNote(answer) {
   if (/\b(?:if|when|once|so)\b[^.!?\n]*$/i.test(text.slice(0, m.index))) return null;
   // Nor does "write \"remember that\" and tell me the date, and I will keep it": the app's own line came twice, in the middle of it.
   if (/\b(?:tell me|say|write|type|let me know|share)\b[^.!?\n]*$/i.test(text.slice(0, m.index))) return null;
-  return { note: m[1]?.trim() ?? "", rest: (String(answer).slice(0, m.index) + String(answer).slice(m.index + m[0].length)).replace(/ {2,}/g, " ").trim() };
+  return { note: m[1]?.trim() ?? "", rest: (String(answer).slice(0, m.index) + String(answer).slice(m.index + m[0].length)).replace(/ {2,}/g, " ").trim().replace(/(?:^|(?<=[.!?] ))[^.!?]*\b(?:anything else|(?:can|may|could|shall|should) i (?:help|do)|like me to|want me to)\b[^.!?]*\?\s*/gi, "").trim() };
 }
 
 // ── What is no longer so ─────────────────────────────────────
@@ -88,4 +88,15 @@ export function outdatedNote(said, notes = []) {
   const old = near[0].note, now = normaliseNote(line.replace(/^(?:actually|well|oh|so|and|but|btw|by the way|hey)[, ]+/i, ""));
   const both = `${now} Before that: ${old.text.replace(/ Before that: .*$/i, "")}`, note = both.length <= MEMORY_LIMITS.maxNoteChars ? both : now;
   return note.length <= MEMORY_LIMITS.maxNoteChars && note !== old.text ? { kind: "changed", note, old: old.id } : null;
+}
+
+/**
+ * What was told in chats without the lines that a newer one has ended: "I work night shifts at the hospital" still
+ * stood in "what do you know about me", right after "I don't work at the hospital anymore" (2027-01-01).
+ * @param {{text: string, ts: string|number}[]} facts
+ */
+export function stillSo(facts) {
+  const time = fact => new Date(fact.ts).getTime(), ended = facts.filter(fact => String(fact.text).length < 200 && OVER.test(flat(fact.text)) && !/\?/.test(fact.text) && !/\b(?:if|maybe|might|wish|should|almost)\b/i.test(fact.text)).map(fact => ({ at: time(fact), own: new Set(words(flat(fact.text))) })).filter(each => each.own.size);
+  if (!ended.length) return facts;
+  return facts.filter(fact => { if (String(fact.text).length > 120) return true; const at = time(fact), held = words(fact.text); return !ended.some(each => each.at > at && held.length && held.filter(word => each.own.has(word)).length >= Math.min(2, held.length) && !OVER.test(flat(fact.text))); });
 }
