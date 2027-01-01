@@ -141,8 +141,19 @@ const SHOOK_NOW = new RegExp(`\\bi (?:(?:just|think i|may have|might have|accide
  *  `before`: the chat so far, which says what a short answer is about. */
 // GRIEF-1: "he can't talk right", after "my dad had a stroke last week", is how he is now. The answer in grief.mjs still begins with the number.
 const STROKE_BEFORE = /\bmy (?:\w+ )?\w+ (?:just )?had a (?:\w+ )?stroke (?:.{2,20} )?(?:yesterday|(?:last|a|\d+|two|three|four|five|six|a few|some) (?:week|month|year|day|summer|winter|spring|fall)s?(?: ago)?)\b/i, SPEECH = /^(?:and |but |so |now )?(?:he|she|they) (?:still )?(?:can'?t|cannot|can barely|can hardly|has trouble|doesn'?t) (?:\w+ )?(?:talk|speak|talking|speaking|find (?:the |his |her )?words)(?: (?:right|well|properly|much|anymore|any more|normally|clearly|at all|yet))*[.!]*$/i;
+// POLICE-ASKED-1: "should I call the police", after "my neighbor's dog barks all night", got "call 911 now". It is a
+// question about a nuisance or about something that is over, as long as nobody said a word of danger.
+const ASKS_POLICE = /(?:^|.{6,120} )(?:(?:so|ok|okay|but|and|then|well|athena) )*(?:(?:do you think|you think) )?(?:should|can|do|could|shall) (?:i|we) (?:have to |need to |just |really |even )?(?:call|phone|involve|get|tell|go to) the (?:police|cops)(?: (?:about|for|on|over) [a-z ]{2,40})?(?: now| then| or not)?$/;
+const NUISANCE = /\b(?:bark\w*|loud|noisy|noise|music|part(?:y|ies|ying)|stomp\w*|parks?|parked|parking|driveway|fireworks|trash|fence|leaf blower|scratched|dented|keyed|hit my (?:parked )?car|packages?|stole my|stolen|graffiti|vandal\w*|egged)\b/;
+const DANGER = /\b(?:guns?|kni(?:fe|ves)|weapons?|shots?|shoot\w*|hurt|hurts|hurting|threat\w*|blood\w*|bleed\w*|break(?:ing|s)? in(?:to)?|broke(?:n)? in(?:to)?|intruder|scream\w*|scared|afraid|fear|kill\w*|drunk|follow\w*|stalk\w*|hit (?:me|him|her|us|them|my (?!parked|car)\w+)|hits|beat\w*|attack\w*|punch\w*|chok\w*|unconscious|injured|accident|missing|abus\w*|raped?|assault\w*|outside my (?:door|window|house)|in my (?:house|yard|apartment)|right now|wont leave|suicid\w*|fire)\b/;
+function onlyNuisance(content, before) {
+  const text = plain(content); if (!ASKS_POLICE.test(text)) return false;
+  const lines = [...before.slice(-8).filter(m => m.role === "user").map(m => plain(m.shown ?? m.content ?? "")), text];
+  return lines.some(line => NUISANCE.test(line)) && !lines.some(line => DANGER.test(line)) && !before.slice(-8).some(m => m.care);
+}
 export function careNeeded(content, before = []) {
   if (SPEECH.test(String(content ?? "").replace(/’/g, "'").trim()) && before.slice(-8).some(m => m.role === "user" && STROKE_BEFORE.test(m.shown ?? m.content ?? ""))) return "";
+  if (onlyNuisance(content, before)) return "";
   // A-LINE-SAID-1: "I'm at home right now. I was assaulted. I don't know what to do" is "I was assaulted".
   const kind = needed(content, before) || bareLines(content).map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".

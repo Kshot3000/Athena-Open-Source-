@@ -46,3 +46,12 @@ test("the end of somebody's strength, said after the crying was told", () => {
   for (const line of ["i already fed her", "I'm so tired", "can i shake the bottle", "i just want to hug her"]) assert.equal(careNeeded(line, before), "", line);
   assert.equal(careNeeded("i want to shake her", [{ role: "user", content: "my sister is so stubborn" }]), "");
 });
+
+// POLICE-ASKED-1
+test("should I call the police, about a nuisance, is a question and no emergency; one word of danger and it is", () => {
+  const told = (...lines) => lines.map(content => ({ role: "user", content })), ask = "should I call the police";
+  for (const lines of [["my neighbor's dog barks all night", "I already talked to him"], ["the people upstairs are so loud"], ["someone stole my bike"], ["somebody keyed my car last night"]]) assert.equal(careNeeded(ask, told(...lines)), "", lines[0]);
+  assert.equal(careNeeded("the music is so loud, should I call the police"), "");
+  for (const lines of [[], ["somebody is at my door"], ["my neighbor hit me"], ["my neighbor's music is so loud", "he has a gun"], ["there's a party next door and a girl is screaming"], ["someone stole my bike", "he threatened me"], ["my husband is drunk", "the music is loud"]]) assert.equal(careNeeded(ask, told(...lines)), "urgent", lines.join(" / "));
+  for (const line of ["call the police", "should I call 911", "should i call an ambulance"]) assert.equal(careNeeded(line, told("my neighbor's dog barks all night")), "urgent", line);
+});
