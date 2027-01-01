@@ -3,8 +3,9 @@
  * files and works out the formulas, on this device. It runs in a worker
  * (sheet-worker.mjs), and loads when a sheet is opened, not before.
  */
-import { LAST_COLUMN, asWritten, homeFigures, rangeName, sheetRef, toTabs } from "./sheet-logic.mjs";
+import { LAST_COLUMN, asWritten, columnName, homeFigures, rangeName, sheetRef, toTabs } from "./sheet-logic.mjs";
 import { wholeBook } from "./sheet-repair.mjs";
+import { kindOf, movedFormula, orderOf, placesOf, pointsInto, tableAt } from "./sheet-sort.mjs";
 
 let loading = null;
 /** @param bytes of the engine, for the tests; in the app it loads itself */
@@ -21,6 +22,8 @@ export function moneyFormat(language, currency) {
   const list = new Intl.NumberFormat(language, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(1), at = list.findIndex(({ type }) => type === "currency"), sign = `"${list[at].value}"`, cents = list.some(({ type }) => type === "fraction") ? "#,##0.00" : "#,##0";
   const space = list.some(({ type, value }) => type === "literal" && /\s/.test(value)) ? " " : ""; return at === 0 ? `${sign}${space}${cents};-${sign}${space}${cents}` : `${cents}${space}${sign}`;
 }
+/** Whether a number is shown as a day. */
+const isDay = format => /[dy]/i.test(String(format ?? "").replace(/"[^"]*"|\\.|\[[^\]]*\]|general|red|yellow|standard/gi, ""));
 const LOOK = { bold: [["font.b", "true"]], head: [["font.b", "true"], ["fill.color", "#1D4E89"], ["font.color", "#FFFFFF"]] };
 
 /** @param how { language, region, zone, currency } */
@@ -32,10 +35,10 @@ export async function createBook(how, { bytes = null } = {}) {
   try { m = make(); } catch (error) { if (error instanceof WebAssembly.RuntimeError || zone === "UTC") throw error; zone = "UTC"; m = make(); }
   // A file need not hold the results of its formulas, so they are worked out anew.
   if (bytes) m.evaluate();
-  const format = moneyFormat(how.language, how.currency); let twin = null;
+  const format = moneyFormat(how.language, how.currency); let twin = null, seen = null;
   const area = ({ top, left, bottom, right }) => ({ sheet: m.getSelectedSheet(), row: top, column: left, width: right - left + 1, height: bottom - top + 1 });
   /** Every change goes through here: what was worked out beside the book is no longer true. */
-  const change = act => { twin?.free(); twin = null; return act(); };
+  const change = act => { twin?.free(); twin = seen = null; return act(); };
   const here = () => m.getSelectedSheet(), pick = (row, column) => m.setSelectedCell(row, column);
   /** Written the English way, whatever the owner's language. */
   const plain = act => { m.setLanguage("en"); try { return act(); } finally { m.setLanguage(words); } };
@@ -43,6 +46,42 @@ export async function createBook(how, { bytes = null } = {}) {
   const book = {
     get sheets() { return m.getWorksheetsProperties().map(({ name, state }, at) => ({ name, at, hidden: state !== "visible" })); },
     get sheet() { return here(); }, set sheet(at) { m.setSelectedSheet(at); },
+    /** What is shown in every cell of this sheet, kept until something changes. */
+    grid() { const at = here(); if (seen?.at !== at) { const { rows, columns } = book.used(); seen = { at, rows: Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => m.getFormattedCellValue(at, row + 1, column + 1))) }; } return seen.rows; },
+    /** SHEET-SORT-1: the table around a cell, with what each of its columns holds. @param named whether its top line holds names, when the owner said so */
+    table(row, column, named = null) {
+      const at = here(), look = (r, c) => { const { style } = m.getCellStyle(at, r, c); return `${!!style.font?.b} ${JSON.stringify(style.fill?.color ?? "")}`; }, table = tableAt(book.grid(), row, column, { written: book.content, styled: look }); if (!table) return null;
+      if (named !== null && named !== table.named) { table.named = named; table.first = table.head + Number(named); table.names = table.names.map((_, c) => named && seen.rows[table.head - 1][table.left + c - 1] || columnName(table.left + c)); }
+      const end = Math.min(table.last, table.first + 299); table.kinds = table.names.map((_, c) => kindOf(Array.from({ length: Math.max(0, end - table.first + 1) }, (_, r) => ({ text: seen.rows[table.first + r - 1][table.left + c - 1], ...(book.kind(table.first + r, table.left + c) === "number" ? { value: 0, day: isDay(m.getCellStyle(at, table.first + r, table.left + c).style.num_fmt) } : { value: null }) })))); return table;
+    },
+    /** Every table of this sheet. */
+    tables() {
+      const out = [], grid = book.grid(), within = (r, c) => out.some(({ top, left, bottom, right }) => r >= top && r <= bottom && c >= left && c <= right);
+      for (let r = 1; r <= grid.length && out.length < 30; r++) for (let c = 1; c <= grid[r - 1].length && out.length < 30; c++) if (grid[r - 1][c - 1] !== "" && !within(r, c)) { const one = book.table(r, c); if (one) out.push(one); } return out;
+    },
+    /** The figures behind what is shown, days as their number, worked out in a copy. */
+    values({ first, last }, columns) {
+      const copy = Model.fromBytes(m.toBytes(), "en"), at = here(); try { copy.setLocale("en"); for (const column of columns) copy.updateRangeStyle({ sheet: at, row: first, column, width: 1, height: last - first + 1 }, "num_fmt", "general"); return columns.map(column => Array.from({ length: last - first + 1 }, (_, r) => Number(copy.getFormattedCellValue(at, first + r, column)))); } finally { copy.free(); }
+    },
+    /** The rows of a table in another order, as one step that Undo takes back. Nothing changes when they can't. @param keys [{ at: which of its columns, down }]  @returns {{ why: string } | { same: boolean, elsewhere: boolean }} */
+    sort(table, keys) {
+      const { first, last, left, right } = table, at = here(), own = book.sheets[at].name; if (last <= first) return { why: "table" };
+      if (book.merged().some(({ row, column, width, height }) => row <= last && row + height > first && column <= right && column + width > left)) return { why: "joined" };
+      const columns = keys.map(key => left + key.at), values = book.values(table, columns), grid = book.grid(), order = orderOf(columns.map((column, k) => Array.from({ length: last - first + 1 }, (_, r) => { const kind = book.kind(first + r, column), text = grid[first + r - 1][column - 1]; return { text, value: text && kind === "number" && Number.isFinite(values[k][r]) ? values[k][r] : null, day: kind === "number" && isDay(m.getCellStyle(at, first + r, column).style.num_fmt), error: !!text && kind === "error" }; })), keys.map(({ down }) => down), { language: how.language, comma: (1.5).toLocaleString(locale)[1] === "," });
+      let elsewhere = false; grid.forEach((line, r) => line.forEach((text, c) => { if (!elsewhere && text !== "" && (r + 1 < first || r + 1 > last || c + 1 < left || c + 1 > right)) elsewhere = pointsInto(book.content(r + 1, c + 1), table, own); }));
+      if (order.every((old, now) => old === now)) return { same: true, elsewhere: false }; const goes = new Map(order.map((old, now) => [first + old, first + now])), copy = book.copy({ top: first, left, bottom: last, right }), data = new Map();
+      for (const [now, old] of order.entries()) {
+        const from = copy.data.get(first + old), line = new Map(); for (let column = left; column <= right; column++) {
+          const cell = from?.get(column) ?? { text: "", is_spill: false, style: m.getCellStyle(at, first + old, column).style, link: undefined }; if (cell.is_spill) return { why: "spill" };
+          const text = cell.text.startsWith("=") && !cell.style.quote_prefix ? movedFormula(cell.text, { first, last, own, goes: row => goes.get(row) }) : cell.text; if (text === null) return { why: "part" }; line.set(column, { ...cell, text });
+        } data.set(first + now, line);
+      }
+      book.putCopy(first, left, { ...copy, data }, false); return { same: false, elsewhere };
+    },
+    /** @param start whether only words that begin so count  @returns {{ here: [row, column][], others: { name, count }[] }} */
+    find(words, start = false) {
+      const old = here(), seek = () => placesOf(book.grid(), words, { written: book.content, start }), found = seek(), others = []; try { for (const { name, at, hidden } of book.sheets) if (at !== old && !hidden) { m.setSelectedSheet(at); const { length } = seek(); if (length) others.push({ name, count: length }); } } finally { m.setSelectedSheet(old); } return { here: found, others };
+    },
     addSheet: () => change(() => { m.newSheet(); m.setSelectedSheet(m.getWorksheetsProperties().length - 1); }), nameSheet: name => change(() => m.renameSheet(here(), name)),
     dropSheet: () => change(() => { const at = here(); m.deleteSheet(at); m.setSelectedSheet(Math.max(0, at - 1)); }),
     text: (row, column) => m.getFormattedCellValue(here(), row, column), content: (row, column) => m.getCellContent(here(), row, column),

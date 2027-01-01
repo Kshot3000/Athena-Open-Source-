@@ -25,7 +25,8 @@ export function tablesOf(cells, texts) {
   const out = [], filled = row => cells[row]?.some(Boolean); let row = 0;
   while (row < cells.length) {
     if (!filled(row)) { row++; continue; } const top = row; while (row < cells.length && filled(row)) row++; let end = row, head = top;
-    const wide = Math.max(...cells.slice(top, end).map(line => line.findIndex((cell, c) => c && !cell && !cells.slice(top, end).some(other => other[c])) < 0 ? line.length : line.findIndex((cell, c) => c && !cell && !cells.slice(top, end).some(other => other[c]))));
+    // As far as the first column with nothing in any of these rows.
+    const taken = []; let most = 0; for (const line of cells.slice(top, end)) { most = Math.max(most, line.length); line.forEach((cell, c) => { if (cell) taken[c] = true; }); } let wide = 1; while (wide < most && taken[wide]) wide++;
     const words = cells[top].slice(0, wide), named = words.filter(Boolean).length > 1 && words.every(cell => cellNumber(cell) === null && !isFormula(cell)); if (named) head = top + 1;
     let last = end; while (last > head && (cells[last - 1].some(isSum) || /^(?:grand )?(?:total|sum)\b/i.test(cells[last - 1][0]))) last--;
     const value = (r, c) => isFormula(cells[r][c] ?? "") ? texts[r]?.[c] ?? "" : cells[r][c] ?? "", width = Math.max(2, wide), names = named ? Array.from({ length: width }, (_, c) => words[c] ?? "") : Array.from({ length: width }, (_, c) => c ? c === 1 ? "Amount" : `Column ${columnName(c + 1)}` : "Item");
@@ -56,7 +57,7 @@ function stepsFor(table, next, cells) {
 
 /**
  * @param content what was said  @param cells what was written in each cell, [row][column]  @param texts what each cell shows
- * @returns {{say: string, steps?: unknown[][], title?: string, chart?: string} | null}
+ * @returns {{say: string, steps?: unknown[][], title?: string, chart?: string, sure?: true} | null} `sure` for one cell by its name, which is right however long the sheet is
  */
 export function sheetTalk(content, cells, texts = cells) {
   const text = tidy(content); if (!text || text.length > 160) return null; let m;
@@ -64,7 +65,7 @@ export function sheetTalk(content, cells, texts = cells) {
   const CELL = "([A-Z]{1,2})(\\d{1,4})";
   if (m = new RegExp(`^(?:what(?:'s| is) in|read|how much is) (?:cell )?${CELL}$`, "i").exec(text)) { const there = texts[Number(m[2]) - 1]?.[columnAt(m[1]) - 1]; return { say: there ? `${m[1].toUpperCase()}${m[2]} says ${there}.` : `${m[1].toUpperCase()}${m[2]} is empty.` }; }
   const into = new RegExp(`^(?:put|write|enter|type|set) (.{1,120}?) (?:in|into|to|on|at) (?:cell )?${CELL}$`, "i").exec(text), is = into ? null : new RegExp(`^(?:make |set |change |put )?(?:cell )?${CELL} (?:is|to|=|should be|says) (.{1,120})$`, "i").exec(text);
-  if (into || is) { const [letters, nr, said] = into ? [into[2], into[3], into[1]] : [is[1], is[2], is[3]], value = said.replace(/^["“]|["”]$/g, ""); if (Number(nr) > 0) return { say: `${letters.toUpperCase()}${nr} is ${value} now.`, steps: [["write", Number(nr), columnAt(letters), value]] }; }
+  if (into || is) { const [letters, nr, said] = into ? [into[2], into[3], into[1]] : [is[1], is[2], is[3]], value = said.replace(/^["“]|["”]$/g, ""); if (Number(nr) > 0) return { say: `${letters.toUpperCase()}${nr} is ${value} now.`, steps: [["write", Number(nr), columnAt(letters), value]], sure: true }; }
   // ---- a table ----
   const tables = tablesOf(cells, texts), none = !tables.length; if (none) tables.push({ top: 1, first: 2, last: 1, end: 1, named: false, sums: false, rows: [["Item", "Amount"]] });
   const said = text.replace(/ (?:in|on|to|into) (?:the |a )?(?:(?:first|next|new|last|second|third) )(?:row|line)$/i, ""), sized = [...tables].sort((a, b) => b.rows.length - a.rows.length);
