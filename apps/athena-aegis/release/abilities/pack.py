@@ -6,9 +6,16 @@
 import io, sys
 from pathlib import Path
 from PIL import Image
+# SIGNS-3D-1: what stands in front of a row of Settings, all equally heavy to the eye on one square.
+def sign_of(im, name):
+    im = im.convert("RGBA"); k = min(108 / (im.width * im.height) ** .5, 128 / max(im.size)); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); square = Image.new("RGBA", (128, 128)); square.paste(im, ((128 - im.width) // 2, (128 - im.height) // 2))
+    to = home.parent / "signs" / f"{name}.webp"; to.parent.mkdir(exist_ok=True); square.save(to, "WEBP", quality=84, alpha_quality=80, method=6); print(f"signs/{to.name} {to.stat().st_size} B")
+
+
 source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; total = 0
 for file in sorted(source.glob("*.png")):
     im = Image.open(file); to = home / f"{file.stem}.webp"; most = 78_000 if alone else 29_000
+    if alone and file.stem.startswith("set-"): sign_of(im, file.stem[4:]); continue
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")
     if sign: to = home.parent / "track" / f"{file.stem[6:]}.webp"; to.parent.mkdir(exist_ok=True); most = 26_000
@@ -30,4 +37,7 @@ for file in sorted(source.glob("*.png")):
 if home.name == "abilities":
     (home / "small").mkdir(exist_ok=True)
     for file in sorted(home.glob("*.webp")): Image.open(file).convert("RGB").resize((168, 105), Image.LANCZOS).save(home / "small" / file.name, "WEBP", quality=82, method=6)
+# Four of them are things that other pages show large.
+if alone:
+    for name, large in {"privacy": "lock-shield", "memory": "memory-owl", "chats": "memory-answers", "permissions": "memory-place"}.items(): sign_of(Image.open(home.parent / "shelves" / f"{large}.webp"), name)
 print(f"{total / 1e6:.2f} MB")

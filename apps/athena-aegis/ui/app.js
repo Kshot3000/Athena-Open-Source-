@@ -4133,7 +4133,7 @@ function syncAddonButtons(){
     if($(addonButton(addon.id)))continue;
     const node=document.createElement("button"),glyph=document.createElement("span");
     node.type="button";node.id=addonButton(addon.id);node.className="ability";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
-    glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
+    glyph.className="oly-sign";glyph.style.setProperty("--icon","url(./assets/signs/addons.webp)");glyph.setAttribute("aria-hidden","true");
     const copy=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("span");
     copy.className="ability-copy";line.className="ability-line";name.textContent=addon.name;line.textContent=addon.about??"";copy.append(name,line);
     node.append(glyph,copy);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
@@ -7942,7 +7942,7 @@ const showManual=manualDialog({
 // FIND-1: the rows of Settings, as Find lists them. The page may already be in the owner's language.
 // A card that an add-on or a taught task put there can lack a line or a sign: it is listed with what it has, and one without a name is left out.
 const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:(card.querySelector("b")??card.querySelector("strong"))?.textContent.trim()??"",
-  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-glyph")?.style.getPropertyValue("--icon")||'url("./assets/olympus/app-settings.svg")'})).filter(card=>card.name),
+  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-sign,.oly-glyph")?.style.getPropertyValue("--icon")||'url("./assets/olympus/app-settings.svg")'})).filter(card=>card.name),
   ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:'url("./assets/olympus/app-reasoning.svg")'}))];
 /** A page or window of its own opens. A switch or a choice is only shown: finding it must not change it. */
 function openSetting(id){

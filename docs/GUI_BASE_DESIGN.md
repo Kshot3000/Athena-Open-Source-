@@ -862,6 +862,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The lock beside a new password grows with it (LOCK-3D-1, `lock_*`): open iron, bronze, blue enamel
   with gold, gold. Its strength is also four marbles and a word, never the color alone. Privacy has a
   shield, with a lock on it while she is offline.
+- Every row of Settings has a small thing of its own (SIGNS-3D-1, `set_*`, packed to `ui/assets/signs`, 128 x 128,
+  all equally heavy to the eye): one or two thick forms in blue and gold, because it is seen as large as a
+  fingertip. In the page it is an `.oly-sign` with the picture in `--icon`; Find takes it from there. The tabs
+  on the left and signs inside sentences stay thin lines (`.oly-glyph`).
 
 ## The first minute (WELCOME-1)
 
