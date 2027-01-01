@@ -28,12 +28,14 @@ async function run(size, options) {
   }
   // From the menu: nothing is being read yet, so the free books stand there.
   await openAbility(page, "nav-books"); await found(); await inside("start"); await shot(`${size}-start`); assert.equal((await titles()).length, 36); assert.ok(size === "german" || await page.locator("#books [data-free=g1342]").count(), "Pride and Prejudice is near the front");
-  if (size === "german") { assert.match(await text("count"), /kostenlose/); assert.equal(await page.inputValue(part("tongue")), "de"); await page.fill(part("query"), "moby dick"); await page.press(part("query"), "Enter"); await page.waitForTimeout(200); await shot("german-search"); assert.deepEqual(errors, []); return context.close(); }
+  // The first search makes the whole list ready, in pieces.
+  const looked = () => page.waitForFunction(() => !/Looking|Suche…/.test(document.querySelector("#books [data-book=count]").textContent));
+  if (size === "german") { assert.match(await text("count"), /kostenlose/); assert.equal(await page.inputValue(part("tongue")), "de"); await page.fill(part("query"), "moby dick"); await page.press(part("query"), "Enter"); await looked(); await page.waitForTimeout(200); await shot("german-search"); assert.deepEqual(errors, []); return context.close(); }
   await tap(part("rest")); assert.equal((await titles()).length, 72);
   // Looking: a kind, a word, a word that has nothing.
   await page.locator("#books [data-book=kinds] button", { hasText: /^Fiction$/ }).click(); await inside("fiction"); await page.locator("#books [data-book=sorts] button", { hasText: "Mystery" }).click(); assert.match((await titles())[0], /Sherlock/); await inside("kind"); await shot(`${size}-mystery`);
-  await page.fill(part("query"), "volcanoes"); await page.press(part("query"), "Enter"); assert.match(await text("count"), /other kinds/); assert.match((await titles())[0], /Volcano/);
-  await page.locator("#books [data-book=kinds] button", { hasText: "Everything" }).click(); await page.fill(part("query"), "harry potter"); await page.press(part("query"), "Enter"); assert.match(await text("count"), /no free book like that/); await inside("nothing"); await shot(`${size}-nothing`);
+  await page.fill(part("query"), "volcanoes"); await page.press(part("query"), "Enter"); await looked(); assert.match(await text("count"), /other kinds/); assert.match((await titles())[0], /Volcano/);
+  await page.locator("#books [data-book=kinds] button", { hasText: "Everything" }).click(); await page.fill(part("query"), "harry potter"); await page.press(part("query"), "Enter"); await looked(); assert.match(await text("count"), /no free book like that/); await inside("nothing"); await shot(`${size}-nothing`);
   await tap(part("close"));
   // Asked in the chat.
   await say("find me a book about volcanoes"); await found(); await page.waitForFunction(() => document.querySelector("#books [data-book=query]").value === "volcanoes"); await shot(`${size}-asked`); await tap(part("close"));
@@ -55,7 +57,7 @@ async function run(size, options) {
   // Something is being read now, so the menu opens the shelf.
   await openAbility(page, "nav-books"); await stage("shelf");
   // A textbook without a file opens its page.
-  if (size === "pc") { await tap(part("tofind")); await page.fill(part("query"), "Accounting in the Finance World"); await page.press(part("query"), "Enter"); assert.match(await page.textContent("#books [data-free=t4]"), /Opens as a web page/); await tap("#books [data-free=t4]"); await page.waitForTimeout(400); await shot("pc-textbook"); }
+  if (size === "pc") { await tap(part("tofind")); await page.fill(part("query"), "Accounting in the Finance World"); await page.press(part("query"), "Enter"); await looked(); assert.match(await page.textContent("#books [data-free=t4]"), /Opens as a web page/); await tap("#books [data-free=t4]"); await page.waitForTimeout(400); await shot("pc-textbook"); }
   assert.deepEqual(errors, []); await context.close();
 }
 try {

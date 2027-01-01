@@ -3,6 +3,7 @@
  * asked to word a part of it better. Pure words, no DOM.
  */
 import { points } from "./resume-layout.mjs";
+import { tellsResume } from "./resume-talk.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|today|now|quickly|from scratch|real quick|with me|with you|together))*[.?!\s]*$/i;
@@ -32,7 +33,11 @@ const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 /** @param here one was begun in the app, so "open my resume" means that one
  * @returns { title? } when a resume is to be made or gone on with, else null. Looking for a file and questions about resumes are not. */
 export function parseResumeRequest(content, { here = false } = {}) {
-  const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 140) return null;
+  const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 600) return null;
+  // "Make me a resume, my name is John Smith and I worked at Target": the page opens, and the rest goes onto it.
+  const facts = /^(.{6,90}?)(?:[,.:;!]+| and) ?(?=(?:my name is|i(?:'m| am| was| worked| work| have| live| went| graduated|'ve)|my (?:email|phone|number|address)) )(.+)$/i.exec(raw);
+  if (facts) { const wish = parseResumeRequest(facts[1], { here: false }); return wish && tellsResume(facts[2]) ? { ...wish, facts: facts[2] } : null; }
+  if (raw.length > 140) return null;
   const said = raw.replace(START, "").replace(END, "");
   if (PAGE.test(said) || here && OPEN.test(said) || GO_ON.test(said) || TONGUES.some(tongue => tongue.test(said))) return {};
   const made = MAKE.exec(said); if (!made) return null;
