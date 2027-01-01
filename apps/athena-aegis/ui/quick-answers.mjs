@@ -35,6 +35,8 @@ import { plainDanger } from "./plain-danger.mjs";
 // FIRST-WORDS-1: read here, used by app.js on the phone when no tool and no other reader took the line.
 export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
+export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
+export { toldNow, withToldNow } from "./did-tell.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
 import { petSick } from "./pet-sick.mjs";

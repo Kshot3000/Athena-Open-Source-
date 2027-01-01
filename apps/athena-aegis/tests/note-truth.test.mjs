@@ -49,3 +49,8 @@ test("the app offers, and keeps nothing by itself", () => {
   assert.match(app, /const promise=!task&&!about&&!shown&&mode==="athena"[^\n]+promisedNote\(answer\.content\)/);
   assert.match(app, /planTold\(state\.memory,p\.note,\{findings:screenInput\(p\.note\),old:p\.old\}\)/);
 });
+
+test("what stands before her promise is a sentence of its own", () => {
+  assert.equal(promisedNote("I didn't know that. March 14th sounds lovely, and I will remember it.").rest, "I didn't know that. March 14th sounds lovely.");
+  assert.equal(promisedNote("That is great and I will remember that for you. Have fun!").rest, "That is great. Have fun!"); assert.equal(promisedNote("Lovely. I will remember that.").rest, "Lovely.");
+});

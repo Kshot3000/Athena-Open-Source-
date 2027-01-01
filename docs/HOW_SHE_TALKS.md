@@ -464,3 +464,24 @@ and "I missed my flight" are only told too, but happen right now, so the help co
 - **DAY-SLEEP-1** (`daySleep` in `ui/small-worries.mjs`): sleep by day, for somebody who told her that they work
   nights.
 - **THAT-DAY-1** (`weekdayOfThat` in `ui/quick-next.mjs`): the weekday of the one date in her last answer.
+- **DID-TELL-1** (`ui/did-tell.mjs`): "did I tell you my husband's birthday is March 14?" is news, or something she
+  knows. A line beside it says which, and what is new is offered to be kept like any other fact.
+
+## Practicing for an interview
+
+PRACTICE-TALK-1 (`ui/practice-talk.mjs`, both models): "ask me a question like they would", "can we practice", in a
+talk about a job interview. Her model gave the owner's own answer back instead of asking. Now the app asks one of
+seven questions that nearly every interview has (the seventh, an angry customer, only for work with people). Her
+model gets the question beside the answer and says what is good in it and the one thing that would make it stronger;
+the app takes her own questions out of that and puts the next one under it. "I don't know what to say" gets an answer
+to build on, "next" goes on, "that's enough" ends it. Nothing is kept: the state is what stands in the chat.
+
+IN-POTS-1 (`ui/in-pots.mjs`): a pot for a tomato, what else grows in one, and the month by the average last frost
+where the owner lives (49 states with a town or two each, and twenty more towns; a bare "chicago" after the question is
+enough). Her model had Minnesota start its seeds outside in January.
+
+BIG-STEPS-1 (`ui/big-steps.mjs`): two job offers, a first run, an instrument at 60, always tired, a move the children
+don't want, a business with a friend, somebody who wants to join up, shopping that won't stop, a friend who moves
+away, a first house, one more child. Her models gave the choice back ("only Sam can decide") or took a wrong end of it.
+On the phone each has a first line of its own (`ui/first-words.mjs`), and the reply to it brings the advice. "I sleep
+8 hours" is no bad night any more (`ui/close-home.mjs`).
