@@ -2007,6 +2007,13 @@ movie | add music to my video
 movie | put a voice over on my vacation video
 movie | take the sound out of a video
 movie | convert this video to mp3
+movie | my video is sideways
+movie | slow down a video
+movie | make my video go twice as fast
+movie | this video is too big to email
+movie | make my video smaller
+movie | convert mov to mp4
+movie | turn a video into a gif
 chat | how do i edit videos on my iphone
 chat | cut the video call short politely
 # SLOW-SONG-1: a song slower or in another key, to learn it
