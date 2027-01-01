@@ -4,6 +4,7 @@
 // function takes `now`. Anything this file is not sure about returns null and
 // goes to Athena as usual.
 
+import { asideSaid } from "./spoken.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
 import { sharedSum } from "./shared-costs.mjs";
@@ -375,7 +376,8 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
-  const own = readAlone(...arguments); if (own || arguments.length < 2 || !earlier.length) return own;
+  const own = readAlone(...arguments), aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "" };
+  if (own || arguments.length < 2 || !earlier.length) return own;
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith ? one.answer : ""; });
   return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
