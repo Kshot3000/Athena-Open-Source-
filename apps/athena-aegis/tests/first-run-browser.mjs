@@ -105,9 +105,13 @@ async function run(label, options) {
   await dialog.locator("label", { hasText: "Glimmer" }).click();
   await fits();
   await shot("start");
+  // WELCOME-1: nothing but the orb, the world, Athena and these words under the orb. The rest comes when the window goes.
+  const scene = () => page.evaluate(() => { const box = node => document.querySelector(node).getBoundingClientRect(), seen = node => getComputedStyle(document.querySelector(node)).opacity; return { on: document.querySelector("#first-run").dataset.scene, under: Math.round(box("#first-run").top - box("#oly-touch").bottom), aside: Math.abs(box("#first-run").left + box("#first-run").width / 2 - box("#oly-touch").left - box("#oly-touch").width / 2) < 2, hidden: [".sidebar", ".oly-console", ".oly-under"].map(seen).join() }; });
+  const first = await scene(); assert.equal(first.on, "on"); assert.ok(first.under > 0 && first.under < 40, `${first.under} pixels under the orb`); assert.equal(first.aside, true); assert.equal(first.hidden, "0,0,0");
 
   // Not now, and a question brings the window back.
   await part("later").click();
+  await page.waitForFunction(() => [".sidebar", ".oly-console"].every(node => getComputedStyle(document.querySelector(node)).opacity === "1"));
   await page.waitForFunction(() => /One download wakes me/.test(document.querySelector("#athena-greeting-detail").textContent));
   await page.getByRole("button", { name: "Set up Athena" }).first().click();
   await dialog.waitFor();
@@ -165,7 +169,7 @@ async function run(label, options) {
   assert.equal(await part("title").textContent(), "Athena is awake");
   assert.equal(await part("asks").isVisible(), false, "a typed question is not replaced");
   assert.match(await part("intro").textContent(), /still in the message box/);
-  await part("close").click();
+  await part("later").click();
   await page.fill("#prompt", "");
   await page.evaluate(() => document.querySelector("#first-run-open").click());
   await part("asks").waitFor();

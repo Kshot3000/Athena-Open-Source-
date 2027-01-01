@@ -83,8 +83,8 @@ with Athena" and uses that copy.
 
 ## The first five minutes (FIRST-RUN-1)
 
-After the small installer, a window opens on the first launch and gets the
-rest. When nothing is missing, it only checks the PC, says hello and offers three
+After the small installer, her words stand under the sleeping orb on the first
+launch and get the rest (how it looks: GUI_BASE_DESIGN.md, "The first minute"). When nothing is missing, it only checks the PC, says hello and offers three
 things to ask. It is also under Downloads in the menu.
 
 1. It looks at the PC: total memory, free space, and the graphics cards

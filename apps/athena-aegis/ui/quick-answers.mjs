@@ -39,6 +39,7 @@ import { cardWords } from "./card-words.mjs";
 import { giftIdeas } from "./gift-ideas.mjs";
 import { afterChristmas } from "./after-christmas.mjs";
 import { smallWorry } from "./small-worries.mjs";
+import { acheAnswer, dangerSign } from "./aches.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
 import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
@@ -312,10 +313,12 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
   const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? bodyFacts(text, earlier) ?? safeHome(text);
+  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text);
+  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null);
   if (dose) return { answer: dose, source: "", urgent: true };
+  const ache = acheAnswer(text, undefined, earlier);
+  if (ache) return { answer: ache, source: "", ache: true };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
   // "N how many weeks is that", after "how many days until march 1".

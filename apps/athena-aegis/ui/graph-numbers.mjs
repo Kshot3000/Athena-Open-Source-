@@ -15,13 +15,17 @@ export function readNumber(text) {
 }
 const signOf = text => /[$€£¥%]/.exec(text)?.[0] ?? "";
 /** { names, values, sign } for a list, { xs, ys } for pairs of numbers, or null. */
+const PAIR = /\p{L}[\p{L}'’\- ]*? ?[$€£]?\d+(?:,\d{3})*(?:\.\d+)?k?%?(?=\s|$)/gu, SPOKEN = /^(?:\p{L}[\p{L}'’\- ]*? ?[$€£]?\d+(?:,\d{3})*(?:\.\d+)?k?%?(?:\s+|$)){2,}$/u;
 export function readNumbers(source) {
   const text = String(source ?? "").replace(/\r/g, "").replace(/ /g, " ").trim(); if (!text || text.length > 6000) return null; const sign = signOf(text);
   let rows = text.split(/\n|;/).map(r => r.trim()).filter(Boolean), cells;
   if (rows.length === 1) {
     // One line: "Jan 120, Feb 140 and Mar 90", "12, 15, 18" or "12 15 18".
     const line = rows[0].replace(/\s+(?:and|und|y|et|e)\s+/gi, ", "); let parts = line.split(/,\s+|\t|\s\|\s/).map(p => p.trim()).filter(Boolean);
-    if (parts.length === 1 && /^[-\d.\s]+$/.test(line)) parts = line.split(/\s+/); if (parts.length === 1 && /^[-\d.,]+$/.test(line) && !/^\d{1,3}(?:,\d{3})+$/.test(line)) parts = line.split(","); cells = parts.map(p => halves(p));
+    if (parts.length === 1 && /^[-\d.\s]+$/.test(line)) parts = line.split(/\s+/); if (parts.length === 1 && /^[-\d.,]+$/.test(line) && !/^\d{1,3}(?:,\d{3})+$/.test(line)) parts = line.split(","); 
+    // Spoken, nobody says a comma: "rent 1200 food 500 gas 150".
+    if (parts.length < 3) parts = parts.flatMap(part => SPOKEN.test(part) ? part.match(PAIR).map(p => p.trim()) : part);
+    cells = parts.map(p => halves(p));
   } else cells = rows.map(row => /\t|\|/.test(row) ? row.split(/\t|\|/).map(c => c.trim()).filter(Boolean) : /,\s/.test(row) && row.split(/,\s+/).slice(-1).every(c => Number.isFinite(readNumber(c))) ? row.split(/,\s+/) : halves(row));
   if (cells.length && cells[0].length > 1 && !cells[0].some(c => Number.isFinite(readNumber(c)))) cells = cells.slice(1);
   const good = cells.map(c => ({ name: c.length > 1 ? c[0] : "", all: c.map(readNumber), last: readNumber(c.at(-1)) })).filter(c => Number.isFinite(c.last)); if (good.length < 2) return null; const kept = good.slice(0, MOST), short = good.length - kept.length;

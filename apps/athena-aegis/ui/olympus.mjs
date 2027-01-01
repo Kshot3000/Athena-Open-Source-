@@ -957,7 +957,8 @@ export function createOlympus(root, host) {
     if (busy || mood.state !== "standby" || working.length) stirred = now;
     const covered = topmost(now), alone = now - stirred > (simple ? ALONE_PHONE : ALONE);
     if (alone !== (root.dataset.alone === "true")) root.dataset.alone = String(alone);
-    const fps = covered || alone ? Math.min(usual, IDLE_FPS) : usual;
+    // In the first minute the window is only words under her orb, and the world that wakes is what there is to see (WELCOME-1).
+    const fps = covered && covered.dataset.scene !== "on" || alone ? Math.min(usual, IDLE_FPS) : usual;
     // A full-screen view needs the graphics chip; this screen waits under it.
     if (covered?.matches(".pulse,.world")) { rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures

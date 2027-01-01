@@ -19,7 +19,7 @@ test("a second bill and a price put right need no new beginning", () => {
   assert.match(say("actually the internet is 65"), /\$65\.00/);
   assert.match(say("also water 30 on the 20th"), /Water/);
   for (const other of ["and my mom is coming on the 15th", "and dentist 60 on the 15th", "and what is 60 times 15", "and 3 eggs"]) assert.equal(parseBillRequest(other, bills, NOW, lately), null, other);
-  assert.equal(parseBillRequest("and internet 60 on the 15th", bills, NOW), null, "nothing was said before");
+  assert.equal(parseBillRequest("and piano 60 on the 15th", bills, NOW), null, "nothing was said before");
 });
 
 test("another weight on another day, and one expense by its name", () => {

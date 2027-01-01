@@ -24,7 +24,9 @@ test("the third list: pages that were there, and what only the owner can do", ()
 });
 test("everything else stays as it was said", () => {
   for (const said of ["count down from 10", "countdown to launch", "I want to sleep for 8 hours", "I worked for 8 hours", "I ran 3 miles", "I need to work for 2 hours on my taxes", "make a wedding invitation", "I went for a run and hurt my knee", "I parked on level 3", "mom's birthday is May 3", "I put chicken in the fridge for 2 hours, is it safe", ""]) assert.equal(plainWish(said), "", said);
-  for (const { ask } of requests) assert.equal(plainWish(ask), "", ask);
+  // These three reach their page now without her model in between.
+  const sooner = { "what does a water molecule look like": "show me a water molecule", "I want to listen to music": "play some music", "I want to learn Spanish": "teach me spanish" };
+  for (const { ask } of requests) assert.equal(plainWish(ask), sooner[ask] ?? "", ask);
 });
 test("an alarm that repeats, said without the word set", () => {
   assert.equal(plainWish("alarm every weekday at 6:30"), "set an alarm every weekday at 6:30"); assert.equal(plainWish("reminder every friday at 5 to submit my timesheet"), "set a reminder every friday at 5 to submit my timesheet");

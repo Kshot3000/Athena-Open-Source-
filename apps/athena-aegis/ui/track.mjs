@@ -323,6 +323,7 @@ function look(request, book, now) {
   if (!rows.length) return { reply: `Nothing is written down about ${kind === "exercise" && what ? what === "steps" || COUNTS.has(what) ? what : `a ${what}` : NOT_YET[kind].replace(/^(?:any|a) /, "")}${said}.` };
   const end = rows.at(-1), days = new Set(rows.map(r => dayStart(r.at).getTime())).size, where = period ? said : "";
   if (kind === "water") return { reply: `${capital(waterTotal(rows))} of water${where}.${request.enough ? " I only count it: how much is enough differs from person to person." : ""}${days > 1 ? ` That is over ${days} days.` : ""}` };
+  if (kind === "exercise" && request.times) return { reply: `${capital(rows.length === 1 ? "once" : rows.length === 2 ? "twice" : `${rows.length} times`)}${where || ` since ${dateWords(rows[0].at)}`}: ${moveTotal(rows)}${what ? ` (${what})` : ""}.` };
   if (kind === "exercise") return { reply: `${capital(moveTotal(rows))}${what && what !== "steps" && !COUNTS.has(what) ? ` (${what})` : ""}${period ? where : ` since ${dateWords(rows[0].at)}`}${rows.length > 1 ? `, ${rows.length} times` : ""}.` };
   if (kind === "sleep") { const sum = rows.reduce((a, r) => a + r.value, 0); return { reply: days === 1 ? `${capital(hours(sum))} of sleep, ${period ? period.words : dayWords(end.at, now)}.` : `${capital(hours(sum / days))} of sleep a night${where}, over the ${days} nights you told me about.` }; }
   if (request.change) {
