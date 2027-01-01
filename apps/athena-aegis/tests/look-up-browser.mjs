@@ -36,6 +36,7 @@ try {
     assert.equal((await steps())[0][0], "Done");
     assert.match(await last().locator(".web-source").first().innerText(), /^space\.example/);
     await shot(`${name}-looked-up`);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll(".agent-step-name")].every(step => step.scrollWidth <= step.clientWidth)), `${name}: what she did is named in full`);
 
     // 2. A record of the world is searched without being asked to.
     await say("what is the tallest lighthouse in the world?"); await answered("space.example");

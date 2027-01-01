@@ -1412,6 +1412,11 @@ in `PHONE` there. Words that mean her only at the start of a chat ("is it free")
 `MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
 something else first ("where is the universe").
 
+NEWCOMER-1: what people ask before they trust a new app ("do you collect data", "do I need a graphics card", "is there
+a Mac version", "can you control my computer") stands there too, and never goes to her model, which has not seen the app.
+The numbers are those of README.md, and `tests/own-howto.test.mjs` compares them: whoever changes what she needs, or what
+the first set-up downloads, changes both. What she can't do is said with what comes closest.
+
 Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
 HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
 app. What every question looks through stands ready (an index, a memory for words), it is
@@ -1498,6 +1503,25 @@ When a window is made narrower than 1,100 px while a page stands beside the
 tabs, the page covers them (SNAP-1, `data-beside` in `view-frame.css`), and when
 it is made wider, an open page goes beside them (`view-frame.mjs`). Proof:
 `ONLY=snap tests/low-window-browser.mjs`.
+
+### The chat and the tabs of a phone held sideways (SIDEWAYS-1)
+
+The tabs took a third of such a screen and the chat was a slit 200 px high. Now
+they are a drawer there, as on a phone held upright: `DRAWER` in
+`view-frame.mjs`, and the same words in `design.css`, `app.css` and
+`olympus.css`. It asks for `(pointer:coarse)`, so a PC with a low window keeps
+its tabs. Nothing but the words and the Ask field takes a row of its own: the
+buttons for the tabs and for Find float in the corners and the words keep 68 px
+free beside them, the line for hints has height only while it says something,
+and a tab shows four cards side by side with their names. With the keyboard open
+(under 280 px) the greeting leaves. Proof: `ONLY=held
+tests/low-window-browser.mjs`.
+
+What she says in Universe, Night sky, Graphs and Molecules stands at the right
+of the picture in every low, wide window, where the card is, and the picture
+moves over for it (`wordsAside` in `view-frame.mjs`; a view hands it to its
+`setPanels`). In Human body it stands in the card, above Next. Proof:
+`ONLY=sideways tests/said-browser.mjs`.
 
 ## A phone with its keyboard open (TYPING-1)
 
@@ -1609,9 +1633,14 @@ Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
 
+## Moves as pictures (MOVE-3D-1)
+
+In Workouts and the Rep counter every button for a move shows the person of light in it. `movePicture(document, move, size)`
+in workout-figure.mjs draws it from the same poses the large figure uses, so a new move has its picture at once.
+
 ## Parts of a form (FORM-3D-1)
 
-A heading inside a form carries `data-piece` and its picture in `--thing`; view-frame.css sets the piece before the words.
+A heading inside a form carries `data-head-sign` and its picture in `--thing`; view-frame.css sets the piece before the words.
 Every field a tool has is `--a-well` with a shadow at its upper edge, so it reads as carved into the page. Switches in Wall
 calendar and Spinning wheel, and the choices in Language, use the same silver and gold ball as everywhere else.
 

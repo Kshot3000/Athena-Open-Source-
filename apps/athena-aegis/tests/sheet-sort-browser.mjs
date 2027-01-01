@@ -1,0 +1,40 @@
+// SHEET-SORT-1 browser proof, with the real engine in its worker: a bank file of
+// 500 rows is sorted by the buttons and by talking, every row and not the first
+// 300; words are found on the page and in the chat; a PC, a phone, a German phone.
+// Usage: NODE_PATH=$(npm root -g) node tests/sheet-sort-browser.mjs [folder]
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { openAbility } from "./open-ability.mjs";
+import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
+
+const SHOPS = ["Bakery", "Gas station", "Books", "Pharmacy", "Café Paris"], rows = Array.from({ length: 500 }, (_, at) => [`${at % 12 + 1}/${at % 27 + 1}/2026`, `${SHOPS[at % 5]} ${at + 1}`, (at * 37 % 1000 - 300.5).toFixed(2)]), total = rows.reduce((sum, row) => sum + Number(row[2]), 0);
+const CSV = { name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(["Date,Shop,Amount", ...rows.map(row => row.join(","))].join("\n")) }, folder = resolve(process.argv[2] ?? "/tmp/sheet-sort"), app = await launch(folder, { native: command => { throw new Error(`Not in this stand-in: ${command}`); } });
+async function round(size, options, language = "en") {
+  const { page, errors, shot, say, lastReply, context } = await app.open({ ...options, reducedMotion: "reduce" }, { storage: language === "de" ? { "athena.language.v1": "de" } : {} }), touch = !!options.isMobile;
+  const on = part => `#sheet [data-sht=${part}]`, rest = (ms = 200) => page.waitForTimeout(ms), press = async part => { await page.locator(on(part)).scrollIntoViewIfNeeded(); await rest(250); await (touch ? page.tap(on(part)) : page.click(on(part))); await rest(); }, text = part => page.textContent(on(part)), name = () => text("name");
+  const until = (part, want) => page.waitForFunction(([selector, want]) => new RegExp(want).test(document.querySelector(selector).textContent), [on(part), want.source], { timeout: 8000 }).catch(async () => assert.match(await text(part), want, `${size}: ${part}`));
+  /** What stands in the rows on the screen, the head first. */
+  const seen = () => page.evaluate(() => { const lines = new Map(); for (const node of document.querySelectorAll("#sheet .sht-cell")) { const box = node.getBoundingClientRect(), key = Math.round(box.y); if (node.textContent) lines.set(key, [...lines.get(key) ?? [], [box.x, node.textContent]]); } return [...lines].sort(([a], [b]) => a - b).map(([, cells]) => cells.sort(([a], [b]) => a - b).map(([, words]) => words)); });
+  const first = async want => { for (let go = 0; go < 40; go++) { if ((await seen())[1]?.join("|").startsWith(want)) return; await rest(50); } assert.equal((await seen())[1]?.join("|"), want, size); };
+  const fits = async when => assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#sheet .sht-more:not([hidden]) :is(button,select,input)")].filter(node => { const box = node.getBoundingClientRect(); return box.height < 43.5 || node.tagName === "BUTTON" && node.scrollWidth > node.clientWidth + 1; }).map(node => node.textContent)), [], `${size}, ${when}: buttons a finger can press`);
+  const sorted = [...rows].sort((a, b) => b[2] - a[2]), old = [...rows].map((row, at) => [row, at]).sort(([a, x], [b, y]) => new Date(a[0]) - new Date(b[0]) || x - y).map(([row]) => row);
+  if (language === "de") await openAbility(page, "nav-sheet"); else { await say("open a csv file"); } await page.waitForSelector("#sheet[open]"); await rest(300); await page.setInputFiles(on("file"), CSV); await page.waitForFunction(() => !document.querySelector("#sheet").dataset.busy); await rest(400);
+  if (language === "de") { assert.deepEqual((await seen())[0], ["Date", "Shop", "Amount"], "the words in the cells are the owner's own"); await press("order"); await until("sortup", /^Älteste zuerst$/); await shot(`${size}-sort`); await fits("sort"); await press("sortup"); await until("said", /^Sortiert\./); await press("seek"); await page.fill(on("seekbox"), "zzz"); await until("found", /^Nicht in diesem Blatt$/); await shot(`${size}-find`); await fits("find"); assert.deepEqual(errors, []); await context.close(); return console.log(size, "passes"); }
+  // The buttons say what they do to this column.
+  await press("order"); await until("sortup", /^Oldest first$/); assert.deepEqual(await page.$$eval(`${on("sortby")} option`, all => all.map(node => node.textContent)), ["Date", "Shop", "Amount"]); assert.equal(await page.getAttribute(on("sorthead"), "aria-pressed"), "true"); await fits("sort"); await shot(`${size}-sort`);
+  await press("sortup"); await until("said", /^Sorted\. Undo/); await first(old[0].slice(0, 2).join("|")); await page.selectOption(on("sortby"), "2"); await until("sortdown", /^Largest first$/); await press("sortdown"); await first(sorted[0].slice(0, 2).join("|")); assert.equal((await seen())[0][0], "Date", "the names stay on top"); await shot(`${size}-sorted`);
+  await press("undo"); await first(old[0].slice(0, 2).join("|")); await press("undo"); await first(rows[0].slice(0, 2).join("|"));
+  // Without names the top line goes along.
+  await press("sorthead"); await until("sortby", /Column A/); assert.equal(await page.getAttribute(on("sorthead"), "aria-pressed"), "false"); await press("sorthead"); await until("sortby", /Shop/);
+  // Find: as it is typed, on and back, and what is not there.
+  if (touch) await press("seek"); else { await page.click(on("stage"), { position: { x: 120, y: 60 } }); await page.keyboard.press("Control+f"); await rest(); assert.ok(await page.evaluate(() => document.activeElement.matches("[data-sht=seekbox]"))); }
+  await page.fill(on("seekbox"), "cafe"); await until("found", /^1 \/ 100$/); assert.equal(await name(), "B6"); await press("seekdown"); await until("found", /^2 \/ 100$/); assert.equal(await name(), "B11"); await press("seekup"); await press("seekup"); await until("found", /^100 \/ 100$/); assert.equal(await name(), "B501"); await shot(`${size}-find`); await fits("find");
+  await page.fill(on("seekbox"), "nowhere"); await until("found", /^Not in this sheet$/); await page.press(on("seekbox"), "Escape"); await rest(); assert.ok(await page.isHidden(on("finds"))); assert.ok(await page.evaluate(() => document.querySelector("#sheet").open), "Escape closes the search, not the page");
+  // By talking.
+  const talk = async (words, want) => { if (await page.evaluate(() => document.querySelector("#sheet").open)) await press("close"); await say(words); await rest(700); assert.match(await lastReply(), want, `${size}: ${words}`); };
+  await talk("sort it by amount", /^Sorted by Amount, largest first\./); await first(sorted[0].slice(0, 2).join("|")); await talk("what's the total", new RegExp(Math.abs(Math.round(total * 100) / 100).toLocaleString("en-US").replace(/[.]/g, "\\."))); await talk("the other way around", /^Sorted by Amount, smallest first\./); await first(sorted.at(-1).slice(0, 2).join("|"));
+  await talk("sort by date, newest first", /^Sorted by Date, newest first\./); await first([...sorted].reverse().find(row => row[0] === "12/27/2026").slice(0, 2).join("|")); await talk("undo that", /^Taken back\./); await first(sorted.at(-1).slice(0, 2).join("|")); await talk("sort by city", /There is no column “city” in this sheet\. It has Date, Shop and Amount\./);
+  await talk("find gas station 402", /^“Gas station 402” is in B\d+\. Date \d+\/\d+\/2026, Amount -?[\d.]+\./); await talk("find the pharmacy", /^“Pharmacy \d+” is in B\d+\..* of 100\. Say “next”/); await talk("next one", /^“Pharmacy \d+” is in B\d+\./); await talk("is the dentist in the sheet?", /^I can't find “dentist” in this sheet\.$/); await talk("go to row 500", /^Here is row 500\. Date /); assert.equal(await name(), "A500"); await shot(`${size}-talk`);
+  assert.deepEqual(errors, []); await context.close(); console.log(size, "passes");
+}
+try { const only = process.env.ONLY?.split(","), list = [["pc", DESKTOP], ["phone", PHONE], ["german", PHONE, "de"]].filter(([size]) => !only || only.includes(size)); await Promise.all(list.map(one => round(...one))); console.log(`Sort and find: passes, pictures in ${folder}`); } finally { await app.close(); }

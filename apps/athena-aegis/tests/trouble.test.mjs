@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { plainTrouble } from "../ui/trouble.mjs";
 
 const at = path => new URL(path, import.meta.url), read = path => readFileSync(at(path), "utf8");
-const JARGON = /\b(?:Qwen (?!3|4)|runtime|artifact|manifest|integrity|digest|UTF-8|APK|lock unavailable|localhost|inference|registry|Hexagon|JNI|credential-shaped|injection|malformed|embedded|persona|unreadable (?:JSON|status)|os error|bundled|TypeError|undefined|null)\b/i;
+const JARGON = /\b(?:Qwen (?!3|4)|runtime|artifact|manifest|integrity|digest|UTF-8|APK|lock unavailable|localhost|inference|registry|Hexagon|JNI|credential-shaped|injection|malformed|embedded|persona|unreadable (?:JSON|status)|os error|bundled|TypeError|undefined|null|Kokoro)\b/i;
 // What only her model reads, or only a maker who starts Athena by hand.
 const NOT_SHOWN = /^(?:Connected to|Loading |Folders: |HTTP|Model ids|Content|Aegis withheld this content|Aegis withheld this search|The conversation recap|A conversation turn|Aegis refused (?:a|the) conversation|The messages to recap|A message to recap|A recap covers|Hexagon HTP0 server answered|Android API \{sdk\}, targetSdk)/;
 
@@ -48,4 +48,10 @@ test("no page shows an error as it came", () => {
   assert.deepEqual(raw, []);
   const app = read("../ui/app.js");
   assert.match(app, /const info = said => \{\s*const message = plainTrouble\(said\)/); assert.doesNotMatch(app, /info\(String\(error/);
+});
+
+test("she says it of herself when she is asked why she is silent", async () => {
+  const { saidByHer } = await import("../ui/trouble.mjs");
+  assert.equal(saidByHer("Her voice is not on this device, so she stays silent."), "My voice is not on this device, so I stay silent.");
+  assert.equal(saidByHer("Get her voice under Downloads."), "Get my voice under Downloads.");
 });

@@ -6,7 +6,7 @@ import { PHONE, launch } from "./view-harness.mjs";
 import { openAbility } from "./open-ability.mjs";
 
 const [, , folder = "/tmp/said-browser"] = process.argv, app = await launch(folder);
-const SIZES = { phone: { width: 390, height: 844 }, small: { width: 360, height: 640 } };
+const SIZES = { phone: { width: 390, height: 844 }, small: { width: 360, height: 640 }, sideways: { width: 844, height: 390 } };
 const VIEWS = { solar: "nav-solar", molecules: "nav-molecules", graphs: "nav-graphs", sky: "nav-sky", "body-view": "nav-body" };
 const press = (page, id, words) => page.locator(`#${id} button`, { hasText: new RegExp(`^${words}$`) }).first().evaluate(node => node.click());
 /** Where things are, in points from the top; null when it cannot be seen. */
@@ -25,15 +25,27 @@ await Promise.all(sizes.map(async ([name, viewport]) => {
       await press(page, id, "Follow your food"); await page.waitForFunction(() => document.querySelector(".body-count")?.textContent.startsWith("1 "));
       for (let stop = 1; stop < 4; stop++) {
         await page.waitForTimeout(400); const at = await places(page, id); if (stop === 1) await page.screenshot({ path: `${folder}/${name}-food.png` });
-        assert.equal(at.caption, null, `${name}: nothing lies over the body`); assert.ok(at.said.top >= at.picture.bottom, `${name}: her words begin under the body`);
-        for (const button of at.next) assert.ok(button.bottom <= at.card.bottom + 1, `${name} stop ${stop}: a button ends at ${button.bottom}, the card at ${at.card.bottom}`);
+        assert.equal(at.caption, null, `${name}: nothing lies over the body`); if (name !== "sideways") assert.ok(at.said.top >= at.picture.bottom, `${name}: her words begin under the body`);
+        for (const button of name === "sideways" ? at.next.slice(0, 2) : at.next) assert.ok(button.bottom <= at.card.bottom + 1, `${name} stop ${stop}: a button ends at ${button.bottom}, the card at ${at.card.bottom}`);
         await press(page, id, "Next"); await page.waitForFunction(stop => document.querySelector(".body-count")?.textContent.startsWith(`${stop + 1} `), stop);
       }
       await press(page, id, "Show the whole body"); await press(page, id, "Quiz me"); await page.waitForTimeout(300); assert.ok((await places(page, id)).said, `${name}: the quiz says what to find`); await press(page, id, "Stop");
     }
     await press(page, id, "Talk me through it"); await page.waitForTimeout(700); const at = await places(page, id); await page.screenshot({ path: `${folder}/${name}-${id}.png` });
     if (id === "body-view") assert.ok(at.said && !at.caption && at.next[0].bottom <= at.card.bottom + 1, `${name} ${id}`);
-    else {
+    else if (name === "sideways") {
+      // Picture and card stand side by side there, and the list may stay beside her words.
+      const faults = await page.evaluate(id => {
+        const view = document.getElementById(id), words = view.querySelector(":scope > .pulse-caption"), is = words.getBoundingClientRect(), out = [];
+        if (is.top < 0 || is.right > innerWidth || is.width < 200 || words.scrollHeight > words.clientHeight + 1 && getComputedStyle(words).overflowY !== "auto") out.push(`her words: ${JSON.stringify(is)}`);
+        for (const node of view.querySelectorAll(":scope > :is(.pulse-side,.pulse-info,.pulse-foot), :scope > .pulse-bar > *")) {
+          const other = node.getBoundingClientRect(); if (!other.width || !node.checkVisibility({ visibilityProperty: true })) continue;
+          if (is.left < other.right - 1 && other.left < is.right - 1 && is.top < other.bottom - 1 && other.top < is.bottom - 1) out.push(`her words lie over ${node.className || node.tagName}`);
+        }
+        return out;
+      }, id);
+      assert.deepEqual(faults, [], `${name} ${id}`);
+    } else {
       assert.equal(at.card, null, `${name} ${id}: her words stand where the card was`);
       // The sky and the universe go on behind the first few points of a card.
       assert.ok(at.caption.top >= at.picture.bottom - 6, `${name} ${id}: her words begin at ${at.caption.top}, the picture ends at ${at.picture.bottom}`);

@@ -4,7 +4,7 @@ import { deviceStorage, onSaving } from "./device-storage.mjs";
 import { createNoRoom, unkept } from "./no-room.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
-import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
+import { parseScreenRequest, screenBlind, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
 import { PHOTO_TOKENS, needsWords, photoBlind, photoFrom, readPhoto, wholePhoto, withPhoto, wordsFor } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
@@ -35,7 +35,7 @@ import { SAYINGS, dayWords } from "./find-things.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { PC_ONLY_WORDS, TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
-import { BESIDE, frameViews } from "./view-frame.mjs";
+import { BESIDE, DRAWER, frameViews } from "./view-frame.mjs";
 import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -168,7 +168,7 @@ import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { olympusState } from "./olympus-state.mjs";
-import { plainTrouble } from "./trouble.mjs";
+import { plainTrouble, saidByHer } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
@@ -382,7 +382,7 @@ if(platform==="android")document.documentElement.dataset.light="on";
 // A page opened from the Settings tab leads back to Settings, and its button says so.
 frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id),()=>$("olympus").dataset.group==="settings"?"Back to Settings":"",
   createFlight(document,{orb:()=>$("oly-core"),may:()=>document.documentElement.dataset.motion==="running"&&document.documentElement.dataset.light!=="on"&&!document.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches}));
-const mobileLayout = matchMedia("(max-width: 820px)");
+const mobileLayout = matchMedia(DRAWER);
 const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
@@ -2111,7 +2111,7 @@ function renderVoice(){
   renderPlaybackControl();
   // One of Kokoro's voices or silence, with the native reason she cannot speak.
   const line=$("nav-voice").querySelector(".ability-line");
-  setWords(line,supported?"Read her answers aloud":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}));
+  setWords(line,supported?"Read her answers aloud":plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})));
   $("voice-pace").hidden=!supported;setWords($("pace-now"),PACE_NAMES[paceAt(state.voice.rate)]);
   $("nav-voices").hidden=!supported;$("voice-now").textContent=voiceOf(state.voice.who).name;
 }
@@ -4696,7 +4696,7 @@ function toolsHere(){
 function handleOwnHowTo(how,content,t,options={}){
   let answer=how.answer,show=how.show;
   if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
-  if(how.id==="not-talking")answer=!voiceAvailable()?voiceSilenceReason({status:state.neuralVoice,persona:"athena"})
+  if(how.id==="not-talking")answer=!voiceAvailable()?saidByHer(plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})))
     :state.voice.autoSpeak?platform==="android"?"My voice is on. Press the volume button on the side of your phone and turn up the sound for media.":"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
     :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
   // FIRST-STEPS-1: what this device really does.
@@ -7295,6 +7295,9 @@ async function sendMessage(options={}){
   // Asked again or edited, a question keeps the picture it was asked with.
   const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(said):null;
   if(screenRequest){
+    // NEWCOMER-1: "can you see my screen" is a question, so the no stands in the chat as well, with what does work.
+    const blind=screenBlind({pc:onPc(),ready:state.model.state==="ready",vision:state.model.vision,off:state.model.photos_off}),at=current();
+    if(blind&&at){handleOwnHowTo(blind,content,at,options);return;}
     if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
     content=screenRequest.question;said=content;
   }
@@ -8361,7 +8364,7 @@ const settingsHost={
   },
   thinking:()=>({level:state.reasoning.level,name:REASONING_LABELS[state.reasoning.level]??"Automatic"}),
   graphics:()=>graphics,
-  voiceProblem:()=>voiceAvailable()?"":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}),
+  voiceProblem:()=>voiceAvailable()?"":plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
   voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},

@@ -165,6 +165,8 @@ export function parseToolCall(call) {
   return Object.freeze({ ok: true, id, name, args: Object.freeze(args) });
 }
 
+/** Who answered, in words a person knows: an address such as html.duckduckgo.com/html/ says nothing to them. */
+const fetchedNote = where => /(?:^|\.)duckduckgo\.com\//.test(where) ? "Searched with DuckDuckGo" : /\.wikipedia\.org\/w\//.test(where) ? "Searched in Wikipedia" : /^news\.google\.com\//.test(where) ? "Searched in Google News" : `Opened ${where}`;
 /** Host + path of a fetch URL — all a persisted step may keep. */
 export function fetchStepName(url) {
   try { const u = new URL(url); return u.host + u.pathname; } catch { return "a web page"; }
@@ -596,6 +598,6 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
   // SEARCH-KEY-1: the step names the service that really answered.
   if (fetched && keyedHits(output.text)) return Object.freeze({ ok: true, text, web: webRead(plan, output.text, text), summary: KEYED_SUMMARY, target: KEY_HOST });
   return Object.freeze({ ok: true, text, web: webRead(plan, output.text, text),
-    summary: fetched ? `Fetched ${fetched}` : typeof output.summary === "string" ? output.summary.slice(0, 200) : plan.label,
+    summary: fetched ? fetchedNote(fetched) : typeof output.summary === "string" ? output.summary.slice(0, 200) : plan.label,
     target: fetched || (typeof output.target === "string" ? output.target.slice(0, 300) : "") });
 }

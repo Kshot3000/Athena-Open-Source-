@@ -14,7 +14,7 @@ import { TABS, THINGS, graphsAnswer, thingById } from "./graph-things.mjs";
 import { INKS, createPlane } from "./graph-scene.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
-import { beside } from "./view-frame.mjs";
+import { beside, wordsAside } from "./view-frame.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
 await readMath();
@@ -44,7 +44,7 @@ export function createGraphs(root, host) {
 
   const browse = on => { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Examples"; ui.browse.setAttribute("aria-pressed", String(on)); };
   function panels() {
-    const wide = root.clientWidth > 760, free = wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: beside(root, ui.detail) + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
+    const wide = root.clientWidth > 760, free = wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: Math.max(beside(root, ui.detail), wordsAside(root, ui.caption)) + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
     plane?.setPanels(free); space?.setPanels({ ...free, bottom: free.bottom + (wide ? 22 : 0) }); /* the numbers at its near corner stand clear of the buttons */ deep?.setPanels(free, { instant: !host.motion() });
   }
   /** Numbers beside the pointer. The text stays in the text colour. */
@@ -197,7 +197,7 @@ export function createGraphs(root, host) {
     if (solid()) space?.pick(line?.top ? line.top.x : null, line?.top?.y); else { plane?.shade(line?.mark === "area" ? line : null); plane?.light(line?.mark === "area" ? null : line?.mark ?? null); }
   }
 
-  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; };
+  const caption = text => { const was = wordsAside(root, ui.caption); ui.caption.hidden = !text; ui.line.textContent = text; if (was !== wordsAside(root, ui.caption)) panels(); };
   const renderBar = () => { ui.tour.textContent = touring ? "Stop" : "Talk me through it"; ui.fly.textContent = deep?.flying ? "Stop" : "Fly in"; };
   function endTour() { if (!touring) return; tour++; touring = false; host.hush(); caption(""); point(null); renderBar(); }
   /** What she says about the thing on the screen, one sentence after the other. */

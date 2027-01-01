@@ -37,6 +37,13 @@ export function parseScreenRequest(content) {
   return { window: /\bwindow\b/.test(first), question: said };
 }
 
+/** What she answers when she can't look, and what works instead; null when she can, or when only her brain is still asleep. */
+export function screenBlind({ pc, ready, vision, off }) {
+  if (!pc) return { id: "screen", answer: "No, I can look at a screen only on a Windows PC. On a phone, take a screenshot and open it under **Photos**: I read the words on it.", show: { card: "nav-photos" } };
+  if (!ready || vision || off) return null;
+  return { id: "screen", answer: "Not yet: the brain I use can't see pictures. Get **Seeing photos** for it under **Models** in Settings. Then I look at your screen whenever you ask, and never by myself.", show: { card: "nav-model" } };
+}
+
 /** The bitmap Windows gave, as a file the photo reader opens. */
 export function screenFile(look) {
   const data = typeof look?.image === "string" ? atob(look.image) : "";
