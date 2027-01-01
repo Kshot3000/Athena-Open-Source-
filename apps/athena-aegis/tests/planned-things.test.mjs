@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dishThing, dishThings } from "../ui/dish-things.mjs";
 import { foodThing, foodThings } from "../ui/food-things.mjs";
 import { dressAnswer, movedThing, paidThing, plannedThings, sortThing, spentThing, thingFor, todoThing, toldThing } from "../ui/planned-things.mjs";
 
@@ -51,7 +52,7 @@ test("somebody of the family comes last, and never beside a sad line", () => {
 });
 test("her answer about the owner's day shows what each line is about, other answers stay plain", () => {
   const list = lines => ({ dataset: {}, children: lines.map(textContent => ({ textContent, dataset: {}, style: { setProperty(name, value) { this[name] = value; } } })) });
-  const dress = (source, lines) => { const ul = Object.assign(list(lines), { querySelector: () => null }); dressAnswer({ querySelectorAll: () => [ul] }, source); return [ul.dataset.things, ...ul.children.map(item => item.style["--thing"]?.match(/assets\/(.+)\.webp/)[1] ?? "")]; };
+  const dress = (source, lines) => { const ul = Object.assign(list(lines), { querySelector: () => null }); dressAnswer({ querySelector: () => null, querySelectorAll: () => [ul] }, source); return [ul.dataset.things, ...ul.children.map(item => item.style["--thing"]?.match(/assets\/(.+)\.webp/)[1] ?? "")]; };
   assert.deepEqual(dress("calendar", ["3 pm to 4 pm: Dentist", "all day: Blue"]), ["true", "plan/tooth", ""]);
   assert.deepEqual(dress("calendar", ["Today: until 3 pm and after 4 pm"]), [undefined, ""], "nothing known: the list stays as it is");
   assert.deepEqual(dress("bills", ["Rent: $1,200.00"]).slice(0, 1), ["true"]);
@@ -76,4 +77,15 @@ test("SPENT-3D-1: what money went to, what was done and what is left to do have 
   assert.equal(spentThing("funeral flowers"), ""); assert.match(movedThing("running"), /shoe/); assert.match(movedThing("yoga"), /exercise/);
   for (const sort of ["Food", "Getting around", "Home and bills", "Health", "Fun and gifts", "Clothes", "Other"]) assert.ok(existsSync(new URL(`../ui/${sortThing(sort).slice(2)}`, import.meta.url)), sort);
   assert.match(todoThing("call the plumber"), /remind-call/); assert.match(todoThing("buy milk"), /milk|produce/); assert.equal(todoThing("think about it"), "");
+});
+
+test("DISH-3D-1: a recipe shows the dish it makes, in six languages, and a dish no line knows shows nothing wrong", () => {
+  for (const dish of dishThings()) assert.ok(existsSync(at(`dishes/${dish}.webp`)), dish);
+  assert.deepEqual(readdirSync(at("dishes")).map(file => file.slice(0, -5)).sort(), dishThings().sort(), "every picture is used");
+  const want = { soup: ["Tomato soup", "Chicken noodle soup", "Kartoffelsuppe", "Soupe à l'oignon", "Sopa de tomate", "Zuppa di pomodoro"], stew: ["Beef stew", "Linseneintopf", "Ratatouille"], chili: ["Chili con carne", "Feijoada"], curry: ["Chicken curry with rice", "Kichererbsencurry"], stirfry: ["Chicken stir-fry", "Stir-fried noodles"],
+    pancakes: ["Fluffy pancakes for four", "Pfannkuchen", "Crêpes", "Panquecas"], waffles: ["Belgian waffles", "Gaufres"], pasta: ["Spaghetti carbonara", "Pasta with tomato sauce", "Pâtes au pesto"], mac: ["Mac and cheese", "Käsespätzle"], lasagna: ["Lasagna", "Lasagne", "Shepherd's pie"], pizza: ["Pizza Margherita"], tacos: ["Fish tacos", "Bean burritos"],
+    burger: ["Cheeseburger", "Hamburguesas"], sandwich: ["Grilled cheese", "Club sandwich"], sushi: ["Sushi rolls"], salad: ["Caesar salad", "Kartoffelsalat", "Ensalada mixta", "Chicken salad"], cookies: ["Chocolate chip cookies", "Brownies"], muffins: ["Blueberry muffins"], pie: ["Apple pie", "Quiche Lorraine"], bread: ["Banana bread", "Sauerteigbrot"],
+    cake: ["Chocolate cake", "Schokoladenkuchen", "Gâteau au chocolat", "Tiramisu"], eggs: ["Scrambled eggs", "Omelette"], porridge: ["Oatmeal with berries", "Haferbrei"], drink: ["Strawberry smoothie"], fish: ["Baked salmon", "Lachs mit Zitrone"], roast: ["Roast chicken", "Brathähnchen", "Poulet rôti"], steak: ["Steak with potatoes", "Wiener Schnitzel"] };
+  for (const [dish, names] of Object.entries(want)) for (const name of names) assert.equal(dishThing(name), `./assets/dishes/${dish}.webp`, name);
+  for (const name of ["Hummus", "Pizza dough", "Taco seasoning", "Salad dressing", "Something new", ""]) assert.equal(dishThing(name), "", name);
 });
