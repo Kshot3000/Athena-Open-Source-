@@ -50,3 +50,10 @@ The poster that is being made, with copies of its photos, on this device only ([
 - `node --test tests/poster.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/poster-browser.mjs <folder>`
 - Not yet tried on a real PC or phone, on paper, or with a real voice.
+
+## What it hangs on (WALL-3D-1)
+
+A poster hangs from a gold rail by two clips, and each design by one (`rail` and
+`clip` in `release/abilities/pieces.py`, `.ps-stage::before` and `::after`). The
+clips hold only the edge, take no presses, and are not in the PDF or the picture.
+On a small sheet they get smaller with it.
