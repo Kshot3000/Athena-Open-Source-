@@ -53,6 +53,8 @@ export { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs"
 export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
 export { plainWhen, timesReal } from "./times-real.mjs";
+export { timerReal } from "./timer-real.mjs";
+export { kitchenReal } from "./kitchen-real.mjs";
 export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 export { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
