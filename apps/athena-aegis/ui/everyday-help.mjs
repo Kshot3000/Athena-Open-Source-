@@ -140,6 +140,21 @@ export function withFixTalk(messages, question) {
 }
 /** What somebody at the table doesn't eat goes along with any other line of help. */
 export function withDiet(messages, question) {
-  const last = messages.at(-1), hint = last?.role === "user" ? dietHint(question) : "";
+  const last = messages.at(-1), hint = last?.role === "user" ? dietHint(question) || dietKept(messages, question) : "";
   return hint ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${hint})` }] : messages;
+}
+// SAME-TABLE-1: "my sister is coming over, she's vegetarian", two lines after "I'm making lasagna", got
+// "just bake it with a meat sauce and have everyone share". The diet and the dish stand in different lines.
+const DISH = /\b(?:dinners?|lunch|breakfast|brunch|supper|meals?|menus?|recipes?|cook\w*|bak(?:e|es|ing)|grill\w*|eat|food|snacks?|desserts?|sauces?|lasagna|pasta|spaghetti|pizza|tacos?|burgers?|chili|soups?|stews?|casseroles?|curry|salads?|roast|turkey|chicken|beef|pork|fish|meat|cheese|cake|pie|cookies|bread|potluck|bbq|barbecue|serve|side dish(?:es)?)\b/;
+const GUEST_GONE = /\b(?:(?:isnt|is not|not|arent) coming|cant (?:come|make it)|cancell?ed|just (?:for )?(?:me|us|the two of us)|(?:isnt|is not|not) (?:a )?(?:vegan|vegetarian)|eats meat)\b/;
+function dietKept(messages, question) {
+  const said = plain(question); if (!said || said.length > 200 || GUEST_GONE.test(said)) return "";
+  const before = messages.slice(-13, -1).filter(m => m.role === "user" && typeof m.content === "string" && m.content.length <= 400).map(m => plain(m.content));
+  const ruled = line => DIETS.find(([words]) => words.test(line))?.[1], now = ruled(said);
+  const told = now ? "" : before.findLast(line => ruled(line) || GUEST_GONE.test(line));
+  const rule = now ? before.some(line => DISH.test(line)) && now : DISH.test(said) && told && ruled(told);
+  if (!rule || /^(?:so |and )?what(?:s| is| does)\b.{0,30}\b(?:vegan|vegetarian|gluten|halal|kosher)\b/.test(said)) return "";
+  // One list of what is out and what is good, run together, came back as "she won't eat meat, beans, lentils, eggs".
+  const [out, ...good] = rule.replace(/\. In baking, .*$/, "").split(". "), fine = good.join(". ").replace(/ carry the dishes$/, " are good in it");
+  return `${now ? "They tell you this because of the meal they are planning. In two or three friendly sentences, say how that same meal can be made so that everybody can eat it" : "Somebody who eats with them has a diet. Answer so that everybody can eat what you name"}. The food is ${out}.${fine ? ` ${fine}.` : ""}`;
 }
