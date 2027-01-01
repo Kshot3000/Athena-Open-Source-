@@ -7672,7 +7672,7 @@ const settingsHost={
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
   voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},
-  skyNow:()=>homeSky,setSky:setHomeSky,skies(){skiesPage.open();},skyProblem:()=>platform==="android"?"The sky behind the orb can be changed on a PC. On a phone it stays a still night.":olympus.hasSky?"":"This device cannot draw the living sky, so it stays a still night.",
+  skyNow:()=>homeSky,setSky:setHomeSky,skies(){skiesPage.open();},skyProblem:()=>olympus.hasSky?"":"This device cannot draw the living sky, so it stays a still night.",
   async wake(on){
     if($("nav-wake").hidden)return state.hearing?.reason||"My hearing is not on this device yet. You can get it under Downloads.";
     if(state.wake===on&&(!on||state.wakeReady))return "";
@@ -7791,9 +7791,9 @@ function setGraphics(choice){
 }
 $("drawer-graphics").addEventListener("click",()=>setGraphics(GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length]));
 renderGraphics();
-// SKIES-1: the sky behind the home screen. A phone keeps its still night, so it has no row there.
+// SKIES-1: the sky behind the home screen. A phone shows a still picture of it (phone-sky.mjs).
 let homeSky=skyNamed(deviceStorage()?.getItem(HOME_SKY_KEY)).id;
-const renderSky=()=>{$("nav-skies").hidden=platform==="android";setWords($("sky-now"),skyNamed(homeSky).name);};
+const renderSky=()=>{setWords($("sky-now"),skyNamed(homeSky).name);};
 function setHomeSky(id){
   homeSky=skyNamed(id).id;
   try{deviceStorage()?.setItem(HOME_SKY_KEY,homeSky);}catch{/* It holds until the app closes. */}

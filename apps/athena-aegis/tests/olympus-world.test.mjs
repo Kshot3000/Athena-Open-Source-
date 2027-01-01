@@ -17,6 +17,8 @@ test("every picture the night asks for is here, and together they stay light", (
 test("the still pictures can be drawn again from the same code", () => {
   const line = text("release/olympus/still.mjs").match(/code\.replace\("([^"]+)"/)[1];
   assert.equal(text("ui/night.mjs").split(line).length, 2);
+  // What is changed for the tall pictures of the phone must still be there to change.
+  for (const [, from] of text("release/olympus/still.mjs").match(/const TALL = (.*);/)[1].matchAll(/\["([^"]+)",/g)) assert.ok(text("ui/night.mjs").includes(from), from);
 });
 
 test("the light runs out once and then stays", () => {
