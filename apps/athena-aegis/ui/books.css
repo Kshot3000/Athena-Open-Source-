@@ -122,6 +122,15 @@ dialog.pulse.books .books-size button[aria-pressed=true] {background:#f0e2c3;bor
   linear-gradient(#e9bd62,#9c6f25) center/calc(var(--page) + 32px) calc(100% - 5px) no-repeat,
   linear-gradient(160deg,#2c5fb4,#16397a 45%,#0c2250) center/calc(var(--page) + 44px) 100% no-repeat}
 }
+/* NIGHT-LEAF-1: the dark page is a leaf of night-blue paper, not words over the hall: nothing shines between the lines. */
+.books[data-stage=read]:not([data-page=light]) .books-paper {--leaf:linear-gradient(90deg,#050b1b,#0a1631 5%,#0c1a3a 50%,#0a1631 95%,#050b1b);background:var(--leaf);-webkit-mask-image:none;mask-image:none}
+@media (min-width:1001px) {
+ .books[data-stage=read]:not([data-page=light]) .books-paper {--page:min(calc((194 + 666*var(--book-size))*var(--a-px)),100% - 44px);border-radius:0;background:
+  var(--leaf) center/var(--page) 100% no-repeat,
+  repeating-linear-gradient(90deg,#3b4c74 0 2px,#131f3e 2px 3px) center/calc(var(--page) + 24px) calc(100% - 10px) no-repeat,
+  linear-gradient(#e9bd62,#9c6f25) center/calc(var(--page) + 32px) calc(100% - 5px) no-repeat,
+  linear-gradient(160deg,#2c5fb4,#16397a 45%,#0c2250) center/calc(var(--page) + 44px) 100% no-repeat}
+}
 .books[data-page=light] .books-words {color:#2b2117}
 .books[data-page=light] .books-words :is(h3,h4) {color:#7a4210}
 .books[data-page=light] .books-words .book-under {color:#6a563b}
@@ -144,11 +153,11 @@ dialog.pulse.books .books-foot button {min-width:var(--a-tap);min-height:var(--a
 
 @media (max-width:1000px) {
  /* Under the thumb: the chapter before, a question, her voice, the next chapter. */
- .books-foot {grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr) auto;gap:calc(6*var(--a-px)) calc(8*var(--a-px))}
+ .books-foot {grid-template-columns:auto minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:calc(6*var(--a-px)) calc(8*var(--a-px))}
  .books-foot [data-book=place] {grid-area:1/1/2/-1}
  .books-far {display:block;grid-area:2/1/3/-1}
  .books-foot button {grid-row:3}
- dialog.pulse.books .books-foot :is([data-book=ask],[data-book=aloud]) {padding:0 calc(10*var(--a-px));font-size:var(--a-type);line-height:1.15;border-radius:var(--a-round-s)}
+ dialog.pulse.books .books-foot :is([data-book=ask],[data-book=aloud]) {padding:0 calc(6*var(--a-px));font-size:var(--a-type);line-height:1.15;border-radius:var(--a-round-s)}
  dialog.pulse.books .books-foot [data-book=ask] {background:var(--a-slate);border:1px solid var(--a-line)}
  dialog.pulse.books .books-foot [data-book=aloud] {background:var(--a-gilt);color:#101a26}
 }
@@ -175,7 +184,7 @@ dialog.pulse.books .books-foot button {min-width:var(--a-tap);min-height:var(--a
  dialog.pulse.books li[data-now] .book-pick {grid-template-columns:calc(112*var(--a-px)) minmax(0,1fr);gap:calc(14*var(--a-px))}
  li[data-now] .book-words strong {font-size:calc(20*var(--a-px))}
  .books-shelf li[data-now] {padding:calc(12*var(--a-px))}
- .books[data-page=light][data-stage=read] .books-paper {margin-inline:calc(-1*var(--view-gap));padding-inline:calc(var(--view-gap) + 4px);border-radius:0;scrollbar-gutter:auto}
+ .books[data-stage=read] .books-paper {margin-inline:calc(-1*var(--view-gap));padding-inline:calc(var(--view-gap) + 4px);border-radius:0;scrollbar-gutter:auto}
  .books-sorts {flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:4px}
 }
 :root[data-contrast=more] .books .book-on {color:#000!important}
