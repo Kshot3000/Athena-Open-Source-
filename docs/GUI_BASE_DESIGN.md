@@ -845,6 +845,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   It stands on one marble podium (`podium` in `release/abilities/scenes.py`, `drawPodium` in
   `workout-figure.mjs`) with the time run so far as a ring in the stone. The words have an enamel
   plate of their own, and the podium's lower edge never reaches it, also on the smallest phone.
+- A shopping list shows a thing for each shelf of the shop (SHELVES-3D-1, `shelf_*` in
+  `scenes.py`, packed into `ui/assets/shelves`, twelve in all), beside the name of the shelf. A new
+  shelf in `list-aisles.mjs` needs a scene, a name in `THINGS` (`lists-view.mjs`) and a line in
+  `lists.css`. What is ticked becomes a glass marble with a gold star, the same star as in the sky
+  beside the list. Reminders has a bell while nothing is set, and a thing for each of its ideas.
 
 ## The first minute (WELCOME-1)
 

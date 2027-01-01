@@ -376,7 +376,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
     if (request.text) { const next = book.edit(held.id, { text: request.text }); return { reply: `${next ? "Changed to" : "It already says"} ${line(next ?? held)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (request.value === undefined) { const next = book.edit(held.id, { at: request.at }); return { reply: `${next ? "Changed" : "It already says"}: ${named(next ?? held)}, ${dayWords((next ?? held).at, now)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (held.kind === "weight" && !isWeight(request.value, held.unit) || held.kind === "sleep" && request.value > 24) return null;
-    const next = book.edit(held.id, { value: request.value, ...(request.unit && { unit: request.unit }) }), day = request.id && dayWords(held.at, now) !== "today" ? `, ${dayWords(held.at, now)}` : "";
+    const next = book.edit(held.id, { value: request.value, ...(request.low && { low: request.low }), ...(request.unit && { unit: request.unit }) }), day = request.id && dayWords(held.at, now) !== "today" ? `, ${dayWords(held.at, now)}` : "";
     return { reply: next ? `Changed to ${line(next)}${day}.${next.kind === "money" ? leaves([next], book, now) : ""}${book.saved ? "" : LOST}` : `It already says ${line(held)}${day}.`, lately: about };
   }
   const why = refusal(request.rows.map(row => row.text), screen); if (why) return { refused: why, reply: TRACK_REFUSED[why] };

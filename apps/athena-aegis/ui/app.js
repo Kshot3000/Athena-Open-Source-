@@ -49,7 +49,7 @@ import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlier
 import { createMemoryView } from "./memory-view.mjs";
 import { noteFollow } from "./note-asks.mjs";
 import { saysYes } from "./note-say.mjs";
-import { findNotes, noteMeant, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
+import { findNotes, noteMeant, noteNews, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { asksPcBrain, pcBrainAnswer } from "./pc-brain.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
@@ -200,7 +200,7 @@ import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrN
 import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
 import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
-import { hearWheel, parseWheelRequest, wheelAnswer } from "./wheel-source.mjs";
+import { hearWheel, parseWheelRequest, swapOnWheel, wheelAnswer } from "./wheel-source.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
@@ -3416,7 +3416,7 @@ function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)
   const now=new Date(),known=command.action==="snooze"&&!command.it&&!lately?.told?{...lately,told:toldJust(t)}:lately;
   const plan=planMove(openReminders(now),command,now,known);
   if(command.action==="reword"&&["aegis","secret"].includes(plan.reason))return rejectLocalCommand(plan,t,options);
-  let {reply,about}=plan;
+  let {reply,about}=plan,moved=null;
   if(plan.ok){
     keepOpen(plan.reminders);
     if(plan.routines?.length){state.routines=[...state.routines,...plan.routines];void persistRoutines();}
@@ -3431,11 +3431,11 @@ function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)
     if(routine){
       const got=command.when&&routine.times.length===1?newDue({text:routine.text,due:nextTimes(routine,now,1)[0]},command.when,now):{},same=got.due&&command.when.to&&isDay(command.when.to);
       if(!got.due||same)reply=`That one repeats ${whenWords(routine)}. ${routine.times.length>1?"Cancel it and tell me the new times.":"Tell me another time of day for it."}`;
-      else{const next=retime(state.routines,routine,got.due.getHours()*60+got.due.getMinutes(),now);state.routines=next.routines;void persistRoutines();reply=`Moved. I will remind you ${whenWords(next.routine)}: ${routine.text}.`;}
+      else{const next=retime(state.routines,routine,got.due.getHours()*60+got.due.getMinutes(),now);state.routines=next.routines;void persistRoutines();reply=`Moved. I will remind you ${whenWords(next.routine)}: ${routine.text}.`;moved=routine.id;}
     }else if(say.length&&!command.query)reply=picked.reply;
   }
   const message=answerReminder(content,reply,about,t,options);
-  if(plan.routines?.length===1)routineAbout.set(message,plan.routines[0].id);
+  if(plan.routines?.length===1)routineAbout.set(message,plan.routines[0].id);else if(moved)routineAbout.set(message,moved);
   if(plan.ok)void persistReminders();
   sayReminder(message);
 }
@@ -6600,6 +6600,8 @@ async function sendMessage(options={}){
   const scoreHere={lately:scoresView.isOpen||current()?.messages.at(-1)?.source==="scores"};
   const scoreWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseScoreRequest(content,scores,scoreHere)??parseScoreRequest(said,scores,scoreHere):null;
   if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
+  const swapped=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.messages.at(-1)?.source==="wheel"?swapOnWheel(said,wheel.items):null;
+  if(swapped){const wt=current(),was=[...wheel.items];wheelView.set(swapped.items);answerLocally(wt,content,`On the wheel now: ${swapped.now}, and ${swapped.was} is off.`,"wheel",options);keepStep(wt,()=>{wheelView.set(was);return "The wheel is as it was before.";});return;}
   const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(spelled)??hearWheel(typed):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
   if(wheelWish){
     const wt=current();
@@ -6801,6 +6803,7 @@ async function sendMessage(options={}){
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
+  const noteTold=plainAsk&&!childHere?noteNews(said,state.memory):"";if(noteTold){answerLocally(current(),content,noteTold,undefined,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(said);
   if(memoryCommand){
     const mt=current();if(!mt)return;

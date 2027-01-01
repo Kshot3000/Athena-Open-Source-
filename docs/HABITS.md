@@ -2,6 +2,7 @@
 
 What you want to keep up, ticked day by day: how many days in a row, your best, and a sky with a star for every day you did it. On the PC and on the phone, with no internet. Ask in the chat, by voice or by typing, or open **Habits** under **My day**.
 
+- "Change my reading habit to 20 pages", "make it weekdays only", "make reading 3 times a week", "rename my reading habit to read a book". The days it was done stay.
 - "Start a habit of reading every day", "New habit: floss", "Make stretching a habit"
 - "Start a habit: gym 3 times a week", "Start a habit to run on Mondays and Fridays"
 - "I read today", "I did my stretching", "I flossed yesterday", "I read and stretched", "Check off reading"
