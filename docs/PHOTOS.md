@@ -57,6 +57,31 @@ picture** as JPEG or PNG. **Under 1 MB** lowers the quality first, then the
 size, until the file fits. With a photo in the chat, "crop it" or "rotate it"
 opens that one, with all the pixels of the file it came from.
 
+**Words, the date, and a circle (PHOTO-WORDS-1).** Say "put the date on my
+photo", "write Happy Birthday Mom on this picture", "put a timestamp on my photos"
+or "make my profile picture round", or use the field **Write on the photo** and
+the button **Date taken**. Drag the words where they belong, or focus them and
+use the arrow keys; Shift and the arrows change their size. They keep to the part
+that is kept, and stay upright when the photo is turned. Then go on by talking:
+"move it to the top left", "make the words bigger", "make the text gold", "change
+the date to July 4", "take the words off".
+
+- The date is the day the photo was taken, as the camera wrote it into a JPEG,
+  PNG or WebP. Where that is gone, a name such as `IMG-20261224-WA0007.jpg`
+  says it, and the page says that it came from the name. The date of the file
+  itself is never used: it is the day of a copy or a download. If neither says
+  it, one photo gets today's date, and the page says so. Of many photos each
+  gets its own, and one without a date is saved without one and counted.
+- **Round** is saved as a PNG with clear corners, or as a JPEG with white ones.
+  Sites that draw the circle themselves want the square.
+- One text on each photo, in one typeface. Several texts, other letters or a logo
+  are for a poster: "add text to my photo" opens the one called **Words on a
+  photo** ([POSTERS.md](POSTERS.md)).
+- `ui/photo-date.mjs` reads the day and is loaded at the first use, `layWords` in
+  `ui/photo-fix.mjs` places the letters, the same on the screen and in the saved
+  file. `node tests/photo-words-browser.mjs` drives the page and looks into the
+  saved files. Not yet seen on Windows or a real phone.
+
 **Many at once (PHOTO-MANY-1).** Choose several photos, or say "make 10 photos
 smaller at once" or "convert my photos to jpg". The first one is changed on the
 page, and **Save all** does the same to the rest. On a PC the folder is chosen

@@ -3498,13 +3498,13 @@
     <p id="photo-note" class="start-words">Your photos stay on this device. Choose one and ask her about it.</p>
     <div class="pulse-actions"><button type="button" class="photos-gold" id="photo-choose" autofocus>Choose photos</button></div>
     <p id="photo-drop" class="pulse-note" hidden>or drop them here</p>
-    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Crop it, hide faces, copy its text, or cut something out</li><li id="photo-step-ask">Ask her what is in it</li></ol>
+    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Crop it, write on it, hide faces, or cut something out</li><li id="photo-step-ask">Ask her what is in it</li></ol>
   </section>
   <section class="photos-stage" id="photo-stage" tabindex="-1" aria-label="Selected photo">
     <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
     <div class="photos-words"><p id="photo-status" role="status"></p><button type="button" class="photos-gold" id="photo-approve" hidden>Allow preview once</button></div>
     <i class="photos-mark" id="photo-mark" aria-hidden="true" hidden></i>
-    <div class="photos-crop" id="photo-crop" hidden><div id="photo-crop-box" role="group" tabindex="0" aria-label="The part that is kept. Arrow keys move it, Shift and arrow keys change its size."><i></i><i></i><i></i><i></i></div></div>
+    <div class="photos-crop" id="photo-crop" hidden><div id="photo-crop-box" role="group" tabindex="0" aria-label="The part that is kept. Arrow keys move it, Shift and arrow keys change its size."><i></i><i></i><i></i><i></i><canvas id="photo-words" role="img" tabindex="0" aria-label="Your words on the photo. Arrow keys move them, Shift and arrow keys change their size." hidden></canvas></div></div>
     <button type="button" class="photos-step" id="photo-prev" aria-label="Previous photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
     <button type="button" class="photos-step" id="photo-next" aria-label="Next photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
   </section>
@@ -3542,6 +3542,7 @@
     <div class="photos-chips" id="photo-shapes" role="group" aria-label="Shape">
       <button type="button" data-shape="free" aria-pressed="true">Free</button>
       <button type="button" data-shape="1:1" aria-pressed="false">Square</button>
+      <button type="button" data-shape="round" aria-pressed="false">Round</button>
       <button type="button" data-shape="4:3" aria-pressed="false">4 : 3</button>
       <button type="button" data-shape="3:2" aria-pressed="false">3 : 2</button>
       <button type="button" data-shape="16:9" aria-pressed="false">16 : 9</button>
@@ -3554,6 +3555,22 @@
     </div>
     <label class="photos-slide"><span>Straighten</span><input type="range" id="photo-lean" min="-20" max="20" step="0.5" value="0"></label>
     <label class="photos-slide"><span>Brightness</span><input type="range" id="photo-light" min="-60" max="60" step="1" value="0"></label>
+    <div class="photos-write">
+      <input id="photo-words-text" type="text" maxlength="120" autocomplete="off" aria-label="Words on the photo" placeholder="Write on the photo">
+      <button type="button" id="photo-words-date" aria-pressed="false">Date taken</button>
+    </div>
+    <div class="photos-write-how" id="photo-words-how" hidden>
+      <label class="photos-slide"><span>Text size</span><input type="range" id="photo-words-size" min="3" max="30" step="0.5" value="9"></label>
+      <div class="photos-inks" id="photo-words-ink" role="group" aria-label="Color of the words">
+        <button type="button" data-ink="white" aria-label="White" aria-pressed="true"></button>
+        <button type="button" data-ink="black" aria-label="Black" aria-pressed="false"></button>
+        <button type="button" data-ink="gold" aria-label="Gold" aria-pressed="false"></button>
+        <button type="button" data-ink="red" aria-label="Red" aria-pressed="false"></button>
+        <button type="button" data-ink="pink" aria-label="Pink" aria-pressed="false"></button>
+        <button type="button" data-ink="blue" aria-label="Blue" aria-pressed="false"></button>
+        <button type="button" data-ink="green" aria-label="Green" aria-pressed="false"></button>
+      </div>
+    </div>
     <div class="photos-save">
       <label><span>Size</span><select id="photo-fix-size"><option value="">Full size</option><option value="long:2048">Up to 2048 px</option><option value="long:1280">Up to 1280 px</option><option value="long:800">Up to 800 px</option><option value="under:1000000">Under 1 MB</option><option data-own hidden disabled></option></select></label>
       <label><span>Save as</span><select id="photo-fix-type" translate="no"><option value="jpg">JPEG</option><option value="png">PNG</option></select></label>

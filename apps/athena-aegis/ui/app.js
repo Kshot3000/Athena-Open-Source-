@@ -6352,7 +6352,7 @@ async function viewNext(asked,t,options,draft,meant=asked){
   const drawing=drawnIn(last);if(drawing&&keepsDrawing(content)){tell(DRAWING_KEPT,held);void diagrams.save(drawing);return true;}
   // PAPER-TALK-1: the photo, the pages, the scan or the collage on its page.
   if(last.source==="photos"){
-    const wish=photoNext(content,{region:navigator.language,many:photos.many});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
+    const wish=photoNext(content,{region:navigator.language,many:photos.many,words:photos.words});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
     if(wish.press){tell("There is no photo open yet. Choose one first.");$("nav-photos").click();return true;}if(wish.fix){tell(fixAnswer(wish.fix,false));photos.fix(wish.fix);}else if(wish.hide){tell(faceAnswer(wish.hide,false));photos.hide(wish.hide);}else{tell(cutAnswer(false));photos.cut(wish.cut);}return true;
   }
   if(last.source==="pdf"){
@@ -6776,7 +6776,7 @@ async function sendMessage(options={}){
   // REMIND-DONE-1: "what's due tomorrow". Before the lists, which only know today.
   const plainAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure,dueAsk=plainAsk?parseDueAsk(said,new Date()):null;
   // OPEN-DAY-1: "what should I do this weekend", with nothing planned and nothing on the list, is a wish for ideas.
-  // "What should I do now", in the middle of talking something over with her, is about that.
+  // "What should I do now" or "what do we do", in the middle of talking something over with her, is about that.
   const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
   if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
   const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??(buysForRecipe(said)?null:parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList})):null;
