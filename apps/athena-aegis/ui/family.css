@@ -115,7 +115,7 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
  .fam-first form button {grid-column:1/-1}
  .family[data-mode=form] .fam-zoom {display:none}
  /* Those who are in sight in the tree need no list under it, and the closest stand in one line. */
- .fam-found[data-all=true] {display:none}
+ .fam-found[data-all=true],.fam-found[data-all=true]+[data-fam=rest] {display:none}
  .fam-close-box .fam-found {display:flex;gap:calc(8*var(--a-px));overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(-14*var(--a-px));padding-inline:calc(14*var(--a-px));scroll-padding-inline:calc(14*var(--a-px))}
  .fam-close-box li {flex:none}
  dialog.pulse.family .fam-close-box button {width:auto;max-width:calc(230*var(--a-px));min-height:calc(52*var(--a-px));padding-right:calc(16*var(--a-px))}

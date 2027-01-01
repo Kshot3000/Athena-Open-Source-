@@ -50,7 +50,7 @@ export function createFamilyView(root, host) {
     if (one.maiden) lines.push(["Born as", one.maiden]); if (one.born) lines.push(["Born", dayWords(one.born, host.locale)]); if (one.place) lines.push(["Place of birth", one.place]); if (one.gone) lines.push(["Died", dayWords(one.died, host.locale) || "?"]); if (age !== null) lines.push(["Age", String(age)]);
     ui.facts.replaceChildren(...lines.flatMap(([word, told]) => [put("dt", word), put("dd", told, { translate: "no" })])); ui.note.textContent = one.note ?? ""; ui.note.hidden = !one.note;
     const own = showing !== example; ui.adds.hidden = ui.change.hidden = !own; ui.addParent.hidden = !!family.refuses("parent", one.id) && own; ui.middle.hidden = one.id === centre; ui.person.scrollTop = 0;
-    const close = closestOf(read(), one.id); ui.kinBox.hidden = !close.length; ui.kinBox.scrollLeft = 0; ui.kinList.replaceChildren(...close.map(id => row(person(id), kinWords(kinOf(read(), one.id, id), person(id).sex))));
+    const close = closestOf(read(), one.id); ui.kinBox.hidden = !close.length; ui.kinList.replaceChildren(...close.map(id => row(person(id), kinWords(kinOf(read(), one.id, id), person(id).sex)))); ui.kinList.scrollLeft = 0;
   }
   /** One of the family as a row: the face, the name, who they are, and their years. A press goes to them in the tree. */
   function row(one, who) {
