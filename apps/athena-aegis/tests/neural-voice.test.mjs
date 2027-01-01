@@ -503,3 +503,19 @@ test("SOUND-REST-1: the sound card is let go when she has been quiet, never whil
   assert.equal(await player.speakChunk(planOf("Three."), 0), true);
   assert.deepEqual(log, ["start", "start", "suspend", "resume", "start"]);
 });
+
+// OWN-PACE-1
+test("the player says how long a passage took to make and how long it sounds", async () => {
+  const learned = [];
+  const player = createNeuralPlayer({
+    invoke: async () => { await new Promise(r => setTimeout(r, 30)); return wav(100); },
+    makeContext: () => { const ctx = fakeContext([]), decode = ctx.decodeAudioData; ctx.decodeAudioData = async bytes => Object.assign(Object(await decode.call(ctx, bytes)), { duration: 1.5 }); return ctx; },
+    learn: (...all) => learned.push(all),
+  });
+  void player.speakChunk([{ index: 0, text: "Hello there." }], 0).catch(() => {});
+  for (let i = 0; i < 40 && !learned.length; i++) await new Promise(r => setTimeout(r, 10));
+  player.stop();
+  assert.equal(learned[0][0], "Hello there.");
+  assert.ok(learned[0][1] >= .02 && learned[0][1] < 5);
+  assert.equal(learned[0][2], 1.5);
+});

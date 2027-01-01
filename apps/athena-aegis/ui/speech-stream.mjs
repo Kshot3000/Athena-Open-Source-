@@ -221,39 +221,76 @@ const SAY_A_LETTER = 0.065;                 // seconds she takes to say a letter
 const MAKE_A_PASSAGE = [0.35, 0.02];        // seconds to make a passage: a start, and each letter
 const AFTER_SHORT = 60;                     // how far she looks for a breath when there is no time at all
 const BREATH_LATEST = 120;                  // and how far at most, when there is none that soon
+const ALONE = 20, ALONG = 70, ALONG_LEAST = 12;   // a first sentence shorter than this takes the beginning of the next along
+const LONG_WAIT = 2;                        // seconds of silence that are worse than a breath between two things in a list
+const IN_A_LIST = /,(?= (?!and\b|or\b)[a-z])/g;
 // SOONER-HEARD-1: a figure is short to read and long to say. "238,855" has 7 letters and is said as 58.
 const FIGURE = /\d+(?:[,.]\d+)*/g, aYear = /^1[1-9]\d\d$|^20\d\d$/;
 /** How many letters it is to the ear. */
 export const spokenLength = text => { let more = 0; for (const [figure] of text.matchAll(FIGURE)) more += (aYear.test(figure) ? 20 : figure.replace(/\D/g, "").length * 7) - figure.length; return text.length + Math.max(more, 0); };
-const said = letters => letters * SAY_A_LETTER;
-const made = letters => MAKE_A_PASSAGE[0] + letters * MAKE_A_PASSAGE[1];
+// OWN-PACE-1: the estimates above are two good PCs at rest. On an older one, or while
+// other programs work, a passage takes two and three times as long, and she fell silent
+// after every short beginning. The player says how long each passage really took to make
+// and to say; the plan counts with that from then on. `slow` 2: twice the estimate.
+let slow = 1, drawl = 1;
+const within = (low, x, high) => Math.min(high, Math.max(low, x));
+/** A passage was made in `making` seconds and is `lasting` seconds of sound. */
+export function learnPace(text, making, lasting) {
+  const letters = spokenLength(String(text ?? ""));
+  // Too short to tell, or a clock that says nothing.
+  if (letters < 12 || !(making > 0) || !(lasting > 0)) return;
+  // Worse counts at once, better only bit by bit: one quick passage does not make a fast PC.
+  const now = within(.5, making / (MAKE_A_PASSAGE[0] + letters * MAKE_A_PASSAGE[1]), 4);
+  slow += (now - slow) * (now > slow ? .7 : .3);
+  drawl += (within(.5, lasting / (letters * SAY_A_LETTER), 2) - drawl) * .3;
+}
+/** Back to the estimates. */
+export function freshPace() { slow = drawl = 1; }
+const said = letters => letters * SAY_A_LETTER * drawl;
+const made = letters => slow * (MAKE_A_PASSAGE[0] + letters * MAKE_A_PASSAGE[1]);
 /** How long a passage may be so that it is ready after `lead` seconds of speech. */
-const roomFor = lead => Math.max(AFTER_SHORT, Math.min(MAX_CHUNK_CHARS, Math.floor((lead - MAKE_A_PASSAGE[0]) / MAKE_A_PASSAGE[1])));
+const roomFor = lead => Math.max(AFTER_SHORT, Math.min(MAX_CHUNK_CHARS, Math.floor((lead / slow - MAKE_A_PASSAGE[0]) / MAKE_A_PASSAGE[1])));
 /** The speech still to come once a passage of `letters` has been made, after `lead` seconds of it before. */
 const leadAfter = (lead, letters) => Math.max(lead - made(letters), 0) + said(letters);
 /** Where to take a breath in a sentence that is too long for `cap`: as late as fits, else as soon as there is one. */
-function breathFor(sentence, cap, begins) {
+function breathFor(sentence, cap, begins, lead) {
   for (let reach = cap; reach <= Math.max(cap, BREATH_LATEST); reach += 20) {
     const cut = breath(sentence, reach, false, begins);
     if (cut) return cut;
   }
-  return 0;
+  // No such place, and the whole of it would leave her silent for longer than a breath in a list does.
+  if (made(Math.min(spokenLength(sentence), MAX_CHUNK_CHARS)) - lead < LONG_WAIT) return 0;
+  let cut = 0;
+  for (const mark of sentence.slice(0, BREATH_LATEST).matchAll(IN_A_LIST)) {
+    const end = mark.index + 1;
+    if (end >= FIRST_WORDS && sentence.length - end >= FIRST_WORDS && (!cut || end <= cap) && !/\([^)]*$/.test(sentence.slice(0, end))) cut = end;
+  }
+  return cut && !STILL_MARKUP.test(sentence.slice(0, cut)) ? cut : 0;
 }
+/**
+ * "Got it." is over before anything after it can be made, on any computer. Where the
+ * next sentence has an early breath, its first part comes along: "Got it. If it's an
+ * apartment," and the rest is ready in time (OWN-PACE-1). 0 where there is none.
+ */
+const alongWith = (first, next, open = false) => next && spokenLength(first) < ALONE ? breath(next, ALONG - first.length, open, true, ALONG_LEAST) : 0;
 /**
  * Sentences into passages, in order and word for word. The first is kept short
  * (`first` letters, or its first part), so that she begins soon. `lead` is the
  * speech already planned and not yet said, in seconds.
  */
-function paced(sentences, { first = FIRST_CHUNK_CHARS, lead = 0 } = {}) {
-  const chunks = [], queue = sentences.map(text => ({ text, begins: true }));
+function paced(sentences, { first = FIRST_CHUNK_CHARS, lead = 0, goesOn = false } = {}) {
+  // `goesOn`: the first of them is the rest of a sentence she has begun.
+  const chunks = [], queue = sentences.map((text, i) => ({ text, begins: !goesOn || i > 0 }));
   while (queue.length) {
     const cap = first && !chunks.length ? first : roomFor(lead);
     let { text, begins } = queue.shift();
     if (spokenLength(text) > cap) {
-      const cut = breathFor(text, cap, begins), [head, ...tail] = cut ? [text.slice(0, cut), text.slice(cut).trim()] : splitLong(text);
+      const cut = breathFor(text, cap, begins, lead), [head, ...tail] = cut ? [text.slice(0, cut), text.slice(cut).trim()] : splitLong(text);
       queue.unshift(...tail.map(text => ({ text, begins: false })));
       text = head;
     } else while (queue.length && spokenLength(text) + 1 + spokenLength(queue[0].text) <= cap) text += " " + queue.shift().text;
+    const along = first && !chunks.length && queue.length && queue[0].begins ? alongWith(text, queue[0].text) : 0;
+    if (along) { const next = queue.shift().text; text += " " + next.slice(0, along); queue.unshift({ text: next.slice(along).trim(), begins: false }); }
     chunks.push(text);
     lead = leadAfter(lead, spokenLength(text));
   }
@@ -325,7 +362,11 @@ export function speechChunkPlan({ text, gatePassed = false, persona = "athena", 
 // - What was planned stays. When the finished answer turns out to
 //   begin differently (the app corrects some answers), finish() says
 //   so and the caller reads that answer from its start instead.
-const STILL_MARKUP = /[*_`|#~[\]<>]/;
+// STUCK-MARK-1: only what the words behind it can still change: an open pair, a link
+// whose end is not written, the head of a table. Any other mark is a mark for good:
+// "~20 minutes", "C#", "[your name]", "my_file", "5 < 7". Each of those used to keep her
+// silent from that sentence on, until the last word of the answer was written.
+const STILL_MARKUP = /[*`|]|~~|(?<!\w)_(?=\S)|\[[^\]]*$|\]\(|<(?=[a-z\/]|$)/i;
 const FIRST_WORDS = 30;    // "Sure!" alone would leave a gap after it
 const FULL_ENOUGH = 90;    // shorter ones wait for company while she has more to say
 
@@ -347,11 +388,11 @@ const BREATH_OPEN = 12;    // letters written after it, in a sentence that is no
  * such place that leaves enough to say on both sides, or 0. `open`: the sentence
  * is still being written. `begins`: `words` are the beginning of their sentence.
  */
-function breath(words, cap, open, begins) {
+function breath(words, cap, open, begins, least = FIRST_WORDS) {
   const ends = [...words.slice(0, cap).matchAll(BREATH)].map(mark => mark.index + mark[0].length);
   if (begins) ends.push(OPENER.exec(words.slice(0, cap))?.[0].length ?? 0);
   let cut = 0;
-  for (const end of ends) if (end > cut && end >= FIRST_WORDS && words.length - end >= (open ? BREATH_OPEN : BREATH_TAIL)) cut = end;
+  for (const end of ends) if (end > cut && end >= least && words.length - end >= (open ? BREATH_OPEN : BREATH_TAIL)) cut = end;
   return cut && !STILL_MARKUP.test(words.slice(0, cut)) ? cut : 0;
 }
 
@@ -381,6 +422,9 @@ export function createGrowingPlan() {
       // has empty places, and they would be read out as "blank" (TABLE-ALOUD-1).
       const lines = closed.split("\n");
       if (lines.at(-1).includes("|")) lines.pop();
+      // Nor is the head of a table known as one before the line of dashes under it.
+      if (!lines.at(-1)?.trim()) lines.pop();
+      if (lines.at(-1)?.includes("|") && !lines.at(-2)?.includes("|")) lines.pop();
       const all = sentencesOf(lines.join("\n")), sentences = all.slice(0, -1);
       if (!goesOn(all)) return 0;
       // She has said all there was: whatever comes next is late already.
@@ -401,11 +445,15 @@ export function createGrowingPlan() {
       const late = taken === 1 && spokenLength(text) > cap;
       if (late || !taken && (waiting || !chunks.length)) {
         const whole = all[planned.length] ?? "", from = whole.length - whole.slice(part.length).trimStart().length;
-        const cut = late ? breathFor(whole.slice(from), cap, !part) : breath(whole.slice(from), chunks.length ? FULL_ENOUGH : FIRST_BREATH, planned.length === all.length - 1, !part);
+        const cut = late ? breathFor(whole.slice(from), cap, !part, lead) : breath(whole.slice(from), chunks.length ? FULL_ENOUGH : FIRST_BREATH, planned.length === all.length - 1, !part);
         if (cut) { part = whole.slice(0, from + cut); add([whole.slice(from, from + cut)]); return 1; }
       }
       if (!taken || !full && (chunks.length ? ahead > 0 && text.length < FULL_ENOUGH : text.length < FIRST_WORDS)) return 0;
       planned.push(...sentences.slice(planned.length, planned.length + taken)); part = "";
+      if (!chunks.length) {
+        const next = all[planned.length] ?? "", along = alongWith(text, next, planned.length === all.length - 1);
+        if (along) { part = next.slice(0, along); add([text + " " + part]); return 1; }
+      }
       const before = chunks.length;
       add(splitLong(text));
       return chunks.length - before;
@@ -416,8 +464,9 @@ export function createGrowingPlan() {
       plan.open = false;
       if (same) {
         const left = sentences.slice(planned.length);
-        if (part) add(splitLong(rest(left.shift())));
-        add(chunks.length ? paced(left, { first: 0, lead }) : paced(left));
+        const goesOn = !!part;
+        if (part) left[0] = rest(left[0]);
+        add(chunks.length ? paced(left.filter(Boolean), { first: 0, lead, goesOn: goesOn && !!left[0] }) : paced(left));
       }
       return same;
     },

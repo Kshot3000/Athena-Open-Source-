@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   FIRST_CHUNK_CHARS, MAX_CHUNK_CHARS, SPEECH_STREAM_BUDGETS, createGrowingPlan, nextSpeechChunk, speechBargeIn, spokenLength,
   speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition,
+  learnPace, freshPace,
 } from "../ui/speech-stream.mjs";
 import { speechText } from "../ui/voice.mjs";
 
@@ -65,9 +66,9 @@ test("short sentences coalesce: small first chunk, fuller chunks after, text exa
 // FIRST-GAP-1
 test("after a short beginning the next passage is short enough to be ready in time", () => {
   const chunks = text => speechChunkPlan({ text, ...PASSED }).chunks.map(c => c.text);
-  // "No." is said in under half a second: what follows is the first part of the next sentence, not 180 letters.
+  // "No." is said in under half a second, and nothing can be made in that time: the first part of the next sentence comes along (OWN-PACE-1).
   assert.deepEqual(chunks("No. Bleach and ammonia must never be mixed, because together they give off chloramine gas, which burns the eyes and the lungs and can kill in a closed room. Open the windows and leave the room."),
-    ["No.", "Bleach and ammonia must never be mixed,", "because together they give off chloramine gas,", "which burns the eyes and the lungs and can kill in a closed room. Open the windows and leave the room."]);
+    ["No. Bleach and ammonia must never be mixed,", "because together they give off chloramine gas, which burns the eyes and the lungs and can kill in a closed room.", "Open the windows and leave the room."]);
   assert.deepEqual(chunks("This is very likely a scam. The message wants you to act fast, asks for payment in gift cards, and comes from an address that does not belong to the company it names, which are the three most common signs of fraud."),
     ["This is very likely a scam.", "The message wants you to act fast, asks for payment in gift cards,", "and comes from an address that does not belong to the company it names, which are the three most common signs of fraud."]);
   // A sentence with no place for a breath is said whole: it is never cut inside a thought.
@@ -78,6 +79,45 @@ test("after a short beginning the next passage is short enough to be ready in ti
     ["If your dog ate chocolate, call your vet or a pet poison line right away,", "because the amount that harms a dog depends on its weight and on how dark the chocolate was. Do not wait for signs."]);
   // An ordinary beginning is as it was: a short first passage, then ever longer ones.
   assert.deepEqual(chunks("The sky is blue. Sunlight is scattered by the air. Blue light is scattered most. So we see blue from every side. At sunset the light travels through more air, and the blue is scattered away, which leaves red and orange.").map(c => c.length), [50, 61, 106]);
+});
+// OWN-PACE-1
+test("on a computer that takes longer to make her voice, the passages after a short beginning are shorter", t => {
+  t.after(freshPace);
+  const text = "That is a good idea for the weekend. Put the beans in cold water tonight, and the rice goes in tomorrow once they are soft, which takes about an hour. Then it is done.";
+  const chunks = () => speechChunkPlan({ text, ...PASSED }).chunks.map(c => c.text);
+  const quick = chunks();
+  for (let i = 0; i < 6; i++) learnPace("a passage of forty letters or there about", 3.5, 2.7);
+  const slow = chunks();
+  assert.ok(slow[1].length < quick[1].length, JSON.stringify([quick, slow]));
+  assert.equal(slow.join(" "), quick.join(" "));
+  freshPace();
+  // What can't be measured changes nothing: a word alone, no sound, a clock that stands still.
+  for (const bad of [["No.", 9, 1], ["a passage of forty letters or there about", 9, NaN], ["a passage of forty letters or there about", 0, 2], [undefined, 1, 1]]) learnPace(...bad);
+  assert.deepEqual(chunks(), quick);
+});
+test("a long list is broken at a comma only when she would be silent for long, and never inside brackets", () => {
+  const long = speechChunkPlan({ text: "Is it only the back? Call 911 for weak legs, no feeling between the legs, trouble peeing or holding it, chest pain, or a hard fall from a ladder or a roof.", ...PASSED }).chunks.map(c => c.text);
+  assert.ok(long.length > 2 && long[1].endsWith(","), JSON.stringify(long));
+});
+// STUCK-MARK-1
+test("a sign that stays a sign does not keep her silent until the whole answer is written", () => {
+  const rest = " It works well for most people who try it at home. You can do it in an evening with a few simple tools.".repeat(3);
+  for (const first of ["Cook it for ~20 minutes until it is soft inside.", "C# is a language made by Microsoft for many things.", "Write \"Dear [your name], thank you for the eggs\" on top.",
+    "If the number is < 5 you are fine and can stop there.", "The file my_report_final.txt is the one to open first.", "Rule #1 is to keep it simple and to keep it short."]) {
+    const growing = createGrowingPlan(), written = first + rest;
+    assert.equal(growing.feed(written.slice(0, 160)), 1, first);
+    assert.equal(growing.finish(written), true, first);
+    assert.equal(growing.plan.chunks.map(c => c.text).join(" "), speechText(written).text, first);
+  }
+  // What the next words can still change waits: an open link, struck words, a table without its line of dashes.
+  for (const open of ["Look at [the page. It has everything you need on it", "This is ~~an old sentence that stands here. It goes on", "Here is the week as I would do it:\n\n| Day | What |\n"])
+    assert.equal(createGrowingPlan().feed(open), 0, open);
+  const week = "Here is the week as I would do it:\n\n| Day | What |\n| --- | --- |\n| Monday | Rest |\n| Tuesday | A long walk |\n\nThat leaves room for more.";
+  for (let step = 1; step < 9; step++) {
+    const growing = createGrowingPlan();
+    for (let at = 1; at < week.length; at += step) growing.feed(week.slice(0, at));
+    assert.equal(growing.finish(week), true, `in steps of ${step}`);
+  }
 });
 // SOONER-HEARD-1
 test("a figure counts for as long as it takes to say", () => {

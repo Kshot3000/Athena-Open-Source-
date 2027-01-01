@@ -40,7 +40,7 @@ import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { approvalAnswer, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
-import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { createGrowingPlan, learnPace, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
@@ -465,7 +465,7 @@ const saidInTongue=new Map();
 const hearWords=audio=>tongues.hear(audio,packSound);
 /** VOICE-ASKS-1: the answer that is read at another speed this once: { of, rate }. */
 let onceAt=null;
-const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
+const player=()=>neuralPlayer??=createNeuralPlayer({learn:learnPace,invoke:(command,words)=>{
   const pace=onceAt?.of===state.speechMessage?onceAt.rate:PACES[paceAt(state.voice.rate)],lang=saidInTongue.get(words.text);
   return lang?nativeInvoke("athena_speak_in",{text:words.text,lang,pace,...inVoice()}):tongues.speak(command,{...words,pace,...inVoice()});
 }});

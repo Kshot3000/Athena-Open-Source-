@@ -80,6 +80,7 @@ export function mouthOpenness(rms) {
 // chunk finished playing before the next synthesis did.
 export const NEURAL_BUFFER_AHEAD = 2;
 const SOFT = .18;
+const now = () => globalThis.performance?.now() ?? Date.now();
 
 /** How long she is quiet before the sound card is let go. */
 export const REST_AFTER = 20_000;
@@ -106,7 +107,7 @@ export const REST_AFTER = 20_000;
  * cancelled, so its result is dropped and any later plan's first
  * invoke waits for it to settle.
  */
-export function createNeuralPlayer({ invoke, makeContext = () => new AudioContext() } = {}) {
+export function createNeuralPlayer({ invoke, makeContext = () => new AudioContext(), learn = null } = {}) {
   if (typeof invoke !== "function") throw new TypeError("neural voice needs the native invoke");
   let context = null;
   let analyser = null, measure = null, volume = null, soft = false;
@@ -165,13 +166,17 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
   const produce = (p, index) => {
     const run = synthesisTail.then(async () => {
       if (p.generation !== generation) return null;
+      const began = now();
       const bytes = await invoke("athena_speak", { text: p.chunks[index].text });
+      const making = (now() - began) / 1000;
       if (p.generation !== generation) return null;
       const buf = bytes instanceof ArrayBuffer ? bytes : bytes?.buffer instanceof ArrayBuffer
         ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
         : Array.isArray(bytes) ? new Uint8Array(bytes).buffer : null;
       if (!buf || buf.byteLength <= 44) throw new Error("Athena's voice returned no audio");
       const buffer = await ctx().decodeAudioData(buf.slice(0));
+      // OWN-PACE-1: how long this PC took, for the plan of what comes next.
+      learn?.(p.chunks[index].text, making, buffer?.duration);
       return p.generation === generation ? buffer : null;
     });
     synthesisTail = run.then(() => {}, () => {});
