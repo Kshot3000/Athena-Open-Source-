@@ -29,7 +29,12 @@ function bareOrder(text) {
 const asks = ({ kind, to }) => to ? `Sure. What should the ${kind} to ${yours(to)} say? Tell me the way you'd tell a friend, and I'll put it into good words.`
   : `Sure. Who is the ${kind} for, and what should it say?`;
 /** Her question back, or "". */
-export const askWhatAbout = text => { const order = bareOrder(text); return order ? asks(order) : ""; };
+export const askWhatAbout = (text, talk = false) => {
+  const order = bareOrder(text);
+  // "Can you write the text", two lines after "I forgot my friend's birthday": that is what it is about.
+  if (order && talk && !order.to && /\b(?:write|draft|compose|do)(?: me| up)? (?:the|that|this) /i.test(flat(text))) return "";
+  return order ? asks(order) : "";
+};
 
 const GIVES_UP = /^(?:(?:oh|ok|okay|no|actually|hmm|ah)[,. ]+)*(?:never ?mind|forget (?:it|that|about it)|nothing|cancel|stop|no|nope|not now|later|no thanks|no thank you|leave it|don't bother)\b/i;
 const UNSURE = /^(?:(?:hmm|um|uh|well|oh)[,. ]+)*(?:i (?:really )?(?:don't|dont|do not) know|idk|not sure|i'?m not sure|no idea|you (?:decide|choose|pick)|anything|whatever|what (?:do you think|should (?:i|it) say|would you (?:say|write)))\b/i;

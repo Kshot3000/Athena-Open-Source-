@@ -5164,7 +5164,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
+function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const practiced=answers.here?.withPractice(messages,question)??messages,told=practiced===messages?answers.here?.withToldNow(messages,question,state.memory)??messages:practiced;if(told!==messages)return told;const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -6963,7 +6963,7 @@ async function sendMessage(options={}){
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // WRITE-ABOUT-1: "write a text to my landlord" says nothing yet about what is in it.
-  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said):"";
+  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current()).length>0):"";
   if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}
@@ -7057,6 +7057,9 @@ async function sendMessage(options={}){
   // FAR-NEXT-1: "and to Detroit?", "how long by plane" about the way she just measured.
   const farAsk=pageNext&&!task&&!seeing&&current()?.messages.at(-1)?.role==="assistant"?(()=>{const [q,a]=current().messages.slice(-2),way=farLately.get(a)??(a?.source==="exact"&&howFar(q.content)?{...wayIn(q.content),flying:/\b(?:fly|flight|plane)/i.test(q.content)}:null);return way?farNext(said,way)??farNext(content,way):null;})():null;
   if(farAsk){const ft=current();answerLocally(ft,content,farAsk.answer,"exact",options);farLately.set(ft.messages.at(-1),farAsk.way);return;}
+  // PRACTICE-TALK-1: "ask me a question like they would", before a job interview.
+  const rehearsal=language==="en"&&!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answers.here?.practiceTurn(said,current()?.messages??[]):null;
+  if(rehearsal){handleQuickRequest({answer:rehearsal,source:""},content,current(),options);return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse()):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(childHere&&quickRequest?.young)quickRequest.answer=quickRequest.young;
@@ -7286,8 +7289,9 @@ async function sendMessage(options={}){
   if(platform==="android"&&!task&&!about&&!photo&&!attached)plan.messages=withFixTalk(plan.messages,question);
   // "Make that shorter" is work on her own words: one line says so, and there is nothing to think over.
   const asTold=plan.messages;if(!task&&!about&&!photo&&!attached&&!reshape&&!translates&&!toList&&!lookUp&&!way)plan.messages=withAgain(plan.messages,question);
+  const practices=language==="en"&&!task&&!about&&platform!=="android"&&!!answers.here?.answersPractice(content,baseMessages);
   const reworks=platform!=="android"&&plan.messages!==asTold;
-  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks||reworks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
+  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks||reworks||practices||!!answers.here?.toldNow(content)&&platform!=="android",{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
@@ -7305,7 +7309,7 @@ async function sendMessage(options={}){
   if(about){userMessage.about=about;delete t.about;}
   const correctsNote=/^(?:no|nope|actually|wait|sorry|oops|i mean(?:t)?|correction)\b/i.test(content)?justKept(t):undefined;
   const changedNote=translates||mode!=="athena"||screenInput(content).length?null:outdatedNote(content,state.memory);
-  const proposal=translates?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
+  const proposal=translates?null:proposeMemory(answers.here?.toldNow(content)??content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
   if(proposal) userMessage.memoryProposal={...proposal,...(correctsNote?{old:correctsNote}:{}),state:"open"};
   t.messages.push(userMessage);
   t.draft="";
@@ -7318,7 +7322,9 @@ async function sendMessage(options={}){
   // PLAIN-REPLY-1: the phone's small brain asks the wrong thing of somebody who only tells something.
   const tells=platform==="android"&&language==="en"&&mode==="athena"&&!photo&&!attached&&!lookUp&&!way&&!toList&&!reshape&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")&&(longAgo(content)||plan.messages.at(-1)?.content===content&&justTells(content,ownLines));
   const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
-  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
+  const smoothed=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
+  // PRACTICE-TALK-1: after her words about an answer comes the next question of the interview.
+  const smooth=state.progress.smooth=smoothed&&language==="en"&&answers.here?(text,done=true)=>answers.here.thenNext(smoothed(text,done),content,baseMessages,{done}):smoothed;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
