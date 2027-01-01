@@ -9,6 +9,7 @@
 
 import { closeTalk } from "./close-talk.mjs";
 import { goodAdvice } from "./good-advice.mjs";
+import { lifeTurns } from "./life-turns.mjs";
 import { ORDERED } from "./write-it.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().normalize("NFKC").replace(/[’‘']/g, "").replace(/\s+/g, " ").trim();
@@ -129,7 +130,7 @@ function fallsAnswer(said, lines, tag) {
  */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
   const said = plain(text); if (!said || said.length > 120) return null;
-  const close = closeTalk(text, earlier, { small, tag }) ?? goodAdvice(text, earlier, { tag }); if (close) return close;
+  const close = closeTalk(text, earlier, { small, tag }) ?? goodAdvice(text, earlier, { tag }) ?? lifeTurns(text, earlier, { tag }); if (close) return close;
   const kind = carried([...earlier.slice(-5).map(content => ({ role: "user", content })), { role: "user", content: text }], text);
   if (kind in REST || kind === "home") {
     const before = earlier.slice(-5).map(plain), line = [...before, said].findLast(sick), what = kind === "home" ? carriedIll(before) : kind, child = CHILD.test(line) && !/\bi (?:have|think|got|feel)\b|\b(?:im|ive)\b/.test(line);

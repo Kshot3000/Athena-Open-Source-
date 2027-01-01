@@ -112,3 +112,7 @@ test("who has what and who owes whom is offered as a note, what is settled is no
   assert.equal(noteFromSentence("I lent my ladder to Steve")?.note, "I lent my ladder to Steve."); assert.equal(noteFromSentence("Dave owes me 20 dollars")?.note, "Dave owes me 20 dollars.");
   for (const said of ["Dave paid me back", "life owes me nothing", "who has my ladder?"]) assert.equal(noteFromSentence(said), null, said);
 });
+
+test("A note leaves out the little words at the end", () => {
+  assert.equal(noteFromSentence("i have two kids and a job though")?.note, "I have two kids and a job."); assert.equal(noteFromSentence("I have two dogs lol")?.note, "I have two dogs.");
+});
