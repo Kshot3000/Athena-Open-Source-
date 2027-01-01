@@ -1,0 +1,2 @@
+/** Where each thing stands in assets/body/list.webp. Made by release/body_pictures.mjs. */
+export const PICTURES = Object.freeze({ across: 6, down: 5, ids: Object.freeze(["food", "breath", "blood", "sight", "heart", "brain", "lungs", "liver", "stomach", "small-intestine", "large-intestine", "kidneys", "pancreas", "spleen", "eyes", "skull", "spine", "ribs", "hand-bones", "foot-bones", "teeth", "thigh-bone", "diaphragm", "biceps", "thigh-front", "hamstrings", "calves", "aorta", "tongue"]) });

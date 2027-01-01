@@ -7,6 +7,7 @@
 import { CREDIT, LAYER_NAMES, LOOKS, SCOPE, STOPS, belongsTo, bodyAnswer, bodyTour, findInBody, layName, lookById, partsOf, readBody, sizeOf } from "./body-source.mjs";
 import { createBodyScene } from "./body-scene.mjs";
 import { JOURNEYS, journeyOf, quizFor, quizOf } from "./body-paths.mjs";
+import { PICTURES } from "./body-pictures.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
 
@@ -29,7 +30,7 @@ export function createBody(root, host) {
   const said = make("div", "body-said"), saidLine = make("p"); said.hidden = true; said.append(root.querySelector(".pulse-caption img").cloneNode(), saidLine);
 
   ui.looks.replaceChildren(...LOOKS.map(l => { const node = button(l.name, () => { endTour(); setLook(l.id); }); node.dataset.look = l.id; return node; }));
-  const rowFor = (id, name, act, kind = "") => { const row = make("li"), pick = button("", act); pick.className = `pulse-story ${kind}`.trim(); pick.dataset.id = id; pick.append(make("strong", "", name)); row.append(pick); return row; };
+  const rowFor = (id, name, act, kind = "") => { const row = make("li"), pick = button("", act); pick.className = `pulse-story ${kind}`.trim(); pick.dataset.id = id; const face = make("span", "body-face"), n = PICTURES.ids.indexOf(id); face.style.backgroundPosition = `${n % PICTURES.across / (PICTURES.across - 1) * 100}% ${Math.floor(n / PICTURES.across) / (PICTURES.down - 1) * 100}%`; pick.append(face, make("strong", "", name)); row.append(pick); return row; };
   ui.list.replaceChildren(...JOURNEYS.map(j => rowFor(j.id, j.name, () => void walk(j.id), "body-journey")), make("li", "body-rule"), ...STOPS.map(s => rowFor(s.id, s.name, () => { endTour(); go({ stop: s.id }); })));
 
   function browse(on) { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Browse"; ui.browse.setAttribute("aria-pressed", String(on)); }
