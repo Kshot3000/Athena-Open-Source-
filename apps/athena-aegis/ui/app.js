@@ -308,7 +308,6 @@ import { tabForKey } from "./tab-keys.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { farFromHome, farNext, howFar, parseFarRequest, wayFromHome, wayIn, withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
-import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion, opensTimer } from "./timer-ask.mjs";
 import { answerInTongue, reminderInTongue, undoInTongue } from "./reminder-tongues.mjs";
@@ -4490,11 +4489,35 @@ async function handleOddsRequest(request,content,t,options={}){
 }
 // ANSWER-SCENES-1: weather and prices are answered in the space beside her.
 // Anything else, and anything that must be asked first, opens Right now.
+// NOW-REAL-1: what the last lookups brought back, so "what are 10 shares worth" and "tell me more about the first one" know.
+const nowSeen=new WeakMap();
+function nowHeld(t){
+  const held=[];let ago=0;
+  for(const m of (t?.messages??[]).slice(-12).reverse()){if(m.role!=="assistant")continue;const seen=nowSeen.get(m);if(seen)held.push({...seen,ago});ago++;}
+  return held;
+}
+async function handleNowTalk(talk,held,content,t,options){
+  if(talk.game){
+    const draft=el.prompt.value,games=talk.held?.length?talk.held:await awake(rightNow,t)?await rightNow.games(talk.game):undefined;
+    if(games===undefined)return true;
+    if(current()!==t||el.prompt.value!==draft||state.busy)return true;
+    if(!games)return handleNowRequest(talk.game,content,t,options);
+    talk=answers.here.gameOrder(talk,games);if(talk.say)return talk.say;
+  }
+  if(talk.now)return handleNowRequest(talk.now,content,t,options);
+  if(talk.markets)return handleMarketsRequest(talk.markets,content,t,options);
+  answerLocally(t,content,talk.reply,"now",options);
+  const last=t.messages.at(-1),was=held[0]?.ago>1?null:held[0];
+  nowSeen.set(last,{...(was&&{request:was.request,data:was.data,stories:was.stories}),...(talk.value&&{value:talk.value,many:talk.many}),...(talk.stories&&{stories:talk.stories}),...(talk.ask&&{ask:talk.ask})});
+  if(was?.request)viewLately.set(last,was.request);
+  return true;
+}
 async function answerAsScene(request,message){
   const looking=state.looking={};
   state.lookedUp=false;syncOlympus();
   const got=await rightNow.answer(request);
   message.content=got.text;message.ts=new Date();
+  if(got.data)nowSeen.set(message,{request,data:{kind:got.kind,items:got.data.items}});
   // Another question since then keeps the screen it has.
   const newest=state.looking===looking;
   if(newest){state.looking=null;state.lookedUp=Boolean(got.data);}
@@ -4509,8 +4532,8 @@ async function handleNowRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   if(!await awake(rightNow,t))return true;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"now"};
-  const outcome=rightNow.canAnswer(request)?"scene":rightNow.open(request,{done:answer=>{
-    message.content=answer;message.ts=new Date();
+  const outcome=rightNow.canAnswer(request)?"scene":rightNow.open(request,{done:(answer,data)=>{
+    message.content=answer;message.ts=new Date();if(data)nowSeen.set(message,{request,data});
     persistConversations();renderAll();
   }});
   if(outcome==="scene")void answerAsScene(request,message);
@@ -6781,6 +6804,7 @@ async function sendMessage(options={}){
   if(agreement.waiting()){agreement.open();return;}
   askedAt=Date.now();
   if(!answers.here&&!await haveAnswers(draft))return;
+  const {WEB_OFF_SEEN,lookUpAsk,lookUpCall,searchWords,withWebOffHint}=answers.here;
   if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
   readTalk();bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
   // "Next" and "stop", said while she shows someone around, are for the tour.
@@ -6827,6 +6851,13 @@ async function sendMessage(options={}){
   // MAIL-REAL-1: "next", "when is that", "put it on my calendar", right after she showed letters, and the letter that was put away unsent.
   const mailTalk=!mailTurn&&language==="en"&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&current()?.messages.at(-1)?.source==="mail"?(mailLately()?answers.here?.mailReal(said,{just:mailLately(),linked:true,early:true}):null)??draftTalk(said):null;
   if(mailTalk){await handleMailReal(mailTalk,content,options);return;}
+  // NOW-REAL-1: what follows a score, a price or the headlines, and the same asked in everyday words.
+  let lookFor="",lookNames="";
+  const nowOn=language==="en"&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.document&&!current()?.photo&&!reminderLately()?.open&&!screenInput(content).length?nowHeld(current()):null;
+  const nowTalk=nowOn&&current()?(ways=>answers.here?.nowReal(said,ways)??(content!==said?answers.here?.nowReal(content,ways):null))({held:nowOn,told:()=>toldFacts(current()).map(fact=>fact.text).reverse()}):null;
+  if(nowTalk?.say)said=spelled=typed=nowTalk.say;
+  else if(nowTalk?.look){lookFor=nowTalk.look;lookNames=nowTalk.names??"";}
+  else if(nowTalk){const done=await handleNowTalk(nowTalk,nowOn,content,current(),options);if(typeof done!=="string"){if(done)return;}else said=spelled=typed=done;}
   // UNDO-1: the same for what a page just did, step by step.
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
@@ -7489,7 +7520,7 @@ async function sendMessage(options={}){
   if(skyRequest){const st=current();if(st){await handleSkyRequest(skyRequest,content,st,options);return;}}
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
   if(marketsRequest){const mt=current();if(mt&&await handleMarketsRequest(marketsRequest,content,mt,options))return;}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??followWeather(turnedTo(said),weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??followWeather(turnedTo(said),weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))??(nowOn?.length?answers.here?.nowAgain(said,nowOn):null)??null):null;
   if(nowRequest){const nt=current();if(nt&&await handleNowRequest(nowRequest.kind==="weather"?weatherStays(asked,nowRequest,weatherAsked(nt)):nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){await handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
@@ -7650,7 +7681,7 @@ async function sendMessage(options={}){
   plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto((translates?told=>told:withHelp)(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),translates?"":question),question),tongueText||question,baseMessages),question),question),question),photo,wordsRoom);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
-  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
+  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"?lookFor?{query:searchWords(lookFor),kind:"asked"}:lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
@@ -7725,7 +7756,7 @@ async function sendMessage(options={}){
     if(webOff){steps.push({label:"Search the web",state:"skipped",summary:WEB_OFF_SEEN});state.progress.steps=steps;}
     // The app makes the search her first step, through the same gate as one she asks for.
     // A record of the world was not asked to be searched, so it never brings up a card: it is searched only when that needs no asking.
-    const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state.toolPermissions["web-fetch"]!=="deny"&&(!["record","places"].includes(lookUp.kind)||planAgentToolCall(lookUpCall(lookUp.query),state.toolPermissions,content).autoSearch===true);
+    const searchFirst=!!lookUp&&!webOff&&agentOn&&webTools&&state.toolPermissions["web-fetch"]!=="deny"&&(!["record","live","places"].includes(lookUp.kind)||planAgentToolCall(lookUpCall(lookUp.query),state.toolPermissions,content).autoSearch===true);
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];herView=null;
@@ -7783,7 +7814,8 @@ async function sendMessage(options={}){
       if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft=state.progress.raw="";
-      const asked=step===0?content:"";
+      // NOW-REAL-1: "their quarterback" may go out with the name of the team, which comes from the app's own list.
+      const asked=step===0?lookNames?`${content} ${lookNames}`:content:"";
       const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content,before:t.messages.slice(-4,-1).map(m=>m.content).join(" ").slice(-1500)}),state.toolPermissions);
       if(id!==state.requestSeq)return;
       if(state.agentCancelled)throw new Error("Generation cancelled");
@@ -9025,7 +9057,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

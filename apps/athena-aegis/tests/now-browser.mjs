@@ -205,7 +205,7 @@ if (!live) for (const permission of ["ask", "deny"]) {
 if (!live && (process.env.ONLY ?? "phone") === "phone") {
   // Longer words: the same answers in German.
   const { context, page, errors, shot } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, undefined, "de");
-  for (const [name, words, there] of [["weather", "what's the weather in Denver, CO", "28°"], ["stock", "Apple stock", "$210.00"], ["money", "how much is 50 dollars in pesos", "1,000"]]) {
+  for (const [name, words, there] of [["weather", "what's the weather in Denver, CO", "28°"], ["stock", "Apple stock", "$210.00"], ["money", "how much is 50 dollars in pesos", "1.000"]]) {
     await say(page, words); await page.waitForFunction(there => document.querySelector("#oly-scene:not([hidden]) .scene-big")?.textContent === there, there); await page.waitForTimeout(1000);
     if (name === "weather") assert.deepEqual(await page.locator("#oly-scene .scene-days li > span:first-child").allTextContents(), ["Heute", "Mi", "Do", "Fr", "Sa", "So", "Mo"]);
     await shot(`german-scene-${name}`); await roomy(page, name, () => shot(`german-small-${name}`));

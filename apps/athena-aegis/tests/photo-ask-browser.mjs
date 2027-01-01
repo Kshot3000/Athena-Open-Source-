@@ -118,7 +118,7 @@ async function run(label, options) {
   await page.evaluate(() => document.querySelector("#new-chat").click()); const calls = await page.evaluate(() => rig.sent.length);
   await page.fill("#prompt", "add the stuff from the receipt to my shopping list"); await page.press("#prompt", "Enter");
   await page.waitForFunction(() => /I don't see a receipt in this chat\. Press \+/.test(document.querySelector("#messages").textContent)); assert.equal(await page.evaluate(() => rig.sent.length), calls);
-  sent = await ask("Thank you. What should I cook?", "An omelette.");
+  sent = await ask("Thank you. Who invented the paper receipt?", "Nobody knows for sure.");
   assert.ok(sent.messages.every(m => !m.image) && sent.tools);
 
   // Pasted, from the Photos window, and refused.

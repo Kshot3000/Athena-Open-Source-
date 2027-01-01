@@ -196,8 +196,9 @@ export function parseNowRequest(text) {
   if (headlines) {
     const topic = headlines[1] ? newsTopic(headlines[1]) : "top";
     // "Mars news" is a search for Mars; "good news" is not a request.
-    if (topic) return topicAsk(topic);
-    if (!PRONOUN.test(headlines[1]) && !/^(?:good|bad|great|fake|big|old|world|global|local|no|more|the|what|is|a|an)\b/i.test(headlines[1])) return { kind: "search", query: headlines[1] };
+    // "Sports news" are headlines, not scores.
+    if (topic) return topic === "sports" ? { ...topicAsk(topic), news: true } : topicAsk(topic);
+    if (!PRONOUN.test(headlines[1]) && !/^(?:good|bad|great|fake|big|old|world|global|local|no|more|other|any|else|new|the|what|is|a|an)\b/i.test(headlines[1])) return { kind: "search", query: headlines[1] };
   }
   for (const pattern of ABOUT) {
     const hit = pattern.exec(ask);
