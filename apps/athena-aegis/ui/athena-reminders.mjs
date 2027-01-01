@@ -27,7 +27,7 @@ import { deviceStorage } from "./device-storage.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { asksAfter, makeSure } from "./remind-ask.mjs";
 import { roughly } from "./clocks.mjs";
-import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, datesSpelled, monthsOn, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
+import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, datesSpelled, monthsOn, isClock, isWhole, parseClock, resolveTime, whenSaid } from "./reminder-times.mjs";
 import { timerOrder } from "./timer-words.mjs";
 export { parseClock, resolveTime };
 
@@ -217,7 +217,8 @@ const NIGHT = /\b(?:wake|alarm|timer|baby|feed\w*|bottle|pump|pills?|meds?|medic
 /** "Call mom 2:30": a clock at the end needs no "at". "Read chapter 3:15" is no clock. */
 const atMinutes = body => /\b(?:read|study|learn|memorize|quote|chapter|verse|ratio|scale|score|won|lost)\b/i.test(body) ? body : body.replace(/(?<=[a-z\d] )(?<!\b(?:at|around|about|by|before|after|until|till|from|to|for|and|or|the|than|@) )(1?\d|2[0-3]):([0-5][05])$/i, "at $1:$2");
 /** Parse an owner command. Returns null for ordinary chat. */
-export function parseReminderCommand(text, now) {
+export function parseReminderCommand(said, now) {
+  const text = typeof said === "string" && /\d{3}|\b(?:day|week|month)s? (?:from|after)\b|\bin \S+ (?:day|week)s?,? at\b/i.test(said) ? whenSaid(said, now) : said;
   const flat = plainAsk(text);
   if (!flat) return null;
   if (REPEATS.test(flat) && REMIND.test(flat)) return { action: "set", text: flat.match(REMIND)[1], due: null, reason: "repeats" };

@@ -5,6 +5,7 @@
  */
 import { dayKey, everyWords, packRule, readEvery, ruleLine, settleRule, tidyRule, untilWords } from "./calendar-repeats.mjs";
 import { endsIt } from "./routines.mjs";
+import { whenSaid } from "./reminder-times.mjs";
 import ICAL from "./vendor/ical/ical.min.js";
 
 export const STORE_KEY = "athena.calendar.v1";
@@ -89,6 +90,9 @@ const withColon = text => text.replace(FIGURES, (all, before, hour, minute) => `
  * when it names none. `rest` is the sentence without it.
  */
 export function readWhen(text, now) {
+  // "From January 12 to January 14" are whole days, the last one too. She took the first one only.
+  const days = TWO_DAYS.exec(text), first = days && hasDay(days[1], now), until = first && hasDay(days[2], now);
+  if (until) { const last = until < first ? new Date(until.getFullYear() + 1, until.getMonth(), until.getDate()) : until; if (last > first && last - first < 200 * DAY) return { start: first, end: dayStart(last, 1), allDay: true, day: first, rest: flat(`${text.slice(0, days.index)} ${text.slice(days.index + days[0].length)}`).replace(/[\s,]+(?:on|for)$/i, "") }; }
   let rest = ` ${withColon(flat(text))} `, day = null, part = null, from = null, to = null, length = null, sure = false;
   const take = (pattern, use) => { const m = pattern.exec(rest); if (!m || use(m) === false) return; rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`; };
   take(LENGTH, m => { const hours = /^h/i.test(m[2]); length = Math.round((count(m[1]) + (m[3] ? .5 : 0)) * (hours ? 60 : 1)); });
@@ -190,6 +194,19 @@ const MOVE = new RegExp(String.raw`^(?:move|reschedule|change|push)\s+(?:my\s+|t
 // "cancel movie night" then found nothing.
 const NIGHTS = /\b(movie|game|date|family|pizza|taco|trivia|girls'?|guys'?|boys'?|ladies'?|poker|bingo|quiz|opening|school|parents'?|karaoke|craft|book|wine|comedy|bowling|board game|video game|teacher'?s?|curriculum|open mic|christmas|wedding) (night|morning)\b/gi;
 // "530 pm" is a clock too.
+const LONG_FIRST = /(?<!\b(?:block|get|in|for|within|after|about|least|last|next|every|off|free|have|got) )(?<![\d:.])\b(?:(an?|the|my|our) )?(?:(\d{1,3}(?:\.5)?|two|three|four|five|six|eight|an?)(?: and a (half))?|(half)(?: an?)?)[ -](hour|minute|min)s?(?:[ -]long)? (?!(?:before|after|from|and|of|ago|later|early|late|to|each|every|until|till|for|at|on|in|if|when|that|with|because|so|is|a|an)\b)(?=\p{L})(?=.*\b(?:at|@) \d)(?!.*(?:\d(?: ?[ap]m)? (?:to|until|till|-) \d| for (?:\d|an? |half )))/iu;
+const SOME_DAYS = "(\\d{1,2}|an?|one|two|three|four|five|six|seven|eight|nine|ten)[ -](day|week)s?(?:[ -]long)?", DAYS_FIRST = new RegExp(`\\b(?:(an?|the|my|our) )?${SOME_DAYS} (?!(?:from|after|before|ago|later|early|in|at|on|of|free|notice|trial|old|and|until|till|for|to|is)\\b)(?=\\p{L})`, "iu"), DAYS_LAST = new RegExp(`,? for ${SOME_DAYS}(?= |$)`, "i");
+const TWO_DAYS = new RegExp(`\\b(?:from|between) ((?:${MONTH_NAMES})\\.? (?:the )?\\d{1,2}(?:st|nd|rd|th)?) (?:to|through|thru|until|till|and|-|–) ((?:${MONTH_NAMES})\\.? (?:the )?\\d{1,2}(?:st|nd|rd|th)?)(?! ?(?:at\\b|[\\d:]|[ap]\\.?m))`, "i"), STARTS_ON = new RegExp(`\\b(?:starting|beginning)(?: on)? (?=(?:${MONTH_NAMES})\\b|\\d{1,2}(?:st|nd|rd|th)?\\b|the \\d|today|tomorrow|(?:next |this )?(?:${DAY_NAMES})\\b)`, "i");
+const A_DATE = new RegExp(`(?:,? \\b(?:starting|beginning|from|that starts|which starts))?(?: on)? ((?:${MONTH_NAMES})\\.? (?:the )?\\d{1,2}(?:st|nd|rd|th)?(?![\\d:])|(?:the )?\\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:${MONTH_NAMES})\\b|the \\d{1,2}(?:st|nd|rd|th)\\b|today\\b|tomorrow\\b|(?:next |this )?(?:${DAY_NAMES})\\b)`, "i");
+/** "A 3 day conference starting january 12" and "a trip on friday for 4 days" run to their last day. They took one. */
+export function daysLong(text, now) {
+  const first = DAYS_FIRST.exec(text), hit = first ?? DAYS_LAST.exec(text); if (!hit || /\b(?:at|@) ?\d|\d ?[ap]m\b|\d:\d|\b(?:every|each|weekly|daily|monthly|remind)\b/i.test(text)) return /\b(?:every|each|weekly|daily|monthly|yearly|remind)\b/i.test(text) ? text : text.replace(STARTS_ON, "on ");
+  const [all, article = "", many, unit] = first ? hit : [hit[0], "", hit[1], hit[2]], long = count(many.toLowerCase()) * (/^w/i.test(unit) ? 7 : 1), rest = `${text.slice(0, hit.index)}${article ? `${article} ` : ""}${text.slice(hit.index + all.length)}`, day = A_DATE.exec(rest); if (!(long > 1 && long < 190) || !day) return text;
+  const start = hasDay(/^the \d/i.test(day[1]) ? `on ${day[1]}` : day[1], now); if (!start) return text; const last = dayStart(start, long - 1), named = each => `${each.toLocaleDateString("en-US", { month: "long", day: "numeric" })}`, tail = rest.slice(day.index + day[0].length);
+  return /^ ?(?:to|until|till|through|-|–) (?!(?:my|our|the calendar|the family|the shared)\b)/i.test(tail) ? text : `${rest.slice(0, day.index)} from ${named(start)} to ${named(last)}${tail}`;
+}
+/** SAID-RIGHT-1: "a two hour meeting tomorrow at 9" is a meeting tomorrow at 9 for two hours. It took one hour. */
+export const lengthLast = text => { const hit = LONG_FIRST.exec(text); if (!hit) return text; const [all, article = "", many, more, half, unit] = hit, span = half ? "half an hour" : more ? `${count(many.toLowerCase())}.5 ${unit}s` : `${many} ${/^(?:1|an?)$/i.test(many) ? unit : `${unit}s`}`; return `${text.slice(0, hit.index)}${article ? `${/^an?$/i.test(article) ? /^[aeiou]/i.test(text.slice(hit.index + all.length)) ? "an" : "a" : article} ` : ""}${text.slice(hit.index + all.length).replace(/[.!?\s]+$/, "")} for ${span}`; };
 export const glue = text => text.replace(NIGHTS, "$1_$2").replace(/(?<![\d:$.])(1[0-2]|[1-9])([0-5]\d) ?([ap])\.?m\b/gi, "$1:$2 $3m");
 function clean(title) {
   const said = flat(title).replaceAll("_", " ").replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim()
@@ -214,7 +231,7 @@ export function addOften(said, now) {
 }
 /** An owner's sentence about the calendar, or null for ordinary chat. */
 export function parseCalendarRequest(content, now) {
-  const raw = glue(flat(content)); if (!raw || raw.length > LIMITS.words) return null;
+  const raw = lengthLast(daysLong(glue(whenSaid(flat(content), now ?? new Date())), now ?? new Date())); if (!raw || raw.length > LIMITS.words) return null;
   if (/^\/calendar$/i.test(raw)) return { do: "open" };
   const ask = raw.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, "");
   if (OPEN.test(ask)) return { do: "open" };
@@ -269,7 +286,7 @@ const FIX_OUT = /^(?:cancel|delete|remove|scrap|undo|drop)(?: (?:it|that|that on
  * @param {object|null} just the event her last answer put or moved there
  */
 export function parseCalendarFollow(content, now = new Date(), coming = [], just = null) {
-  const ask = glue(flat(content)).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, ""); if (!ask || ask.length > 90) return null;
+  const ask = glue(whenSaid(flat(content), now ?? new Date())).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, ""); if (!ask || ask.length > 90) return null;
   if (just) {
     const fixes = FIX.test(ask), text = ask.replace(FIX, "");
     if (FIX_OUT.test(text)) return { do: "drop", event: just };

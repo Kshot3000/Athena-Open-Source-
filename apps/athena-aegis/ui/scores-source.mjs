@@ -106,6 +106,7 @@ export function answerScore(wish, scores, { listed = names => names.length > 1 ?
     return { open: false, text: `${entries.length > 1 ? all() : stands(entries[0][0])}${reached()}` };
   }
   if (wish.do === "none") return { open: false, text: wish.who.length > 1 ? all() : of(wish.who[0]) };
+  if (wish.do === "whole") { const say = points => `“${you(wish.who) ? "I" : name(wish.who)} ${wish.stand ? you(wish.who) ? "am at" : "is at" : "got"} ${points}”`; return { open: false, text: `The sheet takes whole points only. Say ${say(wish.near[0])} or ${say(wish.near[1])}.` }; }
   if (wish.do === "set") return scores.total(wish.who) === wish.total || scores.set(wish.who, wish.total) ? { open: false, text: `${stands(wish.who)}${reached()}` } : full;
   if (wish.do === "fix") { const fixed = scores.fix(wish); if (fixed === null) return { open: true, text: "I am not sure which one you mean. Look at the score here." }; return { open: false, text: `${fixed.changed ? "Changed. " : ""}${all()}${reached()}` }; }
   if (wish.do === "undo") {

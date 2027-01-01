@@ -15,7 +15,7 @@ test("points for several at once", () => {
     ["Anna gets minus 5", [-5, 0, 0]], ["Ben got 1,500", [0, 1500, 0]], ["Ben gets nothing, Anna gets 5", [5, 0, 0]], ["me 20", [0, 0, 20]]]) {
     const scores = table(), wish = parseScoreRequest(said, scores, { lately: true }); if (!want) { assert.equal(wish, null, said); continue; } assert.equal(wish?.do, "add", said); answerScore(wish, scores); assert.deepEqual(all(scores), want, said);
   }
-  const scores = table(); assert.equal(talk(scores, "Anna gets 4", "Ben gets 0"), "The score of Ben: 0."); assert.equal(scores.marks.length, 1); assert.equal(parseScoreRequest("Anna gets 7.5", scores, { lately: true }), null, "no half of it is written");
+  const scores = table(); assert.equal(talk(scores, "Anna gets 4", "Ben gets 0"), "The score of Ben: 0."); assert.equal(scores.marks.length, 1); assert.equal(talk(scores, "Anna gets 7.5"), "The sheet takes whole points only. Say “Anna got 7” or “Anna got 8”.", "no half of it is written"); assert.equal(scores.marks.length, 1);
 });
 test("what was wrong is put right", () => {
   const after = (first, second) => { const scores = table(); const text = talk(scores, ...[first].flat(), second); return [all(scores), text]; };
