@@ -2,7 +2,7 @@
  * MOVIE-1: the page Edit videos. The clips stand in a row; the one that is
  * chosen shows its first and its last picture. movie.rs does the work.
  */
-import { MOVIE_CANNOT } from "./movie-source.mjs";
+import { MOVIE_CANNOT, movieAnswer } from "./movie-source.mjs";
 import { LARGEST, LIMITS, MOVIE, SHAPES, SPEEDS, joinWavs, lengthOf, longOf, moment, moved, movieName, movieRequest, newCut, paced, readMoment, sentences, shapeOf, sizeWords, split, turned, without } from "./movie-logic.mjs";
 
 /** What was asked before a video was chosen and can happen as soon as it is. */
@@ -125,11 +125,12 @@ export function createMovieView(root, host) {
   function said({ do: what, seconds = 0, at: when, value, by, of }) {
     if (what === "cannot") return MOVIE_CANNOT;
     if (!root.open) open(); const need = host.missing(); if (need) return need.replace(/^She needs her/, "I need my"); if (busy) return busy === "make" ? "I'm still making it. One moment." : "One moment, the page is still working.";
-    if (what === "add" || !cuts.length) { if (what !== "add") wanted = ONCE.has(what) ? { do: what, seconds, at: when, value, by, of } : null; void pick(); return cuts.length ? "Choose the next video." : "There is no video here yet. Choose one first."; }
+    if (what === "add" || !cuts.length) { if (what !== "add") wanted = ONCE.has(what) ? { do: what, seconds, at: when, value, by, of } : null; void pick(); return cuts.length ? "Choose the next video." : wanted ? movieAnswer({ next: wanted }, "") : "There is no video here yet. Choose one first."; }
     const now = () => ({ cuts: [...cuts], at, shape, chosen, limit, music: music && { ...music }, voice: voice && { ...voice } }), was = now(), cut = cuts[at], one = cuts.length > 1 ? "The clip" : "It", length = () => `${one} is ${moment(longOf(cuts[at]))} long now.`;
-    const moves = (end, to) => { if (to < 0 || to > cut.seconds || (end === "from" ? to >= cut.to : to <= cut.from)) return `${one} is only ${moment(cut.to - cut.from)} long.`; change(moved(cut, end, to)); prior = was; return length(); };
+    // "The first ten seconds" are ten seconds as it plays; a moment like 0:20 is the one beside the picture.
+    const played = seconds * cut.speed, moves = (end, to) => { if (to < 0 || to > cut.seconds || (end === "from" ? to >= cut.to : to <= cut.from)) return `${one} is only ${moment(longOf(cut))} long.`; change(moved(cut, end, to)); prior = was; return length(); };
     if (what === "undo") { if (!prior) return "There is nothing to take back yet."; ({ cuts, at, shape, chosen, limit, music, voice } = prior); prior = null; changed(); return "Taken back."; }
-    if (what === "long") return `The video is ${moment(lengthOf(cuts))} long.`; if (what === "head") return moves("from", cut.from + seconds); if (what === "tail") return moves("to", cut.to - seconds); if (what === "keepfirst") return moves("to", cut.from + seconds); if (what === "keeplast") return moves("from", cut.to - seconds);
+    if (what === "long") return `The video is ${moment(lengthOf(cuts))} long.`; if (what === "head") return moves("from", cut.from + played); if (what === "tail") return moves("to", cut.to - played); if (what === "keepfirst") return moves("to", cut.from + played); if (what === "keeplast") return moves("from", cut.to - played);
     if (what === "from" || what === "to") { const to = readMoment(when); return to === null ? "Say the moment like 0:20." : moves(what, to); } if (what === "span") { const from = readMoment(when), to = readMoment(value); if (from === null || to === null || from >= to || to > cut.seconds) return `${one} is only ${moment(cut.seconds)} long.`; change(moved(moved({ ...cut, from: 0, to: cut.seconds }, "to", to), "from", from)); prior = was; return length(); }
     if (what === "both") { const answers = of.map(said); prior = was; return answers.join(" "); }
     if (what === "turn") { turnBy(value); prior = was; return value === 180 ? "I turned it all the way around." : value === 270 ? "I turned it a quarter to the left. If that is still wrong, say “turn it again”." : "I turned it a quarter to the right. If that is still wrong, say “turn it again”."; }
