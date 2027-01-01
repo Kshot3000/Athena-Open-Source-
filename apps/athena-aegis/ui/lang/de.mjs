@@ -6746,6 +6746,8 @@ export default {
   "This Excel file is over 10 MB, which is more than I can read at once. Save the sheet you need as a file of its own.": "Diese Excel-Datei ist größer als 10 MB, mehr als ich auf einmal lesen kann. Speichere das Blatt, das du brauchst, als eigene Datei.",
   "There is too much in this Excel file to read at once. Save the sheet you need as a file of its own.": "In dieser Excel-Datei ist zu viel, um es auf einmal zu lesen. Speichere das Blatt, das du brauchst, als eigene Datei.",
   "This Excel file could not be opened. Open it in Excel, save it again as .xlsx, and try once more.": "Diese Excel-Datei ließ sich nicht öffnen. Öffne sie in Excel, speichere sie noch einmal als .xlsx und versuche es erneut.",
+  "This picture is very long, so she reads its writing first.": "Dieses Bild ist sehr lang, darum liest sie zuerst seinen Text.",
+  "One moment, she is still reading the writing in the picture.": "Einen Moment, sie liest noch den Text im Bild.",
   "I can't reach the internet right now.": "Ich komme gerade nicht ins Internet.",
   "This source can't be reached right now.": "Diese Quelle ist gerade nicht erreichbar.",
   "{} is not answering right now.": "{} antwortet gerade nicht.",

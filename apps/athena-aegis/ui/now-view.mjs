@@ -18,7 +18,7 @@ import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gameAnswer, h
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
-import { lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { lineChart, nowThing, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
 import { bothWords, weatherAnswer } from "./weather-words.mjs";
 import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
@@ -212,9 +212,16 @@ export function createNow(root, host) {
   }
 
   // --- Cards
+  /** What the card is about: the sport of its games, its subject, or what its price is the price of. A weather card has the sky itself. */
+  function about(card, data) {
+    const first = data?.items?.[0];
+    if (card.kind === "games") return first?.league ?? "";
+    return card.kind === "weather" ? "" : card.kind === "fx" ? "fx" : card.kind === "price" ? first?.kind === "coin" ? "coin" : "markets" : card.kind === "air" ? card.asked?.about === "pollen" ? "pollen" : "air" : card.kind === "news" ? card.id === "news-sports" ? "top" : card.id.replace("news-", "") : card.id;
+  }
   function heading(card, data) {
     const head = make("header"), title = make("h3", "", card.title), meta = make("small");
     if (data) meta.textContent = [...new Set(data.items.map(i => i.source).concat(card.kind === "weather" ? ["Open-Meteo"] : card.kind === "air" ? [AIR_SOURCE] : []).filter(Boolean))].concat(`${data.stale ? "older copy from " : ""}${stamp(data.at)}`).join(" · ");
+    const thing = about(card, data); if (thing) title.prepend(nowThing(thing));
     head.append(title, meta); return head;
   }
   function delta(change) { const node = make("span", "now-delta", changeText(change)); node.dataset.way = direction(change); return node; }
@@ -389,7 +396,7 @@ export function createNow(root, host) {
     rail.addEventListener("wheel", event => { if (rail.scrollWidth <= rail.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; rail.scrollLeft += event.deltaY; event.preventDefault(); }, { passive: false });
   }
   ui.topics.replaceChildren(...TOPICS.map(topic => { const node = button(topic.label, () => ask({ kind: "topic", topic: topic.id })); node.dataset.topic = topic.id; return node; }));
-  ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(league => { const node = button(league.label, () => ask({ kind: "topic", topic: "sports", ...(league.id ? { league: league.id } : {}) })); node.dataset.league = league.id; return node; }));
+  ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(league => { const node = button(league.label, () => ask({ kind: "topic", topic: "sports", ...(league.id ? { league: league.id } : {}) })); node.dataset.league = league.id; if (league.id) node.prepend(nowThing(league.id)); return node; }));
 
   // --- Lookups
   async function fill(entry, mine) {

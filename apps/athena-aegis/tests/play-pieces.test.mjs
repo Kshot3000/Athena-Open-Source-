@@ -5,6 +5,7 @@ import test from "node:test";
 import { AISLES } from "../ui/list-aisles.mjs";
 import { CHECKER, HELPERS } from "../ui/job-team.mjs";
 import { LETTERS } from "../ui/law-papers.mjs";
+import { signUrl } from "../ui/signs.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
@@ -148,4 +149,26 @@ test("FILES-3D-1: every kind of file she finds on the PC has its thing", async (
   const kinds = new Set([...["a.jpg", "a.pdf", "a.xlsx", "a.pptx", "a.mp4", "a.mp3", "a.zip", "a.exe"].map(name => fileSign(name).family), ...work.match(/const GLYPHS = \{.+\}/)[0].matchAll(/: "([a-z]+)"/g).map(([, kind]) => kind), ...page.matchAll(/class="pc-glyph" data-family="([a-z]+)"/g).map(([, kind]) => kind), "folder", "app"]);
   assert.equal(kinds.size, 11); assert.equal(fileSign("a.txt").family, "other");
   for (const kind of kinds) { const file = css.match(new RegExp(`\\[data-family=${kind}\\] \\{--thing:url\\("\\./([^"]+)"`))?.[1]; assert.ok(file || kind === "other", kind); if (file) assert.ok(statSync(at(`ui/${file}`)).size < 14_000, file); }
+});
+test("WEATHER-3D-1: every sky a report can name has its picture, by day and by night", async () => {
+  const draw = read("ui/now-draw.mjs"), feeds = read("ui/now-feeds.mjs"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/weather")).map(file => file.replace(".webp", "")), { skyFor } = await import("../ui/now-feeds.mjs");
+  const known = [...draw.match(/const MARKS = new Set\(\[(.+?)\]/)[1].matchAll(/"(\w+)"/g)].map(([, name]) => name); assert.deepEqual([...known].sort(), there.sort());
+  for (let code = 0; code < 100; code++) assert.ok(known.includes(skyFor(code).icon), String(code)); assert.match(feeds, /export const skyFor/);
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef sky_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/weather/${name}.webp`)).size < 12_000, name); }
+});
+test("NOW-3D-1: every subject and every league of Right now has its thing", async () => {
+  const draw = read("ui/now-draw.mjs"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/now")).map(file => file.replace(".webp", "")), { LEAGUES, NEWS_TOPICS } = await import("../ui/now-ask.mjs");
+  const table = name => Object.fromEntries([...draw.match(new RegExp(`const ${name} = \\{(.+?)\\};`))[1].matchAll(/(\w+): "(\w+)"/g)].map(([, key, value]) => [key, value])), balls = table("BALLS"), about = table("ABOUT");
+  for (const { id } of LEAGUES) assert.ok(balls[id], id); for (const id of NEWS_TOPICS) assert.ok(about[id], id);
+  const signs = ["map", "world", "atom"]; for (const name of signs) assert.ok(statSync(at(`ui/assets/signs/${name}.webp`)).size > 0, name);
+  assert.deepEqual([...new Set([...Object.values(balls), ...Object.values(about)])].filter(name => !signs.includes(name)).sort(), there.sort());
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef now_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/now/${name}.webp`)).size < 12_000, name); }
+});
+test("WIRE-3D-1: a connection's cord, and a picture for what each tool does", async () => {
+  const { handOf } = await import("../ui/connections.mjs"), { linkSign } = await import("../ui/connections-view.mjs"), tool = (name, more = {}) => ({ name, title: name, about: "", reads: false, destroys: false, odd: false, ...more });
+  assert.deepEqual([tool("search_pages", { reads: true }), tool("create_page"), tool("delete_page", { destroys: true }), tool("remove_label"), tool("send_message"), tool("get_and_delete", { reads: true })].map(handOf), ["search", "write", "bin", "bin", "send", "bin"]);
+  for (const name of ["Notion", "Linear", "GitHub", "Home Assistant", "Gmail", "Calendar", "Folder", "Maps", "Spotify", "Photos", "Tracker"]) assert.match(signUrl(linkSign(name)), /signs\//, name);
+  assert.deepEqual(readdirSync(at("ui/assets/link")).sort(), ["bin.webp", "plug.webp", "send.webp", "socket.webp"]);
+  const css = read("ui/jobs.css"), pieces = read("release/abilities/pieces.py"); for (const name of ["plug", "socket"]) assert.ok(css.includes(`assets/link/${name}.webp`)); for (const name of ["bin", "plug", "send", "socket"]) assert.ok(pieces.includes(`def link_${name}(`));
+  assert.match(css, /prefers-reduced-motion:reduce\) \{\.link-wire/);
 });

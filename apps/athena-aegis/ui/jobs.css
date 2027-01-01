@@ -242,6 +242,40 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
  .links-tools li {gap:calc(10*var(--a-px))}
 }
 
+/* WIRE-3D-1: her and the other program on one cord. assets/link, made by release/abilities/pieces.py. */
+.link-wire {--wire-h:calc(64*var(--a-px));display:flex;align-items:center;max-width:calc(600*var(--a-px));margin:0 0 calc(22*var(--a-px))}
+.link-wire :is(.link-her,.link-there) {flex:none;width:calc(84*var(--a-px));height:calc(84*var(--a-px));box-sizing:border-box;border:1px solid #e9bd6299}
+.link-her {border-radius:50%;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center/cover no-repeat}
+.link-wire .link-there {border-radius:calc(20*var(--a-px));background:var(--icon) center/68% no-repeat,linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.link-plug,.link-socket {flex:none;width:calc(var(--wire-h)*2);height:var(--wire-h);background:center/100% 100% no-repeat}
+.link-plug {background-image:url("./assets/link/plug.webp");margin-right:calc(var(--wire-h)*-1.19)}
+.link-socket {background-image:url("./assets/link/socket.webp")}
+/* The same cord as in the pictures: .17 of their height, which is half their width. */
+.link-cord {position:relative;flex:1 1 0;min-width:0;height:calc(var(--wire-h)*.17);overflow:hidden;background:linear-gradient(#2a5ccb,#4f86f2 24%,#2860d2 52%,#12389a)}
+.link-wire[data-joined=false] .link-plug {transform:translateX(-22%)}
+.link-wire[data-joined=false] .link-socket {transform:translateX(12%)}
+.link-wire[data-joined=false] :is(.link-there,.link-socket) {opacity:.62}
+.link-wire[data-fresh] :is(.link-plug,.link-socket) {animation:link-in .7s cubic-bezier(.5,0,.2,1) backwards .15s}
+.link-wire[data-fresh] .link-plug {--from:-22%}
+.link-wire[data-fresh] .link-socket {--from:12%}
+.link-wire[data-busy=true] .link-cord::after {content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,#0000,#d9f6ff,#0000);animation:link-run 1.5s linear infinite}
+.link-wire[data-busy=true] .link-socket+.link-cord::after {animation-delay:.75s}
+:is(#links-topic,#addons-topic):placeholder-shown {text-overflow:ellipsis}
+@keyframes link-in {from {transform:translateX(var(--from))}}
+@keyframes link-run {from {transform:translateX(-100%)} to {transform:translateX(330%)}}
+.jobs-pick .link-sign,.links-tools .link-hand {flex:none;width:calc(40*var(--a-px));height:calc(40*var(--a-px));background:var(--icon) center/contain no-repeat}
+.jobs-pick[data-link] .link-sign {position:relative}
+.jobs-pick[data-link] .link-sign::after {content:"";position:absolute;right:-2px;bottom:-2px;width:calc(11*var(--a-px));height:calc(11*var(--a-px));border-radius:50%;border:2px solid #0b1f45;background:#8ea3b8}
+.jobs-pick[data-link=ready] .link-sign::after {background:#4fdc9a}
+.jobs-pick[data-link=running] .link-sign::after {background:#62e5ff}
+.jobs-pick:is([data-link=asking],[data-link="sign-in"],[data-link=problem]) .link-sign::after {background:#f0c464}
+.links-tools li:has(.link-hand) {grid-template-columns:auto minmax(0,1fr) auto}
+.links-task {border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+@media (max-width:760px) {.link-wire {--wire-h:calc(44*var(--a-px));margin-bottom:calc(14*var(--a-px))}.link-wire :is(.link-her,.link-there) {width:calc(62*var(--a-px));height:calc(62*var(--a-px))}.jobs-pick .link-sign,.links-tools .link-hand {width:calc(34*var(--a-px));height:calc(34*var(--a-px))}#links .jobs-side p:not(:empty) {padding:calc(8*var(--a-px)) calc(12*var(--a-px))}}
+@media (prefers-reduced-motion:reduce) {.link-wire[data-fresh] :is(.link-plug,.link-socket),.link-wire[data-busy=true] .link-cord::after {animation:none}}
+
+:root[data-contrast=more] .links-task {border-color:#fff;background:#06101d}
+
 /* ADDON-1 */
 .addon-head {display:flex;align-items:center;gap:calc(16*var(--a-px))}
 .addon-head>div {min-width:0}
@@ -260,7 +294,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .addon-can {list-style:none;margin:calc(10*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(12*var(--a-px));font-size:var(--a-type);line-height:1.45;color:var(--a-ink-2)}
 .addon-can li {display:flex;align-items:flex-start;gap:calc(12*var(--a-px))}
 .addon-can li>span:last-child {min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
-.addon-stage {height:clamp(calc(420*var(--a-px)),68vh,calc(900*var(--a-px)))}
+.addon-stage {height:clamp(calc(420*var(--a-px)),74vh,calc(900*var(--a-px)))}
 .addon-use {display:grid;gap:calc(12*var(--a-px));margin-top:calc(20*var(--a-px));justify-items:start}
 .addon-use textarea {width:100%;resize:vertical;border-radius:calc(12*var(--a-px));border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:var(--a-type)/1.45 inherit;font-family:inherit;padding:calc(10*var(--a-px)) calc(14*var(--a-px))}
 .addon-use textarea:focus-visible {outline:2px solid var(--energy);outline-offset:1px}

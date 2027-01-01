@@ -947,6 +947,12 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   only while the video is made, as far as it is. The finished video gets the Studio's curtains.
 - A file in the chat, in a plan to tidy and in Your PC stands as the thing it is, with its letters on it (FILES-3D-1,
   work-tools.css). The things are those of Send files and Studio; a new kind of file goes into `near_*`.
+- The weather is ten things (WEATHER-3D-1, `sky_*` in pieces.py, packed to `ui/assets/weather`): sun, moon, clouds, fog, rain,
+  sleet, snow, storm. They stand in the days and large beside the temperature. The words always say the same.
+- Everything else in Right now has its thing too (NOW-3D-1, `now_*`, `nowThing` in now-draw.mjs): a ball for each sport, a coin,
+  an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
+- A connection is her face and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
+  are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
 
 ## The first minute (WELCOME-1)
 

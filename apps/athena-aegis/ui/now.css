@@ -28,7 +28,8 @@
 .now-card[data-on] {border-color:#f3d08a;box-shadow:inset 0 1px 0 #dce8f01f,0 0 calc(calc(18*var(--a-px)) + var(--now-voice,0)*calc(34*var(--a-px))) #f3d08a59}
 /* A title and its source share a line when both fit whole; else the source goes under it. */
 .now-card>header {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px calc(12*var(--a-px));margin-bottom:calc(10*var(--a-px));position:relative;z-index:1}
-.now-card h3 {font-size:var(--a-type);line-height:1.3;font-weight:700;color:#f3e3c0;overflow-wrap:anywhere}
+.now-card>header:has(.now-thing) {align-items:center}
+.now-card h3 {display:flex;align-items:center;gap:calc(9*var(--a-px));font-size:var(--a-type);line-height:1.3;font-weight:700;color:#f3e3c0;overflow-wrap:anywhere}
 .now-card header small,.now .now-note {font-size:var(--a-type-small);color:#a9c0cf}
 .now .now-note {display:block;margin-top:calc(10*var(--a-px));position:relative}
 .now-empty {font-size:var(--a-type-small);line-height:1.5;color:#c3d5e0}
@@ -41,18 +42,20 @@
 .now-main,.now-side {position:relative;min-width:0}
 .now-temp {display:flex;align-items:center;gap:calc(14*var(--a-px))}
 .now-temp b {font-size:calc(60*var(--a-px));line-height:1;font-weight:600;color:#fff}
-.now-temp .now-mark {width:calc(46*var(--a-px));height:calc(46*var(--a-px))}
+.now-temp .now-mark {width:calc(76*var(--a-px));height:calc(76*var(--a-px))}
 .now-temp div {display:grid;gap:1px;min-width:0;font-size:var(--a-type-small);color:#dce8f0}
 .now-temp strong {font-size:var(--a-type);color:#fff}
 .now-temp small {font-size:var(--a-type-small);color:#a9c0cf}
-.now-mark {width:calc(22*var(--a-px));height:calc(22*var(--a-px));flex:none;fill:none;stroke:#cfe6f2;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.now-mark[data-sky=clear] {stroke:#ffd98f}
+.now-thing {flex:none;display:block;width:calc(30*var(--a-px));height:calc(30*var(--a-px));margin-block:calc(-4*var(--a-px));object-fit:contain}
+.now .now-leagues button:has(.now-thing) {display:inline-flex;align-items:center;gap:calc(7*var(--a-px))}
+.now-leagues .now-thing {width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-inline-start:calc(-3*var(--a-px))}
+.now-mark {display:block;width:calc(28*var(--a-px));height:calc(28*var(--a-px));flex:none;object-fit:contain}
 .now-facts {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px)) calc(22*var(--a-px));margin-top:calc(14*var(--a-px))!important}
 .now-facts dt {font-size:var(--a-type-small);color:#a9c0cf}
 .now-facts dd {font-size:var(--a-type);font-weight:600;color:#fff}
 .now-axis {display:flex;justify-content:space-between;font-size:var(--a-type-small);color:#a9c0cf;margin-top:4px}
 .now-days {margin-top:calc(14*var(--a-px))!important}
-.now-days li {display:grid;grid-template-columns:calc(44*var(--a-px)) calc(22*var(--a-px)) calc(34*var(--a-px)) calc(34*var(--a-px)) minmax(calc(40*var(--a-px)),1fr) calc(34*var(--a-px));gap:calc(8*var(--a-px));align-items:center;min-height:calc(34*var(--a-px));font-size:var(--a-type-small);color:#fff;font-variant-numeric:tabular-nums}
+.now-days li {display:grid;grid-template-columns:calc(44*var(--a-px)) calc(28*var(--a-px)) calc(34*var(--a-px)) calc(34*var(--a-px)) minmax(calc(40*var(--a-px)),1fr) calc(34*var(--a-px));gap:calc(8*var(--a-px));align-items:center;min-height:calc(34*var(--a-px));font-size:var(--a-type-small);color:#fff;font-variant-numeric:tabular-nums}
 .now-days li[data-asked] {color:var(--a-gold,#f0cd79);font-weight:600}
 .now-air .now-days li {grid-template-columns:calc(52*var(--a-px)) calc(44*var(--a-px)) minmax(0,1fr)}
 .now-air .now-days b {font-weight:600;color:#fff}
@@ -81,7 +84,7 @@
  .now-weather {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:calc(28*var(--a-px))}
  .now-days {margin-top:0!important}
  .now-temp b {font-size:calc(92*var(--a-px))}
- .now-temp .now-mark {width:calc(72*var(--a-px));height:calc(72*var(--a-px))}
+ .now-temp .now-mark {width:calc(112*var(--a-px));height:calc(112*var(--a-px))}
  .now-temp strong {font-size:var(--a-type-lead)}
  .now-temp div {font-size:var(--a-type)}
  .now-weather .now-chart {height:calc(130*var(--a-px))}

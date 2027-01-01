@@ -5,7 +5,7 @@ import { createNoRoom, unkept } from "./no-room.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
-import { PHOTO_TOKENS, photoBlind, photoFile, photoFrom, readPhoto, wholePhoto, withPhoto } from "./photo-ask.mjs";
+import { PHOTO_TOKENS, needsWords, photoBlind, photoFrom, readPhoto, wholePhoto, withPhoto, wordsFor } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
@@ -92,11 +92,11 @@ import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from 
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { createStay, createStayView, parseStayRequest, stayAnswer } from "./stay.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
-import { otherFile } from "./document-source.mjs";
+import { openPicture, otherFile } from "./document-source.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
-import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
+import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages, readInParts, readyWords } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
@@ -220,7 +220,7 @@ import { createBookFiles, createShelf } from "./book-shelf.mjs";
 import { createKeptWork, createWorkFiles } from "./kept-work.mjs";
 import { createBooks } from "./book-view.mjs";
 import { createCatalog } from "./library-catalog.mjs";
-import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
+import { libraryAnswer, mayNameBook, parseLibraryRequest, readFamous } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
 import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
 import { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs";
@@ -261,7 +261,7 @@ import { collageNext, pagesNext, photoNext, scanExtra, scanLook } from "./paper-
 import { parseTextRequest, textAnswer } from "./text-source.mjs";
 import { fixAnswer, parseFixRequest } from "./fix-source.mjs";
 import { faceAnswer, parseFaceRequest } from "./face-source.mjs";
-import { createTextReader } from "./text-reader.mjs";
+import { createTextReader, readScale } from "./text-reader.mjs";
 import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
 import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sendsLetter, signsLetter, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
@@ -470,6 +470,11 @@ const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
 }});
 // ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
 const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
+// ASK-PAPER-1: the same for the passages of a long document in the chat. Only the one in use, and only in memory.
+const paperMeaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});let paperRead=null;
+function learnPaper(doc){if(paperRead===doc)return;paperRead=doc;if(!meaning.available||!doc||doc.kind==="sheet"||!readInParts(doc)){void paperMeaning.learn([]);return;}
+  void paperMeaning.check().then(there=>{if(there&&paperRead===doc)void paperMeaning.learn(doc.passages.slice(0,MOST_PASSAGES).map(({text})=>text));});}
+const MOST_PASSAGES=1200;
 let meaningTimer=0;
 function syncMeaning(delay=1200){
   clearTimeout(meaningTimer);
@@ -1871,6 +1876,15 @@ function attachPhoto(photo){
 // it she would answer that there is no photo. A brain that is still loading
 // cannot say yet whether it sees, so the photo waits for that too.
 let photoComing=null;
+// ASK-PAPER-1: the writing of a very long screenshot. Without it she still has the picture.
+async function readWriting(photo,file){
+  const reader=createTextReader(),late=setTimeout(()=>reader.end(),60_000);let picture=null;
+  try{
+    picture=await openPicture(file);const scale=readScale(picture.width,picture.height);
+    photo.words=(await reader.read(await createImageBitmap(picture,{resizeWidth:Math.max(1,Math.round(picture.width*scale)),resizeHeight:Math.max(1,Math.round(picture.height*scale)),resizeQuality:"high"}))).text;
+  }catch{/* She answers from the picture alone. */}
+  finally{clearTimeout(late);reader.end();picture?.close();}
+}
 async function attachPhotoFile(file){
   if(!file)return;
   const t=current(),mine={thread:t,refusal:""};
@@ -1881,6 +1895,7 @@ async function attachPhotoFile(file){
       for(const end=Date.now()+90_000;modelLoading()&&Date.now()<end;)await new Promise(done=>setTimeout(done,250));
       if(current()!==t)return;
       mine.refusal=attachPhoto(photo);
+      if(!mine.refusal&&needsWords(photo.width,photo.height)){mine.reads=true;info("This picture is very long, so she reads its writing first.");await readWriting(photo,file);if(current()===t&&t.photo===photo)info("Ask anything about this photo. It stays on your own devices.");}
     }catch(error){mine.refusal=error?.message||String(error);}
     finally{if(photoComing===mine)photoComing=null;}
     if(mine.refusal)info(mine.refusal);
@@ -1940,7 +1955,9 @@ async function attachDocument(file){
     const table=sheetKind(file.name);if(table)tableFile??=await import("./table-file.mjs");
     const scan=new AbortController(),doc=table?await tableFile.readTableFile(file.name,new Uint8Array(await file.arrayBuffer()),placeHere()):await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
       scans:createTextReader,signal:scan.signal,onScan:(page,total)=>{Object.assign(reading,{scan,page,total});renderAttached();}});
-    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});if(table)sheetHeld.set(t,{file,doc});
+    // ASK-PAPER-1: the payments of a statement that is a PDF are added up too.
+    if(held){tableFile??=await import("./table-file.mjs");tableFile.withStatement(doc,placeHere());}
+    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});if(table)sheetHeld.set(t,{file,doc});learnPaper(doc);
     info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.cut?" It is so long that I read only its first part.":"")+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -4067,7 +4084,7 @@ async function handleSiteRead(wish,content,t,options={}){
   if(!state.threads.includes(t))return;
   const message={role:"assistant",content:readWords(wish.address,got,stop.stopped),mode:"athena",ts:new Date(),source:"siteread"};
   t.messages.push(message);
-  if(got.pages.length){const doc=siteDocument(wish.address,got.pages);doc.since=t.messages.length;delete t.photo;t.document=doc;}
+  if(got.pages.length){const doc=siteDocument(wish.address,got.pages);void readyWords();doc.since=t.messages.length;delete t.photo;t.document=doc;}
   persistConversations();renderAll();
   if(current()!==t)return;
   scrollToLatest();
@@ -6517,7 +6534,7 @@ async function sendMessage(options={}){
     return;
   }
   if(photoComing?.thread===current()&&photoComing){
-    const photo=photoComing;info("One moment, she is still opening the photo.");
+    const photo=photoComing;info(photo.reads?"One moment, she is still reading the writing in the picture.":"One moment, she is still opening the photo.");
     await photo.done;
     // Refused, or the owner went on meanwhile: the words stay in the box.
     if(photo.refusal||current()!==photo.thread||el.prompt.value!==draft||state.busy||state.pendingSend)return;
@@ -6620,7 +6637,7 @@ async function sendMessage(options={}){
     const ct=current();if(!ct||readingCode)return;
     let got=null,problem="";readingCode=true;
     try{
-      const file=codeRequest.from==="screen"&&onPc()?await pictureOfScreen():!codeRequest.from&&ct.photo?photoFile(ct.photo):null;
+      const file=codeRequest.from==="screen"&&onPc()?await pictureOfScreen():!codeRequest.from&&ct.photo?wholePhoto(ct.photo):null;
       if(file)got=await qrView.examine(file);
     }catch(error){problem=error?.message||String(error);}
     finally{readingCode=false;}
@@ -6642,10 +6659,10 @@ async function sendMessage(options={}){
   // COLLAGE-1: with a photo in the chat, that one is the first.
   // NEAR-SHARE-1: files to or from another device. With a photo in the chat, "send this photo to my phone" takes that one.
   const nearWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNearRequest(said,{photo:!!current()?.photo})??parseNearRequest(content,{photo:!!current()?.photo}):null;
-  if(nearWish){const nt=current();if(nt){const file=nearWish.here?photoFile(nt.photo):null;answerLocally(nt,content,nearAnswer(nearWish),"near",options);void nearView.open({file});return;}}
+  if(nearWish){const nt=current();if(nt){const file=nearWish.here?wholePhoto(nt.photo):null;answerLocally(nt,content,nearAnswer(nearWish),"near",options);void nearView.open({file});return;}}
   // WALL-CAL-1: a calendar to print. What is on the owner's own calendar is asked for in other words.
   const wallcalWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseWallcalRequest(said,{photo:!!current()?.photo})??parseWallcalRequest(content,{photo:!!current()?.photo}):null;
-  if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?photoFile(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);viewLately.set(wt.messages.at(-1),wallcalWish);wallcalView.open({...wallcalWish,file});return;}}
+  if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?wholePhoto(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);viewLately.set(wt.messages.at(-1),wallcalWish);wallcalView.open({...wallcalWish,file});return;}}
   // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
   const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
   if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
@@ -6653,14 +6670,14 @@ async function sendMessage(options={}){
   if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
-  if(posterWish){const pt=current();if(pt){const file=posterWish.here?photoFile(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
+  if(posterWish){const pt=current();if(pt){const file=posterWish.here?wholePhoto(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
   // START-OVER-1: "start over" and "clear it", said of the page she just opened or changed.
   const overOn=pageNext&&language==="en"&&startsOver(said)?current()?.messages.at(-1)?.source:"";
   if(overOn){const ot=current(),over=await startOver(overOn,ot,draft);if(over){answerLocally(ot,content,over.say?`${over.say} Say “undo that” to have it back.`:"It is empty already.",overOn,options);over.after?.(ot.messages.at(-1));if(over.back)keepStep(ot,over.back,over.after);return;}}
   const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"?parsePosterNext(spelled,true)??parsePosterNext(typed,true):null;
   if(posterNext){const pt=current(),told=await posterView.change(posterNext);if(told){answerLocally(pt,content,told,"poster",options);return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
-  if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
+  if(collageWish){const ct=current();if(ct){const file=collageWish.here?wholePhoto(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
   if(!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&asksHowLong(said)){const pt=current();if(!pt||!await awake(prompterView,pt,draft))return;if(prompterView.text){answerLocally(pt,content,howLong(prompterView.text,prompterView.pace),"prompter",options);return;}}
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
@@ -6686,7 +6703,7 @@ async function sendMessage(options={}){
   if(guessWish){const gt=current();if(gt){answerLocally(gt,content,guessAnswer(guessWish),"guess",options);guessView.open(guessWish);return;}}
   // JIGSAW-1: with a photo in the chat, the puzzle is cut from that one.
   const jigsawWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseJigsawRequest(said,{photo:!!current()?.photo})??parseJigsawRequest(content,{photo:!!current()?.photo}):null;
-  if(jigsawWish){const jt=current();if(jt){if(!await awake(jigsawView,jt,draft))return;const file=jigsawWish.here?photoFile(jt.photo):null,begun=jigsawView.begun;answerLocally(jt,content,jigsawAnswer(jigsawWish,{most:jigsawView.most,begun}),"jigsaw",options);jigsawView.open({...jigsawWish,file});return;}}
+  if(jigsawWish){const jt=current();if(jt){if(!await awake(jigsawView,jt,draft))return;const file=jigsawWish.here?wholePhoto(jt.photo):null,begun=jigsawView.begun;answerLocally(jt,content,jigsawAnswer(jigsawWish,{most:jigsawView.most,begun}),"jigsaw",options);jigsawView.open({...jigsawWish,file});return;}}
   // Names begin with a capital, so the owner's own letters are read first.
   // "Open my resume" on a PC is a file to find, until one was begun here.
   const resumeHere={here:resume.begun||platform==="android"};
@@ -6804,6 +6821,7 @@ async function sendMessage(options={}){
   const bookAsk=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?askBook(said,books.last()):"";if(bookAsk){const bt=current();if(bt){answerLocally(bt,content,bookAsk,"books",options);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
   if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);if(bookWish.action!=="shelf")viewLately.set(bt.messages.at(-1),{read:true,id:bookWish.id});void books.open(bookWish);return;}}
+  if(mayNameBook(said)||mayNameBook(content))await readFamous();
   const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
   if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);viewLately.set(lt.messages.at(-1),libraryWish.action==="get"?{read:true}:{found:true});void books.library(libraryWish);return;}}
   // A code has one look, so that every phone can read it: said, instead of a talk about colors.
@@ -6821,13 +6839,13 @@ async function sendMessage(options={}){
   if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures|hide)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
-  if(scanRequest){const st=current();if(st){const file=scanRequest.here?photoFile(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
+  if(scanRequest){const st=current();if(st){const file=scanRequest.here?wholePhoto(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
   // CUT-OUT-1: with a photo in the chat, "remove the background" is about that one.
   const cutRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCutRequest(said,{photo:!!current()?.photo}):null;
   // READ-TEXT-1: "copy the text from this photo", also on a phone, where her brain cannot see.
   const textRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTextRequest(said,{photo:!!current()?.photo}):null;
-  if(textRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,textAnswer(!!file),"photos",options);photos.text(file);return;}}
-  if(cutRequest){const pt=current();if(pt){const file=pt.photo?photoFile(pt.photo):null;answerLocally(pt,content,cutAnswer(!!file),"photos",options);photos.cut(cutRequest.behind,file);return;}}
+  if(textRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,textAnswer(!!file),"photos",options);photos.text(file);return;}}
+  if(cutRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,cutAnswer(!!file),"photos",options);photos.cut(cutRequest.behind,file);return;}}
   // HIDE-FACES-1: "blur the faces in my photo", "put a smiley over my son's face in this picture".
   const faceRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFaceRequest(said,{photo:!!current()?.photo}):null;
   if(faceRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,faceAnswer(faceRequest,!!file),"photos",options);photos.hide(faceRequest,file);return;}}
@@ -7231,7 +7249,8 @@ async function sendMessage(options={}){
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
   let forModel=question;
   if(attached){
-    const tableFacts=factsAbout(attached),picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-Math.ceil(tableFacts.length/2)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
+    learnPaper(attached);let near=null;if(paperMeaning.size){state.busy=true;try{near=await paperMeaning.ask(question);}finally{state.busy=false;}}
+    const tableFacts=factsAbout(attached),picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-Math.ceil(tableFacts.length/2)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),near,before:baseMessages.findLast(m=>m.role==="user")?.content});
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked,tableFacts)+"\n\nThe owner's question about it:\n"+question;
   }
@@ -7247,11 +7266,12 @@ async function sendMessage(options={}){
   const recipeChanged=!recipeWanted&&!task&&!about&&!toList&&!toWord&&!attached&&mode==="athena"&&changesRecipe(question)&&!!recipeAmong(baseMessages,{only:true});
   if(recipeChanged)forModel=askForChange(forModel,ownTongue(question));
   const recipeAsked=recipeWanted||recipeChanged;
-  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
+  const wordsRoom=Math.round((state.model.context_tokens||4096)*.9);
+  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS+Math.ceil(wordsFor(photo.words,wordsRoom).length/3):0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   // TRANSLATE-CHAT-1: what stands behind "translate this to Spanish:" is a text, so no tool, no search and no note is made of it.
   const translates=!task&&!about&&!photo&&!reshape&&translatesText(content);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),translates?"":question),question),question,baseMessages),question),question),question),photo);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),translates?"":question),question),question,baseMessages),question),question),question),photo,wordsRoom);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
   const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
@@ -8088,7 +8108,8 @@ document.addEventListener("visibilitychange",()=>{
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
 const photos=mountPhotos({save:saveMadeFile,saveMany,copy:copyText,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  askText:(words,name)=>void attachDocument(new File([words],name,{type:"text/plain"})),permissions:()=>state.toolPermissions,prompt:el.prompt,
+  // Under the photo's own name it would be taken for the photo again.
+  askText:(words,name)=>void attachDocument(new File([words],name.replace(/\.[a-z0-9]{2,5}$/i,"")+".txt",{type:"text/plain"})),permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,canDrop:()=>!childHere,phone:platform==="android",
   canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
@@ -8619,4 +8640,4 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
-])),1500);
+])).then(readFamous),1500);
