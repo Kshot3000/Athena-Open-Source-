@@ -18,9 +18,13 @@ test("every picture the panes use is in the app", async () => {
   for (const name of new Set(used)) await access(new URL(name, ui));
 });
 
-test("no view still shows the old painted portrait", async () => {
-  for (const name of ["index.html", "diagram-view.mjs", "now.css"]) assert.doesNotMatch(await read(name), /athena-face-owl/, name);
-  await access(new URL("assets/goddess/athena-hologram-face.webp", ui));
+// The owner's own wish: her face stands only large, at home. Beside her words it is the orb.
+test("beside what she says stands her orb, never a small face", async () => {
+  const pages = (await readdir(ui)).filter(name => /\.(html|css|mjs|js)$/.test(name));
+  for (const name of pages) assert.doesNotMatch(await read(name), /athena-face-owl|athena-hologram-face/, name);
+  const page = await read("index.html"), beside = [...page.matchAll(/class="(?:w-face"[^>]*>|pulse-panel pulse-caption"[^>]*>\s*|now-athena">\s*|chess-words">)<img src="([^"]+)"/g)].map(found => found[1]);
+  assert.ok(beside.length >= 12); for (const picture of beside) assert.equal(picture, "./assets/orb-small.webp");
+  await access(new URL("assets/orb-small.webp", ui));
 });
 
 test("nothing in a pane moves unless motion is on", () => {
