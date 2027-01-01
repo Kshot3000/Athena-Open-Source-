@@ -102,6 +102,7 @@ import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, search
 import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
+import { mountAgreement } from "./agreement.mjs";
 import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
 import { createFirstScene } from "./first-scene.mjs";
 import { checkPc } from "./model-bridge.js";
@@ -2082,8 +2083,10 @@ function renderPersona(){
   renderComposer();
 }
 let firstRun=null;
+// AGREEMENT-1: asked once, before anything else. A child's grown-up has agreed. The browser proofs (webdriver) are no person.
+const agreement=mountAgreement($("agreement"),{needed:!childHere&&!navigator.webdriver});
 const aboutView=pageLater(()=>import("./about-view.mjs"),({createAboutView})=>createAboutView(el.dialog,{phone:platform==="android",model:()=>state.model,starting:()=>Boolean(state.startingModel),
-  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()}),{draw(){}});
+  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click(),agreement:()=>agreement.open()}),{draw(){}});
 function renderStatus(){
   firstRun?.woke();
   renderGreeting();
@@ -6675,6 +6678,8 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  // A question from the key over other programs, or said aloud, waits in the message box.
+  if(agreement.waiting()){agreement.open();return;}
   askedAt=Date.now();
   if(!answers.here&&!await haveAnswers(draft))return;
   if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
@@ -8780,6 +8785,7 @@ async function autoLoadModel(){
   const starting=nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server"?startModel():null;
   opening=false;renderStatus();
   await starting;
+  await agreement.done;
   // The set-up window opens by itself on the very first launch, and while her brain is missing.
   // Her brain can take a while to load and the home screen says "You can ask already": the welcome
   // stays away once a question is typed, waiting or sent, and while another window is open.

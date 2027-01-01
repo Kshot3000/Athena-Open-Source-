@@ -23,6 +23,7 @@ Athena is an AI companion that runs on your own phone. This is an **early test b
 ## Good to know
 
 - She thinks on your phone, without an account. What you write stays there. When she looks something up, your search words go to that service, and **Privacy** in the app lists every address she contacted, with a switch to keep her offline.
+- By downloading her you accept the [user agreement](https://athenaaegissystems.com/terms.html). She thinks with AI models made by others, which we do not control.
 - She can be wrong, on a phone more often than on a PC. Check anything that matters, above all health, law and money.
 - Closing her clears your chats unless you switch on keeping them.
 - She looks for a new version once a day and tells you under **Updates**. You install it yourself, over the old one, and what she keeps for you stays.
