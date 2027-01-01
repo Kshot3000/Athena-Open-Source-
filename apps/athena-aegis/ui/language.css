@@ -1,10 +1,12 @@
 /* LANG-1. The page shares the dialog of access.css. */
 .language fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 16px;padding:0;border:0}
 .language label {display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--a-line);background:var(--a-glass);font-size:17px;color:#fff;cursor:pointer}
-.language label:has(:checked) {border-color:var(--a-gold);background:var(--a-raised)}
+.language label:has(:checked) {border-color:var(--a-gold);background:var(--a-lit)}
 .language label:has(:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
 .language>button {padding:0 20px;margin:8px 0}
-.language input {width:20px;height:20px;margin:0;accent-color:var(--a-gold)}
+.language input {appearance:none;flex:none;box-sizing:border-box;display:grid;place-items:center;width:24px;height:24px;margin:0;border:1px solid var(--a-line-strong);border-radius:50%;background:var(--a-well)}
+.language input:checked {border-color:var(--a-gold);background:var(--a-gilt)}
+.language input:checked::before {content:"";width:38%;height:38%;border-radius:50%;background:var(--a-gold-ink)}
 /* HER-VOICES-1: the same cards with a line under each name. */
 .voices label {padding-block:9px}
 .voices input {flex:none}

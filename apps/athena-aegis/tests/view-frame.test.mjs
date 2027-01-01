@@ -1,6 +1,6 @@
 // VIEW-FRAME-1: every full-screen view has the same frame.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
 import { BESIDE, NARROW, PICTURES, beside, frameViews, hallOf, topView } from "../ui/view-frame.mjs";
 import { GROUPS } from "../ui/groups.mjs";
@@ -26,7 +26,7 @@ test("the frame takes its colours and sizes from the design system", () => {
   assert.ok(css.includes(`@media ${BESIDE.replace(": ", ":")}`), "the same width in the code and the styles");
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   const known = read("design.css") + css;
-  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (!["--full", "--title-sign"].includes(name)) assert.ok(known.includes(`${name}:`) || known.includes(`@property ${name} `), name); // --full: a slider's page says it; --title-sign: signTitle
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (!["--full", "--title-sign", "--thing"].includes(name)) assert.ok(known.includes(`${name}:`) || known.includes(`@property ${name} `), name); // --full: a slider's page says it; --title-sign: signTitle; --thing: the piece in the markup
 });
 
 // BACK-TO-SETTINGS-1: Privacy, opened from Settings, said "Back to chat" and went to the chat.
@@ -186,4 +186,11 @@ test("every switch is the same: silver in a dark groove when off, gold with ligh
 
 test("TITLE-3D-1: every page and window has a 3D thing before its name", () => {
   for (const [, id] of html.matchAll(/<dialog [^>]*?\bid="([\w-]+)"/g)) if (id !== "first-run") assert.match(titleSign(id), /assets\/signs\/([a-z]+)\.webp/, id);
+});
+
+test("FORM-3D-1: each part of a form that has a piece names a picture that is there, and no field brings its own color", () => {
+  const html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), pieces = [...html.matchAll(/data-piece[^>]*>/g)];
+  assert.ok(pieces.length >= 20);
+  for (const [tag] of pieces) { const path = /style="--thing:url\((\.\/assets\/[\w/-]+\.webp)\)"/.exec(tag)?.[1]; assert.ok(path, tag); assert.ok(existsSync(new URL(`../ui/${path}`, import.meta.url)), path); }
+  for (const page of ["bills", "beats", "crossword", "flash", "habits", "instruments", "near", "prompter", "roomplan", "scores", "wallcal", "wheel", "family", "dialogs"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${page}.css`, import.meta.url), "utf8"), /#0a1c3a(d9)?[;}]|#0b1831[;}]/, page);
 });
