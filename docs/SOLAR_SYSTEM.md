@@ -82,3 +82,11 @@ Say "take me to a black hole", "fly to Andromeda", "show me the Milky Way" or
 
 The flight and the drawing are in `ui/universe-scene.mjs` and `ui/universe-shaders.mjs`. Licences:
 `ui/vendor/universe/LICENSE`.
+
+## The colors of space (SPACE-GLOW-1)
+Space is a deep blue, never plain black, and the Milky Way goes from blue edges to a gold heart. One function
+gives these tints, `spaceTint` in `ui/stage-kit.mjs`; the planets, the stars, the black hole and Last 30 days use
+it, and World's six star pictures are made with the same numbers by `scripts/build-world-sky.py`. Change both.
+Beyond the Milky Way the blue is a ball in the scene (`night` in `ui/universe-scene.mjs`), not a clear color: the
+passes that make light glow draw a clear color wrong, sometimes ten times too bright. At the edge of everything
+it fades to black. The Sun is brightest in the middle and deep orange at its edge, as a real star is.
