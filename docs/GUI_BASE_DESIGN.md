@@ -1609,6 +1609,11 @@ Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
 
+## Moves as pictures (MOVE-3D-1)
+
+In Workouts and the Rep counter every button for a move shows the person of light in it. `movePicture(document, move, size)`
+in workout-figure.mjs draws it from the same poses the large figure uses, so a new move has its picture at once.
+
 ## Parts of a form (FORM-3D-1)
 
 A heading inside a form carries `data-head-sign` and its picture in `--thing`; view-frame.css sets the piece before the words.
