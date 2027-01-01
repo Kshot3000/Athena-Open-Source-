@@ -3,7 +3,7 @@
  * files and works out the formulas, on this device. It runs in a worker
  * (sheet-worker.mjs), and loads when a sheet is opened, not before.
  */
-import { LAST_COLUMN, rangeName, sheetRef, toTabs } from "./sheet-logic.mjs";
+import { LAST_COLUMN, asWritten, homeFigures, rangeName, sheetRef, toTabs } from "./sheet-logic.mjs";
 import { wholeBook } from "./sheet-repair.mjs";
 
 let loading = null;
@@ -52,7 +52,7 @@ export async function createBook(how, { bytes = null } = {}) {
     width: column => m.getColumnWidth(here(), column), height: row => m.getRowHeight(here(), row), merged: () => m.getMergedCells(here()), frozen: () => ({ rows: m.getFrozenRowsCount(here()), columns: m.getFrozenColumnsCount(here()) }), lines: () => m.getShowGridLines(here()),
     /** The last row and the last column with something in it. */
     used() { let rows = 0, columns = 0; for (let column = 1, empty = 0; column <= LAST_COLUMN && empty < 80; column++) { const last = m.getRowsWithData(here(), column).at(-1) ?? 0; if (last) { rows = Math.max(rows, last); columns = column; empty = 0; } else empty++; } return { rows, columns }; },
-    write: (row, column, text) => change(() => { pick(row, column); m.setUserInput(here(), row, column, text); }),
+    write: (row, column, text) => change(() => { pick(row, column); m.setUserInput(here(), row, column, asWritten(text, true)); }),
     clear: ({ top, left, bottom, right }) => change(() => m.rangeClearContents(here(), top, left, bottom, right)),
     look: (range, path, value) => change(() => paint(range, path, value)), money: range => change(() => paint(range, "num_fmt", format)), isMoney: (row, column) => book.style(row, column).format === format,
     /** @param plan from sumPlan  @param what an English function name */
@@ -81,7 +81,7 @@ export async function createBook(how, { bytes = null } = {}) {
     rows() { const { rows, columns } = book.used(); return Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => book.text(row + 1, column + 1))); },
     free() { twin?.free(); twin = null; try { m.free(); } catch { /* already gone */ } },
     /** @param rows of a text file */
-    put(rows) { book.paste(1, 1, toTabs(rows)); },
+    put(rows) { book.paste(1, 1, toTabs(homeFigures(rows, (1.5).toLocaleString(locale)[1]).map(row => row.map(cell => asWritten(cell))))); },
     /** A ready sheet, in the owner's words. Undo does not reach behind it. */
     ready({ name, rows, formulas, looks, widths }, say) {
       const first = new Model("Book", "en", zone, "en"); try {

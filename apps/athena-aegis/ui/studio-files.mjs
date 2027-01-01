@@ -5,7 +5,7 @@
  */
 import { pngUrl } from "./picture-source.mjs";
 import { FONTS, PAGE, pieceSlide, titleSlide } from "./studio-layout.mjs";
-import { painted, sheetCells, workMarkdown } from "./studio-source.mjs";
+import { moneySigns, painted, sheetCells, workMarkdown } from "./studio-source.mjs";
 import { runsOf } from "./studio-text.mjs";
 
 export const ready = work => work.pieces.filter(piece => piece.state === "done");
@@ -92,14 +92,17 @@ export async function makeDocx(work) {
 
 export async function makeXlsx(work) {
   const { default: write } = await import("./vendor/studio/xlsx.min.js");
-  const { head, cells, total } = sheetCells(ready(work)[0].sheet);
-  const whole = cells.flat().every(c => typeof c.value !== "number" || Number.isInteger(c.value));
-  const cell = ({ value, formula }, more = {}) => formula ? { type: "Formula", value: formula, format: whole ? "#,##0" : "#,##0.00", ...more }
-    : value === "" ? { value: null, ...more } : typeof value === "number" ? { type: Number, value, format: Number.isInteger(value) ? "0" : "#,##0.00", ...more } : { type: String, value, wrap: true, ...more };
+  const { sheet } = ready(work)[0], { head, cells, total } = sheetCells(sheet), signs = moneySigns(sheet), used = new Set((sheet.formulas ?? []).flatMap(f => [f.left, f.right]));
+  // One look for a whole column: $1,250.00 above $95.50, and 1999 stays 1999.
+  const whole = head.map((_, c) => cells.every(row => typeof row[c].value !== "number" || Number.isInteger(row[c].value))), look = (c, plain) => `${signs[c] ? `"${signs[c]}"` : ""}${whole[c] ? signs[c] ? "#,##0" : plain : "#,##0.00"}`;
+  const share = (value, c) => !used.has(c) && /^-?\d{1,4}(?:\.\d+)?\s?%$/.test(value);
+  const cell = ({ value, formula }, c, more = {}) => formula ? { type: "Formula", value: formula, format: look(c, "#,##0"), ...more }
+    : value === "" ? { value: null, ...more } : typeof value === "number" ? { type: Number, value, format: look(c, "0"), ...more }
+      : share(value, c) ? { type: Number, value: Number((parseFloat(value) / 100).toFixed(8)), format: value.includes(".") ? "0.0#%" : "0%", ...more } : { type: String, value, wrap: true, ...more };
   const widths = head.map((name, c) => ({ width: Math.min(44, Math.max(12, name.length + 4, ...cells.map(row => String(row[c].value).length + 3))) }));
   const line = { topBorderStyle: "thin", topBorderColor: "#1B2733" };
   const file = write([head.map(value => ({ type: String, value, fontWeight: "bold", backgroundColor: "#EEE8D8", bottomBorderStyle: "thin", bottomBorderColor: "#B08D3E", wrap: true })),
-    ...cells.map(row => row.map(c => cell(c))), ...(total ? [total.map(c => cell(c, { fontWeight: "bold", ...line }))] : [])],
+    ...cells.map(row => row.map((each, c) => cell(each, c))), ...(total ? [total.map((each, c) => cell(each, c, { fontWeight: "bold", ...line }))] : [])],
   { columns: widths, stickyRowsCount: 1, sheet: (work.title || "Sheet").replace(/[[\]:*?/\\']/g, " ").trim().slice(0, 31) || "Sheet" }, { fontFamily: FONTS.body, fontSize: 11 });
   return new Uint8Array(await (await file.toBlob()).arrayBuffer());
 }

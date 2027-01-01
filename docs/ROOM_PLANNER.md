@@ -31,6 +31,8 @@ Up to twelve rooms with their furniture, on this device only (`athena.roomplan.v
 
 A place can be said with the thing: "add a desk by the window", "a lamp in the corner", "move the dresser next to the bed" (ROOM-NEAR-1). She says that it stands there only when it does; without a free place it stays where it was.
 
+"Make it 12 by 14 feet" or "my room is 12 by 14 feet" starts an empty room of that size when there is none yet.
+
 The furniture that comes with a new room is a sample. The bed, sofa, table or other single piece asked for takes its place, and "add a dresser" where the sample has one says so instead of setting down a second (ROOM-SAMPLE-1). What you put in yourself always stays.
 
 

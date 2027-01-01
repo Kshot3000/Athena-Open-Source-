@@ -118,3 +118,8 @@ export function reline(abc, each) {
 export function letterOf(written, pitch) { const letter = /[A-Ga-g]/.exec(written)?.[0].toUpperCase(); if (!letter) return ""; if (!Number.isFinite(pitch)) return letter; const off = ((pitch - { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter]) % 12 + 18) % 12 - 6; return letter + ({ 1: "♯", "-1": "♭" }[off] ?? ""); }
 /** Octaves that bring a tune into what an instrument can play. */
 export function liftInto(pitches, { low, high }) { let up = 0; while (Math.min(...pitches) + up < low) up += 12; while (Math.max(...pitches) + up > high && Math.min(...pitches) + up - 12 >= low) up -= 12; return up; }
+/** How large the lines of a song are drawn on paper: a little smaller when that saves a page with only a few bars on it. */
+export function musicSize(lines, { top, edge, tall }) {
+  const pages = k => { let count = 1, at = top; for (const line of lines) { if (at + line * k > tall - edge && at > edge) { count++; at = edge; } at += (line + 14) * k; } return count; }, now = pages(1);
+  return now > 1 ? [.95, .9, .85, .8, .76].find(k => pages(k) < now) ?? 1 : 1;
+}

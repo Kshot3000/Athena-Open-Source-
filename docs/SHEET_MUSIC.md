@@ -20,6 +20,8 @@ Then in the chat, right after it: "play it", "slower", "a bit higher", "stop", "
 - **Save as PDF** gives the page for printing, as it is shown, on Letter where that is used and A4 elsewhere.
 - **Open a file** reads a song in ABC, the plain text in which musicians share tunes (`.abc`).
 
+A song that runs only a few bars onto another page is drawn up to a quarter smaller, so that it fits on one page less (`musicSize`).
+
 ## What is kept
 
 Nothing is stored or sent. A file that was opened stays on the device and is gone when Athena closes.

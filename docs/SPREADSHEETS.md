@@ -25,6 +25,13 @@ The open sheet is kept on the device (`athena.sheet.v1`, an Excel file up to 400
 there after a restart. A larger one says that it has to be saved. The original file is only
 changed when it is saved over.
 
+## Cells as they were written (CELLS-AS-WRITTEN-1)
+
+A zip code "01234", a phone number "+1 555 201 3344", a card number of 16 digits, a code
+like "12E4" and a line such as "- milk" stay as they are, typed, pasted or read from a CSV,
+and in the saved Excel file. A CSV or a pasted table with the other country's decimal sign
+("1.250,00" on a PC set to the United States) is read as the same figures.
+
 ## Going on by talking (SHEET-TALK-1)
 
 After a sheet was opened by asking, the next sentence is about it: "put rent 1200",

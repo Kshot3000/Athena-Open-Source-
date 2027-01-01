@@ -206,7 +206,8 @@ export function readSection(heading, text) {
   return blocks.some(block => block.text || block.rows) ? { blocks: blocks.filter(block => block.text || block.rows).slice(0, 40) } : null;
 }
 
-const numeric = cell => /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^-?\d+(?:\.\d+)?$/.test(cell) ? Number(cell.replace(/,/g, "")) : null;
+// A zip code "02134", or a number too long to count with, is not an amount.
+const numeric = cell => /^-?0\d|\d{16}/.test(cell) ? null : /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^-?\d+(?:\.\d+)?$/.test(cell) ? Number(cell.replace(/,/g, "")) : null;
 export const cellNumber = cell => numeric(String(cell ?? "").trim().replace(/^[$€£]\s*/, ""));
 /** {title, rows, formulas:[{column, left, op, right}]} or null. */
 export function readSheet(text) {
@@ -274,6 +275,12 @@ export function onlyGiven(sheet, said) {
   return { ...sheet, rows: sheet.rows.map((row, r) => row.map((cell, c) => r && money[c] && cellNumber(cell) !== null && !given.has(cellNumber(cell)) ? "" : cell)) };
 }
 const letter = i => String.fromCharCode(65 + i);
+/** The $, € or £ each column is counted in, "" for none: a sheet keeps the sign its figures came with. */
+export function moneySigns({ rows, formulas = [] }) {
+  const signs = rows[0].map((_, c) => { const own = new Set(rows.slice(1).flatMap(row => cellNumber(row[c]) === null ? [] : [/^\s*([$€£])/.exec(row[c])?.[1] ?? ""]).filter(Boolean)); return own.size === 1 ? [...own][0] : ""; });
+  for (const { column, left, op, right } of formulas) signs[column] = op === "/" ? signs[right] ? "" : signs[left] : signs[left] || signs[right];
+  return signs;
+}
 // What comes in is not added to what goes out.
 const COMES_IN = /^(?:(?:my|our|your|total|gross|net|take-?home|monthly|annual|yearly|household|other|extra|side) )*(?:income|salary|salaries|wages?|pay(?:check|cheque)?|earnings|revenue)\b(?!\s+tax)/i;
 /** Rows 2 and on as few ranges as they fit in: B2:B4,B7. */
@@ -290,9 +297,11 @@ function ranges(column, rows) {
 export function sheetCells({ rows, formulas = [] }) {
   const [head, ...body] = rows, worked = new Map(formulas.map(f => [f.column, f]));
   const apply = (a, op, b) => a === null || b === null || op === "/" && b === 0 ? null : op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b;
+  // One zip code "02134" makes its whole column codes.
+  const codes = head.map((_, c) => body.some(row => /^\s*0\d+\s*$/.test(row[c])));
   const cells = body.map((row, r) => head.map((_, c) => {
     const f = worked.get(c);
-    if (!f) { const n = cellNumber(row[c]); return { value: n ?? row[c] ?? "" }; }
+    if (!f) { const n = codes[c] ? null : cellNumber(row[c]); return { value: n ?? row[c] ?? "" }; }
     const a = `${letter(f.left)}${r + 2}`, b = `${letter(f.right)}${r + 2}`;
     return { formula: `IF(COUNT(${a},${b})=2,${a}${f.op}${b},"")`, value: apply(cellNumber(row[f.left]), f.op, cellNumber(row[f.right])) ?? "" };
   }));
