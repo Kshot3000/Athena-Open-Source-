@@ -16,28 +16,25 @@ dialog.pulse.sudoku .sudoku-levels button:hover {background:var(--a-card)}
 dialog.pulse.sudoku .sudoku-levels button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
 
 .sudoku-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(270*var(--a-px))}
-.sudoku-board {--cell:calc((min(100cqw,100cqh,calc(760*var(--a-px))) - 4px)/9);width:calc(var(--cell)*9);border:2px solid #7fb4e8a6;border-radius:calc(var(--cell)*.26);overflow:hidden;background:linear-gradient(160deg,#12305ceb,#081a3aeb 55%,#0a2148eb);box-shadow:0 calc(20*var(--a-px)) calc(60*var(--a-px)) #0009,0 0 calc(44*var(--a-px)) #4c9be82e;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sudoku-board {--cell:calc((min(100cqw,100cqh,calc(760*var(--a-px))) - 4px)/9);width:calc(var(--cell)*9);border:2px solid #c99543;border-radius:calc(var(--cell)*.26);overflow:hidden;background:linear-gradient(160deg,#17397c,#0b2156 55%,#0a1c48);box-shadow:0 calc(20*var(--a-px)) calc(60*var(--a-px)) #0009,0 0 calc(44*var(--a-px)) #4c9be82e;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sudoku-row {display:grid;grid-template-columns:repeat(9,1fr)}
-.sudoku-cell {position:relative;box-sizing:border-box;height:var(--cell);display:grid;place-items:center;border:0 solid var(--a-line);border-width:0 1px 1px 0;color:#8fe0ff;font:600 calc(var(--cell)*.58)/1 var(--a-face);cursor:pointer}
-/* The nine boxes take turns, so the eye finds them without counting lines. */
-.sudoku-row:is(:nth-child(-n+3),:nth-child(n+7)) .sudoku-cell:is(:nth-child(-n+3),:nth-child(n+7)),.sudoku-row:nth-child(n+4):nth-child(-n+6) .sudoku-cell:nth-child(n+4):nth-child(-n+6) {background-image:linear-gradient(#8fc4ff14,#8fc4ff14)}
-.sudoku .sudoku-cell:nth-child(3n) {border-right:2px solid #7fb4e88c}
-.sudoku-row:nth-child(3n) .sudoku-cell {border-bottom:2px solid #7fb4e88c}
-.sudoku .sudoku-cell:last-child {border-right:0}
-.sudoku-row:last-child .sudoku-cell {border-bottom:0}
-.sudoku-cell[data-given] {color:var(--a-ink);font-weight:650}
-.sudoku .sudoku-cell[data-peer] {background-color:rgb(140 195 255/.17)}
-.sudoku .sudoku-cell[data-same] {background-color:rgb(98 184 255/.42);color:#fff}
-.sudoku .sudoku-cell[data-lit] {background-color:rgb(255 190 80/.26)}
+/* PLAY-3D-1: the numbers that were there are tiles, a square to fill is a well, and a solved board is gold (assets/play, drawn by release/abilities/pieces.py). */
+.sudoku-cell {--tint:#0000;--piece:url("./assets/play/well.webp");position:relative;box-sizing:border-box;height:var(--cell);display:grid;place-items:center;border:0 solid #c9954399;background:linear-gradient(var(--tint),var(--tint)) center/100% 100%,var(--piece) center/93% 93% no-repeat;color:#9be4ff;font:600 calc(var(--cell)*.54)/1 var(--a-face);cursor:pointer}
+/* Lines of gold stand between the nine boxes. */
+.sudoku .sudoku-cell:is(:nth-child(3),:nth-child(6)) {border-right-width:2px}
+.sudoku-row:is(:nth-child(3),:nth-child(6)) .sudoku-cell {border-bottom-width:2px}
+.sudoku-cell[data-given] {--piece:url("./assets/play/tile.webp");color:#fff;font-weight:650}
+.sudoku .sudoku-cell[data-peer] {--tint:rgb(140 195 255/.17)}
+.sudoku .sudoku-cell[data-same] {--tint:#0000;--piece:url("./assets/play/lit.webp");color:#fff}
+.sudoku .sudoku-cell[data-lit] {--tint:rgb(255 214 140/.17)}
 /* An outline, because phones draw no shadows here (light.css). */
-.sudoku .sudoku-cell[data-chosen] {background-color:rgb(98 200 255/.34);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-light);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
-.sudoku .sudoku-cell[data-lit][data-chosen] {background-color:rgb(255 190 80/.36);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-gold);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
+.sudoku .sudoku-cell[data-chosen] {--tint:rgb(98 200 255/.30);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-light);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
+.sudoku .sudoku-cell[data-lit][data-chosen] {--tint:rgb(255 214 140/.30);outline:max(2px,calc(2.5*var(--a-px))) solid var(--a-gold);outline-offset:calc(-1*max(2px,2.5*var(--a-px)))}
 /* The same number twice: another colour and a line under it. */
 .sudoku .sudoku-cell[data-clash] {color:var(--a-bad);text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.14em}
 .sudoku-notes {position:absolute;inset:6%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;color:var(--a-ink-2);font:500 calc(var(--cell)*.25)/1 var(--a-face)}
 .sudoku-notes i {font-style:normal}
-.sudoku[data-done] .sudoku-cell {color:var(--a-gold);cursor:default}
-.sudoku[data-done] .sudoku-cell[data-given] {color:#ffe9bd}
+.sudoku[data-done] .sudoku-board .sudoku-cell {--tint:#0000;--piece:url("./assets/play/brass.webp");color:#231500;outline:0;cursor:default}
 /* A number lands, and a row, column or box that is full sends a light along it. */
 @media (prefers-reduced-motion:no-preference) {
  .sudoku-cell[data-new] b {animation:sudoku-land .28s ease-out}
@@ -47,7 +44,7 @@ dialog.pulse.sudoku .sudoku-levels button[aria-pressed=true] {background:var(--a
 @keyframes sudoku-land {0% {transform:scale(1.7);opacity:.2}}
 @keyframes sudoku-full {30% {opacity:.5}}
 @media (prefers-reduced-motion:no-preference) {.sudoku[data-done] .sudoku-cell {animation:sudoku-light .7s ease-out calc(var(--far,0)*.07s) backwards}}
-@keyframes sudoku-light {0% {color:var(--a-light)}35% {background:rgb(241 204 116/.5);color:#fff}}
+@keyframes sudoku-light {0% {opacity:.25;transform:scale(.86)}45% {opacity:1;transform:scale(1.07)}}
 
 .sudoku-side {grid-area:keys;align-self:center;display:grid;gap:calc(18*var(--a-px))}
 /* How much of the board is written. */

@@ -764,9 +764,9 @@ pictures look like one set.
 
 ## What the games are played with (PLAY-3D-1)
 
-Guess the word, Spinning wheel and Solitaire look like the pictures that lead to them. Their
-pieces are real 3D things seen straight from the front (`release/abilities/pieces.py`, packed
-into `ui/assets/play`, all eleven together under 160 KB):
+The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
+things seen straight from the front (`release/abilities/pieces.py`, packed into
+`ui/assets/play`, all sixteen together under 170 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -775,6 +775,12 @@ into `ui/assets/play`, all eleven together under 160 KB):
   under it, so the light does not turn with them. Gold is kept for the one that is picked.
 - The court has a crown, a diadem with rays and a laurel wreath, all gold. The back of a card is
   blue enamel with gold laid in.
+- In Crossword and Sudoku a square to fill is a well. What stands there is a raised tile: a
+  letter you wrote, a number that was given. Your own numbers lie in the well, so the two never
+  look the same. A solved board turns to gold, tile by tile.
+- Letters and numbers in Kids' corner are toy blocks. There is one block without color
+  (`block.webp`); the page lays the card's own color under it. Shapes and colors stay on dark
+  cards, because there the color is what is learned.
 
 ## The first minute (WELCOME-1)
 

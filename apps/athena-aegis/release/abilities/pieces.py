@@ -18,7 +18,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else im.convert("RGB") if file.stem == "marble" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else im.convert("RGB") if file.stem == "marble" else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -107,7 +107,38 @@ def back():
         for z in (-.52, .52): ball(.02, PEARL, (x, -.012, z), (1, .5, 1)); ring(.034, .005, GOLD, (x, -.012, z))
 
 
+def _tile(m, light=None):
+    """A square tile that stands up, with a soft edge that takes the light."""
+    plate(1.92, 1.92, m, deep=.36, round_=.34, edge=.10)
+    if light: line([(x, -.19, z) for x, z in _corners(.84, .24)], .010, light, closed=True, smooth=False)
+
+def _corners(far, r):
+    return [(sx * (far - r) + r * math.cos(math.radians(a + k * 15)), sz * (far - r) + r * math.sin(math.radians(a + k * 15))) for sx, sz, a in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for k in range(7)]
+
+@piece(2.0, 160)
+def tile():
+    _tile(paint("#1d4fb8", .26, .8, .10))
+
+@piece(2.0, 160)
+def lit():
+    _tile(paint("#2f86ff", .20, .9, .26))
+
+@piece(2.0, 160)
+def brass():
+    _tile(paint("#ffc04d", .30, .8, .26, .40))
+
+@piece(2.0, 160)
+def well():
+    """A square that waits for its letter or number."""
+    shape(_corners(.96, .34), .10, paint("#123377", .4, .5, .04), (0, 0, 0), bevel=.03, holes=[_corners(.89, .27)]); plate(1.86, 1.86, paint("#071740", .6, .1, .02), (0, .22, 0), deep=.1, round_=.2)
+
+@piece(2.0, 320)
+def block():
+    """A toy block without a color of its own: the page lays one under it, so it is light, and only its edges are darker. 1.2 times as wide as tall."""
+    plate(1.99, 1.99 / 1.2, paint("#f4f4f4", .45, .3, .30), deep=.5, round_=.30, edge=.13)
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = 1.42 if name == "back" else 1; front(wide, name in ("gold", "blue", "dark", "glass", "dish")); make(); shoot(folder / f"{name}.png", size, 48, tall, lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block")); make(); shoot(folder / f"{name}.png", size, 48, tall, lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
