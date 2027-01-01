@@ -5523,7 +5523,7 @@ const programsView=pageLater(()=>import("./programs-view.mjs"),({createProgramsV
 $("nav-programs").hidden=!pictures.offered();
 $("nav-programs").addEventListener("click",()=>{closeMenu();programsView.open();});
 // MOVIE-1: cut and join the owner's videos, with music and her voice.
-const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{
+const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   translate:inLanguage,offered:()=>pictures.offered(),get(){pictures.get();},
   missing:()=>movieMissing(),
   call(command,args={},seen){
