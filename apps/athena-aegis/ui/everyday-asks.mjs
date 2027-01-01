@@ -52,7 +52,7 @@ const ASKS = [
   say("what(?: do| does| are| is|'s) (?:people|everyone|everybody|folks|the internet|reddit)(?: online| on reddit| on the internet)?(?: (?:think|thinking|say|saying|talking)) (?:of|about) (.{2,100}?)(?: (?:lately|recently|right now|these days|this month|online))?", m => (/^(?:me|us|you|him|her|them|it|this|that)$/i.test(m[1]) ? null : `what are people saying about ${m[1]} lately`)),
   say("what(?:'s| is) the buzz (?:about|on|around) (.{2,100}?)(?: (?:lately|recently|right now|these days|this month))?", m => (/^(?:me|us|you|him|her|them|it|this|that)$/i.test(m[1]) ? null : `what are people saying about ${m[1]} lately`)),
   // Right now
-  say(`(?:should|do) i (?:wear|need|bring|take|need to wear|need to bring) (?:an? )?(?:rain ?)?(?:jacket|coat|umbrella|sweater|hoodie)(.*)`, m => `do i need a coat${m[1]}`),
+  say(`(?:should|do) i (?:wear|need|bring|take|need to wear|need to bring) (?:an? )?((?:rain ?)(?:jacket|coat)|umbrella|(?:jacket|coat|sweater|hoodie))(.*)`, m => `do i need ${m[1] === "umbrella" ? "an umbrella" : /^rain/.test(m[1]) ? "a raincoat" : "a coat"}${m[2]}`),
   say(`(?:is|are) the (?:stock )?markets? (?:up|down|open|up or down|doing (?:well|ok|okay|good))${WHEN}`, () => "how are the markets doing today"),
   say("(?:when(?:'s| is)|what time(?:'s| is)) (?:the )?(?:next )?([\\p{L} .-]{3,30}?)(?:'s?)? (?:next )?game(?: today| tonight)?", m => (/^(?:the|it|this|that|my|your|our|his|her|their|next)\b/i.test(m[1]) ? null : `when do the ${m[1]} play next`)),
   say("(?:are there |is there |what )?(?:any )?(soccer|football|basketball|baseball|hockey|nba|nfl|mlb|nhl) (?:games?|matches|match)(?: (?:on|are on|is on|being played|playing))?( today| tonight| right now)?", m => `${m[1]} games${m[2] ?? ""}`),

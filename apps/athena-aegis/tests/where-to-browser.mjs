@@ -69,7 +69,7 @@ for (const [name, options] of [["phone", PHONE], ["desktop", DESKTOP]].filter(([
     if (id === "nav-folders" || id === "nav-files") continue; // They open the device's own window.
     const clean = async () => { await say("go home"); await page.waitForTimeout(80); };
     await clean(); const home = await where();
-    await page.evaluate(id => document.getElementById(id).click(), id); await page.waitForTimeout(120); const right = await where();
+    await page.evaluate(id => document.getElementById(id).click(), id); await page.waitForTimeout(120); let right = await where(); for (let turn = 0; turn < 12 && right === home; turn++) { await page.waitForTimeout(150); right = await where(); }
     await clean(); await say(`Um, can you pull up ${title} for me?`); let got; for (let turn = 0; turn < 12 && got !== right; turn++) { await page.waitForTimeout(150); got = await where(); }
     if (got !== right || right === home) lost.push([title, right, got]);
   }

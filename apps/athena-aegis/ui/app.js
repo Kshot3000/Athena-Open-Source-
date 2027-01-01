@@ -72,7 +72,7 @@ import { newWords, parseMendAsk, planOff } from "./reminder-mend.mjs";
 import { briefingApart, parseBriefingAsk, planBriefing } from "./briefing-talk.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, refuseWords, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
-import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { aboutTimer, asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { HOME_SKY_KEY, createSkiesPage, skyNamed } from "./skies.mjs";
 import { HERS, createVoicesPage, voiceOf } from "./her-voices.mjs";
@@ -125,7 +125,7 @@ import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs
 import { SKY_PLACE_KEY, keptSkyPlace, parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { parseSkyTalk } from "./sky-words.mjs";
 import { parseStationAsk } from "./station-ask.mjs";
-import { followTeam, gameLast, parseNowRequest, weatherLast } from "./now-ask.mjs";
+import { followTeam, gameLast, parseNowRequest, weatherLast, weatherStays } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { NOW_PLACE_KEY, admitNowPlace, placeLabel } from "./now-feeds.mjs";
@@ -7152,7 +7152,7 @@ async function sendMessage(options={}){
   // "It" and the button "Put it back" go with the answer before, unless this one names what it is about.
   else if(clockReal&&current()){tellFollow({about:null,...clockReal},content,current(),options);return;}
   // KITCHEN-REAL-1: "and well done", "in the microwave", "I only have 1 egg", "what's step 3".
-  const stove=realTime||childHere||about||toTranslate||taskCommand||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||current()?.document||current()?.photo||current()?.messages.at(-1)?.source==="cook"&&kitchen?.recipe?null:answers.here?.kitchenReal(said,stoveHere());
+  const stove=realTime||childHere||about||toTranslate||taskCommand||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||current()?.document||current()?.photo||current()?.messages.at(-1)?.source==="cook"&&kitchen?.recipe||aboutTimer(said,state.reminders)?null:answers.here?.kitchenReal(said,stoveHere());
   if(stove?.answer&&current()){answerLocally(current(),content,stove.answer,"cook",options);return;}
   if(stove?.ask)said=stove.ask;
   // TRACK-REAL-1: "spent like 30 bucks at Target I think", "I returned the shirt and got 25 back", "ran 3 miles in 28 minutes", "what did I write about the job".
@@ -7457,7 +7457,7 @@ async function sendMessage(options={}){
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
   if(marketsRequest){const mt=current();if(mt&&await handleMarketsRequest(marketsRequest,content,mt,options))return;}
   const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??followWeather(turnedTo(said),weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
-  if(nowRequest){const nt=current();if(nt&&await handleNowRequest(nowRequest,content,nt,options))return;}
+  if(nowRequest){const nt=current();if(nt&&await handleNowRequest(nowRequest.kind==="weather"?weatherStays(asked,nowRequest,weatherAsked(nt)):nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){await handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicTalk(said,{playing:Boolean(music.player.song),on:music.player.playing||music.player.loading,last:current()?.messages.at(-1)?.source==="music"})??parseMusicRequest(asked,{playing:Boolean(music.player.song),piece:music.player.song?.piece})??music.find(asked)??parseMusicKind(asked):null;

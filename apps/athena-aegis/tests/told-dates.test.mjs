@@ -18,6 +18,10 @@ test("asked about one of them", () => {
   assert.match(next("when is the history paper due").answer, /January 19/); assert.match(next("how many days until the midterm").answer, /\b9 days/); assert.match(next("what about the paper").answer, /January 19/);
   const piano = next("when is piano", ["Emma has soccer Tuesdays at 4 and piano Thursdays at 3:30"]).answer; assert.match(piano, /Thursday at 3:30/); assert.doesNotMatch(piano, /soccer/i);
 });
+test("\"yes, remind me\" to her offer of the calendar sets the reminder", () => {
+  const due = next("yes, remind me", ["my car payment is due on the 20th"]).remind; assert.equal(day(due.due), "1/20 9"); assert.equal(due.text, "car payment due");
+  const timed = next("remind me about it instead", ["I have a midterm Thursday at 2"]).remind; assert.equal(day(timed.due), "1/7 13", "an hour before"); assert.match(timed.text, /^midterm \(at 2:00/);
+});
 test("a reminder counts from the day it is for", () => {
   assert.equal(day(next("remind me to start the paper 3 days before").remind.due), "1/16 9", "the paper, not the midterm");
   assert.equal(day(next("remind me to start studying a week before").remind.due), "1/7 9");
