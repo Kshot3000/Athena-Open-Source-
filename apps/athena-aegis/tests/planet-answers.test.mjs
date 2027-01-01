@@ -25,17 +25,25 @@ test("the next question may say it or there", () => {
   assert.match(say("how far is it", ["tell me about the moon"]), /^The Moon is about/);
   assert.match(say("how big is it", ["how far is the moon"]), /^The Moon is 2,160 miles/);
   assert.match(say("how long would it take to get there", ["tell me about mars"]), /^About seven months/);
+  assert.match(say("what about jupiter", ["how big is mars"]), /^Jupiter is 86,900 miles/);
+  assert.match(say("and venus?", ["why is mars red"]), /^Venus is almost/);
+  assert.equal(say("what about jupiter", ["I want to name my dog after a planet"]), "");
+  assert.match(say("can you see it from here", ["how big is mars", "what about jupiter"]), /^Yes, with your eyes alone/);
   assert.match(say("is there water there", ["tell me about mars"]), /^Yes, as ice/);
   assert.match(parseQuickRequest("does it have rings", NOW, "tell me about saturn", ["tell me about saturn"]).answer, /^Yes, the brightest/);
 });
 
 test("a car, a candy bar, the sky tonight and the weather are not planets", () => {
-  for (const text of ["how much is a mars bar", "how hot is it", "how old is pluto the dog", "when is the next full moon", "where is mars tonight", "how big is a saturn vue", "is the sun out", "how hot is the sun today in texas", "what sign is the moon in", "how long is the sun out today"]) assert.equal(say(text), "", text);
+  for (const text of ["how much is a mars bar", "how hot is it", "how old is pluto the dog", "when is the next full moon", "where is mars tonight", "how big is a saturn vue", "is the sun out", "how hot is the sun today in texas", "what sign is the moon in", "how long is the sun out today", "about the sun visor", "tell me about mercury in fish", "what is mars candy", "what is mercury", "tell me about mercury"]) assert.equal(say(text), "", text);
   for (const [before, now] of [["I love mars bars", "how big is it"], ["tell me about the moon", "is it going to rain there"], ["tell me about the moon", "how far is it to Boston"]]) assert.equal(say(now, [before]), "", now);
 });
 
 test("her model gets what is true when she tells about one of them", () => {
-  assert.match(planetFacts("tell me about the moon", NOW), /^True about the Moon: The same face always points at Earth\. Twelve people[^]*2,160 miles .*a quarter as wide as the Earth/);
-  assert.match(planetFacts("why is mars red", NOW), /Iron in its dust/);
+  for (const id of ["moon", "sun", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]) { const told = say(`tell me about ${["moon", "sun", "earth"].includes(id) ? "the " : "planet "}${id}`); assert.ok(told.length > 200 && told.length < 520, `${id} ${told.length}`); }
+  assert.match(say("Can you tell me something about Mars?"), /red planet/);
+  assert.match(say("why does it change shape", ["tell me about the moon"]), /^It doesn't really\./);
+  assert.match(say("how big is it", ["tell me about the moon", "why does it change shape"]), /^The Moon is 2,160/);
+  assert.match(planetFacts("tell me more about the moon", NOW), /^From Athena's own books about the Moon, not from the owner: The Moon is the only other world.*a quarter as wide as the Earth\.$/);
+  assert.match(planetFacts("why is jupiter so big", NOW), /the giant/);
   for (const text of ["write a poem about the moon", "what is mercury used for", "what is mercury retrograde", "what are mars bars made of", "why does my cat look at the moon", "tell me about my sun hat", "tell me about dogs"]) assert.equal(planetFacts(text, NOW), "", text);
 });

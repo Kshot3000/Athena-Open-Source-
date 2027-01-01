@@ -34,8 +34,27 @@ const AIR = { moon: "No. The moon has no air to breathe.", mars: "No. Its air is
 const LIFE = { mars: "None has been found so far. Mars was warmer and wetter long ago, so rovers are looking for traces of tiny living things from back then.", moon: "No. Nothing lives there: it has no air and no liquid water.", venus: "None has been found. The ground is hot enough to melt lead.", europa: "Nobody knows yet. Its hidden ocean is one of the best places to look." };
 const RINGS = { saturn: "Yes, the brightest there are. They are mostly water ice.", jupiter: "Yes, but they are thin and dark, so they are very hard to see.", uranus: "Yes, 13 narrow, dark ones are known.", neptune: "Yes, a few faint ones." };
 
+/** "Tell me about Mars". Her small model read the figures out like a table, or got them wrong: "just a little older than the Earth". */
+const miles = (id, now) => `${big(away(bodyById(id), now) / 1.609344)} miles`;
+const TOLD = {
+  moon: now => `The Moon is the only other world people have walked on. Twelve did, between 1969 and 1972, and their footprints are still there, because no wind blows them away.\n\nIt very likely formed when something the size of Mars struck the young Earth, about four and a half billion years ago. It is a quarter as wide as the Earth and ${miles("moon", now)} away today. We always see the same face of it, and its pull makes our tides.`,
+  sun: () => "The Sun is a star like the ones you see at night, only very much closer. It is so big that 109 Earths would fit side by side across it, and it holds more than 99 percent of everything in the solar system.\n\nDeep inside, hydrogen turns into helium. That makes its light, which takes about eight minutes to reach us. It is 4.6 billion years old, about halfway through its life.",
+  mercury: () => "Mercury is the smallest planet and the fastest: it goes around the Sun in only 88 days. It has almost no air to hold its heat, so it is 805 °F by day and 290 below zero at night.\n\nIt looks a lot like our Moon, gray and full of craters. Some of those near its poles never see the Sun, and there is ice in them.",
+  venus: () => "Venus is almost as big as the Earth, and the hottest planet of all, at about 870 °F. Its thick clouds let the heat in and don't let it out again.\n\nIt turns backwards, so there the Sun rises in the west, and it turns so slowly that one day is longer than its whole year, measured by the stars. From here it is the brightest thing in the night sky after the Moon.",
+  earth: () => "The Earth is the only place we know of with life, and the only planet with seas open to the sky. Water covers about seven tenths of it.\n\nIt is about four and a half billion years old and 7,900 miles across. It goes around the Sun at about 67,000 miles an hour, and we don't feel a thing, because everything moves along with us.",
+  mars: now => `Mars is the red planet: there is iron in its dust, and it has rusted. It is about half as wide as the Earth, very cold, and its air is far too thin to breathe.\n\nLong ago it had rivers and lakes. Rovers are driving around up there now, looking for traces of tiny life from that time. It also has the tallest volcano we know, about 14 miles high. Right now it is ${miles("mars", now)} away.`,
+  jupiter: () => "Jupiter is the giant: eleven Earths would fit side by side across it, and it outweighs all the other planets put together. There is no ground to stand on, it is mostly gas.\n\nThe Great Red Spot is a storm wider than the Earth that has gone on for well over a hundred years. Jupiter has more than 100 moons, and one of them, Europa, very likely hides an ocean under its ice.",
+  saturn: () => "Saturn is the one with the rings. They are mostly pieces of water ice, very wide and very thin: in most places only about 30 feet.\n\nIt is nine times as wide as the Earth, but so light for its size that it would float in water. It has more than 280 moons. One of them, Titan, has lakes and rain, only it isn't water, it is liquid natural gas.",
+  uranus: () => "Uranus is tipped right over, so it rolls around the Sun on its side. Each of its poles gets about 42 years of daylight and then 42 years of night.\n\nIt is a pale blue-green ball, four times as wide as the Earth and bitterly cold. Only one spacecraft has ever been there, Voyager 2, in 1986.",
+  neptune: () => "Neptune is the farthest planet, blue and very cold, with the fastest winds of any of them, well over 1,000 miles an hour.\n\nIt was found with a pencil: Uranus was not quite where it should have been, so people worked out where another planet must be pulling on it, and in 1846 there it was. One year there lasts 165 of ours.",
+  pluto: () => "Pluto was called the ninth planet until 2006. Now it counts as a dwarf planet, because it shares its path with many other icy bodies.\n\nIt is smaller than our Moon. When New Horizons flew past in 2015 after nine and a half years, its pictures showed mountains of ice and a pale plain in the shape of a heart. It has five moons.",
+};
 /** Forms with IT in them: [what is asked, the answer about `b`]. */
 const ABOUT = [
+  ["(?:something |a (?:little|bit) |everything )?about IT|what do you know about IT|(?:teach|talk to) me (?:something )?about IT|describe IT|what is IT|whats IT", (b, now, _, __, raw) => b.id === "earth" && /^what/.test(raw) || b.id === "mercury" && !/planet/.test(raw) ? /* the metal */ "" : TOLD[b.id]?.(now) ?? ""],
+  ["(?:can|could) (?:you|we|i) (?:even )?see IT (?:from (?:here|(?:the )?earth)|with (?:the|my|your) (?:naked |bare )?eyes?|without a telescope)", b => b.kind !== "planet" || b.id === "earth" ? b.id === "pluto" ? "No, only with a large telescope." : "" : b.id === "neptune" ? "Not with your eyes alone. You need good binoculars or a telescope, and then it is a tiny blue dot." : b.id === "uranus" ? "Just barely, as a very faint dot, where the sky is really dark. Binoculars make it easy." : `Yes, with your eyes alone, as a bright ${b.id === "mars" ? "reddish " : ""}dot, when it is up at night. ${b.id === "mercury" || b.id === "venus" ? "It is always near the Sun, so look soon after sunset or shortly before sunrise." : "It doesn't twinkle the way stars do."} The Night sky page shows where it is right now.`],
+  ["why is IT (?:so )?red", b => b.id === "mars" ? "There is a lot of iron in its rocks and dust, and that iron has rusted, like an old nail. The wind carries the red dust everywhere, and it even colors the sky." : ""],
+  ["why does IT change (?:its )?shape|why does IT have phases|what causes the phases of IT", b => b.id === "moon" ? "It doesn't really. The Sun always lights one half of it. As the Moon goes around us, about once a month, we see more or less of that bright half: first a thin sliver, then half, then all of it, and then less again." : ""],
   ["how (?:big|large|wide) is IT|what(?:s| is) the (?:size|diameter) of IT|what size is IT", b => `${start(the(b))} is ${size(b)}.`],
   ["is IT (bigger|larger|smaller) than (?:the )?(?:planet )?(OTHER)", (b, now, [more, id]) => { const o = bodyById(id); if (o === b) return ""; const larger = b.km > o.km, times = Math.max(b.km, o.km) / Math.min(b.km, o.km), word = (more === "smaller") !== larger ? "Yes" : "No"; return `${word}. ${start(the(larger ? b : o))} is ${times < 1.15 ? "a little wider than" : `${times < 10 ? times.toFixed(1).replace(".0", "") : Math.round(times)} times as wide as`} ${the(larger ? o : b)}.`; }],
   ["how far(?: away)? is IT from the sun", b => b.id === "sun" ? "" : `${start(the(b))} is ${both(distanceAU(b.of ?? b.id, "sun", new Date()) * AU_KM)} from the Sun right now.`],
@@ -85,7 +104,7 @@ function onIt(said, earlier) {
   if (!/\b(?:it|there)\b/.test(said)) return said;
   for (const line of earlier.slice(-3).reverse()) {
     const before = flat(line), id = BODY.exec(before)?.[1];
-    if (id) return planetAnswer(line) || planetFacts(line) ? said.replace(/\bto get there$/, "to get to it").replace(/\bon there$|\bthere$/, "on it").replace(/^((?:is|are) there (?:any )?\w+)$/, "$1 on it").replace(/\bit\b(?!.*\bit\b)/, id) : said;
+    if (id) return planetAnswer(line, earlier.slice(0, earlier.lastIndexOf(line))) || planetFacts(line) ? said.replace(/\bto get there$/, "to get to it").replace(/\bon there$|\bthere$/, "on it").replace(/^((?:is|are) there (?:any )?\w+)$/, "$1 on it").replace(/\bit\b(?!.*\bit\b)/, id) : said;
     if (!/\b(?:it|there)\b/.test(before)) return said;
   }
   return said;
@@ -95,29 +114,25 @@ export function planetAnswer(text, earlier = [], now = new Date()) {
   const raw = String(text ?? ""); if (!raw || raw.length > 140) return "";
   let said = flat(raw), weight = null;
   const heavy = /^(?:if )?i weigh (?:about )?(\d{2,3}) ?(pounds|lbs?|kg|kilos?|kilograms)? ?(?:and |then |so )?/.exec(said); if (heavy) { said = said.slice(heavy[0].length).replace(/^(?:what|how much) (?:is that|would that be) on /, "how much would i weigh on "); weight = [Number(heavy[1]), /^k/.test(heavy[2] ?? "") ? "kg" : "pounds"]; }
-  if (said.length < 9 || !/^(?:how|whats?|which|who|when|is|does|do|has|have|can|could|are|name)\b/.test(said)) return "";
+  // "What about Jupiter", after "how big is Mars".
+  const other = new RegExp(`^(?:what about |how about |and )?(?:the )?(?:planet )?(${NAMES})$`).exec(said)?.[1], asked = other && earlier.at(-1);
+  if (asked && asked !== text) { const was = flat(asked), id = BODY.exec(was)?.[1]; if (id && id !== other && planetAnswer(asked, [], now)) return planetAnswer(was.replace(id, other), [], now) || (TOLD[other]?.(now) ?? ""); }
+  if (said.length < 9 || !/^(?:how|whats?|which|who|when|why|about|something|a|everything|teach|talk|describe|is|does|do|has|have|can|could|are|name)\b/.test(said)) return "";
   if (!BODY.test(said)) said = flat(withTopic(said, earlier)) || onIt(said, earlier);
   if (/\b(?:planets?|moon|star|light|solar)\b/.test(said)) for (const [form, tell] of PLAIN) if (match(form, said)) return tell(now);
   const id = BODY.exec(said.replace(/ (?:bigger|larger|smaller) than .*/, ""))?.[1]; if (!id) return "";
   const b = bodyById(id);
-  for (const [form, tell] of ABOUT) { const hit = match(form.replaceAll("IT", `(?:the )?(?:planet )?${id}`).replaceAll("OTHER", NAMES), said); if (hit) return tell(b, now, hit.slice(1), weight); }
+  for (const [form, tell] of ABOUT) { const hit = match(form.replaceAll("IT", `(?:the )?(?:planet )?${id}`).replaceAll("OTHER", NAMES), said); if (hit) return tell(b, now, hit.slice(1), weight, said); }
   return "";
 }
 
 const WIDE_ASK = /^(?:tell me (?:\w+ ){0,3}about|what do you know about|what (?:is|are)|whats|describe|explain|teach me (?:\w+ )?about|talk to me about|(?:\w+ ){0,3}(?:facts?|report) (?:about|on)|why (?:is|does|do|are) (?:the )?(?:moon|sun|mars|venus|mercury|jupiter|saturn|uranus|neptune|pluto)|i(?: just)? saw|have you heard of)\b/;
 const OTHERWISE = /\b(?:bars?|candy|chocolate|car|cars|god|goddess|roman|greek|williams|thermometer|poison\w*|fish|fever|bruno|disney|dog|sunburn|sun(?:burn|screen)|full moon|honey ?moon|eclipse|zodiac|sign|retrograde|horoscope|used|story|poem|song|cat|kids?)\b/;
-const MORE = {
-  moon: "It very likely formed when a body the size of Mars struck the young Earth. Its pull makes the tides. Half of it is always lit, and we see more or less of that half as it goes around us: that makes its phases.",
-  mars: "Long ago it had rivers and lakes; now its thin air is mostly carbon dioxide. Rovers look for traces of ancient life.",
-  sun: "It is about halfway through its life of some ten billion years.",
-};
 /** What is true of the one she is asked to tell about, for her model, or "". */
 export function planetFacts(question, now = new Date()) {
   const said = flat(question), whole = String(question ?? "").toLowerCase().replace(/['’]/g, "").replace(/^(?:hey |ok |athena |please |can you |could you )+/, "");
   if (said.length > 120 || !(WIDE_ASK.test(said) || WIDE_ASK.test(whole)) || OTHERWISE.test(said)) return "";
   const id = BODY.exec(said)?.[1]; if (!id || id === "earth" && !/\b(?:planet|the) earth$|\babout (?:the )?earth$/.test(said) || id === "sun" && !/\bthe sun\b/.test(said)) return "";
-  const b = bodyById(id), rows = [`${size(b)}`, id === "earth" ? "" : `${both(away(b, now))} from Earth ${id === "moon" ? "" : "right now"}`.trim(), b.year ? `${b.of ? `goes around ${bodyById(b.of).name} in ${b.year.replace(/ around .*/, "")}` : `a year lasts ${b.year}`}` : "", b.day ? `${id === "sun" ? "turns in" : "a day lasts"} ${b.day}` : "", heat(b), b.moons ? `has ${moons(b)}` : "", AGE[id] ?? "about 4.5 billion years old"];
-  // The story first: with the figures in front she only read them out.
-  const tell = b.tell.replace("22 kilometres", "14 miles (22 km)").replace("10 metres", "30 feet (10 m)");
-  return `True about ${the(b)}: ${tell}${MORE[id] ? ` ${MORE[id]}` : ""}\nFigures, to get none wrong; use one or two at most: ${rows.filter(Boolean).join("; ")}.`;
+  const b = bodyById(id);
+  return `From Athena's own books about ${the(b)}, not from the owner: ${TOLD[id]?.(now).replaceAll("\n\n", " ") ?? b.tell} It is ${size(b)}.`;
 }
