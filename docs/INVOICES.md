@@ -2,6 +2,7 @@
 
 Invoices and estimates for anyone who mows lawns, tutors, paints or repairs. Ask in the chat, by voice or by typing, or open **Invoice maker** under **Create**. On the PC and on the phone, with no internet and no account.
 
+- "Change the price to 180", "it's for John Smith", "add a note thank you for your business", "his address is 12 Main Street", "change the invoice number to 105", "change it to an estimate".
 - "Invoice Sarah for 3 hours of gardening at $40 and 2 bags of soil at $8.25"
 - "Make an estimate for Mrs. Lee for 2 days of painting at $300", "Bill Tom $250 for painting the fence", "Make an invoice"
 - Once there is an invoice: "Who owes me money?", "Show my invoices", "Sarah paid her invoice", "Mark invoice 3 as paid"

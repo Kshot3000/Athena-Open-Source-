@@ -98,6 +98,8 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
   if ((m = /^(?:what(?:'s| is| was)?|which)(?: was)? the (last|newest|latest|most recent|first|top)(?: thing| item| one| task| to-?do)?(?: that)?(?: (?:i|we) (?:added|put|wrote)(?: (?:on|to|in|down))?)?(?: (?:on|to|in)?(?: (?:my|the|our) (?:(.+?) )?list| there| it))?$/i.exec(said.replace(/\?$/, "").replace(/\bto do\b/i, "to-do"))) && (last || /\blist\b/i.test(said)) && /\b(?:added|put|wrote|list|there|it)\b/i.test(said)) {
     const list = m[2] ? book.find(m[2]) : last; if (list && book.things(list).length) return /^(?:first|top)$/i.test(m[1]) ? { do: "read", list, top: true } : { do: "newest", list };
   }
+  // "I only need 1 milk", with 2 milks on the list.
+  if (last === SHOPPING && (m = /^(?:i|we) only (?:need|want) (.{2,60})$/i.exec(text)) && noAmount(m[1]) !== flat(m[1]).toLowerCase() && held(noAmount(m[1]), SHOPPING)) { const fixed = parse(`change ${noAmount(m[1])} to ${m[1]}`); if (fixed) return fixed; }
   if (TO_BUY.test(text) || last === SHOPPING && WHAT_ELSE.test(text)) return { do: "read", list: SHOPPING };
   if (TO_DO.test(text)) return { do: "read", list: TODO };
   if (last && last !== SHOPPING && NEXT.test(text)) return { do: "read", list: last, top: true };

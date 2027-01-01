@@ -8,6 +8,9 @@
 import { DAYS, LIMITS, dueDay, isOpen, lineWritten } from "./invoice-store.mjs";
 import { dayText } from "./invoice-layout.mjs";
 import { hasPrice, moneyText, priceText, numberText, sumsOf, centsOf } from "./invoice-sums.mjs";
+import { dayNumber } from "./bills-logic.mjs";
+import { takeDue } from "./bills-source.mjs";
+import { isFirstName } from "./proper.mjs";
 import { NUMBER, capital, numberOf, withoutPeriod } from "./track-words.mjs";
 
 const PAPER = "(?:invoice|bill|estimate|quote|quotation)", DIGITS = "(?=[\\w-]*\\d)[\\w-]+|one|two|three|four|five|six|seven|eight|nine|ten";
@@ -99,6 +102,15 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
     const ids = who ? person(who) : []; return who ? ids.length ? { do: "days", days: many, ids } : null : target({ do: "days", days: many }, on);
   }
   if (about && (hit = /^(?:no,? )?(?:make it out to|(?:it|that|this)(?:'s| is) (?:made out )?(?:for|to)|make it for|(?:change|set) the (?:name|client|customer) to) (\p{Lu}[^\d$€£]{0,60}?)(?:,? not .+)?$/u.exec(said))) return { do: "name", ids: [about.id], to: hit[1].trim() };
+  // The same typed small: "it's for john smith", "change the name to john smith", "change john to john smith".
+  if (about && (hit = /^(?:no,? )?(?:(?<sure>(?:change|set) the (?:name|client|customer) to)|(?:make it out to|(?:it|that|this)(?:'s| is) (?:made out )?(?:for|to)|make it for)|(?:change|correct|fix) (?<old>.+?) to) (?<to>\p{L}[\p{L}.'& -]{1,60}?)$/iu.exec(said)) && (!hit.groups.old || plain(about.to) && plain(about.to).split(" ").includes(plain(hit.groups.old).split(" ")[0]) && !lineAt(about, hit.groups.old).length)) {
+    const { sure, old, to } = hit.groups; if ((sure || old || isFirstName(to.split(" ")[0])) && !/^(?:an? |the )?(?:invoice|estimate|quote|bill)$/i.test(to)) return { do: "name", ids: [about.id], to: /\p{Lu}/u.test(to) ? to : to.replace(/(?<![\p{L}'])\p{L}/gu, one => one.toUpperCase()) };
+  }
+  if (about && (hit = /^(?:add|put|write|include) (?:an? |the |this |my )?note(?: (?:on|to|at the bottom of) (?:it|that|the (?:invoice|estimate|bill)))?(?:(?: saying| that says| to say| which says|:|,)+)? (?!(?:to|on|for) (?:my|the|our)\b|(?:that|about|to) )(.{3,300})$/i.exec(said))) return { do: "note", ids: [about.id], note: hit[1].replace(/^["“]|["”]$/g, "") };
+  if (about && (hit = /^(?:add |put |his |her |their |the |client's |customer's |set the )+(?:(phone number|phone|number|email address|e-?mail|address)) (?:is |as |to |: ?)?(.{5,120})$/i.exec(said)) && (/\d/.test(hit[2]) || /@/.test(hit[2])) && !/^(?:the |set the )+number/i.test(said)) return { do: "reach", ids: [about.id], reach: hit[2] };
+  if (about && (hit = /^(?:change|set|make) (?:the |its )?(?:invoice |estimate )?number (?:to |as )?(?:no\.? ?|#)?([\w-]*\d[\w-]{0,18})$/i.exec(said))) return { do: "number", ids: [about.id], number: hit[1] };
+  if (about && /^(?:make|turn|change|convert) (?:it|that|this|the invoice) (?:in)?(?:to )?(?:an? )?(?:estimate|quote|quotation)(?: instead)?$/i.test(said)) return { do: "quote", ids: [about.id] };
+  if (about && (hit = /^(?:(?:change|set|move|make) (?:the |its )?due(?: date)?(?: to| on| for|:)?|(?:it|that)(?:'s| is| should be) due(?: on| by)?|(?:the |its )?due date is|make it due(?: on| by)?) (.{3,30})$/i.exec(said))) { const due = takeDue(hit[1], new Date(`${book.today}T12:00:00`)); if (due.first !== null && !due.rest.replace(/\b(?:on|by|the|next|this)\b|\s/gi, "")) return { do: "days", days: due.first - dayNumber(new Date(`${about.date}T12:00:00`)), ids: [about.id], on: true }; }
   // INVOICE-FROM-1: whose invoice it is. The owner's own name goes under a business that stands there already.
   if (about && (hit = /^(?:no,? )?(?:(?:(?:it|this|that)(?:'s| is| comes)|the (?:invoice|estimate|quote|bill) (?:is|comes)|make it|put|say) (?:made out |written )?from|(?:my|our|the) (?:business|company|shop|firm|store) is(?<called> called| named)?|(?:my|our|the) (?:business|company|shop|firm|store)(?:'s)? name is|(?:the )?sender is|(?<own>my (?:full )?name is)) (?<from>\p{L}[^$€£]{1,60}?)$/iu.exec(said))) {
     const { called, own, from } = hit.groups, there = plain(about.from), sure = called || own || /name is /i.test(hit[0]); if ((sure || /^\p{Lu}/u.test(from) || BUSINESS.test(from)) && !/^(?:not|my|me|you|us|very|really)\b/i.test(from) ) return { do: "from", ids: [about.id], under: !!own && !!there && !` ${plain(from)} `.includes(` ${there} `), from: /\p{Lu}/u.test(from) ? from : from.replace(/(?<![\p{L}'])\p{L}/gu, one => one.toUpperCase()) };
@@ -121,6 +133,7 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
     const { cash, what, what2, many2, many = many2 } = hit.groups, named = (what ?? what2 ?? "it").replace(/ (?:price|rate|cost|hours|days|quantity|amount)$/i, ""), at = /^(?:it|that|this|price|rate|cost|hours|days|quantity|amount|number)$/i.test(named) ? about.lines.map((line, n) => line.each && !line.each.startsWith("-") ? n : -1).filter(n => n >= 0) : lineAt(about, named);
     if (at.length) return { do: "set", ids: [about.id], at, ...(cash ? { each: kept(figure(cash)), sign: signIn(cash) }
       // "Make it 250", under one thing for $200, is the price: nobody mows a lawn 250 times. "Make it 3" is how many.
+      : /(?: |^)(?:price|rate|cost)$/i.test((what2 ?? "").trim()) ? { each: kept(numberOf(many)), sign: "" }
       : /^(?:it|that|this)$/i.test(named) && /\d$/.test(said) && at.length === 1 && /^1?$/.test(about.lines[at[0]].many ?? "") && numberOf(many) >= 20 ? { each: kept(numberOf(many)), sign: "" } : { many: kept(numberOf(many)) }) };
   }
   return null;
@@ -180,9 +193,16 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
   if (wish.do === "bill") { if (one.kind === "invoice") return still("That is an invoice already.", one); const from = called(one), made = change(one, { kind: "invoice", number: book.nextNumber("invoice", one.id), paid: "", date: book.today }); return { text: `The estimate for ${from} is invoice ${made.number} now.${sum(made)}`, way: "write", made, about: one.id }; }
   if (one.paid) return still("That one is paid already, so I left it as it is.", one);
   if (wish.do === "page") { book.pick(one.id); return { text: "You can write that on the page. It is open.", way: "write", about: one.id }; }
+  if (wish.do === "note") { const made = change(one, { note: [one.note.trim(), capital(wish.note)].filter(Boolean).join("\n") }); return still(`The note stands at the bottom now: “${made.note.split("\n").at(-1)}”`, one); }
+  if (wish.do === "reach") { const made = change(one, { toReach: [one.toReach.trim(), wish.reach].filter(Boolean).join("\n") }); return still(`Written under ${one.to.trim() || "the name"}: ${made.toReach.split("\n").at(-1)}.`, one); }
+  if (wish.do === "number") { if (book.list.some(other => other.id !== one.id && other.kind === one.kind && plain(other.number) === plain(wish.number))) return still(`There is one with the number ${wish.number} already.`, one); change(one, { number: wish.number }); return still(`The number is ${wish.number} now: ${called(one)}.`, one); }
+  if (wish.do === "quote") { const made = change(one, { kind: "estimate", number: book.nextNumber("estimate", one.id) }); return { text: `It is estimate ${made.number} for ${one.to.trim() || "nobody yet"} now.`, way: "write", made, about: one.id }; }
   if (wish.do === "howtax") return still("How much is the tax? Say it like this: add 8% tax.", one);
   if (wish.do === "tax") { if (Number(wish.rate) > 100) return still("How much is the tax? Say it like this: add 8% tax.", one); const name = /^(?:tax(?:es)?|)$/i.test(wish.name ?? "") ? null : /^(?:vat|gst|hst|pst)$/i.test(wish.name) ? wish.name.toUpperCase() : capital(wish.name.toLowerCase().replace(/es$/, "")), made = change(one, { tax: wish.rate, ...(name && { taxName: name }) }); return still(`${wish.rate ? `The tax for ${called(one)} is ${numberText(wish.rate, locale)}% now.` : `There is no tax for ${called(one)} now.`}${sum(made)}`, one); }
-  if (wish.do === "days") { if (!DAYS.includes(wish.days)) return still("It can be due at once, or within 7, 14, 30 or 60 days.", one); const made = change(one, { days: wish.days }); return still(`Due on ${day(dueDay(made))} now: ${called(one)}.`, one); }
+  if (wish.do === "days") { if (!DAYS.includes(wish.days)) {
+      if (!wish.on || wish.days < 0) return still("It can be due at once, or within 7, 14, 30 or 60 days.", one);
+      const near = [...DAYS].sort((a, b) => Math.abs(a - wish.days) - Math.abs(b - wish.days))[0]; return still(`An invoice can be due at once, or within 7, 14, 30 or 60 days. The nearest to that is ${day(dueDay({ ...one, days: near }))}. Say “make it due in ${near} days”, and it is.`, one);
+    } const made = change(one, { days: wish.days }); return still(`Due on ${day(dueDay(made))} now: ${called(one)}.`, one); }
   // Another person has another address, a name spelled better has the same one.
   if (wish.do === "name") { const same = plain(one.to).split(" ").some(word => word.length > 1 && plain(wish.to).split(" ").includes(word)); book.act(() => { book.pick(one.id); book.change({ to: wish.to, toReach: same || !one.to.trim() ? one.toReach : book.lastTo(wish.to)?.toReach ?? "" }); }); return still(`It is made out to ${wish.to} now.`, one); }
   if (wish.do === "from" && wish.under) { if (!plain(one.reach).includes(plain(wish.from))) change(one, { reach: `${wish.from}\n${one.reach}`.trim() }); return still(`${wish.from} stands under ${one.from.trim()} now.`, one); }

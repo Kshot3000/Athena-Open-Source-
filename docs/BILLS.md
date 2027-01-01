@@ -4,6 +4,7 @@ What has to be paid again and again: when it is due, what is paid, and what it a
 
 These are notes. Athena pays nothing, cancels nothing, and sees no bank account.
 
+- "Change it to 16", "move it to the 9th", "make it yearly", "call it movies", right after a bill, or with its name: "Netflix is yearly now".
 - "My rent is 1200, due on the 1st", "Add a bill: electricity 90 dollars on the 15th", "Add Netflix, 15.49 a month, to my bills"
 - "What bills are due this week?", "What bills do I have left this month?", "When is my rent due?"
 - "I paid the rent", "Did I pay the rent?", "I didn't pay the rent"
