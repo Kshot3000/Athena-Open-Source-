@@ -727,6 +727,24 @@ on a French keyboard as well. A tab shows its key only while it is pointed at,
 or the menu would be full of numbers. A new tab gets the next number, in
 `index.html`, in the list of keys under Accessibility and in all languages.
 
+## The first minute (WELCOME-1)
+
+On a new PC or phone the set-up window is not a window. Only the sleeping orb,
+the world in half-light and Athena are on the screen, and the words stand right
+under the orb: one sentence, one gold button, what was found out about this PC
+in a quiet line. The tabs, the stars, the greeting and the Ask bar come when the
+window goes (`data-welcome` on the page).
+
+- What arrives is a constellation of its own: a star for each part, gold while
+  it arrives, lit when it is here. On a phone they stand in a list.
+- The orb and the world get their light as her brain arrives, and the whole
+  world wakes with her, at full speed: this is the one window over the home
+  screen that does not slow the pictures down.
+- `ui/first-scene.mjs` only says where the words go; `ui/first-run.mjs` is the
+  window and knows nothing of it. Opened from Settings, over a chat, with more
+  contrast, or with less than 290 pixels under the orb, it is the plain window.
+- Least contrast of its words: 9 on a PC and two phones.
+
 ## The orb lights the stars (FIRST-LIGHT-1)
 
 When she opens, the orb comes up first and then lights the stars, the upper pair

@@ -39,3 +39,61 @@
  .first-run{margin-bottom:calc(var(--a-u)*1.4)}
  .about-dialog.first-run::backdrop,.first-run.first-run::backdrop{background:linear-gradient(#03081440,#030814d9 62%)}
 }
+
+/* WELCOME-1 (first-scene.mjs): the first minute. Only the orb, the world and Athena, and these words under the orb.
+   Everything else comes when the window goes, as if she had opened the door. */
+.olympus :is(.oly-console,.oly-companion,#oly-presence,.oly-header){transition:opacity .7s}
+@media(min-width:821px){.sidebar{transition:opacity .7s}}
+[data-welcome=on] :is(.sidebar.sidebar,.oly-console,.oly-companion,#oly-presence,.oly-orb,.oly-links,.oly-under,.oly-header){opacity:0}
+.first-run.first-run[data-scene=on]{--w:min(calc(var(--a-u)*44),calc(100vw - 24px));position:fixed;inset:var(--first-top) auto auto calc(var(--first-x) - var(--w)/2);width:var(--w);max-width:none;max-height:calc(100dvh - var(--first-top) - 8px);margin:0;padding:0 var(--a-gap-2) var(--a-gap-4);border:0;background:none;box-shadow:none;text-align:center;scrollbar-width:none}
+.first-run.first-run.first-run[data-scene=on]::backdrop{background:radial-gradient(62% 58% at 50% 82%,rgb(3 8 22/.8),rgb(3 8 22/.52) 55%,rgb(3 8 22/0))}
+.first-run[data-scene=on] :is(p,dt,dd,summary,.first-pack){text-shadow:0 0 .22em var(--a-night),0 0 .6em var(--a-night)}
+.first-run.first-run[data-scene=on]>header{position:static;justify-content:center;margin:0;padding:0;background:none;border:0}
+.first-run[data-scene=on]>header>button{display:none}
+.first-run.first-run[data-scene=on] h2{font-size:calc(var(--a-u)*2.2);line-height:1.2}
+.first-run.first-run[data-scene=on] [data-first=intro]{max-width:36em;margin:var(--a-gap-1) auto 0;font-size:var(--a-type-lead);color:var(--a-ink);text-wrap:balance}
+.first-run[data-scene=on] .first-actions{justify-content:center;gap:var(--a-gap-3);margin-top:var(--a-gap-4)}
+.first-run.first-run[data-scene=on] .first-actions button{flex:none;min-height:calc(var(--a-u)*3.1);padding-inline:1.7em}
+.first-run.first-run[data-scene=on] .first-actions .primary{font-size:var(--a-type-lead);font-weight:600;box-shadow:0 0 calc(var(--a-u)*2.4) rgb(241 204 116/.28)}
+.first-run.first-run[data-scene=on] .first-actions button:not(.primary){padding-inline:1.1em;border-color:transparent;color:var(--a-ink-2)}
+/* What she found out about this PC, in one quiet line. */
+.first-run.first-run[data-scene=on] [data-first=pc]{margin:var(--a-gap-4) 0 0;padding:0;border:0;background:none}
+.first-run[data-scene=on] dl{justify-content:center;gap:0 var(--a-gap-4)}
+.first-run.first-run[data-scene=on] dl>div{display:flex;flex:none;gap:.45em;align-items:baseline}
+.first-run.first-run.first-run[data-scene=on] :is(dt,dd,[data-first=advice],summary,.first-pack,[data-first=note]){font-size:var(--a-type-small)}
+.first-run.first-run[data-scene=on] [data-first=advice]{margin-top:0}
+.first-run[data-scene=on] [data-first=extras]:not(:empty){width:fit-content;max-width:min(36em,100%);margin:var(--a-gap-3) auto 0;text-align:left}
+.first-run[data-scene=on] summary{margin:0 auto}
+.first-run[data-scene=on][data-step=start] [data-first=packs]{max-width:30em;margin:0 auto;text-align:left}
+/* The questions stand beside each other. */
+.first-run[data-scene=on] [data-first=asks]{display:flex;flex-wrap:wrap;justify-content:center;margin-top:var(--a-gap-4)}
+.first-run[data-scene=on] [data-first=asks][hidden]{display:none}
+.first-run.first-run[data-scene=on] [data-first=asks] button{background:#0d1c38b3}
+/* What arrives is a constellation of its own: a star for each part, lit when it is here. */
+.first-run.first-run[data-scene=on] [data-first=line]{margin:var(--a-gap-3) 0 var(--a-gap-1);font-variant-numeric:tabular-nums;color:var(--a-ink)}
+.first-run[data-scene=on] progress{display:block;width:min(100%,calc(var(--a-u)*26));height:4px;margin:0 auto;border:0;border-radius:4px;background:#9cc8ff33;appearance:none;overflow:hidden}
+.first-run[data-scene=on] progress::-webkit-progress-bar{background:none}
+.first-run[data-scene=on] progress::-webkit-progress-value{border-radius:4px;background:linear-gradient(90deg,#f1cc7480,#f1cc74 70%,#fff3d0);transition:width .5s linear}
+@media(min-width:700px){
+ .first-run[data-scene=on][data-step=loading] [data-first=files]{margin-top:var(--a-gap-4)}
+ .first-run[data-scene=on][data-step=loading] [data-first=packs]{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ .first-run.first-run[data-scene=on][data-step=loading] .first-pack{position:relative;flex-direction:column;gap:.15em;padding:0 .5em;border:0;font-weight:500;line-height:1.35}
+ .first-run[data-scene=on][data-step=loading] .first-pack>span:nth-child(2){flex:none;text-wrap:balance}
+ .first-run[data-scene=on][data-step=loading] .first-pack+.first-pack::before{content:"";position:absolute;right:calc(50% + 1.5em);width:calc(100% - 3em);top:1.05em;height:1px;background:#9cc8ff4d}
+}
+.first-run[data-scene=on][data-step=loading] .first-dot{width:2.1em;height:2.1em;margin:0 0 .2em;border:0;border-radius:0;background:radial-gradient(circle,#c9dcf5 8%,#6f8fbd 40%);clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);scale:.62;transition:scale .6s}
+.first-run[data-scene=on] .first-pack[data-state=loading] .first-dot{background:radial-gradient(circle,#fff 12%,var(--a-gold) 42%);scale:1}
+.first-run[data-scene=on] .first-pack[data-state=ready] .first-dot{background:radial-gradient(circle,#fff 14%,var(--a-light) 46%);scale:.95}
+.work-dialog.first-run.first-run[data-scene=on] input[type=checkbox]{appearance:none;display:grid;place-items:center;border:1.5px solid var(--a-light);border-radius:6px;background:#0d1c38b3;cursor:pointer}
+.work-dialog.first-run.first-run[data-scene=on] input[type=checkbox]:checked{border-color:var(--a-gold);background:var(--a-gold)}
+.first-run[data-scene=on] input[type=checkbox]:checked::after{content:"";width:.34em;height:.7em;margin-top:-.16em;border:solid var(--a-gold-ink);border-width:0 .15em .15em 0;rotate:42deg}
+@media(max-width:699px){
+ .first-run.first-run.first-run[data-scene=on]::backdrop{background:linear-gradient(rgb(3 8 22/0) 30%,rgb(3 8 22/.5) 50%,rgb(3 8 22/.78) 72%)}
+ .first-run.first-run[data-scene=on] .first-pack{padding:3px 0;border:0;text-align:left;font-weight:500}
+ .first-run[data-scene=on][data-step=loading] .first-dot{width:1.5em;height:1.5em;margin:0}
+ .first-run.first-run[data-scene=on] .first-actions{gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
+ .first-run.first-run[data-scene=on] h2{font-size:calc(var(--a-u)*1.72)}
+ .first-run.first-run[data-scene=on] [data-first=intro]{font-size:var(--a-type)}
+ .first-run.first-run[data-scene=on] .first-actions button{min-height:var(--a-tap);padding-inline:1.25em}
+ .first-run.first-run[data-scene=on] .first-actions button:not(.primary){padding-inline:.7em}
+}
