@@ -40,7 +40,7 @@ dialog.pulse.prm[data-page=roll] {inset:0;width:100vw;height:100dvh;max-width:no
 /* The mark: where the eyes rest, near the camera at the top. */
 .prm-mark {position:absolute;top:calc(var(--prm-mark) + var(--prm-line)/2);left:max(calc(8*var(--a-px)),env(safe-area-inset-left));width:0;height:0;translate:0 -50%;border:calc(13*var(--a-px)) solid #0000;border-left-color:var(--a-gold);border-right-width:0;filter:drop-shadow(0 0 calc(8*var(--a-px)) #f1cc7499)}
 .prm-count {position:absolute;top:15%;left:50%;translate:-50% -50%;display:grid;place-items:center;width:calc(120*var(--a-px));height:calc(120*var(--a-px));border-radius:50%;background:#02060de6;border:calc(3*var(--a-px)) solid var(--a-gold);color:var(--a-gold);font:500 calc(62*var(--a-px))/1 var(--a-face);pointer-events:none}
-.prm-bar {position:absolute;inset:auto 0 0;display:grid;gap:calc(8*var(--a-px));padding:calc(60*var(--a-px)) calc(24*var(--a-px)) max(calc(18*var(--a-px)),env(safe-area-inset-bottom));background:linear-gradient(#02060d00,#02060df2 calc(56*var(--a-px)));pointer-events:none}
+.prm-bar {position:absolute;inset:auto 0 0;display:grid;gap:calc(8*var(--a-px));padding:calc(60*var(--a-px)) calc(24*var(--a-px)) max(calc(18*var(--a-px)),env(safe-area-inset-bottom));background:linear-gradient(#02060d00,#02060d calc(56*var(--a-px)));pointer-events:none}
 .prm-bar>* {pointer-events:auto}
 .prm-told {pointer-events:none}
 .prm-far {justify-self:center;width:min(100%,calc(1100*var(--a-px)));display:flex;align-items:center;gap:calc(16*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type);font-variant-numeric:tabular-nums;white-space:nowrap}

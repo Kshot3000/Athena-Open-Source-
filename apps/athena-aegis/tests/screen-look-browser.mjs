@@ -48,7 +48,7 @@ await say("What's on my screen?"); await page.waitForTimeout(400);
 assert.equal(asked.length, 3); assert.equal(await page.inputValue("#prompt"), "What's on my screen?"); assert.match(await page.textContent("body"), /may be locked or protected/);
 await context.close();
 
-for (const [label, options, status, words] of [["no photo file", DESKTOP, {}, /cannot see photos yet/], ["phone", PHONE, { vision: true }, /on a Windows PC/]]) {
+for (const [label, options, status, words] of [["no photo file", DESKTOP, {}, /brain I use can't see pictures/], ["phone", PHONE, { vision: true }, /on a Windows PC/]]) {
   const other = await app.open(options, { status }); refuse = "";
   assert.equal(await other.page.evaluate(() => document.querySelector("#look-screen").hidden), true, label);
   await other.say("What's on my screen?"); await other.page.waitForTimeout(400);

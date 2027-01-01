@@ -15,6 +15,7 @@ try {
   await Promise.all([["pc", DESKTOP], ["phone", PHONE]].flatMap(([size, options]) => Object.entries(TALKS).map(async ([name, talk]) => {
     const { context, errors, say, lastReply, shot, page } = await app.open({ ...options, locale: "en-US", timezoneId: "America/Chicago", reducedMotion: "reduce" });
     for (const [words, want] of talk) {
+      await page.waitForTimeout(500); // a list opens by itself a moment after its answer
       await page.evaluate(() => { for (const one of document.querySelectorAll("dialog[open]")) one.close(); });
       const count = await page.locator("#messages .message").count(); await say(words); await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1, count);
       assert.match((await lastReply()).trim(), want, words);
