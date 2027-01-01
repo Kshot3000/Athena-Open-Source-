@@ -438,7 +438,7 @@ chat | write a poem about autumn
 chat | write me a song about my dog Max
 chat | what would you do if you were me
 chat | I got the job!
-chat | my dog died yesterday
+chat/quick | my dog died yesterday
 quick | do you ever get tired
 quick | are you listening to me all the time
 quick | is my data private

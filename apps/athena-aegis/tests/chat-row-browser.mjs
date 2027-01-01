@@ -44,8 +44,8 @@ try {
   // The same by asking.
   await row("A trip to Rome").locator(".thread").click(); await page.fill("#prompt", "print this chat"); await page.press("#prompt", "Enter"); await page.waitForFunction(() => globalThis.printed.length === 2);
   await page.fill("#prompt", "rename this chat"); await page.press("#prompt", "Enter"); await page.waitForSelector(".thread-name"); await page.keyboard.type("Rome in winter"); await page.keyboard.press("Enter"); assert.ok((await rows()).includes("Rome in winter"));
-  await page.fill("#prompt", "pin this chat"); await page.press("#prompt", "Enter"); assert.deepEqual((await rows()).slice(0, 2).sort(), ["Rome in winter", "Sunday bread"]);
-  await page.fill("#prompt", "unpin this chat"); await page.press("#prompt", "Enter"); assert.equal((await rows())[0], "Sunday bread"); assert.equal(await said(), 2, "none of it became a message");
+  await page.fill("#prompt", "pin this chat"); await page.press("#prompt", "Enter"); await page.waitForSelector("#composer:not([data-sent])"); assert.deepEqual((await rows()).slice(0, 2).sort(), ["Rome in winter", "Sunday bread"]);
+  await page.fill("#prompt", "unpin this chat"); await page.press("#prompt", "Enter"); await page.waitForSelector("#composer:not([data-sent])"); assert.equal((await rows())[0], "Sunday bread"); assert.equal(await said(), 2, "none of it became a message");
 
   // Delete, with the way back, from the keyboard too.
   await row("Rome in winter").locator(".thread").focus(); await page.keyboard.press("Delete"); assert.ok(!(await rows()).includes("Rome in winter")); await page.keyboard.press("Enter"); assert.ok((await rows()).includes("Rome in winter"));

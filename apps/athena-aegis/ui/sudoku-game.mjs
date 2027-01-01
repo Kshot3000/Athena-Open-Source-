@@ -2,7 +2,8 @@
  * SUDOKU-1: a game of sudoku with no drawing: what stands on the board, the
  * small notes, taking back, and what is kept between visits.
  */
-import { LEVELS, PEERS, clashes, makePuzzle, nextStep, solve } from "./sudoku-logic.mjs";
+import { inSteps } from "./pieces.mjs";
+import { LEVELS, PEERS, clashes, makePuzzle, makingPuzzle, nextStep, solve } from "./sudoku-logic.mjs";
 
 export const SUDOKU_KEY = "athena.sudoku.v1";
 const UNDO = 200;
@@ -31,7 +32,9 @@ export function createSudoku({ storage, random = Math.random }) {
     const games = Object.fromEntries(LEVELS.filter(level => state.games[level]).map(level => { const { start, values, notes, hints, counted } = state.games[level]; return [level, { start: start.join(""), values: values.join(""), notes, hints, counted }]; }));
     try { storage?.setItem(SUDOKU_KEY, JSON.stringify({ v: 1, level: state.level, games, solved: state.solved })); } catch { /* full: the game goes on, and is not there tomorrow */ }
   };
-  const fresh = () => { const { start, full } = makePuzzle(state.level, random); state.games[state.level] = { start, full, values: [...start], notes: Array(81).fill(0), hints: 0, counted: false, back: [] }; save(); };
+  // AHEAD-1: a hard one takes a slow phone a second, so the next of each level is made while nobody waits for it.
+  const ahead = {};
+  const fresh = () => { const { start, full } = ahead[state.level] ?? makePuzzle(state.level, random); delete ahead[state.level]; state.games[state.level] = { start, full, values: [...start], notes: Array(81).fill(0), hints: 0, counted: false, back: [] }; save(); };
   const game = () => { if (!state.games[state.level]) fresh(); return state.games[state.level]; };
   const done = played => played.values.every((value, at) => value === played.full[at]);
   /** Remember how it was, change it, keep it. */
@@ -55,6 +58,8 @@ export function createSudoku({ storage, random = Math.random }) {
     get solved() { return LEVELS.reduce((sum, level) => sum + state.solved[level], 0); },
     choose(level) { if (LEVELS.includes(level)) { state.level = level; save(); } },
     another() { fresh(); },
+    /** Makes the next puzzle of every level, in pieces, for as long as `goOn` says. */
+    async prepare(goOn) { for (const level of ["hard", "medium", "easy"]) if (!ahead[level]) { const made = await inSteps(makingPuzzle(level, random), goOn); if (!made) return; ahead[level] ??= made; } },
     /** A number in a square, or as a small note; the same one again takes it out. @returns whether anything changed */
     write(at, number, note = false) {
       const played = game(); if (done(played) || !(at >= 0 && at < 81) || played.start[at] || !(number >= 1 && number <= 9)) return false;

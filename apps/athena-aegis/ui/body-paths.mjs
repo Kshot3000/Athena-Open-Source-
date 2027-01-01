@@ -4,24 +4,29 @@
  * of a tube, four journeys with their stops, and the questions of the quiz.
  * Pure: no drawing, no model, nothing online.
  */
+import { atOnce } from "./pieces.mjs";
 import { STOPS, findInBody, partsOf } from "./body-source.mjs";
 
 /** For each piece: the way it is long (`axis`), where it starts and ends along
  *  that way (`low`, `high`) and how many times longer than thick it is. */
-export function grainOf(body) {
+export const grainOf = body => atOnce(grainingOf(body));
+/** The same, with rests (pieces.mjs): a quarter of a second on a phone. */
+export function* grainingOf(body) {
   const { positions: p, part } = body, many = body.parts.length, sum = new Float64Array(many * 9), seen = new Uint32Array(many), out = [];
   for (let i = 0; i < part.length; i++) {
+    if (i % 8000 === 0) yield;
     const own = body.parts[part[i]], at = part[i] * 9, x = p[i * 3] - own.middle[0], y = p[i * 3 + 1] - own.middle[1], z = p[i * 3 + 2] - own.middle[2]; seen[part[i]]++;
     sum[at] += x; sum[at + 1] += y; sum[at + 2] += z; sum[at + 3] += x * x; sum[at + 4] += y * y; sum[at + 5] += z * z; sum[at + 6] += x * y; sum[at + 7] += x * z; sum[at + 8] += y * z;
   }
   for (const own of body.parts) {
+    if (own.id % 64 === 0) yield;
     const at = own.id * 9, n = Math.max(1, seen[own.id]), [mx, my, mz] = [sum[at] / n, sum[at + 1] / n, sum[at + 2] / n];
     const m = [sum[at + 3] / n - mx * mx, sum[at + 4] / n - my * my, sum[at + 5] / n - mz * mz, sum[at + 6] / n - mx * my, sum[at + 7] / n - mx * mz, sum[at + 8] / n - my * mz], all = m[0] + m[1] + m[2];
     let axis = own.to.map((a, k) => a - own.from[k] + 1e-6 * (k + 1)), long = 0;
     for (let turn = 0; turn < 40; turn++) { const [x, y, z] = axis, next = [m[0] * x + m[3] * y + m[4] * z, m[3] * x + m[1] * y + m[5] * z, m[4] * x + m[5] * y + m[2] * z], size = Math.hypot(...next); if (!(size > 1e-14)) break; long = size; axis = next.map(a => a / size); }
     const size = Math.hypot(...axis) || 1; axis = axis.map(a => a / size); out.push({ axis, low: Infinity, high: -Infinity, drawn: Math.sqrt(Math.max(1, long / Math.max(1e-12, (all - long) / 2))) });
   }
-  for (let i = 0; i < part.length; i++) { const own = out[part[i]], [x, y, z] = own.axis, at = p[i * 3] * x + p[i * 3 + 1] * y + p[i * 3 + 2] * z; if (at < own.low) own.low = at; if (at > own.high) own.high = at; }
+  for (let i = 0; i < part.length; i++) { if (i % 16000 === 0) yield; const own = out[part[i]], [x, y, z] = own.axis, at = p[i * 3] * x + p[i * 3 + 1] * y + p[i * 3 + 2] * z; if (at < own.low) own.low = at; if (at > own.high) own.high = at; }
   return out;
 }
 /** The middle line of a tube-shaped piece: the centres of `cuts` slices. */

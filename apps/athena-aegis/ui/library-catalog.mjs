@@ -5,6 +5,7 @@
  * read come first. The textbooks lie in a list of their own, with where they are.
  */
 import { plain } from "./book-source.mjs";
+import { PIECE, breath } from "./pieces.mjs";
 
 /** The kinds of books there are: `code` is what stands in the list, `words` how people say it. */
 export const KINDS = Object.freeze([
@@ -38,9 +39,6 @@ const CODES = Object.fromEntries(GROUPS.map(({ id }) => [id, KINDS.filter(kind =
 const codesOf = kind => CODES[kind] ?? KINDS.filter(each => each.id === kind).map(each => each.code);
 
 // 80,000 books in one go hold a phone still for a second. Read and prepared in short pieces, the page stays alive.
-const PIECE = 9;                    // milliseconds of work between two breaths
-const breath = () => new Promise(done => { if (!globalThis.MessageChannel || globalThis.document?.hidden) return setTimeout(done); const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); done(); }; port2.postMessage(0); });
-/** Does `work` for every item. @returns whether it came to the end, false once `goOn` says no */
 async function inPieces(list, work, goOn = () => true) {
   for (let i = 0, since = performance.now(); i < list.length; i++) {
     work(list[i], i);

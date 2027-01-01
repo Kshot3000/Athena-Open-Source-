@@ -116,3 +116,16 @@ With more than six entries over several days, each day is named once with its en
 dentist at 3". A bare hour is between seven in the morning and six in the
 evening. A meeting "at 9:30 today", said at ten, has begun: it is not written
 down for half past nine at night.
+
+## As it is in real life (TIMES-REAL-2, 2027-01-01)
+
+Entries are read by `ui/times-real.mjs` and talk about them by `ui/calendar-real.mjs`, both before the older readers.
+
+- **Putting it on**: "i work monday to friday 9 to 5, add it to my calendar", "im out of town next thursday through sunday, put it on my calendar", "add a flight on friday at 6:40am landing at 9:15", "add movie night friday at 7 and brunch sunday at 11", "book the 22nd for the plumber between 8 and 12".
+- **One day of something that comes back**: "yoga is on tuesday next week" moves that one day, "no yoga in february" takes that month out, "yoga ends in march" gives it an end. This only answers to a name that is on the calendar.
+- **Putting it right**: "actually its the 15th", "it's at 3 not 2", "can we do it at 1 instead", "change it to the 12th same time", "its in room 12", "make it one day longer", "add one more day", "make it until march 12".
+- **Asking**: "what days is yoga", "when do we get back", "how long is the trip", "what time do i work friday", "when is my next day off", "whats my first free evening this week", "do i have any conflicts this week", "show me march on my calendar". A day off can only be told when work is on the calendar, and she says so when it isn't.
+- "Open my calendar to june" opens the page on that date.
+- "From 12 to 2" is two hours in the afternoon. Bare hours before 8 are taken as afternoon or evening.
+
+Tests: `tests/times-real.test.mjs`, and `tests/times-real-browser.mjs` for the pages on a PC and a phone.
