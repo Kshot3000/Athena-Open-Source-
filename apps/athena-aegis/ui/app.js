@@ -7386,7 +7386,9 @@ async function sendMessage(options={}){
     info(photoBlind(state.model));return;
   }
   // A taught task answers the question it was taught with.
-  const question=task?task.ask:toList?toList.ask:toWord||toCook||content;
+  // IT-IS-1: "how far is it", after "tell me about the moon", goes to her model with its word put in. The screen keeps what was written.
+  const alone=language==="en"&&!about&&!photo&&!t.document,meantIt=alone?answers.here?.withTopic(content,baseMessages.filter(m=>m.role==="user").map(m=>m.content)):"";
+  const question=task?task.ask:toList?toList.ask:toWord||toCook||meantIt||content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant"&&m.content!==DRAWING_KEPT)?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
@@ -7414,6 +7416,8 @@ async function sendMessage(options={}){
   const listed=task||about||toList||toWord||toCook?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
+  // PLANETS-TOLD-1: what is true of the moon goes along when she tells about it.
+  const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner's question:\n"+question;
   if(about)forModel=forPicked(question,about.text,about);
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.

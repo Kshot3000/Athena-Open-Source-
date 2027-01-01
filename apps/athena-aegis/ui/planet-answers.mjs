@@ -1,0 +1,116 @@
+/**
+ * PLANETS-TOLD-1: the moon, the sun and the planets, asked in plain talk.
+ *
+ * The real 4B on a PC, 2027-01-01: the moon is "roughly the same size as our planet". The Solar system page knows better, and
+ * only its own follow-ups could ask it. Here the same figures (solar-source.mjs, NASA) answer a plain question, in miles and in
+ * kilometers, and go along as facts when her model tells more. No model, no DOM.
+ */
+import { BODIES, PLANETS, bodyById, distanceAU, lightTime, the, AU_KM } from "./solar-source.mjs";
+import { withTopic } from "./it-is.mjs";
+
+const NAMES = BODIES.map(b => b.id).join("|"), count = n => Math.round(n).toLocaleString("en-US");
+const start = text => text[0].toUpperCase() + text.slice(1);
+const round = n => { const step = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 2); return Math.round(n / step) * step; };
+const big = n => n >= 1e9 ? `${Number((n / 1e9).toFixed(2))} billion` : n >= 1e6 ? `${Number((n / 1e6).toPrecision(3))} million` : count(round(n));
+const both = km => `${big(km / 1.609344)} miles (${big(km)} km)`;
+/** "430 °C by day" as "805 °F (430 °C) by day". */
+const heat = b => b.heat.replace(/(−?)([\d,]+) °C/g, (_, minus, digits) => { const c = Number(digits.replace(",", "")) * (minus ? -1 : 1), f = c * 9 / 5 + 32, step = Math.abs(f) > 1000 ? 100 : Math.abs(f) > 100 ? 5 : 1, near = Math.round(f / step) * step; return `${near < 0 ? "−" : ""}${count(Math.abs(near))} °F (${minus}${digits} °C)`; });
+const wide = b => { const times = b.km / 6371; return b.id === "earth" ? "" : times >= 1.15 ? `${times < 10 ? times.toFixed(1) : Math.round(times)} times as wide as the Earth` : times > 0.9 ? "nearly as wide as the Earth" : times > .45 ? "about half as wide as the Earth" : times > .3 ? `a little over a third as wide as the Earth` : times > .24 ? "about a quarter as wide as the Earth" : `about ${Math.round(times * 100)} percent as wide as the Earth`; };
+const size = b => `${both(b.km * 2)} across${wide(b) ? `, ${wide(b)}` : ""}`;
+const away = (b, now) => distanceAU(b.id, "earth", now) * AU_KM;
+const moons = b => b.moons === "none" ? "no moons" : b.moons === "one" ? "one moon" : /^two, /.test(b.moons) ? b.moons.replace("two,", "two moons,") : /known$/.test(b.moons) ? b.moons.replace("known", "known moons") : `${b.moons} moons`;
+
+const AGE = { sun: "about 4.6 billion years old", moon: "about 4.5 billion years old, only a little younger than the Earth" };
+const PULL = { moon: 1 / 6, mars: .38, mercury: .38, venus: .9, jupiter: 2.5, saturn: 1.07, uranus: .89, neptune: 1.14, pluto: .06, sun: 28 };
+const TRIP = {
+  moon: "About three days. That is how long the Apollo crews took.", mars: "About seven months, the way spacecraft fly today. They can set out only every 26 months, when the two planets stand right for it.",
+  venus: "About four months for a spacecraft.", mercury: "Several years, although it is not that far. A spacecraft has to lose a lot of speed to stay there: the first one to circle it took six and a half years.",
+  jupiter: "About five to six years for a spacecraft that stays there. One that only flew past made it in under two.", saturn: "About seven years. That is how long the Cassini spacecraft took.",
+  uranus: "Eight and a half years. Only one spacecraft has ever been there, Voyager 2.", neptune: "Twelve years. Only one spacecraft has ever been there, Voyager 2.", pluto: "Nine and a half years. That is how long New Horizons took.",
+  sun: "No one can land there, but a spacecraft, the Parker Solar Probe, flew close by after about three months.",
+};
+const WATER = { mars: "Yes, as ice, at its poles and under the ground. Long ago it had rivers and lakes. Today its air is too thin for water to stay liquid.", moon: "Yes, a little, as ice in deep craters near its poles where the sun never shines. There are no lakes or rivers.", venus: "No. It is far too hot, only a trace of steam is left in its air.", europa: "Very likely a whole ocean of it, under the ice.", mercury: "A little ice, in craters near its poles that never see the sun.", jupiter: "No seas, only some water vapor in its clouds.", pluto: "Yes, frozen as hard as rock." };
+const AIR = { moon: "No. The moon has no air to breathe.", mars: "No. Its air is very thin and almost all carbon dioxide. You would need a space suit.", venus: "No. Its air is almost all carbon dioxide, hot enough to melt lead, and it presses 90 times as hard as ours.", mercury: "No. It has almost no air at all." };
+const LIFE = { mars: "None has been found so far. Mars was warmer and wetter long ago, so rovers are looking for traces of tiny living things from back then.", moon: "No. Nothing lives there: it has no air and no liquid water.", venus: "None has been found. The ground is hot enough to melt lead.", europa: "Nobody knows yet. Its hidden ocean is one of the best places to look." };
+const RINGS = { saturn: "Yes, the brightest there are. They are mostly water ice.", jupiter: "Yes, but they are thin and dark, so they are very hard to see.", uranus: "Yes, 13 narrow, dark ones are known.", neptune: "Yes, a few faint ones." };
+
+/** Forms with IT in them: [what is asked, the answer about `b`]. */
+const ABOUT = [
+  ["how (?:big|large|wide) is IT|what(?:s| is) the (?:size|diameter) of IT|what size is IT", b => `${start(the(b))} is ${size(b)}.`],
+  ["is IT (bigger|larger|smaller) than (?:the )?(?:planet )?(OTHER)", (b, now, [more, id]) => { const o = bodyById(id); if (o === b) return ""; const larger = b.km > o.km, times = Math.max(b.km, o.km) / Math.min(b.km, o.km), word = (more === "smaller") !== larger ? "Yes" : "No"; return `${word}. ${start(the(larger ? b : o))} is ${times < 1.15 ? "a little wider than" : `${times < 10 ? times.toFixed(1).replace(".0", "") : Math.round(times)} times as wide as`} ${the(larger ? o : b)}.`; }],
+  ["how far(?: away)? is IT from the sun", b => b.id === "sun" ? "" : `${start(the(b))} is ${both(distanceAU(b.of ?? b.id, "sun", new Date()) * AU_KM)} from the Sun right now.`],
+  ["how far(?: away)? is IT(?: away)?(?: from (?:here|us|(?:the )?earth))?|how (?:far|many miles)(?: away)? (?:is it )?to IT|how many miles(?: away)? is IT|what(?:s| is) the distance to IT|how close is IT", (b, now) => b.id === "earth" ? "" : b.id === "moon" ? `The Moon is about ${both(away(b, now))} from us today. On average it is 239,000 miles.` : `${start(the(b))} is about ${both(away(b, now))} from us ${b.id === "sun" ? "today" : "right now"}. ${b.id === "sun" ? "" : "That changes as both planets go around the Sun. "}Its light takes ${lightTime(distanceAU(b.id, "earth", now))} to get here.`.replace("both planets go", b.kind === "planet" ? "both planets go" : "we go")],
+  ["how old is IT", b => `${start(the(b))} is ${AGE[b.id] ?? "about 4.5 billion years old"}.`],
+  ["how (?:hot|cold|warm) is IT|how (?:hot|cold) does IT get|how (?:hot|cold|warm) is it on IT|what(?:s| is) the temperature (?:on|of) IT|is IT (?:hot|cold)", b => `The temperature on ${the(b)}: ${heat(b)}.`],
+  ["how many moons does IT have|does IT have (?:any |a )?moons?", b => b.moons ? `${start(the(b))} has ${moons(b)}.` : ""],
+  ["does IT have rings|how many rings does IT have", b => b.kind === "star" || b.kind === "moon" ? "" : `${RINGS[b.id] ?? "No. Jupiter, Saturn, Uranus and Neptune have rings."}`],
+  ["how long is (?:a|one) year on IT|how long does (?:it take IT|IT take) to (?:go|orbit|get|travel) (?:around )?the sun", b => b.year && !b.of ? `One year on ${the(b)} lasts ${b.year}.` : ""],
+  ["how long is (?:a|one) day on IT", b => b.day && b.id !== "sun" ? `One day on ${the(b)} lasts ${b.day}.` : ""],
+  ["how long (?:does|would|will) it take (?:(?:us|me|you|a rocket|a spaceship|a spacecraft|astronauts) )?to (?:get|fly|go|travel) to IT|how long (?:is the (?:trip|flight)|does it take) to IT", b => TRIP[b.id] ?? ""],
+  ["is there (?:any )?water on IT|does IT have (?:any )?water", b => WATER[b.id] ?? ""],
+  ["is there (?:any )?(?:air|oxygen) on IT|does IT have (?:any )?(?:air|oxygen)|(?:can|could) (?:you|we|i|people|humans) breathe on IT", b => AIR[b.id] ?? ""],
+  ["is there (?:any )?life on IT|does (?:anything|anyone|anybody) live on IT|are there (?:any )?aliens on IT", b => LIFE[b.id] ?? ""],
+  ["(?:has|have) (?:anyone|anybody|people|humans|someone|a person) (?:ever )?(?:been|walked|landed|gone)(?: on| to)+ IT", b => b.id === "moon" ? "Yes, twelve people, between 1969 and 1972. Neil Armstrong was the first." : b.id === "earth" || b.id === "sun" ? "" : `No, only robots and spacecraft. The Moon is the only other place people have walked on.`],
+  ["how (?:much|heavy) (?:would|will|do) i (?:weigh|be) on IT", (b, now, _, weight) => !PULL[b.id] ? "" : `${weight ? `About ${count(weight[0] * PULL[b.id])} ${weight[1]}. T` : "T"}hings on ${the(b)} weigh ${b.id === "moon" ? "a sixth of" : `about ${PULL[b.id] >= 1 ? `${PULL[b.id]} times` : `${Math.round(PULL[b.id] * 100)} percent of`}`} what they weigh here.${weight ? "" : ` 150 pounds here is ${count(150 * PULL[b.id])} there.`}`],
+  ["is IT a (planet|star)", (b, now, [kind]) => b.id === "pluto" ? "Since 2006 it has been called a dwarf planet: it is round and goes around the Sun, but it has not cleared other bodies out of its path." : b.id === "moon" ? "No, it is the Earth's moon: it goes around the Earth, not around the Sun on its own." : b.kind === kind ? `Yes, ${the(b)} is a ${kind}${b.of ? ` of ${bodyById(b.of).name}` : ""}.` : `No, ${the(b)} is a ${b.kind}${b.of ? `. It goes around ${bodyById(b.of).name}` : ""}.`],
+];
+const P = "(?:what|which)(?:s| is)? (?:the )?(?:planets? )?(?:is |in (?:the|our) solar system is )?(?:the )?", OWN = "(?: planet)?(?: (?:is it|in (?:the|our) solar system|of (?:all|them all)))?";
+const PLAIN = [
+  [`${P}(?:biggest|largest)${OWN}`, () => `Jupiter. It is ${size(bodyById("jupiter"))}.`], [`${P}(?:smallest|tiniest)${OWN}`, () => `Mercury. It is ${size(bodyById("mercury"))}.`],
+  [`${P}hottest${OWN}`, () => `Venus, at ${heat(bodyById("venus"))}. Mercury is closer to the Sun, but the thick clouds on Venus hold the heat.`],
+  [`${P}coldest${OWN}`, () => "Uranus has the lowest temperature ever measured on a planet, −371 °F (−224 °C). Neptune, farther out, is about as cold."],
+  [`${P}(?:closest|nearest) (?:planet )?to the sun|(?:what|which) planet is (?:closest|nearest) to the sun`, () => "Mercury. It goes around the Sun in only 88 days."],
+  [`${P}(?:farthest|furthest) (?:planet )?from the sun|(?:what|which) planet is (?:farthest|furthest) from the sun`, () => "Neptune. One trip around the Sun takes it 165 years. Pluto goes farther out, but it is a dwarf planet."],
+  [`${P}(?:closest|nearest) (?:planet )?to (?:us|(?:the )?earth)|(?:what|which) planet is (?:closest|nearest) to (?:us|(?:the )?earth)`, now => { const near = PLANETS.filter(p => p.id !== "earth" && p.kind === "planet").map(p => [away(p, now), p]).sort((a, b) => a[0] - b[0])[0]; return `Right now it is ${near[1].name}, ${both(near[0])} away. No planet comes closer than Venus at its closest.`; }],
+  ["(?:what|which) planet has the most moons", () => `Saturn, with ${bodyById("saturn").moons}.`], ["(?:what|which) planets? (?:has|have) rings", () => "Jupiter, Saturn, Uranus and Neptune. Only Saturn's are easy to see."],
+  ["(?:what|which) planet is (?:called |known as )?the red planet|(?:what|which) is the red planet", () => "Mars. Iron in its dust makes it red, much like rust."],
+  ["how many planets are (?:there|in (?:the|our) solar system)(?: in (?:the|our) solar system)?|(?:what are|name)(?: all)?(?: of)? the planets(?: in order)?(?: from the sun)?|what(?:s| is) the order of the planets(?: from the sun)?|what order are the planets in", () => "Eight. From the Sun outward: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune."],
+  ["who (?:was|is)(?: the)? first (?:(?:man|person|human|astronaut) )?(?:to (?:walk|step|land|be|set foot) )?on the moon|who (?:walked|landed|stepped) on the moon first|who (?:first )?(?:walked|landed|stepped) on the moon", () => "Neil Armstrong, on July 20, 1969. Buzz Aldrin followed about 20 minutes later, while Michael Collins stayed in orbit around the Moon."],
+  ["when did (?:we|people|they|humans|man|neil armstrong|the us|america|apollo 11)(?: first)? (?:land|walk|step)(?: first)? on the moon|when was the(?: first)? moon landing|what year (?:was the(?: first)? moon landing|did (?:we|they|man) land on the moon)", () => "On July 20, 1969, with Apollo 11."],
+  ["how many people (?:have )?(?:ever )?(?:walked|been|landed|stood) on the moon|how many people have (?:walked|been|landed) on the moon", () => "Twelve, all between 1969 and 1972."],
+  ["(?:what|which)(?:s| is)? the (?:closest|nearest) star(?: to (?:us|(?:the )?earth))?", () => "The Sun. The next one is Proxima Centauri. Its light takes a little over four years to reach us."],
+  ["how fast (?:is light|does light (?:travel|go|move))|what(?:s| is) the speed of light", () => "About 186,000 miles a second (300,000 km). It gets from the Moon to us in 1.3 seconds and from the Sun in about 8 minutes."],
+  [`${P}(?:biggest|largest) moon${OWN}`, () => "Ganymede, a moon of Jupiter. It is wider than the planet Mercury."],
+];
+const flat = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim()
+  .replace(/^(?:(?:hey|hi|ok|okay|so|and|but|wait|um|wow|cool|well|now|please|athena|can you tell me|could you tell me|tell me|do you know|i wonder|quick question|my (?:son|daughter|kid|grandson|granddaughter) (?:asks|asked|wants to know)) )+/, "").replace(/(?: (?:please|athena|right now|now|today|exactly|actually|anyway|really|though|again))+$/, "");
+const whole = form => new RegExp(`^(?:${form})$`);
+const ready = new Map();
+const match = (form, said) => { if (!ready.has(form)) ready.set(form, whole(form)); return ready.get(form).exec(said); };
+// Not the car, the candy, the god, the dog or the metal in a thermometer.
+const BODY = new RegExp(`\\b(${NAMES})\\b`);
+
+/** "How long would it take to get there", "is there water on it", after a line about one of them. */
+function onIt(said, earlier) {
+  if (!/\b(?:it|there)\b/.test(said)) return said;
+  for (const line of earlier.slice(-3).reverse()) {
+    const before = flat(line), id = BODY.exec(before)?.[1];
+    if (id) return planetAnswer(line) || planetFacts(line) ? said.replace(/\bto get there$/, "to get to it").replace(/\bon there$|\bthere$/, "on it").replace(/^((?:is|are) there (?:any )?\w+)$/, "$1 on it").replace(/\bit\b(?!.*\bit\b)/, id) : said;
+    if (!/\b(?:it|there)\b/.test(before)) return said;
+  }
+  return said;
+}
+/** The answer to a plain question about the sun, the moon or a planet, or "". `earlier` are the owner's own lines, oldest first. */
+export function planetAnswer(text, earlier = [], now = new Date()) {
+  const raw = String(text ?? ""); if (!raw || raw.length > 140) return "";
+  let said = flat(raw), weight = null;
+  const heavy = /^(?:if )?i weigh (?:about )?(\d{2,3}) ?(pounds|lbs?|kg|kilos?|kilograms)? ?(?:and |then |so )?/.exec(said); if (heavy) { said = said.slice(heavy[0].length).replace(/^(?:what|how much) (?:is that|would that be) on /, "how much would i weigh on "); weight = [Number(heavy[1]), /^k/.test(heavy[2] ?? "") ? "kg" : "pounds"]; }
+  if (said.length < 9 || !/^(?:how|whats?|which|who|when|is|does|do|has|have|can|could|are|name)\b/.test(said)) return "";
+  if (!BODY.test(said)) said = flat(withTopic(said, earlier)) || onIt(said, earlier);
+  if (/\b(?:planets?|moon|star|light|solar)\b/.test(said)) for (const [form, tell] of PLAIN) if (match(form, said)) return tell(now);
+  const id = BODY.exec(said.replace(/ (?:bigger|larger|smaller) than .*/, ""))?.[1]; if (!id) return "";
+  const b = bodyById(id);
+  for (const [form, tell] of ABOUT) { const hit = match(form.replaceAll("IT", `(?:the )?(?:planet )?${id}`).replaceAll("OTHER", NAMES), said); if (hit) return tell(b, now, hit.slice(1), weight); }
+  return "";
+}
+
+const WIDE_ASK = /^(?:tell me (?:\w+ ){0,3}about|what do you know about|what (?:is|are)|whats|describe|explain|teach me (?:\w+ )?about|talk to me about|(?:\w+ ){0,3}(?:facts?|report) (?:about|on)|why (?:is|does|do|are) (?:the )?(?:moon|sun|mars|venus|mercury|jupiter|saturn|uranus|neptune|pluto)|i(?: just)? saw|have you heard of)\b/;
+const OTHERWISE = /\b(?:bars?|candy|chocolate|car|cars|god|goddess|roman|greek|williams|thermometer|poison\w*|fish|fever|bruno|disney|dog|sunburn|sun(?:burn|screen)|full moon|honey ?moon|eclipse|zodiac|sign|retrograde|horoscope|used|story|poem|song|cat|kids?)\b/;
+/** What is true of the one she is asked to tell about, for her model, or "". */
+export function planetFacts(question, now = new Date()) {
+  const said = flat(question), whole = String(question ?? "").toLowerCase().replace(/['’]/g, "").replace(/^(?:hey |ok |athena |please |can you |could you )+/, "");
+  if (said.length > 120 || !(WIDE_ASK.test(said) || WIDE_ASK.test(whole)) || OTHERWISE.test(said)) return "";
+  const id = BODY.exec(said)?.[1]; if (!id || id === "earth" && !/\b(?:planet|the) earth$|\babout (?:the )?earth$/.test(said) || id === "sun" && !/\bthe sun\b/.test(said)) return "";
+  const b = bodyById(id), rows = [`${size(b)}`, id === "earth" ? "" : `${both(away(b, now))} from Earth ${id === "moon" ? "" : "right now"}`.trim(), b.year ? `${b.of ? `goes around ${bodyById(b.of).name} in ${b.year.replace(/ around .*/, "")}` : `a year lasts ${b.year}`}` : "", b.day ? `${id === "sun" ? "turns in" : "a day lasts"} ${b.day}` : "", heat(b), b.moons ? `has ${moons(b)}` : "", AGE[id] ?? "about 4.5 billion years old"];
+  return `True facts about ${the(b)}: ${rows.filter(Boolean).join("; ")}. ${b.tell.replace("22 kilometres", "14 miles (22 km)").replace("10 metres", "30 feet (10 m)")}`;
+}
