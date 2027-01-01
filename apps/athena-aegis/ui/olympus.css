@@ -107,7 +107,6 @@
 #search-dialog>*{flex:none}
 #search-dialog .dialog-head{align-items:center;margin-bottom:var(--a-gap-3)}
 #search-dialog .dialog-head :is(h2,button){margin-block:0}
-#search-dialog #session-new{margin-left:auto}#search-dialog #search-close{margin-left:0}
 #search-dialog .search-result:focus-visible{outline-offset:-2px}
 #search-dialog #search-status{margin:var(--a-gap-3) 0 0;font-size:var(--a-type-small);color:var(--a-ink-3)}
 #search-dialog .search-results{flex:1 1 auto;min-height:0;overflow:auto;display:block;margin:var(--a-gap-2) calc(var(--a-gap-3)*-1) 0;padding:0 0 var(--a-gap-1)}
