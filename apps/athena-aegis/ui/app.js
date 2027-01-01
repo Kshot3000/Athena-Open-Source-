@@ -169,7 +169,7 @@ import { tellMeeting } from "./meeting-told.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords, within } from "./calendar-source.mjs";
-import { about as aboutEvents, aboutReply, edgeReply, hourReply, nextAbout, parseCalendarAsk, slotsReply, startsAt } from "./calendar-talk.mjs";
+import { about as aboutEvents, aboutReply, edgeReply, hourReply, nextAbout, nextOfAll, lastTimeReply, parseCalendarAsk, parseLastTime, slotsReply, startsAt } from "./calendar-talk.mjs";
 import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryAsk } from "./calendar-add.mjs";
 import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
 import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } from "./calendar-change.mjs";
@@ -190,7 +190,7 @@ import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
 import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
-import { answerResumeTalk, parseResumeTalk, tellResume, tellsResume } from "./resume-talk.mjs";
+import { answerResumeTalk, askResume, parseResumeTalk, tellResume, tellsResume } from "./resume-talk.mjs";
 import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createFlash } from "./flash-store.mjs";
@@ -213,7 +213,7 @@ import { metronomeAnswer, parseMetronomeRequest } from "./metronome-source.mjs";
 import { kidsAnswer, parseKidsRequest } from "./kids-source.mjs";
 import { codingAnswer, parseCodingRequest } from "./coding-source.mjs";
 import { isBook } from "./book-file.mjs";
-import { bookAnswer, parseBookRequest } from "./book-source.mjs";
+import { askBook, bookAnswer, parseBookRequest } from "./book-source.mjs";
 import { createBookFiles, createShelf } from "./book-shelf.mjs";
 import { createKeptWork, createWorkFiles } from "./kept-work.mjs";
 import { createBooks } from "./book-view.mjs";
@@ -221,7 +221,7 @@ import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
 import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
-import { answerFamilyTalk, parseFamilyTalk } from "./family-talk.mjs";
+import { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs";
 import { createFamily } from "./family-tree.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
@@ -5873,7 +5873,7 @@ async function calendarReply(request,message){
   if(request.do==="free")return freeReply(all,request.span,now,request.busy)+missed;
   // CAL-TALK-1: when, where, how long, the first of a day, and the hours nothing takes.
   if(request.do==="slots")return slotsReply(all,request.span,now)+missed;
-  if(request.do==="edge")return edgeReply(all,request.span,request.last,now)+missed;
+  if(request.do==="edge")return edgeReply(all,request.span,request.last,now,request.all?dayRows(request.span,now):null)+missed;
   // CAL-HOUR-1: "my 3pm", when nothing starts then: what does, and a reminder that stands at that hour.
   const noHour=()=>{const {say,event}=hourReply(all,request,now),note=state.reminders.map(r=>({text:r.text,start:new Date(r.due)})).find(r=>r.start>now&&startsAt(r,request.at)&&(request.day?dayName(r.start,now)===dayName(request.day,now):/^to/.test(dayName(r.start,now))));if(event?.source==="own")calendarAbout.set(message,event.id);return `${say}${note?` There is a reminder ${dayName(note.start,now)} at that hour: ${note.text}.`:""}${missed}`;};
   if(request.do==="about"){const found=aboutEvents(all,request.what,now,request.day,request.span,request.at);if(!found.length&&request.at)return noHour();if(found[0]?.source==="own"&&found.every(e=>e.id===found[0].id))calendarAbout.set(message,found[0].id);return aboutReply(found,request,now)+missed;}
@@ -5885,6 +5885,8 @@ async function calendarReply(request,message){
     calendarBacks.set(message,{kind:"drop",event:mine[0],rows:difference(rows,book.own),notes:difference(notes,state.reminders),...(mine.length>1?{many:mine.length}:{})});
     return `${mine.length>1?`${mine.length===2?"Both":`All ${mine.length}`} are`:`${mine[0].title} is`} off your calendar ${request.span.label}.${stay}`;
   }
+  if(request.do==="lasttime")return lastTimeReply(request.event,now)+missed;
+  if(request.do==="next"&&request.any){const week={from:now,to:new Date(+now+7*864e5)};return nextOfAll(all,dayRows(week,now),childHere?[]:billsDue(bills,week,now,LOCALE),now)+missed;}
   if(request.do==="next")return (request.tell?nextAbout(all,now,request.tell):nextReply(all,now))+missed;
   // The days of a row are one thing here: the next of them stands for it.
   const found=(request.event?[request.event]:request.do!=="find"&&!request.all?aboutEvents(all,request.what,now,request.day,request.span,request.at):findEvents(all,request.what,now,request.day)).filter((e,i,them)=>e.source!=="own"||them.findIndex(other=>other.id===e.id)===i),name=request.what||dayName(request.day??now,now);
@@ -6576,6 +6578,8 @@ async function sendMessage(options={}){
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){const was=resume.begun,filled=resumeWish.facts?tellResume(resumeWish.facts,resume,{owner:ownerNameFromNotes(state.memory)??""}):null;answerLocally(rt,content,filled?.text??resumeAnswer(resumeWish,{begun:was}),"resume",options);resumeLately.set(rt.messages.at(-1),filled?.lately??{});resumeView.open(resumeWish);return;}}
   const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
+  // "How long did I work at the food bank", in a new chat: it stands on the resume.
+  const resumeAsk=resumeFree&&resume.begun?askResume(said,resume.now):null;if(resumeAsk){const rt=current();if(rt){answerLocally(rt,content,resumeAsk,"resume",options);resumeLately.set(rt.messages.at(-1),resumeNow??{});return;}}
   // "My name is John and I worked at Home Depot for 5 years": more than one thing in a breath.
   const resumeTold=resumeFree?parseResumeTalk(spelled,resume.now,resumeNow)??parseResumeTalk(typed,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
   if(resumeTold){const rt=current();if(rt){
@@ -6602,6 +6606,8 @@ async function sendMessage(options={}){
     if(told.open)flashView.open(told.open,source);else flashView.refresh();return;}}
   // FAMILY-TALK-1: "my mom is Linda Cole" and "she was born in 1950" are about the tree while it is open, or right after she spoke of it.
   const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null;
+  // "How old is my grandmother", in a new chat: the tree knows, when it holds her.
+  const familyAsk=familyFree&&family.size&&!familyNow?askFamily(said,family,{locale:LOCALE}):null;if(familyAsk){const ft=current();if(ft){answerLocally(ft,content,familyAsk.text,"family",options);familyLately.set(ft.messages.at(-1),{person:familyAsk.person});return;}}
   const familyWish=familyFree?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
   const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?null:familyNow&&(parseFamilyTalk(spelled,family,familyNow)??parseFamilyTalk(typed,family,familyNow));
   if(familyTold||familyWish){const ft=current();if(ft){
@@ -6680,6 +6686,7 @@ async function sendMessage(options={}){
   if(codingWish){const bt=current();if(bt){answerLocally(bt,content,codingAnswer(codingWish),"coding",options);void codingView.open(codingWish);return;}}
   const kidsWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseKidsRequest(said)??parseKidsRequest(content):null;
   if(kidsWish){const kt=current();if(kt){answerLocally(kt,content,kidsAnswer(kidsWish),"kids",options);kidsView.open(kidsWish);return;}}
+  const bookAsk=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?askBook(said,books.last()):"";if(bookAsk){const bt=current();if(bt){answerLocally(bt,content,bookAsk,"books",options);return;}}
   const bookWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBookRequest(said,books.titles())??parseBookRequest(content,books.titles()):null;
   if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);if(bookWish.action!=="shelf")viewLately.set(bt.messages.at(-1),{read:true,id:bookWish.id});void books.open(bookWish);return;}}
   const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
@@ -6812,7 +6819,9 @@ async function sendMessage(options={}){
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
-  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:calendarAnswer(said)??parseCalendarAsk(said,new Date(),book.events())??parseChangeAsk(said,new Date(),book.events(),calendarLately())??parseEntryAsk(said,new Date()))??parseCalendarRequest(said,new Date()):null;
+  // "What do I have to do next", in the middle of a recipe or a repair she explains, is about that.
+  const outOfTheBlue=ask=>ask?.any&&current()?.messages.at(-1)?.role==="assistant"&&!current().messages.at(-1).source?null:ask;
+  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:calendarAnswer(said)??parseLastTime(said,book.events)??outOfTheBlue(parseCalendarAsk(said,new Date(),book.events()))??parseChangeAsk(said,new Date(),book.events(),calendarLately())??parseEntryAsk(said,new Date()))??parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
@@ -6991,7 +7000,7 @@ async function sendMessage(options={}){
   if(chessRequest){const ct=current();if(ct){await handleChessRequest(chessRequest,content,ct,options);return;}}
   // PAST-ASKS-1: what was asked before, from the chats on this device.
   const pastAsk=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePastAsk(said):null;
-  if(pastAsk!==null){const pt=current();if(pt){answerLocally(pt,content,pastReply(pastAsk,state.threads,{now:new Date(),current:pt.id,kept:state.keepConversations,private:m=>!!m.care||parsePastAsk(m.content)!==null||!!careNeeded(m.content)||screenInput(m.content).length>0}),undefined,options);return;}}
+  if(pastAsk!==null){const pt=current(),past=pt&&pastReply(pastAsk,state.threads,{now:new Date(),current:pt.id,kept:state.keepConversations,private:m=>!!m.care||parsePastAsk(m.content)!==null||!!careNeeded(m.content)||screenInput(m.content).length>0});if(past){answerLocally(pt,content,past,undefined,options);return;}}
   // ANSWER-DOC-1: what she just wrote, as a Word document.
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsDocument(said)){const dt=current();if(dt&&handleDocumentRequest(content,dt,options))return;}
   const servings=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?asksForServings(said):null;
@@ -8457,7 +8466,7 @@ void dressPages(document);
 setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
-  parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
+  parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,

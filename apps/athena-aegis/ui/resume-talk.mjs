@@ -170,6 +170,15 @@ export function answerResumeTalk(wish, store, { owner = "", lately = null } = {}
 /** RESUME-TOLD-1: everything told with the wish itself: "my name is Ana Lopez, I worked at Target from 2019 to 2023 and I speak Spanish". What fits nowhere is said back, never lost quietly. */
 const factsIn = facts => flat(facts).replace(/[.!\s]+$/, "").split(/(?:[,;]|[.!](?= ))?\s+(?:and |also |then )*(?=(?:i|i'm|i've|my|we) )|[.;!] +/i).map(part => part.replace(/^(?:and|also|then) /i, "").trim()).filter(Boolean), TOLD = ["lines", "about", "list", "job", "role", "when", "did", "school"];
 /** Whether anything in these words belongs on a resume. */
+/** "How long did I work at the food bank", "what's the phone number on my resume": read off it, or null. */
+const ON_IT = new RegExp(`^(?:what(?:'s| is)?|which) (?:the |my )?(${Object.values(FIELDS).join("|")})(?: (?:is|do i have))?(?: (?:on|in))? (?:my|the) (?:r[ée]sum[ée]|cv)$`, "i"), AT_WORK = /^(how long|when|from when|what years?) (?:did i work|was i|have i (?:been|worked)|did i start|did i leave) (?:(?:working |employed )?(?:at|for|with) )?(?:the )?(.{3,60})$/i, WORK_AS = /^what (?:was|is) my (?:job|job title|title|role|position) at (?:the )?(.{3,60})$/i;
+export function askResume(content, resume) {
+  if (!Array.isArray(resume?.jobs)) return null; const text = flat(content).replace(START, "").replace(END, "").replace(/\?$/, ""); let m;
+  if ((m = ON_IT.exec(text))) { const field = Object.keys(FIELDS).find(key => new RegExp(`^(?:${FIELDS[key]})$`, "i").test(m[1])), value = resume[field]?.trim(); return value ? `Your resume says ${value}.` : `There is no ${m[1].toLowerCase()} on your resume yet.`; }
+  const asked = (m = AT_WORK.exec(text))?.[2] ?? (m = WORK_AS.exec(text))?.[1]; if (!asked) return null; const fits = one => one.at.trim() && ` ${flat(one.at).toLowerCase()} `.replace(/[^\p{L}\d]+/gu, " ").includes(` ${asked.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim()} `), jobs = resume.jobs.filter(fits); if (!jobs.length) return null;
+  const long = ({ when }) => { const [from, to = /present/i.test(when) ? String(new Date().getFullYear()) : ""] = when.match(/(?:19|20)\d\d/g) ?? []; return from && to && to > from ? `about ${to - from} year${to - from === 1 ? "" : "s"}` : ""; };
+  const rows = jobs.map(one => [jobLine(one), /^how long/i.test(text) && long(one)].filter(Boolean).join(", ")); return rows.length > 1 ? `On your resume:\n\n${rows.map(row => `- ${row}`).join("\n")}` : `On your resume: ${rows[0]}.`;
+}
 export const tellsResume = facts => factsIn(facts).some(part => TOLD.includes(parseResumeTalk(part, { jobs: [], schools: [] }, {})?.do));
 export function tellResume(facts, store, { owner = "" } = {}) {
   const parts = factsIn(facts), lost = [], was = store.now; let lately = {}, done = 0;

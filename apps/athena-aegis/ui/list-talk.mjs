@@ -7,6 +7,7 @@
  */
 import { flat, noAmount, sameThing, splitItems, stems } from "./list-words.mjs";
 import { isGrocery } from "./list-aisles.mjs";
+import { withoutPeriod } from "./track-words.mjs";
 
 const SHOPPING = "shopping", TODO = "todo";
 const NUMBER = "(?:\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a dozen|half a dozen|two dozen|a couple(?: of)?)";
@@ -40,6 +41,8 @@ const GOT = /^(?:(?:i|we)(?:'ve| have)?(?: just| already| finally| now)* )?(?:go
 const EMPTY = /^(?:clear|empty|wipe|delete|remove|erase|take)(?: out| off)? (?:it out|them all|all of (?:it|them)|everything|it all|all)(?: out| off)?$/i;
 /** "Undo", "scratch that", "oops, put it back": the last change of a list. */
 const BACK = /^(?:(?:oops|whoops|wait|no|sorry|oh|oh no|uh oh|my bad|never ?mind|actually|ok(?:ay)?|please)[,.!]* )*(?:undo(?: (?:that|it|this))?|scratch that|take (?:that|it) back|(?:put|bring) (?:that|it|them|those) back)[.!?]*$/i;
+// "What did I add to my list yesterday", "what's the oldest thing on my to-do list": a list knows when each thing came on it.
+const KIND_ON = /^(?:what|which) (\p{L}{3,20}) (?:are|is|do (?:i|we) have) (?:on|in) (?:(?:my|our|the) )?(.{2,40}?)(?: list)?$/iu, CAME_ON = /^what (?:all )?(?:did (?:i|we)|have (?:i|we)) (?:add(?:ed)?|put|write|written) (?:to|on|onto|down on) (?:(?:my|our|the) )?(.{2,40}?)(?: list)?$/i, AGE_OF = /^(?:what(?:'s| is)|which (?:one )?is) the (oldest|newest|latest) (?:thing|item|task|to-?do|one) (?:on|in) (?:(?:my|our|the) )?(.{2,40}?)(?: list)?$|^what(?:'s| is| has) been (?:on|in) (?:(?:my|our|the) )?(.{2,40}?)(?: list)? (?:the )?longest$|^what did (?:i|we) (?:add|put) (?:to|on) (?:(?:my|our|the) )?(.{2,40}?)(?: list)? (?:last|most recently)$/i;
 export const undoes = raw => BACK.test(flat(String(raw ?? "").replace(/[’]/g, "'")));
 /** Words for the thing her last answer named. */
 export const IT = /^(?:it|that|this|them|those|these|(?:that|this) one|both(?: of (?:them|those))?)$/i;
@@ -65,7 +68,7 @@ const START = /^(?:(?:i (?:want|need|would like|'d like)|let's|let me)(?: to)? ?
  * @param {string} raw what was typed or said @param {string} text the same, as lists.mjs reads it
  * @param {{ book: object, last: string|null, parse: (words: string) => object|null, put: Function, pick: Function }} on
  */
-export function listTalk(raw, text, { book, last, those = [], known = false, calledIt = words => words, parse, put, pick }) {
+export function listTalk(raw, text, { book, last, those = [], known = false, calledIt = words => words, now = new Date(), parse, put, pick }) {
   const said = flat(String(raw ?? "").replace(/[’]/g, "'")), asks = /\?\s*$/.test(said); let m;
   const things = words => /^(?:my |the )?battery$/i.test(words) ? [] : splitItems(words, true).map(each => each.replace(/^(?:some |more |any |the )+(?=\S)/i, "")), shop = words => { const items = things(words); return items.length > 0 && items.every(isGrocery); }, first = groups => groups.slice(1).find(Boolean) ?? "";
   const buy = words => shop(words) ? put(things(words).join(", "), { list: SHOPPING }) : null;
@@ -89,6 +92,9 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
 
   // What is on it already.
   // Food is looked for on the shopping list, also right after the to-dos.
+  if ((m = KIND_ON.exec(text))) { const list = book.find(m[2]), words = ` ${list ? book.nameOf(list).toLowerCase() : ""} `; if (list && list !== SHOPPING && list !== TODO && words.includes(m[1].toLowerCase().replace(/s$/, ""))) return { do: "read", list }; }
+  if (m = AGE_OF.exec(text)) { const list = book.find(m[2] ?? m[3] ?? m[4]); if (list) return { do: "aged", list, newest: !!m[4] || /^(?:new|lat)/i.test(m[1] ?? "") }; }
+  if (/^what .*(?:add|put|writ)/i.test(text)) { const { rest, period } = withoutPeriod(text, now), list = period && (m = CAME_ON.exec(rest)) && book.find(m[1]); if (list) return { do: "came", list, period }; }
   if (m = HAS.exec(text)) { m[1] = calledIt(m[1]); if (!m[1]) return null; const list = m[2] ? book.find(m[2]) : last || /\blist\b/i.test(text) ? isGrocery(m[1]) && (!last || last === TODO) ? SHOPPING : last ?? TODO : isGrocery(m[1]) && open(SHOPPING).length ? SHOPPING : null; if (list) return { do: "has", list, item: m[1] }; }
   const crossed = words => pick(words, SHOPPING, true).ids.length > 0;
   if ((m = BOUGHT.exec(text)) && isGrocery(m[1]) && (held(m[1], SHOPPING) || crossed(m[1]))) return { do: "has", list: SHOPPING, item: m[1] };

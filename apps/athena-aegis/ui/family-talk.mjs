@@ -184,6 +184,23 @@ export function answerFamilyTalk(wish, family, { locale = "en-US", owner = "", n
     return { text: `${[what, ...new Set(notes)].filter(Boolean).join(" ")}${room()}`, person, lately: { person, recent: [...fresh.reverse(), ...late, ...recent], ...(steps ? { steps } : {}), ...(stuck ? { pending: stuck } : {}), ...(waiting.length ? { waiting } : {}) } };
   }
 }
+/* "How old is my grandmother", asked out of the blue: answered when the tree holds who was meant, and what was asked. */
+const KIN_ASKED = `(?<chain>(?:(?:${KIN_WORDS})'s )*)(?<kin>${GROUP}|wife|husband|partner|spouse)`, FIRST_BORN = /^(?:who (?:in|from|of) (?:my|our) (?:whole |entire )?family (?:was born first|is (?:the )?oldest)|who(?:'s| is| was) the (oldest|youngest)(?: (?:person|one|member|relative))? (?:in|of) (?:my|our) (?:whole |entire )?family)$/i;
+const AGES = form(`how old (?:is|are|was|were) (?:my|our) ${KIN_ASKED}(?: now)?`, "iu"), MANY_OF = form(`how many (?<what>${GROUP}) (?:does|do|did|has|have) (?:my|our) ${KIN_ASKED}(?: have| had| got)?`, "iu"), THE_DAY = form(`(?:when (?:was|were) (?:my|our) ${KIN_ASKED} born|when did (?:my|our) ${KIN_ASKED.replace("<chain>", "<chain2>").replace("<kin>", "<kin2>")} (?:die|pass away))`, "iu");
+const THEIR_NAME = form(`what(?:'s| is| was| are| were) (?:(?:the names? of (?:my|our) ${KIN_ASKED})|(?:(?:my|our) ${KIN_ASKED.replace("<chain>", "<chain2>").replace("<kin>", "<kin2>")}'s? names?))`, "iu"), THE_PLACE = form(`where (?:was|were|is|are) (?:my|our) ${KIN_ASKED} (?:born|from)`, "iu");
+export function askFamily(content, family, { locale = "en-US", now = new Date() } = {}) {
+  if (!family?.size) return null; const text = flat(content).replace(START, "").replace(LEAD, "").replace(END, ""), { read, me } = family, told = (answer, person = "") => ({ text: answer, person }); let m;
+  if ((m = FIRST_BORN.exec(text))) return family.tree.people.filter(one => nameOf(one) && yearOf(one.born)).length > 1 ? answerFamilyTalk({ do: "extreme", which: (m[1] ?? "oldest").toLowerCase() }, family, { locale, now }) : null;
+  /** "My mom's sister": everybody the words fit. */
+  const meant = ({ chain, kin }) => { let from = [me]; for (const word of [...(chain ?? "").toLowerCase().match(new RegExp(KIN_WORDS, "g")) ?? [], kin]) from = [...new Set(from.flatMap(id => relatives(family, id, word).map(one => one.id)))]; return from.map(read.person); };
+  const row = (one, words) => `- ${nameOf(one)}: ${words}`, several = rows => rows.length > 12 ? null : told(`${rows.length} in your family tree:\n\n${rows.join("\n")}`);
+  if ((m = AGES.exec(text))) { const all = meant(m.groups), dated = all.filter(one => yearOf(one.born)); return !dated.length ? null : all.length === 1 ? told(ageOf(all[0], me, locale, now), all[0].id) : several(all.map(one => yearOf(one.born) ? `- ${ageOf(one, me, locale, now).replace(/ With the whole birthday.*$/, "")}` : row(one, "no birthday in the tree"))); }
+  if ((m = MANY_OF.exec(text))) { const all = meant(m.groups); if (!all.length) return null; const has = one => { const found = relatives(family, one.id, m.groups.what); return found.length ? `${found.length}: ${listed(found.map(nameOf))}` : "none"; }; return all.length === 1 ? told(`In your family tree, ${nameOf(all[0])} has ${has(all[0])}.`, all[0].id) : several(all.map(one => row(one, has(one)))); }
+  if ((m = THEIR_NAME.exec(text))) { const { chain, kin, chain2, kin2 } = m.groups, all = meant(kin ? { chain, kin } : { chain: chain2, kin: kin2 }); return all.length && all.length < 13 ? told(`In your family tree: ${listed(all.map(nameOf))}.`, all.length === 1 ? all[0].id : "") : null; }
+  if ((m = THE_PLACE.exec(text))) { const all = meant(m.groups).filter(one => one.place); return !all.length ? null : all.length === 1 ? told(`Your family tree says ${all[0].place} for ${nameOf(all[0])}.`, all[0].id) : several(all.map(one => row(one, one.place))); }
+  if ((m = THE_DAY.exec(text))) { const { chain, kin, chain2, kin2 } = m.groups, field = kin ? "born" : "died", all = meant(kin ? { chain, kin } : { chain: chain2, kin: kin2 }); if (!all.some(one => one[field])) return null; const say = one => one[field] ? `${field === "born" ? "was born" : "died"} ${on(one[field], locale)}` : field === "born" ? "no birthday in the tree" : "no day in the tree"; return all.length === 1 ? told(`${nameOf(all[0])} ${say(all[0])}.`, all[0].id) : several(all.map(one => row(one, say(one).replace(/^was /, "")))); }
+  return null;
+}
 /** "Linda Cole" as first and last, "Lynda" alone keeps the last name there was. */
 function split(said, old = null) {
   const words = flat(said).split(" ").filter(Boolean), cut = words.findIndex((word, at) => at && /^\p{Ll}/u.test(word)), at = cut > 0 ? cut : Math.max(1, words.length - 1);

@@ -16,6 +16,8 @@ The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4
 - **A day, or a part of it.** "What's tomorrow look like?", "What do I have after work?", "Schedule for Friday", "What's my first meeting tomorrow?", "When am I done today?"
 - **One thing by its name.** "When is the dentist?", "How long until my meeting?", "Where is my dinner on Saturday?", "Did I put the haircut on my calendar?" If it is not there, she says so.
 
+- **What comes next, and when it last was** (OUT-OF-THE-BLUE-1). "What's the next thing I have to do?" looks at the calendar, the reminders and the bills together. "What's the first thing I have to do tomorrow?" counts reminders as well. "When did I last go to the dentist?" and "When was my last soccer practice?" look back two years. In the middle of a recipe or a repair, "What do I have to do next?" stays with that.
+
 Some questions could mean something else: "What's on Friday?", "When is the dentist?". Those are answered from the calendar only when it holds something that fits. Otherwise they go to her model like any other question.
 
 ## Putting something on it
