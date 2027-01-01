@@ -9,6 +9,7 @@
 import { cashIn, cents, signOf, span } from "./money-read.mjs";
 import { SMALL_SAME, smallNext, smallSum } from "./small-sums.mjs";
 import { inFigures } from "./sum-words.mjs";
+import { WAYS_SAME, waysSum } from "./sum-ways.mjs";
 
 const D = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)", N = `[$€£]?${D}`, num = text => Number(String(text).replaceAll(",", ""));
 const whole = words => new RegExp(`^(?:${words})$`), neat = (value, places = 2) => value.toLocaleString("en-US", { maximumFractionDigits: places }), near = (value, places = 2) => (Math.abs(Number(value.toFixed(places)) - value) < 1e-9 * Math.max(1, Math.abs(value)) ? "" : "about ");
@@ -147,13 +148,13 @@ const SAME = [
   [`how many ${UNIT} (?:are |is )?(?:in|does) (?:an? |the )?${D}[ -]?(ml|milliliter|liter|litre|gallon|quart|pint) (?:bottle|jug|can|carton|container|jar)(?: hold)?`, (all, to, many, from) => `how many ${/^(?:ounces?|oz)$/.test(to) ? "fluid ounces" : to} in ${many} ${from === "ml" ? "ml" : `${from}s`}`],
   [`(?:if )?(?:it|it's|today|outside|the oven|the temperature)?(?:'s| is)? ?(-?\\d{1,3}(?:\\.\\d+)?)(?: degrees?)?( fahrenheit| celsius| f| c)?(?: outside| today| out)*,? (?:what(?:'s| is)|how much is) (?:that|it) (?:in )?(celsius|fahrenheit|centigrade|c|f)`, (all, many, from, to) => { const into = /^c/.test(to) ? "celsius" : "fahrenheit"; return `${many} ${into === "celsius" ? "fahrenheit" : "celsius"} to ${into}`; }],
   [`how many minutes (?:is|are|in|are in|are there in) ${D} hours?`, "$1 hours to minutes"], [`how many (ounces|oz) (?:is|are|in|are in|are there in) ${D} (?:pounds?|lbs?)(?: of [a-z]+)?`, "$2 pounds to ounces"],
-  ...SMALL_SAME,
+  ...SMALL_SAME, ...WAYS_SAME,
 ].map(([words, name]) => [whole(words), name]);
 
 /** @returns {{ answer: string } | { ask: string } | null} what is asked worked out, or the same sum by the name the app knows */
 export function dailySum(text) {
   const raw = String(text ?? "").trim(); if (!raw || /[\n\r]/.test(raw)) return null; const said = tidy(raw); if (!/\d|\bnoon|\bmidnight|\bmile\b|\b(?:half|third|quarter) (?:of )?an? (?:cup|t[a-z]+spoon|tsp|tbsp|pint|foot|yard)|\bcount (?:down|by|to)|\bin a dollar|^how (?:many|big)|\bpi\b|^what(?:'s| is) an acre|\bof an? (?:third|quarter|half)/.test(said)) return null;
-  const answer = smallSum(said) ?? sleeping(said) ?? ending(said) ?? others(said) ?? scaled(said) ?? prices(said); if (answer) return { answer };
+  const answer = smallSum(said) ?? sleeping(said) ?? ending(said) ?? others(said) ?? scaled(said) ?? prices(said) ?? waysSum(said); if (answer) return { answer };
   for (const [words, name] of SAME) if (words.test(said)) { const ask = said.replace(words, name); return ask === said ? null : { ask }; }
   return null;
 }
