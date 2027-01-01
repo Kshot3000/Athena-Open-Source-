@@ -69,6 +69,8 @@ dialog button[data-frame=back]:is(.pulse-close,.w-close) {
 /* Title, search and buttons. */
 dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font:500 var(--a-type-title)/1.1 var(--a-face-title);letter-spacing:.01em;color:var(--a-ink);text-shadow:none;margin:0}
 /* TITLE-3D-1: every page and window has its 3D thing before its name (signTitle in view-frame.mjs). */
+/* On a phone a long name wraps beside its sign, never under it. */
+@media (max-width:599px) {dialog[data-sign]>:is(.pulse-bar,.w-bar,.dialog-head,header) :is(h1,h2) {display:flex;align-items:center} dialog[data-sign]>:is(.pulse-bar,.w-bar,.dialog-head,header) :is(h1,h2)::before {flex:none}}
 dialog[data-sign]>:is(.pulse-bar,.w-bar,.dialog-head,header) :is(h1,h2)::before {content:"";display:inline-block;vertical-align:-.34em;width:1.45em;height:1.45em;margin-inline-end:.36em;background:var(--title-sign) center/contain no-repeat}
 dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day,.pulse-story,.pulse-close,.w-close,.w-gold,.w-info,[data-pad]) {min-height:var(--a-tap);background:var(--a-glass);border-color:var(--a-line);color:var(--a-ink);border-radius:var(--a-round-s);box-shadow:none;font-size:var(--a-type);font-weight:500;transition:border-color var(--a-quick),background-color var(--a-quick)}
 dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day):hover:not(:disabled) {border-color:var(--a-line-strong);box-shadow:none}
@@ -251,3 +253,5 @@ progress::-webkit-progress-value {border-radius:var(--a-pill);background:var(--a
 :where(dialog) [data-head-sign]:not([hidden]) {display:flex;align-items:center;gap:.5em}
 :where(dialog) [data-head-sign]::before {content:"";flex:none;width:1.7em;height:1.7em;background:var(--thing) center/contain no-repeat}
 :where(dialog.pulse) :where(input:not([type=range],[type=checkbox],[type=radio],[type=file],[type=color]),textarea,select) {box-shadow:var(--a-carved)}
+/* SMALL-PHONE-1: most Android phones are 360 px wide. One long word and its sign have room beside the arrow or the cross. */
+@media (max-width:389px) {dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(18*var(--a-px))} dialog[data-sign]>:is(.dialog-head,header):not(.pulse-bar,.w-bar) h2 {font-size:calc(16*var(--a-px));hyphens:auto}}

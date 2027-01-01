@@ -173,3 +173,4 @@ dialog.pulse.drawing .drawing-style [data-ink]::before {background:radial-gradie
  dialog.pulse.drawing .drawing-shelf>header button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
  dialog.pulse.drawing .drawing-name {padding-inline:calc(10*var(--a-px));font-size:var(--a-type-small)}
 }
+@media (max-width:389px) and (min-height:621px) {.drawing .drawing-start {top:46.5%} dialog.pulse .drawing-start h3 {font-size:calc(25*var(--a-px))}}
