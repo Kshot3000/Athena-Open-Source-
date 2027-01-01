@@ -313,9 +313,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
   const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
+  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text);
+  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };

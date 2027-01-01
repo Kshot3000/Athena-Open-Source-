@@ -40,6 +40,8 @@ test("a sign that cannot wait gets the emergency number", () => {
 test("both reach her: as a quick answer, and as facts beside a longer line", () => {
   assert.equal(parseQuickRequest("my knee hurts", new Date(), "", [])?.ache, true);
   assert.equal(parseQuickRequest("I'm throwing up blood", new Date(), "", [])?.urgent, true);
+  assert.match(parseQuickRequest("my back hurts and I can't pee", new Date(), "", []).answer, /nerves in the back/);
+  assert.match(parseQuickRequest("my arm feels numb now", new Date(), "", ["I feel dizzy"]).answer, /stroke/);
   assert.match(withFirstHelp([{ role: "user", content: "x" }], "my back hurts from lifting a box", "en-US")[0].content, /name no other signs: What helps: Keep moving gently.*911 only if both legs/s);
 });
 test("what they say next is talk again", () => {
