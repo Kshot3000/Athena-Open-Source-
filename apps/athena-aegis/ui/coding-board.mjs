@@ -30,7 +30,7 @@ export function createBoard(canvas, { motion = () => true } = {}) {
   }
   function paintPuzzle() {
     // A gate in the first row reaches over the top, and the last row shows the edge of its slabs.
-    const { board, taken } = scene, over = Math.max(.1, .96 - (board.gate.y + .5) * LEAN), rows = board.height * LEAN + over + .2, size = Math.min(wide / (board.width + .5), high / rows, 132), left = (wide - size * board.width) / 2, top = (high - size * rows) / 2 + size * over, mid = (x, y) => [left + (x + .5) * size, top + (y + .5) * size * LEAN];
+    const { board, taken } = scene, over = Math.max(.1, .96 - (board.gate.y + .5) * LEAN), rows = board.height * LEAN + over + .2, size = Math.min(wide / (board.width + .5), high / rows, Math.max(132, high * .19)), left = (wide - size * board.width) / 2, top = (high - size * rows) / 2 + size * over, mid = (x, y) => [left + (x + .5) * size, top + (y + .5) * size * LEAN];
     const path = [...board.path].map(key => key.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
     for (const [x, y] of path) { const [sx, sy] = mid(x, y); glow(sx, sy, size * .95, "#2f7dff44"); }
     for (const [x, y] of path) put(THINGS.slabs[(x * 7 + y * 5) % 3], ...mid(x, y), size * 1.5);

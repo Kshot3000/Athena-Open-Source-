@@ -98,6 +98,18 @@ dialog.pulse :is(.now-card,.now-athena,.translate-side) {background:var(--a-slat
 dialog.pulse .now-card[data-on] {border-color:var(--a-gold)}
 dialog.pulse .music-welcome img {box-shadow:0 0 0 1px var(--a-gold)}
 dialog.pulse :is(h3,.meeting-welcome p) {text-shadow:none}
+/* SIDE-CARD-1: beside a board, what is pressed and read stands on one card, as in every other tool, not loose before the
+   columns of the hall. Under the board, on a narrow or low window, it has no card: the room belongs to the board. */
+@media (min-width:821px) and (min-height:521px) and (min-aspect-ratio:101/100) {
+ dialog.pulse :is(.met-side,.sudoku-side,.sol-side,.cw-side,.tuner-side,.wc-side,.wh-side) {box-sizing:border-box;padding:calc(18*var(--a-px));margin-inline-start:calc(-18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+ /* Nothing is kept empty on a card: what comes and goes there takes one place in turn. */
+ dialog.pulse :is(.sudoku-words,.sol-words) {align-content:center}
+ dialog.pulse.met .met-count[data-met=goal][hidden],.met-side:has([data-met=goal]:not([hidden])) .met-hint {display:none!important}
+ .met-side .met-hint {min-height:var(--a-tap)}
+ .wallcal .wc-side {align-content:stretch;grid-template-rows:auto auto minmax(max-content,1fr)}
+ .wallcal .wc-side section:last-child,.wallcal .wc-side section:last-child label {display:flex;flex-direction:column;gap:calc(9*var(--a-px))}
+ .wallcal .wc-side section:last-child label,.wallcal .wc-side textarea {flex:1 0 auto}
+}
 /* With no list yet, what is in the middle stands in the middle. */
 .jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden]))) {display:none}
 .jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden])))~.jobs-body {grid-column:1/-1}

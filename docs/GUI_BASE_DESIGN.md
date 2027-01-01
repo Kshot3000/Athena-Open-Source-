@@ -1689,6 +1689,14 @@ name in that rule. A button that shows a color keeps it.
 In Workouts and the Rep counter every button for a move shows the person of light in it. `movePicture(document, move, size)`
 in workout-figure.mjs draws it from the same poses the large figure uses, so a new move has its picture at once.
 
+## Beside a board (SIDE-CARD-1)
+
+Beside a board or a machine (Sudoku, Solitaire, Crossword, Tuner, Metronome, Spinning wheel, Wall calendar) everything to press and read
+stands on one slate card; the rule is in `view-frame.css`, a new page adds its side there. Under the board, on a narrow or low window, there is
+no card. A page is looked at on 1280, 1920 and 2560 wide: a short song in Sheet music is drawn larger as far as all of it stays in sight
+(`large` in `songbook-view.mjs`), coding blocks grow with their room (`roomy` in `coding-view.mjs`), and cards that do not fill a large
+window stand in its middle.
+
 ## Parts of a form (FORM-3D-1)
 
 A heading inside a form carries `data-head-sign` and its picture in `--thing`; view-frame.css sets the piece before the words.
