@@ -278,7 +278,7 @@ import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./everyday-help.mjs";
 import { followOn } from "./follow-on.mjs";
 import { stems } from "./list-words.mjs";
-import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
+import { beforeBooked, beforeDue, beforeEvent, remindersAlong, thenSaid } from "./before-due.mjs";
 import { beforeThing } from "./before-thing.mjs";
 import { remindAbout } from "./remind-about.mjs";
 import { createRecall, recallInto } from "./ask-again.mjs";
@@ -6703,7 +6703,8 @@ async function sendMessage(options={}){
   // REMIND-TONGUES-1: "recuérdame mañana a las 9 llamar al banco". Read from the owner's own letters, since `said` is tidied as English.
   const inTongue=!task&&said&&!filled&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?reminderInTongue(content,new Date(),language):null;
   // REMIND-ABOUT-1: "dinner is at 6, remind me at 5". The thing stands before "remind me", and only the time after it.
-  const reminderCommand=!task&&(dueSoon??named??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,openReminders())?{action:"list",kind:"timer",query:""}:null)??inTongue?.command);
+  const thenAt=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?thenSaid(said,current()?.messages.at(-1)?.content):"";
+  const reminderCommand=!task&&(dueSoon??named??(thenAt?parseReminderCommand(thenAt,new Date()):null)??parseReminderCommand(said,new Date())??(!state.editing&&!options.replaceTail&&!options.restoreOnFailure?remindAbout(said,new Date(),{taken:isLocalCommandText}):null)??(asksTimeLeft(said,openReminders())?{action:"list",kind:"timer",query:""}:null)??inTongue?.command);
   if(filled&&openAsk.own&&reminderCommand)Object.assign(reminderCommand,{own:true,code:openAsk.code});
   if(reminderCommand){
     // "Remind me an hour before", and then "rename it to Dr. Lee": it is still the same entry.

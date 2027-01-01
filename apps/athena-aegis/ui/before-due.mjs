@@ -101,3 +101,12 @@ export function remindersAlong(reminders, event, to, now = new Date()) {
   const moved = about.map(r => ({ ...r, text: inside(r) > 0 ? `${r.text.slice(0, inside(r))} (${to.title}, ${when})` : `${to.title} (${when})`, due: new Date(Date.parse(r.due) + shift).toISOString() })).filter(r => Date.parse(r.due) > +now + 60000);
   return { reminders: [...rest, ...moved].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), say: moved.length ? ` ${many ? "The reminders" : "The reminder"} moved along with it.` : ` The time to remind you has gone by now, so I took ${many ? "those reminders" : "that reminder"} away.` };
 }
+
+// DAILY-SUMS-1: "remind me then", "set an alarm for then", right after she said when to leave, sleep or look again.
+const THEN = /^(?:(?:ok|okay|and|so|please|can you|could you|great|perfect|thanks?),? )*(?:(?:remind|tell|alert|ping|nudge) me(?: to ([^.?!]{2,60}?))? (?:then|at that time)|set (?:me )?(?:an?|the) (alarm|reminder) (?:for|at) (?:then|that(?: time)?|it)|(wake) me(?: up)? (?:then|at that time))(?: please)?[.!?]*$/i;
+/** @returns the sentence with the time in it, such as "remind me to leave at 7:25", or "" */
+export function thenSaid(text, answer) {
+  const ask = THEN.exec(String(text ?? "").replace(/\s+/g, " ").trim()), told = ask && /^(Leave by|Be asleep by|At) \*\*([\d:]+(?: [AP]M)?|noon|midnight)\*\*/.exec(String(answer ?? "")); if (!told) return "";
+  if (/^alarm$/i.test(ask[2] ?? "") || ask[3]) return `set an alarm for ${told[2]}`;
+  return `remind me to ${ask[1] ?? { "Leave by": "leave", "Be asleep by": "go to bed", At: "look at the time" }[told[1]]} at ${told[2]}`;
+}
