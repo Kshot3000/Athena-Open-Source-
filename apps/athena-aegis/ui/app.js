@@ -5480,7 +5480,7 @@ const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>cr
   // Her own moods come out a little different every time, as in Music.
   piece:async id=>{const band=createPieceStudio();try{const {left,right,rate}=await band.render(notesOf(pieceById(id),1+Math.floor(Math.random()*1e6)));return pieceWav([left,right],rate);}finally{band.close();}},
   quiet(){if(state.speechStream==="speaking")stopSpeech();if(music.player.playing)music.player.toggle();},
-}));
+}),{count:0});
 readMovies();
 // A film that was not saved does not stay on the drive.
 if(pictures.offered())void nativeInvoke("clear_movie").catch(()=>{});
@@ -6623,7 +6623,9 @@ async function sendMessage(options={}){
   const movieWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseMovieRequest(said)??parseMovieRequest(content):null;
   if(movieWish){const st=current();if(st){
     if(childHere){answerLocally(st,content,CHILD_ANSWER,"access",options);return;}
-    answerLocally(st,content,movieAnswer(movieWish,movieMissing()),"movie",{...options,silent:true});if(pictures.offered())movieView.open(movieWish);return;}}
+    // "My video" is the one that is open on the page, when there is one.
+    const held=movieWish.own&&pictures.offered()&&movieView.count>0;
+    answerLocally(st,content,held?movieView.said(movieWish.next):movieAnswer(movieWish,movieMissing()),"movie",{...options,silent:true});if(!held&&pictures.offered()&&movieWish.focus!=="cannot")movieView.open(movieWish);return;}}
   const practiceWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePracticeRequest(said,{playing:!!songOnNow()})??parsePracticeRequest(content,{playing:!!songOnNow()}):null;
   if(practiceWish){const st=current();if(st){const song=practiceWish.here?songOnNow():null;answerLocally(st,content,practiceAnswer(practiceWish,!!song),"practice",{...options,silent:true});practiceView.open(practiceWish,song);return;}}
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;

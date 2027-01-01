@@ -47,7 +47,8 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 .mov input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:calc(-8.5*var(--a-px));border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
 .mov-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type);cursor:pointer}
 .mov-check input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;accent-color:var(--a-gold)}
-.mov-head .mov-check {flex:none}
+.mov-head h3 {flex:1 1 calc(140*var(--a-px))}
+.mov-head>:not(h3) {flex:none}
 .mov-tools>* {flex:1 1 auto}
 
 .mov-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(12*var(--a-px))}
@@ -72,7 +73,7 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 .mov progress::-webkit-progress-bar {background:#ffffff24}
 .mov progress::-webkit-progress-value {background:var(--a-gold)}
 dialog.pulse.mov .mov-acts .mov-gold {min-height:calc(50*var(--a-px));padding:0 calc(24*var(--a-px))}
-.mov-part select[data-mov=shape] {flex-basis:100%}
+.mov-part select:is([data-mov=shape],[data-mov=limit]) {flex-basis:100%}
 /* What is finished stands right under the clips until something changes; a video in place of the two pictures. */
 .mov[data-film] .mov-work {grid-template-areas:"strip strip" "done side" "cut side" "acts acts";grid-template-rows:auto auto minmax(0,1fr) auto}
 .mov[data-film=video] .mov-work {grid-template-rows:auto minmax(0,1fr) auto auto}

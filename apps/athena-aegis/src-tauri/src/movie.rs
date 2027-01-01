@@ -52,7 +52,20 @@ pub struct Picked { clips: Vec<Clip>, refused: Vec<String> }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Cut { id: String, from: f64, to: f64, sound: bool }
+pub struct Cut {
+    id: String, from: f64, to: f64, sound: bool,
+    /// Turned to the right, in quarters: 0, 90, 180 or 270.
+    #[serde(default)]
+    turn: u16,
+    /// 2 is twice as fast, 0.5 half as fast.
+    #[serde(default = "as_filmed")]
+    speed: f64,
+}
+fn as_filmed() -> f64 { 1.0 }
+impl Cut {
+    /// How long it is in the finished video.
+    fn long(&self) -> f64 { (self.to - self.from) / self.speed }
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Under { id: String, volume: f64, at: f64 }
@@ -69,6 +82,9 @@ pub struct MovieRequest {
     voice: Option<Under>,
     /// Only the sound, as MP3.
     sound_only: bool,
+    /// The finished video stays under this many megabytes.
+    #[serde(default)]
+    limit: Option<u32>,
 }
 #[derive(Clone, Serialize)]
 pub struct Making { done: f64 }
@@ -230,18 +246,31 @@ pub async fn movie_sound(app: AppHandle, cutter: State<'_, Cutter>, request: Req
     keep(&cutter, path, facts, String::new())
 }
 
-fn frame_args(path: &str, at: f64) -> Vec<String> {
+/// The filters that turn a picture; each word ends with a comma.
+fn turned(turn: u16) -> Result<&'static str, String> {
+    Ok(match turn { 0 => "", 90 => "transpose=1,", 180 => "hflip,vflip,", 270 => "transpose=2,", _ => return Err("Aegis refused: a video turns by quarters only.".into()) })
+}
+/// Voices keep their pitch. One step of atempo is clean between half and double speed.
+fn paced(speed: f64) -> String {
+    let (mut left, mut steps) = (speed, String::new());
+    while left > 2.0 { steps += "atempo=2,"; left /= 2.0; }
+    while left < 0.5 { steps += "atempo=0.5,"; left *= 2.0; }
+    if (left - 1.0).abs() > 1e-6 { steps += &format!("atempo={left:.5},"); }
+    steps
+}
+fn frame_args(path: &str, at: f64, turn: &str) -> Vec<String> {
     let mut args: Vec<String> = ["-v", "error", "-nostdin"].iter().chain(&READING).map(|s| s.to_string()).collect();
-    args.extend(["-ss", &format!("{at:.3}"), "-i", path, "-frames:v", "1", "-an", "-vf", "scale=w='min(640,iw)':h=-2", "-q:v", "4", "-f", "mjpeg", "pipe:1"].map(String::from));
+    args.extend(["-ss", &format!("{at:.3}"), "-i", path, "-frames:v", "1", "-an", "-vf", &format!("{turn}scale=w='min(640,iw)':h=-2"), "-q:v", "4", "-f", "mjpeg", "pipe:1"].map(String::from));
     args
 }
 /// One picture of a clip, so the owner sees where it begins and ends.
 #[tauri::command]
-pub async fn movie_frame(app: AppHandle, cutter: State<'_, Cutter>, id: String, at: f64) -> Result<Response, String> {
+pub async fn movie_frame(app: AppHandle, cutter: State<'_, Cutter>, id: String, at: f64, turn: Option<u16>) -> Result<Response, String> {
+    let turn = turned(turn.unwrap_or(0))?;
     let source = cutter.files.lock().map_err(|_| "Restart Athena to edit again.")?.get(&id).cloned().ok_or("That video is no longer here.")?;
     if !at.is_finite() || at < 0.0 { return Err("That moment is not in the video.".into()); }
     let at = at.min((source.facts.seconds - 0.12).max(0.0));
-    told(&tools(&app).await?.ffmpeg, &frame_args(&plain(&source.path)?, at)).await.map(Response::new)
+    told(&tools(&app).await?.ffmpeg, &frame_args(&plain(&source.path)?, at, turn)).await.map(Response::new)
 }
 
 // ── The one command line ──────────────────────────────────────
@@ -249,7 +278,47 @@ fn size(shape: &str, large: bool) -> Result<(u32, u32), String> {
     let (w, h) = match shape { "wide" => (1280, 720), "square" => (720, 720), "tall" => (720, 1280), _ => return Err("That shape is not one Athena makes.".into()) };
     Ok(if large { (w * 3 / 2, h * 3 / 2) } else { (w, h) })
 }
-fn length(request: &MovieRequest) -> f64 { request.clips.iter().map(|c| c.to - c.from).sum() }
+fn length(request: &MovieRequest) -> f64 { request.clips.iter().map(Cut::long).sum() }
+
+/// What one second may weigh, in bits, and how large its picture is on the short side.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Weight { picture: u64, sound: u64, short: u32 }
+/// Under this a picture falls apart into blocks, even a small one.
+const LEAST: Weight = Weight { picture: 200_000, sound: 64_000, short: 240 };
+/// A light file gets a smaller picture: that looks better than a large one full of blocks.
+const SIZES: [(u64, u32); 4] = [(4_500_000, 1080), (1_400_000, 720), (600_000, 480), (0, 360)];
+const ROOM: f64 = 0.94;
+fn normal(large: bool) -> Weight { Weight { picture: if large { 10_000_000 } else { 5_000_000 }, sound: 192_000, short: 1080 } }
+/// Never more than the video would weigh without a limit. An error says how much of it fits.
+fn weight(limit: Option<u32>, total: f64, large: bool) -> Result<Weight, String> {
+    let usual = normal(large);
+    let Some(limit) = limit else { return Ok(usual) };
+    let bits = f64::from(limit) * 8e6 * ROOM;
+    let all = (bits / total) as u64;
+    if all < LEAST.picture + LEAST.sound {
+        let fits = (bits / (LEAST.picture + LEAST.sound) as f64) as u64;
+        return Err(format!("This video is too long for {limit} MB. About {}:{:02} fits. Make it shorter, or allow a larger file.", fits / 60, fits % 60));
+    }
+    let sound = if all >= usual.picture + usual.sound { usual.sound } else if all >= 1_000_000 { 128_000 } else if all >= 500_000 { 96_000 } else { LEAST.sound };
+    let picture = (all - sound).min(usual.picture);
+    Ok(Weight { picture, sound, short: SIZES.iter().find(|(least, _)| picture >= *least).map_or(360, |(_, short)| *short) })
+}
+/// The next try after one that came out too heavy. Much too heavy: rain, leaves or a crowd, which only a smaller picture makes light.
+fn lighter(now: Weight, drawn: u32, most: u64, bytes: u64) -> Option<Weight> {
+    let share = most as f64 / bytes as f64;
+    if share < 0.8 && drawn > LEAST.short {
+        let short = [720, 480, 360].into_iter().find(|s| *s < drawn && f64::from(s * s) <= f64::from(drawn * drawn) * share * 1.3).unwrap_or(LEAST.short);
+        return Some(Weight { short, ..now });
+    }
+    let picture = (now.picture as f64 * share * 0.9) as u64;
+    (picture >= LEAST.picture / 2).then_some(Weight { picture, ..now })
+}
+fn fitting((w, h): (u32, u32), short: u32) -> (u32, u32) {
+    let now = w.min(h);
+    if now <= short { return (w, h); }
+    let even = |side: u32| (side * short / now).div_ceil(8) * 8;
+    (even(w), even(h))
+}
 
 fn checked(request: &MovieRequest, files: &HashMap<String, Source>) -> Result<(), String> {
     let bad = || "Aegis refused: that is not a cut Athena can make.".to_string();
@@ -259,8 +328,12 @@ fn checked(request: &MovieRequest, files: &HashMap<String, Source>) -> Result<()
     for clip in &request.clips {
         let source = files.get(&clip.id).ok_or("One of the videos is no longer here. Add it again.")?;
         if source.facts.width == 0 || !clip.from.is_finite() || !clip.to.is_finite() || clip.from < 0.0 || clip.to - clip.from < 0.1 || clip.to > source.facts.seconds + 0.5 { return Err(bad()); }
+        if !(0.1..=20.0).contains(&clip.speed) || clip.long() < 0.1 { return Err(bad()); }
+        turned(clip.turn)?;
     }
     if length(request) > LONGEST { return Err("That is longer than three hours. Make it in parts.".into()); }
+    if request.limit.is_some_and(|mb| !(1..=4000).contains(&mb)) { return Err(bad()); }
+    if !request.sound_only { weight(request.limit, length(request), request.large)?; }
     for under in request.music.iter().chain(&request.voice) {
         let source = files.get(&under.id).ok_or("The music or the voice is no longer here. Add it again.")?;
         if !source.facts.sound || !under.volume.is_finite() || !(0.0..=2.0).contains(&under.volume) || !under.at.is_finite() || !(0.0..=LONGEST).contains(&under.at) { return Err(bad()); }
@@ -269,8 +342,8 @@ fn checked(request: &MovieRequest, files: &HashMap<String, Source>) -> Result<()
 }
 
 /// Every word here is ours; the request only fills in numbers.
-fn command(request: &MovieRequest, files: &HashMap<String, Source>, encoder: &str, out: &str) -> Result<Vec<String>, String> {
-    let (w, h) = size(&request.shape, request.large)?;
+fn command(request: &MovieRequest, files: &HashMap<String, Source>, encoder: &str, weight: Weight, out: &str) -> Result<Vec<String>, String> {
+    let (w, h) = fitting(size(&request.shape, request.large)?, weight.short);
     let total = length(request);
     let source = |id: &str| files.get(id).ok_or("One of the files is no longer here. Add it again.");
     let mut args: Vec<String> = ["-v", "error", "-nostdin", "-y", "-progress", "pipe:1"].map(String::from).into();
@@ -280,16 +353,19 @@ fn command(request: &MovieRequest, files: &HashMap<String, Source>, encoder: &st
     let mut any = request.music.is_some() || request.voice.is_some();
     for (i, clip) in request.clips.iter().enumerate() {
         let from = source(&clip.id)?;
-        let long = clip.to - clip.from;
+        let long = clip.long();
         args.extend(READING.map(String::from));
-        args.extend(["-ss".into(), format!("{:.3}", clip.from), "-t".into(), format!("{long:.3}"), "-i".into(), plain(&from.path)?]);
+        args.extend(["-ss".into(), format!("{:.3}", clip.from), "-t".into(), format!("{:.3}", clip.to - clip.from), "-i".into(), plain(&from.path)?]);
         let soft = if request.soft && long > 1.2 { 0.4 } else { 0.0 };
         if picture {
             // Phones film brighter than a normal screen can show. Without this the colors look washed out.
             let normal = if from.facts.bright.is_empty() { String::new() } else { format!("zscale=tin={}:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,", from.facts.bright) };
             let fade = if soft > 0.0 { format!(",fade=t=in:d={soft},fade=t=out:st={:.3}:d={soft}", long - soft) } else { String::new() };
+            let turn = turned(clip.turn)?;
+            // Before the pictures are counted out, so slow motion uses every picture the phone took.
+            let pace = if clip.speed == 1.0 { String::new() } else { format!("setpts=PTS/{:.5},", clip.speed) };
             // A clip of another shape stands on a soft, darker copy of itself instead of black bars.
-            graph.push(format!("[{i}:v:0]{normal}fps={RATE},tpad=stop_mode=clone:stop_duration=1,trim=0:{long:.3},setpts=PTS-STARTPTS,format=yuv420p,split[f{i}][b{i}]"));
+            graph.push(format!("[{i}:v:0]{normal}{turn}{pace}fps={RATE},tpad=stop_mode=clone:stop_duration=1,trim=0:{long:.3},setpts=PTS-STARTPTS,format=yuv420p,split[f{i}][b{i}]"));
             graph.push(format!("[b{i}]scale={}:{}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={0}:{1},gblur=sigma=9,lutyuv=y=val*0.7,scale={w}:{h},setsar=1[g{i}]", w / 4 / 2 * 2, h / 4 / 2 * 2));
             graph.push(format!("[f{i}]scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,setsar=1[t{i}]"));
             graph.push(format!("[g{i}][t{i}]overlay=(W-w)/2:(H-h)/2:shortest=1{fade},format=yuv420p,setsar=1[v{i}]"));
@@ -298,7 +374,7 @@ fn command(request: &MovieRequest, files: &HashMap<String, Source>, encoder: &st
         if clip.sound && from.facts.sound {
             any = true;
             let edge = if soft > 0.0 { soft } else { 0.02 };
-            graph.push(format!("[{i}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=0:{long:.3},asetpts=PTS-STARTPTS,afade=t=in:d={edge},afade=t=out:st={:.3}:d={edge}[a{i}]", long - edge));
+            graph.push(format!("[{i}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,{}apad,atrim=0:{long:.3},asetpts=PTS-STARTPTS,afade=t=in:d={edge},afade=t=out:st={:.3}:d={edge}[a{i}]", paced(clip.speed), long - edge));
         } else {
             graph.push(format!("anullsrc=r=48000:cl=stereo,atrim=0:{long:.3},aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]"));
         }
@@ -333,10 +409,9 @@ fn command(request: &MovieRequest, files: &HashMap<String, Source>, encoder: &st
     args.extend(["-filter_complex".into(), graph.join(";")]);
     if picture {
         args.extend(["-map", "[picture]", "-map", "[sound]", "-c:v", encoder].map(String::from));
-        let rate = if request.large { "10M" } else { "5M" };
-        args.extend(["-b:v", rate, "-g", "60", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"].map(String::from));
+        args.extend(["-b:v", &weight.picture.to_string(), "-g", "60", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"].map(String::from));
         if encoder == VP9 { args.extend(["-deadline", "realtime", "-cpu-used", "7", "-row-mt", "1"].map(String::from)); }
-        args.extend(["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"].map(String::from));
+        args.extend(["-c:a", "aac", "-b:a", &weight.sound.to_string(), "-movflags", "+faststart"].map(String::from));
     } else {
         args.extend(["-map", "[sound]", "-c:a", "libmp3lame", "-b:a", "192k"].map(String::from));
     }
@@ -383,13 +458,27 @@ async fn run(program: &Path, args: &[String], total: f64, limit: Duration, cance
 }
 async fn build(program: &Path, encoders: &[&str], request: &MovieRequest, files: &HashMap<String, Source>, out: &Path, cancel: &CancellationToken, mut report: impl FnMut(f64)) -> Result<(), String> {
     let total = length(request);
-    let limit = Duration::from_secs_f64(600.0 + total * 40.0);
+    // A clip that runs fast has more to read than to write.
+    let read: f64 = request.clips.iter().map(|c| c.to - c.from).sum();
+    let patience = Duration::from_secs_f64(600.0 + total.max(read) * 40.0);
+    let start = if request.sound_only { normal(false) } else { weight(request.limit, total, request.large)? };
+    let most = request.limit.filter(|_| !request.sound_only).map(|mb| u64::from(mb) * 1_000_000);
     let mut last = Err("The video could not be finished.".into());
     for encoder in if request.sound_only { &encoders[..1] } else { encoders } {
-        last = run(program, &command(request, files, encoder, &plain(out)?)?, total, limit, cancel, &mut report).await;
-        if last.is_ok() && std::fs::metadata(out).is_ok_and(|m| m.len() > 0) { return Ok(()); }
-        let _ = std::fs::remove_file(out);
-        if cancel.is_cancelled() { return Err("cancelled".into()); }
+        let mut now = start;
+        // What a maker of video is asked for and what it writes are two things, so the file itself is weighed.
+        for _ in 0..5 {
+            last = run(program, &command(request, files, encoder, now, &plain(out)?)?, total, patience, cancel, &mut report).await;
+            let bytes = std::fs::metadata(out).map_or(0, |m| m.len());
+            if last.is_ok() && bytes > 0 && most.is_none_or(|most| bytes <= most) { return Ok(()); }
+            let _ = std::fs::remove_file(out);
+            if cancel.is_cancelled() { return Err("cancelled".into()); }
+            let Some(most) = most.filter(|_| last.is_ok() && bytes > 0) else { break };
+            last = Err(format!("It would not fit under {} MB. Make it shorter, or allow a larger file.", most / 1_000_000));
+            let (w, h) = fitting(size(&request.shape, request.large)?, now.short);
+            let Some(next) = lighter(now, w.min(h), most, bytes) else { break };
+            now = next;
+        }
     }
     last.and(Err("The video could not be finished.".into()))
 }
@@ -481,7 +570,7 @@ mod tests {
 
     #[test]
     fn a_file_name_never_reaches_the_filters() {
-        let args = command(&asked(TWO), &files(), "h264_mf", "/out/x.mp4").unwrap();
+        let args = command(&asked(TWO), &files(), "h264_mf", normal(false), "/out/x.mp4").unwrap();
         let graph = &args[args.iter().position(|a| a == "-filter_complex").unwrap() + 1];
         assert!(!graph.contains("/v/") && graph.contains("tonemap") && graph.contains("sidechaincompress"));
         // Every file is read under the same two limits.
@@ -489,10 +578,46 @@ mod tests {
         assert_eq!(args.iter().filter(|a| *a == "-format_whitelist").count(), 4);
         assert!(!FORMATS.contains("concat") && !FORMATS.contains("hls") && !FORMATS.contains("ffmetadata"));
         assert!(args.windows(2).any(|a| a == ["-map_metadata", "-1"]));
-        let sound = command(&MovieRequest { sound_only: true, ..asked(TWO) }, &files(), "h264_mf", "x").unwrap();
+        let sound = command(&MovieRequest { sound_only: true, ..asked(TWO) }, &files(), "h264_mf", normal(false), "x").unwrap();
         assert!(sound.contains(&"libmp3lame".to_string()) && !sound.contains(&"h264_mf".to_string()));
-        let silent = MovieRequest { music: None, voice: None, sound_only: true, clips: vec![Cut { id: "b".into(), from: 0.0, to: 2.0, sound: true }], ..asked(TWO) };
-        assert!(command(&silent, &files(), "", "x").is_err());
+        let silent = MovieRequest { music: None, voice: None, sound_only: true, clips: vec![Cut { id: "b".into(), from: 0.0, to: 2.0, sound: true, turn: 0, speed: 1.0 }], ..asked(TWO) };
+        assert!(command(&silent, &files(), "", normal(false), "x").is_err());
+    }
+
+    #[test]
+    fn a_clip_is_turned_and_paced_by_known_numbers_only() {
+        // What the page sent before these were there still reads.
+        assert!(asked(TWO).clips.iter().all(|c| c.turn == 0 && c.speed == 1.0) && asked(TWO).limit.is_none());
+        let with = |more: &str| asked(&TWO.replacen("\"to\":4", &format!("\"to\":4,{more}"), 1));
+        for bad in ["\"turn\":45", "\"turn\":360", "\"speed\":0", "\"speed\":-1", "\"speed\":50", "\"speed\":0.01"] { assert!(checked(&with(bad), &files()).is_err(), "{bad}"); }
+        let slow = with("\"turn\":270,\"speed\":0.25");
+        checked(&slow, &files()).unwrap();
+        assert_eq!(length(&slow), 14.0);
+        let args = command(&slow, &files(), VP9, normal(false), "x").unwrap().join(" ");
+        assert!(args.contains("-t 3.000 -i") && args.contains("transpose=2,setpts=PTS/0.25000,fps=30") && args.contains("atempo=0.5,atempo=0.50000,apad,atrim=0:12.000"), "{args}");
+        assert_eq!((paced(1.0), paced(2.0), paced(8.0)), (String::new(), "atempo=2.00000,".into(), "atempo=2,atempo=2,atempo=2.00000,".into()));
+        assert!(turned(90).is_ok() && turned(1).is_err());
+    }
+
+    #[test]
+    fn a_file_under_a_size_gets_what_fits() {
+        assert_eq!(weight(None, 5000.0, true).unwrap(), normal(true));
+        assert_eq!(weight(Some(100), 10.0, false).unwrap(), normal(false), "a short video never grows to the limit");
+        for (limit, total) in [(10, 30.0), (20, 200.0), (20, 500.0), (50, 1200.0)] {
+            let got = weight(Some(limit), total, true).unwrap();
+            assert!((got.picture + got.sound) as f64 * total / 8.0 < f64::from(limit) * 1e6 * 0.95 && got.picture >= LEAST.picture, "{limit} {total} {got:?}");
+        }
+        assert_eq!(weight(Some(10), 3600.0, false).unwrap_err(), "This video is too long for 10 MB. About 4:44 fits. Make it shorter, or allow a larger file.");
+        assert_eq!([30.0, 60.0, 130.0, 250.0].map(|total| weight(Some(20), total, true).unwrap().short), [1080, 720, 480, 360]);
+        assert_eq!([1080, 480, 360].map(|short| fitting((1280, 720), short)), [(1280, 720), (856, 480), (640, 360)]);
+        assert_eq!((fitting((1080, 1920), 720), fitting((720, 720), 360)), ((720, 1280), (360, 360)));
+        let now = Weight { picture: 1_000_000, sound: 96_000, short: 720 };
+        assert_eq!(lighter(now, 720, 10, 11).unwrap(), Weight { picture: 818_181, ..now }, "a little over: fewer bits");
+        assert_eq!((lighter(now, 720, 4, 10).unwrap(), lighter(now, 720, 1, 10).unwrap()), (Weight { short: 480, ..now }, Weight { short: 240, ..now }), "far over: a smaller picture");
+        assert_eq!(lighter(Weight { picture: 120_000, ..now }, 240, 1, 2), None);
+        let long = MovieRequest { limit: Some(1), ..asked(TWO) };
+        checked(&long, &files()).unwrap();
+        assert!(checked(&MovieRequest { limit: Some(0), ..asked(TWO) }, &files()).is_err());
     }
 
     #[test]
@@ -535,7 +660,7 @@ mod tests {
         let mut files = HashMap::new();
         for (id, path) in [("a", a), ("b", b), ("song", song)] { let facts = look(&tools, &path).await.unwrap(); files.insert(id.to_string(), Source { path, facts }); }
         assert!(files["a"].facts.sound && !files["b"].facts.sound && files["b"].facts.height == 640 && files["b"].facts.bright == "arib-std-b67");
-        assert_eq!(&told(&tools.ffmpeg, &frame_args(files["a"].path.to_str().unwrap(), 5.88)).await.unwrap()[..2], &[0xff, 0xd8]);
+        assert_eq!(&told(&tools.ffmpeg, &frame_args(files["a"].path.to_str().unwrap(), 5.88, "")).await.unwrap()[..2], &[0xff, 0xd8]);
         let request = asked(TWO);
         checked(&request, &files).unwrap();
         let (out, mut seen) = (dir.join("out.mp4"), Vec::new());
@@ -551,6 +676,38 @@ mod tests {
         let cancel = CancellationToken::new(); cancel.cancel();
         assert_eq!(build(&tools.ffmpeg, &[VP9], &request, &files, &out, &cancel, |_| {}).await, Err("cancelled".into()));
         assert!(!out.exists());
+        // MOVIE-TURN-1: the left side is red, and a quarter to the right brings it to the top.
+        let side = make("side.mp4", &["-f", "lavfi", "-i", "color=c=blue:s=640x360:r=30:d=4,drawbox=w=320:h=360:color=red:t=fill", "-f", "lavfi", "-i", "sine=440:d=4", "-c:v", "libopenh264", "-c:a", "aac"]);
+        let noisy = make("noisy.mp4", &["-f", "lavfi", "-i", "nullsrc=s=640x360:r=30:d=8,noise=alls=100:allf=t", "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "20M"]);
+        for (id, path) in [("side", side), ("noisy", noisy)] { let facts = look(&tools, &path).await.unwrap(); files.insert(id.to_string(), Source { path, facts }); }
+        let raw = |args: &[&str]| std::process::Command::new(&tools.ffmpeg).args(["-v", "error"]).args(args).arg("-").output().unwrap().stdout;
+        for (turn, speed, seconds, red) in [(90, 0.5, 8.0, "top"), (270, 4.0, 1.0, "foot")] {
+            let request = asked(&format!(r#"{{"clips":[{{"id":"side","from":0,"to":4,"sound":true,"turn":{turn},"speed":{speed}}}],"shape":"tall","large":false,"soft":false,"music":null,"voice":null,"sound_only":false}}"#));
+            checked(&request, &files).unwrap();
+            build(&tools.ffmpeg, &[VP9], &request, &files, &out, &CancellationToken::new(), |_| {}).await.unwrap();
+            let facts = look(&tools, &out).await.unwrap();
+            assert!((facts.seconds - seconds).abs() < 0.15 && (facts.width, facts.height) == (720, 1280), "{facts:?}");
+            let shot = raw(&["-ss", "0.5", "-i", out.to_str().unwrap(), "-frames:v", "1", "-vf", "scale=2:8", "-pix_fmt", "rgb24", "-f", "rawvideo"]);
+            let is_red = |row: usize| shot[row * 6] > 150 && shot[row * 6 + 2] < 100;
+            assert_eq!((is_red(1), is_red(6)), (red == "top", red == "foot"), "turned by {turn}: {shot:?}");
+            // 440 Hz crosses zero 880 times a second, at every speed.
+            let heard: Vec<i16> = raw(&["-ss", "0.2", "-t", "0.6", "-i", out.to_str().unwrap(), "-ac", "1", "-ar", "16000", "-f", "s16le"]).chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+            let crossed = heard.windows(2).filter(|w| (w[0] < 0) != (w[1] < 0)).count() as f64 * 16000.0 / heard.len() as f64;
+            assert!((crossed - 880.0).abs() < 60.0, "pitch at {speed}: {crossed}");
+        }
+        let frame = told(&tools.ffmpeg, &frame_args(files["side"].path.to_str().unwrap(), 1.0, turned(90).unwrap())).await.unwrap();
+        std::fs::write(dir.join("frame.jpg"), frame).unwrap();
+        let shot = raw(&["-i", dir.join("frame.jpg").to_str().unwrap(), "-vf", "scale=2:8", "-pix_fmt", "rgb24", "-f", "rawvideo"]);
+        assert!(shot[6] > 150 && shot[36] < 100, "the picture on the page is turned too: {shot:?}");
+        // Pure noise is the hardest thing to make small: the file is weighed, and made again until it fits.
+        let small = asked(r#"{"clips":[{"id":"noisy","from":0,"to":8,"sound":true}],"shape":"wide","large":false,"soft":false,"music":null,"voice":null,"sound_only":false,"limit":1}"#);
+        checked(&small, &files).unwrap();
+        let mut rounds = 0;
+        build(&tools.ffmpeg, &[VP9], &small, &files, &out, &CancellationToken::new(), |d| if d >= 1.0 { rounds += 1 }).await.unwrap();
+        let facts = look(&tools, &out).await.unwrap();
+        let bytes = std::fs::metadata(&out).unwrap().len();
+        eprintln!("under 1 MB: {bytes} bytes, {}x{}, rounds {rounds}", facts.width, facts.height);
+        assert!(bytes <= 1_000_000 && (facts.seconds - 8.0).abs() < 0.15 && facts.height < 720, "{bytes} {facts:?}");
         if let Some(keep) = std::env::var_os("ATHENA_KEEP") { build(&tools.ffmpeg, &[VP9], &request, &files, Path::new(&keep), &CancellationToken::new(), |_| {}).await.unwrap(); }
         std::fs::remove_dir_all(&dir).unwrap();
     }
