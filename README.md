@@ -47,6 +47,10 @@ These are screens of the app itself, as the source is now; release 0.1.7 looks d
 <td width="50%" valign="top"><img src="docs/pictures/night-sky.webp" alt="The Night sky view: Orion, Taurus and Gemini over dark hills, with lines and names"><br><b>Night sky.</b> What is up tonight where you are, with every star in its place.</td>
 <td width="50%" valign="top"><img src="docs/pictures/law-letters.webp" alt="Law: eight letters to pick from, each a sheet of paper with a small 3D thing in front of it"><br><b>Law.</b> Clear letters for deposits, wages and refunds. She explains the law, and she is not a lawyer.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/beat-maker.webp" alt="The Beat maker: eight rows of glass pads in a case with gold edges, some lit in blue, gold and violet"><br><b>Beat maker.</b> Press pads until it grooves, and save it as a sound file.</td>
+<td width="50%" valign="top"><img src="docs/pictures/kids-corner.webp" alt="Kids' corner: a green toy frog on a puddle of green paint, and blue and yellow paint that make green"><br><b>Kids' corner.</b> Letters, numbers, shapes and colors with toys, read aloud.</td>
+</tr>
 </table>
 
 On a phone the sky behind her follows the hour outside, or the one you pick.
