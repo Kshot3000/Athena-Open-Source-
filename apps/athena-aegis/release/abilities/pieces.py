@@ -341,6 +341,29 @@ def jaw():
     for x in (-1, 1): disc(.055, .04, paint("#1f6dff", .1, 1, .35), (x * 1.08, -.16, -.06), bevel=.015)
 
 
+# ---- PAGE-3D-1: an article is a page of a bound encyclopedia, with a capital in gold and enamel and a silk ribbon. ----
+@piece(2.0, 200)
+def capital():
+    """The plate under the first letter. It is quiet in the middle, where the letter stands."""
+    plate(1.92, 1.92, GOLD, deep=.20, round_=.16, edge=.05); plate(1.66, 1.66, paint("#123a86", .20, .9, .12), (0, -.07, 0), deep=.12, round_=.09, edge=.03)
+    line([(x, -.145, z) for x, z in ((-.72, -.72), (.72, -.72), (.72, .72), (-.72, .72))], .016, GOLD, closed=True, smooth=False)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            curl = lambda a, r: (sx * (.50 + r * math.cos(a)), -.145, sz * (.50 + r * math.sin(a)))
+            line([curl(math.radians(45 + 30 * k), .20 - .0135 * k) for k in range(13)], .017, GOLD, taper=[1] * 9 + [.9, .8, .7, .6]); ball(.036, paint("#39b8ff", .1, 1, .6), (sx * .52, -.15, sz * .52))
+
+@piece(1.0, 110)
+def ribbon():
+    """The bookmark of the book, hanging over the page. Seen from the front in a picture two and a half times as high as wide."""
+    silk = paint("#b3202c", .42, .35, .12); n = 26; v, f = [], []
+    for k in range(n + 1):
+        z = 1.20 - 2.3 * k / n; y = -.06 * math.sin(k / n * 7); notch = .20 if k == n else 0
+        v += [(-.27, y, z - (.0 if k < n else .0)), (0, y - .02, z + notch), (.27, y, z)]
+    for k in range(n): f += [(3 * k, 3 * k + 1, 3 * k + 4, 3 * k + 3), (3 * k + 1, 3 * k + 2, 3 * k + 5, 3 * k + 4)]
+    me = bpy.data.meshes.new("ribbon"); me.from_pydata(v, [], f); me.update(); kit._put(bpy.data.objects.new("ribbon", me), silk)
+    for x in (-.21, .21): line([(x, -.075 - .06 * math.sin(k / n * 7), 1.20 - 2.3 * k / n) for k in range(n)], .012, GOLD)
+
+
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
 def _medallion(color, metal=False):
     disc(.90, .12, paint(color, .18, 1, .16) if not metal else paint("#ffc04d", .3, .8, .2, .55), bevel=.03); ring(.90, .085, GOLD if not metal else paint("#1b4fb8", .2, 1, .2), (0, -.04, 0))
@@ -464,4 +487,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

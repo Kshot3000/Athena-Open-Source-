@@ -8,7 +8,7 @@ import { LETTERS } from "../ui/law-papers.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
+const used = ["ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
 
 test("each helper on a long job has a medal of her own, and so has the one who checks (MUSES-3D-1)", () => {
   const names = [...HELPERS, CHECKER].map(name => name.toLowerCase()), scenes = read("release/abilities/pieces.py"); assert.deepEqual(readdirSync(at("ui/assets/muses")).sort(), names.map(name => `${name}.webp`).sort());
