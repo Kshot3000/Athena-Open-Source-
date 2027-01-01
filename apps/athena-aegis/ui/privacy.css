@@ -9,9 +9,9 @@
 .privacy :is(button,summary):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
 .privacy-body {overflow:auto;overscroll-behavior:contain;padding:calc(4*var(--a-px)) calc(18*var(--a-px)) calc(30*var(--a-px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(26*var(--a-px)) calc(34*var(--a-px));align-items:start;align-content:start}
 /* PRIVACY-LOOK-1: what matters most in one sentence, with the switch beside it. */
-.privacy-promise {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr);gap:calc(26*var(--a-px));align-items:center;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:radial-gradient(ellipse 34% 130% at 7% 50%,color-mix(in srgb,var(--a-light) 13%,transparent),transparent),var(--a-panel)}
-.privacy-shield {width:calc(92*var(--a-px));height:calc(92*var(--a-px));fill:none;stroke:var(--a-light);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
-.privacy-plate {fill:color-mix(in srgb,var(--a-light) 12%,transparent)}
+.privacy-promise {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr);gap:calc(26*var(--a-px));align-items:center;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.privacy-shield {width:calc(108*var(--a-px));height:calc(122*var(--a-px));background:url("./assets/shelves/lock-shield.webp") center/contain no-repeat}
+.privacy[data-offline=true] .privacy-shield {background-image:url("./assets/shelves/lock-offline.webp")}
 .privacy .privacy-words h3 {font:500 calc(26*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);margin-bottom:calc(8*var(--a-px))}
 .privacy-words p,.privacy-switch p {font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
 .privacy.privacy .privacy-switch {background:none;box-shadow:none;border-radius:0;border-style:solid;border-color:var(--a-line);border-width:0 0 0 1px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(20*var(--a-px));align-items:center;align-self:stretch;padding:0 0 0 calc(26*var(--a-px))}
@@ -21,10 +21,6 @@
 .privacy button[role=switch] i {position:absolute;top:50%;left:calc(6*var(--a-px));width:calc(30*var(--a-px));height:calc(30*var(--a-px));margin-top:calc(-15*var(--a-px));border-radius:50%;background:var(--a-ink-3);transition:transform .18s}
 .privacy.pulse button[role=switch][aria-checked=true] {background:var(--a-gold);border-color:var(--a-gold)}
 .privacy button[role=switch][aria-checked=true] i {transform:translateX(calc(33*var(--a-px)));background:var(--a-gold-ink)}
-.privacy[data-offline=true] .privacy-shield {stroke:var(--a-gold)}
-.privacy[data-offline=true] .privacy-plate {fill:color-mix(in srgb,var(--a-gold) 14%,transparent)}
-.privacy[data-offline=true] .privacy-promise {border-color:color-mix(in srgb,var(--a-gold) 45%,transparent);background:radial-gradient(ellipse 34% 130% at 7% 50%,color-mix(in srgb,var(--a-gold) 13%,transparent),transparent),var(--a-panel)}
-.privacy[data-offline=false] .privacy-lock,.privacy[data-offline=true] .privacy-open {display:none}
 .privacy-tabs {display:none}
 .privacy section>header {display:flex;justify-content:space-between;align-items:center;gap:calc(12*var(--a-px));min-height:var(--a-tap)}
 .privacy section h3 {font-size:var(--a-type-lead);font-weight:700;color:var(--a-ink)}
@@ -86,7 +82,7 @@
  .privacy-kept li {flex-wrap:wrap}
  .privacy-kept li>div {flex-basis:calc(110*var(--a-px))}
  .privacy-acts {margin-inline-start:auto}
- .privacy-shield {width:calc(52*var(--a-px));height:calc(52*var(--a-px));align-self:start}
+ .privacy-shield {width:calc(66*var(--a-px));height:calc(76*var(--a-px));align-self:start}
  .privacy .privacy-words h3 {font-size:calc(20*var(--a-px))}
  .privacy-words p {font-size:var(--a-type-small)}
  .privacy .pulse-bar {flex-wrap:wrap;padding-inline:calc(14*var(--a-px))}
@@ -102,9 +98,7 @@
 }
 @media (forced-colors:active) {.privacy button[role=switch] i {background:ButtonText}}
 
-.privacy .privacy-shield {filter:drop-shadow(0 2px 7px #64c7ff47)}
-.privacy[data-offline=true] .privacy-shield {filter:drop-shadow(0 2px 7px #eeb96255)}
 @media (prefers-reduced-motion:no-preference) {
-  :root[data-motion=running] .privacy :is(.privacy-lock,.privacy-open) {animation:privacy-mark .28s ease-out;transform-box:fill-box;transform-origin:center}
+  :root[data-motion=running] .privacy[data-offline=true] .privacy-shield {animation:privacy-mark .28s ease-out}
   @keyframes privacy-mark {from{opacity:.55;transform:scale(.84)}}
 }

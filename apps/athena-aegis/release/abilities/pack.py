@@ -12,8 +12,8 @@ for file in sorted(source.glob("*.png")):
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")
     if sign: to = home.parent / "track" / f"{file.stem[6:]}.webp"; to.parent.mkdir(exist_ok=True); most = 26_000
-    # So are the shelves of a shopping list and what the Reminders and Memory windows show.
-    shelf = alone and file.stem.startswith(("shelf-", "remind-", "memory-"))
+    # So are the shelves of a shopping list and what the Reminders and Memory windows, Passwords and Privacy show.
+    shelf = alone and file.stem.startswith(("shelf-", "remind-", "memory-", "lock-"))
     if shelf: to = home.parent / "shelves" / f"{file.stem.removeprefix('shelf-')}.webp"; to.parent.mkdir(exist_ok=True); most = 34_000 if file.stem == "memory-owl" else 15_000
     if alone and file.stem == "podium": to = home.parent / "play" / "podium.webp"; most = 56_000
     if alone: im.thumbnail((400, 360) if sign else (420, 440) if file.stem == "memory-owl" else (260, 240) if shelf else (900, 560) if file.stem == "podium" else (760, 560), Image.LANCZOS)

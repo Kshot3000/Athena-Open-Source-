@@ -993,6 +993,57 @@ def memory_place():
     key += [box((.13, .10, .34), GOLD, (.92, 0, -.20), bevel=.025), box((.13, .10, .25), GOLD, (.68, 0, -.16), bevel=.025)]; group(key, (-.10, 0, .98), (0, -34, 0), 1.12)
 
 
+# LOCK-3D-1: the lock beside a new password, stronger with each step, and the shield of the Privacy page. Kept beside the shelves.
+def _lock(body, arch, face, key, open_=False, studs=False, wide=1.34, thick=.115):
+    x = wide * .29; a = [(x * math.cos(math.radians(d)), 0, 1.50 + x * 1.06 * math.sin(math.radians(d))) for d in range(0, 181, 15)]
+    bow = line([(x, 0, 1.0 if not open_ else 1.42), *a, (-x, 0, 1.0)], thick, arch)
+    if open_: group([bow], (-x, 0, 0), (0, 0, 0)); bow.location.x += x; group([bow], (0, 0, .16))
+    parts = [bow, box((wide, .56, 1.06), body, (0, 0, .60), bevel=.17), disc(.30, .05, face, (0, -.29, .62), bevel=.015), ring(.30, .030, arch, (0, -.31, .62)), disc(.088, .05, key, (0, -.33, .69), bevel=.01), shape([(-.045, .04), (.045, .04), (.085, -.20), (-.085, -.20)], .04, key, (0, -.335, .62), bevel=.005)]
+    if studs: parts += [ball(.055, arch, (q * wide * .405, -.275, z), (1, .6, 1)) for q in (-1, 1) for z in (.24, .97)]
+    return parts
+
+
+IRON, STEEL = "#6d7c96", "#b9c6da"
+def _bright(): return paint("#ffc04d", .27, .9, .27, .70)   # gold that is seen flat from the front
+@scene
+def lock_weak(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint(IRON, .45, .3, .06), paint(STEEL, .3, .5, .05, 1), paint("#48566f", .4, .4, .05), NAVY, open_=True), (0, 0, 0), (0, 0, 16), .96)
+
+
+@scene
+def lock_fair(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint("#b06a35", .32, .7, .10, .5), paint(STEEL, .25, .5, .05, 1), paint("#7a431c", .4, .5, .08), NAVY), (0, 0, 0), (0, 0, 16))
+
+
+@scene
+def lock_strong(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint("#1c55c4", .14, 1, .22), GOLD, paint("#123a8c", .2, 1, .15), GOLD, studs=True, thick=.13), (0, 0, 0), (0, 0, 16), 1.02)
+
+
+@scene
+def lock_best():
+    stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); parts = _lock(_bright(), paint("#1c55c4", .14, 1, .25), paint("#1c55c4", .14, 1, .3), _bright(), studs=True, thick=.15)
+    for s in (-1, 1):   # a laurel on each side of the keyhole
+        for k in range(5): a = math.radians(-58 + k * 29); parts.append(group([ball(1, paint("#1c55c4", .2, 1, .25), (0, 0, 0), (.040, .03, .085))], (s * .44 * math.cos(a), -.30, .62 + .40 * math.sin(a)), (0, s * (20 - k * 22), 0)))
+    group(parts, (0, 0, 0), (0, 0, 16), 1.04)
+
+
+def _shield(r=1.0):
+    half = [(0, 1.0), (.30, .93), (.60, .80), (.82, .74), (.84, .40), (.82, .02), (.72, -.34), (.52, -.66), (.26, -.90), (0, -1.06)]
+    out = half + [(-x, z) for x, z in half[-2:0:-1]]
+    for _ in range(2): out = [p for k in range(len(out)) for a, b in ((out[k], out[(k + 1) % len(out)]),) for p in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))]
+    return [(x * r, z * r) for x, z in out]
+
+
+@scene
+def lock_shield():
+    stage(); mark = [(-.36, .02), (-.10, -.26), (.40, .34)]
+    group([shape(_shield(1.0), .20, _bright(), bevel=.05), shape(_shield(.86), .12, paint("#1c55c4", .12, 1, .22), (0, -.12, 0), bevel=.03), line([(x, -.24, z) for x, z in mark], .085, _bright(), smooth=False), *[ball(.085, _bright(), (x, -.24, z)) for x, z in mark]], (0, 0, 1.10), (-4, 0, 16), .98)
+
+
+@scene
+def lock_offline():
+    stage(); small = group(_lock(_bright(), GOLD, paint("#123a8c", .2, 1, .15), GOLD, thick=.13), (0, -.26, -.52), (0, 0, 0), .56)
+    group([shape(_shield(1.0), .20, _bright(), bevel=.05), shape(_shield(.86), .12, paint("#1c55c4", .12, 1, .22), (0, -.12, 0), bevel=.03), small], (0, 0, 1.10), (-4, 0, 16), .98)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:
