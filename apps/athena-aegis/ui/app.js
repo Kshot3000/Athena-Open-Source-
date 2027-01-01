@@ -279,7 +279,7 @@ import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { fittingMeals, tableRules, withNoteDiet } from "./note-diet.mjs";
 import {longAgo,withLongAgo} from "./long-ago.mjs";
-import {justTells,plainReply} from "./plain-reply.mjs";
+import {justTells,plainReply,withoutNote} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
 import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
@@ -7645,7 +7645,7 @@ async function sendMessage(options={}){
   // NAME-ONCE-1: and the owner's name, or somebody from the notes, brought up again and again.
   // PLAIN-REPLY-1: the phone's small brain asks the wrong thing of somebody who only tells something.
   const tells=platform==="android"&&language==="en"&&mode==="athena"&&!photo&&!attached&&!lookUp&&!way&&!toList&&!reshape&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")&&(longAgo(content)||plan.messages.at(-1)?.content===content&&justTells(content,ownLines));
-  const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
+  const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(given,done)=>{const text=withoutNote(given);return tells?plainReply(text,content,heardBefore,{done}):text;};
   const smoothed=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
   // PRACTICE-TALK-1: after her words about an answer comes the next question of the interview.
   const smooth=state.progress.smooth=smoothed&&language==="en"&&answers.here?(text,done=true)=>answers.here.thenNext(answers.here.safeSaid(answers.here.plainlySaid(smoothed(text,done),ownAsk||content,{done}),ownAsk||content,{done}),content,baseMessages,{done}):smoothed;
