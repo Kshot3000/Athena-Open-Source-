@@ -793,5 +793,13 @@ Two more talks in the same table, from the same round. GRADE-ON-1: after "my son
 to like it", "he didn't study", a tutor, a punishment ("At twelve, math should feel like a game, not a gatekeeper" before). CAR-CHOICE-1: "a used
 car or a new one", with the money, the miles ("50 miles a day, that's about 84,000 miles a year" before), electric and "so what would you get".
 
+FRIEND-MAD-1: a friend, a sister or a brother who is angry or silent. Her 4B asked something back at every line, and its message was three halves
+of a sentence to put together. Now the message names what the person said they did ("What I said about your boyfriend was dumb"). She says "she" or
+"he" only where the person did, otherwise "they" (`HIS`). DOUBTED-1 (`ui/jokes.mjs`): "that's not true, is it?" after one of her own true facts gets
+the reason for it. Her 4B gave the fact up. BORED-AT-WORK-1: "nobody is here" had got "That sounds lonely. Are you in an empty house?" RUN-START-1, DAY-OFF-1
+and KEYS-ON-1: starting to run, asking for a day off, and what comes after "I locked my keys in the car" (the first answer stands in `ui/safe-home.mjs`).
+GIFT-ON-1: a birthday present, with what the person likes (`LIKES`) and the money in it. `HIS` picks the word by the pronoun that was used, or by
+"mom", "brother" and the like.
+
 Numbers that are only numbers because of what stands beside them (FIGURES-HEARD-2, `besides` in `ui/reminder-times.mjs`): "two thirds plus
 one sixth", "simplify eighteen twenty fourths", "I'm five ten", "rent eighteen fifty", "Llama three". "Two thirds of a cup" stays words.
