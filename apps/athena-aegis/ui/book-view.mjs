@@ -7,7 +7,7 @@ import { AFTER, BEFORE, BOOK_ACCEPT, BOOK_BYTES, isBook, openBook, spokenHeading
 import { SIZES, howFar } from "./book-shelf.mjs";
 import { inLanguage, LOCALE } from "./language.mjs";
 import { drawCover } from "./library-covers.mjs";
-import { GROUPS, KINDS, findBooks, languagesOf } from "./library-catalog.mjs";
+import { GROUPS, KINDS, findBooks, languagesOf, readyToFind } from "./library-catalog.mjs";
 
 const AT_ONCE = 2600;      // letters she is given at a time: about three minutes
 const hex = bytes => [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -76,6 +76,7 @@ export function createBooks(root, host) {
     picks(ui.kinds, [{ id: "", label: "Everything" }, ...GROUPS, textbooks], group);
     ui.sorts.hidden = !GROUPS.some(each => each.id === group); picks(ui.sorts, KINDS.filter(each => each.group === group && each !== textbooks), kind, group);
     ui.sorts.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (asking) { ui.count.textContent = "Looking…"; await readyToFind(all, () => mine === turn); if (mine !== turn) return; }
     hits = findBooks(all, { query: asking, kind, language: tongue });
     // Better in another language, or of another kind, than nothing at all.
     let wider = ""; if (!hits.length && asking) { if (kind && (hits = findBooks(all, { query: asking, language: tongue })).length) wider = "None of this kind. These are of other kinds."; else if (tongue && (hits = findBooks(all, { query: asking })).length) wider = "None in this language. These are in others."; }
@@ -227,6 +228,8 @@ export function createBooks(root, host) {
   ui.add.addEventListener("click", () => ui.file.click()); ui.file.addEventListener("change", () => { const [file] = ui.file.files; ui.file.value = ""; void take(file); });
   ui.free.addEventListener("click", () => void drawFind()); ui.tofind.addEventListener("click", () => { letItCome(); say(""); void drawFind(); }); ui.toshelf.addEventListener("click", () => { letItCome(); turn++; say(""); drawShelf(); });
   ui.search.addEventListener("submit", event => { event.preventDefault(); letItCome(); say(""); void drawFind({ query: ui.query.value.trim() }); });
+  // By the time the words are typed, the books are ready to be looked through.
+  ui.query.addEventListener("focus", () => { if (all) void readyToFind(all, () => root.open); });
   ui.query.addEventListener("input", () => { if (!ui.query.value && asking) void drawFind({ query: "" }); });
   ui.tongue.addEventListener("change", () => { tongue = ui.tongue.value; void drawFind(); }); ui.rest.addEventListener("click", () => { const at = shown; more(); ui.found.children[at]?.querySelector("button").focus(); });
   ui.back.addEventListener("click", () => { hush(); turn++; letGo(); say(""); drawShelf(); ui.title.focus(); });
