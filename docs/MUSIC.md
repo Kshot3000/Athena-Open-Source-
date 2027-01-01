@@ -32,7 +32,7 @@ drawn full screen as it plays.
 - **A song she has not.** "Play Hello by Adele" is found in your own files first. Without them she says that
   she has no music service and offers to look on YouTube in your browser. "Yes" opens that search, and so does
   "play Hello by Adele on YouTube".
-- Six visuals. **Change by itself** moves to the next every 28 seconds.
+- Six visuals in Athena's blue and gold. **Change by itself** moves to the next every 28 seconds.
 - On a PC the music goes on when you close the view, with a small player beside
   the chats. On a phone closing the view stops it.
 - The controls fade while music plays. Move the pointer or touch to bring them back.
@@ -61,6 +61,12 @@ drawn full screen as it plays.
 - The scenes in `ui/music-scenes.mjs` were written for Athena. MilkDrop's
   community presets are not included because their authorship and licences are unclear.
 
+- What a list shows (MUSIC-3D-1): each of the four moods has a painted cover, every other piece and sound a 3D thing on
+  blue enamel (`art` in `music-pieces.mjs` and `music-sounds.mjs`), a song of yours its own cover or a record. `release/abilities/songs.py`
+  draws them in Blender into `ui/assets/music`. On a PC the words stand on the cover, on narrower windows below it.
+- All visuals take their colors from one place, `paint` in `music-scenes.mjs`. After a change there, take the six small
+  pictures in `ui/assets/music` again from the running visuals.
+
 ## Privacy and comfort
 
 - Songs are decoded in memory. They are not copied, saved or sent, and nothing is
@@ -68,7 +74,7 @@ drawn full screen as it plays.
 - The microphone is not used. The music falls silent while you talk to her, take
   meeting notes or translate, and drops while she speaks.
 - Brightness follows the smoothed level of the music, not single beats, so nothing is meant to flash.
-- With motion paused the picture holds still and the music goes on.
+- With motion paused the picture holds still, already full grown, and the music goes on.
 
 ## Limits
 

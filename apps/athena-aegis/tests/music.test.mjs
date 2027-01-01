@@ -5,6 +5,7 @@ import { MUSIC_LIMIT, clock, createPlayer, musicAnswer, parseMusicRequest, songN
 import { PIECES, pieceById } from "../ui/music-pieces.mjs";
 import { moodFor } from "../ui/music-view.mjs";
 import { SCENES, sceneById } from "../ui/music-scenes.mjs";
+import { SOUNDS } from "../ui/music-sounds.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -169,4 +170,12 @@ test("a broken song in a folder is named once and passed over", async () => {
   context.started.at(-1).onended(); await new Promise(done => setTimeout(done, 5)); assert.equal(player.song.name, "Three", "the music goes on by itself"); assert.equal(player.playing, true);
   assert.match(await player.play(2), /^Two could not/, "asked for by name, she says so and stays"); assert.deepEqual([player.song.name, player.loading, player.playing], ["Two", false, false]);
   assert.match(await player.setSongs([bad("A"), bad("B")]), /^A could not/); assert.equal(player.loading, false); assert.match(await player.next(1), /could not/);
+});
+
+// MUSIC-3D-1: a list shows what a piece is, not the visual it begins with.
+test("every piece and sound has its own picture, and it is in the app", () => {
+  const all = [...PIECES, ...SOUNDS], page = read("ui/music.css"), view = read("ui/music-view.mjs");
+  assert.equal(new Set(all.map(piece => piece.art)).size, all.length, "no two look alike");
+  for (const piece of all) { assert.ok(readFileSync(new URL(`../ui/assets/${piece.art}.webp`, import.meta.url)).length > 2000, piece.id); assert.equal(songOfPiece(piece).art, piece.art); assert.equal(Boolean(piece.own), piece.art.startsWith("music/cover-"), piece.id); }
+  assert.match(view, /song\?\.art \?\? "play\/vinyl"/); assert.match(page, /\.music-cover\[data-thing\]/);
 });

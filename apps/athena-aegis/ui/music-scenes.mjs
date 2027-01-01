@@ -21,9 +21,11 @@ vec3 GetBlur2(vec2 p) { return texture(sampler_blur2, p).xyz * scale2 + bias2; }
 vec3 GetBlur3(vec2 p) { return texture(sampler_blur3, p).xyz * scale3 + bias3; }
 vec3 paint(vec3 light, vec3 glow, vec2 at) {
   vec3 l = light + glow * 0.8;
-  vec3 col = vec3(0.012, 0.027, 0.052) + vec3(0.02, 0.06, 0.09) * (1.0 - smoothstep(0.0, 0.8, length(at - 0.5)));
-  col += l.b * mix(vec3(0.03, 0.20, 0.32), vec3(0.38, 0.90, 1.0), clamp(l.b, 0.0, 1.0));
-  col += l.r * mix(vec3(0.36, 0.21, 0.07), vec3(1.0, 0.80, 0.45), clamp(l.r, 0.0, 1.0));
+  // The app's own colours: deep blue ground, water from royal blue to ice, gold from amber to candle light.
+  vec3 col = vec3(0.008, 0.021, 0.066) + vec3(0.012, 0.050, 0.150) * (1.0 - smoothstep(0.0, 0.8, length(at - 0.5)));
+  float deep = smoothstep(0.0, 0.55, l.b), high = smoothstep(0.50, 1.25, l.b);
+  col += l.b * mix(mix(vec3(0.05, 0.18, 0.95), vec3(0.10, 0.50, 1.20), deep), vec3(0.55, 0.92, 1.0), high);
+  col += l.r * mix(vec3(0.80, 0.36, 0.05), vec3(1.0, 0.74, 0.30), clamp(l.r, 0.0, 1.0));
   col += l.g * vec3(0.90, 0.96, 1.0);
   col *= 1.0 - 0.45 * smoothstep(0.45, 0.95, length(at - 0.5));
   return col / (0.75 + 0.45 * col);
@@ -75,7 +77,10 @@ export const SCENES = Object.freeze([
       at.x += sea * 0.012 * sin(uv.y * 90.0 - time * 1.6) * texture(sampler_noise_lq, vec2(uv.y * 0.7, time * 0.02)).x;
       vec3 light = texture(sampler_main, at).rgb;
       vec2 moon = (uv - vec2(0.5, 0.26)) * aspect.xy; float d = length(moon);
-      light.g += smoothstep(0.062, 0.058, d) * (0.62 - 0.16 * texture(sampler_noise_mq, uv * 0.9).x - 90.0 * d * d) + 0.05 / (0.25 + d * 9.0) * (0.7 + 0.3 * vol_att);
+      light.g += smoothstep(0.062, 0.058, d) * (1.15 - 0.34 * texture(sampler_noise_mq, uv * 0.9).x - 90.0 * d * d) + 0.05 / (0.25 + d * 9.0) * (0.7 + 0.3 * vol_att);
+      vec2 grid = floor(uv * texsize.xy / 3.0); float n = fract(sin(dot(grid, vec2(12.99, 78.23))) * 43758.5);
+      light.g += step(0.9984, n) * (0.2 + 0.4 * fract(n * 991.0)) * (1.0 - smoothstep(0.30, 0.48, uv.y)) * smoothstep(0.07, 0.10, d);
+      light.r += sea * 0.30 * exp(-abs(uv.x - 0.5) * 11.0) * texture(sampler_noise_mq, vec2(uv.x * 0.5, uv.y * 3.1 - time * 0.025)).x;
       light.b += sea * 0.35 * exp(-abs(uv.x - 0.5) * 9.0) * (0.4 + 0.6 * texture(sampler_noise_mq, vec2(uv.x * 0.6, uv.y * 2.4 - time * 0.03)).x);
       ret = paint(light, GetBlur1(at) * 0.5 + GetBlur2(at) * 0.5, uv);
     }`,
@@ -99,18 +104,20 @@ export const SCENES = Object.freeze([
     pixel: a => { a.zoom += 0.018 * Math.sin(a.rad * 11 - a.time * 0.5); return a; },
     waves: [0, 1, 2].map(k => wave({ samples: 512, thick: 1, smoothing: 0.72, scaling: 1 }, null, p => { // stems inside the one leaf that is mirrored
       const t = -0.48 + 0.15 * Math.sin(p.sample * (6 + k * 2) + p.time * (0.35 + k * 0.11) + k * 2), d = 0.05 + 0.52 * p.sample, sway = (k === 1 ? p.value2 : p.value1) * (0.25 + 0.5 * p.sample);
-      p.x = 0.5 + Math.cos(t) * d - Math.sin(t) * sway; p.y = 0.5 + Math.sin(t) * d + Math.cos(t) * sway; p.r = k === 1 ? 0 : 0.85; p.g = 0.06; p.b = k === 1 ? 0.85 : 0; p.a = 0.16 + 0.3 * p.sample; return p;
+      p.x = 0.5 + Math.cos(t) * d - Math.sin(t) * sway; p.y = 0.5 + Math.sin(t) * d + Math.cos(t) * sway; p.r = k === 1 ? 0 : 0.85; p.g = 0.06; p.b = k === 1 ? 0.85 : 0; p.a = 0.10 + 0.20 * p.sample; return p;
     })),
-    warp: plainWarp(0.94),
+    warp: plainWarp(0.90),
     comp: `${PAINT} shader_body { // folded into twelve leaves
       vec2 at = (uv - 0.5) * aspect.xy; float far = length(at), turn = atan(at.y, at.x) + time * 0.03, leaf = 6.2831853 / 12.0;
       turn = abs(mod(turn, leaf) - leaf * 0.5) + 0.35; vec2 fold = vec2(cos(turn), sin(turn)) * far * 0.92 * aspect.zw + 0.5;
-      ret = paint(texture(sampler_main, fold).rgb * 0.9, GetBlur1(fold) * 0.4 + GetBlur2(fold) * 0.35, uv);
+      // Light runs together towards the middle here, so it is measured out again, and the leaves end before the edge.
+      float ends = 1.0 - smoothstep(0.34, 0.62, far); vec3 light = texture(sampler_main, fold).rgb; light = pow(light, vec3(1.6)) * 1.15;
+      ret = paint(light * ends, GetBlur1(fold) * GetBlur1(fold) * 0.30 * ends, uv);
     }`,
   }),
   scene("nebula", "Nebula", {
     frame: a => { a.zoom = 1.004; a.rot = 0.0015; return a; },
-    waves: [ring(0.24, 0.55, [0, 0.03, 0.6, 0.5], { spin: 0.2 })],
+    waves: [ring(0.24, 0.55, [0, 0.03, 0.6, 0.5], { spin: 0.2 }), ring(0.15, 0.34, [0.7, 0.03, 0, 0.34], { spin: -0.13, channel: "value2" })],
     shapes: [0, 1, 2].map(i => shape({ sides: 48, rad: 0.12, a: 0.1, a2: 0, r2: 0, g2: 0, b2: 0 }, a => {
       const t = a.time * (0.17 + i * 0.05) + i * 2.1, level = [a.bass_att, a.mid_att, a.treb_att][i];
       a.x = 0.5 + 0.23 * Math.cos(t); a.y = 0.5 + 0.17 * Math.sin(t * 1.3); a.rad = 0.05 + 0.055 * clamp(level, 0, 2); a.r = i === 1 ? 0.8 : 0.05; a.g = i === 2 ? 0.3 : 0.02; a.b = i === 1 ? 0 : 0.8; a.a = 0.03 + 0.08 * clamp(level - 0.4, 0, 1.2); return a;
