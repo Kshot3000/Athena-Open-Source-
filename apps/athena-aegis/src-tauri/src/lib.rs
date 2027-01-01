@@ -2226,7 +2226,14 @@ async fn stream_once(
         body["max_tokens"] = json!(body["max_tokens"].as_i64().unwrap_or(MAX_OUTPUT_TOKENS) + extra);
     }
     offer_tools(&mut body, tools);
-    stream_body(client, connection, body, emit).await
+    // A page that works on its own text may well begin with the same words.
+    let watch = long.is_none();
+    let first = stream_body(client, connection, body.clone(), watch, emit).await?;
+    if !first.0.again { return Ok(first); }
+    // SAME-AGAIN-1: the answer before, word for word, and nobody saw it. Once
+    // more, and the engine reads the whole chat anew, not what it kept of it.
+    if let Some(keep) = body.get_mut("cache_prompt") { *keep = json!(false); }
+    stream_body(client, connection, body, false, emit).await
 }
 
 /// The schemas are fixed natively; the renderer cannot add a tool.
@@ -2242,6 +2249,7 @@ async fn stream_body(
     client: &reqwest::Client,
     connection: &QwenConnection,
     mut body: Value,
+    watch: bool,
     emit: &(dyn Fn(StreamEvent) + Send + Sync),
 ) -> Result<(stream_gate::StreamGate, Option<TurnTimings>), String> {
     body["stream"] = json!(true);
@@ -2262,6 +2270,7 @@ async fn stream_body(
     let mut gate = stream_gate::StreamGate::new();
     if let Some(question) = body["messages"].as_array().and_then(|all| all.iter().rev().find(|m| m["role"] == "user"))
         .and_then(|m| m["content"].as_str()) { gate.asked(question); }
+    if let Some(messages) = body["messages"].as_array().filter(|_| watch) { gate.not_again(messages); }
     let mut server_timings: Option<Value> = None;
     let mut first_token_ms: Option<u64> = None;
     let mut lines = stream_gate::SseLines::default();
@@ -2295,7 +2304,7 @@ async fn stream_body(
                     }
                     if let Some(event) = stream_progress(&chunk, &mut reasoned, budget) { emit(event); }
                     for event in gate.push_chunk(&chunk)? { emit(event.into()); }
-                    if gate.recited || gate.enough { break 'read; }
+                    if gate.recited || gate.enough || gate.again { break 'read; }
                     if chunk["choices"][0]["delta"]["content"].as_str().is_some_and(|text| text.contains('\n')) && gate.stop_going_round() { break 'read; }
                 }
                 None => {}
@@ -2303,6 +2312,7 @@ async fn stream_body(
         }
     }
     gate.tidy(true);
+    if !gate.again { gate.watch_again(true); }
     Ok((gate, turn_timings(server_timings.as_ref(), first_token_ms)))
 }
 
@@ -2875,7 +2885,9 @@ async fn quick_reply(
     let result = with_cancel(state, async {
         let (connection, model, context) = quick_connection(state).await?;
         let (mut gate, timings) = stream_body(
-            &state.client, &connection, quick_body(&connection.model, &messages), emit).await?;
+            &state.client, &connection, quick_body(&connection.model, &messages), true, emit).await?;
+        // SAME-AGAIN-1: the full brain reads the chat for itself.
+        if gate.again { return Err("The quick reply was the one before".into()); }
         // Cut at the cap: not a quick answer after all. The renderer
         // drops the draft and asks the full brain.
         if gate.finish_reason() == Some("length") {
@@ -3601,6 +3613,45 @@ mod tests {
     }
 
     #[test]
+    fn the_answer_before_given_again_is_asked_for_anew() {
+        let old = "Basil likes a bright window and soil that stays a little damp. Pinch the tips every week, so that it grows bushy, and turn the pot now and then.";
+        let new = "Once a year is enough, in spring, when you see roots at the bottom of the pot.";
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (sent, asked) = std::sync::mpsc::channel::<Value>();
+        std::thread::spawn(move || for (stream, answer) in listener.incoming().zip([old, new]) {
+            use std::io::Write;
+            let mut stream = stream.unwrap();
+            let (mut got, mut piece) = (Vec::new(), [0u8; 4096]);
+            let request = loop {
+                let n = stream.read(&mut piece).unwrap();
+                got.extend_from_slice(&piece[..n]);
+                let at = got.windows(4).position(|w| w == b"\r\n\r\n").map(|at| at + 4).unwrap_or(got.len());
+                if let Ok(body) = serde_json::from_slice::<Value>(&got[at..]) { break body; }
+            };
+            let _ = sent.send(request);
+            let words: String = answer.split_inclusive(' ').map(|word| format!("data: {}\n\n", json!({"choices":[{"delta":{"content":word}}]}))).collect();
+            let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n{words}data: [DONE]\n\n");
+        });
+        let shown = Mutex::new(String::new());
+        let emit = |event: StreamEvent| match event {
+            StreamEvent::Delta { text } => shown.lock().unwrap().push_str(&text),
+            StreamEvent::Reset => shown.lock().unwrap().push_str("[reset]"),
+            _ => {}
+        };
+        let connection = QwenConnection { endpoint: format!("http://127.0.0.1:{port}/v1"), model: "qwen-local".into(), api_key: None };
+        let chat = [json!({"role":"system","content":"You are Athena."}), json!({"role":"user","content":"How do I keep basil alive?"}),
+            json!({"role":"assistant","content":old}), json!({"role":"user","content":"And how often do I repot it?"})];
+        let done = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(
+            local_qwen_stream(&reqwest::Client::new(), connection, "athena", &chat, thinking_off_controls(), Default::default(), None, 0, &emit)).unwrap();
+        assert_eq!(done.0, stream_gate::Finished::Answer(new.into()));
+        assert!(new.starts_with(shown.lock().unwrap().as_str()), "nothing of the old answer was shown");
+        let (first, second) = (asked.recv().unwrap(), asked.recv().unwrap());
+        assert_eq!(first["messages"], second["messages"]);
+        if !local_server_mode() { assert_eq!((&first["cache_prompt"], &second["cache_prompt"]), (&json!(true), &json!(false))); }
+    }
+
+    #[test]
     fn a_brain_whose_card_gave_out_is_ended_and_starts_without_that_card() {
         let log = std::env::temp_dir().join(format!("athena-broken-{}.log", Uuid::new_v4()));
         std::fs::write(&log, "ggml_vulkan: device lost on Vulkan1\n").unwrap();
@@ -3618,7 +3669,7 @@ mod tests {
         let state = AppState::default();
         tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
             let connection = || QwenConnection { endpoint: format!("http://127.0.0.1:{port}/v1"), model: "qwen-local".into(), api_key: None };
-            let failed = stream_body(&state.client, &connection(), json!({"messages":[]}), &|_| {}).await.err().unwrap();
+            let failed = stream_body(&state.client, &connection(), json!({"messages":[]}), true, &|_| {}).await.err().unwrap();
             assert_eq!(failed, CANNOT_COMPUTE);
             assert_eq!(local_qwen_reply(&state.client, connection(), "athena", &[], thinking_off_controls()).await.err().unwrap(), CANNOT_COMPUTE);
 

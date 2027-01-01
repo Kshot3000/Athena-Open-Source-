@@ -207,3 +207,8 @@ dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-t
  #pulse[data-state=empty] .pulse-start {overflow:visible;flex:none}
  #pulse .pulse-start .start-ideas {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* NO-ROOM-1: nothing more fits on this device. Over the page, out of the way of its foot. */
+.no-room { position: fixed; z-index: 30; left: 50%; bottom: max(88px, calc(env(safe-area-inset-bottom) + 76px)); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; width: max-content; max-width: min(620px, calc(100vw - 32px)); padding: 12px 14px 12px 18px; border: 1px solid var(--gold, #d9b25f); border-radius: 14px; background: var(--panel-solid, #0b1836); color: var(--ink, #eef3ff); box-shadow: 0 18px 50px rgb(0 0 0 / .45); }
+.no-room[hidden] { display: none; }
+.no-room p { margin: 0; line-height: 1.45; text-align: start; }
+.no-room button { flex: none; }

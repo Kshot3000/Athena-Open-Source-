@@ -380,6 +380,14 @@ Vulkan1"). The server kept running and answered every later question with
   2.5 GB used, ordinary memory from 3.7 to 0.9 GB, and a question to the resting
   engine with 2,100 tokens to read is answered after 2.9 to 3.2 s. The file was
   still in Windows' memory; from a cold disk it takes longer.
+- On that PC, once in five, the second question of a chat asked after such a rest
+  got the answer to the first once more, word for word, though what the app sent
+  was complete and right. The cause inside the engine is not known. So an answer
+  that reads like the one before it is held back while it does (SAME-AGAIN-1,
+  `watch_again` in `stream_gate.rs`), and after 120 like characters the app asks
+  once more with `cache_prompt: false`: the engine then reads the whole chat
+  anew. Nobody sees or hears the wrong one. The second answer stands whatever it
+  is, and who asks to hear something again, or to change a text, is not watched.
 
 Tried with the pinned engine's Linux build (b13636) on a card drawn in software:
 what `--list-devices` prints is read, and it answers with `--device Vulkan0` and

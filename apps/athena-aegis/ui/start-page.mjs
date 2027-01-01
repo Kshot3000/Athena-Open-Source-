@@ -34,9 +34,16 @@ export function startPage(document, { picture, title, words, ask = true, ideas =
   return page;
 }
 
+const lines = new WeakMap();
+/** What went wrong with the address just typed stands right under it, not in the far corner of the window. */
+function seatLine(form, bar, box) {
+  if (!lines.has(form)) { const line = bar.closest?.("dialog")?.querySelector('.jobs-side>p[role="status"]'); lines.set(form, line ? { line, home: line.parentElement, next: line.nextElementSibling } : null); }
+  const kept = lines.get(form); if (!kept) return; const { line, home, next } = kept;
+  if (box) { if (line.parentElement !== box) box.append(line); } else if (line.parentElement !== home) home.insertBefore(line, next?.parentElement === home ? next : null);
+}
 /** Puts the form in its place: on the first page, or in the bar before the way out. */
 export function seatForm(form, bar, page = null) {
   const box = page?.querySelector(".start-ask") ?? null, had = form.contains(form.ownerDocument.activeElement) ? form.ownerDocument.activeElement : null;
   if (box) { if (form.parentElement !== box) box.append(form); } else if (form.parentElement !== bar) bar.append(form);
-  if (had) had.focus({ preventScroll: true });
+  seatLine(form, bar, box); if (had) had.focus({ preventScroll: true });
 }

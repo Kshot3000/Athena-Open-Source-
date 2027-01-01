@@ -1,6 +1,7 @@
 import { later, readSoon } from "./later.mjs";
 import { getUpdateCapability } from "./update-bridge.js";
-import { deviceStorage } from "./device-storage.mjs";
+import { deviceStorage, onSaving } from "./device-storage.mjs";
+import { createNoRoom, unkept } from "./no-room.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
@@ -5595,6 +5596,8 @@ const recorder=pageLater(()=>import("./recorder-view.mjs"),({createRecorderView}
   transcribe:hearWords,warm:()=>tongues.warm().catch(()=>{}),
   hearing:()=>state.hearing?.available?"":"To write down what is said she needs her hearing, under Downloads. Recording works without it.",
   cannotHear:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  // "I'm recording" stands in the chat, and the microphone was not there.
+  deaf(words){const last=current()?.messages.at(-1);if(last?.source!=="recorder"||Date.now()-new Date(last.ts)>60_000)return;last.content=inLanguage(words);persistConversations();renderAll();},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),behind:()=>platform!=="android",copy:words=>navigator.clipboard.writeText(words),save:saveMadeFile}),{forget(){recordings.forget();return true;}});
 $("nav-recorder").addEventListener("click",()=>{closeMenu();recorder.open();});
 // RECORDING-TALK-1: "delete it" and "the one before" are about the recording she spoke of last.
@@ -6773,7 +6776,7 @@ async function sendMessage(options={}){
   // REMIND-DONE-1: "what's due tomorrow". Before the lists, which only know today.
   const plainAsk=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure,dueAsk=plainAsk?parseDueAsk(said,new Date()):null;
   // OPEN-DAY-1: "what should I do this weekend", with nothing planned and nothing on the list, is a wish for ideas.
-  // "What should I do now", in the middle of talking something over with her, is about that.
+  // "What should I do now" or "what do we do", in the middle of talking something over with her, is about that.
   const span=dueAsk?.span??{from:new Date(),to:new Date(new Date().setHours(24,0,0,0))},lastSaid=current()?.messages.at(-1),openDay=plainAsk&&asksWhatToDo(said)&&(!dueAsk&&lastSaid?.role==="assistant"&&!lastSaid.source||!lists.open(TODO).length&&!book.links.length&&!dayRows(span,new Date()).length&&(childHere||!book.events(span.from,span.to).length));
   if(dueAsk&&!openDay&&current()){handleDueRequest(dueAsk,content,current(),options);return;}
   const listRequest=!openDay&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?packedToo(said,current()?.messages??[])??(buysForRecipe(said)?null:parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList})):null;
@@ -7822,6 +7825,15 @@ function answerLocally(t,content,reply,source,options={}){
   // Asked by voice, she answers by voice, whoever worked out the answer.
   if(!options.silent&&(state.voice.autoSpeak||talking())&&!mustBeQuiet())startSpeechStream(t.messages.at(-1));
 }
+// NO-ROOM-1: a tool put something away and there was no room: her answer says so. On a page a line says it.
+const noRoom=createNoRoom(document,text=>inLanguage(text)),OWN_THINGS=new Set(KEPT.filter(({id})=>id!=="visits"&&id!=="places").flatMap(({keys})=>keys).filter(key=>key!=="athena.conversations.v1"));
+let lossOut=0;
+onSaving((key,kept)=>{
+  if(!OWN_THINGS.has(key))return;if(kept){if(!lossOut)noRoom.hide();return;}if(lossOut)return;
+  lossOut=setTimeout(()=>{lossOut=0;const last=current()?.messages.at(-1);
+    if(last?.role==="assistant"&&last.source&&Date.now()-new Date(last.ts)<3000){const text=unkept(last.content,words=>inLanguage(words));if(text!==last.content){last.content=text;renderAll();scrollToLatest();}return;}
+    noRoom.show();},0);
+});
 // BACKUP-1: one locked file with everything she keeps, and back again.
 const BACKUP_DONE="athena.restored";
 const keep={setItem:Storage.prototype.setItem,removeItem:Storage.prototype.removeItem};
