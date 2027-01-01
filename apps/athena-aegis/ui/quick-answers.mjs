@@ -114,7 +114,7 @@ import { dailyNext, dailySum } from "./daily-sums.mjs";
 import { saySum } from "./say-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
 import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
-import { datesInFigures } from "./reminder-times.mjs";
+import { besides, datesInFigures } from "./reminder-times.mjs";
 import { nextSum } from "./next-sum.mjs";
 import { timeWork } from "./time-work.mjs";
 import { schoolMath } from "./school-math.mjs";
@@ -420,7 +420,7 @@ const NUMBERED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelv
 const COUNTED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[ -](?:pounds?|lbs?|years?|months?|weeks?|days? old|ounces?|oz|grams?|kilos?|kg|miles?|people|percent|feet|foot|gallons?)\b/i;
 /** The line with its numbers in figures, or "" when it has none in words. */
 function spokenFigures(text) {
-  const said = datesInFigures(String(text ?? "").trim()); if (!NUMBERED.test(said) || said.length > 200) return said === String(text ?? "").trim() ? "" : said;
+  const said = datesInFigures(besides(String(text ?? "").trim())); if (!NUMBERED.test(said) || said.length > 200) return said === String(text ?? "").trim() ? "" : said;
   const counted = inFigures(said).replace(/\b(19|20) (\d\d)\b(?! ?(?:dollars|percent|%|minutes|hours|pounds|people))/g, "$1$2").replace(/\b(at|by|from|to|until|till|after|before|its|it's) (1[0-2]|[1-9]) ([0-5]\d)\b/g, "$1 $2:$3");
   return counted === said.toLowerCase() ? "" : counted;
 }

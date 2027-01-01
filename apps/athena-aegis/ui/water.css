@@ -7,7 +7,11 @@
 .water[data-scene=off] [data-water=canvas] {display:none}
 .water-ring {position:absolute;left:50%;top:46%;width:min(56vmin,calc(440*var(--a-px)));aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
 .water[data-breathing] .water-ring,.water-ring:has(p:not(:empty)) {opacity:1}
-.water-ring i {position:absolute;inset:0;border-radius:50%;border:2px solid #f3e3c0;opacity:0;transform:scale(calc(.58 + var(--full,0)*.42));background:radial-gradient(circle,#040c1c8c 40%,#9cc8ff1f 72%,#9cc8ff57);box-shadow:0 0 calc(calc(18*var(--a-px)) + var(--full,0)*calc(46*var(--a-px))) #9cc8ff9c,inset 0 0 calc(34*var(--a-px)) #9cc8ff52;transition:opacity .8s}
+/* BUBBLE-1: what breathes is a bubble in the water, lit from above, and a fine gold line shows how large a full breath is. All of it is background: phones have no shadows (light.css). */
+.water-ring::before {content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#0000 calc(100% - 3px),#ffd98fa6 calc(100% - 2px),#ffd98fa6 calc(100% - 1px),#0000);opacity:0;transition:opacity .8s}
+.water-ring i {position:absolute;inset:calc(7*var(--a-px));border-radius:50%;opacity:0;transform:scale(calc(.58 + var(--full,0)*.42));background:radial-gradient(ellipse 17% 7% at 31% 15%,#fffffff2,#ffffff8c 45%,#0000),radial-gradient(ellipse 5% 4% at 18.5% 27%,#ffffffd9,#0000),radial-gradient(ellipse 34% 9% at 62% 92%,#bfe9ff9e,#0000),
+ radial-gradient(circle at 50% 50%,#040c1cb8 30%,#06204f80 52%,#1f6fe03d 62%,#7cc4ff8c 67.5%,#e6f7ff 69.4%,#9fd8ff00 70.4%);transition:opacity .8s}
+.water[data-breathing] .water-ring::before {opacity:1}
 .water[data-breathing] .water-ring i {opacity:1}
 .water-ring p {position:relative;margin:0;font:500 clamp(calc(20*var(--a-px)),3.6vmin,calc(30*var(--a-px)))/1.25 "Cinzel",Georgia,serif;color:#fff;text-shadow:0 1px calc(10*var(--a-px)) #020812,0 0 calc(24*var(--a-px)) #020812}
 .water-ring strong {position:relative;min-height:1.2em;font-size:clamp(calc(26*var(--a-px)),5vmin,calc(42*var(--a-px)));line-height:1.2;font-weight:500;color:#ffe2a8;font-variant-numeric:tabular-nums;text-shadow:0 1px calc(10*var(--a-px)) #020812}

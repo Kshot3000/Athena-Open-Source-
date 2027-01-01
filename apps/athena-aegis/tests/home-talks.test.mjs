@@ -36,3 +36,42 @@ test("nothing is said twice, and other things are left alone", () => {
   for (const [lines, line] of [[["i got a flat tire"], "im scared of my husband"], [["i got a flat tire"], "i dont know how to tell my wife"], [["my neighbor keeps parking in front of my driveway"], "i have a headache"], [["whats a good first car for my daughter"], "2020"], [["my dog barks all day when im at work"], "she is 84"], [["i have a stain on my couch"], "milk eggs bread butter"], [["the sink is clogged"], "Everything is back where it was."], [["i cant sleep", "set a timer for 5 minutes"], "my mind wont stop"],
     [[], "write a letter to my landlord about the broken heater"], [[], "my son got a bad grade and lied about it"], [[], "ive never done this"], [[], "its 3 years old"]]) assert.equal(homeTalk(line, lines, () => "x"), "", `${lines.join(" / ")} / ${line}`);
 });
+
+// RENT-UP-1
+test("a higher rent: the lease first, then the letter, short too", () => {
+  const up = "my landlord wants to raise the rent by 200 a month";
+  assert.match(last(up), /Your lease decides that[\s\S]*\$200 a month is \$2,400 a year[\s\S]*When does your lease end\?/);
+  assert.match(last("can my landlord raise my rent"), /Your lease decides that/);
+  assert.match(last(up, "can he do that"), /^While the lease runs, no/);
+  assert.match(last(up, "can he do that", "the lease ends in march"), /the old rent holds until that day/);
+  assert.match(last(up, "the lease ends in march", "is that legal"), /^Not before the lease is over/);
+  assert.match(last(up, "we're month to month"), /at least 30 days ahead/);
+  assert.match(last(up, "the lease ends in march", "what should I write him"), /\$200 more a month is a lot[\s\S]*agree to \$100/);
+  assert.match(last(up, "march", "yes please"), /^\*Hi \[name\]/);
+  assert.match(last(up, "what should I write him", "make it shorter"), /^\*Hi \[name\], thanks[^\n]*Would \$100 work/);
+  assert.match(last("my rent is going up from 1200 to 1350", "what should i say"), /\$150 more a month[\s\S]*agree to \$80/);
+  assert.match(last("my rent is going up 10 percent", "what should i say"), /That much more is a lot/);
+  assert.match(last(up, "he said no"), /two or three months later/); assert.match(last(up, "i cant afford that"), /\*\*211\*\*/);
+  for (const other of ["how much should i raise the rent for my tenants", "raise the blinds", "i paid the rent"]) assert.equal(homeTalk(other, [], () => "x"), "", other);
+  assert.match(last("I got the job", "what do I wear the first day"), /What do people usually wear/); assert.match(last("I got the job", "what do I wear the first day", "its a warehouse"), /Sturdy closed shoes/);
+});
+
+// GRADE-ON-1
+test("a failed test: age, hating it, liking it once, not studying, a tutor, a punishment", () => {
+  const failed = "my son failed his math test", all = [["he's 12", /age when many lose the thread/], ["he's in 8th grade", /age when many lose the thread/], ["she's 7", /Then it's early/], ["he's 16", /is there a retake/], ["he says he hates it", /let him get five right/], ["he says he's dumb", /I feel stupid/],
+    ["he used to like it", /it isn't him, it's something that changed/], ["he didn't study", /A fixed time/], ["he studied so hard", /it isn't laziness/], ["should I get him a tutor", /Not as the first step/], ["should I ground him", /Not for the grade/], ["what do I say to him tonight", /Ask, and then be quiet/]];
+  for (const [line, want] of all) assert.match(last(failed, line), want, line);
+  assert.match(last("my daughter failed her math test", "she says she hates it"), /let her get five right/);
+  for (const line of ["he likes math", "he's mad at me"]) assert.equal(last(failed, line), "", line);
+});
+
+// CAR-CHOICE-1
+test("a used car or a new one: the money, the miles, electric, and a pick", () => {
+  const ask = "which is better, a used car or a new one";
+  for (const line of [ask, "should I buy a new or used car", "what car should I buy"]) assert.match(last(line), /^For most people a used one[\s\S]*What can it cost/, line);
+  assert.match(last(ask, "I have 15000"), /no new car costs under \$20,000[\s\S]*look around \*\*\$13,500/); assert.match(last(ask, "i have 15k"), /for \$15,000/); assert.match(last(ask, "around 4 thousand"), /That's tight/); assert.match(last(ask, "30,000"), /you can choose/);
+  assert.match(last(ask, "I drive about 50 miles a day"), /15,000 miles a year[\s\S]*A hybrid fits that/); assert.match(last(ask, "i drive 30 miles a week"), /2,000 miles a year, not much/);
+  assert.match(last(ask, "what about electric"), /plug it in where you sleep/); assert.match(last(ask, "what about electric", "no, I live in an apartment"), /^Then leave the electric one/); assert.match(last(ask, "what about electric", "yes"), /^Then it's a real choice/);
+  assert.match(last(ask, "I have 15000", "I drive about 50 miles a day", "so what would you get"), /^\*\*A used Prius[\s\S]*nhtsa\.gov/);
+  for (const [lines, line] of [[[], "should I lease or buy a new car"], [[ask], "no"], [[ask], "its raining"], [[], "new car smell"]]) assert.equal(homeTalk(line, lines, () => "x"), "", line);
+});

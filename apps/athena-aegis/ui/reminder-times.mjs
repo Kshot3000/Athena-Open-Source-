@@ -440,13 +440,25 @@ const ROUND_CUFF = new RegExp(`(?<=\\bhundred )over one (${LOW})\\b`, "gi");
 const CUFF = new RegExp(`(?<!hundred )(?<!hundred and )\\b(?:(an?|one|two)(?: hundred(?: and)?)? )?(?:(?:oh|o) (${DIGIT})|(${LOW})) over (?:(an?|one)(?: hundred(?: and)?)? )?(?:(?:oh|o) (${DIGIT})|(${LOW}))\\b`, "gi"), cuffed = (hundred, oh, low) => String((hundred ? (SMALL[hundred.toLowerCase()] ?? 1) * 100 : 0) + Number(asFigure(oh ?? low)));
 export const datesInFigures = text => String(text ?? "").replace(ROUND_CUFF, (all, low) => `over ${100 + Number(asFigure(low))}`).replace(CUFF, (all, a, b, c, d, e, f) => `${cuffed(a, b, c)} over ${cuffed(d, e, f)}`).replace(MONTH_NTH, (all, month, tens, low, at, whole) => (dayOf(tens, low) < 32 && !(month === "may" && /^ (?!at|is|was|and|for|to|in|until|nineteen|twenty|\d)[a-z]/i.test(whole.slice(at + all.length))) ? `${month} ${dayOf(tens, low)}` : all)).replace(NTH_MONTH, (all, tens, low, month) => (dayOf(tens, low) < 32 ? `${month} ${dayOf(tens, low)}` : all));
 const asFigure = words => wordsToFigures(words.toLowerCase().replace(/-/g, " "));
+// FIGURES-HEARD-2: numbers that are only numbers because of what stands beside them.
+// "Two thirds plus one sixth" (but "two thirds of a cup" stays), "I'm five ten", "the rent is eighteen fifty", "Llama three".
+const PARTS = { hal: 2, third: 3, quarter: 4, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, twelfth: 12, sixteenth: 16, twentieth: 20, twenty: 24 };
+const FRACTION = `(an?|${DIGIT}|${UP_TO_19})[ -](hal(?:f|ves)|(?:third|quarter|fourth|fifth|sixth|seventh|eighth|ninth|tenth|twelfth|sixteenth|twentieth|twenty[ -]fourth)s?)`, SUM = "plus|\\+|minus|times|divided by|over";
+const FRACTIONS = new RegExp(`\\b${FRACTION} (${SUM}) ${FRACTION}\\b`, "gi"), SIMPLER = new RegExp(`(?<=\\b(?:simplify|reduce) )${FRACTION}\\b`, "gi");
+const parted = (top, under) => `${/^an?$/i.test(top) ? 1 : asFigure(top)}/${PARTS[/^(?:hal|twenty)/i.exec(under)?.[0].toLowerCase() ?? under.toLowerCase().replace(/s$/, "")]}`;
+const TALL = new RegExp(`(?<=\\b(?:i'?m|i am|s?he'?s|s?he is|my height is|height(?: is)?) )(four|five|six) (?:foot |feet )?(${DIGIT}|ten|eleven)\\b(?= and\\b|[,.?!]|[ ,.?!]*(?:$|tall\\b|(?:i )?weigh\\b|\\d))`, "gi");
+const HOUSED = new RegExp(`(?<=\\b(?:rent|mortgage)(?: is| was| of| payment| to| from| goes up to| went up to)* )(${LOW}) (?:(oh|o) (zero|${DIGIT})|(${LOW}))\\b(?! (?:percent|days|dollars))`, "gi");
+const NUMBERED = new RegExp(`(?<=\\b(?:llama|qwen|gemma|phi|chapter|page|channel) )(${LOW}|${DIGIT})\\b`, "gi");
+export const besides = text => text.replace(FRACTIONS, (all, a, b, sign, c, d) => `${parted(a, b)} ${sign} ${parted(c, d)}`).replace(SIMPLER, (all, a, b) => parted(a, b))
+  .replace(TALL, (all, feet, inches) => `${asFigure(feet)}'${asFigure(inches)}`).replace(HOUSED, (all, top, oh, digit, low) => `${asFigure(top)}${oh ? `0${/zero/i.test(digit) ? 0 : asFigure(digit)}` : asFigure(low)}`)
+  .replace(NUMBERED, asFigure);
 /**
  * HEARD-FIGURES-1: a whole sentence with its numbers in figures, for the tools: "set the thermostat to seventy", "cancel my three
  * pm", "a metronome at a hundred and twenty bpm", "hulu seven point nine nine a month". A small number with no measure behind
  * it ("one of them", "two teams") stays a word.
  */
 export function heardFigures(text) {
-  const given = String(text ?? "").length > 300 || NAMES.test(String(text ?? "")) ? String(text ?? "") : datesInFigures(text); if (given.length > 300 || !NUMBERS.test(given) || NAMES.test(given)) { NUMBERS.lastIndex = 0; return given; }
+  const given = String(text ?? "").length > 300 || NAMES.test(String(text ?? "")) ? String(text ?? "") : datesInFigures(besides(String(text ?? ""))); if (given.length > 300 || !NUMBERS.test(given) || NAMES.test(given)) { NUMBERS.lastIndex = 0; return given; }
   NUMBERS.lastIndex = 0;
   return saidFigures(given
     .replace(POINTS, (all, whole, rest) => `${asFigure(whole)}.${rest.trim().split(/\s+/).every(word => /^oh$/i.test(word) || SMALL[word.toLowerCase()] < 10) ? rest.trim().split(/\s+/).map(word => SMALL[word.toLowerCase()] ?? 0).join("") : asFigure(rest.trim())}${/\s$/.test(rest) ? " " : ""}`)

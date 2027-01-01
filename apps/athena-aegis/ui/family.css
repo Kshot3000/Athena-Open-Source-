@@ -123,6 +123,7 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
  .fam-close-box b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
 @media (max-width:430px) {
+ dialog.pulse.family .pulse-bar h2::before {display:none}   /* the title and its three buttons in one row */
  /* A phone's bar has room for a sign, not for the words. */
  dialog.pulse.family .pulse-bar {gap:calc(8*var(--a-px));flex-wrap:nowrap}
  dialog.pulse.family .fam-zoom button {padding:0;width:var(--a-tap)}
