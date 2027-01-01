@@ -1,6 +1,6 @@
 # PDF pages
 
-Combine PDFs and photos, put their pages in order, turn or remove some, write on a page, sign it, number the pages, put a watermark across them, save them as pictures and lock the file with a password. Ask for it in the chat, by voice or by typing, or open **PDF pages** under **Files**. On the PC and on the phone.
+Combine PDFs and photos, put their pages in order, turn or remove some, write on a page, sign it, number the pages, put a watermark across them, black out what nobody should read, save them as pictures and lock the file with a password. Ask for it in the chat, by voice or by typing, or open **PDF pages** under **Files**. On the PC and on the phone.
 
 - "Combine two PDFs", "Turn my photos into a PDF"
 - "Sign a PDF", "I need to sign this contract"
@@ -10,6 +10,7 @@ Combine PDFs and photos, put their pages in order, turn or remove some, write on
 - "Add page numbers to my PDF"
 - "Turn this PDF into pictures", "Save page 2 of my PDF as a JPG"
 - "Put a watermark on my PDF", "Write DRAFT across every page of this PDF"
+- "Black out Olive Park in this PDF", "Redact the phone numbers in my PDF", "Remove my name from a PDF"
 - "Rotate page 3 of my PDF", "My PDF is upside down"
 - "Make this PDF smaller", "Get this PDF under 5 MB", "My PDF is too big to email"
 
@@ -28,6 +29,8 @@ Press a page to choose it. With a mouse, pages can be dragged into order; **Move
 **Save as pictures** makes one picture of each page, or only of the chosen ones, with everything that was put on them: JPEG at 200 dots to the inch, or PNG at 300 for printing. One page goes through the save window. Several go into one folder that is chosen once, as "Lease page 01.jpg" and so on, and never replace a file that is there. On a phone they go to Downloads. **Stop** keeps what is already saved.
 
 **Watermark** puts light words such as DRAFT across every page from corner to corner. They follow when pages are turned or added, and Undo takes them off. They are not taken along into Writer.
+
+**Black out words** finds what is typed on every page, or all email addresses, phone numbers or account numbers, says how often it is there, and puts a black box on each place. **Draw by hand**, or **Black out** on a single page, draws boxes with the mouse or a finger. A page with a box is saved as a picture at 200 dots to the inch, so the words under it are not in the new file. The other pages keep their words. What those do not show themselves, such as the pictures of the blacked out page or the page a link led to, is left out too, and so is the title of the file. The same goes for pages that were removed, except in a rare file that cannot be followed.
 
 **Lock with a password** saves a copy that opens only with the password that was typed twice. Whoever has it can also print and copy. To take a password off, open the file here with it and press **Save PDF**.
 
@@ -51,6 +54,8 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - A file its maker locked against changes opens only with the maker's password. A file with an opening password is saved without one.
 - The lock is AES-256, as PDF 2.0 describes it. Acrobat Reader, Edge, Chrome, Firefox and Preview open it; a very old reader may not. It is as strong as the password.
 - A watermark is a word on the page, not protection: a PDF editor can take it out. One that was already in a file cannot be taken out here, and a logo cannot be used as one.
+- Black out finds only what is written as text: not a scan, not words inside a picture on a page, and not a name that is spelled in another way. The page says when whole pages are pictures. Look through the pages before you send the file. Its name may still hold what was covered, and your own file keeps everything.
+- A page with a black box can no longer be searched or copied from, because it is a picture.
 - Pictures that lie inside a page are not taken out one by one: the whole page becomes the picture. A poster is drawn with at most 4,000 (JPEG) or 5,000 (PNG) dots on its long side.
 - A number is put on top of the page, so a page that already has one there shows both. Choose another place then. Numbers that are already in a file cannot be taken out.
 - Making a file smaller draws its pictures anew with fewer dots. Words stay words. Pictures in print colours (CMYK), JPEG 2000, black-and-white fax pictures and ones with a small palette are left as they are, and a file of words alone hardly shrinks. At the smallest size the small print of a scan can be hard to read.
@@ -61,6 +66,7 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `ui/pdf-pages.mjs` is the work on the files, with [pdf-lib in Cantoo's maintained version](https://github.com/cantoo-scribe/pdf-lib) (MIT, 2.11.1, `ui/vendor/pdf-lib`). A photo becomes a PDF of one page in the photo's own shape.
 - `ui/pdf-view.mjs` and `ui/pdf.css` are the page. PDF.js draws it, with its own fonts and its readers for scanned pictures. Both libraries load when a file is first opened.
 - `ui/pdf-smaller.mjs` finds the pictures in the finished file and puts smaller JPEGs in their place, drawn by the page's own canvas. A picture is only replaced when that saves a fifth of it.
+- `ui/pdf-hide.mjs` finds words to the letter in PDF.js's list of drawing orders. `keepOnly` in `ui/pdf-pages.mjs` follows what the pages that stay draw and empties the rest of the file. When it cannot follow a page, that page is saved as a picture too.
 - `ui/pdf-source.mjs` holds the sentences that open it.
 - Letters outside the PDF's own Helvetica (Greek, Chinese) are put in as a picture of themselves.
 
@@ -71,4 +77,5 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `node --test tests/pdf-smaller.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-smaller-browser.mjs <folder>`: the same for smaller files, with a made scan whose colours are compared before and after.
 - `NODE_PATH=$(npm root -g) node tests/pdf-lock-browser.mjs <folder>`: a password and page numbers, by asking and by pressing, on a PC and a phone.
 - `NODE_PATH=$(npm root -g) node tests/pdf-pictures-browser.mjs <folder>`: pages as pictures and a watermark, by asking and by pressing, on a PC and a phone. The saved pictures are opened and measured.
+- `node --test tests/pdf-hide.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-hide-browser.mjs <folder>`: blacked out words, with the saved file opened up and searched for them.
 - Not yet tried on a real Windows PC or phone, and not with a pen.
