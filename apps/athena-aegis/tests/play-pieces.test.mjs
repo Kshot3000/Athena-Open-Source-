@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
+import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
 const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
@@ -38,6 +39,6 @@ test("the dark letters on Kids' blocks can be read on every color", () => {
 });
 
 test("the strings of a violin, a viola and a cello run over a board without frets", () => {
-  assert.match(read("ui/tuner.css"), /\.tuner\[data-bowed\] \.tuner-wires \{[^}]*ebony\.webp/); const named = read("ui/tuner-view.mjs").match(/"data-bowed", \[([^\]]+)\]/)[1].match(/[a-z]+/g), ids = read("ui/tuner-source.mjs");
-  assert.deepEqual(named, ["violin", "viola", "cello"]); for (const id of named) assert.match(ids, new RegExp(`id: "${id}"`), id);
+  assert.match(read("ui/tuner.css"), /\.tuner\[data-bowed\] \.tuner-wires \{[^}]*ebony\.webp/); const named = read("ui/tuner-view.mjs").match(/"data-bowed", \[([^\]]+)\]/)[1].match(/[a-z]+/g);
+  assert.deepEqual(named, ["violin", "viola", "cello"]); for (const id of named) assert.ok(TUNINGS.some(each => each.id === id), id);
 });
