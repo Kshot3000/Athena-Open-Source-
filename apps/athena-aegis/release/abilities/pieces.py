@@ -429,6 +429,35 @@ def cassette():
     shape([(-.56, -.56), (.56, -.56), (.47, -.34), (-.47, -.34)], .06, GOLD, (0, -.17, 0), bevel=.02); [disc(.045, .03, NAVY, (x, -.22, -.46), bevel=0) for x in (-.30, .30)]
 
 
+# ---- DISC-3D-1: Practice a song is a record player. The record turns with the song, the arm goes from its edge to its label. ----
+@piece(2.0, 520)
+def vinyl():
+    """The record on its platter. The light on it stands still and is drawn by the page."""
+    import random as r; r.seed(4)
+    disc(.975, .10, GOLD, (0, .06, 0), bevel=.03)
+    for k in range(60): a = math.radians(k * 6); ball(.017, PEARL, (.938 * math.sin(a), -.005, .938 * math.cos(a)), (1, .5, 1))
+    edge = [(0, 0), (.335, 0), (.345, .012)] + [(.36 + .0050 * k, .012 + .004 * (k % 2) + .003 * math.sin(k * 1.7) - (.007 if k in (22, 43, 66, 88) else 0)) for k in range(104)] + [(.895, .004), (.90, -.03)]
+    lathe(edge, paint("#0c0f18", .22, 1, .02), turn=(90, 0, 0)); disc(.325, .03, paint("#1b57d6", .18, 1, .18), (0, -.02, 0), bevel=.01); ring(.325, .018, GOLD, (0, -.035, 0)); ring(.255, .007, GOLD, (0, -.036, 0))
+    for x in (-1, 1): line([(x * .045, -.05, -.10), (x * .13, -.05, -.02), (x * .12, -.05, .10), (x * .165, -.05, .19)], .020, GOLD)
+    rod(.014, (-.155, -.05, .13), (.155, -.05, .13), GOLD); rod(.022, (-.06, -.05, -.115), (.06, -.05, -.115), GOLD); [rod(.006, (x, -.05, -.11), (x, -.05, .13), PEARL) for x in (-.045, 0, .045)]; ball(.026, PEARL, (0, -.06, .0))
+
+@piece(2.0, 480)
+def arm():
+    """The arm, hanging straight down from its foot at .80, .66: one long, from there to the needle. The page turns it about its foot."""
+    x, z = .80, .66; silver = paint("#dbe6f7", .2, .8, .14, .6); disc(.165, .10, paint("#123a86", .16, 1, .16), (x, .05, z), bevel=.03); ring(.165, .022, GOLD, (x, .0, z)); disc(.085, .16, GOLD, (x, -.08, z), bevel=.03)
+    line([(x, -.14, z + .10), (x, -.14, z - .55), (x + .012, -.14, z - .72), (x - .008, -.14, z - .80)], .027, silver); rod(.072, (x, -.14, z + .09), (x, -.14, z + .25), silver, bevel=.02); ring(.073, .012, GOLD, (x, -.14, z + .12), (0, 0, 0)); ball(.048, GOLD, (x, -.17, z), (1, .7, 1))
+    group([plate(.115, .22, _blue_(), (0, 0, 0), deep=.06, round_=.03, edge=.015), box((.018, .05, .10), GOLD, (.075, 0, .03), bevel=.006), box((.06, .05, .035), GOLD, (0, -.02, -.085), bevel=.01)], (x - .012, -.14, z - .90), (0, 8, 0))
+
+def _spun(path):
+    """What turns carries no light from one side: everything round the label is the middle of twelve turns, by whole pearls."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(path).convert("RGBA"); n = im.width; all_ = np.mean([np.asarray(im.rotate(k * 30, Image.BICUBIC), np.float32) for k in range(12)], 0); y, x = np.mgrid[:n, :n]; far = np.hypot(x - n / 2 + .5, y - n / 2 + .5) / (n / 2.04 * 1.02); keep = np.clip((.347 - far) * 60, 0, 1)[..., None]
+    Image.fromarray((np.asarray(im, np.float32) * keep + all_ * (1 - keep)).round().astype("uint8"), "RGBA").save(path)
+
+def _blue_(): return paint("#1b57d6", .16, 1, .2)
+
+
 # ---- HOUSE-3D-1: what stands in front of each thing of a smart home. Packed to ui/assets/house. They are seen 56 px wide: thick forms. Two that lie over each other (a lamp dark and lit, a blind and its window) are seen from the same place. ----
 def _b(): return paint("#2465dc", .16, 1, .24)
 def _w(): return paint("#dfeaff", .3, .8, .26)
@@ -707,4 +736,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

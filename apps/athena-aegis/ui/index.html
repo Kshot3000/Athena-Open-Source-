@@ -2921,8 +2921,11 @@
   </section>
   <section class="pra-song" data-pra="song" aria-label="The song" hidden>
     <div class="pra-head"><h3 class="pra-name" data-pra="name" translate="no"></h3><button type="button" data-pra="other">Another song</button></div>
-    <div class="pra-wave"><canvas data-pra="wave" role="slider" tabindex="0" aria-label="Where in the song" aria-valuemin="0"></canvas></div>
-    <div class="pra-under"><span data-pra="at" translate="no"></span><p class="pra-said" data-pra="said" role="status"></p><button type="button" data-pra="closer" aria-pressed="false">Look closer</button><span data-pra="long" translate="no"></span></div>
+    <div class="pra-machine">
+      <div class="pra-player" aria-hidden="true"><img data-pra="record" src="./assets/play/vinyl.webp" alt="" draggable="false"><i></i><img class="pra-arm" data-pra="arm" src="./assets/play/arm.webp" alt="" draggable="false"></div>
+      <div class="pra-wave"><canvas data-pra="wave" role="slider" tabindex="0" aria-label="Where in the song" aria-valuemin="0"></canvas></div>
+      <div class="pra-under"><span data-pra="at" translate="no"></span><p class="pra-said" data-pra="said" role="status"></p><button type="button" data-pra="closer" aria-pressed="false">Look closer</button><span data-pra="long" translate="no"></span></div>
+    </div>
     <div class="pra-sets">
       <section role="group" aria-label="Speed"><h4>Speed <output data-pra="pace" translate="no"></output></h4><input type="range" data-pra="speed" min="25" max="150" step="1" aria-label="Speed"><div class="pra-row" data-pra="quick"></div></section>
       <section role="group" aria-label="Key"><h4>Key</h4><div class="pra-key"><button type="button" data-pra="lower">Lower</button><output data-pra="key"></output><button type="button" data-pra="higher">Higher</button></div><div class="pra-row"><button type="button" data-pra="recorded">Original key</button></div></section>
