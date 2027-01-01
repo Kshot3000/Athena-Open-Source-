@@ -269,9 +269,10 @@ import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply }
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { withAcheTalk } from "./aches.mjs";
 import { withFaith } from "./faith-note.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
-import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
+import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./everyday-help.mjs";
 import { followOn } from "./follow-on.mjs";
 import { stems } from "./list-words.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
@@ -6781,6 +6782,7 @@ async function sendMessage(options={}){
   if(farAsk){const ft=current();answerLocally(ft,content,farAsk.answer,"exact",options);farLately.set(ft.messages.at(-1),farAsk.way);return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse()):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
+  if(childHere&&quickRequest?.ache)quickRequest.answer="**Tell your mom, your dad or another grown-up that it hurts.** Read this with them.\n\n"+quickRequest.answer;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // MAP-TALK-1: "how far is Chicago", measured from the owner's own town.
   const farRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseFarRequest(said):null;
@@ -6987,6 +6989,8 @@ async function sendMessage(options={}){
   const talks=chatty&&platform!=="android";
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
+  if(!task&&!about&&!photo&&!attached)plan.messages=withAcheTalk(plan.messages,question,{small:platform==="android"});
+  if(platform==="android"&&!task&&!about&&!photo&&!attached)plan.messages=withFixTalk(plan.messages,question);
   const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
