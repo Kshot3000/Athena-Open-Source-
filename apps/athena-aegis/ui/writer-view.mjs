@@ -165,9 +165,10 @@ export function createWriterView(root, host) {
   function swap(places, put) {
     const list = places.map(place => ({ place, text: putAs(place.text, put, sought) })).filter(({ place, text }) => text !== place.text), group = editor.beginHistoryGroup(), options = { historyGroup: group }, kinds = new Map(); let done = 0; for (const one of list) kinds.set(one.place.text, [...kinds.get(one.place.text) ?? [], one]);
     const run = command => { try { return editor.exec(command, options); } catch (error) { console.warn("writer:", error); return { ok: false }; } }, apart = ![...kinds.values()].some(([{ text }]) => [...kinds.keys()].some(was => text.includes(was)));
-    for (const [was, same] of kinds) {
-      const how = put && apart && same.length > 20 ? [{ matchCase: true }, { matchCase: true, wholeWord: true }].find(how => editor.findMatches(was, how).length === same.length) : null, all = how && run({ type: "replaceAllMatches", query: was, text: same[0].text, ...how }); if (all?.ok) { done += all.replacements?.replaced ?? same.length; continue; }
-      for (const { place, text } of same.toReversed()) { const now = editor.getParagraphText(place.paragraph.blockId); if (now && run({ type: "replaceAcceptedText", match: changeFor({ ...place, paragraph: now }, text), text }).ok) done++; }
+    // Asked before anything moves. Place by place goes from the end to the beginning, so that no place shifts.
+    const whole = new Map([...kinds].flatMap(([was, same]) => { const how = put && apart && same.length > 20 && [{ matchCase: true }, { matchCase: true, wholeWord: true }].find(how => editor.findMatches(was, how).length === same.length); return how ? [[was, { type: "replaceAllMatches", query: was, text: same[0].text, ...how }]] : []; }));
+    for (const { place, text } of list.toReversed()) { if (whole.has(place.text)) continue; const now = editor.getParagraphText(place.paragraph.blockId); if (now && run({ type: "replaceAcceptedText", match: changeFor({ ...place, paragraph: now }, text), text }).ok) done++; }
+    for (const command of whole.values()) { const all = run(command); if (all.ok) done += all.replacements?.replaced ?? 0;
     } group.end?.(); return done;
   }
   function swapOne() {
@@ -236,11 +237,11 @@ export function createWriterView(root, host) {
 
   return {
     get isOpen() { return root.open; }, get busy() { return !!editor; },
-    forget() { waiting++; clearTimeout(keeping); stopAsking(); editor?.destroy(); paper?.remove(); editor = paper = before = null; opened = false; changed = false; try { host.storage.removeItem(WRITER_KEY); } catch { /* nothing there */ } if (root.open) show(); },
+    forget() { waiting++; clearTimeout(keeping); stopAsking(); editor?.destroy(); paper?.remove(); editor = paper = before = null; opened = false; changed = false; panel = ""; hits = []; hit = -1; marked = false; sought = ui.seekbox.value = ui.swap.value = ""; try { host.storage.removeItem(WRITER_KEY); } catch { /* nothing there */ } if (root.open) show(); },
     /** @param wish {fresh, letter, find} from writer-source.mjs */
     async open(wish = {}) {
       wanted = !!wish.find;
-      if (!root.open) root.showModal(); if (!opened) root.querySelector("h2").focus({ preventScroll: true }); if (wish.fresh || wish.letter) return openReady(wish.letter ? "letter" : "blank"); if (wish.pdf) { void keep(); opened = false; panel = ""; stopAsking(); say(""); } show(); if (wish.pdf) ui.choose.focus({ preventScroll: true }); if (!editor) { await bringBack(); if (root.open) show(); } if (wanted && opened) openFind();
+      if (!root.open) root.showModal(); if (!opened) root.querySelector("h2").focus({ preventScroll: true }); if (wish.fresh || wish.letter) return openReady(wish.letter ? "letter" : "blank"); if (wish.pdf) { void keep(); opened = false; panel = ""; stopAsking(); say(""); } show(); if (wish.pdf) ui.choose.focus({ preventScroll: true }); if (!editor) { await bringBack(); if (root.open) show(); } if (wanted && editor && root.open) { opened = true; show(); openFind(); }
     },
     /** WRITER-TALK-1: what was said about the document. @param wish from writerNext  @returns what she says */
     async said({ do: what, text = "", to = "", of = "" }) {
@@ -276,7 +277,7 @@ export function createWriterView(root, host) {
       const wish = findWish(content); if (!wish) return null; for (let n = 0; n < 150 && root.dataset.busy; n++) await new Promise(done => setTimeout(done, 60)); if (!editor) await bringBack(); if (!editor) return wish.sure ? "There is no document here yet. Say “start a blank document”, or choose one." : null;
       const there = () => { if (!root.open) root.showModal(); opened = true; show(); }, settled = () => new Promise(done => view.requestAnimationFrame(() => view.requestAnimationFrame(done)));
       if (wish.go !== undefined) { there(); if (phone && typeof wish.go === "number") { reading = false; fit(); await settled(); } const total = editor.getTotalPages(), page = wish.go === "top" ? 1 : wish.go === "end" ? total : Math.min(total, Math.max(1, wish.go)); if (wish.go === "end") ui.stage.scrollTop = ui.stage.scrollHeight; else editor.scrollToPage(page); later(); return wish.go === "top" ? "Here is the beginning." : wish.go === "end" ? "Here is the end." : wish.go > total ? `It has only ${total === 1 ? "one page" : `${total} pages`}. Here is the last one.` : `Here is page ${page}.`; }
-      if (wish.step) { if (!sought || !ui.seekbox.value.trim()) return null; if (!findWords(editor.getParagraphs(), sought).hits.length) return `“${sought}” is not in the document any more.`; there(); if (panel !== "finds") { stopAsking(); panel = "finds"; around(); look({ from: spot }); } if (hits.length === 1) { bring(); return "That is the only place."; } step(wish.step); }
+      if (wish.step) { if (!sought || !ui.seekbox.value.trim()) return null; if (!findWords(editor.getParagraphs(), sought).hits.length) return `“${sought}” is not in the document any more.`; there(); if (panel !== "finds") { stopAsking(); panel = "finds"; around(); look({ from: spot }); } if (!hits.length) { ui.whole.setAttribute("aria-pressed", "false"); look(); } if (hits.length === 1) { bring(); return "That is the only place."; } step(wish.step); }
       else {
         const list = editor.getParagraphs(), words = waysToSay(wish.words).find(each => findWords(list, each).hits.length); if (!words) return wish.sure ? foundSaid({ words: wish.words }) : null; const found = findWords(list, words).hits; there(); stopAsking(); panel = "finds"; around();
         ui.seekbox.value = words; ui.whole.setAttribute("aria-pressed", String(found.some(({ inside }) => !inside) && found.some(({ inside }) => inside))); look({ from: {} }); spot = hits[hit];
