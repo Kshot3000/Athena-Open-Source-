@@ -59,6 +59,30 @@ Right after the Studio made something, the next sentence is about it
 A cover letter is not a Studio document: she writes it in the chat, as a letter. Work
 you did not tell her about stands there as a blank, not as a claim.
 
+### As people really ask (STUDIO-REAL-1)
+
+About 190 everyday sentences were said to finished slides, a document and a sheet, and then
+65 more in other words. What a small model had to guess before, the app now knows or does:
+
+- **Slides:** "what should I say on slide 2", "how long will it take", "slide 2 and 4 should be
+  switched", "take slide 5 out", "rename slide 2 to ...", "turn slide 4 into steps", "add a slide
+  after slide 2 about gravity", "make it blue", "start the presentation".
+- **Documents:** "combine the two sections", "take out the last sentence", "add my phone number
+  555-1234 at the bottom", "make it fit on one page", "make a copy".
+- **Sheets:** "which costs the most" means the worked-out cost, "add 8 percent tax", "what if
+  boards were 12 each" (only asked, nothing changes), "we bought the boards", "what do we still
+  need to buy", "lowes for the rest", "swap quantity and price".
+- **Empty sheets** to print and fill in by hand: a sign-in sheet, phone list, mileage log,
+  inventory, work schedule, health log, donations.
+- **Files:** "save it to my desktop", "print it", "make it a PDF", "send it to my phone".
+
+Left to her model on purpose: what needs judgment, such as "is there anything missing". She gets
+the work itself with the question. "I forgot my password", said beside an open sheet, is no row.
+
+`ui/studio-real.mjs` reads the sentence and changes nothing, `ui/studio-does.mjs` does it and
+answers. Both load after the home screen. Proof: `tests/studio-real.test.mjs` and
+`tests/studio-real-browser.mjs`.
+
 ## How it works
 
 - `ui/studio-source.mjs`: recognises the request, writes the prompts, reads
