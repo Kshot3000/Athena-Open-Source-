@@ -17,6 +17,7 @@ export function createSolitaireView(root, host) {
   const still = () => globalThis.matchMedia?.("(prefers-reduced-motion:reduce)").matches;
   const drawing = id => { const svg = document.createElementNS(SVG, "svg"), use = document.createElementNS(SVG, "use"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); use.setAttribute("href", `#sol-${id}`); svg.append(use); return svg; };
 
+  const court = rank => { const img = document.createElement("img"); img.src = `./assets/play/${{ 10: "jack", 11: "queen", 12: "king" }[rank]}.webp`; img.alt = ""; img.draggable = false; return img; };
   for (const place of ["pack", PACK, ...Array(4).fill(HOME).map((home, suit) => home + suit), ...Array(PILES).keys()]) { const slot = document.createElement("div"); slot.className = "sol-slot"; slot.dataset.place = place; slots.set(place, slot); ui.table.append(slot); }
   const cards = Array.from({ length: 52 }, (_, card) => {
     const node = document.createElement("div"), face = document.createElement("div"); node.className = "sol-card"; node.dataset.card = card; face.className = "sol-face"; face.translate = false; node.append(face); ui.table.append(node); return node;
@@ -29,7 +30,7 @@ export function createSolitaireView(root, host) {
   function paint() {
     for (const [card, node] of cards.entries()) {
       const { suit, rank, red } = faceOf(card, play.twist), shown = `${suit}-${rank}`; if (node.dataset.shown === shown) continue; node.dataset.shown = shown; flag(node, "red", red);
-      const corner = document.createElement("span"), big = document.createElement("span"); corner.className = "sol-corner"; corner.append(SIGNS[rank], drawing(suit)); big.className = "sol-big"; if (rank > 9) { flag(big, "court", true); big.append(drawing(SIGNS[rank]), drawing(suit)); } else big.append(drawing(suit));
+      const corner = document.createElement("span"), big = document.createElement("span"); corner.className = "sol-corner"; corner.append(SIGNS[rank], drawing(suit)); big.className = "sol-big"; if (rank > 9) { flag(big, "court", true); big.append(court(rank), drawing(suit)); } else big.append(drawing(suit));
       node.firstChild.replaceChildren(corner, big); node.dataset.name = `${NAMES[rank] ?? SIGNS[rank]} of ${SUIT_NAMES[suit]}`;
     }
   }

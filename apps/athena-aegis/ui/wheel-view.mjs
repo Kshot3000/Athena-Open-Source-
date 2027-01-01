@@ -36,7 +36,7 @@ export function createWheelView(root, host) {
       // A long name gets smaller first, and only then loses its end.
       let text = name, fits = Math.min(size, 136 / (Math.max(3, [...name].length) * .56)); if (fits < Math.min(size, 13)) { fits = Math.min(size, 13); text = `${[...name].slice(0, Math.floor(136 / fits / .56) - 1).join("").trim()}…`; }
       label.textContent = text; label.style.fontSize = `${fits.toFixed(1)}px`; slice.append(label); if (at === picked) slice.dataset.picked = ""; ui.face.append(slice);
-      if (count > 1) { const [cx, cy] = spot(at * wide, RIM + 3).split(" "); ui.pegs.append(make("circle", { cx, cy, r: Math.min(4.6, wide * .75) })); }
+      if (count > 1) { const [cx, cy] = spot(at * wide, RIM + 9).split(" "); ui.pegs.append(make("circle", { cx, cy, r: Math.min(5, wide * .75) })); }
     }
   }
   const place = () => { ui.face.style.transform = ui.pegs.style.transform = `rotate(${angle}deg)`; };

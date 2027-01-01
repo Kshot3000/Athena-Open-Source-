@@ -1,0 +1,113 @@
+"""PLAY-3D-1: what the games are played with, seen straight from the front and cut out: no glow and no floor, because it lies under letters.
+
+    python release/abilities/pieces.py <folder> [name...]     then: python release/abilities/pieces.py --pack <folder> ui/assets/play
+
+`marble` is a surface and not a thing: the wheel cuts its slices from it.
+"""
+import math, sys, time
+from pathlib import Path
+
+PIECES = {}
+def piece(wide, size=256):
+    """A picture `size` wide of a room `wide` units wide, its middle at 0, 0, 0."""
+    def keep(make): PIECES[make.__name__] = (make, wide, size); return make
+    return keep
+
+
+def pack(source, home):
+    import io
+    from PIL import Image
+    for file in sorted(Path(source).glob("*.png")):
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back") else im.convert("RGB") if file.stem == "marble" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+
+
+if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
+
+import bpy
+import kit
+from kit import *
+
+kit.CLEAR = True
+
+
+def front(wide, letters):
+    """Straight from the front, without perspective, so a ball is a circle and a wheel is round."""
+    stage(eye=(0, -9, 0), look=(0, 0, 0), blur=0); kit.S.camera.data.type = "ORTHO"; kit.S.camera.data.ortho_scale = wide; kit.S.camera.data.sensor_fit = "HORIZONTAL"
+    # A letter stands in the middle: the lamps in front light it but leave no white patch there, and one small lamp puts a glint near the edge.
+    for o in [o for o in kit.S.objects if letters and o.type == "LIGHT" and o.location.y < 0]: o.visible_glossy = False
+    if letters: kit._lamp((-5, -.1, 5), (0, 0, 0), (2.2, 2.2), 260, (1, .95, .88))
+
+
+@piece(2.04)
+def gold():
+    ball(1, paint("#ffc04d", .28, .9, .26, .45))
+
+@piece(2.04)
+def blue():
+    ball(1, paint("#1f6dff", .16, 1, .22)); ring(.90, .035, paint("#bfe4ff", .2, 1, .8), (0, -.42, 0))
+
+@piece(2.04)
+def dark():
+    ball(1, paint("#0a1a40", .20, 1, .05))
+
+@piece(2.04)
+def glass():
+    """A letter that is typed and not yet tried."""
+    ball(1, paint("#2b4f9c", .12, 1, .10))
+
+@piece(2.04)
+def dish():
+    """Where no letter lies yet."""
+    lathe([(0, -.16), (.30, -.15), (.60, -.10), (.84, .02), (.90, .10), (.96, .12), (1.0, .06)], paint("#0c2358", .55, .15, .02), turn=(90, 0, 0)); ring(.945, .018, paint("#4f86e8", .3, .6, .25), (0, -.12, 0))
+
+@piece(2.24, 960)
+def rim():
+    """The wheel's gold: what goes round it, and its middle. Its slices lie under it, 1 wide."""
+    ring(1.045, .055, GOLD); ring(.985, .016, paint("#8a5a14", .4, .2, 0, 1), (0, -.03, 0)); lathe([(0, .17), (.05, .165), (.10, .13), (.125, .07), (.15, .05), (.165, 0)], GOLD, turn=(90, 0, 0)); ball(.066, paint("#1f6dff", .1, 1, .45), (0, -.16, 0))
+
+@piece(2.0, 640)
+def marble():
+    _ = plate(2.4, 2.4, MARBLE, deep=.1, round_=.01)
+
+@piece(2.1, 320)
+def king():
+    n = 7; lathe([(.66, -.52), (.72, -.50), (.72, -.30), (.67, -.28)], GOLD, solid=.05); ring(.72, .035, GOLD, (0, 0, -.50), (0, 0, 0)); ring(.72, .035, GOLD, (0, 0, -.30), (0, 0, 0))
+    for k in range(n):
+        a = 2 * math.pi * k / n - math.pi / 2; x, y = .73 * math.cos(a), .73 * math.sin(a); t = (0, 0, math.degrees(a) + 90)
+        group([shape([(-.27, -.32), (.27, -.32), (.05, .36), (-.05, .36)], .05, GOLD, bevel=.02), ball(.085, paint("#1f6dff", .1, 1, .3), (0, 0, .44))], (x, y, 0), t); ball(.07, paint("#d6203e", .1, 1, .3) if k % 2 else paint("#1f6dff", .1, 1, .3), (x * 1.03, y * 1.03, -.40))
+
+@piece(2.36, 320)
+def queen():
+    """A diadem with rays, as Athena wears one."""
+    for k in range(-4, 5):
+        a = math.radians(90 + k * 19); long = .56 if k % 2 == 0 else .36; out_ = [(-.055, 0), (.055, 0), (0, long)]
+        shape(out_, .05, GOLD, (.56 * math.cos(a), 0, -.30 + .56 * math.sin(a)), (90, 90 - math.degrees(a), 0), bevel=.012)
+    line([(.56 * math.cos(math.radians(k)), 0, -.30 + .56 * math.sin(math.radians(k))) for k in range(0, 181, 9)], .075, GOLD); [ball(.06, PEARL, (.56 * math.cos(math.radians(k)), -.08, -.30 + .56 * math.sin(math.radians(k)))) for k in (14, 52, 128, 166)]; ball(.10, paint("#1f6dff", .1, 1, .35), (0, -.09, .26))
+
+@piece(2.1, 320)
+def jack():
+    """A laurel wreath, open at the top."""
+    leaf = [(0, 0), (.09, .09), (.115, .20), (.08, .32), (0, .43), (-.08, .32), (-.115, .20), (-.09, .09)]
+    for side in (-1, 1):
+        line([(side * .66 * math.sin(math.radians(k)), 0, -.66 * math.cos(math.radians(k))) for k in range(0, 146, 8)], .028, GOLD)
+        for n, k in enumerate(range(12, 150, 19)):
+            a = math.radians(k); x, z = side * .66 * math.sin(a), -.66 * math.cos(a)
+            for lean, far in ((-44, -.06), (40, -.10)): shape(leaf, .03, GOLD, (x, far - n * .012, z), (90 + 7 * (1 if lean > 0 else -1), side * (90 - k + lean), side * (16 if lean > 0 else -16)), bevel=.014)
+    ball(.085, paint("#1f6dff", .1, 1, .35), (0, -.12, -.66))
+
+@piece(1.0, 300)
+def back():
+    """The back of a card, 1 wide and 1.42 tall: blue enamel with gold laid in."""
+    plate(1.0, 1.42, paint("#123a94", .28, .9, .05), deep=.02, round_=.09, edge=.006)
+    for w, t in ((.445, .010), (.395, .005)): line([(x, -.012, z) for x, z in ((-w, -w - .21), (w, -w - .21), (w, w + .21), (-w, w + .21))], t, GOLD, closed=True, smooth=False)
+    for k in range(16):
+        long = .30 if k % 4 == 0 else .21 if k % 2 == 0 else .13; shape([(-.022, .07), (.022, .07), (0, long)], .008, GOLD, (0, -.014, 0), (90, k * 22.5, 0), bevel=.003)
+    ring(.072, .012, GOLD, (0, -.016, 0)); ball(.055, paint("#1f6dff", .1, 1, .6), (0, -.016, 0), (1, .6, 1))
+    for x in (-.31, .31):
+        for z in (-.52, .52): ball(.02, PEARL, (x, -.012, z), (1, .5, 1)); ring(.034, .005, GOLD, (x, -.012, z))
+
+
+if __name__ == "__main__":
+    folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
+    for name in sys.argv[2:] or PIECES:
+        t = time.time(); make, wide, size = PIECES[name]; tall = 1.42 if name == "back" else 1; front(wide, name in ("gold", "blue", "dark", "glass", "dish")); make(); shoot(folder / f"{name}.png", size, 48, tall, lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
