@@ -29,7 +29,7 @@ uniform vec4 dusk;uniform vec3 blush,high;uniform float starry;
 // SKIES-1: how much of the northern lights and of the Milky Way there is.
 uniform vec2 rare;
 // The Moon: its middle, half its width, how much of it shows; how it is turned, and where its light comes from.
-uniform float falling,wake,aside;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
+uniform float falling,wake,aside,quiet;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 // Soft banks of mist: two sheets of noise that slide over each other.
 float bank(vec2 at,float wide,float speed){
@@ -150,7 +150,7 @@ void main(){
   float back=-dot(d,way),off=abs(dot(d,vec2(-way.y,way.x)))*size.y;
   c+=vec3(.75,.90,1.)*step(0.,back)*exp(-back*15.)*exp(-off*off*.55)*sin(run*3.1416)*.62*starry*clear;}}
  if(moon.w>.004)moonlight(at,c);
- vec3 open_=c;
+ vec3 open_=c,hearths=vec3(0.);
  float beat=energy;
  // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
  vec4 m=card(farther,p+look*vec2(.0016,.0010),FAR);
@@ -175,9 +175,9 @@ void main(){
   float flame=.80+.34*texture(grain,vec2(floor(s.x*34.)*.13,time*.21)).g+.16*texture(grain,vec2(s.x*2.,time*.6)).b;
   // Each hearth is lit when that light has passed it, and flares up first.
   if(wake<5.){float lit=front-reach-.16-.22*hash(vec2(floor(s.x*34.),5.));flame*=smoothstep(0.,.10,lit)*(1.+1.1*exp(-max(lit,0.)*6.));}
-  light+=fire*fire*vec3(3.1,1.22,.26)*flame;
+  vec3 burning=fire*fire*vec3(3.1,1.22,.26)*flame;light+=burning;
   // The orb is a lamp: this is its own light on the stone, drawn by itself, so it is as bright as she is.
-  light+=face_*face_*tint*(.10+beat*.34)*1.05;
+  light+=face_*face_*tint*(.10+beat*.34)*(1.05+1.5*quiet);
   float bed=part(s,vec2(2.,0.)).r,spray=part(s,vec2(3.,0.)).r;
   if(spray>.01)light=torrent(light,part(s,vec2(2.,1.)).r,part(s,vec2(3.,1.)).r*60.,bed,spray,beat);
   vec3 solid=dim(light);
@@ -186,6 +186,7 @@ void main(){
   float lap=texture(grain,vec2(p.x*1.1+time*.0021,p.y*.7+metres*.004)).r*13.+texture(grain,vec2(p.x*3.7-time*.0030,p.y*2.6)).g*7.-9.;
   float dry=smoothstep(-1.,8.,tall-lap);
   vec3 veil=mix(open_*.8+vec3(.02,.06,.12),mist.rgb,mist.a);
+  hearths=dim(burning)*dry*hill.a;
   c=mix(c,mix(veil,solid,dry),hill.a);}
  // A breath of mist in front of everything, and the dark the Ask bar lies on.
  float low=bank(unit*vec2(1.,1.5)-look*.05,.42,.0080);
@@ -194,6 +195,10 @@ void main(){
  if(wake<5.){
   float seen=smoothstep(front,front-.40,reach);
   c=mix(c*vec3(.17,.20,.27),c,max(seen,smoothstep(3.6,5.,wake)))+tint*exp(-pow((reach-front+.05)*8.,2.))*.17*exp(-wake*.75);}
+ // TALK-SCENE-1: while the two of them talk the world goes quiet. Her own light is what is left, and it reaches further with her voice.
+ if(quiet>.004){
+  float near_=exp(-max(0.,reach-orb.z*.5/size.y)*(5.6-3.4*min(1.,energy)));
+  c=mix(c,c*mix(vec3(.26,.31,.42),vec3(.86,.92,1.),near_)+hearths*.85,quiet);}
  // The glow the orb leaves in the air.
  c+=tint*exp(-max(0.,reach-orb.z*.5/size.y)*5.2)*(.050+.055*energy);
  c+=(hash(gl_FragCoord.xy+fract(time))-.5)/170.;
@@ -210,6 +215,9 @@ export function runOut(lit, passed, { brought = null, seen = true } = {}) {
   const end = brought === null ? AWAKE : 1.2 + .8 * Math.max(0, Math.min(1, brought));
   return seen ? lit + Math.max(-1.5 * passed, Math.min(passed, end - lit)) : end;
 }
+
+/** How still the world is while the two of them talk (TALK-SCENE-1): most while she thinks, and she brings some of it back when she speaks. */
+export const stillness = (view, state) => view !== "voice" ? 0 : state === "speaking" ? .8 : state === "thinking" ? 1 : .9;
 
 const load = src => new Promise((done, fail) => {
   const image = new Image();
@@ -244,7 +252,7 @@ export function createNight(canvas) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
     ["picture", "lights", "grain", "lunar", "farther", "rock2", "sea"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
-    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "moon", "face", "sunward", "falling", "wake", "aside"].map(name => [name, gl.getUniformLocation(program, name)]));
+    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "moon", "face", "sunward", "falling", "wake", "aside", "quiet"].map(name => [name, gl.getUniformLocation(program, name)]));
   }).catch(() => { lost = true; canvas.hidden = true; });
   return {
     canvas,
@@ -253,9 +261,10 @@ export function createNight(canvas) {
     /**
      * `orb` is its middle and width in the same units as `width` and `height`.
      * `sky` is the hour (sky-hour.mjs) and `moon` where the Moon stands: x, y, radius, shown.
-     * `wake` is how long ago the orb began to light the world, `aside` how far the mountain steps to the right, in heights of the picture.
+     * `wake` is how long ago the orb began to light the world, `aside` how far the mountain steps to the right, in heights of the picture,
+     * `quiet` how still the world is for a talk, 0 to 1.
      */
-    draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null, moving = false, wake = AWAKE, aside = 0 }) {
+    draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null, moving = false, wake = AWAKE, aside = 0, quiet = 0 }) {
       if (lost || !tell || !width || !height) return false;
       const scale = sharpness, wide = Math.round(width * scale), high = Math.round(height * scale);
       if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; }
@@ -274,6 +283,7 @@ export function createNight(canvas) {
       gl.uniform1f(tell.falling, moving ? 1 : 0);
       gl.uniform1f(tell.wake, wake);
       gl.uniform1f(tell.aside, aside);
+      gl.uniform1f(tell.quiet, quiet);
       gl.uniform2f(tell.rare, sky.aurora ?? 0, sky.river ?? 0);
       const there = moon && sky.face ? moon.shown * sky.moon : 0;
       gl.uniform4f(tell.moon, (moon?.x ?? 0) * scale, (moon?.y ?? 0) * scale, Math.max(1, (moon?.radius ?? 1) * scale), there);

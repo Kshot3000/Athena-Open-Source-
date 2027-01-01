@@ -15,7 +15,7 @@ import { ORB, createOrb } from "./light-orb.mjs";
 import { keepOpening } from "./opening-place.mjs";
 import { createFirstLight } from "./first-light.mjs";
 import { lightCards } from "./card-light.mjs";
-import { AWAKE, createNight, runOut } from "./night.mjs";
+import { AWAKE, createNight, runOut, stillness } from "./night.mjs";
 import { under } from "./skies.mjs";
 import { createPhoneSky, stillOf } from "./phone-sky.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
@@ -159,9 +159,15 @@ export function createOlympus(root, host) {
   const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
   let night = null, painted = false;
   // WORLD-WAKES-1: how far the orb's light has run out over the world, in seconds, and when it was looked at last.
-  let lit = 0, litAt = 0;
+  let lit = 0, litAt = 0, quiet = 0;
   /** What is here of her brain, 0 to 1; null when all of it is. Without it the edges of the world stay in the dark. */
   let brought = null;
+  /** TALK-SCENE-1: the world goes quiet for a talk and comes back after it, slowly; at once where nothing moves. */
+  function hushed(passed) {
+    const wanted = stillness(view, mood.state), left = wanted - quiet; if (!left) return;
+    quiet = Math.abs(left) < .004 || !Number.isFinite(passed) || graphicsNow() === "light" ? wanted : quiet + left * (1 - Math.exp(-passed / 620));
+    painted = false;
+  }
   function waking(graphics, now = performance.now()) {
     if (root.dataset.night !== "alive") return lit;
     const passed = litAt ? Math.min(.1, (now - litAt) / 1000) : 0; litAt = now;
@@ -803,6 +809,7 @@ export function createOlympus(root, host) {
   function draw() {
     const { across } = spot;
     if (!across || !root.clientWidth) return;
+    if (!running()) hushed(Infinity);
     const size = place(), level = look.level + hum * look.voice + glint * .4;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
@@ -816,7 +823,7 @@ export function createOlympus(root, host) {
     if (there) moonlit.style.cssText = `left:${(moon.x - her.offsetLeft).toFixed(1)}px;top:${(moon.y - her.offsetTop).toFixed(1)}px;width:${(moon.radius * 2.6).toFixed(1)}px`;
     const wake = night ? waking(graphics) : AWAKE;
     if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || wake < AWAKE || turn % 2 === 0)))
-      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon, moving: running(), wake,
+      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon, moving: running(), wake, quiet,
         // In a window without her column the greeting stands further right, so the temple steps aside for it.
         aside: her.clientWidth ? 0 : .2,
         orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: spot.across } });
@@ -968,6 +975,7 @@ export function createOlympus(root, host) {
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
+    hushed(elapsed);
     look = blendLook(look, lookOf(offered ? { state: "listening" } : mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const playback = !simple && mood.state === "speaking" ? host.speechFrame?.() : null;

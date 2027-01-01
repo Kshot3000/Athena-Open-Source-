@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { AWAKE, runOut } from "../ui/night.mjs";
+import { AWAKE, runOut, stillness } from "../ui/night.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), text = path => readFileSync(at(path), "utf8");
 
@@ -37,4 +37,13 @@ test("without her brain it waits, comes nearer with the download, and goes on wh
   assert.equal(settle(all, {}), AWAKE);
   // Her brain was taken away in Settings: the dark comes back slowly, not with a jump.
   assert.ok(runOut(AWAKE, .1, { brought: 0 }) > AWAKE - .2);
+});
+
+test("the world is quiet only while the two of them talk, and she brings some of it back when she speaks (TALK-SCENE-1)", () => {
+  for (const view of ["home", "chat", "scene"]) assert.equal(stillness(view, "speaking"), 0);
+  assert.ok(stillness("voice", "thinking") > stillness("voice", "listening") && stillness("voice", "listening") > stillness("voice", "speaking"));
+  assert.ok(stillness("voice", "speaking") > .5);
+  // The phone, whose world is a still picture, does the same with the strength of that picture.
+  const css = text("ui/olympus.css"), strength = state => Number(css.match(new RegExp(`\\[data-sky\\]\\[data-view=voice\\]${state}::after\\{opacity:([.\\d]+)`))[1]);
+  assert.ok(strength("") < strength("\\[data-state=speaking\\]"));
 });
