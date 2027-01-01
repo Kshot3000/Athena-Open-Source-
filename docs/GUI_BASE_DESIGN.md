@@ -914,6 +914,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - What she builds in the Workshop runs on a device (SHOP-3D-1): one rendered frame (`device`, an open middle, cut at its
   corners) is a phone, a tablet, or a screen on its `foot`. The code she writes stands on a screen too, and what a
   script printed comes out of a printer (`slot`) on paper.
+- The Voice recorder is a tape machine (TAPE-3D-1): one enamel front (`console`, cut at its corners) holds two reels
+  (`reel` over its `coil`), the waveform between them and the keys. `wind()` in recorder-view.mjs turns the reels by the
+  moment that is heard, so they also turn when the sound is moved by hand, and the tape goes from one to the other.
+  While it records, a needle on a `dial` shows how loud it is; the real `<meter>` lies invisible over it for screen
+  readers. A recording in the list is a `cassette`, and each of the seven tools is a thing (`tape_*`).
 
 ## The first minute (WELCOME-1)
 

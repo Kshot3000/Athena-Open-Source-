@@ -72,7 +72,7 @@ async function run(label, options) {
   await inside().locator("#town").fill("Denver"); await inside().locator("button").click(); await inside().locator("#why", { hasText: "Feels like" }).waitFor(); await shot("hour");
   await back(); await page.fill("#addons-topic", "https://kim.example/nosy.html"); await page.press("#addons-topic", "Enter"); await page.locator("#addons .jobs-flag", { hasText: "Nobody has reviewed" }).waitFor(); await shot("stranger");
   // ADDON-LOOK-1: a card in the middle with a sign for each thing it can do, and signs in the list where rings stood.
-  assert.deepEqual(await page.$$eval("#addons .addon-can .start-glyph", signs => signs.map(each => /signs\/([a-z]+)\.webp/.exec(each.style.getPropertyValue("--icon"))[1])), ["privacy", "web"]);
+  assert.deepEqual(await page.$$eval("#addons .addon-can .start-glyph", signs => signs.map(each => /signs\/([a-z]+)\.webp/.exec(each.style.getPropertyValue("--icon"))[1])), ["privacy", "language"]);
   assert.deepEqual(await page.evaluate(() => { const body = document.querySelector("#addons .jobs-body").getBoundingClientRect(), card = document.querySelector("#addons .addon-sheet").getBoundingClientRect(); return [Math.abs(card.left - body.left - (body.right - card.right)) < 20, document.querySelectorAll("#addons .jobs-dial").length, document.querySelectorAll("#addons .jobs-pick .start-glyph").length]; }), [true, 0, 3]);
   await press("Add it");
   await inside().locator("#p", { hasText: "allowed" }).waitFor(); assert.equal(await inside().locator("#p").textContent(), "direct no, other site no, brain no, app no, allowed yes");

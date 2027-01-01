@@ -51,7 +51,7 @@ try {
 
     // Asked for: it records at once, and the words come while somebody talks.
     await say(size === "german" ? "nimm eine Sprachnotiz auf" : "record a voice memo called Party list"); await page.waitForSelector(`${part("making")}:not([hidden])`); assert.equal(await open(), 1); assert.equal((await page.evaluate(() => window.room.asked)).echoCancellation, false);
-    await hum(170, 2600); await wait(1900); await page.waitForFunction(() => document.querySelectorAll("#recorder [data-rec=lines] li").length === 1); await hum(210, 2400); await inside("recording"); await shot(`${size}-recording`);
+    await hum(170, 2600); await wait(1900); await page.waitForFunction(() => document.querySelectorAll("#recorder [data-rec=lines] li").length === 1); await hum(210, 2400); await inside("recording"); await shot(`${size}-recording`); assert.match(await page.evaluate(() => document.querySelector("#recorder [data-rec=onReel] b").style.transform), /^rotate\([1-9]/, "the reels turn");
     await press(part("pause")); const at = await text("time"); await wait(1300); assert.equal(await text("time"), at, "paused stands still"); await press(part("pause")); await hum(150, 2200); await press(part("done"));
     await page.waitForSelector(`${part("one")}:not([hidden])`); assert.equal(await open(), 0, "the microphone is closed"); await page.waitForFunction(() => document.querySelectorAll("#recorder [data-rec=words] li").length === 3, null, { timeout: 8000 }); assert.deepEqual(await words(), LINES); await wait(400); await inside("one recording"); await shot(`${size}-one`);
     assert.equal(await page.evaluate(() => document.querySelector("#recorder [data-rec=wave] div")?.shadowRoot?.querySelectorAll("canvas").length > 0), true, "the waveform is drawn");
