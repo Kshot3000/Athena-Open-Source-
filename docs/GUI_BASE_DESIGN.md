@@ -1746,3 +1746,11 @@ to choose by looking. In Privacy what she keeps and what went online stand on on
 the picture of a hall. A hint that is longer than its field ends in three dots, everywhere (`design.css`).
 
 A jigsaw that is whole comes to the middle of the table and grows until it fills it (WHOLE-1).
+
+## A style the browser understands (VALID-STYLES-1, TUNE-1)
+
+A value with a color behind its picture (`--a-royal`, `--a-glass` and the others) can only be a whole `background`. Where a
+picture lies over it in `background-image`, use the sheet alone (`--a-royal-sheet`): with the color in it the browser
+drops both without a word, and the covers in Music were dark. `tests/styles-valid-browser.mjs` fills every value in
+and asks the browser about each style; run it after a change of the values in `design.css`.
+The sound of a film (Edit videos) is heard from a record with a golden key and a groove, not from the browser's gray bar.

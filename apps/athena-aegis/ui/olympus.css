@@ -584,7 +584,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* One thing large at the top of Explore. */
 .oly-first{position:relative;display:grid;align-content:end;gap:var(--a-gap-1);min-height:calc(var(--a-u)*16);margin-top:var(--a-gap-5);padding:var(--a-gap-5);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:#040a1c;overflow:hidden;isolation:isolate}
 .oly-first[hidden]{display:none}
-.oly-first>img{position:absolute;inset:0 0 0 auto;z-index:-1;width:72%;height:100%;object-fit:cover;object-position:60% 50%;mask-image:linear-gradient(90deg,transparent,#000 46%);animation:oly-in calc(var(--a-calm)*2)}
+.oly-first>img{position:absolute;inset:0 0 0 auto;z-index:-1;width:72%;height:100%;object-fit:cover;object-position:60% 50%;mask-image:linear-gradient(90deg,transparent,#000 46%);animation:oly-in .64s cubic-bezier(.2,.8,.2,1)}
 .oly-first h3{font:500 calc(var(--a-u)*2.3)/1.15 var(--a-face-title);letter-spacing:.02em;color:#fff}
 .oly-first p{max-width:min(24em,32%);color:var(--a-ink-2);font-size:var(--a-type-lead)}
 .oly-first>div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4);margin-top:var(--a-gap-3)}

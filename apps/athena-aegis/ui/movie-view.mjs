@@ -86,10 +86,19 @@ export function createMovieView(root, host) {
     const files = []; for (const part of parts) { files.push(new Uint8Array(await host.speak(part))); if (!mine()) return; } const clip = await host.call("movie_sound", joinWavs(files)); if (!mine()) return; voice = { ...clip, at: voice?.at ?? 0 }; changed();
     say(clip.seconds + voice.at > lengthOf(cuts) + .3 ? "Her words are longer than the video. What does not fit is cut off." : "Her words are in. The music gets quieter while she speaks.");
   }); };
+  /** TUNE-1: the sound of a film is heard from a record of hers, not from the browser's own gray bar. */
+  function tune() {
+    if (ui.tune.hidden) return; const { paused, currentTime, duration } = ui.film, long = Number.isFinite(duration) ? duration : made?.seconds ?? 0;
+    ui.hear.querySelector("path").setAttribute("d", paused ? "M8 5.2v13.6L19 12z" : "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"); ui.hear.setAttribute("aria-label", words(paused ? "Listen" : "Pause")); ui.tune.dataset.on = String(!paused);
+    ui.seek.max = String(long || 1); ui.seek.value = String(currentTime); ui.seek.setAttribute("aria-valuetext", moment(currentTime)); ui.when.textContent = `${moment(currentTime)} / ${moment(long)}`;
+  }
+  for (const name of ["play", "pause", "ended", "timeupdate", "loadedmetadata"]) ui.film.addEventListener(name, tune);
+  ui.hear.addEventListener("click", () => { if (ui.film.paused) void ui.film.play().catch(() => {}); else ui.film.pause(); });
+  ui.seek.addEventListener("input", () => { ui.film.currentTime = Number(ui.seek.value); tune(); });
   const build = soundOnly => during("make", soundOnly ? "Taking out the sound…" : "Making the video…", async mine => {
     dropFilm(); ui.bar.value = 0; wind(0); render(); host.quiet();
     const got = await host.call("make_movie", { request: movieRequest({ cuts, shape, large: ui.size.value === "large", soft: ui.soft.checked, music, voice, limit }, soundOnly) }, event => { if (mine()) { ui.bar.value = event.done; wind(event.done); ui.said.textContent = `${words(soundOnly ? "Taking out the sound…" : "Making the video…")} ${Math.round(event.done * 100)}%`; } });
-    if (!mine()) return; made = got; if (got.shown) { const bytes = await host.call("read_movie", { id: got.id, kind: got.kind }); if (!mine()) return; url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: got.kind === "mp3" ? "audio/mpeg" : "video/mp4" })); ui.film.src = url; ui.film.classList.toggle("mov-sound", got.kind === "mp3"); ui.done.dataset.fresh = "1"; }
+    if (!mine()) return; made = got; if (got.shown) { const bytes = await host.call("read_movie", { id: got.id, kind: got.kind }); if (!mine()) return; url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: got.kind === "mp3" ? "audio/mpeg" : "video/mp4" })); ui.film.src = url; ui.tune.hidden = got.kind !== "mp3"; ui.film.hidden = !ui.tune.hidden; tune(); ui.done.dataset.fresh = "1"; }
     say(`${words("Done")}: ${moment(got.seconds)}, ${words(sizeWords(got.bytes))}. ${words("Look at it, then save it.")}`); view.requestAnimationFrame(() => ui.done.scrollIntoView?.({ block: "nearest" }));
   });
   const save = () => made && during("save", "", async mine => { const name = await host.call("save_movie", { id: made.id, kind: made.kind, name: movieName(cuts, made.kind) }); if (mine()) say(name ? `${words("Saved")}: ${name}` : "Not saved."); });
