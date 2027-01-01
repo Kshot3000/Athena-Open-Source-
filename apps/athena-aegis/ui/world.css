@@ -16,7 +16,7 @@
 .w-globe:active{cursor:grabbing}
 .w-globe canvas{width:100%;height:100%;display:block;touch-action:none}
 .w-globe .cesium-widget{width:100%;height:100%}
-.w-no-globe{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:calc(340*var(--a-px));text-align:center;color:var(--muted)}
+.w-no-globe{position:absolute;left:50%;width:max-content;top:42%;transform:translate(-50%,-50%);max-width:calc(340*var(--a-px));text-align:center;color:var(--muted)}
 .w-bar{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:calc(10*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));background:linear-gradient(#050b14f2,#050b1400)}
 .w-bar h1{font:700 calc(22*var(--a-px))/1 "Cinzel",Georgia,serif;letter-spacing:.1em;color:#f3e3bd;margin-right:calc(8*var(--a-px))}
 .w-ask{flex:1;display:flex;justify-content:center}

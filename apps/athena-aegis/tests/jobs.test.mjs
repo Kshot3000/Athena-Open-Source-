@@ -214,7 +214,7 @@ test("helpers read side by side, write one at a time, and are shown doing only t
   let out = 0, most = 0, writing = 0, together = 0;
   const lines = new Set();
   const made = rig({
-    readPage: async url => { out++; most = Math.max(most, out); await new Promise(done => setTimeout(done, 8)); out--; return { title: url, text: PAGE }; },
+    readPage: async url => { out++; most = Math.max(most, out); await new Promise(done => setTimeout(done, 40)); out--; return { title: url, text: PAGE }; },
     hits: () => [{ url: `https://site${Math.random()}.example/`, title: "Hill test", snippet: "" }],
     ask: async prompt => { writing++; together = Math.max(together, writing); await new Promise(done => setTimeout(done, 3)); writing--; return prompt.startsWith("You check") ? "all supported" : "It went 48 miles [1]."; },
     changed: () => { const job = made?.runner.jobs[0]; if (job?.state !== "running") return; lines.add(busyHelpers(job));

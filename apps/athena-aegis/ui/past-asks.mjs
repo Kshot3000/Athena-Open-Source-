@@ -50,11 +50,11 @@ function topicReply({ topic, first, sure }, threads, { now, hidden, gone }) {
  * @param {{now:Date, current:string, kept:boolean, private:(m)=>boolean}} about `private` leaves a message out of the list
  */
 export function pastReply({ when = "", pick = "", topic = "", first = false, sure = false, count = false }, threads, { now, current = "", kept = true, private: hidden = () => false }) {
-  if (count) { const many = threads.filter(t => t.messages.some(m => m.role === "user" && m.content?.trim())).length; return `${many === 1 ? "There is one chat" : `There are ${many} chats`} on this device${kept ? "" : ", and they go when Athena closes, unless you turn on Keep conversations in Settings"}.`; }
-  if (topic) return topicReply({ topic, first, sure }, threads, { now, hidden, gone: kept ? "" : " Chats go when Athena closes, unless you turn on Keep conversations in Settings." });
+  if (count) { const many = threads.filter(t => t.messages.some(m => m.role === "user" && m.content?.trim())).length; return `${many === 1 ? "There is one chat" : `There are ${many} chats`} on this device${kept ? "" : ", and they go when Athena closes, unless you turn on Keep my chats in Settings"}.`; }
+  if (topic) return topicReply({ topic, first, sure }, threads, { now, hidden, gone: kept ? "" : " Chats go when Athena closes, unless you turn on Keep my chats in Settings." });
   const span = spanOf(when, now), all = threads.flatMap(t => t.messages.filter(m => m.role === "user" && m.content?.trim() && !hidden(m)).map(m => ({ text: short(m.content), ts: +new Date(m.ts), thread: t.id })))
     .filter(m => m.ts >= span.from && m.ts < span.to).sort((a, b) => b.ts - a.ts);
-  const gone = kept ? "" : " Chats go when Athena closes, unless you turn on Keep conversations in Settings.";
+  const gone = kept ? "" : " Chats go when Athena closes, unless you turn on Keep my chats in Settings.";
   if (pick) {
     // With no day named, the first one is this chat's, and the last one is the newest of all.
     const mine = when === "here" || !span.name && pick === "first" && all.some(m => m.thread === current) ? all.filter(m => m.thread === current) : all, hit = pick === "first" ? mine.at(-1) : mine[0];

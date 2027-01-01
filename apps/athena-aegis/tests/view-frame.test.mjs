@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
-import { BESIDE, NARROW, PICTURES, beside, frameViews, topView } from "../ui/view-frame.mjs";
+import { BESIDE, NARROW, PICTURES, beside, frameViews, hallOf, topView } from "../ui/view-frame.mjs";
+import { GROUPS } from "../ui/groups.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), css = read("view-frame.css");
@@ -32,7 +33,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   const words = { textContent: "" }, heard = { click: [], close: [] }, went = [];
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => words, addEventListener: (name, run) => heard[name]?.push(run) };
   const bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {} };
-  const view = { id: "privacy", dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
+  const view = { id: "privacy", ownerDocument: { querySelector: () => null }, dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
     querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back, addEventListener: (name, run) => heard[name]?.push(run) };
   const page = { defaultView: { matchMedia: () => ({ matches: true }) }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
   let from = "settings";
@@ -146,4 +147,17 @@ test("the menu shows the same 3D pieces as the tools behind it", () => {
   const page = read("index.html"), tabs = [...page.matchAll(/class="oly-tab"[^>]*>\s*<span class="([^"]+)" style="--icon:url\(\.\/([^)]+)\)/g)];
   assert.equal(tabs.length, 10);
   for (const [, kind, file] of tabs) { assert.equal(kind, "oly-glyph oly-sign"); assert.match(file, /^assets\/signs\//); assert.ok(statSync(new URL(`../ui/${file}`, import.meta.url)).size > 500, file); }
+});
+
+// HALLS-3D-1
+test("each tab of tools has its own hall behind its pages, and a picture view none", () => {
+  const sheet = read("view-frame.css"), view = (id, card) => ({ id, ownerDocument: { querySelector: wanted => wanted === `.ability[aria-controls="${id}"]` && card ? { id: card } : null } });
+  for (const { id, abilities } of GROUPS.filter(group => group.id !== "settings")) {
+    assert.ok(sheet.includes(`[data-hall=${id}] {--hall:url("./assets/halls/${id}.webp")}`), id);
+    const { size } = statSync(new URL(`../ui/assets/halls/${id}.webp`, import.meta.url)); assert.ok(size > 20_000 && size < 120_000, `${id}: ${size}`);
+    assert.equal(hallOf(view("some-view", abilities[0])), id);
+  }
+  assert.equal(hallOf(view("chess", "nav-chess")), "", "the board fills the view by itself");
+  assert.equal(hallOf(view("privacy", "nav-privacy")), ""); assert.equal(hallOf(view("unknown")), "");
+  assert.match(sheet, /data-contrast=more\] dialog\.pulse\[data-hall\]::before \{opacity:0\}/, "nothing behind the words in high contrast");
 });

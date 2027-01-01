@@ -1,8 +1,7 @@
 /* BILLS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .bills {background:var(--a-night);-webkit-tap-highlight-color:transparent}
-.bills::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1759,#030a1700 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.34}
+.bills::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 .bills[data-page=form] {background:radial-gradient(ellipse 70% 70% at 50% 42%,var(--a-glow),var(--a-night))}
-.bills[data-page=form]::before {opacity:0}
 .bills :is(h2,section):focus {outline:none}
 .bills [hidden] {display:none!important}
 .bills :is(p,h3,h4,ul,ol,dl,dd) {margin:0;padding:0}

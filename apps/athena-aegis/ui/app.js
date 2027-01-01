@@ -295,7 +295,7 @@ import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
 import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
-import { groupOf } from "./groups.mjs";
+import { GROUPS, TRY, groupOf } from "./groups.mjs";
 import { listNode, printPages, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
@@ -689,7 +689,7 @@ const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...ask
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
-const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
+const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
 let waking = false;
 async function haveAnswers(draft) {
   if (waking) return false;
@@ -4638,7 +4638,7 @@ async function handleSettingsPage(page,content,t,options={}){
 const shownFor=new WeakMap();
 /** What "Show me" would light up now, or null when it is not on this screen. */
 function placeOf(show){
-  if(show.page)return $("oly-explore")?.closest(".oly-pages")??null;
+  if(show.page)return document.querySelector(".oly-pages");
   const id=show.card??show.menu;
   if(id){const node=$(id);return node&&!node.hidden&&!node.disabled?node:null;}
   const seen=[...document.querySelectorAll(show.light)].filter(node=>node.checkVisibility()&&!node.closest("[hidden]"));
@@ -4660,12 +4660,24 @@ function showPlace(show){
   }else node.scrollIntoView({block:"nearest"});
   node.focus({preventScroll:true});glowOnce(node.closest(".ability-box")??node);
 }
+/** Every page that stands on this device now, with the place it is found in and what one can say instead. */
+function toolsHere(){
+  return GROUPS.flatMap(group=>group.abilities.map(id=>{
+    const node=$(id),name=(node?.querySelector(".sidebar-link-label")??node?.querySelector("strong"))?.textContent.trim(),part=node?.closest(".oly-set")?.querySelector(".oly-sub")?.textContent;
+    return !name||node.hidden||node.disabled?null:{id,name,place:group.id==="settings"?`Settings${part?`, under ${part}`:""}`:`**${group.name}**`,say:/\?$/.test(TRY[id]??"?")&&group.id!=="day"?"":TRY[id]??""};
+  })).filter(Boolean);
+}
 function handleOwnHowTo(how,content,t,options={}){
   let answer=how.answer,show=how.show;
   if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
   if(how.id==="not-talking")answer=!voiceAvailable()?voiceSilenceReason({status:state.neuralVoice,persona:"athena"})
-    :state.voice.autoSpeak?"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
+    :state.voice.autoSpeak?platform==="android"?"My voice is on. Press the volume button on the side of your phone and turn up the sound for media.":"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
     :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
+  // FIRST-STEPS-1: what this device really does.
+  if(how.id==="reminders-closed")answer=!state.reminderNotices?"Only when **Notify me when a reminder comes due** is ticked under Reminders. Without it a reminder waits in the chat until you open me again."
+    :state.noticesPermission==="denied"?"Not yet: this device blocks my notifications. Allow them for Athena in its settings, and reminders come up also when I am closed."
+    :state.noticesClosed?"Yes. A notification comes up, also when I am closed. If the device is off or asleep then, I tell you when you next open me."
+    :"Only while I am running, also in the background. Once I am closed a reminder waits, and I tell you when you next open me.";
   // What is not on this device is not promised.
   if(show?.needs&&$(show.needs).hidden){
     answer=how.id==="photo"?photoBlind(state.model):state.hearing.reason||"I can't hear on this device yet.";show=null;
@@ -5923,8 +5935,8 @@ function handleTrackRequest(request,content,t,options={}){
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
-  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"track"};
-  if(got.lately)trackAbout.set(message,got.lately);
+  const message={role:"assistant",content:request.note?`${got.reply} ${request.note}`:got.reply,mode:"athena",ts:new Date(),source:"track"};
+  if(got.lately)trackAbout.set(message,request.also?{...got.lately,...request.also}:got.lately);
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -5933,6 +5945,11 @@ function handleTrackRequest(request,content,t,options={}){
   renderAll();scrollToLatest();
   if(got.open)trackView.open(got.open);
   return true;
+}
+/** TRACK-REAL-1: the log, what was said before in this chat, and whether that was free talk. */
+function logHere(raw){
+  const messages=current()?.messages??[],last=messages.at(-1),hers=last?.role==="assistant"?last:null;
+  return {book:track,lately:trackLately(),asks:messages.filter(m=>m.role==="user").slice(-12).map(m=>m.content),answer:hers?.content??"",source:hers?.source??"",talk:!!hers&&!hers.source,notes:state.memory.map(n=>n.text),raw};
 }
 /** COUNT-UP-1: what takes more than one step to count up, such as "gas and coffee since Christmas". */
 const figuresTold=said=>{const told=answers.here?.logFigures(said,track,new Date(),{lately:trackLately()});return told?{do:"told",told}:null;};
@@ -6718,7 +6735,9 @@ async function sendMessage(options={}){
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
   if(meant?.say)said=/^when do i need to /i.test(meant.say)&&whenKept(meant.say)||meant.say;
   // MADE-BEFORE-1: "open the flyer I made yesterday", "what was that sum we did", "continue where we left off".
-  const madeWish=language==="en"&&inWords&&!goes?.do&&!meant&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.document&&!current()?.photo?answers.here?.madeAsk(said):null;
+  // "What did I write yesterday" is about the journal, when it has something of that day.
+  const wrote=language==="en"&&!childHere&&/\bwhat did (?:i|we) (?:write|put|say)\b/i.test(said)&&!!answers.here?.trackReal(said,logHere(content));
+  const madeWish=!wrote&&language==="en"&&inWords&&!goes?.do&&!meant&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.document&&!current()?.photo?answers.here?.madeAsk(said):null;
   const madeThen=madeWish&&answers.here.madeReply(madeWish,{threads:state.threads,current:current()?.id,now:new Date(),kept:key=>deviceStorage()?.getItem(key)??null,keeps:state.keepConversations,private:m=>!!m.care||!!careNeeded(m.content)||screenInput(m.content).length>0});
   if(madeThen?.chat){const old=state.threads.find(each=>each.id===madeThen.chat);if(old){el.prompt.value="";syncComposerDraft();selectConversation(old);renderComposer();return;}}
   if(madeThen?.reply){const mt=current();if(mt){if(madeThen.source==="scores")scores.goOn();answerLocally(mt,content,madeThen.reply,madeThen.source,options);if(madeThen.open)$(madeThen.open)?.click();return;}}
@@ -7030,6 +7049,11 @@ async function sendMessage(options={}){
   const stove=realTime||childHere||about||toTranslate||taskCommand||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||current()?.document||current()?.photo||current()?.messages.at(-1)?.source==="cook"&&kitchen?.recipe?null:answers.here?.kitchenReal(said,stoveHere());
   if(stove?.answer&&current()){answerLocally(current(),content,stove.answer,"cook",options);return;}
   if(stove?.ask)said=stove.ask;
+  // TRACK-REAL-1: "spent like 30 bucks at Target I think", "I returned the shirt and got 25 back", "ran 3 miles in 28 minutes", "what did I write about the job".
+  const logReal=realTime||stove||childHere||about||toTranslate||taskCommand||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open||current()?.document||current()?.photo?null:answers.here?.trackReal(said,logHere(content));
+  if(logReal?.parts){await sendInParts(logReal.parts,options);return;}
+  if(typeof logReal==="string")said=logReal;
+  else if(logReal&&current()&&handleTrackRequest(logReal,content,current(),options))return;
   // LIST-REAL-1: "I got everything but the eggs", "we're at Costco, what do I need", "add call the bank and mow the lawn to my to-do list".
   const listsFree=!realTime&&!stove&&!about&&!toTranslate&&!taskCommand&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open&&!current()?.document&&!current()?.photo&&answers.here;
   const listWords=listsFree?listsFree.listWords(said,{book:lists,last:listLately()}):null;if(listWords)said=listWords;
@@ -7215,7 +7239,7 @@ async function sendMessage(options={}){
   const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const talkAsk=ownOk?parseTalkAsk(said):null;
   if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
-  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk;
+  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=(howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk)??(ownOk&&language==="en"?parseToolAsk(said):null);
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   // UNDO-1: nothing here knows how to take the last thing back. Her model would say "done" to it.
   if(ownOk&&inWords&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}
@@ -8593,7 +8617,7 @@ $("nav-dictate").hidden=!anywhere;
 $("nav-dictate").addEventListener("click",()=>{closeMenu();dictateView.open();});
 if(anywhere)void dictation.start();
 async function handleDictateRequest(request,content,t,options={}){
-  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"That works on a Windows PC. Here, press Talk and speak to me.","access",options);return;}
+  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"Press Talk in the Ask bar and speak to me. Typing by voice into other programs works on a Windows PC.","access",options);return;}
   if(request.do!=="open")await dictation.turn(request.do==="on");
   answerLocally(t,content,!dictation.on?"Done. The dictation key does nothing now. Say “turn on dictation” to have it back."
     :dictation.key?`Click where you want to write, hold **${keyWords(dictation.key)}**, speak, and let go. I type your words there. For something longer, press the keys once, talk, and press them again.`
@@ -8630,7 +8654,7 @@ if(onPc()){
 }
 async function handleStayRequest(request,content,t,options={}){
   const say=reply=>answerLocally(t,content,reply,"access",options);
-  if(!stayView||childHere)return say(childHere?CHILD_ANSWER:"That works on a Windows PC.");
+  if(!stayView||childHere)return say(childHere?CHILD_ANSWER:platform==="android"?"On a phone I stop when you close me. Your notes, lists and reminders stay, and your chats too when **Keep my chats** is on in Settings.":"That works on a Windows PC.");
   if(request.do==="open"){say(stayAnswer(request,stay));return stayView.open();}
   const started=["on","blocked"].includes(stay.login);let pair="";
   try{
@@ -8843,11 +8867,11 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseToolAsk,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
