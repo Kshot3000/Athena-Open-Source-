@@ -110,7 +110,7 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
       flight?.into(view);
     };
     view.close = value => {
-      const land = flight && view.open && "beside" in view.dataset ? flight.out(view) : null;
+      const land = flight && wide.matches && view.open && "beside" in view.dataset ? flight.out(view) : null;
       shut(value); land?.();
     };
     // Another view takes its place at once: no way back in between.
@@ -120,6 +120,14 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
     // "close" arrives late: a view that was opened again meanwhile stays.
     view.addEventListener("close", () => { if (view.open) return; opened = opened.filter(other => other !== view); if ("beside" in view.dataset && !opened.length) toView(null); delete view.dataset.beside; });
   }
+  // The window grew while a view covered it: now there is room for the tabs, so it goes beside them and keeps what it shows.
+  // The other way round view-frame.css lets it cover the window. Before, the tabs lay over the view and its way back.
+  wide.addEventListener?.("change", () => {
+    const view = opened.find(one => one.open); if (!wide.matches || !view || "beside" in view.dataset) return;
+    const held = view.contains(document.activeElement) ? document.activeElement : null, rolled = [view, ...view.querySelectorAll("*")].filter(node => node.scrollTop).map(node => [node, node.scrollTop]);
+    view.close.plain(); view.dataset.beside = ""; view.show(); toView(view);
+    held?.focus({ preventScroll: true }); for (const [node, top] of rolled) node.scrollTop = top;
+  });
   // A blocking dialog hears Escape from the browser; one beside the tabs does not.
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;

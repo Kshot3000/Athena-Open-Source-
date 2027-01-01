@@ -46,7 +46,7 @@ dialog.pulse.sudoku .sudoku-levels button[aria-pressed=true] {background:var(--a
 @media (prefers-reduced-motion:no-preference) {.sudoku[data-done] .sudoku-cell {animation:sudoku-light .7s ease-out calc(var(--far,0)*.07s) backwards}}
 @keyframes sudoku-light {0% {opacity:.25;transform:scale(.86)}45% {opacity:1;transform:scale(1.07)}}
 
-.sudoku-side {grid-area:keys;align-self:center;display:grid;gap:calc(18*var(--a-px))}
+.sudoku-side {grid-area:keys;align-self:safe center;display:grid;gap:calc(18*var(--a-px))}
 /* How much of the board is written. */
 .sudoku-far {height:calc(6*var(--a-px));border-radius:calc(3*var(--a-px));background:#8fc4ff26;overflow:hidden}
 .sudoku-far i {display:block;height:100%;width:calc(var(--far-part,0)*100%);border-radius:inherit;background:linear-gradient(90deg,#4c9be8,#8fe0ff);transition:width .35s ease-out}
@@ -104,5 +104,5 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
  .sudoku[open] {grid-template:"bar levels" auto "stage keys" minmax(0,1fr)/minmax(0,1fr) minmax(0,calc(360*var(--a-px)));gap:calc(8*var(--a-px)) calc(20*var(--a-px))}
  .sudoku-levels {flex-wrap:nowrap;align-self:center}
  .sudoku-stage {min-height:0}
- .sudoku-side {align-self:center}
+ .sudoku-side {align-self:safe center}
 }

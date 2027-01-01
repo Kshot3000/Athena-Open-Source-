@@ -119,3 +119,17 @@
 @media (max-width:760px) {.studio-start .start-kinds {grid-template-columns:repeat(2,minmax(0,1fr))}.studio-start .start-kind img {aspect-ratio:16/9}}
 .studio .studio-status:has(span:not(:empty))~.studio-start {top:calc(132*var(--a-px))}
 @media (max-width:760px) {.studio .studio-status:has(span:not(:empty)):has(~.studio-start:not([hidden])) {top:calc(72*var(--a-px))}}
+/* LOW-1: see view-frame.css. The slide takes the height, the small ones stand in a column beside it, and one line of buttons lies under it. */
+@media (min-width:600px) and (max-height:520px) {
+ .studio .pulse-side {top:calc(62*var(--a-px));bottom:calc(10*var(--a-px));max-height:none}
+ .studio .pulse-info {top:calc(64*var(--a-px));left:auto;right:calc(12*var(--a-px));bottom:calc(10*var(--a-px));width:calc(270*var(--a-px));padding:calc(12*var(--a-px)) calc(14*var(--a-px))}
+ .studio:not([data-show]) :is(.studio-status,.studio-stage,.pulse-foot) {left:calc(12*var(--a-px));right:calc(294*var(--a-px))}
+ .studio:not([data-show]) .studio-status {top:calc(62*var(--a-px));min-height:calc(22*var(--a-px))}
+ .studio:not([data-show]) .studio-stage {inset-block:calc(86*var(--a-px)) calc(66*var(--a-px));height:auto;flex-direction:row-reverse;gap:calc(8*var(--a-px))}
+ .studio[data-kind=slides]:not([data-show]) .studio-main {width:min(100cqw - 104*var(--a-px),100cqh*1.7777)}
+ .studio:not([data-show]) .studio-strip {flex-direction:column;align-self:stretch;max-height:100%;overflow:hidden auto;scrollbar-width:none}
+ .studio:not([data-show]) .studio-strip button {width:calc(88*var(--a-px))}
+ .studio:not([data-show]) .pulse-foot {bottom:calc(8*var(--a-px));padding-inline:0}
+ .studio:not([data-show]) .pulse-foot .pulse-tools {flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none}
+ .studio:not([data-show]) .pulse-foot .pulse-tools button {flex:none;padding-inline:calc(10*var(--a-px))}
+}

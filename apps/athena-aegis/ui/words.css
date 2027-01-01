@@ -83,3 +83,11 @@ dialog.pulse.words [data-tone=against] .word-link {color:var(--a-gold)}
  .word-acts {margin-left:0}
  dialog.pulse.words .word-link {min-height:var(--a-tap)}
 }
+/* LOW-1: see view-frame.css. Smaller marbles, so that the words around them can be read. */
+@media (min-width:600px) and (max-height:520px) {
+ .word-read {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:calc(18*var(--a-px))}
+ .word-map {height:calc(100dvh - 92*var(--a-px))}
+ .word-self {--ball:calc(104*var(--a-px));font-size:calc(20*var(--a-px))} .word-self[data-long=true] {font-size:calc(16*var(--a-px))}
+ dialog.pulse.words .word-star {--ball:calc(28*var(--a-px));font-size:var(--a-type-small)}
+ .word-paper h3 {font-size:calc(30*var(--a-px))}
+}

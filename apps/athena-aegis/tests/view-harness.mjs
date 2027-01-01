@@ -29,6 +29,14 @@ async function heard(page, name) {
     for (const line of found) appendFileSync(process.env.AXE_OUT ?? "/tmp/axe.txt", `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
   } catch (error) { console.error("axe:", String(error).slice(0, 200)); }
 }
+/** LOOK_SIZE=844x390 beside LOOK_OUT: the page is turned to that size for the look, a picture of it is kept as <name>-844x390, and the proof goes on as it was. */
+async function sized(page, name, out) {
+  const size = process.env.LOOK_SIZE; if (!size) return looked(page, name);
+  const [width, height] = size.split("x").map(Number), was = page.viewportSize();
+  await page.setViewportSize({ width, height }); await page.waitForTimeout(450);
+  await page.screenshot({ path: join(out, `${name}-${size}.png`) }); await looked(page, `${name} ${size}`);
+  await page.setViewportSize(was); await page.waitForTimeout(250);
+}
 /** LOOK_OUT=<file>: on every picture a proof takes, buttons that lie under something, words that run out of their button or are cut off, and letters under 11 px. */
 async function looked(page, name) {
   try {
@@ -45,6 +53,19 @@ async function looked(page, name) {
         const look = getComputedStyle(node), box = node.getBoundingClientRect(); if (box.width < 5) continue; if (parseFloat(look.fontSize) < 11) out.push(`small: ${parseFloat(look.fontSize).toFixed(1)} px ${called(node)}`);
         if (/hidden|clip/.test(look.overflowX) && node.scrollWidth > node.clientWidth + 2) out.push(`cut: ${called(node)}`);
         const button = node.closest("button,a"), edge = button?.getBoundingClientRect(); if (edge) for (const word of words) { const range = document.createRange(); range.selectNodeContents(word); const is = range.getBoundingClientRect(); if (look.textOverflow !== "ellipsis" && (is.right > edge.right + 2 || is.left < edge.left - 2 || is.bottom > edge.bottom + 4)) out.push(`out: ${called(node)}`); }
+      }
+      // Words that lie over other words: a page that grew taller than its window, a card over a list.
+      const lines = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node; node = walk.nextNode();) {
+        const near = node.parentElement; if (!node.data.trim() || near.closest("svg,canvas,.sr-only,[aria-hidden=true],[inert],option,script,style") || !near.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || getComputedStyle(near).clipPath !== "none") continue;
+        let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
+        for (let up = near; up && up !== document.documentElement; up = up.parentElement) { const look = getComputedStyle(up); if (/auto|scroll|hidden|clip/.test(look.overflowX + look.overflowY)) { const room = up.getBoundingClientRect(); left = Math.max(left, room.left); top = Math.max(top, room.top); right = Math.min(right, room.right); bottom = Math.min(bottom, room.bottom); } }
+        const range = document.createRange(); range.selectNodeContents(node);
+        for (const box of range.getClientRects()) { const line = { left: Math.max(left, box.left), top: Math.max(top, box.top), right: Math.min(right, box.right), bottom: Math.min(bottom, box.bottom), near, said: node.data.trim().replace(/\s+/g, " ").slice(0, 30) }; if (line.right - line.left > 4 && line.bottom - line.top > 6) lines.push(line); }
+      }
+      if (lines.length < 900) for (let i = 0; i < lines.length; i++) for (let k = i + 1; k < lines.length; k++) {
+        const a = lines[i], b = lines[k]; if (a.near === b.near || a.near.contains(b.near) || b.near.contains(a.near)) continue;
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6) out.push(`over: "${a.said}" and "${b.said}" lie over each other`);
       }
       return [...new Set(out)].slice(0, 12);
     });
@@ -98,7 +119,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
     await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
-    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await looked(page, name); return picture; },
+    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await sized(page, name, out); return picture; },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
   };

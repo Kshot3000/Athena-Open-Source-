@@ -10,7 +10,7 @@
 dialog.pulse.habits .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
 
 /* A new one, or a change. */
-.hb-form {grid-row:2;grid-column:1/-1;align-self:center;justify-self:center;width:min(100%,calc(640*var(--a-px)));display:grid;gap:calc(14*var(--a-px))}
+.hb-form {grid-row:2;grid-column:1/-1;align-self:safe center;justify-self:center;width:min(100%,calc(640*var(--a-px)));display:grid;gap:calc(14*var(--a-px))}
 .hb-form .start-art {justify-self:center;margin-bottom:0}
 .hb-form h3 {font:500 calc(38*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-align:center;text-wrap:balance}
 .hb-form .start-words {justify-self:center;margin:0 0 calc(6*var(--a-px));text-align:center}
@@ -118,3 +118,10 @@ dialog.pulse.habits .hb-bell button {padding:0 calc(18*var(--a-px))}
 }
 @media (max-height:760px) {.hb-form .start-art {height:calc(110*var(--a-px))}}
 @media (max-height:640px) {.hb-form .start-art {display:none}}
+/* LOW-1: see view-frame.css. The list and the month share the width, and neither runs under the bar. */
+@media (min-width:821px) and (max-height:520px) {
+ .habits[open] {grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
+ .hb-main {gap:calc(8*var(--a-px))}
+ .hb-main .hb-sum {font-size:calc(21*var(--a-px))}
+ .hb-one {padding:calc(12*var(--a-px)) calc(14*var(--a-px));gap:calc(8*var(--a-px));align-content:start}
+}
