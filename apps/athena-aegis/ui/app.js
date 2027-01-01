@@ -9100,6 +9100,8 @@ readSoon(document,{lessons,world,sky,now:rightNow,chess,wiki,calendar,about:abou
   reps:repsView,tuner:tunerView,recorder,metronome:metronomeView,kids:kidsView,coding:codingView,law,prompter:prompterView,pdf:pdfView,scan:scanView});
 // DRESS-LATER-1: and the looks of the pages, which nothing on the home screen needs.
 void dressPages(document);
+// PRESS-1: what is pressed gives way.
+void import("./press.mjs").then(({feelPresses})=>feelPresses(document)).catch(()=>{});
 // FAST-START-1: first the home screen, then what her answers need.
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first

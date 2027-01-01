@@ -3,6 +3,8 @@
    Application top tier professional grade"). Rules: one gold thing on a
    screen, the one to press; blue is light, never a box round text; four sizes
    of type; nothing moves behind words. docs/GUI_BASE_DESIGN.md says why. */
+/* PRESS-1 (press.mjs): a tap shows in the thing itself, never as the system's blue box over it. */
+:root{-webkit-tap-highlight-color:transparent}
 :root{
  /* Grows a little with the window: 16px on a laptop, 20px at 2560. */
  --a-u:clamp(16px,.42vw + 9.6px,21px);
