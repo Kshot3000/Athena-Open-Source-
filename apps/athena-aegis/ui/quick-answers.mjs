@@ -45,6 +45,7 @@ import { handsOn } from "./hands-on.mjs";
 import { filmPicks } from "./film-picks.mjs";
 import { acheAnswer, dangerSign } from "./aches.mjs";
 import { carriedAnswer } from "./carried.mjs";
+import { oddMorning } from "./close-home.mjs";
 import { herLife } from "./her-life.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
 import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
@@ -341,6 +342,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };
+  const upEarly = oddMorning(text, now);
+  if (upEarly) return { answer: upEarly, source: "" };
   // CARRIED-1: "should I still go to my mom's birthday", after "I think I have the flu".
   const carriedOn = carriedAnswer(text, earlier);
   if (carriedOn) return { answer: carriedOn, source: "" };

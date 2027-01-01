@@ -67,24 +67,24 @@ export async function createRoomScene(canvas, { phone = false, motion = () => tr
   const sky = new T.AmbientLight("#dfe9ff", 1.1), sun = new T.DirectionalLight("#fff1d6", 3), fill = new T.DirectionalLight("#9fc4ff", .7), lamps = Array.from({ length: LAMPS }, () => new T.PointLight("#ffc27a", 0, 7, 1.7)); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sun.shadow.bias = -.0012; sun.shadow.normalBias = .045; scene.add(sky, sun, sun.target, fill, ...lamps);
   if (bare) scene.remove(stars);
   const finish = finishing(T, { renderer, scene, camera, phone, glow: [.22, .5, 1], close: { reach: .4, strength: .75 } });
-  const geometries = new Map(), materials = new Map(), textures = []; let room = null, walls = [], ceiling = null, screens = [], glows = [], look = "above", evening = false, frame = 0, gone = false, wide = 1, high = 1, running = false, prepared = null;
+  const geometries = new Map(), materials = new Map(), textures = [], sheet = new T.PlaneGeometry(1, 1); let room = null, walls = [], ceiling = null, pool = null, glows = [], look = "above", evening = false, frame = 0, gone = false, wide = 1, high = 1, running = false, prepared = null;
   const eye = { yaw: .62, pitch: .8, far: 8 }, goal = { ...eye }, stand = { x: 0, z: 0, yaw: 0, pitch: -.12 };
 
-  function shape(kind, w, h, d, round) {
-    const name = [kind, ...[w, h, d, round].map(n => n.toFixed(3))].join(); if (geometries.has(name)) return geometries.get(name); let made;
+  function shape(kind, w, h, d, round, cut = false) {
+    const name = [kind, cut, ...[w, h, d, round].map(n => n.toFixed(3))].join(); if (geometries.has(name)) return geometries.get(name); let made;
     if (kind === "box") {
       const r = Math.min(round, w / 2.05, h / 2.05, d / 2.05); if (r < .003) { made = new T.ExtrudeGeometry(new T.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new T.Vector2(a * w / 2, b * d / 2))), { depth: h, bevelEnabled: false }); }
       else { const half = [w / 2 - r, d / 2 - r], outline = new T.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new T.Vector2(a * half[0], b * half[1]))); made = new T.ExtrudeGeometry(outline, { depth: h - 2 * r, bevelThickness: r, bevelSize: r, bevelSegments: r > .02 ? 4 : 2, curveSegments: 4 }); made.translate(0, 0, r); }
       made.rotateX(-Math.PI / 2);
     } else if (kind === "rod") { made = new T.CylinderGeometry(.5, .5, h, 32); made.scale(w, 1, d); made.translate(0, h / 2, 0); } else if (kind === "pot") { made = new T.CylinderGeometry(.5, .36, h, 28); made.scale(w, 1, d); made.translate(0, h / 2, 0); }
-    else if (kind === "disc") { made = new T.CylinderGeometry(.5, .5, d, 36); made.rotateX(Math.PI / 2); made.scale(w, h, 1); made.translate(0, h / 2, 0); } else if (kind === "leaf") { made = new T.SphereGeometry(.5, 10, 8); made.scale(w, h, .018); made.translate(0, h / 2, 0); } else { made = new T.SphereGeometry(.5, 28, 18); made.scale(w, h, d); made.translate(0, h / 2, 0); }
+    else if (kind === "disc") { made = new T.CylinderGeometry(.5, .5, d, 36); made.rotateX(Math.PI / 2); made.scale(w, h, 1); made.translate(0, h / 2, 0); } else if (kind === "leaf") { made = new T.SphereGeometry(.5, 10, 8); made.scale(w, h, .018); made.translate(0, h / 2, 0); } else { made = new T.SphereGeometry(.5, 28, 18, 0, Math.PI * 2, cut ? Math.PI / 2 : 0, cut ? Math.PI / 2 : Math.PI); made.scale(w, h, d); made.translate(0, h / 2, 0); }
     geometries.set(name, made); return made;
   }
   function paint(color, { rough = .7, metal = 0, glow = 0, screen = false, glass = false } = {}) {
     const name = [color, rough, metal, glow, screen, glass].join(); if (materials.has(name)) return materials.get(name);
-    const made = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, ...(glass && { transparent: true, opacity: .22, depthWrite: false }) }); if (glow) { made.emissive = new T.Color("#ffb765"); glows.push([made, glow]); } if (screen) { made.emissive = new T.Color("#2f6db0"); screens.push(made); } materials.set(name, made); return made;
+    const made = new T.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, ...(glass && { transparent: true, opacity: .22, depthWrite: false }) }); if (glow) { made.emissive = new T.Color("#ffb765"); glows.push([made, glow]); } materials.set(name, made); return made;
   }
-  function add(group, kind, x, y, z, w, h, d, color, more = {}) { const mesh = new T.Mesh(shape(kind, w, h, d, more.round ?? 0), paint(color, more)); mesh.position.set(x, y, z); mesh.rotation.set(more.lean ?? 0, more.turn ?? 0, 0, "YXZ"); mesh.castShadow = !more.glass && !more.glow; mesh.receiveShadow = true; group.add(mesh); return mesh; }
+  function add(group, kind, x, y, z, w, h, d, color, more = {}) { const mesh = new T.Mesh(shape(kind, w, h, d, more.round ?? 0, more.cut), paint(color, more)); mesh.position.set(x, y, z); mesh.rotation.set(more.lean ?? 0, more.turn ?? 0, 0, "YXZ"); mesh.castShadow = !more.glass && !more.glow; mesh.receiveShadow = true; group.add(mesh); return mesh; }
   /** Boards, or tiles where water is. */
   function floor(tiles) {
     const side = 512, art = canvas.ownerDocument.createElement("canvas"); art.width = art.height = side; const c = art.getContext("2d"); let seed = 7; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647;
@@ -92,6 +92,24 @@ export async function createRoomScene(canvas, { phone = false, motion = () => tr
     else for (let row = 0; row < 8; row++) { const shift = chance() * side; for (let at = -1; at < 2; at++) { const tone = .82 + chance() * .26, x = at * side + shift; c.fillStyle = `rgb(${176 * tone},${124 * tone},${78 * tone})`; c.fillRect(x, row * 64, side, 64); c.strokeStyle = `rgba(70,38,16,${.05 + chance() * .06})`; for (let grain = 0; grain < 9; grain++) { const y = row * 64 + chance() * 64; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + side * .3, y + chance() * 9 - 4, x + side * .6, y + chance() * 9 - 4, x + side, y); c.stroke(); } c.fillStyle = "rgba(45,24,10,.55)"; c.fillRect(x, row * 64, 2, 64); } c.fillStyle = "rgba(45,24,10,.55)"; c.fillRect(0, row * 64, side, 2); }
     const map = new T.CanvasTexture(art); map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8; textures.push(map); return map;
   }
+  /** ROOM-3D-1: shade that fades to nothing, for where two things meet: the picture of a soft edge, a soft corner or a soft pool. */
+  const shades = new Map();
+  function shade(kind, color = "#000") {
+    if (shades.has(kind)) return shades.get(kind); const art = canvas.ownerDocument.createElement("canvas"); art.width = art.height = 128; const c = art.getContext("2d"), image = c.createImageData(128, 128), soft = t => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const u = (x + .5) / 64 - 1, v = (y + .5) / 64 - 1, much = kind === "edge" ? (1 - y / 127) ** 2.2 : kind === "under" ? soft((1 - Math.abs(u)) / .34) * soft((1 - Math.abs(v)) / .34) : soft(1 - Math.hypot(u, v)) ** 1.4; image.data[(y * 128 + x) * 4 + 3] = much * 255; }
+    for (let at = 0; at < image.data.length; at += 4) image.data.set([255, 255, 255], at); c.putImageData(image, 0, 0); const map = new T.CanvasTexture(art); map.colorSpace = T.SRGBColorSpace;
+    const made = new T.MeshBasicMaterial({ color, map, transparent: true, depthWrite: false, opacity: kind === "pool" ? .3 : kind === "under" ? .42 : .2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); shades.set(kind, made); return made;
+  }
+  /** ROOM-3D-1: the day outside: sky, soft clouds and hills far away. */
+  function outdoors() {
+    const art = canvas.ownerDocument.createElement("canvas"); art.width = 1024; art.height = 614; const c = art.getContext("2d"), up = c.createLinearGradient(0, 0, 0, 430); let seed = 11; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647; up.addColorStop(0, "#2f7fd4"); up.addColorStop(.6, "#7db9ec"); up.addColorStop(1, "#e4eff6"); c.fillStyle = up; c.fillRect(0, 0, 1024, 614);
+    for (let cloud = 0; cloud < 9; cloud++) { const x = chance() * 1024, y = 60 + chance() * 250, big = 26 + y * .12; for (let puff = 0; puff < 16; puff++) { const px = x + (chance() - .5) * big * 6, py = y + (chance() - .7) * big * .9, r = big * (.5 + chance()), soft = c.createRadialGradient(px, py, 0, px, py, r); soft.addColorStop(0, "#ffffff3a"); soft.addColorStop(1, "#ffffff00"); c.fillStyle = soft; c.fillRect(px - r, py - r, 2 * r, 2 * r); } }
+    for (const [base, tall, color] of [[402, 46, "#8fb2cc"], [430, 34, "#5f9480"], [468, 26, "#4b8a4c"]]) { const at = chance() * 9; c.fillStyle = color; c.beginPath(); c.moveTo(0, 614); for (let x = 0; x <= 1024; x += 8) c.lineTo(x, base - tall * (.5 + .5 * Math.sin(at + x / 173) * Math.cos(at * 2 + x / 97)) - 3 * Math.sin(x / 19 + at)); c.lineTo(1024, 614); c.fill(); }
+    const map = new T.CanvasTexture(art); map.colorSpace = T.SRGBColorSpace; return new T.MeshBasicMaterial({ map, toneMapped: false });
+  }
+  const view = outdoors(); let outside = [];
+  /** A sheet of shade, `w` along and `h` away from where it is darkest. */
+  function veil(group, kind, x, y, z, w, h, turn = [0, 0, 0], color) { const mesh = new T.Mesh(sheet, shade(kind, color)); mesh.scale.set(w, h, 1); mesh.position.set(x, y, z); mesh.rotation.set(...turn, "YXZ"); mesh.renderOrder = 1; group.add(mesh); return mesh; }
   /** One wall with its openings, and its foot, which stays when the wall is in the way. */
   function raise(wall) {
     const group = new T.Group(), full = new T.Group(), foot = new T.Group(), long = wallLong(room, wall) / 100, flip = wall === 1 || wall === 2 ? 1 : -1, way = wall % 2, put = (into, a, b, y1, y2, thick, off, color, more) => { const mid = (a + b) / 2, out = flip * (THICK / 2) + off * -flip, [x, z] = way ? [(wall === 1 ? room.w / 100 : 0) + out, mid] : [mid, (wall === 2 ? room.d / 100 : 0) + out]; return add(into, "box", x, y1, z, way ? thick : b - a, y2 - y1, way ? b - a : thick, color, more); };
@@ -106,37 +124,56 @@ export async function createRoomScene(canvas, { phone = false, motion = () => tr
       } else {
         put(full, a, b, SILL, SILL + frame, deep, 0, C.trim); put(full, a, b, HEAD - frame, HEAD, deep, 0, C.trim); put(full, a, a + frame, SILL, HEAD, deep, 0, C.trim); put(full, b - frame, b, SILL, HEAD, deep, 0, C.trim); put(full, (a + b) / 2 - .018, (a + b) / 2 + .018, SILL, HEAD, .05, 0, C.trim); put(full, a - .05, b + .05, SILL - .03, SILL, .09, THICK / 2 + .03, C.trim, { round: .005 });
         put(full, a + frame, b - frame, SILL + frame, HEAD - frame, .01, 0, C.water, { glass: true });
+        // What one sees out of it, from inside.
+        { const far = new T.Mesh(sheet, view), [x, z] = wallSpot(room, wall, hole.at, -160); far.scale.set(9, 5.4, 1); far.position.set(x / 100, 1.75, z / 100); far.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][wall]; outside.push(far); full.add(far); }
         for (const [x1, x2] of [[a - .16, a + .1], [b - .1, b + .16]]) if (x1 > 0 && x2 < long) put(full, x1, x2, .06, HEAD + .1, .05, THICK / 2 + .05, C.linen, { round: .02, rough: 1 }); put(full, Math.max(.02, a - .22), Math.min(long - .02, b + .22), HEAD + .1, HEAD + .125, .025, THICK / 2 + .05, C.dark);
       }
     }
+    // Two walls shade each other where they meet, and the ceiling shades them both.
+    { const [cx, cz] = [room.w / 200, room.d / 200], face = [0, -Math.PI / 2, Math.PI, Math.PI / 2][wall], near = .003, stand = new T.Group(), away = way ? cx : cz; stand.position.set(cx, 0, cz); stand.rotation.y = face; veil(stand, "edge", 0, HIGH - .15, near - away, long, .3);
+      for (const side of [-1, 1]) if (!room.holes.some(({ wall: on, at, w }) => on === wall && (side < 0 === (wall === 0 || wall === 1) ? at - w / 2 < 55 : at + w / 2 > long * 100 - 55))) veil(stand, "edge", side * (long / 2 - .25), HIGH / 2, near - away, HIGH, .5, [0, 0, side < 0 ? Math.PI / 2 : -Math.PI / 2]); full.add(stand); }
     group.add(full, foot); house.add(group); return { full, foot, wall };
   }
-  const clear = () => { house.clear(); for (const one of geometries.values()) one.dispose(); for (const one of materials.values()) one.dispose(); for (const one of textures.splice(0)) one.dispose(); geometries.clear(); materials.clear(); glows = []; screens = []; ceiling = null; };
+  /** Her mountain is what a television and a computer show. */
+  let film = null; const onScreen = () => { if (film) return film; film = new T.MeshBasicMaterial({ color: "#0b1f44" }); const look = new Image(); look.onload = () => { if (gone) return; const map = new T.CanvasTexture(look); map.colorSpace = T.SRGBColorSpace; film.map = map; film.color.set("#fff"); film.needsUpdate = true; wake(); }; look.src = new URL("./assets/olympus/olympus-still.webp", import.meta.url).href; return film; };
+  const clear = () => { house.clear(); for (const one of geometries.values()) one.dispose(); for (const one of materials.values()) one.dispose(); for (const one of textures.splice(0)) one.dispose(); geometries.clear(); materials.clear(); glows = []; outside = []; ceiling = null; };
 
   function build(next) {
     const first = !room, other = room && (room.w !== next.w || room.d !== next.d || room.kind !== next.kind); room = structuredClone(next); clear(); const w = room.w / 100, d = room.d / 100, tiles = room.kind === "bath" || room.kind === "kitchen", map = floor(tiles); map.repeat.set(w / (tiles ? 1.6 : 1.5), d / (tiles ? 1.6 : 1.1));
     const ground = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshPhysicalMaterial({ map, roughness: tiles ? .4 : .58 })); geometries.set("floor", ground.geometry); materials.set("floor", ground.material); ground.rotation.x = -Math.PI / 2; ground.position.set(w / 2, 0, d / 2); ground.receiveShadow = true; house.add(ground); add(house, "box", w / 2, -.12, d / 2, w + 2 * THICK, .115, d + 2 * THICK, "#23344f", { rough: .8 });
-    walls = [0, 1, 2, 3].map(raise); ceiling = add(house, "box", w / 2, HIGH, d / 2, w + 2 * THICK, .05, d + 2 * THICK, C.trim, { rough: .95 }); ceiling.castShadow = false;
-    for (const item of room.items) { const group = new T.Group(); group.position.set(item.x / 100, 0, item.y / 100); group.rotation.y = -item.turn * Math.PI / 180; for (const [kind, x, y, z, sx, sy, sz, color, more] of partsIn(item)) add(group, kind, x, y, z, sx, sy, sz, color, more); house.add(group); }
-    const long = Math.max(w, d), reach = Math.hypot(w, d) / 2 + .6; sun.target.position.set(w / 2, 0, d / 2); sun.position.set(w / 2 + long * .55, long * 1.3 + 3, d / 2 + long * .8); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: .5, far: long * 4 + 8 }); sun.shadow.camera.updateProjectionMatrix(); fill.position.set(-long, long, -long * .4);
+    for (const [x, z, long, turn] of [[w / 2, .2, w, 0], [w / 2, d - .2, w, Math.PI], [.2, d / 2, d, Math.PI / 2], [w - .2, d / 2, d, -Math.PI / 2]]) veil(house, "edge", x, .003, z, long, .4, [-Math.PI / 2, turn, 0]);
+    pool = bare ? null : veil(house, "pool", w / 2, -.13, d / 2, (w + d) * 1.5, (w + d) * 1.5, [-Math.PI / 2, 0, 0], "#2c62b4");
+    walls = [0, 1, 2, 3].map(raise); ceiling = add(house, "box", w / 2, HIGH - .004, d / 2, w + 1, .2, d + 1, "#d5d1c7", { rough: .95 }); ceiling.castShadow = true;
+    for (const item of room.items) { const group = new T.Group(); group.position.set(item.x / 100, 0, item.y / 100); group.rotation.y = -item.turn * Math.PI / 180; for (const [kind, x, y, z, sx, sy, sz, color, more] of partsIn(item)) { add(group, kind, x, y, z, sx, sy, sz, color, more); if (more?.screen) { const film = new T.Mesh(sheet, onScreen()); film.scale.set(sx - .03, sy - .03, 1); film.position.set(x, y + sy / 2, z + sz / 2 + .002); group.add(film); } }
+      if (item.h > 2) veil(group, "under", 0, .005, 0, item.w / 100 + .26, item.d / 100 + .26, [-Math.PI / 2, 0, 0]); house.add(group); }
+    const long = Math.max(w, d), reach = Math.hypot(w, d) / 2 + .6; sun.target.position.set(w / 2, 0, d / 2); Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: .5, far: long * 4 + 8 }); sun.shadow.camera.updateProjectionMatrix(); fill.position.set(-long, long, -long * .4);
     const lit = room.items.filter(({ kind }) => kind === "lamp" || kind === "nightstand").sort((p, q) => Number(q.kind === "lamp") - Number(p.kind === "lamp")).slice(0, LAMPS).map(item => [item.x / 100, item.kind === "lamp" ? item.h / 100 - .1 : item.h / 100 + .32, item.y / 100, item.kind === "lamp" ? 9 : 3.4]); if (!lit.some(([, , , strong]) => strong > 5)) lit.splice(LAMPS - 1, 1, [w / 2, 2.05, d / 2, 9]);
-    lamps.forEach((lamp, at) => { const [x, y, z, strong] = lit[at] ?? [w / 2, 2, d / 2, 0]; lamp.position.set(x, y, z); lamp.userData.strong = strong; });
+    lamps.forEach((lamp, at) => { const [x, y, z, strong] = lit[at] ?? [w / 2, 2, d / 2, 0]; lamp.userData.night = [x, y, z, strong]; });
     // Inside begins a step past the door, where its open leaf is behind the eyes.
     const door = room.holes.find(({ kind }) => kind === "door"), [dx, dy] = door ? wallSpot(room, door.wall, door.at, Math.min(92, (door.wall % 2 ? room.w : room.d) / 2)) : [room.w / 2, room.d - 45]; if (first || other) { stand.x = dx / 100; stand.z = dy / 100; stand.yaw = Math.atan2(w / 2 - stand.x, d / 2 - stand.z); stand.pitch = -.16; frameIt(); if (first && motion()) { eye.yaw = goal.yaw + 1.1; eye.pitch = .5; eye.far = goal.far * 1.35; } else Object.assign(eye, goal); }
     light(); prepared ??= finish.ready().catch(() => {}).then(() => { prepared = true; light(); wake(); }); wake();
   }
   /** Far enough away for the whole room, whatever the window's shape. */
   function frameIt() { if (!room) return; const w = room.w / 100, d = room.d / 100, half = Math.tan(16 * Math.PI / 180), across = Math.hypot(w, d) * .5 + .45; goal.far = Math.max(across / half / Math.min(1.25, wide / high), across / half * .95) + .4; }
+  /** ROOM-3D-1. Inside there is a ceiling, so the sun comes in by the windows and lies on the floor, the sky stands in them, and the room is bright near them and softer in its corners. */
   function light() {
-    // Inside there is a ceiling, so more of the day comes from all around, and the sky stands in the window.
-    const within = look === "inside"; stars.visible = evening || !within; sky.intensity = evening ? .3 : within ? 1.9 : 1.0; sky.color.set(evening ? "#8fb0ff" : "#e6edff"); sun.intensity = evening ? .22 : 2.7; sun.color.set(evening ? "#9dbbff" : "#fff1d6"); fill.intensity = evening ? .1 : .75; for (const lamp of lamps) lamp.intensity = evening ? (lamp.userData.strong ?? 0) * .5 : 0;
-    for (const [material, strong] of glows) material.emissiveIntensity = evening ? strong * .45 : .04; for (const material of screens) material.emissiveIntensity = evening ? .55 : .12; scene.background?.set(within ? evening ? "#0a1a3c" : "#a9d0f0" : evening ? "#030714" : "#07142b"); wake();
+    if (!room) return;
+    const within = look === "inside", day = !evening, w = room.w / 100, d = room.d / 100, long = Math.max(w, d), panes = room.holes.filter(({ kind }) => kind === "window").sort((a, b) => b.w - a.w), out = wall => [[0, -1], [1, 0], [0, 1], [-1, 0]][wall];
+    stars.visible = evening || !within; sun.shadow.normalBias = within ? .014 : .045; sun.shadow.bias = within ? -.00025 : -.0012; view.color.set(evening ? "#16233f" : "#fff"); sky.intensity = evening ? within ? .6 : .3 : within ? 1.3 : 1; sky.color.set(evening ? "#8fb0ff" : within ? "#f1f0ee" : "#e6edff"); sun.intensity = evening ? .22 : within ? 5 : 2.7; sun.color.set(evening ? "#9dbbff" : within ? "#ffe3b8" : "#fff1d6"); fill.intensity = evening ? .1 : within ? .35 : .75;
+    if (within && day && panes.length) { const [nx, nz] = out(panes[0].wall), deep = nx ? w : d; sun.position.set(w / 2 + (nx || .5) * (long + 3), (long + 3) * (deep > 4 ? .62 : .8), d / 2 + (nz || .5) * (long + 3)); } else sun.position.set(w / 2 + long * .55, long * 1.3 + 3, d / 2 + long * .8);
+    lamps.forEach((lamp, at) => {
+      const [x, y, z, strong] = lamp.userData.night ?? [0, 0, 0, 0];
+      if (!within || evening) { lamp.position.set(x, y, z); lamp.color.set("#ffc27a"); lamp.intensity = evening ? strong * .5 : 0; return; }
+      // By day one stands a step inside each of the two widest windows, and one under the ceiling.
+      const pane = at < LAMPS - 1 ? panes[at] : null; if (pane) { const [px, pz] = wallSpot(room, pane.wall, pane.at, 130); lamp.position.set(px / 100, 1.6, pz / 100); lamp.color.set("#e3efff"); lamp.intensity = 2.6; } else { lamp.position.set(w / 2, 1.15, d / 2); lamp.color.set("#fff0da"); lamp.intensity = at === LAMPS - 1 ? 2.2 : 0; }
+    });
+    for (const [material, strong] of glows) material.emissiveIntensity = evening ? strong * .45 : .04;  scene.background?.set(within ? evening ? "#0a1a3c" : "#a9d0f0" : evening ? "#030714" : "#07142b"); wake();
   }
   function draw() {
     const w = room.w / 100, d = room.d / 100;
     if (look === "inside") { camera.fov = wide < high ? 78 : 62; camera.position.set(stand.x, EYES, stand.z); camera.lookAt(stand.x + Math.sin(stand.yaw) * Math.cos(stand.pitch), EYES + Math.sin(stand.pitch), stand.z + Math.cos(stand.yaw) * Math.cos(stand.pitch)); }
     else { camera.fov = 32; camera.position.set(w / 2 + Math.sin(eye.yaw) * Math.cos(eye.pitch) * eye.far, .7 + Math.sin(eye.pitch) * eye.far, d / 2 + Math.cos(eye.yaw) * Math.cos(eye.pitch) * eye.far); camera.lookAt(w / 2, .55, d / 2); }
-    camera.updateProjectionMatrix(); ceiling.visible = look === "inside";
+    camera.updateProjectionMatrix(); ceiling.visible = look === "inside"; if (pool) pool.visible = look !== "inside"; for (const one of outside) one.visible = look === "inside";
     for (const { full, foot, wall } of walls) { const front = look !== "inside" && (wall === 0 ? camera.position.z < 0 : wall === 1 ? camera.position.x > w : wall === 2 ? camera.position.z > d : camera.position.x < 0); full.visible = !front; foot.visible = front; }
     finish.render();
   }
@@ -164,6 +201,6 @@ export async function createRoomScene(canvas, { phone = false, motion = () => tr
     start() { running = true; measure(); }, stop() { running = false; cancelAnimationFrame(frame); frame = 0; },
     /** The picture on the screen as a file. Drawn again, since a drawing is let go once it has been shown. */
     async picture() { await prepared; Object.assign(eye, goal); draw(); return new Promise(done => canvas.toBlob(done, "image/png")); },
-    dispose() { gone = true; stop.abort(); watch.disconnect(); cancelAnimationFrame(frame); clear(); finish.dispose(); renderer.dispose(); },
+    dispose() { gone = true; stop.abort(); watch.disconnect(); cancelAnimationFrame(frame); clear(); for (const one of shades.values()) { one.map.dispose(); one.dispose(); } film?.map?.dispose(); film?.dispose(); view.map.dispose(); view.dispose(); sheet.dispose(); finish.dispose(); renderer.dispose(); },
   };
 }

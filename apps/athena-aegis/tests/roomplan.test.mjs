@@ -1,5 +1,6 @@
 // ROOM-PLAN-1: the words that start it, lengths, what is in the way, rooms that come furnished, and what is kept.
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
 import { PAPER, drawPlan, planFile } from "../ui/roomplan-draw.mjs";
 import { FOOT, GROUPS, KINDS, MOST_ROOMS, ROOMPLAN_KEY, THINGS, addThing, boxOf, fitsIn, forget, furnish, gapsOf, isMetric, keep, load, make, newRoom, readLength, settle, showArea, showLength, titleOf, troubles, wallLong } from "../ui/roomplan-logic.mjs";
@@ -67,6 +68,11 @@ test("the plan is drawn with every thing on it, and the owner's words are never 
   for (const kind of Object.keys(THINGS)) { const room = newRoom("empty", 600, 600); room.items.push(make(room, kind)); const { body, view } = drawPlan(room, { focus: true }); assert.match(body, /data-id="\d+" class="rp-item"/, kind); assert.doesNotMatch(body, /NaN|undefined/, kind); assert.ok(view[2] > 600 && view[3] > 600); assert.ok(partsIn(room.items[0]).length > 0); for (const part of partsIn(room.items[0])) for (const n of part.slice(1, 7)) assert.ok(Number.isFinite(n), `${kind}: ${part}`); for (const [, , , , w, h, d] of partsIn(room.items[0])) assert.ok(w > 0 && h > 0 && d > 0, kind); }
   const room = newRoom("empty"); room.items.push({ ...make(room, "box"), w: 300, d: 200, name: "<img src=x onerror=1>" }); assert.doesNotMatch(drawPlan(room).body, /<img/); const file = planFile([room], room, { words: text => text, long: cm => showLength(cm) }); assert.match(file.svg, /^<svg xmlns.*12 ft × 12 ft/s); assert.ok(file.svg.includes(PAPER.wall)); assert.ok(file.high > 1000);
   for (const one of Object.values(THINGS)) assert.ok(one.group in GROUPS);
+});
+test("each thing has its small picture on its button, small in size too, and drawn from the same parts", () => {
+  const home = new URL("../ui/assets/furniture/", import.meta.url), files = readdirSync(home); assert.deepEqual(files.sort(), Object.keys(THINGS).map(kind => `${kind}.webp`).sort()); for (const file of files) assert.ok(statSync(new URL(file, home)).size < 12_000, file);
+  assert.match(readFileSync(new URL("../ui/roomplan-view.mjs", import.meta.url), "utf8"), /assets\/furniture\/\$\{kind\}\.webp/); assert.match(readFileSync(new URL("../release/abilities/furniture.py", import.meta.url), "utf8"), /partsIn/);
+  const bowl = partsIn(make(newRoom("bath"), "toilet")).find(part => part[0] === "ball"); assert.equal(bowl[8].cut, true, "a bowl, not a ball");
 });
 test("a wall leaves its door and window open, and nothing else", () => {
   const room = newRoom("living", 400, 500), area = pieces => pieces.reduce((sum, { a, b, y1, y2 }) => sum + (b - a) * (y2 - y1), 0); for (const wall of [0, 3]) assert.deepEqual(wallPieces(room, wall), [{ a: 0, b: wall ? 5 : 4, y1: 0, y2: 2.44 }]);

@@ -36,7 +36,10 @@ dialog.pulse.roomplan :is(.rp-chips,.rp-tools) button {flex:1 1 auto}
 .rp-chosen {padding:calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--a-gold) 55%,transparent);border-radius:var(--a-round-m);background:#0e1f3ecc}
 .rp-chosen h3 {color:var(--a-gold)}
 .rp-things {display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px))}
-dialog.pulse.roomplan .rp-things button {display:grid;align-content:center;gap:2px;height:auto;padding:calc(7*var(--a-px)) calc(12*var(--a-px));text-align:start;white-space:normal;line-height:1.25}
+/* ROOM-3D-1: each thing as it will stand in the room, on a plate of enamel. */
+dialog.pulse.roomplan .rp-things button {display:grid;align-content:end;justify-items:center;gap:2px;height:auto;padding:calc(9*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px));text-align:center;white-space:normal;line-height:1.25;border:1px solid #e9bd6244;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+dialog.pulse.roomplan .rp-things button:hover {border-color:#f0ca74;background:linear-gradient(155deg,#2557a6,#15397a 32%,#0b234f)}
+.rp-things img {display:block;width:min(100%,calc(104*var(--a-px)));height:auto;margin-bottom:calc(3*var(--a-px))}
 .rp-things small {color:var(--a-ink-2);font-size:var(--a-type-small);font-weight:400}
 .rp-acts {grid-area:acts;display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px))}
 .rp-acts .rp-gold {grid-column:1/-1}
