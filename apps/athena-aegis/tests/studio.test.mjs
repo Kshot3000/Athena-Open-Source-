@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as S from "../ui/studio-source.mjs";
 import * as L from "../ui/studio-layout.mjs";
-import { makeFile } from "../ui/studio-files.mjs";
+import { makeFile, makePptx } from "../ui/studio-files.mjs";
 import { sourceLine } from "../ui/studio-text.mjs";
 import { DOCUMENT, SHEET, SLIDES } from "./studio-fixture.mjs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -65,6 +65,19 @@ test("the saved files are real Office files holding the words", async () => {
   }
   assert.match(new TextDecoder().decode(await makeFile(SLIDES, "md")), /^# The Birth of Black Holes\n/);
   assert.equal(S.fileName({ ...SLIDES, title: "Q3: plan / draft?." }), "Q3 plan draft.pptx");
+});
+test("SLIDES-3D-1: a slide stands in its place, in PowerPoint too, and its words can be read there", async () => {
+  const file = name => readFileSync(new URL(`../ui/assets/slides/${name}.jpg`, import.meta.url)), at = code => code.match(/../g).map(c => { const v = parseInt(c, 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), light = code => { const [r, g, b] = at(code); return .2126 * r + .7152 * g + .0722 * b; };
+  const reads = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05); };
+  for (const theme of Object.values(L.THEMES)) {
+    for (const [words, on] of [["ink", "bg"], ["soft", "bg"], ["ink", "panel"], ["soft", "panel"], ["accent", "panel"], ["accent", "bg"], ["glow", "bg"]]) assert.ok(reads(theme[words], theme[on]) >= 4.5, `${theme.name}: ${words} on ${on}, ${reads(theme[words], theme[on])}`);
+    for (const name of theme.place ? [theme.place, `${theme.place}-page`] : []) assert.ok(file(name).length > 4000 && file(name).length < 140_000, name);
+  }
+  const places = [L.titleSlide(SLIDES), ...SLIDES.pieces.map((_, i) => L.pieceSlide(SLIDES, i))].map(slide => slide.place);
+  assert.equal(places[0], "olympus"); assert.equal(places.at(-1), "olympus", "the closing thought"); assert.equal(places[1], "olympus-page");
+  const asked = [], bytes = Buffer.from(await makePptx(SLIDES, null, async name => { asked.push(name); return `image/jpeg;base64,${file(name).toString("base64")}`; }));
+  assert.deepEqual(asked, ["olympus", "olympus-page"], "each is read once"); assert.match(bytes.toString("latin1"), /ppt\/media\/[^\0]*?\.jpe?g/);
+  assert.ok((await makePptx(SLIDES, null, async () => { throw new Error("gone"); })).length > 1000, "without it the slides are still saved");
 });
 test("a budget says what is left over, and remarks are no rows", () => {
   const sheet = S.readSheet("Title: Budget\n| Category | Planned | Actual |\n|---|---|---|\n| Rent | 1200 | 1200 |\n| Income | 4000 | 3900 |\n| Food | 500 | 640.5 |\n| Food Notes | | |\n| Side income | 100 | |\n| Notes | | |");

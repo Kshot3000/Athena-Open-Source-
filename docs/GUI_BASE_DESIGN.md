@@ -1769,3 +1769,11 @@ The user agreement (AGREE-LOOK-1) is the first window anybody sees. Its four sho
 lines stand on cards beside the thing they are about, the whole text lies on a dark
 well in a width that reads well, and the button stands beside its question. On a
 phone the cards give up their frames, so the lines get the room.
+
+## What she makes looks like Olympus too (SLIDES-3D-1)
+
+The first and the closing slide show the place itself, with the left half calm for
+the words; every other slide stands in the same place far out of focus. What is
+read has a card, letters are as large as the words allow, and ink, soft words and
+accent keep at least 4.5 to 1 on both the ground and the cards (studio.test.mjs).
+A look is chosen by its picture. While a talk runs it has the whole window.
