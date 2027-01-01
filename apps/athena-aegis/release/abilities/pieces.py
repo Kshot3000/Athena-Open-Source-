@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); home_ = Path(home).parent / "muses" if file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); house = file.stem.startswith("house_"); home_ = Path(home).parent / ("muses" if file.stem in MUSES else "house") if house or file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -427,6 +427,161 @@ def cassette():
     plate(1.06, .36, paint("#0a1a3d", .12, 1, .06), (0, -.18, .04), deep=.04, round_=.17, edge=.01)
     for x in (-1, 1): disc(.165 if x < 0 else .135, .02, paint("#6b3c28", .3, .8, .08), (x * .30, -.205, .04), bevel=0); ring(.10, .034, PEARL, (x * .30, -.22, .04)); disc(.03, .03, GOLD, (x * .30, -.22, .04), bevel=.01)
     shape([(-.56, -.56), (.56, -.56), (.47, -.34), (-.47, -.34)], .06, GOLD, (0, -.17, 0), bevel=.02); [disc(.045, .03, NAVY, (x, -.22, -.46), bevel=0) for x in (-.30, .30)]
+
+
+# ---- HOUSE-3D-1: what stands in front of each thing of a smart home. Packed to ui/assets/house. They are seen 56 px wide: thick forms. Two that lie over each other (a lamp dark and lit, a blind and its window) are seen from the same place. ----
+def _b(): return paint("#2465dc", .16, 1, .24)
+def _w(): return paint("#dfeaff", .3, .8, .26)
+def _g(): return paint("#ffc04d", .27, .9, .27, .70)
+def _n(): return paint("#0d2452", .22, 1, .08)
+def _turned(things): return group(things, (0, 0, 0), (-9, 0, 15))
+def _bulb(glass): _turned([ball(.60, glass, (0, 0, .24)), lathe([(.30, -.52), (.33, -.40), (.46, -.16)], glass), lathe([(0, -.90), (.14, -.90), (.22, -.82), (.29, -.76), (.30, -.44), (.33, -.40)], _b())] + [ring(.305, .042, _g(), (0, 0, z), (0, 0, 0)) for z in (-.48, -.62, -.76)])
+
+@piece(2.0, 150)
+def house_light(): _bulb(paint("#90a6cc", .10, 1, .05))
+
+@piece(2.0, 150)
+def house_lit(): _bulb(paint("#ffc23c", .12, 1, 1.05)); _turned([line([(.20 * math.cos(math.radians(a)), -.62, .24 + .20 * math.sin(math.radians(a))) for a in range(-60, 241, 20)], .040, paint("#fff6d8", .3, 0, 2.4))])
+
+@piece(2.0, 150)
+def house_switch():
+    """A plug on its cord."""
+    _turned([lathe([(0, -.42), (.20, -.42), (.30, -.34), (.56, -.02), (.58, .26), (.54, .30), (0, .30)], _b()), ring(.575, .045, _g(), (0, 0, .20), (0, 0, 0)), *[rod(.085, (x, 0, .30), (x, 0, .84), _g(), bevel=.03) for x in (-.27, .27)], line([(0, 0, -.40), (0, 0, -.60), (.14, 0, -.76), (.44, 0, -.80)], .085, _w())])
+
+@piece(2.0, 150)
+def house_toggle():
+    _turned([plate(1.72, .92, _g(), deep=.24, round_=.46, edge=.06), plate(1.54, .74, _b(), (0, -.10, 0), deep=.14, round_=.37, edge=.03), ball(.33, _w(), (.38, -.22, 0), (1, .7, 1))])
+
+@piece(2.0, 150)
+def house_fan():
+    _turned([ring(.76, .065, _g(), (0, .02, 0)), rod(.075, (0, .1, -.70), (0, .1, -.86), _g()), lathe([(0, -.96), (.50, -.96), (.50, -.90), (.16, -.80), (0, -.80)], _b()), disc(.70, .03, _n(), (0, .16, 0), bevel=0)])
+
+@piece(2.0, 150)
+def house_blades():
+    """They turn while the fan is on, about the middle of the picture."""
+    leaf = [(.05, .10), (-.20, .30), (-.24, .56), (-.02, .69), (.22, .58), (.20, .30)]
+    for k in range(3): group([shape(leaf, .05, paint("#8fd0ff", .16, 1, .35), bevel=.03)], (0, -.06, 0), (14, k * 120, 0), .86)
+    disc(.17, .16, _g(), (0, -.10, 0), bevel=.05)
+
+def _tv(screen): _turned([plate(1.78, 1.12, _g(), (0, 0, .16), deep=.16, round_=.12, edge=.045), plate(1.60, .94, screen, (0, -.08, .16), deep=.06, round_=.07, edge=.02), rod(.10, (0, .05, -.40), (0, .05, -.66), _b()), plate(.92, .14, _b(), (0, 0, -.70), deep=.44, round_=.06, edge=.03)])
+
+@piece(2.0, 150)
+def house_tv(): _tv(_n())
+
+@piece(2.0, 150)
+def house_tvon(): _tv(paint("#57bcff", .2, 1, 1.0)); _turned([shape([(-.17, -.07), (-.17, .39), (.24, .16)], .05, _w(), (0, -.14, 0), bevel=.03)])
+
+def _raised(up, things): return group(things, (0, 0, -.16 if up > .2 else -.02), (-9, 0, 15), .88 if up > .2 else .96)
+def _padlock(up, body):
+    bow = [(.34 * math.cos(math.radians(a)), .02, up + .22 + .36 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
+    _raised(up, [line([(.34, .02, up - .02 if up > .2 else 0)] + bow + [(-.34, .02, 0)], .105, _w()), plate(1.30, 1.04, body, (0, 0, -.38), deep=.36, round_=.22, edge=.08), ring(.28, .045, _g(), (0, -.22, -.36)), disc(.10, .05, _n(), (0, -.22, -.30), bevel=0), shape([(-.05, .02), (.05, .02), (.09, -.22), (-.09, -.22)], .05, _n(), (0, -.22, -.34), bevel=0)])
+
+@piece(2.0, 150)
+def house_lock(): _padlock(.16, _b())
+
+@piece(2.0, 150)
+def house_unlocked(): _padlock(.46, _g())
+
+def _hole(w, h, rim, inner, z=0): return [shape([(-w / 2, -h / 2 + z), (w / 2, -h / 2 + z), (w / 2, h / 2 + z), (-w / 2, h / 2 + z)], .18, rim, bevel=.04, holes=[[(-w / 2 + .14, -h / 2 + .14 + z), (w / 2 - .14, -h / 2 + .14 + z), (w / 2 - .14, h / 2 - .14 + z), (-w / 2 + .14, h / 2 - .14 + z)]]), plate(w - .1, h - .1, inner, (0, .05, z), deep=.03, round_=.02, edge=0)]
+
+@piece(2.0, 150)
+def house_cover():
+    """A window without its blind, seen quite from the front: the page lets the blind down over it from above."""
+    _ = _hole(1.60, 1.60, _w(), paint("#6fc4ff", .2, .6, .85), -.06); ball(.20, paint("#ffdf8a", .2, .6, 1.3), (.28, .0, .20), (1, .2, 1)); [ball(r, paint("#57b86a", .4, .6, .30), (x, .03, -.56), (1, .15, 1)) for x, r in ((-.38, .24), (.26, .19))]; box((.07, .10, 1.4), _w(), (0, -.02, -.06), bevel=.02); rod(.10, (-.92, -.16, .84), (.92, -.16, .84), _g(), bevel=.03)
+
+@piece(2.0, 150)
+def house_blind():
+    for k in range(7): box((1.62, .09, .190), _b(), (0, -.14, .66 - k * .215), (24, 0, 0), bevel=.03)
+    for x in (-.50, .50): rod(.018, (x, -.24, .78), (x, -.24, -.74), _g())
+    box((1.66, .13, .10), _g(), (0, -.15, -.80), bevel=.03)
+
+def _garage(): return [shape([(-.90, -.86), (.90, -.86), (.90, .24), (0, .86), (-.90, .24)], .16, _w(), (0, .12, 0), bevel=.03), shape([(-.96, .18), (0, .84), (.96, .18), (.96, .33), (0, .96), (-.96, .33)], .30, _b(), (0, 0, -.10), bevel=.03)]
+
+@piece(2.0, 150)
+def house_garage():
+    """Open, with the car in it."""
+    _garage(); plate(1.40, 1.04, _n(), (0, -.005, -.34), deep=.02, round_=.02, edge=0); red = paint("#e0303c", .14, 1, .25)
+    plate(.96, .36, red, (0, -.07, -.52), deep=.10, round_=.12, edge=.04); plate(.64, .30, red, (0, -.06, -.26), deep=.08, round_=.12, edge=.03); plate(.50, .17, paint("#9fdcff", .1, 1, .5), (0, -.12, -.25), deep=.04, round_=.05, edge=.01); [ball(.072, paint("#fff0b8", .1, 1, 1.4), (x * .34, -.14, -.50), (1, .5, 1)) for x in (-1, 1)]; [box((.18, .10, .18), paint("#0a1020", .5, .2), (x * .32, -.05, -.74), bevel=.05) for x in (-1, 1)]
+
+@piece(2.0, 150)
+def house_garageshut():
+    for k in range(5): box((1.42, .10, .196), _b(), (0, -.10, .08 - k * .208), bevel=.03)
+    box((.26, .06, .05), _g(), (0, -.18, -.62), bevel=.02)
+
+@piece(2.0, 150)
+def house_temperature():
+    red = paint("#f0414c", .12, 1, .55); _turned([line([(0, 0, -.55), (0, 0, .70)], .215, _w()), ball(.36, _w(), (0, 0, -.58)), ball(.215, _w(), (0, 0, .70)), ball(.255, red, (0, -.20, -.58), (1, .7, 1)), line([(0, -.18, -.50), (0, -.18, .34)], .085, red), ball(.085, red, (0, -.18, .34))] + [box((.20, .06, .06), _g(), (.34, -.04, z), bevel=.02) for z in (.66, .38, .10, -.18)])
+
+@piece(2.0, 150)
+def house_climate():
+    """A round thermostat."""
+    _turned([disc(.88, .20, _n(), bevel=.06), ring(.88, .075, _g(), (0, -.05, 0))] + [line([(.62 * math.sin(math.radians(a)), -.14, .62 * math.cos(math.radians(a))) for a in range(a0, a0 + 49, 8)], .085, paint(c, .2, 1, .8)) for a0, c in ((-130, "#3aa0ff"), (-58, "#59e0c8"), (14, "#ffc04d"), (86, "#ff6a4a"))] + [ball(.26, _w(), (0, -.14, 0), (1, .5, 1)), rod(.05, (0, -.24, 0), (.30, -.24, .34), _g())])
+
+@piece(2.0, 150)
+def house_humidity():
+    _turned([lathe([(0, -.86), (.30, -.80), (.52, -.62), (.60, -.36), (.54, -.08), (.38, .24), (.20, .54), (.06, .82), (0, .92)], paint("#35a7ff", .08, 1, .45)), ball(.12, _w(), (-.24, -.50, -.34), (.7, .4, 1.3))])
+
+@piece(2.0, 150)
+def house_power(): _turned([shape([(x * .80, z * .80) for x, z in ((.14, .94), (-.56, -.14), (-.08, -.14), (-.20, -.94), (.56, .20), (.08, .20))], .26, _g(), bevel=.07)])
+
+@piece(2.0, 150)
+def house_illuminance(): _turned([ball(.44, paint("#ffd25e", .2, 1, .9))] + [rod(.075, (.62 * math.cos(a), 0, .62 * math.sin(a)), (.88 * math.cos(a), 0, .88 * math.sin(a)), _g(), bevel=.03) for k in range(8) for a in [math.radians(k * 45 + 22.5)]])
+
+@piece(2.0, 150)
+def house_air():
+    def gust(x0, x1, z, r, up): return line([(x0, 0, z)] + [(x1 + r * math.cos(math.radians(a)), 0, z + up * (r + r * math.sin(math.radians(a)))) for a in range(-90, 131, 20)], .090, paint("#8fd6ff", .16, 1, .5))
+    _turned([gust(-.86, .26, .16, .27, 1), gust(-.66, .44, -.14, .24, -1), gust(-.86, -.04, -.44, .19, -1)])
+
+def _door(open_):
+    _ = _hole(1.16, 1.72, _w(), paint("#ffd98a", .3, .6, .9) if open_ else _n()); box((1.50, .30, .10), _g(), (0, -.05, -.88), bevel=.03)
+    leaf = [plate(.90, 1.46, _b(), deep=.09, round_=.03, edge=.02), plate(.60, .50, _n(), (0, -.05, .34), deep=.03, round_=.05, edge=.01), plate(.60, .50, _n(), (0, -.05, -.34), deep=.03, round_=.05, edge=.01), ball(.065, _g(), (.34, -.09, -.02))]
+    if open_: [setattr(o, "location", (o.location.x + .45, o.location.y, o.location.z)) for o in leaf]; group(leaf, (-.45, -.05, 0), (0, 0, -62))
+    else: group(leaf, (0, -.06, 0))
+
+@piece(2.0, 150)
+def house_door(): _door(False)
+
+@piece(2.0, 150)
+def house_dooropen(): _door(True)
+
+def _window(open_):
+    _ = _hole(1.72, 1.60, _w(), paint("#6fc4ff", .2, .6, .85) if open_ else paint("#2c6fd0", .1, 1, .28)); box((1.90, .34, .10), _g(), (0, -.06, -.84), bevel=.03)
+    for x in (-1, 1):
+        h = .70; wing = [shape([(0, -.66), (-x * h, -.66), (-x * h, .66), (0, .66)], .07, _b(), bevel=.02, holes=[[(-x * .11, -.55), (-x * (h - .11), -.55), (-x * (h - .11), .55), (-x * .11, .55)]])] + ([plate(h - .2, 1.12, paint("#7fd0ff", .05, 1, .55), (-x * h / 2, .0, 0), deep=.02, round_=.01, edge=0)] if not open_ else [])
+        group(wing, (x * .71, -.08, 0), (0, 0, x * 58 if open_ else 0))
+
+@piece(2.0, 150)
+def house_window(): _window(False)
+
+@piece(2.0, 150)
+def house_windowopen(): _window(True)
+
+@piece(2.0, 150)
+def house_motion():
+    """Someone is there."""
+    _turned([ball(.36, _g(), (0, 0, .46)), lathe([(0, -.84), (.62, -.84), (.66, -.72), (.62, -.40), (.46, -.14), (.22, -.03), (0, 0)], _b()), ring(.235, .05, _g(), (0, 0, .02), (0, 0, 0))])
+
+@piece(2.0, 150)
+def house_warning(): _turned([shape([(-.80, -.66), (.80, -.66), (0, .74)], .24, paint("#ffb52e", .2, 1, .5), bevel=.09), rod(.090, (0, -.26, .26), (0, -.26, -.18), _n(), bevel=.04), ball(.105, _n(), (0, -.26, -.41), (1, .6, 1))])
+
+@piece(2.0, 150)
+def house_scene(): _turned([disc(.90, .18, _b(), bevel=.06), ring(.90, .065, _g(), (0, -.05, 0)), shape([((.64 if k % 2 == 0 else .29) * math.sin(math.radians(k * 36)), (.64 if k % 2 == 0 else .29) * math.cos(math.radians(k * 36))) for k in range(10)], .14, _g(), (0, -.14, -.02), bevel=.05)])
+
+@piece(2.0, 150)
+def house_script(): _turned([disc(.90, .18, _b(), bevel=.06), ring(.90, .065, _g(), (0, -.05, 0)), shape([(-.26, -.46), (-.26, .46), (.52, 0)], .16, _w(), (0, -.14, 0), bevel=.06)])
+
+@piece(2.0, 150)
+def house_vacuum(): group([lathe([(0, -.16), (.90, -.16), (.96, -.08), (.96, .08), (.90, .16), (0, .18)], _b()), ring(.95, .045, _g(), (0, 0, .0), (0, 0, 0)), ring(.60, .030, _g(), (0, 0, .175), (0, 0, 0)), lathe([(0, .17), (.26, .17), (.28, .30), (.24, .36), (0, .37)], _w()), ball(.06, paint("#59f0b0", .1, 1, 1.5), (0, -.44, .18))], (0, 0, 0), (42, 0, 0))
+
+@piece(2.0, 150)
+def house_alarm():
+    half = [(0, .92), (.36, .80), (.74, .72), (.76, .20), (.62, -.34), (.32, -.72), (0, -.94)]; out = half + [(-x, z) for x, z in half[-2:0:-1]]
+    _turned([shape(out, .20, _g(), bevel=.07), shape([(x * .80, z * .80) for x, z in out], .12, _b(), (0, -.10, 0), bevel=.04), line([(-.32, -.24, .02), (-.08, -.24, -.24), (.36, -.24, .28)], .095, _w(), smooth=False)])
+
+@piece(2.0, 150)
+def house_other():
+    """A dial that shows a number."""
+    _turned([disc(.90, .18, _w(), bevel=.05), ring(.90, .075, _g(), (0, -.05, 0))] + [box((.06, .05, .17), _n(), (.64 * math.sin(math.radians(a)), -.10, .64 * math.cos(math.radians(a))), (0, a, 0), bevel=.01) for a in range(-120, 121, 40)] + [rod(.055, (0, -.15, 0), (.34, -.15, .40), paint("#e0303c", .2, 1, .4), r2=.02), ball(.12, _b(), (0, -.15, 0), (1, .6, 1))])
 
 
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----

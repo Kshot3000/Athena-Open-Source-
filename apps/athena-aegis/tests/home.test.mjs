@@ -1,9 +1,10 @@
 // HOME-1: what a sentence asks of the home, what needs a yes, what she says.
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { doneWords, findThings, needsYes, parseHomeRequest, settled, stateWords, targetProblem, tellWords } from "../ui/home.mjs";
 import { createHome } from "../ui/home-control.mjs";
-import { signOf, twoColumns } from "../ui/home-view.mjs";
+import { picturesOf, signOf, twoColumns } from "../ui/home-view.mjs";
 import { homeThings } from "./fixtures/home.mjs";
 
 const T = homeThings(), ids = (text, things = T) => parseHomeRequest(text, things)?.ids;
@@ -74,6 +75,16 @@ test("HOME-LOOK-1: every thing has a sign, a lock shows how it stands, and dange
   assert.equal(signOf({ kind: "lock", state: "locked", class: "" }), "lock"); assert.equal(signOf({ kind: "lock", state: "unlocked", class: "" }), "unlocked");
   assert.equal(signOf({ kind: "binary_sensor", state: "on", class: "lock" }), "unlocked"); assert.equal(signOf({ kind: "binary_sensor", state: "off", class: "smoke" }), "warning");
   assert.equal(signOf({ kind: "something new", state: "on", class: "" }), "other");
+});
+test("HOUSE-3D-1: a thing looks the way it stands, and every picture is there", () => {
+  const thing = (kind, state, what = "") => picturesOf({ kind, state, class: what });
+  assert.deepEqual(thing("light", "off"), ["light"]); assert.deepEqual(thing("light", "on"), ["light", "lit"]); assert.deepEqual(thing("lock", "unlocked"), ["unlocked"]);
+  assert.deepEqual(thing("binary_sensor", "on", "door"), ["dooropen"]); assert.deepEqual(thing("binary_sensor", "off", "window"), ["window"]);
+  assert.deepEqual(thing("media_player", "idle"), ["tvon"]); assert.deepEqual(thing("media_player", "unavailable"), ["tv"]); assert.deepEqual(thing("cover", "open", "garage"), ["garage", "garageshut"]); assert.deepEqual(thing("something new", "on"), ["other"]);
+  const there = readdirSync(new URL("../ui/assets/house/", import.meta.url)).map(file => file.replace(".webp", "")), pieces = readFileSync(new URL("../release/abilities/pieces.py", import.meta.url), "utf8"), shown = new Set();
+  for (const kind of ["light", "switch", "input_boolean", "fan", "media_player", "lock", "cover", "climate", "person", "scene", "script", "vacuum", "alarm_control_panel", "new"]) for (const state of ["on", "off", "unlocked"]) for (const name of thing(kind, state)) shown.add(name);
+  for (const what of ["garage", "temperature", "humidity", "power", "illuminance", "air", "door", "window", "smoke"]) for (const state of ["on", "off"]) for (const name of thing("binary_sensor", state, what)) shown.add(name);
+  assert.deepEqual([...shown].sort(), there.sort()); for (const name of there) { assert.match(pieces, new RegExp(`\\ndef house_${name}\\(`), name); assert.ok(statSync(new URL(`../ui/assets/house/${name}.webp`, import.meta.url)).size < 9000, name); }
 });
 test("HOME-LOOK-1: rooms keep their order over two columns of about the same height", () => {
   const rooms = [["Bath", 1], ["Bedroom", 3], ["Hall", 3], ["Kitchen", 3], ["Living room", 6]].map(([name, count]) => [name, Array(count).fill({})]), [left, right] = twoColumns(rooms);
