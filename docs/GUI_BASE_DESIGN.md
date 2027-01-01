@@ -770,7 +770,7 @@ pictures look like one set.
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
 things seen straight from the front (`release/abilities/pieces.py`, packed into
-`ui/assets/play`, all thirty together under 480 KB):
+`ui/assets/play`, all of them together under 520 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -819,6 +819,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   `release/abilities/scenes.py`, drawn with `--clear`, packed by `pack.py` into
   `ui/assets/track`. A new kind needs its thing there. Bars in Keep track and Bills are round
   glass, by a gradient across them; gold is only for the month that is open.
+- The figure in Workouts and the Rep counter (WORKOUT-3D-1) is a solid body of lit blue glass: the
+  light comes from the upper left, the muscles at work are gold, and the limbs far away are darker.
+  It stands on one marble podium (`podium` in `release/abilities/scenes.py`, `drawPodium` in
+  `workout-figure.mjs`) with the time run so far as a ring in the stone. The words have an enamel
+  plate of their own, and the podium's lower edge never reaches it, also on the smallest phone.
 
 ## The first minute (WELCOME-1)
 
