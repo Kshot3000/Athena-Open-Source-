@@ -167,6 +167,9 @@ void main() {
   out_FragColor = vec4(mix(seen.rgb, vec3(0.36, 0.62, 1.0), over) + blue * air * day * away * strength, seen.a);
 }`;
 const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
+// A shell around the whole Earth has a corner every two degrees: the engine's own one degree took four times as long, and
+// between two corners it still stays a kilometre over the sea.
+const COARSE = Math.PI / 90;
 // Metres above the sea a cable is drawn, and how many points beside it still press it.
 const LINE_HEIGHT = 7000, LINE_REACH = 11;
 export async function createGlobe(host, { outlines, onPick, onFrame, motion, busy = () => false }) {
@@ -181,7 +184,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion, bus
     skyBox: new C.SkyBox({ sources: { positiveX: stars("px"), negativeX: stars("mx"), positiveY: stars("py"), negativeY: stars("my"), positiveZ: stars("pz"), negativeZ: stars("mz") } }),
     // No hosted Cesium service is used, so its logo does not belong here; the
     // engine and the map are credited in the footer.
-    creditContainer: document.createElement("div"), orderIndependentTranslucency: false, requestRenderMode: true, maximumRenderTimeChange: Infinity, showRenderLoopErrors: false,
+    creditContainer: document.createElement("div"), orderIndependentTranslucency: false, scene3DOnly: true, requestRenderMode: true, maximumRenderTimeChange: Infinity, showRenderLoopErrors: false,
     contextOptions: { webgl: { powerPreference: "high-performance" } },
   });
   const { scene, camera, clock } = widget;
@@ -199,15 +202,20 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion, bus
   scene.skyAtmosphere.atmosphereLightIntensity = 75;
   // WORLD-GLOW-1: what is bright shines a little into the dark beside it: the lit edge of the air, the
   // lights of the cities, the marks. Not on a phone.
-  if (!isLight()) { const glow = scene.postProcessStages.bloom; glow.enabled = true; Object.assign(glow.uniforms, GLOW); }
+  const shine = scene.postProcessStages.bloom; Object.assign(shine.uniforms, GLOW);
   // On a phone this one pass stands for all the air there is.
-  scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: AIR, uniforms: { haze: isLight() ? 1 : 0 } }));
+  const air = scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: AIR, uniforms: { haze: isLight() ? 1 : 0 } }));
+  // Each of these brings programs the graphics card has to be taught, and the page stands still meanwhile. So they come
+  // one picture after the other, not all with the first: that held the whole app for more than half a second.
+  air.enabled = scene.skyAtmosphere.show = false;
+  const coming = [() => { air.enabled = true; }, ...(isLight() ? [] : [() => { scene.skyAtmosphere.show = true; }, () => { shine.enabled = true; }])];
+  const nextPart = scene.postRender.addEventListener(() => { const put = coming.shift(); if (!put) return nextPart(); put(); draw(); });
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
   const light = isLight(), dots = globalThis.devicePixelRatio || 1, SHARP = Math.min(dots, 2), TILES = light ? 30 : scene.globe.tileCacheSize;
   // LIGHT-1: on a phone, coarser tiles, no air glow, and 30 pictures a second.
-  if (light) { scene.globe.maximumScreenSpaceError = 3; scene.skyAtmosphere.show = scene.globe.showGroundAtmosphere = false; scene.msaaSamples = 1; widget.targetFrameRate = 30; }
+  if (light) { scene.globe.maximumScreenSpaceError = 3; scene.globe.showGroundAtmosphere = false; scene.msaaSamples = 1; widget.targetFrameRate = 30; }
   // WORLD-SHARP-1: the engine asks for hard squares when it draws fewer points than the screen has.
   widget.canvas.style.imageRendering = "auto"; if (light) scene.postProcessStages.fxaa.enabled = true;
   // A still Earth is drawn with every point; one that moves with fewer, and with fewer again where that is still slow.
@@ -235,7 +243,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion, bus
     material: new C.Material({ translucent: false, fabric: { type: "AthenaSky", uniforms: { sky: C.Material.DefaultImageId, near: 1 }, source: SKY } }) });
   // Under the coast lines and the marks, so a cloud never hides an event.
   const clouds = scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false, appearance: sky,
-    geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 3000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }) }));
+    geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 3000, granularity: COARSE, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }) }));
   // Not before there is an Earth under them: on a slow PC they came first.
   let cover = null, covered = false, ground = false, most = 0;
   scene.globe.tileLoadProgressEvent.addEventListener(left => { most = Math.max(most, left); if (most && !left && !ground) { ground = true; scene.requestRender(); } });
@@ -248,16 +256,21 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion, bus
    *  false shows none. A cover is one byte a place, north up, from 180 degrees west. */
   async function setClouds(next) {
     cover = next; draw(); if (next === false) return;
-    if (!still) { still = new Image(); still.src = `${EARTH}sky.webp`; }
-    await still.decode(); if (cover !== next || widget.isDestroyed()) return;
-    const { width, height } = next ?? { width: still.naturalWidth, height: still.naturalHeight };
-    const canvas = document.createElement("canvas"); Object.assign(canvas, { width, height });
-    const c = canvas.getContext("2d", { willReadFrequently: true }); c.drawImage(still, 0, 0, width, height);
-    // Red is cloud, green is water: only the clouds change.
-    if (next) { const all = c.getImageData(0, 0, width, height); for (let i = 0; i < next.data.length; i++) all.data[i * 4] = next.data[i]; c.putImageData(all, 0, 0); }
+    still ??= fetch(`${EARTH}sky.webp`).then(answer => { if (!answer.ok) throw new Error("No clouds."); return answer.blob(); });
+    let source; try { source = await still; } catch (error) { still = null; throw error; }
+    if (next) {
+      const { width, height } = next, small = await createImageBitmap(source, { resizeWidth: width, resizeHeight: height });
+      const canvas = document.createElement("canvas"); Object.assign(canvas, { width, height });
+      const c = canvas.getContext("2d", { willReadFrequently: true }); c.drawImage(small, 0, 0); small.close();
+      // Red is cloud, green is water: only the clouds change.
+      const all = c.getImageData(0, 0, width, height); for (let i = 0; i < next.data.length; i++) all.data[i * 4] = next.data[i]; source = all;
+    }
+    // Unpacked beside the page: unpacked here, the still picture held everything up for a fifth of a second.
+    source = await createImageBitmap(source, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    if (cover !== next || widget.isDestroyed()) return source.close();
     // Smaller copies for afar: without them thin clouds break up into dots.
-    const texture = new C.Texture({ context: scene.context, source: canvas, sampler: new C.Sampler({ wrapS: C.TextureWrap.REPEAT, minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR, maximumAnisotropy: 8 }) });
-    texture.generateMipmap(); sky.material.uniforms.sky = texture; covered = true; draw();
+    const texture = new C.Texture({ context: scene.context, source, sampler: new C.Sampler({ wrapS: C.TextureWrap.REPEAT, minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR, maximumAnisotropy: 8 }) });
+    texture.generateMipmap(); source.close(); sky.material.uniforms.sky = texture; covered = true; draw();
   }
   void setClouds(null).catch(() => {});
   let pictures = null;
@@ -384,7 +397,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion, bus
       const material = new C.Material({ fabric: { type: "AthenaCountries", uniforms: { image: C.Material.DefaultImageId }, source: "czm_material czm_getMaterial(czm_materialInput m){czm_material r=czm_getDefaultMaterial(m);vec4 c=texture(image,m.st);r.diffuse=c.rgb;r.alpha=c.a*.38;return r;}" }, translucent: true });
       material.uniforms.image = canvas;
       marks.set("countries", scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false,
-        geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 6000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }),
+        geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 6000, granularity: COARSE, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }),
         appearance: new C.EllipsoidSurfaceAppearance({ flat: true, aboveGround: true, translucent: true, material }) })));
     }
     draw();

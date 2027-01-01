@@ -25,7 +25,7 @@ export async function createPlacesScene(canvas, { phone }) {
     `) }); return { gsplat: grow.apply({ gsplat, wave }).gsplat };
   });
 
-  let mesh = null, info = null, ticket = 0, live = false, last = 0, still = 0, revealing = false, curve = null;
+  let mesh = null, info = null, ticket = 0, learning = null, live = false, last = 0, still = 0, revealing = false, curve = null;
   let motion = () => true; const eye = V(0, 0.8, 3), aim = V(), spin = { x: 0, y: 0 }, held = new Set(), a = V(), b = V();
   let walk = null, glide = null, reach = 3;
   const wake = () => { still = 0; };
@@ -40,7 +40,10 @@ export async function createPlacesScene(canvas, { phone }) {
     clear(); mesh = made; info = { ...next, count }; reach = 3;
     if (next.path) { info.ground = next.ground; curve = new S.CatmullRomCurve3(next.path.map(p => V(...p))); }
     else { curve = null; info.flips = startsUpsideDown(next.name) ? 2 : 0; settle(); }
-    mesh.objectModifier = reveal; mesh.updateGenerator(); scene.add(mesh); revealing = motion(); wave.value = revealing ? 0 : 1e4;
+    mesh.objectModifier = reveal; mesh.updateGenerator(); scene.add(mesh);
+    // The graphics card learns to draw it beside the page; asked for with the first picture, the whole app would stand still meanwhile.
+    learning = made; try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(done => setTimeout(done, 4000))]); } finally { if (learning === made) learning = null; }
+    if (mesh !== made) return null; revealing = motion(); wave.value = revealing ? 0 : 1e4;
     home({ moving: motion(), arriving: true }); wake(); return info;
   }
   /** Stand an owner's scan up, in the middle, at a size to walk round. */
@@ -74,7 +77,7 @@ export async function createPlacesScene(canvas, { phone }) {
 
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.1, gone); last = now; if (!mesh) { if (still++ < 2) renderer.render(scene, camera); return; }
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.1, gone); last = now; if (learning) return; if (!mesh) { if (still++ < 2) renderer.render(scene, camera); return; }
     if (revealing) { wave.value += gone * (1.6 + wave.value * 1.1); if (wave.value > 260) { revealing = false; wave.value = 1e4; } mesh.updateVersion(); wake(); }
     if (glide) { glide.t = Math.min(1, glide.t + gone / LEAP); const e = ease(glide.t); eye.lerpVectors(glide.from, glide.to, e); aim.lerpVectors(glide.look, a.set(0, 0, 0), e); if (glide.t >= 1) glide = null; wake(); }
     if (walk) {

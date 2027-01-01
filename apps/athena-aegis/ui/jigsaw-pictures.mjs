@@ -20,7 +20,9 @@ const PHOTO_SIDE = 1500, SIDE = 1500;
 export async function paintPicture(document, id, side = SIDE) {
   const { design, file, cut: [left, top, wide, high] } = PICTURES[id], scale = side / Math.max(wide, high), canvas = document.createElement("canvas"); canvas.width = Math.round(wide * scale); canvas.height = Math.round(high * scale); const c = canvas.getContext("2d");
   if (design) { c.scale(scale, scale); c.translate(-left * WIDE / 1000, -top); paintArt(c, design, HIGH); return canvas; }
-  const image = document.createElement("img"); image.src = file; await image.decode(); c.imageSmoothingQuality = "high"; c.drawImage(image, left, top, wide, high, 0, 0, canvas.width, canvas.height); return canvas;
+  // Cut and made smaller beside the page: as an <img> these large pictures held it up while they were drawn.
+  const answer = await fetch(file); if (!answer.ok) throw new Error("No picture.");
+  const cut = await createImageBitmap(await answer.blob(), left, top, wide, high, { resizeWidth: canvas.width, resizeHeight: canvas.height, resizeQuality: "high" }); c.drawImage(cut, 0, 0); cut.close(); return canvas;
 }
 /** The owner's photo, turned the right way up, no larger than needed, and never a sliver. */
 export async function readPhoto(view, file) {
