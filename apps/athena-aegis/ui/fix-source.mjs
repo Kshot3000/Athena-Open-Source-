@@ -4,6 +4,7 @@
  * words, no DOM. Whole sentences only, and a photo must be named, unless one
  * is attached to the chat: "turn it around" may be about anything.
  * PHOTO-MANY-1: "my photos" and "all of them at once" are for many of them.
+ * PHOTO-WORDS-1: "put the date on my photo", "write Happy Birthday on it".
  */
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
@@ -36,6 +37,7 @@ export const passportShape = region => PASSPORT[/-([A-Z]{2})\b/.exec(String(regi
 /** "My photos", "10 pictures", "in bulk". */
 const MANY = /\b(?:(?:photos|pictures|pics|images|selfies|portraits|snapshots|screenshots)\b(?! (?:editor|cropper|resizer))|(?:pngs|jpe?gs|webps|(?:png|jpe?g|webp) files) (?:in)?(?:to|as)\b)/i, BULK = /^(?:batch|bulk|mass)[- ](?=\w+ )/i;
 
+const CIRCLE = { crop: true, shape: "round" };
 /** What is said of a photo (P stands for it), and what it asks for. */
 const forms = P => [
   [`(?:crop|trim) ${P}(?: down)?`, () => ({ crop: true })], [`(?:crop|trim|cut|make|turn) ${P} (?:down )?(?:(?:in)?to |as )?(${SHAPE})`, ([, words]) => { const shape = shapeIn(words); return shape && { crop: true, shape }; }],
@@ -55,9 +57,8 @@ const forms = P => [
   // Whatever is saved here is drawn anew, so nothing hidden in the file goes along.
   [`(?:remove|delete|strip|take|get rid of|clear|erase|wipe|clean)(?: out| off)? (?:the |all (?:the )?|any |my )?${HIDDEN}(?:,? (?:and|or) (?:the )?${HIDDEN})* (?:from|out of|off(?: of)?|in|on|of) ${P}${WHY}|strip ${P} of (?:the |all )?${HIDDEN}`, () => ({ clean: true })],
   [`(?:crop|cut|trim|make|turn|resize|convert|change|prepare|use|get) ${P} (?:down )?(?:in)?(?:to |as |for )?(?:an? |my |the )?${OFFICIAL}`, () => ({ crop: true, passport: true })],
-  // Sites draw the circle themselves, so the square is what they need.
-  [`(?:crop|cut|trim|make|turn|shape) ${P} (?:out )?(?:(?:in)?to |in |as )?(?:an? )?(?:round|circle|circular|oval)(?: (?:shape|frame))?`, () => ({ crop: true, shape: "1:1", round: true })],
-  [`(?:put|add|write|stamp|type|insert) (?:in )?(?:the |an? |my |our |some |today's )?(?:(?:current|small|short) )?(?:dates?|time ?stamps?|texts?|words?|writing|captions?|names?|titles?|logos?|watermarks?|stickers?|emojis?) (?:on|onto|to|in|into|over|under) ${P}|(?:caption|date[- ]stamp|timestamp|watermark) ${P}`, () => ({ cannot: "words" })],
+  [`(?:crop|cut|trim|make|turn|shape) ${P} (?:out )?(?:(?:in)?to |in |as )?(?:an? )?(?:perfect )?(?:round|circle|circular|oval)(?: (?:shape|frame|photo|picture))?`, () => ({ ...CIRCLE })], [`(?:cut|crop|make) (?:an? )?(?:circle|round (?:photo|picture|cut ?out)) (?:out of|from|of|in) ${P}`, () => ({ ...CIRCLE })],
+  [`(?:put|add|insert|place|stick) (?:the |an? |my |our |some )?(?:\\p{L}+ )?(?:logos?|stickers?) (?:on|onto|to|in|into|over|under) ${P}`, () => ({ cannot: "logo" })],
   [`(?:turn|make|convert|change) ${P} (?:look )?(?:(?:in)?to |like |as )?(?:an? |the )?(?:\\p{L}+ )?(?:cartoons?|paintings?|drawings?|sketch(?:es)?|anime|comics?|caricatures?|line art|pixel art|watercolou?rs?)(?: (?:style|character|version))?|cartooni[sz]e ${P}`, () => ({ cannot: "redraw" })],
   // What this page cannot do is said, before her model promises it.
   [`(?:sharpen|unblur|deblur|de-blur|upscale|enlarge|colou?ri[sz]e|animate) ${P}|make ${P} (?:bigger|larger|sharper|clearer|less (?:blurry|fuzzy|grainy)|(?:in )?(?:hd|high(?:er)? (?:resolution|quality|res)))|${P} (?:is|are|came out) (?:too |so |all )?(?:blurry|fuzzy|grainy|out of focus)|(?:increase|improve|raise) the (?:resolution|quality|sharpness) of ${P}|(?:remove|fix|get rid of|take out) (?:the |my |our )?red[- ]?eyes? (?:from|in|on|out of) ${P}`, () => ({ cannot: true })],
@@ -72,7 +73,48 @@ const made = P => forms(P).map(([words, wish]) => [new RegExp(`^(?:${words})$`, 
 const ASKS = [...made(NAMED),
   [new RegExp(`^(?:convert|change|turn|save) (?:an? |the |my |this |that |these |all (?:of )?(?:(?:the|my|these) )?)?(?:jpe?gs?|pngs?|webps?)(?: (?:files?|photos?|pictures?|images?))? (?:in)?(?:to |as )(?:an? )?${KIND}$`, "i"), ([, kind]) => ({ type: kindOf(kind) })], [/^(?:png|webp) to jpe?g(?: converter)?$/i, () => ({ type: "jpg" })], [/^(?:jpe?g|webp) to png(?: converter)?$/i, () => ({ type: "png" })],
   [new RegExp(`^(?:(?:make|create|prepare|crop|cut|get|i need|i want)(?: me)? )?(?:an? |my |some )?(?:passport|visa|id)(?:[- ]sized?)? (?:photos?|pictures?|pics?)(?: (?:maker|(?:from|out of|of|with) ${NAMED}))?$`, "iu"), () => ({ crop: true, passport: true })], [/^(?:remove|fix|get rid of|take out) (?:the |my )?red[- ]eyes?$/i, () => ({ cannot: true })],
+  [new RegExp(`^(?:(?:make|create|cut|get|give)(?: me)? )?(?:an? |my )?(?:round|circular|circle) (?:\\w+ )?(?:photo|picture|pic|image|avatar)(?: (?:maker|cropper|(?:from|out of|of|with) ${NAMED}))?$`, "iu"), () => ({ ...CIRCLE })],
   [new RegExp(`^(?:edit|retouch|touch up|adjust|fix|fix up|improve|enhance|correct) ${NAMED}$|^(?:(?:open|start|use) (?:the |your |a )?)?(?:photo|picture|image) (?:editor|cropper|resizer)$`, "iu"), () => ({ crop: true })]];
+// PHOTO-WORDS-1: words or the date on the photo. Where, how large and in which color may follow.
+const INK = { white: "white", black: "black", gold: "gold", golden: "gold", yellow: "gold", orange: "gold", red: "red", pink: "pink", purple: "pink", blue: "blue", green: "green" }, INKED = Object.keys(INK).join("|");
+const PLACE = "(?:the |its )?(?:very )?(top|bottom|upper|lower|middle|cent(?:er|re)|left|right|corner)(?:[- ]?(?:hand[- ]?)?(left|right|middle|cent(?:er|re)))?(?:[- ]hand)?(?: (?:corner|side|edge))?";
+const TAILS = [[new RegExp(`[ ,]+(?:at|in|on|to|near|along) ${PLACE}$`, "i"), ([, ...where]) => ({ at: placeOf(where) })], [new RegExp(`[ ,]+in (?:(big|large|huge|bold|small|tiny|little) )?(${INKED})(?: (?:letters?|text|ink|writing|words|colou?r|font))?$`, "i"), ([, size, ink]) => ({ ink: INK[ink.toLowerCase()], ...(size && { size: sizeOf(size) }) })], [/[ ,]+in (big|large|huge|bold|small|tiny|little) (?:letters?|text|writing|words|font)$/i, ([, size]) => ({ size: sizeOf(size) })]];
+const OF = new RegExp(` (?:at|in|on|to) ${PLACE} of (?=(?:\\S+ ){0,3}(?:photo|pic|image|selfie|portrait|it$|this$)\\S*$)`, "i");
+const sizeOf = word => /small|tiny|little/i.test(word) ? "small" : "big";
+/** "bottom", "right": shares of the width and the height, null for what was not said. */
+function placeOf(words) {
+  const said = words.filter(Boolean).join(" ").toLowerCase(); if (/corner/.test(said)) return [1, 1];
+  const x = /left/.test(said) ? 0 : /right/.test(said) ? 1 : /^(?:top|bottom|upper|lower|middle|cent)/.test(said) ? .5 : null, y = /top|upper/.test(said) ? 0 : /bottom|lower/.test(said) ? 1 : /middle|cent/.test(said) ? .5 : null; return [x, y];
+}
+/** Takes "at the top", "in red" and "in big letters" off the end. @returns {[string, {at?: number[], ink?: string, size?: string}]} */
+export function withoutTail(text) {
+  let rest = text; const more = {};
+  for (let round = 0; round < 3; round++) for (const [form, read] of TAILS) { const hit = form.exec(rest); if (hit) { Object.assign(more, read(hit)); rest = rest.slice(0, hit.index); } }
+  return [rest, more];
+}
+const TEXTY = "(?:own |small |little |short |nice |funny )*(?:texts?|words?|writing|lettering|captions?|names?|titles?|messages?|greetings?|quotes?|watermarks?|emojis?|something|anything)", ON = "(?:on|onto|on top of|to|in|into|over|under)", OVER = "(?:on|onto|on top of|over|under)", A = "(?:the |an? |my |our |some |its |their )?", QUOTED = "[\"“”](?<text>[^\"“”]+)[\"“”]|'(?<single>.+)'", SAYING = "(?:,? ?(?:that says|which says|saying|that reads|reading|with(?: the words)?)[: ]+| ?: ?| - )";
+const wordsForms = P => [
+  [`(?:put|add|write|stamp|print|type|insert|place|set) (?:in )?(?:(?<today>today's|todays|the current|current)|the|an?|its|their|my|our|some)? ?(?:small |little |right |correct |original )?(?<date>(?:time ?stamps?|date[- ]stamps?|dates?(?: (?:and|&) times?)?|times?(?: (?:and|&) dates?))(?: stamps?)?|day)(?:(?: (?:it|they|(?:the |this |that |these )?(?:photo|picture)s?))?(?: (?:was|were))? (?:taken|made|shot))? ${ON} ${P}|(?<stamp>date[- ]?stamp|time ?stamp|date) ${P}`, "date"],
+  [`(?:put|add|write|stamp|print|type|insert|place) ${A}(?:${TEXTY} )?(?:${QUOTED}) ${ON} ${P}|(?:put|add|write|type|insert) ${A}${TEXTY} ${ON} ${P}${SAYING}(?:${QUOTED.replaceAll("<text>", "<later>").replaceAll("<single>", "<last>")})`, "text"],
+  [`(?:put|add|write|stamp|print|type|insert|place) (?:in )?${A}${TEXTY} ${ON} ${P}|(?:write|type|draw) ${OVER} ${P}|(?:caption|watermark|label) ${P}`, "empty"],
+  [`(?:put|add|write|type|insert) ${A}${TEXTY} ${ON} ${P}${SAYING}(?<text>.+)|(?:caption|watermark|label|sign) ${P}(?:${SAYING}| (?:as|with) )(?<later>.+)`, "text"],
+  [`(?:write|type|print) (?<text>.+?) ${OVER} ${P}|(?:put|add|stamp|insert|place) (?:the )?(?:texts?|words?|captions?|titles?|messages?|greetings?) (?<later>.+?) ${ON} ${P}|(?:put|add) (?<last>(?:happy|merry|congrat\\p{L}*|i love|we love|thank|good (?:morning|night|luck|bye)|best|welcome|get well|rest in peace|in (?:loving )?memory|season's|love,?|greetings)\\b.*?) ${ON} ${P}`, "loose"],
+].map(([words, kind]) => [new RegExp(`^(?:${words})$`, "iu"), kind]);
+/** Something she should write about a photo, or for it, is not written on it. */
+const ABOUT = /^(?:about|down|up|what|who|where|when|why|how|which|whatever|everything|all|an? \p{L}+|code|and|or|of|from|for|to|in|on|off|it|them|this|that)(?: |$)|\b(?:poems?|story|stories|essays?|descriptions?|posts?|letters?|reports?|articles?|reviews?|paragraphs?|summar(?:y|ies)|songs?|e-?mails?|scripts?|blogs?|notes?|code|captions?|based|works?|runs?|depending|feedback|information)$/iu;
+const WORDS = { named: wordsForms(NAMED), here: wordsForms(HERE) };
+/** @returns {{words: {text?: string, date?: "day" | "time", today?: true, at?: number[], ink?: string, size?: string}} | null} */
+function wordsAsked(plain, here) {
+  const [rest, more] = withoutTail(plain), core = rest.replace(OF, (_, ...where) => { more.at = placeOf(where.slice(0, 2)); return " on "; });
+  for (const [form, kind] of here ? [...WORDS.named, ...WORDS.here] : WORDS.named) {
+    const hit = form.exec(core); if (!hit) continue; const { today, date, stamp, text, single, later, last } = hit.groups ?? {};
+    if (kind === "date") return { words: today ? { today: true, ...more } : { date: /time/i.test(date ?? stamp) ? "time" : "day", ...more } };
+    if (kind === "empty") return { words: { text: "", ...more } };
+    const said = (text ?? single ?? later ?? last).trim(); if (kind === "loose" && ABOUT.test(said) && !/^[A-Z]/.test(said)) return null;
+    return { words: { text: kind === "loose" && /^(?:something|anything)\b/i.test(said) ? "" : kind === "loose" ? said.replace(/^\p{Ll}/u, one => one.toUpperCase()) : said, ...more } };
+  }
+  return null;
+}
 const SHORT = [...made(HERE), [new RegExp(`^edit ${HERE}$|^crop$`, "i"), () => ({ crop: true })]];
 // What cannot be opened is said, not promised.
 const HEIC = /^(?:(?:convert|change|turn|open|save|make) .{0,30})?\bhei[cf]s?\b.{0,30}\b(?:to|into|as) (?:an? )?(?:jpe?gs?|pngs?)(?: files?| photos?| pictures?)?$/i;
@@ -84,18 +126,20 @@ const TONGUES = [
   ["(?:gira|girar|rota|rotar) P|(?:tourne|tourner|pivote|pivoter) P|drehe? P|P drehen|(?:ruota|ruotare|gira|girare) P|(?:gire|girar|rode|rodar) P", { turn: 1 }],
   ["(?:pon|poner|haz|pasa|pasar) P (?:en|a) blanco y negro|(?:mets|mettre|passe|passer) P en noir et blanc|mache? P schwarz-?weiß|(?:metti|mettere|fai|rendi) P in bianco e nero|(?:deixe|deixar|coloque|colocar|ponha) P em preto e branco", { gray: true }],
   ["(?:reduce|reducir|achica|achicar|comprime|comprimir) P|haz P más pequeñas?|(?:réduis|réduire|compresse|compresser) P|(?:verkleinere|verkleiner|komprimiere) P|mache? P kleiner|P verkleinern|(?:riduci|ridurre|rimpicciolisci|comprimi) P|(?:reduza|reduzir|diminua|diminuir|comprima|comprimir) P", { under: 1e6 }],
+  ["(?:pon|poner|añade|añadir|escribe) la fecha (?:en|a|sobre) P|(?:mets|mettre|ajoute|ajouter|écris) la date (?:sur|à) P|(?:setze?|schreibe?|mache?|füge?) das datum (?:auf|in) P(?: ein)?|(?:metti|mettere|aggiungi|scrivi) la data (?:su P|(?:sulla|alla|sulle|alle) (?:mia |mie )?(?:foto|immagin[ei]))|(?:coloque|colocar|ponha|põe|adicione|escreva) a data (?:em P|nas? (?:minhas? )?(?:fotos?|imagem|imagens))", { words: { date: "day" } }],
+  ["(?:recorta|recortar|haz) P (?:en círculo|en redondo|redonda)|(?:recadre|recadrer|découpe|découper|mets) P en (?:rond|cercle)|schneide? P (?:rund|kreisförmig)(?: zu| aus)?|mache? P rund|P rund (?:zuschneiden|machen)|(?:ritaglia|ritagliare|fai|rendi) P (?:in cerchio|rotonda|tonda)|(?:recorte|cortar|corte|deixe) P (?:em círculo|redonda)", CIRCLE],
   ["(?:aclara|aclarar) P|(?:éclaircis|éclaircir) P|mache? P heller|(?:schiarisci|schiarire) P|(?:clareie|clarear) P", { light: 25 }],
 ].map(([words, wish]) => [new RegExp(`^(?:${words.replaceAll("P", "(?:(?:la|mi|una|esta) (?:foto|imagen)|(?:la|ma|une|cette) (?:photo|image)|l'image|(?:das|mein|ein|dieses) (?:foto|bild)|(?:la|una|questa|la mia) (?:foto|immagine)|(?:a|minha|a minha|uma|esta|essa) (?:foto|imagem)|" + PLURAL + ")")})$`, "iu"), wish]);
-const MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
+const MANY_IN = /(?:^| )(?:sulle|alle|nas) /iu, MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
 
 // CUE-FIRST-1: without a photo in the chat, none of these does without one of these words, and building them all takes a phone more than half a second.
-const PHOTO_CUE = /phot|pic|image|selfie|portrait|snapshot|screenshot|jpe?g|png|webp|hei[cf]|foto|imagen|imágen|imagem|bild|immagin|passport|visa|\bid\b|red[- ]eye|^crop/iu;
-export const cuedPhotos = () => [...ASKS, ...TONGUES].map(([form]) => [PHOTO_CUE, form]);
+const PHOTO_CUE = /phot|pic|image|selfie|portrait|snapshot|screenshot|jpe?g|png|webp|hei[cf]|foto|imagen|imágen|imagem|bild|immagin|passport|visa|\bid\b|red[- ]eye|avatar|^crop/iu;
+export const cuedPhotos = () => [...ASKS, ...WORDS.named, ...TONGUES].map(([form]) => [PHOTO_CUE, form]);
 
 /**
  * @param photo whether a photo is attached to the chat
  * @param region the owner's, such as "en-US", for the shape of a passport picture
- * @returns {{many?: true, clean?: true, passport?: string, cannot?: true | "words" | "redraw", round?: true, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
+ * @returns {{many?: true, clean?: true, passport?: string, cannot?: true | "logo" | "redraw", words?: object, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
  */
 export function parseFixRequest(content, { photo = false, region = "" } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160) return null;
@@ -107,16 +151,24 @@ export function parseFixRequest(content, { photo = false, region = "" } = {}) {
     if (found.cannot && !photo && /\bthe (?:picture|image)\b.*\b(?:bigger|larger)$|^enlarge the (?:picture|image)$/i.test(plain)) return null;
     if (found.passport) [found.shape, found.passport] = passportShape(region);
     return !found.cannot && (one !== bulk || MANY.test(plain) && !/\bone (?:of|my)\b/i.test(plain)) ? { ...found, many: true } : found; }
-  for (const [form, wish] of TONGUES) if (form.test(text)) return MANY_THERE.test(text) ? { ...wish, many: true } : { ...wish };
+  const words = wordsAsked(plain, photo); if (words) return one !== bulk || MANY.test(plain.replace(/["“”].*["“”]/g, "")) && !/\bone (?:of|my)\b/i.test(plain) ? { ...words, many: true } : words;
+  for (const [form, wish] of TONGUES) if (form.test(text)) return MANY_THERE.test(text) || MANY_IN.test(text) ? { ...wish, many: true } : { ...wish };
   return null;
 }
 /** What she says. `here` is true when the photo in the chat is opened. */
 export function fixAnswer(wish, here) {
   if (wish.heic) return "I can't open HEIC photos yet. Open it in your photo app, save it as JPG, and choose that one.";
-  if (wish.cannot === "words") return "I can't write on a photo itself. A poster can carry it: say “make a poster”, put your photo on it, and write the words where you like.";
+  if (wish.cannot === "logo") return "I can write words on a photo, but I can't put a logo or a sticker on it. A poster can carry both: say “make a poster”, and put your photo and your logo on it.";
   if (wish.cannot === "redraw") return "I can't redraw a photo as a cartoon or a painting. I can paint a new picture from your words, such as “paint a cartoon dog on a beach”.";
-  if (wish.round) return here ? "I can't cut a photo round, but sites and apps make the circle themselves. Here is your photo as a square. Move the frame to where you want it, then save it." : "I can't cut a photo round, but sites and apps make the circle themselves. Choose your photo, and I give it the square they ask for. Your own photo stays as it is.";
   if (wish.cannot) return "I can't sharpen a photo, make it larger or take out red eyes. I can crop, turn, straighten and brighten it, or make it smaller.";
+  if (wish.words) return wordsAnswer(wish, here);
+  if (wish.shape === "round" && !wish.many) return here ? "Here is your photo in a circle. Move the circle to where you want it, then save it. Your own photo stays as it is." : "Here are your photos. Choose one, and it opens in a circle with clear corners. If a site makes the circle itself, take Square instead.";
   if (wish.many && !here) return "Here are your photos. Choose all of them, set the first one, and Save all does the same to the rest. Your own photos stay as they are.";
   return here ? "Here is your photo, ready to change. Save it when it looks right. Your own photo stays as it is." : "Here are your photos. Choose one, and it opens ready to change. Your own photo stays as it is.";
+}
+function wordsAnswer({ words, many }, here) {
+  if (words.date) return here ? "Here is your photo. I look for the day it was taken and write it on. Drag it where you like, then save it." : many ? "Here are your photos. Choose all of them. Each one gets the day it was taken, where the photo says it, and Save all makes the new pictures." : "Here are your photos. Choose one, and I write on it the day it was taken, where the photo says it. Your own photo stays as it is.";
+  if (words.today) return here ? "Here is your photo with today's date on it. Drag it where you like, then save it." : "Here are your photos. Choose one, and today's date is on it. Your own photo stays as it is.";
+  if (!words.text) return here ? "Here is your photo. Write your words beside it, and they appear on it." : "Here are your photos. Choose one, then write your words beside it, and they appear on it. Your own photo stays as it is.";
+  return here ? "Here is your photo with your words on it. Drag them where you like, then save it." : "Here are your photos. Choose one, and your words are on it. Drag them where you like, then save it. Your own photo stays as it is.";
 }

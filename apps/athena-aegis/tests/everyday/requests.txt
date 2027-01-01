@@ -1552,6 +1552,9 @@ fix | turn this photo black and white
 fix | my picture came out too dark
 fix | convert a png to jpg
 fix | make a photo smaller for email
+fix | put the date on my photo
+fix | write happy birthday on my photo
+fix | make my profile picture round
 fix | make 10 photos smaller at once
 fix | my photos are too big to email
 fix | convert my photos to jpg
