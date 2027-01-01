@@ -63,9 +63,11 @@ function dice(ask, below) {
   if (n < 1 || sides < 2) return null;
   if (n > MOST) return `I can roll up to ${MOST} dice at once.`;
   const rolls = Array.from({ length: n }, () => below(sides) + 1), extra = said[6] ? Number(said[6] + said[7]) : 0, all = rolls.reduce((a, b) => a + b, extra);
-  if (n === 1 && !extra) return `You rolled ${rolls[0]}.`;
+  // EXACT-CARD-1: a 4 of twenty sides is another roll than a 4 of six, and the card shows a die only for six.
+  const with_ = sides === 6 ? "" : n === 1 ? ` with ${/^(?:8|11|18)$|^8\d$|^8\d\d$/.test(sides) ? "an" : "a"} ${sides}-sided die` : ` with ${sides}-sided dice`;
+  if (n === 1 && !extra) return `You rolled ${rolls[0]}${with_}.`;
   const added = extra ? `, ${extra > 0 ? "plus" : "minus"} ${Math.abs(extra)}` : "";
-  return n > SHOWN ? `${n} dice${added} come to ${all}.` : `You rolled ${joined(rolls)}${added}. That is ${all} in all.`;
+  return n > SHOWN ? `${n} dice${with_ && ` with ${sides} sides`}${added} come to ${all}.` : `You rolled ${joined(rolls)}${with_}${added}. That is ${all} in all.`;
 }
 
 function numbers(ask, below) {

@@ -519,6 +519,40 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row[data-kind=day]{grid-template-columns:minmax(0,1fr) fit-content(64%)}
 .money-row[data-kind=day]>.money-price{white-space:normal}
 :root[data-contrast=more] .olympus .message-content.md>p.figure-card{--a-ink:#fff;--a-ink-2:#fff;--a-gold:#fff;border:1px solid #fff;background:#06101d}
+/* EXACT-CARD-1: what the app worked out itself (exact-answer.mjs) on the same card: the question small, the result large, her coin, dice, a clock or a leaf of the calendar beside it. */
+.figure-card>.figure-lead{min-width:0;overflow-wrap:anywhere;line-height:1.45;color:var(--a-ink-2)}
+.figure-card>.figure-lead::first-letter{text-transform:uppercase}
+.figure-card>.figure-most{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.olympus .message-content.md>p.figure-card[data-beside]{grid-template-columns:auto minmax(0,1fr);column-gap:.5em;align-items:baseline}
+.figure-card[data-beside]>:is(.figure-lead,.exact-pieces){grid-column:1/-1}
+.figure-card:has(>.figure-lead,>:is(.exact-clock,.exact-leaf,.exact-playing,.exact-pieces))>.figure-most{font-size:1.7em}
+.figure-card[data-long]:has(>.figure-lead,>:is(.exact-clock,.exact-leaf,.exact-playing,.exact-pieces))>.figure-most{font-size:1.25em}
+.figure-card:has(>:is(.exact-clock,.exact-leaf,.exact-playing,.exact-pieces))::before{content:none}
+.figure-card>:is(.exact-clock,.exact-leaf,.exact-playing){position:absolute;left:1.15em;top:50%;width:3.9em;height:3.9em;translate:0 -50%}
+.exact-clock{display:block;width:3.9em;height:3.9em;background:url("./assets/exact/clock.webp") center/contain no-repeat}
+.exact-clock::before,.exact-clock::after{content:"";position:absolute;left:50%;bottom:50%;width:.16em;height:1em;margin-left:-.08em;border-radius:.1em;background:#1b2848;transform-origin:50% 100%;rotate:var(--hour)}
+.exact-clock::after{width:.1em;height:1.34em;margin-left:-.05em;background:#c8323c;rotate:var(--minute)}
+.exact-leaf{background:url("./assets/exact/leaf.webp") center/contain no-repeat;text-align:center;line-height:1}
+.exact-leaf::before{content:attr(data-month);position:absolute;inset:.92em 0 auto;font-size:.72em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.exact-leaf::after{content:attr(data-day);position:absolute;inset:.98em 0 auto;font-size:1.72em;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#1b2848}
+.figure-card>.exact-playing{left:1.55em;width:2.9em;height:4em;box-sizing:border-box;border:1px solid #fff;border-bottom:2px solid #c9b486;border-radius:.4em;background:linear-gradient(155deg,#fffdf6,#f3ead6);box-shadow:0 .2em .7em #0006;color:#1b2848;text-align:center;line-height:1}
+.exact-playing::before{content:attr(data-rank);position:absolute;left:.3em;top:.25em;font-size:1em;font-weight:700}
+.exact-playing::after{content:attr(data-suit);position:absolute;inset:.72em 0 auto;font-size:2em;font-family:var(--a-face),"Segoe UI Symbol",sans-serif}
+.exact-playing:is([data-of=hearts],[data-of=diamonds]){color:#c02531}
+.olympus .message-content.md>p.figure-card[data-pieces]{padding-left:1.4em}
+.exact-pieces{display:flex;flex-wrap:wrap;gap:.4em .5em;margin-bottom:.45em}
+.exact-piece{width:2.9em;height:2.9em;background:var(--thing) center/contain no-repeat}
+.olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row[data-kind=clock]{grid-template-columns:auto minmax(0,1fr) fit-content(62%);align-items:center}
+.money-row[data-kind=clock]>.exact-clock{grid-area:1/1;position:relative;font-size:.66em}
+.money-row[data-kind=clock]>.money-name{grid-area:1/2}
+.money-row[data-kind=clock]>.money-price{grid-area:1/3;white-space:normal}
+@media(max-width:700px){.figure-card:not([data-long]):has(>.figure-lead,>:is(.exact-clock,.exact-leaf,.exact-playing,.exact-pieces))>.figure-most{font-size:1.45em}}
+/* A coin turns and a die tumbles once, while it is the newest thing said. */
+#messages>.message:last-of-type .figure-card[data-throw=coin]::before{animation:exact-coin .9s cubic-bezier(.2,.7,.3,1) both}
+#messages>.message:last-of-type .figure-card[data-throw=die]::before,#messages>.message:last-of-type .exact-pieces>.exact-piece{animation:exact-die .7s cubic-bezier(.2,.7,.3,1) both}
+@keyframes exact-coin{from{transform:translateY(-1.1em) rotateX(1080deg)}70%{transform:translateY(0) rotateX(0)}82%{transform:scale(1.05)}to{transform:none}}
+@keyframes exact-die{from{transform:translate(-.9em,-.7em) rotate(-250deg) scale(.7)}75%{transform:rotate(6deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#messages .figure-card[data-throw]::before,#messages .exact-pieces>.exact-piece{animation:none!important}}
 /* A rule is a thread of light with a star on it. */
 .olympus .md hr{position:relative;overflow:visible;height:1px;margin:1.9em 0;border:0;background:linear-gradient(90deg,transparent,var(--a-line-strong) 46%,transparent 47% 53%,var(--a-line-strong) 54%,transparent)}
 .olympus .md hr::after{content:"";position:absolute;left:50%;top:50%;width:1.1em;height:1.1em;translate:-50% -50%;background:radial-gradient(circle,#fff 12%,var(--a-light) 46%,#5fb4ee);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%)}

@@ -33,8 +33,10 @@ test("coins", () => {
 test("dice", () => {
   assert.equal(parseChance("roll the dice", "", fixed(3)), "You rolled 4.");
   assert.equal(parseChance("roll two dice", "", fixed(5, 0)), "You rolled 6 and 1. That is 7 in all.");
-  assert.equal(parseChance("roll a d20", "", fixed(19)), "You rolled 20.");
-  assert.equal(parseChance("roll a 12-sided die", "", fixed(11)), "You rolled 12.");
+  assert.equal(parseChance("roll a d20", "", fixed(19)), "You rolled 20 with a 20-sided die.");
+  assert.equal(parseChance("roll a 12-sided die", "", fixed(11)), "You rolled 12 with a 12-sided die.");
+  assert.equal(parseChance("roll an 8-sided die", "", fixed(3)), "You rolled 4 with an 8-sided die.");
+  assert.equal(parseChance("roll 2d20+3", "", fixed(3, 11)), "You rolled 4 and 12 with 20-sided dice, plus 3. That is 19 in all.");
   assert.equal(parseChance("roll 2d6+3", "", fixed(1, 2)), "You rolled 2 and 3, plus 3. That is 8 in all.");
 });
 test("numbers, cards and picks", () => {
@@ -57,7 +59,7 @@ test("teams hold everyone once and are as even as they can be", () => {
 test("again means the same draw again", () => {
   for (const words of ["again", "roll again", "Flip it again!", "one more roll", "another one"]) assert.ok(isOnceMore(words), words);
   for (const words of ["say that again", "again with feeling", "never again", "roll"]) assert.ok(!isOnceMore(words), words);
-  assert.equal(parseChance("roll again", "roll a d20", fixed(4)), "You rolled 5.");
+  assert.equal(parseChance("roll again", "roll a d20", fixed(4)), "You rolled 5 with a 20-sided die.");
   assert.equal(parseChance("again", "what is love"), null);
   assert.equal(parseChance("again", ""), null);
   assert.equal(askedBefore(["tell me a joke", "roll a d20", "again", "Roll again"]), "roll a d20");

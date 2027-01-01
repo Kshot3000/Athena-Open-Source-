@@ -118,6 +118,7 @@ const RULES = [
   ["{n} days.", "{1} días.|{1} jours.|{1} Tage.|{1} giorni.|{1} dias."], ["1 day.", "1 día.|1 jour.|1 Tag.|1 giorno.|1 dia."], ["It falls on {D}.", "Cae en {1}.|C’est le {1}.|Das ist {1}.|Cade {1}.|É {1}."],
   ["{D}, {n} days from now.", "{1^}, dentro de {2} días.|{1^}, dans {2} jours.|{1^}, in {2} Tagen.|{1^}, tra {2} giorni.|{1^}, daqui a {2} dias."],
   ["Heads.", "Cara.|Face.|Kopf.|Testa.|Cara."], ["Tails.", "Cruz.|Pile.|Zahl.|Croce.|Coroa."], ["You rolled {n}.", "Ha salido {1}.|Vous avez fait {1}.|Gewürfelt: {1}.|È uscito {1}.|Saiu {1}."],
+  ["You rolled {n} with an? {n}-sided die.", "Ha salido {1} con un dado de {2} caras.|Vous avez fait {1} avec un dé à {2} faces.|Gewürfelt mit {2} Seiten: {1}.|È uscito {1} con un dado a {2} facce.|Saiu {1} com um dado de {2} lados."],
   ["You rolled {t}: {n} in all.", "Han salido {1}: {2} en total.|Vous avez fait {1} : {2} en tout.|Gewürfelt: {1}, zusammen {2}.|Sono usciti {1}: {2} in tutto.|Saíram {1}: {2} no total."],
   // Weather
   ["It's {g} in {p} with {s}(?: skies)?, and it feels like {g}.", "Ahora en {2}: {1}, {3}, sensación de {4}.|En ce moment à {2} : {1}, {3}, ressenti {4}.|Gerade in {2}: {1}, {3}, gefühlt {4}.|Adesso a {2}: {1}, {3}, percepiti {4}.|Agora em {2}: {1}, {3}, sensação de {4}."],

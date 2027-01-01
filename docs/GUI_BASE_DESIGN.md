@@ -345,6 +345,22 @@ gold stays for what can be pressed or ticked.
 - On a phone the temple fades behind a chat: its bright columns stood under the
   newest lines.
 
+### What the app worked out itself (EXACT-CARD-1)
+
+A coin, dice, a sum, an amount in another unit, a time or a date stands on the
+same card as a night's sleep: the question small, the result large, a thing
+beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
+
+- Her words stay letter for letter; the parts are read from her own sentence.
+  What fits no form stays a sentence, and so does anything about an emergency
+  or a medicine.
+- The thing says what she says: the coin lies on its side, each die shows its
+  number, the clock has its hands and the leaf its date. Dice with other than
+  six sides are named in the sentence and shown as the wheel, never as a die.
+- The pictures are made by `release/abilities/exact.py`. A new one needs a use
+  in `exact-answer.mjs` or `olympus.css` and stays under 12 KB.
+- In other languages only one coin and one die have a card so far.
+
 ### What can be done with an answer
 
 Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
