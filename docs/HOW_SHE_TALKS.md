@@ -316,3 +316,11 @@ a mother-in-law for a week, an idea somebody else takes to the meeting, a mean w
 wife, a small child awake at ten, a language given up twice, a first tent and bears, a
 small win, a first day at work, and names for a boat, a pet or the Wi-Fi, where
 "something funny" means a funnier name and not a joke.
+
+FIRST-TIMES-1 (`ui/first-times.mjs`): what somebody does once, or for the first time. The
+first laundry, how a mortgage and escrow work and whether 7 percent is high, a scam that
+worked (the company on the gift card comes first, then the rest), quitting a job with a
+plan, a friend gone quiet, a daughter off to college, a proposal to somebody shy, a cat
+while everybody works, a child suspended from school, turning 30. The mortgage rates in it
+are from December 24, 2026; after March 2027 she says to look up this week's rate instead,
+so nobody hears an old number as "right now".
