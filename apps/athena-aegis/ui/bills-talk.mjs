@@ -112,9 +112,11 @@ const HOUSE = /^(?:(?:the )?(?:(?:car|auto|home|house|health|life|renters?'?|pet
 function readNew(plain, now, home) {
   const put = PUT_IN.exec(plain), joined = put ? null : JOINED.exec(plain), house = !put && !joined && HOUSE.test(plain), body = (put ?? joined)?.[1] ?? (house || KNOWN.test(plain) && !/^(?:i|we|my|our|they|you)\b/i.test(plain) ? plain : ""); if (!body) return null;
   const wish = readBill(joined ? body.replace(/^(?:subscription|membership),? (?:to|for|with|at)? ?/i, "") : body, { now, home, auto: !!joined });
+  // "Rent 1200 on the 5th": what a household pays on a day of the month comes every month.
+  const monthly = house && wish.every === null && ["day", "last"].includes(wish.kind) && /^[^\d$€£]+[$€£]?\d[\d.,]*(?: ?(?:dollars?|bucks?|euros?|pounds?))?,? (?:due )?(?:on |by |every |each )?(?:the )?(?:\d{1,2}(?:st|nd|rd|th)|last|first|second|third|fifteenth)\b/i.test(body); if (monthly) wish.every = "month";
   if (!wish.name || wish.cents === null || wish.odd || NO_BILL.test(wish.name) || /\b(?:list|calendar|reminder|note|event)\b/i.test(plain)) return null;
   // "Running 5 miles a week" and "stand-up every week at 10" hold no price.
-  if (!PRICED.test(body) && !(Number(BEFORE_RHYTHM.exec(body)?.[1].replace(/,/g, "")) >= 5 && (put || joined || house))) return null;
+  if (!PRICED.test(body) && !monthly && !(Number(BEFORE_RHYTHM.exec(body)?.[1].replace(/,/g, "")) >= 5 && (put || joined || house))) return null;
   if (!put && !joined && /^(?:max|gym|times|magazine)\b/i.test(wish.name) && !PRICED.test(body)) return null;
   if (wish.every === null && !(joined && /\b(?:subscription|membership)\b/i.test(plain))) return null;
   return wish.name.split(" ").length > (put || joined ? 4 : 3) ? null : { do: "add", ...wish };

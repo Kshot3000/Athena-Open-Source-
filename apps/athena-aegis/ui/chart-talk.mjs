@@ -23,7 +23,7 @@ export function parsePieRequest(content) {
  * @returns {{ say: string, typed?: string, look?: "bars"|"line"|"pie" } | null}
  */
 export function chartTalk(content, { typed, look }) {
-  const text = tidy(content), low = text.toLowerCase(), data = readNumbers(typed); if (!data || !text || text.length > 160 || OTHER_TOOLS.test(text) || /^(?:make|draw|show|create|give)\b.*\b(?:chart|graph|plot)s? (?:of|from|with|for) \S+ \S/i.test(text) || /% (?:to|of|off)\b/i.test(text)) return null;
+  const text = tidy(content), low = text.toLowerCase(), data = readNumbers(typed); if (!data || !text || text.length > 160 || OTHER_TOOLS.test(text) || /^(?:make|draw|show|create|give)\b.*\b(?:chart|graph|plot)s?(?: (?:of|from|with|for)|:) \S+ \S/i.test(text) || /% (?:to|of|off)\b/i.test(text)) return null;
   const as = new RegExp(`^${AS}(bars?|columns?|lines?|curve|pie|donut|doughnut|circle)(?: ?(?:chart|graph|plot|diagram))?$`).exec(low)?.[1];
   if (as && /^(?:bar|column)/.test(as)) return { say: look === "bars" ? "These are bars already." : "Here they are as bars.", look: "bars" }; if (as && /^(?:line|curve)/.test(as)) return { say: look === "line" ? "It is a line already." : "Here they are as a line.", look: "line" };
   const sum = data.kind === "list" ? data.values.reduce((a, b) => a + b, 0) : 0, parts = () => data.names.map((name, at) => `${name} ${Math.round(data.values[at] / sum * 100)} %`).join(", "), whole = data.kind === "list" && data.named && data.sign !== "%" && data.values.every(value => value >= 0) && sum > 0 && data.names.length <= 12;

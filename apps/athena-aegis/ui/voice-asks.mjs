@@ -36,3 +36,14 @@ export function parseVoiceAsk(said) {
 export const steersHerVoice = said => !["on", undefined].includes(parseVoiceAsk(said)?.does);
 /** The line for a phone, where an app may not press the buttons at its side. */
 export const PHONE_VOLUME = "The volume buttons on the side of your phone set how loud I am.";
+
+// SAY-ALOUD-1: "read this to me: ..." and "say good night out loud". Her model answered such a text instead of reading it.
+const CALLED = "^(?:(?:hey|ok|okay|so|athena)[, ]+)*(?:(?:can|could|would|will) you )?(?:please )?", LOUD = "(?:out loud|aloud|to me|for me|to us|back to me)", THING = "(?: (?:this|that|these|the following|the))?(?: (?:text|sentences?|words?|paragraph|message|poem|lines?|letter|e-?mail|story|passage|part))?";
+const GIVEN = [new RegExp(`${CALLED}read${THING}(?: ${LOUD})+(?: please)?\\s*[:\\n]\\s*([\\s\\S]+)$`, "i"), new RegExp(`${CALLED}(?:say|speak)${THING}(?: ${LOUD})*(?: please)?\\s*[:\\n]\\s*([\\s\\S]+)$`, "i"), new RegExp(`${CALLED}(?:repeat|say) after me\\s*[:,\\n]\\s*([\\s\\S]+)$`, "i"),
+  new RegExp(`${CALLED}say (?!(?:it|this|that|them|something|anything|everything|your|the (?:last )?answer)\\b)([^:\\n]{2,200}?),? (?:out loud|aloud)(?: please)?[.!?]*$`, "i")];
+/** The text she is to read out, or "". An address is a page to open, not words to say. */
+export function parseSayAloud(content) {
+  const raw = String(content ?? "").trim(); if (raw.length < 6 || raw.length > 8000) return "";
+  const text = GIVEN.map(form => form.exec(raw)?.[1]).find(Boolean)?.trim().replace(/^(["“”'])([\s\S]+)["“”']$/, "$2").trim() ?? "";
+  return /\p{L}{2}|\d/u.test(text) && !/^(?:https?:\/\/|www\.)\S+$/i.test(text) ? text : "";
+}

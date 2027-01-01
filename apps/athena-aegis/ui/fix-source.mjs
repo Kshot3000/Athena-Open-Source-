@@ -55,6 +55,10 @@ const forms = P => [
   // Whatever is saved here is drawn anew, so nothing hidden in the file goes along.
   [`(?:remove|delete|strip|take|get rid of|clear|erase|wipe|clean)(?: out| off)? (?:the |all (?:the )?|any |my )?${HIDDEN}(?:,? (?:and|or) (?:the )?${HIDDEN})* (?:from|out of|off(?: of)?|in|on|of) ${P}${WHY}|strip ${P} of (?:the |all )?${HIDDEN}`, () => ({ clean: true })],
   [`(?:crop|cut|trim|make|turn|resize|convert|change|prepare|use|get) ${P} (?:down )?(?:in)?(?:to |as |for )?(?:an? |my |the )?${OFFICIAL}`, () => ({ crop: true, passport: true })],
+  // Sites draw the circle themselves, so the square is what they need.
+  [`(?:crop|cut|trim|make|turn|shape) ${P} (?:out )?(?:(?:in)?to |in |as )?(?:an? )?(?:round|circle|circular|oval)(?: (?:shape|frame))?`, () => ({ crop: true, shape: "1:1", round: true })],
+  [`(?:put|add|write|stamp|type|insert) (?:in )?(?:the |an? |my |our |some |today's )?(?:(?:current|small|short) )?(?:dates?|time ?stamps?|texts?|words?|writing|captions?|names?|titles?|logos?|watermarks?|stickers?|emojis?) (?:on|onto|to|in|into|over|under) ${P}|(?:caption|date[- ]stamp|timestamp|watermark) ${P}`, () => ({ cannot: "words" })],
+  [`(?:turn|make|convert|change) ${P} (?:look )?(?:(?:in)?to |like |as )?(?:an? |the )?(?:\\p{L}+ )?(?:cartoons?|paintings?|drawings?|sketch(?:es)?|anime|comics?|caricatures?|line art|pixel art|watercolou?rs?)(?: (?:style|character|version))?|cartooni[sz]e ${P}`, () => ({ cannot: "redraw" })],
   // What this page cannot do is said, before her model promises it.
   [`(?:sharpen|unblur|deblur|de-blur|upscale|enlarge|colou?ri[sz]e|animate) ${P}|make ${P} (?:bigger|larger|sharper|clearer|less (?:blurry|fuzzy|grainy)|(?:in )?(?:hd|high(?:er)? (?:resolution|quality|res)))|${P} (?:is|are|came out) (?:too |so |all )?(?:blurry|fuzzy|grainy|out of focus)|(?:increase|improve|raise) the (?:resolution|quality|sharpness) of ${P}|(?:remove|fix|get rid of|take out) (?:the |my |our )?red[- ]?eyes? (?:from|in|on|out of) ${P}`, () => ({ cannot: true })],
 ];
@@ -87,7 +91,7 @@ const MANY_THERE = new RegExp(`(?:^| )(?:${PLURAL})(?: |$)`, "iu");
 /**
  * @param photo whether a photo is attached to the chat
  * @param region the owner's, such as "en-US", for the shape of a passport picture
- * @returns {{many?: true, clean?: true, passport?: string, cannot?: true, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
+ * @returns {{many?: true, clean?: true, passport?: string, cannot?: true | "words" | "redraw", round?: true, crop?: true, shape?: string, turn?: number, mirror?: true, lean?: true, light?: number, gray?: true, size?: object, under?: number, type?: string, heic?: true} | null}
  */
 export function parseFixRequest(content, { photo = false, region = "" } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160) return null;
@@ -104,6 +108,9 @@ export function parseFixRequest(content, { photo = false, region = "" } = {}) {
 /** What she says. `here` is true when the photo in the chat is opened. */
 export function fixAnswer(wish, here) {
   if (wish.heic) return "I can't open HEIC photos yet, only JPEG, PNG and WebP.";
+  if (wish.cannot === "words") return "I can't write on a photo itself. A poster can carry it: say “make a poster”, put your photo on it, and write the words where you like.";
+  if (wish.cannot === "redraw") return "I can't redraw a photo as a cartoon or a painting. I can paint a new picture from your words, such as “paint a cartoon dog on a beach”.";
+  if (wish.round) return here ? "I can't cut a photo round, but sites and apps make the circle themselves. Here is your photo as a square. Move the frame to where you want it, then save it." : "I can't cut a photo round, but sites and apps make the circle themselves. Choose your photo, and I give it the square they ask for. Your own photo stays as it is.";
   if (wish.cannot) return "I can't sharpen a photo, make it larger or take out red eyes. I can crop, turn, straighten and brighten it, or make it smaller.";
   if (wish.many && !here) return "Here are your photos. Choose all of them, set the first one, and Save all does the same to the rest. Your own photos stay as they are.";
   return here ? "Here is your photo, ready to change. Save it when it looks right. Your own photo stays as it is." : "Here are your photos. Choose one, and it opens ready to change. Your own photo stays as it is.";
