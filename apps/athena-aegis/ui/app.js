@@ -6665,6 +6665,9 @@ async function sendMessage(options={}){
   // CARE-1: before anything else, and without the model or the internet.
   const care=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?careNeeded(options.shown??content,current()?.messages):"";
   if(care){const ct=current();if(ct){handleCare(care,options.shown??content,ct,options);return;}}
+  // WHAT-NEXT-1: "what do I have to do now", the day after a death, is no question about the to-do list.
+  const after=said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?answers.here?.heavyAfter(said,askedEarlier(current())):null;
+  if(after){handleQuickRequest({answer:after,source:"",urgent:true},content,current(),options);return;}
   // SAY-ALOUD-1: "read this to me: ..." is read as it stands, and nobody answers it.
   const aloud=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?parseSayAloud(content):"";
   if(aloud){const at=current();if(at){
