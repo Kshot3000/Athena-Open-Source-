@@ -61,7 +61,7 @@ export function splitItems(text, shop = false) {
 export const pastedLines = text => String(text ?? "").split(/\r?\n/).map(line => flat(line.replace(/^\s*(?:[-*•◦‣·–—]\s*)?(?:\[[ xX✓]?\]|[☐☑☒✓✔□])?\s*(?:\d{1,2}[.)]\s+)?/u, ""))).filter((line, at, all) => /[\p{L}\p{N}]/u.test(line) && !(line.endsWith(":") && all.length > 1));
 
 /** How a thing stands on its list: "some milk" is "milk", "to call mom" is "call mom". */
-export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack|\p{L}+ of)\b)) (?=\S)/iu : /^to (?=\S)/i, ""); return plain || flat(text); };
+export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten) more (?=\S)/i : /(?!)/, "$1 ").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack|\p{L}+ of)\b)) (?=\S)/iu : /^to (?=\S)/i, ""); return plain || flat(text); };
 export const capital = text => text.replace(/^\p{Ll}/u, letter => letter.toUpperCase());
 /** "milk, eggs and bread" */
 export const inWords = names => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;

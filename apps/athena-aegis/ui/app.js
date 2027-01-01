@@ -297,8 +297,6 @@ import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
 import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
-import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
-import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { groupOf } from "./groups.mjs";
 import { listNode, printPages, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
@@ -688,6 +686,8 @@ const answers = { here: null, coming: null };
 const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
 const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
+// The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
+const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
 let waking = false;
 async function haveAnswers(draft) {
   if (waking) return false;
@@ -4570,7 +4570,7 @@ const modelsFor=new WeakMap();
 /** What went wrong, or nothing. */
 const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?.message??error));
 async function handleSettingsPage(page,content,t,options={}){
-  answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${SETTINGS_PAGES[page]}*.`),"pc",options);
+  answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${(await readAnswers()).PAGES[page]}*.`),"pc",options);
 }
 // OWN-HOWTO-1: how her own app is used, with the real steps (own-howto.mjs).
 const shownFor=new WeakMap();

@@ -83,7 +83,7 @@ test("food said after the to-do list still goes shopping", () => {
 });
 
 test("an amount never takes the place of the thing", () => {
-  for (const [amount, thing, want] of [["3", "Eggs", "3 eggs"], ["2", "Milk", "2 milk"], ["two bags", "milk", "two bags of milk"], ["3", "an onion", "3 onions"], ["2", "a rope", "2 ropes"], ["a dozen", "2 eggs", "a dozen eggs"], ["1", "3 cans of beans", "1 beans"], ["oat milk", "milk", ""]]) assert.equal(withAmount(amount, thing), want, `${amount} ${thing}`);
+  for (const [amount, thing, want] of [["3", "Eggs", "3 eggs"], ["2", "Milk", "2 milk"], ["two bags", "milk", "two bags of milk"], ["3", "an onion", "3 onions"], ["2", "a rope", "2 ropes"], ["a dozen", "2 eggs", "a dozen eggs"], ["1", "3 cans of beans", "1 can of beans"], ["oat milk", "milk", ""]]) assert.equal(withAmount(amount, thing), want, `${amount} ${thing}`);
   const { say, open } = talk(); say("add eggs to my shopping list"); say("change the eggs to 3"); assert.deepEqual(open(), ["3 eggs"]);
   say("add a gallon of milk"); assert.deepEqual(open(), ["3 eggs", "A gallon of milk"]);
   assert.equal(say("how many eggs do we need"), "Your shopping list says 3 eggs."); say("add rice"); assert.equal(say("how much rice do we need"), "Your shopping list only says rice, not how much.");
