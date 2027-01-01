@@ -1022,7 +1022,8 @@ export function createOlympus(root, host) {
   }
 
   function sync() {
-    const before = mood.state + working;
+    // Her light while she is brought here, and her sleep, are seen on the orb as well.
+    const drawn = () => `${mood.state}${mood.light}${!!mood.asleep}${working}`, before = drawn();
     renderMood(host.signals());
     renderTalk();
     const on = running(), does = host.touchLabel();
@@ -1050,7 +1051,7 @@ export function createOlympus(root, host) {
     // Held still, the orb changes state at once instead of easing.
     if (!on) {
       land();
-      if (settling || before !== mood.state + working) {
+      if (settling || before !== drawn()) {
         // Avoid freezing a half blink or a vowel across a pause.
         face.lids = mood.asleep ? 1 : 0;
         lensPosition = Number(closePortrait);

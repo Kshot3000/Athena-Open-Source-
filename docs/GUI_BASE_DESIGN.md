@@ -1069,6 +1069,13 @@ above the Ask field has to be free.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
+- While her brain is downloaded she can be spoken to (WHILE-ARRIVING-1). A hello,
+  "who are you" and "how long" get an answer at once (`whileArriving` in
+  `first-run.mjs`). What needs her brain is kept and answered where it was asked as
+  soon as she is awake, and the promise makes room for the answer. The set-up
+  window only comes back when nothing is being downloaded.
+- Held still (reduced motion), the orb is drawn again when her light changes:
+  while her brain arrives, and when she wakes.
 - On a phone the cards of a group stand two in a row, with their picture, name
   and one line. The words to try stand on each tool's own first page. One below
   the other, *Explore* was forty screens long and is now about fifteen.

@@ -97,7 +97,7 @@ import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, search
 import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
-import { mountFirstRun, readPc } from "./first-run.mjs";
+import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
 import { createFirstScene } from "./first-scene.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
@@ -6026,6 +6026,18 @@ function flushPendingSend(){
     info("Her brain could not finish loading, so your message was not sent. It is still here to edit or send again.");
   }
 }
+// WHILE-ARRIVING-1: what she was asked before her brain was here, answered one by one, where it was asked.
+const laterAsks=[];let laterTimer=0;
+function answerLater(){
+  const next=laterAsks[0];
+  if(!next){clearInterval(laterTimer);laterTimer=0;return;}
+  const t=next.thread,at=t.messages.indexOf(next.ask);
+  if(at<0||!state.threads.includes(t)){laterAsks.shift();return;}
+  if(state.model.state!=="ready"||state.startingModel||state.busy||state.pendingSend||state.editing||unseen()||current()!==t||document.querySelector("dialog[open]"))return;
+  laterAsks.shift();
+  t.messages.splice(at,2);const keepDraft=el.prompt.value;
+  el.prompt.value=next.ask.content;void sendMessage({keepDraft});
+}
 async function refreshStatus(force=false){
   if(((unseen()||stay.resting)&&!force)||state.loading||state.startingModel||state.busy)return;
   state.loading=true;
@@ -6922,7 +6934,15 @@ async function sendMessage(options={}){
       info("Your message goes out as soon as she is awake. Edit it, or press Cancel to stop it.");
       return;
     }
-    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
+    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){
+      // WHILE-ARRIVING-1: a hello gets a hello while her brain is downloaded, and a question is kept.
+      const now=firstRun.arriving(),at=current();
+      if(!now?.running||!at||state.editing||Object.keys(options).some(key=>key!=="keepDraft")){void firstRun.open();return;}
+      const said=whileArriving(content,now);
+      answerLocally(at,content,said.text,"arriving",options);
+      if(said.later){laterAsks.push({thread:at,ask:at.messages.at(-2)});laterTimer||=setInterval(answerLater,800);}
+      return;
+    }
     // Asked while she sleeps: she wakes up for it.
     if(canWake()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};void startModel();renderComposer();

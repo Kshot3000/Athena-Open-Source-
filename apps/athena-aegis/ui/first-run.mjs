@@ -79,6 +79,25 @@ export const bytesLeft = packs => packs.reduce((sum, p) => sum + p.total - p.don
 /** The downloader keeps 1 GiB of the drive free. */
 export const spaceShort = (pc, bytes) => pc?.free != null && bytes > 0 && pc.free < bytes + GIB ? bytes + GIB - pc.free : 0;
 
+const HELLO = /^(?:hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening)|hallo|hola|bonjour|salut|ciao|ol[aá]|oi)(?:[ ,]+(?:there|athena))*[ .!?]*$/iu;
+const WHO = /^(?:so )?(?:who|what) (?:are|r) (?:you|u)(?: athena)?[ .!?]*$|^(?:who|what) is athena[ .!?]*$|^(?:tell me about|introduce) yourself[ .!?]*$/iu;
+const WHEN = /^(?:are you (?:there|ready|awake|up|working|alive|online|here)|when (?:will|are) you (?:be )?(?:ready|awake|done|here)|how (?:long|much longer)(?: is it)? (?:until|till|before) (?:you|this|it)(?: are|re| is|s)? (?:ready|awake|done|here)|how (?:long|much longer)(?: will| does| is)? (?:this|it|that|the download|your brain)(?: going to)? take|how(?: is|s| far is) (?:the|your) (?:download|brain)(?: going| coming along)?)(?: yet| now| still)?[ .!?]*$/iu;
+/**
+ * What she says while her brain is on its way: a hello gets a hello, and not the window about the
+ * download again. `later`: this needs her brain, and is answered when it is here.
+ */
+export function whileArriving(text, arriving) {
+  const said = String(text).replace(/[’']/g, ""), share = Math.round((arriving?.share ?? 0) * 100);
+  const [, span, count, unit] = /\b(less than a minute|about (\d+) (minute|hour)s?) left$/.exec(arriving?.line ?? "") ?? [];
+  const left = !span ? "" : !count ? " Less than a minute left." : count === "1" ? ` About one ${unit} left.` : ` About ${count} ${unit}s left.`;
+  const way = (share ? `My brain is still on its way here: ${share}% has arrived.` : "My brain is still on its way here.") + left;
+  const meanwhile = "Until then I can do sums, tell you the time anywhere, set reminders and open every page.";
+  if (WHO.test(said)) return { text: `I am Athena, your own assistant, and I live on this device. ${way} ${meanwhile}`, later: false };
+  if (HELLO.test(said)) return { text: `Hello! I am Athena. ${way} ${meanwhile}`, later: false };
+  if (WHEN.test(said)) return { text: `${way} ${meanwhile}`, later: false };
+  return { text: `I will answer that. ${way} Leave me open, and the answer comes by itself.`, later: true };
+}
+
 export const FIRST_ASKS = ["What can you do?", "What's going on in the world?", "Help me write a short thank-you note"];
 
 /**

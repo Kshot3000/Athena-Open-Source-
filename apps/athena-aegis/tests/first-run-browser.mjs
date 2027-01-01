@@ -39,6 +39,7 @@ function standIn({ list, facts, ready, brain }) {
       Object.assign(pack, how === "pause" ? { state: "partial", bytes_done: Math.ceil(pack.bytes_total * .4) } : { state: "ready", bytes_done: pack.bytes_total });
       return { ...pack };
     }
+    if (command === "qwen_chat_stream" && rig.answer) { (rig.asked ??= []).push(args.request.messages.at(-1).content); return { content: rig.answer }; }
     throw new Error("Not in this stand-in");
   } } };
 }
@@ -60,9 +61,29 @@ async function open(options, given) {
   return { context, page, errors };
 }
 // The phone apps: one brain each, no graphics card, and words that fit a phone.
+async function askedEarly(label, options, given) {
+  // WHILE-ARRIVING-1: spoken to while her brain is downloaded, she answers, and keeps what needs it.
+  const early = await open(options, given), say = async text => { await early.page.fill("#prompt", text); await early.page.press("#prompt", "Enter"); };
+  const lines = () => early.page.locator("#messages .message-content").allTextContents(), last = async form => { await early.page.waitForFunction(form => new RegExp(form).test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent), form); };
+  await early.page.locator('[data-first="go"]').click(); await early.page.locator('[data-first="later"]').click();
+  await say("hello"); await last("^Hello! I am Athena\\. .*40% has arrived");
+  await say("Write a line about the sea"); await last("^I will answer that\\..*the answer comes by itself");
+  await say("and one about the wind"); await last("^I will answer that\\.");
+  await say("what's 15% of 80"); await last("^15% of 80 is 12");
+  assert.equal(await early.page.locator("#first-run").isVisible(), false, "the window does not come back");
+  await early.page.screenshot({ path: join(out, `${label}-asked-early.png`) });
+  await early.page.fill("#prompt", "half a thought");
+  await early.page.evaluate(() => { rig.answer = "Silver on the water."; rig.step("done"); });
+  await early.page.waitForFunction(() => rig.asked?.length === 2 && [...document.querySelectorAll("#messages .message-content")].filter(n => /Silver on the water/.test(n.textContent)).length === 2);
+  assert.deepEqual(await early.page.evaluate(() => rig.asked), ["Write a line about the sea", "and one about the wind"]);
+  const said = await lines(); assert.equal(said.filter(line => /I will answer that/.test(line)).length, 0, "the promise makes room for the answer"); assert.equal(said.filter(line => line === "Write a line about the sea").length, 1);
+  assert.equal(await early.page.inputValue("#prompt"), "half a thought"); assert.deepEqual(early.errors, []);
+  await early.context.close();
+}
+
 async function phoneApp(label, brain, memory, words) {
   const given = { list: list.filter(p => [brain, "voice-kokoro", "hearing-whisper", "meaning-minilm"].includes(p.id)).map(p => ({ ...p, starter: true })), facts: { memory_bytes: Math.round(memory * GIB), free_bytes: 90e9, cards: null } };
-  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36" }, given);
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36" }, { context, page, errors } = await open(phone, given);
   const dialog = page.locator("#first-run"), part = id => dialog.locator(`[data-first="${id}"]`);
   await dialog.waitFor();
   await page.waitForFunction(() => /Free space90/.test(document.querySelector('[data-first="facts"]').textContent));
@@ -84,9 +105,12 @@ async function phoneApp(label, brain, memory, words) {
   await part("asks").waitFor();
   await page.waitForFunction(() => document.querySelector('[data-first="title"]').textContent === "Athena is awake");
   await page.waitForTimeout(400);
-  await page.screenshot({ path: join(out, `${label}-done.png`) });
+  // With motion switched off she lights up too: a still picture is drawn again when she wakes.
+  const sheet = await browser.newPage(), gold = async () => sheet.evaluate(async url => { const picture = await createImageBitmap(await (await fetch(url)).blob()), sheet = new OffscreenCanvas(picture.width, picture.height).getContext("2d"); sheet.drawImage(picture, 0, 0); const dots = sheet.getImageData(0, 0, picture.width, picture.height * .45).data; let n = 0; for (let i = 0; i < dots.length; i += 4) if (dots[i] > dots[i + 2] + 40) n++; return n; }, `data:image/png;base64,${(await page.screenshot({ path: join(out, `${label}-done.png`) })).toString("base64")}`);
+  const lit = await gold(); assert.ok(lit > 2000, `her orb is lit when she is awake (${lit})`); await sheet.close();
   assert.deepEqual(errors, []);
   await context.close();
+  await askedEarly(label, phone, given);
 }
 
 async function run(label, options) {
@@ -277,6 +301,7 @@ async function run(label, options) {
   await asked.page.waitForTimeout(900);
   assert.equal(await asked.page.locator("#first-run").isVisible(), false, "the welcome stays away from a chat that has begun");
   await asked.context.close();
+  await askedEarly(label, options, { facts: strong });
   console.log(`${label}: passed`);
 }
 try { await Promise.all([phoneApp("phone", "qwen3.5-4b", 11.2, /thinks on this phone/), phoneApp("phone-lite", "qwen3.5-0.8b", 5.6, /gets more facts wrong/), run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }
