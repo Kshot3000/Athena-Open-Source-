@@ -104,7 +104,7 @@ dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-t
 .pulse-caption {
  position:absolute;left:50%;bottom:calc(104*var(--a-px));transform:translateX(-50%);width:min(calc(620*var(--a-px)),calc(var(--view-w) - calc(760*var(--a-px))));min-width:calc(360*var(--a-px));display:flex;align-items:center;gap:calc(16*var(--a-px));padding:calc(12*var(--a-px)) calc(22*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));border-radius:calc(44*var(--a-px));z-index:1;
 }
-.pulse-caption img {width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 1px var(--olympian),0 0 calc(calc(10*var(--a-px)) + var(--athena-voice,0)*calc(34*var(--a-px))) #62e5ff}
+.pulse-caption img {width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;flex:none;box-shadow:0 0 calc(calc(10*var(--a-px)) + var(--athena-voice,0)*calc(34*var(--a-px))) #62e5ff}
 .pulse-caption p {margin:0;font-size:var(--a-type);line-height:1.45;color:#fff;overflow-wrap:anywhere}
 @media (min-width:761px) {#pulse .pulse-caption {left:var(--free-left,18px);right:var(--free-right,18px);width:auto;min-width:0;max-width:calc(620*var(--a-px));margin-inline:auto;transform:none}}
 @media (max-width:1500px) {.pulse-start .start-ideas {grid-template-columns:repeat(3,minmax(0,1fr))}}
