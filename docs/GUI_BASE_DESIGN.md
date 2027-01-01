@@ -963,6 +963,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   the prize once, also in Jigsaw, Guess the word and Score keeper, and is gone within five seconds. With reduced motion everything lies where it ends and nothing rains.
 - A timer above the Ask bar is a pocket watch (CLOCK-3D-1, `clock_*`): the dial is a picture, the blue left on it and the hand are drawn by clocks-view.mjs; the
   stopwatch has two knobs, and a timer that is done is a bell that swings three times. In QR codes each kind is a thing (CODE-3D-1, `code_*`), the code a lit screen.
+- A photo that is only looked at hangs on a blue wall (GALLERY-3D-1, photos.css): the carved frame of Studio as the canvas's own border, `make_lamp` above it by CSS anchors,
+  the others as small framed pictures, its name on an enamel plate. Cropping, hiding, cutting out and reading take the frame away, because places on the photo are counted from its edge.
+- An entry of the Calendar and a reminder have the thing they are about beside them (PLANNED-3D-1, planned-things.mjs, `plan_*` to assets/plan): `thingFor(words)` reads the words in
+  six languages, the first line that fits wins. A funeral, an illness and matters of faith get none, nor does what no line knows: no picture is better than a wrong one. In the week
+  a name comes before its picture: where both do not fit, the picture goes.
 
 ## The first minute (WELCOME-1)
 

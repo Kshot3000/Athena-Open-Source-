@@ -4,6 +4,7 @@
  * holds one event, a change waiting for the owner's yes, or the linked
  * calendars.
  */
+import { showThing } from "./planned-things.mjs";
 import { lossWords } from "./now-reach.mjs";
 import { LOCALE, language } from "./language.mjs";
 import { everyWords, moveAll, ruleKind, simpleRule, untilWords } from "./calendar-repeats.mjs";
@@ -114,7 +115,7 @@ export function createCalendarView(root, host) {
         const high = Math.max(long / 60 * HOUR_PX - 3, 25), seen = Math.min(high, room / 60 * HOUR_PX);
         block.style.top = `${from / 60 * HOUR_PX}px`; block.style.height = `${high}px`; block.style.left = `calc(${left * 100}% + 3px)`; block.style.width = `calc(${width * 100}% - ${edge ? 10 : 6}px)`; if (long < 45) block.dataset.short = "true"; if (of > 1) block.dataset.lanes = String(of);
         // The words keep to the part that nothing lies on.
-        block.dataset.seen = String(seen); block.style.setProperty("--under", `${high - seen}px`); return block;
+        block.dataset.seen = String(seen); if (block.dataset.thing) block.dataset.thing = seen >= 100 ? "large" : seen >= 50 ? "middle" : "small"; block.style.setProperty("--under", `${high - seen}px`); return block;
       }));
       if (sameDay(day, here)) { const line = make("div", "cal-now"); line.style.top = `${(here.getHours() * 60 + here.getMinutes()) / 60 * HOUR_PX}px`; line.setAttribute("aria-hidden", "true"); column.append(line); }
       return column;
@@ -140,6 +141,8 @@ export function createCalendarView(root, host) {
     const line = parseFloat(getComputedStyle(blocks.find(block => block.checkVisibility()) ?? blocks[0]).lineHeight) || 18;
     for (const block of blocks) {
       const lines = Math.max(1, Math.floor((Number(block.dataset.seen) - 8) / line)); block.style.setProperty("--lines", String(lines)); block.toggleAttribute("data-one", lines === 1);
+      // A name that no longer fits beside its picture comes first.
+      if (/^(?:small|cut)$/.test(block.dataset.thing)) { const name = block.querySelector("strong"); block.dataset.thing = "small"; if (name.scrollWidth > name.clientWidth) block.dataset.thing = "cut"; }
     }
   }
   document.defaultView.addEventListener("resize", () => { if (root.open) wholeLines(); });
@@ -160,7 +163,7 @@ export function createCalendarView(root, host) {
   function pill(event, timed = false) {
     const node = button("", () => look(event), "cal-event"); node.style.setProperty("--of", event.source === "own" ? "#62e5ff" : sound(event.color)); if (event.end <= now()) node.dataset.over = "true";
     node.append(own(make("strong", "", event.title))); if (timed) node.append(make("span", "", inShort(timeWords(event)))); if (timed && event.place) node.append(own(make("span", "", event.place)));
-    node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); return node;
+    node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); showThing(node, event.title); return node;
   }
   // CAL-SHARED-1: entries that share an hour stand beside or over each other, and a narrow or short one has no room for all its words.
   // Under the mouse or the keyboard's focus the whole name and time stand above it, without covering its neighbour.
@@ -193,7 +196,7 @@ export function createCalendarView(root, host) {
 
   function look(event) {
     show({ event, draw() {
-      const box = make("section", "cal-sheet"), actions = make("div", "pulse-actions"), fixed = fixedReason(event);
+      const box = make("section", "cal-sheet"), actions = make("div", "pulse-actions"), fixed = fixedReason(event); showThing(box, event.title);
       box.append(own(make("h3", "", event.title)), make("p", "cal-when", `${sentence(dayName(event.start, now()))}, ${timeWords(event)}`)); if (event.every) box.append(make("p", "cal-every", repeating(event))); if (event.place) box.append(own(make("p", "", event.place)));
       box.append(make("p", "cal-where", event.source === "own" ? "Athena's own calendar, on this device" : event.calendar));
       if (fixed) box.append(make("p", "pulse-note", fixed));
