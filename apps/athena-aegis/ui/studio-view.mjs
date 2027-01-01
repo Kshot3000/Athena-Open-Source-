@@ -109,11 +109,14 @@ export function createStudio(root, host) {
     if (mine !== job) { letGo([made.id]); return null; }
     return made;
   }
+  const fresh = new Set();
   function drawPicture() {
     const main = make("div", "studio-canvas"), piece = work.pieces[at];
-    if (piece.state === "done") { main.append(faceNode(piece, work.kind === "scene" ? work.title : piece.words)); return main; }
+    // STAGE-3D-1: a picture hangs in a frame, a film runs between two curtains. They draw back once, when it is new.
+    const film = work.kind === "video" || !!piece.film; main.dataset.on = film ? "film" : "wall";
+    if (piece.state === "done") { main.append(faceNode(piece, work.kind === "scene" ? work.title : piece.words)); if (film && fresh.delete(piece.id)) main.dataset.fresh = ""; return main; }
     const face = make("canvas", "studio-forming"); face.setAttribute("aria-hidden", "true"); main.dataset.shape = piece.shape;
-    main.append(face); if (piece.state !== "writing") main.append(waiting(piece)); else main.append(make("i", "studio-brush"));
+    const frame = make("div", "studio-hung"); frame.append(face); main.append(frame); if (piece.state !== "writing") main.append(waiting(piece)); else main.append(make("i", "studio-brush"));
     return main;
   }
 
@@ -212,7 +215,7 @@ export function createStudio(root, host) {
     root.dataset.kind = work?.kind ?? "none"; root.dataset.any = String(works.length > 0); root.toggleAttribute("data-show", showing); root.toggleAttribute("data-busy", busy);
     ui.list.replaceChildren(...works.map(w => {
       const row = make("li"), open = button("", () => { if (busy) { say("Let her finish this one, or press Stop.", "error"); return; } stopTalk(); work = w; at = 0; root.removeAttribute("data-browse"); say(""); render(); }, "pulse-story");
-      open.setAttribute("aria-pressed", String(w === work)); open.append(make("strong", "", w.title || w.brief), make("small", "", KINDS[w.kind].name)); row.append(open); return row;
+      open.setAttribute("aria-pressed", String(w === work)); open.dataset.kind = w.kind; open.append(make("strong", "", w.title || w.brief), make("small", "", KINDS[w.kind].name)); row.append(open); return row;
     }));
     ui.none.hidden = works.length > 0;
     const scroll = ui.stage.querySelector(".studio-paper")?.scrollTop ?? 0;
@@ -388,14 +391,14 @@ export function createStudio(root, host) {
       piece.state = "writing"; render();
       if (!piece.words || piece.change && !piece.planned) { const list = await plot(piece, mine); if (mine !== job || list === null) return; piece.words = list; piece.planned = true; renderSide(); }
       const made = await construct(piece, mine); if (!made) return;
-      delete piece.planned; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
+      delete piece.planned; fresh.add(made.id); Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     }
     if (painted(work.kind)) {
       const film = work.kind === "video"; piece.state = "writing"; render();
       if (!piece.words) { say("Imagining it…"); piece.words = await describe(piece.scene ? `${piece.scene} ${work.brief}`.slice(0, PICTURE_LIMITS.words) : work.brief, mine, film ? videoPrompt(work.brief, piece.scene) : undefined); if (mine !== job) return; renderSide(); }
       // A change is told to the painter alone, beside the picture it is made from.
       const made = await paint({ words: piece.from ? piece.change : piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine, film); if (!made) return;
-      delete piece.from; delete piece.scene; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
+      delete piece.from; delete piece.scene; fresh.add(made.id); Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     } else if (work.kind === "sheet") {
       const before = had ? pieceText(piece) : ""; piece.state = "writing"; leftBlank = usual = false; render();
       const given = had || change || sources.get(work.id) ? null : givenSheet(work.brief);
