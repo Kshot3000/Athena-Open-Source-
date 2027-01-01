@@ -361,7 +361,8 @@ export function createSheetView(root, host) {
       if (spoken && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it|the last (?:one|change)))?\W*$/i.test(content)) { const many = spoken; await change("undoMany", many); opened = true; await there(); return { say: "Taken back." }; }
       const talked = await ordered(content) ?? await found(content); if (talked) return talked;
       const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null; if (all.cut && !wish.title && !wish.sure) return { say: "This sheet is too long for me to read all of it, so I would get that wrong. Add up and Average on the page take in every row." };
-      if (wish.chart) return wish; opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); return { say: wish.say }; } if (!wish.steps?.length) return { say: wish.say };
+      if (wish.chart) return { ...wish, chart: wish.chart.split("\n").slice(0, 80).join("\n") }; // A chart draws the first 60 and says so.
+      opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); return { say: wish.say }; } if (!wish.steps?.length) return { say: wish.say };
       if (await change("steps", wish.steps) === null) return { say: "That did not work here. Nothing was changed." }; spoken = wish.steps.length;
       const at = wish.steps.find(([what]) => what === "write"); if (at) choose({ row: at[1], column: at[2] }); if (!all.cells.length) void fit().then(() => { spoken = wish.steps.length + 1; }); return { say: wish.say };
     },
