@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const css = await readFile(new URL("../ui/access.css", import.meta.url), "utf8");
+const css = await readFile(new URL("../ui/contrast.css", import.meta.url), "utf8");
 const white = css.split("\n").find(line => line.includes(":is(p,small,span"));
 
 test("the rule for white words keeps its exceptions in :where(), which weighs nothing", () => {

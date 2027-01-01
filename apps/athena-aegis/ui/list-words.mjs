@@ -26,8 +26,15 @@ function stem(word) {
 // "Bake" and "baking" both end as "bak".
 const bare = word => word.length > 3 && word.endsWith("e") ? word.slice(0, -1) : word;
 
+const stemsOf = text => String(text ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’]/g, "'").split(/[^\p{L}\p{N}']+/u).map(word => word.replace(/^'+|'s$|'+$/g, "")).filter(word => word && !SMALL.has(word)).map(word => bare(stem(word)));
+// The same things stand on the lists from one question to the next.
+const known = new Map();
 /** The words that say something, in the form that is the same for all of them. */
-export const stems = text => String(text ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’]/g, "'").split(/[^\p{L}\p{N}']+/u).map(word => word.replace(/^'+|'s$|'+$/g, "")).filter(word => word && !SMALL.has(word)).map(word => bare(stem(word)));
+export function stems(text) {
+  const said = String(text ?? ""); let words = known.get(said);
+  if (!words) { words = stemsOf(said); if (said.length < 200) { if (known.size > 6000) known.clear(); known.set(said, words); } }
+  return [...words];
+}
 export const sameThing = (a, b) => { const x = stems(a), y = stems(b); return x.length ? x.join(" ") === y.join(" ") : flat(a).toLowerCase() === flat(b).toLowerCase(); };
 const AMOUNT = /^(?:and (?:a )?(?:half|quarter|third) (?:of )?|[\d.,/\u00bc-\u00be\u2150-\u215e\u2013-]+ ?|(?:a|an|one|two|three|four|five|six|half) |(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|bunch(?:es)?|dozen|couple|pinch|sticks?|large|small|medium|big)\b\.? ?|of )+(?=\p{L})/iu;
 /** What it is, without how much: "100 g bacon" and "two packs of bacon" are bacon. */

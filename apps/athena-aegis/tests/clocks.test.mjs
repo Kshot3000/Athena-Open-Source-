@@ -96,5 +96,5 @@ test("CLOCK-3D-1 and CODE-3D-1: each picture is made, used and light, and the or
   const { readFileSync, readdirSync, statSync } = await import("node:fs"), at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), made = read("release/abilities/pieces.py");
   for (const [folder, sheet] of [["clock", "ui/clocks.css"], ["code", "ui/qr.css"]]) for (const file of readdirSync(at(`ui/assets/${folder}`))) { assert.ok(read(sheet).includes(`./assets/${folder}/${file}`), file); assert.ok(made.includes(`def ${folder}_${file.replace(".webp", "")}()`), file); assert.ok(statSync(at(`ui/assets/${folder}/${file}`)).size < 8000, file); }
   for (const kind of ["wifi", "link", "phone", "contact", "text"]) assert.ok(read("ui/qr.css").includes(`[data-qr-kind=${kind}] {--thing:`), kind);
-  assert.match(read("ui/access.css"), /body button:not\(\.oly-orb,\.oly-touch,/);
+  assert.match(read("ui/contrast.css"), /body button:not\(\.oly-orb,\.oly-touch,/);
 });

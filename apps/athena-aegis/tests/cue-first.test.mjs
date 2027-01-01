@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calendarAsk } from "../ui/calendar-asks.mjs";
+import { cuedBills } from "../ui/bills-real.mjs";
 import { cuedCards } from "../ui/cards-source.mjs";
 import { cuedCoding } from "../ui/coding-source.mjs";
 import { cuedCollages } from "../ui/collage-source.mjs";
@@ -19,7 +20,7 @@ import { COUNTS, LOG, PAID } from "../ui/track-words.mjs";
 import { lostSentences } from "./pattern-samples.mjs";
 
 for (const [name, pairs] of [["settings", cued()], ["home skies", cuedSkies()], ["photo changes", cuedPhotos()], ["hiding faces", cuedFaces()],
-  ["cutting out", cuedCuts()], ["jigsaws", cuedJigsaws()], ["collages", cuedCollages()], ["coding blocks", cuedCoding()], ["greeting cards", cuedCards()], ["the kids' corner", cuedKids()], ["the end of the music", cuedEnds()]]) test(`no sentence about ${name} is lost by the first look`, () => {
+  ["cutting out", cuedCuts()], ["jigsaws", cuedJigsaws()], ["collages", cuedCollages()], ["coding blocks", cuedCoding()], ["greeting cards", cuedCards()], ["the kids' corner", cuedKids()], ["the end of the music", cuedEnds()], ["bills", cuedBills()]]) test(`no sentence about ${name} is lost by the first look`, () => {
   const { lost, matched, silent } = lostSentences(pairs);
   assert.deepEqual(lost, []); assert.ok(matched > pairs.length * 20, `${matched} sentences from ${pairs.length} patterns`); assert.equal(silent, 0, "every pattern was tried");
 });

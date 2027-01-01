@@ -50,9 +50,9 @@
 .access-row:has([aria-checked=true]) .access-pic[data-shows=contrast] {border:2px solid #fff;background:#000}
 .access-row:has([aria-checked=true]) .access-pic[data-shows=contrast] i {background:#fff}
 .access-pic[data-shows=motion] {place-items:center;background:radial-gradient(circle,#8fe0ff 0,#2c74c8 calc(var(--a-u)*.45),transparent calc(var(--a-u)*.6)) var(--a-night)}
-.access-pic[data-shows=motion] b {position:relative;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid var(--a-line-strong);border-radius:50%;animation:access-round 9s linear infinite paused}
+.access-pic[data-shows=motion] b {position:relative;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid var(--a-line-strong);border-radius:50%;animation:access-round 9s linear infinite var(--goes,paused)}
 .access-pic[data-shows=motion] i {position:absolute;top:calc(var(--a-u)*-.2);left:50%;width:calc(var(--a-u)*.4);height:calc(var(--a-u)*.4);margin-left:calc(var(--a-u)*-.2);border-radius:50%;background:var(--a-gold)}
-:root[data-motion=running] .access-pic[data-shows=motion] b {animation-play-state:running}
+:root[data-motion=running] .access-pic[data-shows=motion] {--goes:running}
 @keyframes access-round {from {rotate:35deg} to {rotate:395deg}}
 /* The keys, drawn as keys, at the end of what they do. */
 .access-keys {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--a-gap-3)}
@@ -75,32 +75,6 @@
 @media (max-width:700px) {.access-keys {grid-template-columns:minmax(0,1fr)}}
 @media (forced-colors:active) {.access-dialog button[role=switch] i {background:ButtonText}}
 
-/* High contrast: white words, solid panels, clear edges. Colour that carries
-   meaning on a chart, a board or the globe is left alone. White paper that
-   somebody writes or prints on, a cell they colored and a playing card keep
-   their dark ink: they are in the list of the rule below. :where() keeps that
-   list from outweighing the rule for pressed buttons. */
-:root[data-contrast=more] {--muted:#fff;--text:#fff;--line:#fff}
-:root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(:where(svg *,.sol-face *,.law-mini,.law-mini *,.who-face,.studio-slide *,.oly-glyph,.skip-link,:disabled,:is(.studio-paper,.books[data-page=light] .books-words,.docx-page,.pdf-pad,.sb-head,.sht-cell[style*=background-color]) :not(button,button *))) {color:#fff!important;text-shadow:none}
-/* All words are white here, so what she has said is underlined instead. */
-:root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
-:root[data-contrast=more] ::highlight(read-along),:root[data-contrast=more] ::highlight(read-along-book) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}
-:root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
-:root[data-contrast=more] body button:not(.oly-orb,.oly-touch,.menu-backdrop,.music-mood,.music-scenes *,[role=switch]):not(:disabled) {background:#06101d}
-:root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
-/* A page's main button is gold without an edge; on black it needs one, and a yellow one says that it is the main one. */
-:root[data-contrast=more] body dialog:is(.pulse,.world) button:is([class*=-gold],[type=submit],.cook-next,.room-go,.workout-start,.jobs-main):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}
-/* A button that shows a color keeps it, or the chosen color could not be seen. */
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-current=page],[aria-selected=true],[aria-checked=true]):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) {background:#ffe08a!important;color:#000!important}
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-current=page],[aria-selected=true],[aria-checked=true]):not(.access-dialog *):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) :is(span,small,strong,b,time):not(:where(.studio-slide *)) {color:#000!important}
-/* Ask, once there is something to ask. */
-:root[data-contrast=more] body .oly-ask #send-button:not(:disabled) {background:#ffe08a!important;color:#000!important}
-:root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}
-:root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
-/* A plate with round corners round her words; what the owner said has its own bubble. */
-:root[data-contrast=more] body .message {border-radius:calc(14*var(--a-px));box-shadow:0 0 0 calc(12*var(--a-px)) #040a13}:root[data-contrast=more] body :is(.message-user,.sent-soon) {background:none;box-shadow:none}
-:root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}
-:root[data-contrast=more] body ::placeholder {color:#e6e6e6;opacity:1}
 /* ANYWHERE-1, ANYWHERE-LOOK-1: the keys come first, drawn as keys that go down
    with the real ones. Below them a drawing shows what they do. */
 .quick-plate {display:grid;justify-items:center;gap:var(--a-gap-3);margin:var(--a-gap-3) 0 0;padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);text-align:center}

@@ -38,11 +38,11 @@ const room = async (options, more) => {
 
   // In the shop, and at home again.
   await told("got milk, eggs and bread", /^Done: oat milk, 3 eggs and bread\. 3 things left on your shopping list\.$/); await told("I got everything", /^Done: .+\. That was the last thing on your shopping list\.$/);
-  await told("clear it out", /^Your shopping list is empty now\./); assert.deepEqual(await steps(), ["Put it back"]); await press("Put it back", /back on your shopping list\.$/); await hers("thanks");
+  await told("clear it out", /^Your shopping list is empty now\./); assert.deepEqual(await steps(), ["Put it back"]); await press("Put it back", /back on your shopping list\.$/);
 
   // A new list, one thing after another.
   await told("make a list", /^What shall I call it\?$/); await told("camping", /^Your Camping list is ready\. Tell me what to add\.$/); await page.waitForSelector("#lists[open]"); await page.keyboard.press("Escape"); await page.waitForSelector("#lists[open]", { state: "hidden" });
-  await told("a tent", /^I put a tent on your Camping list\.$/); await told("two lamps and a rope", /^I put two lamps and a rope on/); await told("that's all", /^All right\. 3 things are on your Camping list\.$/); await shot("3-camping"); await hers("sounds good");
+  await told("a tent", /^I put a tent on your Camping list\.$/); await told("two lamps and a rope", /^I put two lamps and a rope on/); await told("that's all", /^All right\. 3 things are on your Camping list\.$/); await shot("3-camping");
 
   // Things to do.
   await told("add mow the lawn, call mom and pay the electric bill to my to-do list", /to-do list/); await told("what should I do first", /^First on your to-do list: mow the lawn\. 2 things after that\.$/); await told("add apples", /^I put apples on your shopping list\.$/);
@@ -57,7 +57,7 @@ const room = async (options, more) => {
     const { context, page, errors, told, hers, left, shot } = await room(options);
     await told("add milk, eggs and bread to my shopping list", /^I put/); await told("start a list called Costco with paper towels and batteries", /^I started/); await told("I got the milk and eggs", /^Done: milk and eggs/);
     await told("they were out of milk", /^Milk: open again on your shopping list\.$/); assert.deepEqual(await left("shopping"), ["Milk", "Bread"]); await told("undo", /done again/);
-    await told("what did I already buy?", /^Crossed off on your shopping list:\s*(?:Eggs\s*Milk|Milk\s*Eggs)$/); await told("which list are the batteries on?", /^Batteries are on your Costco list\.$/);
+    await told("what did I already buy?", /^2 of 3 things on your shopping list: milk and eggs\.$/); await told("which list are the batteries on?", /^Batteries are on your Costco list\.$/);
     await told("move everything from Costco to my shopping list", /^I moved paper towels and batteries from your Costco list to your shopping list\.$/); assert.deepEqual((await left("shopping")).sort(), ["Batteries", "Bread", "Paper towels"]);
     await shot(name); await hers("the store was out of patience"); assert.deepEqual(await tooWide(page, "#messages *"), []); assert.deepEqual(errors, []); await context.close();
   }

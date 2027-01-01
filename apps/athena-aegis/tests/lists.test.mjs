@@ -223,3 +223,13 @@ test("a word alone and a chore after it are two things, two things done to the t
   assert.deepEqual(splitItems("laundry, groceries and call mom"), ["laundry", "groceries", "call mom"]);
   assert.deepEqual(splitItems("call mom, wash and dry the towels"), ["call mom", "wash and dry the towels"]); assert.deepEqual(splitItems("clean and vacuum the car"), ["clean and vacuum the car"]);
 });
+
+test("LISTS-QUICK-1: what stands on which list stays right through every change, and nobody can change it from outside", () => {
+  const { book } = desk(), trip = book.start("Camping trip", ["tent", "lamp", "stove"]).list, texts = list => book.things(list).map(each => each.text);
+  book.add(SHOPPING, ["milk", "bread"]); book.add(trip, ["rope"]); assert.deepEqual(texts(trip), ["Tent", "Lamp", "Stove", "Rope"]);
+  const [tent, , stove] = book.things(trip); book.place([stove.id], { before: tent.id }); assert.deepEqual(texts(trip), ["Stove", "Tent", "Lamp", "Rope"]);
+  book.things(trip).pop(); assert.equal(book.things(trip).length, 4);
+  book.remove([tent.id]); assert.deepEqual(texts(trip), ["Stove", "Lamp", "Rope"]); book.undo(); assert.equal(book.things(trip).length, 4);
+  assert.deepEqual(book.names().map(({ id, left, done }) => [id, left, done]), [[SHOPPING, 2, 0], [TODO, 0, 0], [trip, 4, 0]]);
+  const words = stems("Two bottles of milk"); words.push("x"); assert.ok(!stems("Two bottles of milk").includes("x"));
+});
