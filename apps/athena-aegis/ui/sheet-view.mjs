@@ -7,6 +7,7 @@
 import { KEEP_BYTES, LAST_COLUMN, LAST_ROW, MOST_BYTES, READY, bareName, between, columnName, createAxis, decodeText, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, toCommas, wantsCell } from "./sheet-logic.mjs";
 
 import { openDesk } from "./sheet-desk.mjs";
+import { CANT, WAYS, findWish, sortSaid, sortWish } from "./sheet-sort.mjs";
 import { sheetTalk } from "./sheet-talk.mjs";
 
 export const SHEET_KEY = "athena.sheet.v1";
@@ -20,8 +21,12 @@ const tobase = bytes => { let text = ""; for (let at = 0; at < bytes.length; at 
 export function createSheetView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-sht]")].map(node => [node.dataset.sht, node])), make = (tag, name) => { const node = document.createElement(tag); if (name) node.className = name; return node; };
   const pen = make("canvas").getContext("2d"), inner = make("div", "sht-inner"), bands = Object.fromEntries(["top", "side", "corner"].map(name => { const node = make("div", `sht-band sht-${name}`); inner.append(node); return [name, node]; })), handle = make("i", "sht-handle"), cellBox = make("input", "sht-in"); ui.stage.append(inner);
-  cellBox.autocomplete = "off"; cellBox.spellcheck = false; cellBox.setAttribute("aria-label", "What stands in this cell");
+  // What stands in the cells is the owner's own: a column named "Date" is not called "Datum" in the German app.
+  inner.translate = false;
+  cellBox.autocomplete = "off"; cellBox.spellcheck = false; cellBox.setAttribute("aria-label", host.translate("What stands in this cell"));
   let desk = null, page = null, name = "", opened = false, changed = false, tooBig = false, before = null, last = null, asking = false, goal = null, stamp = 0, frame = 0, keeping = 0, counting = 0, saying = 0, saving = false, waiting = 0, panel = "";
+  // SHEET-SORT-1: the table around the chosen cell, the column it is sorted by, whether its top line stays (when the owner said so), and what was sorted or looked for last.
+  let table = null, by = null, topped = null, lastSort = null, lastFind = "", typing = 0;
   let from = { row: 1, column: 1 }, to = from, edit = null, drag = null, spoken = 0, ready = { area: "", copy: null };
   let k = 1, headW = 46, headH = 28, rowAxis, columnAxis, frozen = { rows: 0, columns: 0 }, merges = [], used = { rows: 0, columns: 0 }, wish = { rows: 0, columns: 0 }, seenRows = [], seenColumns = [], tabsNow = "";
   const nodes = new Map(), PLAIN = Object.freeze({ text: "", content: "", kind: "", money: false, style: Object.freeze({ size: 12, color: "", fill: "", align: "general", format: "general" }) }), range = () => { let area = between(from, to); for (let again = true; again;) { again = false; for (const one of merges) { const end = { bottom: one.row + one.height - 1, right: one.column + one.width - 1 }; if (one.row <= area.bottom && end.bottom >= area.top && one.column <= area.right && end.right >= area.left && (one.row < area.top || one.column < area.left || end.bottom > area.bottom || end.right > area.right)) { area = { top: Math.min(area.top, one.row), left: Math.min(area.left, one.column), bottom: Math.max(area.bottom, end.bottom), right: Math.max(area.right, end.right) }; again = true; } } } return area; };
@@ -93,13 +98,13 @@ export function createSheetView(root, host) {
     const area = range(), one = rangeName(area); if (ui.name.textContent !== one) ui.name.textContent = one; if (!edit) { const { content: text } = cellFacts(from.row, from.column); if (ui.bar.value !== text) ui.bar.value = text; } root.dataset.writing = String(!!edit);
     const { style } = cellFacts(from.row, from.column); ui.bold.setAttribute("aria-pressed", String(!!style.bold)); ui.italic.setAttribute("aria-pressed", String(!!style.italic)); ui.money.setAttribute("aria-pressed", String(cellFacts(from.row, from.column).money)); ui.percent.setAttribute("aria-pressed", String(/%/.test(style.format)));
     ui.undo.disabled = !page.canUndo; ui.redo.disabled = !page.canRedo; ui.fill.disabled = area.top === area.bottom && area.top === 1; for (const node of ui.fills.children) node.setAttribute("aria-pressed", String((node.dataset.fill || "") === (style.fill || "").toUpperCase()));
-    for (const [node, name] of [[ui.colors, "fills"], [ui.lines, "parts"]]) { node.setAttribute("aria-expanded", String(panel === name)); ui[name].hidden = panel !== name; } ui.freeze.setAttribute("aria-pressed", String(frozen.rows > 0)); ui.title.textContent = name;
+    for (const [node, name] of [[ui.colors, "fills"], [ui.lines, "parts"], [ui.order, "sorts"], [ui.seek, "finds"]]) { node.setAttribute("aria-expanded", String(panel === name)); ui[name].hidden = panel !== name; } ui.freeze.setAttribute("aria-pressed", String(frozen.rows > 0)); ui.title.textContent = name;
     ui.now.textContent = `${one}${area.top === area.bottom && area.left === area.right ? `: ${cellFacts(from.row, from.column).text || host.translate("empty")}` : ""}`; facts(area);
   }
   function facts(area) {
     const name = `${page.sheet} ${rangeName(area)}`; clearTimeout(counting); if (ready.area !== name) { ready = { area: name, copy: null }; ui.facts.textContent = ""; } if (drag) return;
     counting = setTimeout(async () => {
-      const mine = desk; if (!mine) return; let got; try { got = (await mine.ask("facts", [area])).value; } catch (error) { if (desk === mine) broke(error); return; } if (desk !== mine || ready.area !== name) return; ready.copy = got.copy;
+      const mine = desk; if (!mine) return; if (panel === "sorts") void aboutTable(); let got; try { got = (await mine.ask("facts", [area])).value; } catch (error) { if (desk === mine) broke(error); return; } if (desk !== mine || ready.area !== name) return; ready.copy = got.copy;
       const dates = /[dmy]/i.test(cellFacts(area.top, area.left).style.format.replace(/"[^"]*"|\[[^\]]*\]|general/gi, ""));
       ui.facts.textContent = !got.filled ? "" : got.count && !dates ? [["Sum", got.sum], ["Average", got.average], ["Cells", got.count]].map(([word, value]) => `${host.translate(word)} ${value}`).join("   ") : `${host.translate("Cells")} ${got.filled}`;
     }, 140);
@@ -116,6 +121,35 @@ export function createSheetView(root, host) {
   }
   const act = async (what, ...args) => { settle(); return change(what, ...args); };
 
+  /* SHEET-SORT-1: rows in order, and words found. */
+  const placeOf = one => one && `${page.sheet} ${one.top} ${one.left}`;
+  /** What the buttons for sorting say: the columns of the table around the chosen cell, and the two ways of the one that counts. */
+  async function aboutTable() {
+    const mine = desk, { row, column } = from; let got; try { got = (await mine.ask("table", [row, column, null])).value; if (got && topped?.at === placeOf(got) && topped.named !== got.named) got = (await mine.ask("table", [row, column, topped.named])).value; } catch (error) { if (desk === mine) broke(error); return; }
+    if (desk !== mine || from.row !== row || from.column !== column) return; const moved = !table || !got || by.at >= got.names.length || placeOf(got) !== placeOf(table) || by?.chosen !== column; table = got; if (moved) by = { chosen: column, at: got ? Math.max(0, Math.min(got.names.length - 1, column - got.left)) : 0 }; drawSort();
+  }
+  function drawSort() {
+    const can = !!table && table.last > table.first, [up, down] = WAYS[table?.kinds[by.at] ?? ""], names = (table?.names ?? []).map((name, at) => table.named && name !== columnName(table.left + at) ? name : host.translate(`Column ${columnName(table.left + at)}`)), sign = names.join("\n");
+    if (ui.sortby.dataset.sign !== sign) { ui.sortby.dataset.sign = sign; ui.sortby.replaceChildren(...names.map((name, at) => { const node = make("option"); node.value = at; node.textContent = name.slice(0, 40); node.translate = false; return node; })); } ui.sortby.value = by?.at ?? "";
+    for (const node of [ui.sortby, ui.sortup, ui.sortdown]) node.disabled = !can; ui.sorthead.disabled = !table || table.bottom === table.top; ui.sorthead.setAttribute("aria-pressed", String(!!table?.named)); if (ui.sortup.textContent !== up) ui.sortup.textContent = up; if (ui.sortdown.textContent !== down) ui.sortdown.textContent = down;
+  }
+  /** @param wish for the worker  @returns what it did, or null when the engine broke */
+  async function sort(wish) { if (used.rows > 3000) say("Sorting…", "", true); const did = await act("sort", wish); if (!did) return null; if (did.table && !did.why) lastSort = { row: did.table.top, column: did.table.left, named: did.table.named, sheet: page.sheet, keys: did.keys }; return did; }
+  async function sortBy(down) {
+    if (!table) return; settle(); const did = await sort({ row: table.head, column: table.left, named: table.named, keys: [{ at: by.at, down }] }); if (!did) return;
+    say(did.why || did.miss ? CANT[did.why ?? "table"] : did.same ? "It is in that order already." : did.elsewhere ? "Sorted. A formula outside the table points to one of its rows, so check that one." : "Sorted. Undo brings the old order back.", "", !!(did.why || did.elsewhere)); bring(table.head, from.column);
+  }
+  /** Goes to the next place where the words stand, after the chosen cell. @param way 1, -1 back, 0 from here on */
+  async function seek(words, way = 1, start = false) {
+    const mine = desk; let got; try { got = (await mine.ask("find", [words, start])).value; } catch (error) { if (desk === mine) broke(error); return null; } if (desk !== mine) return null; const { here } = got, after = ([row, column]) => row - from.row || column - from.column;
+    let at = way < 0 ? here.findLastIndex(one => after(one) < 0) : here.findIndex(one => way ? after(one) > 0 : after(one) >= 0); if (at < 0) at = way < 0 ? here.length - 1 : 0; if (here.length) choose({ row: here[at][0], column: here[at][1] }); return { ...got, at };
+  }
+  async function look4(way) {
+    const words = ui.seekbox.value.trim(); ui.found.textContent = ""; if (!words) return; settle(); const got = await seek(words, way); if (!got || ui.seekbox.value.trim() !== words) return;
+    ui.found.textContent = got.here.length ? `${got.at + 1} / ${got.here.length}` : got.others.length ? `${host.translate("Only on another sheet:")} ${got.others.map(({ name }) => name).join(", ")}` : host.translate("Not in this sheet");
+  }
+  function openFind() { settle(); panel = "finds"; around(); later(); ui.seekbox.focus({ preventScroll: true }); ui.seekbox.select(); }
+
   /* Kept on this device, so that closing Athena loses nothing. As an Excel file, which later versions read too. */
   async function keep() {
     clearTimeout(keeping); keeping = 0; if (!desk || !changed) return; const mine = desk, title = name; let bytes; changed = false; try { bytes = (await mine.ask("save")).value; } catch (error) { if (desk === mine) broke(error); return; } if (desk !== mine) return; last = bytes; if (tooBig) return;
@@ -129,7 +163,7 @@ export function createSheetView(root, host) {
 
   /* Opening. */
   function take(made, title, { quiet = false, start = [1, 1] } = {}) {
-    edit = null; cellBox.remove(); desk?.close(); desk = made; name = title; changed = false; tooBig = false; panel = ""; goal = null; wish = { rows: 0, columns: 0 }; ready = { area: "", copy: null }; tabsNow = ""; from = to = { row: start[0], column: start[1] }; opened = !quiet; for (const node of nodes.values()) node.remove(); nodes.clear(); seenRows = seenColumns = []; ui.stage.scrollTo(0, 0); use(made.first);
+    edit = null; cellBox.remove(); desk?.close(); desk = made; name = title; changed = false; tooBig = false; panel = ""; goal = null; wish = { rows: 0, columns: 0 }; ready = { area: "", copy: null }; tabsNow = ""; table = by = topped = lastSort = null; lastFind = ""; ui.found.textContent = ""; from = to = { row: start[0], column: start[1] }; opened = !quiet; for (const node of nodes.values()) node.remove(); nodes.clear(); seenRows = seenColumns = []; ui.stage.scrollTo(0, 0); use(made.first);
   }
   /** What was open stays until the next one is there, and the first page brings it back while Athena runs. */
   async function begin(how) {
@@ -262,6 +296,8 @@ export function createSheetView(root, host) {
   const BUTTONS = {
     undo, redo, bold: () => toggle("bold"), italic: () => toggle("italic"), sum: () => add("SUM"), average: () => add("AVERAGE"), fill: fillDown, clear,
     money: () => cellFacts(from.row, from.column).money ? act("look", range(), "num_fmt", "general") : act("money", range()), percent: () => act("look", range(), "num_fmt", percent() ? "general" : "0%"),
+    order: () => { settle(); panel = panel === "sorts" ? "" : "sorts"; if (panel) { table = null; void aboutTable(); } around(); later(); }, seek: () => { if (panel === "finds") { panel = ""; around(); later(); } else openFind(); }, seekup: () => look4(-1), seekdown: () => look4(1),
+    sortup: () => sortBy(false), sortdown: () => sortBy(true), sorthead: () => { if (!table) return; topped = { at: placeOf(table), named: !table.named }; void aboutTable(); },
     colors: () => { panel = panel === "fills" ? "" : "fills"; around(); later(); }, lines: () => { panel = panel === "parts" ? "" : "parts"; around(); later(); },
     rowadd: () => { const { top, bottom } = clip(range()); void act("addRows", top, bottom - top + 1); }, columnadd: () => { const { left, right } = clip(range()); void act("addColumns", left, right - left + 1); }, rowdrop: () => { const { top, bottom } = clip(range()); void act("dropRows", top, bottom - top + 1); choose({ row: top, column: from.column }); }, columndrop: () => { const { left, right } = clip(range()); void act("dropColumns", left, right - left + 1); choose({ row: from.row, column: left }); },
     wider: () => size(1.25), narrower: () => size(.8), freeze: () => act("freeze", frozen.rows ? 0 : 1), dropsheet: async () => { if (await act("dropSheet")) { home(); say("The sheet is gone. Undo brings it back."); } },
@@ -272,6 +308,11 @@ export function createSheetView(root, host) {
   for (const [name, press] of Object.entries(BUTTONS)) ui[name]?.addEventListener("click", press); if (!host.ask) ui.ask.hidden = true;
   // A press on a button must not take the box away from the finger before its words are in.
   for (const node of [ui.tools, ui.fills, ui.parts]) node.addEventListener("mousedown", event => event.preventDefault());
+  for (const node of [ui.sorts, ui.finds]) node.addEventListener("mousedown", event => { if (event.target.closest("button")) event.preventDefault(); });
+  ui.sortby.addEventListener("change", () => { by.at = Number(ui.sortby.value); drawSort(); });
+  ui.seekbox.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => void look4(0), 200); });
+  ui.seekbox.addEventListener("keydown", event => { if (event.isComposing) return; if (event.key === "Enter") { event.preventDefault(); clearTimeout(typing); void look4(event.shiftKey ? -1 : 1); } else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); panel = ""; around(); later(); ui.stage.focus({ preventScroll: true }); } });
+  root.addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "f" && page && opened) { event.preventDefault(); openFind(); } });
   for (const [id, label, color] of FILLS) { const node = make("button"); node.type = "button"; node.dataset.fill = color; node.title = label; node.setAttribute("aria-label", label); if (color) node.style.setProperty("--swatch", color); node.addEventListener("click", () => void act("look", range(), "fill.color", color)); ui.fills.append(node); }
   for (const node of ui.ready.querySelectorAll("[data-ready]")) node.addEventListener("click", () => void openReady(node.dataset.ready));
   ui.tabs.addEventListener("click", event => { const node = event.target.closest("button"); if (!node) return; settle(); const at = Number(node.dataset.at); if (at === page.sheet) return rename(node); wish = { rows: 0, columns: 0 }; from = to = { row: 1, column: 1 }; const mine = desk; void mine.ask("show", [at], window_()).then(({ state }) => { if (desk !== mine) return; use(state); home(); }, broke); });
@@ -289,6 +330,25 @@ export function createSheetView(root, host) {
   root.addEventListener("close", () => { settle(); drag = null; void keep(); say(""); });
   new view.ResizeObserver(() => { if (root.open && page && opened) { measure(); later(); } }).observe(ui.stage);
 
+  /** "Sort it by date": @returns {{ say: string } | null} null when it was about something else */
+  async function ordered(content) {
+    let wish = sortWish(content); if (!wish) return null; if (wish.turn) { if (!lastSort || lastSort.sheet !== page.sheet) return null; wish = { ...lastSort, keys: lastSort.keys.map(key => ({ ...key, down: !key.down })) }; }
+    const did = await sort(wish); if (!did) return { say: "That did not work here. Nothing was changed." }; say(""); if (did.why) { opened = true; await there(); return { say: CANT[did.why] }; }
+    if (did.miss) { if (did.miss === "table") return { say: CANT.table }; const list = did.names.length > 1 ? `${did.names.slice(0, -1).join(", ")} and ${did.names.at(-1)}` : did.names[0]; return /^\W*(?:please )?order\b/i.test(content) && did.by.by ? null : (opened = true, await there(), { say: did.by.by ? `There is no column “${did.by.by}” in this sheet. It has ${list}.` : `I see no column with ${{ day: "dates", number: "numbers", words: "words" }[did.by.kind] ?? "that"} in this sheet.` }); }
+    if (!did.same) spoken = 1; opened = true; await there(); choose({ row: did.table.first, column: did.table.left + did.keys[0].at }); bring(did.table.head, did.table.left + did.keys[0].at); return { say: sortSaid(did) };
+  }
+  /** "Find the rent", "go to row 200". */
+  async function found(content) {
+    const wish = findWish(content); if (!wish) return null; const shown = async () => { opened = true; await there(); }, what = async (row, column) => {
+      const near = (await desk.ask("table", [row, column, null])).value, line = (await desk.ask("line", [row])).value; if (!near) return ""; const parts = near.names.flatMap((name, at) => { const text = line[near.left + at - 1]; return !text || near.left + at === column ? [] : [near.named && row >= near.first ? `${name} ${text}` : text]; }); return parts.length ? ` ${parts.join(", ")}.` : "";
+    };
+    if (wish.cell) { const [, letters, row] = /^([A-Z]+)(\d+)$/.exec(wish.cell), column = [...letters].reduce((sum, one) => sum * 26 + one.charCodeAt(0) - 64, 0); if (Number(row) < 1) return null; await shown(); choose(inBounds(Number(row), column)); return { say: `Here is ${wish.cell}.` }; }
+    if (wish.row) { await shown(); const at = inBounds(wish.row, 1); choose(at); return { say: `Here is row ${at.row}.${await what(at.row, 0)}` }; }
+    if (wish.next && !lastFind) return null; const words = wish.next ? lastFind : wish.words, got = await seek(words, wish.next ? 1 : 0, true); if (!got) return null;
+    if (!got.here.length) return got.others.length ? { say: `“${words}” is not on this sheet, but it is on ${got.others.map(({ name }) => `“${name}”`).join(" and ")}.` } : wish.sure ? { say: `I can't find “${words}” in this sheet.` } : null;
+    lastFind = words; await shown(); const [row, column] = got.here[got.at], many = got.here.length; choose({ row, column }); const there_ = (await desk.ask("line", [row])).value[column - 1] || words; return { say: `“${there_.slice(0, 80)}” is in ${columnName(column)}${row}.${await what(row, column)}${many > 1 ? ` That is ${got.at + 1} of ${many}. Say “next” for the next one.` : ""}` };
+  }
+
   const there = async () => { if (!root.open) root.showModal(); show(); };
   return {
     get isOpen() { return root.open; }, /** Whether a sheet is there, open now or kept from the last time. */
@@ -298,8 +358,9 @@ export function createSheetView(root, host) {
     /** SHEET-TALK-1: what was said about the sheet that is open. @returns {{ say: string, chart?: string } | null} */
     async asked(content) {
       for (let at = 0; root.dataset.busy && at < 50; at++) await new Promise(done => setTimeout(done, 100)); if (!desk) await bringBack(); if (!desk || !page) return null; settle();
-      if (spoken && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it|the last (?:one|change)))?\W*$/i.test(content)) { const many = spoken; await change("undoMany", many); return { say: "Taken back." }; }
-      const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null;
+      if (spoken && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it|the last (?:one|change)))?\W*$/i.test(content)) { const many = spoken; await change("undoMany", many); opened = true; await there(); return { say: "Taken back." }; }
+      const talked = await ordered(content) ?? await found(content); if (talked) return talked;
+      const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null; if (all.cut && !wish.title && !wish.sure) return { say: "This sheet is too long for me to read all of it, so I would get that wrong. Add up and Average on the page take in every row." };
       if (wish.chart) return wish; opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); return { say: wish.say }; } if (!wish.steps?.length) return { say: wish.say };
       if (await change("steps", wish.steps) === null) return { say: "That did not work here. Nothing was changed." }; spoken = wish.steps.length;
       const at = wish.steps.find(([what]) => what === "write"); if (at) choose({ row: at[1], column: at[2] }); if (!all.cells.length) void fit().then(() => { spoken = wish.steps.length + 1; }); return { say: wish.say };

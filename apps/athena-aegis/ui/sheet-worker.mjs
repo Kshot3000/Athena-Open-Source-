@@ -6,7 +6,10 @@
  */
 import { createBook } from "./sheet-engine.mjs";
 import { LAST_COLUMN, LAST_ROW, READY, asWritten, parseRows, sumPlan, toTabs } from "./sheet-logic.mjs";
+import { planSort } from "./sheet-sort.mjs";
 
+/** So much is read for what is said about a sheet: what is longer is not read in part and called the whole. */
+const MOST_ROWS = 20_000, MOST_CELLS = 200_000;
 let book = null, held = null;
 const number = (row, column) => row > 0 && column > 0 && !!book.text(row, column) && book.kind(row, column) === "number";
 const within = area => { const used = book.used(); return { ...area, bottom: Math.min(area.bottom, Math.max(area.top, used.rows)), right: Math.min(area.right, Math.max(area.left, used.columns)) }; };
@@ -23,8 +26,12 @@ const DO = {
   sum(area, what) { const plan = sumPlan(within(area), number); if (plan.length) book.sum(plan, what); return plan; }, fill: (from, to) => book.fill(from, to), widths: list => { for (const [left, right, width] of list) book.setWidth(left, right, width); },
   addRows: (row, count) => book.addRows(row, count), addColumns: (column, count) => book.addColumns(column, count), dropRows: (row, count) => book.dropRows(row, count), dropColumns: (column, count) => book.dropColumns(column, count), freeze: rows => book.freeze(rows),
   undo: () => book.undo(), redo: () => book.redo(), edge: (row, column, key) => book.edge(row, column, key), rows: () => book.rows(), grids: () => book.grids(), save: () => book.toXlsx(),
-  /** The whole sheet for what is said about it, and what that changes, one small step after the other. */
-  all() { const used = book.used(), grid = of => Array.from({ length: Math.min(300, used.rows) }, (_, row) => Array.from({ length: Math.min(26, used.columns) }, (_, column) => String(of(row + 1, column + 1) ?? ""))); return { cells: grid((row, column) => book.content(row, column)), texts: grid((row, column) => book.text(row, column)) }; },
+  /** The whole sheet for what is said about it, and what that changes, one small step after the other. `cut` when there is more than can be read at once. */
+  all() { const used = book.used(), columns = Math.min(26, used.columns), rows = Math.min(MOST_ROWS, used.rows, Math.floor(MOST_CELLS / Math.max(1, columns))), texts = book.grid().slice(0, rows).map(line => line.slice(0, columns)); return { cells: texts.map((line, row) => line.map((text, column) => String(book.content(row + 1, column + 1) ?? ""))), texts, cut: rows < used.rows || columns < used.columns }; },
+  // SHEET-SORT-1.
+  table: (row, column, named) => book.table(row, column, named), find: (words, start) => book.find(words, start), line(row) { return (book.grid()[row - 1] ?? []).slice(0, 26); },
+  /** @param wish { keys } as it was said, or { row, column, keys, named } for the table around a cell */
+  sort(wish) { const plan = wish.row ? { table: book.table(wish.row, wish.column, wish.named ?? null), keys: wish.keys } : planSort(wish, book.tables()); if (!plan.table) return plan.miss ? plan : { miss: "table" }; const did = book.sort(plan.table, plan.keys); return { ...plan, ...did }; },
   steps: list => { for (const [what, ...args] of list) DO[what](...args); return list.length; }, undoMany: count => { for (let at = 0; at < count && book.canUndo; at++) book.undo(); return true; },
   /** What the line under the cells says, and the words for the clipboard, which must be there at the moment of copying. */
   facts(area) { const real = within(area), small = (real.bottom - real.top + 1) * (real.right - real.left + 1) <= 20_000, one = area.top === area.bottom && area.left === area.right; return { ...(!one && book.facts(area)), copy: small ? book.copy(real).csv : null }; },
