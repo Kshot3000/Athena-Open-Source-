@@ -28,6 +28,8 @@ const STEPS = [
 ];
 const stepOf = aqi => STEPS.findIndex(([most]) => Math.round(aqi) <= most);
 export const airWord = aqi => STEPS[stepOf(aqi)][1];
+/** AIR-SCALE-1: where a figure stands on the scale, 0 to 1. Every step is as wide as the next, whatever it spans. */
+const onScale = aqi => { const step = stepOf(aqi), from = step ? STEPS[step - 1][0] : 0, to = step < 5 ? STEPS[step][0] : 500; return Math.min(1, (step + Math.min(1, Math.max(0, (aqi - from) / (to - from)))) / STEPS.length); };
 const POLLUTANTS = { pm2_5: "fine particles", pm10: "larger particles, such as dust", ozone: "ozone", nitrogen_dioxide: "nitrogen dioxide", carbon_monoxide: "carbon monoxide", sulphur_dioxide: "sulfur dioxide" };
 
 /** Pollen steps of the US National Allergy Bureau: where moderate, high and very high begin. */
@@ -130,8 +132,9 @@ export function airPicture(w, said = {}) {
     const shown = day && pollenOf(day, plant).length ? day : w.days.find(d => pollenOf(d, plant).length), all = pollenOf(shown, plant), [top] = all;
     return {
       title: "Pollen", big: capital(LEVELS[top.level]), word: true, under: `${top.level ? `${capital(top.id)} pollen` : plant ? `${capital(plant)} pollen` : "Pollen"}, ${shown === w.days[0] ? "today" : weekday(w, shown)}`, way: top.level > 2 ? "down" : top.level < 2 ? "up" : "",
+      scale: { at: (top.level + .5) / LEVELS.length, tone: top.level, steps: LEVELS.length },
       facts: all.slice(0, 4).map(p => [capital(p.id), capital(LEVELS[p.level])]), line: null,
-      days: w.days.flatMap((d, i) => { const [first] = pollenOf(d, plant); return first ? [{ name: name(d, i), value: String(Math.round(first.grains)), word: capital(LEVELS[first.level]), asked: mark(d) }] : []; }),
+      days: w.days.flatMap((d, i) => { const [first] = pollenOf(d, plant); return first ? [{ at: (first.level + 1) / LEVELS.length, tone: first.level, name: name(d, i), value: String(Math.round(first.grains)), word: capital(LEVELS[first.level]), asked: mark(d) }] : []; }),
     };
   }
   const aqi = day?.aqi ?? w.aqi, step = stepOf(aqi);
@@ -139,8 +142,9 @@ export function airPicture(w, said = {}) {
   const care = day ? step : Math.max(step, ...(span(w, {})?.hours ?? []).map(h => stepOf(h.aqi)));
   return {
     title: "Air quality", care: STEPS[care][2], big: String(Math.round(aqi)), word: false, under: `${day?.aqi != null ? `${weekday(w, day)}: ` : ""}${day?.aqi != null ? STEPS[step][1] : capital(STEPS[step][1])}`, way: step > 1 ? "down" : step ? "" : "up",
+    scale: { at: onScale(aqi), tone: step, steps: STEPS.length },
     facts: [...(day?.aqi != null ? [["Right now", String(Math.round(w.aqi))]] : []), ...(w.fine !== null ? [["Fine particles", `${Math.round(w.fine)} µg/m³`]] : []), ...(w.ozone !== null ? [["Ozone", `${Math.round(w.ozone)} µg/m³`]] : [])],
     line: w.hours.length > 1 ? { name: "Air quality index, next 24 hours", values: w.hours.map(h => h.aqi), rest: 0, format: v => String(Math.round(v)), label: i => `${label(i)}, ${airWord(w.hours[i].aqi)}`, ends: ["Now", label(w.hours.length - 1)] } : null,
-    days: w.days.flatMap((d, i) => (d.aqi === null ? [] : [{ name: name(d, i), value: String(Math.round(d.aqi)), word: capital(airWord(d.aqi)), asked: mark(d) }])),
+    days: w.days.flatMap((d, i) => (d.aqi === null ? [] : [{ at: onScale(d.aqi), tone: stepOf(d.aqi), name: name(d, i), value: String(Math.round(d.aqi)), word: capital(airWord(d.aqi)), asked: mark(d) }])),
   };
 }
