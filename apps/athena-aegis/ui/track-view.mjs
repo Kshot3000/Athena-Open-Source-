@@ -5,6 +5,7 @@
  * an entry is a gap, never a zero.
  */
 import { HINTS, NAMES, TRACKED, TRACK_REFUSED, amount, asTable, bySort, cash, charted, chartedName, daily, hours, line, moveTotal, parseTrackRequest, readQuick, refusal, standing, total, urgent, waterTotal } from "./track.mjs";
+import { trackTyped } from "./track-real.mjs";
 import { movedThing, showThing, sortThing, spentThing } from "./planned-things.mjs";
 import { dayStart, moneyOf } from "./track-words.mjs";
 
@@ -152,7 +153,7 @@ export function createTrackView(root, host) {
     event.preventDefault(); const input = kind === "journal" ? ui.page : ui.quick, said = input.value.trim(); if (!said) return;
     // "Set a grocery budget of 400 a month" is no expense.
     const asked = kind === "money" && parseTrackRequest(said, now()); if (asked?.do === "limit") { if (setBudget(asked)) input.value = ""; render(); return; }
-    const rows = readQuick(kind, said, now()); if (!rows) { say(`She can't read that. Write it like “${TYPE[kind]}”.`, { tone: "error" }); return; } if (refused(rows)) return;
+    const rows = trackTyped(kind, said, book(), now()) ?? readQuick(kind, said, now()); if (!rows) { say(`She can't read that. Write it like “${TYPE[kind]}”.`, { tone: "error" }); return; } if (refused(rows)) return;
     const added = book().add(rows); if (!added.length) { say("Her log is full. Take out what you no longer need first.", { tone: "error" }); return; }
     // What named another measure went there, and the page follows it.
     const moved = added[0].kind !== kind; if (moved) { kind = added[0].kind; shown = page(); writing = null; render(); nameInSight(); }
