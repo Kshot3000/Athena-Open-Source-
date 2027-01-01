@@ -834,6 +834,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   shelf in `list-aisles.mjs` needs a scene, a name in `THINGS` (`lists-view.mjs`) and a line in
   `lists.css`. What is ticked becomes a glass marble with a gold star, the same star as in the sky
   beside the list. Reminders has a bell while nothing is set, and a thing for each of its ideas.
+  What Athena remembers is kept by her owl (`memory_owl`): large while there is no note, small
+  beside the first line after that.
 
 ## The first minute (WELCOME-1)
 
