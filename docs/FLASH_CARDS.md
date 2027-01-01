@@ -24,11 +24,21 @@ These sentences are in English for now; her answers come in the app's language. 
 
 ## How it goes
 
-- **Her model writes** twelve cards, or as many as you asked for up to 30. She can be wrong, so the cards are shown to read, change or remove before you learn them. **Add 10 more** writes others.
-- **Ready sets** need no model: 72 phrases in each of twelve languages (the ones of Lessons), the times tables from 2 to 12, and the 50 US state capitals. With a voice for the language on the device, a small speaker says the phrase.
+- **Her model writes** twelve cards, or as many as you asked for up to 30. She reads the Wikipedia article first (below). She can be wrong, so the cards are shown to read, change or remove before you learn them. **Add 10 more** writes others.
+- **Ready sets** need no model: 72 phrases in each of twelve languages (the ones of Lessons), the times tables from 2 to 12, the 50 US state capitals, and in English sixteen lists: the capitals of the world and of each continent, state abbreviations, US presidents, planets, chemical elements, bones, the NATO and Greek alphabets, Morse code and Roman numerals. "Quiz me on the capitals of Europe" opens the list at once. They are in `ui/flash-facts.mjs`, with where each was checked; look at the capitals and the presidents once a year. With a voice for the language on the device, a small speaker says the phrase.
 - **Paste a list**: one card on each line, with a comma, a tab, a semicolon, a dash, a colon, = or | between the sides. What Quizlet, Anki ("Notes in plain text") and spreadsheets copy is read too. Or write your own.
 - **Learning**: look at the card, turn it over, and say **Not yet**, **It was hard** or **I knew it**. Under each stands when the card would come back. A card you did not know returns after a few others. Keys: Space turns it, 1, 2 and 3 answer.
 - Ten new cards of each set begin in a day; **Learn 10 new ones now** goes beyond that.
+
+## She reads first (READ-FIRST-1)
+
+From what her small model remembers, two or three of twelve cards on the French Revolution were wrong. So for a subject she reads the first part of its Wikipedia article and writes from that: the Wikipedia on this device when it is there, else the one on the internet. The line over the cards names the article.
+
+- Only when **Web access** is set to allow, never in a child's profile, and never for a topic with "my" or "our" in it. What is sent is the topic.
+- No internet, no article or more than nine seconds: she writes from what she knows, as before.
+- A figure in an answer must stand in the article, near what the card is about (`bornOut`), and an answer must fit its question (`makesSense`). Other cards are left out, so there can be fewer than you asked for.
+
+`ui/topic-source.mjs` finds the article. Another tool that lets her write about a subject can use it too.
 
 ## Limits
 
