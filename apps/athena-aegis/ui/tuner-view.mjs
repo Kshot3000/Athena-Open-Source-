@@ -24,6 +24,7 @@ export function createTunerView(root, host) {
   // ---- what is tuned ----
   const chooser = list => list.map(each => { const node = button(each.of || !list.some(one => one.of) ? each.name : "Standard", () => choose(each.id)); node.dataset.tuning = each.id; return node; });
   ui.kinds.replaceChildren(...chooser(TUNINGS.filter(each => !each.of)));
+  for (const node of ui.kinds.children) node.style.setProperty("--thing", `url("./assets/sounds/${node.dataset.tuning}.webp")`);
   ui.ways.replaceChildren(...chooser(TUNINGS.filter(each => each.of === "guitar" || each.id === "guitar")));
   function choose(id) {
     tuning = tuningById(id); follow = createFollower(tuning.strings); done.clear(); hush(); heard = null; swing = (tuning.strings ?? []).map(() => 0);

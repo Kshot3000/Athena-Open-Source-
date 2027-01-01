@@ -1633,6 +1633,19 @@ Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
 
+## Instruments and styles (SOUND-3D-1)
+
+- Each instrument in the Tuner stands over its name, and each style of the Beat maker has a thing that stands for it:
+  a tape, a boombox, pads, a record player, a mirror ball and so on.
+- They are made by `release/abilities/sounds.py` into `ui/assets/sounds/<id>.webp`. The name is the id in
+  `tuner-source.mjs` or `beats-logic.mjs`, so a new instrument or style needs a picture there (a test checks it).
+
+## Everyone at the table (PLAYER-3D-1)
+
+- In the Score keeper each player has an animal of their own from `ui/assets/toys` (`FACES` in `scores-view.mjs`). Ten
+  players, ten animals. The medal hangs on the animal, and whose turn it is stands a little taller.
+- `facesOf(players)` in `scores-game.mjs` says who has which. An animal stays with its player when somebody else leaves.
+
 ## Moves as pictures (MOVE-3D-1)
 
 In Workouts and the Rep counter every button for a move shows the person of light in it. `movePicture(document, move, size)`

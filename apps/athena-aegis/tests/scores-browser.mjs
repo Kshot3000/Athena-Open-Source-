@@ -27,7 +27,7 @@ try {
 
     // Said: the page opens with the players, and the points go on in the chat.
     await say("keep score for Anna, Ben and me"); await page.waitForSelector("#scores[open]"); await inside("new"); assert.equal(await totals(), "Anna 0, Ben 0, Me 0"); await press("close"); await page.waitForSelector("#scores", { state: "hidden" });
-    await reply("Anna gets 12", "Anna has 12 now and leads."); await reply("I got 20 points", "You have 20 now and lead."); await reply("Ben 7, Anna 5", "The score: Me 20, Anna 17, Ben 7."); await reply("take 3 from Ben", "Ben has 4 now. You lead with 20."); await reply("undo the last score", "Taken back. The score of Ben: 7."); await reply("who's winning?", "You lead with 20. The score: Me 20, Anna 17, Ben 7."); await shot(`${size}-chat`);
+    await reply("Anna gets 12", "Anna has 12 now and leads."); await reply("I got 20 points", "You have 20 now and lead."); await reply("Ben 7, Anna 5", "The score: Me 20, Anna 17, Ben 7."); await reply("take 3 from Ben", "Ben has 4 now. You lead with 20."); await reply("undo the last score", "Taken back. The score of Ben: 7."); await reply("who's winning?", "You lead with 20. The score: Me 20, Anna 17, Ben 7. Say “open the score keeper” to go on with it."); await shot(`${size}-chat`);
 
     // On the page: a player, the points, and on to the next one.
     await openAbility(page, "nav-scores"); await page.waitForSelector("#scores[open]"); await write(15); assert.equal(await totals(), "Anna 32, Ben 7, Me 20"); await write("-5"); assert.equal(await totals(), "Anna 32, Ben 2, Me 20"); await write(40); assert.equal(await page.textContent("#scores [data-sc=who]"), "Anna"); await inside("game"); await shot(`${size}-game`);

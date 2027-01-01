@@ -34,6 +34,10 @@ dialog.pulse.tuner .tuner-strings button[data-done] {background:url("./assets/pl
 .tuner-side {grid-area:side;align-self:safe center;display:grid;gap:calc(18*var(--a-px));min-width:0}
 .tuner-kinds,.tuner-ways {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 dialog.pulse.tuner :is(.tuner-kinds,.tuner-ways) button {padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);white-space:nowrap}
+/* SOUND-3D-1: each instrument stands over its name (release/abilities/sounds.py). */
+.tuner-kinds {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog.pulse.tuner .tuner-kinds button {display:grid;justify-items:center;align-content:center;gap:calc(3*var(--a-px));min-width:0;padding:calc(7*var(--a-px)) 2px calc(8*var(--a-px));border-radius:var(--a-round-m);white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+.tuner-kinds button::before {content:"";width:100%;height:calc(58*var(--a-px));background:var(--thing) center/contain no-repeat}
 dialog.pulse.tuner .tuner-ways button {background:none;color:var(--a-ink-2);font-size:var(--a-type-small)}
 dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit);color:var(--a-ink)}
 .tuner-care {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}
@@ -49,8 +53,10 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
  .tuner-told p {font-size:calc(20*var(--a-px))}
  .tuner-strings {gap:calc(6*var(--a-px))}
  dialog.pulse.tuner .tuner-strings button {height:calc(52*var(--a-px))}
- .tuner-kinds,.tuner-ways {gap:calc(6*var(--a-px))}
+ .tuner-kinds,.tuner-ways {gap:calc(6*var(--a-px))} .tuner-kinds {grid-template-columns:repeat(20,minmax(0,1fr));gap:calc(5*var(--a-px)) 0;margin-inline:calc(-2.5*var(--a-px))}
+ .tuner-kinds button {grid-column:span 4;margin-inline:calc(2.5*var(--a-px))} .tuner-kinds button:nth-child(n+6) {grid-column:span 5}
  dialog.pulse.tuner :is(.tuner-kinds,.tuner-ways) button {padding:0 calc(12*var(--a-px));font-size:var(--a-type-small)}
+ dialog.pulse.tuner .tuner-kinds button {padding:calc(3*var(--a-px)) 1px calc(4*var(--a-px));border-radius:var(--a-round-s)} .tuner-kinds button::before {height:calc(36*var(--a-px))}
 }
 @media (max-width:820px) and (max-height:760px) and (min-height:521px),(max-width:599px) and (max-height:760px) {
  .tuner[open] {grid-template-rows:auto minmax(calc(218*var(--a-px)),1fr) auto;gap:calc(6*var(--a-px))}

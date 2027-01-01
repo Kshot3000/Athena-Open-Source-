@@ -68,8 +68,10 @@ dialog.pulse.beats .bt-acts button {padding:0 calc(10*var(--a-px));white-space:n
 .bt-setup .start-art {width:min(100%,calc(420*var(--a-px)));height:auto}
 .bt-setup h3 {font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink)}
 .bt-setup p {max-width:calc(520*var(--a-px));color:var(--a-ink-2);line-height:1.5}
-.bt-styles {display:grid;grid-template-columns:repeat(5,1fr);gap:calc(9*var(--a-px));width:min(100%,calc(760*var(--a-px)))}
-dialog.pulse.beats .bt-styles button {min-height:calc(54*var(--a-px));padding:calc(6*var(--a-px)) calc(10*var(--a-px));white-space:normal;line-height:1.2}
+.bt-styles {display:grid;grid-template-columns:repeat(5,1fr);gap:calc(9*var(--a-px));width:min(100%,calc(900*var(--a-px)))}
+/* SOUND-3D-1: a thing for each style (release/abilities/sounds.py). */
+dialog.pulse.beats .bt-styles button {display:flex;align-items:center;gap:calc(9*var(--a-px));min-width:0;min-height:calc(64*var(--a-px));padding:calc(5*var(--a-px)) calc(8*var(--a-px));white-space:normal;text-align:start;line-height:1.2}
+.bt-styles button::before {content:"";flex:none;width:calc(50*var(--a-px));height:calc(50*var(--a-px));background:var(--thing) center/contain no-repeat}
 
 /* On a phone eight squares are shown at a time, each large enough for a finger. */
 @media (max-width:820px) {

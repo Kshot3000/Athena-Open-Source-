@@ -3,7 +3,7 @@
  * goes on to the next player, so a round is written without looking for names.
  * A keyboard does the same: digits, minus, Enter, and the arrows for the player.
  */
-import { LARGEST, MOST, createScores, isYou } from "./scores-game.mjs";
+import { LARGEST, MOST, createScores, facesOf, isYou } from "./scores-game.mjs";
 import { goalText, reachedText } from "./scores-source.mjs";
 import { undoBeside } from "./undo-line.mjs";
 import { winRain } from "./win.mjs";
@@ -11,6 +11,10 @@ import { winRain } from "./win.mjs";
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], MEDALS = ["first", "second", "third"];
 
 /** @param host.scores from createScores()  @param host.tone(name) a soft sound  @param host.translate(text)  @param host.listed(names) "Anna and Ben" */
+// PLAYER-3D-1: everyone at the table has an animal of their own (assets/toys, release/abilities/toys.py), ten for ten players.
+export const FACES = ["lion", "owl", "dolphin", "tiger", "dragon", "penguin", "rabbit", "octopus", "butterfly", "bee"];
+const faced = (node, at) => { node.style.setProperty("--thing", `url("./assets/toys/${FACES[at % FACES.length]}.webp")`); return node; }, faceOf = at => faced(Object.assign(document.createElement("span"), { className: "sc-face", ariaHidden: "true" }), at);
+
 export function createScoresView(root, host) {
   const document = root.ownerDocument, scores = host.scores ?? createScores(), words = host.translate ?? (text => text), listed = host.listed ?? (names => names.join(", "));
   const ui = Object.fromEntries([...root.querySelectorAll("[data-sc]")].map(node => [node.dataset.sc, node])), rules = [...root.querySelectorAll("[data-sc-low]")];
@@ -33,10 +37,11 @@ export function createScoresView(root, host) {
     input.addEventListener("change", () => share(input.value)); input.addEventListener("paste", event => { if (!input.value && share(event.clipboardData?.getData("text/plain") ?? "")) event.preventDefault(); });
     // Enter goes on to the next name; after the last one it starts the game.
     input.addEventListener("keydown", event => { if (event.key !== "Enter" || event.isComposing) return; if (share(input.value)) { event.preventDefault(); ui.start.focus(); return; } const next = rows()[rows().indexOf(row) + 1]; if (next) { event.preventDefault(); next.querySelector("input").focus(); } });
-    row.append(input, out); ui.names.append(row); return input;
+    row.append(faceOf(0), input, out); ui.names.append(row); return input;
   }
   function number() {
-    for (const [at, row] of rows().entries()) { const input = row.querySelector("input"); input.placeholder = `Player ${at + 1}`; input.setAttribute("aria-label", `Name of player ${at + 1}`); const out = row.querySelector("button"); out.setAttribute("aria-label", `Remove player ${at + 1}`); out.disabled = rows().length < 2; }
+    const had = facesOf(scores.players), faces = facesOf(rows().map(row => scores.players[row.dataset.from] ? { face: had[row.dataset.from] } : {}));
+    for (const [at, row] of rows().entries()) { const input = row.querySelector("input"); input.placeholder = `Player ${at + 1}`; faced(row.querySelector(".sc-face"), faces[at]); input.setAttribute("aria-label", `Name of player ${at + 1}`); const out = row.querySelector("button"); out.setAttribute("aria-label", `Remove player ${at + 1}`); out.disabled = rows().length < 2; }
     ui.more.disabled = rows().length >= MOST;
   }
   function setup() {
@@ -56,13 +61,13 @@ export function createScoresView(root, host) {
     const { players, done, marks } = scores, showing = !setting && players.length > 0; ui.setup.hidden = showing; ui.game.hidden = !showing; root.toggleAttribute("data-setting", !showing);
     for (const button of rules) button.setAttribute("aria-pressed", String((button.dataset.scLow === "true") === low)); ui.start.textContent = marks.length ? "Back to the game" : "Start"; if (!showing) return;
     const best = scores.best(), order = done ? scores.order : players.map((_, who) => who); root.dataset.many = players.length > 5 ? "" : "few"; if (players.length <= 5) delete root.dataset.many; if (done) root.dataset.done = ""; else delete root.dataset.done;
-    ui.board.replaceChildren(...order.map(who => {
+    const faces = facesOf(players); ui.board.replaceChildren(...order.map(who => {
       const { name, wins } = players[who], total = scores.total(who), card = make("button", "sc-player"), label = make("span", "sc-name"), called = make("b", "", name), sum = make("strong", "sc-total", String(total).replace("-", "−")), last = make("span", "sc-last"); card.type = "button"; card.dataset.who = who;
-      called.translate = sum.translate = last.translate = false; label.append(called);
+      const face = faceOf(faces[who]); called.translate = sum.translate = last.translate = false; label.append(called);
       if (best.includes(who)) card.dataset.best = ""; const medal = MEDALS[done ? placeOf(who, order) : best.includes(who) ? 0 : 3];
-      if (medal) { const coin = make("img", "sc-medal"); coin.src = `./assets/play/${medal}.webp`; coin.alt = ""; coin.width = coin.height = 160; label.prepend(coin); }
+      if (medal) { const coin = make("img", "sc-medal"); coin.src = `./assets/play/${medal}.webp`; coin.alt = ""; coin.width = coin.height = 160; face.append(coin); }
       last.textContent = marks.filter(([player]) => player === who).slice(-4).map(([, points]) => points < 0 ? `−${-points}` : `+${points}`).join("  "); const foot = make("span", "sc-foot"); foot.append(last); if (wins) foot.append(make("span", "sc-wins", wins === 1 ? "1 game won" : `${wins} games won`));
-      if (who === changed) card.dataset.changed = ""; card.disabled = done; card.setAttribute("aria-pressed", String(!done && who === chosen)); card.setAttribute("aria-label", `${name}: ${total}`); card.append(label, sum, foot); return card;
+      if (who === changed) card.dataset.changed = ""; card.disabled = done; card.setAttribute("aria-pressed", String(!done && who === chosen)); card.setAttribute("aria-label", `${name}: ${total}`); card.append(face, label, sum, foot); return card;
     })); changed = -1;
     ui.pad.hidden = done; ui.end.hidden = !done; const { name } = players[chosen] ?? players[chosen = 0]; ui.who.textContent = name; ui.points.textContent = `${minus ? "−" : "+"}${typed || "0"}`; if (typed) ui.points.dataset.typed = ""; else delete ui.points.dataset.typed;
     ui.add.disabled = !Number(typed); ui.keys.querySelector("[data-key=minus]").setAttribute("aria-pressed", String(minus)); ui.undo.disabled = !scores.canUndo; ui.finish.hidden = done; ui.finish.disabled = !marks.length; ui.again.hidden = done || !marks.length;
