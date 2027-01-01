@@ -3,7 +3,7 @@
  * them already ("Invoice Sarah for 3 hours of gardening at $40"), and what she
  * says. Fixed rules, no model, no DOM.
  */
-import { LIMITS } from "./invoice-store.mjs";
+import { DAYS, LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
 import { isFirstName, isSomebody, properName } from "./proper.mjs";
@@ -25,7 +25,7 @@ const PAID = [
   /^(?:mark|set) (?:the )?invoice (?:number |no\.? ?|#)?(?<number>[\w-]*\d[\w-]*) (?:as |to )?paid$/i, /^invoice (?:number |no\.? ?|#)?(?<number>[\w-]*\d[\w-]*) (?:is|was|has been|got) paid$/i,
   /^(?:mark|set) (?<to>.{1,60}?)(?:'s?)? (?:invoice|bill) (?:as |to )?paid$/i, /^(?:mark|set) the invoice (?:for|to|of) (?<to>.{1,60}?) (?:as |to )?paid$/i, /^(?<to>.{1,60}?) (?:has |have |just |finally )*paid (?:his|her|their|the|its|my) (?:invoice|bill)$/i,
 ];
-const FILE = /^ (?:(?:in|as) )?(?:a |an )?(?:pdf|document)(?: (?:document|file))?$/i, WORK = /^(?:some |the |my )?(?:\p{Ll}+ ){0,2}\p{Ll}+ing\b/u, PEOPLE = /^(?:my|our|a|an|the) (?:clients?|customers?|neighbou?rs?|friends?|boss|company|business|records?|job|work|landlord|tenants?|student|students)$/i;
+const FILE = /^ (?:(?:in|as) )?(?:a |an )?(?:pdf|document)(?: (?:document|file))?$/i, WORK = /^(?:some |the |my )?(?:\p{Ll}+ ){0,2}(?:\p{Ll}+ing\b|(?:repairs?|preparation|prep|installation|delivery|consultation|photography|design|maintenance|removal|childcare|care|labor|labour|work|services?|help|rent|lessons?|photos|translation|transport|inspection|assembly|support|rental|storage|supplies|materials|parts|groceries|flowers|food|music)$)/u, PEOPLE = /^(?:my|our|a|an|the) (?:clients?|customers?|neighbou?rs?|friends?|boss|company|business|records?|job|work|landlord|tenants?|student|students)$/i;
 
 /** "Make an invoice", with or without a name, in the app's other languages. */
 const TONGUES = [
@@ -60,7 +60,7 @@ function lineOf(text) {
   const said = text.replace(/^an? (?=[$€£]|\d)/i, ""), down = said !== text && new RegExp(`^(${CASH}) (deposit|down payment)$`, "i").exec(said); if (down) return { what: tidy(down[2]), many: "", each: figure(down[1]) };
   for (const [kind, form] of FORMS) {
     const got = form.exec(said)?.groups; if (!got) continue; const each = figure(got.cash); if (!each) continue;
-    if (kind === "sum") return { what: tidy(got.what ?? ""), many: "", each };
+    if (kind === "sum") return { what: tidy(/ of$/i.test(got.what ?? "") ? got.what.replace(/ of$/i, "").replace(/^an? /i, "") : got.what ?? ""), many: "", each };
     // "3 hours of gardening for $120" is a price for all of it.
     if (got.how === "for" && !got.per) return HAS_CASH.test(got.cash) ? { what: tidy(/^an?$/i.test(got.many) ? got.what : `${got.many} ${got.what}`), many: "", each } : null;
     // "Dog walking, 5 walks at $20": what is counted is how it is counted.
@@ -110,16 +110,24 @@ function readPlain(rest) {
   return /\d/.test(said) || said.split(" ").length > 6 ? { work: said } : { to: said };
 }
 
+/** "With 8 percent tax" and "due in 14 days" are no work that was done. */
+const TAXED = /,?(?: and| with| plus| including| at| add(?:ing)?)* (?:an? )?(\d{1,2}(?:\.\d{1,3})?) ?(?:%|percent) (?:of )?((?:(?:sales|state|city|local) )?tax|vat|gst|hst|pst)(?: (?:on it|on top|added))?(?=$|[,.]| and | due | for )/i, DUE = /,?(?: and| that is| that's| which is)* due (?:in |within )?(\d{1,2}) days(?=$|[,.]| and | with | for )/i;
 /**
  * @param here an invoice was begun in the app, so "show my invoices" means those and not files on the PC
  * @param book the store, lately she spoke of invoices last, about the id of the one she spoke of: see invoice-talk.mjs
  * @returns { action: "make", kind, to?, lines?, sign?, send? } | { action: "paid", number? , to? } | { action: "show", open } | { action: "page" } | null
  */
-export function parseInvoiceRequest(content, { here = false, book = null, lately = false, about = "" } = {}) {
+export function parseInvoiceRequest(content, here = {}) {
+  const raw = String(content ?? ""), tax = raw.length < 400 ? TAXED.exec(raw) : null, due = raw.length < 400 ? DUE.exec(raw) : null, days = due ? Number(due[1]) : NaN; if (!tax && !due) return readInvoice(content, here);
+  let rest = raw; if (tax) rest = rest.replace(tax[0], ""); if (due) rest = rest.replace(due[0], ""); const wish = readInvoice(rest, here);
+  // An invoice knows 0, 7, 14, 30 and 60 days: of any other number the price must not become part of it.
+  return wish?.action !== "make" ? readInvoice(content, here) : { ...wish, ...(tax && { tax: tax[1], ...(!/^tax$/i.test(tax[2]) && { taxName: /^(?:vat|gst|hst|pst)$/i.test(tax[2]) ? tax[2].toUpperCase() : capital(tax[2].toLowerCase()) }) }), ...(due && { days }) };
+}
+function readInvoice(content, { here = false, book = null, lately = false, about = "" } = {}) {
   const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").replace(COINS, (all, whole, coin, part) => `${/^e/i.test(coin) ? "€" : /^p/i.test(coin) ? "£" : "$"}${numberOf(whole)}.${String(numberOf(part)).padStart(2, "0")}`).trim(); if (!raw || raw.length > 400) return null;
   // "An invoice for john for 200" and "for mike 250" end in the price.
-  const said = raw.replace(START, "").replace(END, "").replace(/ for (\d[\d,]*(?:\.\d\d)?)$/i, (all, sum) => ` for $${sum}`).replace(/ (\p{L}+) (\d{2,}(?:\.\d\d)?)$/u, (all, name, sum) => isFirstName(name) ? ` ${name} for $${sum}` : all); if (PAGE.test(said)) return { action: "page" };
-  if (book?.begun || lately && book?.taken.size) { const wish = invoiceTalk(said, { book, lately, about, readWork, signIn, hasCash: text => HAS_CASH.test(text) }); if (wish) return { action: "talk", ...wish }; }
+  const said = raw.replace(START, "").replace(END, "").replace(/^(?:an? |another )?(?=(?:new|blank|empty) (?:invoice|estimate)\b|(?:invoice|estimate) (?:for|to) (?!me\b|us\b|how\b|what\b).{2,80}[$€£]\d)/i, "make a ").replace(/ for an? (?:new )?(?:customer|client)$/i, "").replace(/ for (\d[\d,]*(?:\.\d\d)?)$/i, (all, sum) => ` for $${sum}`).replace(/ (\p{L}+) (\d{2,}(?:\.\d\d)?)$/u, (all, name, sum) => isFirstName(name) ? ` ${name} for $${sum}` : all); if (PAGE.test(said)) return { action: "page" };
+  if (book?.begun || lately && book?.taken.size) { const wish = invoiceTalk(said, { book, lately, about, readWork, signIn, hasCash: text => HAS_CASH.test(text), more: /^\s*(?:and|also|then)\b/i.test(raw) }); if (wish) return { action: "talk", ...wish }; }
   if (here) {
     const show = SHOW.exec(said); if (show) return { action: "show", open: !!(show.groups.open || show.groups.open2 || /^wh/i.test(said)) }; if (OWED.test(said)) return { action: "show", open: true };
     for (const form of PAID) { const got = form.exec(said)?.groups; if (got && !/^(?:has|have|did|is|was|who|when|if)\b/i.test(got.to ?? "")) return got.number ? { action: "paid", number: got.number } : { action: "paid", to: got.to.replace(/^(?:the|my) /i, "") }; }
@@ -160,11 +168,11 @@ export function answerInvoice(wish, invoices, { locale = "en-US", today = invoic
     if (hits.length) return { text: "More than one of those is unpaid. Press the one that was paid.", way: "all" };
     return { text: wish.number ? `There is no unpaid invoice ${wish.number}.` : `There is no unpaid invoice for ${wish.to}.`, way: "all" };
   }
-  const { kind, to = "", lines = [], sign } = wish, last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
-  const made = invoices.act(() => invoices.start({ kind, to, lines, ...(money && { money }) })); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
+  const { kind, to = "", lines = [], sign, tax, taxName, days } = wish, near = days === undefined ? days : [...DAYS].sort((a, b) => Math.abs(a - days) - Math.abs(b - days))[0], last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
+  const made = invoices.act(() => invoices.start({ kind, to, lines, ...(money && { money }), ...(tax && { tax }), ...(taxName && { taxName }), ...(near !== undefined && { days: near }) })); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
   const sum = hasPrice(made);
   if (wish.paid) { const done = sum && invoices.act(() => invoices.change({ paid: today }, made.id)); return { text: done ? `Here it is${made.to ? ` for ${made.to}` : ""}, ${moneyText(sumsOf(made).total, made.money, locale)}. It is an invoice that says it was paid today, so it works as a receipt. Check it, then save it as a PDF.` : "Here is a new invoice. Fill it in and press Mark as paid. Then it says so, and works as a receipt.", way: "write", made, about: made.id }; }
-  const text = opened(made);
+  const text = `${opened(made)}${near === days ? "" : ` It is due within ${near} days, the nearest to ${days} that an invoice here can have.`}${tax && !sum ? ` The tax on it is ${tax}%.` : ""}`;
   return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made, about: made.id };
 
   /** "Here is the invoice for Sarah, $120.00 in all." */

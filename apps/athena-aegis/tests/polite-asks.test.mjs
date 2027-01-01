@@ -54,7 +54,7 @@ test("a stretch of hours after a day is a time", () => {
 test("plain wishes of a fourth list", () => {
   for (const [said, meant] of [["i need to be up by 6:30", "wake me up at 6:30"], ["gotta get up at 5 tomorrow", "wake me up at 5 tomorrow"], ["start a 5 minute meditation", "start a breathing exercise for 5 minutes"], ["take a screenshot", "how do i take a screenshot"],
     ["when's the next nfl game", "nfl games"], ["help my kid with fractions", "teach me fractions"], ["practice my speech", "open the teleprompter"], ["turn an mp4 into an mp3", "turn a video into an mp3"], ["i have a pdf to fill out", "fill out a pdf"],
-    ["blur someone's face", "blur faces in a photo"], ["1/3 cup doubled", "double 1/3 cup"], ["email my shopping list to bob@example.com", "send my shopping list"], ["make a chart of my spending", "show my spending chart"], ["use a man's voice", "use a male voice"], ["how do i delete my data", "delete all my data"]]) assert.equal(plainWish(said), meant, said);
+    ["blur someone's face", "blur faces in a photo"], ["1/3 cup doubled", "double 1/3 cup"], ["make a chart of my spending", "show my spending chart"], ["use a man's voice", "use a male voice"], ["how do i delete my data", "delete all my data"]]) assert.equal(plainWish(said), meant, said);
   for (const said of ["I have to be up front with you", "i want a man", "take a picture frame off the wall", "my voice is too loud", "I need to get up the courage to quit", "help my kid with his cough", "learn from your mistakes", "delete my data plan"]) assert.equal(plainWish(said), "", said);
 });
 test("what a photo page can't do is said for what it is", () => {

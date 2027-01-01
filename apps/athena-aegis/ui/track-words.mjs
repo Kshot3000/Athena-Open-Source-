@@ -295,7 +295,7 @@ export function parseTrackRequest(said, now = new Date(), { raw = said, lately =
   if (OPEN_BOOK.test(text)) return { do: "open", kind: "journal" };
   const gone = kept(`^(?:delete|remove|undo|erase) (?:my|the) last (expense|purchase|entry|journal entry|diary entry|glass of water|${KIND})(?: (?:entry|reading|log))?$`, "i").exec(text);
   if (gone) { const what = gone[1].toLowerCase(); return { do: "drop", kind: /expense|purchase/.test(what) ? "money" : /journal|diary/.test(what) ? "journal" : /water/.test(what) ? "water" : KINDS[what] ?? "" }; }
-  const bare = kept(`^(?:log|record|track|add|enter|write down) (?:an? |another )(${MOVE})(?: (?:today|for today|session))?$`, "i").exec(text); if (bare) return { do: "far", what: moveOf(bare[1]) };
+  const bare = kept(`^(?:log|record|track) (?:an? |another )(${MOVE})(?: (?:today|for today|session))?$`, "i").exec(text); if (bare) return { do: "far", what: moveOf(bare[1]) };
   return entry(text, now) ?? (/\?/.test(said) || /^(?:how|what|when|where|did|have|am|show|open|see|graph|chart|plot|track|log|record|view|start|keep|help|total|sum|add up|list|read|tell|search|look|find|this|last|today|yesterday|in|over|since)\b/i.test(text) ? question(text, now) : null);
 }
 function entry(text, now) {

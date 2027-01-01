@@ -274,6 +274,8 @@ import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply }
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import {longAgo,withLongAgo} from "./long-ago.mjs";
+import {justTells,plainReply} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
 import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
@@ -4410,6 +4412,17 @@ async function handleThisPc(request,content,t,options={}){
     if(now)$("attach-file").click();
     return true;
   }
+  // "Print this chat", "save this chat as a Word file": the same as from its row in the list of chats.
+  if(request.do==="chat"||request.chat||request.notes){
+    if(request.notes&&childHere)return false;
+    if(request.notes?!state.memory.length:!t.messages.some(m=>m.content))return say(request.notes?"You have no notes yet. Tell me to remember something first.":"There is nothing in this chat yet.");
+    if(request.do==="print"&&platform==="android")return say("Printing works on the PC. Here you can copy the text and print it from another app.");
+    if(request.notes){const notes=state.memory.map(note=>note.text);requestAnimationFrame(()=>printSheet(inLanguage("Notes"),listNode(notes)));}
+    else useChat(request.do==="print"?"print":"word",t);
+    say(request.do==="print"?"Windows' print window is open. Choose the printer there and press Print.":"This chat is a document in the Studio now. Save it there as a Word file or a PDF.");
+    quickAsk.front();
+    return true;
+  }
   if(request.do==="print"){
     const list=request.list&&lists.find(request.list),things=list?lists.open(list).map(i=>i.text):[],at=answerAt(t);
     if(request.list&&!list||!request.list&&at<0)return request.list?false:say("There is nothing here to print yet. Ask me for something first, then say “print that”.");
@@ -5077,7 +5090,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
+function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -5771,12 +5784,15 @@ function handleListRequest(request,content,t,options={}){
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
+  // "Email Ann my shopping list": with an email account linked it lies in a letter to her, and goes out when Send is pressed.
+  const letter=request.mail&&got.list&&mail.account&&nativeAvailable()?{subject:lists.nameOf(got.list),text:lists.open(got.list).map(i=>`- ${i.text}`).join("\n"),to:request.to??""}:null;
+  if(letter?.text){answerLocally(t,content,"It is in a letter now. Look it over: nothing is sent until you press Send.","list",options);void mail.letter(letter);return true;}
   const message={role:"assistant",content:got.reply+(followed?followWords(followed,now):""),mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{}),...(got.list?{named:got.named??[]}:{}),...(got.back?{back:true}:{})};
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();
-  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  if(state.voice.autoSpeak||talking()||request.loud&&voiceAvailable())startSpeechStream(message);
   renderAll();scrollToLatest();
   if(got.open)listsView.open(got.list);
   return true;
@@ -6458,7 +6474,7 @@ async function sendMessage(options={}){
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
-  const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:heard&&!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")}):null;
+  const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
   // The device's own file window opens only for a press, so a voice gets the page with its buttons.
   const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
@@ -6567,7 +6583,7 @@ async function sendMessage(options={}){
   // START-OVER-1: "start over" and "clear it", said of the page she just opened or changed.
   const overOn=pageNext&&language==="en"&&startsOver(said)?current()?.messages.at(-1)?.source:"";
   if(overOn){const ot=current(),over=await startOver(overOn,ot,draft);if(over){answerLocally(ot,content,over.say?`${over.say} Say “undo that” to have it back.`:"It is empty already.",overOn,options);over.after?.(ot.messages.at(-1));if(over.back)keepStep(ot,over.back,over.after);return;}}
-  const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"&&posterView.begun?parsePosterNext(spelled,true)??parsePosterNext(typed,true):null;
+  const posterNext=pageNext&&current()?.messages.at(-1)?.source==="poster"?parsePosterNext(spelled,true)??parsePosterNext(typed,true):null;
   if(posterNext){const pt=current(),told=await posterView.change(posterNext);if(told){answerLocally(pt,content,told,"poster",options);return;}}
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
@@ -6866,7 +6882,7 @@ async function sendMessage(options={}){
   if(memoryCommand){
     const mt=current();if(!mt)return;
     // With a paper in the chat, "my notes on the war" are the paper unless a kept note fits.
-    const inPaper=memoryCommand.action==="find"&&(mt.document||mt.photo)&&!(memoryCommand.query&&notesWith(state.memory,memoryCommand.query).length);
+    const inPaper=(memoryCommand.action==="find"||memoryCommand.paper)&&(mt.document||mt.photo)&&!(memoryCommand.query&&notesWith(state.memory,memoryCommand.query).length);
     let score=null;
     if((memoryCommand.action==="forget"||memoryCommand.action==="find"&&memoryCommand.query)&&meaning.available){
       state.busy=true;
@@ -7197,7 +7213,10 @@ async function sendMessage(options={}){
   // NOT-AGAIN-1: what she said in her last three answers, for plain talk.
   const lately=chatty?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null;
   // NAME-ONCE-1: and the owner's name, or somebody from the notes, brought up again and again.
-  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(lately?notAgain(text,lately,{done}):text,state.memory,baseMessages,question,{done}):null;
+  // PLAIN-REPLY-1: the phone's small brain asks the wrong thing of somebody who only tells something.
+  const tells=platform==="android"&&language==="en"&&mode==="athena"&&!photo&&!attached&&!lookUp&&!way&&!toList&&!reshape&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")&&(longAgo(content)||plan.messages.at(-1)?.content===content&&justTells(content,ownLines));
+  const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
+  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
