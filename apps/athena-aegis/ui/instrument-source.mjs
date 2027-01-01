@@ -101,7 +101,8 @@ export function parsePlayRequest(content) {
   if (is(`(?:play|put on|start|turn on|let's hear|let's have)(?: me| us)?(?: on)?(?: some| a| the| any)? ?(?:nice |good |more |classic )?(?:christmas|xmas|holiday)(?:sy|y)? (?:music|songs?|carols?|tunes?|jingles?|playlist)${on}|(?:play|put on)(?: me| us)?(?: some| a) carols?${on}`)) return { mode: "listen", instrument, tune: "jingle", carols: true };
   if (is(`/(?:play|piano|instruments)|(?:open|show(?: me)?|start|bring up|pull up|give me|get)(?: the| a| my| your| some)? (?:instruments|musical instruments|${KIND})|(?:let me|let's|i want to|i'd like to|can i) play (?:the |a |some |an )?(?:instruments?|${KIND})`)) return { mode: "free", instrument, tune: "" };
   if (is(`(?:let's |let us |i want to |we should )?(?:play|jam|make music|make some music|play music|play some music|play a duet|do a duet|play something)(?: a duet)? (?:together|with you)${on}|(?:let's |let us |i want to )?(?:play |do |have )?a duet(?: with (?:me|you|athena))?${on}|(?:let's |let us )jam${on}|make music with me|jam`)) return { mode: "duet", instrument, tune: "" };
-  if (is(`teach me (?:to play |how to play )?(?:the |a )?(?:${KIND})|teach me (?:to play )?(?:a|an easy|an) (?:song|tune)${on}|(?:i want to )?learn (?:to play )?(?:the |a )?(?:${KIND})`)) return { mode: "teach", instrument, tune: "ode" };
+  // "I want to learn guitar" is a wish to talk about (home-talks.mjs); her lesson has piano keys.
+  if (is(`teach me (?:to play |how to play )?(?:the |a )?(?:${KIND})|teach me (?:to play )?(?:a|an easy|an) (?:song|tune)${on}|(?:i want to )?learn (?:to play )?(?:the |a )?(?:${KIND})`) && !(/^i want/.test(text) && instrument !== "piano")) return { mode: "teach", instrument, tune: "ode" };
   return null;
 }
 export function playAnswer({ mode, tune, instrument, carols }) {

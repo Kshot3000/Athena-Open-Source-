@@ -174,3 +174,35 @@ test("a trip: the sum adds up, nothing known is asked again, and a named place s
   // The app gives four lines to the other readers and eight to these talks.
   const said = [trip, warm, "two adults and a kid", "we live in ohio", "we have about 2000 dollars", "5 days", "where should we go"]; assert.match(parseQuickRequest("when should i book", new Date(), said.at(-1), said.slice(-4), [], said)?.answer ?? "", /five to six weeks/);
 });
+
+// SCHOOL-NO-1
+test("a child who doesn't want to go to school: age, stomach, somebody mean, and the message", () => {
+  const no = "my kid doesn't want to go to school";
+  assert.match(last(no), /Ask small, and not in the morning[\s\S]*How old are they/); assert.match(last("my daughter refuses to go to school"), /is she really afraid[\s\S]*How old is she/); assert.match(last(no, "he's 8"), /From one to ten/); assert.match(last(no, "she's 6"), /goodbye short/); assert.match(last(no, "he's 14"), /group chats/);
+  assert.match(last(no, "he says his stomach hurts every morning"), /he isn't making it up[\s\S]*gone on Saturday/); assert.match(last(no, "I think someone is mean to him"), /The teacher tomorrow[\s\S]*Shall I write the message/); assert.match(last(no, "she won't tell me"), /she doesn't know how to say it/); assert.match(last(no, "its been three weeks"), /Longer than a week/);
+  const sent = last(no, "he says his stomach hurts every morning", "I think someone is mean to him", "yes please"); assert.match(sent, /^\*Dear \[name\],\*[\s\S]*his stomach hurts on school mornings\. I think another child is being mean to him[\s\S]*Keep a copy/);
+  assert.match(last("my daughter refuses to go to school", "what do I say to the teacher"), /My daughter \[name\][\s\S]*who she is with/);
+  for (const line of ["my daughter wants to go to law school", "what time does school start", "my son doesn't want to go to college"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+
+// INSTRUMENT-1
+test("learning an instrument: the age, lessons, the first song, sore fingers, which one", () => {
+  const guitar = "I want to learn guitar";
+  assert.match(last(guitar), /Three chords/); assert.match(last("i want to learn piano"), /right hand first/); assert.match(last(guitar, "I'm 50"), /^50 is a good age[\s\S]*light strings/); assert.match(last(guitar, "do I need lessons"), /three or four lessons/); assert.match(last(guitar, "how long until I can play a song"), /one to two months/);
+  assert.match(last(guitar, "my fingers hurt"), /10 to 15 minutes a day, then stop/); assert.match(last(guitar, "my wrist hurts"), /the wrist may not/); assert.match(last(guitar, "which guitar should i buy"), /stay in tune/); assert.match(last("i want to learn piano", "i dont have one"), /88 keys/); assert.match(last("my fingers hurt"), /^O/);
+  for (const line of ["teach me piano", "play me a song on the piano", "how do i tune a guitar"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+
+// LOSE-WEIGHT-1
+test("losing weight: the pounds, no gym, breakfast, hungry, and nothing of it for a child or an eating disorder", () => {
+  const thin = "I need to lose weight";
+  assert.match(last(thin), /A pound or two a week/); assert.match(last(thin, "about 30 pounds"), /4 to 7 months[\s\S]*first ten as the goal/); assert.match(last(thin, "I don't like the gym"), /^Then don't go/); assert.match(last(thin, "what should I eat for breakfast"), /Two eggs/); assert.match(last(thin, "im always hungry"), /how diets end/); assert.match(last(thin, "should i try ozempic"), /come from a doctor/); assert.match(last(thin, "i always give up"), /too much at once/);
+  for (const more of ["I'm 15", "i'm pregnant", "i throw up after eating"]) assert.equal(homeTalk("about 30 pounds", [thin, more], () => "x"), "", more);
+  assert.equal(homeTalk("my daughter wants to lose weight", [], () => "x"), "");
+});
+
+test("the days of a trip: the road is counted, and a long drive isn't done in one day", () => {
+  const trip = ["can you help me plan a trip", "somewhere warm in february", "two adults and a kid", "we live in ohio", "we have about 2000 dollars"];
+  const week = homeTalk("plan the days", [...trip, "a week"], () => ""); assert.equal(week.match(/^\*\*Day \d:\*\*/gm).length, 7); assert.match(week, /Day 1:\*\* Drive eight hours, not more[\s\S]*3 full days there/); assert.match(homeTalk("plan the days", [...trip, "5 days"], () => ""), /only one full day/);
+  assert.equal(homeTalk("plan the days", trip, () => ""), "", "not before the days are known");
+});
