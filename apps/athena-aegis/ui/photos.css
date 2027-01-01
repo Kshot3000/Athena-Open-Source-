@@ -86,9 +86,8 @@ dialog.pulse button.photos-small[aria-current] {box-shadow:none;outline:calc(2*v
 .photos-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 .photos-chips button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
 .photos-slide {display:grid;grid-template-columns:calc(96*var(--a-px)) minmax(0,1fr);align-items:center;gap:calc(12*var(--a-px));font-size:var(--a-type);color:var(--a-ink-2)}
-.photos-slide input {appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer}
-.photos-slide input::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:linear-gradient(90deg,#ffffff38 var(--from,50%),var(--a-light) 0 var(--to,50%),#ffffff38 0)}
-.photos-slide input::-webkit-slider-thumb {-webkit-appearance:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin-top:calc(-7.5*var(--a-px));border:0;border-radius:50%;background:#fff}
+.photos-slide input {width:100%;height:var(--a-tap);margin:0}
+.photos-slide.photos-slide input::-webkit-slider-runnable-track {background:linear-gradient(90deg,transparent var(--from,50%),var(--a-light) 0 var(--to,50%),transparent 0),var(--a-groove)}
 /* PHOTO-COLOR-1: four sliders that belong together, so they stand closer. */
 .photos-tones {display:grid;flex:none}
 .photos-tones .photos-slide {margin-block:calc(-3*var(--a-px))}

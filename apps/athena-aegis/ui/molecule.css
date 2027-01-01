@@ -1,5 +1,5 @@
 /* MOLECULE-1. Panels and bar are pulse.css; lists and facts are sky.css. */
-.molecules {background:radial-gradient(ellipse 46% 52% at 50% 48%,#12405c,#071a2c 55%,#040a14)}
+.molecules {background:radial-gradient(ellipse 46% 52% at 50% 48%,#122c5c,#07142c 55%,#040a14)}
 .molecules h2:focus {outline:none}
 .molecules [data-mol=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .molecules [data-mol=canvas]:active {cursor:grabbing}
@@ -12,7 +12,7 @@
 .molecules .mol-row::before {content:none}
 .molecules .mol-row strong {flex:1;min-width:0}
 .molecules .mol-row small {margin:0;white-space:nowrap}
-.mol-face {flex:none;width:calc(48*var(--a-px));height:calc(48*var(--a-px));border-radius:calc(10*var(--a-px));background:#04101e url(./assets/molecules/list.webp) 0 0/1400% 1100%}
+.mol-face {flex:none;width:calc(48*var(--a-px));height:calc(48*var(--a-px));border-radius:calc(10*var(--a-px));background:#061232 url(./assets/molecules/list.webp) 0 0/1400% 1100%}
 .mol-none {margin:0;padding:calc(18*var(--a-px));color:var(--a-quiet,#a9c0cf)}
 .mol-formula sub {font-size:.75em;line-height:0}
 .molecules .mol-line,.molecules .mol-line small {font-size:var(--a-type);color:#ffe9c2}
@@ -29,7 +29,7 @@
 .mol-parts h4 {flex-basis:100%}
 dialog.molecules .mol-part {display:flex;align-items:center;gap:calc(9*var(--a-px))}
 .mol-part::before {content:"";flex:none;width:calc(12*var(--a-px));height:calc(12*var(--a-px));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--source) 45%)}
-.molecules :is(.mol-parts,.pulse-tools) button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
+.molecules :is(.mol-parts,.pulse-tools) button[aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit)}
 .molecules .pulse-foot {display:flex;justify-content:center;flex-wrap:wrap}
 .molecules .pulse-tools:first-child {margin-right:calc(12*var(--a-px))}
 .molecules .pulse-side,.molecules .pulse-info {max-height:calc(100dvh - calc(118*var(--a-px)) - var(--foot,60px))}
@@ -37,7 +37,7 @@ dialog.molecules .mol-part {display:flex;align-items:center;gap:calc(9*var(--a-p
 .molecules [data-mol=browse] {display:none}
 @media (max-width:760px) {
  .molecules [data-mol=browse] {display:block}
- .molecules {background:radial-gradient(ellipse 90% 34% at 50% 32%,#12405c,#071a2c 60%,#040a14)}
+ .molecules {background:radial-gradient(ellipse 90% 34% at 50% 32%,#122c5c,#07142c 60%,#040a14)}
  .molecules [data-mol=canvas],.mol-labels {top:calc(116*var(--a-px));height:calc(54dvh - calc(116*var(--a-px)));bottom:auto}
  .molecules .pulse-side,.molecules[data-browse] .pulse-info {display:none}
  .molecules[data-browse] .pulse-side {display:flex}

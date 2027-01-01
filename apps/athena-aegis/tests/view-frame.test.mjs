@@ -25,7 +25,7 @@ test("the frame takes its colours and sizes from the design system", () => {
   assert.ok(css.includes(`@media ${BESIDE.replace(": ", ":")}`), "the same width in the code and the styles");
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   const known = read("design.css") + css;
-  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(known.includes(`${name}:`), name);
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (name !== "--full") assert.ok(known.includes(`${name}:`) || known.includes(`@property ${name} `), name); // --full: a slider's page says it
 });
 
 // BACK-TO-SETTINGS-1: Privacy, opened from Settings, said "Back to chat" and went to the chat.
@@ -160,4 +160,17 @@ test("each tab of tools has its own hall behind its pages, and a picture view no
   assert.equal(hallOf(view("chess", "nav-chess")), "", "the board fills the view by itself");
   assert.equal(hallOf(view("privacy", "nav-privacy")), ""); assert.equal(hallOf(view("unknown")), "");
   assert.match(sheet, /data-contrast=more\] dialog\.pulse\[data-hall\]::before \{opacity:0\}/, "nothing behind the words in high contrast");
+});
+
+// HANDLES-1, CHOSEN-1
+test("sliders, ticks and bars are the same gold in every tool, and what is chosen is lit glass", () => {
+  const ui = new URL("../ui/", import.meta.url), own = new Set(["app.css", "chrome-materials.css"]);
+  for (const name of readdirSync(ui).filter(name => name.endsWith(".css") && !own.has(name))) {
+    const sheet = read(name);
+    if (name !== "first-run.css" && name !== "language.css") assert.doesNotMatch(sheet, /accent-color/, `${name}: no slider or tick of its own color`);
+    if (!["view-frame.css", "sky.css"].includes(name)) assert.doesNotMatch(sheet, /::-webkit-slider-thumb/, name);
+    assert.doesNotMatch(sheet, /#62e5ff/, `${name}: the old teal is gone`);
+  }
+  assert.match(css, /::-webkit-slider-thumb \{[^}]*background:var\(--a-ball\)/); assert.match(css, /:checked \{background:var\(--a-gilt\)/); assert.match(css, /progress-value \{[^}]*var\(--a-gilt\)/);
+  assert.match(css, /animation-range:entry 100% exit 0%!important/, "the light behind the ball stays true with motion off");
 });

@@ -56,11 +56,9 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {background:none;color:var(--a-ink
 .mov :is(input[type=text],textarea,select) {box-sizing:border-box;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#061430;color:var(--a-ink);font:400 var(--a-type)/1.35 var(--a-face);padding-inline:calc(12*var(--a-px))}
 .mov textarea {width:100%;resize:vertical;padding-block:calc(10*var(--a-px));min-height:calc(72*var(--a-px))}
 .mov select {min-height:var(--a-tap);max-width:100%}
-.mov input[type=range] {appearance:none;-webkit-appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer;--rail:linear-gradient(90deg,var(--a-light) var(--full,0%),#ffffff38 var(--full,0%))}
-.mov input[type=range]::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
-.mov input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:calc(-8.5*var(--a-px));border:0;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff 0 9%,#ffe7ab 22%,#f2bb4c 52%,#a8690f 92%);box-shadow:0 2px 5px #000a}
+.mov input[type=range] {width:100%;height:var(--a-tap);margin:0}
 .mov-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type);cursor:pointer}
-.mov-check input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;accent-color:var(--a-gold)}
+.mov-check input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0}
 .mov-head h3 {flex:1 1 calc(140*var(--a-px))}
 .mov-head>:not(h3) {flex:none}
 .mov-tools>* {flex:1 1 auto}
@@ -95,9 +93,7 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {background:none;color:var(--a-ink
 .mov-long {color:var(--a-ink-2);font-size:var(--a-type)}
 .mov-long output {color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums}
 .mov-now {display:grid;gap:calc(6*var(--a-px))}
-.mov progress {appearance:none;-webkit-appearance:none;width:100%;height:calc(6*var(--a-px));border:0;border-radius:9px;overflow:hidden;background:#ffffff24}
-.mov progress::-webkit-progress-bar {background:#ffffff24}
-.mov progress::-webkit-progress-value {background:var(--a-gold)}
+.mov progress {width:100%}
 dialog.pulse.mov .mov-acts .mov-gold {min-height:calc(50*var(--a-px));padding:0 calc(24*var(--a-px))}
 .mov-part select:is([data-mov=shape],[data-mov=limit]) {flex-basis:100%}
 /* What is finished stands right under the clips until something changes; a video in place of the two pictures. */
