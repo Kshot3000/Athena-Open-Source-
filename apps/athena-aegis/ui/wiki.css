@@ -54,11 +54,31 @@
 .wiki-paper .wiki-chips button {min-height:calc(32*var(--a-px));padding:5px calc(12*var(--a-px));font-size:var(--a-type-small);font-weight:400;background:#0b1f3199}
 .wiki-words {padding-top:calc(8*var(--a-px));font-size:var(--a-type);line-height:1.72;color:#e6eff5}
 .wiki-words p {margin:calc(14*var(--a-px)) 0;max-width:70ch;overflow-wrap:break-word;text-wrap:pretty}
-.wiki-words>.wiki-opening::first-letter {float:left;margin:calc(7*var(--a-px)) calc(10*var(--a-px)) 0 0;font:500 calc(60*var(--a-px))/.78 "Cinzel",Georgia,serif;color:#f0d9a6;text-shadow:0 0 calc(18*var(--a-px)) #62e5ff80}
 .wiki-words h4 {margin:calc(34*var(--a-px)) 0 calc(6*var(--a-px));font:500 calc(23*var(--a-px))/1.3 "Cinzel",Georgia,serif;color:#f0d9a6;scroll-margin-top:calc(12*var(--a-px))}
 .wiki-words .wiki-item {margin:5px 0 5px 4px;padding-left:calc(18*var(--a-px));position:relative}
 .wiki-words .wiki-item::before {content:"";position:absolute;left:0;top:.72em;width:calc(6*var(--a-px));height:calc(6*var(--a-px));border-radius:50%;background:#62e5ff}
 .wiki-source {margin:calc(36*var(--a-px)) 0 0;padding-top:calc(14*var(--a-px));border-top:1px solid #f3e3c02e;font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf}
+/* PAGE-3D-1: an article is a page of a bound encyclopedia. The cover, the plate under the first letter and the ribbon are rendered by release/abilities/pieces.py. */
+.wiki-paper {isolation:isolate}
+.wiki-page {--word:#1d2740;--quiet:#566079;--link:#1a4fa3;--cover:calc(20*var(--a-px));position:relative;margin:0 0 calc(18*var(--a-px));border:var(--cover) solid #0000;border-image:url("./assets/play/folder.webp") 40/var(--cover) stretch;padding:calc(34*var(--a-px)) calc(52*var(--a-px)) calc(40*var(--a-px));background:radial-gradient(ellipse 110% calc(900*var(--a-px)) at 40% calc(180*var(--a-px)),#fffaf0,#faf2e0 60%,#f6ecd6) padding-box;color:var(--word)}
+.wiki-page::after {content:"";position:absolute;top:calc(-16*var(--a-px));right:calc(22*var(--a-px));width:calc(44*var(--a-px));height:calc(110*var(--a-px));background:url("./assets/play/ribbon.webp") center/100% 100% no-repeat;pointer-events:none}
+.wiki .wiki-page h3 {color:#6a3d0c;text-shadow:none}
+.wiki-page header {padding-right:calc(56*var(--a-px));border-bottom-color:#8a6a2c66}
+.wiki-page .wiki-words {color:var(--word)}
+.wiki .wiki-page header h3 {flex:1 1 auto;max-width:100%;font-size:clamp(calc(28*var(--a-px)),3.2vw,calc(41*var(--a-px)));overflow-wrap:break-word}
+.wiki .wiki-page h4 {display:flex;align-items:center;gap:calc(14*var(--a-px));clear:both;color:#6a3d0c}
+.wiki-page h4::after {content:"";flex:1;height:1px;background:linear-gradient(90deg,#8a6a2c80,#8a6a2c00)}
+.wiki-page .wiki-item::before {top:.5em;width:calc(11*var(--a-px));height:calc(11*var(--a-px));margin-left:calc(-3*var(--a-px));background:url("./assets/play/blue.webp") center/contain no-repeat}
+.wiki-page .wiki-source {clear:both;border-top-color:#8a6a2c55;color:var(--quiet)}
+.wiki .wiki-page .wiki-chips button {background:#e9effb;border-color:#1a4fa34d;color:var(--link);box-shadow:none}
+.wiki .wiki-page .wiki-chips button:is(:hover,:focus-visible) {background:#d6e2f8;border-color:var(--link)}
+.wiki-capital {float:left;display:grid;place-items:center;width:calc(84*var(--a-px));height:calc(84*var(--a-px));margin:calc(6*var(--a-px)) calc(14*var(--a-px)) calc(2*var(--a-px)) 0;background:url("./assets/play/capital.webp") center/100% 100% no-repeat;font:600 calc(46*var(--a-px))/1 "Cinzel",Georgia,serif;color:#ffe7b0;text-shadow:0 2px 3px #00000080}
+.wiki-plate {float:right;width:min(44%,calc(300*var(--a-px)));height:auto;margin:calc(16*var(--a-px)) 0 calc(14*var(--a-px)) calc(24*var(--a-px));border:calc(5*var(--a-px)) solid #fffdf6;outline:1px solid #b08a45;border-radius:2px;box-shadow:0 calc(6*var(--a-px)) calc(16*var(--a-px)) #3a280a59}
+.wiki .pulse-story:has(.wiki-letter) {position:relative;padding-left:calc(62*var(--a-px));min-height:calc(58*var(--a-px))}
+.wiki-letter {position:absolute;left:calc(11*var(--a-px));top:calc(11*var(--a-px));display:grid;place-items:center;width:calc(40*var(--a-px));height:calc(40*var(--a-px));background:url("./assets/play/capital.webp") center/100% 100% no-repeat;font:600 calc(20*var(--a-px))/1 "Cinzel",Georgia,serif;color:#ffe7b0}
+:root[data-contrast=more] .wiki .wiki-page {--word:#fff;--quiet:#fff;--link:#8ff0ff;background:#06101d padding-box}
+:root[data-contrast=more] .wiki .wiki-page .wiki-chips button {background:#06101d}
+:root[data-contrast=more] .wiki .wiki-page :is(h3,h4) {color:#ffe3a6}
 @media (max-width:860px) {
   .wiki:is([open],.leaving) {grid-template-columns:minmax(0,1fr);gap:0;padding-inline:calc(14*var(--a-px))}
   .wiki>:is(.wiki-status,.wiki-get,.wiki-start,.wiki-paper) {grid-column:1}
@@ -74,4 +94,11 @@
   .wiki[data-browse] .pulse-side {display:block}
   .wiki[data-browse] :is(.wiki-start,.wiki-paper) {display:none}
   .wiki-words {font-size:var(--a-type)}
+  .wiki-page {--cover:calc(11*var(--a-px));padding:calc(20*var(--a-px)) calc(18*var(--a-px)) calc(26*var(--a-px))}
+  .wiki-page::after {top:calc(-8*var(--a-px));right:calc(10*var(--a-px));width:calc(32*var(--a-px));height:calc(80*var(--a-px))}
+  .wiki-capital {width:calc(72*var(--a-px));height:calc(72*var(--a-px));font-size:calc(39*var(--a-px))}
+}
+@media (max-width:599px) {
+  .wiki-page header {padding-right:0}.wiki .wiki-page header button {padding-inline:calc(11*var(--a-px))}.wiki-page header h3 {padding-right:calc(40*var(--a-px))}
+  .wiki-plate {float:none;display:block;width:100%;margin:calc(14*var(--a-px)) 0 calc(6*var(--a-px))}
 }
