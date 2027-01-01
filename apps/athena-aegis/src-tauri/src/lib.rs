@@ -3421,7 +3421,7 @@ pub fn run() {
             memory_share::memory_share_join, memory_share::memory_share_set_notes, memory_share::memory_share_now,
             memory_share::memory_share_remove, pc_brain::memory_share_lend_brain, pc_brain::memory_share_borrow_brain,
             near_share::near_open, near_share::near_close, near_share::near_find, near_share::near_pick, near_share::near_add, near_share::near_remove,
-            near_share::near_files, near_share::near_send, near_share::near_answer, near_share::near_stop, near_share::near_link, near_share::near_link_close,
+            near_share::near_files, near_share::near_look, near_share::near_send, near_share::near_answer, near_share::near_stop, near_share::near_link, near_share::near_link_close,
             reminder_notice::job_ready_notice, reminder_notice::watch_notice,
             #[cfg(desktop)]
             site_window::site_open,

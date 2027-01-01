@@ -50,7 +50,8 @@ dialog.pulse.near .ns-ring[data-many=true] .ns-device {position:static;translate
 .ns-list span {color:var(--a-ink-2);font-size:var(--a-type-small)}
 .ns-list li[data-program] {border-color:#ffb4a8}
 dialog.pulse.near .ns-list button {width:var(--a-tap);min-width:0;padding:0;border:0;background:none;font-size:calc(22*var(--a-px))}
-.ns-names {list-style:none;color:var(--a-ink-2);overflow-wrap:anywhere}
+.ns-list .ns-photo canvas {display:block;width:100%;height:100%;object-fit:cover;border-radius:calc(6*var(--a-px))}
+.ns-list:empty {display:none}
 .ns-row {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12*var(--a-px))}
 dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));white-space:normal;line-height:1.2}
 .ns-way {display:flex;align-items:center;justify-content:center;gap:calc(12*var(--a-px));width:100%}
@@ -70,6 +71,16 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
 @keyframes ns-wait {to {background-position:calc(280*var(--a-px)*.2) 0}}
 .ns-sign {display:block;width:calc(132*var(--a-px));aspect-ratio:1;margin-bottom:calc(-6*var(--a-px))}
 .ns-sign img {display:block;width:100%;height:100%}
+/* NEAR-PICTURES-1: the photos that came, as prints, with the seal at their corner. */
+.ns-sign[data-prints] {display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;aspect-ratio:auto;height:calc(226*var(--a-px));margin-bottom:0;padding-inline-start:calc(14*var(--a-px))}
+.ns-sign canvas {flex:0 1 calc(168*var(--a-px));box-sizing:border-box;min-width:0;height:calc(186*var(--a-px));object-fit:cover;border:calc(7*var(--a-px)) solid #f4f8ff;border-radius:calc(8*var(--a-px));box-shadow:0 calc(10*var(--a-px)) calc(24*var(--a-px)) #020a1c99}
+.ns-sign[data-prints="1"] canvas {flex-basis:auto;height:auto;max-width:min(100%,calc(400*var(--a-px)));max-height:calc(226*var(--a-px))}
+.ns-sign canvas+canvas {margin-inline-start:calc(-34*var(--a-px))}
+.ns-sign:not([data-prints="1"]) canvas:first-child {rotate:-7deg}
+.ns-sign[data-prints="2"] canvas:nth-child(2),.ns-sign[data-prints="3"] canvas:nth-child(3) {rotate:6deg;translate:0 calc(6*var(--a-px))}
+.ns-sign[data-prints="3"] canvas:nth-child(2) {z-index:1;translate:0 calc(-8*var(--a-px))}
+.ns-sign span {z-index:2;flex:none;align-self:end;width:calc(44*var(--a-px));height:calc(44*var(--a-px));margin-inline-start:calc(-30*var(--a-px));margin-bottom:calc(-8*var(--a-px));border:calc(3*var(--a-px)) solid #ffe3a3;border-radius:50%;background:#149a5b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat;box-shadow:0 calc(4*var(--a-px)) calc(10*var(--a-px)) #020a1c80}
+@keyframes ns-print {from {opacity:0;scale:.9}}
 .ns-warn {color:#ffcabf!important}
 .ns-text {white-space:pre-wrap;user-select:text;max-height:40vh;overflow:auto;padding:calc(16*var(--a-px))!important;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#12264a;color:var(--a-ink)!important;text-align:start}
 .ns-qr svg {display:block;width:min(calc(280*var(--a-px)),62vw,46vh);border-radius:calc(12*var(--a-px))}
@@ -113,10 +124,18 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
  .ns-face h3 {font-size:calc(24*var(--a-px))}
  .near .ns-side[inert] {display:none}
 }
+/* A small phone: smaller prints, and Done stays in sight while the names go past under it. */
+@media (max-width:599px) and (max-height:740px) {
+ .ns-face[data-face=done] {overflow:visible;gap:calc(12*var(--a-px))}
+ .ns-sign[data-prints] {height:calc(150*var(--a-px))} .ns-sign canvas {flex-basis:calc(112*var(--a-px));height:calc(128*var(--a-px))} .ns-sign[data-prints="1"] canvas {max-height:calc(150*var(--a-px))}
+ .ns-face[data-face=done] .ns-row {position:sticky;bottom:calc(10*var(--a-px));z-index:3}
+}
 @media (pointer:coarse) {.ns-drop {display:none}}
 @media (prefers-reduced-motion:no-preference) {
  :root[data-motion=running] .ns-me::before {animation:ns-call 4.500s ease-out infinite}
  :root[data-motion=running] .ns-way progress:indeterminate {animation:ns-wait 1.200s linear infinite}
+ :root[data-motion=running] .ns-sign :is(canvas,span) {animation:ns-print .35s ease-out backwards}
+ :root[data-motion=running] .ns-sign :nth-child(2) {animation-delay:.08s} :root[data-motion=running] .ns-sign :nth-child(n+3) {animation-delay:.16s}
  :root[data-motion=running] dialog.pulse.near .ns-device {animation:ns-come .5s ease-out}
 }
 /* LOW-1: see view-frame.css. The ring of devices takes the height there is, and never lies over what stands below it. */
@@ -136,6 +155,11 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
  .near[data-devices=true] .ns-me {right:auto;width:30%}
  .near[data-devices=true] .ns-me img {width:calc(92*var(--a-px));max-width:100%;translate:0 calc(-14*var(--a-px))}
  .near[data-devices=true] .ns-me b {top:calc(50% + 36*var(--a-px));width:100%;max-width:100%;white-space:normal;font-size:var(--a-type-small);line-height:1.2}
+ /* What cannot be used now leaves its room to what is asked or done. */
+ .near .ns-side[inert] {display:none} .near:has(.ns-side[inert]) .ns-stage {grid-column:1/-1}
+ .ns-face[data-face=done]:has([data-prints]) {grid-template-columns:auto minmax(0,1fr);gap:calc(8*var(--a-px)) calc(22*var(--a-px))}
+ .ns-sign[data-prints] {grid-area:1/1/span 5;align-self:center;width:auto;height:auto} .ns-sign[data-prints]~* {grid-column:2}
+ .ns-sign[data-prints="1"] canvas {max-width:34vw;max-height:50vh} .ns-sign:not([data-prints="1"]) canvas {flex-basis:14vw;height:38vh}
  .ns-face[data-face=link] {grid-template-columns:auto minmax(0,1fr);gap:calc(8*var(--a-px)) calc(16*var(--a-px))}
  .ns-face[data-face=link] .ns-qr {grid-area:1/1/span 6;align-self:center}
  .ns-face[data-face=link] h3 {font-size:calc(18*var(--a-px))}

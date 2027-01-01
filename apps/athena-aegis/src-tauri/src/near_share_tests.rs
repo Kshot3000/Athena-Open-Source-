@@ -31,7 +31,7 @@ async fn two() -> (Side, Side, String) {
     (pc, phone, id)
 }
 fn ask_of(told: &Told) -> Option<(String, Vec<Shown>)> { if let Told::Ask { session, files, .. } = told { Some((session.clone(), files.clone())) } else { None } }
-fn came(told: &Told) -> Option<(Vec<String>, usize, bool)> { if let Told::Came { files, failed, stopped, .. } = told { Some((files.clone(), *failed, *stopped)) } else { None } }
+fn came(told: &Told) -> Option<(Vec<String>, usize, bool)> { if let Told::Came { files, failed, stopped, .. } = told { Some((files.iter().map(|f| f.name.clone()).collect(), *failed, *stopped)) } else { None } }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn files_cross_whole_after_a_yes_and_never_over_another() {
@@ -54,6 +54,37 @@ async fn files_cross_whole_after_a_yes_and_never_over_another() {
     assert!(pc.told.lock().unwrap().iter().any(|t| matches!(t, Told::Going { done, total } if done == total && *total == 3_000_004)));
     pc.core.close().await; phone.core.close().await;
     assert!(!pc.core.copies.exists(), "the copies made to send are gone");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_pictures_that_were_chosen_or_just_came_can_be_looked_at() {
+    let (pc, phone, id) = two().await;
+    give(&pc, "beach.jpg", b"sand"); give(&pc, "notes.txt", b"milk");
+    let chosen = pc.core.items();
+    assert_eq!(pc.core.look(&chosen[0].id).unwrap(), b"sand");
+    assert!(pc.core.look(&chosen[1].id).is_err(), "a text is no picture");
+    let across = |core: Arc<NearCore>, id: String| tokio::spawn(async move { core.send(&id, None).await });
+    let sending = across(pc.core.clone(), id.clone());
+    let (session, _) = until(&phone, ask_of).await; assert!(phone.core.answer(&session, true));
+    assert_eq!(sending.await.unwrap(), Ok("sent"));
+    let kept = |told: &Told| if let Told::Came { files, .. } = told { Some(files.clone()) } else { None };
+    let came = until(&phone, kept).await;
+    let of = |name: &str| came.iter().find(|f| f.name == name).unwrap().clone();
+    assert_eq!((phone.core.look(&of("beach.jpg").id).unwrap(), of("beach.jpg").size), (b"sand".to_vec(), 4));
+    assert!(phone.core.look(&of("notes.txt").id).is_err());
+    assert!(phone.core.look(phone.folder.join("beach.jpg").to_str().unwrap()).is_err(), "a path opens nothing");
+    // The next transfer lets the last one's pictures go, and closing lets go of all.
+    phone.told.lock().unwrap().clear();
+    let sending = across(pc.core.clone(), id);
+    let (session, _) = until(&phone, ask_of).await; assert!(phone.core.answer(&session, true));
+    assert_eq!(sending.await.unwrap(), Ok("sent"));
+    let again = until(&phone, kept).await;
+    assert!(phone.core.look(&of("beach.jpg").id).is_err());
+    let picture = again.iter().find(|f| f.name == "beach (1).jpg").unwrap().id.clone();
+    assert!(phone.core.look(&picture).is_ok());
+    phone.core.close().await; assert!(phone.core.look(&picture).is_err());
+    assert!(phone.folder.join("beach.jpg").exists(), "the file itself stays");
+    pc.core.close().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
