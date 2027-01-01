@@ -8,6 +8,9 @@ import { photoSaid } from "./paper-talk.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
+/** What is done with the sliders, which end somewhere. */
+const TONED=["light","contrast","color","warm"];
+
 export function photoAccess(file,permissions){
   const path=file && pickedFilePath(file);
   // A HEIC photo has no type on a PC without the right program. Opening it says what helps.
@@ -388,6 +391,8 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     clear();wish=null;files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
     dialog.dataset.any="false";$("photo-more").hidden=true;
   }
+  /** Opens the page for a wish. Closed a moment ago, its "close" may not have arrived: the photo from before is let go of first. */
+  const comeIn=()=>{if(dialog.open)return;if(bitmap)leave();$("nav-photos").click();};
   for(const id of ["photo-choose","photo-more"])$(id).addEventListener("click",()=>picker.click());
   picker.addEventListener("change",()=>{
     const all=Array.from(picker.files);
@@ -443,6 +448,8 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       if(cut?.masks.length){button("photo-cut-undo");return "Taken back.";}
       if(cut)backToPhoto();if(hider.on)leaveHide();if(!fixer.on)startFix();return fixer.undo()?"Taken back.":"There is nothing to take back yet.";
     }
+    // PHOTO-COLOR-1: "a bit less" is about the light and colors she changed last.
+    if(press==="more"||press==="less"){endCut();endText();hider.end();if(!fixer.on){draw();startFix();}return fixer.again(press==="more"?.5:-.5);}
     if(press==="over"){endCut();endText();hider.end();if(!fixer.on){draw();startFix();}button("photo-fix-again");return "It is as it was.";}
     if(behind){
       if(cut?.masks.length){[...$("photo-behind").children].find(way=>way.dataset.behind===behind)?.click();return behind==="blur"?"It is blurred behind it now.":behind==="none"?"There is nothing behind it now.":"The background is changed.";}
@@ -452,11 +459,13 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     if(hide){startHide(hide);return hide.draw?"Draw a box over what you want to hide, then save the picture.":"I hide the faces I find. Look whether I missed one, then save the picture.";}
     // PHOTO-WORDS-1: nothing can be moved or taken off where nothing was written.
     if(fix.words&&!("text" in fix.words)&&!fix.words.date&&!fix.words.today&&!fix.words.day&&!fixer.wordsOn(files[index]))return "There are no words on it yet. Say what to write, such as “write Happy Birthday on it”.";
-    startFix(fix);return photoSaid(fix);
+    if((fix.warm||fix.color<0)&&fixer.grayOn(files[index]))return "It is black and white, so it has no colors to change. Say “back to color” first.";
+    startFix(fix);if(fix.better)return fixer.line;return TONED.some(key=>fix[key])&&fixer.still?"That is as far as it goes.":photoSaid(fix);
   }
   return {
     get has(){return dialog.open?!!bitmap&&!actions.hidden||!$("photo-fix").hidden||!$("photo-cut").hidden||!$("photo-hide").hidden:!!bitmap||!!rest;},
     get words(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.wordsOn(at);},
+    get toned(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.toned(at);},
     get many(){return (dialog.open||bitmap?files:rest?.files??[]).length>1;},
     /** PAPER-TALK-1: what was said about the photo. The page comes back with it when it was closed. */
     async said(wish_){
@@ -479,28 +488,28 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     },
     /** CUT-OUT-1: asked for in words. `file` is the photo in the chat; without one the owner chooses. */
     cut(behind="none",file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       wish={behind};
       if(file)void begin([file],true);
       else {if(fixer.on)leaveFix();if(hider.on)leaveHide();const shown=bitmap&&!actions.hidden&&!cut;if(shown){wish=null;startCut(behind);}else $("photo-note").textContent="Choose a photo. Then tap what you want to keep. It all happens on this device.";}
     },
     /** READ-TEXT-1: asked for in words, like cut(). */
     text(file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       if(file){wish={};void begin([file],true);return;}
       if(fixer.on)leaveFix();if(hider.on)leaveHide();if(bitmap&&!actions.hidden&&!cut&&!writing){void startText();return;}
       wish={};$("photo-note").textContent="Choose a photo of a letter, a receipt or a sign. Its text stands beside it, ready to copy. It all happens on this device.";
     },
     /** PHOTO-FIX-1: asked for in words, like cut(). */
     fix(asked={},file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       if(file){wish={fix:asked};void begin([file],true);return;}
       if(bitmap&&!actions.hidden){endCut();endText();hider.end();draw();startFix(asked);return;}
       wish={fix:asked};$("photo-note").textContent=asked.many?"Choose all the photos. The first one opens ready to change, and Save all does the same to the rest. Your own photos stay as they are.":"Choose a photo, and it opens ready to change. Your own photo stays as it is.";
     },
     /** HIDE-FACES-1: asked for in words, like cut(). */
     hide(asked={},file=null){
-      if(!dialog.open)$("nav-photos").click();
+      comeIn();
       if(file){wish={hide:asked};void begin([file],true);return;}
       if(bitmap&&!actions.hidden){endCut();endText();fixer.end();hider.end();draw();startHide(asked);return;}
       wish={hide:asked};$("photo-note").textContent=asked.draw?"Choose a photo. Then draw a box over what you want to hide. It all happens on this device.":"Choose a photo. She hides the faces she finds, and a tap shows one again. It all happens on this device.";

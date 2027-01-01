@@ -74,6 +74,10 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
 .photos-slide input {appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer}
 .photos-slide input::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:linear-gradient(90deg,#ffffff38 var(--from,50%),var(--a-light) 0 var(--to,50%),#ffffff38 0)}
 .photos-slide input::-webkit-slider-thumb {-webkit-appearance:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin-top:calc(-7.5*var(--a-px));border:0;border-radius:50%;background:#fff}
+/* PHOTO-COLOR-1: four sliders that belong together, so they stand closer. */
+.photos-tones {display:grid;flex:none}
+.photos-tones .photos-slide {margin-block:calc(-3*var(--a-px))}
+.photos-slide input:disabled {opacity:.4;cursor:default}
 /* PHOTO-WORDS-1: the words lie in the frame, in the same shares as in the saved picture. */
 .photos[data-fix] .photos-stage #photo-words {inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;outline:none}
 #photo-words:focus-visible {box-shadow:inset 0 0 0 2px var(--a-light)!important}

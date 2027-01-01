@@ -29,14 +29,16 @@ try {
     const save = async () => { const before = saved.length; await press("#photo-fix-save"); await line("Saved:"); assert.equal(saved.length, before + 1); return look(page, saved.at(-1)); };
     const file = (name, when) => ({ name, mimeType: "image/jpeg", buffer: when ? withExif(plain, when) : plain }), choose = (...files) => page.setInputFiles("#photo-files", files);
     const shut = async () => { await press("#photo-close"); await page.waitForSelector("#photo-dialog", { state: "hidden" }); }, lies = want => async box => { for (const [side, [least, most]] of Object.entries(want)) assert.ok(box[side] >= least && box[side] <= most, `${side}: ${JSON.stringify(box)}`); };
+    /** Her answer comes a moment after the page is there. */
+    const replied = async want => { const right = got => want.test ? want.test(got) : got === want; let got; for (let tries = 0; tries < 60 && !right(got = await lastReply()); tries++) await page.waitForTimeout(50); assert.ok(right(got), `${got} is not ${want}`); };
     // The day comes out of the photo itself, into the lower right corner.
-    await say("Can you put the date on my photo?"); await page.waitForSelector("#photo-dialog[open]"); assert.match(await lastReply(), /where the photo says it/); await choose(file("IMG_0412.jpg", "2025:07:14 15:30:12")); await line("Taken Jul"); assert.match(await page.textContent("#photo-fix-line"), /^Taken Jul\s14,\s2025\. Drag/);
+    await say("Can you put the date on my photo?"); await page.waitForSelector("#photo-dialog[open]"); await replied(/where the photo says it/); await choose(file("IMG_0412.jpg", "2025:07:14 15:30:12")); await line("Taken Jul"); assert.match(await page.textContent("#photo-fix-line"), /^Taken Jul\s14,\s2025\. Drag/);
     assert.equal(await page.getAttribute("#photo-words-date", "aria-pressed"), "true"); await page.waitForTimeout(150); await shot(`${size}-date`); assert.deepEqual(await tooWide(page, "#photo-dialog, #photo-dialog *:not(.photos-crop *)"), []);
     let got = await save(); assert.deepEqual([got.name, got.size], ["IMG_0412 edited.jpg", [1500, 1000]]); await lies({ left: [.6, .9], right: [.93, .99], top: [.88, .96], bottom: [.9, .99] })(got.white);
     // Going on by talking, with the page closed.
-    await shut(); await say("move it to the top left"); await page.waitForSelector("#photo-dialog[open]"); assert.equal(await lastReply(), "Moved."); got = await save(); await lies({ left: [.01, .06], top: [.01, .08], bottom: [.03, .12] })(got.white);
-    await shut(); await say("take the date off"); await page.waitForSelector("#photo-dialog[open]"); assert.equal(await lastReply(), "The date is off."); assert.equal((await save()).white, 0); await shut();
-    await say("make the words bigger"); await page.waitForSelector("#photo-dialog[open]"); assert.match(await lastReply(), /^There are no words on it yet/); await shut();
+    await shut(); await say("move it to the top left"); await page.waitForSelector("#photo-dialog[open]"); await replied("Moved."); got = await save(); await lies({ left: [.01, .06], top: [.01, .08], bottom: [.03, .12] })(got.white);
+    await shut(); await say("take the date off"); await page.waitForSelector("#photo-dialog[open]"); await replied("The date is off."); assert.equal((await save()).white, 0); await shut();
+    await say("make the words bigger"); await page.waitForSelector("#photo-dialog[open]"); await replied(/^There are no words on it yet/); await shut();
     // Words from the sentence, then dragged, by keyboard, in another color and size, taken back.
     await say("write Happy Birthday Mom on my photo"); await page.waitForSelector("#photo-fix:not([hidden])"); assert.equal(await page.inputValue("#photo-words-text"), "Happy Birthday Mom"); await page.waitForTimeout(150); await shot(`${size}-words`);
     got = await save(); await lies({ left: [.1, .4], right: [.6, .9], top: [.75, .95] })(got.white); const low = got.white.top;

@@ -5,12 +5,17 @@
  * A look is what the owner chose. The photo is mirrored after its quarter
  * turns, then leaned, and enlarged just enough that no empty corner shows.
  * The box is what is kept, in shares of the turned photo's sides.
+ * PHOTO-COLOR-1: light, contrast, color and warmth are one curve and one
+ * table of colors, the same for what is seen and what is saved.
  */
 export const WHOLE = Object.freeze({ x: 0, y: 0, w: 1, h: 1 });
 export const SHAPES = Object.freeze(["free", "1:1", "round", "4:3", "3:2", "16:9"]);
 export const LEAN = 20, LIGHT = 60;
+/** What the sliders do to the colors, and how far each one goes. */
+export const TONES = Object.freeze({ light: 60, contrast: 60, color: 100, warm: 60 });
+const EVEN = Object.freeze({ light: 0, contrast: 0, color: 0, warm: 0 });
 const LEAST = .05;
-export const freshLook = (turn = 0) => ({ turn, mirror: false, lean: 0, light: 0, gray: false, box: { ...WHOLE }, shape: "free", words: null });
+export const freshLook = (turn = 0) => ({ turn, mirror: false, lean: 0, ...EVEN, gray: false, old: false, better: null, box: { ...WHOLE }, shape: "free", words: null });
 
 const within = (value, least, most) => Math.min(most, Math.max(least, value));
 /** The photo's sides after its quarter turns. */
@@ -66,8 +71,93 @@ export function sizeOf(width, height, look, size = {}, most = 40e6) {
   const by = Math.min(1, size.long ? size.long / Math.max(w, h) : 1, size.wide ? size.wide / w : 1, size.high ? size.high / h : 1, Math.sqrt(most / (w * h)));
   return [Math.max(1, Math.round(w * by)), Math.max(1, Math.round(h * by))];
 }
-/** Light and gray as one filter, the same for what is seen and what is saved. */
-export const filterOf = ({ light, gray }) => [light ? `brightness(${1 + light / 100})` : "", gray ? "grayscale(1)" : ""].filter(Boolean).join(" ") || "none";
+/** Lifts or lowers the middle and leaves black and white where they are, so a bright sky stays a sky. */
+const bent = (x, by) => x * by / (1 + (by - 1) * x), times = (a, b) => [0, 1, 2].map(row => [0, 1, 2].map(at => a[row][0] * b[0][at] + a[row][1] * b[1][at] + a[row][2] * b[2][at]));
+const LUMA = [.2126, .7152, .0722], STEPS = 64, DOUBLED = 34;
+/** Each color a share `by` away from its own gray: 0 is gray, 1 as it was, 2 twice as strong. */
+const strength = by => [0, 1, 2].map(row => LUMA.map((part, at) => part * (1 - by) + (row === at ? by : 0)));
+const SEPIA = [[.393, .769, .189], [.349, .686, .168], [.272, .534, .131]];
+/** Red up and blue down for warm, without making the photo lighter or darker. */
+function warmed(warm) { const t = warm / TONES.warm, gain = [1 + .18 * t, 1 + .02 * t, 1 - .26 * t], all = LUMA.reduce((sum, part, at) => sum + part * gain[at], 0); return gain.map((each, row) => [0, 1, 2].map(at => row === at ? each / all : 0)); }
+/**
+ * What is done to every point of the photo: first the curve, the same for red, green and blue, then the mix of the three.
+ * @returns {{curve: number[], mix: number[][]} | null} null when nothing is changed
+ */
+export function tonesOf({ light = 0, contrast = 0, color = 0, warm = 0, gray = false, old = false, better = null }) {
+  if (!light && !contrast && !color && !warm && !gray && !old && !better) return null;
+  const { from = 0, to = 1 } = better ?? {}, lift = 2 ** (light / DOUBLED), pull = 2 ** ((contrast - (old ? 14 : 0)) / 40);
+  const curve = Array.from({ length: STEPS + 1 }, (_, at) => {
+    const x = bent(within((at / STEPS - from) / (to - from), 0, 1), lift), off = 2 * x - 1, y = .5 + Math.sign(off) * bent(Math.abs(off), pull) / 2;
+    return old ? .06 + y * .9 : y; // An old print has no deep black any more.
+  });
+  const mix = times(strength(1 + color / 100), warmed(warm)); return { curve, mix: gray ? times(strength(0), mix) : old ? times(SEPIA.map(row => row.map(part => part / 1.2)), mix) : mix };
+}
+/** The same as a filter for CSS and for a canvas. It is written into the page under `id`, so what is being saved keeps its own. */
+export function filterOf(look, id = "photo-tones", document = globalThis.document) {
+  const tones = tonesOf(look); if (!tones) return "none";
+  let filter = document.getElementById(id);
+  if (!filter) {
+    const made = (name, more = {}) => { const node = document.createElementNS("http://www.w3.org/2000/svg", name); for (const [key, value] of Object.entries(more)) node.setAttribute(key, value); return node; };
+    const svg = made("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute" }), curve = made("feComponentTransfer"); filter = made("filter", { id, x: 0, y: 0, width: 1, height: 1, "color-interpolation-filters": "sRGB" });
+    curve.append(...["R", "G", "B"].map(each => made(`feFunc${each}`, { type: "table" }))); filter.append(curve, made("feColorMatrix", { type: "matrix" })); svg.append(filter); document.body.append(svg);
+  }
+  const short = list => list.map(each => each.toFixed(4)).join(" "), [curve, mix] = filter.children;
+  for (const part of curve.children) part.setAttribute("tableValues", short(tones.curve)); mix.setAttribute("values", `${tones.mix.map(row => `${short(row)} 0 0`).join(" ")} 0 0 0 1 0`);
+  return `url(#${id})`;
+}
+
+/** A small copy of a photo as numbers, to see how light and how colorful it is. */
+export function samplesOf(photo, document = globalThis.document) {
+  const by = Math.min(1, 220 / Math.max(photo.width, photo.height)), canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(photo.width * by)); canvas.height = Math.max(1, Math.round(photo.height * by));
+  const pen = canvas.getContext("2d", { willReadFrequently: true }); pen.imageSmoothingQuality = "high"; pen.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  const { data } = pen.getImageData(0, 0, canvas.width, canvas.height); canvas.width = canvas.height = 0; return data;
+}
+/**
+ * What makes this photo better, measured from the photo: its darkest point
+ * becomes black and its brightest white, a dark middle comes up, a flat or
+ * pale photo gets contrast and color, and a slight blue or yellow
+ * tint mostly goes. A photo that has all that is left nearly as it was.
+ * @param data red, green, blue, alpha, 0 to 255
+ */
+export function betterOf(data) {
+  const tone = new Uint32Array(256), high = new Uint32Array(256), grays = Array.from({ length: 256 }, () => [0, 0, 0]); let count = 0, color = 0, plain = 0;
+  for (let at = 0; at < data.length; at += 4) {
+    if (data[at + 3] < 128) continue;
+    const r = data[at], g = data[at + 1], b = data[at + 2], top = Math.max(r, g, b), low = Math.min(r, g, b);
+    tone[Math.round(r * LUMA[0] + g * LUMA[1] + b * LUMA[2])]++; high[top]++; count++; color += (top - low) / 255;
+    // A tint shows where a thing should be gray. A sunset or a lawn has its color by right.
+    if (top > 24 && top - low < top * .28) { const bin = grays[top]; bin[0]++; bin[1] += b - r; bin[2] += (r + g + b) / 3; plain++; }
+  }
+  // And it lies over dark and bright things alike: a pale sky alone is no tint.
+  let t = 0; if (plain > count * .08) {
+    const thirds = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; let passed = 0;
+    for (const bin of grays) { const third = thirds[Math.min(2, Math.floor((passed + bin[0] / 2) * 3 / plain))]; bin.forEach((each, at) => { third[at] += each; }); passed += bin[0]; }
+    const offs = thirds.filter(([many]) => many).map(([, off, all]) => off / all); if (offs.every(off => off > 0) || offs.every(off => off < 0)) t = offs.reduce((least, off) => Math.abs(off) < Math.abs(least) ? off : least);
+  }
+  const none = { from: 0, to: 1, ...EVEN }; if (!count) return none;
+  const at = (bins, share) => { let left = share * count; for (let bin = 0; bin < 256; bin++) { left -= bins[bin]; if (left <= 0) return bin / 255; } return 1; };
+  let from = Math.min(.3, at(tone, .005)), to = Math.max(.42, at(high, .995)); if (from < .03) from = 0; if (to > .96) to = 1;
+  const seen = share => within((at(tone, share) - from) / (to - from), .01, .99), middle = seen(.5), goal = middle < .42 ? middle + .6 * (.46 - middle) : middle > .7 ? middle - .5 * (middle - .62) : middle;
+  // A night is meant to be dark: where nearly all is black, only a little.
+  const light = within(Math.round(DOUBLED * Math.log2(goal * (1 - middle) / (middle * (1 - goal)))), -25, middle < .07 ? 24 : 45);
+  const spread = seen(.9) - seen(.1), strong = color / count / (to - from);
+  return { from, to, light, contrast: within(Math.round((.55 - spread) * 45), 0, 18), color: strong < .015 ? 0 : within(Math.round((.3 - strong) * 100), 0, 26), warm: strong < .015 || Math.abs(t) < .035 ? 0 : within(Math.round(t * 110), -18, 18) };
+}
+const sliders = ({ light, contrast, color, warm }) => ({ light, contrast, color, warm });
+/** The look with that on it, in place of what the sliders said; null takes it off again. */
+export const betterLook = (look, better) => ({ ...look, ...(better ? sliders(better) : EVEN), better });
+/** For another photo of a batch: its own numbers, and what the owner moved by hand on top. */
+export const sameBetter = (look, own) => !look.better ? look : { ...look, better: own, ...Object.fromEntries(Object.entries(TONES).map(([key, most]) => [key, within(own[key] + look[key] - look.better[key], -most, most)])) };
+/** Half of it, when it was too much. */
+export const halfBetter = look => ({ ...look, ...Object.fromEntries(Object.keys(TONES).map(key => [key, Math.round(look[key] / 2)])), better: { from: look.better.from / 2, to: (1 + look.better.to) / 2, ...Object.fromEntries(Object.keys(TONES).map(key => [key, Math.round(look.better[key] / 2)])) } });
+/** What was done, in words, and only what can be seen. */
+export function betterWords({ from, to, light, contrast, color, warm }) {
+  const more = " The sliders do more or less.";
+  if (light >= 8 || from < .1 && to < .7) return `I made it brighter.${more}`; if (light <= -8) return `I made it a little darker.${more}`;
+  if (from + 1 - to > .08 || contrast >= 8) return color >= 8 ? `I gave it more contrast and color.${more}` : `I gave it more contrast.${more}`;
+  if (color >= 8) return `I gave it more color.${more}`; if (warm >= 6) return `I made its colors warmer.${more}`; if (warm <= -6) return `I made its colors cooler.${more}`;
+  return "This photo is good already, so I changed very little.";
+}
 
 /** Draws `box` of the photo over the whole canvas. */
 export function paint(canvas, photo, look, box = look.box, { filter = "none", ground = "" } = {}) {
@@ -150,13 +240,14 @@ function rounded(canvas, ground) {
  * @returns {{bytes: Uint8Array, width: number, height: number}}
  */
 export async function pictureOf(photo, look, { size = {}, type = "jpg", under = 0, most } = {}, document = globalThis.document) {
+  const filter = filterOf(look, "photo-tones-saved", document);
   let [width, height] = sizeOf(photo.width, photo.height, look, size, most);
   const mime = type === "png" ? "image/png" : "image/jpeg", canvas = document.createElement("canvas"), ground = type === "png" ? "" : "#fff", circle = look.shape === "round";
   // Her letters are read from the app the first time they are needed.
   if (shownWords(look.words)) await document.fonts?.load(wordsFont(20), shownWords(look.words)).catch(() => {});
   try {
     for (let round = 0; round < 12; round++) {
-      canvas.width = width; canvas.height = height; paint(canvas, photo, look, look.box, { filter: filterOf(look), ground }); if (circle) rounded(canvas, ground); paintWords(canvas, look.words, circle);
+      canvas.width = width; canvas.height = height; paint(canvas, photo, look, look.box, { filter, ground }); if (circle) rounded(canvas, ground); paintWords(canvas, look.words, circle);
       for (const quality of under ? [.9, .8, .68] : [.92]) {
         const blob = await new Promise(done => canvas.toBlob(done, mime, quality)); if (!blob || blob.type !== mime) throw Error("no picture");
         if (!under || blob.size <= under) return { bytes: new Uint8Array(await blob.arrayBuffer()), width, height };

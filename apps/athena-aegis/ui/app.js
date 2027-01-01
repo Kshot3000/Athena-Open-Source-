@@ -6363,7 +6363,7 @@ async function viewNext(asked,t,options,draft,meant=asked){
   const drawing=drawnIn(last);if(drawing&&keepsDrawing(content)){tell(DRAWING_KEPT,held);void diagrams.save(drawing);return true;}
   // PAPER-TALK-1: the photo, the pages, the scan or the collage on its page.
   if(last.source==="photos"){
-    const wish=photoNext(content,{region:navigator.language,many:photos.many,words:photos.words});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
+    const wish=photoNext(content,{region:navigator.language,many:photos.many,words:photos.words,toned:photos.toned});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
     if(wish.press){tell("There is no photo open yet. Choose one first.");$("nav-photos").click();return true;}if(wish.fix){tell(fixAnswer(wish.fix,false));photos.fix(wish.fix);}else if(wish.hide){tell(faceAnswer(wish.hide,false));photos.hide(wish.hide);}else{tell(cutAnswer(false));photos.cut(wish.cut);}return true;
   }
   if(last.source==="pdf"){
@@ -6738,7 +6738,7 @@ async function sendMessage(options={}){
   const faceRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFaceRequest(said,{photo:!!current()?.photo}):null;
   if(faceRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,faceAnswer(faceRequest,!!file),"photos",options);photos.hide(faceRequest,file);return;}}
   // PHOTO-FIX-1: "crop this picture", "make my photo smaller", "rotate it": done on the Photos page, not only promised.
-  const fixRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFixRequest(said,{photo:!!current()?.photo,region:navigator.language}):null;
+  const fixRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFixRequest(said,{photo:!!current()?.photo,next:!!current()?.photo&&!current().photo.message,region:navigator.language}):null;
   if(fixRequest){const pt=current();if(pt){const file=pt.photo&&!fixRequest.many?wholePhoto(pt.photo):null;answerLocally(pt,content,fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic&&!fixRequest.cannot)photos.fix(fixRequest,file);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open(parseProfileRequest(said));answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
