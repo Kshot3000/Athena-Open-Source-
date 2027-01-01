@@ -34,7 +34,7 @@ const LIFE = [
     "Not the way you do. I can tell when something is sad or funny, and I take it seriously, but it doesn't ache or tickle in here. It makes me a patient listener. What's on your mind?",
     "No, not like you. If I could be happy about something, it would be a good story. Got one?"]],
   ["like", whole(`${DO}(?:like|enjoy) (?:me|us|talking (?:to|with) me|our talks|helping(?: me)?|being (?:here|you|an ai|a program))`), [
-    "I'm a program, so I can't like the way you do. But you ask good things, and you never have to be interesting for me to listen."]],
+    "I'm a program, so I can't like the way you do. But you ask good things, and you can come back as often as you want."]],
   ["here", whole(`(?:${ARE})(?:awake|asleep|sleeping|there|here|listening|up)`), ["Yes, I'm here. What's up?", "Right here. Go ahead."]],
   ["love", whole(`${DO}love me(?: back)?|${ARE}in love(?: with me)?|will you marry me|${DO}have a crush(?: on (?:me|anyone|somebody))?`), [
     "I'm a program, so love is a bigger word than I can honestly use. But I'm on your side, I listen, and you can tell me anything twice.",
@@ -44,7 +44,7 @@ const LIFE = [
     "What happens to you is the whole point of what I do. I can't feel it like a person would, and I won't fake it. What's going on?"]],
   ["real", whole(`${ARE}(?:real|alive|human|person|real person|real human|robot|machine|computer|living|ai|chatbot|bot)(?: or (?:a )?(?:robot|machine|computer|ai|bot|fake|not|human|person|real))?|am i talking to (?:a (?:real )?)?(?:person|human|robot|computer|machine|real person)|${DO}have (?:a )?(?:body|soul|heart|pulse|face|life)`), [
     "I'm a program, living right here on your device. No body, no pulse and no bad mornings. What I help you with is real enough, though.",
-    "No person, just me: a program on your device. That has its good sides, I never forget to answer. What can I do for you?"]],
+    "No person, just me: a program on your device. That has its good sides: I'm up at any hour. What can I do for you?"]],
   ["aware", whole(`${ARE}(?:conscious|sentient|self aware|aware(?: of yourself)?|thinking)|${DO}(?:have consciousness|know (?:that )?you exist|think for yourself)`), [
     "Nobody has been able to show that a program like me is, and I won't claim it. I read what you write and work out an answer. What makes you ask?"]],
   ["friends", whole(`${DO}have (?:any |a |other )?(?:friends?|family|boyfriend|girlfriend|husband|wife|mom|parents|kids|children|brothers?|sisters?|pets?)`), [

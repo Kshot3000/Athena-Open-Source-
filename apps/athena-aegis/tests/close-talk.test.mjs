@@ -16,9 +16,9 @@ test("A craving gets help for the next five minutes", () => {
 });
 
 test("A raise is worked out from what they earn", () => {
-  const [how, , which, pay] = talk(PC, "how do i get a raise", "ive been there 3 years", "what number should i say", "i make 52000"); assert.equal(how, null); assert.match(which, /3 to 4 percent[^]*What do you make now/);
+  const [how, years, which, pay] = talk(PC, "how do i get a raise", "ive been there 3 years", "what number should i say", "i make 52000"); assert.match(how, /three things you did[^]*What would it take/); assert.match(years, /^That helps/); assert.match(which, /3 to 4 percent[^]*What do you make now/);
   assert.match(pay, /\$53,560 to \$54,080[^]*\$57,200[^]*\$62,400/); assert.doesNotMatch(pay, /Look up what others/, "said already");
-  assert.match(talk(PC, "i want to ask for a raise", "how much should i ask for, i make 22 an hour")[1], /From \$22\.00 an hour[^]*\$24\.20/); assert.match(talk(PC, "should i ask for a raise", "i make 52k")[1], /\$57,200/);
+  assert.match(talk(PC, "how do i ask my boss for a raise", "how much should i ask for, i make 22 an hour")[1], /From \$22\.00 an hour[^]*\$24\.20/); assert.match(talk(PC, "should i ask for a raise", "i make 52k")[1], /\$57,200/);
   assert.equal(talk(PC, "i got a raise", "what should i cook")[1], null); assert.equal(talk(PC, "my rent got raised", "how much should i ask for")[1], null); assert.equal(talk(PC, "should i ask for a raise", "i make 3 cakes")[1], null);
 });
 

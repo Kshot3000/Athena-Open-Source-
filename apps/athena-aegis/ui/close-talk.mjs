@@ -29,11 +29,15 @@ function smoking(said, lines, us) {
 // A number for the boss.
 const RAISE = /\b(?:a|for a|my|get a|ask for a|the) (?:pay )?(?:raise|pay rise)\b|\bask(?:ing)? for more money\b/;
 const WHICH = /\b(?:what (?:number|amount|percent(?:age)?|figure)|how much)\b.{0,30}\b(?:say|ask|name|give|want|request|for|should|raise)\b/;
+const HOW_TO = /^(?:(?:hey|ok|so|athena) )*(?:(?:how (?:do|can|should|would) i|how to|whats the best way to|help me|i (?:want|need|have|would like|m going|am going) to|im going to|im gonna) )(?:\w+ )?(?:ask|get|bring up|negotiate)\b.{0,30}\b(?:raise|pay rise|more money)(?: at (?:work|my job)| at my next review| from my (?:boss|manager|company))?$/;
 const PAY = /\b(?:i|we|im|currently|now)\b.{0,16}\b(?:make|making|earn|earning|get|paid|on|at)\b (?:about |around |like |only |just )?\$?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?) ?(k\b)?(?: dollars| bucks)?( (?:an|per|a) hour| hourly)?/;
 function raise(said, lines) {
   if (!lines.some(line => RAISE.test(line)) || /\b(?:rent|kids?|children|allowance)\b/.test(said)) return null;
   const now = PAY.exec(said), asked = WHICH.test(said), earlier = now ?? (asked ? lines.map(line => PAY.exec(line)).findLast(Boolean) : null);
-  if (!now && !asked) return null;
+  const there = /^(?:(?:well|about|almost|over|like|so|and) )*(?:ive (?:been|worked) (?:there|here|with them) |its been )?(?:(?:for|about|almost|over|like|around) )*(\d{1,2}|a|one|two|three|four|five|six|seven|eight|nine|ten) years?(?: now| already)?$/.exec(said);
+  if (there && lines.slice(-3, -1).some(line => HOW_TO.test(line) || WHICH.test(line))) return `That helps, and what you've taken on in that time helps more. Is your job bigger than when you started? And what do you make now? Then we'll find the number.`;
+  // Her model read its own instructions out: "say it in two sentences, and write these two sentences out in quotation marks".
+  if (!now && !asked) return HOW_TO.test(said) ? `1. **Write down three things you did** that helped them, with a number each if you can.\n2. **Look up what the job pays** in your area, and pick one number.\n3. **Ask for 20 minutes** on a calm day, not in the hallway.\n4. **Say it short:** "I've taken on a lot this year, and it's worked out well. I'd like to talk about bringing my pay up to match."\n5. **If the answer is no:** "What would it take, and when can we look at it again?"\n\nHow long have you been there, and what do you make now? Then we'll find the number.` : null;
   const pay = earlier ? Number(earlier[1].replace(/,/g, "")) * (earlier[2] ? 1000 : 1) : 0, hourly = pay > 6 && pay < 200;
   const usual = "A normal yearly raise is 3 to 4 percent. When you've done clearly more than your job, people ask for 10 to 20.";
   const proof = "Look up what others get for your job in your area before you go in, and bring two or three things you did that helped them. Say the number, then be quiet and let them answer.";
