@@ -776,13 +776,17 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 
 /* PHONE-ORB-1: a phone keeps the orb over a still picture of Olympus and
    nothing else, and nothing on it blurs what is behind it. */
-[data-simple=true] .olympus::before{background:linear-gradient(#050b1400 80%,#050b14b3 97%),url("./assets/olympus/olympus-night.webp") 80% calc(70vh - .71*max(108vw,400px))/max(108vw,400px) auto no-repeat,var(--a-night)}
+[data-simple=true] .olympus::before{background:linear-gradient(#050b1400 80%,#050b14b3 97%),url("./assets/olympus/phone-night.webp") 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat,var(--a-night)}
+/* PHONE-SKY-1 (phone-sky.mjs): the sky of the hour, or the one he picked, comes up over the night. */
+[data-simple=true] .olympus::after{background:linear-gradient(#050b1400 80%,#050b14b3 97%),var(--phone-sky,none) 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat;opacity:0;transition:opacity .8s}
+[data-simple=true] .olympus[data-sky]::after{opacity:1}
+[data-simple=true] .olympus[data-sky]:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.32}
 [data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}
-[data-simple=true] .olympus::after,[data-simple=true] .olympus .oly-try{display:none}
+[data-simple=true] .olympus .oly-try{display:none}
 /* It comes up out of the dark once, under the orb that is there already (WORLD-WAKES-1). */
 @media (prefers-reduced-motion:no-preference){[data-simple=true] .olympus::before{animation:phone-wakes 1.8s cubic-bezier(.3,0,.3,1)}}
 @keyframes phone-wakes{from{opacity:.12}}
-/* The temple stands right behind the words here, so they get a soft shade of night. */
-[data-simple=true] .olympus :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.86),rgb(4 10 28/.62) 58%,transparent);pointer-events:none}
+/* The light of the evening can stand right behind the words here, so they get a soft shade of night. */
+[data-simple=true] .olympus :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.52),rgb(4 10 28/.36) 58%,transparent);pointer-events:none}
 @media (max-height:600px){[data-simple=true] .olympus .oly-under{display:none}}
 html[data-simple=true] *,html[data-simple=true] *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

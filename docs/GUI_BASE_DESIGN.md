@@ -873,7 +873,7 @@ snow mountains and a sea of clouds.
   so they drift without end and never jump.
 - `release/olympus/still.mjs` draws the still pictures with the same code:
   `olympus-still.webp` for the PC's first moment and a PC without WebGL 2,
-  `olympus-night.webp` upright for the phone and faintly behind many pages. Run
+  `olympus-night.webp` upright and faint behind many pages, `phone-*.webp` for the phone. Run
   it again after any change to the look of the night, and
   `node tests/skies-browser.mjs <folder> pictures` for the small pictures of the skies.
 - In a window too small for her column the mountain steps aside, so the greeting
@@ -912,7 +912,12 @@ it always did. Tonight's Moon stands in the free sky above Athena.
   `tests/sky-hour-browser.mjs` measures it on the screen. Measure again after
   any change to the colours in `LOW` and `BLUSH`.
 - With light graphics or without motion the sky is one still picture that is
-  drawn again each minute. On a phone the sky stays the still night.
+  drawn again each minute.
+- A phone keeps a still picture, for its battery, but it is the picture of the
+  hour: night, dawn, day, sunset or dusk, or the sky picked in Settings
+  (PHONE-SKY-1, `ui/phone-sky.mjs`). Seven pictures of about 60 KB each,
+  `assets/olympus/phone-*.webp`, drawn by `release/olympus/still.mjs`. She opens
+  with the night, and the hour comes up over it.
 
 ## A page is read when it is opened (FAST-START-1)
 

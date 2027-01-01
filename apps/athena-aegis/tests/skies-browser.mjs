@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { faintest } from "./faintest.mjs";
-import { launch } from "./view-harness.mjs";
+import { PHONE, launch } from "./view-harness.mjs";
 import { SKIES } from "../ui/skies.mjs";
 
 const out = process.argv[2] ?? "/tmp/skies", pictures = process.argv[3] === "pictures";
@@ -58,8 +58,14 @@ try {
   assert.equal(await page.evaluate(() => Object.entries(localStorage).find(([key]) => key.endsWith("athena.home.sky.v1"))[1]), "aurora");
   assert.deepEqual(errors, []); await context.close();
 
-  // German, narrow; and a phone, which keeps its still night and has no row.
+  // German, narrow.
   const german = await start({ "athena.language.v1": "de" }, undefined, { viewport: { width: 700, height: 760 } }); await german.page.evaluate(() => document.querySelector("#nav-skies").click()); await german.page.waitForTimeout(500); await german.shot("german");
   for (const cut of await german.page.$$eval("#skies label", all => all.map(node => node.scrollWidth > node.clientWidth + 1))) assert.equal(cut, false); await german.context.close();
+  // PHONE-SKY-1: a phone shows a still picture of the hour outside, and of the sky picked in Settings.
+  const phone = await start({}, "2026-12-23T22:28:00Z", PHONE), sky = name => phone.page.waitForFunction(want => document.querySelector("#olympus").dataset.sky === want, name);
+  await sky("sunset"); await phone.shot("phone-sunset"); const least = (await faintest(phone.page))[0]; assert.ok(least.contrast >= 4.5, JSON.stringify(least));
+  await phone.page.evaluate(() => document.querySelector("#nav-skies").click()); await phone.page.waitForSelector("#skies[open]"); await phone.page.waitForTimeout(400); await phone.shot("phone-skies");
+  await phone.page.locator("#skies label", { has: phone.page.locator("[value=aurora]") }).click(); await sky("aurora");
+  assert.deepEqual(phone.errors, []); await phone.context.close();
   console.log("skies: ok");
 } finally { await app.close(); }
