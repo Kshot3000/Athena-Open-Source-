@@ -309,3 +309,10 @@ and no money, a speeding ticket, a friend's divorce, a puppy, a child on the way
 tattoo at 16, a job for somebody who likes working with their hands, retired and bored,
 a child who eats no vegetables. A bare "what do I do" belongs to the last thing said:
 `near` in `ui/life-turns.mjs` gives nothing once something new stands between.
+
+CLOSE-HOME-1 (`ui/close-home.mjs`): the day ahead and the people in the house. A father
+with Alzheimer's who asks who you are, a long day after a bad night, doing it all alone,
+a mother-in-law for a week, an idea somebody else takes to the meeting, a mean word to a
+wife, a small child awake at ten, a language given up twice, a first tent and bears, a
+small win, a first day at work, and names for a boat, a pet or the Wi-Fi, where
+"something funny" means a funnier name and not a joke.
