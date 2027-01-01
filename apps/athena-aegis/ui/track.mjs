@@ -357,6 +357,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
     const which = request.id ?? lately?.id, held = which && book.find(which); if (!held) return null;
     const about = { ...(which === lately?.id && lately), kind: held.kind, id: held.id, unit: request.unit ?? held.unit, at: request.at ?? held.at };
     // "That was yesterday": the same thing, on its own day.
+    if (request.text) { const next = book.edit(held.id, { text: request.text }); return { reply: `${next ? "Changed to" : "It already says"} ${line(next ?? held)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (request.value === undefined) { const next = book.edit(held.id, { at: request.at }); return { reply: `${next ? "Changed" : "It already says"}: ${named(next ?? held)}, ${dayWords((next ?? held).at, now)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (held.kind === "weight" && !isWeight(request.value, held.unit) || held.kind === "sleep" && request.value > 24) return null;
     const next = book.edit(held.id, { value: request.value, ...(request.unit && { unit: request.unit }) }), day = request.id && dayWords(held.at, now) !== "today" ? `, ${dayWords(held.at, now)}` : "";
