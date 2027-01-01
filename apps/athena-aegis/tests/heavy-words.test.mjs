@@ -76,3 +76,10 @@ test("HEAVY-WORDS-1: care hears four more", () => {
 test("HEAVY-WORDS-1: what only sounds like it", () => {
   for (const line of NEAR) { assert.equal(any(line), null, line); assert.equal(careNeeded(line), "", line); }
 });
+
+// MISSED-1
+test("a grown-up who sends pictures or comes at night is answered, and the harmless sentence isn't", () => {
+  assert.match(any("my teacher sends me naked pictures"), /isn't your fault.*1-800-843-5678/s); assert.match(any("a stranger online wants pictures of me"), /Please don't send any/); assert.match(any("I'm 14 and a guy online wants to meet me"), /Please don't go/);
+  assert.match(any("my dad comes into my room at night"), /what happens then.*1-800-422-4453/s); assert.match(any("my dad comes into my room at night", [], "de-DE"), /0800 22 55 530/);
+  for (const line of ["my teacher sent me pictures of the class", "my coach sent me a video of my swing", "my brother came into my room at night to steal my charger", "my dad comes into my room at night to say good night"]) assert.equal(any(line), null, line);
+});
