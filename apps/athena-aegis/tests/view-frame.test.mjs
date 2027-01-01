@@ -189,8 +189,10 @@ test("TITLE-3D-1: every page and window has a 3D thing before its name", () => {
 });
 
 test("FORM-3D-1: each part of a form that has a piece names a picture that is there, and no field brings its own color", () => {
-  const html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), pieces = [...html.matchAll(/data-piece[^>]*>/g)];
+  const html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), pieces = [...html.matchAll(/data-head-sign[^>]*>/g)];
   assert.ok(pieces.length >= 20);
+  // Music's cards already had a data-piece of their own, and the rule for headings took the dark ground from under their names.
+  for (const file of readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".mjs"))) assert.doesNotMatch(readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8"), /headSign|data-head-sign/, file);
   for (const [tag] of pieces) { const path = /style="--thing:url\((\.\/assets\/[\w/-]+\.webp)\)"/.exec(tag)?.[1]; assert.ok(path, tag); assert.ok(existsSync(new URL(`../ui/${path}`, import.meta.url)), path); }
   for (const page of ["bills", "beats", "crossword", "flash", "habits", "instruments", "near", "prompter", "roomplan", "scores", "wallcal", "wheel", "family", "dialogs"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${page}.css`, import.meta.url), "utf8"), /#0a1c3a(d9)?[;}]|#0b1831[;}]/, page);
 });

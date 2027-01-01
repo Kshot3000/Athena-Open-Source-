@@ -1611,7 +1611,7 @@ name in that rule. A button that shows a color keeps it.
 
 ## Parts of a form (FORM-3D-1)
 
-A heading inside a form carries `data-piece` and its picture in `--thing`; view-frame.css sets the piece before the words.
+A heading inside a form carries `data-head-sign` and its picture in `--thing`; view-frame.css sets the piece before the words.
 Every field a tool has is `--a-well` with a shadow at its upper edge, so it reads as carved into the page. Switches in Wall
 calendar and Spinning wheel, and the choices in Language, use the same silver and gold ball as everywhere else.
 
