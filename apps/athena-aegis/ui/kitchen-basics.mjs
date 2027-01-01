@@ -53,8 +53,7 @@ let made = null; const table = () => made ??= DISHES.map(([dish, says]) => [new 
 export function kitchenBasics(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’']/g, "").replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim(); if (!said || said.length > 90) return "";
   const asked = /^(?:(?:hey |ok |okay |so |um |athena |please )*)(?:(?:can|could|will|would) you )?(?:(?:tell|show|teach) me |do you know |whats the best way to |what is the best way to )?(?:how (?:do|can|should|would) (?:i|you|we) |how to )?(?:make|cook|bake|fry|prepare|pop|whip) (.+?)(?: from scratch| at home| myself)?(?: please| athena)*$/.exec(said);
-  // "Make pancakes" alone may be a task for the list: an ask says how, tell or best way.
-  const dish = asked && /\b(?:how|best way)\b/.test(said) ? asked[1] : /^(?:(?:can|could) you )?(?:(?:please )?(?:give me|i need|i want|whats|what is|do you have|find me) )?(?:an? |the |your )?(?:(?:good|easy|simple|basic|quick|best|homemade) )*(?:recipe for (.+?)|(.+?) recipe)(?: please)?$/.exec(said)?.slice(1).find(Boolean) ?? "";
+  const dish = asked ? asked[1] : /^(?:(?:can|could) you )?(?:(?:please )?(?:give me|i need|i want|whats|what is|do you have|find me) )?(?:an? |the |your )?(?:(?:good|easy|simple|basic|quick|best|homemade) )*(?:recipe for (.+?)|(.+?) recipe)(?: please)?$/.exec(said)?.slice(1).find(Boolean) ?? "";
   const plain = dish.replace(/^(?:(?:some|good|easy|simple|basic|quick|perfect|homemade|fluffy|the best|crispy|creamy|the perfect) )+/, ""); if (!plain) return "";
   return table().find(([dishes]) => dishes.test(plain))?.[1]() ?? "";
 }

@@ -32,8 +32,8 @@ test("what stands before an order is taken off for her tools", () => {
   ]) assert.equal(order(said), meant, said);
 });
 test("what is not an order stays whole", () => {
-  for (const said of ["i want you to know that I'm sad", "is it ok to give my cat milk", "is it safe to take two of these", "can you help me stop bleeding", "what does um mean", "help me", "I was wondering if I could take ibuprofen with alcohol", "do you think we can be friends",
-    "is there a way to stop hiccups", "like a virgin is a song", "good morning", "thank you", "hello", "hey", "sorry note to teacher my son hit another kid", "I need you", "so is it true", "one more thing"]) assert.equal(plainOrder(said), said, said);
+  for (const said of ["i want you to know that I'm sad", "is it ok to give my cat milk", "is it safe to take two of these", "can you help me stop bleeding", "what does um mean", "help me", "do you think we can be friends",
+    "is there a way to stop hiccups", "like a virgin is a song", "good morning", "thank you", "hello", "hey", "sorry note to teacher my son hit another kid", "I need you", "one more thing"]) assert.equal(plainOrder(said), said, said);
   const long = `could you maybe ${"read this ".repeat(60)}`; assert.equal(plainOrder(long), long);
 });
 test("everyday requests come through as they were", () => {

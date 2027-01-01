@@ -448,7 +448,7 @@ word | what's a synonym for happy
 quick | how do I change a flat tire
 quick | give me a fun fact
 word | what rhymes with orange
-chat | should I text my ex
+quick | should I text my ex
 chat | help me plan a birthday party for a 6 year old
 chat | what's the best way to learn guitar
 chat | explain what a mortgage is
@@ -2137,7 +2137,7 @@ quick | how do I keep avocados from turning brown
 quick | how do I get my dog to stop barking
 quick | how do I iron a shirt
 quick | how do I stop my glasses from fogging up
-chat | how do I raise my credit score
+quick | how do I raise my credit score
 chat | how often should I change my tires
 chat | my dog barked at the neighbor and now they are mad
 quick | whats a good movie for my 6 year old

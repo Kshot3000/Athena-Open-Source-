@@ -752,11 +752,16 @@ two kinds of each, by turns from day to day. The next sentence goes to her model
 Only whole sentences without a question mark, read last of all readers, and never when somebody died, was fired or is ill in the lines before.
 Don't write an offer into a line ("shall I put it on the list") that a bare "yes" can't keep.
 
-HOUSE-FACTS-1 (`ui/house-facts.mjs`). Twenty-two small questions about house, children and sleep, each with one right answer: paint,
+HOUSE-FACTS-1 (`ui/house-facts.mjs`). Twenty-seven small questions about house, children, sleep, the car and money, each with one right answer: paint,
 towels, sheets, coffee without a machine, a toilet that runs, a ring that is stuck, avocados, corn, rice, eggs, fever, cast iron, tire
 pressure, coffee late in the day, jeans, a cactus, a picture on the wall, how far the lightning is, a baby that won't sleep, potty training,
-waking at 3. Her 4B had "equal parts coffee to water" and called 120 to 130 °F warm water. Whole questions only, so that "how do I make rice
+waking at 3, the oil, blood pressure, 401(k) and IRA (the limits are those of 2027 and are left out in any other year), deductible, credit
+score. Her 4B had "equal parts coffee to water" and called 120 to 130 °F warm water. Whole questions only, so that "how do I make rice
 pudding" is not about rice. The sources stand at the top of the file; a new row needs one too.
+
+EX-TALK-1 and SAY-SORRY-1 (`ui/ex-and-sorry.mjs`). Missing an ex, wondering what they do, wanting to write to them, seeing them with
+somebody; and how to say sorry: what you did, whose fault it was, what it did, what will be different, without "but" and "if" (Lewicki, Ohio
+State, 2016). Her 4B had "I don't have that information" for the first, and a cup of tea for the second. "My ex threatened me" goes to `care`.
 
 KITCHEN-BASICS-1 (`ui/kitchen-basics.mjs`). Twenty plain dishes, from gravy to brownies, in the shape her own recipes have, so that Cook
 reads them and "for 8 people" works. Her 4B's gravy had a cup of flour to two spoons of butter. Only the plain ask: with a condition in it
