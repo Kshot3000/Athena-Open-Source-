@@ -1699,3 +1699,4 @@ calendar and Spinning wheel, and the choices in Language, use the same silver an
 - In Kids' corner a shape or a color lies on a light toy block, the same for all; white paint lies on a blue one. What is to be drawn stands on a slate.
 - On an upright phone the tools for changing a photo are one card under it.
 - A title whose row also holds wide buttons gives up its picture on a phone (Family tree, Photos with a photo open, Meeting notes), so the name stays in one line.
+- Living water (BUBBLE-1): what breathes with you is a bubble lit from above, a fine gold line around it shows a full breath; all of it is background, because phones have no shadows.
