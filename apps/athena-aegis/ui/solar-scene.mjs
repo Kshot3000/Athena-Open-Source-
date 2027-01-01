@@ -177,10 +177,10 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
     after = () => { leave(); deep.go(id, opts); };
   }
   function setSizes(on, opts) { sizes = on; if (!on && line === 0) return; fly(null, opts); }
-  let motion = () => true, voice = () => 0, tick = () => null, live = false, frame = 0, last = 0, idle = 0; const spin = { x: 0, y: 0 };
+  let motion = () => true, voice = () => 0, tick = () => null, live = false, last = 0, idle = 0; const spin = { x: 0, y: 0 };
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
     const told = tick(gone); if (told) { if (Math.abs(told.date - date) > (phone ? 20000 : 1000)) { dirty = true; date = told.date; spinDate = told.spin; } }
     if (outside) {
       if (moving) { time.value += dt; deep.time.value += dt; } if (deep.step(gone, moving)) dirty = true; if (moving && !phone) dirty = true; if (phone && !deep.flying && !fingers.size && deep.focus === "black-hole" && moving) dirty = true;
@@ -243,7 +243,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
   await finish.ready();
   return Object.freeze({ fly, visit, setSizes, swing: (x, y) => { swing(x, y); spin.x = spin.y = 0; }, zoomBy, hit: (x, y) => (outside ? deep.hit : hit)(x, y), get outside() { return outside; }, get deep() { return deep; },
     setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; panel = next; if (goal) goal.far = wantFar(focus); dirty = true; },
-    start(given) { ({ motion, voice, tick } = given); if (live) return; live = true; last = performance.now(); dirty = true; frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); labels.replaceChildren(); for (const b of bodies) b.uniforms.uMap.value.letGo(); ringMap.letGo(); deep?.dispose(); band.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); finish.dispose(); renderer.dispose(); },
+    start(given) { ({ motion, voice, tick } = given); if (live) return; live = true; last = performance.now(); dirty = true; pace.next(loop); }, stop() { live = false; pace.stop(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); labels.replaceChildren(); for (const b of bodies) b.uniforms.uMap.value.letGo(); ringMap.letGo(); deep?.dispose(); band.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); finish.dispose(); renderer.dispose(); },
     where: id => { const p = screen(by[id]); return { x: p.x, y: p.y, r: p.r }; }, get focus() { return focus; }, get flying() { return Boolean(goal || after || (outside && deep.flying)); }, get sizes() { return sizes; } });
 }

@@ -114,18 +114,39 @@ export function viewFrameRate({ platform, busy }) {
   return busy ? 30 : TOP_FPS;
 }
 let source = () => ({ fps: TOP_FPS, busy: false });
-/** app.js tells the views here how fast they may draw: () => ({ fps, busy }). */
+/** app.js tells the views here how fast they may draw: () => ({ fps, busy, unseen }). `unseen`: another window
+ *  has the keyboard and she says nothing. */
 export const paceViews = read => { source = read; };
+
+// OUT-OF-SIGHT-2: behind another window a 3D page moves nothing, and still asked at every refresh of the screen
+// whether there was anything to draw: 9 % of a core on a PC with a 144 Hz screen. Now it asks three times a second.
+// The focus, a press or the wheel (Windows turns it in the window under the pointer) brings it back at once.
+const LOOK = 330, HANDS = 3000, looking = new Set();
+let touched = -Infinity;
+for (const type of ["focus", "pointerdown", "wheel", "keydown"]) globalThis.addEventListener?.(type, () => { touched = performance.now(); for (const wake of [...looking]) wake(); }, { capture: true, passive: true });
 
 /** One per view. `resharpen` is called when the drawing should be made again
  *  at a new `sharpness`, a share of its usual pixels. */
 export function createViewPace(resharpen = () => {}) {
   const pace = createPace(), detail = createDetail();
-  let last = 0;
+  let last = 0, frame = 0, later = 0, wake = null, seldom = false, rare = false;
+  const stop = () => { cancelAnimationFrame(frame); clearTimeout(later); looking.delete(wake); frame = later = 0; };
   return {
     get sharpness() { return detail.sharpness; },
+    /** Calls `loop` for the next picture, in place of requestAnimationFrame. */
+    next(loop) {
+      stop();
+      seldom = Boolean(source().unseen) && performance.now() - touched > HANDS;
+      if (!seldom) { frame = requestAnimationFrame(loop); return; }
+      wake = () => { stop(); seldom = false; frame = requestAnimationFrame(loop); };
+      looking.add(wake); later = setTimeout(() => { looking.delete(wake); loop(performance.now()); }, LOOK);
+    },
+    stop,
     /** Whether to draw at `now`; ask once in every animation frame. */
     due(now) {
+      // A seldom look is not a slow chip. `next` was asked for the following one by now.
+      if (rare) { rare = seldom; last = now; return true; }
+      rare = seldom;
       const { fps, busy } = source(), before = detail.sharpness;
       if (!pace.due(now, fps, busy)) return false;
       // Held to a few frames a second for the model's sake is not a slow chip.

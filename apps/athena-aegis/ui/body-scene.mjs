@@ -185,7 +185,7 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
   const previous = new Uint8Array(state.length);
   let blend = 1;
   const want = new Uint8Array(size * 4), solidIds = new Set(), marked = new Set();
-  let apart = 0, wantApart = 0, spread = [1.5, 0.3, 1.9], from = [0, 0.95, 0], live = false, frame = 0, last = 0, dirty = true, fading = true, rising = true, motion = () => true, voice = () => 0, panel = { left: 0, right: 0, top: 0, bottom: 0 }, whole = true, stand = 0, clock = 0;
+  let apart = 0, wantApart = 0, spread = [1.5, 0.3, 1.9], from = [0, 0.95, 0], live = false, last = 0, dirty = true, fading = true, rising = true, motion = () => true, voice = () => 0, panel = { left: 0, right: 0, top: 0, bottom: 0 }, whole = true, stand = 0, clock = 0;
   const view = { at: [0, 0.88, 0], far: 4, turn: 0.35, tilt: 0.04 }, goal = { ...view, at: [...view.at] }; let spin = 0, idle = 0, box = { from: [-0.33, 0, -0.15], to: [0.32, 1.72, 0.15] };
   const lens = { on: 0, x: 0, y: 0, toX: 0, toY: 0 }, pointer = { x: 0, y: 0, inside: false, fresh: false }, trip = { way: null, gone: 0, long: 0, speed: 1, on: 0 }; let hover = null;
 
@@ -268,7 +268,7 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
   /** The piece under the pointer, asked once for each picture at most. */
   function lookUnder() { if (!pointer.fresh || fingers.size || phone) return; pointer.fresh = false; const found = pointer.inside ? hit(pointer.x, pointer.y) : null; if (found !== hover) { hover = found; dirty = true; } onHover(hover, pointer.x, pointer.y); }
   const pace = createViewPace(() => resize());
-  function loop(now) { if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; lookUnder(); if (step(dt, motion()) || dirty || !phone && voice() > 0.01) { dirty = false; draw(); } }
+  function loop(now) { if (!live) return; pace.next(loop); if (!pace.due(now)) return; const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; lookUnder(); if (step(dt, motion()) || dirty || !phone && voice() > 0.01) { dirty = false; draw(); } }
   function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; finish.size(x, y, pace.sharpness * pixelsFor(phone, 2)); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true; }
   function hit(x, y) { aim(); const to = new T.Vector3(x / canvas.clientWidth * 2 - 1, 1 - y / canvas.clientHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize(), through = lens.on && Math.hypot(x - lens.x, y - lens.y) < lensSize(); return rayMeets(body, camera.position.toArray(), to.toArray(), p => solidIds.has(p.id) && !(through && cutAway(p)), shift)?.id ?? null; }
 
@@ -298,10 +298,10 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
     send(way, seconds = 3) { if (!way?.length) { trip.way = null; dirty = true; return; } trip.way = way; trip.steps = way.map((p, i) => i ? Math.hypot(...p.map((n, k) => n - way[i - 1][k])) : 0); trip.long = trip.steps.reduce((a, b) => a + b, 0); trip.gone = 0; trip.speed = trip.long / Math.max(0.1, seconds); dirty = true; },
     setApart(value) { wantApart = value; frameUp(); idle = 0; dirty = true; },
     setPanels(next) { panel = next; frameUp(); dirty = true; },
-    start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
-    stop() { live = false; cancelAnimationFrame(frame); },
+    start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); pace.next(loop); },
+    stop() { live = false; pace.stop(); },
     /** For tests: jump to the end of every movement and draw once. */
     settle(turn = goal.turn) { goal.turn = turn; for (let i = 0; i < 3; i++) step(0.05, false); Object.assign(view, goal, { at: [...goal.at] }); apart = wantApart; draw(); },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); finish.dispose(); sunRoom?.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); finish.dispose(); sunRoom?.dispose(); renderer.dispose(); },
   });
 }

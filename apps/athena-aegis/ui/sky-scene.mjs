@@ -117,7 +117,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   add(createLand(T, uniforms, { phone }), 5);
 
   // --- State and camera
-  let sky = null, target = null, figuresOn = true, yaw = 180, pitch = 28, fov = 74, goal = { yaw: 180, pitch: 28, fov: 74 }, live = false, frame = 0, last = 0, dirty = true, drag = null, moved = 0, pinch = 0, drawIn = 1;
+  let sky = null, target = null, figuresOn = true, yaw = 180, pitch = 28, fov = 74, goal = { yaw: 180, pitch: 28, fov: 74 }, live = false, last = 0, dirty = true, drag = null, moved = 0, pinch = 0, drawIn = 1;
   let panel = { left: 0, right: 0, top: 0, bottom: 0 }, held = null, close = 0, group = null;
   const spot = new T.Vector3(), wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
   const widest = () => camera.aspect < 1 ? 88 : 84;
@@ -248,7 +248,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   const easing = () => drawIn < 1 || Math.abs(wrap(goal.yaw - yaw)) + Math.abs(goal.pitch - pitch) + Math.abs(Math.log(goal.fov / fov)) * 20 > 0.25;
   function loop(now) {
     if (!live) return;
-    frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
+    pace.next(loop); if (!pace.due(now)) return;
     const moving = motion(), stepped = step(now);
     if (!sky || !dirty && !stepped && !(moving && (!phone || easing()))) return;
     dirty = false; draw(now, moving, voice());
@@ -307,10 +307,10 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; const before = tall(); panel = next; if (target && !drag) goal.fov = Math.min(widest(), goal.fov * before / tall()); dirty = true; },
     get close() { return close; },
     turnBy(degrees) { goal.yaw += degrees; dirty = true; },
-    start(options) { ({ motion, voice, step } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
-    stop() { live = false; cancelAnimationFrame(frame); },
+    start(options) { ({ motion, voice, step } = options); if (live) return; live = true; dirty = true; last = performance.now(); pace.next(loop); },
+    stop() { live = false; pace.stop(); },
     screenOf(t) { spot.set(...sky.at(t).dir).multiplyScalar(900).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight, ahead: spot.z < 1 }; },
     get looking() { return { yaw: (yaw + 360) % 360, pitch, fov }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.letGo(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.letGo(); finish.dispose(); renderer.dispose(); },
   });
 }
