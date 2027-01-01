@@ -20,7 +20,7 @@ Say the rest in the chat (PAGE-NEXT-1, `ui/page-next.mjs`): "change the message 
 
 ## What is kept
 
-Nothing is stored or sent. A card that was begun waits while the app is open, and is gone when it closes. The sentence that asked for it is in the chat like any other.
+The card that is being made, with its photo, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN.md)); a new card takes its place. It stands on the Privacy page. Nothing is sent. The sentence that asked for it is in the chat like any other.
 
 ## How it is built
 

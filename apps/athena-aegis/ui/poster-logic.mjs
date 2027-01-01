@@ -148,6 +148,12 @@ export const DESIGNS = Object.freeze({
 
 let lately = 0;
 export const newId = () => `t${++lately}`;
+/** KEEP-WORK-1: a poster from before, or null when it is not one. New things on it never get a number it already has. */
+export function asPoster(kept) {
+  if (!DESIGNS[kept?.design] || !PALETTES[kept.palette] || !(SHAPES[kept.shape] || kept.shape === "own") || !(kept.high > 0) || !Array.isArray(kept.things) || !kept.things.every(thing => /^t\d{1,9}$/.test(thing?.id) && thing.w > 0 && thing.h > 0)) return null;
+  for (const { id, photo } of kept.things) for (const one of [id, photo]) lately = Math.max(lately, Number(String(one ?? "t0").slice(1)) || 0);
+  return { ...kept, own: kept.own ?? {}, rest: kept.rest ?? {} };
+}
 /** @param texts by role; what a design has no place for is kept in `rest`, so another design may use it. */
 export function newPoster(design, { shape, palette, paper = "letter", texts = {}, photo: held = null, high, translate = text => text } = {}) {
   const has = DESIGNS[design], own = Object.fromEntries(Object.entries(has.texts).map(([role, text]) => [role, translate(text)])), all = { ...own, ...texts }, H = high ?? highOf(shape ?? has.shape, paper);

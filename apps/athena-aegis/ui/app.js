@@ -213,6 +213,7 @@ import { codingAnswer, parseCodingRequest } from "./coding-source.mjs";
 import { isBook } from "./book-file.mjs";
 import { bookAnswer, parseBookRequest } from "./book-source.mjs";
 import { createBookFiles, createShelf } from "./book-shelf.mjs";
+import { createKeptWork, createWorkFiles } from "./kept-work.mjs";
 import { createBooks } from "./book-view.mjs";
 import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, parseLibraryRequest } from "./library-source.mjs";
@@ -4755,6 +4756,9 @@ const forgetKept={
   family(){familyView.forget();},
   sheet(){sheetView.forget();},
   writer(){writer.forget();},
+  poster(){posterView.forget();void workFiles.clear("poster").catch(()=>{});},
+  cards(){cardsView.forget();void workFiles.clear("cards").catch(()=>{});},
+  collage(){collageView.forget();void workFiles.clear("collage").catch(()=>{});},
   kids(){kidsView.forget();},
   coding(){codingView.forget();},
   sports(){sports.forget();},
@@ -4791,7 +4795,7 @@ const privacy=createPrivacy($("privacy"),{
     if(restartBusy())return restartBusy();
     // Notes and lists first, so a connected device forgets them too.
     forgetKept.notes();forgetKept.lists();
-    try{if(nativeAvailable()){if(onPc())await stay.turn(false).catch(()=>{});await forgetNative();await music.songs.forget();await bookFiles.tidy().catch(()=>{});await recordings.sounds.erase(who.active.id).catch(()=>{});if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
+    try{if(nativeAvailable()){if(onPc())await stay.turn(false).catch(()=>{});await forgetNative();await music.songs.forget();await bookFiles.tidy().catch(()=>{});await workFiles.erase(who.active.id).catch(()=>{});await recordings.sounds.erase(who.active.id).catch(()=>{});if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
     catch(error){return String(error?.message??error);}
     location.reload();return "";
   },
@@ -5388,10 +5392,12 @@ const qrView=pageLater(()=>import("./qr-view.mjs"),({createQrView})=>createQrVie
     look(number){if(el.prompt.value.trim()){info("Send or clear what is in the Ask bar first.");return;}toChat();el.prompt.value=`look up ${number}`;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}}}));
 $("nav-qr").addEventListener("click",()=>{closeMenu();qrView.open();});
 // COLLAGE-1: the owner's photos in one picture, put together here. Nothing of it is stored or sent.
-const collageView=pageLater(()=>import("./collage-view.mjs"),({createCollageView})=>createCollageView($("collage"),{save:saveMadeFile,translate:inLanguage,phone:platform==="android"}),{count:0,look:{}});
+// KEEP-WORK-1: what is being made stays when the phone closes an app that was put away.
+const workFiles=createWorkFiles(who.active.id),unfinished=(tool,key)=>createKeptWork({storage:deviceStorage(),files:workFiles,tool,key});
+const collageView=pageLater(()=>import("./collage-view.mjs"),({createCollageView})=>createCollageView($("collage"),{work:unfinished("collage","athena.collage.v1"),save:saveMadeFile,translate:inLanguage,phone:platform==="android"}),{count:0,look:{}});
 $("nav-collage").addEventListener("click",()=>{closeMenu();collageView.open();});
 // POSTER-1: posters, flyers and signs. Nothing of them is stored or sent.
-const posterView=pageLater(()=>import("./poster-view.mjs"),({createPosterView})=>createPosterView($("poster"),{save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"}),{begun:false});
+const posterView=pageLater(()=>import("./poster-view.mjs"),({createPosterView})=>createPosterView($("poster"),{work:unfinished("poster","athena.poster.v1"),save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),phone:platform==="android"}),{begun:false});
 $("nav-poster").addEventListener("click",()=>{closeMenu();void posterView.open();});
 // NEAR-SHARE-1: files between the owner's devices on the same Wi-Fi. Open only while its page is.
 const nearView=pageLater(()=>import("./near-view.mjs"),({createNearView})=>createNearView($("near"),{invoke:nativeAvailable()?nativeInvoke:null,listen:async(name,then)=>globalThis.__TAURI__.event?.listen(name,then),copy:copyAnswer,translate:inLanguage,phone:platform==="android"}));
@@ -5496,7 +5502,7 @@ const writer=pageLater(()=>import("./writer-view.mjs"),({createWriterView})=>cre
   ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,openPage:!childHere&&onPc()?openPage:null,print:platform==="android"?null:(pages,size)=>requestAnimationFrame(()=>printPages(pages,size))}));
 $("nav-writer").addEventListener("click",()=>{closeMenu();void writer.open();});
 // CARDS-1: a greeting card, painted here. Nothing of it is stored or sent.
-const cardsView=pageLater(()=>import("./cards-view.mjs"),({createCardsView})=>createCardsView($("cards"),{save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)}));
+const cardsView=pageLater(()=>import("./cards-view.mjs"),({createCardsView})=>createCardsView($("cards"),{work:unfinished("cards","athena.cards.v1"),save:saveMadeFile,language,translate:inLanguage,paper:paperFor(navigator.language)}));
 $("nav-cards").addEventListener("click",()=>{closeMenu();cardsView.open();});
 // SHEET-MUSIC-1: old songs as notes, played on the recordings of the instruments. Nothing of it is stored or sent.
 const songbookView=pageLater(()=>import("./songbook-view.mjs"),({createSongbookView})=>createSongbookView($("songbook"),{save:saveMadeFile,paper:paperFor(navigator.language),voiceLevel:voiceInView,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches}));
@@ -7756,7 +7762,7 @@ $("language-now").textContent=LANGUAGES.find(({code})=>code===language)?.name??"
 const profiles=createProfiles($("profiles"),{
   who,available:nativeAvailable(),storage:()=>localStorage,busy:restartBusy,
   call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
-  settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},removed(id){void bookFiles.erase(id).catch(()=>{});void recordings.sounds.erase(id).catch(()=>{});},
+  settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},removed(id){void bookFiles.erase(id).catch(()=>{});void workFiles.erase(id).catch(()=>{});void recordings.sounds.erase(id).catch(()=>{});},
 });
 $("nav-profiles").addEventListener("click",()=>{closeMenu();profiles.open();});
 $("profile-name").textContent=who.people.length>1?who.active.name:"";
