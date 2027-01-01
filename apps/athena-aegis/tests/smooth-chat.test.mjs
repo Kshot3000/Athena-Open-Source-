@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { PRACTICE, warmUp } from "../ui/warm-up.mjs";
+import { QUICK_PIECES } from "../ui/quick-answers.mjs";
 
 const ui = new URL("../ui/", import.meta.url), app = readFileSync(new URL("app.js", ui), "utf8");
 
@@ -23,7 +24,22 @@ test("each reader a question passes is on the list that practises", () => {
   assert.ok(readers.size > 40);
   assert.deepEqual([...readers].filter(name => !new RegExp(`\\b${name}\\b`).test(list)), []);
   // These read every question too, whatever they are called: unpractised, they made the first one after the start wait half a second more.
-  for (const name of ["asTyped", "figuresTold", "calendarReal", "timerReal", "listReal", "timesReal", "sendsLetter"]) assert.match(list, new RegExp(`\\b${name}\\b`), name);
+  for (const name of ["asTyped", "figuresTold", "calendarReal", "timerReal", "listReal", "timesReal", "sendsLetter",
+    // READY-TO-TALK-1: and these, which cost a slow phone another fifth of a second at the first question.
+    "musicReal", "whereTo", "keptFigures", "listWords", "askWhatAbout", "kitchenReal", "changesRecipe", "wantsDocument", "followOn", "signsLetter", "aboutTheText", "homeRequest", "thatSaid", "comeBack", "olderQuestions", "quickNext", "nowReal", "toldDate", "beforeNamed"]) assert.match(list, new RegExp(`\\b${name}\\b`), name);
+});
+
+test("the parts of the long reader practise with and without lines before them", () => {
+  assert.ok(QUICK_PIECES.length > 100);
+  for (const piece of QUICK_PIECES) for (const words of PRACTICE) assert.doesNotThrow(() => piece(words), `${piece}: ${words}`);
+});
+
+// ONCE-DRAWN-1: the end of a turn drew the whole chat twice in one breath.
+test("a finished answer is drawn once", () => {
+  const from = app.indexOf("async function sendMessage("), body = app.slice(from, app.indexOf("\nfunction refreshRecap(", from)), at = body.indexOf("follow=nearLatest();"), kept = body.slice(at, body.indexOf("}catch(error){", at));
+  assert.ok(at > 0 && kept.length > 500);
+  assert.doesNotMatch(kept.replaceAll(/setTimeout\(\(\)=>shown\.late.*/g, ""), /renderAll\(\)|scrollToLatest\(\)/);
+  assert.match(body, /followLatest=follow\?\?nearLatest\(\);\s*renderAll\(\);\s*if\(followLatest\) scrollToLatest\(\);/);
 });
 
 test("no style hangs the whole screen on something inside it", () => {

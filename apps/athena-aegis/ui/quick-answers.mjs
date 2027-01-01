@@ -525,8 +525,12 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const grumble = grumbleAnswer(text, asks, now); return grumble ? { answer: grumble, source: "", grumble: true } : null;
 }
 
+const TALKED = ["I have to drive to my sister on Saturday", "how long does a roast chicken take"];
 /** SMOOTH-CHAT-2: the parts of the long reader above, each to be practised alone (warm-up.mjs). In one
  *  go its first sentence kept a slow phone busy for a second, just when somebody began to type. */
 export const QUICK_PIECES = Object.freeze([
   parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
-].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), []))));
+].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), [])),
+  // READY-TO-TALK-1: these look at the lines before, and a practice without any never came to their patterns.
+  [homeTalk, homeSooner, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
+  text => parseQuickRequest(text, new Date(), TALKED.at(-1), TALKED, [], TALKED)));
