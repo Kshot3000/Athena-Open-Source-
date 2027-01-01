@@ -333,3 +333,10 @@ a balcony, putting everything off. The phone's model was wrong here in ways that
 ("if the lump is not hurting, wait and see"). The meeting has two more texts: a child who
 told their age, or who is on a child's profile (`young` in the quick answer), hears "not
 alone, and not in secret", and a parent hears what to do with the kid.
+
+TALK-OVER-1 (`ui/talk-over.mjs`): what people talk over at the kitchen table. A child who is
+bullied, a grandfather who had an accident and still drives, a cat that doesn't eat, a
+wedding without money, a card declined at the store, a forgotten anniversary, a day off from
+a strict boss, losing weight and loving bread, "am I weird", 1000 dollars and some debt, the
+question about Santa, slow Wi-Fi. "Am I weird" keeps quiet when a line before it says
+something heavier: then care answers, not this.
