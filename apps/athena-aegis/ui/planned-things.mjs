@@ -21,7 +21,7 @@ const THINGS = [
   ["shelves/remind-call", "call|ring (?:mom|mum|dad|up|back|the)|phone (?:mom|mum|dad|call|the|back)|telephone|facetime|zoom call|phone call|call back|anrufen|telefonieren|anruf|llamar|llamada|appeler|appel|telephoner|chiamare|telefonare|ligar para|telefonar"],
   ["toys/airplane", "flights?|fly to|airport|boarding|plane|flug\\w*|fliegen|flughafen|vuelo|aeropuerto|vol (?:a|pour|de|vers)|aeroport|avion|volo|aereo|aeroporto|voo|aviao"],
   ["toys/train", "train (?:to|from|at|station|ticket|leaves)|the train|subway|zug (?:nach|um)|bahnhof|tren|gare|treno|stazione|trem"],
-  ["toys/car", "car|oil change|mechanic|tires?|car wash|gas station|driving (?:lesson|test)|dmv|(?:das|ins|dem) auto|auto (?:waschen|repair|shop)|au garage|reifen\\w*|werkstatt|tuv|coche|taller|voiture|macchina|gommista|carro|oficina"],
+  [plan("car"), "car|oil change|mechanic|tires?|car wash|gas station|driving (?:lesson|test)|dmv|(?:das|ins|dem) auto|auto (?:waschen|repair|shop)|au garage|reifen\\w*|werkstatt|tuv|coche|taller|voiture|macchina|gommista|carro|oficina"],
   [plan("suitcase"), "pack(?:ing)?(?! (?:\\w+ )?(?:lunch|lunches))|suitcase|vacation|holidays?|trip|travel|hotel|passport|visa (?:appointment|application)|urlaub\\w*|reise\\w*|koffer|reisepass|vacaciones|viaje|maleta|pasaporte|vacances|voyage|valise|passeport|vacanz[ae]|viaggio|valigia|passaporto|ferias|viagem|mala"],
   [plan("toast"), "drinks|happy hour|wine|cocktails?|champagne|beers?|aperitif|aperitivo|apero|umtrunk|copas|degustazione|vinho"],
   ["shelves/remind-break", "coffee|tea|(?:take a|lunch|screen) break|break time|kaffee\\w*|(?:tee|kuchen) trinken|pause|cafe|descanso|(?:un|du) the|pausa|intervalo"],
@@ -54,16 +54,43 @@ const THINGS = [
   ["toys/house", "house|apartment|realtor|open house|moving|landlord|wohnung\\w*|umzug|haus|piso|mudanza|casa|appartement|demenagement|maison|appartamento|trasloco|apartamento|mudanca"],
   ["toys/laptop", "computer|laptop|back ?up|update|password"],
 ];
-let lines = null; // Made when the first entry is drawn, not when the app starts.
-const made = () => lines ??= THINGS.map(([thing, words]) => [thing, new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, "u")]);
+// What is paid for by the month, before the lines above: "car insurance" and "water" mean something else here.
+const PAID = [
+  ["near/phone", "(?:cell|mobile|smart)? ?phones?|phone bill|verizon|t-?mobile|at ?& ?t|mint mobile|cricket|vodafone|o2|handy\\w*|mobilfunk|telefon\\w*|telefonos?|movil|celular|portable|forfait mobile|telephone|cellulare|telefono"],
+  [plan("router"), "internet\\w*|wi-?fi|broadband|fib(?:er|re)|dsl|xfinity|comcast|spectrum|starlink|cox|wlan|glasfaser|fibra|box internet"],
+  ["house/tvon", "netflix|hulu|disney ?(?:\\+|plus)?|hbo(?: max)?|paramount ?(?:\\+|plus)?|peacock|apple tv ?\\+?|prime video|youtube(?: premium| tv)?|cable(?: tv)?|tv|television|streaming|dazn|crunchyroll|rundfunk\\w*|gez|fernseh\\w*|televisi\\w*|canone rai"],
+  ["music/phones", "spotify|apple music|amazon music|tidal|deezer|pandora|audible|siriusxm|music|musik|musica|musique"],
+  [plan("pad"), "x ?box(?: game pass)?|game pass|playstation(?: plus)?|ps ?(?:plus|n|5)|nintendo(?: switch)?(?: online)?|steam|games?|gaming|spiele|juegos|jeux|giochi|jogos"],
+  ["weather/cloud", "i ?cloud|dropbox|google (?:one|drive)|one ?drive|cloud(?: storage)?|backup|nube|nuage|nuvem"],
+  ["house/power", "electric(?:ity|al)?(?: bill)?|power|energy|utilit(?:y|ies)|solar|strom\\w*|energie|electricidad|luz|electricite|edf|elettricita|enel|luce|eletricidade|energia"],
+  [plan("flame"), "gas|natural gas|propane|heating|heat|heating oil|gas\\w*|heizung\\w*|heizol|calefaccion|chauffage|gaz|riscaldamento|aquecimento"],
+  [plan("tap"), "waters?|sewer|sewage|water bill|wasser\\w*|abwasser|agua|alcantarillado|eau|acqua|esgoto"],
+  ["now/heart", "health ?insurance|health|medicare|dental insurance|doctor|hospital|krankenkasse|krankenversicherung|seguro (?:medico|de salud)|mutuelle|assurance (?:maladie|sante)|assicurazione sanitaria|plano de saude"],
+  [plan("car"), "car (?:insurance|payment|loan|lease)|auto (?:insurance|loan)|car|vehicle|leasing|kfz\\w*|auto|autoversicherung|autokredit|coche|carro|voiture|macchina|parking|garage|parkplatz|stellplatz|aparcamiento"],
+  ["toys/dog", "pet insurance|dog\\w*|pets?|hunde\\w*"],
+  ["now/shield", "insurance|home warranty|security|alarm|vpn|\\w*versicherung\\w*|seguros?|assurances?|assicurazion\\w*"],
+  [plan("cap"), "student loans?|tuition|school|college|university|bafog|lessons?|duolingo|schule|studium|escuela|universidad|ecole|scuola|escola|faculdade"],
+  [plan("broom"), "clean(?:ing|ers?)|house ?cleaner|maid|putz\\w*|limpieza|menage|pulizie|limpeza"],
+  ["toys/house", "rent|mortgage|hoa|landlord|lease|house|apartment|condo|property tax|home loan|miete|hypothek|baufinanzierung|grundsteuer|nebenkosten|alquiler|hipoteca|renta|loyer|prets? immobilier|affitto|mutuo|condominio|aluguel|aluguer"],
+  [plan("card"), "credit cards?|visa|master ?card|amex|american express|discover|capital one|chase|citi|card|kreditkarte|tarjeta\\w*|carte(?: bancaire| de credit)?|carta di credito|cartao(?: de credito)?"],
+  ["now/paper", "news ?papers?|magazines?|new york times|nyt|washington post|zeitung\\w*|periodico|journal|giornale|jornal|patreon|substack"],
+  ["near/box", "(?:amazon )?prime|amazon|costco|walmart ?\\+?|storage(?: unit)?|lager\\w*|trastero"],
+  ["now/heart", "donations?|charity|red cross|spende\\w*|donacion|donazione|doacao"],
+  ["now/chip", "chat ?gpt|claude|copilot|microsoft 365|office 365|adobe(?: \\w+)*|software|apps?|canva|notion"],
+  ["toys/leaf", "lawn(?: care)?|gardener|landscap\\w*"],
+  ["track/money", "loans?|debt|savings?|taxes|tax|irs|installments?|kredit|darlehen|steuer\\w*|sparen|prestamo|impuestos|pret|credit|impots|prestito|tasse|emprestimo|impostos"],
+];
+const formed = new Map(); // Made when the first entry is drawn, not when the app starts.
+const made = list => formed.get(list) ?? formed.set(list, list.map(([thing, words]) => [thing, new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, "u")])).get(list);
 const plain = words => String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss").replace(/[’‘]/g, "'").toLowerCase();
 
+const first = (words, ...lists) => { const text = plain(words).slice(0, 200); for (const list of text ? lists : []) { const line = made(list).find(([, form]) => form.test(text)); if (line) return line[0] && `./assets/${line[0]}.webp`; } return ""; };
+
 /** The picture of what is planned, as the page finds it, or "". */
-export function thingFor(words) {
-  const text = plain(words).slice(0, 200), line = text && made().find(([, form]) => form.test(text));
-  return line?.[0] ? `./assets/${line[0]}.webp` : "";
-}
-/** Lays the picture on an entry of a list: its rule reads --thing, and data-thing says there is one. */
-export function showThing(node, words) { const thing = thingFor(words); if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", `url("${thing}")`); } return Boolean(thing); }
+export const thingFor = words => first(words, THINGS);
+/** The picture of what is paid for. A name that says nothing is an envelope. */
+export const paidThing = words => first(words, PAID, THINGS) || "./assets/shelves/bill-open.webp";
+/** Lays a picture on an entry of a list: its rule reads --thing, and data-thing says there is one. */
+export function showThing(node, words, thing = thingFor(words)) { if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", `url("${thing}")`); } return Boolean(thing); }
 /** Every picture a line names, for the test that looks whether each is there. */
-export const plannedThings = () => [...new Set(THINGS.map(([thing]) => thing).filter(Boolean))];
+export const plannedThings = () => [...new Set([...THINGS, ...PAID].map(([thing]) => thing).filter(Boolean))];

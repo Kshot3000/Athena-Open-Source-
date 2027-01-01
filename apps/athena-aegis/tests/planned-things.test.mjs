@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { plannedThings, thingFor } from "../ui/planned-things.mjs";
+import { paidThing, plannedThings, thingFor } from "../ui/planned-things.mjs";
 
 const at = path => new URL(`../ui/assets/${path}`, import.meta.url), thing = words => thingFor(words).replace(/^\.\/assets\/|\.webp$/g, "");
 
@@ -15,7 +15,7 @@ test("plain entries get the thing they are about", () => {
   for (const [words, name] of Object.entries({
     "Dentist": "plan/tooth", "Teeth cleaning": "plan/tooth", "Mom's birthday": "plan/cake", "Pick up the birthday cake from the bakery": "plan/cake", "Call mom": "shelves/remind-call", "Call Bill": "shelves/remind-call", "Ring the plumber": "shelves/remind-call",
     "Lunch with Bill": "plan/plate", "Pay the rent": "shelves/bill-open", "Take the bread out": "shelves/bakery", "Take my pills": "track/medicine", "Walk the dog": "toys/dog", "Train to Boston": "toys/train", "Train for the marathon": "toys/shoe",
-    "Book a flight": "toys/airplane", "Book a table": "plan/plate", "Return the library books": "signs/books", "Wash the car": "toys/car", "Do the laundry": "plan/wash", "Clean the garage": "plan/broom", "Pack for Rome": "plan/suitcase", "Pack lunch": "plan/plate",
+    "Book a flight": "toys/airplane", "Book a table": "plan/plate", "Return the library books": "signs/books", "Wash the car": "plan/car", "Do the laundry": "plan/wash", "Clean the garage": "plan/broom", "Pack for Rome": "plan/suitcase", "Pack lunch": "plan/plate",
     "Pick up the rings": "plan/rings", "Soccer practice": "now/soccer", "Interview at Acme": "plan/case", "Dr. Lee": "plan/care" })) assert.equal(thing(words), name, words);
 });
 test("the other languages of the app, with their accents", () => {
@@ -23,4 +23,15 @@ test("the other languages of the app, with their accents", () => {
 });
 test("nothing stands beside a sad day, a matter of faith, or what no line knows", () => {
   for (const words of ["Dad's funeral", "Lunch after the funeral", "Chemo", "Court hearing", "Sunday mass", "Church picnic lunch", "Beerdigung Opa", "Grandma visits", "Knee pain check", "Run the report", "Spring break", "Sam leaves for camp", "Buy a frying pan", "Panel discussion", "Thesis", "", null]) assert.equal(thingFor(words), "", String(words));
+});
+
+test("a bill shows what it is for, in six languages, and an unknown name is an envelope", () => {
+  const paid = words => paidThing(words).replace(/^\.\/assets\/|\.webp$/g, "");
+  const WANT = { Rent: "toys/house", Electricity: "house/power", Water: "plan/tap", Internet: "plan/router", Phone: "near/phone", "Car insurance": "plan/car", "Home insurance": "now/shield", "Pet insurance": "toys/dog", "Health insurance": "now/heart", Netflix: "house/tvon", Spotify: "music/phones",
+    "Xbox Game Pass": "plan/pad", iCloud: "weather/cloud", Gas: "plan/flame", "Gas station": "plan/flame", Gym: "track/exercise", Trash: "link/bin", "Credit card": "plan/card", "Student loan": "plan/cap", "Property tax": "toys/house", Taxes: "track/money", Dentist: "plan/tooth", "House cleaning": "plan/broom",
+    Miete: "toys/house", Strom: "house/power", Autoversicherung: "plan/car", Hausratversicherung: "now/shield", Handyvertrag: "near/phone", Luz: "house/power", Alquiler: "toys/house", Loyer: "toys/house", "Électricité": "house/power", Affitto: "toys/house", Aluguel: "toys/house",
+    Mom: "shelves/bill-open", "Jim's share": "shelves/bill-open", "Funeral fund": "shelves/bill-open", "": "shelves/bill-open" };
+  for (const [words, want] of Object.entries(WANT)) assert.equal(paid(words), want, words);
+  // In the calendar the same words are about the day, not the money.
+  assert.equal(thing("Drink water"), "track/water");
 });
