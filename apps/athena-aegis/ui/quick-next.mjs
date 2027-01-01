@@ -9,6 +9,7 @@
  * (`answers`) takes its place. Pure words, no DOM.
  */
 import { isFirstName, properName } from "./proper.mjs";
+import { startsOver } from "./page-next.mjs";
 import { parseChance } from "./chance.mjs";
 
 const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
@@ -135,8 +136,11 @@ const TIMED = /^(?:at |on |for |to )?((?:this |next |this coming )?(?:(?:mon|tue
  * already follows. @param kind the tool her last answer came from
  * @param title what the entry on the calendar is called @returns a sentence, or ""
  */
+/** START-OVER-1: on these pages a sentence they know does it, and "undo that" has it back. */
+const OVER = { invoice: "delete this invoice", writer: "start a new document", draw: "clear the whiteboard" };
 export function steadOf(said, kind, { title = "" } = {}) {
   const text = flat(said).replace(TAIL, ""); if (!text || text.length > 90) return "";
+  if (OVER[kind] && startsOver(text)) return OVER[kind];
   const m = TURNED.map(shape => shape.exec(text)?.groups).find(Boolean), to = /^(?:change|switch) (?<was>.{2,40}?) (?:to|for|into) (?<now>.{1,60})$/i.exec(text)?.groups, got = m ?? to; if (!got) return "";
   // "Change john to jon" is about a name here. Everything else that is changed "to" something has its own reader.
   if (!m && !(kind === "calendar" && title.toLowerCase().includes(to.was.toLowerCase()) || ["cards", "invoice"].includes(kind) && isFirstName(to.was))) return "";

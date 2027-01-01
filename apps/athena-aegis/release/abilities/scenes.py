@@ -740,6 +740,79 @@ def make_scene():
     group(b, (.62, -.25, 0), (0, 0, -10), 1.05)
 
 
+# TRACK-3D-1: one thing for each of the nine that Keep track writes down. Drawn with --clear, kept in ui/assets/track.
+def _arc(r, a, b, n=40, x=0, z=0): return [(x + r * math.cos(math.radians(a + (b - a) * k / n)), z + r * math.sin(math.radians(a + (b - a) * k / n))) for k in range(n + 1)]
+
+
+@scene
+def track_money():
+    stage()
+    for k in range(4): disc(.62, .17, GOLD, (-.42 + (.03, -.04, .02, 0)[k], .25, .09 + k * .18), (0, 0, 0), bevel=.035)
+    coin = [disc(.74, .15, GOLD, bevel=.04), ring(.60, .030, GOLD, (0, -.078, 0))]
+    coin.append(shape([(r * math.sin(math.radians(k * 36)), r * math.cos(math.radians(k * 36))) for k in range(10) for r in ((.40, .17)[k % 2],)], .07, NAVY, (0, -.08, -.02)))
+    group(coin, (.52, -.42, .74), (-7, 0, -16))
+
+
+@scene
+def track_water():
+    stage(eye=(0, -8.4, 3.1), look=(0, 0, .9))
+    lathe([(0, .05), (.52, .05), (.56, .10), (.70, 1.72), (.73, 1.75)], GLASS, solid=.05); lathe([(0, .11), (.50, .11), (.53, .16), (.625, 1.20), (.60, 1.235), (0, 1.235)], paint("#1f86ff", .05, 1, .55)); ring(.72, .022, GOLD, (0, 0, 1.75), (0, 0, 0)); ring(.53, .03, GOLD, (0, 0, .06), (0, 0, 0))
+    for x, y, r, lean in ((-.20, -.22, 20, 24), (.20, .02, -28, -18)): box((.34, .34, .34), paint("#cfe8ff", .08, 1, .35), (x, y, 1.22), (lean, 14, r), bevel=.06)
+
+
+@scene
+def track_weight():
+    stage(eye=(0, -8.2, 3.6), look=(0, 0, .8)); things = [plate(1.9, 1.75, NAVY, deep=.22, round_=.34, edge=.06), plate(1.66, 1.51, ICE, (0, -.12, 0), deep=.05, round_=.26, edge=.02)]
+    things += [disc(.50, .08, PEARL, (0, -.15, .26), bevel=.02), ring(.51, .045, GOLD, (0, -.17, .26))]
+    for a in range(-60, 241, 30): c, n = math.cos(math.radians(a)), math.sin(math.radians(a)); things.append(line([(c * .34, -.20, .26 + n * .34), (c * .42, -.20, .26 + n * .42)], .013, NAVY, smooth=False))
+    things += [line([(0, -.21, .26), (.20, -.21, .26 + .27)], .024, paint("#d8342b", .3, .6, .25), smooth=False), disc(.06, .06, GOLD, (0, -.21, .26))]; group(things, (0, 0, .92), (-34, 0, 0))
+
+
+@scene
+def track_pressure():
+    stage(); heart = [(.078 * 16 * math.sin(t) ** 3, .078 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) + .1) for t in (k * 2 * math.pi / 120 for k in range(120))]
+    for _ in range(6): heart = [((heart[k - 1][0] + heart[k][0] + heart[(k + 1) % 120][0]) / 3, (heart[k - 1][1] + heart[k][1] + heart[(k + 1) % 120][1]) / 3) for k in range(120)]   # no sharp point, or its round edge becomes a thorn
+    beat = [(-1.02, 0), (-.50, 0), (-.34, .20), (-.16, -.34), (.06, .58), (.24, -.22), (.36, 0), (1.02, 0)]
+    group([shape([(x * .80, z * .80) for x, z in heart], .22, paint("#c8202f", .2, 1, .18), bevel=.085), line([(x * .86, -.25, z * .86 + .04) for x, z in beat], .040, GOLD, smooth=False)], (0, 0, 1.0), (0, 0, -8))
+
+
+@scene
+def track_sugar():
+    stage(); drop = [(0, 0)] + [(.60 * math.sin(math.radians(a)), .60 - .60 * math.cos(math.radians(a))) for a in range(6, 115, 6)] + [(.44, 1.06), (.30, 1.32), (.17, 1.56), (.07, 1.76), (0, 1.90)]
+    lathe(drop, paint("#c8202f", .12, 1, .22), (-.12, 0, .05)); ring(.74, .035, GOLD, (-.12, 0, .07), (0, 0, 0))
+    for x, y, z, r in ((.74, -.35, .14, 24), (.98, .05, .14, -12), (.84, -.18, .42, 8)): box((.27, .27, .27), PEARL, (x, y, z), (0, 0, r), bevel=.04)
+
+
+@scene
+def track_medicine():
+    stage(); half = [(0, 0)] + [(.34 * math.sin(math.radians(a)), .34 - .34 * math.cos(math.radians(a))) for a in range(6, 91, 6)] + [(.34, .92)]
+    a = lathe(half, paint("#1f6dff", .12, 1, .25)); b = lathe([(r + .012, z) for r, z in half], PEARL, turn=(180, 0, 0)); b.location = (0, 0, 1.78); ring_ = ring(.35, .018, GOLD, (0, 0, .88), (0, 0, 0))
+    group([a, b, ring_], (-.95, .05, .44), (0, 62, 0), 1.06)
+    for x, y, r in ((.50, -.62, 14), (-.22, -.80, -20)): group([disc(.27, .13, GOLD if x > 0 else PEARL, turn=(0, 0, 0), bevel=.045), box((.40, .022, .02), NAVY, (0, 0, .066), bevel=.006)], (x, y, .07), (0, 0, r))
+
+
+@scene
+def track_sleep():
+    stage(); outer = _arc(.86, 62, 298, 60); inner = _arc(.70, 281, 79, 60, .38, 0); group([shape(outer + inner, .15, GOLD, bevel=.06)], (.12, .15, 1.16), (0, -14, 0))
+    for x, y, z, r in ((-.86, -.25, .30, .32), (-.42, -.35, .42, .44), (.10, -.38, .38, .40), (.56, -.28, .34, .36), (.94, -.2, .24, .25), (-.1, -.5, .22, .26), (.38, -.5, .2, .24), (-.62, -.48, .2, .24)): ball(r, paint("#dbe9ff", .7, .1, .10), (x, y, z), (1, .8, .86))
+
+
+@scene
+def track_exercise():
+    stage(); things = [rod(.085, (-.62, 0, 0), (.62, 0, 0), GOLD), rod(.10, (-.98, 0, 0), (.98, 0, 0), GOLD, bevel=.02)]
+    for s in (-1, 1):
+        for x, r, w, m in ((.50, .58, .20, ICE), (.72, .44, .18, NAVY)): things.append(disc(r, w, m, (s * x, 0, 0), (0, 90, 0), bevel=.05))
+        things.append(ring(.50, .022, GOLD, (s * .395, 0, 0), (0, 90, 0)))
+    group(things, (0, 0, .78), (0, -18, 32), 1.12)
+
+
+@scene
+def track_journal():
+    stage(eye=(0, -8.4, 3.0), look=(0, 0, .9)); book = [plate(1.36, 1.72, paint("#14439a", .35, .7, .12), (0, .13, 0), deep=.06, round_=.08), plate(1.28, 1.62, PEARL, (.02, 0, 0), deep=.20, round_=.03, edge=.01), plate(1.36, 1.72, paint("#14439a", .35, .7, .12), (0, -.13, 0), deep=.07, round_=.08, edge=.02)]
+    book += [line([(x * .53, -.172, z * .71) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .012, GOLD, closed=True, smooth=False), rod(.17, (-.68, 0, -.85), (-.68, 0, .85), paint("#0f3278", .35, .7, .1)), plate(.13, .5, paint("#c8202f", .5, .2, .1), (.36, .0, -.95), deep=.02, round_=.01)]
+    group(book, (-.18, .1, .98), (-12, 0, 20)); pen((.34, -.62, .16), (0, 30, 0), .92)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:

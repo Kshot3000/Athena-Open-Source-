@@ -811,6 +811,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Habits ticks a day with a glass marble. Cooking writes what to get ready and each step on a
   recipe card in a `desk` frame (COOK-CARD-1); ink on paper needs its own colors, so the card
   sets `--a-ink` and the others itself.
+- Keep track has a thing for each of its nine kinds (TRACK-3D-1): `track_*` in
+  `release/abilities/scenes.py`, drawn with `--clear`, packed by `pack.py` into
+  `ui/assets/track`. A new kind needs its thing there. Bars in Keep track and Bills are round
+  glass, by a gradient across them; gold is only for the month that is open.
 
 ## The first minute (WELCOME-1)
 

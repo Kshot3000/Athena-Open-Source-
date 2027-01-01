@@ -210,6 +210,26 @@ wrong in a calm voice: black tomatoes have bacteria, water goes by "the label on
 your bottle", an egg is tested by knocking on it. ASKED-OFTEN-1
 (`ui/asked-often.mjs`) answers those itself, from sources named at the top of
 the file. Before adding one, ask both models: what they get right stays theirs.
+HANDS-ON-1 (`ui/hands-on.mjs`) does the same for what you do with your hands: a
+tire, a check, a tie, a knife, a wasp nest. The question after that goes to her
+model, which now has the right answer above it. On the PC's model "its too short
+now", "does coffee count" and "the soil is wet" came out right that way.
+
+## Films, tired evenings, and what somebody likes
+
+FILMS-1 (`ui/film-picks.mjs`): a six-year-old was offered a PG-13 drama, and the
+same film twice after "she already saw that one". Titles, years, ratings and ages
+stand in a table now. The talk goes on by rule: who it is for, what it should
+have, and no film twice. Where a film runs or who is in it still goes to a search.
+
+"What should I do tonight" shows her model a handful of good ideas to choose
+three from, and quiet ones when somebody said that they are tired. Asked only to
+think of "three different things", the PC's model said to fold laundry.
+
+What somebody in the notes likes ("Lily loves horses") may come in for a gift, a
+meal or a film. In other talk the half sentence goes (`likedIn` in
+`ui/names-once.mjs`): before a first soccer game it was "even the horses in the
+field don't win every race". The owner's own likes stay, and so does an allergy.
 
 ## Trying a change
 

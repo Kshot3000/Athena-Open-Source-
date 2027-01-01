@@ -14,8 +14,9 @@ const scenes = readFileSync(new URL("../release/abilities/scenes.py", import.met
 const view = id => html.match(new RegExp(`<dialog id="${id}"[\\s\\S]*?</dialog>`))[0];
 const known = text => { for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`); };
 
+// Keep track shows the thing of each kind instead: play-pieces.test.mjs.
 test("each of the six has its picture, and it is a small file", () => {
-  for (const [id, name, where] of [["cook", "cook", html], ["room", "room", html], ["map", "map", html], ["lists", "lists", html], ["track", "track", html], ["photo-dialog", "photos", html], ["home", "home", read("home-view.mjs")]]) {
+  for (const [id, name, where] of [["cook", "cook", html], ["room", "room", html], ["map", "map", html], ["lists", "lists", html], ["photo-dialog", "photos", html], ["home", "home", read("home-view.mjs")]]) {
     assert.ok((where === html ? view(id) : where).includes(`./assets/start/${name}.webp`), id);
     const file = new URL(`../ui/assets/start/${name}.webp`, import.meta.url); assert.ok(existsSync(file), name); assert.ok(statSync(file).size < 130_000, `${name}: ${statSync(file).size} bytes`);
   }

@@ -22,6 +22,8 @@ export function createTrackView(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-track]")].map(node => [node.dataset.track, node])), spans = [...root.querySelectorAll("[data-days]")];
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const own = node => { node.translate = false; return node; };
+  /** TRACK-3D-1: the thing that stands for a kind, for the eye only. */
+  const sign = each => Object.assign(make("img", "track-sign"), { src: `./assets/track/${each}.webp`, alt: "", decoding: "async", draggable: false });
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const part = (tag, set, className) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); if (className) node.setAttribute("class", className); return node; };
   const locale = host.locale ?? "en-US", clock = when => new Date(when).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
@@ -40,7 +42,7 @@ export function createTrackView(root, host) {
   function drawNames() {
     ui.names.replaceChildren(...TRACKED.map(each => {
       const row = make("li"), last = book().last(each), node = button("", () => choose(each), "track-kind"); row.dataset.kind = each;
-      node.append(make("span", "", NAMES[each]), make("small", "", last ? dayLabel(last.at) : "")); if (each === kind) node.setAttribute("aria-current", "true"); row.append(node); return row;
+      node.append(sign(each), make("span", "", NAMES[each]), make("small", "", last ? dayLabel(last.at) : "")); if (each === kind) node.setAttribute("aria-current", "true"); row.append(node); return row;
     }));
   }
   /** On a phone the names are one row that moves sideways: the open one stays in sight. */
@@ -70,7 +72,7 @@ export function createTrackView(root, host) {
   function drawSheet() {
     const all = book().of(kind), rows = all.slice(-shown).reverse(), byDay = new Map(), long = kind === "journal";
     for (const row of rows) { const day = dayStart(row.at).getTime(); byDay.set(day, [...(byDay.get(day) ?? []), row]); }
-    ui.name.textContent = NAMES[kind]; ui.save.hidden = !all.length; ui.more.hidden = all.length <= shown; ui.quick.hidden = long; ui.page.hidden = !long; ui.quick.placeholder = TYPE[kind] ?? ""; root.dataset.kind = kind;
+    ui.name.textContent = NAMES[kind]; ui.sign.src = ui.art.src = `./assets/track/${kind}.webp`; ui.sign.hidden = !all.length; ui.save.hidden = !all.length; ui.more.hidden = all.length <= shown; ui.quick.hidden = long; ui.page.hidden = !long; ui.quick.placeholder = TYPE[kind] ?? ""; root.dataset.kind = kind;
     ui.entries.replaceChildren(...[...byDay].map(([day, own]) => {
       const block = make("section", "track-day"), head = make("h4", "", dayLabel(day)), list = make("ul"), sum = own.length > 1 ? sumOf(own) : ""; if (sum) head.append(make("span", "", sum)); list.append(...own.map(entry)); block.append(head, list); return block;
     }));
@@ -116,12 +118,15 @@ export function createTrackView(root, host) {
   function chart(points, full, unit, adds, text = "", name = "") {
     const top = Math.max(...full.map(p => p.value)), least = Math.min(...full.map(p => p.low ?? p.value)), room = Math.max((top - least) * .15, top * .01), marks = adds ? steps(0, top) : steps(least - room, top + room), low = marks[0], high = marks.at(-1);
     const slot = (WIDE - PAD.left - PAD.right) / points.length, x = i => PAD.left + slot * (i + .5), y = value => PAD.top + (HIGH - PAD.top - PAD.bottom) * (1 - (value - low) / (high - low)), svg = part("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, role: "img", "aria-label": `${NAMES[kind]}, day by day. The same numbers are in the list.` });
+    // Round glass: lit from the left, a light in each dot, and a soft glow under the line.
+    const defs = part("defs", {}), fade = (tag, id, set, stops) => { const node = part(tag, { id, ...set }); for (const [offset, color, much = 1] of stops) node.append(part("stop", { offset, "stop-color": color, "stop-opacity": much })); defs.append(node); };
+    fade("linearGradient", "track-glass", {}, [[0, "#3d9be8"], [.28, "#d2f3ff"], [.55, "#56b9f6"], [1, "#1c62c4"]]); fade("radialGradient", "track-ball", { fx: .34, fy: .28 }, [[0, "#ffffff"], [.45, "#8fe0ff"], [1, "#2f86e6"]]); fade("linearGradient", "track-under", { x2: 0, y2: 1 }, [[0, "#59c4ff", .26], [1, "#59c4ff", 0]]); svg.append(defs);
     for (const mark of marks) { const text = part("text", { x: PAD.left - 8, y: y(mark) + 4, "text-anchor": "end" }); text.textContent = kind === "money" ? cash(mark, unit) : mark.toLocaleString("en-US"); svg.append(part("line", { x1: PAD.left, x2: WIDE - PAD.right, y1: y(mark), y2: y(mark) }, "track-grid"), text); }
     for (const i of days === 7 ? [0, 3, 6] : [0, 10, 20, 29]) { const text = part("text", { x: x(i), y: HIGH - 6, "text-anchor": i === 0 && days > 7 ? "start" : i === points.length - 1 ? "end" : "middle" }); text.textContent = i === points.length - 1 ? "Today" : short(points[i].at); svg.append(text); }
     const wide = Math.min(24, Math.max(3, slot - 2)), seen = points.map((p, i) => ({ ...p, i })).filter(p => p.value !== null);
     if (adds) for (const p of seen) { const h = Math.max(1, y(low) - y(p.value)), r = Math.min(4, wide / 2, h), left = x(p.i) - wide / 2, y0 = y(low); svg.append(part("path", { d: `M${left} ${y0}v${-(h - r)}q0 ${-r} ${r} ${-r}h${wide - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` }, "track-bar")); }
     else if (kind === "pressure") for (const p of seen) svg.append(part("rect", { x: x(p.i) - Math.min(4, wide / 2), width: Math.min(8, wide), y: y(p.value), height: Math.max(2, y(p.low) - y(p.value)), rx: 3 }, "track-bar"));
-    else { svg.append(part("path", { d: seen.map((p, n) => `${n ? "L" : "M"}${x(p.i)} ${y(p.value)}`).join("") }, "track-line")); for (const p of seen) svg.append(part("circle", { cx: x(p.i), cy: y(p.value), r: 4 }, "track-dot")); }
+    else { svg.append(part("path", { d: `M${x(seen[0].i)} ${y(low)}${seen.map(p => `L${x(p.i)} ${y(p.value)}`).join("")}V${y(low)}z` }, "track-under")); svg.append(part("path", { d: seen.map((p, n) => `${n ? "L" : "M"}${x(p.i)} ${y(p.value)}`).join("") }, "track-line")); for (const p of seen) svg.append(part("circle", { cx: x(p.i), cy: y(p.value), r: 5 }, "track-dot")); }
     const tip = make("p", "track-tip"), cross = part("line", { y1: PAD.top, y2: HIGH - PAD.bottom }, "track-cross"); tip.hidden = true; cross.setAttribute("visibility", "hidden"); svg.prepend(cross);
     // The nearest day with something on it, wherever the pointer is.
     const point = event => {

@@ -76,7 +76,7 @@ async function go([size, options]) {
   assert.deepEqual(await page.evaluate(() => { const box = s => document.querySelector(`#movie ${s}`).getBoundingClientRect(); return [box("video").top >= box(".mov-strip").bottom, box(".mov-cut").top >= box("video").bottom && box(".mov-cut").top - box("video").bottom < 40, box(".mov-cut").width > 400, box(".mov-acts").top >= box("video").bottom]; }), [true, true, true, true], `${size}: the sound stands under the clips too`); await rest(400); await shot(`${size}-sound`);
   // A file that is no video is named; a fault of the program is shown.
   picks = [{ clips: [], refused: ["notes.mp4"] }]; await press("add"); await said("^notes.mp4: this could not"); fail = "There is not enough free space for this video."; await press("make"); await said("enough free space");
-  await press("again"); assert.equal(await page.isVisible(on("new")), true); assert.ok(calls.some(([c]) => c === "clear_movie")); await page.locator(on("close")).click(); await rest(600); assert.match(await lastReply(), /then the music/);
+  await press("again"); assert.equal(await page.isVisible(on("new")), false, "one press never takes the whole film"); await press("again"); assert.equal(await page.isVisible(on("new")), true); assert.ok(calls.some(([c]) => c === "clear_movie")); await page.locator(on("close")).click(); await rest(600); assert.match(await lastReply(), /then the music/);
   await openAbility(page, "nav-movie"); await page.waitForSelector("#movie[open]"); await page.locator(on("close")).click();
   assert.deepEqual(errors, []); await context.close(); console.log(`${size}: passes`);
 }

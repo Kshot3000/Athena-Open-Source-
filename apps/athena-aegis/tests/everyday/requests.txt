@@ -333,7 +333,7 @@ list | what lists do I have
 list | show me my to-do list
 list | add the ingredients to my shopping list
 list | save that as a list
-chat | what do I have to do to change a tire
+quick | what do I have to do to change a tire
 chat | make a list of the planets
 chat | we're out of time
 chat | I need to buy a car, any advice?
@@ -421,7 +421,7 @@ quick | I can't sleep, any tips
 chat | write a haiku about winter
 chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
-chat | how do I tie a tie
+quick | how do I tie a tie
 quick | make me a packing list for a beach trip
 chat | what's a good way to save money
 chat | give me a riddle
@@ -443,7 +443,7 @@ quick | is my data private
 chat | proofread this: their going to the store tomorow
 chat | make this sound more professional: hey can u send me the file asap
 word | what's a synonym for happy
-chat | how do I change a flat tire
+quick | how do I change a flat tire
 quick | give me a fun fact
 word | what rhymes with orange
 chat | should I text my ex
@@ -2111,3 +2111,27 @@ quick | what should I do with an old laptop
 quick | how do I get a stain out of a white shirt
 quick | what does it mean when my check engine light is on
 quick | is coffee bad for you
+quick | how do I get rid of a wasp nest
+quick | how do I write a check for $1,250.75
+quick | how do I sharpen a kitchen knife
+quick | what is a good credit score
+quick | how do I check my credit score for free
+quick | how long should I nap
+quick | why are my plants turning yellow
+quick | how much protein do I need
+quick | how do I defrost chicken fast
+quick | why does my knee click
+quick | how do I keep avocados from turning brown
+quick | how do I get my dog to stop barking
+quick | how do I iron a shirt
+quick | how do I stop my glasses from fogging up
+chat | how do I raise my credit score
+chat | how often should I change my tires
+chat | my dog barked at the neighbor and now they are mad
+quick | whats a good movie for my 6 year old
+quick | what movie should we watch tonight
+quick | movie ideas for family movie night
+quick | any good action movies
+quick | can you recommend a movie
+chat | whats the best movie youve ever seen
+chat | good movies about the civil war

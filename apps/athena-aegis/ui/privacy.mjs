@@ -148,6 +148,19 @@ export function admitOnline(raw) {
   return { offline: raw?.offline === true, visits, keepDays: Number(raw?.keep_days) || 30 };
 }
 
+// FORGET-KIND-1: "delete all my bills". Her model would say "done" to it and nothing would be gone.
+const NAMED = [["bills", "bills?|subscriptions?"], ["habits", "habits?|streaks?"], ["invoices", "invoices?|receipts?"], ["lists", "lists"], ["calendar", "calendar|appointments|events|meetings on my calendar"], ["reminders", "reminders"], ["routines", "routines"], ["meetings", "meeting notes|notes from (?:my |the )?meetings|meetings"],
+  ["recordings", "recordings|voice notes|voice memos"], ["watches", "page watch(?:es)?|watched pages|(?:web)?pages you(?:'re| are)? watch(?:ing)?"], ["family", "family tree"], ["resume", "resumes?|cv"], ["flash", "flash ?-?cards|(?:card )?decks"], ["board", "whiteboards|boards|drawings"], ["beats", "beats"], ["roomplan", "room ?plans?|floor ?plans?|rooms"],
+  ["studio", "slides|presentations|documents|spreadsheets"], ["lessons", "lessons|courses"], ["books", "books|reading history"], ["scores", "scores|score keeper"], ["skills", "skills"], ["workshop", "apps(?: and scripts)? you (?:built|made)"], ["jobs", "long jobs|reports"], ["sports", "teams"], ["markets", "watch ?list|stocks|stock list"], ["chess", "chess games?"],
+  ["track", "journal|diary|expenses|spending|purchases|weights?|weigh-ins|sleep|water|workouts?|exercises?|medicines?|blood pressure|blood sugar"]].map(([kind, words]) => [kind, new RegExp(`^(?:${words})(?: (?:log|history|data|entries|list|book|readings|from (?:here|the app|athena)))?$`)]);
+/** @returns {{kind: string, name: string}|null} one sort of thing she keeps, all of it */
+export function parseForgetKind(content) {
+  const text = String(content ?? "").trim().toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, "").replace(/^(?:(?:hey|ok|okay|please|athena|can you|could you|i want to|i want you to)[, ]+)+/, "").replace(/,? (?:please|now|for good|permanently|forever)$/, "");
+  if (/^(?:delete|erase|wipe|remove|clear) (?:everything|all of it)$|^(?:do a )?factory reset$|^reset (?:the app|athena|yourself|everything)(?: to (?:the )?(?:factory|default) settings)?$|^(?:delete|close|remove|cancel) my (?:account|profile data)$/.test(text)) return { kind: "all", name: text };
+  const name = /^(?:delete|erase|remove|clear|wipe|get rid of|throw away|empty)(?: out)? (?:(?:all|everything|every one)(?: of| in| on| from)? )?(?:my |the |our |those |these )?(?:whole |entire |saved |old |past )?(.{3,40})$/.exec(text)?.[1]; if (!name) return null;
+  const kind = NAMED.find(([, form]) => form.test(name))?.[0]; return kind ? { kind, name } : null;
+}
+
 /** "Go offline", "what went online?", "open privacy". Whole sentences only. */
 export function parsePrivacyRequest(content) {
   const text = String(content).trim().toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you )+/, "").replace(/ please$/, "");

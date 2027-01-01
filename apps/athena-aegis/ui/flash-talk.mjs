@@ -130,7 +130,7 @@ function readOne(said, sets, lately) {
 }
 /** What fits the answer she gave last. */
 function readFollow(plain, lately, flash) {
-  if (UNDO.test(plain)) return lately.undo && JSON.stringify(flash.sets) === lately.undo.now ? { do: "undo", was: lately.undo.was } : null;
+  if (UNDO.test(plain)) return lately.undo && JSON.stringify(flash.sets) === lately.undo.now ? { do: "undo", was: lately.undo.was, set: lately.set ?? lately.undo.was[0]?.id } : null;
   if (lately.sure) { if (YES.test(plain)) return lately.sure; if (NO.test(plain)) return { do: "no" }; }
   if (!lately.wish || plain.length > 70) return null; if (NO.test(plain)) return { do: "no" };
   const { wish, among, cards } = lately, at = /^(?:the )?(first|second|third|last)(?: one)?$/i.exec(plain), pick = list => at ? list.at(ORDER[at[1].toLowerCase()]) : null;
@@ -167,6 +167,9 @@ export function parseFlashRequest(content, own = "en", { flash = null, lately = 
   const reset = first(RESET, plain); if (reset) { const found = which(reset[1]); if (found && (found.kind || THAT_SET.test(reset[1]) || /over/i.test(plain))) return found.ids.length ? { do: "reset", ids: found.ids, every: found.every } : { do: "none", name: found.name }; }
   const named = first(RENAME, text); if (named) { const found = which(named[1]) ?? (meant(named[1], sets).length ? { ids: ids(meant(named[1], sets)), kind: "" } : null); if (found && !found.every && (found.kind || last && THAT_SET.test(named[1]))) return found.ids.length ? { do: "rename", ids: found.ids, name: asName(named[2]) } : { do: "none", name: found.name }; }
   const drop = DROP.exec(plain);
+  // "Delete dog", right after her cards: the card with just that on one side.
+  const side = (plain.match(/^take (?:the )?(.+?)(?: card)? out$|^take out (?:the )?(.+?)(?: card)?$/i) ?? []).slice(1).find(Boolean) ?? drop?.[1].replace(/^(?:the |my )?(?:card )?(?:(?:for|about|with|saying) )?|(?: flash ?-?)? card$/gi, "").trim(), sided = side && sets.length ? (last ? [last] : / card$|^(?:the |my )?card /i.test(drop?.[1] ?? "") ? sets : []).flatMap(set => set.cards.filter(one => [one.front, one.back].some(text => wordsOf(text).join(" ") === wordsOf(side).join(" ") && wordsOf(side).length)).map(({ front }) => ({ set: set.id, front }))) : [];
+  if (sided.length && !THAT_SET.test(side)) return { do: "dropcard", cards: sided, about: side };
   if (drop) {
     const card = ONE_CARD.exec(drop[1]);
     if (card && sets.length) {
@@ -211,7 +214,7 @@ export function answerFlash(wish, flash, { now = new Date(), listed = names => n
     return { text, open: plain, lately: ["make", "from", "ready"].includes(plain.action) ? { made: flash.sets[0]?.id ?? "" } : {} };
   }
   if (wish.do === "no") return { text: "Okay, everything stays as it is.", open: null, lately: {} };
-  if (wish.do === "undo") return flash.restore(wish.was) ? { text: "Done, your flash cards are as they were.", open: null, lately: {} } : noRoom;
+  if (wish.do === "undo") return flash.restore(wish.was) ? { text: "Done, your flash cards are as they were.", open: null, lately: flash.get(wish.set) ? { set: wish.set } : {} } : noRoom;
   if (wish.do === "early") return { text: flashAnswer({ action: "open" }), open: { action: "open" }, lately: {} };
   if (wish.do === "half") return { text: "Tell me both sides of the card, for example: add a flash card, perro = dog.", open: null, lately: {} };
   if (wish.do === "none") return wish.offer ? { text: `You have no set called ${asName(wish.name)}. Shall I write cards about it?`, open: null, lately: { sure: { action: "make", topic: wish.name, count: USUAL } } } : { text: `You have no set called ${asName(wish.name)}.${flash.sets.length ? ` Your sets: ${some(flash.sets.map(set => set.name))}.` : ""}`, open: null, lately: {} };
