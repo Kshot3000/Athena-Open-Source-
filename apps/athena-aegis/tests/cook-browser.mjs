@@ -62,9 +62,9 @@ for (const [name, options] of SIZES) {
   const reminders = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => /reminder/i.test(key)).map(([, value]) => value).join(" "));
 
   // A plain question gets the whole recipe, and only her model reads how to write it.
-  await say("recipe for fluffy pancakes"); const cook = page.getByRole("button", { name: "Cook with me", exact: true }).last(); await page.locator(".message-action", { hasText: "Cook with me" }).waitFor();
+  await say("recipe for fluffy pancakes with buttermilk"); const cook = page.getByRole("button", { name: "Cook with me", exact: true }).last(); await page.locator(".message-action", { hasText: "Cook with me" }).waitFor();
   assert.ok(asked[0].messages.at(-1).content.endsWith(RECIPE_WAY)); assert.ok(!asked[0].views && !asked[0].web_tools && !asked[0].quick, "no view, no search and not the small quick model");
-  assert.equal(await page.evaluate(() => document.querySelector("#messages .message-user .message-content").textContent.trim()), "recipe for fluffy pancakes"); await shot(`${name}-0-recipe`);
+  assert.equal(await page.evaluate(() => document.querySelector("#messages .message-user .message-content").textContent.trim()), "recipe for fluffy pancakes with buttermilk"); await shot(`${name}-0-recipe`);
   await page.locator(".message-action", { hasText: "Cook with me" }).click(); await page.waitForSelector("#cook[data-page=ready]");
   assert.equal(await text("title"), "Fluffy pancakes"); assert.equal(await text("where"), "For 4 people"); assert.equal(await page.locator("#cook .cook-need").count(), 7);
   await page.locator("#cook .cook-need").first().click(); assert.equal(await page.locator("#cook .cook-need").first().getAttribute("aria-checked"), "true"); await page.waitForTimeout(400); await shot(`${name}-1-ready`);
@@ -127,7 +127,7 @@ for (const [name, options] of SIZES) {
   assert.ok(await rang.evaluate(node => { const at = node.getBoundingClientRect(), room = document.querySelector("#workspace-body").getBoundingClientRect(); return at.top >= room.top && at.bottom <= room.bottom; }), "and in sight, under a long recipe"); await shot(`${name}-10-rang`);
   await say("cook the pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Fluffy pancakes"); assert.equal(asked.length, last + 2, "that one is there already"); await page.click(ui("close"));
   // RECIPE-CHANGE-1: a change to the recipe she just wrote is written out as a whole recipe, and that one is cooked.
-  await say("recipe for fluffy pancakes"); await page.waitForFunction(() => /Flip and cook the other side/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent)); const asksBefore = asked.length;
+  await say("recipe for fluffy pancakes with buttermilk"); await page.waitForFunction(() => /Flip and cook the other side/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent)); const asksBefore = asked.length;
   await say("add blueberries to it"); await page.waitForFunction(() => /Blueberry pancakes/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent));
   assert.equal(asked.length, asksBefore + 1); assert.ok(asked.at(-1).messages.at(-1).content.endsWith(RECIPE_AGAIN), "only her model reads how to write it"); assert.ok(!asked.at(-1).views && !asked.at(-1).web_tools && !asked.at(-1).quick, "no view, no search and not the small quick model");
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), "add blueberries to it");

@@ -8,7 +8,7 @@ import { parseHowTo } from "../ui/pc-howto.mjs";
 
 const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
 const own = readFileSync(new URL("../ui/own-howto.mjs", import.meta.url), "utf8");
-const id = text => parseOwnHowTo(text)?.id ?? null;
+const id = (text, how) => parseOwnHowTo(text, how)?.id ?? null;
 
 test("how her own things are done, in the words people use", () => {
   for (const [said, topic] of [["how do i attach a photo", "photo"], ["how do i put a password on athena", "pin"], ["how do i lock the app", "pin"], ["how can i lock my chats", "pin"], ["how do i report a problem", "report"], ["how do i report a bug", "report"], ["how do i send feedback", "report"], ["how do i send you a photo", "photo"], ["How do I show you a picture?", "photo"], ["where do i attach a pdf", "document"], ["how do i upload a file", "document"],
@@ -19,7 +19,7 @@ test("how her own things are done, in the words people use", () => {
     ["how do i talk to you", "talk"], ["what do i press to talk to you", "talk"], ["how do i use the microphone", "talk"], ["how do i wake you up by name", "name"], ["how do i turn off your voice", "voice-off"], ["how do i make you talk", "voice-on"], ["how do i make you speak slower", "speed"],
     ["how do i set a reminder", "reminder"], ["how do i set a timer", "timer"], ["how do i make a shopping list", "list"], ["how do i add something to my calendar", "calendar"], ["how do i connect my calendar", "calendar-link"], ["how do i check my email here", "mail"],
     ["how do i make you remember something", "remember"], ["how do i make you forget something", "forget"], ["how do i change your language", "language"], ["how do i make the text bigger here", "text-size"], ["how do i change your brain", "brain"], ["how do i switch to a bigger brain", "brain"],
-    ["how do i make you think longer", "think"], ["how do i update athena", "update"], ["how do i back up athena", "backup"], ["how do i move you to a new computer", "backup"], ["how do i set up a kids profile", "profile"], ["how do i share you with my kids", "profile"],
+    ["how do i make you think longer", "think"], ["how do i update athena", "update"], ["how do i back up athena", "backup"], ["how do i move you to a new computer", "moving"], ["how do i set up a kids profile", "profile"], ["how do i share you with my kids", "profile"],
     ["how do i change what you may do", "rights"], ["how do i keep you offline", "offline"], ["how do i use you from another program", "program"], ["how do i make a routine with you", "routine"], ["how do i play music with you", "music"], ["how do i open the globe", "globe"],
     ["how do i translate something", "translate"], ["how do i uninstall you", "remove"],
     ["why can't you hear me", "not-hearing"], ["the talk button doesn't work", "not-hearing"], ["why are you not talking", "not-talking"], ["you have no sound", "not-talking"], ["what does the orb do", "orb"], ["what are the stars for", "stars"],
@@ -130,4 +130,90 @@ test("the numbers she gives about herself are those of the README and of what is
 test("when she can't look at the screen she says so in the chat, with what works instead", () => {
   assert.match(screenBlind({ pc: false, ready: true, vision: true }).answer, /screenshot/); assert.match(screenBlind({ pc: true, ready: true, vision: false }).answer, /Seeing photos/);
   for (const can of [{ pc: true, ready: true, vision: true }, { pc: true, ready: false, vision: false }, { pc: true, ready: true, vision: false, off: true }]) assert.equal(screenBlind(can), null);
+});
+
+test("NOT-WORKING-1: what people say when something goes wrong gets the first thing to try", () => {
+  for (const [said, topic] of [["why is this so slow", "slow-you"],
+    ["you're taking forever", "slow-you"],
+    ["why did you stop talking", "fell-quiet"],
+    ["you stopped in the middle of your answer", "cut-off"],
+    ["my chat disappeared", "chats"],
+    ["where did my chats go", "place"],
+    ["I lost my chat from yesterday", "chats"],
+    ["I can't find my reminder", "place"],
+    ["my reminder didn't go off", "reminder-missed"],
+    ["the notification didn't come", "reminder-missed"],
+    ["why didn't you remind me", "reminder-missed"],
+    ["the download is stuck", "download-stuck"],
+    ["the download stopped", "download-stuck"],
+    ["can I close the app while it downloads", "download-close"],
+    ["can I use my phone while it downloads", "download-close"],
+    ["it says offline", "says-offline"],
+    ["why do you say you are offline", "says-offline"],
+    ["why does Athena use so much memory", "memory-use"],
+    ["you're using a lot of battery", "power"],
+    ["my phone gets hot when I use you", "power"],
+    ["it's too bright", "bright"],
+    ["can you make the screen darker", "bright"],
+    ["my microphone doesn't work", "not-hearing"],
+    ["you don't hear me", "not-hearing"],
+    ["you can't hear me", "not-hearing"],
+    ["the mic isn't working", "not-hearing"],
+    ["why can't you hear me", "not-hearing"],
+    ["you heard me wrong", "misheard"],
+    ["the wake word doesn't work", "wake-not"],
+    ["you don't react when I say your name", "wake-not"],
+    ["is the microphone on", "listening-now"],
+    ["how do I delete a model", "brain-delete"],
+    ["you take up too much space", "space"],
+    ["where did my picture go", "files"],
+    ["where are my files saved", "files"],
+    ["can I move Athena to another drive", "drive"],
+    ["how do I get my chats to my new phone", "moving"],
+    ["I'm getting a new computer, how do I take you with me", "moving"],
+    ["how do I switch back to the small brain", "brain-back"],
+    ["how do I log out", "log-out"],
+    ["the app crashed", "crashed"],
+    ["Athena keeps crashing", "crashed"],
+    ["the screen is black", "crashed"],
+    ["it froze", "crashed"],
+    ["the sound doesn't work", "not-talking"],
+    ["your voice sounds weird", "which-voice"],
+    ["how do I turn off web search", "no-web"],
+    ["don't look things up online", "no-web"],
+    ["how do I change my name", "my-name"],
+    ["you got my name wrong", "my-name"],
+    ["how do I send this to a friend", "share-answer"],
+    ["how do I share a chat", "share-chat"],
+    ["how do I go back", "back"],
+    ["how do I close this", "back"],
+    ["how do I make this full screen", "window-size"],
+    ["how do I get rid of the sidebar", "rail"],
+    ["where is the keyboard shortcut list", "keys"],
+    ["what are the keyboard shortcuts", "keys"],
+    ["is there an undo", "undo"],
+    ["I deleted a chat by accident", "chat-back"],
+    ["can I get a deleted chat back", "chat-back"], ["I deleted a note by accident", "thing-back"], ["can I get a deleted reminder back", "thing-back"],
+    ["can my kids use this", "profile"],
+    ["is this safe for my kids", "profile"],
+    ["can my wife have her own account", "profile"],
+    ["how do I add another person", "profile"],
+    ["how do I send feedback", "report"],
+    ["who do I contact for help", "report"],
+    ["you made a mistake, where can I report that", "report"]])
+    assert.equal(id(said, { fresh: true }), topic, said);
+  // Something else that is broken, and somebody else's app, stay with her.
+  for (const said of ["my car keeps crashing into snow", "the screen on my tv is black", "the download of my game is stuck on steam", "you got that wrong", "you understand me", "I can't find my keys", "how do I log out of facebook", "my microphone is broken, which one should I buy", "is honey safe for my kids", "my dishwasher stopped in the middle", "there is no sound on my tv", "why is my laptop so loud", "is there an undo in word", "how do I share a chat on whatsapp", "the zipper is stuck", "how do I free up space on my iphone", "my chat with my sister didn't go well"])
+    assert.equal(id(said, { fresh: true }), null, said);
+  // "It froze" is about her only at the start of a chat.
+  for (const said of ["it froze", "the screen is black", "it's too bright", "the sound doesn't work"]) assert.equal(id(said, { fresh: false }), null, said);
+});
+
+test("NOT-WORKING-1 names only what stands on her pages, and on a phone nothing of Windows", () => {
+  const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8") + readFileSync(new URL("../ui/packs.mjs", import.meta.url), "utf8") + readFileSync(new URL("../ui/app.js", import.meta.url), "utf8") + readFileSync(new URL("../ui/tool-library.mjs", import.meta.url), "utf8");
+  for (const ask of ["my reminder didn't go off", "the download is stuck", "how do I delete a model", "how do I get my chats to my new phone", "the app crashed", "how do I turn off web search", "my chat disappeared", "how do I log out", "can I get a deleted chat back", "why do you say you are offline", "how do I switch back to the small brain"]) {
+    const answer = parseOwnHowTo(ask).answer;
+    for (const [, name] of answer.matchAll(/\*\*([^*☰…]+)\*\*/g)) if (!["Notifications", "Display"].includes(name)) assert.ok(page.includes(name), `${ask}: ${name}`);
+    assert.doesNotMatch(parseOwnHowTo(ask, { phone: true }).answer, /window|mouse|desktop|this PC|on the left|light graphics/i, ask);
+  }
 });
