@@ -336,6 +336,8 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
 
 /** Is this one a timer, or an alarm? Every one of them is a reminder. */
 export const isKind = (r, kind) => (kind === "timer" ? /\btimer$/i.test(r.text) : kind === "alarm" ? /\balarm$|^wake up\b/i.test(r.text) : true);
+/** "How long on the rice" while the rice timer runs is about the timer, and "how long do I cook rice" still about the pot. */
+export const aboutTimer = (said, reminders) => /^(?:and |so )?how (?:long|much (?:time|longer))\b/i.test(said) && !/\b(?:cook|boil|bake|steam|simmer|roast|fry|takes?|needs?|does|do|should|keep)\b/i.test(said) && reminders.some(r => { const name = isKind(r, "timer") && /^(?:your )?(.+?) timer$/i.exec(r.text)?.[1]; return !!name && said.toLowerCase().includes(name.toLowerCase()); });
 /** Those due when the owner's words say: "5pm", "3 o'clock", "tomorrow at 9". */
 export function dueThen(reminders, words, now) {
   const clock = parseClock(words.replace(/^at\s+/i, ""));
@@ -347,8 +349,8 @@ export function dueThen(reminders, words, now) {
   return said ? reminders.filter(r => Date.parse(r.due) === said.getTime()) : [];
 }
 
-/** ", the one until 10:25 am": only where another timer goes on. */
-export const whichTimer = (gone, reminders, now) => isKind(gone, "timer") && reminders.some(r => r !== gone && isKind(r, "timer")) ? `, the one until ${dueLabel(new Date(gone.due), now).replace(/^(?:today )?at /, "")}` : "";
+/** ", the one until 10:25 am": only where another timer goes on, and its name alone does not say which. */
+export const whichTimer = (gone, reminders, now) => isKind(gone, "timer") && reminders.some(r => r !== gone && isKind(r, "timer") && (/^(?:your )?timer$/i.test(gone.text) || r.text.toLowerCase() === gone.text.toLowerCase())) ? `, the one until ${dueLabel(new Date(gone.due), now).replace(/^(?:today )?at /, "")}` : "";
 
 export function planCancel(reminders, query, now, kind = "") {
   const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");

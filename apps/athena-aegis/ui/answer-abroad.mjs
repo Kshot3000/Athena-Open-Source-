@@ -21,7 +21,7 @@ const pick = (texts, code) => row(texts)[AT[code]];
 const DAY = {
   today: "hoy|aujourd’hui|heute|oggi|hoje", tomorrow: "mañana|demain|morgen|domani|amanhã", yesterday: "ayer|hier|gestern|ieri|ontem", tonight: "esta noche|ce soir|heute Nacht|stanotte|esta noite",
   "this morning": "esta mañana|ce matin|heute Vormittag|stamattina|esta manhã", "this afternoon": "esta tarde|cet après-midi|heute Nachmittag|questo pomeriggio|esta tarde", "this evening": "esta noche|ce soir|heute Abend|stasera|esta noite", "this weekend": "este fin de semana|ce week-end|am Wochenende|nel fine settimana|neste fim de semana",
-  "in the next few hours": "en las próximas horas|dans les prochaines heures|in den nächsten Stunden|nelle prossime ore|nas próximas horas", "in the next 7 days": "en los próximos 7 días|dans les 7 prochains jours|in den nächsten 7 Tagen|nei prossimi 7 giorni|nos próximos 7 dias", "right now": "ahora mismo|en ce moment|gerade|adesso|agora",
+  "in the next few hours": "en las próximas horas|dans les prochaines heures|in den nächsten Stunden|nelle prossime ore|nas próximas horas", "in the next hour": "en la próxima hora|dans l’heure qui vient|in der nächsten Stunde|nella prossima ora|na próxima hora", "in the next 7 days": "en los próximos 7 días|dans les 7 prochains jours|in den nächsten 7 Tagen|nei prossimi 7 giorni|nos próximos 7 dias", "right now": "ahora mismo|en ce moment|gerade|adesso|agora",
   "this month": "este mes|ce mois-ci|diesen Monat|questo mese|este mês", "this week": "esta semana|cette semaine|diese Woche|questa settimana|esta semana", "this year": "este año|cette année|dieses Jahr|quest’anno|este ano",
   "the day after tomorrow": "pasado mañana|après-demain|übermorgen|dopodomani|depois de amanhã",
 };
@@ -97,7 +97,7 @@ const SPENT = { Food: "Comida|Alimentation|Essen|Cibo|Comida", Health: "Salud|Sa
 
 const SLOT = {
   n: ["-?\\d[\\d,]*(?:\\.\\d+)?", numberWords], g: ["-?\\d+°[CF]?", text => text], c: ["\\d{1,2}(?::\\d\\d)? [APap][Mm]", clockWords], m: ["(?:[A-Z]{0,2}[$€£¥]|CHF ?)\\d[\\d,]*(?:\\.\\d+)?", moneyWords],
-  d: ["(?:[Tt]o(?:day|morrow|night)|[Yy]esterday|[Tt]his \\p{L}+|[Ii]n the next (?:few hours|7 days)|[Tt]he day after tomorrow|right now|(?:[Oo]n )?(?:[MTWFS]\\p{L}+day))(?: (?:morning|afternoon|evening|night))?", dayWords], D: ["(?:\\p{L}+day, )?\\p{L}+ \\d{1,2}(?:, \\d{4})?", dateWords],
+  d: ["(?:[Tt]o(?:day|morrow|night)|[Yy]esterday|[Tt]his \\p{L}+|[Ii]n the next (?:few hours|hour|7 days)|[Tt]he day after tomorrow|right now|(?:[Oo]n )?(?:[MTWFS]\\p{L}+day))(?: (?:morning|afternoon|evening|night))?", dayWords], D: ["(?:\\p{L}+day, )?\\p{L}+ \\d{1,2}(?:, \\d{4})?", dateWords],
   u: ["[a-zA-Z][a-zA-Z ]{0,24}", (text, code) => UNIT_WORDS[text.toLowerCase()] ? pick(UNIT_WORDS[text.toLowerCase()], code) : null], s: ["[\\p{L} ]{3,40}?", skyWords], f: [".{3,200}", forecastWords], p: ["\\p{L}.{1,90}?", placeWords], w: ["[\\p{L}, ]{5,90}?", weekWords], e: ["\\p{L}+", everyWords],
   a: ["(?:Light |A T-|Take |Wear ).{5,120}", wearWords], i: [".{1,400}?", thingsWords], t: [".{1,400}?", text => text], l: [".{1,80}?", (text, code) => text === "shopping" ? pick("de la compra|de courses|Einkaufsliste|della spesa|de compras", code) : text === "to-do" ? pick("de tareas|de tâches|Aufgabenliste|delle cose da fare|de tarefas", code) : code === "de" ? `Liste ${text}` : text], k: ["\\p{L}[\\p{L} ]{2,30}", (text, code) => SPENT[text] ? pick(SPENT[text], code) : null],
 };

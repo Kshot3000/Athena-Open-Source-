@@ -5,7 +5,7 @@
  * windy is it" is about the wind. Every figure comes from the forecast. What
  * the forecast does not hold gives null, and the plain forecast is said.
  */
-import { daysAsked, degrees, inDegrees, placeLabel, placeTime, skyFor, usesFahrenheit, weatherWords, wind } from "./now-feeds.mjs";
+import { daysAsked, degrees, inDegrees, placeLabel, plainRain, placeTime, skyFor, usesFahrenheit, weatherWords, wind } from "./now-feeds.mjs";
 
 import { dayAnswer, pairWords } from "./weather-days.mjs";
 
@@ -25,6 +25,7 @@ export function span(w, { when = "now", part = "", hour } = {}) {
   if (when !== "now" && !asked.length) return null;
   const dayName = when === "tomorrow" ? "tomorrow" : when === "weekend" ? "this weekend" : i ? `on ${placeTime(w.days[i].time, w.offset, { weekday: "long" })}` : "today", start = i * DAY;
   if (hour !== undefined && !many) { const at = Math.floor(hour), hit = of(start + at, start + at + 1); return hit.length ? { hours: hit, name: `${i ? `${dayName} ` : ""}at ${placeTime(hit[0].time, w.offset, { hour: "numeric" })}`, day: w.days[i], one: true } : null; }
+  if (part === "hour") return { hours: all.slice(0, 2), name: "in the next hour", day: first, one: true };
   if (part === "soon") return { hours: all.slice(0, 4), name: "in the next few hours", day: first };
   if (part && !many) {
     const [from, to] = PARTS[part], hours = of(start + from, start + to);
@@ -43,7 +44,7 @@ const likely = p => (p >= 55 ? "likely" : p >= 30 ? "maybe" : p >= 15 ? "unlikel
 const bother = h => (h.rain ?? 0) + (isWet(h.code) ? 10 : 0) + Math.abs(h.temp - 19) * 2 + Math.max(0, (h.wind ?? 0) - 20);
 
 /** The answer, or null when the forecast cannot give it. `said` is the request. */
-export const weatherAnswer = (place, w, said) => inDegrees(answerFor(place, w, said), place);
+export const weatherAnswer = (place, w, said) => inDegrees(plainRain(answerFor(place, w, said), w), place);
 function answerFor(place, w, said) {
   const { about = "", fall = "rain", when = "now", part = "" } = said, where = placeLabel(place), f = usesFahrenheit(place), t = value => degrees(value, f), speed = value => wind(value, f);
   // WEATHER-ASK-2: which day, the next day of a kind, warmer or colder, above and below a number.
@@ -154,6 +155,6 @@ function answerFor(place, w, said) {
 }
 /** Two towns: beside each other, or the same question answered for each. Both are [place, forecast]. */
 export function bothWords(one, two, said) {
-  if (!said.about && !said.wear && !said.part && said.hour === undefined) return pairWords(one, two, said);
+  if (!said.about && !said.wear && !said.part && said.hour === undefined) return plainRain(pairWords(one, two, said), one[1], two[1]);
   return [one, two].map(([place, w]) => weatherAnswer(place, w, said) ?? weatherWords(place, w, said.when, said.wear, said.hour)).join(" ");
 }

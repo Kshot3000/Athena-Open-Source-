@@ -67,7 +67,7 @@ export const skyAlone = code => { const { label } = skyFor(code); return label =
 const theirs = place => ["US", "LR", "BS", "KY", "PW", "FM", "MH", "PR", "GU", "VI"].includes(place?.code);
 const US_TIME = /^(?:US\/|(?:America\/(?:New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Indianapolis|Louisville|Puerto_Rico|Nassau|Cayman)|Pacific\/(?:Honolulu|Guam))$)/;
 /** The degrees the owner is used to, told from their clock: somebody in Chicago asks about Rome in Fahrenheit. A clock that names no country leaves it to the place. */
-export const usesFahrenheit = (place, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) => !zone || /^(?:UTC|GMT|Etc\/.*|Universal|Zulu)$/.test(zone) ? theirs(place) : US_TIME.test(zone);
+export const usesFahrenheit = (place, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) => place?.degrees ? place.degrees === "f" : !zone || /^(?:UTC|GMT|Etc\/.*|Universal|Zulu)$/.test(zone) ? theirs(place) : US_TIME.test(zone);
 export const degrees = (celsius, fahrenheit) => celsius === null ? "–" : `${Math.round(fahrenheit ? celsius * 9 / 5 + 32 : celsius)}°`.replace("-0°", "0°");
 export const wind = (kmh, fahrenheit) => fahrenheit ? `${Math.round(kmh / 1.609344)} mph` : `${Math.round(kmh)} km/h`;
 
@@ -106,6 +106,12 @@ export function daysAsked(w, when) {
 }
 /** The day to show large when the question is not about today, else undefined. */
 export const dayAhead = (w, when, big = true) => big ? w.days[daysAsked(w, when)[0] || -1] : undefined;
+/** The curve under it: the hours of the day asked about, else the next 24; `named` holds the places that get a clock. */
+export function curveOf(w, when, big = true) {
+  const day = dayAhead(w, when, big), from = day && Math.round((day.time / 1000 + w.offset) / 3600), own = day && daysAsked(w, when)[0] > 0 ? (w.ahead ?? []).filter(h => { const at = Math.round((h.time / 1000 + w.offset) / 3600) - from; return at >= 0 && at < 24; }) : [];
+  const hours = own.length >= 20 ? own : w.hours, clock = i => placeTime(hours[i].time, w.offset, { hour: "numeric" }), now = hours === w.hours;
+  return { values: hours.map(h => h.temp), name: now ? "Temperature, next 24 hours" : "Temperature by the hour", label: i => `${clock(i)}${hours[i].rain === null ? "" : `, ${Math.round(hours[i].rain)}% wet`}`, ends: hours.length > 1 ? [now ? "Now" : clock(0), clock(hours.length - 1)] : [], marks: [0, 6, 12, 18, 23].filter(i => hours[i]).map(i => (now && !i ? "Now" : clock(i))) };
+}
 export const aheadLabel = (w, day, when) => `${when === "tomorrow" ? "Tomorrow" : dayName(day, w.offset)}: ${skyFor(day.code).label.toLowerCase()}`;
 /** What to put on, from the forecast alone. */
 export function wearWords(days) {
@@ -135,7 +141,10 @@ function umbrellaWords(chance, there) {
 }
 /** Where they count in other degrees than the owner does, the first number says which ones these are. */
 export const inDegrees = (words, place) => { const f = usesFahrenheit(place); return !words || f === theirs(place) ? words : words.replace("°", f ? "°F" : "°C"); };
-export const weatherWords = (place, w, when = "now", wear = false, hour = undefined) => inDegrees(weatherSaid(place, w, when, wear, hour), place);
+/** Where no hour is near freezing, "rain or snow" is only rain. */
+export const plainRain = (words, ...all) => !words || all.some(w => w.days.some(d => d.snow > 0 || white(d.code) || d.low <= 2 && !(w.ahead ?? w.hours).length) || (w.ahead ?? w.hours).some(h => white(h.code) || (h.rain ?? 0) >= 20 && h.temp <= 3)) ? words : words.replace(/\b(rain) or snow\b/gi, "$1").replace("rain and melted snow", "rain");
+const white = code => code >= 71 && code <= 77 || code === 85 || code === 86;
+export const weatherWords = (place, w, when = "now", wear = false, hour = undefined) => inDegrees(plainRain(weatherSaid(place, w, when, wear, hour), w), place);
 function weatherSaid(place, w, when, wear, hour) {
   const then = hourAsked(w, when, hour);
   if (then || wear === "umbrella") {
