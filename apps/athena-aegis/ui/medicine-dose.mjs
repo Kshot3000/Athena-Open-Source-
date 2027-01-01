@@ -27,6 +27,7 @@ const ACET = /\b(?:tylenol|tylenal|tylonol|acetaminophen|acetominophen|paracetam
 const ASKS = /\bhow (?:much|many|often|long between)\b|\b(?:dose|doses|dosage|dosing)\b|\b(?:can|should|may|could|do) (?:i|we|he|she|they|my \w+) (?:\w+ )?(?:give|take|have|get|use)\b|\bis (?:it|\w+) (?:ok|okay|safe|alright)\b|\bmost\b.{0,20}\b(?:take|give)\b/;
 const NOT = /\b(?:dogs?|cats?|puppy|kitten|pet|horse|rabbit|pregnant|breast ?feeding|nursing|alcohol|drink(?:ing)?|wine|beer|with (?!water|food)|together|before surgery|liver|kidneys?|warfarin|blood thinners?|cost|price|buy|store|expired?|molecule|formula|invented|work(?:s|ing)?|difference|vs|versus|better|instead)\b/;
 const CHILD = /\b(?:kids?|child(?:ren)?|babys?|baby|infant|newborn|toddler|son|daughter|boy|girl|grandson|granddaughter|grandkid|niece|nephew|little one)\b/, YOU = /\b(?:i|me|myself|adults?|grown ?up|my (?:husband|wife|mom|mum|dad|mother|father|grandma|grandpa|boyfriend|girlfriend))\b/;
+const GROWN_KIN = /\bmy (?:husband|wife|mom|mum|mother|dad|father|grand(?:ma|pa|mother|father)|nana|boyfriend|girlfriend|partner|fiance|sister|brother|friend|roommate|uncle|aunt|boss|neighbor|coworker)\b/, us0 = tag => /-US\b/i.test(tag);
 const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 
 /** The age in months, or null. */
@@ -79,6 +80,9 @@ const GROWN = {
 export function doseAnswer(text, earlier = [], tag = globalThis.navigator?.language ?? "") {
   const said = plain(text), acet = ACET.test(said), ibu = IBU.test(said);
   if (said.length > 180 || acet === ibu || !ASKS.test(said) || NOT.test(said) || heavyBefore([...earlier, text])) return null;
+  // "Can I give her tylenol": the one who asks takes none of it, and nobody has said how old she is.
+  const open = /\b(?:give|giving) (?:him|her|them|it)\b/.test(said) && !CHILD.test(said) && !GROWN_KIN.test(said) && ageOf(said) === null && weightOf(said) === null;
+  if (open && (us0(tag) || /\b(?:tylenol|motrin)\b/.test(said))) return `Who is it for?\n\n- **A grown-up:** as the label on the box says.\n- **A pet:** none of it. Call the vet.\n- **A child:** never the grown-ups' tablets by guess.\n\n${forChild(acet ? "acet" : "ibu", said, us0(tag))}`;
   const kind = acet ? "acet" : "ibu", us = /-US\b/i.test(tag), age = ageOf(said), pounds = weightOf(said), child = age !== null ? age < 144 : CHILD.test(said) || pounds !== null && pounds < 96 || /\b(?:him|her|he|she)\b/.test(said) && !YOU.test(said);
   if (child) return us || /\b(?:tylenol|motrin|lbs?|pounds?)\b/.test(said) ? forChild(kind, said, us) : /-GB\b/i.test(tag) && acet ? forBritishChild(said) : `It goes by weight, and the strength differs from country to country, so go by the leaflet in the box or ask a pharmacist: they answer that on the phone.\n\n- ${MEASURE}\n- ${OTHER}\n- ${help(false)} In an emergency: ${numbersFor("urgent", tag)[0]}.`;
   return us || /\b(?:tylenol|advil|motrin)\b/.test(said) ? GROWN[kind] : null;

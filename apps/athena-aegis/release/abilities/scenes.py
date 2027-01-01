@@ -1072,6 +1072,35 @@ def letter_demand():
     group(head, (-.20, -.1, .78), (0, 62, 14), .94)
 
 
+# NOTES-3D-1: what Athena picks out of a meeting, and the microphone that is open. They stand before a heading, as large as a thumb.
+@scene
+def meet_decision():
+    stage(eye=(0, -8.4, 3.0), look=(0, 0, .9)); wood = paint("#1c4fb4", .14, 1, .16)   # a stamp: this is settled
+    stamp = [lathe([(0, .44), (.20, .44), (.165, .54), (.14, .68), (.135, .84), (.16, .98), (.22, 1.12), (.29, 1.25), (.345, 1.39), (.36, 1.52), (.335, 1.64), (.27, 1.74), (.17, 1.80), (.08, 1.825), (0, 1.83)], wood), ring(.185, .035, GOLD, (0, 0, .47), (0, 0, 0)), plate(1.50, .36, GOLD, (0, 0, .30), deep=.86, round_=.08, edge=.04), plate(1.40, .12, paint("#a3262f", .4, .3, .2), (0, 0, .07), deep=.76, round_=.03)]
+    group(stamp, (0, 0, .04), (0, -10, 20))
+
+
+@scene
+def meet_todo():
+    stage(); group([plate(1.56, 1.56, GOLD, deep=.20, round_=.34, edge=.06), plate(1.34, 1.34, paint("#1b57d6", .16, 1, .2), (0, -.08, 0), deep=.14, round_=.26, edge=.04), line([(-.40, -.24, .02), (-.10, -.24, -.30), (.66, -.24, .62)], .125, PEARL, smooth=False)], (-.06, 0, .94), (-6, 0, 14))
+
+
+@scene
+def meet_question():
+    stage(); group([line([(-.44, 0, .42), (-.40, 0, .68), (-.18, 0, .88), (.12, 0, .90), (.38, 0, .72), (.44, 0, .44), (.30, 0, .18), (.08, 0, -.02), (.0, 0, -.22), (0, 0, -.38)], .165, paint("#2b7bff", .12, 1, .30)), ball(.165, paint("#2b7bff", .12, 1, .30), (-.44, 0, .42)), ball(.165, paint("#2b7bff", .12, 1, .30), (0, 0, -.38)), ball(.20, GOLD, (0, 0, -.80))], (0, 0, 1.02), (0, 0, 16))
+
+
+@scene
+def meet_point():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .9)); red = paint("#d3222f", .14, 1, .22)   # a pin: keep this in sight
+    group([rod(.045, (0, 0, -.95), (0, 0, -.10), PEARL, r2=.05), lathe([(0, -.16), (.50, -.16), (.535, -.12), (.54, -.07), (.51, -.02), (.42, .02), (.32, .07), (.255, .15), (.225, .27), (.225, .42), (.26, .54), (.34, .63), (.42, .69), (.445, .75), (.43, .81), (.38, .84), (0, .85)], red), ring(.52, .030, GOLD, (0, 0, -.08), (0, 0, 0))], (.10, 0, .96), (0, 32, 0))
+
+
+@scene
+def meet_mic():
+    stage(); group([ball(.56, paint("#c9d6ea", .30, .6, .06, .7), (0, 0, .46), (1, 1, 1.05))] + [ring(.56 * math.cos(math.radians(a)) + .012, .014, NAVY, (0, 0, .46 + .588 * math.sin(math.radians(a))), (0, 0, 0)) for a in (-50, -32, -14, 14, 32, 50)] + [ring(.57, .065, GOLD, (0, 0, .46), (0, 0, 0)), lathe([(.30, -.06), (.36, -.14), (.30, -.50), (.20, -1.05), (.17, -1.12), (0, -1.12)], paint("#1c4fb4", .14, 1, .16)), ring(.335, .05, GOLD, (0, 0, -.10), (0, 0, 0)), ball(.075, LIGHT, (0, -.30, -.42))], (.10, 0, 1.05), (0, 24, 0))
+
+
 # DESK-3D-1: how an invoice stands, in front of its page in the list.
 @scene
 def bill_open():
