@@ -813,6 +813,14 @@ def track_journal():
     group(book, (-.18, .1, .98), (-12, 0, 20)); pen((.34, -.62, .16), (0, 30, 0), .92)
 
 
+@scene
+def podium():
+    """What the figure in Workouts and the Rep counter stands on (WORKOUT-3D-1). Its top is an ellipse .16 as high as wide, as that page draws its ring; pack.py keeps it in ui/assets/play."""
+    stage(eye=(0, -12, 2.30), look=(0, 0, .12), lens=126, blur=0)
+    lathe([(0, .0), (1.60, .0), (1.60, .17), (0, .17)], paint("#123f92", .2, .9, .12)); ring(1.60, .022, GOLD, (0, 0, .02), (0, 0, 0)); ring(1.585, .020, GOLD, (0, 0, .17), (0, 0, 0))
+    lathe([(0, .17), (1.46, .17), (1.47, .19), (1.47, .33), (1.455, .345), (0, .345)], MARBLE); ring(1.462, .016, GOLD, (0, 0, .342), (0, 0, 0))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:

@@ -84,15 +84,15 @@ const FRONT = {
 // The head in its own directions: [forward, up] from the side, [aside, up] from the front.
 const FACE = [[-.005, .127], [.05, .113], [.084, .072], [.09, .034], [.094, .012], [.113, -.022], [.099, -.04], [.1, -.06], [.092, -.078], [.09, -.104], [.062, -.114], [.018, -.088], [-.03, -.09], [-.07, -.06], [-.103, -.005], [-.104, .05], [-.07, .104]];
 const HEAD = [[0, .127], [.05, .112], [.081, .066], [.086, .01], [.076, -.045], [.052, -.092], [.02, -.117], [-.02, -.117], [-.052, -.092], [-.076, -.045], [-.086, .01], [-.081, .066], [-.05, .112]];
-// Light stands on the edges and the body is deep blue inside, like a hologram: from the outline inward.
+// WORKOUT-3D-1: a body of blue glass, lit from above on the left: from the outline inward a thin light round its edge, its dark side, and then ever lighter to the gleam.
 const tones = (steps, stops) => Array.from({ length: steps }, (_, i) => {
   const t = i / (steps - 1) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(t)), [f, one] = stops[k], [g, two] = stops[k + 1];
   return [mix(f, g, t - k), `rgb(${one.map((n, at) => Math.round(mix(n, two[at], t - k))).join(" ")})`];
 });
-const EDGE = [[1, [232, 250, 255]], [.94, [178, 229, 255]], [.86, [120, 201, 255]], [.75, [76, 166, 242]], [.6, [44, 131, 217]], [.42, [32, 108, 194]], [.2, [27, 96, 179]]];
+const EDGE = [[1, [126, 205, 255]], [.95, [30, 92, 190]], [.86, [13, 52, 134]], [.72, [20, 77, 178]], [.55, [36, 110, 222]], [.38, [56, 136, 244]], [.22, [92, 168, 255]], [.1, [150, 206, 255]]];
 // As many steps as the size shows: a small figure on a phone needs fewer, and costs less.
 const FINE = tones(18, EDGE), PLAIN = tones(13, EDGE);
-const FAR = tones(7, [[1, [111, 176, 230]], [.92, [70, 137, 199]], [.78, [44, 104, 165]], [.55, [27, 76, 134]], [.3, [21, 64, 118]]]);
+const FAR = tones(8, [[1, [66, 128, 196]], [.93, [18, 54, 118]], [.78, [14, 48, 112]], [.55, [22, 70, 146]], [.3, [38, 98, 182]]]);
 const GOLD = [[1, "255 158 46/.2"], [.88, "255 164 52/.26"], [.74, "255 172 62/.32"], [.58, "255 186 82/.38"], [.42, "255 204 112/.42"], [.26, "255 224 156/.42"]];
 /**
  * The muscles a word in `uses` lights up: [part, from, to along it, from, to
@@ -124,15 +124,15 @@ export function drawFigure(c, joints, view, { uses = [], kneel = false, alpha = 
     const all = spots.map(at), last = all.length - 1; c.moveTo((all[last][0] + all[0][0]) / 2, (all[last][1] + all[0][1]) / 2);
     all.forEach((spot, i) => { const next = all[(i + 1) % all.length]; c.quadraticCurveTo(...spot, (spot[0] + next[0]) / 2, (spot[1] + next[1]) / 2); }); c.closePath();
   };
-  // The light comes from above on the left, so the deep part of a body lies a little lower on the right.
-  const dim = (spot, f) => [spot[0] + .014 * (1 - f), spot[1] - .01 * (1 - f)];
+  // The light comes from above on the left, so the bright part of a body lies a little higher on the left, never past its edge: `r` is how broad it is there.
+  const dim = (spot, f, r = .05) => [spot[0] - .46 * r * (1 - f), spot[1] + .3 * r * (1 - f)];
   /** `cut`: only from there on, the deep parts from a little higher up, so that the edge of light begins without a seam. */
   const limb = ({ part, spots, way, rows }, cut = null) => f => {
-    const from = cut - (1 - f) * .36, own = cut === null ? rows : [...along(spots, way, [breadth(shape[part], Math.max(.02, from))]), ...rows.filter(row => row.t > Math.max(.02, from) + .02)], off = (row, side, on = 0) => dim([row.p[0] + row.n[0] * side * f + row.d[0] * on, row.p[1] + row.n[1] * side * f + row.d[1] * on], f);
+    const from = cut - (1 - f) * .36, own = cut === null ? rows : [...along(spots, way, [breadth(shape[part], Math.max(.02, from))]), ...rows.filter(row => row.t > Math.max(.02, from) + .02)], off = (row, side, on = 0) => dim([row.p[0] + row.n[0] * side * f + row.d[0] * on, row.p[1] + row.n[1] * side * f + row.d[1] * on], f, (row.a + row.b) / 2);
     const a = own.map(row => off(row, row.a)), b = own.map(row => off(row, -row.b)).reverse(), cap = (row, sign) => { const r = (row.a + row.b) / 2 * f * sign * .8; return [off(row, row.a * .62, r), off(row, -row.b * .62, r)]; };
     close([...a, ...cap(own.at(-1), 1), ...b, ...cut === null ? cap(own[0], -1).reverse() : [b.at(-1), a[0]]]);
   };
-  const solid = (spots, middle) => f => close(spots.map(spot => dim(point(middle, spot, f), f)));
+  const solid = (spots, middle, r) => f => close(spots.map(spot => dim(point(middle, spot, f), f, r)));
   const paint = (parts, light) => { for (const [f, tone] of light) { c.beginPath(); for (const part of parts) part(f); c.fillStyle = tone; c.fill(); } };
   /** A little night along a limb, so that it stands off from the body behind it. It falls on what is painted already, hardly beside it. */
   const shade = ({ rows }, from) => { c.lineCap = "butt"; c.lineJoin = "round"; c.strokeStyle = "rgb(4 18 50/.5)"; c.lineWidth = .026 * scale; for (const side of [1, -1]) { c.beginPath(); rows.filter(row => row.t >= from).forEach((row, i) => { const w = side > 0 ? row.a : -row.b, spot = at([row.p[0] + row.n[0] * w, row.p[1] + row.n[1] * w]); if (i) c.lineTo(...spot); else c.moveTo(...spot); }); c.stroke(); } };
@@ -182,7 +182,7 @@ export function drawFigure(c, joints, view, { uses = [], kneel = false, alpha = 
   // From the front the neck slopes down to both shoulders.
   const shoulders = front ? [["a", 1], ["b", -1]].map(([name, way]) => ({ rows: along(t => point(spine(1.06), limbs[name].shoulder, t), way, [[0, .034, .034], [.4, .036, .05], [.8, .046, .056], [1, .052, .056]]) })) : [];
   const body = front ? [nearer, other] : [nearer];
-  paint([limb(trunk), limb(throat), solid(skull, head), ...shoulders.map(part => limb(part)), ...body.flatMap(each => [...whole(each.leg), ...whole(each.arm)])], near); work(trunk); work(throat);
+  paint([limb(trunk), limb(throat), ...shoulders.map(part => limb(part)), ...body.flatMap(each => [...whole(each.leg), ...whole(each.arm)])], near); work(trunk); work(throat); paint([solid(skull, head, .1)], near);
   for (const each of body) over(each.leg, .3); for (const each of body) over(each.arm, .3);
   c.restore();
 }
@@ -196,5 +196,23 @@ export function drawChair(c, view, alpha = 1) {
     if (view.front) { line([-.25, .015], [-.23, .42]); line([.23, .42], [.25, .015]); line([-.23, .42], [-.23, .98], [.23, .98], [.23, .42]); line([-.23, .8], [.23, .8]); } else { line([-.36, .015], [-.32, .42], [-.38, 1]); line([.14, .42], [.17, .015]); }
     c.lineWidth = (wide + .022) * scale; if (view.front) line([-.24, .42], [.24, .42]); else line([-.33, .42], [.16, .42]);
   }
+  c.restore();
+}
+
+/** What they stand on: marble on blue enamel with gold edges (release/abilities/scenes.py, `podium`). Its top is an ellipse of 409 x 66 round 449, 107 in a picture of 900 x 303. */
+const STAND = { wide: 900, high: 303, x: 449, y: 107, rx: 409, ry: 66 }; let stand = null;
+export const LOW = (STAND.high - STAND.y) / STAND.rx, FLAT = STAND.ry / STAND.rx;
+/**
+ * The podium under a figure, its top round `mid`, `y` and `rx` broad to each side.
+ * @param ring { part, tone } how much of the ring in the marble is lit, or nothing for no ring
+ */
+export function drawPodium(c, mid, y, rx, ring = null) {
+  const k = rx / STAND.rx, ry = rx * FLAT, round = Math.PI * 2;
+  if (!stand && globalThis.Image) { stand = new globalThis.Image(); stand.src = "./assets/play/podium.webp"; }
+  if (stand?.complete && stand.naturalWidth) c.drawImage(stand, mid - STAND.x * k, y - STAND.y * k, STAND.wide * k, STAND.high * k);
+  // Their shadow, soft in the middle of the stone.
+  c.save(); c.translate(mid, y); c.scale(1, FLAT); const dark = c.createRadialGradient(0, 0, 0, 0, 0, rx * .72); dark.addColorStop(0, "rgb(8 34 92/.62)"); dark.addColorStop(.55, "rgb(12 48 120/.26)"); dark.addColorStop(1, "rgb(12 48 120/0)"); c.fillStyle = dark; c.beginPath(); c.arc(0, 0, rx * .72, 0, round); c.fill(); c.restore();
+  if (!ring) return; c.save(); c.lineCap = "round";
+  for (const [wide, tone, part] of [[.05, "#0b2a66", 1], [.03, ring.tone, ring.part]]) if (part > 0) { c.lineWidth = Math.max(3, rx * wide); c.strokeStyle = tone; c.beginPath(); c.ellipse(mid, y, rx * .91, ry * .9, 0, Math.PI / 2, Math.PI / 2 + round * part); c.stroke(); }
   c.restore();
 }

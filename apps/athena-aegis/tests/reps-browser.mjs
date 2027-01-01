@@ -68,7 +68,7 @@ try {
     await see("nobody"); await press("start"); await page.waitForSelector("#reps[data-live][data-sees=away]"); await inside("nobody"); await shot(`${size}-nobody`); assert.equal((await page.evaluate(() => globalThis.asked)).audio, false);
     await see("standing"); await page.waitForSelector("#reps[data-sees=ready]"); await page.waitForTimeout(300); if (size !== "german") assert.match(await text("state"), /Begin when you like/); await inside("ready"); assert.equal(await text("count"), "0");
     await see("squat"); await count(2); await page.waitForTimeout(900); await inside("counting"); await shot(`${size}-counting`);
-    if (["pc", "phone"].includes(size)) await page.waitForSelector(part("total"), { timeout: 20_000 }); else { await count(3); await press("done"); }
+    if (["pc", "phone"].includes(size)) await page.waitForSelector(part("total"), { timeout: 20_000 }); else { await count(3); await press("done"); await page.waitForSelector(part("total"), { timeout: 3000 }); }
     assert.match(await text("total"), /^[34]$/); await off(); await inside("end"); await shot(`${size}-end`); if (size === "pc") assert.equal(await text("how"), "You reached your goal.");
     if (size === "german") assert.doesNotMatch(await page.innerText("#reps"), /\b(?:the|your|count|another|once|seconds)\b/i);
     await press("log"); if (size !== "german") assert.equal(await text("logged"), "Written down in Keep track."); assert.match(await page.evaluate(() => localStorage.getItem("athena.track.v1")), /"kind":"exercise".*"[34] squats"/);
