@@ -428,3 +428,8 @@ a child's profile, a document or a big brain. A line there is short, ends with a
 words to the person ("do they", "does he"). Nobody's own loss and no body in danger gets one. Two general
 cures in the small model's instructions (an example talk, a note to take both lines together) were tried
 on sixteen talks and brought nothing.
+
+SECOND-WORDS-1 (`secondWords` in the same file): the owner answers that question, and the advice the app has
+for the talk comes by itself, without "what do I do". It asks `carriedAnswer`, so no list of talks is kept
+twice. Nobody who is "just venting" gets one, and nobody who tells of a death, blows or an illness. Asked for
+afterwards, the same advice isn't read out again: a yes-or-no question gets its first sentences.

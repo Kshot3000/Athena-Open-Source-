@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { firstWords, parseQuickRequest } from "../ui/quick-answers.mjs";
+import { carriedAnswer, firstWords, parseQuickRequest, secondWords } from "../ui/quick-answers.mjs";
 
 test("What is only told gets the right first words, and the question that the talk goes on with", () => {
   for (const [line, says] of [
-    ["my grandma wants to give me her house", /big and loving offer[^]*Does she still live there\?$/], ["My parents want to give us their house.", /Do they still live there\?$/],
+    ["my grandma wants to give me her house", /generous[^]*Does she still live there\?$/], ["My parents want to give us their house.", /Do they still live there\?$/],
     ["my neighbor plays loud music every night", /up the wall/], ["my boss texts me at 10 pm", /not the office\. Do you answer/], ["i gained 20 pounds since i quit smoking", /^First of all: you quit/],
     ["my best friend didnt invite me to her wedding", /hear it from her/], ["my friend keeps cancelling on me", /Do they come up with a new day/], ["my brother owes me 500 bucks", /asked him for it/],
     ["my son got a bad grade and lied about it", /How did you find out/], ["my daughter is failing math", /Does she not get it/], ["my daughter wants a phone", /How old is she/],
@@ -24,6 +24,18 @@ test("Every answer is short, ends with a question and bends its words to the per
 
 test("The phone asks it after every tool, and never for a child, a document or a big brain", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), at = app.indexOf("const opener="), line = app.slice(at, app.indexOf("\n", at));
-  assert.ok(at > app.indexOf("const quickRequest=") && at > app.indexOf("const pcRequest=")); for (const part of ['platform==="android"', "!childHere", "?.document", "firstWords(said"]) assert.ok(line.includes(part), part);
+  assert.ok(at > app.indexOf("const quickRequest=") && at > app.indexOf("const pcRequest=")); for (const part of ["secondWords(said", 'platform==="android"', "!childHere", "?.document", "firstWords(said"]) assert.ok(line.includes(part), part);
   assert.equal(parseQuickRequest("my grandma wants to give me her house", new Date(2027, 0, 1), "", []), null);
+});
+
+test("After the answer to her question the advice comes by itself, with words that fit", () => {
+  const then = (line, reply) => secondWords(reply, [line], carriedAnswer);
+  assert.match(then("my grandma wants to give me her house", "she is 84"), /^It's a big and loving offer[^]*what she once paid/); assert.match(then("my boss texts me at 10 pm", "i always answer"), /^The quickest thing is in your hand/);
+  assert.match(then("i have to fire someone tomorrow", "ive never done it"), /^When you say it: in the first minute/); assert.match(then("i said yes to too many things", "the bake sale and two birthdays"), /^How do you get out of it\? By giving/);
+  assert.match(then("my friend keeps cancelling on me", "third time this month"), /^Stop chasing/); assert.match(then("my dad keeps falling", "hes 82"), /^You can do quite a lot/); assert.match(then("my coworker smells bad", "not really"), /^Somebody should say it: one person/);
+});
+
+test("No advice where nobody wants it, and a question goes its own way", () => {
+  const then = (line, ...reply) => secondWords(reply.at(-1), [line, ...reply.slice(0, -1)], carriedAnswer);
+  for (const [line, ...reply] of [["my boss texts me at 10 pm", "im just venting"], ["my boss texts me at 10 pm", "never mind"], ["my boss texts me at 10 pm", "what time is it"], ["my wife is pregnant", "12 weeks"], ["my friend keeps cancelling on me", "her mom died"], ["my husband lost his job", "he hits me"], ["my boss texts me at 10 pm", "i always answer", "its so annoying"], ["i want to start a garden", "a balcony"], ["it is raining", "a lot"]]) assert.equal(then(line, ...reply), null, `${line} / ${reply.join(" / ")}`);
 });

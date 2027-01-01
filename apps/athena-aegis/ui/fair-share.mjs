@@ -75,16 +75,17 @@ function firstPhone(said, lines) {
 // The phone that fell into water, and what comes next.
 const WET = /\b(?:phone|iphone|cell)\b.{0,30}\b(?:toilet|water|sink|pool|bath|tub|lake|puddle|washer|washing machine|got wet|is wet)\b/;
 function wet(said, lines) {
-  if (!lines.slice(-3).some(line => WET.test(line) && !/\bphone number\b/.test(line))) return null;
+  if (!lines.slice(-4, -1).some(line => WET.test(line) && !/\bphone number\b/.test(line))) return null;
   if (whole("(?:can|should|when can) i (?:charge|plug) it(?: in)?(?: now)?", "how long (?:do|should) i wait(?: to charge(?: it)?)?", "when can i (?:charge|use|turn on) (?:it|my phone)").test(said)) return "Not today. Only when it has been dry for a full day, and nothing comes out of the port when you tap it. Water and power together are what really kills it.\n\nNeed it sooner? If yours can, a wireless charger after about five hours is the gentler way.";
   if (whole("(?:can|should) i (?:put it in|use) rice", "what about rice", "does rice (?:work|help)").test(said)) return "No, leave the rice in the kitchen. The dust gets into the holes, and it dries no faster than air. In front of a fan, standing upright with the port down, is better.";
   if (whole("i (?:got|took|pulled) it (?:right |straight )?out (?:really |very |pretty )?(?:fast|quick(?:ly)?|right away|immediately)", "it (?:still works|still turns on|is still on|seems (?:fine|ok|okay)|works fine)", "its (?:still on|still working|working|fine)").test(said)) return "Good, that's half the battle. Still turn it off now, even if it looks fine: the water inside does the harm in the next hours. And no charger until it has been dry for a whole day.";
-  if (whole(WHAT).test(said) && lines.length > 1) return "Off, if it isn't yet. Case off, wipe it, port down, and a few taps against your hand. Then put it upright in front of a fan until tomorrow.\n\nNo charger, no rice, no hair dryer, and don't try every hour whether it works.\n\nTomorrow: turn it on. Sound dull, camera foggy? Give it another day. Dead? A repair shop can often still save the photos.";
+  if (whole(WHAT).test(said) && lines.length > 2 && !before(lines, whole(WHAT))) return "Off, if it isn't yet. Case off, wipe it, port down, and a few taps against your hand. Then put it upright in front of a fan until tomorrow.\n\nNo charger, no rice, no hair dryer, and don't try every hour whether it works.\n\nTomorrow: turn it on. Sound dull, camera foggy? Give it another day. Dead? A repair shop can often still save the photos.";
   return null;
 }
 
 /** An answer about what is fair between people, or null. `earlier`: the owner's lines before, oldest first. */
 export function fairShare(text, earlier = []) {
-  const said = plain(text), lines = earlier.slice(-5).map(plain); if (!said || said.length > 120 || !lines.length) return null;
+  const said = plain(text); if (!said || said.length > 120 || !earlier.length) return null;
+  const lines = [...earlier.slice(-5).map(plain), said];
   return lied(said, lines) ?? advice(said, lines) ?? underpaid(said, lines) ?? flaky(said, lines) ?? wallet(said, lines) ?? silent(said, lines) ?? firstPhone(said, lines) ?? wet(said, lines);
 }

@@ -15,16 +15,16 @@ const tells = source => new RegExp(`^(?:(?:so|well|hey|ok|oh|ugh|athena|today) )
 // [what was told, what she says: m = the match, s o h = he him his, n = the word for the person]
 const TABLE = [
   // --- Home and family ---
-  [tells(`my (${OLD}) (?:wants? to|is going to|offered to) (?:give|gift|leave|sign over) (?:me|us) (?:\\w+ )(?:house|home|condo)(?: to (?:me|us))?`), ({ s, v }) => `That's a big and loving offer. Before anybody signs something, there are a few traps in it. ${v ? "Does" : "Do"} ${s} still live there?`],
+  [tells(`my (${OLD}) (?:wants? to|is going to|offered to) (?:give|gift|leave|sign over) (?:me|us) (?:\\w+ )(?:house|home|condo)(?: to (?:me|us))?`), ({ s, v }) => `Oh, that's generous. Before anybody signs something, there are a few traps in it. ${v ? "Does" : "Do"} ${s} still live there?`],
   [tells(`my (${OLD}) keeps? falling(?: down)?`), ({ s, o }) => `That's worrying, and there's nearly always something you can do about it. Did ${s} hurt ${o === "him" ? "himself" : o === "her" ? "herself" : "themselves"}, or hit ${o === "him" ? "his" : o === "her" ? "her" : "their"} head?`],
   [tells(`my (${OLD}) keeps? giving me (?:\\w+ )?advice(?: i (?:didnt|never|dont) (?:ask for|want))?`), ({ s }) => `Oh, that kind of love. Is it about one thing, or does ${s === "they" ? "everything you do" : "everything"} get a comment?`],
   [tells(`my (${OLD}) keeps? giving my (?:kids?|son|daughter) (?:candy|sugar|sweets|soda|junk food)`), ({ s }) => `The sweetest way to ignore you. Have you told ${s === "she" ? "her" : s === "he" ? "him" : "them"} that it bothers you, or are you biting your tongue?`],
   [tells("my mother in law is (?:coming|staying|visiting)(?: (?:for|over|with us).{0,25})?"), () => "Okay, deep breath. How do the two of you get along, honestly?"],
   [tells(`my (${OLD}) (?:is|are) \\d+ and (?:still drives|wont stop driving|still driving)`), ({ s }) => `That's a hard one, because it's about more than a car. Has something happened, or do you have a bad feeling when ${s} drive${s === "they" ? "" : "s"}?`],
   [tells(`my (${KID}) wont (?:go to (?:bed|sleep)|stay in bed|sleep)`), () => "And you're the one who's tired. What happens when you turn off the light: crying, coming out again, or ten more questions?"],
-  [tells(`my (${KID}) is (?:scared|afraid|terrified) of the dark`), () => "That's a real fear, even if the monster isn't. Since when, and did something start it?"],
+  [tells(`my (${KID}) is (?:scared|afraid|terrified) of the dark`), () => "Poor little one. Since when, and did something start it?"],
   [tells(`my (${KID}) is (?:scared|afraid|terrified) of the (?:dentist|doctor)`), () => "Poor thing, and poor you. Is there an appointment coming up?"],
-  [tells(`my (${KID}) (?:is being|is getting|gets|keeps getting) (?:bullied|picked on)(?: at school)?`), ({ s, h }) => `That hurts to hear. It's good that you know, because many kids don't tell. What did ${s} say happened, in ${h} own words?`],
+  [tells(`my (${KID}) (?:is being|is getting|gets|keeps getting) (?:bullied|picked on)(?: at school)?`), ({ s, h }) => `That hurts to hear. What did ${s} say happened, in ${h} own words?`],
   [tells(`my (${KID}) (?:hits|bites|pushes|kicks) (?:other kids|other children|kids|his sister|his brother|her sister|her brother|everyone)`), ({ all }) => `Exhausting${/toddler|\b[1-4] (?:year|yr)/.test(all) ? ", and very common at that age" : ", and good that you don't look away"}. When does it happen: when a toy is taken, or when it gets too loud?`],
   [tells(`my (${KID}) (?:got|was|has been) (?:suspended|kicked out|expelled)(?: from school)?`), ({ s, v }) => `Oh no. That's a bad phone call to get. What ${v ? "does" : "do"} ${s} say happened?`],
   [tells(`my (${KID}) (?:got a bad grade|got an f|failed a test|is failing|is failing \\w+)(?: and (?:lied about it|didnt tell me|hid it))?`), ({ s, v, all }) => /lied|hid|didnt tell/.test(all) ? `The grade is the small part, isn't it? How did you find out?` : `That stings, and it can be turned around. ${v ? "Does" : "Do"} ${s} not get it, or not do it?`],
@@ -39,7 +39,7 @@ const TABLE = [
   [tells(`my (${LOVE}) (?:lost (?:his|her|their) job|got (?:laid off|fired))`), ({ s, v }) => `That hits both of you. How ${v ? "is" : "are"} ${s} taking it, and how are you?`],
   [tells(`my (${LOVE}) says i (?:dont|never) listen`), ({ s }) => `Good that you're bringing it up, that's already listening. What was it about, the last time ${s} said it?`],
   [tells(`my (${LOVE}) and i (?:never|cant|dont|always) (?:agree|fight|argue|see eye to eye) (?:on|about|over) (money|the kids|everything|chores)`), ({ m }) => `That one wears a couple down, because it comes back every week. What was the last one about ${m[2]}, exactly?`],
-  [tells("i (?:think|feel like) my (boyfriend|girlfriend|husband|wife|partner) is (?:cheating|having an affair|seeing (?:someone|somebody))(?: on me)?"), () => "That's an awful thing to carry around. Did you see something, or is it a feeling?"],
+  [tells("i (?:think|feel like) my (boyfriend|girlfriend|husband|wife|partner) is (?:cheating|having an affair|seeing (?:someone|somebody))(?: on me)?"), () => "Oh no. Did you see something, or is it a feeling?"],
   [tells(`i said something (?:mean|stupid|awful|terrible|hurtful) to my (${LOVE}|${OLD}|${FRIEND}|son|daughter)`), ({ s }) => `It happens, and it can be mended. Did ${s} say something back, or go quiet?`],
   [tells("i want to propose(?: to my (?:girlfriend|boyfriend|partner))?"), () => "Oh, how lovely! Do you have an idea already, or only the butterflies?"],
   [tells("i have a (?:blind |first )?date"), () => "Ooh. Nervous, or looking forward to it? And where are you two going?"],
@@ -47,7 +47,7 @@ const TABLE = [
   [tells("i(?:m| am) pregnant"), () => "Oh! That's big news. How do you feel about it?"],
   [tells("my wife is pregnant|(?:were|we are) (?:pregnant|having a baby)"), () => "Oh, how wonderful! How far along, and how is everybody feeling?"],
   // --- Friends and people around ---
-  [tells(`my (${FRIEND}) (?:didnt|did not|never|hasnt) invited? me to (?:his|her|their) (?:\\w+ )?(wedding|party|birthday|shower)`), ({ s }) => `Ouch. That hurts, above all if you thought you were close. Did you hear it from ${s === "they" ? "them" : s === "she" ? "her" : "him"}, or from somebody else?`],
+  [tells(`my (${FRIEND}) (?:didnt|did not|never|hasnt) invited? me to (?:his|her|their) (?:\\w+ )?(wedding|party|birthday|shower)`), ({ s }) => `Ouch, above all if you thought you were close. Did you hear it from ${s === "they" ? "them" : s === "she" ? "her" : "him"}, or from somebody else?`],
   [tells(`my (${FRIEND}) (?:keeps|is always) (?:cancell?ing|canceling|bailing|flaking)(?: on me)?`), ({ s, v }) => `That gets old fast. ${v ? "Does" : "Do"} ${s} come up with a new day, or just cancel?`],
   [tells(`my (${FRIEND}) (?:hasnt (?:texted|called|answered|written)(?: me)?(?: back)?|stopped (?:talking|texting|writing)(?: to)? ?(?:me)?|isnt talking to me)(?: in .{3,15}| for .{3,15})?`), () => "Not knowing why is the worst part. Was there anything between you before it went quiet?"],
   [tells(`my (${FRIEND}) (?:owes me|borrowed) (?:\\$?\\d[\\d,]*(?: dollars| bucks)?|money)(?: and (?:wont|never|hasnt) (?:pay|paid) (?:me )?back)?`), ({ s }) => `Money between people you like, always awkward. Have you asked ${s === "she" ? "her" : s === "he" ? "him" : "them"} for it yet, in plain words?`],
@@ -68,7 +68,7 @@ const TABLE = [
   [tells("i think i want to quit my job|i want to quit my job|i hate my job"), () => "Is it one bad week, or has it been growing for a while? What was the moment you thought: that's it?"],
   [tells("i got a (?:bad|terrible|awful) (?:review|evaluation)(?: at work)?"), () => "Ouch. That sits in the stomach all day. Which sentence hurt most, and is there something true in it?"],
   [tells("im \\d+ and got laid off|i (?:got|was|just got) (?:laid off|fired)|i lost my job"), () => "I'm so sorry. That pulls the floor away, no matter how good you are. Did it come out of the blue?"],
-  [tells("i (?:got|just got) (?:a )?promot(?:ed|ion)(?: and .{5,50})?"), ({ all }) => / and /.test(all) ? "Congratulations first! And then the strange part: yesterday you complained together, today you write the schedule. Has it been awkward yet?" : "Congratulations! You earned that. What changes for you now?"],
+  [tells("i (?:got|just got) (?:a )?promot(?:ed|ion)(?: and .{5,50})?"), ({ all }) => / and /.test(all) ? "Look at you, well done! And then the strange part: yesterday you complained together, today you write the schedule. Has it been awkward yet?" : "Congratulations! You earned that. What changes for you now?"],
   [tells("i (?:think )?my (?:coworker|colleague|boss) is (?:stealing|taking credit for) my (?:ideas|work)|i think my (?:coworker|colleague|boss) is (?:stealing|taking credit for) my (?:ideas|work)"), () => "That makes anybody boil. What happened last time, and did somebody else notice?"],
   [tells("i have to (?:give|make) a (?:speech|presentation|toast)(?: at .{3,15}| on .{3,12})?|i hate public speaking|i have to present(?: (?:at|on) .{3,15})?"), () => "Nearly everybody's knees shake there, also those who look calm. When is it, and who's in the room?"],
   [tells("i have a job interview"), () => "Good luck! What's the job, and which question are you most afraid of?"],
@@ -105,6 +105,30 @@ export function firstWords(text, earlier = []) {
     const m = fits.exec(said); if (!m) continue;
     const who = (m[1] ?? "").replace(/^(?:best|old|good|little|older|younger|big|oldest|youngest) /, ""), at = said.slice(m.index + m[0].length), [s, o, h] = GIRLS.test(who) ? SHE : BOYS.test(who) ? HE : /\b(?:he|his|him)\b/.test(said) ? HE : /\b(?:she|her)\b/.test(said) ? SHE : THEY;
     return answer({ m, s, o, h, v: s !== "they", all: said, at });
+  }
+  return null;
+}
+
+/**
+ * SECOND-WORDS-1: the owner answered the question of firstWords ("she is 84"), and the small model lost the thread
+ * ("That's a lovely age"). Where the app has its own advice for that talk, it comes now, without being asked for.
+ * `advise`: carriedAnswer, so that no list of talks is kept twice.
+ */
+const ASKED = ["what do i do", "what should i say"], GLAD = /\b(?:pregnant|having a baby)\b/;
+const NO_ADVICE = /\b(?:just (?:venting|saying|kidding|telling)|dont (?:want|need) (?:any )?(?:advice|help)|never ?mind|forget it|change the (?:topic|subject)|thanks|thank you|bye|goodnight|died|dead|dying|passed away|kill\w*|suicid\w*|hit|hits|hurts? me|abus\w*|rap(?:e|ed)|afraid of (?:him|her)|cancer|gun|police|bleed\w*|emergency)\b/;
+// The first words of an advice were an answer to a question ("how do I tell her", "should I"). Nobody asked here.
+const OPENS = [
+  [/^(?:(?:Yes|No|Maybe|Not yet)(?:\.|,)(?: (?:but|and not first\.))? ?|Nobody is\. )/, ""],
+  [/^(With the good part|In the first minute|Early, by phone|Alone, not|Short, true|Not in the car)/, (_, way) => `When you say it: ${way[0].toLowerCase()}${way.slice(1)}`],
+  [/^Not with willpower\./, "Don't count on willpower."], [/^Not with new recipes/, "I'd begin like this: not with new recipes"], [/^By giving one/, "How do you get out of it? By giving one"], [/^By letting/, "How can you help? By letting"],
+  [/^(Quite a lot|More than you think)/, (_, much) => `You can do ${much.toLowerCase()}`], [/^Something small/, "I'd write something small"], [/^one person, alone/i, "Somebody should say it: one person, alone"],
+];
+export function secondWords(text, earlier, advise) {
+  const said = plain(text), line = earlier.at(-1) ?? ""; if (!said || said.length > 120 || /\?\s*$/.test(String(text)) || /^(?:what|how|should|can|could|is|are|do|does|did|why|when|where|who|which|write|tell me|give|help|plan|make|open|play|show|set|remind)\b/.test(said)) return null;
+  if (NO_ADVICE.test(said) || GLAD.test(plain(line)) || !firstWords(line, earlier.slice(0, -1)) || firstWords(text)) return null;
+  for (const ask of ASKED) {
+    const advice = advise(ask, [...earlier, text]); if (!advice) continue;
+    const from = OPENS.reduce((words, [start, to]) => words.replace(start, to), advice); return from[0].toUpperCase() + from.slice(1);
   }
   return null;
 }

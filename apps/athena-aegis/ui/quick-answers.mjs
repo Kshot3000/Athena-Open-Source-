@@ -32,7 +32,8 @@ import { whoFor } from "./who-for.mjs";
 import { inOne, together } from "./in-parts.mjs";
 import { plainDanger } from "./plain-danger.mjs";
 // FIRST-WORDS-1: read here, used by app.js on the phone when no tool and no other reader took the line.
-export { firstWords } from "./first-words.mjs";
+export { firstWords, secondWords } from "./first-words.mjs";
+export { carriedAnswer } from "./carried-answer.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
 import { petSick } from "./pet-sick.mjs";
