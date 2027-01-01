@@ -128,7 +128,7 @@ export function parsePosterRequest(content, { photo = false } = {}) {
     if (NOT.test(plain) || NOT_WHAT.test(what) || /^about$/i.test(link)) return null;
     if (/^to sell$/i.test(link)) return { ...fill("forsale", "", ` ${what}`), ...here };
     // Something of their own: the words up to the first detail are its name.
-    const { left, ...found } = readDetails(what), [title, ...more] = left.split(/, | with | featuring /); if (!title || title.length > 60) return null;
+    const { left, ...found } = readDetails(what), [title, ...more] = left.split(/, | with | featuring /); if (!title || title.length > (more.length || Object.keys(found).length ? 100 : 60)) return null;
     return { design: "event", texts: { ...found, title: upper(tidy(title)), ...(more.length ? { details: upper(tidy(more.join(", "))) } : {}) }, ...here };
   }
   const selling = /^(?:(?:make|create|design|print) (?:an? )?(?:ad|advert|advertisement) (?:to sell|for)) (?:my|our|an?) (?<what>.+)$/i.exec(plain); if (selling && /\bto sell\b/i.test(plain)) return { ...fill("forsale", "", ` ${selling.groups.what}`), ...here };

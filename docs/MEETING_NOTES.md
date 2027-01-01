@@ -17,6 +17,10 @@ It opens only after you ask for notes or press a button. The model cannot open i
 
 Tell people that notes are being taken. In many places you need everyone's agreement.
 
+## Asking about a meeting
+
+What stands in the notes is read out of them at once, without her model (`ui/meeting-told.mjs`): "what did we decide in the last meeting", "what are the to-dos from the budget meeting", "what was the insurance call about", "what does Maria have to do from the team meeting", "what do I have to do from my meetings", "what meetings do I have notes of". A meeting is found by words of its name or by its day; otherwise the newest is meant. "And the to-dos?" stays with the meeting she just spoke of. Anything else, such as "who was against it in the budget meeting", goes to her model with what was said in that meeting.
+
 ## How the notes are kept honest
 
 Her notes come from a small model, so the app checks each one (`ui/meeting-source.mjs`):

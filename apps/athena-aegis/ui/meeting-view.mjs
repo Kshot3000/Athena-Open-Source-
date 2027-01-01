@@ -271,7 +271,7 @@ export function createMeeting(root, badge, host) {
   function show(meeting) { if (work !== meeting) { work = meeting; root.removeAttribute("data-more"); if (!live) say(""); } render(); }
   function open(request = null) {
     if (!root.open) root.showModal();
-    if (!work || live) work = live ?? meetings[0] ?? null;
+    if (!work || live || request?.ask) work = live ?? meetings.find(one => one.id === request?.id) ?? meetings[0] ?? null;
     if (request?.ask) { if (live !== work) say(""); render(); return question(request.ask); }
     render(); ui.title.focus(); drawTime();
     if (request?.do === "start") return start();
@@ -287,5 +287,5 @@ export function createMeeting(root, badge, host) {
   new window.ResizeObserver(() => drawTime()).observe(ui.canvas);
   tag("open").addEventListener("click", () => { for (const node of document.querySelectorAll("dialog[open]")) if (node !== root) node.close(); open(); });
   render();
-  return Object.freeze({ open, forget, question, get listening() { return !!ear; }, get live() { return !!live; }, get any() { return meetings.some(m => m.lines.length); }, get latest() { return live ?? meetings[0] ?? null; }, get isOpen() { return root.open; }, get status() { return ui.status.textContent; } });
+  return Object.freeze({ open, forget, question, get listening() { return !!ear; }, get live() { return !!live; }, get any() { return meetings.some(m => m.lines.length); }, get all() { return meetings; }, get latest() { return live ?? meetings[0] ?? null; }, get isOpen() { return root.open; }, get status() { return ui.status.textContent; } });
 }

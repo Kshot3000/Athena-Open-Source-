@@ -77,6 +77,8 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  .sc-name {font-size:calc(18*var(--a-px))}
  .sc-medal {width:calc(28*var(--a-px))}
  .scores[data-many] .sc-total {font-size:calc(26*var(--a-px))}
+ dialog.pulse.scores[data-many] .sc-player {grid-template:"name name" auto "foot total" auto/minmax(0,1fr) auto;align-content:center}
+ .scores[data-many] .sc-last {text-overflow:ellipsis}
  .scores[data-many] .sc-name {font-size:calc(16*var(--a-px))}
  .scores[data-many] .sc-medal {width:calc(22*var(--a-px))}
  dialog.pulse.scores .sc-key {min-height:var(--a-tap)}
@@ -84,6 +86,8 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  dialog.pulse.scores .sc-tools button {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small)}
 }
 @media (max-width:820px) and (max-height:760px) {
+ dialog.pulse.scores[data-many] .sc-player {padding:calc(3*var(--a-px)) calc(12*var(--a-px))}
+ .scores[data-many] .sc-total {font-size:calc(22*var(--a-px))}
  .sc-entry output {font-size:calc(26*var(--a-px))}
  .sc-pad,.sc-side,.sc-keys {gap:calc(4*var(--a-px))}
  .sc-board {grid-auto-rows:minmax(calc(52*var(--a-px)),calc(112*var(--a-px)))}

@@ -27,7 +27,7 @@ import { MOMENT_WORDS, digitClocks, plainTime } from "./reminder-times.mjs";
 import { MOST_TIMES, dayFrom, dayKey, daysSaid, endLast, fallsOn, firstDay, gapOf, otherHours, plainDays, reach as daysFor, readRepeat, repeatQuestion, startDay, tidyRule, whenWords } from "./routine-rules.mjs";
 export { whenWords };
 
-export const ROUTINE_LIMITS = Object.freeze({ routines: 12, steps: 5, times: 4, text: 160, noticesEach: 7 });
+export const ROUTINE_LIMITS = Object.freeze({ routines: 40, steps: 5, times: 4, text: 160, noticesEach: 7 });
 export const ROUTINE_STORAGE_KEY = "athena.routines.v1";
 export const ROUTINE_VERSION = 1;
 /** Later than this after its time, she says when it was due. */
@@ -245,7 +245,7 @@ export function asksIn(text, any = false) {
   return !steps.length ? null : steps.includes(null) ? { never: said } : { steps: steps.map(({ label, ask }) => ({ label, ask })) };
 }
 
-const LIST = /^(?:what (?:are|routines are) my routines|what routines do i have|(?:show|list|open)(?: me)? (?:all )?(?:my|your|the) routines|do i have any routines|what do you do (?:by yourself|on your own|every day))$/i;
+const LIST = /^(?:what (?:are|routines are) my routines|what routines do i have|(?:show|list|open)(?: me)? (?:all )?(?:my|your|the) routines|do i have any routines|what (?:do i (?:have|need) to do|comes up|happens|repeats) (?:every|each) (?:day|week|month)|what do you do (?:by yourself|on your own|every day))$/i;
 const CANCEL_ALL = /^(?:cancel|stop|delete|remove|clear|end) (?:all )?(?:of )?(?:my |the )?routines$/i;
 const CANCEL = /^(?:cancel|stop|delete|remove|end|forget) (?:the |my )?(.*?)\s?routine(?: (?:about|for|with|to|at) (.+))?$/i;
 const RUN = /^(?:run|do|start) (?:the |my )(.*?)\s?routine(?: (?:about|for|with|at) (.+?))?(?: (?:now|again|please))*$/i;

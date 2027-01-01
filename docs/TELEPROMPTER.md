@@ -21,6 +21,7 @@ Then in the chat, right after it: "slower", "bigger text", "start", "stop" (PRES
 - While it rolls, with hands-free listening on: "Athena, slower", "faster", "pause", "go on", "from the top", "bigger". English only.
 
 It rolls evenly. It does not follow your voice, and the microphone is not used for it. A conversation by voice ends when the words begin to roll, so that she does not answer your speech. It stops when the window is out of sight, and keeps the screen on while it rolls.
+- "How long is my speech" counts the words that lie on it and says how long they take at the pace that is set.
 
 ## What is kept
 
