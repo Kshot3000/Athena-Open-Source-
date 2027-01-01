@@ -66,7 +66,7 @@ export function dressMoney(node, source, { thing, show, say = text => text }) {
   if (!OF.has(source)) return false; const document = node.ownerDocument;
   const only = part => part.childNodes?.length === 1 && part.firstChild.nodeType === 3 ? part.textContent : null;
   const write = (list, items, rows) => {
-    const most = Math.max(...rows.map(({ amount }) => amount ?? 0)), bars = rows.length > 1 && rows.every(({ amount }) => amount >= 0) && most > 0 && rows.every(({ kind }) => kind === "sum" || kind === "budget"), shares = rows.some(({ share }) => share);
+    const most = Math.max(...rows.map(({ amount }) => amount ?? 0)), bars = rows.length > 1 && rows.every(({ amount }) => amount >= 0) && most > 0 && rows.every(({ kind }) => kind === "sum" || kind === "budget"), shares = Math.max(...rows.map(({ share }) => share ?? 0));
     // Where few lines have a picture, as in a file with names of people, none is better than a gap in every row.
     const things = rows.map(row => thing(row, source)), pictures = things.filter(Boolean).length * 2 >= rows.length; list.classList.add("money-list");
     rows.forEach((row, at) => {
@@ -74,7 +74,7 @@ export function dressMoney(node, source, { thing, show, say = text => text }) {
       item.replaceChildren(...row.parts.map(({ kind, text }) => { const made = document.createElement("span"); made.className = `money-${kind}`; made.textContent = text; if (kind === "price" || kind === "name" && (source !== "track" || row.kind === "entry")) made.translate = false; return made; }));
       if (pictures) show(item, "", things[at] || "none");
       if (row.over || row.kind === "owed" && ["late", say("late")].includes(row.parts.at(-1).text)) item.dataset.late = "true";
-      if (bars) { item.dataset.bar = "true"; item.style.setProperty("--part", String(Math.min(1, row.kind === "budget" ? row.amount / (row.of || 1) : shares ? row.share ?? 0 : row.amount / most))); }
+      if (bars) { item.dataset.bar = "true"; item.style.setProperty("--part", String(Math.min(1, row.kind === "budget" ? row.amount / (row.of || 1) : row.share ?? row.amount / most * (shares || 1)))); }
     });
   };
   const sentence = node.children?.length === 1 && node.firstElementChild.tagName === "P" ? only(node.firstElementChild) : null, told = sentence && readSentence(sentence, source);
