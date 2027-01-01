@@ -190,7 +190,7 @@ import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
 import { createScores } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
-import { answerResumeTalk, parseResumeTalk } from "./resume-talk.mjs";
+import { answerResumeTalk, parseResumeTalk, tellResume } from "./resume-talk.mjs";
 import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createFlash } from "./flash-store.mjs";
@@ -6490,7 +6490,7 @@ async function sendMessage(options={}){
   // "Open my resume" on a PC is a file to find, until one was begun here.
   const resumeHere={here:resume.begun||platform==="android"};
   const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
-  if(resumeWish){const rt=current();if(rt){answerLocally(rt,content,resumeAnswer(resumeWish,{begun:resume.begun}),"resume",options);resumeLately.set(rt.messages.at(-1),{});resumeView.open(resumeWish);return;}}
+  if(resumeWish){const rt=current();if(rt){const was=resume.begun,filled=resumeWish.facts?tellResume(resumeWish.facts,resume,{owner:ownerNameFromNotes(state.memory)??""}):null;answerLocally(rt,content,filled?.text??resumeAnswer(resumeWish,{begun:was}),"resume",options);resumeLately.set(rt.messages.at(-1),filled?.lately??{});resumeView.open(resumeWish);return;}}
   const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
   const resumeTold=resumeFree?parseResumeTalk(content,resume.now,resumeNow):null;
   if(resumeTold){const rt=current();if(rt){

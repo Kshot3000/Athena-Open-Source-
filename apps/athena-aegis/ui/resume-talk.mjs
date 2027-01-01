@@ -68,7 +68,8 @@ function lines(text) { const said = flat(text).replace(/[.\s]+$/, ""); return (/
 export function parseResumeTalk(content, resume, lately) {
   if (!Array.isArray(resume?.jobs)) return null;
   const raw = flat(content); if (!raw || raw.length > 900) return null; const named = NAMED.test(raw) || /\b(?:my|the) (?:r[ée]sum[ée]|cv)\b/i.test(raw), here = lately ?? (named ? {} : null); if (!here) return null;
-  const text = raw.replace(NAMED, "").replace(START, "").replace(END, "").trim(); if (!text) return null; let m;
+  // "At Target from 2019 to 2023 as a cashier" and "5 years as a nurse at City Hospital": the time goes to the end.
+  const text = raw.replace(NAMED, "").replace(START, "").replace(END, "").replace(/^(i (?:also )?(?:worked|work|was|have worked|'ve worked) .*?),? ((?:from|since|between|in|for|during) (?=[^,]*(?:\d|years?|months?))[^,]{2,40}?) (as (?:an? |the )?[^,\d]{2,60})$/i, "$1 $3 $2").replace(/^(i (?:also )?(?:worked|have worked|'ve worked|was)) (?:for )?((?:\d{1,2}|an?|one|two|three|four|five|six|seven|eight|nine|ten) (?:years?|months?)) ((?:as|at|for|with|an?) .+)$/i, "$1 $3 for $2").trim(); if (!text) return null; let m;
   if (BACK.test(text)) return here.before ? { do: "undo" } : null; if (TELL.test(text) || TELL.test(raw.replace(START, ""))) return { do: "tell", missing: /missing|else|next/i.test(text) }; if ((m = LOOK.exec(text))) return { do: "look", look: m[1].toLowerCase().replace("strong", "bold") }; if (SHOW.test(text)) return { do: "show" };
   if ((m = SAVE.exec(text)) && (m[1] || /^(?:save|download|export|print)/i.test(text))) return { do: "save", kind: /^(?:word|docx|document)/i.test(m[1] ?? "") ? "word" : "pdf" };
   if (/\?$/.test(raw) || /^(?:who|how|what|when|where|why|which|is|are|does|do|did|can|could|remind|set|play|call|open|tell|show|search|find|look|turn)\b/i.test(text)) return null;
@@ -156,4 +157,15 @@ export function answerResumeTalk(wish, store, { owner = "", lately = null } = {}
     case "out": { const { list, field, at, value } = wish.what; if (field) { keep({ [field]: "" }); return told(`Your ${WORDS[field] ?? "profile"} is off your resume.`); } if (value) { keep({ [list]: entries(base[list]).filter(one => !same(one, value)).join(", ") }); return told(`${value} is off your resume.`, { list }); } const gone = base[list][at]; if (!gone) return told("That is not on your resume any more."); keep({ [list]: base[list].filter((_, nr) => nr !== at) }); return told(`${list === "jobs" ? jobLine(gone) : schoolLine(gone)}: that is off your resume.`); }
   }
   return told("");
+}
+
+/** RESUME-TOLD-1: everything told with the wish itself: "my name is Ana Lopez, I worked at Target from 2019 to 2023 and I speak Spanish". What fits nowhere is said back, never lost quietly. */
+const factsIn = facts => flat(facts).replace(/[.!\s]+$/, "").split(/(?:[,;]|[.!](?= ))?\s+(?:and |also |then )*(?=(?:i|i'm|i've|my|we) )|[.;!] +/i).map(part => part.replace(/^(?:and|also|then) /i, "").trim()).filter(Boolean), TOLD = ["lines", "about", "list", "job", "role", "when", "did", "school"];
+/** Whether anything in these words belongs on a resume. */
+export const tellsResume = facts => factsIn(facts).some(part => TOLD.includes(parseResumeTalk(part, { jobs: [], schools: [] }, {})?.do));
+export function tellResume(facts, store, { owner = "" } = {}) {
+  const parts = factsIn(facts), lost = []; let lately = {}, done = 0;
+  for (const part of parts) { const wish = parseResumeTalk(part, store.now, lately); if (!wish || !TOLD.includes(wish.do)) { lost.push(part); continue; } lately = answerResumeTalk(wish, store, { owner, lately }).lately; done++; }
+  if (!done) return null; const told = answerResumeTalk({ do: "tell" }, store, { owner, lately });
+  return { text: `${told.text}${lost.length ? `\n\nI did not know where this goes: “${lost.join("”, “")}”. Write it on the page, or tell me another way.` : ""}`, lately: { ...lately, before: undefined } };
 }
