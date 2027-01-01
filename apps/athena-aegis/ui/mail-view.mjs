@@ -3,6 +3,7 @@
  * plain words, and the card every letter waits on before it is sent. The
  * Send button on that card is the only place that calls `send`.
  */
+import { lossWords } from "./now-reach.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { LIMITS, answerSubject, answerTo, dayWords, draftPrompt, falseName, isAddress, noAnswer, ownWords, peopleNamed, readAddresses, readDraft, readSummary, signOf, sumPrompt, whenWords, whoWords } from "./mail-source.mjs";
 import { everyName } from "./mail-talk.mjs";
@@ -34,7 +35,7 @@ export function createMailView(root, host) {
   const key = head => `${account?.id}|${head.folder}|${head.uid}`;
   function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; }
   const tally = () => say(heads.length ? count ? `${count} unread` : "Nothing unread" : "");
-  const wrong = error => say(String(error?.message ?? error), "error");
+  const wrong = error => say(lossWords(error), "error");
 
   /** A round sign with the first letter of who wrote. */
   const sign = person => { const { letter, color } = signOf(person), node = own(make("i", "mail-sign", letter)); node.dataset.color = String(color); node.setAttribute("aria-hidden", "true"); return node; };

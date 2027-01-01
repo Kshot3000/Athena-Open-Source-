@@ -2,6 +2,7 @@
  * PAGE-WATCH-1: the "Page watch" screen. Paste an address, she reads the page
  * once, and the owner says what to wait for. Layout is jobs.css.
  */
+import { lossWords } from "./now-reach.mjs";
 import { dressSign } from "./signs.mjs";
 import { EVERY as SPANS, WATCH_LIMITS, amount, inKind, inStock, nameOf, pageAddress, pathOf, pricesOn, siteOf, waitsFor } from "./watch-source.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
@@ -193,7 +194,7 @@ export function createWatchView(root, host) {
       draft = { key: `draft ${mine}`, page, kind: wish.kind ?? "any", every: wish.every ?? "six", below: wish.below || "", words: wish.words ?? "", pick: 0 };
       if (draft.kind === "stock" && inStock(page) === null) draft.kind = "any";
       drawn = ""; render(); ui.body.focus();
-    } catch (error) { if (mine !== asked) return; draft = null; select(null); ui.address.value = typed; say(String(error?.message ?? error), "error"); }
+    } catch (error) { if (mine !== asked) return; draft = null; select(null); ui.address.value = typed; say(lossWords(error, new URL(address).hostname.replace(/^www\./, "")), "error"); }
   }
   function open(id) {
     if (!root.open) root.showModal();

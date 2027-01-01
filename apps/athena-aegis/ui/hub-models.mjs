@@ -4,6 +4,7 @@
 // with and checks every file (src-tauri/src/hub.rs). This module reads its
 // answers strictly, puts what suits this PC first, and draws the search on the
 // Models page. A model that was added is a row of that page like any other.
+import { lossWords } from "./now-reach.mjs";
 import { fitOf } from "./model-catalog.mjs";
 import { sizeText } from "./packs.mjs";
 
@@ -138,7 +139,7 @@ export function mountHub(box, { host, kit }) {
     const page = pages.get(hit.repo);
     Object.assign(page, { quant: size.quant, adding: true, wrong: "" }); drawCard(hit);
     try { await host.add(hit, size.quant, id => { added.set(`${hit.repo} ${size.quant}`, id); page.adding = false; }); }
-    catch (error) { page.wrong = String(error?.message ?? error); }
+    catch (error) { page.wrong = lossWords(error); }
     page.adding = false;
     if (cards.has(hit.repo)) drawCard(hit);
   }
@@ -147,7 +148,7 @@ export function mountHub(box, { host, kit }) {
     const mine = turn;
     pages.set(hit.repo, {}); drawCard(hit);
     let page;
-    try { page = { sizes: fewSizes(await host.sizes(hit)) }; } catch (error) { page = { wrong: String(error?.message ?? error) }; }
+    try { page = { sizes: fewSizes(await host.sizes(hit)) }; } catch (error) { page = { wrong: lossWords(error) }; }
     if (mine !== turn) return;
     if (page.sizes && !page.sizes.length) { hits = hits.filter(h => h !== hit); leftOut += 1; cards.get(hit.repo)?.remove(); cards.delete(hit.repo); drawList(); return; }
     pages.set(hit.repo, page); drawCard(hit);
@@ -172,7 +173,7 @@ export function mountHub(box, { host, kit }) {
     hits = []; leftOut = 0; shown = PAGE; pages.clear(); cards.clear(); list.replaceChildren();
     say("Asking Hugging Face…"); box.setAttribute("aria-busy", "true");
     let found, wrong = "";
-    try { found = await host.search(asked); } catch (error) { wrong = String(error?.message ?? error); }
+    try { found = await host.search(asked); } catch (error) { wrong = lossWords(error); }
     if (mine !== turn) return;
     box.removeAttribute("aria-busy");
     if (wrong) return say(wrong, true);
