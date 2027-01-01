@@ -32,7 +32,7 @@ dialog.pulse button.start-kind:hover {background:var(--a-raised);border-color:va
 .start>.pulse-actions {justify-content:center;margin-top:calc(20*var(--a-px))}
 dialog.pulse .start>.pulse-note {max-width:calc(760*var(--a-px));margin-top:calc(18*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
 /* What will happen: small stars on a line. */
-.start-steps {counter-reset:step;list-style:none;display:flex;justify-content:center;margin:calc(30*var(--a-px)) 0 0;padding:0;width:min(calc(980*var(--a-px)),100%);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3)}
+.start-steps {counter-reset:step;list-style:none;display:flex;justify-content:center;margin:calc(30*var(--a-px)) 0 0;padding:0;width:min(calc(980*var(--a-px)),100%);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
 .start-steps li {position:relative;flex:1 1 0;padding:calc(20*var(--a-px)) calc(10*var(--a-px)) 0;text-wrap:balance}
 .start-steps li::before {content:"";position:absolute;top:calc(2*var(--a-px));left:50%;width:calc(9*var(--a-px));height:calc(9*var(--a-px));margin-left:calc(-4.5*var(--a-px));border-radius:50%;background:var(--a-light);box-shadow:0 0 calc(12*var(--a-px)) #8fe0ffa0}
 .start-steps li:last-child::before {background:var(--a-gold);box-shadow:0 0 calc(12*var(--a-px)) #f1cc74a0}

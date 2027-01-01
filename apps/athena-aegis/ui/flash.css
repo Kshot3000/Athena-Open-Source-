@@ -1,9 +1,8 @@
 /* FLASH-CARDS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .flash {background:var(--a-night)}
-.flash::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.4;transition:opacity 1.2s ease-out}
+.flash::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55;transition:opacity 1.2s ease-out}
 /* The first page has its own picture, so the temple waits (FIRST-PAGES-4). */
 .flash[data-page=home] {background:radial-gradient(ellipse 70% 70% at 50% 42%,var(--a-glow),var(--a-night))}
-.flash[data-page=home]::before {opacity:0}
 .flash[data-page=end]::before {opacity:.5}
 .flash h2:focus {outline:none}
 .flash [hidden] {display:none!important}

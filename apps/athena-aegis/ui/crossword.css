@@ -1,6 +1,6 @@
 /* CROSSWORD-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .crossword {background:var(--a-night)}
-.crossword::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.32;transition:opacity 1.6s ease-out}
+.crossword::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55;transition:opacity 1.6s ease-out}
 .crossword[open] {isolation:isolate}
 .crossword[data-done]::before {opacity:.95}
 .crossword :is(h2,.cw-board):focus {outline:none}

@@ -4,7 +4,7 @@
    a view keeps its proportions on a large screen. */
 :root {--a-px:calc(var(--a-u)/16);--view-w:100vw;--view-gap:calc(18*var(--a-px));--foot-room:200px}
 dialog:is(.pulse,.world) {color:var(--a-ink);font-family:var(--a-face);font-size:var(--a-type)}
-dialog.pulse,dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--a-glow),var(--a-night))}
+dialog.pulse,dialog:is(.privacy,.chess,.molecules,.body)::before {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--a-glow),var(--a-night))}
 dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:none!important;inset:0}
 
 /* Opened beside the tabs in a window that was made smaller since: it covers them, as it would had it been opened now. */
@@ -23,6 +23,13 @@ dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0;width:100vw;height
  :root[data-motion=running] dialog:is(.pulse,.world)[open] {animation:view-rise var(--a-calm)}
 }
 @keyframes view-rise {from {opacity:0;transform:translateY(12px)}}
+/* HALLS-3D-1: behind a page stands the hall of its tab, dim and still. The middle, where the words are, is darker than the sides.
+   A page that shows it stronger or weaker says so in its own ::before, with var(--hall-back). */
+[data-hall=files] {--hall:url("./assets/halls/files.webp")}[data-hall=world] {--hall:url("./assets/halls/world.webp")}[data-hall=create] {--hall:url("./assets/halls/create.webp")}
+[data-hall=learn] {--hall:url("./assets/halls/learn.webp")}[data-hall=play] {--hall:url("./assets/halls/play.webp")}[data-hall=day] {--hall:url("./assets/halls/day.webp")}
+[data-hall] {--hall-back:radial-gradient(ellipse 50% 60% at 50% 46%,color-mix(in srgb,var(--a-night) 88%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--a-deep) 62%,transparent),color-mix(in srgb,var(--a-deep) 48%,transparent)),var(--hall) 50% 62%/cover no-repeat}
+:where(dialog.pulse[data-hall])::before,dialog.pulse[data-hall]:is(.jobs,.studio,.lessons,.meeting,.now,.music)::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
+:root[data-contrast=more] dialog.pulse[data-hall]::before {opacity:0}
 /* FLIGHT-1 (flight.mjs): the light that grows out of the star that was pressed, and falls back into it. */
 .flight {position:fixed;inset:0 0 0 var(--a-rail-w);z-index:31;overflow:hidden;pointer-events:none;contain:strict}
 .flight>div {--star:var(--a-light);--ray-1:color-mix(in srgb,var(--a-ink) 22%,transparent);--ray-2:color-mix(in srgb,var(--a-ink) 30%,transparent);--ray-3:color-mix(in srgb,var(--a-ink) 44%,transparent);--ray-4:color-mix(in srgb,var(--a-ink) 60%,transparent);--ray-5:color-mix(in srgb,var(--a-ink) 85%,transparent);

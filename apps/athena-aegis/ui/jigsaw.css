@@ -1,7 +1,7 @@
 /* JIGSAW-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .jigsaw {background:var(--a-night)}
 /* The same night as behind solitaire, darker: the picture is what shines here. */
-.jigsaw::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.26}
+.jigsaw::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 .jigsaw [hidden] {display:none!important}
 .jigsaw p {margin:0}
 .jigsaw h2:focus {outline:none}
