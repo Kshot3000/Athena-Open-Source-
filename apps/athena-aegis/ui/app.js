@@ -1408,7 +1408,7 @@ function listenButton(m){
 // Copy says so on its own button, and takes its sign back after it.
 async function copyFrom(m,button){
   try{
-    await copyAnswer(m.content);
+    await copyAnswer(answers.here?.toTake(m,current()?.messages)??m.content);
     if(!button){infoBriefly("Copied to the clipboard.");return;}
     button.replaceChildren(sign(document,"done"),"Copied");setTimeout(()=>button.replaceChildren(sign(document,"copy"),"Copy"),1400);
   }catch{info("This device did not allow copying to the clipboard.");}
@@ -4539,10 +4539,12 @@ function handleCare(kind,content,t,options={}){
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
   renderAll();scrollToLatest();
 }
+/** What she said about the letter in the chat ("It has 90 words"). "Copy it" and "print it" mean the letter. */
+const asides=new WeakSet();
 // APP-ASKS-1: what the owner asks of the app itself. False when there is
 // nothing to do it with, so the words go on to her.
 function handleAppRequest(request,content,t,options={}){
-  const last=t.messages.findLast(m=>m.role==="assistant"),done=()=>{acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
+  const last=t.messages.findLast(m=>m.role==="assistant"&&!(request.do==="copy"&&asides.has(m))),done=()=>{acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
   if(request.do==="new"){
     done();toChat();
     if(!t.messages.length)infoBriefly("This is a new chat.");
@@ -5981,7 +5983,7 @@ function logHere(raw){
 const figuresTold=said=>{const told=answers.here?.logFigures(said,track,new Date(),{lately:trackLately()});return told?{do:"told",told}:null;};
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!asides.has(m)&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
 /** "Add the ingredients", said a few sentences after the recipe: what it needs, or "". */
 function dishNeeds(request,t){
   if(request.do!=="take"||request.which!=="ingredients"||request.about||/ingredients|zutaten|ingr[eé]di/i.test(t.messages[answerAt(t)]?.content??""))return "";
@@ -6192,9 +6194,31 @@ const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,c
 $("nav-mail").addEventListener("click",()=>{closeMenu();void mail.open();});
 // MAIL-TALK-1: the letters her last answer showed, for "read the second one"
 // and "tell him yes". Held in memory only, and only for the same account.
-const mailAbout=new WeakMap(),mailLately=()=>{const just=mailAbout.get(current()?.messages.at(-1));return just&&just.account===mail.account?.id?just:null;};
+// With `before`, also a letter from up to three answers ago, marked as past: something else was said in between.
+const mailAbout=new WeakMap(),mailLately=(before=false)=>{const said=current()?.messages.filter(m=>m.role==="assistant").slice(before?-4:-1).reverse()??[],at=said.findIndex(m=>mailAbout.has(m)),just=mailAbout.get(said[at]);return just&&just.account===mail.account?.id?{...just,past:at>0,texts:new Map(just.heads.flatMap((head,at)=>mailWords.has(mailKey(head))?[[at,mailWords.get(mailKey(head))]]:[]))}:null;};
+// MAIL-REAL-1: what the letters just shown say, for "when is that" and "what's his number". In memory only, the newest forty.
+const mailWords=new Map(),mailKey=head=>`${mail.account?.id}|${head.folder}|${head.uid}`;
+async function mailText(head){const key=mailKey(head);if(!mailWords.has(key)){const letter=await mail.letterOf(head);mailWords.set(key,ownWords(letter.text));if(mailWords.size>40)mailWords.delete(mailWords.keys().next().value);}return mailWords.get(key);}
+/** "Change noon to 2pm", "make it shorter", "send it", about the letter that was put away with "Not now". */
+function draftTalk(said){
+  const kept=mail.kept;if(!kept?.text||!/^I did not send it\.$/.test(current()?.messages.at(-1)?.content??""))return null;
+  if(/^(?:(?:ok|okay|actually|wait|now|please)[, ]+)*(?:send it(?: now| anyway)?|open it(?: again)?|show (?:it|me)(?: again)?|(?:go )?back to it|i want to send it)[.! ]*$/i.test(said))return {do:"again",change:{}};
+  const text=answers.here?.editText(said,kept.text);if(text&&text!==kept.text)return {do:"again",change:{text}};
+  const how=answers.here?.mannerOf(said);if(how)return {do:"again",change:{text:"",brief:`${kept.brief||kept.text}. Write it ${how}.`}};
+  return answers.here?.addsMore(said)?{do:"again",change:{text:"",brief:`${kept.brief||kept.text}. ${said}`}}:null;
+}
+/** Right after she read or listed letters: the one that is meant goes on to the calendar or the reminders, in the owner's words on the screen. */
+let mailTurn=false;
+async function handleMailReal(request,content,options={}){
+  const t=current(),just=mailLately(true);if(!t)return;
+  if(request.do!=="day"||!just){handleMailRequest(request,content,t,options);return;}
+  const head=just.heads[request.pick.nth],got=await mailText(head).then(text=>answers.here.onward(request,head,text,new Date()),error=>({reply:`That did not work: ${plainTrouble(error)}`}));
+  if(current()!==t)return;
+  if(got.reply){answerLocally(t,content,got.reply,"mail",options);mailAbout.set(t.messages.at(-1),just);return;}
+  mailTurn=true;try{await sendInParts([got.turn],options);}finally{mailTurn=false;}const asked=t.messages.findLast(m=>m.role==="user"&&m.content===got.turn);if(asked){asked.content=content;persistConversations();renderAll();}
+}
 function handleMailRequest(request,content,t,options={}){
-  const just=mailLately(),answer=t.messages.findLast(m=>m.role==="assistant"),title=answer?answerName(t.messages,t.messages.indexOf(answer)):"";
+  const just=mailLately("pick" in request),answer=t.messages.findLast(m=>m.role==="assistant"&&!asides.has(m)),title=answer?answerName(t.messages,t.messages.indexOf(answer)):"";
   const message={role:"assistant",content:"One moment, I am looking at your email.",mode:"athena",ts:new Date(),source:"mail"};
   state.aegisBlock=0;t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -6203,7 +6227,7 @@ function handleMailRequest(request,content,t,options={}){
   void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 async function mailReply(request,message,{just=null,answer=null,title=""}={}){
-  const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();},about=(heads,at=null)=>mailAbout.set(message,{heads,at,account:mail.account.id});
+  const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();},about=(heads,at=null)=>{mailAbout.set(message,{heads,at,account:mail.account.id});void (async()=>{for(const head of at===null?heads.slice(0,5):[heads[at]])await mailText(head);})().catch(()=>{});};
   if(request.do==="cannot"){if(just)mailAbout.set(message,just);return CANNOT_WORDS[request.what];}
   if(!nativeAvailable())return "Email needs the installed Athena app.";
   if(request.do==="answer"){
@@ -6222,6 +6246,15 @@ async function mailReply(request,message,{just=null,answer=null,title=""}={}){
     show(`${line}\n\nI am reading it.`);return `${line}\n\n${await mail.sumUp(letter,head)}`;
   };
   if(request.do==="open"){void mail.open();return "Your email is open.";}
+  if(request.do==="again"){wait(request.change.text===""?"I am writing it again. Nothing is sent until you press Send.":"Here it is again. Nothing is sent until you press Send.");try{await mail.again(request.change);}catch(error){mailWaiting=null;throw error;}return null;}
+  if(request.do==="markAll"){for(const head of just.heads)if(head.unread)await mail.mark(head,true);about(just.heads,just.at);return "These letters are marked as read.";}
+  if(request.do==="look"){
+    const found=new Map();for(const asked of request.from?[{from:request.from}]:request.words.map(words=>({words})))for(const head of (await mail.fetch(asked)).heads.slice(0,8))found.set(mailKey(head),head);
+    const all=[...found.values()].sort((a,b)=>b.when-a.when).slice(0,8),hits=[];for(const head of all){const text=await mailText(head),near=answers.here.saysIt(request.said,text),said=near.length||!/^(?:where|has|did|is)/i.test(request.said)||request.label!=="package"?near:answers.here.saysIt("when does it arrive",text);if(said.length)hits.push({head,said});}
+    if(!all.length)return `I find no letter about your ${request.label}.`;
+    const hit=hits[0];if(!hit){about(all);return lettersWords({heads:all,shown:all},{do:"find",words:request.label},now);}
+    about([hit.head],0);return `${headLine(hit.head,now)}\n\n${answers.here.quoteLine(hit.head,hit.said)}`;
+  }
   if(request.do==="write"){wait(request.brief?"I am writing it. Nothing is sent until you press Send.":"Fill in the letter. Nothing is sent until you press Send.");try{await mail.write(request);}catch(error){mailWaiting=null;throw error;}return null;}
   // One of the letters just shown.
   if("pick" in request){
@@ -6229,6 +6262,8 @@ async function mailReply(request,message,{just=null,answer=null,title=""}={}){
     const at=whichShown(request.pick,just),head=just.heads[at];
     if(!head){mailAbout.set(message,just);return at===-1?"Which one? Say “the first one”, or who it is from.":request.pick?.step?"There is no other letter that way.":"There is no such letter in what I showed you.";}
     about(just.heads,at);
+    if(request.do==="ask"){const said=answers.here.saysIt(request.said,await mailText(head));return said.length?answers.here.quoteLine(head,said):answers.here.SILENT;}
+    if(request.do==="who"){const from=head.from[0];return from?`${from.name?`${from.name}, `:""}${from.address}.`:"That letter names no sender.";}
     if(request.do==="mark"){await mail.mark(head,request.seen);return request.seen?"It is marked as read.":"It is marked as unread.";}
     if(request.do==="show"){void mail.show(head);return "Your email is open.";}
     return request.do==="reply"?reply(head):read(head);
@@ -6255,6 +6290,8 @@ async function mailReply(request,message,{just=null,answer=null,title=""}={}){
     return `${lines.join("\n")}${rest?`\n\nThere ${rest===1?"is one more":`are ${got.more?"many":rest} more`}${span||request.these?"":" unread"}.`:""}`;
   }
   // With none that fits, the latest one is named, so "read it" is about that.
+  // The server finds "rent" in "parents": of a few letters, those with the word itself.
+  if(request.words&&shown.length>1&&shown.length<6&&request.do==="find"){const real=[];for(const head of shown){const text=`${head.subject} ${head.from[0]?.name??""} ${await mailText(head)}`.toLowerCase();if(request.words.toLowerCase().split(/\s+/).every(word=>new RegExp(`(?<![\\p{L}\\d])${word.replace(/[^\p{L}\d]/gu,".")}`,"u").test(text)))real.push(head);}if(real.length)shown.splice(0,shown.length,...real);}
   if(shown.length||request.from&&heads.length)about(shown.length?shown:heads.slice(0,1));
   return lettersWords({heads,shown,unread:got.unread,more:got.more},request.do==="sum"?{...request,do:"new"}:request,now);
 }
@@ -6744,6 +6781,9 @@ async function sendMessage(options={}){
   const noteReal=language!=="en"||childHere||state.editing||options.replaceTail||options.restoreOnFailure||current()?.about||reminderLately()?.open?null:answers.here?.notesReal(said,{...notesHere(),journal:()=>!!answers.here.trackReal(said,logHere(content))});
   if(typeof noteReal==="string")said=spelled=typed=noteReal;
   else if(noteReal&&current()){handleMemoryCommand(noteReal,content,current(),options);return;}
+  // MAIL-REAL-1: "next", "when is that", "put it on my calendar", right after she showed letters, and the letter that was put away unsent.
+  const mailTalk=!mailTurn&&language==="en"&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&current()?.messages.at(-1)?.source==="mail"?(mailLately()?answers.here?.mailReal(said,{just:mailLately(),linked:true,early:true}):null)??draftTalk(said):null;
+  if(mailTalk){await handleMailReal(mailTalk,content,options);return;}
   // UNDO-1: the same for what a page just did, step by step.
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
@@ -6752,7 +6792,7 @@ async function sendMessage(options={}){
   if(tableIn){let told=null;try{told=tableFile.askFile(said,tableIn.document,{how:placeHere(),lately:tableLately.get(tableIn.messages.at(-1))??null});}catch(error){console.warn("table:",error);}
     if(told){answerLocally(tableIn,content,told.text,"table",options);if(told.wish)tableLately.set(tableIn.messages.at(-1),told.wish);return;}}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
-  const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
+  const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!(mail.account&&/^(?:(?:hey|ok|okay|athena|please|can you|could you)[, ]+)*check (?:on )?(?:my |the )?(?:e-?mails?|mail|inbox)[.! ]*$/i.test(said))?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
   // The device's own file window opens only for a press, so a voice gets the page with its buttons.
   const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
@@ -6823,8 +6863,12 @@ async function sendMessage(options={}){
     const at=current(),knows=parseSayInRequest(righted||content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
     said="";
   }
+  // LETTER-REAL-1: "my name is Dana", "change grandma to nana", "less formal", about the letter she wrote in this chat; "how do I link my email".
+  const lettersAsked=language==="en"&&!state.editing&&!options.restoreOnFailure&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document,letterTalk=lettersAsked?answers.here?.letterReal(said,{messages:(options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages)??[],now:Date.now(),linked:!!mail.account,mail:!!mailLately()||childHere,owner:ownerNameFromNotes(state.memory)??"",raw:content}):null;
+  if(letterTalk?.link&&!childHere&&current()){handleMailRequest({do:"open"},content,current(),options);return;}
+  if(letterTalk?.reply&&!options.replaceTail&&current()){answerLocally(current(),content,letterTalk.reply,letterTalk.source??"",options);if(letterTalk.aside)asides.add(current().messages.at(-1));return;}
   // WRITE-ABOUT-1: "the heater is broken", right after she asked what the text to the landlord should say, and "since monday" after that.
-  const writing=language==="en"&&!state.editing&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document?aboutTheText(content,options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages):null;
+  const writing=language==="en"&&!state.editing&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document?letterTalk?.order?letterTalk:letterTalk?.card?null:aboutTheText(content,options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages):null;
   if(writing?.reply&&!options.replaceTail){const at=current();if(at){answerLocally(at,content,writing.reply,"",options);return;}}
   if(writing?.order){options={...options,shown:options.shown??content};content=spelled=typed=writing.order;said="";}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
@@ -6893,7 +6937,7 @@ async function sendMessage(options={}){
   const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,writerHere())??parseWriterRequest(content,writerHere()):null;
   if(writerWish){const wt=current();if(wt){const held=writerWish.here?writerWish.pdf?pdfHere(wt):wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy,phone:platform==="android"}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
   if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);if(!sheetWish.here||!openSheetHere(et))void sheetView.open(sheetWish);return;}}
-  const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
+  const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?letterTalk?.card??parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(spelled,true)??parseCardNext(typed,true):null;
   if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const cardWas=cardsView.now,told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);if(cardsView.now!==cardWas)keepStep(gt,()=>cardsView.back(cardWas));return;}}
@@ -7202,11 +7246,14 @@ async function sendMessage(options={}){
   // "What do I have to do next", in the middle of a recipe or a repair she explains, is about that.
   const outOfTheBlue=ask=>ask?.any&&current()?.messages.at(-1)?.role==="assistant"&&!current().messages.at(-1).source?null:ask;
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:calendarAnswer(said)??calendarReal(said)??parseLastTime(said,book.events)??outOfTheBlue(parseCalendarAsk(said,new Date(),book.events()))??parseChangeAsk(said,new Date(),book.events(),calendarLately())??parseEntryAsk(said,new Date()))??parseCalendarRequest(said,new Date()):null;
+  // "What time is my doctor's appointment", and the calendar holds none: the letter that says it.
+  const inMail=calendarRequest&&mail.account&&language==="en"&&!childHere?answers.here?.mailReal(said,{linked:true}):null;
+  if(inMail?.do==="look"&&!book.events(new Date()).some(e=>/\b(?:appointment|doctor|dentist|dr)\b/i.test(e.title))&&current()){handleMailRequest(inMail,content,current(),options);return;}
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
-  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
+  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??(language==="en"&&!childHere?answers.here?.mailReal(said,{just:mailLately(true),linked:!!mail.account}):null)??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // WRITE-ABOUT-1: "write a text to my landlord" says nothing yet about what is in it.
   const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current())):"";
@@ -8908,7 +8955,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

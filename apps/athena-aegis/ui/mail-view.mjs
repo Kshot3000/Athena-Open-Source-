@@ -232,6 +232,10 @@ export function createMailView(root, host) {
         void refresh({});
       } catch (error) { wrong(error); }
     },
+    /** The letter that was put away with "Not now", if its words are still here. */
+    get kept() { return kept; },
+    /** That letter on its card again, with new words, or to be written again when `text` is empty. */
+    async again(change = {}) { await begin(); card({ ...kept, ...change }, true); void refresh({}); },
     async reply(head, brief) { await begin(); const letter = await letterOf(head); reply(letter, brief, true); void refresh({}); },
     forget() { heads = []; count = 0; sums = new Map(); kept = first = null; },
   };

@@ -7,7 +7,7 @@ import { dayOf } from "./date-sums.mjs";
 import { nextDate } from "./named-days.mjs";
 
 const TEXT = "(?:letter|e-?mail|text(?: message)?|message|note|reply|response|post|caption|speech|toast|poem|story|review|invitation|invite|apology|complaint|thank[- ]you(?: note| card| letter)?|card|cover letter|resignation(?: letter)?|bio|essay|ad|listing|description|excuse|rules|agreement|contract|obituary|eulogy|vows)";
-const ORDER = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |i (?:need|want|would like|'d like) (?:you to |to )?|please |pls |help me (?:to )?)*(?:write|draft|compose|type up|word)\\b(?! (?:down|a (?:program|script|function)))(?=.{0,80}?\\b${TEXT}\\b)`, "i");
+const ORDER = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) (?:you|u|ya) |i(?: (?:need|want|would like|have|gotta|got)|'d like) (?:you to |to )?|please |pls |help me (?:to )?)*(?:write|draft|compose|type up|word)\\b(?! (?:down|a (?:program|script|function)))(?=.{0,80}?\\b${TEXT}\\b)`, "i");
 // These are answered with advice, or by something other than a text.
 const ADVICE = /^(?:how|what|why|when|where|should|is|are|do|does)\b|\b(?:tips|advice|ideas|steps|outline|template|how to|code|python|javascript|html)\b/i;
 // "Make a birthday card for my dad" and "card for my grandpa, he's 80 and loves
@@ -18,7 +18,9 @@ const MAKE = new RegExp(`^(?!.*\\b(?:credit|debit|gift|id|sim|sd|memory|graphics
 // teacher, my son hit another kid" has no verb. One got a checklist, the other questions.
 const WRITE_TO = /^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |i (?:need|want) (?:you )?to |please |pls |help me )*(?:write|text|e-?mail|message) (?:something )?(?:to )?(?:my|our|the|his|her) (?:\w+ )?(?:landlord|land ?lady|boss|manager|supervisor|teacher|principal|school|coach|doctor|neighbou?rs?|hoa|bank|insurance|company|co-?workers?|team|professor|customer|client|contractor|landlord's office|super)\b.{8,}/i;
 const NOTE = /^(?:(?:a|an|my|the|short|quick|nice|polite|little|kind) )*(?:sorry|apology|thank ?-?you|thanks|absence|sick|excuse|get well|sympathy|condolence|good ?bye|farewell|resignation|complaint|cover|reference|invitation|birthday) (?:note|letter|e-?mail|text|message|card) (?:to|for) .{3,}/i;
-export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return (ORDER.test(said) || MAKE.test(said) || WRITE_TO.test(said) || NOTE.test(said)) && !ADVICE.test(said) || IN_CARD.test(said) || ORDERED.test(said); };
+// "I need a resignation letter, my last day is the 22nd" and "send an email to sam@example.org that the party is at 6", with no email linked.
+const NEEDS = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:i|we) (?:need|want)|i'd like|(?:can|could) (?:you|i|we) (?:send|get|have|do)|(?:please )?(?:send|shoot|give me|do)) (?:an? |my |the )?(?:(?!from\\b)[\\w'-]+ ){0,3}?(?!card\\b)${TEXT}\\b(?= (?:to|for|that|saying|asking|telling|about|because|explaining)\\b|, ?\\w)(?!.{0,50}\\b(?:from my|signed by|recipe|list|reminder)\\b)`, "i");
+export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return (ORDER.test(said) || MAKE.test(said) || WRITE_TO.test(said) || NOTE.test(said) || NEEDS.test(said)) && !ADVICE.test(said) || IN_CARD.test(said) || ORDERED.test(said); };
 // What write-about.mjs puts together, whatever the owner's own words in it are ("ask him how to reset it").
 export const ORDERED = /^Write (?:an? [^.]{3,90} from me\b[^.]{0,80}\. I want to (?:tell them|say) this: |that \w+ again, whole)/;
 const IN_CARD = /^(?:(?:hey|ok|so) )?what (?:do|should|can|could|would) (?:i|we) (?:write|put|say) (?:in|on|inside) (?:an? |my |the |our )?(?:[\w' -]{0,24} )?card\b/i;

@@ -6,6 +6,7 @@
  * landlord a question about the rent (both 2027-01-01). So she asks first, the next line is what it should say,
  * and a detail after that ("since monday") goes into the same text.
  */
+import { isFirstName } from "./proper.mjs";
 import { asksForText } from "./write-it.mjs";
 
 const flat = text => String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
@@ -13,17 +14,18 @@ const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|now|please|pls|athena)[,.! ]+)*(?:(?:
 const ROLE = "(?:teacher|boss|friend|landlord|doctor|coach|principal|school|manager|parents?|office|company|mom|mum|dad|mother|father|sister|brother|wife|husband|son|daughter|neighbou?rs?|girlfriend|boyfriend|in-law|lawyer|agent|team|supervisor|professor|therapist|dentist)";
 // "To my landlord" and "to my son's teacher". "To my landlord heater broken" says already what it is about.
 const WHO = `(?:(?:my|our|the|his|her|a|an) )?(?!(?:self|myself|me|santa|god)\\b)(?:[\\p{L}][\\p{L}'-]* ${ROLE}|[\\p{L}][\\p{L}'-]*)`;
-const BARE = new RegExp(`^(?:write|draft|compose|word|type up|do)(?: me| up)? (?:(?:an?|my|the|this|one) )?(?:(?:quick|short|little|nice|polite|friendly|formal|good|kind|long|professional) )*(text message|text|e-?mail|message|letter|note)(?: to (${WHO}))?[.!? ]*$`, "iu");
-const VERB = new RegExp(`^(?:text|message|write(?: to)?) (${WHO})[.!? ]*$`, "iu"), HELPED = /\bhelp me\b/i;
+const BARE = new RegExp(`^(?:write|draft|compose|word|type up|do|send|shoot)(?: me| up)? (?:(?:an?|my|the|this|one) )?(?:(?:quick|short|little|nice|polite|friendly|formal|good|kind|long|professional) )*(text message|text|e-?mail|message|letter|note)(?: to (${WHO}))?[.!? ]*$`, "iu");
+const VERB = new RegExp(`^(?:text|message|write(?: to)?) (${WHO})[.!? ]*$`, "iu"), MAILS = new RegExp(`^e-?mail (${WHO})[.!? ]*$`, "iu"), HELPED = /\bhelp me\b/i;
 const PERSON = /^(?:(?:my|our|his|her) (?:\w+ )?[\p{L}'-]+|the (?:landlord|school|teacher|bank|doctor|boss|neighbou?rs?|insurance|company|hoa|principal|coach|super|manager)(?: [\p{L}'-]+)?)$/iu;
 const OF_KIN = /\b(son|daughter|kid|mom|mum|dad|wife|husband|sister|brother|friend|boss|girlfriend|boyfriend)s (?=\p{L})/giu;
-const yours = who => who.replace(/^(?:my|our)\b/i, "your").replace(OF_KIN, "$1's ");
+const yours = who => (isFirstName(who) ? who[0].toUpperCase() + who.slice(1) : who).replace(/^(?:my|our)\b/i, "your").replace(OF_KIN, "$1's ");
 
 /** What is to be written and to whom, when that is all they said: { kind, to } or null. */
 function bareOrder(text) {
   const said = flat(text); if (!said || said.length > 120) return null;
   const core = said.replace(LEAD, ""), found = BARE.exec(core);
   if (found) return { kind: /mail/i.test(found[1]) ? "email" : /text/i.test(found[1]) ? "text" : found[1].toLowerCase(), to: found[2] ?? "" };
+  const post = MAILS.exec(core)?.[1]; if (post && (PERSON.test(post) || isFirstName(post))) return { kind: "email", to: post };
   const to = HELPED.test(said) ? VERB.exec(core)?.[1] : ""; return to && PERSON.test(to) ? { kind: "text", to } : null;
 }
 const asks = ({ kind, to }) => to ? `Sure. What should the ${kind} to ${yours(to)} say? Tell me the way you'd tell a friend, and I'll put it into good words.`
@@ -56,6 +58,8 @@ function openOrder(messages) {
 const person = text => { const who = NAMES_ONE.exec(flat(text))?.[1] ?? ""; return PERSON.test(who) ? who : ""; };
 
 const DETAIL = /^(?:(?:and|also|oh|but|plus|ok|okay|yes|yeah)[,. ]+)*(?:(?:it'?s |its |it is |it's been |that'?s )?since (?!when\b)|because |cause |cuz |for (?:the (?:last|past) |about |over |almost )?(?:\d+|an?|two|three|four|five|six|ten|a few|several) (?:minutes?|hours?|days?|nights?|weeks?|months?|years?)\b|(?:tell|ask|thank|remind) (?:him|her|them)\b|(?:say|mention|write|put in|include)(?: in)? (?!(?:it|that|this) (?:again|louder|slower|once)\b|hi\b|goodbye\b)|add (?:that|how|when|i|i'm|im|we|he|she|they|please|sorry|thank)\b|(?:don't|dont|do not) (?:say|mention|tell|write)\b|leave out (?:the|that|my)\b|(?:and|also) (?:i|i'm|im|i'll|my|we|he|she|it|the|there|if|when)\b)/i;
+// "Write an email to the school that ..." right behind a letter is a new letter, not something for the old one (2027-01-01).
+const NEW_ONE = /^(?:(?:and|also|oh|but|plus|ok|okay|yes|yeah|now)[,. ]+)*write (?:me |us |up |out )?(?:an?|another|one|some|two|three|my|the) (?!(?:line|sentence|part|bit|word|paragraph|ps|p\.s)\b)/i;
 const OF_HERS = /\b(?:timer|alarm|reminder|recipe|weather|song|music|playlist|my (?:list|calendar|notes))\b/i;
 const SHAPED = /^(?:(?:ok|okay|and|but|now|please|can you|could you|nice|good|great|thanks)[,. ]+)*(?:make|shorter|longer|nicer|simpler|too|more|less|friendlier|firmer)\b/i;
 const isAbout = text => asksForText(text) && /\b(?:text|message|e-?mail|letter|note)\b/i.test(text) && !/\b(?:poem|story|song|card|speech|essay)\b/i.test(text);
@@ -100,6 +104,6 @@ export function aboutTheText(text, messages = []) {
     if (UNSURE.test(said)) return { reply: `${SAY_HOW} ${order.to ? "them" : "the other one"} to do. A few words are enough, and it doesn't have to sound nice yet.` };
     return ELSEWHERE.test(said) && !FOR_THEM.test(said) ? null : { order: COMPLETE(order, said) };
   }
-  const kind = said.length <= 200 && !OF_HERS.test(said) && DETAIL.test(said) ? justWritten(messages) : "", told = THEIRS.exec(said);
+  const kind = said.length <= 200 && !OF_HERS.test(said) && !NEW_ONE.test(said) && DETAIL.test(said) ? justWritten(messages) : "", told = THEIRS.exec(said);
   return !kind ? null : { order: `Write that ${kind} again, whole, with this in it too${told ? `, said to ${told[1].toLowerCase()} directly` : ""}: ${told ? toThem(said.slice(told[0].length), told[1].toLowerCase()) : said}` };
 }
