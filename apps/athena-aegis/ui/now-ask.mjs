@@ -10,7 +10,8 @@ import { followGame, parseLeagueDay, parseTeamAsk } from "./game-ask.mjs";
 import { parseMoneyAbroad } from "./money-abroad.mjs";
 import { parsePriceAsk } from "./price-ask.mjs";
 import { LEAGUES, leagueNamed, LEAGUE_WORDS, teamNamed } from "./teams.mjs";
-import { followWeather, INDOORS, NOT_A_PLACE, NOT_A_TOWN, parseWeatherAsk, PRONOUN } from "./weather-ask.mjs";
+import { followWeather, INDOORS, NOT_A_PLACE, NOT_A_TOWN, parseWeatherAsk, PRONOUN, weatherStays } from "./weather-ask.mjs";
+import { weatherPlain } from "./weather-real.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|tell|give|get|find|read|check|look up|pull up)(?: me| us)?(?: up)? )?";
@@ -142,13 +143,14 @@ export function parseNowRequest(text) {
   // "What's the weekend weather and what should I wear, we're going to the zoo".
   const wear = WEAR.exec(ask), sky = (wear ? ask.slice(0, wear.index).trim() : ask).replace(AT_HOUR, ""), hour = hourSaid(ask);
   // An umbrella is a question of rain, a coat one of cold.
-  const more = { ...(/\bumbrella\b/i.test(wear?.[0] ?? sky) ? { wear: "umbrella" } : wear ? { wear: true } : {}), ...(hour !== null ? { hour } : {}) };
+  const coat = /^(?:do i need|should i (?:bring|take)) a (?:coat|jacket)\b/i.test(sky);
+  const more = { ...(coat ? { about: "clothes", item: "jacket" } : {}), ...(/\bumbrella\b/i.test(wear?.[0] ?? sky) ? { wear: "umbrella" } : wear ? { wear: true } : {}), ...(hour !== null ? { hour } : {}) };
   if (wear && !sky) return { ...weather(ask, ""), ...more };
   const plain = !wear && parseWeatherAsk(ask);
   if (plain) return plain;
-  const sun = SUN.exec(ask);
+  const put = weatherPlain(ask).replace(/ (?:at|by|around) \d{1,2}(?::\d\d)?(?: ?[ap]m)?(?= |$)/i, ""), sun = SUN.exec(ask) ?? SUN.exec(put);
   // "Dawn" alone is a name.
-  if (sun && /\b(?:what time|when|time|today|tomorrow|tonight)\b/i.test(ask) && !/^what (?:is|was) an? /i.test(ask)) { const asked = weather(ask, sun[7]); return asked && { ...asked, sun: sun[2] || sun[4] ? "set" : sun[6] ? "dark" : "rise" }; }
+  if (sun && /\b(?:what time|when|time|today|tomorrow|tonight|dark|light)\b/i.test(`${ask} ${sun && put}`) && !/^what (?:is|was) an? /i.test(ask)) { const asked = weather(ask, sun[7]); return asked && { ...asked, sun: sun[2] || sun[4] ? "set" : sun[6] ? "dark" : "rise" }; }
   for (const pattern of WEATHER) {
     const hit = pattern.exec(sky);
     if (hit) { const asked = weather(sky, hit[1]); return asked && { ...asked, ...more }; }
@@ -217,7 +219,8 @@ function weather(ask, place) {
 }
 
 /** The weather question these messages end on, follow-ups read with the one before, or null. */
-export const weatherLast = asks => asks.slice(-12).reduce((last, said) => { const asked = parseNowRequest(said); return asked ? (asked.kind === "weather" ? asked : null) : followWeather(said, last); }, null);
+export const weatherLast = asks => asks.slice(-12).reduce((last, said) => { const asked = parseNowRequest(said); return asked ? (asked.kind === "weather" ? weatherStays(said, asked, last) : null) : followWeather(said, last); }, null);
+export { weatherStays };
 
 /** The question about a game that these messages end on, or null. Only the last few count: "they" goes stale. */
 export const gameLast = asks => asks.slice(-4).reduce((last, said) => { const asked = parseNowRequest(said); return asked ? (asked.kind === "team" ? asked : null) : followTeam(said, last); }, null);

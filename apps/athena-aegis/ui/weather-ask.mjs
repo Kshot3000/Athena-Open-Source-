@@ -6,6 +6,8 @@
  * answer is null and the words go on to the next reader. "Is it clear?" is
  * not about the sky until a day or a place says so.
  */
+import { OUTING, degreesSaid, weatherAround, weatherOn, weatherPlain } from "./weather-real.mjs";
+
 export const WEEKDAYS = Object.freeze(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]);
 export const PRONOUN = /^(?:it|this|that|them|me|us|you|him|her|life|here|there|everything|things|stuff)$|\b(?:my|our|your|you|i|we|me)\b/i;
 export const NOT_A_PLACE = /\b(?:space|solar|bad|severe|extreme|cold|hot|warm|nice|good|crazy|rainy|winter|summer|spring|fall|sales|revenue|budget|earnings|financial|weather|my|your|about|under|over|aurora|the)\b/i;
@@ -56,6 +58,7 @@ export function takeTime(text, now = new Date()) {
     part = hit[2].toLowerCase(); if (part === "morning" && hour >= 12) hour -= 12;
     if (hit[1].toLowerCase() === "the" && !when && now.getHours() >= { morning: 11, afternoon: 17, evening: 22 }[part]) when = "tomorrow";
   });
+  take(/(?:^| )in the next hour(?= |,|$)/i, () => { part = "hour"; });
   take(/(?:^| )(?:in (?:the next|an?|\d) (?:few |couple(?: of)? )?(?:hours?)|(?:any ?time )?soon)(?= |,|$)/i, () => { part = "soon"; });
   take(/(?:^| )(?:for |later |all )?(?:today(?:'s)?|right now|now|currently|at the moment|later(?: on)?)(?= |,|$)/ig);
   if (!/(?:be|play|eat|work)(?:ing)? outside/i.test(rest)) take(/(?:^| )outside(?= |,|$)/i, () => { out = true; });
@@ -107,7 +110,7 @@ const CORES = [
   [`(?:which|what|how many|on which|on what) days? (?:(?:will|is|does|are|do)(?: it| we| there)?(?: (?:${LIKELY}|be|get|have|getting|any))* )?${FALL}(?: (?:expected|forecast|likely))?`, "days"],
   [`(?:how many|which|what|any) ${KIND} days(?: (?:are|will|do|there|we|be|have|get|coming|expected|${LIKELY}))*`, "days"],
   [`(?:which|what|how many) days (?:will|is|does) it (?:(?:${LIKELY}|be|stay) )*${KIND}`, "days"],
-  [`(?:is it|${IT}|will the weather)(?: (?:be|stay))* dry`, "dry", true],
+  [`is it dry|(?:is it|${IT}|will the weather)(?: (?:be|stay))+ dry`, "dry", true],
   [`(?:what(?:'s| is) it like|how(?:'s| is) it(?: looking| going to be| look)?|what does it look like|is the sun)`, "", "out"],
   [`(?:what temperature|how many degrees) (?:is it|will it be|is it ${LIKELY} be)|what(?:'s| is) the temp(?:erature)?`, ""], [`(?:the )?temp`, "", "time"],
   [`(rain|snow|storms|showers|thunderstorms)`, "rain", "time"],
@@ -174,7 +177,7 @@ const CORES = [
   [`(?:is it|${IT}(?: be)?|will there be) (?:a )?(?:sunny|sun|clear|cloudy|overcast|foggy|fog|gr[ea]y)(?: day| skies)?`, "sky", true],
   [`(?:is it|${IT}(?: be| get)?) (?:very |really |too |that )?(?:hot|warm|cold|cool|chilly)`, "", true],
   [`(?:do i need|should i (?:bring|take|carry|pack)|will i need) (?:an |my )?umbrella`, "umbrella"],
-  [`(?:do i need|should i (?:wear|bring|take)|will i need) (?:an? |my )?(?:coat|jacket|sweater|hoodie)|what should (?:i|we|the kids) wear`, "wear", true],
+  [`(?:do i need|should i (?:wear|bring|take)|will i need) (?:an? |my )?(?:coat|jacket|sweater|hoodie)`, "clothes", true], [`what should (?:i|we|the kids) wear`, "wear", true],
   [`(?:what(?:'s| is|'ll| will)|how(?:'s| is|'ll| will)) (?:the )?(?:current |local )?(?:weather|forecast|temperature|temp)(?: forecast)?(?: (?:going to|gonna|supposed to|be|look|looking|like|doing))*`, ""],
   [`what will it be like`, "", true],
   [`(?:the )?(?:current |local )?(?:weather|forecast|temperature)(?: forecast| report| update)?`, ""],
@@ -183,7 +186,7 @@ const CORES = [
 const PLACE = / (?:in|for|at|near|around) (?:the )?([\p{L}][\p{L}'., -]{1,38})$/iu, FIRST = /^([\p{L}][\p{L}'., -]{1,38}?) (?:weather|forecast)$/iu;
 /** Not under the open sky. */
 export const INDOORS = /\b(?:freezer|fridge|oven|house|room|car|tires?|tyres?|garage|basement|kitchen|bedroom|bathroom|attic|office|(?:stock )?market|movie|book|song|bible)\b/i;
-const NEVER = new RegExp(`${NOT_A_PLACE.source}|\\b(?:an?|hours?|minutes?|days?|season|week|month|year|morning|afternoon|evening|night|event|party|trip|game|wedding|forecast)\\b|${INDOORS.source}|^(?:${ACTIVITY})$`, "i");
+const NEVER = new RegExp(`${NOT_A_PLACE.source}|^(?:this|that|these|those) |\\b(?:an?|hours?|minutes?|days?|season|week|month|year|morning|afternoon|evening|night|event|party|trip|game|wedding|forecast)\\b|${INDOORS.source}|^(?:${ACTIVITY})$`, "i");
 const HERE = /^(?:here|there|my area|this area|town|me|us)$/i;
 const kindOf = word => (/snow|sleet|flurr|blizz/i.test(word) ? "snow" : /storm|thunder|lightning|hail/i.test(word) ? "storm" : "rain");
 
@@ -200,7 +203,7 @@ const wantOf = text => WANTS.find(([, word]) => word.test(text))?.[0] ?? "";
 function askedOf(about, rest) {
   if (["pick", "next", "turn", "than", "days"].includes(about)) { const want = about === "days" && kindOf(rest) === "storm" && /storm|thunder|lightning|hail/i.test(rest) ? "storm" : wantOf(rest) || (about === "days" ? "rain" : "sun"); return { want, ...(about === "pick" && /\bnight\b/i.test(rest) ? { night: true } : {}) }; }
   if (about === "dry") return { about: "days", want: "dry", yes: true };
-  if (about === "clothes") return { item: /short|flop|sandal/i.test(rest) ? "light" : /glasses|shades/i.test(rest) ? "sun" : /rain/i.test(rest) ? "rain" : /boots/i.test(rest) ? "boots" : "warm" };
+  if (about === "clothes") return { item: /short|flop|sandal/i.test(rest) ? "light" : /glasses|shades/i.test(rest) ? "sun" : /rain/i.test(rest) ? "rain" : /boots/i.test(rest) ? "boots" : /jacket|coat|sweater|hoodie/i.test(rest) ? "jacket" : "warm" };
   if (about !== "limit") return {};
   const hit = /(freezing|zero|(minus )?-?\d{1,3})(?: ?(?:degrees|°))?(?: ?(fahrenheit|celsius|f|c))?$/i.exec(rest), low = /\b(?:below|under|lower|less|drops?|falls?|down)\b/i.test(rest), word = hit[1].toLowerCase();
   const limit = word === "freezing" || word === "zero" ? 0 : Number(hit[1].replace(/^minus /i, "-"));
@@ -218,7 +221,24 @@ function coreOf(rest) {
 }
 /** One weather question, or null. The same shape as every other lookup. */
 export function parseWeatherAsk(text, now = new Date()) {
-  const ask = tidy(text); if (!ask || ask.length > 140) return null;
+  const [ask, degrees] = degreesSaid(tidy(text)), got = readAsk(ask, now) ?? readReal(ask, now);
+  return got && degrees ? { ...got, degrees } : got;
+}
+/** Hot, cold, dry and nice are also said of soup and paint. */
+const EITHER = /^(?:will|is) it (?:(?:be|get|stay|going to|gonna) )*(?:hot|cold|warm|cool|chilly|dry|nice|good|clear|ok|okay|freez\w*|too \w+)(?: enough)?\b/i;
+/** WEATHER-REAL-1: the same question as it is put in real life. `near` is true right after a weather answer. */
+function readReal(ask, now, near = false) {
+  const said = ask.replace(LEAD, ""), plain = weatherPlain(said, near || takeTime(said, now).said);
+  if (plain) { const got = readAsk(plain, now) ?? (takeTime(plain, now).said ? null : readAsk(`${plain} today`, now)); if (got) return got; }
+  const split = weatherAround(ask); if (!split) return null;
+  const words = weatherPlain(split.ask, near || OUTING.test(split.around)) || split.ask, told = takeTime(split.around, now), own = takeTime(words, now).said;
+  if (EITHER.test(split.ask) && !OUTING.test(split.around)) return null;
+  const got = readAsk(words, now) ?? (told.said || split.place ? readAsk(`${words} today`, now) : null); if (!got) return null;
+  return { ...got, ...(!own && told.said ? timeOf(told) : {}), ...(own && told.hour !== null && got.hour === undefined && !got.part && !["week", "weekend"].includes(got.when) ? { hour: told.hour } : {}), ...(!got.place && !got.other && split.place ? { place: split.place } : {}) };
+}
+const timeOf = ({ when, part, hour }) => ({ when, ...(part ? { part } : {}), ...(hour !== null && hour !== undefined ? { hour } : {}) });
+function readAsk(ask, now) {
+  if (!ask || ask.length > 140) return null;
   const said = ask.replace(LEAD, ""), two = betweenDays(said);
   if (two) return two;
   const time = takeTime(said, now), pair = twoPlaces(time);
@@ -265,7 +285,7 @@ function betweenDays(text) {
   return null;
 }
 /** What a question holds besides the day, the hour and the place. */
-const MORE_SAID = ["wear", "about", "fall", "way", "plant", "want", "night", "yes", "item", "limit", "unit", "even"];
+const MORE_SAID = ["wear", "about", "fall", "way", "plant", "want", "night", "yes", "item", "limit", "unit", "even", "degrees"];
 function shaped({ about, fall, day, open, way, plant, ...more }, place, { when, part, hour }) {
   // "Will it warm up on Friday" is Friday beside today; "cool down tonight" is tonight's low.
   if (about === "turn" && when !== "now" && when !== "week") about = "than";
@@ -275,7 +295,7 @@ function shaped({ about, fall, day, open, way, plant, ...more }, place, { when, 
   if (about === "limit" && way === "under" && more.unit === "c" && more.limit === 0 && !more.still) { about = "freeze"; way = undefined; for (const key of ["limit", "unit", "even", "first"]) delete more[key]; }
   // Yesterday is not in the forecast, so "is it colder" has nothing beside it.
   if (about === "than" && when === "now") return null;
-  if (["pick", "days"].includes(about) && when === "now" || about === "next" || about === "turn" || more.first && when === "now") when = "week";
+  if ((about === "pick" || about === "days" && !more.yes) && when === "now" || about === "next" || about === "turn" || more.first && when === "now") when = "week";
   // "Any storms coming?" looks as far as the forecast goes.
   if (about === "rain" && open && when === "now" && !part && hour === null) when = "week";
   if (about === "week" || (about === "best" && day && when === "now")) when = "week";
@@ -283,22 +303,62 @@ function shaped({ about, fall, day, open, way, plant, ...more }, place, { when, 
   return { kind: "weather", place, when, ...(wear ? { wear } : about && about !== "week" ? { about } : {}), ...(fall ? { fall } : {}), ...(way ? { way } : {}), ...(plant ? { plant } : {}), ...Object.fromEntries(MORE_SAID.filter(key => more[key] !== undefined).map(key => [key, more[key]])), ...(more.still && when === "now" && !part && hour === null ? { still: true } : {}), ...(part ? { part } : {}), ...(hour !== null && hour !== undefined ? { hour } : {}) };
 }
 
+/** The question before this one, for "which day is better". */
+const before = new WeakMap(), ONE_DAY = /^(?:now|tomorrow|[a-z]+day)$/;
+/** These are about now, or about all the days, whatever was asked before. */
+const OWN_TIME = ["stop", "falling", "next", "turn", "pick", "alert", "best", "feels", "than", "between", "limit"];
+/** "In the evening", right after an answer about Saturday, is Saturday's. */
+const sameDay = (text, time, last) => ["now", "tomorrow"].includes(time.when) && (["morning", "afternoon", "evening", "night"].includes(time.part) || !time.part && time.hour !== null) && ONE_DAY.test(last.when) && last.when !== "now" && !/\b(?:to(?:day|night|morrow)|this|now|later)\b/i.test(text);
+/** WEATHER-REAL-1: "do I need a jacket" after "weather in Boston tomorrow" is about Boston, tomorrow. */
+export function weatherStays(text, asked, last, now = new Date()) {
+  if (asked?.kind !== "weather" || last?.kind !== "weather" || asked === last || before.has(asked)) return asked;
+  const got = { ...asked }, about = asked.about || asked.wear, time = takeTime(tidy(text), now), whole = Boolean(asked.place || asked.other), isNow = /\bis it\b(?! (?:going|gonna|supposed|likely|expected))/i.test(text);
+  if (about && !got.place && !got.other && !/\b(?:here|home)\b/i.test(text)) got.place = last.place;
+  if (about && !whole && !isNow && !time.said && !time.out && !got.sun && !last.sun && got.when === "now" && !OWN_TIME.includes(got.about) && !(last.when === "week" && got.about === "clothes")) Object.assign(got, timeOf(last));
+  if (about && !whole && !got.sun && sameDay(text, time, last)) got.when = last.when;
+  if (last.degrees && !got.degrees) got.degrees = last.degrees;
+  before.set(got, last); return got;
+}
+/** "What time?", "how much?", "which day is better?": the question before, with what changed. */
+function goesOn(on, last) {
+  const got = { ...last, ...on };
+  for (const key of Object.keys(got)) if (got[key] === undefined) delete got[key];
+  if (on.about) for (const key of ["wear", "item", "want", "yes", "way"]) delete got[key];
+  if (on.most) { for (const key of ["most", "yes", "part", "hour"]) delete got[key]; return { ...got, about: "pick", want: wantOf(on.most), when: "week" }; }
+  if (on.here) return { kind: "weather", place: "", other: last.place, when: last.when, want: on.want };
+  if (on.towns) { let first = before.get(last); while (first && first.place === last.place) first = before.get(first); return first ? { kind: "weather", place: first.place, other: last.place, when: last.when, want: on.want, ...(last.degrees ? { degrees: last.degrees } : {}) } : null; }
+  if (on.better === undefined) return got;
+  let first = before.get(last); while (first && first.when === last.when) first = before.get(first);
+  const days = [first?.when ?? "", last.when]; if (!days.every(day => ONE_DAY.test(day)) || days[0] === days[1]) return null;
+  return { kind: "weather", place: last.place, when: "week", about: "between", days, ...(on.better ? { want: on.better } : {}), ...(last.degrees ? { degrees: last.degrees } : {}) };
+}
 /** "What about tomorrow?", "and in Boston?" right after a weather question. */
 export function followWeather(text, last, now = new Date()) {
   if (last?.kind !== "weather" || last.sun) return null;
+  const said = tidy(text).replace(/^(?:hey )?athena[, ]+/i, "").replace(/^(?:(?:and|ok|okay|so|then|but)[, ]+)+/i, ""), ask = said.replace(/^(?:what|how) about /i, ""), on = said.length <= 60 ? weatherOn(ask, last) : null;
+  let got = on ? goesOn(on, last) : followDay(text, last, now);
+  if (!got && !on) {
+    const plain = weatherPlain(ask, true); got = plain ? followDay(plain, last, now) : null;
+    if (!got && ask.length <= 90) { const near = readAsk(plain || ask, now) ?? (/^what is [a-z ]+$/i.test(ask) ? null : readAsk(`${plain || ask} today`, now)) ?? readReal(ask, now, true); got = near && (near.about || near.wear) ? weatherStays(ask, near, last, now) : null; }
+  }
+  if (got) before.set(got, last); return got;
+}
+/** "And london", in small letters: a town that a time zone is called after. */
+let towns; const wellKnown = name => (towns ??= new Set(Intl.supportedValuesOf("timeZone").map(zone => zone.split("/").at(-1).replaceAll("_", " ").toLowerCase()).concat("boston", "miami", "seattle", "houston", "dallas", "atlanta", "austin", "san francisco", "las vegas", "orlando", "philadelphia", "washington", "barcelona", "munich", "milan", "venice", "florence", "nice", "osaka", "kyoto", "delhi", "mumbai"))).has(name.toLowerCase());
+function followDay(text, last, now) {
   const said = tidy(text).replace(/^(?:hey )?athena[, ]+/i, ""), ask = said.replace(/^(?:(?:and|ok|okay|so|then)[, ]+)+/i, "").replace(/^(?:what|how) about /i, "").replace(/^and /i, "");
   if (!ask || ask.length > 60) return null;
   const time = takeTime(ask, now), { when, part, hour } = last;
   const kept = { kind: "weather", place: last.place, when, ...Object.fromEntries(MORE_SAID.filter(key => last[key] !== undefined).map(key => [key, last[key]])), ...(last.other ? { other: last.other } : {}), ...(last.days ? { days: last.days } : {}), ...(part ? { part } : {}), ...(hour !== undefined ? { hour } : {}) };
   if (time.said) {
     // "Which day" has had its answer: another day is asked about for itself.
-    if (["between", "pick", "next", "turn", "days"].includes(kept.about) && !["week", "weekend"].includes(time.when) || kept.about === "between") for (const key of ["about", "want", "night", "yes", "days"]) delete kept[key];
+    if (["between", "pick", "next", "turn", "days"].includes(kept.about) && !kept.yes && !["week", "weekend"].includes(time.when) || kept.about === "between") for (const key of ["about", "want", "night", "yes", "days"]) delete kept[key];
     if (kept.about === "than" && time.when === "now") return null;
-    kept.when = time.when; delete kept.part; delete kept.hour; if (time.part) kept.part = time.part; if (time.hour !== null) kept.hour = time.hour; }
+    kept.when = sameDay(text, time, last) ? last.when : time.when; delete kept.part; delete kept.hour; if (time.part) kept.part = time.part; if (time.hour !== null) kept.hour = time.hour; }
   if (!time.rest) return time.said ? kept : null;
   const at = /^(?:in|for|at|near|around) (?:the )?(.{2,40})$/i.exec(time.rest), place = (at?.[1] ?? time.rest).trim();
   // Without "in", only a name written as one, and only after "what about" or "and".
-  if (!/^[\p{L}][\p{L}'., -]+$/u.test(place) || PRONOUN.test(place) || NEVER.test(place) || (!at && (!/^\p{Lu}/u.test(place) || said === ask))) return null;
+  if (!/^[\p{L}][\p{L}'., -]+$/u.test(place) || PRONOUN.test(place) || NEVER.test(place) || (!at && (!/^\p{Lu}/u.test(place) && !wellKnown(place) || said === ask))) return null;
   delete kept.other; if (last.other) delete kept.want;
   return { ...kept, place };
 }

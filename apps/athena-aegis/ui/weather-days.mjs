@@ -140,6 +140,11 @@ export function dayAnswer(place, w, said, span) {
     const high = max(use.map(h => h.temp)), low = min(use.map(h => h.temp)), rain = max(use.map(h => h.rain)) ?? 0, snow = use.some(h => isSnow(h.code) && (h.rain ?? 0) >= 30), clear = use.filter(h => h.code !== null && h.code <= 2).length / use.length, range = shown(high) === shown(low) ? t(high) : `between ${t(low)} and ${t(high)}`;
     const verdict = { rain: rain >= 50 ? "Yes, rain or snow is likely" : rain >= 25 ? "It is worth taking, just in case" : "You can most likely go without", light: high >= 22 ? "Yes, it is warm enough" : high >= 17 ? "Only if you don't mind it cool" : "Better not, it is too cool", warm: low < 4 ? "Yes, wrap up warm" : low < 9 ? "It could be welcome" : "You can most likely go without",
       sun: clear >= .4 ? "Yes, take them" : "You can most likely go without", boots: snow ? "Yes, snow is in the forecast" : rain >= 50 ? "Yes, it is likely to be wet" : rain >= 30 ? "Perhaps, it may be wet" : "You can most likely go without" }[said.item];
+    if (said.item === "jacket") {
+      const late = at.part || at.one || many ? null : min(at.hours.filter(h => { const n = ((Math.round((h.time / 1000 + w.offset) / 3600) % DAY) + DAY) % DAY; return n >= 19; }).map(h => h.temp));
+      const word = low < 7 ? "Yes, a warm one" : low < 15 ? "Yes, take one" : low < 19 ? "A light one is enough" : have(late) && late < 15 ? "Not by day, but take one for the evening" : "No, you can go without";
+      return `${word}. In ${where} ${at.name} it is ${range}${have(late) && late < 15 && low >= 15 ? `, and ${t(late)} later in the evening` : ""}, with ${chanceOf(rain)} of rain or snow.`;
+    }
     return verdict ? `${verdict}. In ${where} ${at.name} it is ${range}${said.item === "sun" ? `, and ${clear >= .4 ? "mostly clear for part of the day" : "mostly cloudy"}` : `, with ${chanceOf(rain)} of rain or snow`}.` : null;
   }
   // "Nice this weekend?" and "sunny all week?" have an answer for every day.

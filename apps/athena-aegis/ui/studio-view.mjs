@@ -127,7 +127,8 @@ export function createStudio(root, host) {
     const film = work.kind === "video" || !!piece.film; main.dataset.on = film ? "film" : "wall";
     if (piece.state === "done") { main.append(faceNode(piece, work.kind === "scene" ? work.title : piece.words)); if (film && fresh.delete(piece.id)) main.dataset.fresh = ""; return main; }
     const face = make("canvas", "studio-forming"); face.setAttribute("aria-hidden", "true"); main.dataset.shape = piece.shape;
-    const frame = make("div", "studio-hung"); frame.append(face); main.append(frame); if (piece.state !== "writing") main.append(waiting(piece)); else main.append(make("i", "studio-brush"));
+    // PAINT-1: colors bloom on her canvas and the brush goes over it until the picture itself shows.
+    const frame = make("div", "studio-hung"), paint = make("div", "studio-paint"); paint.append(face); frame.append(paint); main.append(frame); if (piece.state !== "writing") main.append(waiting(piece)); else frame.append(make("i", "studio-brush"));
     return main;
   }
 

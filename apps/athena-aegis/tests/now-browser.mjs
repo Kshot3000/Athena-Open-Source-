@@ -65,6 +65,8 @@ async function scene(page, name, words) {
   await page.waitForSelector("#oly-scene:not([hidden])");
   assert.equal(await page.locator("dialog[open]").count(), 0, "nothing opens over her");
   assert.equal(await page.isVisible("#oly-talk"), false, "the conversation makes room");
+  // The place for it stands a moment before its picture is in it.
+  if (!live) await page.waitForFunction(() => /\d/.test(document.querySelector("#oly-scene").textContent)).catch(() => {}); await page.waitForTimeout(400);
   if (!live) assert.match(await page.textContent("#oly-scene"), { tomorrow: /Denver, Colorado.*39°.*Tomorrow: cloudy.*Low.*21°.*Right now.*28°/s, weather: /Denver, Colorado.*28°.*Light snow.*Open-Meteo/s, coin: /Bitcoin.*\$100,000\.00.*2\.50%.*CoinGecko/s, stock: /AAPL Test Co.*previous close/s }[name]);
   assert.equal(await page.getAttribute("#oly-weather", "data-on"), String(["weather", "tomorrow"].includes(name)), "only a forecast changes the sky");
   await page.waitForTimeout(live ? 3200 : 1000);

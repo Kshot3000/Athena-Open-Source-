@@ -454,7 +454,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if (m = OPEN.exec(text)) { const where = place(m.slice(1, 5)); return where && { do: "read", open: true, list: where.list ?? null, ...(where.fresh && { missing: where.fresh }) }; }
   if (m = HAS.exec(text)) { const where = place(m.slice(2, 6)); m[1] = calledIt(m[1]); if (!m[1]) return null; return where && !where.fresh ? ANYTHING.test(m[1]) ? { do: "read", list: where.list ?? null } : { do: "has", list: where.list ?? (isGrocery(m[1]) ? SHOPPING : null), item: m[1] } : null; }
   if ((m = NEED_ANY.exec(text)) && ANYTHING.test(m[1].replace(/ (?:at|from) (?:the )?(?:shops?|stores?|supermarket|market|grocery store)$/i, ""))) return { do: "read", list: SHOPPING };
-  if (m && isGrocery(m[1])) return { do: "has", list: SHOPPING, item: m[1] };
+  if (m && isGrocery(m[1]) && !/^sun ?(?:screen|block|cream)\b/i.test(m[1])) return { do: "has", list: SHOPPING, item: m[1] };
 
   const cross = (words, groups, verb, done = false) => {
     const named = groups.some(Boolean), where = named ? place(groups) : { list: last }; if (!where || /^(?:me|us|him|her|you)$/i.test(words)) return null;
