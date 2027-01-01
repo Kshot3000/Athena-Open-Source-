@@ -269,8 +269,7 @@ import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
 import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sendsLetter, signsLetter, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
 import { createMailView } from "./mail-view.mjs";
-import { parseLessonRequest } from "./lessons-source.mjs";
-import { createLessons } from "./lessons-view.mjs";
+import { dueNow, loadLessons, parseLessonRequest } from "./lessons-source.mjs";
 import { HINT_TOKENS, keepsDrawing, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
@@ -1713,10 +1712,12 @@ function sendComposerMessage(){composerSend=true;void sendMessage();}
 // SEEN-AT-ONCE-1: some fifty readers look at a question before it stands in the chat, a third of a second on a slow
 // phone. So what was sent is drawn first, and read in the turn after that picture. "Stop" never waits.
 let sentSoon=null;
+// "Pin this chat" is done and never stands in it.
+const ABOUT_CHAT=/^\W*(?:please )?(?:re-?name|call|pin|unpin|un-?pin|delete|remove|erase)\b.{0,80}\b(?:chat|conversation)\b/i;
 function sendSoon(){
   if(sentSoon)return;
   const draft=el.prompt.value,words=draft.trim();
-  if(!words||state.busy||state.pendingSend||speakingAloud()||isStop(words)||document.hidden){sendComposerMessage();return;}
+  if(!words||state.busy||state.pendingSend||speakingAloud()||isStop(words)||ABOUT_CHAT.test(words)||document.hidden){sendComposerMessage();return;}
   const shown=$("olympus").dataset.view==="chat"&&el.messages.childElementCount?seenAtOnce(words):null;
   el.form.dataset.sent=shown?"gone":"going";
   sentSoon=()=>{
@@ -1731,9 +1732,9 @@ function sendSoon(){
 }
 /** The owner's words as they will stand in the chat. The next drawing of the chat puts the real ones there. */
 function seenAtOnce(words){
-  // No .message: what counts the messages of a chat must not count it.
+  // No .message and not the last child (its `order` puts it below): what counts or ends the chat must not see it.
   const node=document.createElement("p");node.className="sent-soon";node.setAttribute("aria-hidden","true");node.textContent=words;
-  el.messages.append(node);node.scrollIntoView({block:"nearest"});return node;
+  el.messages.insertBefore(node,el.messages.lastElementChild);node.scrollIntoView({block:"nearest"});return node;
 }
 function submitPrompt(){
   const edit=state.editing;
@@ -5388,7 +5389,9 @@ async function handleMapRequest(request,content,t,options={}){
 }
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
-const lessons=createLessons($("lessons"),{
+// What is due for review is told on the home screen, so it is read from what is kept while the page was never opened.
+let keptLessons=null;
+const lessons=pageLater(()=>import("./lessons-view.mjs"),({createLessons})=>createLessons($("lessons"),{
   storage:deviceStorage,now:()=>new Date(),screen:words=>screenInput(words).length>0,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
@@ -5397,12 +5400,13 @@ const lessons=createLessons($("lessons"),{
   has:id=>!!$(id)&&!$(id).hidden,elsewhere:id=>$(id).click(),copy:copyText,run:runBlock,downloads:()=>openDownloads(),
   languages:()=>nativeAvailable()?nativeInvoke("athena_languages"):null,sayIn:sayInTongue,
   model:{translated:()=>language!=="en",idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial,about:(topic,title)=>readWholeFirst(topic,title)},
-});
+}),{due:()=>dueNow(keptLessons??=loadLessons(),new Date()).length,asked:()=>"",forget(){keptLessons=null;}});
 $("nav-lessons").addEventListener("click",()=>{closeMenu();lessons.open();});
 /** An attached document, or her last answer when the owner says "this". */
 function lessonMaterial(brief){return briefMaterial(brief,Math.min(3500,documentBudget(historyTokenBudget(state.model.context_tokens),brief)));}
-function handleLessonRequest(request,content,t,options={}){
+async function handleLessonRequest(request,content,t,options={}){
   if(screenInput(content).length||request.pointing&&!lessonMaterial(request.brief))return false;
+  if(!await awake(lessons,t))return true;
   const reply=lessons.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"lesson"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -7194,7 +7198,7 @@ async function sendMessage(options={}){
   const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
   if(playRequest){const ft=current();if(ft){await handlePlayRequest(playRequest,content,ft,options);return;}}
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
-  if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
+  if(lessonRequest){const et=current();if(et&&await handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){await handleSolarRequest(solarRequest,content,lt,options);return;}}
@@ -8751,7 +8755,7 @@ if(nativeAvailable())void cancelQwen().catch(()=>{});
 mountModelsPage();
 // FAST-START-1: a finger or a mouse that rests on a page's button has its code read
 // before the press is done, so the page is there with it.
-readSoon(document,{world,sky,now:rightNow,chess,wiki,calendar,about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
+readSoon(document,{lessons,world,sky,now:rightNow,chess,wiki,calendar,about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
   molecules,graphs,solar,places,body:anatomy,water,physics,play:instruments,room,draw:whiteboard,translate:translator,lists:listsView,track:trackView,qr:qrView,collage:collageView,
   poster:posterView,near:nearView,wallcal:wallcalView,roomplan:roomplanView,habits:habitsView,bills:billsView,beats:beatsView,practice:practiceView,programs:programsView,
   movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,

@@ -341,7 +341,7 @@
 .olympus .message-user{justify-self:end;max-width:82%}
 .olympus .message-user .message-body{padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:linear-gradient(#25508f,var(--a-mine));box-shadow:inset 0 1px #ffffff24}
 /* SEEN-AT-ONCE-1: looks like the message that takes its place a moment later. */
-.olympus .sent-soon{justify-self:end;max-width:82%;box-sizing:border-box;margin:0 0 0 clamp(22px,10%,94px);padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:linear-gradient(#25508f,var(--a-mine));box-shadow:inset 0 1px #ffffff24;color:var(--a-ink);font-size:calc(var(--a-u)*1.06);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.olympus .sent-soon{order:1;justify-self:end;max-width:82%;box-sizing:border-box;margin:0 0 0 clamp(22px,10%,94px);padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-round-l) var(--a-round-l) calc(var(--a-u)*.3);background:linear-gradient(#25508f,var(--a-mine));box-shadow:inset 0 1px #ffffff24;color:var(--a-ink);font-size:calc(var(--a-u)*1.06);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .olympus .message-content{font-size:calc(var(--a-u)*1.06);line-height:1.65;color:var(--a-ink)}
 .olympus .message-heading{margin:0 0 var(--a-gap-1);min-height:max(28px,calc(var(--a-u)*1.9))}
 .olympus .message-heading :is(strong,small){font-size:var(--a-type-small)}
