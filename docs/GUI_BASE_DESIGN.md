@@ -1614,6 +1614,12 @@ Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
 
+## Parts of a form (FORM-3D-1)
+
+A heading inside a form carries `data-piece` and its picture in `--thing`; view-frame.css sets the piece before the words.
+Every field a tool has is `--a-well` with a shadow at its upper edge, so it reads as carved into the page. Switches in Wall
+calendar and Spinning wheel, and the choices in Language, use the same silver and gold ball as everywhere else.
+
 ## The finished dish (DISH-3D-1)
 
 - A recipe shows what it makes: beside its name in the chat, on its sheet in Cooking, before its name in the bar, and large on the last page. `dishThing(title)` in `ui/dish-things.mjs` picks it from the words, in six languages; what a dish is stands before what is in it, so chicken soup is a soup.
