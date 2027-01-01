@@ -182,6 +182,13 @@ going up, a boss who yelled and the first words of a wedding speech. When the
 small brain gets a fact wrong that stands right beside the question, don't word
 it again: let the app say it.
 
+Also from the app, on PC and phone: two credit cards (which first, the minimum
+on the other, how many months), and a parent who fell. On the phone: a loud
+neighbor, no friends in town, what to talk about on a first date, and debt,
+where the 2B sent people to "a debt negotiation service immediately". A scene
+with a list gives it once (`once`): beside the next line she said all of it
+again.
+
 ## Names, once
 
 NAME-ONCE-1 (`ui/names-once.mjs`). The 2B said the owner's name in nearly every
@@ -190,6 +197,11 @@ because a note says so. In short answers the owner's name goes when one of her
 last three answers had it, and a sentence about somebody from the notes goes
 when she brought them up before and the owner never did. Letters, quotations,
 lists and recipes stay as written.
+
+Since the fifteenth round nobody from the notes comes into talk they have no
+part in, on the PC too: a neighbor's noise got "explain that Lily loves horses
+and needs rest". They may come in when the owner speaks of food, a trip, a gift,
+a weekend or the family (`INVITED`), or named them.
 
 ## Trying a change
 

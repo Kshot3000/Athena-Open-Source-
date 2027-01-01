@@ -6067,6 +6067,7 @@ export default {
   "Say “add lunch with Sam on Friday at 1pm to my calendar”, and I will.": "Sag “add lunch with Sam on Friday at 1pm to my calendar”, dann mache ich das.",
   "Say “I spent 12 dollars on lunch”, “log my weight 180 pounds” or “write in my journal that we went to the lake”, and I write it down.": "Sag “I spent 12 dollars on lunch”, “log my weight 180 pounds” oder “write in my journal that we went to the lake”, dann schreibe ich es auf.",
   "Remember": "Merken",
+  "Thank you for telling me.": "Danke, dass du es mir sagst.",
   "Press Remember under your message, and I will keep it.": "Drück unter deiner Nachricht auf „Merken“, dann behalte ich es.",
   "Say “remember that” followed by what I should keep, and I will.": "Sag “remember that” und was ich behalten soll, dann mache ich das.",
   "I have not sent anything.": "Ich habe nichts gesendet.",

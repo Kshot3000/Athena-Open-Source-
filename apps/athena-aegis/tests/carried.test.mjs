@@ -48,3 +48,15 @@ test("on the phone the words for a landlord, a boss and a wedding come from the 
   }
   for (const lines of [rent, [...rent, "I've lived here 6 years"], [...rent, "tell me a joke"], boss, ["I want to raise the rent for my tenants", "how do I tell them"], [...toast, "what dress should I wear"]]) assert.equal(carriedAnswer(lines.at(-1), lines.slice(0, -1), { small: true }), null, lines.join(" / "));
 });
+
+test("two cards, a father who fell, a loud neighbor: the steps that help", () => {
+  const says = (small, ...lines) => carriedAnswer(lines.at(-1), lines.slice(0, -1), { small, tag: "en-US" }), cards = ["I have 4000 dollars in credit card debt", "I have two cards, one at 24 percent and one at 18"], fell = ["my dad is 82 and fell twice this month"], loud = ["my upstairs neighbor is so loud", "it's every night till 2"];
+  assert.match(says(false, ...cards, "which one should I pay first"), /^The one at 24 percent.*minimum on every card/s); assert.match(says(false, ...cards, "I can pay about 300 a month"), /about 15 to 16 months.*minimum on the 18 percent card/s);
+  assert.match(says(false, "I owe $5,000 on my credit card at 22%", "I can pay 90 a month"), /\$5,000 costs about \$92 in interest/); assert.match(says(false, "I owe $5,000 on my credit card at 22%", "I can pay 200 a month"), /about 34 months/);
+  assert.match(says(false, ...fell, "he refuses to use a cane"), /Let his doctor say it/); assert.match(says(false, ...fell, "what can I do from here"), /medicines.*grab bars.*800-677-1116.*blood thinners/s); assert.match(says(false, "my mom fell again", "how can I help her"), /Call her doctor's office/);
+  const beside = (...said) => withCarried(talk(said), said.at(-1), "en-US", false).at(-1).content; assert.equal(beside(...loud, "I already talked to him once"), "I already talked to him once"); assert.match(beside(...loud, "what now"), /noise line/); assert.equal(beside(...loud, "what now", "what can I do"), "what can I do");
+  assert.match(says(true, ...loud, "what now"), /days and times/); assert.equal(says(true, ...loud, "what now", "what can I do"), null); assert.match(says(true, "I don't have any friends here", "how do I even meet someone at 50"), /every week/);
+  assert.match(says(false, ...cards), /^Then here's the order that saves the most: first the one at 24 percent/);
+  assert.match(says(true, cards[0], "the interest is killing me"), /nonprofit credit counselor.*Stay away from companies that want money first/s); assert.match(says(true, "I have a first date on friday", "what do we even talk about"), /second question/); assert.equal(says(false, "I have a first date on friday", "what do we even talk about"), null);
+  for (const lines of [cards.slice(0, 1), ["my mom fell asleep", "what can I do"], ["my dad fell in love", "what should I do"], [...loud], [...loud, "I already talked to him once"], ["I can pay 300 a month"], ["my credit card was stolen", "what should I do"]]) assert.equal(says(true, ...lines), null, lines.join(" / "));
+});
