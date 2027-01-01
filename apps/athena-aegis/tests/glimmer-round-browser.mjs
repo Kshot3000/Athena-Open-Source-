@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DESKTOP, launch } from "./view-harness.mjs";
 
 const app = await launch(process.argv[2] ?? "/tmp/glimmer-round-browser", { args: ["--autoplay-policy=no-user-gesture-required"], answer: () => "The model answered." });
-const view = await app.open(DESKTOP), { page: p } = view;
+const view = await app.open({ ...DESKTOP, timezoneId: "Europe/Athens" }), { page: p } = view; // a real device has a city in its time zone
 const last = () => p.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "");
 const reply = pattern => p.waitForFunction(source => new RegExp(source).test([...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? ""), pattern.source, { timeout: 20000 }).catch(async () => assert.match(await last(), pattern));
 const shut = id => p.evaluate(which => document.getElementById(which).close(), id);

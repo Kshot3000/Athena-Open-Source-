@@ -40,7 +40,7 @@ async function room(options, more) {
   await told("remind me next week to email Sam", /Which day next week should I remind you to email Sam\?/); await press("Monday", /Monday, December 28 at 9:00 am: email Sam\./);
   // No time, and then something else: that is answered as always, and nothing is set.
   await told("remind me about the oven", /When should I remind you about the oven\?/);
-  { const before = asked.length; await say("why is the sky blue"); await page.waitForTimeout(600); assert.equal(asked.length, before + 1); assert.equal(await lastReply(), "Understood."); assert.deepEqual(await steps(), []); }
+  { const before = asked.length; await say("how does a kite stay up"); await page.waitForTimeout(600); assert.equal(asked.length, before + 1); assert.equal(await lastReply(), "Understood."); assert.deepEqual(await steps(), []); }
   assert.equal((await held()).length, 4);
   // Four are set. "That one" is not clear, so they are there to press.
   await told("cancel my reminder", /Which one: “call the bank”/); assert.deepEqual(await steps(), ["call the bank", "call my mom", "leave by 4", "email Sam"]); await shot("which");

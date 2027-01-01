@@ -167,6 +167,8 @@ const KEEP_WORK = /^(?:save|download|export|keep)(?: (?:it|this|that|the (?:pict
 /** "Save it", said of the work in the Studio. */
 export const keepsWork = content => KEEP_WORK.test(tidy(content));
 const OFF_TOPIC = /\b(?:lists?|calendar|reminders?|notes?|timer|alarm|events?|meetings?|appointments?|tasks?|to-?dos?|dollars|email|song|music|louder|quieter|faster|slower|shorter|longer|story|poem|recipe|answer|text|words|sense|sure|coffee|dinner|lunch|breakfast|reservation)\b|\d/i;
+const NEW_PICTURE = /^(?:(?:paint|draw|make|create)(?: me)? (?:an?|another|one|some|two|three|a few) (?:[\w-]+ ){0,3}(?:picture|painting|image|drawing|portrait)s?\b|paint(?: me)? (?:an?|another|some|two|three|a few|a couple of) )/i;
+const IN_PICTURE = / (?:in|into|on|to|at|beside|next to|behind|under|over|near) (?:it|the (?:picture|painting|image|back|front|background|foreground|sky|water|sea|sand|grass|ground|left|right|middle|center|corner|side|top|bottom))\b/i;
 /**
  * What is said of a painted picture: "make it more purple", "add a boat", "make it wide", "another one".
  * @returns {{ change: string } | { shape: string } | { again: true } | null}
@@ -175,6 +177,8 @@ export function pictureNext(content) {
   const text = tidy(content).replace(/^(?:now|and|then|but|no,)[, ]+/i, ""); if (!text || text.length > 200) return null; let m; const IT = "(?:it|this|that|the (?:picture|painting|image|whole thing|whole picture))";
   if (m = new RegExp(`^(?:make|turn|paint|do) ${IT} (?:in(?:to)? |as )?(?:an? )?(wide|landscape|horizontal|square|tall|portrait|vertical|upright)(?: (?:one|picture|format|shape))?$`, "i").exec(text)) return { shape: /wide|land|horiz/i.test(m[1]) ? "wide" : /square/i.test(m[1]) ? "square" : "tall" };
   if (/^(?:(?:paint|make|draw|do|show me|give me|try)(?: me)? )?(?:another|a new|a different|one more)(?: (?:one|picture|painting|version|try))?$|^(?:try|paint it|do it|make it|once) (?:again|once more|over|new)$|^again$/i.test(text)) return { again: true };
+  // "Paint a picture of a castle" and "paint a lighthouse" are new pictures, unless they say where in this one it goes.
+  if (NEW_PICTURE.test(text) && !IN_PICTURE.test(text)) return null;
   if (OFF_TOPIC.test(text) || OTHER_TOOLS.test(text) || /\b(?:my|our|your|password|pdf|cards?|noise|sound|voice|video|phone|computer|internet|wifi)\b/i.test(text)) return null;
   if (new RegExp(`^(?:make|turn|paint|change|set|keep|put|give) ${IT} (?:to |into |in |at |on |a |an |more |less |much |all |look |even |brighter|darker|night|day|[a-z]+(?:er|y|ful|ish)?$)`, "i").test(text) && !/^(?:make|turn|put) (?:it|this|that) (?:up|down|off|on|back|away|work|stop|happen|big|bigger|small|smaller|larger|move)\b/i.test(text)) return { change: text };
   const PLACE = "(?:sky|sea|water|ocean|sun|moon|background|foreground|light|lights|colou?rs?|clouds?|trees?|grass|ground|sand|mountains?|house|hair|eyes|dress|animal|dog|cat|bird|boat|style|weather|season|picture|painting|image)";

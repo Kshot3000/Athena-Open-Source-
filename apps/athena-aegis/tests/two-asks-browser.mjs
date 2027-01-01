@@ -22,9 +22,9 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   assert.equal(await page.inputValue("#prompt"), ""); await shot(`${label}-both-done`);
   // No time: the rest is answered, and then she asks when.
   const chats = calls.filter(([command]) => /^qwen_chat/.test(command)).length, before = (await words()).length;
-  await say("why is the sky blue and remind me to buy milk"); await settle();
+  await say("how does a kite stay up and remind me to buy milk"); await settle();
   await page.waitForFunction(() => /When should I remind you to buy milk\?/.test(document.querySelector("#messages")?.textContent));
-  assert.equal(await page.inputValue("#prompt"), ""); assert.deepEqual((await words()).slice(before), ["why is the sky blue", "You asked: why is the sky blue", "remind me to buy milk", "When should I remind you to buy milk?"]);
+  assert.equal(await page.inputValue("#prompt"), ""); assert.deepEqual((await words()).slice(before), ["how does a kite stay up", "You asked: how does a kite stay up", "remind me to buy milk", "When should I remind you to buy milk?"]);
   assert.equal(calls.filter(([command]) => /^qwen_chat/.test(command)).length, chats + 1); assert.doesNotMatch(await store("athena.reminders.v1"), /buy milk/);
   await shot(`${label}-asks-when`);
   await say("tomorrow at 9am"); await settle();

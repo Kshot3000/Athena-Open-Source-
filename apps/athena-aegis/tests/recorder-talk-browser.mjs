@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
+import { leaveView } from "./open-ability.mjs";
 
 const saved = [], asked = [], LINES = ["Pick up the cake on Saturday morning.", "And the code for the garage is four seven one one."];
 const app = await launch(resolve(process.argv[2] ?? "/tmp/recorder-talk"), { args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
@@ -28,7 +29,7 @@ const wanted = process.env.ONLY?.split(",");
 try {
   for (const [size, options] of [["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !wanted || wanted.includes(size))) {
     saved.length = asked.length = 0; const { page, errors, shot, say, lastReply, context } = await app.open(options, { init: `(${SEED})(${JSON.stringify(LINES)})` });
-    const part = name => `#recorder [data-rec=${name}]`, text = name => page.textContent(part(name)), close = async () => { await page.click(part("close")); await page.waitForSelector("#recorder", { state: "hidden" }); };
+    const part = name => `#recorder [data-rec=${name}]`, text = name => page.textContent(part(name)), close = async () => { await leaveView(page, "recorder"); await page.waitForSelector("#recorder", { state: "hidden" }); };
     const answers = async (words, wants) => { const before = await page.locator("#messages .message").count(); await say(words); await page.waitForFunction(before => document.querySelectorAll("#messages .message").length >= before + 2, before); let got = ""; for (let nr = 0; nr < 40; nr++) { got = await lastReply(); if (wants.test(got)) break; await page.waitForTimeout(100); } assert.match(got, wants, `${size}: “${words}”`); };
     const opened = async name => { await page.waitForSelector(`${part("one")}:not([hidden])`); await page.waitForFunction(([where, name]) => document.querySelector(where).value === name, [part("name"), name]); };
 

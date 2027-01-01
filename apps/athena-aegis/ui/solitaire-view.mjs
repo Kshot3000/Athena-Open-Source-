@@ -46,7 +46,7 @@ export function createSolitaireView(root, host) {
     const node = cards[card], old = at.get(card), here = `${x.toFixed(1)},${y.toFixed(1)}`;
     at.set(card, { x, y, up, ...live });
     if (old && `${old.x.toFixed(1)},${old.y.toFixed(1)}` !== here && !still()) { node.dataset.moving = ""; clearTimeout(node.away); node.away = setTimeout(() => { delete node.dataset.moving; node.style.zIndex = node.level; }, 260); }
-    node.style.transform = `translate(${x}px,${y}px)`; node.level = level; node.style.zIndex = level + ("moving" in node.dataset ? 100 : 0); flag(node, "up", up); flag(node, "new", up && old && !old.up); flag(node, "live", live);
+    node.style.transform = `translate(${x}px,${y}px)`; node.level = level; node.style.zIndex = level + ("moving" in node.dataset ? 100 : 0); flag(node, "faced", up); flag(node, "new", up && old && !old.up); flag(node, "live", live);
     if (live) { node.setAttribute("role", "button"); node.setAttribute("aria-label", node.dataset.name); node.removeAttribute("aria-hidden"); } else { node.removeAttribute("role"); node.removeAttribute("aria-label"); node.setAttribute("aria-hidden", "true"); }
     node.tabIndex = -1; if (!live) node.removeAttribute("tabindex");
   }

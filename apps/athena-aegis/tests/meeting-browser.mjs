@@ -92,7 +92,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.click("#meeting [data-meeting=tools] >> text=Save as text"); await page.waitForFunction(() => /\.md/.test(document.querySelector("[data-meeting=status]").textContent)); assert.match(files[1][1].toString(), /## Decisions[\s\S]*## To do[\s\S]*Priya[\s\S]*## What was said/);
   assert.deepEqual(await tooWide(page, "#meeting *:not(canvas):not(.sr-only)"), []);
   // Kept over a restart, and answered from the chat.
-  await page.reload(); await page.waitForTimeout(900); await say("What does the caterer want from the meeting?"); await page.waitForFunction(() => /forty percent/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent)); assert.match(await lastReply(), /\(\d:\d\d\)/);
+  await page.reload(); await page.waitForTimeout(900); await say("What does the caterer want from the meeting?"); await page.waitForFunction(() => /forty percent/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "")); assert.match(await lastReply(), /\(\d:\d\d\)/);
   await page.click("[role=textbox][aria-label=Title]"); await page.keyboard.press("Escape"); await more(); await page.click("#meeting [data-meeting=tools] >> text=Delete"); await page.click("#meeting [data-meeting=tools] >> text=Delete for good?"); await wait(page, "Deleted"); assert.equal(await page.evaluate(() => localStorage.getItem("athena.meetings.v1")), "[]");
   assert.ok(!calls.some(([command]) => /save.*sound|wav/i.test(command))); assert.deepEqual(errors, []);
   if (label === "phone") { await page.evaluate(() => { document.querySelector("#meeting").close(); }); }
