@@ -60,3 +60,13 @@ It is arithmetic, not advice: "is 6.5% a good rate" and "should I refinance" go 
 ## Files
 
 `ui/money-sums.mjs` (tips, goals, wages, and the order), `ui/loan-sums.mjs` (loans, savings, the short questions after), `ui/price-sums.mjs` (discounts, the cheaper size), `ui/plain-sums.mjs` (pay, sharing and the other everyday sums), `ui/say-sums.mjs` (the same sums in other words, the price before a discount or tax, raises, the price of one, what is left over), `ui/money-read.mjs` (how figures are read). Tests: `tests/money-sums.test.mjs`, `tests/say-sums.test.mjs`, `tests/plain-sums.test.mjs`, and `tests/money-sums-browser.mjs` and `tests/plain-sums-browser.mjs` for the chat on a PC and a phone.
+
+## Everyday figuring (DAILY-SUMS-1, CROWD-1)
+
+`ui/daily-sums.mjs` holds the sums of an ordinary day: how long I sleep and when to go to bed, when a movie ends, when to leave, "if 3 apples cost 2.40 how much are 7", a tip or a share split by people, coins, steps and miles, a debt paid off every month, a recipe for more or fewer people. Like `say-sums.mjs` it either answers, or puts the question under a name another module knows.
+
+`ui/party-sums.mjs` has the list `CROWD`: what to buy for a number of guests, one row for each food or drink. The amounts come from published party guides, named above the list. Words that make it another question ("pizza dough", "chocolate chips") stand beside each row.
+
+`dailyNext` follows with the next sentence: "and for 25 people", "at 24 percent", "what if I pay 200", "what if I go to bed at 10". It goes through the last few questions to find the one that stands, and puts the new figure in. `thenSaid` in `ui/before-due.mjs` takes the hour out of her answer for "remind me then" and "set an alarm for then".
+
+To add a wording: one line in `tests/everyday/daily-sums.txt`, which must all be answered, and one in `tests/daily-sums.test.mjs` with the right figure. What must not be taken for a sum is in the same test.
