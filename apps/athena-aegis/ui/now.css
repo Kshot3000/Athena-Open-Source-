@@ -252,7 +252,7 @@
 .now-athena img {width:calc(56*var(--a-px));height:calc(56*var(--a-px));border-radius:50%;box-shadow:0 0 calc(calc(8*var(--a-px)) + var(--now-voice,0)*calc(34*var(--a-px))) #8fe0ff}
 .now-athena p {font-size:var(--a-type);line-height:1.45;color:#fff;max-height:4.4em;overflow:auto;overflow-wrap:anywhere;}
 /* Her words are at most three lines high; while there are more, the last one fades, so nobody takes half a sentence for the whole. */
-.now-athena p {mask:linear-gradient(#000 calc(100% - 1.7em),#0000) top/100% calc(100% + 1.7em) no-repeat;animation:now-more linear both;animation-timeline:scroll(self)}
+.now-athena p {mask:linear-gradient(black calc(100% - 1.7em),transparent) top/100% calc(100% + 1.7em) no-repeat;animation:now-more linear both;animation-timeline:scroll(self)}
 @keyframes now-more {from{mask-size:100% 100%}to{mask-size:100% calc(100% + 1.7em)}}
 .now-athena p[data-tone=error] {color:#ffd7a0}
 .now-athena p[data-tone=aegis] {color:#ffb4a8}
