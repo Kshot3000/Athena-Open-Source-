@@ -42,7 +42,13 @@ const ASKS = [
   { kind: "allergy", re: new RegExp(String.raw`^${KNOW}(?:does|do) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{2,20})) have (?:any |an )?allerg(?:y|ies)$`, "iu") },
   { kind: "about", re: new RegExp(String.raw`^[Ww]hat (?:else )?(?:did [iI] tell you|have [iI] told you|do you (?:know|remember)) about (?:${OF}(?: [\p{L}'-]+)?|(\p{Lu}[\p{L}'-]{1,20}))$`, "u") },
   { kind: "when", re: /^(?:do you (?:know|remember) )?when(?:'s|s| is| was| are| does| do| did) (?!.*\b(?:birthday|bday|anniversary|next|last|bill|rent|payday)\b)((?:my|our) .{3,50}|\p{Lu}[\p{L}'-]+ .{3,50})$/u },
+  // "When did I change the furnace filter", "who's picking mom up on thursday", "when does she take the cholesterol one": read back as it was told.
+  { kind: "did", re: new RegExp(`^${KNOW}when (?:did (?:i|we)(?: last)?|was the last time (?:i|we)) ([a-z]+ .{3,50}?)(?: last)?$`, "i") },
+  { kind: "doer", re: /^who(?:'s|s| is| will be) ([a-z]+ing .{2,60})$/i },
+  { kind: "takes", re: /^(?:when|what time) (?:do|does|should) (?:i|he|she|they|my [a-z]+|mom|dad|grandma|grandpa) (?:take|get|have) ((?:the|his|her|my|their) .{3,40})$/i },
+  { kind: "piece", re: /^(?:what|when)(?:'s|s| is| was| are| were) (?:the|our|my) (?!(?:weather|time|date|day|news|plan|plans|score|temperature|name|next|last|point|matter|problem|best|capital)\b)([a-z]+(?: [a-z]+)?)$/i },
 ];
+const DONE = { buy: "bought", bring: "brought", pay: "paid", get: "got", put: "put", give: "gave", take: "took", see: "saw", go: "went", have: "had", send: "sent", sell: "sold", do: "did", make: "made", eat: "ate", drive: "drove", write: "wrote", cut: "cut", feed: "fed", find: "found", lose: "lost", leave: "left", meet: "met", start: "started", call: "called" };
 /** What the question asks for, or null. */
 export function lifeAsked(ask) {
   for (const { kind, re } of ASKS) { const m = re.exec(ask); if (m) return { kind, of: m.slice(1).filter(Boolean) }; }
@@ -132,6 +138,20 @@ export function lifeReply(ask, facts, now, saidOn) {
   if (kind === "mine") {
     const hits = told.filter(({ said }) => /^(?:i|i'm|i've|my)\b.{0,40}\ballerg(?:ic to|y|ies)\b/i.test(said) && !new RegExp(`\\bmy (?:${KIN}|kids?|child(?:ren)?)\\b`, "i").test(said)).filter((hit, at, all) => all.findIndex(other => other.said.toLowerCase() === hit.said.toLowerCase()) === at).slice(0, 5);
     return hits.length ? { answer: `${hits.map((hit, at) => `${at ? "And" : "You told me"} ${saidOn(hit.ts, now)}: “${capital(hit.said)}.”`).join(" ")} I only know what you told me.`, from: hits[0].from } : null;
+  }
+  if (kind === "did" || kind === "doer" || kind === "takes") {
+    const words = of[0].toLowerCase(), verb = words.split(" ")[0], rest = stems(words.slice(kind === "takes" ? 0 : verb.length).replace(/\b(?:her|him|them|it|up|ones?|my|the|on)\b/g, " ")); if (!rest.length && !(kind === "doer" && /\b(?:her|him|them|it)\b/.test(words))) return null;
+    const past = DONE[verb] ?? verb, acts = kind === "takes" ? /\b(?:takes?|gets?|has|have)\b.{0,60}(?:\d|\b(?:morning|noon|night|evening|bed(?:time)?|breakfast|lunch|dinner)\b)/i : kind === "doer" ? new RegExp(String.raw`^(?:\p{L}[\p{L}'-]+|(?:my|our) \p{L}+)(?:'s| is| will be) ${verb}\b`, "iu") : new RegExp(String.raw`^(?:i|we)(?:'ve| have)?(?: just| finally| already| last)? (?:${past}|${verb.replace(/e$/, "")}e?d|${verb.replace(/y$/, "ied")}|${verb}${verb.at(-1)}ed)\b`, "i");
+    const hit = told.find(({ said }) => { if (said.length > 160 || ASKED.test(said) || !acts.test(said) || /^(?:who|what|it|that|she|he)\b/i.test(said) && kind === "doer") return false; const held = stems(said); return rest.every(word => held.includes(word)); });
+    return hit ? { answer: `You told me ${saidOn(hit.ts, now)}: “${capital(hit.said)}.”`, from: hit.from } : null;
+  }
+  // "Take notes: client wants the blue version, budget is 12k, deadline Feb 10", and now only "what was the budget".
+  if (kind === "piece") {
+    for (const fact of facts) {
+      const split = String(fact.text).split(/[,;\n]+| - /).map(each => each.trim()).filter(Boolean); if (split.length < 2 || split.some(each => each.length > 90)) continue;
+      const hit = split.map(each => new RegExp(String.raw`^(?:and )?(?:the |our |my |new )?${of[0].replace(/[^a-z ]/gi, "")}(?: is| was| are|:| =)? (\S.{0,60})$`, "i").exec(each.replace(/[.! ]+$/, ""))).find(Boolean); if (hit && !/\?/.test(fact.text)) return as(hit[0].replace(/^and /i, ""), fact);
+    }
+    return null;
   }
   if (kind === "car") {
     const hit = told.map(fact => ({ ...fact, m: /^(?:(?:i|we) (?:drive|have|own|bought|got)|(?:my|our) (?:new )?(?:car|truck) is) an? (.{3,40})$/iu.exec(fact.said) })).find(({ m }) => m && /\b(?:19|20)\d\d\b|\b(?:honda|toyota|ford|chevy|chevrolet|nissan|hyundai|kia|subaru|mazda|volkswagen|vw|bmw|audi|mercedes|lexus|jeep|dodge|gmc|tesla|volvo|acura|buick|cadillac|chrysler|fiat|porsche|mitsubishi)\b/i.test(m[1]));

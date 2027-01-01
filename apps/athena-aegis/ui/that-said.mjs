@@ -7,6 +7,7 @@
  */
 import { parseCalendarAsk } from "./calendar-talk.mjs";
 import { partySum } from "./party-sums.mjs";
+import { moreSaid } from "./that-said-more.mjs";
 import { plainOrder } from "./run-up.mjs";
 import { parseTrackRequest } from "./track-words.mjs";
 
@@ -44,7 +45,7 @@ const DAYS = "(?:today|tonight|tomorrow(?: (?:morning|afternoon|evening|night))?
 const SPENT = /^(?:Written down: [$€£]|Changed to [$€£]|Nothing is written down yet about spending|[$€£][\d.,]+ (?:today|yesterday|this|last|in)\b)/, HOW_MUCH = new RegExp(`^(?:how much (?:is|was|does|did) (?:that|it)(?: (?:come to|make|add up to|all together|altogether))?|what(?:'s| is| does) (?:that|the total|my total)(?: (?:come to|make|add up to))?)(?: (?:for )?(today|yesterday|this week|this month|this year|last week|last month))?(?: so far| in total| altogether| all together)?$`, "i");
 const BILLED = /^(?:Added to your bills: (.{1,60}?), [$€£]|Paid: (.{1,60}?), [$€£]|(.{1,60}?), [$€£][\d.,]+,? (?:is|was) due )/, IT_DUE = /^(?:when(?:'s| is) (?:it|that|that one)(?: (?:due|due again|next due))|when do i (?:have to |need to )?pay (?:it|that)|when(?:'s| is) (?:the )?(?:next one|next payment)(?: due)?)$/i, PAID_IT = /^(?:i(?:'ve| have)? (?:just |already )?paid (?:it|that)(?: (?:today|already|just now))?|mark (?:it|that) (?:as )?paid|(?:it|that)(?:'s| is| was| has been) paid(?: already)?|paid (?:it|that))$/i;
 const MEDS = /\b(?:took|take|taken|had|have) (my (?:[a-z]+ ){0,3}?(?:pills?|meds|medicines?|medications?|vitamins?|tablets?|antibiotics?|insulin|inhaler|iron|melatonin|supplements?|drops))\b/i, TOOK = /^(?:when did i (?:last )?(?:take|have) (?:it|that|them|those|one)(?: last)?|(?:did|have) i (?:already )?(?:take|taken|took|have|had) (?:it|that|them|those)(?: (?:today|already|yet|this morning))*|when was the last (?:time|one))$/i;
-const PRESSURE = /^(?:(?:log|write down) )?(?:my |the )?(?:blood pressure|bp)(?: reading)?(?: (?:is|was|just now|today|this morning|came out at|reads?|at))* (\d{2,3}) ?(?:over|\/) ?(\d{2,3})\b/i, SUGAR = /^(?:my |the )?(?:blood sugar|blood glucose|glucose)(?: level)?(?: (?:is|was|just now|today|this morning|at))* (\d{1,3}(?:\.\d)?)(?: ?(mg\/?dl|mmol(?:\/l)?))?(?:,? (?:today|this (?:morning|afternoon|evening)|just now|before (?:breakfast|lunch|dinner)|after (?:breakfast|lunch|dinner)))?$/i;
+const PRESSURE = /^(?:(?:log|write down) )?(?:my |the |his |her |(?:my )?[a-z]+'s )?(?:blood pressure|bp)(?: reading)?(?: (?:is|was|just now|today|this morning|came out at|reads?|at))* (\d{2,3}) ?(?:over|\/) ?(\d{2,3})\b/i, SUGAR = /^(?:my |the )?(?:blood sugar|blood glucose|glucose)(?: level)?(?: (?:is|was|just now|today|this morning|at))* (\d{1,3}(?:\.\d)?)(?: ?(mg\/?dl|mmol(?:\/l)?))?(?:,? (?:today|this (?:morning|afternoon|evening)|just now|before (?:breakfast|lunch|dinner)|after (?:breakfast|lunch|dinner)))?$/i;
 const FINE = /^(?:is (?:that|it|this) (?:ok|okay|good|bad|normal|high|low|too high|too low|fine|healthy|dangerous|a problem)(?: for me)?|should i (?:be worried|worry)(?: about (?:that|it))?|what does (?:that|it) mean)$/i, LAST_TIME = /^(?:what (?:was|were) (?:it|that|they|my last one|the last one)(?: (?:last time|before(?: that)?|the last time|last week|yesterday))|(?:and )?(?:the )?last time|show me the (?:others|last ones|other ones))$/i;
 const WALK = /\bwalk(?:ed|ing)?(?: for| about| around| a| like)* ((?:\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten)(?: and a half)?) ?(miles?|km|kilomet(?:er|re)s?)\b/i, BURNS = /^how many calories (?:is|was|are|did|does|do|would) (?:that|it|i|this)(?: (?:burn|use|burned|burnt))?(?: (?:with|doing) (?:that|it))?$|^(?:what|how much) did (?:that|i) burn$/i;
 const COST = /^(?:the |my |our )?(.{2,40}?) (?:was|were|cost(?: me| us)?|came to) ([$€£] ?\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*(?:\.\d{1,2})? ?(?:dollars?|bucks?|euros?))$/i;
@@ -70,6 +71,7 @@ export function thatSaid(text, before = [], answer = "") {
   const asked = /^Your note says “.+” Shall I change (.{3,60}?) to (.{1,50})\?$/s.exec(answer); if (asked && /^(?:yes|yeah|yep|sure|ok|okay|please|please do|do it|go ahead|yes please|change it|yes change it|correct)$/i.test(flat(text).replace(/,/g, ""))) return { say: `change ${asked[1].replace(/^your /, "my ")} to ${asked[2]}` };
   const said = bare(text), last = flat(before.at(-1)).replace(LEAD, ""); if (!said || said.length > 90 || !last || last.length > 200 || /\n/.test(String(before.at(-1)))) return null;
   const recent = find => { for (const each of before.slice(-12).reverse()) { const hit = find(flat(each).replace(LEAD, "")); if (hit) return hit; } return null; };
+  const more = moreSaid(said.replace(/\?$/, ""), last.replace(/[?.!]+$/, ""), before, answer); if (more) return more;
   let hit;
   if (LOG.test(said)) {
     // "My blood pressure was 128 over 82", "is that ok", "log that": a question about it stands between.
