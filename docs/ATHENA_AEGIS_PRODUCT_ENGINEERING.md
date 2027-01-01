@@ -10,8 +10,7 @@ not as evidence of shipped native capability.
 - **One install, two modes:** Athena (intelligence/research/creation) and Aegis
   (defensive risk review), sharing the local Qwen runtime and consistent Greek
   visual identity. The toggle cannot disable real security enforcement.
-- **Qwen is the execution engine:** planned Windows Qwen3.5-4B, Android standard Qwen3.5-4B on Hexagon and Lite Qwen3.5-0.8B on CPU (PHONE-LINEUP-1). The first customer install must include the reviewed model weights,
-  compatible runtime, notices, and all needed assets. No hidden cloud model
+- **Qwen is the execution engine:** planned Windows Qwen3.5-4B, Android standard Qwen3.5-4B on Hexagon and Lite Qwen3.5-0.8B on CPU (PHONE-LINEUP-1). The public customer install carries the compatible runtime, notices, and engines. Models and the voice download the first time you start Athena. After that first download the reviewed model weights and needed assets are on the device. No hidden cloud model
   fallback, API provider accounts, or accidental dependency on a PC for Android.
 - **Safety is native, not decorative:** the Aegis persona is not a security
   boundary. A release must bring the Python harness's input screen, tool approval
@@ -23,9 +22,11 @@ not as evidence of shipped native capability.
   exfiltration, model replacement or installation. User-visible release notes
   and explicit acceptance for consequential changes.
 
-The standard PC customer artifact is one signed x64 MSIX containing both modes,
-the complete local Qwen model, the inference runtime and notices. The default
-desktop build produces this package. Windows handles same-publisher package
+The standard PC customer artifact is the small Windows installer containing both modes,
+the inference runtime and notices. Models and the voice download the first
+time you start Athena. An older self-contained MSIX builder can still put
+the complete local Qwen model in the package; no public release is made
+that way. Windows handles same-publisher package
 upgrades. The signed NSIS updater is a separate build configuration.
 
 ## M0 — Update infrastructure (started, source only)
@@ -76,8 +77,9 @@ Android:
   weights, tokenizer, cancellation, lifecycle and Android storage constraints.
 - Validate real devices, thermal throttling, CPU/GPU/NPU capability, battery,
   accessibility, and Android background restrictions.
-- Website-direct **signed** distribution with a model already local after the
-  approved installation bundle completes. Confirm offline first prompt works.
+- Website-direct **signed** distribution. Models and the voice download the
+  first time you start Athena; after that first download the model is local.
+  Confirm offline chat works once that download has finished.
 - Preserve installation identity and APK signer across every upgrade.
 
 ## M2 — Make Aegis an actual enforcement layer
