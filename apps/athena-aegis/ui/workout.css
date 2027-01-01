@@ -12,7 +12,7 @@ dialog.pulse.workout .pulse-bar {grid-area:bar;position:relative;inset:auto;just
 .workout-stage canvas {position:absolute;inset:0;width:100%;height:100%}
 .workout-gold {position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:calc(8*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
 .workout-gold::before {content:"";width:calc(12*var(--a-px));height:calc(12*var(--a-px));border-radius:50%;background:#ffb443}
-.workout-side {grid-area:side;align-self:safe center;display:grid;gap:calc(15*var(--a-px));min-width:0;padding:calc(20*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.workout-side {grid-area:side;align-self:safe center;display:grid;gap:calc(15*var(--a-px));min-width:0;padding:calc(20*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:var(--a-royal)}
 .workout-side section {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(13*var(--a-px));min-width:0}
 
 /* What she shows now, on the first page and under way. */

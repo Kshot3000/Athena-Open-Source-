@@ -13,7 +13,7 @@ dialog.pulse.reps .pulse-bar {grid-area:bar;position:relative;inset:auto;justify
 .reps:not([data-live]) .reps-stage video {width:0!important;height:0!important}
 .reps[data-live] .reps-stage video {opacity:.5}
 .reps[data-live][data-sees=away] .reps-stage video {opacity:.85}
-.reps-side {grid-area:side;align-self:safe center;display:grid;gap:calc(14*var(--a-px));min-width:0;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.reps-side {grid-area:side;align-self:safe center;display:grid;gap:calc(14*var(--a-px));min-width:0;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:var(--a-royal)}
 .reps-side section {display:grid;gap:calc(14*var(--a-px));min-width:0}
 .reps-side button {min-width:0}
 .reps-side h3 {font:600 var(--a-type)/1.2 var(--a-face);color:var(--a-ink-2)}

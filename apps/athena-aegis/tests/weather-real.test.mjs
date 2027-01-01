@@ -1,10 +1,13 @@
 // WEATHER-REAL-1: weather questions as they are really put, and the few words that follow an answer.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { degrees, inDegrees, plainRain, usesFahrenheit, weatherWords } from "../ui/now-feeds.mjs";
 import { parseNowRequest, weatherLast, weatherStays } from "../ui/now-ask.mjs";
 import { weatherAnswer } from "../ui/weather-words.mjs";
 import { followWeather } from "../ui/weather-ask.mjs";
+
+// A Wednesday at noon: late in the evening "after work" means tomorrow, and the test failed from ten o'clock on.
+mock.timers.enable({ apis: ["Date"], now: new Date(2027, 0, 6, 12).getTime() });
 
 // What one conversation asks for, sentence by sentence; "-" is for her model.
 const talk = (...lines) => { let last = null; return lines.map(said => { const got = weatherStays(said, parseNowRequest(said) ?? followWeather(said, last), last); last = got?.kind === "weather" ? got : null; if (!got) return "-"; const { kind, place, ...rest } = got; return [place || "home", ...Object.entries(rest).map(([key, value]) => `${key}:${value}`)].join(" "); }); };

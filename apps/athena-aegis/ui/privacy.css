@@ -9,7 +9,7 @@
 .privacy :is(button,summary):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
 .privacy-body {overflow:auto;overscroll-behavior:contain;padding:calc(4*var(--a-px)) calc(18*var(--a-px)) calc(30*var(--a-px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(26*var(--a-px)) calc(34*var(--a-px));align-items:start;align-content:start}
 /* PRIVACY-LOOK-1: what matters most in one sentence, with the switch beside it. */
-.privacy-promise {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr);gap:calc(26*var(--a-px));align-items:center;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.privacy-promise {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr);gap:calc(26*var(--a-px));align-items:center;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:var(--a-royal)}
 .privacy-shield {width:calc(108*var(--a-px));height:calc(122*var(--a-px));background:url("./assets/shelves/lock-shield.webp") center/contain no-repeat}
 .privacy[data-offline=true] .privacy-shield {background-image:url("./assets/shelves/lock-offline.webp")}
 .privacy .privacy-words h3 {font:500 calc(26*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);margin-bottom:calc(8*var(--a-px))}
