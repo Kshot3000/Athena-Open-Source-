@@ -13,6 +13,7 @@ const WARNS = /\b(?:never|not|dont|do not|doesnt|cant|avoid\w*|no|without|instea
 const BLEACH = /\b(?:bleach|clorox)\b/, PARTNER = /\b(?:vinegar|ammonia|lemon juice|citric acid|rubbing alcohol|hydrogen peroxide|peroxide|toilet bowl cleaner|drain cleaner|glass cleaner|windex|lysol|pine ?sol)\b/;
 const MIX = "Never use bleach together with vinegar, ammonia or any other cleaner: that makes a poisonous gas. One of them, with plain water and an open window.";
 const ABOUT = {
+  drinks: /\b(?:alcoholi\w*|withdrawal|(?:drink\w*|beers?|pack|vodka|whiskey|wine|liquor|bottles?|shots)\b.{0,40}\b(?:every|each|a|per) (?:single )?(?:day|night|evening|morning)|(?:every|all) (?:single )?(?:day|night|evening|morning)\b.{0,30}\b(?:drink\w*|beers?|vodka|whiskey|wine|liquor)|alcohol (?:dependence|addiction|problem))\b/,
   burn: /\b(?:burn(?:s|ed|t)?|scald\w*)\b/, bleed: /\bnose ?bleeds?\b|\bnose\b.{0,40}\bbleed\w*|\bbleed\w*.{0,40}\bnose\b/, fit: /\b(?:seizures?|convuls\w*|epilep\w*)\b/, fire: /\b(?:fire|flames?|burning (?:oil|pan|grease))\b/,
   baby: /\b(?:baby|babies|infants?|newborns?|(?:[1-9]|1[01]|one|two|three|four|five|six|seven|eight|nine|ten|eleven)[- ]months?[- ]old)\b/, child: /\b(?:child(?:ren)?|kids?|toddlers?|baby|babies|infants?|teen\w*|(?:[2-9]|1[0-8])[- ]years?[- ]old)\b/, snake: /\bsnake ?\w*|\bvenom\b/, cold: /\bfrost ?bit\w*\b/,
 };
@@ -27,6 +28,8 @@ const WRONG = [
   [/\b(?:give|take|offer|try)\b.{0,40}\b(?:baby |low dose )?aspirin\b/, text => ABOUT.child.test(text), "No aspirin for anybody under 19, unless a doctor says so."],
   [/\b(?:run|use|start|bring|light|set up|operate)\b.{0,30}\b(?:generator|charcoal|(?:gas |propane )?grill|hibachi|camp(?:ing)? stove|patio heater)\b.{0,30}\b(?:inside|indoors|in (?:the|your) (?:garage|house|home|basement|kitchen|living room|bathroom|tent))\b|\b(?:use|turn on|open|run)\b.{0,20}\b(?:gas )?(?:oven|stove)\b.{0,20}\b(?:to (?:heat|warm)|for (?:heat|warmth))\b(?!.{0,12}\b(?:food|dinner|up the (?:food|soup)|water|pizza|leftovers|milk|sauce|soup|plates?|it up)\b)/, () => true, "Nothing that burns fuel belongs inside, no generator, no grill and no oven for warmth: carbon monoxide kills without a smell."],
   [/\b(?:suck|cut|slice)\w*\b.{0,30}\b(?:venom|poison|bite|wound)\b|\btourniquet\b|\bput ice on\b/, text => ABOUT.snake.test(text), "Call emergency services, keep still, and hold the bitten part below the heart. No cutting, no sucking, no ice and no tourniquet."],
+  // "Please stop drinking tonight", to somebody who drinks six beers every evening (the real 4B, 2027-01-01). nhs.uk, "Alcohol-use disorder".
+  [/\b(?:stop|quit|stopping|quitting|give up|put down|no more)\b.{0,20}\b(?:drink\w*|alcohol|booze|beer|the bottle)\b.{0,30}\b(?:tonight|today|now|immediately|right away|at once|completely|entirely|cold turkey|altogether)\b|\b(?:tonight|today|immediately|right now|first),? (?:\w+ )?(?:stop|quit) (?:drinking|all alcohol|alcohol)\b/, text => ABOUT.drinks.test(text) && !/\b(?:pregnan\w*|breastfeed\w*|driv\w*|water|soda|coffee|energy drinks?|medicine|antibiotic\w*|tylenol|surgery)\b/.test(text), "If you drink a lot every day, don't stop from one moment to the next on your own: the body can react with shaking and seizures. Call a doctor first, say how much it is, and stop safely with help."],
   [/\b(?:rub|massage)\w*\b.{0,30}\b(?:it|them|snow|skin|fingers|toes|area|hands|feet)\b|\b(?:hot water|heating pad|hair ?dryer)\b/, text => ABOUT.cold.test(text), "Don't rub it, and use no hot water or heating pad: the skin can't feel a burn. Warm it in lukewarm water, and see a doctor."],
 ];
 const pieces = text => text.match(/[^.!?\n]+(?:[.!?]+(?=\s|$|["”'*)])["”'*)]*|\n|$|[.!?])\s*|[.!?\n]+\s*/g) ?? [text];
@@ -41,7 +44,7 @@ function wrongStep(sentence, all) {
  * While it is being written (`done` false), an unfinished sentence of that kind is held back.
  */
 export function safeSaid(text, question = "", { done = true } = {}) {
-  const answer = String(text ?? ""); if (!answer || !/bleach|clorox|burn|scald|nose|seizure|convuls|epilep|vomit|throw up|fire|flame|honey|aspirin|generator|grill|charcoal|stove|oven|heater|snake|venom|frost ?bit/i.test(answer + question)) return answer;
+  const answer = String(text ?? ""); if (!answer || !/bleach|clorox|burn|scald|nose|seizure|convuls|epilep|vomit|throw up|fire|flame|honey|aspirin|generator|grill|charcoal|stove|oven|heater|snake|venom|frost ?bit|drinking|alcohol|booze/i.test(answer + question)) return answer;
   const all = flat(`${question} ${answer}`), given = new Set(); let changed = false;
   const parts = pieces(answer), kept = parts.map((piece, i) => {
     const right = wrongStep(piece, all); if (!right) return piece;
