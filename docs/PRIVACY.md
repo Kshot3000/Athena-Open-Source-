@@ -87,3 +87,7 @@ list. Call `went_online::allowed()` before starting one, and say so on the page.
 `cargo test went_online`, `node --test tests/privacy.test.mjs`, and in a real
 browser `node tests/privacy-browser.mjs <folder>`. Not yet tried on a real
 Windows PC or phone.
+
+## When this device is full (NO-ROOM-1)
+
+What Athena keeps lies in the window's storage, which holds about 10 MB. When something does not fit any more, her answer says that it is gone when Athena closes, and does not promise to remember it. On a page a line says the same. `deviceStorage()` tells of every save (`onSaving`), and `ui/no-room.mjs` has the words. Nothing is deleted to make room: old chats and drawings are the owner's to delete.

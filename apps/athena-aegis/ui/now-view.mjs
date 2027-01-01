@@ -13,7 +13,7 @@ import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, par
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { WITHOUT, besideOthers, plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { WITHOUT, besideOthers, notGot, plainReason, reachOf, reachWords } from "./now-reach.mjs";
 import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gameAnswer, hoursWords, marketsMoved, moveWords, nearestLeague, onAskedDay, oneLeague, underDay } from "./game-words.mjs";
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
@@ -438,7 +438,7 @@ export function createNow(root, host) {
     if (next.kind === "topic" && next.topic === "all") { await Promise.all(jobs); if (mine === run && gap) done(reachWords(gap).line); else if (mine === run) { status(`${cards.filter(c => c.data).length} of ${cards.length} sections loaded.`); done("Right now is open with the weather, scores, markets and headlines."); } return; }
     await jobs[0];
     if (mine !== run) return done("I moved on to another lookup before this one finished.");
-    const first = cards[0], spoken = first.data ? first.card.say(first.data) : `I couldn't get that. ${plainReason(first.error)}`;
+    const first = cards[0], spoken = first.data ? first.card.say(first.data) : notGot(first.error);
     // The page already says why; her line stays the short one.
     if (!gap) { say(spoken, first.data ? "" : "error"); status(spoken); }
     done(written(first));
@@ -472,7 +472,7 @@ export function createNow(root, host) {
 
   /** What goes in the conversation once a lookup has finished. */
   function written({ card, data, error }) {
-    if (!data) return `I couldn't get that. ${plainReason(error)}`;
+    if (!data) return notGot(error);
     const source = card.kind !== "news" ? ` Source: ${[...new Set(data.items.map(i => i.source))].filter(Boolean).join(", ") || ({ weather: "Open-Meteo", air: AIR_SOURCE }[card.kind] ?? "ESPN")}${data.stale ? `, an older copy from ${stamp(data.at)}` : ""}.` : "";
     return `${(card.write ?? card.say)(data)}${card.write && card.kind === "games" ? "" : source}`;
   }
