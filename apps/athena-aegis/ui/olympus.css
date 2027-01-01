@@ -294,14 +294,16 @@
 .oly-voice-text>p:empty{display:none}
 #oly-voice-does{font:500 var(--a-type-title)/1.2 var(--a-face-title);color:var(--a-ink)}
 #oly-voice-heard{max-width:calc(var(--a-u)*34);color:var(--a-ink-2);text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#oly-voice-words{color:var(--a-ink-3)}
+#oly-voice-words{color:var(--a-ink-2)}
+/* TALK-SCENE-1: the words of a talk stand on a soft patch of night, whatever the sky behind them does. */
+.olympus .oly-voice::before{content:"";position:absolute;z-index:-1;inset:-1.9em -11%;background:radial-gradient(closest-side,rgb(4 10 28/.66),rgb(4 10 28/.52) 56%,transparent);pointer-events:none}
+@media (max-width:820px){.olympus .oly-voice::before{inset-inline:-4%}}
 /* While she speaks her words have the place, and light up one by one. */
 .oly-voice[data-now=speaking] #oly-voice-does{display:none}
 .oly-voice[data-now=speaking] #oly-voice-words{font-size:var(--say);line-height:1.42;text-wrap:balance}
-.oly-voice[data-now=speaking] #oly-voice-heard{color:var(--a-ink-3)}
 #oly-voice-words>span{display:block;animation:oly-passage .32s ease-out}
-#oly-voice-words>span>span{transition:color .16s linear}
-#oly-voice-words .said{color:var(--a-ink)}
+#oly-voice-words>span>span{color:#94abd0;transition:color .16s linear}
+#oly-voice-words>span>.said{color:var(--a-ink);text-shadow:0 0 .7em rgb(122 200 255/.55)}
 @keyframes oly-passage{from{opacity:0}}
 /* What she does stands under the orb there, so the line over the Ask bar is for screen readers only, and the orb keeps its place. */
 .olympus[data-view=voice] .oly-calm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -804,6 +806,10 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 [data-simple=true] .olympus[data-sky]::after{opacity:1}
 [data-simple=true] .olympus[data-sky]:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.32}
 [data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}
+/* The world goes quiet for a talk, and comes back a little when she speaks (TALK-SCENE-1, as on the PC). */
+[data-simple=true] .olympus::before{transition:opacity .9s}
+[data-simple=true] .olympus[data-view=voice]::before,[data-simple=true] .olympus[data-sky][data-view=voice]::after{opacity:.4}
+[data-simple=true] .olympus[data-view=voice][data-state=speaking]::before,[data-simple=true] .olympus[data-sky][data-view=voice][data-state=speaking]::after{opacity:.62}
 /* Behind the words of a chat the temple is only a hint: its bright columns stood right under the newest lines. */
 [data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before,[data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{mask-image:linear-gradient(#000 52%,#0006 72%)}
 [data-simple=true] .olympus .oly-try{display:none}
@@ -811,6 +817,6 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 @media (prefers-reduced-motion:no-preference){[data-simple=true] .olympus::before{animation:phone-wakes 1.8s cubic-bezier(.3,0,.3,1)}}
 @keyframes phone-wakes{from{opacity:.12}}
 /* The light of the evening can stand right behind the words here, so they get a soft shade of night. */
-[data-simple=true] .olympus :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.52),rgb(4 10 28/.36) 58%,transparent);pointer-events:none}
+[data-simple=true] .olympus .oly-under::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.52),rgb(4 10 28/.36) 58%,transparent);pointer-events:none}
 @media (max-height:600px){[data-simple=true] .olympus .oly-under{display:none}}
 html[data-simple=true] *,html[data-simple=true] *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
