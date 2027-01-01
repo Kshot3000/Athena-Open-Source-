@@ -1864,6 +1864,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     let base = if let Some(prompt) = own_prompt { if request.edit && profiles::child() { prompt.to_owned() + profiles::CHILD_PROMPT } else { prompt.to_owned() } } else { persona::compose_system_prompt(
         &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.earlier.as_deref(), request.moment.as_deref(),
         request.recap.as_deref())? + &persona::language_line(request.language.as_deref())? };
+    let base = if own_prompt.is_none() && small_brain(brain_id()) { base.replacen(persona::NOTES_HEAD, persona::SMALL_NOTES_HEAD, 1) } else { base };
     let reasoning = if own_prompt.is_some() { thinking_off_controls() } else { reasoning_controls(request.reasoning.as_deref())? };
     // PHOTO-SEE-1: words in a photo must never be able to steer a tool, so a
     // conversation that carries one is answered without any.

@@ -75,6 +75,21 @@ const NOTES = [
   [remarksOnWeather, "They are only remarking on the weather. Say something about it, the way a friend does. No forecast, and do not ask where they are."],
   [asksHerTaste, "They want to know what you like, as a friend asks. Pick one side and say why in a few words, in one or two sentences, then ask what they like. Do not explain both sides, and do not say that you have no preferences."],
 ];
+// LOSS-1: the phone's 2B took a dog that had been put down for a lost or a sick one: "call the shelter if you need help
+// finding him", "let me know if he is eating". The PC's 4B understands it, and gets no line.
+const WHO = "(?:(?:best|good|old|dear|poor|sweet|little|older|younger|baby) )*(?:wife|husband|partner|girlfriend|boyfriend|son|daughter|child|baby|mom|mum|mother|dad|father|sister|brother|twin|grandma|grandmother|nana|granny|grandpa|grandfather|aunt|uncle|cousin|niece|nephew|friend|neighbou?r|coworker|boss|teacher|dog|cat|puppy|kitten|horse|rabbit|bunny|hamster|guinea pig|parrot|bird|pet)";
+const PET = "(?:(?:old|poor|sweet|little|dear) )*(?:dog|cat|puppy|kitten|horse|rabbit|bunny|hamster|pet|boy|girl)";
+const LOST = new RegExp(`\\b(?:my|our) ${WHO}(?:,? \\p{L}+,?)? (?:(?:just|has|had|have|sadly|suddenly) )*(?:died|passed(?: away| on)?(?! (?:the|his|her|a|my|all|out|me)\\b)|is dead|is gone forever)\\b|\\b(?:he|she|they) (?:just )?(?:died|passed away)\\b`
+  + `|\\bput (?:my|our) ${PET}(?: \\p{L}+)? (?:down|to sleep)\\b|\\blost (?:my|our) (?:wife|husband|son|daughter|child|baby|mom|mum|mother|dad|father|sister|brother|grandma|grandmother|grandpa|grandfather|best friend)(?! (?:at|in) the)\\b|\\bwe lost the baby\\b|\\bmiscarr(?:iage|ied)\\b|\\b(?:my|our) ${WHO}'s funeral\\b`, "u");
+const LOSS_NOTE = "They lost someone they love. That one is dead and is not coming back. Say one or two warm sentences about what they just told you. Give no advice and no steps, and do not ask how the one who died is doing.";
+/** Does this line, or one of the last three before it, tell of a death? */
+export const lostSomeone = (text, before = []) => [...before.slice(-3), text].some(line => LOST.test(plain(line)));
+/** For the phone's small brain, while they tell about somebody who died. */
+export function withLossNote(messages, text, before = []) {
+  const last = messages.at(-1);
+  return last?.role === "user" && onlyTold(text) && lostSomeone(text, before) ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${LOSS_NOTE})` }] : messages;
+}
+
 /** A line that goes along with a remark on the weather or a question of taste, to the model only. */
 export function withTalkNote(messages, question) {
   const last = messages.at(-1), note = last?.role === "user" && NOTES.find(([fits]) => fits(question))?.[1];

@@ -104,6 +104,15 @@ about the new position?". What five versions showed:
   and a joke about tea became "the tea you love".
 - Danger is not left to it. "My baby swallowed a coin" got "How much did she
   swallow?", so `ui/care.mjs` answers that with words people wrote (COIN-1).
+- It read its notes out as comfort. To somebody whose dog had died: "Please remember
+  that your daughter Lily loves horses and your wife Ana hates fish". The heading
+  said "Notes the owner asked you to remember". With "What the owner told you about
+  their life ... Speak of it only when they ask or when it helps" none of 20 answers
+  did it, and it still knew them when asked (SMALL-NOTES-1, `persona.rs`).
+- It took the dog that had been put down for a lost or a sick one: "let me know if he
+  is eating". While somebody tells of a death, one line beside the message says so
+  (LOSS-1, `withLossNote`). The same kind of line for other feelings made it worse
+  ("Is Lily the horse lover worrying?"), so there is none.
 - It still makes up small things and is weak at steps, such as tying a tie.
 
 ## Trying a change
