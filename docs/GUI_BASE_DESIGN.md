@@ -1089,6 +1089,39 @@ is `assets/orb-small.webp`. It has its own rim of light, so it gets no gold ring
 loud as she speaks. Her face stands only large: at home and behind a single answer in Right now.
 `panels.test.mjs` fails when a small face comes back.
 
+## The orb answers a hand (ORB-TOUCH-1)
+
+A mouse or finger near the glass draws the gold and the water toward it and turns them round it, and a press
+sends one wave out from there. It fades in and out within half a second. With no hand near, every picture of the
+orb is exactly what it was. Who asks for less motion gets none of it. It is light only: a press on the orb still
+starts Talk, and nothing else moves. `hand` and `poke` in `ui/olympus.mjs`, the water in `ui/light-orb.mjs`.
+
+## Her owl (OWL-ALIVE-1)
+
+The owl on her shoulder holds still, then turns its head in one go to something else. It looks where the mouse
+points, blinks, leans its head while she listens, looks at her now and then while she speaks, and closes its eyes
+when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
+`ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
+
+## What things are made of (GILT-1, RAIL-3D-1)
+
+`ui/design.css` holds five materials, and no page writes its own: `--a-gilt` (gold metal, the one main action),
+`--a-glass` (blue glass, everything else that is pressed), `--a-lit` (lit glass, what is chosen), `--a-slate`
+(cards and windows) and `--a-well` (what is written into). Each ends in the plain color it stands for. Words
+keep 4.5 to 1 on the lightest place of each; `view-frame.test.mjs` measures it. High contrast stays flat and black.
+
+The menu and the list behind + show the same small 3D pieces as the tools (`assets/signs`), her name is gold, and
+the Ask bar has an edge of gold and light that turns blue while it is written into.
+
+## The halls (HALLS-3D-1)
+
+Behind the page of a tool stands a hall of Olympus, one for each tab: an archive of scrolls (Files), a terrace over
+the sea (World), a workshop (Create), a library (Learn), a hall of games (Play) and a terrace in the first light
+(My day). They are made by `release/abilities/halls.py` and stand still. The night lies over them in blue, most of
+all in the middle, so words keep their contrast. `hallOf` in `ui/view-frame.mjs` gives a page the hall of the tab its
+card is in; `--hall-back` in `view-frame.css` is the finished ground. Views that are a picture themselves (chess,
+sky, human body and others), Settings and high contrast have none. When a game is won its hall lights up.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a
@@ -1332,6 +1365,29 @@ through `pace.next(loop)` and `pace.stop()` from `pace.mjs`, never
 the focus, a press, the wheel or a key wakes them at once. Under a page that
 covers it the home screen's stars stand still (`data-covered`). A page that draws
 by itself remembers what it drew last, and leaves the same picture standing.
+
+A page that only stands open costs next to nothing (REST-2, 2027-01-01). Right now,
+Sports, Markets and Betting odds asked for a picture sixty times a second to glow
+with her voice, also while she was silent: `createGlow(root, {motion, voice, paint})`
+in `pace.mjs` asks five times a second until she speaks or `paint` has something to
+move. Music draws only while its stage is open. `pace.next` rests until shortly
+before the next picture is due, and after two minutes without a mouse, finger or key
+the 3D pages draw 30 pictures a second, as the home screen does. What people look at
+from across the room (workout, metronome, tuner, rep counter, Living water) says
+`createViewPace(undefined, { watched: true })` and never draws seldom. On a phone the
+orb waits while a window hides it whole. Work in a second on the phone window in the
+container, before and after: Right now 45 and 5 milliseconds, Markets 65 and 5 to 26,
+Sports 24 and 2, Music 21 and 2, What Athena remembers over the home screen 336 and 2.
+
+Questions about her own app are answered by the app (FIRST-STEPS-1, 2027-01-01), because
+her model has never seen her screens: 57 of 89 questions a new owner asks went to it. The
+answers stand in `own-howto.mjs`. Whoever moves, renames or removes something on a screen
+changes them too. An answer that names a key, a mouse or the left side needs its own words
+in `PHONE` there. Words that mean her only at the start of a chat ("is it free") stand in
+`FRESH`, or carry `FIRST` in the list. Every page is found by its name through
+`parseToolAsk`, from the names on the screen: a new page needs nothing, except a line in
+`MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
+something else first ("where is the universe").
 
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had

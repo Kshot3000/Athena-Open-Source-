@@ -9,7 +9,7 @@
 .mail-head p[data-tone=error] {color:#ffd7a0}
 .mail-filter {flex:none;display:flex;gap:calc(3*var(--a-px))}
 dialog.pulse.mail .mail-filter button {min-height:max(36px,calc(36*var(--a-px)));padding:0 calc(13*var(--a-px));font-size:var(--a-type-small);background:none;border-color:transparent;color:var(--a-ink-3)}
-dialog.pulse.mail .mail-filter button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-line-strong);color:var(--a-ink)}
+dialog.pulse.mail .mail-filter button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-line-strong);color:var(--a-ink)}
 .mail-accounts {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}.mail-accounts:not(:empty) {padding:calc(10*var(--a-px)) calc(14*var(--a-px)) 0}
 .mail .mail-pick {font-size:var(--a-type-small);overflow-wrap:anywhere}.mail-pick[aria-pressed=true] {background:#62e5ff2b!important;border-color:var(--energy)!important}
 .mail-scroll {flex:1;min-height:0;overflow:auto;padding:calc(8*var(--a-px));}
@@ -18,8 +18,8 @@ dialog.pulse.mail .mail-filter button[aria-pressed=true] {background:var(--a-rai
 .mail-day {padding:calc(14*var(--a-px)) calc(12*var(--a-px)) calc(5*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-3)}
 .mail-day:first-child {padding-top:calc(4*var(--a-px))}
 dialog.pulse.mail button.mail-row {position:relative;display:flex;align-items:flex-start;gap:calc(13*var(--a-px));width:100%;height:auto;padding:calc(10*var(--a-px)) calc(12*var(--a-px));text-align:left;border-color:transparent;background:none;font-weight:400;color:var(--a-ink-3);overflow-wrap:anywhere;white-space:normal}
-dialog.pulse.mail button.mail-row:hover:not(:disabled) {background:var(--a-card);border-color:transparent}
-dialog.pulse.mail button.mail-row[aria-current=true],dialog.pulse.mail button.mail-row[aria-current=true]:hover:not(:disabled) {background:var(--a-raised);border-color:var(--a-line-strong)}
+dialog.pulse.mail button.mail-row:hover:not(:disabled) {background:var(--a-glass);border-color:transparent}
+dialog.pulse.mail button.mail-row[aria-current=true],dialog.pulse.mail button.mail-row[aria-current=true]:hover:not(:disabled) {background:var(--a-lit);border-color:var(--a-line-strong)}
 .mail-who {flex:1;min-width:0;display:grid;gap:2px}
 /* MAIL-3D-1. Who wrote, as the wax seal on their letters (release/abilities/pieces.py, mail_*). One address keeps one color. */
 .mail-sign {--seal:url("./assets/mail/seal0.webp");position:relative;flex:none;display:grid;place-items:center;width:calc(46*var(--a-px));height:calc(46*var(--a-px));margin:calc(-3*var(--a-px)) 0 calc(-3*var(--a-px)) calc(-3*var(--a-px));font:600 var(--a-type)/1 var(--a-face-title);color:#fff;text-shadow:0 -1px 1px #0009,0 1px 1px #ffffff40;background:var(--seal) center/contain no-repeat}
@@ -89,14 +89,14 @@ dialog.pulse.mail .mail-page button.mail-mark:hover {background:#1a4fa31f}
 .mail .mail-tools {position:sticky;z-index:2;bottom:calc(-30*var(--a-px));padding:calc(16*var(--a-px)) 0 calc(18*var(--a-px));margin-bottom:calc(-30*var(--a-px));background:linear-gradient(transparent,var(--a-panel) calc(14*var(--a-px)))}
 .mail-link {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(8*var(--a-px))}
 .mail .pulse-actions {display:flex;flex-wrap:wrap;gap:calc(10*var(--a-px));margin-top:calc(20*var(--a-px))}
-.mail .jobs-main {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
+.mail .jobs-main {background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 /* Writing: one sheet of paper with a line for each thing, and the letter gets the rest of the window. */
 .mail[data-sheet=card] .mail-sheet {display:flex;flex-direction:column}
 .mail-card {flex:1 0 auto;width:100%;display:flex;flex-direction:column}
 .mail-card h3 {margin:0}.mail-as {margin:calc(4*var(--a-px)) 0 calc(16*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-3)}
 .mail-card>.mail-warn {margin:0 0 calc(14*var(--a-px))}
 .mail .sites-field {margin:0;display:flex;flex-direction:column;gap:calc(6*var(--a-px));min-width:0;font-size:var(--a-type-small);color:var(--a-ink-2)}
-.mail :is(.sites-field input,.mail-paper textarea) {width:100%;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.5 var(--a-face);padding:calc(9*var(--a-px)) calc(13*var(--a-px))}
+.mail :is(.sites-field input,.mail-paper textarea) {width:100%;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-well);color:var(--a-ink);font:var(--a-type)/1.5 var(--a-face);padding:calc(9*var(--a-px)) calc(13*var(--a-px))}
 /* The paper lies on a leather writing pad with gold corners. */
 .mail-paper {position:relative;flex:1 0 auto;display:flex;flex-direction:column;--pad:calc(16*var(--a-px));margin:var(--pad);border-radius:3px}
 .mail-paper::before,.mail-paper::after {content:"";position:absolute;inset:calc(-1*var(--pad));z-index:-1;pointer-events:none}

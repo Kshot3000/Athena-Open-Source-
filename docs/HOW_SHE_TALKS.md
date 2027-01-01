@@ -710,3 +710,21 @@ crying" and "it's my fault". A line about death always needs its near misses tri
 **THANKS-1** (`nodSaid` in `ui/passing.mjs`). "Thanks" after answers of the app took 28 seconds and ended in "Anything else I can help
 with today?". "Good idea", after "then it's most likely just the battery", got a new and wrong advice after 17. Both are answered at
 once now: "Tell me how it goes" after steps, "I'm here" after something sad. "Good idea" to "Shall I set a timer?" still is a yes.
+
+## What "it" is, and the moon and the planets
+
+IT-IS-1 (`ui/it-is.mjs`). "How far is it", right after "tell me about the moon": "I'm not sure what you mean by 'how far is it'.
+The moon? A city? A store?" (the real 4B on a PC, 2027-01-01). `withTopic` looks for the line that named the topic ("tell me about",
+"what is", "who was") and puts it in for it, they, he, she or there. Only the model gets that line; the screen keeps what was written.
+It stays out when anything else was said in between, when "it" is the weather or the time ("how cold is it in Boston", "how long
+does it take to"), and when the topic is the owner's own ("my next appointment").
+
+PLANETS-TOLD-1 (`ui/planet-answers.mjs`). In the same talk the moon was "roughly the same size as our planet". The Solar system page
+knows its figures, but only after it had been opened. Now a plain question gets them in chat: how big, how far (today), how hot, how
+many moons, a day, a year, the trip there, water, air, life, what one would weigh, the first people on the Moon, and "is there water
+there" after that. Miles and °F first, kilometers and °C behind. Whole sentences only: a Mars bar, Pluto the dog and "how hot is the sun
+today in Texas" are not meant.
+"Tell me about the moon" has a short text of its own for each of them (`TOLD`): her model, given the same facts, read them out like a
+table and turned one around ("just a little older than the Earth"). "What about Jupiter", after "how big is Mars", asks the same of the
+other one. Only for what is left, such as "tell me more about Saturn", `planetFacts` gives her model what is true, and she doesn't think
+first then.

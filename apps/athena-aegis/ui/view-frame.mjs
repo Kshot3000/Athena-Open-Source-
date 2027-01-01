@@ -6,6 +6,7 @@
 // chat. The views know nothing about this: they still call showModal() and
 // listen for "cancel" and "close", whatever opens or closes them.
 import { wayOut } from "./phone-back.mjs";
+import { GROUPS } from "./groups.mjs";
 
 const ARROW = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const WORDS = "Back to chat";
@@ -83,6 +84,14 @@ function keepPlace(view, document) {
   }, { capture: true });
 }
 
+/** HALLS-3D-1: the hall of Olympus a view stands in: that of the tab its card is in, "" for a picture that fills the view
+ *  by itself and for Settings. view-frame.css shows it (ui/assets/halls). */
+export function hallOf(view) {
+  if (PICTURES.has(view.id)) return "";
+  const card = view.ownerDocument.querySelector(`.ability[aria-controls="${view.id}"]`)?.id, group = GROUPS.find(({ abilities }) => abilities.includes(card))?.id ?? "";
+  return group === "settings" ? "" : group;
+}
+
 /** Give one view the common frame. */
 export function frameView(view) {
   const bar = view.querySelector(":scope > .pulse-bar, :scope > .w-bar"), close = bar?.querySelector(".pulse-close, [data-w=close]");
@@ -97,6 +106,7 @@ export function frameView(view) {
     if (first) { if (/^H/.test(first.tagName)) first.tabIndex = -1; first.setAttribute("autofocus", ""); }
   }
   bar.prepend(close);
+  const hall = hallOf(view); if (hall) view.dataset.hall = hall;
   wayUp(view, bar, close);
   if (PICTURES.has(view.id)) { fullView(view, bar); footRoom(view); }
   if (view.id === "world") footRoom(view);

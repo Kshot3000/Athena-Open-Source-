@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#081329;color:var(--a-
 .quick button{flex:none;min-height:36px;padding:0 1em;border:1px solid transparent;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1 var(--a-face);cursor:pointer;transition:background var(--a-quick)}
 .quick button:hover{background:#ffffff14;color:var(--a-ink)}
 .quick button:focus-visible{outline:2px solid #fff;outline-offset:1px}
-.quick button.primary{background:var(--a-gold);color:var(--a-gold-ink);font-weight:600}
+.quick button.primary{background:var(--a-gilt);color:var(--a-gold-ink);font-weight:600}
 .quick button.primary:hover{background:#ffdf95;color:var(--a-gold-ink)}
 .quick #quick-close{width:36px;padding:0;color:var(--a-ink-3);font-size:20px}
 #quick-talk[aria-pressed=true]{border-color:var(--a-light);color:var(--a-ink)}

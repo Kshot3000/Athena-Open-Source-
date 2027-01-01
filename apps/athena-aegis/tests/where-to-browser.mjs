@@ -25,7 +25,8 @@ for (const [name, options] of [["phone", PHONE], ["desktop", DESKTOP]].filter(([
   const { page, errors, calls, shot, lastReply } = await app.open(options, { init });
   const listening = () => page.waitForFunction(() => document.querySelector("#voice-in").getAttribute("aria-pressed") === "true" && !/Working/.test(document.querySelector("#composer-hint").textContent));
   // As her ears do it: a page on top of the Ask bar keeps the keyboard out, and not a voice.
-  const say = words => page.evaluate(words => { const box = document.querySelector("#prompt"); box.value = words; box.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#composer").requestSubmit(); }, words);
+  // The one before must have gone first: nobody types this fast.
+  const say = async words => { await page.waitForSelector("#composer:not([data-sent])", { state: "attached" }); return page.evaluate(words => { const box = document.querySelector("#prompt"); box.value = words; box.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector("#composer").requestSubmit(); }, words); };
   const hears = () => calls.filter(([command]) => command === "athena_hear").length;
   const speak = async words => {
     if (await page.getAttribute("#voice-in", "aria-pressed") !== "true") await page.evaluate(() => document.querySelector("#voice-in").click());
@@ -69,7 +70,7 @@ for (const [name, options] of [["phone", PHONE], ["desktop", DESKTOP]].filter(([
     const clean = async () => { await say("go home"); await page.waitForTimeout(80); };
     await clean(); const home = await where();
     await page.evaluate(id => document.getElementById(id).click(), id); await page.waitForTimeout(120); const right = await where();
-    await clean(); await say(`Um, can you pull up ${title} for me?`); await page.waitForTimeout(180); const got = await where();
+    await clean(); await say(`Um, can you pull up ${title} for me?`); let got; for (let turn = 0; turn < 12 && got !== right; turn++) { await page.waitForTimeout(150); got = await where(); }
     if (got !== right || right === home) lost.push([title, right, got]);
   }
   await say("go home"); console.log(name, cards.length, "cards"); assert.deepEqual(lost, []); assert.deepEqual(asked, []);

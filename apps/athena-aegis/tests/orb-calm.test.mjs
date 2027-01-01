@@ -45,6 +45,15 @@ test("the orb's light takes the slow measure of a voice, and only the waves insi
   assert.match(orb, /values\[name\] \?\? \(name === "stir" \? values\.sound : 0\)/, "a caller that knows one measure still draws");
 });
 
+test("a hand moves the water in the orb, and with no hand near nothing in it changes", () => {
+  const screen = read("olympus.mjs"), orb = read("light-orb.mjs");
+  assert.match(orb, /AWAY = Object\.freeze\(\[0, 0, 0\]\), STILL = Object\.freeze\(\[0, 0, -1\]\)/, "a caller that knows no hand draws the orb as it always was");
+  assert.match(orb, /close=hand\.z\*/, "all that a hand does is measured by how near it is");
+  assert.match(orb, /ring=step\(0\.,poke\.z\)\*/, "no wave before a press");
+  assert.match(screen, /if \(!half \|\| !running\(\)\) \{ near = null; return; \}/, "held still for who asks for less motion");
+  assert.match(screen, /"pointerup", "pointercancel"[^\n]+near = null/, "a finger that lifts lets go");
+});
+
 test("the orb's way has its own clock and is shown in every frame, however few pictures a busy PC gets", () => {
   const screen = read("olympus.mjs");
   assert.match(screen, /if \(!pace\.due\(now, fps, busy\)\) \{ if \(flying\(\)\) \{ float\(now\); place\(\); \} else floated = now;/);

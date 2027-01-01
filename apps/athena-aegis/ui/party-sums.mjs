@@ -23,6 +23,8 @@ const PLATES = [
  */
 const half = value => Math.ceil(value * 2 - 1e-9) / 2, shownHalf = value => (Number.isInteger(value) ? `${value}` : `${Math.floor(value) || ""}½`), range = (low, high) => (low === high ? `${shownHalf(low)}` : `${shownHalf(low)} to ${shownHalf(high)}`), one = (many, word) => `${many} ${word}${many === 1 ? "" : "s"}`;
 // Small amounts in cups or quarts, big ones in gallons.
+/** "1 pounds" is a pound. "½ to 1 pounds" stays. */
+const single = text => text.replace(/(?<![\d½/.] ?|to )\b1 (pound|cup|quart)s\b/g, "1 $1").replace(/(?<!to )\*\*1\*\* (pound|cup|quart)s\b/g, "**1** $1");
 const liquid = cups => (cups <= 7 ? `${shownHalf(half(cups))} cups` : cups < 16 ? `${shownHalf(half(cups / 4))} quarts` : `${shownHalf(half(cups / 16))} gallon${half(cups / 16) > 1 ? "s" : ""}`);
 const MADE = /\b(?:dough|flour|sauce|cheese|inch|slices?|seasoning|broth|stock)\b/;
 const CROWD = [
@@ -80,12 +82,12 @@ export function partySum(text) {
   const food = !/\b(?:potato|ham) salad\b|\bsweet potato pie\b|\bpotato chips\b/.test(said) && PLATES.find(([words]) => words.test(said));
   if (food) {
     const [, name, low, high, tail] = food, eaters = all + young / 2, half = value => Math.ceil(value * 2 - 1e-9) / 2, from = half(eaters * low), to = half(eaters * high), show = value => `${Number.isInteger(value) ? value : `${Math.floor(value) || ""}½`}`;
-    return `For ${people} about **${from === to ? show(from) : `${show(from)} to ${show(to)}`} pounds** of ${name} (${(from * .4536).toFixed(1)}${from === to ? "" : ` to ${(to * .4536).toFixed(1)}`} kg). ${tail}${kids ? " A child counts as half." : ""}`;
+    return single(`For ${people} about **${from === to ? show(from) : `${show(from)} to ${show(to)}`} pounds** of ${name} (${(from * .4536).toFixed(1)}${from === to ? "" : ` to ${(to * .4536).toFixed(1)}`} kg). ${tail}${kids ? " A child counts as half." : ""}`);
   }
   const crowd = CROWD.find(([words, not]) => words.test(said) && !not?.test(said));
   if (crowd) {
     const onlyKids = /\b(?:kids|children)\b/.test(who[0]) && !kids, eaters = onlyKids ? all * 2 / 3 : all + young * 2 / 3;
-    return `For ${onlyKids ? `${all} children` : people} about ${crowd[2](eaters, all + young)}${(onlyKids || kids) && !crowd[3] ? " A child counts as two thirds of a grown-up." : ""}`;
+    return single(`For ${onlyKids ? `${all} children` : people} about ${crowd[2](eaters, all + young)}${(onlyKids || kids) && !crowd[3] ? " A child counts as two thirds of a grown-up." : ""}`);
   }
   const drink = /\b(wine|champagne|prosecco|beers?|liquor|alcohol|drinks)\b/.exec(said)?.[1]; if (!drink || /\bkids\b/.test(who[0])) return null;
   const span = new RegExp(`\\b${COUNT} ?-?(?:hours?|hrs?)\\b`).exec(said), hours = span ? of(span[1]) : 3, glasses = all * (hours + 1), told = `That counts one drink an hour and one more for each of ${all}, over ${hours} hours`;

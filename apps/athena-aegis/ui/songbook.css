@@ -6,10 +6,10 @@
 .songbook[open] {display:grid;grid-template:"bar bar" auto "list sheet" minmax(0,1fr)/calc(330*var(--a-px)) minmax(0,1fr);gap:calc(16*var(--a-px)) calc(28*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:hidden}
 dialog.pulse.songbook .pulse-bar {grid-area:bar;position:relative;inset:auto}
 .sb-side {grid-area:list;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:calc(12*var(--a-px));min-height:0;min-width:0}
-.sb-side input[type=search] {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:0 calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
+.sb-side input[type=search] {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:0 calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
 .sb-kinds,.sb-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 dialog.pulse.songbook :is(.sb-kinds,.sb-chips) button {padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);font-size:var(--a-type-small);white-space:nowrap}
-.sb-list {position:relative;overflow:auto;overscroll-behavior:contain;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
+.sb-list {position:relative;overflow:auto;overscroll-behavior:contain;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;padding:calc(9*var(--a-px)) calc(16*var(--a-px));border:0;border-radius:0;background:none;text-align:left;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
 /* A small sheet before each name: five lines, a few notes. */
 .sb-list button::before {content:"";flex:none;width:calc(22*var(--a-px));height:calc(28*var(--a-px));border-radius:calc(2*var(--a-px));background:
@@ -17,7 +17,7 @@ dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(
  radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 36% 72%/5px 4px no-repeat,radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 78% 82%/5px 4px no-repeat,
  repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 20%/78% 10px no-repeat,repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 82%/78% 10px no-repeat,linear-gradient(150deg,#fff8e6,#dccba3)}
 .sb-list button[aria-current]::before {outline:2px solid var(--a-gold);outline-offset:1px}
-dialog.pulse.songbook .sb-list button:hover {background:var(--a-card)}
+dialog.pulse.songbook .sb-list button:hover {background:var(--a-glass)}
 dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-raised);color:var(--a-gold)}
 .sb-list ul {list-style:none;padding:0}
 .sb-none {padding:calc(16*var(--a-px));color:var(--a-ink-2)}
@@ -48,13 +48,13 @@ dialog.pulse.songbook .sb-back {display:none}
  linear-gradient(90deg,#e2d2ae,#f3e8cf 4%,#f8f0de 30%,#f8f0de 70%,#f1e5ca 96%,#dccaa2) center var(--rim)/calc(100% - 2*var(--rim)) calc(100% - var(--rim) - var(--lip)*.66) no-repeat}
 .sb-notes .sb-now .abcjs-lyric {font-weight:600}
 .sb-paper {position:absolute;left:-9999px;top:0;color:#111;background:#fff}
-.sb-tools {grid-area:3/1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(10*var(--a-px)) calc(18*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
+.sb-tools {grid-area:3/1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(10*var(--a-px)) calc(18*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 dialog.pulse.songbook .sb-gold {min-width:calc(104*var(--a-px));padding:0 calc(20*var(--a-px))}
 .sb-steps {display:flex;gap:calc(18*var(--a-px))}
 .sb-step {display:flex;align-items:center;gap:calc(6*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
 .sb-step output {min-width:2.9em;white-space:nowrap;text-align:center;color:var(--a-ink);font-size:var(--a-type);font-weight:600}
 dialog.pulse.songbook .sb-step button {width:var(--a-tap);padding:0;font-size:calc(20*var(--a-px))}
-.sb-tools select {min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-card);color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face)}
+.sb-tools select {min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face)}
 dialog.pulse.songbook .sb-tools>button:not(.sb-gold) {padding:0 calc(16*var(--a-px))}
 .sb-chips select {border-radius:var(--a-pill);font-size:var(--a-type-small)}
 .sb-said {flex-basis:100%;text-align:center;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}

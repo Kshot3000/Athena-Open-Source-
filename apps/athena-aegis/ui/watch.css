@@ -2,7 +2,7 @@
 .watch [hidden] {display:none!important}
 .watch-kinds {min-width:0;margin:calc(24*var(--a-px)) 0 calc(18*var(--a-px));padding:0;border:0;display:grid;gap:calc(8*var(--a-px))}
 .watch-kinds legend {margin-bottom:calc(10*var(--a-px));padding:0;font-weight:600;font-size:var(--a-type-lead);color:var(--a-ink)}
-.watch-kind {display:flex;align-items:center;gap:calc(14*var(--a-px));min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);cursor:pointer}
+.watch-kind {display:flex;align-items:center;gap:calc(14*var(--a-px));min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-glass);cursor:pointer}
 .watch-kind:has(input:checked) {border-color:var(--a-gold);background:var(--a-raised)}
 .watch-kind:has(input:disabled) {opacity:.6;cursor:default}
 .watch-kind:has(input:focus-visible) {outline:2px solid var(--a-light);outline-offset:2px}
@@ -11,7 +11,7 @@
 .watch-kind small {display:block;margin-top:2px;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
 .watch-more {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(240*var(--a-px))),1fr));gap:calc(14*var(--a-px));padding:0 0 calc(8*var(--a-px)) calc(18*var(--a-px))}
 .watch .sites-field {min-width:0}
-.watch .sites-field select {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face);text-overflow:ellipsis}
+.watch .sites-field select {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(13*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face);text-overflow:ellipsis}
 /* WATCH-LOOK-1: what she waits for as it is now, and when she looks again. */
 .watch .watch-row {flex:1}
 .watch-row small b {font-weight:600;color:var(--a-ink)}
@@ -47,7 +47,7 @@
 .watch-plot svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .watch-plot .under {fill:#8fe0ff1c}
 .watch-plot .over {fill:none;stroke:var(--a-light);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.watch-dot {position:absolute;width:calc(9*var(--a-px));height:calc(9*var(--a-px));translate:-50% -50%;border-radius:50%;background:var(--a-panel);border:2px solid var(--a-light);box-sizing:border-box}
+.watch-dot {position:absolute;width:calc(9*var(--a-px));height:calc(9*var(--a-px));translate:-50% -50%;border-radius:50%;background:var(--a-slate);border:2px solid var(--a-light);box-sizing:border-box}
 .watch-dot[data-now] {width:calc(14*var(--a-px));height:calc(14*var(--a-px));border:0;background:var(--a-gold);box-shadow:0 0 0 calc(5*var(--a-px)) #f1cc7433,0 0 calc(20*var(--a-px)) #f1cc74b0}
 .watch-said {position:absolute;translate:-50% calc(-100% - 9*var(--a-px));padding:0 calc(5*var(--a-px));border-radius:var(--a-round-s);background:#11254ae0;font-size:var(--a-type-small);font-weight:600;line-height:1.4;white-space:nowrap;color:var(--a-ink)}
 .watch-said[data-under=true] {translate:-50% calc(9*var(--a-px))}

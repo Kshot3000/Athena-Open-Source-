@@ -123,7 +123,7 @@ const dayOf = (ts, now) => { const start = back => { const day = new Date(now); 
  * @returns {{reply: string, open?: string, source?: string} | {chat: string} | {say: string} | null}
  */
 export function madeReply(ask, { threads = [], current = "", now = new Date(), kept = () => null, keeps = true, private: hidden = () => false } = {}) {
-  const span = spanOf(ask.when ?? "", now), gone = keeps ? "" : " Chats go when Athena closes, unless you turn on Keep conversations in Settings.";
+  const span = spanOf(ask.when ?? "", now), gone = keeps ? "" : " Chats go when Athena closes, unless you turn on Keep my chats in Settings.";
   const past = pairs(threads).filter(each => each.ts >= span.from && each.ts < span.to && !hidden(each.raw) && !madeAsk(each.ask)).sort((a, b) => b.ts - a.ts);
   if (ask.do === "chat") {
     const here = threads.find(thread => thread.id === current); if (!ask.when && here?.messages.length) return null;

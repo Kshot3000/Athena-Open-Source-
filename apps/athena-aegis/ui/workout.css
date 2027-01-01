@@ -1,7 +1,7 @@
 /* WORKOUT-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .workout {background:var(--a-night)}
 /* Olympus at night, far behind; a little nearer while somebody works. */
-.workout::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1759,#030a1700 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.3;transition:opacity 1.6s ease-out}
+.workout::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55;transition:opacity 1.6s ease-out}
 .workout[data-at=end]::before {opacity:.85}
 .workout h2:focus {outline:none}
 .workout [hidden] {display:none!important}
@@ -34,7 +34,7 @@ dialog.pulse.workout .workout-parts button {flex:1 1 auto;max-width:33%;padding:
 .workout-hint {color:var(--a-ink-2);font-size:var(--a-type-small)}
 .workout-moves {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px))}
 dialog.pulse.workout .workout-moves button {padding:0 calc(12*var(--a-px));border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font-size:var(--a-type-small);white-space:nowrap}
-dialog.pulse.workout .workout-moves button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink)}
+dialog.pulse.workout .workout-moves button[aria-pressed=true] {background:var(--a-lit);color:var(--a-ink)}
 .workout-care {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}
 
 .workout-count {font:600 calc(132*var(--a-px))/.9 var(--a-face);font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--a-light)}
