@@ -120,10 +120,11 @@ import { parseAppRequest, parsePageRequest, videoSearch } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { SKY_PLACE_KEY, keptSkyPlace, parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { parseSkyTalk } from "./sky-words.mjs";
+import { parseStationAsk } from "./station-ask.mjs";
 import { followTeam, gameLast, parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
-import { NOW_PLACE_KEY, admitNowPlace } from "./now-feeds.mjs";
+import { NOW_PLACE_KEY, admitNowPlace, placeLabel } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { parseLawRequest } from "./law-source.mjs";
 import { sceneOf } from "./answer-scene.mjs";
@@ -4274,7 +4275,17 @@ const sky=pageLater(()=>import("./sky-view.mjs"),({createSky})=>createSky($("sky
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,
+  // STATION-PASS-1: the one thing in this sky that comes from the internet.
+  station:childHere||!nativeAvailable()?null:{
+    allowed:()=>sourcesAllowed(state.toolPermissions["web-fetch"],deviceStorage),
+    orbit:()=>state.toolPermissions["web-fetch"]==="deny"?Promise.reject(new Error(WEB_DENIED)):nativeInvoke("world_feed",{id:"stations"}),
+    place:async town=>skyPlaceOf(await(await import("./now-view.mjs")).createLookups({feed:nowFeed}).place(town)),
+    home:()=>{const kept=homeTown();return kept&&!kept.guess?skyPlaceOf(kept):null;},
+  },
 }),{home:()=>keptSkyPlace(deviceStorage),forgetPlace(){}});
+const WEB_DENIED="Web access is set to Deny in Tool permissions. Turn it on first.";
+/** A place of the weather's kind, as the Night sky wants it. */
+const skyPlaceOf=place=>({name:placeLabel(place),lat:place.lat,lon:place.lon,zone:place.zone||Intl.DateTimeFormat().resolvedOptions().timeZone});
 $("nav-sky").addEventListener("click",()=>{closeMenu();sky.open();});
 // What her last words about the sky were about, for "what about tomorrow at 10".
 const skyAbout=new WeakMap();
@@ -4283,6 +4294,33 @@ async function handleSkyRequest(request,content,t,options={}){
   const now=new Date(),reply=sky.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"sky"});
   skyAbout.set(t.messages.at(-1),request);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+/** STATION-PASS-1: "when can I see the space station". Its orbit is fetched, the passes are worked out here. */
+async function handleStationRequest(request,content,t,options={}){
+  const cannot=childHere?"I need the internet for that, and it is closed in this profile. A grown-up can look it up for you.":!nativeAvailable()?"I can only look that up in the Athena app.":state.toolPermissions["web-fetch"]==="deny"?WEB_DENIED:"";
+  if(cannot){answerLocally(t,content,cannot,"access",options);return;}
+  if(!await awake(sky,t))return;
+  const about=(message,result)=>{const at=result.pass?.start.date.getTime()??request.after??request.at;skyAbout.set(message,{ask:"station",...("days" in request?{days:request.days,...(request.span&&{span:request.span}),...(request.part&&{part:request.part})}:{}),...(request.town&&{town:request.town}),...(at&&{at})});};
+  // A reminder needs no page, unless she has to ask first.
+  if(request.remind&&sky.mayAnswer(request)){
+    info("Finding the space station's path…");let found;try{found=await sky.station(request);}catch(error){found={text:sky.lostWords(error),pass:null};}
+    info("");if(current()!==t||state.busy)return;
+    const due=found.pass&&found.reminder(request.ahead);
+    if(due)handleReminderCommand({action:"set",...due,reason:null},content,t,options);
+    else answerLocally(t,content,found.pass?`It comes too soon for a reminder. ${found.text}`:found.text,"sky",options);
+    const last=t.messages.at(-1);if(last?.role==="assistant")about(last,found);
+    return;
+  }
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"sky"};
+  message.content=sky.open(request,{tell:true,done:result=>{
+    if(!t.messages.includes(message))return;
+    // Asked for a reminder, but she had to ask for the internet first: none is set yet, and that is said.
+    message.content=result.text+(request.remind&&result.pass?"\n\nNo reminder is set yet. Say “remind me” and I'll set it.":"");message.ts=new Date();about(message,result);persistConversations();renderAll();
+  }});
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);about(message,{});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -6946,6 +6984,9 @@ async function sendMessage(options={}){
   // REMIND-DONE-1: "mark pay the rent as done", "I called mom". After the lists, which cross off their own.
   const doneAsk=plainAsk&&said?doneSaid(said):null;
   if(doneAsk&&current()&&handleDone(doneAsk,content,current(),options))return;
+  // STATION-PASS-1: before the reminders, because "remind me when the space station passes over" names no time.
+  const stationRequest=plainAsk&&said&&!screenInput(content).length?parseStationAsk(said,{last:skyAbout.get(current()?.messages.at(-1))}):null;
+  if(stationRequest){const st=current();if(st){await handleStationRequest(stationRequest,content,st,options);return;}}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const named=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeNamed(said):null;
   const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?skyReminder(said,sky.home(),new Date())??beforeEvent(said,new Date())??(named?.open?null:named)??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date(),askedUpTo(current()?.messages??[]).find(each=>!/^\W*how (?:many|long|far)\b.*\b(?:then|that|it)\W*$/i.test(each)))??beforeDate(said,new Date(),dayOf):null;
@@ -8657,7 +8698,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ])).then(readFamous),1500);

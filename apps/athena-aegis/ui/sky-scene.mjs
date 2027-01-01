@@ -128,6 +128,31 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     meteor.position.copy(at); meteor.lookAt(0, 0, 0); meteor.rotateZ(down); meteor.scale.set(90 + 190 * Math.sin(Math.PI * Math.min(1, age * 1.2)), 8, 1); meteor.translateX(age * 320); meteor.material.uniforms.uLit.value = 3.4 * Math.sin(Math.PI * Math.min(1, age * 1.05)) * Math.min(1, age * 8);
   }
 
+  // STATION-PASS-1: the way the space station takes over this place, and the station on it. Its directions are this sky's own already.
+  let track = null;
+  const station = new T.Sprite(new T.SpriteMaterial({ map: flare, color: "#fff6e0", transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending })); station.renderOrder = 4; station.visible = false; scene.add(station);
+  function setTrack(path) {
+    if (track) { scene.remove(track.mesh); track.mesh.geometry.dispose(); track.mesh.material.dispose(); track = null; station.visible = false; }
+    if (path?.length > 1) {
+      const spots = [], nexts = [], sides = [], order = [];
+      path.forEach(({ dir }, i) => { const last = i === path.length - 1, other = path[last ? i - 1 : i + 1].dir; for (const side of [-1, 1]) { spots.push(...dir); nexts.push(...other); sides.push(last ? -side : side, i / (path.length - 1)); } if (!last) order.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); });
+      const shape = new T.BufferGeometry(); shape.setIndex(order); shape.setAttribute("position", new T.BufferAttribute(new Float32Array(spots), 3)); shape.setAttribute("other", new T.BufferAttribute(new Float32Array(nexts), 3)); shape.setAttribute("mark", new T.BufferAttribute(new Float32Array(sides), 2));
+      const mine = { ...uniforms, uGone: { value: 0 } };
+      track = { path, gone: mine.uGone, mesh: add(new T.Mesh(shape, new T.ShaderMaterial({ uniforms: mine, side: 2, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
+        vertexShader: `attribute vec3 other; attribute vec2 mark; varying float vSide,vAt; uniform float uPixel; uniform vec2 uFrame; void main(){ vSide=sign(mark.x); vAt=mark.y; vec4 a=projectionMatrix*viewMatrix*vec4(position*990.0,1.0), b=projectionMatrix*viewMatrix*vec4(other*990.0,1.0);
+          vec2 way=(b.xy/b.w-a.xy/a.w)*uFrame; way/=max(length(way),0.001); a.xy+=vec2(-way.y,way.x)*mark.x*3.4*uPixel/uFrame*a.w; gl_Position=a.w>0.0&&b.w>0.0?a:vec4(2.0,2.0,2.0,1.0); }`,
+        // What lies behind it is bright, what is still to come is a thin line of light.
+        fragmentShader: `varying float vSide,vAt; uniform float uGone; void main(){ float side=abs(vSide), core=1.0-smoothstep(0.0,0.42,side), halo=pow(1.0-side,2.0), gone=step(vAt,uGone), near=exp(-max(0.0,uGone-vAt)*5.0); vec3 c=mix(vec3(0.42,0.80,1.0)*core*0.55,vec3(1.0,0.78,0.44)*(core*(0.75+near)+halo*(0.18+near*0.5)),gone); gl_FragColor=vec4(c,1.0); }` })), 3) };
+      moveStation();
+    }
+    buildLabels(); dirty = true;
+  }
+  /** Puts the station where it is at the moment shown, and out of sight before and after. */
+  function moveStation() {
+    if (!track || !sky) return; const { path } = track, all = path.length - 1, at = (sky.date - path[0].date) / (path[all].date - path[0].date) * all, i = Math.min(all - 1, Math.max(0, Math.floor(at))), part = Math.min(1, Math.max(0, at - i));
+    track.gone.value = Math.min(1, Math.max(0, at / all)); track.here = path[i].dir.map((n, k) => n + (path[i + 1].dir[k] - n) * part); station.visible = at >= 0 && at <= all; station.position.set(...track.here).multiplyScalar(985);
+  }
+
   // --- State and camera
   let sky = null, target = null, figuresOn = true, yaw = 180, pitch = 28, fov = 74, goal = { yaw: 180, pitch: 28, fov: 74 }, live = false, last = 0, dirty = true, drag = null, moved = 0, pinch = 0, drawIn = 1;
   let panel = { left: 0, right: 0, top: 0, bottom: 0 }, held = null, close = 0, group = null;
@@ -153,7 +178,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     }
     for (const name of ["Moon", "Sun"]) glass.set(name, closeUp(sky, name), throughAir(sky.bodies[name].alt));
     if (isBody(target) && planets[target.name]) glass.set(target.name, closeUp(sky, target.name), throughAir(sky.bodies[target.name].alt));
-    if (target) follow();
+    moveStation(); if (target) follow();
     dirty = true;
   }
   /** Keeps the target where it stands in the picture while the sky turns, the
@@ -193,6 +218,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     tags = [
       ...COMPASS.map(([text, az]) => make("compass", text, null, () => [Math.sin(az * RAD) * Math.cos(1.6 * RAD), -Math.sin(1.6 * RAD), -Math.cos(az * RAD) * Math.cos(1.6 * RAD)], text.length > 1 ? 40 : 5)),
       ...TARGETS.filter(t => t.kind === "planet" || t.kind === "moon" || t.kind === "sun").map(t => make("body", t.name, t, () => sky.bodies[t.name].dir, 10)),
+      ...(track ? [make("station", "Space station", null, () => track?.here ?? [0, -1, 0], 1), ...[0, track.path.length - 1].map(i => make("when", track.path[i].time ?? "", null, () => track?.path[i].dir ?? [0, -1, 0], 2 + i / 1000))] : []),
       ...(target?.name === "Jupiter" ? JOVIAN.map((name, i) => make("moonlet", name, null, () => glass.planets.Jupiter?.seen.moons[i].dir ?? [0, -1, 0], 12 + i)) : []),
       ...(figuresOn ? FIGURES.map(t => make("figure", t.name, t, () => sky.at(t).dir, 20 + t.rank * 10)) : FIGURES.includes(target) ? [make("figure", target.name, target, () => sky.at(target).dir, 1)] : []),
       ...NAMED.filter(t => t.mag < 3).map(t => make("star", t.name, t, () => sky.at(t).dir, 30 + t.mag * 8)),
@@ -217,7 +243,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
         x = (spot.x + 1) / 2 * w; y = (1 - spot.y) / 2 * h;
       }
       const disc = tag.item?.kind === "moon" ? glass.moon.pixels ?? 0 : tag.item?.kind === "sun" ? Math.max(10, glass.sun.mesh.visible ? glass.sun.pixels : 0) : 0;
-      const drop = tag.kind === "body" ? disc ? disc + 6 : 13 : tag.kind === "star" || tag.kind === "moonlet" ? 9 : tag.kind === "compass" ? 0 : -8;
+      const drop = tag.kind === "body" ? disc ? disc + 6 : 13 : tag.kind === "station" ? 14 : tag.kind === "star" || tag.kind === "moonlet" || tag.kind === "when" ? 9 : tag.kind === "compass" ? 0 : -8;
       const box = { x: x - wide / 2 - 4, y: y + drop, w: wide + 8, h: 20 }, crosses = t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h;
       // Two moons close together: one name goes above its dot.
       if (tag.kind === "moonlet" && taken.some(crosses)) box.y = y - 29;
@@ -248,6 +274,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
       const { size, opacity } = sprite.userData, seen = target?.name === name && glass.planets[name]?.mesh.visible ? glass.planets[name].pixels : 0, wide = size * Math.min(1, fov / 34);
       sprite.scale.set(wide, wide, 1); sprite.material.opacity = opacity * Math.min(1, Math.max(0, 1 - (seen - 1.5) / 4));
     }
+    if (station.visible) { const wide = 62 * Math.min(1, fov / 60); station.scale.set(wide, wide, 1); }
     if (finish.bloom) finish.bloom.strength = 0.08 + 0.34 * uniforms.uDeep.value * uniforms.uNight.value;
     camera.fov = fov; camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, (panel.right - panel.left) / 2, (panel.bottom - panel.top) / 2, canvas.clientWidth, canvas.clientHeight); camera.updateProjectionMatrix();
     camera.lookAt(Math.sin(yaw * RAD) * Math.cos(pitch * RAD), Math.sin(pitch * RAD), -Math.cos(yaw * RAD) * Math.cos(pitch * RAD)); camera.updateMatrixWorld();
@@ -314,7 +341,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
 
   await finish.ready();
   return Object.freeze({
-    setSky, focus, lookAt, setFigures, resize,
+    setSky, focus, lookAt, setFigures, setTrack, resize,
     /** What the buttons cover, in pixels from each edge. */
     setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; const before = tall(); panel = next; if (target && !drag) goal.fov = Math.min(widest(), goal.fov * before / tall()); dirty = true; },
     get close() { return close; },

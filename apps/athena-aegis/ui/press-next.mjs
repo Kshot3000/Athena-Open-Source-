@@ -142,7 +142,7 @@ export function boardNext(content) {
 }
 /** @param last the request the sky answered  @returns the whole question, or null */
 export function skyNext(content, last) {
-  const text = tidy(content).toLowerCase(), target = last?.target && targetById(last.target); if (!last || !text || text.length > 60) return null;
+  const text = tidy(content).toLowerCase(), target = last?.target && targetById(last.target); if (!last || last.ask === "station" || !text || text.length > 60) return null;
   if (/^(?:what(?:'s| is)|which(?: one)? is) the brightest(?: (?:one|star|thing|of them))?$/.test(text)) return "what is the brightest star in the sky tonight"; if (!target) return null;
   const name = target.kind === "moon" ? "the moon" : target.kind === "sun" ? "" : `${target.kind === "constellation" ? "the constellation " : ""}${target.name}`; if (!name) return null; const IT = "(?:it|that|she|he|this|that one)";
   const time = new RegExp(`^(?:when|what time|at what time|how long) (?:does|will|is|until) ${IT} (?:(rise|come up|be up|get up)|(?:go(?:ing)? down|set|disappear|gone|sets))$|^(?:until when|how long)(?: (?:is|can i see|will i see) ${IT})?(?: up)?$`).exec(text); if (time) return `when does ${name} ${time[1] ? "rise" : "set"}`;
