@@ -4,6 +4,7 @@
  * rent". Fixed rules, no model. "I paid the rent" is a bill's only while there is
  * such a bill, and "I paid 1200 for rent" is spending, which Keep track writes down.
  */
+import { kept } from "./kept-pattern.mjs";
 import { EVERY, MOST, aMonth, aYear, addUp, cleanName, dateOf, dayNumber } from "./bills-logic.mjs";
 import { moneyText } from "./invoice-sums.mjs";
 import { stems } from "./list-words.mjs";
@@ -29,7 +30,7 @@ const cut = (text, hit) => `${text.slice(0, hit.index)} ${text.slice(hit.index +
 
 const NTHS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth"], MONTH = `(?:${MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|")}|sept)\\.?`;
 const LEAD = "(?:,? ?(?:and )?(?:(?:it|that|which)(?:'s| is)? )?(?:(?:is |are )?(?:next )?(?:due|payable|paid|charged|billed|renewed)|renews|comes(?: out| due)?|goes out|starting|from)(?: next)?)?,? ?(?:on |by |at )?";
-const DUE = [["last", new RegExp(`${LEAD}(?:the )?(?:last day|end) of (?:the|each|every) month\\b`, "i")], ["date", new RegExp(`${LEAD}(?:the )?(?:(${MONTH}) (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTH}))(?!\\w)`, "i")],
+const DUE = [["last", new RegExp(`${LEAD}(?:the )?(?:last day|end) of (?:the|each|every) month\\b`, "i")], ["date", new RegExp(`${LEAD}(?:the )?(?:(${MONTH}) (\\d{1,2})(?:st|nd|rd|th)?|(?<![\\d.,])(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTH})(?! \\d{1,2}\\b))(?!\\w)`, "i")],
   ["day", new RegExp(`${LEAD}(?:the )?(?:(\\d{1,2})(?:st|nd|rd|th)|(${NTHS.join("|")}))(?: day)?(?: of (?:the|each|every) month)?(?!\\w)`, "i")], ["near", new RegExp(`${LEAD}(today|tomorrow)\\b`, "i")], ["week", new RegExp(`${LEAD}(?:every |each |next |this )?(${DAY_SAID})`, "i")]];
 const MOVES = /\b(?:due|payable|charged|billed|renew(?:s|ed)|comes|goes out)\b/i;
 /** Takes the day out of a sentence: { rest, first, monthly }. A day that is over is the next one like it. */
@@ -47,18 +48,20 @@ export function takeDue(text, now) {
   }
   return { rest: text, first: null, kind: "" };
 }
-const PRICE = new RegExp(`(?:,? ?(?:(?:which|that|it|and it)(?:'s| is)? )?(?:is |are |costs?(?: me| us)? |for |of |at |comes to |about |around |roughly )*)(?<![\\w.])(${PAID})(?![\\w%])`, "i");
+const PRICE = new RegExp(`(?:,? ?(?<!\\w)(?:(?:which|that|it|and it)(?:'s| is)? )?(?:is |are |costs?(?: me| us)? |for |of |at |comes to |about |around |roughly )*)(?<![\\w.])(${PAID})(?![\\w%])`, "i");
 const CODES = { "€": "EUR", "£": "GBP" };
 /** { cents, money } of what was said; no sign, or a dollar where dollars are used, is the money at home. */
 export function centsOf(said, home = "USD") { const got = moneyOf(said); return got && { cents: Math.round(got.value * 100), money: CODES[got.unit] ?? (got.unit === "$" && !/^(?:USD|CAD|AUD|NZD|SGD|HKD|MXN)$/.test(home) ? "USD" : home) }; }
 
 const AIMLESS = /^(?:it|this|that|these|those|them|one|new|bill|bills|subscription|subscriptions|list|tracker|page|app|reminder|me|us|everything|stuff|due|calendar|all)$/i, TALK = /[?;"\n]|\b(?:because|but|if|so that|how|why|what|when|should|would|could|can|don't|didn't|isn't|too much|than|from last|about)\b/i;
 /** What comes in, or comes once, is no bill, also with a price and a day. */
-export const NO_BILL = /\b(?:salary|income|wages?|pay ?check|pension|allowance|bonus|refund|flights?|tickets?|fine|tax(?:es)?|homework|assignment|project|essay|deposit|baby|score|goal|budget)\b/i;
+export const NO_BILL = /\b(?:salary|income(?! tax)|wages?|pay ?check|pension|allowance|bonus|refund|flights?|tickets?|fine|(?<!(?:property|school|estate|car|road|vehicle|estimated|quarterly|city|county|employment|income) )tax(?:es)?|homework|assignment|project|essay|deposit|baby|score|goal|budget)\b/i;
+/** Names that are written in one way only, however small they were typed. */
+const WRITTEN = new Map(["HOA", "iCloud", "YouTube", "HBO", "ChatGPT", "PlayStation", "Xbox", "TV", "AT&T", "Amazon Prime", "Apple Music", "Apple One", "Google One", "Game Pass", "Disney Plus", "New York Times"].map(name => [name.toLowerCase(), name])), WRITE = kept([...WRITTEN.keys()].map(name => `\\b${name}\\b`).join("|"), "gi");
 /** A name somebody would give a bill, not half a sentence. */
 export function nameOf(text) {
   const name = text.replace(/^[\s,:;-]+|[\s,:;-]+$/g, "").replace(/^(?:(?:my|our|the|a|an|for|to|i pay|we pay|i'm paying|we're paying)\b ?)+/i, "").replace(/(?:,? (?:is|are|costs?(?: me| us)?|for|of|at|and|bill|payment|every|each|on|it's|that's))+$/i, "").replace(/^['"“]|['"”]$/g, "").trim();
-  return !name || AIMLESS.test(name) || name.includes(",") || name.length > NAME_MOST || name.split(" ").length > 5 || TALK.test(name) || /\d{3}|[$€£]/.test(name) ? "" : cleanName(/^electric$/i.test(name) ? "Electricity" : name);
+  return !name || AIMLESS.test(name) || name.includes(",") || name.length > NAME_MOST || name.split(" ").length > 7 || TALK.test(name) || /\d{3}|[$€£]/.test(name) ? "" : cleanName(/^electric$/i.test(name) ? "Electricity" : name.replace(WRITE, word => WRITTEN.get(word.toLowerCase())));
 }
 const NAME_MOST = 40;
 export const KNOWN = /\b(?:netflix|hulu|disney|spotify|apple (?:music|tv|one)|icloud|youtube|amazon prime|prime(?: video)?|hbo|max|paramount|peacock|audible|kindle unlimited|xbox|game ?pass|playstation|nintendo|dropbox|google one|adobe|canva|office 365|microsoft 365|patreon|crunchyroll|dazn|gym|chatgpt|duolingo|tinder|costco|new york times|times|magazine)\b/i;
@@ -156,15 +159,23 @@ export function tellers(bills, { words = text => text, listed = names => names.j
   const often = bill => { const said = words(EVERY_WORDS[bill.every]); return said[0].toLocaleLowerCase(locale) + said.slice(1); };
   // Said and translated in one piece, so a long list ends with how many more there are.
   const some = rows => { const shown = []; for (const row of rows) if (shown.join("; ").length + row.length < 210) shown.push(row); else break; const more = rows.length - shown.length; return [...shown, ...(more ? [words(more === 1 ? "1 more bill" : `${more} more bills`)] : [])].join("; "); };
+  /** Up to four stand in the sentence; more are a list, one under the other. */
+  const all = (head, rows) => (rows.length < 5 ? `${head} ${rows.join("; ")}.` : `${head}\n\n${rows.map(row => `- ${row}`).join("\n")}`);
   const today = bills.today(), price = (cents, money) => priceText(cents, money, locale), sum = sums => sumText(sums, locale), cost = bill => price(bill.cents, bill.money), far = day => dateOf(day).getFullYear() !== dateOf(today).getFullYear() && day - today > 60;
   const date = day => dateOf(day).toLocaleDateString(locale, { month: "long", day: "numeric", ...(far(day) && { year: "numeric" }) }), which = ids => ({ open: true, text: `Which one do you mean: ${listed(ids.map(id => bills.find(id).name))}?` });
   const totals = list => [sum(addUp(list.map(bill => ({ money: bill.money, cents: aMonth(bill) })))), sum(addUp(list.map(bill => ({ money: bill.money, cents: aYear(bill) }))))];
-  return { often, some, price, sum, cost, date, which, totals };
+  return { often, some, all, price, sum, cost, date, which, totals };
+}
+
+/** What is to be paid between two moments, for "what's due this week": { at, name, cost, late }. What pays itself is not waiting. */
+export function billsDue(bills, { from, to }, now, locale = "en-US") {
+  if (!bills?.list.length) return []; const today = dayNumber(now), first = Math.max(today, dayNumber(from)), last = dayNumber(new Date(+to - 1)); if (last < today) return [];
+  return bills.between(first, last, { late: first === today }).filter(({ paid, bill }) => !paid && !bill.auto).map(({ bill, day, late }) => ({ at: new Date(dateOf(late ? today : day).setHours(0, 0, 0, 0)), name: bill.name, cost: priceText(bill.cents, bill.money, locale), late: !!late }));
 }
 
 /** Does what was said. @param words turns a text into the owner's language  @returns {{text, open, form, id, ahead}} `form` is what to fill the page's form with */
 export function answerBill(wish, bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
-  const { often, some, price, sum, cost, date, which, totals } = tellers(bills, { words, listed, locale }), today = bills.today();
+  const { often, all: every, price, sum, cost, date, which, totals } = tellers(bills, { words, listed, locale }), today = bills.today();
   if (wish.do === "add") {
     const { name, cents, first, auto } = wish, there = bills.list.find(bill => bill.name.toLocaleLowerCase() === name.toLocaleLowerCase()); if (there) return { open: true, form: { ...there, ...(cents && { cents, money: wish.money }), ...(first && { first }), ...(wish.every && { every: wish.every }) }, text: `${there.name} is one of your bills already.` };
     if (bills.full) return { open: true, text: `${MOST} bills fit here. Delete one first.` };
@@ -178,8 +189,8 @@ export function answerBill(wish, bills, { words = text => text, listed = names =
   if (wish.do === "sum") {
     const list = wish.subs ? bills.list.filter(({ auto }) => auto) : bills.list; if (!list.length) return { open: true, text: "None of your bills pays itself." };
     const [month, year] = totals(list), rows = [...list].sort((a, b) => aYear(b) - aYear(a));
-    const all = some(rows.map(bill => `${bill.name}, ${cost(bill)}, ${often(bill)}`)), top = rows.slice(0, 3).map(bill => `${bill.name} (${price(aMonth(bill), bill.money)})`);
-    return { open: false, text: `${wish.subs ? "Your subscriptions come to" : "Your bills come to"} ${month} a month, ${year} a year. ${wish.list || rows.length < 4 ? `They are: ${all}.` : `The largest, counted by the month: ${listed(top)}.`}` };
+    const all = rows.map(bill => `${bill.name}, ${cost(bill)}, ${often(bill)}`), top = rows.slice(0, 3).map(bill => `${bill.name} (${price(aMonth(bill), bill.money)})`);
+    return { open: false, text: `${wish.subs ? "Your subscriptions come to" : "Your bills come to"} ${month} a month, ${year} a year. ${wish.list || rows.length < 4 ? rows.length < 5 ? every("They are:", all) : every("", all) : `The largest, counted by the month: ${listed(top)}.`}` };
   }
   if (wish.do === "none" && wish.household) return { open: false, text: `${wish.name} is not in your bills yet. Say the price and the day, such as “${wish.name.toLowerCase()} 50 dollars on the 1st”, and I keep it there.` };
   if (wish.do === "none") return { open: false, text: `I have no bill written down with this name: ${wish.name}.` };
@@ -187,8 +198,8 @@ export function answerBill(wish, bills, { words = text => text, listed = names =
   if (wish.do === "due") {
     const { span } = wish, week = today - (dateOf(today).getDay() + 6) % 7, month = bills.month(span === "nextmonth" ? 1 : 0), [from, to] = { today: [today, today], tomorrow: [today + 1, today + 1], week: [today, week + 6], nextweek: [week + 7, week + 13], month: [today, month.to], nextmonth: [month.from, month.to], soon: [today, today + 30] }[span];
     const rows = bills.between(from, to, { late: from === today }).filter(({ paid }) => !paid); if (!rows.length) return { open: false, text: { today: "Nothing is due today.", tomorrow: "Nothing is due tomorrow.", week: "Nothing more is due this week.", nextweek: "Nothing is due next week.", month: "Nothing more is due this month.", nextmonth: "Nothing is due next month.", soon: "Nothing is due in the next 30 days." }[span] };
-    const shown = some(rows.map(({ bill, day, late }) => `${bill.name}, ${cost(bill)}, ${late ? words("late") : date(day)}`));
-    return { open: false, text: `${{ today: "Due today", tomorrow: "Due tomorrow", week: "Still to pay this week", nextweek: "Due next week", month: "Still to pay this month", nextmonth: "Due next month", soon: "Due in the next 30 days" }[span]}, ${sum(addUp(rows))}: ${shown}.` };
+    const shown = rows.map(({ bill, day, late }) => `${bill.name}, ${cost(bill)}, ${late ? words("late") : date(day)}`);
+    return { open: false, text: every(`${{ today: "Due today", tomorrow: "Due tomorrow", week: "Still to pay this week", nextweek: "Due next week", month: "Still to pay this month", nextmonth: "Due next month", soon: "Due in the next 30 days" }[span]}, ${sum(addUp(rows))}:`, shown) };
   }
   if (wish.ids.length > 1) return which(wish.ids);
   const bill = bills.find(wish.ids[0]), { name } = bill, day = bills.current(bill), left = day - today;

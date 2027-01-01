@@ -28,6 +28,18 @@ export const CLAUSES = Object.freeze([
 const plain = text => String(text ?? "").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\r/g, "").replace(/([a-z,;])\n(?=[a-z])/g, "$1 ").replace(/-\n(?=[a-z])/g, "");
 /** Sentences, or lines, as they stand. */
 const pieces = text => plain(text).split(/\n+/).flatMap(part => part.replace(/\s+/g, " ").trim().match(/.{1,900}?(?:(?<!\b(?:No|Inc|Co|St|Mr|Ms|Mrs|Dr|vs?|Sec|Art|\d))[.;](?=\s|$)|$)/g) ?? []).map(part => part.trim()).filter(part => part.length > 2);
+/** The words around a place in a sentence, whole words only, with … where something was left off. */
+function around(text, from, to) {
+  const start = from <= 60 ? 0 : text.indexOf(" ", from - 61) + 1, cut = to + 60 >= text.length ? -1 : text.lastIndexOf(" ", to + 60), end = cut < to ? text.length : cut;
+  return `${start ? "… " : ""}${text.slice(start, end).trim()}${end < text.length ? " …" : ""}`;
+}
+/** A line of a contract in pieces, [words, whether these are the ones that matter], so that the page can mark them. */
+export function marksOf(text, words) {
+  const out = []; let at = 0;
+  for (const hit of text.matchAll(new RegExp(words.source, "gi"))) { if (!hit[0]) continue; if (hit.index > at) out.push([text.slice(at, hit.index), false]); out.push([hit[0], true]); at = hit.index + hit[0].length; }
+  if (at < text.length) out.push([text.slice(at), false]);
+  return out;
+}
 export const isContract = text => String(text ?? "").trim().length >= 200;
 /** What stands out in a contract: {found: [{clause, quotes}], money, dates, missing, blanks}. */
 export function readContract(text) {
@@ -38,7 +50,7 @@ export function readContract(text) {
     if (quotes.length) found.push({ clause: one, quotes });
   }
   found.sort((a, b) => b.clause.level - a.clause.level);
-  const near = pattern => { const seen = new Set(); return all.flatMap(part => [...part.matchAll(pattern)].map(hit => ({ value: hit[0].trim(), words: part.slice(Math.max(0, hit.index - 60), hit.index + hit[0].length + 60).trim() }))).filter(one => !seen.has(one.value) && seen.add(one.value)).slice(0, 10); };
+  const near = pattern => { const seen = new Set(); return all.flatMap(part => [...part.matchAll(pattern)].map(hit => ({ value: hit[0].trim(), words: around(part, hit.index, hit.index + hit[0].length) }))).filter(one => !seen.has(one.value) && seen.add(one.value)).slice(0, 10); };
   const whole = plain(text);
   return { found, money: near(/(?:\$\s?\d[\d,]*(?:\.\d\d)?|\b\d[\d,]*(?:\.\d\d)? (?:US )?dollars)(?: (?:per|a|each) \w+)?/gi), dates: near(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},? \d{4}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g),
     blanks: (whole.match(/_{4,}|\[(?:\s*|[A-Z][A-Za-z ]{2,30})\]/g) ?? []).length,
@@ -79,9 +91,23 @@ export const LETTERS = Object.freeze([
 ]);
 export const letterOf = id => LETTERS.find(one => one.id === id) ?? LETTERS.at(-1);
 /** The letter as text. What is still empty shows as a blank to fill. */
+const place = text => text.startsWith("[") ? text : text.split(/\s*(?:\n|,)\s*/).reduce((out, part, at, all) => at && /^[A-Z]{2}\b/.test(part) ? [...out.slice(0, -1), `${out.at(-1)}, ${part}`] : [...out, part], []).join("\n");
+const nameIn = me => me.split(/\n|,/)[0].trim();
 export function writeLetter(kind, values, day) {
   const v = Object.fromEntries(kind.fields.map(one => [one.id, String(values?.[one.id] ?? "").replace(/[ \t]+/g, " ").trim().slice(0, one.long ? 1500 : 200) || `[${one.label}]`]));
-  const place = text => text.startsWith("[") ? text : text.split(/\s*(?:\n|,)\s*/).reduce((out, part, at, all) => at && /^[A-Z]{2}\b/.test(part) ? [...out.slice(0, -1), `${out.at(-1)}, ${part}`] : [...out, part], []).join("\n");
-  const name = v.me.startsWith("[") ? "[Your name]" : v.me.split(/\n|,/)[0].trim();
+  const name = v.me.startsWith("[") ? "[Your name]" : nameIn(v.me);
   return `${place(v.me)}\n\n${day}\n\n${place(v.them)}\n\nSubject: ${kind.subject(v)}\n\nTo whom it may concern,\n\n${kind.body(v).map(part => /[.!?:\]]$/.test(part) ? part : `${part}.`).join("\n\n")}\n\nSincerely,\n\n${name}`;
+}
+/** The letter in pieces, [words, id of the fact that is still missing there, or ""]. */
+export function gapsOf(kind, text) {
+  const names = new Map([...kind.fields.map(one => [`[${one.label}]`, one.id]), ["[Your name]", "me"]]), out = []; let at = 0;
+  for (const hit of text.matchAll(/\[[^\]\n]+\]/g)) { const id = names.get(hit[0]); if (!id) continue; if (hit.index > at) out.push([text.slice(at, hit.index), ""]); out.push([hit[0], id]); at = hit.index + hit[0].length; }
+  if (at < text.length) out.push([text.slice(at), ""]);
+  return out;
+}
+/** Puts a late fact into a letter its owner has already changed by hand: only where its gap still stands. */
+export function fillGap(field, text, value) {
+  const said = value.trim(); if (!said) return text;
+  const filled = text.split(`[${field.label}]`).join(["me", "them"].includes(field.id) ? place(said) : said);
+  return field.id === "me" ? filled.split("[Your name]").join(nameIn(said)) : filled;
 }

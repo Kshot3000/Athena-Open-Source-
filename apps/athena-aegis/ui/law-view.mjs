@@ -8,7 +8,7 @@
 import { NARROW } from "./view-frame.mjs";
 import { AMENDMENTS, CASES, STATES, TOPICS } from "./law-guide.mjs";
 import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, fits, gaveUp, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
-import { LETTERS, contractPrompt, contractSummary, isContract, letterOf, readContract, readContractReply, writeLetter } from "./law-papers.mjs";
+import { LETTERS, contractPrompt, contractSummary, fillGap, gapsOf, isContract, letterOf, marksOf, readContract, readContractReply, writeLetter } from "./law-papers.mjs";
 import { planNow } from "./now-view.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
@@ -25,7 +25,11 @@ export function createLaw(root, host) {
   const plain = node => { node.translate = false; return node; };
   const list = (items, tag = "ul") => { const node = make(tag, "law-points"); node.append(...items.map(text => make("li", "", text))); return node; };
   const card = (title, ...inside) => { const node = make("section", "law-card"); if (title) node.append(make("h3", "", title)); node.append(...inside.filter(Boolean)); return node; };
+  /** What she says herself stands on a card of her own, apart from the law's and the contract's words. */
+  const hers = (title, ...inside) => { const node = card(title, ...inside); node.classList.add("law-hers"); return node; };
+  const marked = (node, pieces) => { node.append(...pieces.map(([text, on]) => on ? make("mark", "", text) : text)); return node; };
   const row = (...inside) => { const node = make("div", "law-row"); node.append(...inside.filter(Boolean)); return node; };
+  const ASK = "Can my landlord keep my deposit?";
   let state = load(), run = 0, back = [], here = null, pending = null, keyed = false, contract = { text: "", name: "" }, letter = { id: "", values: {} };
 
   function load() { try { const raw = JSON.parse(host.storage()?.getItem(LAW_KEY)); return STATES.includes(raw?.state) ? raw.state : ""; } catch { return ""; } }
@@ -44,7 +48,7 @@ export function createLaw(root, host) {
   function show() {
     const mine = ++run; host.stopAsking(mine); host.hush(); pending = null; ui.consent.hidden = true; say("");
     root.dataset.page = here.name; ui.body.setAttribute("aria-label", here.title); ui.back.hidden = !back.length;
-    ui.body.replaceChildren(); const page = here.name === "home" ? null : make("article", "law-page");
+    ui.input.placeholder = ASK; ui.body.replaceChildren(); const page = here.name === "home" ? null : make("article", "law-page");
     if (page) ui.body.append(page); here.draw(page, () => mine === run && root.open);
     if (here.name !== "home") seatForm(ui.form, ui.bar);
     ui.title.after(ui.back); ui.body.scrollTop = 0;
@@ -76,6 +80,7 @@ export function createLaw(root, host) {
       return read(await get("volume", at, text => fileOf(text, found)));
     }
   }
+  const sheet = (...inside) => { const node = card(...inside); node.classList.add("law-sheet"); return node; };
   const stands = one => one.now ? (() => { const node = make("p", "law-stands", one.now); return node; })() : null;
   function words(parts) { const node = plain(make("div", "law-words")); node.append(...parts.map(text => make("p", "", text))); return node; }
 
@@ -94,9 +99,9 @@ export function createLaw(root, host) {
             if (!still()) return; explain.disabled = false;
             if (reply === null) return told.replaceChildren(make("p", "law-wait", "Her brain is not loaded yet. Try again in a moment."));
             const safe = keepSourced(reply, sourcesFor(null, [got], []), got.paragraphs.join("\n"));
-            explain.hidden = true; told.replaceChildren(card("In plain words", ...inWords(safe.text), aloud(safe.text)));
+            explain.hidden = true; told.replaceChildren(hers("In plain words", ...inWords(safe.text), aloud(safe.text)));
           }
-          page.replaceChildren(make("h2", "law-name", got.heading), plain(make("p", "law-cite", `${written(got)} · ${got.source}`)), row(explain, at()), told, card("The law itself", words(got.paragraphs)));
+          page.replaceChildren(plain(make("h2", "law-name", got.heading)), plain(make("p", "law-cite", `${written(got)} · ${got.source}`)), row(explain, at()), told, sheet("The law itself", words(got.paragraphs)));
         } catch (error) { if (still()) page.replaceChildren(make("h2", "law-name", written(law)), make("p", "law-wait", reasonOf(error)), row(button("Try again", () => show()), at())); }
       };
       if (law.kind === "right") void load(); else allowed("", load, () => { wait.remove(); page.append(row(at())); });
@@ -119,11 +124,11 @@ export function createLaw(root, host) {
             const parts = reply === null ? null : readCaseReply(keepSourced(reply, sourcesFor(null, [], [got]), got.parts.flatMap(part => part.paragraphs).join("\n")).text);
             if (!parts) return told.replaceChildren(make("p", "law-wait", reply === null ? "Her brain is not loaded yet. Try again in a moment." : "She could not put this one in plain words. Press the button to try once more."));
             const facts = make("dl", "law-parts"); for (const part of parts) facts.append(make("dt", "", part.label), make("dd", "", part.words));
-            explain.hidden = true; told.replaceChildren(card("In plain words", facts, aloud(parts.map(part => `${part.label}. ${part.words}`).join(" ")), make("p", "law-note", got.parts[0].kind === "summary" ? "She read the summary that the Court's reporter wrote. Her words can miss something, so the full opinion is below." : "She read the start and the end of the court's opinion. Her words can miss something, so the full opinion is below.")));
+            explain.hidden = true; told.replaceChildren(hers("In plain words", facts, aloud(parts.map(part => `${part.label}. ${part.words}`).join(" ")), make("p", "law-note", got.parts[0].kind === "summary" ? "She read the summary that the Court's reporter wrote. Her words can miss something, so the full opinion is below." : "She read the start and the end of the court's opinion. Her words can miss something, so the full opinion is below.")));
             done?.(`**${got.name}** (${got.cite}, ${got.year})\n\n${parts.map(part => `**${part.label}:** ${part.words}`).join("\n\n")}${got.now ? `\n\n${got.now}` : ""}\n\n[Read the case](${got.url})`); done = null;
           }
           page.replaceChildren(...[plain(make("h2", "law-name", got.name)), plain(make("p", "law-cite", [got.cite, got.court, got.year].filter(Boolean).join(" · "))), got.line ? make("p", "law-lead", got.line) : null, stands(got) ?? make("p", "law-note", "Later cases can change or undo a ruling. Before you rely on it, check at the source whether it still stands."), row(explain, at()), told].filter(Boolean));
-          for (const part of got.parts) { const more = make("details", "law-card law-opinion"), head = make("summary", "", part.title); if (part.by) head.append(plain(make("small", "", part.by))); more.append(head, words(part.paragraphs)); more.open = part === got.parts[0]; page.append(more); }
+          for (const part of got.parts) { const more = make("details", "law-card law-sheet law-opinion"), head = make("summary", "", part.title); if (part.by) head.append(plain(make("small", "", part.by))); more.append(head, words(part.paragraphs)); more.open = part === got.parts[0]; page.append(more); }
           page.append(make("p", "law-note", `From ${got.source}.`)); if (done) void tell();
         } catch (error) { if (!still()) return; wait.textContent = `${reasonOf(error)} You can still read it at the source.`; page.append(row(button("Try again", () => show()), at())); }
       };
@@ -151,7 +156,7 @@ export function createLaw(root, host) {
     return out;
   }
   function openSource(one) { if (one.kind === "law") openLaw(one.item.kind === "right" ? `const ${one.item.number}` : one.item.id); else if (one.kind === "case") openCase(one.item); else host.page(one.url, one.title); }
-  const sourceRow = one => { const node = button("", () => openSource(one), "law-source"); if (one.number) node.append(plain(make("b", "", String(one.number)))); const text = make("span"); text.append(plain(make("strong", "", one.kind === "page" ? one.title : one.name)), plain(make("small", "", one.kind === "page" ? one.name : one.title))); if (one.kind === "case" && one.words) text.append(make("small", "law-line", one.words)); node.append(text); return node; };
+  const sourceRow = one => { const node = button("", () => openSource(one), "law-source"); if (one.number) node.append(plain(make("b", "", String(one.number)))); else if (one.year) node.append(plain(make("b", "law-year", String(one.year)))); const text = make("span"); text.append(plain(make("strong", "", one.kind === "page" ? one.title : one.name)), plain(make("small", "", one.kind === "page" ? one.name : one.title))); if (one.kind === "case" && one.words) text.append(make("small", "law-line", one.words)); node.append(text); return node; };
 
   // ---- A question ----
   async function statePages(topic, question) {
@@ -165,16 +170,18 @@ export function createLaw(root, host) {
     const want = new Set((about.toLowerCase().match(/[a-z]{4,}/g) ?? []).map(one => one.replace(/s$/, ""))), parts = text.split(/\n+/).map(one => one.trim()).filter(one => one.length > 60);
     return parts.map((part, at) => [at, part, (part.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter(one => want.has(one.replace(/s$/, ""))).length / Math.sqrt(part.length)]).sort((a, b) => b[2] - a[2]).slice(0, 3).sort((a, b) => a[0] - b[0]).map(one => one[1]).join(" ").slice(0, 1200);
   }
+  /** What to know on the left and where to go from there on the right; under each other where there is no room. */
+  function sides(page, title) { const main = make("div", "law-main"), side = make("div", "law-side"); page.append(make("h2", "law-name", title), main, side); return [main, side]; }
   function answer(question, done) {
     const named = stateIn(question); if (named) { state = named; keep(); fillStates(); }
     const topic = topicOf(question);
     go("answer", topic?.title ?? "Your question", (page, still) => {
-      const told = card("In short", make("p", "law-wait", "She is looking it up…")), from = card("Where it is written"), shown = make("div", "law-list"); from.append(shown); from.hidden = true;
-      page.append(make("h2", "law-name", question), told);
-      if (topic) page.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state), state ? null : make("p", "law-note", "Choose your state at the top, and she looks for its own rules too.")));
-      page.append(from);
-      if (topic?.letters.length) page.append(card("A letter for this", row(...topic.letters.map(id => button(letterOf(id).title, () => openLetter(id))))));
-      page.append(helpCard());
+      const told = hers("In short", make("p", "law-wait", "She is looking it up…")), from = card("Where it is written"), shown = make("div", "law-list"); from.append(shown); from.hidden = true;
+      const [main, side] = sides(page, question); main.append(told);
+      if (topic) main.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state), state ? null : make("p", "law-note", "Choose your state at the top, and she looks for its own rules too.")));
+      side.append(from);
+      if (topic?.letters.length) side.append(card("A letter for this", row(...topic.letters.map(id => button(letterOf(id).title, () => openLetter(id))))));
+      side.append(helpCard());
       let sources = [];
       const finish = async note => {
         if (!still()) return; if (sources.length) { shown.replaceChildren(...sources.map(sourceRow)); from.hidden = false; }
@@ -209,9 +216,9 @@ export function createLaw(root, host) {
   async function findCases(words) { if (keyed) { try { return await get("courts", words, parseCourts); } catch (error) { if (reasonOf(error) === "NO_KEY") keyed = false; else say(reasonOf(error)); } } return get("supreme", words, parseSupreme); }
   function cases(about = "", done) {
     go("cases", "Court cases", (page, still) => {
-      const shown = make("div", "law-list"), note = make("p", "law-wait");
+      const shown = make("div", "law-list law-pairs"), note = make("p", "law-wait"); ui.input.placeholder = "A subject, a name or a citation";
       page.append(make("h2", "law-name", about ? `Cases about ${about}` : "Court cases"), note, shown);
-      const asRow = one => sourceRow({ kind: "case", name: one.name, title: [one.cite, one.court, one.year].filter(Boolean).join(" · "), words: `${one.line || one.about || ""}${one.now ? ` ${one.now}` : ""}`, item: one, url: one.url });
+      const asRow = one => sourceRow({ kind: "case", name: one.name, year: one.year, title: [one.cite, one.court].filter(Boolean).join(" · "), words: `${one.line || one.about || ""}${one.now ? ` ${one.now}` : ""}`, item: one, url: one.url });
       if (!about) { note.textContent = "Type a subject, a name or a citation at the top, or open one that changed the country."; shown.append(...CASES.filter(one => ["Miranda v. Arizona", "Brown v. Board of Education", "Gideon v. Wainwright", "Riley v. California", "Tinker v. Des Moines", "Marbury v. Madison", "Loving v. Virginia", "New York Times v. Sullivan"].includes(one.name)).map(one => asRow(withKnown({ ...caseCite(one.cite), name: one.name, year: one.year, court: "U.S. Supreme Court", url: placeOf(caseCite(one.cite)) })))); }
       else {
         note.textContent = "She is looking. The Library of Congress can take half a minute."; const words = searchWords(about, null) || about.slice(0, 80);
@@ -242,15 +249,18 @@ export function createLaw(root, host) {
   // ---- A contract ----
   function openContract() {
     go("contract", "Check a contract", page => {
-      const box = make("textarea", "law-paper"), out = make("div", "law-found"); box.rows = 9; box.value = contract.text; box.maxLength = 400_000; box.placeholder = "Paste the contract here"; box.setAttribute("aria-label", "Text of the contract"); box.spellcheck = false; plain(box);
-      const check = () => { contract.text = box.value; if (!isContract(box.value)) { out.replaceChildren(make("p", "law-wait", "Paste the whole contract, or choose its file.")); return; } drawFound(out); };
-      page.append(make("h2", "law-name", "Check a contract"), make("p", "law-lead", "She looks for the parts that cost people money or rights, and shows them in the contract's own words. It stays on this device."), box, row(button("Check it", check, "law-gold"), button("Choose a file", () => ui.file.click()), button("Clear", () => { contract = { text: "", name: "" }; box.value = ""; out.replaceChildren(); })), out);
-      if (isContract(contract.text)) drawFound(out);
+      const box = make("textarea", "law-paper law-sheet"), out = make("div", "law-found"); box.value = contract.text; box.maxLength = 400_000; box.placeholder = "Paste the contract here"; box.setAttribute("aria-label", "Text of the contract"); box.spellcheck = false; plain(box);
+      const check = () => { contract.text = box.value; if (!isContract(box.value)) { out.replaceChildren(make("p", "law-wait", "Paste the whole contract, or choose its file.")); return; } read(); };
+      // Once it is read, what she found comes first and the text takes less room.
+      const read = () => { box.rows = 4; drawFound(out); }; box.rows = 9;
+      page.append(make("h2", "law-name", "Check a contract"), make("p", "law-lead", "She looks for the parts that cost people money or rights, and shows them in the contract's own words. It stays on this device."), box, row(button("Check it", check, "law-gold"), button("Choose a file", () => ui.file.click()), button("Clear", () => { contract = { text: "", name: "" }; box.value = ""; box.rows = 9; out.replaceChildren(); })), out);
+      if (isContract(contract.text)) read();
     });
   }
   function drawFound(out) {
     const got = readContract(contract.text), facts = [...got.money, ...got.dates];
-    const parts = got.found.map(({ clause, quotes }) => { const node = card(clause.title, make("p", "", clause.means), ...quotes.map(text => plain(make("blockquote", "", text))), make("p", "law-ask", `Ask: ${clause.ask}`)); node.dataset.level = clause.level; return node; });
+    const parts = got.found.map(({ clause, quotes }) => { const node = card(clause.title, make("p", "", clause.means), ...quotes.map(text => plain(marked(make("blockquote"), marksOf(text, clause.words)))), make("p", "law-ask", `Ask: ${clause.ask}`)); node.dataset.level = clause.level; return node; });
+    const group = (level, title) => { const mine = parts.filter((_, at) => got.found[at].clause.level === level), pairs = make("div", "law-pairs"); pairs.append(...mine); return mine.length ? [make("h3", "law-group", title), pairs] : []; };
     const form = make("form", "law-key"), input = make("input"), send = make("button", "", "Ask"), said = make("div", "law-told"); input.required = true; input.maxLength = 300; input.placeholder = "Can I leave early?"; input.setAttribute("aria-label", "Ask about this contract"); send.type = "submit"; form.append(input, send);
     form.addEventListener("submit", async event => {
       event.preventDefault(); const mine = run, still = () => mine === run && root.open; send.disabled = true; said.replaceChildren(make("p", "law-wait", "She is reading it…"));
@@ -259,7 +269,7 @@ export function createLaw(root, host) {
       const read = readContractReply(keepSourced(reply, [{ kind: "law", number: 0, words: contract.text, item: { id: "" } }]).text, contract.text);
       said.replaceChildren(...[make("p", "", read.words), read.quote ? plain(make("blockquote", "", read.quote)) : make("p", "law-note", "She named no line of the contract for this, so check it yourself.")]);
     });
-    out.replaceChildren(card("What stands out", make("p", "", contractSummary(got))), ...parts, ...(facts.length ? [card("Amounts and dates in it", (() => { const node = make("dl", "law-facts"); for (const one of facts) node.append(plain(make("dt", "", one.value)), plain(make("dd", "", `… ${one.words} …`))); return node; })())] : []), card("Ask about this contract", form, said), make("p", "law-note", "This finds common clauses by their words. It can miss one, and it does not say whether a clause is valid in your state."));
+    out.replaceChildren(hers("What stands out", make("p", "", contractSummary(got))), ...group(2, "Worth a question before you sign"), ...group(1, "Good to know"), ...(facts.length ? [card("Amounts and dates in it", (() => { const node = make("dl", "law-facts"); for (const one of facts) node.append(plain(make("dt", "", one.value)), plain(make("dd", "", one.words))); return node; })())] : []), card("Ask about this contract", form, said), make("p", "law-note", "This finds common clauses by their words. It can miss one, and it does not say whether a clause is valid in your state."));
   }
   /** Of a long contract, the pieces that share the most words with the question, in order. */
   function passageOf(text, question) {
@@ -277,16 +287,22 @@ export function createLaw(root, host) {
   function openLetter(id = "") {
     go("letter", "Letters", page => {
       letter.id = id;
-      if (!id) { page.append(make("h2", "law-name", "Write a letter"), make("p", "law-lead", "A clear letter settles many things before a court does. Pick one and fill in your facts."), (() => { const node = make("div", "law-list"); node.append(...LETTERS.map(one => { const pick = button("", () => openLetter(one.id), "law-source"), text = make("span"); text.append(make("strong", "", one.title), make("small", "", one.line)); pick.append(text); return pick; })); return node; })()); return; }
-      const kind = letterOf(id), form = make("div", "law-fields"), paper = make("textarea", "law-paper law-letter"); paper.rows = 24; paper.setAttribute("aria-label", "The letter"); plain(paper);
+      if (!id) { page.append(make("h2", "law-name", "Write a letter"), make("p", "law-lead", "A clear letter settles many things before a court does. Pick one and fill in your facts."), (() => { const node = make("div", "law-list law-pairs"); node.append(...LETTERS.map(one => { const pick = button("", () => openLetter(one.id), "law-source"), text = make("span"); text.append(make("strong", "", one.title), make("small", "", one.line)); pick.append(text); return pick; })); return node; })()); return; }
+      const kind = letterOf(id), form = make("div", "law-fields"), paper = make("textarea", "law-letter"), under = plain(make("div", "law-under")), sheetOf = make("div", "law-sheet law-letter-sheet"); paper.spellcheck = false; under.setAttribute("aria-hidden", "true"); sheetOf.append(under, paper); paper.setAttribute("aria-label", "The letter"); plain(paper);
       const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(host.now()); let own = false;
-      const fill = () => { if (!own) paper.value = writeLetter(kind, letter.values, day); };
-      for (const field of kind.fields) { const label = make("label", "", field.label), input = make(field.long ? "textarea" : "input"); if (field.long) input.rows = 3; input.maxLength = field.long ? 1500 : 200; input.placeholder = field.hint; input.value = letter.values[field.id] ?? ""; input.addEventListener("input", () => { letter.values[field.id] = input.value; fill(); }); label.append(input); form.append(label); }
-      paper.addEventListener("input", () => { own = true; }); fill();
+      // A textarea cannot mark words, so the same text lies under it, line for line, with its gaps in gold. It also gives the sheet its height.
+      const light = (at = "") => { under.replaceChildren(...gapsOf(kind, paper.value).map(([text, id]) => { if (!id) return text; const gap = make("mark", "", text); gap.dataset.at = id === at ? "true" : "false"; return gap; }), "\n"); };
+      const fill = at => { if (!own) paper.value = writeLetter(kind, letter.values, day); light(at); };
+      for (const field of kind.fields) { const label = make("label"), input = make(field.long ? "textarea" : "input"); if (field.long) input.rows = 3; input.maxLength = field.long ? 1500 : 200; input.placeholder = field.hint; input.value = letter.values[field.id] ?? ""; const tell = () => { label.dataset.done = input.value.trim() ? "true" : "false"; }; tell();
+        input.addEventListener("input", () => { letter.values[field.id] = input.value; tell(); fill(field.id); }); input.addEventListener("focus", () => light(field.id)); input.addEventListener("blur", () => light());
+        input.addEventListener("change", () => { if (own) { paper.value = fillGap(field, paper.value, input.value); light(); } });
+        label.append(plain(make("span", "", field.label)), input); form.append(label); }
+      paper.addEventListener("input", () => { own = true; light(); }); fill();
       const save = button("Save as Word", async () => { save.disabled = true; try { const name = await host.saveWord(kind.title, paper.value); say(name ? `Saved ${name}.` : "Not saved."); } catch (error) { say(`The file could not be saved. ${reasonOf(error)}`, "error"); } save.disabled = false; }, "law-gold");
-      const side = make("div", "law-sides"); side.append(form, paper);
-      page.append(make("h2", "law-name", kind.title), make("p", "law-lead", "Fill in your facts. You can change any word of the letter itself."), side, row(save, button("Copy", async () => { await host.copy(paper.value); say("Copied."); })),
-        ...(kind.cites.length ? [card("The law behind it", row(...kind.cites.map(one => button(written(lawCite(one)), () => openLaw(one)))))] : []), make("p", "law-note", "Send it so that you can prove it arrived, such as by certified mail, and keep a copy. Signing is up to you: she sends nothing."));
+      const side = make("div", "law-sides"), after = make("div", "law-after");
+      after.append(row(save, button("Copy", async () => { await host.copy(paper.value); say("Copied."); })), make("p", "law-note", "Send it so that you can prove it arrived, such as by certified mail, and keep a copy. Signing is up to you: she sends nothing."),
+        ...(kind.cites.length ? [card("The law behind it", row(...kind.cites.map(one => button(written(lawCite(one)), () => openLaw(one)))))] : [])); side.append(form, sheetOf, after);
+      page.append(make("h2", "law-name", kind.title), make("p", "law-lead", "Fill in your facts. What is still missing is gold in the letter, and you can change any word of it."), side);
     });
   }
 
@@ -303,10 +319,10 @@ export function createLaw(root, host) {
   }
   function topicPage(topic) {
     go("answer", topic.title, page => {
-      page.append(make("h2", "law-name", topic.title), card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state)));
+      const [main, side] = sides(page, topic.title); main.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state)));
       const laws = topic.laws.map(lawCite), known = topic.cases.map(caseNamed).map(one => withKnown({ ...caseCite(one.cite), name: one.name, year: one.year, court: "U.S. Supreme Court", url: placeOf(caseCite(one.cite)) }));
-      const from = sourcesFor(topic, laws, known).map(one => ({ ...one, number: 0 })); if (from.length) { const shown = make("div", "law-list"); shown.append(...from.map(sourceRow)); page.append(card("Where it is written", shown)); }
-      if (topic.letters.length) page.append(card("A letter for this", row(...topic.letters.map(id => button(letterOf(id).title, () => openLetter(id)))))); page.append(helpCard());
+      const from = sourcesFor(topic, laws, known).map(one => ({ ...one, number: 0 })); if (from.length) { const shown = make("div", "law-list"); shown.append(...from.map(sourceRow)); side.append(card("Where it is written", shown)); }
+      if (topic.letters.length) side.append(card("A letter for this", row(...topic.letters.map(id => button(letterOf(id).title, () => openLetter(id)))))); side.append(helpCard());
     });
   }
   function fillStates() { ui.state.value = state; }
@@ -335,7 +351,9 @@ export function createLaw(root, host) {
     if (screenInput(typed).length) return say("Aegis stopped those words. They look like a password or key.", "error");
     ui.input.value = ""; const request = parseLawRequest(typed);
     if (request?.do === "case") { const found = caseCite(request.cite), known = CASES.find(one => one.cite === found.cite); openCase(withKnown({ ...found, name: known?.name, year: known?.year, court: found.folder === "us" ? "U.S. Supreme Court" : "", url: placeOf(found) })); }
-    else if (request?.do === "law") openLaw(request.law); else if (request?.do === "cases" || here?.name === "cases") cases(request?.about ?? typed); else if (request?.do === "contract") openContract(); else if (request?.do === "letter") openLetter(request.letter); else answer(typed);
+    else if (request?.do === "law") openLaw(request.law); else if (request?.do === "contract") openContract(); else if (request?.do === "letter") openLetter(request.letter);
+    // On the page of cases a few words are a subject to look for. A whole question is still a question.
+    else if (request?.do === "cases" || here?.name === "cases" && request?.do !== "ask" && !/\?$|^(?:can|could|may|must|do|does|did|is|are|what|when|how|who|why|should|will)\s/i.test(typed)) cases(request?.about ?? typed); else answer(typed);
   });
   ui.agree.addEventListener("click", () => { const task = pending; pending = null; ui.consent.hidden = true; if (task) void task(); });
   ui.back.addEventListener("click", () => { here = back.pop() ?? here; show(); });

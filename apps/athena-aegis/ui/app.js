@@ -232,7 +232,7 @@ import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
 import { answerBill, parseBillRequest } from "./bills-talk.mjs";
-import { unknownBill } from "./bills-source.mjs";
+import { billsDue, unknownBill } from "./bills-source.mjs";
 import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
 import { parsePracticeRequest, practiceAnswer } from "./practice-source.mjs";
 import { parseProgramsRequest, programsAnswer } from "./programs-source.mjs";
@@ -3015,9 +3015,9 @@ function syncReminderNotices(){
   if(!nativeAvailable())return Promise.resolve();
   const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()}).map(one=>/^(?:your (?:.+ )?(?:timer|alarm)|wake up)$/i.test(one.text)?{...one,text:inLanguage(one.text)}:one);
   // One-time reminders always have their place; the soonest of the rest fill
-  // the 32 the native side holds.
+  // the 96 the native side holds.
   if(state.reminderNotices)notices.push(...[...routineNotices(state.routines,new Date()),...(childHere?[]:eventNotices(book.events(),{now:new Date(),lead:book.settings.lead}))]
-    .sort((a,b)=>a.dueMs-b.dueMs).slice(0,32-notices.length));
+    .sort((a,b)=>a.dueMs-b.dueMs).slice(0,Math.max(0,96-notices.length)));
   // The opt-in is recorded natively first: the schedule command alone
   // never turns notices on.
   return setReminderNoticesEnabled(state.reminderNotices)
@@ -4134,7 +4134,7 @@ function syncAddonButtons(){
     if($(addonButton(addon.id)))continue;
     const node=document.createElement("button"),glyph=document.createElement("span");
     node.type="button";node.id=addonButton(addon.id);node.className="ability";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
-    glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
+    glyph.className="oly-sign";glyph.style.setProperty("--icon","url(./assets/signs/addons.webp)");glyph.setAttribute("aria-hidden","true");
     const copy=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("span");
     copy.className="ability-copy";line.className="ability-line";name.textContent=addon.name;line.textContent=addon.about??"";copy.append(name,line);
     node.append(glyph,copy);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
@@ -5858,13 +5858,13 @@ async function calendarReply(request,message){
   if(request.do==="again"){calendarAbout.set(message,request.event.id);return aboutReply([request.event],{tell:request.tell,what:request.event.title},now);}
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
-  if(request.do==="due")return dueReply({rows:dayRows(request.span,now),events:childHere?null:all,todo:lists.open(TODO).map(i=>i.text),span:request.span,now})+missed;
+  if(request.do==="due")return dueReply({rows:dayRows(request.span,now),events:childHere?null:all,bills:childHere?[]:billsDue(bills,request.span,now,LOCALE),todo:lists.open(TODO).map(i=>i.text),span:request.span,now})+missed;
   // FOLLOW-ON-1: one entry alone in her answer is what "it" means next.
   const alone=found=>{const seen=found.filter(e=>e.source==="own"&&!e.every);if(found.length===1&&seen.length)calendarAbout.set(message,seen[0].id);};
   if(request.do==="look"){
     alone(within(all,request.span.from,request.span.to));
     const due=dayRows(request.span,now).slice(0,20).map(r=>`${dueLabel(r.due,now)}, ${r.text}`);
-    return lookReply(all,request.span,now)+(due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
+    return lookReply(all,request.span,now)+(due.length>3?`\n\n**Reminders**\n\n${due.map(each=>`- ${each}`).join("\n")}`:due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
   }
   if(request.do==="free")alone(within(all,request.span.from,request.span.to).filter(e=>!e.allDay&&!e.free));
   if(request.do==="free")return freeReply(all,request.span,now,request.busy)+missed;
@@ -7944,7 +7944,7 @@ const showManual=manualDialog({
 // FIND-1: the rows of Settings, as Find lists them. The page may already be in the owner's language.
 // A card that an add-on or a taught task put there can lack a line or a sign: it is listed with what it has, and one without a name is left out.
 const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:(card.querySelector("b")??card.querySelector("strong"))?.textContent.trim()??"",
-  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-glyph")?.style.getPropertyValue("--icon")||'url("./assets/olympus/app-settings.svg")'})).filter(card=>card.name),
+  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-sign,.oly-glyph")?.style.getPropertyValue("--icon")||'url("./assets/olympus/app-settings.svg")'})).filter(card=>card.name),
   ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:'url("./assets/olympus/app-reasoning.svg")'}))];
 /** A page or window of its own opens. A switch or a choice is only shown: finding it must not change it. */
 function openSetting(id){

@@ -843,6 +843,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Habits ticks a day with a glass marble. Cooking writes what to get ready and each step on a
   recipe card in a `desk` frame (COOK-CARD-1); ink on paper needs its own colors, so the card
   sets `--a-ink` and the others itself.
+- In Law, what is written (a law, an opinion, a contract, a letter) is ink on paper (`law-sheet`),
+  and what she says herself is on blue enamel with her face (`law-hers`), so the two are never
+  taken for each other (LAW-LOOK-1). A field cannot mark words, so the same letter lies under it
+  (`law-under`) with the missing facts in gold: both need the same font, line height and padding.
 - Keep track has a thing for each of its nine kinds (TRACK-3D-1): `track_*` in
   `release/abilities/scenes.py`, drawn with `--clear`, packed by `pack.py` into
   `ui/assets/track`. A new kind needs its thing there. Bars in Keep track and Bills are round
@@ -862,6 +866,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The lock beside a new password grows with it (LOCK-3D-1, `lock_*`): open iron, bronze, blue enamel
   with gold, gold. Its strength is also four marbles and a word, never the color alone. Privacy has a
   shield, with a lock on it while she is offline.
+- Every row of Settings has a small thing of its own (SIGNS-3D-1, `set_*`, packed to `ui/assets/signs`, 128 x 128,
+  all equally heavy to the eye): one or two thick forms in blue and gold, because it is seen as large as a
+  fingertip. In the page it is an `.oly-sign` with the picture in `--icon`; Find takes it from there. The tabs
+  on the left and signs inside sentences stay thin lines (`.oly-glyph`).
 
 ## The first minute (WELCOME-1)
 

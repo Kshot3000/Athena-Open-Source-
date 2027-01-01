@@ -11,7 +11,7 @@ Money, water, weight, blood pressure, blood sugar, medicine, sleep, exercise and
 - "How much did I spend this week?", "What did I spend on food in November?", "And last month?"
 - "Did I buy coffee this week?", "How many times did I buy gas?", "What was my last expense?", and after an answer "average per day" or "compare this week and last week".
 - "What did I do today?" reads back what was written down that day: the journal, sport, spending, sleep, water. "When did I go hiking?" finds the day in the journal. "Is my blood pressure ok?" goes by the last one you logged.
-- "How much weight have I lost this month?", "What's my average blood pressure this week?", "Did I take my pills today?", "What did I write in my journal about the lake?"
+- "How much weight have I lost this month?", "What's my average blood pressure this week?", "How's my blood pressure?", "Did I take my pills today?", "What did I write in my journal about the lake?"
 - "What's my biggest expense this month?", "Did I spend more than last month?", "How much do I spend a week on average?"
 - "Set a grocery budget of $400 a month", "How much is left in my grocery budget?", "Am I over budget?"
 - "No, it was 15", "Undo", "Delete my last expense", "Delete the coffee expense"

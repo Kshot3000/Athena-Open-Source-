@@ -17,7 +17,7 @@ Invoices and estimates for anyone who mows lawns, tutors, paints or repairs. Ask
 - What was said is on the page already. The finished paper is drawn again with every letter: beside the fields on the PC, under **See the page** on the phone.
 - Your name, address, way to be paid, currency and tax go on to the next invoice by themselves. An older invoice stays as it was. Somebody you billed before keeps their address.
 - Numbers go up by one, written your way: after "2026-014" comes "2026-015". Estimates have their own (E-001). Pressing **Invoice** on an estimate makes it the next invoice.
-- **All** shows each one as unpaid, late or paid, and what is still to come. A paid invoice says so on the paper, so it can be a receipt.
+- **All** shows each one as unpaid, late or paid, and what is still to come. A paid invoice says so on the paper, so it can be a receipt. With more than eight invoices, what is still to come stands first and the paid ones below it.
 - **Save as PDF** makes a file with real text. Taking out a line or a whole invoice can be undone.
 
 Sums are worked out in whole coins, not with rounding numbers, and tax is taken of the subtotal. Prices are read the way the app's language writes them ("1.250,50" in German).

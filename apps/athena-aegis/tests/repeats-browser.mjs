@@ -40,8 +40,8 @@ async function chat() {
   await press("Put it back", /^Put back\. It repeats as before\.$/); assert.equal((await repeats()).length, 1);
   // It may have been meant once.
   await told("remind me on the 15th of the month to call the bank", /every month at 9:00 am I will remind you: call the bank.*say “just once”/); assert.deepEqual(await steps(), ["Just once"]); await shot("just-once");
-  await press("Just once", /I will remind you Friday 15 January at 9:00 am: call the bank\./); assert.deepEqual(await held(), ["call the bank"]); assert.equal((await repeats()).length, 1);
-  await told("make that every month", /^On the 15th of every month at 9:00 am I will remind you: call the bank/); assert.deepEqual(await held(), []); await told("undo", /^It is a single reminder again, Friday 15 January at 9:00 am: call the bank\.$/); assert.deepEqual(await held(), ["call the bank"]); assert.equal((await repeats()).length, 1);
+  await press("Just once", /I will remind you Friday, January 15 at 9:00 am: call the bank\./); assert.deepEqual(await held(), ["call the bank"]); assert.equal((await repeats()).length, 1);
+  await told("make that every month", /^On the 15th of every month at 9:00 am I will remind you: call the bank/); assert.deepEqual(await held(), []); await told("undo", /^It is a single reminder again, Friday, January 15 at 9:00 am: call the bank\.$/); assert.deepEqual(await held(), ["call the bank"]); assert.equal((await repeats()).length, 1);
   await told("remind me twice a week to work out", /^Which two days should I remind you to work out\?$/); await told("never mind", /^All right, no reminder\.$/);
   await told("remind me twice a week to work out", /^Which two days/); await told("tuesdays and saturdays at 7am", /^Every Tuesday and Saturday at 7:00 am I will remind you: work out\./);
   await told("cancel all my routines", /^Cancelled all your routines \(2\)\.$/); assert.deepEqual(await steps(), ["Put them back"]); await press("Put them back", /^Put back/); assert.equal((await repeats()).length, 2); await told("cancel all my routines", /^Cancelled/);

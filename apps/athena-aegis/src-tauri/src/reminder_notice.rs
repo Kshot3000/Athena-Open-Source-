@@ -46,7 +46,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, Runtime};
 
-pub const MAX_NOTICES: usize = 32;
+pub const MAX_NOTICES: usize = 96;
 pub const MAX_TEXT_CHARS: usize = 160;
 pub const MAX_ID_CHARS: usize = 32;
 pub const MAX_LEAD_MS: u64 = 366 * 24 * 60 * 60 * 1000;

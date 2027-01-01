@@ -35,6 +35,7 @@ The sentences are in English only. The page and her answers have all six languag
 - One that **pays itself**, like a subscription, is done on its day and is never late. Known services are set to that; the switch changes it.
 - Only the last turn can be late. Older ones that were never marked are let go.
 - Bills in two moneys are added up apart. Up to 60 bills.
+- "What bills do I have" and "what bills are due this month" name every one: up to four in the sentence, more as a list. Property, school, car and estimated taxes are bills; a refund or the pay is not (FULL-TOOLS-1).
 
 ## A reminder
 
