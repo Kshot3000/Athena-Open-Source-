@@ -22,6 +22,7 @@
  --a-well:linear-gradient(180deg,#06122d,#0a1d44) #081838;                /* what is written into */
  --a-carved:inset 0 2px 7px #01040e99,0 1px 0 #bcd9ff14;             /* FORM-3D-1: the edge of a field, cut into the page */
  /* HANDLES-1: the golden ball of a slider, the groove it rolls in and the light it leaves behind; the same groove fills with gold as a download goes on. */
+ --a-bead:radial-gradient(circle at 36% 24%,#9cc8ff 0,#3a78ea 30%,#1b46a8 66%,#0d2768 100%) #1b46a8;   /* BEAD-1: a number stands in an enamel bead with a golden rim */
  --a-ball:radial-gradient(circle at 36% 28%,#fff 0 9%,#ffe7ab 22%,#f2bb4c 52%,#a8690f 92%) #f2bb4c;
  --a-groove:linear-gradient(180deg,#030a1c,#14295a) #0a1a3c;
  /* SWITCH-3D-1: the same ball in a short groove. Off it is silver at the start; on it is gold at the end, with light behind it. */

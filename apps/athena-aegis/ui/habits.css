@@ -95,7 +95,6 @@ dialog.pulse.habits .hb-day[data-today][aria-pressed=true] {background-image:url
 dialog.pulse.habits .hb-bell button {padding:0 calc(18*var(--a-px))}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .habits::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .habits[open] {grid-template:"bar" auto "list" minmax(0,1fr)/minmax(0,1fr);gap:calc(8*var(--a-px))}
  .hb-form {grid-column:1;align-self:start;gap:calc(11*var(--a-px))}
  .hb-form h3 {font-size:calc(27*var(--a-px))}

@@ -39,7 +39,6 @@ dialog.pulse.coding .cd-levels button {min-width:var(--a-tap);padding:0;font-siz
 .coding .blocklyDropDownDiv {z-index:5}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .coding::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .coding[open] {grid-template:"bar" auto "top" auto "stage" minmax(0,38fr) "work" minmax(0,50fr)/minmax(0,1fr);gap:calc(8*var(--a-px))}
  .cd-top {justify-content:space-between;gap:calc(8*var(--a-px));min-width:0}
  .cd-levels p {min-width:0;font-size:var(--a-type-small);text-wrap:balance}

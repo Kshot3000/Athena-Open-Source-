@@ -75,7 +75,6 @@ dialog.pulse.beats .bt-styles button {display:flex;align-items:center;gap:calc(9
 
 /* On a phone eight squares are shown at a time, each large enough for a finger. */
 @media (max-width:820px) {
- .beats::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .beats[open] {grid-template:"bar" auto "main" auto "side" auto "acts" auto/minmax(0,1fr);align-content:start;overflow:auto;scroll-padding-bottom:calc(140*var(--a-px))}
  .beats[data-state=new] {align-content:stretch}
  .bt-setup {grid-area:main/main/acts/main;overflow:visible;align-content:safe center}

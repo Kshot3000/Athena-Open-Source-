@@ -155,7 +155,6 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
 @media (prefers-reduced-motion:reduce) {dialog.pulse.flash .fl-card {transition:none}}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .flash::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
 }
 @media (max-width:600px) {
  .flash .fl-ask h3 {font-size:calc(27*var(--a-px))}

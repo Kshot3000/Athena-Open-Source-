@@ -106,7 +106,6 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
 }
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .crossword::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .crossword[open] {grid-template:"bar" auto "kinds" auto "stage" minmax(0,1fr) "side" auto/minmax(0,1fr);gap:calc(8*var(--a-px))}
  .cw-side {width:min(100%,calc(640*var(--a-px)));justify-self:center;grid-template-rows:none;gap:calc(8*var(--a-px))}
  .cw-words {min-height:calc(20*var(--a-px));text-align:center;font-size:var(--a-type-small);line-height:1.35;text-wrap:balance}

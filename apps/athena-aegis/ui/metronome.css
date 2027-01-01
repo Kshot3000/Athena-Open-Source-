@@ -47,7 +47,6 @@ dialog.pulse.met .met-count button {display:grid;place-items:center;flex:none;wi
 .met-row.met-level {grid-template-columns:minmax(0,1fr) minmax(35%,1fr);align-items:center}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .met::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .met[open] {grid-template:"bar" auto "stage" minmax(calc(405*var(--a-px)),1fr) "side" auto/minmax(0,1fr);gap:calc(12*var(--a-px))}
  .met-stage {gap:calc(6*var(--a-px));grid-template-rows:minmax(calc(110*var(--a-px)),1fr) auto auto auto auto auto}
  .met-speed h3 {font-size:calc(76*var(--a-px))}
