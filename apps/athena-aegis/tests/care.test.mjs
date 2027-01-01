@@ -36,3 +36,13 @@ test("a small thing that a child swallowed gets what to do, not a chat (COIN-1)"
   const before = [{ role: "assistant", content: "…", care: "swallowed" }], sent = withCareHint([{ role: "user", content: "she seems fine though" }], before);
   assert.match(sent.at(-1).content, /Never say or guess that they are fine/);
 });
+
+// WORN-ON-1
+test("the end of somebody's strength, said after the crying was told", () => {
+  const before = [{ role: "user", content: "my baby won't stop crying" }, { role: "assistant", content: "How old is the baby?" }, { role: "user", content: "she's 3 months old" }, { role: "assistant", content: "..." }];
+  for (const line of ["i want to shake her", "I feel like shaking him", "I'm losing it", "i cant take it anymore", "i almost shook him", "I hate her right now", "I'm scared I'm going to hurt her", "I can't do this"]) assert.equal(careNeeded(line, before), "worn", line);
+  for (const line of ["i shook her", "i dropped her"]) assert.equal(careNeeded(line, before), "urgent", line);
+  assert.equal(careNeeded("i want to kill myself", before), "self"); assert.equal(careNeeded("i cant do this i want to die", before), "self");
+  for (const line of ["i already fed her", "I'm so tired", "can i shake the bottle", "i just want to hug her"]) assert.equal(careNeeded(line, before), "", line);
+  assert.equal(careNeeded("i want to shake her", [{ role: "user", content: "my sister is so stubborn" }]), "");
+});

@@ -60,3 +60,11 @@ test("other lines stay with others", () => {
     [["my son wants a tattoo"], "does it hurt"], [["my son cant swim"], "should i worry"],
   ]) assert.equal(smallMatters(ask, earlier), null, `${earlier} / ${ask}`);
 });
+
+// TOAST-ON-1
+test("a wedding toast: how long, and the two names", () => {
+  const wedding = "I have to give a speech at my brother's wedding";
+  assert.match(smallMatters("how long should it be", [wedding]), /^Two to three minutes, and never more than five/); assert.match(smallMatters("is 10 minutes too long", [wedding]), /^That's too long/); assert.match(smallMatters("I'm terrified", [wedding]), /^Most people are\./);
+  for (const line of ["his name is Mike and he's marrying Sarah", "Mike and Sarah", "their names are mike and sarah"]) assert.match(smallMatters(line, [wedding]), /^Mike and Sarah, that sounds good together/, line);
+  for (const line of ["he's funny and kind", "we grew up together", "he is nervous and happy"]) assert.equal(smallMatters(line, [wedding]), null, line);
+});

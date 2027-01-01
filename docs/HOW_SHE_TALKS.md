@@ -803,3 +803,10 @@ GIFT-ON-1: a birthday present, with what the person likes (`LIKES`) and the mone
 
 Numbers that are only numbers because of what stands beside them (FIGURES-HEARD-2, `besides` in `ui/reminder-times.mjs`): "two thirds plus
 one sixth", "simplify eighteen twenty fourths", "I'm five ten", "rent eighteen fifty", "Llama three". "Two thirds of a cup" stays words.
+
+WORN-ON-1 (`care.mjs`): a parent at the end of their strength is also understood over two lines. `CRIES` is a crying baby within the last ten
+messages, `AT_THE_END` the line now. What a new danger sentence says in one line must also be tried in two: first the thing, then the feeling.
+BABY-CRIES-1 and SORE-BACK-1: what is said after the first answers in `plain-danger.mjs` and `aches.mjs`. `homeSooner` is for the few lines that
+another reader would take out of the talk ("she threw up", "from shoveling snow"); it goes before all of them, so keep it short.
+SAVE-MONEY-1 (`PUT_ASIDE`) and TRIP-1 (`TRIP_MONEY`, `TRIP_ASK`): one sum for the whole talk, worked out from what was said. `TRIP_ASK` asks for
+the first thing that is still missing. Everyday talks get eight lines of the person's (`farther` in `quick-answers.mjs`), every other reader four.
