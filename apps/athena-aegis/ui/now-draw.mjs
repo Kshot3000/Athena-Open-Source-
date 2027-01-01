@@ -5,22 +5,12 @@
  * shows the condition the source named.
  */
 const NS = "http://www.w3.org/2000/svg";
-const CLOUD = '<path d="M7 18.5h9.6a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.8-.9A4.4 4.4 0 0 0 7 18.5Z"/>';
-const HIGH = '<path d="M7 14.5h9.6a3.6 3.6 0 0 0 .5-7.2 5.6 5.6 0 0 0-10.8-.6A4 4 0 0 0 7 14.5Z"/>';
-const MARKS = {
-  clear: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
-  night: '<path d="M19.5 14.5A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 10Z"/>',
-  partly: '<path d="M8.5 5.2a3.6 3.6 0 0 1 6-.4M6 3.2l.9 1M3.6 8.6l1.4.2M12 1.6v1.3"/>' + CLOUD,
-  cloud: CLOUD, fog: HIGH + '<path d="M5 17.5h14M7.5 20.5h9"/>', rain: HIGH + '<path d="m8.5 17-1 3.4M12.5 17l-1 3.4M16.5 17l-1 3.4"/>',
-  sleet: HIGH + '<path d="m8.5 17-1 3.4M16.5 17l-1 3.4M12 18v.01M12 20.6v.01"/>', snow: HIGH + '<path d="M8 17.6v.01M12 17.6v.01M16 17.6v.01M10 20.6v.01M14 20.6v.01"/>',
-  storm: HIGH + '<path d="m12.8 15.5-2.6 3.4h3.2L11 22.2"/>',
-};
+/** WEATHER-3D-1: the weather as a thing (release/abilities/pieces.py, `sky_*`). The words beside it say the same. */
+const MARKS = new Set(["clear", "night", "partly", "partlynight", "cloud", "fog", "rain", "sleet", "snow", "storm"]);
 export function skyMark(icon, day = true) {
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "now-mark"); svg.dataset.sky = icon;
-  // Constant markup from the table above; no outside text reaches it.
-  svg.innerHTML = MARKS[icon === "clear" && !day ? "night" : icon] ?? CLOUD;
-  return svg;
+  const img = document.createElement("img"), name = day ? icon : { clear: "night", partly: "partlynight" }[icon] ?? icon;
+  img.className = "now-mark"; img.alt = ""; img.draggable = false; img.dataset.sky = icon; img.src = `./assets/weather/${MARKS.has(name) ? name : "cloud"}.webp`;
+  return img;
 }
 
 const light = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };

@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_').removeprefix('sky_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -967,6 +967,63 @@ def _bind(path):
     shade = np.clip(1 - lit / mid, 0, 1); light = np.clip((lit - mid) / (1 - mid), 0, 1) * .45; a = full[..., 3]; veil = np.where(lit < mid, shade, light).clip(0, .92); tone = np.where(lit < mid, 0., 1.)
     both = cloth * veil + (1 - cloth); rgb_ = (tone[..., None] * (cloth * veil)[..., None] + full[..., :3] * (1 - cloth)[..., None]) / np.maximum(both, 1e-4)[..., None]
     Image.fromarray((np.concatenate([rgb_, (both * a)[..., None]], 2) * 255).clip(0, 255).round().astype("uint8"), "RGBA").save(path)
+
+
+# ---- WEATHER-3D-1: the weather in lists and beside the big number. Packed to ui/assets/weather. Seen from 24 to 140 px wide. ----
+def _cloud(m, at=(0, 0, 0), size=1.0):
+    """Balls that flow into each other, flat below."""
+    mb = bpy.data.metaballs.new("cloud"); mb.resolution = .035; mb.render_resolution = .025; mb.threshold = .5
+    for x, z, r in ((-.46, -.10, .46), (-.10, .20, .62), (.34, .06, .52), (.62, -.14, .36), (-.72, -.18, .30), (.05, -.16, .50)):
+        e = mb.elements.new(); e.co = (x, 0, z); e.radius = r
+    o = bpy.data.objects.new("cloud", mb); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+    for v in me.vertices:
+        if v.co.z < -.34: v.co.z = -.34 + (v.co.z + .34) * .18
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return group([kit._put(bpy.data.objects.new("cloud", me), m)], at, (0, 0, 0), size)
+def _white(): return paint("#eaf2ff", .42, .7, .34)
+def _grey(): return paint("#a8bde4", .42, .7, .26)
+def _dark(): return paint("#6f87bd", .40, .7, .22)
+def _sun(at=(0, 0, 0), size=1.0):
+    gold = paint("#ffb52e", .30, .9, .55); ray = paint("#ffc657", .32, .8, .5)
+    return group([ball(.50, gold)] + [rod(.065, (.66 * math.sin(a), 0, .66 * math.cos(a)), (.88 * math.sin(a), 0, .88 * math.cos(a)), ray, bevel=.06) for a in (k * math.tau / 12 for k in range(12))], at, (0, 0, 0), size)
+def _moon(at=(0, 0, 0), size=1.0, R=.82, r=.66, d=.40, n=56):
+    """The large circle the long way round, then back along a smaller one that stands beside it."""
+    q = (d * d + R * R - r * r) / (2 * d); h = math.sqrt(R * R - q * q); a, b = math.atan2(h, q), math.atan2(h, q - d)
+    out = [(R * math.cos(t), R * math.sin(t)) for t in (a + (math.tau - 2 * a) * k / n for k in range(n + 1))] + [(d + r * math.cos(t), r * math.sin(t)) for t in (math.tau - b - (math.tau - 2 * b) * k / n for k in range(1, n))]
+    return group([shape(out, .16, paint("#ffdf9c", .30, .9, .34), bevel=.075)], at, (0, -28, 0), size)
+def _drop(x, z, size=1.0): return group([lathe([(.105 * math.sin(t) * (1 if t > 1.5 else .35 + .65 * (t / 1.5) ** 1.4), .05 + .20 * math.cos(t) if t < 1.5 else .065 + .17 * math.cos(t) * .62) for t in (k * math.pi / 22 for k in range(23))], paint("#2f86ff", .10, 1, .40))], (x, -.06, z), (0, 14, 0), size)
+def _flake(x, z, size=1.0):
+    m = paint("#f4f9ff", .35, .7, .55); return group([rod(.030, (-.17 * math.sin(a), 0, -.17 * math.cos(a)), (.17 * math.sin(a), 0, .17 * math.cos(a)), m, bevel=.025) for a in (0, math.pi / 3, 2 * math.pi / 3)] + [ball(.055, m)], (x, -.10, z), (0, 0, 0), size)
+
+@piece(2.0, 224)
+def sky_clear(): _sun(size=1.02)
+
+@piece(2.0, 224)
+def sky_night(): _moon((-.02, 0, 0), 1.04)
+
+@piece(2.0, 224)
+def sky_partly(): _sun((.34, .30, .34), .74); _cloud(_white(), (-.14, -.10, -.26), .92)
+
+@piece(2.0, 224)
+def sky_partlynight(): _moon((.34, .30, .36), .68); _cloud(_white(), (-.14, -.10, -.26), .92)
+
+@piece(2.0, 224)
+def sky_cloud(): _cloud(_grey(), (.34, .30, .22), .72); _cloud(_white(), (-.10, -.10, -.14), .98)
+
+@piece(2.0, 224)
+def sky_fog(): _cloud(_grey(), (0, 0, .30), .98); [rod(.065, (a, -.10, z), (b, -.10, z), _white(), bevel=.06) for a, b, z in ((-.78, .62, -.28), (-.52, .84, -.52), (-.72, .40, -.76))]
+
+@piece(2.0, 224)
+def sky_rain(): _cloud(_grey(), (0, 0, .30), 1.02); [_drop(x, z, 1.25) for x, z in ((-.50, -.44), (-.16, -.68), (.20, -.44), (.54, -.66))]
+
+@piece(2.0, 224)
+def sky_sleet(): _cloud(_grey(), (0, 0, .30), 1.02); _drop(-.48, -.46, 1.25); _drop(.22, -.46, 1.25); _flake(-.14, -.70, 1.05); _flake(.56, -.66, 1.05)
+
+@piece(2.0, 224)
+def sky_snow(): _cloud(_white(), (0, 0, .30), 1.02); [_flake(x, z, 1.1) for x, z in ((-.48, -.42), (-.06, -.70), (.30, -.38), (.62, -.68))]
+
+@piece(2.0, 224)
+def sky_storm(): _cloud(_dark(), (0, 0, .30), 1.02); shape([(.10, .02), (-.28, -.44), (-.04, -.44), (-.20, -.90), (.30, -.32), (.06, -.32), (.34, .02)], .14, paint("#ffc12e", .22, .9, .75), (0, -.20, 0), bevel=.03); _drop(-.56, -.50, 1.1); _drop(.58, -.50, 1.1)
 
 
 if __name__ == "__main__":

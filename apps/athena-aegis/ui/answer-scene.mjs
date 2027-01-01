@@ -90,6 +90,7 @@ export function createScene(box, sky, { close, more, talk }) {
     const top = make("div", "scene-top"), about = make("div");
     about.append(under, facts);
     top.append(big, about);
+    if (scene.sky) { const thing = skyMark(scene.sky.icon, scene.sky.day); thing.classList.add("scene-thing"); big.before(thing); }
     const parts = [head, make("p", scene.tell ? "scene-said" : "sr-only", words), top];
     heights = ribbonOf(scene.line.values); chart = null;
     if (heights) {
