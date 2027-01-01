@@ -11764,4 +11764,7 @@ export default {
   "{} planned": "{} previstos",
   "Nothing planned": "Nada previsto",
   "My voice can't be used right now, so I stay silent.": "Não posso usar minha voz agora, então fico em silêncio.",
+  "Update Athena to {} now?": "Atualizar a Athena para {} agora?",
+  "She closes, updates and opens again. Her brain, voice and hearing stay on this PC. Chats you have not chosen to keep are lost.": "Ela fecha, atualiza e abre de novo. O cérebro, a voz e a audição dela ficam neste PC. Os chats que você não escolheu guardar são perdidos.",
+  "Update now": "Atualizar agora",
 };

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fakeAsk } from "./fake-ask.mjs";
 // INSTALL-1: with the owner's switch on, a found update is downloaded and
 // held; nothing on the screen's side installs it without a press.
 test("an update downloads quietly, waits for closing time, and the switch stops it", async () => {
@@ -13,12 +14,11 @@ test("an update downloads quietly, waits for closing time, and the switch stops 
     download_app_update: ({ onEvent }) => { onEvent.onmessage({ event: "started", total_bytes: 10 }); return "0.2.0"; },
     discard_app_update: () => null, install_app_update: () => null,
   };
-  const keep = Object.fromEntries(["localStorage", "document", "setInterval", "confirm", "__TAURI__"].map(k => [k, globalThis[k]]));
+  const keep = Object.fromEntries(["localStorage", "document", "setInterval", "__TAURI__"].map(k => [k, globalThis[k]]));
   try {
-    globalThis.document = { getElementById: $ };
+    globalThis.document = { getElementById: $, ...fakeAsk(true, asked) };
     globalThis.localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) };
     globalThis.setInterval = () => 0;
-    globalThis.confirm = text => { asked.push(text); return true; };
     globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => { calls.push(command); return native[command](args); } } };
     // Found yesterday, then Athena stopped before it went in: look again now.
     storage.set("athena.updates.check.v1", JSON.stringify({ lastCheckAt: Date.now() - 1000, availableVersion: "0.2.0" }));
