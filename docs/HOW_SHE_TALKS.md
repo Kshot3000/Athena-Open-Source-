@@ -269,6 +269,27 @@ MORE-FUN-1 (`ui/jokes.mjs`): each fun fact has its why. "Wow" and "where did you
 learn that" bring it, "another one" brings the next true fact. Left to the model,
 the next one was made up. A new fact needs its why in the same place of the list.
 
+## Danger and medicine, told in pieces
+
+WHO-FOR-1 and IN-PARTS-1, 2027-01-01. "My baby has a fever", "she's 2 months
+old", "should I give her Tylenol" got the amount on the box for a grown-up. So
+did a limping dog and a cat, and somebody who had just said that she is
+pregnant. "My dog got into my purse", "he ate my ibuprofen" got no warning at
+all. Every answer was there, but its reader saw one line, and people tell such
+things over three.
+
+- `ui/in-parts.mjs` gives a line the one it speaks of back: "my 5 week old baby
+  has a fever". `careNeeded` and the readers of danger in `quick-answers.mjs`
+  read that version first. The chat and her model keep what was typed.
+- `ui/who-for.mjs` does the same for a question about a medicine, with age and
+  weight, and with pregnant, nursing, blood thinners, a drink, kidneys, an
+  ulcer, heart and liver for the one who takes it.
+- Nobody named? Then she asks who it is for, and gives no grown-up's amount.
+- A new safety answer needs no work for this: write it for one sentence
+  ("my newborn won't eat"). Try it in two lines as well.
+- A word that fits nobody ("she", after a son) changes nothing, and somebody who
+  is only mentioned ("my husband is at work") does not take the baby's place.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
