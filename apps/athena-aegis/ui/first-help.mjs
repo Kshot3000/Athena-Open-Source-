@@ -28,6 +28,7 @@ const LOSS = /\b(?:explain|tell|telling|talk|say|break it)\b.{0,80}\b(?:death|di
 // Someone who asks about a text, a film or a word is not unwell.
 const NOT = /\b(?:write|letter|essay|poem|story|song|movie|film|lyrics|spell|translate|define|meaning of|word for|dance|saturday night|gold|note to|text to|email|excuse|call in sick)\b/;
 
+const MONEY = /\b(?:rent|mortgage|bills?|money|pay\w*|afford|cover|loan|groceries|power|water|gas|evict\w*|savings|broke|unemployment)\b/, HIRING = /\b(?:interview\w*|resume|cover letter|application|applying|hiring|recruiter|last job|old job|previous job)\b/;
 /** "scam", "pair", "loss", "unwell", "money", "meals" or "". */
 export function firstHelp(text) {
   const said = plain(text);
@@ -68,7 +69,13 @@ export function scamAnswer(text, tag = globalThis.navigator?.language ?? "") {
 export const helpsFirst = text => !["", "meals"].includes(firstHelp(text));
 export function withFirstHelp(messages, question, tag = globalThis.navigator?.language ?? "") {
   const last = messages.at(-1), kind = last?.role === "user" ? firstHelp(question) : "";
+  const before = messages.slice(-7, -1).filter(m => m.role === "user" && typeof m.content === "string").map(m => plain(m.content)), hiring = before.some(line => HIRING.test(line));
+  // Asked for the words a moment later, she made up that "the company downsized".
+  if (!kind && hiring && before.some(line => TROUBLE.test(line)) && /\b(?:say|word|tell|answer|explain|one more|another|shorter|better)\b/.test(plain(question)) && last?.role === "user") return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They were let go. Good words for the interview are like these: \"I was let go. I took a hard look at what I could have done better, and I learned from it. Now I'm looking for a place where I can do good work and stay.\" Give words like that, and no reason why it happened, because they did not tell you one.)` }];
   if (!kind) return messages;
+  // "I got fired honestly", while they get ready for an interview, is no question about the rent.
+  if (kind === "money" && !MONEY.test(plain(question)) && hiring)
+    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This belongs to the interview or application they are talking about. Be kind in half a sentence. Then give them the words to say, in quotation marks, in two or three sentences: like these: \"I was let go. I took a hard look at what I could have done better, and I learned from it. Now I'm looking for a place where I can do good work and stay.\" Give no reason why it happened, because they did not tell you one, and never tell them to hide it.)` }];
   const [emergency] = numbersFor("urgent", tag), us = /-(?:US|CA)\b/i.test(tag), facts = kind === "unwell" ? acheFacts(question, tag) : "";
   const hint = {
     unwell: facts ? `Answer in a few warm, plain sentences, and speak to what they just said. These are the facts, name no other signs: ${facts}` : `Answer at once with what to do now, in short plain steps. Then name the signs that mean a doctor today, and the signs that mean calling ${emergency}. Count what they already told you: if it is one of those signs, say so in the first sentence. A sick child who will not drink needs a doctor today. Never list what they did not tell you or what you cannot check. Give no exact doses, the label or a pharmacist has them. Do not say that you have no access to anything.`,
