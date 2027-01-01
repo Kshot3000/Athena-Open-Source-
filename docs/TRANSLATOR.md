@@ -37,10 +37,26 @@ It needs one download, "Other languages, for the translator" (375 MB), besides h
 
 Asked in the chat, this needs no translator screen (SAY-IN-1).
 
-- **What people ask most is answered at once**, without her model: 102 phrases and words, and "count to ten", in Spanish, French, Italian, Portuguese, German, Dutch, Japanese, Chinese, Korean, Russian, Arabic and Hindi, each with how to say it. They are the phrases of the language courses (`ui/lesson-phrases.mjs`) and the words in `ui/say-in-words.mjs`. An AI wrote them, and no native speaker has read them.
+- **What people ask most is answered at once**, without her model: 105 phrases and words, and "count to ten", in Spanish, French, Italian, Portuguese, German, Dutch, Japanese, Chinese, Korean, Russian, Arabic and Hindi, each with how to say it. They are the phrases of the language courses (`ui/lesson-phrases.mjs`) and the words in `ui/say-in-words.mjs`. An AI wrote them, and no native speaker has read them.
 - "And in French?" and "how do you pronounce that" go with the question before. "What does gracias mean" works the other way round; an English word goes to the dictionary first.
 - **Hear it** and **Slower** stand under an answer in Spanish, French, Italian or Portuguese. **Listen** says those words in their own language too. For the other languages she says that the words are on the screen; she never reads them with English sounds.
 - **Anything else goes to her model**, which is asked for the words and nothing more. Asked how they sound, the 4B made it up, so she does not write that. In languages the app holds no phrases of, such as Greek, she can be wrong: the 4B gave "good morning" for "cheers".
+
+### A talk about it, sentence after sentence
+
+People do not repeat the language each time (TONGUE-REAL-1, `ui/tongue-real.mjs`; English sentences).
+
+- **One question leads to the next**: "and thank you?", "what about please", "whats goodbye", "two" after "one", "beef" after "chicken". "Say it slower" or "thanks" in between does not end it.
+- **The same words another way**: "say it more politely", "how would you say it to a friend", "make it shorter". Her model gets the words, the language and the way. Tried on the real 4B, a formal "pick me up at 6" became "I will pick you up", so the app says that one and "I'll be 10 minutes late" itself.
+- **To somebody**: after "my neighbor only speaks Spanish", "how do I tell him his car is blocking my driveway" is written in Spanish, said straight to him. "How do I tell my boss I'm quitting" stays a question for advice.
+- **On a trip**: "I'm going to Mexico next week" makes it Spanish for "how do I order a beer" and "how do I ask for the check". "Teach me 5 phrases", and "5 more" goes on in the list.
+- **Several languages**: "good night in French and German", "thank you in 5 languages".
+- **Spelling**: "how do you spell gracias". A word that is English too goes to the dictionary.
+- **The translator opens** for "can you talk to him for me", "I need a translator", "translate what I'm saying to Spanish" and "someone here only speaks Polish, can you help". For a language it does not hear, such as Arabic, she says so.
+- **Something to read**: "translate this menu" says to take a photo or paste the words. "Translate this to German" with nothing there asks for the text, and the next message is that text. "Translate my shopping list to Spanish" takes the things on the list.
+- "Which languages can you speak out loud" names only those her voice has on this device.
+
+The phrases and the readers load after the home screen (`ui/quick-answers.mjs`), 80 KB less at the start. Checks: `tests/tongue-real.test.mjs`, and `tests/tongue-real-browser.mjs` on both sizes.
 
 ### "Translate this to Spanish: ..."
 
