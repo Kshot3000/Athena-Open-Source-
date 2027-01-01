@@ -18,7 +18,9 @@ dialog.pulse.reps .pulse-bar {grid-area:bar;position:relative;inset:auto;justify
 .reps-side button {min-width:0}
 .reps-side h3 {font:600 var(--a-type)/1.2 var(--a-face);color:var(--a-ink-2)}
 .reps-moves {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8*var(--a-px))}
-dialog.pulse.reps .reps-moves button {padding:0 calc(10*var(--a-px))}
+/* MOVE-3D-1: the person of light in each move (movePicture in workout-figure.mjs). */
+dialog.pulse.reps .reps-moves button {display:flex;align-items:center;justify-content:flex-start;gap:calc(10*var(--a-px));min-height:calc(62*var(--a-px));padding:0 calc(10*var(--a-px));text-align:start;white-space:normal;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+.reps-moves .move-picture {flex:none;width:calc(54*var(--a-px));height:calc(54*var(--a-px));pointer-events:none}
 .reps-moves button:last-child {grid-column:1/-1}
 .reps-goals {display:flex;gap:calc(6*var(--a-px))}
 dialog.pulse.reps .reps-goals button {flex:1 1 auto;padding:0 calc(6*var(--a-px));border-radius:var(--a-pill);font-size:var(--a-type-small);white-space:nowrap}
@@ -41,6 +43,7 @@ dialog.pulse.reps .reps-goals button {flex:1 1 auto;padding:0 calc(6*var(--a-px)
  .reps-stage {min-height:0}
  .reps-side {width:min(100%,calc(620*var(--a-px)));box-sizing:border-box;padding:calc(14*var(--a-px)) calc(16*var(--a-px));justify-self:center;align-self:end;gap:calc(10*var(--a-px))}
  .reps-side section {gap:calc(10*var(--a-px))}
+ dialog.pulse.reps .reps-moves button {min-height:var(--a-tap);gap:calc(5*var(--a-px));padding-inline:calc(4*var(--a-px))} .reps-moves .move-picture {width:calc(40*var(--a-px));height:calc(40*var(--a-px))}
  /* The number has to be read from across the room. */
  .reps-now {grid-template-columns:auto minmax(0,1fr);align-items:center}
  .reps-what,.reps-acts {grid-column:span 2}
@@ -67,7 +70,8 @@ dialog.pulse.reps .reps-goals button {flex:1 1 auto;padding:0 calc(6*var(--a-px)
  .reps-side,.reps-side section {gap:calc(7*var(--a-px))}
  .reps-side h3 {display:none}
  .reps-moves {grid-template-columns:repeat(3,minmax(0,1fr))}
- dialog.pulse.reps .reps-moves button {padding:0 calc(6*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+ dialog.pulse.reps .reps-moves button {min-height:var(--a-tap);padding:0 calc(6*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+ .reps-moves .move-picture {display:none}
  .reps-now {grid-template-columns:auto minmax(0,1fr);align-items:center}
  .reps-what,.reps-acts {grid-column:span 2}
  .reps-count {font-size:calc(140*var(--a-px))}
