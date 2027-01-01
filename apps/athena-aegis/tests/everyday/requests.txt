@@ -696,7 +696,7 @@ water | show me something calming to look at
 places | I wish I could be in a forest right now
 places/chat | show me somewhere peaceful to walk
 room | what would you look like standing in my kitchen
-chat | how do I ask my boss for a raise
+quick | how do I ask my boss for a raise
 chat | what makes a meeting productive
 chat | is Spanish hard to learn
 chat | who won the war of 1812
@@ -1004,7 +1004,7 @@ quick | what should i pack for a weekend in the mountains with snow
 chat | my dad is 72 and wont stop driving what do i do
 chat | my kid wont sleep
 chat | can u make a chore chart for my 3 kids 6 9 and 12
-chat | how do i ask for a raise
+quick | how do i ask for a raise
 quick | my kid is missing
 quick | i hit a deer
 quick | theres a bat in my house
