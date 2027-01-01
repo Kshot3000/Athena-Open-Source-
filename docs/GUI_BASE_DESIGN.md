@@ -937,6 +937,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   walnut frame with gold corners (border-image), an example in a chalk line. Only the lesson itself stands there; what
   she answers or explains again comes under it on her plate. A, B and C are glass balls, gold for the right answer and
   red for a wrong one. A finished lesson gives a diploma, where the window is high enough for it.
+- What Studio makes is shown as what it is (STAGE-3D-1, `make_*` in pieces.py, packed to `ui/assets/make`): a picture in
+  a carved frame, a film between two curtains that draw back once when it is new, a slide on a screen, a document on
+  leather. The curtains stay behind the film and never cover it. Presenting a slide fills the window, without a frame.
 
 ## The first minute (WELCOME-1)
 
