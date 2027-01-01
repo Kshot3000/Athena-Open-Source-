@@ -148,7 +148,9 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
   }
 
   // --- The camera circles whatever is chosen.
-  const HOME = () => ({ yaw: 0.55, pitch: 0.5, far: MAP_EDGE * 0.95 / half() * Math.max(1 / (camera.aspect * free()), 0.70 / tall()) }), eye = { yaw: 0.2, pitch: 1.1, far: 420, at: V() };
+  // In a low window the picture is small and ends at the card: Neptune was cut in half there.
+  const squat = matchMedia("(min-width:600px) and (max-height:520px)");
+  const HOME = () => ({ yaw: 0.55, pitch: 0.5, far: MAP_EDGE * 0.95 / half() * Math.max((squat.matches ? 1.14 : 1) / (camera.aspect * free()), 0.70 / tall()) }), eye = { yaw: 0.2, pitch: 1.1, far: 420, at: V() };
   let goal = null, panel = { left: 0, right: 0, top: 0, bottom: 0 };
   const free = () => Math.max(0.35, 1 - (panel.left + panel.right) / Math.max(1, canvas.clientWidth)), tall = () => Math.max(0.4, 1 - (panel.top + panel.bottom) / Math.max(1, canvas.clientHeight)), half = () => Math.tan(camera.fov * Math.PI / 360);
   const aim = out => focus ? out.copy(by[focus].at) : sizes ? out.set((LINE.end - 2.2) / 2, 0, 0).multiplyScalar(ease(line)) : out.set(0, 0, 0);

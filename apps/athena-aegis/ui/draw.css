@@ -118,3 +118,7 @@ dialog.pulse.drawing .drawing-looks button {display:grid;gap:calc(6*var(--a-px))
  .drawing .drawing-ideas {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--a-px))}
  dialog.pulse.drawing .drawing-ideas button {min-height:var(--a-tap);align-content:center;padding:calc(3*var(--a-px));font-size:calc(20*var(--a-px))}
 }
+/* Where the field has the second row to itself, the name of the board stands beside the title: it lay over the field. */
+@media (min-width:600px) and (max-width:760px) and (max-height:520px) {
+ dialog.pulse.drawing .drawing-name {top:calc(10*var(--a-px));left:auto;right:calc(112*var(--a-px));max-width:min(calc(300*var(--a-px)),36vw)}
+}

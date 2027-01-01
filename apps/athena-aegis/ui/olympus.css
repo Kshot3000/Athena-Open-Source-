@@ -818,4 +818,6 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 /* The light of the evening can stand right behind the words here, so they get a soft shade of night. */
 [data-simple=true] .olympus .oly-under::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.52),rgb(4 10 28/.36) 58%,transparent);pointer-events:none}
 @media (max-height:600px){[data-simple=true] .olympus .oly-under{display:none}}
+/* LOW-1: under the greeting there is no room for what is next today or for an idea to try: they lay behind the Ask field. */
+@media (min-width:600px) and (max-height:520px){.olympus .oly-under{top:calc(var(--orb-end,70%) + var(--a-u)*.7)}.olympus .oly-under :is(.athena-brief,.oly-next,.oly-try){display:none}}
 html[data-simple=true] *,html[data-simple=true] *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
