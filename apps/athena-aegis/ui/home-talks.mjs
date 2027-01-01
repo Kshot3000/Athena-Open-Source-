@@ -47,7 +47,7 @@ const HIS = (talk, raw) => {
   const her = /\b(?:she|shes|her)\b/.test(talk), his = /\b(?:he|hes|him|his)\b/.test(talk), one = her && !his ? 0 : his && !her ? 1 : /\b(?:sister|mom|mother|grandma|grandmother|wife|aunt|nana)s?\b/.test(talk) ? 0 : /\b(?:brother|dad|father|grandpa|grandfather|husband|uncle)s?\b/.test(talk) ? 1 : her ? 0 : 2;
   const [who, whom, whose] = [["she", "her", "her"], ["he", "him", "his"], ["they", "them", "their"]][one];
   // "They" takes other verbs: "has (she)", "does (she)", "(she) hears".
-  const text = one < 2 ? raw : raw.replace(/\b(has|does) \(she\)/gi, (all, verb) => ({ has: "have", Has: "Have", does: "do", Does: "Do" }[verb] + " (she)")).replace(/\(she\) (has|hasn't|hears|knows|is)\b/g, (all, verb) => `(she) ${{ has: "have", "hasn't": "haven't", hears: "hear", knows: "know", is: "are" }[verb]}`);
+  const text = one < 2 ? raw : raw.replace(/\b(has|does) \(she\)/gi, (all, verb) => ({ has: "have", Has: "Have", does: "do", Does: "Do" }[verb] + " (she)")).replace(/\(she\) ((?:still |probably |really |just |always |often |never )?)(has|hasn't|doesn't|isn't|is|was|goes|[a-z]+s)\b/g, (all, how, verb) => `(she) ${how}${{ has: "have", "hasn't": "haven't", "doesn't": "don't", "isn't": "aren't", is: "are", was: "were", goes: "go" }[verb] ?? verb.slice(0, -1)}`);
   return text.replace(/\(She\)/g, who[0].toUpperCase() + who.slice(1)).replace(/\(she\)/g, who).replace(/\(her\) (?=time|list|words|house|way\b|doctor|pocket|face|decision)/g, `${whose} `).replace(/\(her\)/g, whom);
 };
 // All of this was read 2027-01-01.
