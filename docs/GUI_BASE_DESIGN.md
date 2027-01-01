@@ -899,6 +899,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   comes through the widest window and lies on the floor, hills and sky stand outside, and corners are softer.
 - A finished page lies in a leather folder and four gold corners hold it (DESK-3D-1, `folder`, `corners`): Invoice
   maker and Resume maker. A page to pick from is always the real one, small (`smallPage` in `ui/paper-draw.mjs`).
+- Her helpers on a long job each have a medal (MUSES-3D-1, `ui/assets/muses`): Clio a scroll, Urania a planet, Thalia
+  a laughing mask, Erato a lyre, Euterpe two flutes, Calliope a quill, Polymnia a wreath, Terpsichore a ribbon, Themis
+  a balance on gold. `medalOf(document, name)` in `ui/job-stage.mjs` makes one; a page sets only its size.
 - What is made for a wall hangs (WALL-3D-1): a calendar on a wire binding (`wire`, `hook`) whose pages turn, a poster
   on a rail with clips (`rail`, `clip`). What holds a sheet covers only its edge and is never saved with it.
 
