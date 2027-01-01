@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { paidThing, plannedThings, thingFor } from "../ui/planned-things.mjs";
+import { paidThing, plannedThings, thingFor, toldThing } from "../ui/planned-things.mjs";
 
 const at = path => new URL(`../ui/assets/${path}`, import.meta.url), thing = words => thingFor(words).replace(/^\.\/assets\/|\.webp$/g, "");
 
@@ -34,4 +34,12 @@ test("a bill shows what it is for, in six languages, and an unknown name is an e
   for (const [words, want] of Object.entries(WANT)) assert.equal(paid(words), want, words);
   // In the calendar the same words are about the day, not the money.
   assert.equal(thing("Drink water"), "track/water");
+});
+
+test("a note in her memory shows what it is about, a sad one is a plain sheet", () => {
+  const told = words => toldThing(words).replace(/^\.\/assets\/|\.webp$/g, "");
+  const WANT = { "My name is Sam": "shelves/memory-name", "I prefer short answers": "shelves/memory-answers", "The wifi password is olive42": "plan/router", "The gate code is 4411": "shelves/lock-shield", "My dog is called Biscuit and he eats at 7": "toys/dog", "Dad's birthday is October 9": "plan/cake",
+    "I am allergic to peanuts": "track/medicine", "The drill is in the garage": "shelves/memory-place", "My favorite color is green": "toys/shape_heart", "My sister lives in Denver": "signs/family", "Anna moved to Oslo": "toys/house", "Ich heiße Anna": "shelves/memory-name", "Mi hermana vive en Madrid": "signs/family",
+    "My dad died in May": "near/paper", "I go to church on Sunday": "near/paper", "Blue is 12": "near/paper" };
+  for (const [words, want] of Object.entries(WANT)) assert.equal(told(words), want, words);
 });

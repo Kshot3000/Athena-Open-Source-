@@ -80,6 +80,23 @@ const PAID = [
   ["toys/leaf", "lawn(?: care)?|gardener|landscap\\w*"],
   ["track/money", "loans?|debt|savings?|taxes|tax|irs|installments?|kredit|darlehen|steuer\\w*|sparen|prestamo|impuestos|pret|credit|impots|prestito|tasse|emprestimo|impostos"],
 ];
+// What she is asked to remember. The first lines go before the ones of a day, the last ones after them.
+const TOLD = [
+  ["shelves/memory-name", "(?:my|the owner'?s) (?:full |first |last |middle )?name|(?:call|calls) me|i am called|i'?m called|nickname|ich heisse|mein name|nenn mich|me llamo|mi nombre|je m'?appelle|mon nom|mi chiamo|il mio nome|me chamo|meu nome"],
+  ["shelves/memory-answers", "answers?|repl(?:y|ies)|explain\\w*|(?:talk|speak|write) to me|antwort\\w*|respuestas?|responde|reponses?|rispost[ae]|respostas?"],
+  [plan("router"), "wi-?fi|wlan|router|internet"],
+  ["shelves/lock-shield", "passwords?|pin|code|combination|passwort|contrasena|mot de passe|senha"],
+];
+const ALSO = [
+  ["track/medicine", "allerg\\w*|alerg\\w*|intoleran\\w*|blood type|blutgruppe"],
+  ["near/phone", "(?:phone|cell|mobile) number|number is|telefonnummer|numero"],
+  ["signs/language", "learning|lerne|aprendiendo|apprends|imparando|aprendendo"],
+  ["shelves/memory-place", "(?:is|are|keep|kept|put|left|parked) (?:\\w+ ){0,4}(?:in|on|under|behind|at|by|next to)|liegt|liegen|esta en|estan en|guardo|(?:est|sont) (?:dans|sous|sur)|si trova|fica"],
+  ["toys/shape_heart", "favou?rite|i (?:really )?(?:love|like|prefer|enjoy)|liebling\\w*|ich (?:liebe|mag)|favorit[oa]s?|me gusta|me encanta|prefere\\w*|j'?aime|mi piace|adoro|gosto"],
+  ["signs/family", "sisters?|brothers?|mom|mum|mother|dad|father|parents|son|daughter|wife|husband|kids?|children|grand\\w+|aunt|uncle|cousins?|nieces?|nephews?|friends?|schwester|bruder|mutter|vater|sohn|tochter|frau|mann|kinder|oma|opa|herman[oa]s?|madre|padre|hij[oa]s?|soeur|frere|mere|pere|fils|fille|sorella|fratello|figli[oa]?|irma|irmao|mae|pai|filh[oa]s?"],
+  [plan("car"), "(?:i|we) drive (?:an?|the|my)|license plate|kennzeichen"],
+  ["toys/house", "moved? to|lives? (?:in|on|at|near)|address|wohn[et]\\w*|adresse|vivo en|habite|vivo a|moro em"],
+];
 const formed = new Map(); // Made when the first entry is drawn, not when the app starts.
 const made = list => formed.get(list) ?? formed.set(list, list.map(([thing, words]) => [thing, new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, "u")])).get(list);
 const plain = words => String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss").replace(/[’‘]/g, "'").toLowerCase();
@@ -90,7 +107,9 @@ const first = (words, ...lists) => { const text = plain(words).slice(0, 200); fo
 export const thingFor = words => first(words, THINGS);
 /** The picture of what is paid for. A name that says nothing is an envelope. */
 export const paidThing = words => first(words, PAID, THINGS) || "./assets/shelves/bill-open.webp";
+/** The picture of a note in her memory. What no line knows, and what is sad, is a sheet of paper. */
+export const toldThing = words => first(words, TOLD, THINGS, ALSO) || "./assets/near/paper.webp";
 /** Lays a picture on an entry of a list: its rule reads --thing, and data-thing says there is one. */
 export function showThing(node, words, thing = thingFor(words)) { if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", `url("${thing}")`); } return Boolean(thing); }
 /** Every picture a line names, for the test that looks whether each is there. */
-export const plannedThings = () => [...new Set([...THINGS, ...PAID].map(([thing]) => thing).filter(Boolean))];
+export const plannedThings = () => [...new Set([...THINGS, ...PAID, ...TOLD, ...ALSO].map(([thing]) => thing).filter(Boolean))];
