@@ -199,7 +199,7 @@ try {
     }
     await openSearch();
     await query.fill("漢");
-    await search.getByText("No matches in this chat.").waitFor();
+    await search.getByText("No chat has these words.").waitFor();
     await query.fill("MESSAGE 2");
     await query.press("Enter");
     const focusedMessage = page.locator(".message:focus .message-content");
