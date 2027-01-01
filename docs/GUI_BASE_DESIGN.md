@@ -806,6 +806,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   their pictures, or an edge would show between two joined pieces.
 - The Family tree has enamel cards and marbles on the page only (TREE-3D-1): a saved picture
   cannot reach those gradients, so `NIGHT` in `ui/family-chart.mjs` keeps plain colors.
+- The Dictionary's web is marbles on rods (WORDS-3D-1): blue for a like word, gold for the
+  opposite. A word above the middle stands over its marble, or the rod would run through it.
+- Habits ticks a day with a glass marble. Cooking writes what to get ready and each step on a
+  recipe card in a `desk` frame (COOK-CARD-1); ink on paper needs its own colors, so the card
+  sets `--a-ink` and the others itself.
 
 ## The first minute (WELCOME-1)
 

@@ -46,10 +46,10 @@ async function proof(size, options) {
 }
 try {
   // One after the other: both ask the same stand-in model.
-  for (const [size, options] of [["pc", DESKTOP], ["phone", PHONE]]) if (!process.env.ONLY || process.env.ONLY === size) await proof(size, options);
+  for (const [size, options] of [["pc", DESKTOP], ["phone", PHONE], ["small", { ...PHONE, viewport: { width: 360, height: 640 } }], ["low", { viewport: { width: 1280, height: 620 } }]]) if (!process.env.ONLY || process.env.ONLY === size) await proof(size, options);
   // A file that can't be read is said, and the chat goes on to her model.
   const { page, context, say } = await app.open(DESKTOP); await context.route("**/vendor/wordnet/*.bin", route => route.abort());
   await openAbility(page, "nav-words"); await page.fill("#word-field", "happy"); await page.press("#word-field", "Enter"); await page.waitForFunction(() => /did not load/.test(document.querySelector("#words [data-word=said]").textContent)); await page.click("#words [data-word=close]");
   await say("define happy"); await page.waitForFunction(() => /From her model/.test(document.querySelector("#messages").textContent)); await context.close();
-  console.log(`Dictionary: both sizes pass, pictures in ${folder}`);
+  console.log(`Dictionary: passes, pictures in ${folder}`);
 } finally { await app.close(); }
