@@ -73,6 +73,7 @@ export function createSongbookView(root, host) {
   function draw(program = view.ABCJS) {
     if (!song || !program) return; unlight(); width = ui.scroll.clientWidth; const across = Math.min(1080, width - 8), scale = small() ? 1 : 1.08;
     const visible = fit(program, ui.notes, shape(abc, wants()), across, scale, { selectionColor: "currentColor", clickListener: from });
+    large();
     // What sounds is always every part, also when only the tune is shown.
     const whole = program.renderAbc("*", shape(abc, { all: true, verse: "none" }), { visualTranspose: key })[0], { tracks, totalDuration } = whole.setUpAudio({ midiTranspose: key });
     wholes = totalDuration; notes = tracks.flatMap((track, part) => track.filter(one => one.cmd === "note").map(one => ({ at: one.start, long: Math.max(.02, one.duration - (one.gap || 0)), pitch: one.pitch, force: one.volume / 127 * (part ? .62 : 1), lead: part === 0 }))).sort((a, b) => a.at - b.at);
@@ -84,6 +85,13 @@ export function createSongbookView(root, host) {
   /** The letter of every note of the tune, on the side its stem does not go. */
   function name() {
     for (const { nodes, pitches } of events) { const group = nodes.find(node => node.classList.contains("abcjs-v0")); if (!group || group.dataset.named) continue; const head = [...group.querySelectorAll("path[data-name]")].find(path => /^[_^=]*[A-Ga-g][,']*$/.test(path.dataset.name)); if (!head) continue; group.dataset.named = "true"; const box = head.getBBox(), high = Number(/abcjs-p(-?\d+)/.exec(group.getAttribute("class"))?.[1] ?? 0) >= 6, text = document.createElementNS("http://www.w3.org/2000/svg", "text"); text.textContent = letterOf(head.dataset.name, pitches[0]?.pitch); text.setAttribute("class", "sb-letter"); text.setAttribute("x", box.x + box.width / 2); text.setAttribute("y", high ? box.y - 5 : box.y + box.height + 12); group.append(text); }
+  }
+  /** A short song on a large sheet is drawn larger, as far as all of it stays in sight. */
+  function large() {
+    const all = [...ui.notes.querySelectorAll("svg")], sizes = all.map(svg => [Number(svg.getAttribute("width")), Number(svg.getAttribute("height"))]); if (small() || !all.length) return;
+    const by = Math.min(1.6, (ui.scroll.clientWidth - 8) / Math.max(...sizes.map(([wide]) => wide)), (ui.scroll.clientHeight - 30) / sizes.reduce((sum, [, high]) => sum + high, 0)); if (!(by > 1)) return;
+    all.forEach((svg, at) => { svg.setAttribute("width", sizes[at][0] * by); svg.setAttribute("height", sizes[at][1] * by); });
+    ui.notes.style.height = "auto";
   }
   /** Letters under low notes push the words down a little. */
   function room() { ui.notes.dataset.names = String(show.names && !wants().all); }

@@ -10,6 +10,11 @@ dialog.pulse.law .pulse-bar h2 {overflow:hidden;text-overflow:ellipsis;line-heig
 .law-status:empty {display:none}
 .law-status[data-tone=error] {color:var(--a-gold)}
 .law-body {grid-area:main;container:law/inline-size;overflow-y:auto;min-height:0;scrollbar-gutter:stable;overscroll-behavior:contain}
+/* The scales give way to what can be pressed, and what goes on below fades out above the line at the foot. */
+@media (min-width:821px) {
+ .law .start .start-art,.law .law-body .start-art {height:clamp(calc(96*var(--a-px)),52vh - 320px,calc(300*var(--a-px)))}
+ .law-body {-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),#0000);mask-image:linear-gradient(#000 calc(100% - 26px),#0000)}
+}
 .law-body:focus {outline:none}
 .law-body:focus-visible {outline:1px solid var(--a-line);outline-offset:-2px;border-radius:var(--a-round-s)}
 .law-foot {grid-area:foot;text-align:center;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3)}

@@ -24,11 +24,14 @@ export function createCodingView(root, host) {
   /** On a phone the blocks lie in a row below; beside each other there is room for a column. */
   const upright = () => ui.blocks.clientWidth < 520;
 
+  /** On a large screen the blocks are as large as the words beside them. */
+  const roomy = () => Math.max(.9, Math.min(1.5, ui.blocks.clientWidth / 700, ui.blocks.clientHeight / 700));
+
   /* ---- the blocks ---- */
   function takeApart() { if (!blocks) return; blocks.dispose(); blocks = null; }
   function build(steps) {
     takeApart(); flat = upright(); Blockly.setParentContainer(root); Blockly.Scrollbar.scrollbarThickness = flat ? 7 : 14; const theme = defineBlocks(Blockly, t, draws());
-    blocks = Blockly.inject(ui.blocks, { toolbox: shelf(draws() ? DRAW_BLOCKS : puzzle().blocks, draws()), theme, renderer: "zelos", ...flat && { rendererOverrides: { EMPTY_STATEMENT_INPUT_HEIGHT: 26 } }, media: "./vendor/blockly/media/", sounds: false, modalInputs: false, trashcan: false, comments: false, collapse: false, disable: false, horizontalLayout: flat, toolboxPosition: flat ? "end" : "start", ...!draws() && { maxBlocks: puzzle().most + 1 }, move: { scrollbars: true, drag: true, wheel: true }, zoom: { controls: false, wheel: false, pinch: true, startScale: flat ? .76 : .9, minScale: .6, maxScale: 1.4 } });
+    blocks = Blockly.inject(ui.blocks, { toolbox: shelf(draws() ? DRAW_BLOCKS : puzzle().blocks, draws()), theme, renderer: "zelos", ...flat && { rendererOverrides: { EMPTY_STATEMENT_INPUT_HEIGHT: 26 } }, media: "./vendor/blockly/media/", sounds: false, modalInputs: false, trashcan: false, comments: false, collapse: false, disable: false, horizontalLayout: flat, toolboxPosition: flat ? "end" : "start", ...!draws() && { maxBlocks: puzzle().most + 1 }, move: { scrollbars: true, drag: true, wheel: true }, zoom: { controls: false, wheel: false, pinch: true, startScale: flat ? .76 : roomy(), minScale: .6, maxScale: 1.8 } });
     put(steps); blocks.clearUndo(); const mine = blocks;
     // Blockly measures its letters on a canvas of its own at the end of the page. It is nothing for a screen reader.
     for (const ruler of document.querySelectorAll(".blocklyComputeCanvas")) ruler.setAttribute("aria-hidden", "true");

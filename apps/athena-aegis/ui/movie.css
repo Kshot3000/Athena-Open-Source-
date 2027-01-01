@@ -64,7 +64,7 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {background:none;color:var(--a-ink
 .mov-tools>* {flex:1 1 auto}
 
 .mov-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(12*var(--a-px))}
-.mov-part {display:grid;gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0a1c3a99}
+.mov-part {display:grid;gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .mov-part h4::before {content:"";flex:none;width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--thing) center/contain no-repeat}
 .mov-part[data-of=music] {--thing:url("./assets/signs/sounds.webp")}.mov-part[data-of=voice] {--thing:url("./assets/signs/voice.webp")}.mov-part[data-of=shape] {--thing:url("./assets/near/film.webp")}
 .mov-part h4 {display:flex;align-items:center;gap:calc(10*var(--a-px));font:500 calc(21*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
