@@ -16,7 +16,7 @@ const LOOKS = "(?:(?:nice|pretty|beautiful|lovely|cute|sweet|cool|great|good|sim
 const OCCASIONS = [
   ["sympathy", "sympathy|condolences?|bereavement|sorry for your loss"], ["getwell", "get[- ]?well(?: soon)?|feel better"], ["wedding", "wedding"], ["graduation", "graduation"], ["retirement", "retirement"], ["baby", "(?:new )?baby(?: shower)?|newborn"],
   ["anniversary", "(?:wedding )?anniversary"], ["mother", "mother'?s'? day"], ["father", "father'?s'? day"], ["love", "love|valentine'?s?(?: day)?"], ["newyear", "(?:happy )?new year'?s?(?: day| eve)?"], ["easter", "easter"],
-  ["christmas", "(?:merry )?christmas|xmas|holiday"], ["thanks", "thank[- ]?you|thanks|appreciation"], ["congrats", "congratulations?|congrats"], ["thinking", "thinking of you|just because"], ["sorry", "sorry|i'm sorry|apology"], ["birthday", "(?:happy )?(?:\\d{1,3}(?:st|nd|rd|th) )?(?:birthday|b-?day)"],
+  ["christmas", "(?:merry )?christmas|xmas|holiday"], ["thanks", "thank[- ]?you|thanks|appreciation"], ["congrats", "congratulations?|congrats"], ["thinking", "thinking of you|just because"], ["luck", "good[- ]?luck|best of luck|break a leg"], ["goodbye", "good[- ]?bye|farewell|going[- ]away|leaving|we'?ll miss you|miss you|bon voyage"], ["sorry", "sorry|i'm sorry|apology"], ["birthday", "(?:happy )?(?:\\d{1,3}(?:st|nd|rd|th) )?(?:birthday|b-?day)"],
 ].sort((a, b) => b[1].length - a[1].length);
 const ANY = OCCASIONS.map(([, words]) => words).join("|"), CARD = "(?:greetings? |folded )?cards?";
 const PEOPLE = Object.keys(WHO).join("|").concat("|friend's mom|family|husband|wife|mate|roommate|couple");
@@ -27,20 +27,22 @@ const ASK = new RegExp(`^(?:${MAKE}(?: (?:me|us))?(?: (?<early>${ONE}))? (?:an? 
 const REST = [
   ["who", new RegExp(`^(?:for|to) (?<who>${ONE})(?: (?<named>(?!(?:turning|whose|whom|who|because|and|as|on|that|with|from|to|for|is|he|she|they|they're)\\b)${NAME}))?(?=$|'s | turning| who| whose| because| and (?:he|she|they)\\b| he\\b| she\\b| they\\b| on | that| with| from| to | for| is|,)`, "iu")],
   ["day", new RegExp(`^(?:'s|(?:for|on) (?:his|her|their|the|a|my|our|your))? ?(?:upcoming )?(?:(?<age>\\d{1,3})(?:st|nd|rd|th) )?(?<kind>${ANY})(?=$| )`, "iu")],
+  // "Good luck on her driving test", "for Anna's exam": what the luck is for.
+  ["aim", /^(?:'s|(?:for|on|with|in|at|before) (?:his|her|their|the|a|an|my|our))? ?(?:upcoming )?(?<aim>(?:\p{L}+ )??(?:\p{L}+ )??(?:tests?|exams?|finals|interviews?|auditions?|races?|marathon|competition|contest|recital|presentation|tryouts?|big day|first day(?: (?:of|at) \p{L}+(?: \p{L}+)?)?|new (?:job|school|home)))(?=$|[ ,.])/iu],
   ["age", /^(?:and )?(?:(?:who|he|she)(?:'s| is| are)? |is )?(?:turning|turns|will be) (?<age>\d{1,3})(?: years old)?(?=$|[ ,])/iu], ["age", /^(?:and )?(?:who|he|she)(?:'s| is) (?<age>\d{1,3})(?: years old)?(?: (?:today|tomorrow|soon|this week|this month))?(?=$|[ ,])/iu],
   ["likes", /^(?:(?:and|because|as) )*(?:(?:who|that|he|she|they) )?(?:(?:really|just|also|absolutely) )*(?:loves?|likes?|enjoys?|adores?|(?:(?:who|he|she)?'s |is |are )?(?:(?:really|very|so) )?(?:into|crazy about|mad about|nuts about|(?:a|an) (?:(?:big|huge|real) )?(?:fan of|lover of))) (?<likes>(?!(?:me|us|him|her|you|them|it|this|that|when|how|what)\b)[^.,;]{2,40}?)(?=$|[,.;]| and (?:he|she|they|is|are|loves?|likes?|has|turn\p{L}*|just|who)\b| from (?:me|us|the|all|\p{Lu}))/iu],
   ["deed", /^(?:to (?:thank|say thank you to) (?:her|him|them)|(?:and )?say thank you)(?: for (?<deed>\p{L}[^.;]{2,80}?))?(?=$|[.;]| from (?:me|us|the|all|\p{Lu}))/iu], ["deed", /^for (?:always )?(?<deed>(?!(?:being|having) (?:a )?(?:birthday|party))\p{L}+ing(?: \p{L}[^.,;]{1,70}?|(?= so))(?: so much)?)(?=$|[,.;]| from (?:me|us|the|all|\p{Lu}))/iu],
   ["photo", /^with (?:a|my|our|her|his|the) (?:own )?(?:photo|picture)s?(?: (?:on it|on the front|in it))?(?=$| )/iu],
   ["way", /^(?:(?:that )?(?:i|we) can |to |for )(?:print(?:ing)?(?: out| and fold)?|send(?:ing)?|fold(?:ing)?|e-?mail|text)(?=$| )/iu],
   ["from", new RegExp(`^from (?<from>me|us|(?!(?:my|a|an|the|scratch)\\b)${NAME})(?=$| to | that | with )`, "iu")], ["from", /^from (?<from>(?:(?:the|our|my) \p{L}+(?:[- ]\p{L}+)? family|the (?!(?:store|shop|internet|web)\b)\p{L}+s|(?:all|everyone|everybody|the (?:whole|entire))(?: (?:of us|(?:the|my|our) \p{L}+|family|team|class|office|at [^,]{2,30}))?)(?:,? (?:and|&) [^,]{2,30})?)(?=$| to | that )/iu],
-  ["group", /^(?:for|to) (?:all )?(?:the|our|my) \p{L}+(?:s|team|staff|crew|class|church)(?: (?:at|in|of|from) (?!me\b|us\b)[^,]{2,40}?)?(?=$|,| for | who | from (?:me|us|all|the|\p{Lu}))/iu],
+  ["group", /^(?:for|to) (?:all )?(?:the|our|my) (?:\p{L}+ )?(?:\p{L}+s|team|staff|crew|class|church|office|department)(?: (?:at|in|of|from) (?!me\b|us\b)[^,]{2,40}?)?(?=$|,| for | who | from (?:me|us|all|the|\p{Lu}))/iu],
   ["says", /^(?:(?:that|which) (?:says|reads|should say)|saying|to say|with the words?)[: ]+["“]?(?<says>[^"“”]{2,200}?)["”]?$/iu],
   // Something else about the person. It is not on the card, and she says so.
   ["told", /^(?:(?:and|but|because|since|as) )*(?:who|whose|he|she|they|he's|she's|they're|we|we're|i|it's|it)\b[^.;]{2,100}$/iu],
-  ["named", new RegExp(`^(?:for|to) (?<named>${NAME})(?=$|'s | turning| who| because| and (?:he|she|they)\\b| he\\b| she\\b| they\\b| to thank| that| with| from|,)`, "iu")],
+  ["named", new RegExp(`^(?:for|to) (?<named>${NAME})(?=$|'s | turning| who| because| and (?:he|she|they)\\b| he\\b| she\\b| they\\b| to thank| that| with| from| on | for | before |,)`, "iu")],
 ];
 /** "Because she got a new job": the news says which card it is. */
-const NEWS = [["sympathy", /\b(?:died|passed away|lost (?:his|her|their))\b/i], ["getwell", /\b(?:sick|ill|hospital|surgery|operation|broke|hurt|accident)\b/i], ["retirement", /\bretir/i], ["graduation", /\bgraduat/i], ["wedding", /\b(?:married|marrying|wedding)\b/i], ["baby", /\b(?:had (?:a|her|their) baby|gave birth|new baby)\b/i], ["congrats", /\b(?:new job|promoted|promotion|passed|won|got into|got accepted|new (?:house|home)|engaged|made the team)\b/i]];
+const NEWS = [["sympathy", /\b(?:died|passed away|lost (?:his|her|their))\b/i], ["getwell", /\b(?:sick|ill|hospital|surgery|operation|broke|hurt|accident)\b/i], ["retirement", /\bretir/i], ["graduation", /\bgraduat/i], ["wedding", /\b(?:married|marrying|wedding)\b/i], ["baby", /\b(?:had (?:a|her|their) baby|gave birth|new baby)\b/i], ["goodbye", /\b(?:moving away|(?:is|'s|are|'re) (?:leaving|moving)|last day)\b/i], ["luck", /\b(?:(?:has|have|having|got|taking|takes?) (?:a |an |her |his |their |the )?(?:big |driving |job |final |important )*(?:test|exam|interview|finals|audition|race)|starts? (?:a |her |his )?new (?:job|school))\b/i], ["congrats", /\b(?:new job|promoted|promotion|passed|won|got into|got accepted|new (?:house|home)|engaged|made the team)\b/i]];
 const OPEN = /^(?:open|show(?: me)?|start|go to|pull up) (?:the |your |my )?(?:greeting cards?|card maker|cards(?: page| tool)?)$/i;
 const kindOf = text => OCCASIONS.find(([, words]) => new RegExp(`^(?:${words})$`, "i").test(text))?.[0] ?? "";
 const upper = text => text.replace(/^\p{Ll}/u, letter => letter.toUpperCase());
@@ -99,6 +101,7 @@ export function parseCardRequest(content, now = new Date()) {
       if (part === "who") { if (!person(g.who, g.named)) return null; }
       else if (part === "named") { if (!g.named || out.name || NOT_NAMES.test(g.named)) { const kind = kindOf(g.named ?? ""); if (!kind || out.kind) return null; out.kind = kind; } else if (kindOf(g.named)) out.kind ||= kindOf(g.named); else out.name = capital(g.named); }
       else if (part === "day") { const kind = kindOf(g.kind); if (out.kind && out.kind !== kind) return null; out.kind = kind; out.age ||= Number(g.age ?? /\d+/.exec(g.kind)?.[0] ?? 0); }
+      else if (part === "aim") { const sure = /(?:test|exam|interview|audition|final|tryout|race|marathon|recital|competition|contest|presentation)s?$/i.test(g.aim); if (!out.kind && /^new /i.test(g.aim)) out.kind = "congrats"; else { if (out.kind ? out.kind !== "luck" : !sure) continue; out.kind = "luck"; out.aim = g.aim.toLowerCase(); } }
       else if (part === "age") { out.age = Number(g.age); out.kind ||= "birthday"; }
       else if (part === "photo") out.photo = true;
       else if (part === "likes") { if (!out.likes) out.likes = g.likes.trim(); }
@@ -107,7 +110,7 @@ export function parseCardRequest(content, now = new Date()) {
       else if (part === "told") { out.kind ||= NEWS.find(([, words]) => words.test(rest))?.[0] ?? ""; if (!out.kind) return null; out.told = true; }
       else if (part === "says") {
         const sign = /^(.+?),? (?:love|from|love from),? (\p{L}[^,.!]{0,30})$/iu.exec(g.says), kind = OCCASIONS.find(([, words]) => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "iu").test(g.says))?.[0]; let said = upper(sign ? sign[1] : g.says.trim());
-        const last = / (\p{L}+)$/u.exec(said)?.[1] ?? ""; if (!out.name && /^(?:happy|merry|congratulations|thank)/i.test(said) && (isFirstName(last) || /^(?:mom|dad|grandma|grandpa)$/i.test(last))) { out.name = capital(last); said = said.replace(/,? \p{L}+$/u, ""); }
+        const last = / (\p{L}+)$/u.exec(said)?.[1] ?? ""; if (!out.name && /^(?:happy|merry|congratulations|thank|good ?luck|good ?bye|farewell)/i.test(said) && (isFirstName(last) || /^(?:mom|dad|grandma|grandpa)$/i.test(last))) { out.name = capital(last); said = said.replace(/,? \p{L}+$/u, ""); }
         if (sign) out.from = capital(sign[2]); out.kind ||= kind ?? "thinking"; out.says = said;
       }
       else if (part === "from") { if (!/^(?:me|us)$/i.test(g.from)) out.from = /^(?:all|everyone|everybody|the|our|my)\b/i.test(g.from) ? upper(/ family$/i.test(g.from) ? capital(g.from).replace(/Family$/, "family") : g.from) : capital(g.from); }

@@ -42,6 +42,16 @@ const MORE = {
     funny: ["{To}this card has no reason at all.\n\nNobody's birthday, no holiday, nothing broken that I have to confess. I just like you."],
     short: ["No reason. I just thought of you, and smiled.", "I'm here, whenever you need me. Thinking of you{end}."],
   },
+  luck: {
+    warm: ["Good luck{end}!\n\nYou've done the work, also on the evenings when you would have liked to do something else. Now breathe out, and show what you can do.\n\nHowever it goes, I'm proud of you, and I'm on your side."],
+    funny: ["Good luck{end}!\n\nI've crossed my fingers, my toes, and both of the cat's front paws. The cat is not happy about it.\n\nYou'll be great."],
+    short: ["Breathe in, breathe out, and go. Good luck{end}!", "You can do this. I'm cheering for you{end}."],
+  },
+  goodbye: {
+    warm: ["{To}we'll miss you.\n\nThank you for the good days, for the help that nobody had to ask for, and for all the laughs in between. It won't be the same without you.\n\nI wish you a good start, kind people, and a reason to come back and tell us about it."],
+    funny: ["Goodbye{end}!\n\nYou're really leaving, and we have to do everything ourselves now. We checked: there's no way to stop you.\n\nPlease visit. Bring snacks."],
+    short: ["Goodbye{end}, and thank you for everything. Stay in touch!", "It was so good to have you here. All the best for what comes next!"],
+  },
   sorry: {
     warm: ["{To}I'm sorry.\n\nI hurt you, and I wish I had done it differently. You didn't deserve that, and I don't want to explain it away.\n\nYou matter to me. When you're ready to talk, I'd like to listen."],
     short: ["I'm sorry{end}. You matter to me more than being right.", "I was wrong, and I'm sorry. Can we talk?"],
@@ -56,7 +66,7 @@ export const KINDS = Object.freeze({
   wedding: ["Wedding", "To the happy couple", "flowers"], baby: ["New baby", "Welcome, little one", "stars"], congrats: ["Congratulations", "Congratulations", "fireworks"],
   graduation: ["Graduation", "Congratulations, graduate", "fireworks"], retirement: ["Retirement", "Happy retirement", "sea"], mother: ["Mother's Day", "Happy Mother's Day", "flowers"],
   father: ["Father's Day", "Happy Father's Day", "sea"], easter: ["Easter", "Happy Easter", "flowers"], getwell: ["Get well", "Get well soon", "balloons"],
-  thinking: ["Thinking of you", "Thinking of you", "sea"], sorry: ["Sorry", "I'm sorry", "stars"], sympathy: ["Sympathy", "With deepest sympathy", "sea"],
+  luck: ["Good luck", "Good luck", "stars"], goodbye: ["Goodbye", "We'll miss you", "sea"], thinking: ["Thinking of you", "Thinking of you", "sea"], sorry: ["Sorry", "I'm sorry", "stars"], sympathy: ["Sympathy", "With deepest sympathy", "sea"],
 });
 export const TONES = Object.freeze(["warm", "funny", "short"]);
 
@@ -71,6 +81,7 @@ const TONGUES = {
     retirement: ["Feliz jubilación", "Tantos años, tantas madrugadas, y tanta gente cuyo día fue mejor gracias a ti.\n\nAhora las mañanas son tuyas.", "El despertador es todo tuyo, y el botón de apagar también."], mother: ["Feliz Día de la Madre", "Gracias por las charlas de noche y por saber siempre que algo pasaba antes de que yo lo dijera.\n\nLo mejor de mí lo aprendí mirándote. Te quiero.", "Lo mejor de mí viene de ti. ¡Feliz Día de la Madre!"],
     father: ["Feliz Día del Padre", "Gracias por cada viaje, cada arreglo y por todas las veces que dijiste «vamos a ver» y volvió a funcionar.\n\nTe quiero.", "Qué suerte que fueras tú. ¡Feliz Día del Padre!"], easter: ["Felices Pascuas", "Que este día llene tu casa de luz, de esperanza y de la gente que quieres, alrededor de una mesa.", "Luz, esperanza y una mesa llena. ¡Felices Pascuas!"],
     getwell: ["Que te mejores pronto", "Estar enfermo es aburrido y difícil, y tienes derecho a decirlo. Descansa el tiempo que haga falta. Lo demás puede esperar.", "Sopa, sueño y un abrazo grande. ¡Que te mejores!"], thinking: ["Pienso en ti", "Hoy he pensado en ti y quería que lo supieras.\n\nNo tienes que contestar. Me alegra que existas, y aquí estoy si me necesitas.", "Sin motivo. Pensé en ti y sonreí."],
+    luck: ["Mucha suerte", "Has trabajado para esto, también en los días en que habrías preferido otra cosa. Ahora respira y demuestra lo que sabes.\n\nSalga como salga, estoy de tu parte.", "Respira hondo y adelante. ¡Mucha suerte!"], goodbye: ["Te echaremos de menos", "Gracias por los buenos días, por tu ayuda y por todas las risas. Sin ti no será lo mismo.\n\nTe deseo un buen comienzo y gente amable a tu alrededor.", "Gracias por todo, y hasta pronto. ¡Mucha suerte en lo que viene!"],
     sorry: ["Lo siento", "Te hice daño, y ojalá lo hubiera hecho de otra manera. No te lo merecías.\n\nMe importas. Cuando quieras hablar, quiero escucharte.", "Me importas más que tener razón. Lo siento."], sympathy: ["Mi más sentido pésame", "No hay palabras justas para esto, así que no las voy a buscar. Solo quiero que sepas que pienso en ti, hoy y en las semanas en que todo se calma.", "Te acompaño en el sentimiento, con mucho cariño."],
   },
   fr: {
@@ -82,6 +93,7 @@ const TONGUES = {
     retirement: ["Bonne retraite", "Tant d'années, tant de matins, et tant de gens dont la journée était meilleure grâce à toi.\n\nMaintenant les matins sont à toi.", "Le réveil est à toi, et le bouton pour l'éteindre aussi."], mother: ["Bonne fête, maman", "Merci pour les longues conversations du soir, et d'avoir toujours su que quelque chose n'allait pas avant que je le dise.\n\nLe meilleur de moi, je l'ai appris en te regardant. Je t'aime.", "Le meilleur de moi vient de toi. Bonne fête !"],
     father: ["Bonne fête, papa", "Merci pour chaque trajet, chaque réparation, et toutes les fois où tu as dit « on va regarder ça » et où ça remarchait.\n\nJe t'aime.", "Quelle chance que ce soit toi. Bonne fête !"], easter: ["Joyeuses Pâques", "Que ce jour remplisse ta maison de lumière, d'espérance et de ceux que tu aimes, autour d'une table.", "Lumière, espérance et une table pleine. Joyeuses Pâques !"],
     getwell: ["Bon rétablissement", "Être malade, c'est long et pénible, et tu as le droit de le dire. Repose-toi autant qu'il le faut. Le reste peut attendre.", "De la soupe, du sommeil et un gros câlin. Remets-toi vite !"], thinking: ["Je pense à toi", "J'ai pensé à toi aujourd'hui, et je voulais que tu le saches.\n\nPas besoin de répondre. Je suis heureux que tu existes, et je suis là si tu as besoin de moi.", "Sans raison. J'ai pensé à toi, et j'ai souri."],
+    luck: ["Bonne chance", "Tu as travaillé pour cela, aussi les jours où tu aurais préféré autre chose. Maintenant respire, et montre ce que tu sais faire.\n\nQuoi qu'il arrive, je suis avec toi.", "Respire bien, et vas-y. Bonne chance !"], goodbye: ["Tu vas nous manquer", "Merci pour les bons jours, pour ton aide et pour tous les rires. Sans toi, ce ne sera pas pareil.\n\nJe te souhaite un bon départ et des gens gentils autour de toi.", "Merci pour tout, et à bientôt. Bonne route !"],
     sorry: ["Je suis désolé", "Je t'ai fait du mal, et j'aurais voulu faire autrement. Tu ne méritais pas cela.\n\nTu comptes pour moi. Quand tu voudras parler, je t'écouterai.", "Tu comptes plus pour moi que d'avoir raison. Pardon."], sympathy: ["Sincères condoléances", "Il n'y a pas de mots justes pour cela, alors je ne les chercherai pas. Sache seulement que je pense à toi, aujourd'hui et dans les semaines où tout devient silencieux.", "De tout cœur avec toi, avec beaucoup d'affection."],
   },
   de: {
@@ -93,6 +105,7 @@ const TONGUES = {
     retirement: ["Alles Gute zum Ruhestand", "So viele Jahre, so viele frühe Morgen, und so viele Menschen, deren Tag durch dich besser war.\n\nJetzt gehören die Morgen dir.", "Der Wecker gehört jetzt dir, und der Knopf zum Ausmachen auch."], mother: ["Alles Liebe zum Muttertag", "Danke für die langen Gespräche am Abend, und dass du immer wusstest, wenn etwas nicht stimmte, bevor ich etwas sagte.\n\nDas Beste an mir habe ich von dir gelernt. Ich hab dich lieb.", "Das Beste an mir kommt von dir. Alles Liebe zum Muttertag!"],
     father: ["Alles Liebe zum Vatertag", "Danke für jede Fahrt, jede Reparatur und jedes „das schauen wir uns mal an“, nach dem es wieder ging.\n\nIch hab dich lieb.", "Was für ein Glück, dass du es bist. Alles Liebe zum Vatertag!"], easter: ["Frohe Ostern", "Möge dieser Tag dein Haus mit Licht füllen, mit Hoffnung und mit den Menschen, die du liebst, an einem Tisch.", "Licht, Hoffnung und ein voller Tisch. Frohe Ostern!"],
     getwell: ["Gute Besserung", "Kranksein ist langweilig und schwer, und das darfst du auch sagen. Ruh dich aus, so lange es dauert. Alles andere kann warten.", "Suppe, Schlaf und eine feste Umarmung. Gute Besserung!"], thinking: ["Ich denke an dich", "Ich habe heute an dich gedacht, und das wollte ich dir sagen.\n\nDu musst nicht antworten. Ich bin froh, dass es dich gibt, und ich bin da, wenn du mich brauchst.", "Ohne Grund. Ich habe an dich gedacht und gelächelt."],
+    luck: ["Viel Glück", "Du hast dafür gearbeitet, auch an den Tagen, an denen du lieber etwas anderes getan hättest. Jetzt atme durch und zeig, was du kannst.\n\nWie es auch ausgeht, ich bin auf deiner Seite.", "Tief durchatmen, und los. Viel Glück!"], goodbye: ["Du wirst uns fehlen", "Danke für die guten Tage, für deine Hilfe und für alles, worüber wir gelacht haben. Ohne dich wird es nicht dasselbe sein.\n\nIch wünsche dir einen guten Anfang und nette Menschen um dich.", "Danke für alles, und bis bald. Alles Gute für das, was kommt!"],
     sorry: ["Es tut mir leid", "Ich habe dir wehgetan, und ich wünschte, ich hätte es anders gemacht. Das hast du nicht verdient.\n\nDu bist mir wichtig. Wenn du reden möchtest, höre ich zu.", "Du bist mir wichtiger als recht zu haben. Es tut mir leid."], sympathy: ["In stillem Gedenken", "Dafür gibt es keine richtigen Worte, also suche ich nicht danach. Du sollst nur wissen, dass ich an dich denke, heute und in den Wochen, in denen es still wird.", "In Gedanken bei dir, mit viel Liebe."],
   },
   it: {
@@ -104,6 +117,7 @@ const TONGUES = {
     retirement: ["Buona pensione", "Tanti anni, tante mattine presto, e tante persone la cui giornata era migliore grazie a te.\n\nOra le mattine sono tue.", "La sveglia è tutta tua, e anche il tasto per spegnerla."], mother: ["Buona festa della mamma", "Grazie per le lunghe chiacchierate di sera, e per aver sempre capito che qualcosa non andava prima che lo dicessi.\n\nIl meglio di me l'ho imparato guardandoti. Ti voglio bene.", "Il meglio di me viene da te. Buona festa della mamma!"],
     father: ["Buona festa del papà", "Grazie per ogni viaggio, ogni riparazione e tutte le volte che hai detto «vediamo un po'» e tutto funzionava di nuovo.\n\nTi voglio bene.", "Che fortuna che sia tu. Buona festa del papà!"], easter: ["Buona Pasqua", "Che questo giorno riempia la tua casa di luce, di speranza e delle persone che ami, intorno a una tavola.", "Luce, speranza e una tavola piena. Buona Pasqua!"],
     getwell: ["Guarisci presto", "Stare male è noioso e difficile, e hai il diritto di dirlo. Riposa per tutto il tempo che serve. Il resto può aspettare.", "Brodo, sonno e un grande abbraccio. Guarisci presto!"], thinking: ["Ti penso", "Oggi ho pensato a te, e volevo che lo sapessi.\n\nNon devi rispondere. Sono felice che tu esista, e ci sono se hai bisogno di me.", "Senza motivo. Ti ho pensato, e ho sorriso."],
+    luck: ["Buona fortuna", "Hai lavorato per questo, anche nei giorni in cui avresti preferito fare altro. Ora respira, e fai vedere che cosa sai fare.\n\nComunque vada, io sono dalla tua parte.", "Un bel respiro, e via. Buona fortuna!"], goodbye: ["Ci mancherai", "Grazie per le belle giornate, per il tuo aiuto e per tutte le risate. Senza di te non sarà lo stesso.\n\nTi auguro un buon inizio e persone gentili intorno a te.", "Grazie di tutto, e a presto. In bocca al lupo per quello che viene!"],
     sorry: ["Mi dispiace", "Ti ho fatto male, e vorrei aver agito in un altro modo. Non lo meritavi.\n\nTu conti per me. Quando vorrai parlare, vorrei ascoltarti.", "Per me conti più di avere ragione. Mi dispiace."], sympathy: ["Sentite condoglianze", "Non ci sono parole giuste per questo, quindi non le cercherò. Voglio solo che tu sappia che ti penso, oggi e nelle settimane in cui tutto si fa silenzioso.", "Ti sono vicino, con tanto affetto."],
   },
   pt: {
@@ -115,6 +129,7 @@ const TONGUES = {
     retirement: ["Feliz aposentadoria", "Tantos anos, tantas manhãs cedo, e tanta gente cujo dia foi melhor por sua causa.\n\nAgora as manhãs são suas.", "O despertador é todo seu, e o botão de desligar também."], mother: ["Feliz Dia das Mães", "Obrigado pelas longas conversas à noite, e por sempre saber que algo estava errado antes de eu dizer.\n\nO melhor de mim aprendi olhando para você. Eu te amo.", "O melhor de mim vem de você. Feliz Dia das Mães!"],
     father: ["Feliz Dia dos Pais", "Obrigado por cada carona, cada conserto e todas as vezes em que você disse \"vamos dar uma olhada\" e tudo voltou a funcionar.\n\nEu te amo.", "Que sorte que é você. Feliz Dia dos Pais!"], easter: ["Feliz Páscoa", "Que este dia encha a sua casa de luz, de esperança e das pessoas que você ama, em volta de uma mesa.", "Luz, esperança e uma mesa cheia. Feliz Páscoa!"],
     getwell: ["Melhoras", "Ficar doente é chato e difícil, e você pode dizer isso. Descanse o tempo que precisar. O resto pode esperar.", "Sopa, sono e um abraço bem grande. Melhoras!"], thinking: ["Pensando em você", "Hoje pensei em você, e queria que soubesse.\n\nNão precisa responder. Que bom que você existe, e estou aqui se precisar de mim.", "Sem motivo. Pensei em você e sorri."],
+    luck: ["Boa sorte", "Você trabalhou para isso, também nos dias em que queria fazer outra coisa. Agora respire, e mostre o que sabe.\n\nAconteça o que acontecer, estou do seu lado.", "Respire fundo e vá em frente. Boa sorte!"], goodbye: ["Vamos sentir sua falta", "Obrigado pelos dias bons, pela sua ajuda e por todas as risadas. Sem você não vai ser a mesma coisa.\n\nDesejo a você um bom começo e gente gentil por perto.", "Obrigado por tudo, e até breve. Tudo de bom no que vem!"],
     sorry: ["Me desculpe", "Eu magoei você, e queria ter feito diferente. Você não merecia isso.\n\nVocê é importante para mim. Quando quiser conversar, quero ouvir.", "Você é mais importante para mim do que ter razão. Me desculpe."], sympathy: ["Meus sentimentos", "Não há palavras certas para isto, então não vou procurá-las. Só quero que saiba que penso em você, hoje e nas semanas em que tudo fica quieto.", "Com você em pensamento, com muito carinho."],
   },
 };
@@ -131,17 +146,18 @@ export const tonesOf = (kind, language = "en") => known(language) ? [] : TONES.f
 /** CARDS-LIKES-1: the one line that is about this person: what they love, or what they did. */
 const AIMS = /^to \p{L}/iu, DOES = /^\p{L}+ing\b/iu, OUTDOORS = [["flowers", /\b(?:garden\w*|flowers?|roses?|plants?|tulips?|nature)\b/i], ["sea", /\b(?:fish|fishing|sailing|boats?|boating|sea|ocean|beach|beaches|surfing|swimming|diving|dolphins?|lakes?)\b/i], ["stars", /\b(?:space|stars|astronomy|rockets|planets|the moon)\b/i]];
 export const pictureOf = ({ kind, likes = "" } = {}) => kind === "sympathy" ? undefined : OUTDOORS.find(([, words]) => words.test(likes))?.[0];
-export function ownLine({ kind = "birthday", likes = "", deed = "", age = 0 } = {}) {
-  if (deed && kind === "thanks") return `Thank you for ${deed}.`; if (!likes || /^(?:sympathy|sorry)$/.test(kind)) return "";
+export function ownLine({ kind = "birthday", likes = "", deed = "", aim = "", age = 0 } = {}) {
+  if (aim && kind === "luck") return `I'll keep my fingers crossed for your ${aim}.`;
+  if (deed && kind === "thanks") return `Thank you for ${deed}.`; if (!likes || /^(?:sympathy|sorry|goodbye)$/.test(kind)) return "";
   const time = AIMS.test(likes) ? `time ${likes}` : DOES.test(likes) ? `time for ${likes}` : likes;
   return kind === "getwell" && time !== likes ? `I hope you're soon well enough ${time.slice(5)} again.` : kind === "birthday" ? `And may ${age ? "the year ahead" : "your new year"} have plenty of ${time} in it.` : `And I wish you plenty of ${time}.`;
 }
 /** Every text for this card, the first one first. */
-export function wordsFor({ kind = "birthday", tone = "warm", name = "", age = 0, polite = false, teacher = false, likes = "", deed = "" } = {}, language = "en") {
+export function wordsFor({ kind = "birthday", tone = "warm", name = "", age = 0, polite = false, teacher = false, likes = "", deed = "", aim = "" } = {}, language = "en") {
   if (known(language)) return TONGUES[language][kind].slice(1);
   const who = kind === "sympathy" ? "" : name.trim(), love = /^my love$/i.test(who);
   const set = kind === "birthday" && age >= 30 && age % 10 === 0 && ELDERS.test(who) ? "round" : kind === "anniversary" && who && !love ? "couple" : teacher && kind === "thanks" ? "thankteacher" : polite && (kind === "birthday" || kind === "christmas") ? `polite${kind}` : kind;
-  const own = ownLine({ kind, likes, deed, age });
+  const own = ownLine({ kind, likes, deed, aim, age });
   return (BUILT[set][tone] ?? BUILT[set].warm).map(text => { const made = fill(text, { name: who, age }); return own ? `${made}\n\n${own}` : made; });
 }
 /** The card people most likely want on this day. */

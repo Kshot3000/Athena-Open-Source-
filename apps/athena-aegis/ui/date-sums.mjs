@@ -122,7 +122,7 @@ function ages(ask, now) {
   // "What year was I born if I'm 42": this year's birthday may still be to come.
   const year = /^(?:what|which) year (?:was|were) (?:i|he|she|they|someone|somebody|my \p{L}+) born if (?:i'm|i am|he's|he is|she's|she is|they're|they are) (\d{1,3})$/iu.exec(ask) ?? /^(?:i'm|i am|he's|she's) (\d{1,3}),? (?:so )?(?:what|which) year was (?:i|he|she) born$/i.exec(ask);
   if (year && Number(year[1]) <= 120) return `${now.getFullYear() - year[1]}, or ${now.getFullYear() - year[1] - 1} if this year's birthday is still to come.`;
-  const said = /^how old (?:am i|is (?:he|she|someone|somebody|a person|my \p{L}+(?: \p{L}+)?)|are they|would (?:i|he|she|someone|somebody|they) be|do i turn) (?:if (?:i was|he was|she was|they were|i'm|i am|he's|she's) |if )?(?:(?:who |if (?:he|she|they) )?(?:was|is|were) )?(?:born )?(?:in|on)? ?(.{4,30})$/iu.exec(ask) ?? /^(?:i was|he was|she was|they were) born (?:in|on)? ?(.{4,30}?)[,.]? (?:so )?how old (?:am i|is he|is she|are they)$/i.exec(ask) ?? /^born (?:in|on) (.{4,30}?),? how old$/i.exec(ask);
+  const said = /^how old (?:am i|is (?:he|she|someone|somebody|a person|my \p{L}+(?: (?!(?:if|who|when|born)\b)\p{L}+)?)|are they|would (?:i|he|she|someone|somebody|they) be|do i turn) (?:if (?:i was|he was|she was|they were|i'm|i am|he's|she's) |if )?(?:(?:who |if (?:he|she|they) )?(?:was|is|were) )?(?:born )?(?:in|on)? ?(.{4,30})$/iu.exec(ask) ?? /^(?:i was|he was|she was|they were) born (?:in|on)? ?(.{4,30}?)[,.]? (?:so )?how old (?:am i|is he|is she|are they)$/i.exec(ask) ?? /^born (?:in|on) (.{4,30}?),? how old$/i.exec(ask);
   if (!said || !/born/i.test(ask)) return null;
   if (/^\d{4}$/.test(said[1])) {
     const age = now.getFullYear() - Number(said[1]);

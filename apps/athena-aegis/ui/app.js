@@ -134,6 +134,7 @@ import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
 import { quickNext } from "./quick-next.mjs";
 import { plainWish } from "./plain-wish.mjs";
+import { thatSaid } from "./that-said.mjs";
 import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
 import { parseToldAsk, planTold, toldDays } from "./told.mjs";
 import { parseMusicKind, parseMusicRequest } from "./music-source.mjs";
@@ -276,6 +277,7 @@ import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./everyday-help.mjs";
+import { withCarried } from "./carried.mjs";
 import { followOn } from "./follow-on.mjs";
 import { stems } from "./list-words.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong, thenSaid } from "./before-due.mjs";
@@ -5021,7 +5023,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withEverydayHelp(messages,question):first,question),question,{child:childHere});}
+function withHelp(messages,question){const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -6381,6 +6383,10 @@ async function sendMessage(options={}){
   // PLAIN-WISH-1: "I need to focus for 25 minutes" and "count down to New Year" name no tool, and one of them does it.
   const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
   if(goes?.ask||wished)said=goes?.ask||wished;
+  // THAT-SAID-1: "log that" and "remind me of that at 9", with the thing in the sentence before.
+  const meant=language==="en"&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse(),current()?.messages.at(-1)?.content):null;
+  if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
+  if(meant?.say)said=meant.say;
   // REMIND-WHEN-1: "when do I call the dentist" and "when is trash day": a reminder says it, unless the calendar does.
   else if(language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
   else if(heard&&language==="en")said=withoutRunUp(said);
