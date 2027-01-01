@@ -145,7 +145,7 @@ export function createKidsView(root, host) {
   function round() {
     const right = game.ask[game.round], alike = id => tab === "letters" && ALIKE.some(group => group.includes(id.toLowerCase()) && group.includes(right.toLowerCase())) || tab === "numbers" && Math.abs(id - right) === 1 && Number(right) > 5;
     const others = game.all.filter(id => id !== right && !alike(id)).sort(() => random() - .5).slice(0, 3), four = [right, ...others].sort(() => random() - .5); game.over = false;
-    ui.tiles.replaceChildren(...four.map(id => {
+    ui.tiles.dataset.tab = tab; ui.tiles.replaceChildren(...four.map(id => {
       const button = make("button", "kids-tile"); button.type = "button"; button.dataset.item = id; button.style.setProperty("--paint", tab === "colors" ? words.colors[id].paint : PAINTS[four.indexOf(id) * 2 % PAINTS.length]);
       // The small letter is looked for by its capital, a number by counting: pressing the same sign twice would teach nothing.
       if (tab === "letters") { button.append(glyph(id.toLowerCase())); button.setAttribute("aria-label", id.toLowerCase()); }
