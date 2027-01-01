@@ -5,7 +5,7 @@
 // ONLY=pc,phone,window,small,tall,german does some of them.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { openAbility } from "./open-ability.mjs";
+import { leaveView, openAbility } from "./open-ability.mjs";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 import { FLASH_KEY } from "../ui/flash-store.mjs";
 
@@ -41,11 +41,11 @@ async function proof([size, options]) {
   // A pasted list, and a set that is ready.
   await press("toPaste"); await on("paste"); await page.fill("#flash [data-fl=list]", "der Hund, the dog\ndie Katze, the cat\nnichts"); assert.equal(await text("found"), "2 cards found"); await inside("paste"); await shot(`${size}-paste`); await press("take"); await on("edit"); await page.fill("#flash [data-fl=name]", "German animals"); await press("all"); await on("home"); assert.match(await page.textContent("#flash .fl-set"), /German animals.*2 cardsTo learn today: 2/);
   await page.selectOption("#flash [data-fl=tongue]", "es"); await on("learn"); await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent === "Hola"); assert.equal(await text("left"), "10 cards left"); assert.equal(await page.isVisible("#flash [data-fl=hear]"), true); await press("turn"); await page.waitForTimeout(100); assert.equal(await text("answer"), "HelloOH-lah"); await inside("Spanish"); await shot(`${size}-spanish`);
-  await press("all"); await on("home"); await inside("sets"); await shot(`${size}-sets`); await press("every"); await on("learn"); assert.equal(await text("left"), "12 cards left"); await press("close");
+  await press("all"); await on("home"); await inside("sets"); await shot(`${size}-sets`); await press("every"); await on("learn"); assert.equal(await text("left"), "12 cards left"); await leaveView(page, "flash");
 
   // There again after a reload, counted in the chat, and a set can go and come back.
-  await page.reload(); await page.waitForTimeout(900); await say("what flash cards are due today"); await page.waitForSelector("#flash[open]"); assert.equal((await lastReply()).trim(), "12 cards are waiting for you today. By set: Spanish phrases (10) and German animals (2)."); await tap("#flash .fl-set button"); await on("edit"); await press("drop"); await on("home"); assert.equal((await kept()).sets.length, 2); await press("back"); assert.equal((await kept()).sets.length, 3); await press("close");
-  await say("study my German flash cards"); await on("learn"); assert.equal(await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent).then(got => got.jsonValue()), "der Hund"); await press("close");
+  await page.reload(); await page.waitForTimeout(900); await say("what flash cards are due today"); await page.waitForSelector("#flash[open]"); assert.equal((await lastReply()).trim(), "12 cards are waiting for you today. By set: Spanish phrases (10) and German animals (2)."); await tap("#flash .fl-set button"); await on("edit"); await press("drop"); await on("home"); assert.equal((await kept()).sets.length, 2); await press("back"); assert.equal((await kept()).sets.length, 3); await leaveView(page, "flash");
+  await say("study my German flash cards"); await on("learn"); assert.equal(await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent).then(got => got.jsonValue()), "der Hund"); await leaveView(page, "flash");
   // Stopped while she writes: nothing is made.
   slow = 1500; await openAbility(page, "nav-flash"); await page.fill("#flash [data-fl=topic]", "volcanoes"); await press("ask"); assert.equal(await text("ask"), "Stop"); await inside("writing"); await shot(`${size}-writing`); await press("ask"); await page.waitForTimeout(1800); slow = 0; assert.equal((await kept()).sets.length, 3); assert.equal(await page.inputValue("#flash [data-fl=topic]"), "volcanoes"); assert.deepEqual(errors, []); await context.close();
 }
