@@ -35,11 +35,11 @@
 .studio-strip .studio-slide {box-shadow:none;border-radius:5px;pointer-events:none}
 .studio .studio-wait {inset:22% 0 8%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16*var(--a-px));color:#cfe0ea;font-size:var(--a-type)}
 .studio-strip .studio-wait span {display:none}
-.studio-wait i {width:calc(54*var(--a-px));height:calc(54*var(--a-px));border-radius:50%;border:1px solid #9cc8ff50;position:relative}
-.studio-strip .studio-wait i {width:calc(22*var(--a-px));height:calc(22*var(--a-px))}
-.studio-wait i::before {content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#d9bc7e}
-.studio-wait[data-state=writing] i::before {animation:studio-turn 1.4s linear infinite;animation-play-state:var(--motion-play)}
-.studio-wait[data-state=waiting] i {opacity:.35}
+.studio-wait i {width:min(calc(104*var(--a-px)),19cqw);height:min(calc(104*var(--a-px)),19cqw);border-radius:50%;background:url("./assets/desk/quill.webp") 50% 50%/62% auto no-repeat,radial-gradient(circle at 50% 30%,#2a5fc4,#0d2a63 62%,#081a42);position:relative}
+.studio-strip .studio-wait i {background-image:none,radial-gradient(circle,#2a5fc4,#0d2a63);width:calc(22*var(--a-px));height:calc(22*var(--a-px))}
+.studio-wait i::before {content:"";position:absolute;inset:calc(-5*var(--a-px));border-radius:50%;background:conic-gradient(#ffe9b8,#d9a441 24%,#d9a44133 62%,#d9a44133 92%,#ffe9b8);mask:radial-gradient(closest-side,#0000 calc(100% - 4*var(--a-px)),#000 calc(100% - 3*var(--a-px)))}
+.studio-wait[data-state=writing] i::before {animation:studio-turn 3s linear infinite;animation-play-state:var(--motion-play)}
+.studio-wait[data-state=waiting] i {opacity:.6}
 @keyframes studio-turn {to {transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce) {.studio-wait[data-state=writing] i::before {animation:none}}
 .studio .studio-frame {overflow:hidden}
@@ -51,7 +51,7 @@
 .studio-canvas[data-on=wall] {background:radial-gradient(ellipse 62% 60% at 50% 34%,#3f74d02e,#0000 72%)}
 .studio-canvas[data-on=wall]>:is(.studio-picture,.studio-hung) {border:var(--hung) solid #0000;border-image:url("./assets/make/frame.webp") 160/calc(var(--hung)*1.84) stretch;filter:drop-shadow(0 calc(14*var(--a-px)) calc(20*var(--a-px)) #000b)}
 .studio-hung {box-sizing:border-box;aspect-ratio:7/4;height:min(100%,57cqw);max-width:100%;overflow:hidden}
-.studio-forming {display:block;width:100%;height:100%;object-fit:cover;background:radial-gradient(circle at 50% 45%,#17405f,#081726 70%);filter:saturate(.35) blur(calc(8*var(--a-px)));transition:filter 1.2s}
+.studio-forming {display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.35) blur(calc(8*var(--a-px)));transition:filter 1.2s}
 .studio-forming[data-on] {filter:blur(1.5px)}
 [data-shape=square] .studio-hung {aspect-ratio:1;height:min(100%,100cqw)}[data-shape=tall] .studio-hung {aspect-ratio:4/7;height:100%}
 .studio-canvas[data-on=film] {--curtain:min(24cqw,40cqh);overflow:hidden;border-radius:calc(14*var(--a-px));background:radial-gradient(ellipse 60% 56% at 50% 50%,#2b5fb855,#0000 74%),linear-gradient(#030817,#071431)}
@@ -67,9 +67,17 @@
 .studio:not([data-show]) .studio-main {--rim:calc(14*var(--a-px));position:relative;width:min(100cqw - 2*var(--rim),calc((100cqh - calc(132*var(--a-px)))*1.7777))}
 .studio:not([data-show]) .studio-main+.studio-strip {margin-top:calc(8*var(--a-px))}
 .studio:not([data-show]) .studio-main::before {content:"";position:absolute;z-index:1;inset:calc(-1*var(--rim));border:var(--rim) solid #0000;border-image:url("./assets/play/device.webp") 124/calc(var(--rim)*2.16) stretch;pointer-events:none}
-.studio-brush {position:absolute;z-index:3;width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;border:1px solid #9cc8ff50}
-.studio-brush::before {content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#f0d9a6;animation:studio-turn 1.6s linear infinite;animation-play-state:var(--motion-play)}
-@media (prefers-reduced-motion:reduce) {.studio-brush::before {animation:none}}
+.studio-hung {position:relative;container-type:size}
+.studio-canvas[data-on=wall]>.studio-hung {overflow:visible;filter:none;box-shadow:0 calc(14*var(--a-px)) calc(26*var(--a-px)) #000b}
+.studio-canvas[data-on=film]>.studio-hung {overflow:visible}
+.studio-paint {position:relative;width:100%;height:100%;overflow:hidden;background:#0c2350}
+.studio-paint::before {content:"";position:absolute;inset:-40%;background:radial-gradient(closest-side,#4f9dffd9,#4f9dff00) 8% 14%/56% 62% no-repeat,radial-gradient(closest-side,#ffbf5ccc,#ffbf5c00) 88% 24%/48% 52% no-repeat,radial-gradient(closest-side,#ef7fa6b8,#ef7fa600) 72% 90%/54% 56% no-repeat,radial-gradient(closest-side,#39d3c6a8,#39d3c600) 18% 88%/50% 54% no-repeat,radial-gradient(closest-side,#8f7bffb8,#8f7bff00) 50% 50%/58% 64% no-repeat;animation:studio-bloom 46s linear infinite;animation-play-state:var(--motion-play)}
+.studio-paint .studio-forming {position:relative}
+.studio-brush {--wide:min(38cqw,62cqh);position:absolute;z-index:3;left:0;top:0;width:var(--wide);height:var(--wide);background:url("./assets/make/brush.webp") center/contain no-repeat;translate:-12% -87%;transform-origin:12% 87%;transform:translate(58cqw,62cqh);animation:studio-stroke 17s ease-in-out infinite;animation-play-state:var(--motion-play)}
+@keyframes studio-bloom {to {transform:rotate(1turn)}}
+@keyframes studio-stroke {0%,100% {transform:translate(16cqw,36cqh) rotate(-5deg)}22% {transform:translate(70cqw,42cqh) rotate(7deg)}44% {transform:translate(20cqw,60cqh) rotate(-6deg)}66% {transform:translate(74cqw,68cqh) rotate(6deg)}84% {transform:translate(30cqw,84cqh) rotate(-3deg)}}
+:root[data-reduced-motion] .studio-brush,:root[data-reduced-motion] .studio-paint::before {animation:none}
+@media (prefers-reduced-motion:reduce) {.studio-brush,.studio-paint::before {animation:none}}
 .studio-canvas .studio-wait {position:absolute;z-index:3;inset:0}
 .studio:is([data-kind=picture],[data-kind=video],[data-kind=scene]) .studio-strip button {width:calc(96*var(--a-px));height:calc(66*var(--a-px));overflow:hidden}
 .studio-strip :is(.studio-picture,.studio-soon) {width:100%;height:100%;object-fit:cover;display:block;background:#0d2a42}
