@@ -6945,6 +6945,8 @@ async function sendMessage(options={}){
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(childHere&&quickRequest?.young)quickRequest.answer=quickRequest.young;
   if(childHere&&quickRequest?.ache)quickRequest.answer="**Tell your mom, your dad or another grown-up that it hurts.** Read this with them.\n\n"+quickRequest.answer;
+  // SECOND-WORDS-1: the advice came before it was asked for. Now that it is asked for, it isn't read out again.
+  if(quickRequest&&platform==="android"&&!quickRequest.urgent&&quickRequest.answer?.length>200&&current()?.messages.slice(-4).some(m=>m.role==="assistant"&&m.content.endsWith(quickRequest.answer.slice(-160))))quickRequest.answer=/^(?:(?:so|but|and|ok|okay|then|well|now) )*(?:what|how|any|help)\b/i.test(said)?"I'd do it just like that, one step after the other, and the first one today. Which part of it feels hardest to you?":quickRequest.answer.split(/\n/)[0].replace(/(?<=[.!?] )[^.!?]*:$/,"").trim();
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // MAP-TALK-1: "how far is Chicago", measured from the owner's own town.
   const farRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseFarRequest(said):null;
@@ -7060,6 +7062,9 @@ async function sendMessage(options={}){
   const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said):"";
   if(noFiles){const xt=current();if(xt){answerLocally(xt,content,noFiles,"access",options);return;}}
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
+  // FIRST-WORDS-1: a talk that begins with telling. The phone's small brain often took the wrong end of it.
+  const opener=platform==="android"&&language==="en"&&!childHere&&!task&&!seeing&&!about&&!state.editing&&!current()?.document&&!Object.keys(options).some(key=>key!=="keepDraft")&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")?answers.here?.firstWords(said,askedEarlier(current()))??answers.here?.secondWords(said,askedEarlier(current()),answers.here.carriedAnswer):null;
+  if(opener){const xt=current();if(xt){handleQuickRequest({answer:opener,source:""},content,xt,options);return;}}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){

@@ -31,8 +31,12 @@ import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
 import { whoFor } from "./who-for.mjs";
 import { inOne, together } from "./in-parts.mjs";
 import { plainDanger } from "./plain-danger.mjs";
+// FIRST-WORDS-1: read here, used by app.js on the phone when no tool and no other reader took the line.
+export { firstWords, secondWords } from "./first-words.mjs";
+export { carriedAnswer } from "./carried-answer.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
+import { petSick } from "./pet-sick.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
 import { dinnerAnswer, dinnerLines } from "./dinner-talk.mjs";
@@ -356,7 +360,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const grown = (text, asks) => { const both = sent ? together(text, asks) : "", read = text => plainDanger(text) ?? danger(text) ?? crisisAnswer(text), said = both && read(both); return said && said !== read(both.slice(0, both.lastIndexOf(" and "))) ? said : null; };
   const whole = sent ? inOne(text, asks) : text, safe = (sent ? feverAge(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = (sent ? afterBirth(text, asks) ?? medicineWheel(text, asks) : afterBirth(text) ?? medicineWheel(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before);
+  const dose = (sent ? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSick(text, asks) : afterBirth(text) ?? medicineWheel(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };

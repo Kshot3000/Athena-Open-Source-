@@ -28,9 +28,9 @@ test("The baby cries, a loss, or long ago: not this answer", () => {
 
 test("A medicine that makes dizzy, and the wheel", () => {
   const talk = ["im starting a new medication and it makes me dizzy", "i have to drive to work", "is that ok", "what do i do"];
-  assert.equal(wheel(talk[0]), null); assert.match(wheel(...talk.slice(0, 2)), /^Not while it makes you dizzy[^]*Don't stop it on your own/); assert.match(wheel(...talk.slice(0, 3)), /^No, not while you feel like that/); assert.match(wheel(...talk), /^For today: a ride/);
+  assert.match(wheel(talk[0]), /^That's tiresome[^]*Call the pharmacist today[^]*Don't stop it on your own[^]*Call 911/); assert.match(wheel(...talk.slice(0, 2)), /^Not while it's like this/); assert.match(wheel("can i drive if my medicine makes me dizzy"), /^Not while it makes you dizzy[^]*Don't stop it/); assert.match(wheel(...talk.slice(0, 3)), /^No, not while you feel like that/); assert.match(wheel(...talk), /^For today: a ride/);
   assert.match(wheel("i took a benadryl can i drive"), /^No, not after that one/); assert.match(wheel("i feel dizzy", "can i drive"), /^No, not while you feel like that/);
-  for (const lines of [["i take melatonin at night", "i have to drive my son to school tomorrow"], ["my hard drive is full and my meds are late"], ["can i drive after taking ibuprofen"], ["can i drive to canada"], ["i have to drive to work"]]) assert.equal(wheel(...lines), null, lines.join(" / "));
+  for (const lines of [["i take melatonin at night", "i have to drive my son to school tomorrow"], ["my hard drive is full and my meds are late"], ["can i drive after taking ibuprofen"], ["can i drive to canada"], ["i have to drive to work"], ["my son is sleepy from his medicine"], ["i took too many pills and i feel dizzy"]]) assert.equal(wheel(...lines), null, lines.join(" / "));
 });
 
 test("A flat on the highway: off the road first, no jack", () => {

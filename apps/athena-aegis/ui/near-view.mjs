@@ -27,9 +27,8 @@ export function fileKind(name) {
   const end = /\.([a-z0-9]{1,5})$/i.exec(name)?.[1].toLowerCase() ?? "";
   return /^(?:jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|raw|dng)$/.test(end) ? "picture" : /^(?:mp4|mov|mkv|avi|webm|m4v|3gp)$/.test(end) ? "film" : /^(?:mp3|wav|m4a|flac|ogg|opus|aac)$/.test(end) ? "sound" : /^(?:zip|7z|rar|tar|gz)$/.test(end) ? "box" : "paper";
 }
-const KINDS = { picture: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.010", film: "M4 5h16v14H4zM10 9l5 3-5 3z", sound: "M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0", box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", paper: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" };
-const SIGNS = { good: "M6 12.500l4 4 8-9", none: "M7 12h10" };
-const ICONS = { phone: "M7.500 3h9v18h-9zM10.500 18h3", pc: "M3.500 5h17v11h-17zM9 20h6M12 16v4" };
+/** PARCEL-3D-1: the things in assets/near (release/abilities/pieces.py, `near_*`). */
+const DEVICES = new Set(["phone", "pc"]);
 
 /**
  * @param host.invoke(command, args) of the native app, or null in a preview
@@ -42,8 +41,8 @@ export function createNearView(root, host) {
   const fill = (text, name) => words(text.replace("{}", name)), many = (count, one, more) => words(count === 1 ? one : more.replace("{}", count));
   const make = (tag, set = {}, ...inside) => { const node = Object.assign(document.createElement(tag), set); node.append(...inside); return node; };
 
-  const drawn = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
-  const fileLine = (file, ...more) => { const name = make("b", { textContent: file.name }), size = make("span", { textContent: sizeWords(file.size) }); name.translate = size.translate = false; return make("li", {}, make("i", { innerHTML: drawn(KINDS[fileKind(file.name)]) }), name, size, ...more); };
+  const drawn = name => `<img src="./assets/near/${name}.webp" alt="" draggable="false">`;
+  const fileLine = (file, ...more) => { const name = make("b", { textContent: file.name }), size = make("span", { textContent: sizeWords(file.size) }); name.translate = size.translate = false; return make("li", {}, make("i", { innerHTML: drawn(fileKind(file.name)) }), name, size, ...more); };
 
   /* Which of the stage's faces is shown. */
   function show(next) { stage = next; for (const node of ui.stage.children) node.hidden = node.dataset.face !== next; root.dataset.stage = next; ui.side.inert = next !== "near"; }
@@ -59,7 +58,7 @@ export function createNearView(root, host) {
     // The one a finger is on must stay under it: what is there already is kept.
     const there = new Map([...ui.ring.children].map(node => [node.dataset.id, node]));
     ui.ring.replaceChildren(...devices.map(({ id, name, kind }, nr) => {
-      const node = there.get(id) ?? make("button", { type: "button", className: "ns-device", innerHTML: `<i aria-hidden="true">${drawn(ICONS[kind] ?? ICONS.pc)}</i>` }, make("b")); node.dataset.id = id; node.lastChild.textContent = name; node.lastChild.translate = false; node.setAttribute("aria-label", fill("Send to {}", name));
+      const node = there.get(id) ?? make("button", { type: "button", className: "ns-device", innerHTML: `<i aria-hidden="true">${drawn(DEVICES.has(kind) ? kind : "pc")}</i>` }, make("b")); node.dataset.id = id; node.lastChild.textContent = name; node.lastChild.translate = false; node.setAttribute("aria-label", fill("Send to {}", name));
       if (at) { node.style.setProperty("--x", at[nr][0]); node.style.setProperty("--y", at[nr][1]); } return node;
     }));
     if (devices.length) { clearTimeout(alone); ui.hint.textContent = files.length ? "Press the device they go to." : "Press a device to send it something."; } else ui.hint.textContent = root.dataset.alone ? "Nobody else yet. Open Send files on the other device, or the free LocalSend app. Or let it scan a code." : "Looking for your other devices…";
@@ -87,9 +86,9 @@ export function createNearView(root, host) {
     stopped() { say("This device stopped listening. Close this page and open it again.", "error"); },
   };
   /* The two devices, and the way between them that fills as the files go. */
-  function between(way, kind) { ui.way.dataset.way = way; ui.far.innerHTML = drawn(ICONS[kind] ?? KINDS.paper); }
-  function busy(title, done, all, way = "out", name = "") { between(way, way === "in" ? devices.find(each => each.name === name)?.kind : to?.kind); ui.moving.textContent = title; ui.bar.max = Math.max(1, all); ui.bar.value = done; ui.much.textContent = all ? `${sizeWords(done)} / ${sizeWords(all)}` : ""; if (stage !== "busy") show("busy"); }
-  function result(title, line, list = [], link = false, good = false) { ui.sign.innerHTML = drawn(SIGNS[good ? "good" : "none"]); ui.sign.dataset.good = String(good); ui.ended.textContent = title; ui.where.textContent = line; ui.names.replaceChildren(...list.slice(0, 6).map(name => make("li", { textContent: name, translate: false }))); if (list.length > 6) ui.names.append(make("li", { textContent: words(`and ${list.length - 6} more`) })); root.dataset.link = String(link); show("done"); ui.ok.focus({ preventScroll: true }); }
+  function between(way, kind) { ui.way.dataset.way = way; ui.far.innerHTML = drawn(DEVICES.has(kind) ? kind : "tablet"); }
+  function busy(title, done, all, way = "out", name = "") { between(way, way === "in" ? devices.find(each => each.name === name)?.kind : to?.kind); ui.moving.textContent = title; ui.bar.max = Math.max(1, all); ui.bar.value = done; ui.way.style.setProperty("--done", done / ui.bar.max); ui.much.textContent = all ? `${sizeWords(done)} / ${sizeWords(all)}` : ""; if (stage !== "busy") show("busy"); }
+  function result(title, line, list = [], link = false, good = false) { ui.sign.innerHTML = drawn(good ? "good" : "none"); ui.sign.dataset.good = String(good); ui.ended.textContent = title; ui.where.textContent = line; ui.names.replaceChildren(...list.slice(0, 6).map(name => make("li", { textContent: name, translate: false }))); if (list.length > 6) ui.names.append(make("li", { textContent: words(`and ${list.length - 6} more`) })); root.dataset.link = String(link); show("done"); ui.ok.focus({ preventScroll: true }); }
 
   /* Choosing. */
   async function add(list) {
@@ -119,7 +118,7 @@ export function createNearView(root, host) {
   /* Sending. */
   async function send(device, pin) {
     if (sending) return; say(""); to = device; if (!files.length) { waiting = device; return choose(); }
-    const mine = visit; sending = true; between("out", device.kind); ui.moving.textContent = fill("Waiting for {} to say yes", device.name); ui.bar.removeAttribute("value"); ui.much.textContent = ""; show("busy");
+    const mine = visit; sending = true; between("out", device.kind); ui.moving.textContent = fill("Waiting for {} to say yes", device.name); ui.bar.removeAttribute("value"); ui.way.style.setProperty("--done", 0); ui.much.textContent = ""; show("busy");
     try {
       const end = await host.invoke("near_send", { device: device.id, pin: pin ?? null }); if (visit !== mine) return;
       if (end === "pin") { show("pin"); ui.pinfor.textContent = fill("{} asks for its number.", device.name); ui.pin.value = ""; ui.pin.focus(); if (pin) say("That number was wrong.", "error"); return; }
@@ -130,7 +129,7 @@ export function createNearView(root, host) {
   ui.ring.addEventListener("click", event => { const id = event.target.closest?.(".ns-device")?.dataset.id, device = devices.find(each => each.id === id); if (device) void send(device); });
   ui.pinform.addEventListener("submit", event => { event.preventDefault(); const pin = ui.pin.value.trim(); if (pin && to) void send(to, pin); }); ui.pinoff.addEventListener("click", () => { say(""); show("near"); });
   ui.stop.addEventListener("click", () => void host.invoke("near_stop").catch(failed));
-  async function answer(yes) { const session = asked; asked = null; if (!session) return; say(""); if (yes) { busy(words("Coming in"), 0, 0, "in"); ui.bar.removeAttribute("value"); } else show("near"); try { if (!await host.invoke("near_answer", { session, yes }) && yes) { show("near"); say("The other device took it back."); } } catch (error) { show("near"); failed(error); } }
+  async function answer(yes) { const session = asked; asked = null; if (!session) return; say(""); if (yes) { busy(words("Coming in"), 0, 0, "in"); ui.bar.removeAttribute("value"); ui.way.style.setProperty("--done", 0); } else show("near"); try { if (!await host.invoke("near_answer", { session, yes }) && yes) { show("near"); say("The other device took it back."); } } catch (error) { show("near"); failed(error); } }
   ui.yes.addEventListener("click", () => answer(true)); ui.nope.addEventListener("click", () => answer(false));
   ui.ok.addEventListener("click", () => { say(""); if (root.dataset.link === "true") show("link"); else show("near"); }); ui.read.addEventListener("click", () => show("near")); ui.copy.addEventListener("click", async () => { try { await host.copy(ui.text.textContent); say("Copied."); } catch { say("That could not be copied.", "error"); } });
 

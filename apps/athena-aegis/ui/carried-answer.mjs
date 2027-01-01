@@ -17,6 +17,8 @@ import { hardNews } from "./hard-news.mjs";
 import { goodSense } from "./good-sense.mjs";
 import { closeQuarters } from "./close-quarters.mjs";
 import { openTalk } from "./open-talk.mjs";
+import { faceToFace } from "./face-to-face.mjs";
+import { fairShare } from "./fair-share.mjs";
 
 /** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
@@ -35,5 +37,7 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? goodSense(text, earlier, { tag })
     ?? closeQuarters(text, earlier)
     ?? openTalk(text, earlier)
+    ?? faceToFace(text, earlier)
+    ?? fairShare(text, earlier)
     ?? carriedFacts(text, earlier, { small, tag });
 }
