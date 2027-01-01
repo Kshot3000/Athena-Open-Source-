@@ -241,14 +241,17 @@ export function milkyMap(T, changed) {
   const map = lateMap(T, decoded(new URL("./vendor/sky/milky-way.webp", import.meta.url).href), { changed, colour: true }); map.generateMipmaps = false; map.minFilter = T.LinearFilter; return map;
 }
 // Sampled along smooth curves, so a close look shows cloud and not squares.
-export const MILKY = `uniform sampler2D uMilky; vec3 milky(vec3 j){ vec2 size=vec2(textureSize(uMilky,0)), p=vec2(atan(j.y,j.x)/6.2831853,0.5+asin(clamp(j.z,-1.0,1.0))/3.1415927)*size-0.5, i=floor(p), f=p-i, g=1.0-f;
+/** SPACE-GLOW-1: the Milky Way's own light given the tints of Night sky, blue at the edges and gold
+ *  at the heart, on a night that is not quite black. World's sky does the same in scripts/build-world-sky.py. */
+const SPACE = `vec3 spaceTint(vec3 c){ float light=dot(c,vec3(0.33)); return c*(0.34+0.42*exp(-light*9.0)+1.7*light)*mix(mix(vec3(0.46,0.80,1.70),vec3(1.16,0.86,1.10),smoothstep(0.05,0.24,light)),vec3(1.36,0.98,0.60),smoothstep(0.20,0.62,light))+vec3(0.0047,0.0118,0.0353); }`;
+export const MILKY = `${SPACE} uniform sampler2D uMilky; vec3 milky(vec3 j){ vec2 size=vec2(textureSize(uMilky,0)), p=vec2(atan(j.y,j.x)/6.2831853,0.5+asin(clamp(j.z,-1.0,1.0))/3.1415927)*size-0.5, i=floor(p), f=p-i, g=1.0-f;
   vec2 a=g*g*g/6.0, b=(4.0-6.0*f*f+3.0*f*f*f)/6.0, d=f*f*f/6.0, c=1.0-a-b-d, near=a+b, far=c+d, from=(i-0.5+b/near)/size, to=(i+1.5+d/far)/size;
   return (texture2D(uMilky,from).rgb*near.x+texture2D(uMilky,vec2(to.x,from.y)).rgb*far.x)*near.y+(texture2D(uMilky,vec2(from.x,to.y)).rgb*near.x+texture2D(uMilky,to).rgb*far.x)*far.y; }`;
 export function milkyWay(T, { equator, strength = 0.2, far = 900, changed } = {}) {
   const map = milkyMap(T, changed), ball = new T.Mesh(new T.SphereGeometry(far, 48, 32), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uMilky: { value: map }, uEquator: { value: equator }, uStrength: { value: strength } },
     vertexShader: "varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.0); }",
     fragmentShader: `varying vec3 vDir; uniform mat3 uEquator; uniform float uStrength; ${MILKY}
-      void main(){ vec3 c=milky(normalize(vDir)*uEquator); c*=(0.16+1.5*dot(c,vec3(0.33)))*uStrength; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/700.0; gl_FragColor=vec4(max(c,0.0),1.0);
+      void main(){ vec3 c=milky(normalize(vDir)*uEquator); c=spaceTint(c)*uStrength; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/700.0; gl_FragColor=vec4(max(c,0.0),1.0);
       #include <colorspace_fragment>
       }` }));
   ball.frustumCulled = false; ball.renderOrder = -4; return Object.assign(ball, { letGo() { map.letGo(); ball.geometry.dispose(); ball.material.dispose(); } });

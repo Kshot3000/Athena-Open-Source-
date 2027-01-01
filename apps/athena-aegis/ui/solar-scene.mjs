@@ -26,7 +26,7 @@ const WORLD = "varying vec2 vUv; varying vec3 vN,vP; uniform float uFlat; void m
 export async function createSolarScene(canvas, { labels, phone, onPick, onScale = () => {} }) {
   const T = await import("./vendor/three/three-pulse.min.js");
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setClearColor("#02050b", 1);
+  renderer.setClearColor("#000", 1);
   const scene = new T.Scene(), system = new T.Group(), camera = new T.PerspectiveCamera(38, 1, 0.1, FAR * 2), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   scene.add(system);
   const ball = new T.SphereGeometry(1, phone ? 40 : 96, phone ? 26 : 64), low = new T.SphereGeometry(1, 48, 32);
@@ -43,9 +43,9 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
         float n(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
         void main(){ float f=max(dot(normalize(vN),normalize(cameraPosition-vP)),0.0); float boil=n(vN*9.0+uTime*0.12)*0.6+n(vN*24.0-uTime*0.2)*0.4;
           float cell=n(vN*60.0+uTime*0.3)*0.5+n(vN*130.0-uTime*0.35)*0.5;
-          vec3 c=texture2D(uMap,vUv).rgb*(0.72+boil*0.62+(cell-0.5)*0.5)*mix(vec3(1.0,0.36,0.07),vec3(1.16,0.98,0.66),pow(f,0.6)); c+=vec3(1.0,0.62,0.22)*(pow(1.0-f,3.0)*0.55+uVoice*0.35); c=1.12*(1.0-exp(-c*1.15)); gl_FragColor=vec4(c*vec3(1.12,1.0,0.92)*(1.0-uFill*0.45),1.0); ${FINISH} }` })
+          vec3 c=texture2D(uMap,vUv).rgb*(0.72+boil*0.62+(cell-0.5)*0.5)*mix(vec3(1.0,0.34,0.05),vec3(1.34,1.16,0.78),pow(f,0.75)); c*=mix(0.78,1.12,f); c+=vec3(0.42,0.20,0.03)*pow(f,3.0); c+=vec3(1.0,0.50,0.13)*(pow(1.0-f,2.4)*0.70+uVoice*0.35); c=1.12*(1.0-exp(-c*1.15)); gl_FragColor=vec4(c*vec3(1.12,1.0,0.92)*(1.0-uFill*0.45),1.0); ${FINISH} }` })
       : new T.ShaderMaterial({ uniforms, vertexShader: WORLD, fragmentShader: `varying vec2 vUv; varying vec3 vN,vP; uniform sampler2D uMap,uRing,uClouds,uNight; uniform vec3 uSun,uAir,uPale,uPole,uAt; uniform float uHaze,uSoft,uSea,uFill,uRinged,uSize,uSky; float h(vec3 p){ p=fract(p*0.3183+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
-        void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vP); float d=dot(n,uSun); vec3 raw=texture2D(uMap,vUv).rgb, c=mix(raw,uPale*(0.55+0.6*dot(raw,vec3(0.3,0.5,0.2))),uSoft);
+        void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vP); float d=dot(n,uSun); vec3 raw=texture2D(uMap,vUv).rgb, c=mix(raw,uPale*(0.55+0.6*dot(raw,vec3(0.3,0.5,0.2))),uSoft); if(uRinged>0.5) c=mix(c,c*c*vec3(1.28,1.20,1.06),0.75);
           float haze=clamp(uHaze,0.0,1.0), lit=smoothstep(-0.02-0.12*haze,0.55,d)*(0.45+0.55*max(d,0.0));
           if(uRinged>0.5){ vec3 p=(vP-uAt)/uSize; float down=dot(uSun,uPole); if(abs(down)>0.001){ float t=-dot(p,uPole)/down; if(t>0.0){ float r=length(p+uSun*t); float s=(r-${RING.from.toFixed(4)})/${(RING.to - RING.from).toFixed(4)}; if(s>0.0&&s<1.0) lit*=1.0-0.82*texture2D(uRing,vec2(s,0.5)).a; } } }
           vec3 o=c*(lit*1.25+0.010+uFill*0.10);
@@ -79,14 +79,14 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
 
   // The Sun's light around it: two soft sprites.
   const glowMap = new T.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = c.height = 256; const pen = c.getContext("2d"), g = pen.createRadialGradient(128, 128, 0, 128, 128, 128); for (let i = 0; i <= 16; i++) { const t = i / 16; g.addColorStop(t, `rgba(255,255,255,${((1 - t) ** 3.2).toFixed(4)})`); } pen.fillStyle = g; pen.fillRect(0, 0, 256, 256); return c; })());
-  const glows = [["#ffb65c", 4.4, phone ? 0.85 : 0.5], ["#ff8a3a", 13, phone ? 0.24 : 0.12]].map(([tint, size, opacity]) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: tint, opacity, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.userData = { size, opacity }; s.renderOrder = 1; system.add(s); return s; });
+  const glows = [["#ff9a3c", 4.4, phone ? 0.85 : 0.42], ["#ff5a1c", 13, phone ? 0.20 : 0.10]].map(([tint, size, opacity]) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: tint, opacity, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.userData = { size, opacity }; s.renderOrder = 1; system.add(s); return s; });
 
   // Its corona: long thin rays that change slowly.
   const corona = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: time, uVoice: voiceLit, uAt: { value: V() }, uSize: { value: 1 }, uFill: { value: 0 } },
     vertexShader: "varying vec2 p; uniform vec3 uAt; uniform float uSize; void main(){ p=position.xy*4.2; vec4 c=viewMatrix*vec4(uAt,1.0); c.xy+=p*uSize; gl_Position=projectionMatrix*c; }",
     fragmentShader: `varying vec2 p; uniform float uTime,uVoice,uFill; float h(vec3 q){ return fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.55); } float n(vec3 q){ vec3 i=floor(q),f=fract(q); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
       void main(){ float r=length(p); vec2 way=p/max(r,0.001); float ray=n(vec3(way*4.0,r*0.35-uTime*0.05))*0.55+n(vec3(way*13.0,r*0.8-uTime*0.10))*0.30+n(vec3(way*34.0,r*1.3-uTime*0.16))*0.15; float out_=max(r-0.98,0.0), fade=smoothstep(4.2,2.2,r);
-        float g=exp(-out_*3.4)*0.42+exp(-out_*1.5)*pow(ray,2.8)*0.95; gl_FragColor=vec4(mix(vec3(1.0,0.42,0.12),vec3(1.0,0.80,0.48),exp(-out_*1.6))*g*fade*(0.75+uVoice*0.6)*(1.0-uFill*0.75),1.0); ${FINISH} }` })); corona.frustumCulled = false; corona.renderOrder = 1; system.add(corona);
+        float g=exp(-out_*4.6)*0.80+exp(-out_*1.9)*pow(ray,3.0)*1.25; gl_FragColor=vec4(mix(vec3(0.95,0.20,0.03),vec3(1.0,0.72,0.34),exp(-out_*2.6))*g*fade*(0.75+uVoice*0.6)*(1.0-uFill*0.75),1.0); ${FINISH} }` })); corona.frustumCulled = false; corona.renderOrder = 1; system.add(corona);
 
   // Paths: ribbons of light, brightest just behind the planet, fading round to
   // where it will be, and clear of the planet itself.
@@ -97,7 +97,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
     for (const [name, size] of [["position", 3], ["next", 3], ["part", 2]]) shape.setAttribute(name, new T.BufferAttribute(new Float32Array((steps + 1) * 2 * size), size));
     const uniforms = { uNow: { value: 0 }, uTint: { value: color(TRAIL[p.id]) }, uOn: { value: 1 }, uAt: { value: V() }, uClear: { value: 1 }, uWide: wideLine, uFrame: frameSize };
     const line = new T.Mesh(shape, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, side: DOUBLE, blending: T.AdditiveBlending, vertexShader: "attribute vec3 next; attribute vec2 part; varying vec2 vPart; varying vec3 vP; uniform float uWide; uniform vec2 uFrame; void main(){ vPart=part; vP=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0), q=projectionMatrix*modelViewMatrix*vec4(position+next,1.0); vec2 way=(q.xy*p.w-p.xy*q.w)*uFrame; float far=length(way); way=far>1e-9?way/far:vec2(1.0,0.0); p.xy+=vec2(-way.y,way.x)*part.y*(uWide+1.0)/uFrame*p.w; gl_Position=p; }",
-      fragmentShader: `varying vec2 vPart; varying vec3 vP; uniform float uNow,uOn,uClear,uWide; uniform vec3 uTint,uAt; void main(){ float back=fract(vPart.x+uNow), edge=1.0-smoothstep(uWide-0.4,uWide+1.0,abs(vPart.y)*(uWide+1.0)); gl_FragColor=vec4(uTint*(0.09+0.72*pow(1.0-back,2.2))*uOn*edge*smoothstep(uClear*1.25,uClear*3.2,distance(vP,uAt)),1.0); ${FINISH} }` })); line.frustumCulled = false; system.add(line); paths.push({ id: p.id, period: p.period * 86400000, uniforms, shape }); return line;
+      fragmentShader: `varying vec2 vPart; varying vec3 vP; uniform float uNow,uOn,uClear,uWide; uniform vec3 uTint,uAt; void main(){ float back=fract(vPart.x+uNow), edge=1.0-smoothstep(uWide-0.4,uWide+1.0,abs(vPart.y)*(uWide+1.0)); gl_FragColor=vec4(uTint*(0.10+1.05*pow(1.0-back,3.0))*uOn*edge*smoothstep(uClear*1.25,uClear*3.2,distance(vP,uAt)),1.0); ${FINISH} }` })); line.frustumCulled = false; system.add(line); paths.push({ id: p.id, period: p.period * 86400000, uniforms, shape }); return line;
   });
   /** Draws every path as it is around one day; over centuries they shift a little. */
   function trace(day) {
@@ -117,8 +117,8 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
   for (let i = 0; i < count; i++) { spots.set(starAt(STARS[i * 4], STARS[i * 4 + 1]), i * 3); look.set([STARS[i * 4 + 2], STARS[i * 4 + 3]], i * 2); }
   const starShape = new T.BufferGeometry(); starShape.setAttribute("position", new T.BufferAttribute(spots, 3)); starShape.setAttribute("look", new T.BufferAttribute(look, 2));
   const starUniforms = { uPixel: { value: 1 } }, stars = new T.Points(starShape, new T.ShaderMaterial({ uniforms: starUniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: `attribute vec2 look; varying vec3 vC; uniform float uPixel; void main(){ float p=pow(2.512,-look.x*0.6); vC=mix(vec3(0.68,0.82,1.0),vec3(1.0,0.74,0.46),clamp(look.y*0.62+0.1,0.0,1.0))*clamp(0.42+p*1.4,0.0,2.0); gl_PointSize=clamp(2.3+p*7.0,2.3,11.0)*uPixel; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*${FAR}.0,1.0); gl_Position.z=gl_Position.w*0.99999; }`,
-    fragmentShader: "varying vec3 vC; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5)discard; gl_FragColor=vec4(vC*pow(1.0-r*2.0,1.6),1.0); }" })); stars.frustumCulled = false; stars.renderOrder = -1; system.add(stars);
+    vertexShader: `attribute vec2 look; varying vec3 vC; uniform float uPixel; void main(){ float p=pow(2.512,-look.x*0.6); vC=mix(vec3(0.68,0.82,1.0),vec3(1.0,0.74,0.46),clamp(look.y*0.62+0.1,0.0,1.0))*clamp(0.42+p*1.4,0.0,2.0); gl_PointSize=clamp(2.4+p*11.0,2.4,18.0)*uPixel; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*${FAR}.0,1.0); gl_Position.z=gl_Position.w*0.99999; }`,
+    fragmentShader: "varying vec3 vC; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5)discard; gl_FragColor=vec4(mix(vC,vec3(length(vC)*0.6),smoothstep(0.16,0.0,r))*(smoothstep(0.20,0.0,r)+pow(1.0-r*2.0,3.0)*0.55),1.0); }" })); stars.frustumCulled = false; stars.renderOrder = -1; system.add(stars);
 
   // --- Where everything is at one moment.
   let date = new Date(), spinDate = date, sizes = false, line = 0, focus = null, near = 1;
@@ -169,7 +169,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
       .then(async made => { scene.add(made.root); await finish.warm([made.root]); deep = made; return made; }).catch(error => { loading = null; throw error; });
   }
   function leave() { deep.enter({ yaw: eye.yaw, pitch: eye.pitch }); outside = true; system.visible = false; renderer.setClearColor("#000", 1); for (const b of bodies) b.tag.hidden = true; goal = null; after = null; dirty = true; }
-  function arrive() { outside = false; system.visible = true; renderer.setClearColor("#02050b", 1); focus = null; Object.assign(eye, { yaw: deep.look.yaw, pitch: deep.look.pitch, far: DOOR_FAR * 0.98 }); eye.at.set(0, 0, 0); deep.hide(); goal = null; after = null; dirty = true; }
+  function arrive() { outside = false; system.visible = true; renderer.setClearColor("#000", 1); focus = null; Object.assign(eye, { yaw: deep.look.yaw, pitch: deep.look.pitch, far: DOOR_FAR * 0.98 }); eye.at.set(0, 0, 0); deep.hide(); goal = null; after = null; dirty = true; }
   /** Fly to a place or a scale beyond the planets. */
   async function visit(id, opts = {}) {
     await reach(); const moving = opts.moving !== false; if (outside) { after = null; deep.go(id, opts); dirty = true; return; }
