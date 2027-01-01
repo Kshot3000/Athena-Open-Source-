@@ -2153,3 +2153,13 @@ flash | help me learn the state capitals
 studio | make a packing list spreadsheet for a camping trip
 studio | make a volcano powerpoint for school
 studio | i make 4000 a month, make me a budget
+pc | find the lease agreement
+pc | i'm looking for the lease agreement
+pc | find photos from christmas
+pc | show me my photos from thanksgiving
+pc | find files bigger than 100 mb
+pc | find my files older than a year
+order | turn off wifi
+order | put my computer to sleep
+order | close chrome
+order | turn off bluetooth
