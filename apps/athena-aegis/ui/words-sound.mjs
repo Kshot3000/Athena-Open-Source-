@@ -68,10 +68,11 @@ const loosely = list => list.map(sound => CLASS[sound] ?? sound).join(" ");
 export function createWordSounds({ load = fetchSounds } = {}) {
   let coming = null, table = null;
   const read = () => (coming ??= Promise.resolve().then(load).then(text => {
-    const found = new Map(); for (const line of text.split("\n")) { const [name, ...says] = line.split("|"), hidden = name[0] === "~"; found.set(hidden ? name.slice(1) : name, { hidden, says }); }
+    const found = new Map(); for (const line of text.split("\n")) { const cut = line.indexOf("|"), name = cut < 0 ? line : line.slice(0, cut), hidden = name[0] === "~"; found.set(hidden ? name.slice(1) : name, { hidden, said: cut < 0 ? "" : line.slice(cut + 1) }); }
     return (table = found);
   }).catch(error => { coming = null; throw error; }));
-  const saysOf = word => table.get(clean(word))?.says.map(each => each.split(" ")) ?? null;
+  // Taken apart only for a word that is looked at: there are tens of thousands.
+  const waysOf = ({ said }) => (said ? said.split("|") : []), saysOf = word => { const at = table.get(clean(word)); return at ? waysOf(at).map(each => each.split(" ")) : null; };
   return {
     /** Words chosen by their letters, the most used first. Names and rude words are left out. */
     async spelled(fits, most = 24) {
@@ -83,12 +84,14 @@ export function createWordSounds({ load = fetchSounds } = {}) {
     /** @returns {Promise<{full: {word: string, count: number}[], close: {word: string, count: number}[]} | null>} the common words first */
     async rhymes(word, most = 60) {
       await read(); const own = saysOf(word); if (!own) return null;
-      const name = clean(word), aims = own.slice(0, 2).map(sounds => { const at = tailAt(sounds), bare = heard(sounds), last = sounds.findLastIndex(isVowel); return { whole: bare.join(" "), before: onset(bare, at), tail: [bareOf(sounds[at]), ...bare.slice(at + 1)], end: bare.slice(last), many: last !== at, second: sounds[last].endsWith("2") }; });
+      const name = clean(word), aims = own.slice(0, 2).map(sounds => { const at = tailAt(sounds), bare = heard(sounds), last = sounds.findLastIndex(isVowel); return { whole: bare.join(" "), before: onset(bare, at), tail: [bareOf(sounds[at]), ...bare.slice(at + 1)], end: bare.slice(last), many: last !== at, second: sounds[last].endsWith("2"), may: new RegExp(`(?:^|[ |])${/^(?:AH0|IH0)$/.test(sounds[last]) ? "(?:AH|IH)" : bareOf(sounds[last])}\\d(?: [A-Z]+){${sounds.length - 1 - last}}(?:$|\\|)`) }; });
       const full = [], close = [];
-      for (const [other, { hidden, says }] of table) {
-        if (hidden || other === name) continue;
+      for (const [other, entry] of table) {
+        // Whatever rhymes, closely or not, ends in the same vowel with as many consonants after it. Asked of the text as it
+        // is kept, this leaves a few hundred words to take apart instead of all of them.
+        if (entry.hidden || other === name || !aims.some(aim => aim.may.test(entry.said))) continue;
         let fit = 0, count = 0;
-        for (const [turn, text] of says.entries()) {
+        for (const [turn, text] of waysOf(entry).entries()) {
           const sounds = text.split(" "), bare = heard(sounds), whole = bare.join(" ");
           for (const aim of aims) {
             if (whole === aim.whole) { fit = -1; break; }
