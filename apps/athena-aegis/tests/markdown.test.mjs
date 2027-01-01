@@ -48,7 +48,7 @@ test("model text can never become HTML", () => {
 test("the chat renders answers through the markdown module and user text literally", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(app, /if\(m\.role==="user"\|\|m\.plain\) text\.textContent=m\.content;/);
-  assert.match(app, /renderMarkdown\(document,m\.content,/);
+  assert.match(app, /renderMarkdown\(document,herWords\(m\),/);
 });
 
 // ANSWER-LOOK-1: the rich reading, for the screen.

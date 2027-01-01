@@ -276,7 +276,7 @@ function hoursToo(a, b, amount, out) {
 function unitTurn(asked) {
   const ask = asked.replace(/(?<=\b|\d)(mm|cm|km|m|ft|in|yd|mi)(?:²|2\b)/gi, "sq $1").replace(/\bsq\. ?/gi, "sq ");
   const many = /^(?:how many |(?=(?:square|sq) ))([a-z/ ]{1,18}?) (?:(?:are |is )?(?:there )?(?:in|per)|is|are|equals?|makes?) (?:(an?|one|half an?|\d[\d,]*(?:\.\d+)?) ?)?([a-z/ ]{1,18}?)$/i.exec(ask);
-  const turn = new RegExp(`^(?:convert |what(?:'s| is) |how (?:much|fast|big|far|long|heavy|large) (?:is|are) )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
+  const turn = new RegExp(`^(?:convert |what(?:'s| is| are) |how (?:much|fast|big|far|long|heavy|large) (?:is|are) )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
   if (!many && !turn) return null;
   const amount = turn ? number(turn[1]) : /^half/i.test(many[2] ?? "") ? .5 : /^\d/.test(many[2] ?? "") ? number(many[2]) : 1, from = turn ? turn[2] : many[3], to = turn ? turn[3] : many[1];
   const [hot, cold] = [TEMPERATURE.exec(from), TEMPERATURE.exec(to)];
