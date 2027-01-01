@@ -71,6 +71,56 @@ export function parseFactRequest(text) {
   return /^(?:(?:hey|ok|okay)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:tell|give) (?:me|us) |do you (?:know|have) )?(?:a|an|any|another|one more|some)(?: (?:good|other|new))* (?:fun|interesting|random|cool) facts?$|^(?:tell|teach) (?:me|us) something (?:interesting|new|cool|fun)$/i.test(ask) ? { fact: true } : null;
 }
 export function nextFact(random = Math.random) {
-  lastFact = lastFact < 0 ? Math.floor(random() * FACTS.length) : (lastFact + 1) % FACTS.length;
+  whyTold = false; lastFact = lastFact < 0 ? Math.floor(random() * FACTS.length) : (lastFact + 1) % FACTS.length;
   return FACTS[lastFact];
+}
+
+// MORE-FUN-1: "wow", "another one" and "where did you learn that", after a joke or a fact. The phone's model went on
+// by itself (2027-01-01): wombats are the smallest marsupials, and "sharks can hold their breath underwater for
+// 20 minutes". So each fact has its why, in the order of FACTS. Read 2027-01-01: wikipedia.org (octopus, honey,
+// Venus, berry, owl, wombat, Oxford), livescience.com (sharks and trees), toureiffel.paris (why the tower changes
+// size), news.stanford.edu (a blue whale's heartbeat). The light, the years and the cards are sums.
+export const WHY = Object.freeze([
+  "Two of the hearts push the blood through the gills, and the third sends it around the body. It's blue because it carries oxygen with copper, where ours uses iron.",
+  "There's hardly any water in honey, and it's a little sour, so nothing can grow in it. Keep the lid closed, though: it pulls water out of the air.",
+  "Venus needs 243 of our days to turn once, and only 225 to go around the Sun. It also turns the other way, so the Sun comes up in the west.",
+  "For a botanist, a berry is what one ovary of a flower turns into, seeds inside. The red part of a strawberry grows from the tip of the stem instead. Grapes and tomatoes count, and so do pumpkins.",
+  "The first real trees came about 385 million years ago. Those early sharks looked different, though. The kinds you'd know came much later.",
+  "An owl's eyes are long tubes, held fast in the skull. To make up for it, its neck has 14 bones, twice as many as yours.",
+  "So you always see the Sun as it was eight minutes ago. From the next star after it, the light needs more than four years.",
+  "The last part of their gut has stiff and stretchy places, and they press it into shape. Wombats mark their ground with the cubes, and it probably helps that they don't roll away.",
+  "Warm iron takes up more room, and there's a lot of it: about 1,080 feet (330 meters) from the ground to the tip. The side in the sun grows more than the other, so the top also leans away from it a little and draws a slow circle over the day.",
+  "At the surface it beats about 30 times a minute. When the whale dives, it slows down to fewer than ten, and once only two were counted.",
+  "There was teaching in Oxford by 1096. The Aztecs founded Tenochtitlan around 1325.",
+  "The Great Pyramid was finished around 2560 BC. Cleopatra died in 30 BC, and people walked on the Moon in 1969. That's about 2,500 years one way and 2,000 the other.",
+  "It's 52 times 51 times 50, and so on down: a number with 68 digits. So a well shuffled deck has most likely never lain in that order before.",
+]);
+const flat = text => String(text ?? "").toLowerCase().replace(/[’']/g, "").replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
+const LAUGH = "(?:(?:(?:ha)+h?|(?:he)+h?|lol|lmao|wow|whoa|cool|nice|good one|great|funny|thats (?:funny|good|great|cool|interesting|crazy|a good one|hilarious)|ok|okay|no way|really|interesting|and|now|please|athena|im bored) )*";
+const MORE = new RegExp(`^${LAUGH}(?:(?:tell me|give me|got|do you have|lets hear|can i (?:get|have)|i want) )?(?:another|another one|one more|more|next|next one|a different one|a new one|something else|keep going|go on|again)(?: (?:joke|fact|one))?(?: (?:please|then|for me))?$`);
+const REACTS = new RegExp(`^${LAUGH.replace(/\)\*$/, ")+")}$`);
+const REAL = /ha|he|lol|lmao|wow|whoa|cool|nice|good|great|funny|interesting|crazy|hilarious|no way|really/;
+const ASKS_WHY = /^(?:(?:wow|haha|lol|wait|ok|but|really|no way|huh|hm+|and|cool) )*(?:why(?: is that| though)?|how(?: come| so)?|how(?: is that possible| does that work| do you know(?: that)?)|is (?:that|it) (?:really |actually )?true|are you sure|where did you (?:learn|read|hear|get) (?:that|this)|(?:tell me|say|know) more(?: about (?:that|it|them))?|what do you mean|explain(?: that| it)?|seriously|says who|source)$/;
+const ENTERTAIN = /^(?:(?:ok|please|just|athena|im bored|well|so) )*(?:entertain me|amuse me|cheer me up|surprise me|make me smile|tell me something)(?: (?:please|athena|then))?$/;
+let whyTold = false, turn = 0, lastKind = "";
+/** "joke", "fact" or "" : what the last lines were about, when this one goes on with it. */
+function funBefore(earlier) {
+  for (const line of [...earlier].reverse()) {
+    if (parseJokeRequest(line)) return "joke"; if (parseFactRequest(line)) return "fact"; if (ENTERTAIN.test(flat(line))) return "both";
+    const said = flat(line); if (!MORE.test(said) && !REACTS.test(`${said} `) && !ASKS_WHY.test(said)) return "";
+  }
+  return lastKind && earlier.length >= 4 ? lastKind : "";
+}
+/** The next joke or fact, or why the last fact is so, or "". `earlier`: the lines before, oldest first. */
+export function moreFun(text, earlier = [], random = Math.random) {
+  const said = flat(text); if (!said || said.length > 80) return "";
+  if (ENTERTAIN.test(said)) { whyTold = false; return `${nextFact(random)}\n\nAnother one, or a joke?`; }
+  const kind = funBefore(earlier); if (!kind) return "";
+  if (MORE.test(said)) {
+    const joke = /\bjoke\b/.test(said) || !/\bfact\b/.test(said) && (kind === "joke" || kind === "both" && turn++ % 2 === 0); whyTold = joke; lastKind = kind; return joke ? nextJoke(random) : nextFact(random);
+  }
+  // A laugh about a joke is enough by itself.
+  if (kind === "joke" || lastFact < 0 || whyTold && !ASKS_WHY.test(said) || !ASKS_WHY.test(said) && !(REACTS.test(`${said} `) && REAL.test(said.replace(/\bathena\b/g, "")))) return "";
+  if (whyTold) return "Yes, that one is checked. I keep a small stock of true ones ready, so I don't have to guess.";
+  whyTold = true; return `${/^(?:is (?:that|it)|are you sure|really|seriously|no way)/.test(said) ? "It's true. " : ""}${WHY[lastFact]}`;
 }

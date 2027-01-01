@@ -30,6 +30,7 @@ import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
+import { dinnerAnswer, dinnerLines } from "./dinner-talk.mjs";
 import { holidayTrouble } from "./holiday-trouble.mjs";
 import { familyPeace } from "./family-peace.mjs";
 import { familyEvening } from "./family-evening.mjs";
@@ -66,7 +67,7 @@ import { PEOPLE, partsOf, placeZone, titled, zoneOf } from "./place-zones.mjs";
 import { armyTime, thereNow } from "./there-now.mjs";
 import { placeTimes, wall } from "./time-places.mjs";
 import { faithAnswer } from "./faith-answers.mjs";
-import { aboutApp, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
+import { aboutApp, moreFun, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
 // The model spells letter by letter badly. These are the words people ask
 // about; a near miss ("neccessary") finds the right one, any other word goes
 // to Athena, because echoing a typo back would be worse.
@@ -334,6 +335,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // CARRIED-1: "should I still go to my mom's birthday", after "I think I have the flu".
   const carriedOn = carriedAnswer(text, earlier);
   if (carriedOn) return { answer: carriedOn, source: "" };
+  // DINNER-TALK-1: "I have chicken and rice", "no oven", after "what should I cook".
+  const dishes = dinnerAnswer(text, earlier);
+  if (dishes) return { answer: dishes, source: "" };
   // HER-LIFE-1: "do you ever get lonely" gets the truth, and no story of waiting at the kitchen table.
   const life = herLife(text, earlier);
   if (life) return { answer: life, source: "" };
@@ -350,7 +354,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
+  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
@@ -359,7 +363,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // "Until my vacation on June 12" is until June 12, and "what time is it for me" is the time here.
   const ask = tidy(text).replace(/\b(until|till|til|to|before) (?:my|our|the|his|her|their|\w+['’]s) [a-z'’ ]{2,30}?,? (?:is )?(?:on )?(?=(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]* \d|the \d{1,2}(?:st|nd|rd|th))/i, "$1 ").replace(/^(what time (?:is it|will it be)) for me (?=(?:when|if) )/i, "$1 here ");
   // "Another one", right after a joke or a fun fact.
-  if (before && /^(?:(?:tell me|give me|and) )?(?:another|one more|another one|more)(?: (?:joke|fact|please))*$/i.test(ask)) text = parseJokeRequest(before) || parseFactRequest(before) ? before : text;
+  const fun = before || /\b(?:entertain|amuse|cheer|surprise|smile|something)\b/i.test(ask) ? moreFun(ask, earlier.length ? earlier : before ? [before] : []) : "";
+  if (fun) return { answer: fun, source: "" };
   if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };
   if (parseFactRequest(text)) return { answer: nextFact(), source: "" };
   const word = spelling(text);
