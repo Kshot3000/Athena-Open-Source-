@@ -2791,14 +2791,14 @@
   <section class="ns-stage" data-ns="stage" aria-label="Your devices">
     <div class="ns-face ns-near" data-face="near"><div class="ns-around"><div class="ns-me"><img src="./assets/olympus/orb-still.webp" alt="" width="720" height="720" loading="lazy"><b data-ns="me" translate="no"></b></div><div class="ns-ring" data-ns="ring"></div></div><div class="ns-hint"><p data-ns="hint" role="status"></p><button type="button" data-ns="again">Look again</button></div></div>
     <div class="ns-face" data-face="ask" hidden><h3 data-ns="asks"></h3><ul class="ns-list" data-ns="offered"></ul><p data-ns="rest"></p><p class="ns-warn" data-ns="program" hidden>There is a program among them. Take it only if you know who sends it and why.</p><div class="ns-row"><button type="button" class="ns-gold" data-ns="yes">Take it</button><button type="button" data-ns="nope">No</button></div></div>
-    <div class="ns-face" data-face="busy" hidden><div class="ns-way" data-ns="way"><img src="./assets/olympus/orb-still.webp" alt="" width="720" height="720" loading="lazy"><progress data-ns="bar" aria-label="How far it is"></progress><i data-ns="far" aria-hidden="true"></i></div><h3 data-ns="moving" role="status"></h3><p data-ns="much" translate="no"></p><div class="ns-row"><button type="button" data-ns="stop">Stop</button></div></div>
+    <div class="ns-face" data-face="busy" hidden><div class="ns-way" data-ns="way"><img src="./assets/olympus/orb-still.webp" alt="" width="720" height="720" loading="lazy"><span class="ns-road"><progress data-ns="bar" aria-label="How far it is"></progress><img src="./assets/near/box.webp" alt="" loading="lazy"></span><i data-ns="far" aria-hidden="true"></i></div><h3 data-ns="moving" role="status"></h3><p data-ns="much" translate="no"></p><div class="ns-row"><button type="button" data-ns="stop">Stop</button></div></div>
     <div class="ns-face" data-face="done" hidden><i class="ns-sign" data-ns="sign" aria-hidden="true"></i><h3 data-ns="ended" role="status"></h3><p data-ns="where"></p><ul class="ns-names" data-ns="names"></ul><div class="ns-row"><button type="button" class="ns-gold" data-ns="ok">Done</button></div></div>
     <div class="ns-face" data-face="message" hidden><h3 data-ns="from"></h3><p class="ns-text" data-ns="text" tabindex="0" translate="no"></p><div class="ns-row"><button type="button" class="ns-gold" data-ns="copy">Copy</button><button type="button" data-ns="read">Close it</button></div></div>
     <div class="ns-face" data-face="pin" hidden><form data-ns="pinform"><h3 data-ns="pinfor"></h3><p>It stands in the settings of the app on that device.</p><input type="text" data-ns="pin" inputmode="numeric" autocomplete="off" maxlength="16" aria-label="The number of that device"><div class="ns-row"><button type="submit" class="ns-gold">Send</button><button type="button" data-ns="pinoff">Not now</button></div></form></div>
     <div class="ns-face" data-face="link" hidden><h3 data-ns="what" tabindex="-1"></h3><div class="ns-qr" data-ns="qr" role="img" aria-label="Code to scan"></div><p>Or open <span class="ns-address" data-ns="address" translate="no"></span> there and type</p><p class="ns-code" data-ns="code" translate="no"></p><p data-ns="fetched" role="status"></p><p>Only for devices on the same Wi-Fi. This way is not encrypted, so use it at home, not on public Wi-Fi.</p><div class="ns-row"><button type="button" class="ns-gold" data-ns="linkoff">Done</button></div></div>
   </section>
   <div class="ns-side" data-ns="side" tabindex="0" role="region" aria-label="What to send">
-    <section><h3>What to send</h3><ul class="ns-list" data-ns="files"></ul><div class="ns-none" data-ns="none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><p>Photos, videos, documents, anything. <span class="ns-drop">You can also drop them here.</span></p></div><p data-ns="count" translate="no"></p><button type="button" class="ns-gold" data-ns="choose">Choose files</button></section>
+    <section><h3>What to send</h3><ul class="ns-list" data-ns="files"></ul><div class="ns-none" data-ns="none"><img src="./assets/near/drop.webp" alt="" loading="lazy"><p>Photos, videos, documents, anything. <span class="ns-drop">You can also drop them here.</span></p></div><p data-ns="count" translate="no"></p><button type="button" class="ns-gold" data-ns="choose">Choose files</button></section>
     <section><h3>Another phone or computer</h3><p>It needs nothing installed. It scans a code and opens a page in its browser.</p><button type="button" data-ns="give">Let it get files from here</button><button type="button" data-ns="take">Bring files here</button></section>
     <p class="ns-wifi">Everything goes straight from one device to the other over your own Wi-Fi. When you close this page, it is all switched off.</p>
     <p class="ns-said" data-ns="said" role="status"></p>
@@ -3325,7 +3325,7 @@
   <div class="translate-sides">
     <section class="translate-side" data-side="0" aria-label="Your language">
       <div class="translate-head"><label class="sr-only" for="translate-language-0">Your language</label><select id="translate-language-0" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small><span class="translate-state" data-part="state" translate="no"></span></div>
-      <div class="translate-room">
+      <div class="translate-room" data-part="room">
         <ol class="translate-log" data-part="log" aria-live="polite"></ol>
         <div class="translate-none" data-part="none" translate="no"></div>
       </div>
@@ -3333,7 +3333,7 @@
     </section>
     <section class="translate-side" data-side="1" aria-label="Their language">
       <div class="translate-head"><label class="sr-only" for="translate-language-1">Their language</label><select id="translate-language-1" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small><span class="translate-state" data-part="state" translate="no"></span></div>
-      <div class="translate-room">
+      <div class="translate-room" data-part="room">
         <ol class="translate-log" data-part="log" aria-live="polite"></ol>
         <div class="translate-none" data-part="none" translate="no"></div>
       </div>

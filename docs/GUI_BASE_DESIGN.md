@@ -926,6 +926,13 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Practice a song is a record player (DISC-3D-1): the `vinyl` turns with the song, so it turns slower when the song is
   slower and back when the song is moved back, and the `arm` goes from its edge to its label as the song goes on. What
   turns has no light from one side in its picture (`_spun`); the light lies still over it and is drawn in CSS.
+- In Send files the phones and computers stand round the orb as things (PARCEL-3D-1, `near_*` in pieces.py, packed to
+  `ui/assets/near`), every file has the thing of its kind, and what is sent goes along the line as a parcel (`--done`
+  in near.css). It arrives with a green seal, or stays with a red one.
+- An open email is a sheet of paper with a stamp, and a new one lies on the leather writing pad (MAIL-3D-1, `mail_*` in
+  pieces.py, packed to `ui/assets/mail`). Who wrote is a wax seal with their first letter; one address keeps one color,
+  in the list and on the letter. What Athena says of a letter never stands on the paper: it is on her own blue plate
+  with her face, above it. The paper sets its own ink, and turns dark with white words in high contrast.
 
 ## The first minute (WELCOME-1)
 
@@ -1258,6 +1265,10 @@ patterns cost memory, a long one up to half a megabyte, so the cue matters.
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
 yet is made when it is looked at, and long work over many things goes in pieces of
 9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
+A large picture is unpacked beside the page: `createImageBitmap` of the fetched
+file, with the size it is wanted in, not an `<img>` drawn on a canvas. What the
+graphics card has to learn is asked for with `compileAsync` before the first
+picture (three.js), or comes one effect after the other (Cesium in World).
 
 ## A low, wide window (LOW-1)
 

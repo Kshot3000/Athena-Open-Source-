@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); house = file.stem.startswith("house_"); home_ = Path(home).parent / ("muses" if file.stem in MUSES else "house") if house or file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -613,6 +613,63 @@ def house_other():
     _turned([disc(.90, .18, _w(), bevel=.05), ring(.90, .075, _g(), (0, -.05, 0))] + [box((.06, .05, .17), _n(), (.64 * math.sin(math.radians(a)), -.10, .64 * math.cos(math.radians(a))), (0, a, 0), bevel=.01) for a in range(-120, 121, 40)] + [rod(.055, (0, -.15, 0), (.34, -.15, .40), paint("#e0303c", .2, 1, .4), r2=.02), ball(.12, _b(), (0, -.15, 0), (1, .6, 1))])
 
 
+# ---- PARCEL-3D-1: what stands around the orb in Send files, what is sent, and the parcel it goes in. Packed to ui/assets/near. ----
+def _wall(w, h, z=0, r=.10): return [plate(w, h, _g(), (0, 0, z), deep=.16, round_=r, edge=.05), plate(w - .14, h - .14, _n(), (0, -.08, z), deep=.08, round_=max(.02, r - .05), edge=.02)]
+def _sky(w, h, z=0):
+    """What the screen shows: a hill under a sun, as bright as a screen."""
+    return [plate(w, h, paint("#3fa4ff", .25, .9, .75), (0, -.135, z), deep=.02, round_=.05, edge=.004), ball(h * .13, paint("#ffe08a", .2, .6, 1.5), (w * .18, -.15, z + h * .17), (1, .2, 1)), shape([(-w / 2 + .02, -h / 2 + .02), (w / 2 - .02, -h / 2 + .02), (w / 2 - .02, -h * .08), (w * .12, -h * .24), (-w * .14, h * .02), (-w / 2 + .02, -h * .20)], .02, paint("#1b57d6", .2, 1, .5), (0, -.16, z), bevel=.004)]
+
+@piece(2.0, 220)
+def near_phone(): _turned(_wall(.98, 1.74, 0, .20) + _sky(.74, 1.46) + [plate(.24, .05, _n(), (0, -.17, .62), deep=.02, round_=.02, edge=0)])
+
+@piece(2.0, 220)
+def near_tablet(): _turned(_wall(1.74, 1.28, 0, .14) + _sky(1.50, 1.04))
+
+@piece(2.0, 220)
+def near_pc(): _turned(_wall(1.78, 1.16, .20) + _sky(1.56, .94, .20) + [rod(.11, (0, .06, -.36), (0, .06, -.66), _b()), plate(.96, .14, _g(), (0, 0, -.72), deep=.46, round_=.06, edge=.03)])
+
+def _sheet_(m): return [shape([(-.62, -.84), (.62, -.84), (.62, .48), (.28, .84), (-.62, .84)], .10, m, bevel=.03), shape([(.28, .84), (.62, .48), (.28, .48)], .05, _g(), (0, -.07, 0), bevel=.015)]
+
+@piece(2.0, 120)
+def near_paper(): _turned(_sheet_(_w()) + [box((w, .05, .11), _b(), ((w - .86) / 2, -.07, z), bevel=.02) for w, z in ((.50, .46), (.86, .18), (.86, -.10), (.86, -.38), (.56, -.62))])
+
+@piece(2.0, 120)
+def near_picture(): _turned(_wall(1.74, 1.40) + _sky(1.46, 1.12))
+
+@piece(2.0, 120)
+def near_film():
+    _turned([plate(1.80, 1.30, _b(), deep=.16, round_=.10, edge=.05), plate(1.22, 1.06, _n(), (0, -.08, 0), deep=.06, round_=.05, edge=.01), shape([(-.24, -.38), (-.24, .38), (.42, 0)], .12, _g(), (0, -.15, 0), bevel=.05)] + [box((.14, .05, .17), _w(), (x * .76, -.09, z), bevel=.03) for x in (-1, 1) for z in (-.42, -.14, .14, .42)])
+
+@piece(2.0, 120)
+def near_sound():
+    """Two notes under one beam."""
+    _turned([ball(.27, _b(), (-.48, 0, -.56), (1.15, .6, .85)), ball(.27, _b(), (.48, 0, -.38), (1.15, .6, .85)), rod(.065, (-.24, 0, -.52), (-.24, 0, .56), _g()), rod(.065, (.72, 0, -.34), (.72, 0, .74), _g()), shape([(-.30, .36), (.78, .54), (.78, .84), (-.30, .66)], .14, _g(), bevel=.03)])
+
+def _parcel(lid=True):
+    """Seen a little from above, so that it is a box."""
+    cloth = paint("#2f7bff", .3, .8, .22); gold = _g(); out = [box((1.16, 1.0, .82), cloth, (0, 0, -.26), bevel=.05), box((.20, 1.02, .84), gold, (0, 0, -.26), bevel=.02)]
+    if lid: out += [box((1.26, 1.10, .24), paint("#4b90ff", .3, .8, .25), (0, 0, .24), bevel=.05), box((.21, 1.12, .26), gold, (0, 0, .24), bevel=.02), box((1.28, .21, .26), gold, (0, 0, .24), bevel=.02)] + [group([ring(.21, .065, gold, (0, 0, 0))], (x * .22, 0, .50), (0, x * 32, 0)) for x in (-1, 1)] + [ball(.10, gold, (0, 0, .42))]
+    return group(out, (0, 0, 0), (16, 0, 26), .96)
+
+@piece(2.0, 160)
+def near_box(): _parcel()
+
+@piece(2.0, 260)
+def near_good():
+    """It has arrived."""
+    _parcel(); group([disc(.40, .14, paint("#1fa36a", .18, 1, .4), bevel=.04), ring(.40, .05, _g(), (0, -.04, 0)), line([(-.19, -.12, .0), (-.05, -.12, -.14), (.20, -.12, .15)], .062, _w(), smooth=False)], (.52, -.95, -.50), (0, 0, 8))
+
+@piece(2.0, 260)
+def near_none():
+    """It did not arrive."""
+    _parcel(); group([disc(.40, .14, paint("#c9333d", .18, 1, .3), bevel=.04), ring(.40, .05, _g(), (0, -.04, 0)), box((.40, .10, .11), _w(), (0, -.10, 0), bevel=.03)], (.52, -.95, -.50), (0, 0, 8))
+
+@piece(2.0, 180)
+def near_drop():
+    """A tray that waits, and an arrow into it."""
+    _turned([shape([(-.84, -.10), (-.62, -.10), (-.46, -.44), (.46, -.44), (.62, -.10), (.84, -.10), (.84, -.80), (-.84, -.80)], .46, _b(), (0, 0, 0), bevel=.06), line([(-.80, -.30, -.08), (-.64, -.30, -.08), (-.48, -.30, -.42), (.48, -.30, -.42), (.64, -.30, -.08), (.80, -.30, -.08)], .035, _g(), smooth=False), shape([(-.14, .86), (.14, .86), (.14, .32), (.38, .32), (0, -.12), (-.38, .32), (-.14, .32)], .16, _g(), (0, -.10, 0), bevel=.05)])
+
+
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
 def _medallion(color, metal=False):
     disc(.90, .12, paint(color, .18, 1, .16) if not metal else paint("#ffc04d", .3, .8, .2, .55), bevel=.03); ring(.90, .085, GOLD if not metal else paint("#1b4fb8", .2, 1, .2), (0, -.04, 0))
@@ -717,6 +774,78 @@ def spark():
     p = [((.36 if k % 2 == 0 else .175) * math.sin(math.radians(k * 36)), (.36 if k % 2 == 0 else .175) * math.cos(math.radians(k * 36))) for k in range(10)]; group([shape(p, .10, paint("#ffb02e", .38, .5, .12, .55), bevel=.045)], (0, 0, 0), (-38, 0, 12))
 
 
+# ---- MAIL-3D-1: a letter is a letter: a wax seal for who wrote it (the page sets the first letter in its middle), a stamp, and an envelope for each mail service. ----
+def _wax(color, size=1.0, at=(0, 0, 0)):
+    """Poured and pressed: a rim that ran out unevenly, and a flat round middle."""
+    n, rows = 144, [(0, .10), (.50, .10), (.585, .105), (.615, .14), (.64, .215), (.68, .255), (.75, .27), (.84, .235), (.92, .15), (.975, .06), (1, 0)]; v, f = [], []
+    for t, h in rows:
+        for k in range(n): a = k * 2 * math.pi / n; out = .895 + .045 * math.sin(3 * a + .7) + .032 * math.sin(5 * a + 2.1) + .018 * math.sin(9 * a); u = t * (1 + (out - 1) * max(0, (t - .62) / .38)) ; v.append((u * math.cos(a) * size, -h * size, u * math.sin(a) * size))
+    for j in range(len(rows) - 1): f += [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for k in range(n)]
+    me = bpy.data.meshes.new("wax"); me.from_pydata(v, [], f); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return kit._put(bpy.data.objects.new("wax", me), paint(color, .30, .55, .10), at)
+
+
+def _seals(color): _wax(color); ring(.545, .012, paint(color, .3, .5, .22), (0, -.115, 0))
+
+@piece(2.0, 132)
+def mail_seal0(): _seals("#1f63d8")
+
+@piece(2.0, 132)
+def mail_seal1(): _seals("#0f7f92")
+
+@piece(2.0, 132)
+def mail_seal2(): _seals("#6a4fd6")
+
+@piece(2.0, 132)
+def mail_seal3(): _seals("#b9781a")
+
+@piece(2.0, 132)
+def mail_seal4(): _seals("#2b3fae")
+
+@piece(2.0, 132)
+def mail_seal5(): _seals("#b32a52")
+
+@piece(2.0, 190)
+def mail_stamp():
+    """Her temple over the clouds, with a torn edge. 1.2 times as high as wide."""
+    w, h, r = .92, 1.12, .055; edge = []
+    def side(x0, z0, x1, z1, n):
+        for k in range(n):
+            mx, mz = x0 + (x1 - x0) * (k + .5) / n, z0 + (z1 - z0) * (k + .5) / n; d = math.atan2(z1 - z0, x1 - x0)
+            edge.append((x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n))
+            for a in range(0, 181, 30): b = d + math.pi - math.radians(a); edge.append((mx + r * math.cos(b), mz + r * math.sin(b)))
+    side(-w, -h, w, -h, 11); side(w, -h, w, h, 13); side(w, h, -w, h, 11); side(-w, h, -w, -h, 13)
+    shape(edge, .05, paint("#f6ecd6", .6, .1, .12), bevel=.008)
+    sky = paint("#1b57d6", .3, .6, .3); white = paint("#eef4ff", .4, .5, .25)
+    plate(1.50, 1.90, sky, (0, -.035, 0), deep=.02, round_=.03, edge=.004); disc(.34, .03, paint("#ffc04d", .3, .6, .5), (.30, -.05, .44), bevel=.006)
+    shape([(-.56, .14), (.56, .14), (0, .50)], .06, white, (0, -.08, 0), bevel=.012); plate(1.10, .07, white, (0, -.08, .09), deep=.07, round_=.01)
+    for x in (-.44, -.15, .15, .44): plate(.13, .52, white, (x, -.08, -.20), deep=.08, round_=.03, edge=.02)
+    for k, z in enumerate((-.50, -.58)): plate(1.14 + .14 * k, .07, white, (0, -.08 - .01 * k, z), deep=.07, round_=.01)
+    for z, lift, tone in ((-.64, 0, "#a9c6ff"), (-.76, .5, "#dfeaff")):
+        hill = [(-.745, -.945)]
+        for k in range(6): hill += [(-.745 + 1.49 * (k + .5 - .5 * math.cos(math.radians(a))) / 6, z + (.115 if (k + lift * 2) % 2 == 0 else .07) * math.sin(math.radians(a))) for a in range(0, 181, 20)]
+        shape(hill + [(.745, -.945)], .03, paint(tone, .5, .3, .2), (0, -.10 - .05 * lift, 0), bevel=.008)
+
+
+def _envelope(back, flap, wax):
+    b, l = paint(back, .28, .8, .2), paint(flap, .26, .9, .22); w, h = .90, .60
+    _turned([plate(2 * w, 2 * h, b, deep=.12, round_=.07, edge=.03), shape([(-w + .03, -h + .03), (w - .03, -h + .03), (0, .12)], .03, b, (0, -.08, 0), bevel=.014), shape([(-w + .02, h - .01), (0, -.14), (w - .02, h - .01)], .04, l, (0, -.13, 0), bevel=.022), line([(-w + .04, -.165, h - .03), (0, -.175, -.12), (w - .04, -.165, h - .03)], .016, _g(), smooth=False), _wax(wax, .27, (0, -.20, -.10))])
+
+@piece(2.0, 120)
+def mail_gmail(): _envelope("#f3f6ff", "#d9382c", "#d9382c")
+
+@piece(2.0, 120)
+def mail_icloud(): _envelope("#dcecff", "#3f9cf2", "#1f6ee0")
+
+@piece(2.0, 120)
+def mail_yahoo(): _envelope("#7a3fe0", "#5a20c4", "#ffc04d")
+
+@piece(2.0, 120)
+def mail_fastmail(): _envelope("#2459c8", "#153a8e", "#39c3e6")
+
+@piece(2.0, 120)
+def mail_other(): _envelope("#f1dfb4", "#d9a441", "#b32a52")
+
+
 def _bind(path):
     """The cloth becomes shade and light without a color; the pages and the gold stay as they are."""
     import numpy as np
@@ -736,4 +865,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
