@@ -7,7 +7,7 @@
  * only where an order or a question follows, so "I want you to know that I am
  * sad" stays as it is. Fixed rules, no model.
  */
-import { bareQuestion } from "./bare-question.mjs";
+import { bareOrder, bareQuestion } from "./bare-question.mjs";
 const ORDER = "add|book|brighten|build|calculate|cancel|change|check|clear|close|combine|compress|convert|copy|count|create|crop|cut|define|delete|design|draw|edit|email|erase|explain|extract|fill|find|flip|fly|generate|get|give|go|graph|hide|install|jot|keep|launch|list|log|look|make|mark|merge|move|mute|note|open|organi[sz]e|pause|pick|plan|play|plot|print|pull|put|quiz|read|record|remember|remind|remove|rename|resize|resume|roll|rotate|save|scan|schedule|search|see|send|set|show|shrink|shuffle|sign|skip|snooze|solve|spell|spin|split|start|stop|summari[sz]e|switch|take|teach|tell|time|track|translate|transcribe|tune|turn|unmute|update|wake|watch|write|zoom";
 const ASKED = "what(?:'s|'re)?|when(?:'s)?|where(?:'s)?|who(?:'s)?|how(?:'s)?|which|is|are|do|does|did|will";
 const orders = new RegExp(`^(?:(?:can|could|would|will) you (?:please )?)?(?:${ORDER})\\b`, "i"), asks = new RegExp(`^(?:${ASKED})\\b`, "i");
@@ -38,8 +38,10 @@ const MIDDLE = /,? +(?:u+m+|u+h+|uh+m+|e+rm+)(?:, *| +(?=(?:to|the|a|an|my|at|on
 export function plainOrder(said) {
   const whole = String(said ?? ""); if (!whole || whole.length > 400 || /\n/.test(whole.trim())) return whole;
   let text = whole.trim().replace(/[’‘]/g, "'"); const before = text; let best = "";
+  // BARE-ORDER-1: "I just got home. Open the globe, please. Thanks!" is "open the globe".
+  const bare = bareOrder(text), trimmed = bare !== text; if (trimmed) text = bare;
   if (!/["“”]|\b(?:mean|word|say|spell)\b/i.test(text)) text = text.replace(MIDDLE, " ");
-  if (text !== before) best = text;
+  if (trimmed ? orders.test(text) : text !== before) best = text;
   for (let turn = 0, ordered = false; turn < 8; turn++) {
     const start = text, passed = text.replace(PASSING, ""), small = text.replace(SMALL, ""), polite = POLITE.find(form => form.test(text));
     if (passed && passed !== text) { text = passed; if (orders.test(text) || asks.test(text)) best = text; }
@@ -52,7 +54,7 @@ export function plainOrder(said) {
     if (text === start) break;
   }
   // "Can you cancel the timer?": some tools know only the bare order.
-  const order = (best || whole).replace(/^(?:can|could|would|will) you (?:please |just )*(?=(?:cancel|stop|snooze|pause|delete|remove|resume|clear) (?:the|my|our|that|this|all|every|it|both)\b)(.+?)[?\s]*$/i, "$1");
+  const order = (best || whole).replace(/^(?:can|could|would|will) you (?:please |just )*(?=(?:cancel|stop|snooze|pause|delete|remove|resume|clear|turn (?:off|on|up|down)|make) (?:the|my|our|that|this|all|every|it|both)\b)(.+?)[?\s]*$/i, "$1");
   // BARE-QUESTION-1: "okay so, do you know what's in the news" is that question, for every tool.
   return bareQuestion(order, { tools: true }) || order;
 }

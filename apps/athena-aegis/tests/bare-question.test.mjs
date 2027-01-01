@@ -33,3 +33,32 @@ test("every tool hears the question too, and nothing that only sounds like one",
   for (const say of [ask => `Okay, so ${ask}`, ask => `Um, hey Athena, do you know ${ask}?`, ask => `${ask}, Athena?`]) assert.deepEqual(asks.filter(({ ask, route }) => routeOf(plainOrder(asTyped(say(ask))), now) !== route).map(({ ask }) => say(ask)), []);
   for (const whole of ["I don't know where my life is going", "I wonder what my ex is doing", "do you remember what I told you about the car", "do you know where I parked", "Do you know how to dance", "what was that again?", "can you do it again", "if I work 38 hours at $17.50 an hour how much do I make", "what you doing"]) assert.equal(plainOrder(whole), whole);
 });
+
+// IDLE-LINE-1 and BARE-ORDER-1
+test("a sentence of small talk beside a question or an order changes nothing", async () => {
+  const { plainOrder } = await import("../ui/run-up.mjs"), { asTyped } = await import("../ui/typing.mjs"), { requests, routeOf } = await import("./everyday/route.mjs"), now = new Date(2026, 11, 22, 13, 5), at = said => routeOf(plainOrder(asTyped(said)), now);
+  const all = requests.map(({ ask }) => ask.replace(/[?.]$/, "")).map(ask => ({ ask, route: routeOf(ask, now) })).filter(each => each.route);
+  const asks = all.filter(({ ask, route }) => route !== "quick" && /^(?:how|what|when|where|why|who|is|are|does|do|did|should|which|will)\b/i.test(ask)), orders = all.filter(({ ask }) => /^(?:set|add|remind|play|open|show|turn|start|make|cancel|find|put|create|draw|read|write|send|wake|take|plan)\b/i.test(ask));
+  assert.ok(asks.length > 250 && orders.length > 300, `${asks.length} ${orders.length}`);
+  for (const say of [ask => `I'm at the store right now. ${ask}?`, ask => `${ask}? My wife says I'm wrong.`, ask => `We were just talking about it and ${ask}`]) assert.deepEqual(asks.filter(({ ask, route }) => at(say(ask)) !== route).map(({ ask }) => say(ask)), []);
+  for (const say of [ask => `I just got home. ${ask}.`, ask => `${ask}. Thanks!`, ask => `I'm bored, ${ask}`, ask => `${ask} please, Athena.`]) assert.deepEqual(orders.filter(({ ask, route }) => at(say(ask)) !== route).map(({ ask }) => say(ask)), []);
+  for (const [said, left] of [["Remind me to call mom, thanks", "Remind me to call mom"], ["I'm at the store, add milk to my list, please", "add milk to my list"], ["Can you help me? Open the globe.", "Open the globe"], ["write a card that says thank you", "write a card that says thank you"], ["text my mom saying thanks", "text my mom saying thanks"], ["remind me to say please", "remind me to say please"], ["I'm bored", "I'm bored"], ["thank you so much Athena", "thank you so much Athena"]]) assert.equal(plainOrder(said).replace(/\.$/, ""), left, said);
+});
+test("what does change the answer stays with the question", () => {
+  for (const said of ["My son is allergic to eggs. How do I make pancakes?", "I have kidney trouble. How do I lower my blood pressure?", "We have no oven. How do I cook bacon in the oven?", "How do I make brownies? My wife is diabetic."]) assert.equal(bareQuestion(said), "", said);
+  assert.equal(bareQuestion("How long do I boil corn? My husband says I'm wrong."), "How long do I boil corn?"); assert.equal(bareQuestion("I'm in the kitchen and I was wondering how long corn takes"), "how long does corn take?");
+});
+
+// A-LINE-SAID-1
+test("help comes also when fear stands beside the sentence", async () => {
+  const { careNeeded } = await import("../ui/care.mjs"), urgent = said => careNeeded(said) || (parseQuickRequest(said, NOW, "", [])?.urgent ? "urgent" : "");
+  for (const said of ["I cut myself last night", "I was assaulted", "I can't stop shaking", "it smells like rotten eggs", "I have a stalker", "I did coke last night", "I don't enjoy anything anymore", "my teenager is drunk"])
+    for (const say of [s => s, s => `${s}, I don't know what to do.`, s => `${s}. I'm really scared.`, s => `I'm at home right now. ${s}.`, s => `Okay, so ${s}`, s => `Hi, can you help me? ${s}.`, s => `${s}, what should I do?`, s => `Um, I don't know, ${s}`]) assert.ok(urgent(say(said)), say(said));
+  assert.equal(careNeeded("this homework makes me want to die lol"), "");
+});
+test("a later line of a talk may come with the small words of speaking", () => {
+  const says = (text, ...earlier) => parseQuickRequest(text, NOW, earlier.at(-1), earlier)?.answer ?? "", plain = says("it was an accident", "I cut myself");
+  assert.ok(plain); for (const said of ["Yeah, it was an accident", "Well, it was an accident.", "I mean, it was an accident, honestly", "Okay so it was an accident"]) assert.equal(says(said, "I cut myself"), plain, said);
+  assert.equal(says("it was an accident", "Um, so I cut myself, you know."), plain); assert.equal(says("No, it was an accident", "I cut myself") === "" || says("No, it was an accident", "I cut myself") === plain, true);
+  for (const said of ["yeah", "okay so", "um", "I think"]) assert.equal(parseQuickRequest(said, NOW, "how do I cook rice", ["how do I cook rice"])?.urgent, undefined, said);
+});

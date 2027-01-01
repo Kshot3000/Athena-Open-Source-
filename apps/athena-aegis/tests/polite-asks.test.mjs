@@ -38,8 +38,8 @@ test("what is not an order stays whole", () => {
 });
 test("everyday requests come through as they were", () => {
   const asks = readFileSync(new URL("./everyday/requests.txt", import.meta.url), "utf8").split("\n").filter(line => line.includes("|") && !line.startsWith("#")).map(line => asTyped(line.split("|").at(-1).trim()));
-  // Only a run-up may go: what is left is the end of what was said.
-  for (const ask of asks) { const left = plainOrder(ask); assert.ok(ask.replace(/[\s?]+$/, "").endsWith(left.replace(/[\s?]+$/, "")), `${ask} => ${left}`); }
+  // Only what stands around it may go: what is left is a piece of what was said.
+  for (const ask of asks) { const left = plainOrder(ask); assert.ok(ask.includes(left.replace(/[\s?]+$/, "")), `${ask} => ${left}`); }
   for (const ask of asks) { assert.equal(parseSayAloud(ask), "", ask); assert.doesNotMatch(parseOwnHowTo(ask)?.id ?? "", /^(?:no-game|station|count-photos|convert|camera)$/, ask); }
 });
 test("a text is read aloud as it stands", () => {

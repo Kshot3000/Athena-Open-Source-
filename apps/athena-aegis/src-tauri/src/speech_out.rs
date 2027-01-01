@@ -158,8 +158,17 @@ mod engine {
         Ok(Engine { tts, lexicon, american })
     }
 
-    /// VOICE-THREADS-1: as many cores as help her.
-    fn threads() -> i32 { 4 }
+    /// VOICE-THREADS-1: as many cores as help her. Measured on a PC with 8 cores (16 with their doubles), in seconds for 40, 103 and 177
+    /// letters: four threads 1.07, 2.28, 2.75, six 0.77, 1.55, 2.46, eight to twelve hardly less, sixteen slower again. Six also where the
+    /// PC was busy. With fewer cores than twelve the engine that thinks and the page need the rest; a phone has four fast ones at most.
+    fn threads() -> i32 { threads_for(std::thread::available_parallelism().map_or(1, |n| n.get())) }
+    fn threads_for(cores: usize) -> i32 { if cfg!(any(target_os = "android", target_os = "ios")) || cores < 12 { 4 } else { 6 } }
+
+    #[cfg(test)]
+    #[test]
+    fn a_big_pc_gives_her_voice_six_threads_and_a_small_one_four() {
+        assert_eq!([2, 4, 8, 11, 12, 16, 32].map(threads_for), [4, 4, 4, 4, 6, 6, 6]);
+    }
 
     /// How long a passage takes with so many threads, in seconds, and how long it is to hear.
     #[cfg(test)]
