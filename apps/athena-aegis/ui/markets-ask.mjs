@@ -41,7 +41,7 @@ const ASKS = [
   [make(`is (.{1,40}?) (?:overbought|oversold|in an? (?:up|down)trend|trending(?: up| down)?|above its (?:50|200)[- ]day(?: moving)? average)(?: right now| now| today)?`), 1], [make(`(?:analy[sz]e|break down) (?:the )?(.{1,40}?)(?:'s)? (?:chart|stock|price|coin)`), 1],
 ];
 const MOVERS = [
-  ["gainers", "(?:(?:biggest|top|today's|day's|the|best|stock|market) )*(?:gainers|(?:stock |market )?winners in the (?:stock )?market|movers|(?:stock|market) movers)|(?:what|which) stocks? (?:is|are|went) (?:up|rising|climbing|moving)(?: the)? most"],
+  ["gainers", "(?:(?:biggest|top|today's|day's|the|best|stock|market) )*(?:gainers|(?:stock |market )?winners in the (?:stock )?market|movers|(?:stock|market) movers)|(?:top|best|hottest|best performing|top performing|biggest) stocks(?: moving| doing well)?|(?:what|which) stocks? (?:is|are) (?:doing (?:well|the best|best)|hot|up)|(?:what|which) stocks? (?:is|are|went) (?:up|rising|climbing|moving)(?: the)? most"],
   ["losers", "(?:(?:biggest|top|today's|day's|the|worst|stock|market) )*(?:stock |market )losers|(?:(?:biggest|top) )losers (?:in the (?:stock )?market|on wall street)|(?:what|which) stocks? (?:is|are|went) (?:down|falling|dropping)(?: the)? most"],
   ["active", "(?:the )?most (?:traded|active) stocks?"], ["coins", "(?:the )?(?:top|biggest|largest) (?:crypto(?:s|currencies)?(?: coins)?|coins)(?: by (?:size|market cap|market value))?"],
 ].map(([list, words]) => [list, make(`${SHOW}?(?:what(?:'s| is| are) )?(?:the )?(?:${words})(?: (?:right )?(?:now|today))?(?: on the (?:stock )?market)?`)]);

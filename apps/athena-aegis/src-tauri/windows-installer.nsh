@@ -1,3 +1,11 @@
+; SETUP-LOOK-1: the first and the last page in Athena's own words. Tauri reads this
+; file before it sets up its pages, and each text is used by the page it is for.
+!define MUI_WELCOMEPAGE_TITLE "Welcome to Athena"
+!define MUI_WELCOMEPAGE_TEXT "This puts Athena on your PC. You need no account.$\r$\n$\r$\nWhen you open her for the first time, she shows you what she still needs and how big it is, and downloads it when you say so. After that she answers without the internet.$\r$\n$\r$\n$_CLICK"
+!define MUI_FINISHPAGE_TITLE "Athena is on your PC"
+!define MUI_FINISHPAGE_TEXT "Open her, and she shows you around.$\r$\n$\r$\nIn the Start menu she is called Athena Aegis Systems."
+!define MUI_FINISHPAGE_RUN_TEXT "Open Athena now"
+
 ; BUNDLE-1: the full download is this installer with a folder beside it,
 ; "athena-files", that holds everything Athena would otherwise fetch.
 ; Without that folder (an update, or the small installer) nothing here runs.

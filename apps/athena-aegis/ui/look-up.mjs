@@ -94,6 +94,16 @@ const NO_SOURCE = [
   /^(?:what(?:['’]?s| is| are) )?(?:the )?(?:current |average |latest |today['’]?s )?(?:30[- ]year |15[- ]year )?(?:mortgage|interest|federal funds|fed|inflation|unemployment) rates?(?: (?:in|for) (?:the )?[\p{L} ,]{2,40}?)?(?: today| right now| now| this week)?[\s.?!]*$/iu,
   /^(?:(?:show|give|tell) me )?(?:the )?(?:latest |live |today['’]?s )?(?:golf|pga|tennis|atp|wta|f1|formula (?:1|one)|nascar|ufc|boxing|cricket|rugby) (?:scores?|results?|standings|leaderboard|rankings?)(?: today| right now| this week| this weekend)?[\s.?!]*$/i,
 ];
+// NOW-REAL-1: and what was true last season, or this morning: who coaches a team, when a season starts, why a price fell.
+const LEAGUE = String.raw`nfl|nba|mlb|nhl|wnba|mls|football|baseball|basketball|hockey|soccer|college (?:football|basketball)|premier league|nascar|f1|formula (?:1|one)`, END = String.raw`(?: (?:this|next) (?:year|season|week)| again| now| today| right now| 20\d\d)*[\s.?!]*$`;
+const FALLS = "up|down|dropping|drop|falling|fall|crashing|crash|rising|so (?:high|low|expensive|cheap)|tanking|soaring|jumping|going (?:up|down)";
+const LIVE = [
+  /^how much (?:is|does|are) (?:(?:a )?gallon of |the )?(?:gas(?:oline)?|diesel)(?: cost)?(?: (?:per gallon|a gallon))?(?: (?:in|near|around) [\p{L} ,]{2,40}?)?(?: today| right now| now| these days| this week)?[\s.?!]*$/iu,
+  new RegExp(String.raw`^(?:what (?:day|date|time) (?:is|are)|when(?:['’]?s| is| are| does| do| will))(?: the)?(?: next)? (?:(?:${LEAGUE}) (?:season|regular season|play-?offs?|post ?season|draft|preseason|finals|trade deadline|all[- ]star game)|(?:${LEAGUE})(?= (?:start|begin|end|be|come|going|over|back|on))|play-?offs|march madness|free agency|${EVENT})(?: (?:season|game|be|start|starts|begin|begins|end|ends|over|come back|back|going to start|on))*${END}`, "i"),
+  new RegExp(String.raw`^why (?:is|are|did|has|have|does)(?: the)? (?:(?:us |stock |crypto |housing )*markets?|stocks|dow(?: jones)?|nasdaq|s ?& ?p(?: 500)?|bitcoin|ethereum|crypto|gold|silver|oil|gas(?:oline)?(?: prices)?|[\p{L}&]+ stock)(?: (?:keep|been|go|gone))? (?:${FALLS})(?: so (?:much|bad|badly|fast))?${END}`, "iu"),
+  new RegExp(String.raw`^who(?:['’]?s| is| are)? (?:the )?(?:(?:current |new |starting )*(?:quarterback|qb|head coach|coach|manager|owner|goalie|captain|point guard|kicker) (?:of|for) the [\p{L} ]{3,30}|[\p{L} ]{3,30}?(?:['’]s?)? (?:starting )?(?:quarterback|qb|head coach|goalie|point guard|kicker)|(?:coaches|owns|manages) the [\p{L} ]{3,30})${END}`, "iu"),
+];
+const live = said => said.length <= 120 && LIVE.some(form => form.test(said));
 const noSource = said => said.length <= 120 && NO_SOURCE.some(form => form.test(said));
 
 /**
@@ -103,6 +113,7 @@ const noSource = said => said.length <= 120 && NO_SOURCE.some(form => form.test(
  *   { query, kind: "record" }  a record of the world, searched without being asked to;
  *                              also what only the web knows today: gas prices, who won the
  *                              Super Bowl; with `fresh`, also what changes: who holds an office, prices, hours
+ *   { query, kind: "live" }    what a season, a team or this morning changed: she is told when the web is off
  *   { query, kind: "places" }  MAP-TALK-1: "hotels in Denver", with no map of Denver here:
  *                              her model would make up names and addresses
  */
@@ -130,6 +141,7 @@ export function lookUpAsk(said, { before = "", code = "en", fresh = false } = {}
     const query = searchWords(text);
     return query ? { query, kind: "record" } : null;
   }
+  if (live(text) && !own(text.replace(/\b(?:near|around) (?:me|us)\b/i, ""), code) && !HERE.test(text)) { const query = searchWords(text); return query ? { query, kind: "live" } : null; }
   if (text.length <= 120 && placesIn(text)) { const query = searchWords(text); return query ? { query, kind: "places" } : null; }
   return null;
 }

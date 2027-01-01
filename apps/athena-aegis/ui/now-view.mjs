@@ -15,7 +15,7 @@ import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { WITHOUT, besideOthers, notGot, plainReason, reachOf, reachWords } from "./now-reach.mjs";
-import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gameAnswer, hoursWords, marketsMoved, moveWords, nearestLeague, onAskedDay, oneLeague, underDay } from "./game-words.mjs";
+import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gainWords, gameAnswer, hoursWords, marketsMoved, moveWords, nearestLeague, onAskedDay, oneLeague, spendWords, underDay } from "./game-words.mjs";
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
@@ -150,7 +150,7 @@ export function planCards(request, look, home) {
     write: d => more.asked && !d.items.length ? `${dayHeading(`No ${league ? `${leagueLabel(league)} ` : ""}games`, more.asked)}. Source: ESPN.` : d.items.length ? `${more.asked ? dayHeading(league ? leagueLabel(league) : "Games", more.asked) : league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, more.asked ? 16 : 8).map(g => `- ${more.asked ? underDay(g) : gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   // NOW-WORDS-1: "is it up" and "how much are 10 shares" are answered as asked.
-  const priceSaid = q => request.hours ? hoursWords(q) : request.moved ? moveWords(q, request.moved) : request.amount ? amountWords(q, request.amount) : priceWords(q);
+  const priceSaid = q => request.hours ? hoursWords(q) : request.moved ? moveWords(q, request.moved) : request.amount ? amountWords(q, request.amount) : request.spend ? spendWords(q, request.spend) : request.paid ? gainWords(q, request.many, request.paid) : priceWords(q);
   switch (request.kind) {
     case "weather": if (AIR_ASKS.includes(request.about)) return { topic: "weather", cards: [air(request)] };
       if (request.other) {
@@ -175,9 +175,13 @@ export function planCards(request, look, home) {
       return { topic: "sports", cards: [{ id: "answer", title: request.team, kind: "games", big: true, team: true, main, load: () => look.team(request), say },
         search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] };
     }
-    case "search": return { topic: "", cards: [search(request.query, { big: true })] };
+    // NOW-REAL-1: "any local news" is about the town the weather is for, and she says which.
+    case "search": if (request.local) { let town = ""; return { topic: "", cards: [search("", { title: "Local news", big: true, load: async () => { const at = await place(); town = placeLabel(at); return look.search(`${at.name}${at.region ? ` ${at.region}` : ""}`); },
+      say: d => d.items.length ? `News from ${town}. ${headlineSpeech(d.items)}` : `I found no headlines from ${town} in the last week.`, write: d => d.items.length ? `The latest from ${town}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines from ${town} in the last week.` })] }; }
+      return { topic: "", cards: [search(request.query, { big: true })] };
     default:
       if (request.topic === "weather") return { topic: "weather", cards: [weather("now", { big: true })] };
+      if (request.topic === "sports" && request.news) return { topic: "sports", league: "", cards: [news("sports", { title: "Sports news", big: true }), sports("", { limit: 8 })] };
       if (request.topic === "sports") return { topic: "sports", league: request.league ?? "", cards: [sports(request.league, { big: true, limit: 24, ...(request.day && { asked: { day: request.day, past: request.past, night: request.night } }) }), news("sports", { title: "Sports news", limit: 8 })] };
       if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true, ...(request.moved && { say: d => marketsMoved(d.items, request.moved), write: d => `${marketsMoved(d.items, request.moved)}` }) }), { ...stocks, big: true }, news("business", { limit: 6 })] };
       if (request.topic === "crypto") return { topic: "crypto", cards: [crypto({ big: true, limit: 20 }), search("cryptocurrency", { title: "Crypto news", limit: 8 })] };
@@ -451,7 +455,7 @@ export function createNow(root, host) {
     const first = cards[0], spoken = first.data ? first.card.say(first.data) : notGot(first.error);
     // The page already says why; her line stays the short one.
     if (!gap) { say(spoken, first.data ? "" : "error"); status(spoken); }
-    done(written(first));
+    done(written(first), first.data && { kind: first.card.kind, items: first.data.items });
     if (root.open && (aloud ?? host.autoSpeak())) void host.speak(spoken);
   }
   async function refresh(quiet = false) {
@@ -492,8 +496,14 @@ export function createNow(root, host) {
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
-    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "price" && Boolean(next.moved || next.hours || next.amount) || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.other || next.hour !== undefined || /^next |\d$/.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
+    try { const data = await card.load(); return { kind: card.kind, when: card.when, asked: card.asked, tell: card.kind === "air" || card.kind === "price" && Boolean(next.moved || next.hours || next.amount || next.spend || next.paid) || card.kind === "weather" && Boolean(next.about || next.part || next.wear || next.sun || next.other || next.hour !== undefined || /^next |\d$/.test(next.when)), data, spoken: card.say(data), text: written({ card, data }) }; }
     catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
+  }
+
+  /** NOW-REAL-1: a team's games for her reminders and the calendar, with no page opened. Null when it must be asked first, or did not work. */
+  async function games(next) {
+    const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() }); if (!gate.ok || gate.ask) return null;
+    try { return (await look.team(next)).items; } catch { return null; }
   }
 
   const wordsOf = next => next.other ? `${next.place} and ${next.other}` : next.query ?? next.name ?? next.place ?? "";
@@ -520,5 +530,5 @@ export function createNow(root, host) {
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } });
   root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); pending = null; });
   $("sources").textContent = `Athena will ask ${SOURCES} from this device. Your question, or the city for the weather, goes to the source that answers it. No account or key is used.`;
-  return Object.freeze({ open, close, canAnswer, answer, forgetPlace() { place = null; }, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, canAnswer, answer, games, forgetPlace() { place = null; }, get isOpen() { return root.open; } });
 }

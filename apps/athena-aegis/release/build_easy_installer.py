@@ -142,6 +142,8 @@ def configuration(engine: list[str], notices: list[str], key: str | None, sign_n
             # Windows 11 has WebView2; the installer fetches it where it is missing.
             "webviewInstallMode": {"type": "downloadBootstrapper", "silent": True},
             "nsis": {"installMode": "currentUser", "languages": ["English"], "installerIcon": "icons/icon.ico",
+                     # SETUP-LOOK-1: her orb over Olympus, from release/installer_pictures.mjs.
+                     "sidebarImage": "icons/installer-side.bmp", "headerImage": "icons/installer-head.bmp",
                      "installerHooks": "windows-installer.nsh"},
         },
     }}

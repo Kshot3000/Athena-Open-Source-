@@ -137,6 +137,22 @@ export function hoursWords(q, now = Date.now()) {
   if (now < start) return `No, the US stock market is closed. It should open ${dayWords(start, now)} at ${at(start)} your time. ${usual}`;
   return `No, the US stock market is closed. It ${midnight(end) === midnight(now) ? `closed today at ${at(end)} your time` : `last closed ${dayWords(end, now)}`}. ${usual}`;
 }
+/** "up 1.45%", for a sentence that names the thing itself. */
+export const changeWords = q => { const way = direction(q.change); return way === "flat" ? "unchanged" : `${way} ${Math.abs(q.change).toFixed(2)}%`; };
+const unitOf = (q, n) => q.kind === "coin" ? q.name : `share${n === 1 ? "" : "s"} of ${q.name}`, counted = (n, most = 8) => n.toLocaleString("en-US", { maximumFractionDigits: most });
+/** "If I put in 500 dollars, how much would I get". */
+export function spendWords(q, sum) {
+  const n = sum / q.price, amount = n >= 100 ? counted(n, 2) : counted(Number(n.toPrecision(4)));
+  return `${money(sum, q.currency)} buys about ${amount} ${unitOf(q, n)} at ${priceText(q)} each, before any fees.`;
+}
+/** "I bought 10 shares at 200, how much have I made". `many` is 0 when they did not say. */
+export function gainWords(q, many, paid) {
+  const part = (q.price / paid - 1) * 100, way = Math.abs(part) < .005 ? "even" : part > 0 ? "up" : "down", share = `${Math.abs(part).toFixed(2)}%`;
+  const now = `${q.name} is at ${priceText(q)} now`;
+  if (way === "even") return `${now}, the same as you paid, so you're even.`;
+  if (!many) return `${now}. Bought at ${money(paid, q.currency)}, you're ${way} ${share}, which is ${money(Math.abs(q.price - paid), q.currency)} on each one, before fees and taxes.`;
+  return `You're ${way} ${money(Math.abs(q.price - paid) * many, q.currency)}, or ${share}, before fees and taxes. ${counted(many)} ${unitOf(q, many)} cost you ${money(paid * many, q.currency)} and ${many === 1 && q.kind !== "coin" ? "is" : q.kind === "coin" ? "is" : "are"} worth ${money(q.price * many, q.currency)} at ${priceText(q)} each.`;
+}
 /** "How much is 0.5 bitcoin", "10 shares of Apple". */
 export function amountWords(q, amount) {
   const n = amount.toLocaleString("en-US", { maximumFractionDigits: 8 });

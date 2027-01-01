@@ -10,3 +10,8 @@
 - Aegis's shield is `assets/olympus/aegis.webp` (`aegis` in `release/abilities/pieces.py`): blue enamel, golden rim with studs, the letter he always had. It stands in the orb and on his cards. `aegis.svg` stays for the flat sign in a list of steps.
 - A card that says something went wrong has its thing beside it (`FAULT_THINGS` in `olympus.mjs`, by the heading of the card).
 - When it is known how far she is with reading or thinking, the small light beside the words is a golden ring that fills (`data-share`, `--share`).
+
+## The setup window on Windows (SETUP-LOOK-1)
+
+- The first and the last page show her orb over Olympus, the pages between a strip with the orb and her name: `release/installer_pictures.mjs` takes both from the app itself and writes the two bitmaps NSIS wants. Run it again when the orb or the sky behind it changes.
+- Their words are in `src-tauri/windows-installer.nsh`. The pages stay white: Windows keeps the letters of a tick box black, whatever color the page has.

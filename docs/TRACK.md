@@ -90,6 +90,10 @@ A budget is for a week or a month, for one thing or for everything: "Set a groce
 
 The day stands beside what was written down that day, with the sum below it when there is more than one. A single reading of weight, blood pressure or blood sugar is shown as a number, without a chart. Press an entry to change it and × to take it out. **Undo** takes the last change back. The chart draws only what was written down: a day without an entry is a gap, not a zero. **Save as a table** writes a CSV file that any spreadsheet opens. A kind with nothing written down yet shows a picture and how to say it to her. Nothing is written into a log by a press on an example: what is in it is what you wrote or said.
 
+## In the chat (BODY-CHAT-1, 2027-01-01)
+
+An answer that is one figure (a night's sleep, a weight, water, miles, a reading) is a card: the thing it belongs to, the figure large, and the rest of her sentence under it. "What did I do yesterday" is one card with a line for each kind, and what was read out of the journal has its day above it. Her words are the same as before, letter for letter, so **Copy** and **Listen** give the same text. No figure is worked out for the card, and none is called good or bad. An answer that does not fit stays a sentence (`ui/track-answer.mjs`). Money has its own card (`ui/money-answer.mjs`).
+
 ## Where it is kept
 
 On this device, under `athena.track.v1`, one log for each profile, up to 6,000 entries and 30 budgets. It is not shared with a connected phone yet. **Privacy** shows and deletes it, and a backup includes it. Her model is not given the log. It can read what was said in the chat that is open, like everything there, and such a chat never comes back on the home screen or in other chats. What reads as a password or as an order to Athena is refused. It is closed in a child's profile.
@@ -101,6 +105,7 @@ Right after a weight or a night, "and 180 yesterday" writes down another day. "D
 
 ## Checking it
 
+- `node --test tests/track-answer.test.mjs` and `NODE_PATH=$(npm root -g) node tests/track-answer-browser.mjs`: how these answers look in the chat.
 - `node --test tests/track.test.mjs tests/track-talk.test.mjs tests/track-real.test.mjs`, and `NODE_PATH=$(npm root -g) node tests/track-real-browser.mjs` for the same in the page
 - `node --test tests/count-up.test.mjs` and `NODE_PATH=$(npm root -g) node tests/count-up-browser.mjs`: a month of kept things (`tests/kept-month.mjs`) and some 150 questions about it, each against a figure worked out beforehand.
 - `NODE_PATH=$(npm root -g) node tests/track-browser.mjs` (chat and screen, on two PC sizes, a narrow window and a phone)
