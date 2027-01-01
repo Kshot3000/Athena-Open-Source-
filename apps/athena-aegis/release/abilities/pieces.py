@@ -7,6 +7,7 @@
 import math, sys, time
 from pathlib import Path
 
+MUSES = ("clio", "urania", "thalia", "erato", "euterpe", "calliope", "polymnia", "terpsichore", "themis")
 PIECES = {}
 def piece(wide, size=256):
     """A picture `size` wide of a room `wide` units wide, its middle at 0, 0, 0."""
@@ -24,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); home_ = Path(home).parent / "muses" if file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -328,6 +329,74 @@ def clip():
     """A clip on its rail: the ring goes round the rail, the jaw holds the sheet at the very edge."""
     ring(.155, .040, GOLD, (0, -.02, .40), (90, 0, 0)); box((.07, .07, .16), GOLD, (0, 0, .18), bevel=.02)
     shape([(-.30, .12), (.30, .12), (.41, -.30), (-.41, -.30)], .16, GOLD, (0, 0, -.06), bevel=.045); rod(.055, (-.40, -.06, -.40), (.40, -.06, -.40), GOLD, bevel=.02); disc(.085, .06, paint("#1f6dff", .1, 1, .35), (0, -.10, -.12), bevel=.02)
+
+
+# ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
+def _medallion(color, metal=False):
+    disc(.90, .12, paint(color, .18, 1, .16) if not metal else paint("#ffc04d", .3, .8, .2, .55), bevel=.03); ring(.90, .085, GOLD if not metal else paint("#1b4fb8", .2, 1, .2), (0, -.04, 0))
+INK = "#0d2a66"
+
+@piece(2.0, 160)
+def clio():
+    """A scroll."""
+    _medallion("#1b57d6"); plate(.80, .86, PEARL, (0, -.14, 0), deep=.08, round_=.03)
+    for z in (-.46, .46): rod(.105, (-.50, -.18, z), (.50, -.18, z), GOLD, bevel=.03)
+    for k, w in enumerate((.56, .56, .34)): box((w, .03, .085), paint(INK, .5, .2), ((w - .56) / 2, -.20, .20 - k * .20), bevel=.01)
+
+@piece(2.0, 160)
+def urania():
+    """A globe in its ring, and a star beside it."""
+    _medallion("#0d2b74"); ball(.36, paint("#58b6ff", .16, 1, .32), (-.02, -.20, -.02)); line([(-.02 + .62 * math.cos(t) * .87 - .17 * math.sin(t) * .5, -.34 - .30 * math.sin(-t), -.02 + .62 * math.cos(t) * .5 + .17 * math.sin(t) * .87) for t in (math.radians(a) for a in range(0, 360, 12))], .05, GOLD, closed=True); ball(.11, PEARL, (-.44, -.26, .44))
+
+@piece(2.0, 160)
+def thalia():
+    """A mask that laughs."""
+    _medallion("#0f7f8c"); o = [(-.50, .46), (-.25, .36), (0, .33), (.25, .36), (.50, .46), (.50, .02), (.38, -.34), (.16, -.56), (-.16, -.56), (-.38, -.34), (-.50, .02)]; shape(o, .14, PEARL, (0, -.15, 0), bevel=.05); dark = paint(INK, .4, .4)
+    for x in (-1, 1): line([(x * .33, -.24, .08), (x * .22, -.25, .16), (x * .11, -.24, .08)], .05, dark)
+    shape([(-.30, -.08), (-.17, -.33), (0, -.40), (.17, -.33), (.30, -.08), (0, -.16)], .10, dark, (0, -.24, 0), bevel=.01)
+
+@piece(2.0, 160)
+def erato():
+    """A lyre."""
+    _medallion("#a82f5f")
+    for x in (-1, 1): line([(x * .46, -.18, .58), (x * .34, -.18, .40), (x * .46, -.18, .05), (x * .34, -.18, -.32), (0, -.18, -.50)], .075, GOLD)
+    rod(.055, (-.48, -.18, .34), (.48, -.18, .34), GOLD); box((.38, .14, .16), GOLD, (0, -.18, -.44), bevel=.04)
+    for x in (-.15, 0, .15): rod(.026, (x, -.20, .32), (x, -.20, -.40), PEARL)
+
+@piece(2.0, 160)
+def euterpe():
+    """Two flutes."""
+    _medallion("#157a58"); dark = paint(INK, .4, .4)
+    for x in (-1, 1):
+        rod(.092, (x * .10, -.18, .60), (x * .40, -.18, -.56), PEARL, r2=.115, bevel=.02); rod(.118, (x * .115, -.18, .52), (x * .145, -.18, .42), GOLD)
+        for t in (.34, .52, .70): ball(.042, dark, (x * (.10 + .30 * t), -.285, .60 - 1.16 * t), (1, .4, 1))
+
+@piece(2.0, 160)
+def calliope():
+    """A quill."""
+    _medallion("#5a3fc0"); f = [(-.06, -.30), (-.20, -.02), (-.18, .28), (.02, .56), (.14, .62), (.20, .36), (.20, .08), (.08, -.22)]; group([shape(f, .09, PEARL, bevel=.03), line([(-.06, -.07, -.66), (-.02, -.07, -.10), (.08, -.07, .42)], .034, GOLD)], (.02, -.17, .02), (0, 32, 0), 1.08)
+
+@piece(2.0, 160)
+def polymnia():
+    """A laurel wreath."""
+    _medallion("#2a78b8"); leaf = [(0, -.17), (.085, -.02), (0, .17), (-.085, -.02)]
+    for x in (-1, 1):
+        for k in range(6): a = math.radians(-72 + k * 27); group([shape(leaf, .07, GOLD, bevel=.02)], (x * .46 * math.cos(a), -.17, .46 * math.sin(a) - .02), (0, -x * (math.degrees(a) + (-28 if k % 2 else 22)), 0), 1.14)
+    ball(.10, PEARL, (0, -.18, -.50))
+
+@piece(2.0, 160)
+def terpsichore():
+    """A dancer's ribbon on its stick."""
+    _medallion("#b4561c"); rod(.052, (-.50, -.17, -.50), (-.16, -.17, .12), GOLD, bevel=.02); ball(.085, GOLD, (-.50, -.17, -.50))
+    line([(-.16, -.19, .12), (-.14, -.19, .44), (.10, -.20, .56), (.24, -.20, .34), (.12, -.20, .10), (.24, -.20, -.06), (.46, -.20, .08), (.56, -.20, -.16), (.34, -.20, -.30), (.02, -.20, -.26), (-.02, -.20, -.50), (.22, -.20, -.60)], .056, PEARL)
+
+@piece(2.0, 160)
+def themis():
+    """A balance, on gold."""
+    _medallion("", True); blue = paint("#1b4fb8", .2, 1, .2); rod(.050, (0, -.17, -.46), (0, -.17, .50), blue); rod(.045, (-.50, -.18, .36), (.50, -.18, .36), blue, bevel=.02); ball(.09, blue, (0, -.18, .50)); box((.44, .12, .11), blue, (0, -.17, -.50), bevel=.03)
+    for x in (-.44, .44):
+        for d in (-.17, .17): rod(.018, (x, -.18, .36), (x + d, -.18, -.02), blue)
+        shape([(x - .22, 0), (x + .22, 0), (x + .13, -.13), (x - .13, -.13)], .12, blue, (0, -.18, -.02), bevel=.03)
 
 
 # PATH-3D-1: the path of Coding blocks, seen from 58 degrees above. One slab is one unit, its top at z = 0 and its middle in the middle of the picture.
