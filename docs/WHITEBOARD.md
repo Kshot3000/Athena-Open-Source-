@@ -64,7 +64,8 @@ Delete, arrow keys, plus and minus.
 
 | File | What it does |
 | --- | --- |
-| `ui/draw-source.mjs` | reads the request and the model's plan, places the parts |
+| `ui/draw-ask.mjs` | reads the request, already at the start |
+| `ui/draw-source.mjs` | reads the model's plan, places the parts, holds the drawings |
 | `ui/draw-board.mjs` | the things on a board, their groups, arrows that hold on, every step back |
 | `ui/draw-boards.mjs` | the owner's boards in `athena.boards.v1`; takes over the single board from before |
 | `ui/draw-shapes.mjs` | what a rough stroke was meant to be |

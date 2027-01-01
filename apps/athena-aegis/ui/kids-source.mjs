@@ -37,10 +37,15 @@ const SHAPE = whole(`${HOW} (?:draw|trace|make) (?:an? |the )?([a-z]+)(?: shape)
 const COUNTED = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 const SAME = { kitty: "cat", kitten: "cat", puppy: "dog", doggy: "dog", sailboat: "boat", ship: "boat", "rocket ship": "rocket", "space rocket": "rocket", rhombus: "diamond" };
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /kid|child|toddler|preschool|kindergart|years?[- ]old|little|name|sons?\b|daughter|boy|girl|nephew|niece|bab(?:y|ies)|grand|letter|num|123|\bmake\b|alphabet|a ?b ?c|count|draw|trac|shape|colou?r|writ/i;
+export const cuedKids = () => [CORNER, LETTER, NUMBER, DRAW, SHAPE, ...TEACH, MINE].map(form => [CUE, form]);
+
 /** @returns {{tab: "letters"|"numbers"|"shapes"|"colors"|"draw", item?: string, name?: boolean} | null} */
 export function parseKidsRequest(content) {
   let said = String(content ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim(); if (!said || said.length > 110 || /[\n;:]/.test(said)) return null;
   said = said.replace(/[?.!\s]+$/, "").replace(/^(?:(?:hey|hi|ok(?:ay)?|so|well|please|athena)[, ]+)+/i, "").replace(/^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|please |i(?:'d| would) like (?:you )?to |i want you to |i need (?:you )?to )/i, "").replace(/,? (?:please|now|today|athena|thanks|thank you)$/i, "").trim();
+  if (!CUE.test(said)) return null;
   if (CORNER.test(said)) return { tab: "letters", home: true };
   const small = /\b(?:small|little|lower ?case)\b/i.test(said) && !/\b(?:son|daughter|boy|girl|one)\b/i.test(said);
   const letter = LETTER.exec(said)?.[1];

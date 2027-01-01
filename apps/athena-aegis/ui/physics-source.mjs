@@ -3,7 +3,7 @@
  * Gravity and air are NASA's planetary fact sheets: metres per second squared
  * and kilograms per cubic metre at the surface (Jupiter: at the cloud tops).
  */
-import { FALLERS, fallTimeInAir } from "./physics-toys.mjs";
+import { FALLERS, fallTimeInAir } from "./physics-fall.mjs";
 
 export const WORLDS = Object.freeze([
   { id: "space", pull: "0 g", name: "Space", place: "in deep space", gravity: 0, air: 0 },

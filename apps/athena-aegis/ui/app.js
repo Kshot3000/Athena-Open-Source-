@@ -97,7 +97,7 @@ import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, search
 import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
-import { mountFirstRun, readPc } from "./first-run.mjs";
+import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
 import { createFirstScene } from "./first-scene.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
@@ -157,7 +157,7 @@ import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parsePlayRequest } from "./instrument-source.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { createWiki } from "./wiki-view.mjs";
-import { parseDrawRequest } from "./draw-source.mjs";
+import { parseDrawRequest } from "./draw-ask.mjs";
 import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
@@ -312,7 +312,7 @@ import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed, webSearchUrl } from "./search-service.mjs";
 import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
-import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
+import { newestReminder, claimReaders, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, storyInParts, tellInParts, withWriteHint } from "./write-it.mjs";
 import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
@@ -6028,6 +6028,18 @@ function flushPendingSend(){
     info("Her brain could not finish loading, so your message was not sent. It is still here to edit or send again.");
   }
 }
+// WHILE-ARRIVING-1: what she was asked before her brain was here, answered one by one, where it was asked.
+const laterAsks=[];let laterTimer=0;
+function answerLater(){
+  const next=laterAsks[0];
+  if(!next){clearInterval(laterTimer);laterTimer=0;return;}
+  const t=next.thread,at=t.messages.indexOf(next.ask);
+  if(at<0||!state.threads.includes(t)){laterAsks.shift();return;}
+  if(state.model.state!=="ready"||state.startingModel||state.busy||state.pendingSend||state.editing||unseen()||current()!==t||document.querySelector("dialog[open]"))return;
+  laterAsks.shift();
+  t.messages.splice(at,2);const keepDraft=el.prompt.value;
+  el.prompt.value=next.ask.content;void sendMessage({keepDraft});
+}
 async function refreshStatus(force=false){
   if(((unseen()||stay.resting)&&!force)||state.loading||state.startingModel||state.busy)return;
   state.loading=true;
@@ -6928,7 +6940,15 @@ async function sendMessage(options={}){
       info("Your message goes out as soon as she is awake. Edit it, or press Cancel to stop it.");
       return;
     }
-    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
+    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){
+      // WHILE-ARRIVING-1: a hello gets a hello while her brain is downloaded, and a question is kept.
+      const now=firstRun.arriving(),at=current();
+      if(!now?.running||!at||state.editing||Object.keys(options).some(key=>key!=="keepDraft")){void firstRun.open();return;}
+      const said=whileArriving(content,now);
+      answerLocally(at,content,said.text,"arriving",options);
+      if(said.later){laterAsks.push({thread:at,ask:at.messages.at(-2)});laterTimer||=setInterval(answerLater,800);}
+      return;
+    }
     // Asked while she sleeps: she wakes up for it.
     if(canWake()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};void startModel();renderComposer();
@@ -8317,9 +8337,9 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void warmUp([parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
-  asTyped,plainOrder,parseSayAloud,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
+  asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
@@ -8327,4 +8347,4 @@ setTimeout(()=>void warmUp([parseQuickRequest,said=>parseTrackRequest(said,new D
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
-]),1500);
+])),1500);
