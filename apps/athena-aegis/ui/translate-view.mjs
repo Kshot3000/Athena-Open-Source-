@@ -5,6 +5,9 @@
  * TRANSLATE-LOOK-1: whoever speaks, types or presses does it in their own half,
  * so the language is never asked for twice.
  *
+ * TRANSLATE-TALK-1: what one person said and what the other one hears are two
+ * cards. Beside each other on a PC, they stand at one height and scroll together.
+ *
  * She listens while the view is open and started, works out which of the two
  * languages was spoken, translates it and says it aloud. While she speaks,
  * what the microphone hears is dropped, so she never translates herself.
@@ -21,7 +24,7 @@ export function createTranslator(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-translate]")].map(node => [node.dataset.translate, node]));
   const sides = [...root.querySelectorAll("[data-side]")].map(node => Object.fromEntries([["root", node], ...[...node.querySelectorAll("[data-part]")].map(part => [part.dataset.part, part])]));
   let pair = loadPair(host.storage()), turns = [], began = 0, can = { ready: false, hears: [], speaks: [], reason: "" };
-  let ear = null, only = null, work = Promise.resolve(), job = 0, waiting = 0, doing = "", flow = null, aloud = true, saving = false, lock = null;
+  let ear = null, only = null, work = Promise.resolve(), job = 0, waiting = 0, doing = "", flow = null, now = null, aloud = true, saving = false, lock = null;
 
   const other = code => pair[0] === code ? pair[1] : pair[0];
   function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; root.toggleAttribute("data-tells", !!text); renderGet(); }
@@ -30,7 +33,7 @@ export function createTranslator(root, host) {
 
   // ── One thing said ──────────────────────────────────────────
   /** In turn: hear it, translate it, say it. Newer words wait. */
-  function next(task) { const mine = job; waiting++; work = work.then(async () => { try { if (mine === job) await task(() => mine === job); } catch (error) { if (mine === job) say(String(error?.message ?? error), "error"); } finally { waiting--; if (mine === job) { doing = ""; flow = null; renderState(); renderFoot(); } } }); return work; }
+  function next(task) { const mine = job; waiting++; work = work.then(async () => { try { if (mine === job) await task(() => mine === job); } catch (error) { if (mine === job) say(String(error?.message ?? error), "error"); } finally { waiting--; if (mine === job) { doing = ""; flow = now = null; renderState(); renderFoot(); } } }); return work; }
   function heard(bytes) {
     const codes = only ? [only] : pair; if (only) { only = null; renderState(); }
     void next(async still => {
@@ -41,7 +44,7 @@ export function createTranslator(root, host) {
   async function turn(words, from, still, old = null) {
     const to = other(from), entry = old ?? { from, to, words, other: "" };
     if (old) Object.assign(old, { words, other: "" }); else { if (!turns.length) began = Date.now(); turns.push(entry); if (turns.length > LIMITS.turns) turns.shift(); }
-    doing = "translating"; flow = { from, to }; say(""); draw(); renderState(); renderFoot();
+    doing = "translating"; flow = { from, to }; now = entry; say(""); draw(); renderState(); renderFoot();
     const at = turns.indexOf(entry), prompt = translatePrompt(words, from, to, turns.slice(Math.max(0, at - 3), at).filter(t => t.other));
     let reply = null;
     while (still() && reply === null) { if (!host.modelReady()) { say("Her brain is not loaded yet. The translation waits for it."); await host.wait(1500); continue; } reply = await host.ask(prompt); if (reply === null) await host.wait(700); }
@@ -58,7 +61,7 @@ export function createTranslator(root, host) {
     try { await host.speak(speechParts(text), code); if (still()) await host.wait(250); } catch { if (still()) say("Her voice stopped working, so read the words instead.", "error"); }
     ear?.open("name");
   }
-  function again(entry, code) { const text = entry.from === code ? entry.words : entry.other; if (text) void next(still => speak(text, code, still)); }
+  function again(entry, code) { const text = entry.from === code ? entry.words : entry.other; if (text) void next(still => { now = entry; return speak(text, code, still); }); }
   function fix(entry, words) { void next(still => turn(words, entry.from, still, entry)); }
   function typed(words, from) { void next(still => turn(words.slice(0, LIMITS.words), from, still)); }
 
@@ -74,7 +77,7 @@ export function createTranslator(root, host) {
   }
   function stop() {
     job++; work = Promise.resolve(); if (doing === "translating") host.stopAsking(); host.hush();
-    ear?.close(); ear = null; only = null; doing = ""; flow = null; delete root.dataset.hearing; void lock?.release().catch(() => {}); lock = null;
+    ear?.close(); ear = null; only = null; doing = ""; flow = now = null; delete root.dataset.hearing; void lock?.release().catch(() => {}); lock = null;
     for (const entry of turns) if (!entry.other) entry.failed = true; renderState(); renderFoot(); draw(); host.changed?.();
   }
 
@@ -83,28 +86,41 @@ export function createTranslator(root, host) {
     sides.forEach((side, i) => {
       const code = pair[i], log = side.log; log.replaceChildren(); log.lang = code;
       for (const entry of turns) {
-        const own = entry.from === code, text = own ? entry.words : entry.other, row = make("li"); row.dataset.own = own;
+        const own = entry.from === code, text = own ? entry.words : entry.other, row = make("li"); row.dataset.own = own; row.toggleAttribute("data-long", text.length > 90);
         if (own) {
           // Their own words can be put right; she then translates them again.
           const words = make("span", "", text); words.contentEditable = "plaintext-only"; if (words.contentEditable !== "plaintext-only") words.contentEditable = "true"; words.setAttribute("role", "textbox"); words.setAttribute("aria-label", "Correct these words");
           words.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing || e.key === "Escape") { e.preventDefault(); if (e.key === "Escape") words.textContent = text; words.blur(); } });
-          words.addEventListener("blur", () => { const now = words.textContent.replace(/\s+/g, " ").trim(); if (now && now !== text) fix(entry, now); else words.textContent = text; }); row.append(words);
+          words.addEventListener("blur", () => { const now = words.textContent.replace(/\s+/g, " ").trim(); if (now && now !== text) fix(entry, now); else words.textContent = text; });
+          const mend = make("button", "translate-mend"); mend.type = "button"; mend.setAttribute("aria-label", "Correct these words"); mend.addEventListener("click", () => { words.focus(); const all = document.createRange(); all.selectNodeContents(words); all.collapse(false); const at = window.getSelection(); at.removeAllRanges(); at.addRange(all); }); row.append(words, mend);
         } else {
-          row.append(make("span", text ? "" : "translate-soon", text || (entry.failed ? "…" : LANGUAGES[code].translating)));
+          row.append(make("span", text ? "" : entry.failed ? "translate-soon translate-lost" : "translate-soon", text || (entry.failed ? "…" : LANGUAGES[code].translating)));
           if (text && can.speaks.includes(code)) { const play = make("button", "translate-play"); play.type = "button"; play.setAttribute("aria-label", `Say again: ${text}`); play.addEventListener("click", () => again(entry, code)); row.append(play); }
           if (entry.check) row.append(make("small", "", "Check the numbers"));
         }
         log.append(row);
       }
-      log.scrollTop = log.scrollHeight;
     });
-    root.toggleAttribute("data-said", turns.length > 0);
+    root.toggleAttribute("data-said", turns.length > 0); align(); showLast(); renderNow();
   }
+  const beside = () => { const [a, b] = sides.map(side => side.room.getBoundingClientRect()); return a.width > 0 && b.width > 0 && (a.right <= b.left || b.right <= a.left); };
+  /** Side by side, a sentence and its translation stand at one height. */
+  function align() {
+    const [a, b] = sides.map(side => [...side.log.children]); for (const row of [...a, ...b]) row.style.minHeight = "";
+    if (!a.length || a.length !== b.length || !beside()) return;
+    const tall = a.map((row, i) => Math.max(row.getBoundingClientRect().height, b[i].getBoundingClientRect().height));
+    tall.forEach((height, i) => { a[i].style.minHeight = b[i].style.minHeight = `${Math.ceil(height)}px`; });
+  }
+  /** The newest words from their beginning, also when they are longer than the half. */
+  function showLast() { for (const { log } of sides) { const last = log.lastElementChild; if (last) log.scrollTop = Math.min(log.scrollHeight, last.offsetTop - log.clientHeight * .06); } }
+  /** What she is working on or saying right now is lit, in both halves. */
+  function renderNow() { const at = now ? turns.indexOf(now) : -1; for (const { log } of sides) [...log.children].forEach((row, i) => row.toggleAttribute("data-now", i === at)); }
   function renderState() {
     root.toggleAttribute("data-on", !!ear); root.dataset.doing = doing;
     // Before anything is said, each side greets in its language, so two empty panels show whose side is whose.
     sides.forEach((side, i) => { const l = LANGUAGES[pair[i]]; side.log.lang = l.code; side.type.placeholder = l.type; side.type.lang = l.code; side.speak.textContent = l.speak; side.speak.lang = l.code; side.speak.setAttribute("aria-label", `${l.speak} (${l.name})`); side.speak.setAttribute("aria-pressed", String(only === l.code)); side.root.dataset.flow = flow?.to === l.code ? "in" : flow?.from === l.code ? "out" : "";
       side.state.textContent = !ear && !doing ? "" : doing === "translating" ? l.translating : doing === "speaking" ? "" : only && only !== l.code ? "" : l.listening; side.state.lang = l.code; side.silent.hidden = !can.ready || can.speaks.includes(l.code); });
+    renderNow();
     ui.start.textContent = ear ? "Stop listening" : "Start listening"; ui.start.setAttribute("aria-pressed", String(!!ear));
   }
   function renderFoot() { ui.aloud.setAttribute("aria-pressed", String(aloud)); ui.aloud.textContent = aloud ? "Voice on" : "Voice off"; for (const name of ["save", "clear"]) { ui[name].hidden = !turns.length; ui[name].disabled = saving || name === "clear" && !!doing; } }
@@ -197,6 +213,9 @@ export function createTranslator(root, host) {
     side.root.addEventListener("focusin", e => { if (e.target.matches("input,[contenteditable]")) { wide(); root.dataset.typing = ""; side.root.dataset.typing = ""; } });
     side.root.addEventListener("focusout", () => { window.clearTimeout(leaving); leaving = window.setTimeout(wide, 300); });
   });
+  sides.forEach((side, i) => side.log.addEventListener("scroll", () => { const other = sides[1 - i].log; if (Math.abs(other.scrollTop - side.log.scrollTop) > 1 && beside()) other.scrollTop = side.log.scrollTop; }, { passive: true }));
+  // Another width breaks the lines elsewhere. Only a change of width counts: a row that grows while it is corrected must not move.
+  let across = 0; new window.ResizeObserver(([box]) => { if (Math.abs(box.contentRect.width - across) < 1) return; across = box.contentRect.width; align(); showLast(); }).observe(sides[0].room);
   ui.start.addEventListener("click", () => ear ? stop() : void start());
   ui.aloud.addEventListener("click", () => { aloud = !aloud; if (!aloud && doing === "speaking") host.hush(); renderFoot(); });
   ui.turn.addEventListener("click", () => { const on = root.toggleAttribute("data-facing"); ui.turn.setAttribute("aria-pressed", String(on)); });

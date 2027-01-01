@@ -44,7 +44,7 @@ if (real) {
   await page.waitForTimeout((readFileSync(mic).length - 44) / 32 + 4000); await page.waitForFunction(() => document.querySelector("#translate").dataset.doing === "", null, { timeout: 900_000 }); await shot("real");
   const [a, b] = [await log(page, 0), await log(page, 1)]; a.forEach((line, i) => console.log(`${line}\n    ${b[i]}`)); console.log("spoken:", said.length); assert.deepEqual(errors, []); await app.close(); process.exit(0);
 }
-for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
+for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]].filter(([label]) => !process.env.ONLY || process.env.ONLY === label)) {
   turn = 0; said.length = files.length = asked.length = 0; pack = false; quiet = false;
   const { page, errors, shot, say, lastReply } = await app.open(options, { permissions: ["microphone"] });
   await page.evaluate(() => { const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); globalThis.tracks = []; navigator.mediaDevices.getUserMedia = async want => { const stream = await real({ audio: { ...want.audio, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); tracks.push(stream.getTracks()[0]); return stream; }; });
@@ -61,11 +61,18 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.deepEqual(await log(page, 0), [TALK[0][1], TALK[1][2], TALK[2][1], TALK[3][2]]); assert.deepEqual(await log(page, 1), [TALK[0][2], TALK[1][1], TALK[2][2], TALK[3][1]]);
   assert.deepEqual(said.map(([lang]) => lang), ["es", "en", "es", "en"], "each is said in the listener's language"); assert.deepEqual(asked[0], ["en", "es"]);
   assert.equal(await page.locator("#translate [data-side='0'] small:text('Check the numbers')").count(), 1, "10 became 11, and she says so"); await shot(`${label}-talk`);
+  // TRANSLATE-TALK-1: a sentence and its translation stand at one height on a PC, and scroll together.
+  const tops = () => page.evaluate(() => [0, 1].map(i => [...document.querySelectorAll(`#translate [data-side="${i}"] .translate-log li`)].map(row => { const box = row.getBoundingClientRect(); return [Math.round(box.top), Math.round(box.height)]; })));
+  if (label === "desktop") {
+    const [a, b] = await tops(); assert.deepEqual(a, b, "both halves of one exchange lie beside each other");
+    await page.evaluate(() => { for (const log of document.querySelectorAll("#translate .translate-log")) log.style.maxHeight = "200px"; const log = document.querySelector("#translate .translate-log"); log.scrollTop = 30; });
+    await page.waitForFunction(() => document.querySelectorAll("#translate .translate-log")[1].scrollTop === 30); await page.evaluate(() => { for (const log of document.querySelectorAll("#translate .translate-log")) log.style.maxHeight = ""; });
+  }
   // One person's button fixes the language of what comes next.
   await page.click("#translate [data-side='1'] [data-part=speak]"); const before = asked.length; await page.waitForTimeout(5500); assert.ok(asked.slice(before).some(codes => codes.length === 1 && codes[0] === "es"));
   await page.click("[data-translate=start]"); assert.equal(await open(), 0, "Stop closes the microphone");
   // Correct a misheard word, and type instead of talking.
-  await page.click("#translate [data-side='0'] [role=textbox] >> nth=0"); await page.keyboard.press("Control+A"); await page.keyboard.type("Good evening."); await page.keyboard.press("Enter"); await page.waitForFunction(() => /\[Good evening\.\]/.test(document.querySelector("#translate [data-side='1'] .translate-log li").textContent));
+  await page.click("#translate [data-side='0'] .translate-mend >> nth=0"); assert.equal(await page.evaluate(() => document.activeElement.getAttribute("role")), "textbox", "the pen leads to the words"); await page.keyboard.press("Control+A"); await page.keyboard.type("Good evening."); await page.keyboard.press("Enter"); await page.waitForFunction(() => /\[Good evening\.\]/.test(document.querySelector("#translate [data-side='1'] .translate-log li").textContent));
   await page.fill("#translate-words-1", "Gracias"); assert.equal(await page.isVisible("#translate [data-side='1'] [data-part=go]"), true, "the arrow takes the place of Speak"); assert.equal(await page.isVisible("#translate [data-side='1'] [data-part=speak]"), false); await page.press("#translate-words-1", "Enter"); assert.equal(await page.isVisible("#translate [data-side='1'] [data-part=speak]"), true); await page.waitForFunction(() => /\[Gracias\]/.test(document.querySelector("#translate [data-side='0'] .translate-log").textContent)); await page.waitForFunction(() => document.querySelector("#translate").dataset.doing === "");
   assert.equal(await page.isEnabled("[data-translate=clear]"), true);
   await page.click("[data-translate=save]"); await page.waitForFunction(() => /Saved Conversation/.test(document.querySelector("[data-translate=status]").textContent)); assert.equal(files[0][1].subarray(0, 2).toString(), "PK");
