@@ -66,6 +66,7 @@ export function parseHabitRequest(content, habits = null, now = new Date()) {
   const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = text.replace(WISH, ""), list = habits?.list ?? [];
   if (TONGUES.test(text)) return { do: "open" };
   if (/^(?:how (?:do|can|should|to|long does)|why|what (?:is a|are (?:some|good))|give me (?:ideas|tips))\b/i.test(text)) return null;
+  if (/^(?:what|which|how many) habits (?:do i have|have i got|am i (?:tracking|keeping|working on|doing))(?: now| here)?$/i.test(plain)) return { do: "all" };
   if (TELL.test(plain)) return { do: "tell" };
   if (EMPTY.test(plain)) return { do: "new" };
   if (OPEN.test(plain)) return { do: "open" };
@@ -75,6 +76,12 @@ export function parseHabitRequest(content, habits = null, now = new Date()) {
   if (begin !== null && !/^(?:stop|quit|break|kick)\b/i.test(plain) && !/\b(?:break|kick|stop|bad)\b.*\bhabit/i.test(plain)) { const name = nameOf(begin); return name ? { do: "add", name, plan } : null; }
   if (!list.length) return null;
 
+  // "Change my reading habit to 20 pages", "make reading 3 times a week": a new name or a new rhythm.
+  const other = /^(?:rename|change|turn|make|set|switch) (?:my |the )?(.+?)( habit)?(?: to| into|(?= (?:every|on|once|twice|daily|weekdays?|weekends?|\d|one|two|three|four|five|six)\b)) ?(.+)$/i.exec(plain);
+  if (other && (other[2] || /^(?:rename|make)/i.test(plain) && /\b(?:times|once|twice) a week\b/i.test(other[3]))) {
+    const found = meant(other[1], list), { rest: left, plan: days } = readPlan(other[3].replace(/,? (?:only|instead|now)$/i, "")), [habit] = found; if (found.length > 1) return { do: "change", ids: found.map(({ id }) => id) };
+    if (habit) { const count = /^(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten) (\p{L}+)$/iu.exec(left), same = count && new RegExp(`\\b\\d+ ${count[2].replace(/s$/i, "")}s?\\b`, "i"), name = same?.test(habit.name) ? habit.name.replace(same, left) : left ? nameOf(left) : habit.name; if (name) return { do: "change", ids: [habit.id], name, plan: days }; }
+  }
   const streak = first(STREAK, plain); if (streak !== null) { if (!streak) return { do: "streak", ids: [] }; const found = meant(streak, list); return found.length ? { do: "streak", ids: found.map(({ id }) => id) } : null; }
   if (/\?\s*$/.test(raw) && !/^(?:did|have) i\b/i.test(plain) || /^(?:remind|tell|show|what|when|where|who|which|how)\b/i.test(plain)) return null;
   const spoken = withoutDay(text, now); if (spoken.at === null) return null; const day = dayNumber(spoken.at);
@@ -116,6 +123,12 @@ export function answerHabit(wish, habits, { words = text => text, listed = names
   }
   if (wish.do === "open" || wish.do === "new") return { open: true, form: wish.do === "new", text: habits.list.length && wish.do === "open" ? "Here are your habits." : "What would you like to keep up?" };
   if (!habits.list.length) return { open: true, form: true, text: "You have no habits here yet. What would you like to keep up?" };
+  if (wish.do === "change") {
+    if (wish.ids.length > 1) return which(wish.ids); const [id] = wish.ids, was = habits.find(id), { times, days } = was, name = `${wish.name[0].toUpperCase()}${wish.name.slice(1)}`;
+    if (!habits.change(id, { ...(times ? { times } : { days }), ...(wish.plan && { times: undefined, days: undefined, ...wish.plan }), name })) return { open: true, text: `There is a habit called ${name} already.` };
+    return { open: false, id, text: `Changed: ${habits.find(id).name}. ${planWords(habits.find(id), words)}. The days you did it stay.` };
+  }
+  if (wish.do === "all") return { open: false, text: `You have ${habits.list.length === 1 ? "1 habit" : `${habits.list.length} habits`}:\n\n${habits.list.map(habit => `- ${habit.name}: ${planWords(habit, words)}`).join("\n")}` };
   if (wish.do === "tell") { const { done, all: many } = habits.progress(); return { open: false, text: !many ? "No habit is waiting today." : !left.length ? "All of today's habits are done." : `${done} of ${many} done today. Still open: ${all(left)}.` }; }
   if (wish.do === "remove") { if (wish.ids.length > 1) return which(wish.ids); const gone = name(wish.ids[0]); habits.remove(wish.ids[0]); return { open: true, text: `I deleted your habit: ${gone}. Undo brings it back.` }; }
   if (wish.do === "streak") {

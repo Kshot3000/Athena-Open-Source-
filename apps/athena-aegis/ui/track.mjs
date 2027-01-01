@@ -60,7 +60,7 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
   /** Nobody said dollars or pounds: what they used last time, or what is usual here. */
   const unitFor = (kind, unit, value) => unit || (kind === "money" ? last("money")?.unit ?? "$" : kind === "weight" ? [last("weight")?.unit ?? (pounds ? "lb" : "kg")].map(u => isWeight(value, u) ? u : "kg")[0] : "");
   return {
-    of, last, unitFor, sortOf,
+    of, last, unitFor, sortOf, wroteOf: what => of("journal").filter(row => says(row.text, what)),
     /** What was spent on something. `called`: only what has that name, not what is of that sort. */
     spentOn: (what, period = null, called = false) => of("money", period?.from, period?.to).filter(row => called ? says(row.text, what) : isFor(row, what)), get size() { return items.length; }, get saved() { return saved; }, get canUndo() { return !!back; },
     find: which => items.find(i => i.id === which) ?? null,
@@ -279,6 +279,18 @@ function kept(rows, book, now) {
     default: return wrote;
   }
 }
+/** "What did I do today": what was written down of that day, sort by sort, and where it comes from. */
+function dayOf(period, book, now) {
+  const rows = Object.fromEntries(TRACKED.map(kind => [kind, book.of(kind, period.from, period.to)])), words = list => andList(list.map(line)), short = text => text.length > 300 ? `${text.slice(0, 300).trimEnd()}…` : text, said = [];
+  for (const row of rows.journal.slice(-5)) said.push(`In your journal: “${short(row.text)}”`);
+  if (rows.exercise.length) said.push(`You moved: ${words(rows.exercise)}`);
+  if (rows.money.length) said.push(`You spent ${rows.money.length === 1 ? line(rows.money[0]) : `${total(rows.money)}: `}${rows.money.length === 1 ? "" : rows.money.length > 6 ? `${rows.money.length} entries` : words(rows.money)}`);
+  if (rows.sleep.length) said.push(`You slept ${words(rows.sleep)}`);
+  if (rows.water.length) said.push(`You drank ${waterTotal(rows.water)} of water`);
+  if (rows.medicine.length) said.push(`You took ${andList(rows.medicine.map(row => `your ${row.text} at ${clock(row.at)}`))}`);
+  for (const kind of ["weight", "pressure", "sugar"]) if (rows[kind].length) said.push(`${NAMES[kind]}: ${words(rows[kind])}`);
+  return `This is what you wrote down ${period.words}:\n\n${said.map(each => `- ${each.replace(/\n+/g, " ")}`).join("\n")}`;
+}
 function look(request, book, now) {
   const { kind, period, what = "" } = request, all = book.of(kind), said = period ? ` ${period.words}` : "", hint = `Say “${COUNTS.has(what) ? `I did 30 ${what} today` : HINTS[kind]}”, and I write it down.`;
   // She may have been told in the chat, or remember it. Her model can answer that.
@@ -286,9 +298,10 @@ function look(request, book, now) {
   if (!all.length) return { reply: `Nothing is written down yet about ${NOT_YET[kind].replace(/^(?:any|a) /, "")}. ${hint}` };
   let rows = period ? book.of(kind, period.from, period.to) : all;
   if (request.last && kind !== "medicine") {
-    const move = moveOf(request.move ?? ""), end = (kind === "money" ? rows.filter(row => isFor(row, what)) : rows.filter(row => row.text !== "steps" && (!move || move === "workout" || row.text === move))).at(-1);
+    const move = moveOf(request.move ?? ""), end = (kind === "money" ? rows.filter(row => !what || isFor(row, what)) : rows.filter(row => row.text !== "steps" && (!move || move === "workout" || row.text === move))).at(-1);
     return { reply: end ? `The last one you told me about was ${dayWords(end.at, now)}: ${line(end)}.` : `You have not told me about ${move ? `a ${move}` : what} yet.` };
   }
+  if (request.fine) { const end = rows.at(-1); return end ? { reply: `Your last one, ${dayWords(end.at, now)}: ${bodyFacts(`is a blood pressure of ${end.value} over ${end.low} normal`) ?? line(end)}` } : null; }
   // What was drunk a day, over the days she was told about.
   if (kind === "water" && request.pick === "mean") {
     const days = new Set(rows.map(row => dayStart(row.at).getTime())).size, units = new Set(rows.map(row => row.unit)); if (!days) return { reply: `No water is written down${said}.` };
@@ -300,8 +313,10 @@ function look(request, book, now) {
     if (what) rows = rows.filter(row => isFor(row, what));
     const on = what ? ` on ${what}` : "", span = period ? said : ` since ${dateWords(all[0].at)}`;
     if (!rows.length) return { reply: `Nothing is written down${on ? ` for ${what}` : ""}${span}.` };
+    if (request.did && rows.length === 1) return { reply: `Yes, ${dayWords(rows[0].at, now)}: ${line(rows[0])}.` };
+    if (request.times) return { reply: `${capital(rows.length === 1 ? "once" : rows.length === 2 ? "twice" : `${rows.length} times`)}${span}: ${total(rows)}${on}.` };
     if (request.called && rows.length === 1) return { reply: `${line(rows[0])}, ${dayWords(rows[0].at, now)}.` };
-    const lead = `${total(rows)}${on}${span}`; if (rows.length === 1) return { reply: `${lead}: ${rows[0].text || "nothing said about what for"}, ${dayWords(rows[0].at, now)}.` };
+    const lead = `${request.did ? "Yes: " : ""}${total(rows)}${on}${span}`; if (rows.length === 1) return { reply: `${lead}: ${rows[0].text || "nothing said about what for"}, ${dayWords(rows[0].at, now)}.` };
     const signs = new Set(rows.map(r => r.unit)), sorts = signs.size === 1 && !what && rows.length > TRACK_LIMITS.said ? bySort(rows) : [];
     if (sorts.length > 1) return { reply: `${lead}, in ${rows.length} entries.\n\n${sorts.map(([name, sum]) => `- ${name}: ${cash(sum, rows[0].unit)}`).join("\n")}` };
     const shown = rows.slice(-TRACK_LIMITS.said).reverse();
@@ -343,6 +358,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
   if (["limit", "left", "nolimit"].includes(request.do)) return budgets(request, book, now);
   if (["compare", "usual", "biggest", "top"].includes(request.do)) return spending(request, book, now);
   if (request.do === "ask") { const got = look(request, book, now); return got && { ...got, lately: { kind: request.kind, asked: request } }; }
+  if (request.do === "day") return { reply: dayOf(request.period, book, now) };
   if (request.do === "open") return { reply: request.kind === "journal" ? "Your journal is open." : `${NAMES[request.kind]} is open.${book.of(request.kind).length ? "" : ` Say “${HINTS[request.kind]}”, or write it there.`}`, open: request.kind };
   if (request.do === "when") return { reply: "I write things down by the day. Say which day it was, such as “yesterday” or “on December 3”, and I will." };
   if (request.do === "undo") { const back = book.canUndo && book.undo(); return back ? { reply: `${back.words}${book.saved ? "" : LOST}`, lately: { kind: back.kind, ...(back.id && { id: back.id, stands: true }) } } : null; }
@@ -360,7 +376,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
     if (request.text) { const next = book.edit(held.id, { text: request.text }); return { reply: `${next ? "Changed to" : "It already says"} ${line(next ?? held)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (request.value === undefined) { const next = book.edit(held.id, { at: request.at }); return { reply: `${next ? "Changed" : "It already says"}: ${named(next ?? held)}, ${dayWords((next ?? held).at, now)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (held.kind === "weight" && !isWeight(request.value, held.unit) || held.kind === "sleep" && request.value > 24) return null;
-    const next = book.edit(held.id, { value: request.value, ...(request.unit && { unit: request.unit }) }), day = request.id && dayWords(held.at, now) !== "today" ? `, ${dayWords(held.at, now)}` : "";
+    const next = book.edit(held.id, { value: request.value, ...(request.low && { low: request.low }), ...(request.unit && { unit: request.unit }) }), day = request.id && dayWords(held.at, now) !== "today" ? `, ${dayWords(held.at, now)}` : "";
     return { reply: next ? `Changed to ${line(next)}${day}.${next.kind === "money" ? leaves([next], book, now) : ""}${book.saved ? "" : LOST}` : `It already says ${line(held)}${day}.`, lately: about };
   }
   const why = refusal(request.rows.map(row => row.text), screen); if (why) return { refused: why, reply: TRACK_REFUSED[why] };

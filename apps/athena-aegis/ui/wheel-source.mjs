@@ -99,6 +99,12 @@ export function hearWheel(content) {
   const more = /^(?:add|put on) (.+?)$/i.exec(text); return more && !/ (?:to|on|in) (?:the|my|our) /i.test(more[1]) && more[1].split(" ").length < 12 ? { add: readList(more[1]) ?? [cleanEntry(more[1])] } : null;
 }
 
+/** "Change sushi to ramen", with sushi on the wheel: { items, was, now }, or null. */
+export function swapOnWheel(content, items) {
+  const hit = /^(?:change|replace|swap|switch) (?:the )?(.{1,60}?) (?:to|with|for|into) (.{1,60})$/i.exec(tidy(content)), at = hit ? items.findIndex(item => item.toLowerCase() === hit[1].toLowerCase()) : -1, now = hit && cleanEntry(hit[2]);
+  return at >= 0 && now ? { items: items.map((item, n) => n === at ? now : item), was: items[at], now } : null;
+}
+
 export const wheelAnswer = ({ limits, look, add, out, back, missing }, count = 0) => limits ? `Up to ${MOST} choices fit on the wheel.`
   : missing ? `“${missing}” is not on the wheel.` : look || count < 2 ? "Here is the wheel. Write what goes on it, one to a line, and press Spin."
     : out ? "It is off the wheel now." : back ? "Everyone is back on the wheel." : add ? "It is on the wheel now." : "The wheel is turning.";

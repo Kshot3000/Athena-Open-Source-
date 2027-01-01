@@ -129,6 +129,10 @@ monday" means another Monday a week later. Two sisters, or a job that ended, go
 to her model. This works without the file for meaning; before, other chats were
 not looked at where that file was missing.
 
+Names typed small count too ("my wife's name is sarah"), but "my sister will be
+late" names nobody. "What is Emma allergic to" reads the sentence back as it was
+said, and never one about somebody else. Tests: `tests/asked-back.test.mjs`.
+
 ### What she offers to keep (LASTING-NOTES-1)
 
 Of fifty everyday lines that stay true she offered to keep seventeen.
@@ -399,3 +403,9 @@ hands it the notes and the last twelve things typed in the chat.
 ## What did I ask you yesterday
 
 "What did I ask you yesterday?" and "what did we talk about last time?" are answered from the chats on this device (`ui/past-asks.mjs`), without the model. Messages about suicide or an emergency are left out of that list.
+
+## A note that is out of date
+
+"The gate code is now 5521", while a note says 4412: she asks "Shall I change it?"
+and "yes" changes the note (`noteNews` in `ui/note-find.mjs`). Nothing is changed
+without that yes. Tests: `tests/changed-by-talking.test.mjs`.

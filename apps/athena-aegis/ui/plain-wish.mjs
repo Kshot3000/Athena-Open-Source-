@@ -20,6 +20,15 @@ const FOOD = "(?:pizza|pizzas|lasagna|casserole|chicken|turkey|ham|roast|meatloa
 const MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
 const RAN = { run: "ran", jog: "ran", walk: "walked", hike: "hiked", swim: "swam", "bike ride": "biked", ride: "biked" }, DAY = "(today|yesterday|this morning|this afternoon|this evening|tonight|last night)";
 const WISHES = [
+  // Asking back what a tool keeps, in words it does not know.
+  ["how much (?:money )?(?:have i|did i) (?:spent|spend)(?: in)? total(?: so far)?", () => "how much have i spent in total"],
+  ["(?:how much (?:more|less) (?:did|have) i (?:spend|spent)|how does my spending compare) (?:this (week|month|year) )?(?:than|to|with|vs|versus) last (week|month|year)", m => !m[1] || m[1].toLowerCase() === m[2].toLowerCase() ? `did i spend more than last ${m[2].toLowerCase()}` : ""],
+  ["(?:how (?:long|much time)(?: is it| is left| left| do i have)? (?:until|till|before|to)|what time is) (?:my |the )?next (reminder|alarm)", m => `when is my next ${m[1].toLowerCase()}`],
+  ["(?:did (?:you remind me|i (?:ask|tell) you to remind me)|(?:do i have|is there|did i set) a reminder) to (.{3,60})", m => `when do i need to ${m[1]}`],
+  ["what (?:did|have) i (?:ask(?:ed)?|t(?:ell|old)) you to remind me(?: (?:of|about))?|what(?:'s| is| was|s) my last reminder|what am i being reminded (?:of|about)", () => "what reminders do i have"],
+  ["what (?:size )?(shoe|dress|ring|shirt|pants?|hat|jacket|bra)s?(?: size)? (?:do|am) i(?: wear| take)?|what (?:size )(shoe|dress|ring|shirt|pants?|hat|jacket)s? do i (?:wear|take|need)", m => `what's my ${(m[1] ?? m[2]).toLowerCase()} size`],
+  ["(?:what(?:'s| is) |show me |give me |tell me )?my (?:daily|day's) (?:summary|recap|review)|(?:sum up|recap|summarize) my day", () => "what did i do today"],
+  ["when did i tell you about ((?:my|our) .{2,40}|[\\p{L}'-]{2,20})", m => `what do you know about ${m[1]}`],
   // A stretch of time, named by what it is for.
   [`${GOING} (focus|study|work|nap|rest|read|practice|stretch|clean)(?: on [\\w ]{2,30})? for ${LONG}`, m => `set a ${m[1].toLowerCase()} timer for ${span(m[2], m[3])}`],
   [`(?:${GOING} (?:take|have|do)|i(?:'m| am) (?:taking|having)|set (?:a )?timer for|time) (?:an? )?(?:quick |short )?${LONG}(?: long)? (nap|break|rest|focus session|study session|walk|workout)`, m => `set a ${m[3].toLowerCase().replace(/ session/, "")} timer for ${span(m[1], m[2])}`],
@@ -87,7 +96,7 @@ const WISHES = [
 
 /** @returns the sentence one of her tools knows, or "" */
 export function plainWish(content) {
-  const raw = squeeze(content); if (!raw || raw.length > 140 || /\?\s*$/.test(raw) && !/^(?:how|can|could|will|would|when|what)\b/i.test(raw)) return "";
+  const raw = squeeze(content); if (!raw || raw.length > 140 || /\?\s*$/.test(raw) && !/^(?:how|can|could|will|would|when|what|did|do|which)\b/i.test(raw)) return "";
   const text = raw.replace(LEAD, "").replace(TAIL, ""); for (const [form, plain] of WISHES) { const hit = form.exec(text), wish = hit && plain(hit); if (wish) return wish; }
   return "";
 }

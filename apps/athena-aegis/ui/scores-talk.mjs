@@ -98,6 +98,8 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
   if (scores.to && is("(?:what|how far|how high) (?:are we|do we|is the game) (?:playing|play|going)(?: up)?(?: to)?|what(?:'s| is) the (?:goal|target|limit)")) return { do: "goal" };
 
   // ---- questions ----
+  // "Who's winning", "by how much".
+  if (lately && /^(?:and |so )?by how (?:much|many(?: points)?)$/i.test(plain)) return { do: "gap", lead: true };
   const gap = is(`how (?:far|much|many points) (?:(?:is|am|are) (?<a>${who}) )?(?:behind|ahead)(?: of (?:${who}|everyone|everybody))?(?: (?:is|am|are) (?<b>${who}))?`) ?? is(`how (?:much|many)(?: more)?(?: points)?(?: more)? (?:does|do) (?<a>${who}) (?:still )?need(?: (?:to (?:win|catch(?: up)?|reach \\d+|get there|finish|overtake|beat)|for the win)(?: (?:with |to )?(?:${who}))?)?`);
   if (gap && (lately || /behind|ahead|win|catch|overtake|beat/i.test(plain))) { const said = gap.groups.a ?? gap.groups.b; if (said) return { do: "gap", who: one(said), win: /need/i.test(plain) && !/catch|overtake|beat/i.test(plain) }; }
   if (is("who(?:'s| is| was|'s coming)? (?:in |on )?(?:second|third|fourth|fifth|2nd|3rd|4th|5th)(?: place)?|(?:what are|show me|tell me) the (?:places|rankings?)|who(?:'s| is) (?:closest|catching up)")) return { do: "tell" };
@@ -111,7 +113,7 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
 
   // ---- who sits at the table ----
   const GAME = "(?:the |this |our )?(?:game|scores?|score ?board|table|players?|list of players)";
-  const named = is(`(?:rename|call) (?<a>${who})(?: to| as|,)? (?<b>.+)`) ?? is(`(?:change|correct|fix) (?<a>${who})'s? name to (?<b>.+)`) ?? is(`(?<a>${who})(?:'s name)? (?:is|'s)(?: called| named| actually| really)? (?<b>.+)`);
+  const named = is(`(?:rename|call) (?<a>${who})(?: to| as|,)? (?<b>.+)`) ?? is(`(?:change|correct|fix) (?<a>${who})(?:'s?)?(?: name)? to (?<b>.+)`) ?? is(`(?<a>${who})(?:'s name)? (?:is|'s)(?: called| named| actually| really)? (?<b>.+)`);
   if (named) { const { a, b } = named.groups, numbered = /\d$|^player /i.test(players[find(a)]?.name ?? ""), names = newNames(b); if (names?.length === 1 && names[0].split(" ").length < 3 && !/\d/.test(b) && (/^(?:rename|change|correct|fix)/i.test(plain) || /^call (?!me )/i.test(plain) && (numbered || /^\p{Lu}/u.test(b)) || / (?:called|named)|name is/i.test(plain) || numbered && lately)) return { do: "rename", who: find(a), name: names[0] }; }
   const left = is(`(?:remove|take out|drop|delete|kick out) (?<a>${who})(?<game> (?:from|out of) ${GAME})?`) ?? is(`(?<a>${who}) (?:(?:has |have |just )*(?:left|quit|stopped playing|dropped out|gone home|went home)|(?:is|are|am) (?:leaving|quitting|going home|not playing(?: any ?more)?|no longer playing)|(?:isn't|aren't) playing(?: any ?more)?|(?:doesn't|don't) want to play(?: any ?more)?)(?<game> ${GAME})?`);
   if (left && (lately || left.groups.game)) return { do: "leave", who: one(left.groups.a) };

@@ -106,6 +106,8 @@ export function parseSpending(said, now = new Date(), { lately = null, book = nu
   if (lately?.limit !== undefined) {
     const { rest, per } = withoutEach(text.replace(/^(?:(?:no|sorry|oops|actually)[,.]? )+/i, "")), hit = rule(`^(?:(?:make|change) (?:that|it)(?: to)?|(?:that|it) should be|i meant?) (${PAID})$`).exec(rest), got = hit && moneyOf(hit[1]);
     if (got) return { do: "limit", what: lately.limit, ...got, per };
+    const more = rule(`^(raise|increase|lower|reduce|cut|drop) (?:it|that)(?: by)? (${PAID})$`).exec(rest), step = more && moneyOf(more[2]), now = step && book?.limitFor(lately.limit);
+    if (now) { const value = now.value + (/^(?:raise|increase)$/i.test(more[1]) ? 1 : -1) * step.value; return value > 0 ? { do: "limit", what: lately.limit, value, unit: now.unit, per: now.per } : null; }
   }
   // Before an expense by its name: "remove my grocery budget".
   const gone = DROP.exec(withoutEach(text).rest);

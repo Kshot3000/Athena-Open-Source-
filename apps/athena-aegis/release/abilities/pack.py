@@ -12,8 +12,14 @@ for file in sorted(source.glob("*.png")):
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")
     if sign: to = home.parent / "track" / f"{file.stem[6:]}.webp"; to.parent.mkdir(exist_ok=True); most = 26_000
-    if alone: im.thumbnail((400, 360) if sign else (760, 560), Image.LANCZOS)
+    # So are the shelves of a shopping list and what the Reminders window shows.
+    shelf = alone and file.stem.startswith(("shelf-", "remind-"))
+    if shelf: to = home.parent / "shelves" / f"{file.stem.removeprefix('shelf-')}.webp"; to.parent.mkdir(exist_ok=True); most = 15_000
+    if alone and file.stem == "podium": to = home.parent / "play" / "podium.webp"; most = 56_000
+    if alone: im.thumbnail((400, 360) if sign else (260, 240) if shelf else (900, 560) if file.stem == "podium" else (760, 560), Image.LANCZOS)
     else: im = im.convert("RGB").resize((640, 400), Image.LANCZOS)
+    # The shelves are all of one size, each in the middle, so that they stand in one column.
+    if shelf and file.stem.startswith("shelf-"): square = Image.new("RGBA", (260, 240)); square.paste(im, ((260 - im.width) // 2, (240 - im.height) // 2)); im = square
     for quality in range(88, 50, -4):
         out = io.BytesIO(); im.save(out, "WEBP", quality=quality, alpha_quality=80 if quality > 70 else 50, method=6)
         if out.tell() < most: break

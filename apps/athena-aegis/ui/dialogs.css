@@ -126,11 +126,18 @@
 .remind-status:has(button){display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-1) var(--a-gap-3)}
 #reminders .remind-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
 #reminders .remind-ideas button{display:grid;align-content:center;gap:2px;padding:var(--a-gap-2) var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-panel)}
+/* SHELVES-3D-1: a bell while nothing is set, and a thing for each idea. */
+#reminders :is([data-remind=none],#reminder-list){border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+#reminders [data-remind=none]::before{content:"";display:block;height:calc(120*var(--a-px));margin-bottom:var(--a-gap-3);background:url("./assets/shelves/remind-bell.webp") center/contain no-repeat}
+#reminders .remind-ideas button::before{content:"";height:calc(64*var(--a-px));margin-bottom:var(--a-gap-1);background:center/contain no-repeat}
+#reminders .remind-ideas button:nth-child(1)::before{background-image:url("./assets/shelves/remind-break.webp")}
+#reminders .remind-ideas button:nth-child(2)::before{background-image:url("./assets/shelves/remind-call.webp")}
+#reminders .remind-ideas button:nth-child(3)::before{background-image:url("./assets/track/medicine.webp")}
 #reminders .remind-ideas strong{font-size:var(--a-type)}
 #reminders .remind-ideas small{color:var(--a-ink-2);font-weight:400}
 #reminders #routine-empty{margin-top:var(--a-gap-4)}
 #reminders .memory-keep{margin-top:var(--a-gap-4);padding-top:var(--a-gap-3);border-top:1px solid var(--a-line)}
-@media (max-width:600px){#reminders .remind-ideas{grid-template-columns:minmax(0,1fr)}#reminders .remind-ideas button{grid-template-columns:auto auto;justify-content:space-between;align-items:center;min-height:calc(var(--a-tap) + 4px)}#reminders .remind-ideas strong{text-align:left}#reminders .remind-ideas small{text-align:right;white-space:nowrap}#reminders .memory-list li{gap:var(--a-gap-2);padding-right:0}
+@media (max-width:600px){#reminders .remind-ideas{grid-template-columns:minmax(0,1fr)}#reminders .remind-ideas button{grid-template-columns:calc(52*var(--a-px)) minmax(0,1fr);gap:0 var(--a-gap-3);align-items:center;min-height:calc(var(--a-tap) + 4px)}#reminders .remind-ideas button::before{grid-row:1/3;height:calc(42*var(--a-px));margin:0}#reminders .remind-ideas strong{align-self:end;text-align:left}#reminders .remind-ideas small{text-align:left}#reminders .memory-list li{gap:var(--a-gap-2);padding-right:0}
  /* The time stands over the words, so the words have the whole width. The cross keeps its size and takes no height. */
  #reminders .memory-list li:has(.remind-cancel){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--a-gap-2)}
  #reminders .memory-list li>span{display:contents}

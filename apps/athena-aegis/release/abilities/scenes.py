@@ -813,6 +813,148 @@ def track_journal():
     group(book, (-.18, .1, .98), (-12, 0, 20)); pen((.34, -.62, .16), (0, 30, 0), .92)
 
 
+@scene
+def podium():
+    """What the figure in Workouts and the Rep counter stands on (WORKOUT-3D-1). Its top is an ellipse .16 as high as wide, as that page draws its ring; pack.py keeps it in ui/assets/play."""
+    stage(eye=(0, -12, 2.30), look=(0, 0, .12), lens=126, blur=0)
+    lathe([(0, .0), (1.60, .0), (1.60, .17), (0, .17)], paint("#123f92", .2, .9, .12)); ring(1.60, .022, GOLD, (0, 0, .02), (0, 0, 0)); ring(1.585, .020, GOLD, (0, 0, .17), (0, 0, 0))
+    lathe([(0, .17), (1.46, .17), (1.47, .19), (1.47, .33), (1.455, .345), (0, .345)], MARBLE); ring(1.462, .016, GOLD, (0, 0, .342), (0, 0, 0))
+
+
+# SHELVES-3D-1: one thing for each shelf a shopping list names, small in Lists. Drawn with --clear, kept in ui/assets/shelves.
+def _half(r, n=6): return [(r * math.sin(math.radians(a)), r - r * math.cos(math.radians(a))) for a in range(0, 181, n)]
+
+
+@scene
+def shelf_produce():
+    stage(); red = paint("#d22a26", .18, 1, .16); leaf_ = paint("#3aa655", .4, .5, .12)
+    lathe([(0, .16), (.10, .08), (.26, .02), (.44, .06), (.60, .28), (.70, .62), (.70, .90), (.60, 1.14), (.42, 1.27), (.22, 1.26), (.08, 1.16), (0, 1.12)], red, (-.28, 0, 0)); line([(-.28, 0, 1.14), (-.26, 0, 1.36), (-.16, 0, 1.56)], .038, paint("#6b4322", .6, .2))
+    o = shape([(0, 0), (.12, .15), (.32, .20), (.56, .10), (.40, -.06), (.18, -.10)], .03, leaf_, (-.24, -.02, 1.36), (80, -14, 0), bevel=.02)
+    carrot = [lathe([(0, 0), (.05, .03), (.13, .40), (.20, .86), (.235, 1.14), (.19, 1.26), (0, 1.29)], paint("#ff8a1e", .32, .6, .16))]
+    for z, r in ((.52, .158), (.80, .196), (1.02, .224)): carrot.append(ring(r, .010, paint("#c75c0c", .5, .2), (0, 0, z), (0, 0, 0)))
+    for a, h in ((-26, .46), (0, .56), (24, .44)): carrot.append(line([(0, 0, 1.24), (.10 * math.sin(math.radians(a)) * 2, 0, 1.24 + h * .6), (math.sin(math.radians(a)) * .5, 0, 1.24 + h)], .06, leaf_, taper=[.5, 1, .5]))
+    group(carrot, (-.02, -.72, .24), (74, 0, 62), 1.0)
+
+
+@scene
+def shelf_bakery():
+    stage(eye=(0, -8.4, 3.4), look=(0, 0, .6)); crust = paint("#c9772a", .5, .35, .12); loaf = [ball(1, crust, (0, 0, .40), (1.18, .56, .50))]
+    for x in (-.66, -.22, .22, .66):
+        y = lambda t: -.56 * math.sqrt(max(0, 1 - ((x + t * .16) / 1.18) ** 2)) * math.cos(math.radians(62 + t * 30)); z = lambda t: .40 + .50 * math.sqrt(max(0, 1 - ((x + t * .16) / 1.18) ** 2)) * math.sin(math.radians(62 + t * 30))
+        loaf.append(line([(x + t * .16, y(t), z(t)) for t in (-1, -.5, 0, .5, 1)], .062, paint("#ffe2ab", .7, .1, .18), taper=[.3, .9, 1, .9, .3]))
+    group(loaf, (0, .1, .12), (0, -6, -22), 1.05)
+
+
+@scene
+def shelf_meat():
+    stage(); out = [(-.95, .05), (-.86, .48), (-.52, .76), (-.05, .78), (.34, .62), (.66, .66), (.96, .42), (1.0, .05), (.78, -.30), (.38, -.42), (.06, -.66), (-.42, -.74), (-.80, -.46)]
+    for _ in range(3): out = [p for k in range(len(out)) for a, b in ((out[k], out[(k + 1) % len(out)]),) for p in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))]
+    red, fat = paint("#c62f33", .28, .8, .12), paint("#ffe6d2", .4, .6, .12); steak = [shape(out, .26, fat, bevel=.07), shape([(x * .88, z * .86) for x, z in out], .10, red, (0, -.19, 0), bevel=.03)]
+    steak += [disc(.20, .10, fat, (-.42, -.25, .10), bevel=.04), disc(.11, .06, paint("#f6c9a8", .5, .3, .1), (-.42, -.31, .10), bevel=.02)]
+    for w in ([(-.05, .46), (.12, .26), (.10, .02), (.26, -.14)], [(.42, .40), (.50, .18), (.68, .06)], [(-.28, -.34), (-.06, -.28), (.10, -.38)]): steak.append(line([(x, -.27, z) for x, z in w], .022, fat, taper=[.3] + [1] * (len(w) - 2) + [.3]))
+    group(steak, (0, 0, .98), (-16, 0, 12), 1.02)
+
+
+@scene
+def shelf_dairy():
+    stage(); lathe([(0, .02), (.36, .02), (.42, .08), (.42, .96), (.36, 1.18), (.22, 1.40), (.19, 1.50), (.19, 1.66), (.215, 1.70)], paint("#f4f8ff", .12, 1, .16), (-.48, .1, 0)); lathe([(0, 1.66), (.235, 1.66), (.245, 1.70), (.245, 1.82), (.21, 1.86), (0, 1.86)], GOLD, (-.48, .1, 0))
+    lathe([(.424, .34), (.43, .36), (.43, .76), (.424, .78)], paint("#1f5fd6", .25, .8, .15), (-.48, .1, 0))
+    cheese = paint("#ffc23a", .35, .6, .16); wedge = [shape([(-.62, 0), (.62, 0), (.62, .56), (-.62, .10)], .52, cheese, (0, 0, 0), bevel=.04)]
+    for x, z, r in ((.34, .28, .095), (-.02, .16, .06), (.10, .30, .045), (.50, .12, .05)): wedge.append(ball(r, paint("#c9820f", .6, .2, .05), (x, -.285, z), (1, .35, 1)))
+    group(wedge, (.52, -.42, .06), (0, 0, 20), 1.02)
+
+
+@scene
+def shelf_cupboard():
+    stage(); lathe([(.63, 1.10), (.63, 1.24), (.56, 1.38), (.50, 1.42), (.50, 1.50)], GLASS, solid=.03)
+    lathe([(0, .03), (.56, .03), (.635, .10), (.635, 1.12), (0, 1.13)], paint("#f2a21c", .06, 1, .34)); lathe([(0, 1.48), (.57, 1.48), (.59, 1.51), (.59, 1.68), (.56, 1.72), (0, 1.72)], GOLD); ring(.59, .014, NAVY, (0, 0, 1.60), (0, 0, 0))
+    lathe([(.642, .36), (.652, .38), (.652, .94), (.642, .96)], PEARL); ring(.653, .012, GOLD, (0, 0, .42), (0, 0, 0)); ring(.653, .012, GOLD, (0, 0, .90), (0, 0, 0))
+    for a, z in ((-96, .66), (-84, .76), (-84, .56), (-108, .76), (-108, .56)): ball(.055, paint("#f2a21c", .3, .6, .2), (.66 * math.cos(math.radians(a)), .66 * math.sin(math.radians(a)), z), (1, .5, 1))
+
+
+@scene
+def shelf_frozen():
+    stage(); wafer = paint("#dc9440", .5, .3, .12); cone = [rod(.05, (0, 0, 0), (0, 0, 1.06), wafer, .46), ring(.46, .045, wafer, (0, 0, 1.06), (0, 0, 0))]
+    for s in (-1, 1):
+        for k in range(8): a = k * math.pi / 4; cone.append(line([((.06 + .41 * t) * math.cos(a + s * t * 1.3), (.06 + .41 * t) * math.sin(a + s * t * 1.3), 1.06 * t) for t in (0, .2, .4, .6, .8, 1)], .016, paint("#a9631f", .6, .2), smooth=False))
+    cone += [ball(.47, paint("#fff3dc", .45, .5, .14), (0, 0, 1.28)), ball(.40, paint("#ff8fae", .4, .6, .16), (.02, 0, 1.76)), ball(.10, paint("#d81e2c", .12, 1, .2), (.06, 0, 2.17)), line([(.06, 0, 2.25), (.12, 0, 2.38), (.22, 0, 2.46)], .016, paint("#3aa655"))]
+    for k in range(9): a = k * 2 * math.pi / 9; cone.append(ball(.10, paint("#fff3dc", .45, .5, .14), (.42 * math.cos(a), .42 * math.sin(a), 1.10), (1, 1, .9 + .5 * (k % 2))))
+    group(cone, (-.18, 0, .06), (0, 12, 0), .80)
+
+
+@scene
+def shelf_snacks():
+    stage(); donut = [ring(.62, .32, paint("#d58a3e", .5, .3, .12))]; n = 64
+    ice = bpy.data.objects.get; top = ring(.62, .335, paint("#ff6f9c", .18, 1, .16), (0, -.045, 0)); top.scale = (1.0, 1.0, .92); donut.append(top)
+    r = random.Random(7); tones = ("#ffffff", "#ffd34d", "#5fd0ff", "#7be08a", "#8a5bff")
+    for k in range(34):
+        a, b = r.uniform(0, 360), r.uniform(-46, 46); R = .62 + .345 * math.sin(math.radians(b)); x, z = R * math.cos(math.radians(a)), R * math.sin(math.radians(a)); y = -.045 - .322 * math.cos(math.radians(b)); t = math.radians(r.uniform(0, 180))
+        donut.append(line([(x - .05 * math.cos(t), y, z - .05 * math.sin(t)), (x + .05 * math.cos(t), y, z + .05 * math.sin(t))], .020, paint(tones[k % 5], .3, .6, .2), smooth=False))
+    group(donut, (0, 0, .98), (-22, 0, 16), 1.0)
+
+
+@scene
+def shelf_drinks():
+    stage(); juice = paint("#ff8c1a", .1, 1, .42); lathe([(0, .02), (.36, .02), (.42, .08), (.42, .92), (.34, 1.20), (.18, 1.44), (.155, 1.56), (.155, 1.72)], juice, (-.42, .12, 0)); lathe([(0, 1.70), (.20, 1.70), (.205, 1.73), (.205, 1.88), (.18, 1.91), (0, 1.91)], GOLD, (-.42, .12, 0))
+    lathe([(.424, .32), (.432, .34), (.432, .78), (.424, .80)], PEARL, (-.42, .12, 0)); disc(.14, .03, juice, (-.42, -.318, .56), bevel=.01)
+    lathe([(.388, .72), (.415, .98), (.425, 1.0)], GLASS, (.52, -.38, 0), solid=.035); lathe([(0, .03), (.29, .03), (.325, .06), (.387, .72), (0, .72)], juice, (.52, -.38, 0)); line([(.54, -.34, .68), (.74, -.30, 1.42)], .038, paint("#2f7bff", .2, .9, .2), smooth=False)
+    slice_ = [disc(.27, .07, paint("#ffb347", .25, .8, .2), bevel=.02), disc(.22, .08, paint("#ffdf9a", .4, .5, .2), bevel=.01)] + [line([(0, -.05, 0), (.21 * math.cos(k * math.pi / 3), -.05, .21 * math.sin(k * math.pi / 3))], .012, paint("#ff9a1f"), smooth=False) for k in range(6)]; group(slice_, (.20, -.42, 1.02), (0, 0, 30))
+
+
+@scene
+def shelf_household():
+    stage(); glass = [(0, 2.0)] + [(.66 * math.sin(math.radians(a)), 1.34 + .66 * math.cos(math.radians(a))) for a in range(6, 116, 6)] + [(.46, .86), (.33, .66), (.28, .52), (.28, .46)]; bulb = [lathe(glass, paint("#ffd777", .05, 1, .50))]
+    bulb += [lathe([(.28, .46), (.31, .46), (.31, .14), (.20, .04), (0, .02)], GOLD)] + [ring(.315, .035, GOLD, (0, 0, z), (0, 0, 0)) for z in (.20, .30, .40)] + [ball(.10, NAVY, (0, 0, .03), (1, 1, .6))]
+    group(bulb, (.05, 0, .12), (0, 20, 0), .96)
+
+
+@scene
+def shelf_health():
+    stage(); bottle = [lathe([(0, .02), (.50, .02), (.56, .08), (.56, .94), (.50, 1.06), (.22, 1.14), (.20, 1.22)], paint("#3c8dff", .12, 1, .28)), lathe([(.563, .28), (.572, .30), (.572, .74), (.563, .76)], PEARL), lathe([(0, 1.20), (.235, 1.20), (.24, 1.22), (.24, 1.36), (.20, 1.39), (0, 1.39)], GOLD), rod(.05, (0, 0, 1.36), (0, 0, 1.62), GOLD), plate(.34, .12, GOLD, (0, 0, 1.66), deep=.24, round_=.05), rod(.055, (-.10, 0, 1.68), (-.50, 0, 1.62), GOLD)]
+    group(bottle, (-.10, .1, 0), (0, 0, 18))
+    for x, y, z, r in ((.78, -.30, .24, .24), (.52, -.66, .14, .14), (1.06, -.14, .12, .12), (.86, -.2, .62, .11), (-.78, -.35, .15, .15)): ball(r, paint("#dff0ff", .05, 1, .30), (x, y, z))
+
+
+@scene
+def shelf_baby():
+    stage(); milk = [lathe([(0, .02), (.40, .02), (.45, .08), (.45, .98), (.40, 1.10)], paint("#eef6ff", .12, 1, .20)), lathe([(0, 1.08), (.45, 1.08), (.47, 1.11), (.47, 1.26), (.42, 1.30), (0, 1.30)], paint("#3c8dff", .2, .9, .2)), lathe([(.34, 1.29), (.30, 1.38), (.15, 1.47), (.12, 1.58), (.10, 1.68), (0, 1.71)], paint("#ffc98a", .35, .5, .2))]
+    for z in (.30, .48, .66, .84): milk.append(line([(.455 * math.cos(math.radians(a)), .455 * math.sin(math.radians(a)), z) for a in range(-104, -66 if z in (.48, .84) else -80, 6)], .014, GOLD, smooth=False))
+    group(milk, (-.44, .1, 0), (0, 0, 0), 1.04); ivory = paint("#fff0d4", .4, .6, .14); bone = [rod(.13, (-.34, 0, 0), (.34, 0, 0), ivory)] + [ball(.19, ivory, (s * .42, 0, q * .15)) for s in (-1, 1) for q in (-1, 1)]; group(bone, (.56, -.52, .40), (20, -28, 14), .98)
+
+
+@scene
+def shelf_other():
+    stage(eye=(0, -8.6, 3.0), look=(0, 0, .82)); n = 20; weave = paint("#c98a3c", .5, .3, .12)
+    for k in range(6): z = .10 + k * .13; line([((.74 + k * .045) * math.cos(a) * 1.14, (.74 + k * .045) * math.sin(a) * .80, z) for a in (j * 2 * math.pi / 48 for j in range(48))], .062, weave, closed=True)
+    for j in range(n): a = j * 2 * math.pi / n; line([(.74 * math.cos(a) * 1.14, .74 * math.sin(a) * .80, .06), (1.02 * math.cos(a) * 1.14, 1.02 * math.sin(a) * .80, .84)], .032, paint("#8f5a1f", .6, .2), smooth=False)
+    line([(1.02 * math.cos(a) * 1.14, 1.02 * math.sin(a) * .80, .86) for a in (j * 2 * math.pi / 48 for j in range(48))], .060, GOLD, closed=True); line([(-1.10, 0, .84), (-.92, 0, 1.44), (0, 0, 1.80), (.92, 0, 1.44), (1.10, 0, .84)], .055, GOLD)
+    for x, y, r, c in ((-.48, -.10, .34, "#d22a26"), (.06, -.22, .32, "#ffc23a"), (.56, -.06, .33, "#3aa655"), (.02, .30, .36, "#3c8dff")): ball(r, paint(c, .18, 1, .16), (x, y, .86))
+
+
+# What the Reminders window shows: a bell for "none yet", and a thing for two of its three ideas (the pills are Keep track's).
+@scene
+def remind_bell():
+    stage(); bell = [lathe([(.05, 1.52), (.20, 1.48), (.36, 1.34), (.44, 1.10), (.48, .78), (.56, .52), (.74, .34), (.78, .26), (.76, .20), (.70, .20)], GOLD, solid=.05), ring(.755, .035, GOLD, (0, 0, .23), (0, 0, 0)), ring(.475, .022, NAVY, (0, 0, .80), (0, 0, 0)), ring(.56, .022, NAVY, (0, 0, .54), (0, 0, 0)), ball(.17, paint("#1f5fd6", .15, 1, .3), (0, 0, .13)), ball(.07, GOLD, (0, 0, 1.56)), ring(.13, .038, GOLD, (0, 0, 1.70))]
+    group(bell, (-.08, 0, .16), (0, -14, 0), 1.0)
+    for s, q in ((-1, 1), (1, 1)):
+        for k, r in enumerate((1.12, 1.38)): line([(s * r * math.cos(math.radians(a)) - .05, 0, 1.0 + r * math.sin(math.radians(a)) * .9) for a in range(-16, 29, 4)], .026, LIGHT if k else WARM, taper=[.2] + [1] * 10 + [.2])
+
+
+@scene
+def remind_break():
+    stage(eye=(0, -8.4, 3.2), look=(0, 0, .85)); blue = paint("#1c4fb4", .14, 1, .16); lathe([(0, .10), (.34, .10), (.46, .16), (.60, .46), (.66, .86), (.68, 1.0), (.64, 1.0), (.60, .86)], blue, solid=.02); ring(.665, .026, GOLD, (0, 0, 1.0), (0, 0, 0)); disc(.63, .02, paint("#5b2f14", .15, .9, .10), (0, 0, .90), (0, 0, 0), bevel=0)
+    line([(.60, 0, .86), (.90, 0, .88), (1.02, 0, .66), (.88, 0, .44), (.56, 0, .40)], .065, blue); lathe([(0, .02), (.50, .02), (.96, .10), (1.0, .14), (.94, .14), (.50, .07), (0, .07)], MARBLE); ring(.985, .024, GOLD, (0, 0, .135), (0, 0, 0))
+    for k, x in enumerate((-.28, .02, .32)): line([(x, 0, 1.08), (x + .10, 0, 1.28), (x - .08, 0, 1.50), (x + .07, 0, 1.72), (x, 0, 1.90 + .12 * (k == 1))], .040, paint("#cfe6ff", .6, 0, .8), taper=[.3, 1, 1, .7, .05])
+
+
+@scene
+def remind_call():
+    stage(); blue = paint("#1c4fb4", .14, 1, .18); arc = [(.86 * math.cos(math.radians(a)), 0, .86 * math.sin(math.radians(a))) for a in range(28, 153, 8)]; phone = [line(arc, .15, blue)]
+    for s in (-1, 1): phone += [group([lathe([(0, 0), (.30, 0), (.34, .05), (.33, .14), (.22, .26), (0, .30)], blue), ring(.335, .024, GOLD, (0, 0, .06), (0, 0, 0)), disc(.25, .03, NAVY, (0, 0, 0), (0, 0, 0))], (s * .80, 0, .18), (0, s * 14, 0))]
+    group(phone, (-.06, 0, .52), (0, -38, 0), 1.16)
+    for k, r in enumerate((.34, .58, .82)): line([(.42 + r * math.cos(math.radians(a)), -.1, .62 + r * math.sin(math.radians(a))) for a in range(-62, 3, 6)], .034, WARM if k < 2 else GOLD, taper=[.3] + [1] * 9 + [.3])
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:

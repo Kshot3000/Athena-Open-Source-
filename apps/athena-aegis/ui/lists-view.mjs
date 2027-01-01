@@ -74,6 +74,8 @@ export function createListsView(root, host) {
     if (!item.done) { const grip = button("", () => {}, "lists-grip"); grip.setAttribute("aria-label", "Move it with the up and down keys"); row.append(grip); }
     row.append(off); return row;
   }
+  /** SHELVES-3D-1: the small 3D thing that stands for each shelf, in the order of AISLES (ui/assets/shelves). */
+  const THINGS = ["produce", "bakery", "meat", "dairy", "cupboard", "frozen", "snacks", "drinks", "household", "health", "baby"];
   const shelfName = aisle => AISLES[aisle]?.name ?? (aisle === FIRST ? "First" : aisle === LAST ? "Last" : "Other things");
   /** LISTS-6: put where the owner wants it. A new shelf is kept for next time. */
   function moved(id, spot) {
@@ -122,7 +124,7 @@ export function createListsView(root, host) {
     // Shelves help once there is something to walk past.
     const aisle = i => book().aisle(i), shelves = list === SHOPPING && left.length > 4 && left.filter(i => aisle(i) !== -1).length > left.length / 2;
     const groups = list === SHOPPING ? [...left.reduce((map, i) => map.set(aisle(i), [...(map.get(aisle(i)) ?? []), i]), new Map())] : [[null, left]]; ui.open.toggleAttribute("data-shelves", shelves);
-    ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = shelves ? shelfName(aisle) : ""; if (aisle !== null) ul.dataset.aisle = aisle; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) ul.setAttribute("aria-label", shelf); return ul; }));
+    ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = shelves ? shelfName(aisle) : ""; if (aisle !== null) ul.dataset.aisle = aisle; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) { ul.setAttribute("aria-label", shelf); ul.dataset.thing = THINGS[aisle] ?? "other"; } return ul; }));
     ui.none.hidden = left.length > 0; ui.none.textContent = left.length ? "" : done.length ? "Everything here is done." : list === SHOPPING ? "Nothing to buy. Write it above, or tell her “we're out of milk”." : list === TODO ? "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”." : "Nothing here yet. Write the first thing above.";
     // A new list: a picture while it is empty, and things many people need, one press each, until it has a few.
     const have = new Set(all.map(i => i.text.toLowerCase())), ideas = all.length < NEW ? (LIST_IDEAS[list] ?? []).map(inLanguage).filter(text => !have.has(text.toLowerCase())) : [];

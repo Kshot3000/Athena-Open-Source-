@@ -4,6 +4,7 @@ What has to be paid again and again: when it is due, what is paid, and what it a
 
 These are notes. Athena pays nothing, cancels nothing, and sees no bank account.
 
+- "Change it to 16", "move it to the 9th", "make it yearly", "call it movies", right after a bill, or with its name: "Netflix is yearly now".
 - "My rent is 1200, due on the 1st", "Add a bill: electricity 90 dollars on the 15th", "Add Netflix, 15.49 a month, to my bills"
 - "What bills are due this week?", "What bills do I have left this month?", "When is my rent due?"
 - "I paid the rent", "Did I pay the rent?", "I didn't pay the rent"
@@ -12,7 +13,8 @@ These are notes. Athena pays nothing, cancels nothing, and sees no bank account.
 
 - "What do I owe this month?", "Am I behind on any bills?", "What bills are due by the 15th?", "What bills do I have in March?", "Which bills have I paid?"
 - "Paid rent", "I paid the rent yesterday", "I paid the phone and the internet", "I paid all my bills"
-- "What's my biggest bill?", "How much would I save if I cancelled Netflix?", "I make 4000 a month, what's left after my bills?"
+- "Rent is 1200 on the 1st" is enough for a bill, every month. Asked about the rent when it is not there, she says so.
+- "What's my biggest bill?", "Which bill is the most expensive?", "How much would I save if I cancelled Netflix?", "I make 4000 a month, what's left after my bills?"
 - "Rent went up by 50", "Move the phone bill to the 15th", "Rename phone to Verizon", "Put rent on autopay"
 - "Add Hulu 7.99 a month", then "on the 5th" when she asks for the day
 - "Remind me when the rent is due", "Remind me the day before my bills are due", "Stop reminding me about the rent"

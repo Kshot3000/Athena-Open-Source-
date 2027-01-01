@@ -21,7 +21,8 @@ dialog.pulse.lists button.lists-new {color:var(--a-light)}
 .lists-write input {width:100%;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(12*var(--a-px))}
 
 /* The open list */
-.lists-sheet {position:relative;min-height:0;max-height:100%;align-self:start;display:flex;flex-direction:column;padding:calc(18*var(--a-px)) calc(10*var(--a-px)) calc(12*var(--a-px)) calc(22*var(--a-px))}
+dialog.pulse.lists .lists-sheet {border:1px solid #e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.lists-sheet {--a-ink-3:#aebfe0;position:relative;min-height:0;max-height:100%;align-self:start;display:flex;flex-direction:column;padding:calc(18*var(--a-px)) calc(10*var(--a-px)) calc(12*var(--a-px)) calc(22*var(--a-px))}
 .lists-head {display:flex;align-items:center;flex-wrap:wrap;gap:0 calc(12*var(--a-px));min-height:var(--a-tap);padding-right:calc(6*var(--a-px))}
 .lists-head h3 {margin:0;font:500 calc(25*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink);overflow-wrap:anywhere;min-width:0}
 .lists-head p {margin:0;flex:1;font-size:var(--a-type-small);color:var(--a-ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -35,13 +36,28 @@ dialog.pulse.lists .pulse-form {order:0;flex:none;max-width:none;margin:calc(10*
 .lists-item {display:flex;align-items:center;gap:calc(4*var(--a-px));border-radius:var(--a-round-s);margin-left:calc(-10*var(--a-px))}
 .lists-item:is(:hover,:focus-within) {background:#9cc8ff0d}
 /* Where a run of things is in the shop, beside its first one. */
-.lists-shelf {flex:none;font-size:var(--a-type-small);color:var(--a-ink-3)}
-dialog.pulse.lists button.lists-star {flex:none;width:calc(46*var(--a-px));height:calc(46*var(--a-px));min-height:0;padding:calc(12*var(--a-px))}
-.lists-star svg {display:block;width:100%;height:100%;overflow:visible;transition:transform var(--a-calm),filter var(--a-calm)}
-.lists-star path {fill:#0000;stroke:#9cc8ffb8;stroke-width:1.5;stroke-linejoin:round;transition:fill var(--a-calm),stroke var(--a-calm)}
+.lists-shelf {flex:none;display:flex;align-items:center;gap:calc(8*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
+.lists-shelf::after {content:"";width:calc(46*var(--a-px));height:calc(40*var(--a-px));margin-block:calc(-4*var(--a-px));background:var(--thing) center/contain no-repeat}
+/* SHELVES-3D-1: a thing for each shelf, made by release/abilities/scenes.py (shelf_*). */
+.lists-items[data-thing=produce] {--thing:url("./assets/shelves/produce.webp")}
+.lists-items[data-thing=bakery] {--thing:url("./assets/shelves/bakery.webp")}
+.lists-items[data-thing=meat] {--thing:url("./assets/shelves/meat.webp")}
+.lists-items[data-thing=dairy] {--thing:url("./assets/shelves/dairy.webp")}
+.lists-items[data-thing=cupboard] {--thing:url("./assets/shelves/cupboard.webp")}
+.lists-items[data-thing=frozen] {--thing:url("./assets/shelves/frozen.webp")}
+.lists-items[data-thing=snacks] {--thing:url("./assets/shelves/snacks.webp")}
+.lists-items[data-thing=drinks] {--thing:url("./assets/shelves/drinks.webp")}
+.lists-items[data-thing=household] {--thing:url("./assets/shelves/household.webp")}
+.lists-items[data-thing=health] {--thing:url("./assets/shelves/health.webp")}
+.lists-items[data-thing=baby] {--thing:url("./assets/shelves/baby.webp")}
+.lists-items[data-thing=other] {--thing:url("./assets/shelves/other.webp")}
+dialog.pulse.lists button.lists-star {flex:none;width:calc(46*var(--a-px));height:calc(46*var(--a-px));min-height:0;padding:calc(7*var(--a-px))}
+/* An empty dish, and a glass marble with a gold star in it once it is done. */
+.lists-star svg {display:block;width:100%;height:100%;box-sizing:border-box;padding:18%;border-radius:50%;background:url("./assets/play/dish.webp") center/100% no-repeat;transition:transform var(--a-calm)}
+.lists-star path {fill:#0000;stroke:#9cc8ff66;stroke-width:1.6;stroke-linejoin:round;transition:fill var(--a-calm),stroke var(--a-calm)}
 .lists-star:hover path {stroke:var(--a-light);fill:#8fe0ff2e}
 .lists-star[aria-checked=true] path {fill:#f7d58a;stroke:#fff1c9}
-.lists-star[aria-checked=true] svg {filter:drop-shadow(0 0 calc(7*var(--a-px)) #f0c86bcc);transform:scale(1.08)}
+.lists-star[aria-checked=true] svg {background-image:url("./assets/play/glass.webp");box-shadow:0 0 calc(14*var(--a-px)) #59c4ff8c}
 .lists-words {flex:1;min-width:0;display:flex}
 dialog.pulse.lists button.lists-text {padding:calc(10*var(--a-px)) calc(6*var(--a-px));text-align:left;line-height:1.4;overflow-wrap:anywhere;cursor:text;border-radius:0;background:linear-gradient(#f0d9a6,#f0d9a6) no-repeat calc(6*var(--a-px)) 54%/0 1.5px;transition:color var(--a-calm),background-size var(--a-calm)}
 dialog.pulse.lists .lists-item[data-done] button.lists-text {color:var(--a-ink-3);background-size:calc(100% - calc(12*var(--a-px))) 1.5px}
@@ -120,7 +136,7 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
  .lists-sheet {padding:calc(12*var(--a-px)) 0 calc(8*var(--a-px)) calc(16*var(--a-px))}
  .lists-scroll {padding-right:calc(12*var(--a-px))}
  /* LISTS-PHONE-1: a shelf stands over its things as a small heading, so the words keep the whole row. */
- [data-shelves]>.lists-items[aria-label]::before {content:attr(aria-label);content:attr(aria-label) / "";display:block;padding:calc(6*var(--a-px)) 0 0 calc(2*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
+ [data-shelves]>.lists-items[aria-label]::before {content:attr(aria-label);content:attr(aria-label) / "";display:block;padding:calc(9*var(--a-px)) 0 calc(3*var(--a-px)) calc(50*var(--a-px));background:var(--thing) calc(4*var(--a-px)) 50%/auto calc(36*var(--a-px)) no-repeat;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
  [data-shelves]>.lists-items+.lists-items {margin-top:calc(4*var(--a-px))}
  [data-shelves]>.lists-items[data-over]::before {color:var(--a-light)}
  [data-shelves] :is(.lists-shelf,.lists-shelf-name) {display:none}

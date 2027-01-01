@@ -47,7 +47,7 @@ const UNTIL = new RegExp(`^(?:(?:what|which|how many) (?:bills|payments|subscrip
 const MONTH_NAMED = new RegExp(`^(?:(?:what|which|how many) (?:bills|payments|subscriptions)(?: do i have(?: to pay)?| (?:are|is)| have i got| i have)?(?: due| coming(?: up)?| to pay)*|bills(?: due)?|(?:what|how much)(?: money)? (?:do i (?:owe|have to pay|need to pay)|is due)|how much (?:are|is|will) my bills(?: be| come to)?|what (?:are|do) my bills(?: come to)?|(?:do i have |are there )?any (?:bills|payments)(?: due)?|show me (?:my |the )?bills) (?:in|for) (${MONTHS.join("|")})$`, "i");
 
 // ---- one bill among them ----
-const TOP = /^(?:what|which)(?:'s| is| are| one is| of my (?:bills|subscriptions) is)?(?: (?:my|our|the))?(?: single)? (biggest|largest|highest|most expensive|priciest|dearest|smallest|lowest|cheapest|least expensive)(?: (?:monthly |recurring )?(bill|subscription|payment|one))?(?: (?:do )?i (?:have|pay))?$/i;
+const TOP = /^(?:what|which)(?:'s| is| are| one is| of my (?:bills|subscriptions) is| (?:bill|subscription) (?:is|costs?(?: me)?))?(?: (?:my|our|the))?(?: single)? (biggest|largest|highest|most expensive|priciest|dearest|most|smallest|lowest|cheapest|least expensive|least)(?: (?:monthly |recurring )?(bill|subscription|payment|one))?(?: (?:do )?i (?:have|pay))?$/i;
 const COUNT = /^how many (bills|subscriptions|bills and subscriptions)(?: (?:do|have) (?:i|we)(?: have| got| pay(?: for)?)?| am i paying(?: for)?)?$/i;
 const SAVE = [/^(?:how much|what)(?: money)? (?:would|will|do|could|can) (?:i|we) save(?: (?:a|per|each|every) (?:month|year))? (?:if (?:i|we) (?:got rid of|get rid of|cancell?(?:ed)?|dropp?(?:ed)?|stopp?(?:ed)?(?: paying(?: for)?)?|quit|ended)|by (?:cancell?ing|dropping|quitting|stopping)|without) (.+)$/i, /^(?:what if|and if|what happens if) (?:i|we) (?:got rid of|get rid of|cancell?(?:ed)?|dropp?(?:ed)?|stopp?(?:ed)? paying(?: for)?|quit) (.+)$/i, /^if (?:i|we) (?:got rid of|get rid of|cancell?(?:ed)?|dropp?(?:ed)?|quit) (.+?),? how much (?:would|will|do|could) (?:i|we) save(?: (?:a|per) (?:month|year))?$/i];
 const WHEN_PAID = /^when (?:did (?:i|we) (?:last )?pay|was the last time (?:i|we) paid|have (?:i|we) last paid) (?:for )?(?:my |the |our )?(.+?)(?: last)?$/i;
@@ -99,6 +99,14 @@ function readFollow(text, plain, lately, bills, now) {
     const rhythm = takeRhythm(plain), due = takeDue(/^\d{1,2}$/.test(plain) && lately.form.cents ? `the ${plain}th` : rhythm.rest, now), price = lately.form.cents ? null : EARN.exec(due.rest), sum = price && centsOf(price[1], bills.home);
     const rest = (price ? due.rest.replace(price[0], " ") : due.rest).replace(/\b(?:it's|it|its|is|due|on|the|and|next|costs?|for|at|about|then)\b|[\s,.]/gi, "");
     if (!rest && !rhythm.odd && (due.first !== null || sum || rhythm.every)) return { do: "add", ...lately.form, ...(due.first !== null && { first: due.first }), ...(sum && { cents: sum.cents, money: sum.money }), ...(rhythm.every && { every: rhythm.every }), follow: true };
+  }
+  // "Change it to 16", "move it to the 9th", "call it movies": the bill she just spoke of stands in for "it".
+  const it = lately.ids?.length === 1 && bills.find(lately.ids[0]), said = it && /^(?:(?:no|actually|sorry|wait),? )*(change|move|set|switch|make|update|rename|call|push) (?:it|that)(?: to| on)? (.{1,60})$/i.exec(plain);
+  if (said) {
+    const [, verb, rest] = said, rhythm = takeRhythm(rest); if (rhythm.every && !rhythm.odd && !rhythm.rest.replace(/\b(?:instead|now|to)\b|\s/gi, "")) return { do: "every", ids: [it.id], every: rhythm.every };
+    if (/^(?:rename|call)$/i.test(verb)) { const name = nameOf(rest.replace(/^(?:to|into|as) /i, "")); return name ? { do: "rename", ids: [it.id], name } : null; }
+    const day = movedTo(it, rest, bills, now); if (day !== null) return { do: "move", ids: [it.id], day };
+    const sum = new RegExp(`^(?:${PAID})$`, "i").test(rest.replace(/ instead$/i, "")) && centsOf(rest.replace(/ instead$/i, ""), bills.home); if (sum) return { do: "price", ids: [it.id], cents: sum.cents, money: sum.money };
   }
   if (lately.ids?.length === 1 && /^i(?:'ve| have)? (?:just |now )*cancell?ed (?:it|that|that one)$/i.test(plain)) return { do: "remove", ids: lately.ids };
   return null;
@@ -158,7 +166,7 @@ export function parseBillRequest(content, bills = null, now = new Date(), lately
   const until = UNTIL.exec(plain); if (until) { const to = endOf(until[1], /\bbefore\b/i.test(plain), now, bills); return to !== null && to >= bills.today() ? { do: "until", to } : null; }
   const named = MONTH_NAMED.exec(plain); if (named) { const ahead = (months.indexOf(named[1].toLowerCase()) - now.getMonth() + 12) % 12; return ahead ? { do: "inmonth", ahead } : { do: "due", span: "month" }; }
   const count = COUNT.exec(plain); if (count) return { do: "count", subs: /^subs/i.test(count[1]) };
-  const top = TOP.exec(plain); if (top && (top[2] && !/^one$/i.test(top[2]) || lately)) { const from = /^subs/i.test(top[2] ?? "") ? list.filter(({ auto }) => auto) : list, sorted = [...from].sort((a, b) => aYear(b) - aYear(a)), low = /^(?:small|low|cheap|least)/i.test(top[1]); return sorted.length ? { do: "cost", ids: [(low ? sorted.at(-1) : sorted[0]).id] } : { do: "sum", subs: true }; }
+  const top = TOP.exec(plain), which = top && (/^(?:what|which) (bill|subscription)\b/i.exec(plain)?.[1] ?? top[2]); if (top && (which && !/^one$/i.test(which) || lately)) { const from = /^subs/i.test(which ?? "") ? list.filter(({ auto }) => auto) : list, sorted = [...from].sort((a, b) => aYear(b) - aYear(a)), low = /^(?:small|low|cheap|least)/i.test(top[1]); return sorted.length ? { do: "cost", ids: [(low ? sorted.at(-1) : sorted[0]).id] } : { do: "sum", subs: true }; }
   if (FIXED.test(plain)) return { do: "sum" };
   if (WHICH_AUTO.test(plain)) return { do: "sum", subs: true, list: true };
 
@@ -175,6 +183,8 @@ export function parseBillRequest(content, bills = null, now = new Date(), lately
     if (/^bills?$/i.test(what)) return { do: "ring", ids: list.filter(({ auto }) => !auto).map(({ id }) => id), early, far, every: true }; if (/\b(?:due|bill)/i.test(say)) return about(what, "ring", { early, far });
   }
   const paid = readPaid(plain, list, lately); if (paid) return paid;
+  // "Netflix is yearly now", "I pay the gym every month now": how often, and nothing else.
+  const often = !asks && takeRhythm(plain); if (often?.every && !often.odd && !/\d/.test(often.rest)) { const hit = /^(?:change |make |set |switch )?(?:(?:i|we) pay (?:for )?)?(?:my |the |our )?(.+?)(?: bill| subscription| payment)?(?: (?:is|are|gets?|goes|comes|to|'s))?(?: (?:now|billed|paid|charged|due|to))*(?: now| instead)?$/i.exec(often.rest), found = hit ? meant(hit[1].replace(/'s$/, ""), list) : []; if (found.length === 1) return { do: "every", ids: [found[0].id], every: often.every }; }
   const rename = first(RENAME, plain); if (rename) { const found = meant(rename[1], list), name = nameOf(rename[2]); return found.length === 1 && name ? { do: "rename", ids: [found[0].id], name } : null; }
   const by = BY.exec(plain), raised = by ? null : RAISED.exec(plain); if (by || raised) {
     const [name, sum, part, down] = by ? [by[1], by[4], by[5], /down|dropped|fell|decreased/i.test(`${by[2]} ${by[3] ?? ""}`)] : [raised[2], raised[3], raised[4], /lowered|dropped|cut/i.test(raised[1])], [bill, two] = meant(name, list); if (!bill || two || part && !SAYS_BILL.test(plain) && !/\b(?:rent|insurance|mortgage)\b/i.test(bill.name)) return null;
@@ -198,7 +208,7 @@ export function answerBill(wish, bills, { words, listed = names => names.join(",
   return { ...told, lately: { ids, ...(asked && { wish }), ...(told.form?.name && !bills.list.some(({ name }) => name === told.form.name) && { form: told.form }), undo: wish.do !== "undo" && before !== stateOf(bills), state: stateOf(bills) } };
 }
 function answerMore(wish, bills, { words = text => text, listed, locale, ring }) {
-  const { some, price, sum, cost, date, which } = tellers(bills, { words, listed, locale }), today = bills.today(), plain = more => answerPlain({ ...wish, ...more }, bills, { words, listed, locale });
+  const { often, some, price, sum, cost, date, which } = tellers(bills, { words, listed, locale }), today = bills.today(), plain = more => answerPlain({ ...wish, ...more }, bills, { words, listed, locale });
   const names = ids => listed(ids.map(id => bills.find(id).name)), rowText = rows => some(rows.map(({ bill, day, late }) => `${bill.name}, ${cost(bill)}, ${late ? words("late") : date(day)}`)), ids = rows => [...new Set(rows.map(({ bill }) => bill.id))];
   if (wish.do === "undo") { bills.undo(); return { open: false, text: "I took that back. Your bills are as they were before." }; }
   // Its rows are what "I paid them all" is about.
@@ -229,10 +239,11 @@ function answerMore(wish, bills, { words = text => text, listed, locale, ring })
     return { open: false, text: `${wish.far ? "The day before is the earliest I can do. " : ""}${wish.early ? "I remind you at 9 in the morning, the day before it is due" : "I remind you at 9 in the morning on the day it is due"}: ${names(wish.ids)}.` };
   }
   if (wish.do === "hush") { for (const id of wish.ids) ring(bills.find(id), null); return { open: false, text: `No reminder any more: ${names(wish.ids)}.` }; }
-  if (!["rename", "move", "auto", "isauto", "whenpaid", "cantpay", "cantcancel"].includes(wish.do)) return null;
+  if (!["rename", "move", "every", "auto", "isauto", "whenpaid", "cantpay", "cantcancel"].includes(wish.do)) return null;
   if (wish.ids.length > 1) return which(wish.ids);
   const bill = bills.find(wish.ids[0]), { name } = bill, next = () => date(bills.current(bills.find(bill.id)));
   if (wish.do === "rename") return { open: false, text: bills.change(bill.id, { name: wish.name }) ? `${name} is called ${wish.name} now.` : "You have a bill with this name already." };
+  if (wish.do === "every") { if (bill.every === wish.every) return { open: false, text: `${name} is written down that way already: ${cost(bill)}, ${often(bill)}.` }; bills.change(bill.id, { every: wish.every }); const now = bills.find(bill.id); return { open: false, text: `Changed: ${name}, ${cost(now)}, ${often(now)}. Next on ${next()}. If the price is another one now, tell me.` }; }
   if (wish.do === "move") { bills.change(bill.id, { first: wish.day }); return { open: false, text: `Changed: ${name}, ${cost(bill)}. Next on ${next()}.` }; }
   if (wish.do === "auto" && bill.auto !== wish.on) bills.change(bill.id, { auto: wish.on });
   if (wish.do === "auto" || wish.do === "isauto") return { open: false, text: bills.find(bill.id).auto ? `${name} pays itself, next on ${next()}.` : `You pay this one yourself: ${name}. Next on ${next()}.` };

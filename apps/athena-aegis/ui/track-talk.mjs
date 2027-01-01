@@ -9,7 +9,7 @@
  * `book` first. What names a price or a purchase ("bought milk for $4") needs no such habit.
  */
 import { kept } from "./kept-pattern.mjs";
-import { COUNTS, EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
+import { COUNTS, EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, moveOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
 
 const rule = source => kept(source, "i"), DAY = 86_400_000;
 const W = "(.{1,60}?)", DID = "(?:(?:i|we)(?:'ve| have)? )?(?:just |also |only )*", ABOUT = "(?:only |just |about |around |like |almost |nearly |maybe )*";
@@ -87,6 +87,7 @@ function exercise(text, { uses }) {
 }
 
 // ---- what is asked ----
+const TRACKED_DAY = ["journal", "exercise", "money", "sleep", "water", "weight", "pressure", "sugar", "medicine"];
 const MINE = "(?:my|our)", WE = "(?:i|we)";
 function question(text, now, { uses, book }) {
   const { rest, period, said } = withoutPeriod(text, now); if (said && !period) return null;
@@ -103,7 +104,15 @@ function question(text, now, { uses, book }) {
   if (uses("water") && /^(?:(?:did|have|am|do) i|i) (?:drink|drunk|drank|had|have|drinking|getting)(?: had)? enough water$/i.test(rest)) return ask({ kind: "water", period: period ?? periodOf("today", now), enough: true });
   if (uses("exercise") && (hit = rule(`^when (?:did i last|was (?:the|my) last (?:time i )?) ?(${EXERCISE})$`).exec(rest))) return ask({ kind: "exercise", move: hit[1], last: true });
   if (uses("weight") && /^when did i last (?:weigh myself|weigh in|get on the scales?|step on the scales?)$/i.test(rest)) return ask({ kind: "weight" });
+  // What the log and the journal hold of one day. Nothing there: her model may know it from the talk.
+  if (rule(`^what(?: all)? (?:did|have) ${WE} (?:do|done|get done|write down|written down)$`).test(rest) && period && period.to - period.from <= 26 * 3_600_000 && TRACKED_DAY.some(kind => book.of(kind, period.from, period.to).length)) return { do: "day", period };
+  hit = rule(`^when (?:did|was the last time) ${WE}(?: last)? (?:go|went|visit|visited|see|saw|meet|met|do|did|watch|watched|eat|ate|play|played|have|had|talk|talked)(?: to| for| with)?(?: an?| the| my| some)? ${W}$`).exec(rest);
+  if (hit && fits(tidyWhat(hit[1])) && book.wroteOf(tidyWhat(hit[1])).length) return ask({ kind: "journal", what: tidyWhat(hit[1]) });
+  if (book.last("pressure") && /^(?:is|was|are) my (?:last |latest )?(?:blood pressure|bp)(?: readings?)? (?:ok|okay|all right|alright|good|fine|normal|healthy|bad|(?:too )?(?:high|low))$/i.test(rest)) return ask({ kind: "pressure", fine: true });
   if (!uses("money")) return null;
+  if (rule(`^(?:what(?:'s| is| was) |show me )?(?:${MINE} |the )?(?:last|latest|most recent) (?:expense|purchase|thing (?:that )?${WE} (?:bought|paid for|spent money on))$`).test(rest) || rule(`^what did ${WE} (?:last buy|buy last)$`).test(rest)) return ask({ kind: "money", last: true });
+  hit = rule(`^(?:did|have) ${WE} (?:already )?(?:buy|bought|order|ordered|pay for|paid for|spend (?:any |some )?(?:money )?on|spent (?:any |some )?(?:money )?on|spend anything on)(?: (?:some|any|a|an|the|my))? ${W}$`).exec(rest) ?? rule(`^how (?:many times|often) (?:did|have) ${WE} (?:buy|bought|order|ordered|get|got|pay for|paid for|spend money on)(?: (?:some|any|a|an|the|my))? ${W}$`).exec(rest);
+  if (hit) { const what = tidyWhat(hit[1]); return fits(what) && book.spentOn(what).length ? ask({ kind: "money", what, ...(/^how/i.test(rest) ? { times: true } : { did: true }) }) : null; }
   // Only about what is really in the log: `soft`. "How much was the moon landing" is for her model.
   hit = rule(`^how much (?:was|were) ${W}$`).exec(rest) ?? rule(`^(?:how much|what) did ${W} cost(?: me| us)?$`).exec(rest) ?? rule(`^what was ${MINE} ${W} bill$`).exec(rest);
   if (hit) { const what = tidyWhat(hit[1]); return fits(what) && book.spentOn(what, period).length ? ask({ kind: "money", what, called: true }) : null; }
@@ -114,6 +123,8 @@ function question(text, now, { uses, book }) {
 
 // ---- what was wrong ----
 function mend(text, now, { book, lately }) {
+  // "It was 125 over 82": both numbers of the blood pressure just written down.
+  if (lately?.id && lately.kind === "pressure") { const hit = /^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:(?:it|that) (?:was|is|should be)|i mean|i meant|make it|change it to) (\d{2,3}) ?(?:over|\/) ?(\d{2,3})$/i.exec(text), [value, low] = hit ? [Number(hit[1]), Number(hit[2])] : []; if (hit && value > low && value <= 300 && low >= 30) return { do: "fix", value, low }; }
   if (lately?.id) {
     // "No, that was yesterday."
     const hit = rule("^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:(?:(?:that|it|this) (?:was|happened|should be|should have been)|(?:make|change|move|put) (?:that|it|this)(?: to| on)?|i mean|i meant)(?: actually| for| from)? )(.+)$").exec(text), day = hit && withoutDay(`x ${hit[1]}`, now);
@@ -121,6 +132,8 @@ function mend(text, now, { book, lately }) {
   }
   // "It was dinner, not lunch", "that was for gas": another name for what was just written down.
   if (lately?.id && lately.kind === "money") { const named = /^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:it|that|this) (?:was|is) (?:for )?([\p{L}][\p{L}' &-]{1,40}?)(?:,? not (.{2,40}))?$/iu.exec(text); if (named && (named[2] || /\bfor \p{L}/iu.test(text)) && !/^(?:me|us|him|her|them|you|not|all|too|a lot|that|this|it|nothing|free)\b/i.test(named[1])) return { do: "fix", text: tidyWhat(named[1]) }; }
+  // "It was a walk, not a run".
+  if (lately?.id && lately.kind === "exercise") { const hit = rule(`^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:it|that|this) was (?:a |an )?(${EXERCISE})(?:,? not (?:a |an )?(?:${EXERCISE}))?$`).exec(text) ?? rule(`^i meant (?:a |an )?(${EXERCISE})$`).exec(text), move = hit && moveOf(hit[1]); if (move) return { do: "fix", text: move }; }
   if (!COUNTS.test(text)) return null;
   const by = rule(`^(?:change|update|correct|fix|set|make) (?:the |my |that )?${W}( expense| purchase| payment)?(?: from (?:${PAID}))?(?: to| =|:)? (${PAID})$`).exec(text), was = !by && (rule(`^actually,? (?:the |my )?${W}()(?: was| were| cost(?: me| us)?) (${PAID})$`).exec(text) ?? rule(`^(?:the |my )?${W}()(?: was| were| cost(?: me| us)?)(?: actually)? (${PAID}),? (?:and )?not (${PAID})$`).exec(text) ?? (lately?.kind === "money" || / (?:actually|really)$/i.test(text) ? rule(`^(?:(?:no|sorry|oops|wait|and)[,.]? )*(?:the |my )${W}()(?: was| were| cost(?: me| us)?| came to)(?: actually| really)? (${PAID})(?:,? (?:actually|really))?$`).exec(text) : null)), hit = by || was; if (!hit) return null;
   // "Change lunch to 1" is about the calendar, and "actually lunch was 15" about the lunch just talked of.
@@ -136,9 +149,10 @@ export function parseTrackTalk(said, now = new Date(), { lately = null, book = n
   const with_ = { book, lately, uses: kind => { const last = book.last(kind); return !!last && now.getTime() - last.at < 120 * DAY; } }, asked = /\?\s*$/.test(said);
   // "Yesterday's lunch was 14 dollars", "my weight today is 180".
   const text = plain(said).replace(/^(today|yesterday)'s (.+)$/i, "$2 $1").replace(/^((?:my |the )?[\w ]{2,30}?) (today|yesterday|last night|this morning|this afternoon|this evening) (is|was|were|cost|came to) (.+)$/i, "$1 $3 $4 $2"); if (!text) return null;
-  if (asked || /^(?:how|what|where|when|did (?:i|we)|do|have (?:i|we)|am|show|give|break|spending|my average|biggest|top|weight (?:trend|progress|loss|change))\b/i.test(text)) return question(text, now, with_);
+  if (asked || /^(?:how|what|where|when|did (?:i|we)|do|have (?:i|we)|am|(?:is|are|was) my (?:last |latest )?(?:blood pressure|bp)|show|give|break|spending|my average|biggest|top|weight (?:trend|progress|loss|change))\b/i.test(text)) return question(text, now, with_);
   const better = mend(text, now, with_); if (better) return better;
-  const { rest, at, day, stretch } = withoutDay(text.replace(/^actually,? /i, ""), now); if (stretch || at === null || !rest) return null;
+  const { rest, at, day, stretch } = withoutDay(text.replace(/^actually,? /i, ""), now); if (stretch && rest && with_.uses("money") && (money(rest, with_)?.length || parseEntry(rest, now)?.rows?.every(row => row.kind === "money"))) return { do: "when", casual: true };
+  if (stretch || at === null || !rest) return null;
   const rows = money(rest, with_) ?? weight(rest, with_); if (rows?.length) return { do: "keep", rows: rows.map(row => ({ ...row, at })), casual: true };
   const log = sleep(rest, with_) || exercise(rest, with_), got = log && parseEntry(day ? `${log} ${day}` : log, now); return got?.do === "keep" ? { ...got, casual: true } : null;
 }
