@@ -302,3 +302,10 @@ Each answer needs the earlier line it belongs to, and a line that goes on with a
 matched whole: "should I bring something" after a death, never "how do I make pancakes".
 Someone's own loss stays with her, in `first-help.mjs` and her own words. The sources are
 named at the top of the file.
+
+NEXT-STEPS-1 (`ui/next-steps.mjs`) does the same for news that asks for a first step:
+locked out (a child alone inside comes before everything else), a deer, a leaking roof
+and no money, a speeding ticket, a friend's divorce, a puppy, a child on the way, a
+tattoo at 16, a job for somebody who likes working with their hands, retired and bored,
+a child who eats no vegetables. A bare "what do I do" belongs to the last thing said:
+`near` in `ui/life-turns.mjs` gives nothing once something new stands between.
