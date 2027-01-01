@@ -1,7 +1,7 @@
 /* MAKE-1. Bar, panels and buttons are pulse.css. */
 .studio {background:radial-gradient(ellipse 60% 55% at 50% 42%,#0d2a42,#071321 60%,#040a14)}
 .studio h2:focus {outline:none}
-.studio :is(textarea,select,input) {width:100%;border-radius:calc(12*var(--a-px));border:1px solid #62e5ff45;background:#04101eda;color:#fff;font:var(--a-type-small)/1.45 inherit;font-family:inherit;padding:calc(10*var(--a-px)) calc(12*var(--a-px))}
+.studio :is(textarea,select,input) {width:100%;border-radius:calc(12*var(--a-px));border:1px solid #9cc8ff45;background:var(--a-well);color:#fff;font:var(--a-type-small)/1.45 inherit;font-family:inherit;padding:calc(10*var(--a-px)) calc(12*var(--a-px))}
 .studio textarea {resize:vertical;}
 .studio .studio-list {font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:calc(13*var(--a-px));white-space:pre;overflow-x:auto}
 .studio .pulse-form {max-width:calc(760*var(--a-px))}
@@ -27,15 +27,15 @@
 .studio-slide>div {position:absolute;box-sizing:border-box}
 .studio-oval {border-radius:50%}
 .studio-text {display:flex}.studio-text>span {width:100%;overflow-wrap:break-word;outline-offset:4px;border-radius:3px}
-.studio [contenteditable]:hover {outline:1px dashed #62e5ff90}
-.studio [contenteditable]:focus {outline:2px solid #62e5ff;background:#62e5ff14}
+.studio [contenteditable]:hover {outline:1px dashed #9cc8ff90}
+.studio [contenteditable]:focus {outline:2px solid #8fe0ff;background:#9cc8ff14}
 .studio-strip {display:flex;gap:calc(10*var(--a-px));max-width:100%;overflow-x:auto;padding:4px;flex:none}
 .studio .studio-strip button {flex:none;width:calc(130*var(--a-px));padding:0;border:2px solid transparent;border-radius:calc(8*var(--a-px));background:none;min-height:0}
 .studio .studio-strip button[aria-pressed=true] {border-color:var(--energy)}
 .studio-strip .studio-slide {box-shadow:none;border-radius:5px;pointer-events:none}
 .studio .studio-wait {inset:22% 0 8%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16*var(--a-px));color:#cfe0ea;font-size:var(--a-type)}
 .studio-strip .studio-wait span {display:none}
-.studio-wait i {width:calc(54*var(--a-px));height:calc(54*var(--a-px));border-radius:50%;border:1px solid #62e5ff50;position:relative}
+.studio-wait i {width:calc(54*var(--a-px));height:calc(54*var(--a-px));border-radius:50%;border:1px solid #9cc8ff50;position:relative}
 .studio-strip .studio-wait i {width:calc(22*var(--a-px));height:calc(22*var(--a-px))}
 .studio-wait i::before {content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#d9bc7e}
 .studio-wait[data-state=writing] i::before {animation:studio-turn 1.4s linear infinite;animation-play-state:var(--motion-play)}
@@ -67,7 +67,7 @@
 .studio:not([data-show]) .studio-main {--rim:calc(14*var(--a-px));position:relative;width:min(100cqw - 2*var(--rim),calc((100cqh - calc(132*var(--a-px)))*1.7777))}
 .studio:not([data-show]) .studio-main+.studio-strip {margin-top:calc(8*var(--a-px))}
 .studio:not([data-show]) .studio-main::before {content:"";position:absolute;z-index:1;inset:calc(-1*var(--rim));border:var(--rim) solid #0000;border-image:url("./assets/play/device.webp") 124/calc(var(--rim)*2.16) stretch;pointer-events:none}
-.studio-brush {position:absolute;z-index:3;width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;border:1px solid #62e5ff50}
+.studio-brush {position:absolute;z-index:3;width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;border:1px solid #9cc8ff50}
 .studio-brush::before {content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#f0d9a6;animation:studio-turn 1.6s linear infinite;animation-play-state:var(--motion-play)}
 @media (prefers-reduced-motion:reduce) {.studio-brush::before {animation:none}}
 .studio-canvas .studio-wait {position:absolute;z-index:3;inset:0}

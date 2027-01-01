@@ -134,7 +134,7 @@ dialog.pulse.books .books-onward {display:block;margin:0 auto calc(44*var(--a-px
 .books-side ul {list-style:none;margin:0;padding:calc(8*var(--a-px))}
 dialog.pulse.books .books-side button {width:100%;height:auto;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px)) calc((12 + 16*var(--level,0))*var(--a-px));border:0;border-radius:var(--a-round-s);background:none;text-align:left;white-space:normal;font:400 var(--a-type)/1.4 var(--a-face);color:var(--a-ink-2)}
 dialog.pulse.books .books-side button:hover {background:var(--a-glass);color:var(--a-ink)}
-dialog.pulse.books .books-side button[aria-current] {background:var(--a-raised);color:var(--a-ink)}
+dialog.pulse.books .books-side button[aria-current] {background:var(--a-lit);color:var(--a-ink)}
 
 .books-foot {grid-area:foot;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(12*var(--a-px));justify-self:center;width:min(100%,calc(700*var(--a-px)));font-size:var(--a-type-small);color:var(--a-ink-2);text-align:center}
 .books-far {display:none;height:3px;border-radius:2px;background:#8fc4ff2e}

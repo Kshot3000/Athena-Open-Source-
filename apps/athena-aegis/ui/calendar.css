@@ -8,17 +8,17 @@
 dialog.pulse.calendar .cal-nav button:is([data-cal=prev],[data-cal=next]) {width:calc(44*var(--a-px));padding:0 0 calc(4*var(--a-px));font-size:calc(28*var(--a-px));line-height:1;font-weight:400}
 .cal-nav [data-cal=status] {margin:0 0 0 auto;font-size:var(--a-type-small);color:#cfe0ea;text-align:right}
 .cal-nav [data-cal=status][data-tone=error] {color:#ffd7a0}
-.cal-week {position:absolute;inset:calc(130*var(--a-px)) calc(18*var(--a-px)) max(calc(18*var(--a-px)),env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:0;border-radius:calc(18*var(--a-px));border:1px solid #62e5ff2e;background:#060f1cd9;overflow:hidden;transition:right .35s cubic-bezier(.2,.8,.2,1)}
+.cal-week {position:absolute;inset:calc(130*var(--a-px)) calc(18*var(--a-px)) max(calc(18*var(--a-px)),env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:0;border-radius:calc(18*var(--a-px));border:1px solid #9cc8ff2e;background:#060f1cd9;overflow:hidden;transition:right .35s cubic-bezier(.2,.8,.2,1)}
 .calendar[data-panel] .cal-week {right:calc(402*var(--a-px))}
 .cal-days,.cal-allday,.cal-columns {display:grid;grid-template-columns:var(--cols,repeat(7,minmax(0,1fr)))}
-.cal-days {padding:calc(8*var(--a-px)) var(--bar,0px) calc(8*var(--a-px)) var(--gutter);border-bottom:1px solid #62e5ff1f}
+.cal-days {padding:calc(8*var(--a-px)) var(--bar,0px) calc(8*var(--a-px)) var(--gutter);border-bottom:1px solid #9cc8ff1f}
 /* CAL-LOOK-1: the frame's rule for every button (view-frame.css) outweighs two classes, and all entries had
    lost their calendar's color to it. What a calendar draws itself is therefore named with the dialog. */
 dialog.pulse.calendar .cal-days button.cal-day {border:0;border-radius:calc(12*var(--a-px));background:none;display:flex;align-items:center;justify-content:center;gap:calc(9*var(--a-px));padding:4px;font-weight:400;color:#a9c0cf;min-width:0}
 .cal-day strong {font-weight:500;font-size:var(--a-type-lead);line-height:1;font-variant-numeric:tabular-nums;color:var(--marble)}
 .cal-day i {display:none}
 .cal-day[data-today] strong {width:calc(40*var(--a-px));height:calc(40*var(--a-px));display:grid;place-items:center;border-radius:50%;color:#101a26;background:radial-gradient(circle at 38% 34%,#fff6dc,#f0d9a6 48%,var(--olympian));box-shadow:0 0 calc(26*var(--a-px)) #f0d9a680}
-.cal-allday {row-gap:3px;padding:5px var(--bar,0px) 5px var(--gutter);border-bottom:1px solid #62e5ff1f;max-height:calc(104*var(--a-px));overflow:auto}
+.cal-allday {row-gap:3px;padding:5px var(--bar,0px) 5px var(--gutter);border-bottom:1px solid #9cc8ff1f;max-height:calc(104*var(--a-px));overflow:auto}
 .cal-grid {position:relative;flex:1;min-height:0;overflow:auto;}
 .cal-grid:focus-visible {outline:2px solid var(--energy);outline-offset:-3px}
 .cal-hours {position:absolute;left:0;top:0;width:var(--gutter)}
@@ -42,7 +42,7 @@ dialog.pulse.calendar .cal-allday button.cal-event {width:auto;margin:0 3px;box-
 dialog.pulse.calendar button.cal-event:hover {border-color:var(--of)}
 .calendar .cal-event strong {display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .cal-allday .cal-event strong,.cal-event[data-short] strong {white-space:nowrap}
-.cal-event span {display:block;font-weight:400;font-size:var(--a-type-small);color:#dce8f0;overflow:hidden;text-overflow:ellipsis}
+.cal-event span {display:block;font-weight:400;font-size:var(--a-type-small);color:var(--a-ink);overflow:hidden;text-overflow:ellipsis}
 .cal-event[data-short] {padding-block:2px!important}
 /* CAL-WHOLE-1: no line is cut through. The name takes the whole lines there are (--lines, calendar-view.mjs), and what
    does not fit under it wraps into a second column outside the entry. --under is the part another entry lies on. */
@@ -67,16 +67,16 @@ dialog.pulse.calendar button.cal-event[data-thing=cut]::after {display:none}
 @media (min-width:761px) {dialog.pulse.calendar[data-panel] .cal-column button.cal-event[data-thing]:not([data-thing=large])::after {display:none}dialog.pulse.calendar[data-panel] .cal-column button.cal-event[data-thing] strong {padding-right:0}}
 .cal-sheet[data-thing]::before {content:"";display:block;width:calc(96*var(--a-px));height:calc(96*var(--a-px));margin-bottom:calc(10*var(--a-px));background:var(--thing) left center/contain no-repeat}
 .cal-tip {position:absolute;left:3px;right:3px;z-index:5;padding:calc(7*var(--a-px)) calc(10*var(--a-px));border:1px solid color-mix(in srgb,var(--of) 60%,transparent);border-left:4px solid var(--of);border-radius:calc(9*var(--a-px));background:#071321fa;color:#fff;font-size:var(--a-type);line-height:1.35;box-shadow:0 calc(8*var(--a-px)) calc(22*var(--a-px)) #000a;pointer-events:none;overflow-wrap:anywhere}
-.cal-tip strong {display:block;font-weight:600}.cal-tip span {display:block;font-size:var(--a-type-small);color:#dce8f0}
+.cal-tip strong {display:block;font-weight:600}.cal-tip span {display:block;font-size:var(--a-type-small);color:var(--a-ink)}
 .cal-event[data-short] span:not(.sr-only) {display:none}
 dialog.pulse.calendar button.cal-event[data-over] {box-shadow:none;border-color:color-mix(in srgb,var(--of) 30%,transparent);border-left-color:color-mix(in srgb,var(--of) 60%,#0a1626);background:#0a1626ee;color:#c9d8e2}
 .cal-event[aria-current] {outline:2px solid #f0d9a6;outline-offset:1px}
-.cal-free {position:absolute;left:50%;box-sizing:border-box;width:max-content;max-width:90%;top:44%;transform:translate(-50%,-50%);margin:0;padding:calc(14*var(--a-px)) calc(22*var(--a-px));border-radius:calc(14*var(--a-px));background:#050d18e0;color:#dce8f0;font-size:var(--a-type);text-align:center;pointer-events:none}
+.cal-free {position:absolute;left:50%;box-sizing:border-box;width:max-content;max-width:90%;top:44%;transform:translate(-50%,-50%);margin:0;padding:calc(14*var(--a-px)) calc(22*var(--a-px));border-radius:calc(14*var(--a-px));background:#050d18e0;color:var(--a-ink);font-size:var(--a-type);text-align:center;pointer-events:none}
 .cal-free p {margin:0}.cal-free:has(button:not([hidden])) {width:min(calc(300*var(--a-px)),calc(100% - var(--gutter) - calc(24*var(--a-px))));box-sizing:border-box;left:calc(50% + var(--gutter)/2);padding:calc(14*var(--a-px))}
-dialog.pulse.calendar .cal-free button {pointer-events:auto;display:block;width:100%;margin-top:calc(10*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid #62e5ff38;border-radius:calc(10*var(--a-px));background:#0d1f33;font-weight:400;text-align:center;white-space:normal}
+dialog.pulse.calendar .cal-free button {pointer-events:auto;display:block;width:100%;margin-top:calc(10*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid #9cc8ff38;border-radius:calc(10*var(--a-px));background:#0d1f33;font-weight:400;text-align:center;white-space:normal}
 .cal-free button span {display:block;font-size:var(--a-type-small);color:#a9c0cf}.cal-free button strong {font-weight:600;color:#fff}
 /* CAL-MORE-1: planned hours that are out of sight, above and below. */
-dialog.pulse.calendar button.cal-more {position:absolute;z-index:4;left:3px;width:calc(var(--gutter) - 7px);display:flex;align-items:center;justify-content:center;gap:calc(7*var(--a-px));min-height:calc(34*var(--a-px));padding:0;border:1px solid #e9bd6280;border-radius:99px;background:none;font-weight:500;font-size:var(--a-type-small);color:#dce8f0;isolation:isolate}
+dialog.pulse.calendar button.cal-more {position:absolute;z-index:4;left:3px;width:calc(var(--gutter) - 7px);display:flex;align-items:center;justify-content:center;gap:calc(7*var(--a-px));min-height:calc(34*var(--a-px));padding:0;border:1px solid #e9bd6280;border-radius:99px;background:none;font-weight:500;font-size:var(--a-type-small);color:var(--a-ink);isolation:isolate}
 .cal-more::after {content:"";position:absolute;z-index:-2;inset:calc(-11*var(--a-px)) 0;background:#061120}
 dialog.pulse.calendar button.cal-more[hidden] {display:none}
 .cal-more[data-cal=above] {top:var(--over,0)}.cal-more[data-cal=below] {bottom:calc(10*var(--a-px))}
@@ -102,26 +102,26 @@ dialog.pulse.calendar .cal-column button.cal-event[data-long] {overflow:clip}
 .cal-sheet .jobs-problem {color:#ffd7a0;margin:0}
 .cal-sheet .jobs-problem:empty {display:none}
 .cal-form {display:flex;flex-direction:column;gap:calc(14*var(--a-px))}
-.calendar .sites-field {margin:0;display:flex;flex-direction:column;gap:calc(6*var(--a-px));min-width:0;font-size:var(--a-type-small);color:#c3d5e0}
+.calendar .sites-field {margin:0;display:flex;flex-direction:column;gap:calc(6*var(--a-px));min-width:0;font-size:var(--a-type-small);color:var(--a-ink-2)}
 .calendar .sites-field small {font-size:var(--a-type-small);color:#a9c0cf}
-.calendar .sites-field :is(input,select) {width:100%;min-height:calc(44*var(--a-px));border-radius:calc(12*var(--a-px));border:1px solid #62e5ff45;background:var(--a-well);color:#fff;color-scheme:dark;font:var(--a-type)/1.3 inherit;font-family:inherit;padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
+.calendar .sites-field :is(input,select) {width:100%;min-height:calc(44*var(--a-px));border-radius:calc(12*var(--a-px));border:1px solid #9cc8ff45;background:var(--a-well);color:#fff;color-scheme:dark;font:var(--a-type)/1.3 inherit;font-family:inherit;padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
 .cal-times {display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--a-px))}
 .cal-times .sites-field:first-child {grid-column:1/-1}
 .cal-check {margin:calc(-6*var(--a-px)) 0;display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:calc(44*var(--a-px));font-size:var(--a-type)}
-.cal-check input {width:calc(22*var(--a-px));height:calc(22*var(--a-px));accent-color:#62e5ff;color-scheme:dark}
+.cal-check input {width:calc(22*var(--a-px));height:calc(22*var(--a-px))}
 .calendar .pulse-actions {display:flex;flex-wrap:wrap;gap:calc(10*var(--a-px));margin-top:calc(6*var(--a-px))}
 .calendar .jobs-main {background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 dialog.pulse.calendar button.cal-remove {background:#5a2028;border-color:#ffb4a8;color:#fff}
-.cal-link {display:flex;align-items:flex-start;gap:calc(12*var(--a-px));padding:calc(12*var(--a-px)) 0;border-bottom:1px solid #62e5ff1f}
+.cal-link {display:flex;align-items:flex-start;gap:calc(12*var(--a-px));padding:calc(12*var(--a-px)) 0;border-bottom:1px solid #9cc8ff1f}
 .cal-link>div {flex:1;min-width:0;overflow-wrap:anywhere}
 .cal-link small {display:block;font-size:var(--a-type-small);color:#a9c0cf;margin-top:3px}
 .cal-link ul {list-style:none;margin:calc(8*var(--a-px)) 0 0;padding:0;font-size:var(--a-type-small)}
 .cal-link li::before {content:"";display:inline-block;width:calc(9*var(--a-px));height:calc(9*var(--a-px));margin-right:calc(8*var(--a-px));border-radius:50%;background:var(--of)}
 .cal-link+p {margin-top:calc(16*var(--a-px))}
 .cal-services {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px));margin:calc(14*var(--a-px)) 0 calc(20*var(--a-px))}
-.cal-steps {margin:0 0 calc(18*var(--a-px));padding-left:calc(20*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:#dce8f0}
+.cal-steps {margin:0 0 calc(18*var(--a-px));padding-left:calc(20*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink)}
 .cal-steps li {margin-bottom:calc(6*var(--a-px))}
-dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:#62e5ff24;color:#fff}
+dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:var(--a-lit);color:#fff}
 @media (max-width:1100px) and (min-width:761px) {.calendar .pulse-form {max-width:calc(300*var(--a-px))}.cal-day span {font-size:var(--a-type-small)}}
 @media (max-width:760px) {
  .calendar {--gutter:calc(54*var(--a-px))}

@@ -1,6 +1,6 @@
 /* HOME-1. The bar and sheet are jobs.css. */
 .home-view[open] {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-.home-view [data-home=status] {margin:0 auto;width:min(calc(1100*var(--a-px)),100%);min-height:1.5em;color:#c3d5e0;font-size:var(--a-type)}
+.home-view [data-home=status] {margin:0 auto;width:min(calc(1100*var(--a-px)),100%);min-height:1.5em;color:var(--a-ink-2);font-size:var(--a-type)}
 .home-view [data-home=status][data-tone=error] {color:#ffd7a0}
 /* The last selector outweighs the rule in jobs.css that hides an unpicked page in a narrow window: this screen has one page only, and it opened empty there. */
 .home-view .jobs-body,.home-view[open] .jobs-body,.jobs.home-view:not([data-picked=true]):not([data-any=false]) .jobs-body {display:block;grid-column:1}
@@ -49,7 +49,7 @@
 .home-tile[data-dead=true] strong {color:var(--a-ink-2)}
 .home-value {font-size:var(--a-type-lead);color:var(--a-ink);text-align:end}
 .home-tile[data-on=true] .home-value {color:var(--lit)}
-.home-tile input[type=range] {grid-column:2/-1;width:100%;height:calc(44*var(--a-px));margin:0 0 calc(-6*var(--a-px));accent-color:var(--lit);cursor:pointer}
+.home-tile input[type=range] {grid-column:2/-1;width:100%;height:calc(44*var(--a-px));margin:0 0 calc(-6*var(--a-px))}
 .home-acts {display:flex;align-items:center;gap:calc(6*var(--a-px))}
 .home-acts.home-below {grid-column:2/-1;margin-top:calc(6*var(--a-px))}
 .home-acts output {min-width:calc(46*var(--a-px));text-align:center;font-size:var(--a-type-lead);color:var(--a-ink)}

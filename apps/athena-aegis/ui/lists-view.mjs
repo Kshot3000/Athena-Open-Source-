@@ -59,6 +59,7 @@ export function createListsView(root, host) {
   function drawNames() {
     ui.names.replaceChildren(...book().names().map(each => {
       const row = make("li"); row.dataset.list = each.id; const node = button("", () => { list = each.id; writing = null; say(""); render(); }, "lists-name"), name = make("span", "", each.name); if (each.own) own(name);
+      showThing(node, each.name, each.id === SHOPPING ? "./assets/shelves/produce.webp" : each.id !== TODO && todoThing(each.name) || "./assets/signs/lists.webp");
       node.append(name, make("small", "", each.left ? String(each.left) : "")); if (each.left) node.append(make("span", "sr-only", each.left === 1 ? "one thing left" : `${each.left} things left`));
       if (each.id === list) node.setAttribute("aria-current", "true"); row.append(node); return row;
     }));

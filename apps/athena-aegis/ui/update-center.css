@@ -22,9 +22,7 @@
 @media (prefers-reduced-motion:reduce){.update-answer i::after{animation:none!important}}
 .update-share{display:flex;align-items:center;gap:var(--a-gap-3);margin-top:var(--a-gap-3)}
 .update-share:not(:has(:not([hidden]))){display:none}
-.update-share progress{appearance:none;flex:1;min-width:0;height:6px;border:0;border-radius:var(--a-pill);overflow:hidden;background:var(--a-line-strong)}
-.update-share progress::-webkit-progress-bar{background:none}
-.update-share progress::-webkit-progress-value{border-radius:var(--a-pill);background:var(--a-light);transition:width var(--a-quick)}
+.update-share progress{flex:1;min-width:0}
 .update-share span{min-width:2.6em;color:var(--a-ink-2);font-size:var(--a-type);font-variant-numeric:tabular-nums;text-align:right}
 .update-news{margin-top:var(--a-gap-4)}
 .update-dialog .update-news h3{margin:0 0 var(--a-gap-1)}

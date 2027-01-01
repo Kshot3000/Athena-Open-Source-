@@ -8,7 +8,7 @@
 .graph-labels {position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .graph-tag {position:absolute;left:0;top:0;white-space:nowrap;font-size:var(--a-type-small);color:#a9c3d4;font-variant-numeric:tabular-nums;text-shadow:0 0 calc(6*var(--a-px)) #020812,0 1px 3px #020812}
 .graph-tag.graph-axis {font-size:var(--a-type);font-weight:600;color:#f3e3c0}
-.graph-reading {position:absolute;left:0;top:0;display:grid;gap:3px;padding:calc(8*var(--a-px)) calc(12*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #62e5ff55;background:#071321f0;color:#eaf4fa;font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
+.graph-reading {position:absolute;left:0;top:0;display:grid;gap:3px;padding:calc(8*var(--a-px)) calc(12*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #9cc8ff55;background:#071321f0;color:#eaf4fa;font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
 .graph-reading[hidden] {display:none}
 .graph-value {white-space:nowrap}
 .graph-pair {display:flex;justify-content:space-between;gap:calc(18*var(--a-px))}
@@ -19,7 +19,7 @@
 
 /* What there is to see. */
 dialog.pulse.graphs .pulse-side {width:calc(290*var(--a-px));max-height:calc(100dvh - calc(166*var(--a-px)));bottom:auto;overflow:hidden}
-.graph-tabs {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:calc(10*var(--a-px));padding:4px;border-radius:calc(14*var(--a-px));background:#04101e99}
+.graph-tabs {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:calc(10*var(--a-px));padding:4px;border-radius:calc(14*var(--a-px));background:#06123299}
 dialog.pulse.graphs .graph-tabs button {min-height:calc(38*var(--a-px));padding:0 calc(4*var(--a-px));border-color:transparent;background:none;border-radius:calc(11*var(--a-px));font-size:var(--a-type-small)}
 dialog.pulse.graphs .graph-tabs button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light)}
 .graphs .sky-scroll {overflow:auto;min-height:0;padding-bottom:calc(8*var(--a-px));outline-offset:-3px}
@@ -31,7 +31,7 @@ dialog.pulse.graphs .graph-row[aria-pressed=true] {background:var(--a-lit);borde
 .graph-row>span {min-width:0;display:grid;gap:1px}
 .graph-row strong {font-weight:600;font-size:var(--a-type-small);overflow-wrap:anywhere}
 .graph-row small {font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3);line-height:1.3;overflow-wrap:anywhere}
-.graph-face {width:calc(46*var(--a-px));height:calc(46*var(--a-px));border-radius:calc(10*var(--a-px));background:#04101e url(./assets/graphs/list.webp) var(--face,0) 0/auto 100%;box-shadow:inset 0 0 0 1px #ffffff14}
+.graph-face {width:calc(46*var(--a-px));height:calc(46*var(--a-px));border-radius:calc(10*var(--a-px));background:#061232 url(./assets/graphs/list.webp) var(--face,0) 0/auto 100%;box-shadow:inset 0 0 0 1px #ffffff14}
 
 /* What is true of it. */
 dialog.pulse.graphs .pulse-info {width:calc(304*var(--a-px));max-height:calc(100dvh - calc(166*var(--a-px)))}
@@ -45,27 +45,27 @@ dialog.pulse.graphs .pulse-info {width:calc(304*var(--a-px));max-height:calc(100
 .graph-setting {display:grid;grid-template-columns:1fr auto;gap:0 calc(10*var(--a-px));font-size:var(--a-type-small)}
 .graph-setting output {font-weight:600;color:#ffe2a8}
 .graph-setting input {grid-column:1/-1}
-.graphs :is(.graph-slider,.graph-setting) input {width:100%;min-height:calc(30*var(--a-px));accent-color:#62e5ff}
+.graphs :is(.graph-slider,.graph-setting) input {width:100%;min-height:calc(30*var(--a-px))}
 .graphs :is(.graph-slider,.graph-setting) output {text-align:right;font-variant-numeric:tabular-nums}
 .graph-facts {display:grid;gap:calc(8*var(--a-px));margin-top:calc(14*var(--a-px))}
 .graphs .graph-facts p {margin:0;color:var(--a-ink)}
-.graphs .graph-fact {display:block;width:100%;text-align:left;white-space:normal;height:auto;padding:calc(9*var(--a-px)) calc(12*var(--a-px));border:1px solid #62e5ff33;border-radius:calc(10*var(--a-px));background:#0b20334d;color:inherit;font:inherit;font-size:var(--a-type-small);line-height:1.4}
-.graphs .graph-fact:is(:hover,[aria-pressed=true]) {border-color:var(--energy);background:#62e5ff1f}
+.graphs .graph-fact {display:block;width:100%;text-align:left;white-space:normal;height:auto;padding:calc(9*var(--a-px)) calc(12*var(--a-px));border:1px solid #9cc8ff33;border-radius:calc(10*var(--a-px));background:#0b19334d;color:inherit;font:inherit;font-size:var(--a-type-small);line-height:1.4}
+.graphs .graph-fact:is(:hover,[aria-pressed=true]) {border-color:var(--a-light);background:var(--a-lit)}
 .graph-numbers {display:grid;gap:calc(6*var(--a-px));font-size:var(--a-type-small)}
-.graph-numbers textarea {width:100%;box-sizing:border-box;resize:vertical;min-height:calc(120*var(--a-px));padding:calc(10*var(--a-px)) calc(12*var(--a-px));border-radius:calc(12*var(--a-px));border:1px solid #62e5ff45;background:#04101eda;color:#fff;font:var(--a-type)/1.5 inherit;font-family:inherit;font-variant-numeric:tabular-nums}
+.graph-numbers textarea {width:100%;box-sizing:border-box;resize:vertical;min-height:calc(120*var(--a-px));padding:calc(10*var(--a-px)) calc(12*var(--a-px));border-radius:calc(12*var(--a-px));border:1px solid #9cc8ff45;background:var(--a-well);color:#fff;font:var(--a-type)/1.5 inherit;font-family:inherit;font-variant-numeric:tabular-nums}
 .graph-looks {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px));margin-top:calc(12*var(--a-px))}
-dialog.pulse.graphs .graph-looks button {min-height:calc(36*var(--a-px));padding:calc(4*var(--a-px)) calc(13*var(--a-px));border-color:var(--a-line,#62e5ff2e)}
+dialog.pulse.graphs .graph-looks button {min-height:calc(36*var(--a-px));padding:calc(4*var(--a-px)) calc(13*var(--a-px));border-color:var(--a-line,#9cc8ff2e)}
 dialog.pulse.graphs :is(.graph-looks,.graph-places) button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light)}
 .graph-race button {margin-top:calc(14*var(--a-px));width:100%}
 .graphs .graph-apart {min-height:2.6em;color:#ffe2a8}
-.graph-depth {padding:calc(10*var(--a-px)) calc(12*var(--a-px));border-radius:calc(12*var(--a-px));background:#04101e99;font-variant-numeric:tabular-nums}
+.graph-depth {padding:calc(10*var(--a-px)) calc(12*var(--a-px));border-radius:calc(12*var(--a-px));background:#06123299;font-variant-numeric:tabular-nums}
 .graphs .graph-depth p {margin:0;min-height:1.45em}
 .graphs .graph-depth p:first-child {color:#ffe2a8;font-weight:600}
 .graphs .graph-depth p:last-child {min-height:2.9em}
 .graph-places {display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px))}
 dialog.pulse.graphs .graph-places button {display:grid;gap:calc(5*var(--a-px));padding:calc(5*var(--a-px)) calc(5*var(--a-px)) calc(8*var(--a-px));border-color:transparent;background:var(--a-glass);font-size:var(--a-type-small);line-height:1.2;align-content:start}
 dialog.pulse.graphs .graph-places button:hover {border-color:var(--energy)}
-.graph-places i {aspect-ratio:8/5;border-radius:calc(8*var(--a-px));background:#04101e url(./assets/graphs/places.webp) var(--face,0) 0/600% 100%}
+.graph-places i {aspect-ratio:8/5;border-radius:calc(8*var(--a-px));background:#061232 url(./assets/graphs/places.webp) var(--face,0) 0/600% 100%}
 .graph-map {position:relative;border-radius:calc(12*var(--a-px));overflow:hidden;cursor:crosshair;touch-action:none;outline-offset:2px}
 .graph-map canvas {display:block;width:100%;height:auto}
 .graph-map i {position:absolute;width:calc(16*var(--a-px));height:calc(16*var(--a-px));margin:calc(-8*var(--a-px)) 0 0 calc(-8*var(--a-px));border-radius:50%;border:2px solid #fff;background:#ffcf7a;box-shadow:0 0 calc(12*var(--a-px)) #ffcf7a,0 0 0 2px #0208129c;pointer-events:none}
