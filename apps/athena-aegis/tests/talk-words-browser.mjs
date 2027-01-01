@@ -115,7 +115,7 @@ try {
   await part("pc", { viewport: { width: 1396, height: 889 } });
   await part("large", { viewport: { width: 2560, height: 1369 } });
   await part("german", { viewport: { width: 1280, height: 720 } }, { "athena.language.v1": "de" });
-  await part("phone", { viewport: { width: 390, height: 844 }, hasTouch: true });
+  await part("phone", { viewport: { width: 390, height: 844 }, hasTouch: true }); await part("small", { viewport: { width: 360, height: 740 }, hasTouch: true });
   if (!only || only.includes("evening")) await evening("pc", { viewport: { width: 1396, height: 889 } });
   if (!only || only.includes("evening-phone")) await evening("phone", PHONE);
 } finally { await app.close(); }

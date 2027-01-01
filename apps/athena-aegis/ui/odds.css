@@ -175,7 +175,11 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
  .odds-who strong {font-size:var(--a-type-small)}
  .odds-row {grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:calc(6*var(--a-px))}
  .sports .odds-runner {grid-template-columns:minmax(0,2fr) minmax(0,.7fr) calc(62*var(--a-px)) calc(50*var(--a-px));gap:calc(8*var(--a-px));padding-inline:4px}
- .odds-runner strong {white-space:normal;line-height:1.2;padding-block:4px}
+ .odds-runner strong {white-space:normal;line-height:1.2;padding-block:4px;hyphens:auto}
  .odds-table :is(th,td) {padding-inline:calc(4*var(--a-px))}
  .odds-table .odds-who small {display:none}
+}
+/* On the smallest phones the number says it; the bar would leave "Philadelphia" no room. */
+@media (max-width:389px) {
+ .sports .odds-runner {grid-template-columns:minmax(0,1fr) auto calc(50*var(--a-px))} .sports .odds-runner>.odds-reach {display:none}
 }

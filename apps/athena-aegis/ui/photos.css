@@ -172,6 +172,8 @@ dialog.pulse .photos-inks button[data-ink] {position:relative;flex:none;width:va
 /* FIX-CARD-1: on an upright phone the tools for changing a picture are one card under it, and what is pressed at the end stands on the card. */
 @media (max-width:760px) and (orientation:portrait) {
  .photos .photos-fix {padding:calc(10*var(--a-px)) calc(9*var(--a-px)) 0;border:1px solid var(--a-line);border-radius:var(--a-round-m) var(--a-round-m) 0 0;background:var(--a-slate)}
- .photos .photos-fix #photo-shapes {gap:calc(5*var(--a-px))} .photos .photos-fix #photo-shapes button {flex:1 1 auto;padding-inline:calc(5*var(--a-px))}
+ .photos .photos-fix #photo-shapes {display:grid;grid-template-columns:repeat(6,auto);gap:calc(5*var(--a-px))} .photos .photos-fix #photo-shapes button {padding-inline:calc(4*var(--a-px))}
  .photos .photos-fix .photos-do {margin-inline:calc(-9*var(--a-px));padding:calc(10*var(--a-px)) calc(9*var(--a-px));border-top:1px solid var(--a-line);background:var(--a-panel)}
 }
+/* Six shapes fit in one row from 390 points; below that two even rows. */
+@media (max-width:389px) and (orientation:portrait) { .photos .photos-fix #photo-shapes {grid-template-columns:repeat(3,1fr)} }

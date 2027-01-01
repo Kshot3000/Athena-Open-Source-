@@ -210,7 +210,7 @@
 .memory-dialog .memory-all[data-sure]{border-color:var(--a-bad)!important;color:var(--a-bad)!important}
 .memory-how p{margin:0 0 var(--a-gap-2)}
 /* On a phone the words of a note get the width, with their buttons on the line of the day, and the two buttons under the list stand under each other. */
-@media (max-width:600px){#memory-list li{flex-direction:column;align-items:stretch;gap:0;padding-right:var(--a-gap-1)}#memory-list li>.memory-acts{align-self:flex-end;margin-top:calc(var(--a-type-small)*-2.2)}#memory-list button{min-width:0;padding-inline:var(--a-gap-3)}.memory-dialog .memory-actions,#memory-actions{flex-direction:column;align-items:stretch}#memory-actions:not([hidden]),.memory-dialog .memory-all{width:100%}}
+@media (max-width:600px){#memory-list li{flex-flow:row wrap;align-items:center;gap:0;padding-right:var(--a-gap-1)}#memory-list li>div:not(.memory-acts){display:contents}#memory-list li span{flex:1 0 100%;padding-top:var(--a-gap-1)}#memory-list time{margin-right:var(--a-gap-3)}#memory-list li>.memory-acts{margin-left:auto}#memory-list button{min-width:0;padding-inline:var(--a-gap-3)}#memory-list .memory-acts button{padding-inline:var(--a-gap-2)}#memory-list li[data-writing]{padding-right:var(--a-gap-3)}.memory-dialog .memory-actions,#memory-actions{flex-direction:column;align-items:stretch}#memory-actions:not([hidden]),.memory-dialog .memory-all{width:100%}}
 
 /* Add text: one box, one button. Lines and counts are there for those who look for them. */
 .text-dialog{width:min(calc(var(--a-u)*44),calc(100% - 28px))}
@@ -284,6 +284,6 @@
 @media (max-width:480px){.about-card{column-gap:var(--a-gap-3);padding:var(--a-gap-3)}.about-card>i{width:calc(var(--a-u)*4);height:calc(var(--a-u)*4)}}
 /* NO-SLIP-1: the note that was just forgotten leaves one line with the way back in its place. */
 #memory-list li.memory-lost{border-style:dashed;color:var(--a-ink-2)}
-@media (max-width:600px){#memory-list li.memory-lost{flex-direction:row;align-items:center}}
+@media (max-width:600px){#memory-list li.memory-lost{flex-wrap:nowrap}#memory-list li.memory-lost span{flex:1}}
 /* A long name of a page ("Bedienungshilfen") stays clear of its close button on a small phone. */
 @media (max-width:400px){:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)>:is(.dialog-head,header) h2{min-width:0;font-size:calc(var(--a-u)*1.35);overflow-wrap:anywhere}}

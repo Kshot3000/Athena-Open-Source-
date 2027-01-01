@@ -1722,3 +1722,11 @@ calendar and Spinning wheel, and the choices in Language, use the same silver an
 - On an upright phone the tools for changing a photo are one card under it.
 - A title whose row also holds wide buttons gives up its picture on a phone (Family tree, Photos with a photo open, Meeting notes), so the name stays in one line.
 - Living water (BUBBLE-1): what breathes with you is a bubble lit from above, a fine gold line around it shows a full breath; all of it is background, because phones have no shadows.
+
+### Words that are longer than their card (SMALL-PHONE-2)
+
+Her words in Right now, Markets, Sports and over the picture views stand in a card of a fixed height and scroll there. A card that just ends looks like a sentence she broke off, so the last line fades while there is more: a `mask` on the paragraph, driven by `animation-timeline:scroll(self)` (`now-more` in now.css, `said-more` in view-frame.css). A card of this kind scrolls in the paragraph, never in its frame.
+
+What the app says under an answer ("I put 2L milk on your shopping list") is a message of its own. `showSecond` in app.js brings it into sight once, as far as the first line of her answer stays there (SECOND-WORD-1).
+
+While someone talks with her on a phone, the orb leaves the room that her words and "Show the chat" need (`need` in `arrange`, olympus.mjs).

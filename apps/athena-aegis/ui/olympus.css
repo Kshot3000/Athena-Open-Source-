@@ -871,6 +871,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
  .oly-voice{--say:calc(var(--a-u)*1.2);--lines:5}
  .olympus[data-view=voice] .oly-ask:has(#read-aloud:not([hidden])) .oly-seat{display:none}
 }
+@media (max-width:389px){.olympus[data-view=voice] .oly-ask #send-button:disabled{display:none}}
 @media (max-width:1120px){.olympus::after{opacity:.2}}
 @media (max-width:820px){
  .oly-scene{padding:4px 18px 10px}
