@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  FIRST_CHUNK_CHARS, MAX_CHUNK_CHARS, SPEECH_STREAM_BUDGETS, createGrowingPlan, nextSpeechChunk, speechBargeIn,
+  FIRST_CHUNK_CHARS, MAX_CHUNK_CHARS, SPEECH_STREAM_BUDGETS, createGrowingPlan, nextSpeechChunk, speechBargeIn, spokenLength,
   speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition,
 } from "../ui/speech-stream.mjs";
 import { speechText } from "../ui/voice.mjs";
@@ -28,18 +28,16 @@ test("Aegis verdicts are never auto-spoken", () => {
   assert.throws(() => speechChunkPlan({ text: "x", gatePassed: "yes" }), TypeError);
 });
 
-test("a short gate-passed answer is one chunk, in order, first sentence first", () => {
+test("a short gate-passed answer is said in order, and her first sentence is made first", () => {
   const plan = speechChunkPlan({
     text: "The build is green. All 606 app tests pass! Shall I open the report?",
     ...PASSED,
   });
   assert.equal(plan.speakable, true);
-  // Short sentences coalesce: no synthesis round trip (and no gap)
-  // between sentences the engine pauses at anyway.
-  assert.deepEqual(plan.chunks.map(c => c.text), [
-    "The build is green. All 606 app tests pass! Shall I open the report?",
-  ]);
-  assert.deepEqual(plan.chunks.map(c => c.final), [true]);
+  // SOONER-HEARD-1: making all three took twice as long before the first sound.
+  assert.deepEqual(plan.chunks.map(c => c.text), ["The build is green.", "All 606 app tests pass!", "Shall I open the report?"]);
+  assert.deepEqual(plan.chunks.map(c => c.final), [false, false, true]);
+  assert.equal(speechChunkPlan({ text: "All is well. Shall I open the report?", ...PASSED }).chunks.length, 1, "two that are quick to make are one piece");
   assert.ok(Object.isFrozen(plan.chunks));
 });
 
@@ -78,8 +76,18 @@ test("after a short beginning the next passage is short enough to be ready in ti
   // A whole answer with a long first sentence begins with its first part, as a streamed one does.
   assert.deepEqual(chunks("If your dog ate chocolate, call your vet or a pet poison line right away, because the amount that harms a dog depends on its weight and on how dark the chocolate was. Do not wait for signs."),
     ["If your dog ate chocolate, call your vet or a pet poison line right away,", "because the amount that harms a dog depends on its weight and on how dark the chocolate was. Do not wait for signs."]);
-  // An ordinary beginning is as it was: a first passage of up to 80 letters, then full ones.
-  assert.deepEqual(chunks("The sky is blue. Sunlight is scattered by the air. Blue light is scattered most. So we see blue from every side. At sunset the light travels through more air, and the blue is scattered away, which leaves red and orange.").map(c => c.length), [80, 138]);
+  // An ordinary beginning is as it was: a short first passage, then ever longer ones.
+  assert.deepEqual(chunks("The sky is blue. Sunlight is scattered by the air. Blue light is scattered most. So we see blue from every side. At sunset the light travels through more air, and the blue is scattered away, which leaves red and orange.").map(c => c.length), [50, 61, 106]);
+});
+// SOONER-HEARD-1
+test("a figure counts for as long as it takes to say", () => {
+  assert.equal(spokenLength("The sky is blue."), 16);
+  assert.ok(spokenLength("About 238,855 miles") > 50);
+  assert.ok(spokenLength("in 1969") < 30, "a year is said as two numbers");
+  const first = text => speechChunkPlan({ text, ...PASSED }).chunks[0].text;
+  assert.equal(first("The moon is about 238,855 miles away, which is some 384,400 kilometers. It moves a little further every year."), "The moon is about 238,855 miles away,");
+  assert.equal(first("Bread rises because yeast eats the sugars in the dough, producing a gas that gets trapped in it."), "Bread rises because yeast eats the sugars in the dough,");
+  assert.equal(first("You will need flour, baking powder and warm milk before you can begin with the dough."), "You will need flour, baking powder and warm milk before you can begin with the dough.", "a list is no place for a breath");
 });
 test("every word is said once and in order, whatever the pace", () => {
   const texts = [
