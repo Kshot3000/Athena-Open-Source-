@@ -102,7 +102,10 @@ const REACTS = new RegExp(`^${LAUGH.replace(/\)\*$/, ")+")}$`);
 const REAL = /ha|he|lol|lmao|wow|whoa|cool|nice|good|great|funny|interesting|crazy|hilarious|no way|really/;
 const ASKS_WHY = /^(?:(?:wow|haha|lol|wait|ok|but|really|no way|huh|hm+|and|cool) )*(?:why(?: is that| though)?|how(?: come| so)?|how(?: is that possible| does that work| do you know(?: that)?)|is (?:that|it) (?:really |actually )?true|are you sure|where did you (?:learn|read|hear|get) (?:that|this)|(?:tell me|say|know) more(?: about (?:that|it|them))?|what do you mean|explain(?: that| it)?|seriously|says who|source)$/;
 const ENTERTAIN = /^(?:(?:ok|please|just|athena|im bored|well|so) )*(?:entertain me|amuse me|cheer me up|surprise me|make me smile|tell me something)(?: (?:please|athena|then))?$/;
-let whyTold = false, turn = 0, lastKind = "";
+let whyTold = false, turn = 0, lastKind = "", onScreen = null;
+/** Her last answer as it stands in the chat. A question may be read more than once before it is answered, and each
+ *  reading takes the next fact: in the real app "wow" about Oxford brought the why of Cleopatra. */
+export const saidLast = text => { onScreen = String(text ?? ""); };
 /** "joke", "fact" or "" : what the last lines were about, when this one goes on with it. */
 function funBefore(earlier) {
   for (const line of [...earlier].reverse()) {
@@ -120,7 +123,8 @@ export function moreFun(text, earlier = [], random = Math.random) {
     const joke = /\bjoke\b/.test(said) || !/\bfact\b/.test(said) && (kind === "joke" || kind === "both" && turn++ % 2 === 0); whyTold = joke; lastKind = kind; return joke ? nextJoke(random) : nextFact(random);
   }
   // A laugh about a joke is enough by itself.
-  if (kind === "joke" || lastFact < 0 || whyTold && !ASKS_WHY.test(said) || !ASKS_WHY.test(said) && !(REACTS.test(`${said} `) && REAL.test(said.replace(/\bathena\b/g, "")))) return "";
-  if (whyTold) return "Yes, that one is checked. I keep a small stock of true ones ready, so I don't have to guess.";
-  whyTold = true; return `${/^(?:is (?:that|it)|are you sure|really|seriously|no way)/.test(said) ? "It's true. " : ""}${WHY[lastFact]}`;
+  const fact = onScreen === null ? lastFact : FACTS.findIndex(one => onScreen.includes(one)), told = onScreen === null ? whyTold : WHY.some(one => onScreen.includes(one));
+  if (kind === "joke" && fact < 0 || fact < 0 && !told || told && !ASKS_WHY.test(said) || !ASKS_WHY.test(said) && !(REACTS.test(`${said} `) && REAL.test(said.replace(/\bathena\b/g, "")))) return "";
+  if (told) return "Yes, that one is checked. I keep a small stock of true ones ready, so I don't have to guess.";
+  whyTold = true; return `${/^(?:is (?:that|it)|are you sure|really|seriously|no way)/.test(said) ? "It's true. " : ""}${WHY[fact]}`;
 }

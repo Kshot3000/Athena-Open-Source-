@@ -5,7 +5,7 @@ import { carried } from "../ui/carried.mjs";
 import { dinnerAnswer, dinnerHint } from "../ui/dinner-talk.mjs";
 import { withEverydayHelp } from "../ui/everyday-help.mjs";
 import { goodAdvice } from "../ui/good-advice.mjs";
-import { FACTS, WHY, moreFun } from "../ui/jokes.mjs";
+import { FACTS, WHY, moreFun, saidLast } from "../ui/jokes.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const over = (reader, ...lines) => lines.map((line, at) => reader(line, lines.slice(Math.max(0, at - 4), at)));
@@ -58,4 +58,6 @@ test("After a fact comes its why, and then another true one", () => {
   assert.equal(WHY.length, FACTS.length); const [fact, why, next, source, sure] = quick("tell me something interesting", "wow", "another one", "where did you learn that", "is that really true"); assert.equal(why, WHY[FACTS.indexOf(fact)]); assert.ok(FACTS.includes(next) && next !== fact); assert.ok(source.endsWith(WHY[FACTS.indexOf(next)])); assert.match(sure, /^Yes, that one is checked/);
   const [show, other] = quick("entertain me", "haha ok another"); assert.match(show, /Another one, or a joke\?$/); assert.ok(other && !show.startsWith(other)); const jokes = quick("tell me a joke", "haha good one", "another one"); assert.equal(jokes[1], null); assert.ok(jokes[2] && jokes[2] !== jokes[0]);
   for (const lines of [["whats 5 plus 5", "another one"], ["hi", "wow"], ["tell me a joke", "what time is it", "another one"]]) assert.equal(moreFun(lines.at(-1), lines.slice(0, -1)), "", lines.join(" / "));
+  // The app reads a line more than once. What stands in the chat is what "wow" is about.
+  saidLast(`${FACTS[10]}\n\nAnother one, or a joke?`); quick("tell me something interesting"); assert.equal(moreFun("wow", ["entertain me"]), WHY[10]); saidLast(WHY[10]); assert.equal(moreFun("cool", ["entertain me", "wow"]), ""); assert.match(moreFun("are you sure", ["entertain me", "wow"]), /^Yes, that one/); saidLast("It is sunny."); assert.equal(moreFun("wow", ["tell me a fun fact"]), "");
 });
