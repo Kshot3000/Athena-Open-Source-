@@ -19,9 +19,10 @@ export const SHORT = Object.freeze([
 
 export const SECTIONS = Object.freeze([
   { title: "What this agreement is", text: [
-    "This is an agreement between you and the people who make and publish Athena: the owner and publisher of the Athena project, known as Athena Aegis Systems, and everyone who contributes to it. Together they are \"we\" and \"us\" here.",
+    "This is an agreement between you and the developer of Athena. The developer is one private person, known as Kshot (Kshot3000 on GitHub, kshot9000 on X). Athena Aegis Systems is only the name the developer publishes under. It is not a company.",
+    "\"We\" and \"us\" mean the developer and everyone who contributes to Athena. Each of them, as a person, has every protection in this agreement and can rely on it.",
     "\"Athena\" means the official Athena app for Windows and Android, its installer, downloads and updates, and the website athenaaegissystems.com.",
-    "You accept this agreement when you press \"I agree\" in the app, or when you download or use Athena after it was shown or linked to you. If you do not agree, do not use Athena, and uninstall her.",
+    "You accept this agreement when you tick the box beside the download on the website, when you press \"I agree\" in the app, or when you download or use Athena after it was shown or linked to you. If you do not agree, do not use Athena, and uninstall her.",
   ] },
   { title: "Who may use Athena", text: [
     "You must be at least 18 years old, or an adult where you live if that is older, to accept this agreement. Some of the models she offers are not meant by their makers for anyone under 18.",
@@ -67,12 +68,12 @@ export const SECTIONS = Object.freeze([
     "Athena's own code is open source under the Apache License 2.0. This agreement is about using the official app and takes away none of the rights that licence gives you to the code. Where the two disagree about the code, the licence wins. Parts made by others keep their own licences. The names Athena and Aegis and the character artwork are not covered by the code licence.",
   ] },
   { title: "No warranty", strong: true, text: [
-    "ATHENA IS FREE AND IS PROVIDED \"AS IS\" AND \"AS AVAILABLE\", WITH ALL FAULTS. AS FAR AS THE LAW ALLOWS, WE GIVE NO WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, SAFETY OR QUIET ENJOYMENT. WE DO NOT PROMISE THAT ATHENA, ANY AI MODEL OR ANY ANSWER IS CORRECT, SAFE, SECURE, LAWFUL, COMPLETE OR FREE OF ERRORS OR INTERRUPTIONS. YOU USE HER AT YOUR OWN RISK.",
+    "ATHENA IS FREE, OPEN SOURCE SOFTWARE BUILT WITH OPEN SOURCE TOOLS AND AI MODELS. SHE IS PROVIDED \"AS IS\" AND \"AS AVAILABLE\", WITH ALL FAULTS. AS FAR AS THE LAW ALLOWS, WE GIVE NO WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, SAFETY OR QUIET ENJOYMENT. WE DO NOT PROMISE THAT ATHENA, ANY AI MODEL OR ANY ANSWER IS CORRECT, SAFE, SECURE, LAWFUL, COMPLETE OR FREE OF ERRORS OR INTERRUPTIONS. YOU USE HER AT YOUR OWN RISK.",
   ] },
   { title: "Limit of our liability", strong: true, text: [
     "AS FAR AS THE LAW ALLOWS, WE ARE NOT LIABLE FOR ANY HARM, LOSS OR DAMAGE THAT COMES FROM ATHENA, FROM AN AI MODEL, FROM ANYTHING A MODEL SAYS, MAKES OR DOES, FROM YOUR RELIANCE ON IT, OR FROM THE SERVICES OF OTHERS. THIS COVERS DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY AND PUNITIVE DAMAGES, LOST DATA, MONEY, PROFIT OR BUSINESS, DAMAGE TO A DEVICE, AND PERSONAL INJURY. IT APPLIES TO EVERY KIND OF CLAIM, INCLUDING CONTRACT, NEGLIGENCE, PRODUCT LIABILITY AND STATUTE, EVEN IF WE WERE TOLD THAT THE HARM WAS POSSIBLE.",
     "IF WE ARE LIABLE ANYWAY, ALL OF US TOGETHER OWE YOU NO MORE THAN THE LARGER OF WHAT YOU PAID US FOR ATHENA AND 50 US DOLLARS, FOR ALL CLAIMS TOGETHER.",
-    "THESE LIMITS PROTECT THE OWNER AND PUBLISHER OF ATHENA PERSONALLY, AND EVERY CONTRIBUTOR. ATHENA IS FREE BECAUSE YOU ACCEPT THEM.",
+    "THE DEVELOPER IS A PRIVATE PERSON WHO GIVES ATHENA AWAY. AS FAR AS THE LAW ALLOWS, YOU AGREE NOT TO HOLD THE DEVELOPER OR ANY CONTRIBUTOR PERSONALLY LIABLE, AND NOT TO CLAIM THEIR PERSONAL MONEY OR PROPERTY, FOR ANYTHING THESE LIMITS COVER. ATHENA IS OFFERED TO YOU FREE OF CHARGE ONLY BECAUSE YOU ACCEPT THIS.",
   ] },
   { title: "If your use brings a claim against us", text: [
     "If somebody else makes a claim against us because you broke this agreement, broke the law or harmed them while using Athena, you will cover our losses and reasonable legal costs from that claim, as far as the law allows. This does not apply to the part that we caused ourselves.",
@@ -82,7 +83,7 @@ export const SECTIONS = Object.freeze([
   ] },
   { title: "If we disagree", text: [
     "Please write to us first at the address below and give us 30 days to sort it out with you.",
-    "The laws of the United States and of the state where the publisher of Athena is based apply, apart from rules that would point to another law, and the courts there decide. If you are a consumer, you keep the protection of the law and the courts of the place where you live when that law says so.",
+    "The laws of the United States and of the state where the developer lives apply, apart from rules that would point to another law, and the courts there decide. If you are a consumer, you keep the protection of the law and the courts of the place where you live when that law says so.",
   ] },
   { title: "Changes and ending", text: [
     "When this agreement changes in an important way, the app shows you the new one and asks you again. You can end it at any time by uninstalling Athena. If you break it, your permission to use the official app under it ends. The parts about models, warranty, liability, claims and disputes continue afterwards.",

@@ -15,11 +15,13 @@ These four lines help you read. The whole agreement below is what counts.
 
 ## 1. What this agreement is
 
-This is an agreement between you and the people who make and publish Athena: the owner and publisher of the Athena project, known as Athena Aegis Systems, and everyone who contributes to it. Together they are "we" and "us" here.
+This is an agreement between you and the developer of Athena. The developer is one private person, known as Kshot (Kshot3000 on GitHub, kshot9000 on X). Athena Aegis Systems is only the name the developer publishes under. It is not a company.
+
+"We" and "us" mean the developer and everyone who contributes to Athena. Each of them, as a person, has every protection in this agreement and can rely on it.
 
 "Athena" means the official Athena app for Windows and Android, its installer, downloads and updates, and the website athenaaegissystems.com.
 
-You accept this agreement when you press "I agree" in the app, or when you download or use Athena after it was shown or linked to you. If you do not agree, do not use Athena, and uninstall her.
+You accept this agreement when you tick the box beside the download on the website, when you press "I agree" in the app, or when you download or use Athena after it was shown or linked to you. If you do not agree, do not use Athena, and uninstall her.
 
 ## 2. Who may use Athena
 
@@ -87,7 +89,7 @@ Athena's own code is open source under the Apache License 2.0. This agreement is
 
 ## 13. No warranty
 
-**ATHENA IS FREE AND IS PROVIDED "AS IS" AND "AS AVAILABLE", WITH ALL FAULTS. AS FAR AS THE LAW ALLOWS, WE GIVE NO WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, SAFETY OR QUIET ENJOYMENT. WE DO NOT PROMISE THAT ATHENA, ANY AI MODEL OR ANY ANSWER IS CORRECT, SAFE, SECURE, LAWFUL, COMPLETE OR FREE OF ERRORS OR INTERRUPTIONS. YOU USE HER AT YOUR OWN RISK.**
+**ATHENA IS FREE, OPEN SOURCE SOFTWARE BUILT WITH OPEN SOURCE TOOLS AND AI MODELS. SHE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITH ALL FAULTS. AS FAR AS THE LAW ALLOWS, WE GIVE NO WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, SAFETY OR QUIET ENJOYMENT. WE DO NOT PROMISE THAT ATHENA, ANY AI MODEL OR ANY ANSWER IS CORRECT, SAFE, SECURE, LAWFUL, COMPLETE OR FREE OF ERRORS OR INTERRUPTIONS. YOU USE HER AT YOUR OWN RISK.**
 
 ## 14. Limit of our liability
 
@@ -95,7 +97,7 @@ Athena's own code is open source under the Apache License 2.0. This agreement is
 
 **IF WE ARE LIABLE ANYWAY, ALL OF US TOGETHER OWE YOU NO MORE THAN THE LARGER OF WHAT YOU PAID US FOR ATHENA AND 50 US DOLLARS, FOR ALL CLAIMS TOGETHER.**
 
-**THESE LIMITS PROTECT THE OWNER AND PUBLISHER OF ATHENA PERSONALLY, AND EVERY CONTRIBUTOR. ATHENA IS FREE BECAUSE YOU ACCEPT THEM.**
+**THE DEVELOPER IS A PRIVATE PERSON WHO GIVES ATHENA AWAY. AS FAR AS THE LAW ALLOWS, YOU AGREE NOT TO HOLD THE DEVELOPER OR ANY CONTRIBUTOR PERSONALLY LIABLE, AND NOT TO CLAIM THEIR PERSONAL MONEY OR PROPERTY, FOR ANYTHING THESE LIMITS COVER. ATHENA IS OFFERED TO YOU FREE OF CHARGE ONLY BECAUSE YOU ACCEPT THIS.**
 
 ## 15. If your use brings a claim against us
 
@@ -109,7 +111,7 @@ Some places do not allow some of these limits. Nothing here takes away rights th
 
 Please write to us first at the address below and give us 30 days to sort it out with you.
 
-The laws of the United States and of the state where the publisher of Athena is based apply, apart from rules that would point to another law, and the courts there decide. If you are a consumer, you keep the protection of the law and the courts of the place where you live when that law says so.
+The laws of the United States and of the state where the developer lives apply, apart from rules that would point to another law, and the courts there decide. If you are a consumer, you keep the protection of the law and the courts of the place where you live when that law says so.
 
 ## 18. Changes and ending
 
