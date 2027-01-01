@@ -1,5 +1,5 @@
 /* TRANSLATE-1. Bar and buttons are pulse.css. */
-.translate {background:radial-gradient(ellipse 46% 60% at 50% 46%,#10334d,#071321 64%,#040a14)}
+.translate {background:radial-gradient(ellipse 46% 60% at 50% 46%,#10254d,#071321 64%,#040a14)}
 .translate h2:focus {outline:none}
 .translate [hidden] {display:none!important}
 .translate button:disabled {opacity:.45}
@@ -52,8 +52,8 @@ dialog.translate button.translate-idea:hover {color:var(--a-ink);background:var(
 :root[data-motion=running] .translate-soon:not(.translate-lost)::after {animation:translate-wait 1.2s steps(4,jump-none) infinite}
 @keyframes translate-wait {from {clip-path:inset(0 100% 0 0)}to {clip-path:inset(0)}}
 :root[data-contrast=more] .translate :is(.translate-log li,.translate-start) {border-color:#fff}
-.translate [contenteditable]:hover {outline:1px dashed #62e5ff90;outline-offset:3px;border-radius:3px}
-.translate [contenteditable]:focus {outline:2px solid #62e5ff;outline-offset:3px;border-radius:3px;background:#62e5ff14}
+.translate [contenteditable]:hover {outline:1px dashed #9cc8ff90;outline-offset:3px;border-radius:3px}
+.translate [contenteditable]:focus {outline:2px solid #8fe0ff;outline-offset:3px;border-radius:3px;background:#9cc8ff14}
 dialog.pulse.translate .translate-log li button {width:var(--a-tap);min-width:0;min-height:var(--a-tap);padding:0;border:1px solid transparent;border-radius:50%;background:none;display:grid;place-items:center}
 dialog.pulse.translate .translate-log li button.translate-play {border-color:#e9bd6280;background:#050b1866}
 dialog.pulse.translate .translate-log li button:hover {background:var(--a-raised)}
@@ -73,7 +73,7 @@ dialog.translate .translate-go::before {width:calc(10*var(--a-px));height:calc(1
 dialog.translate .translate-status button {min-height:calc(30*var(--a-px));padding:0 calc(14*var(--a-px));font-size:var(--a-type-small)}
 .translate-controls .pulse-tools {flex-wrap:wrap;justify-content:center}
 .translate .translate-start {min-width:calc(210*var(--a-px));min-height:calc(50*var(--a-px))}
-.translate[data-on] .translate-start {background:#0e2438;color:#fff;border-color:#7df0a8}
+.translate[data-on] .translate-start {background:#14306a;color:#fff;border-color:#7df0a8}
 .translate[data-on] .translate-start::before {content:"";display:inline-block;width:calc(11*var(--a-px));height:calc(11*var(--a-px));margin-right:calc(10*var(--a-px));border-radius:50%;background:#7df0a8;box-shadow:0 0 calc(10*var(--a-px)) #7df0a8}
 .translate-hint {position:absolute;left:50%;top:calc(50dvh + (var(--head) - var(--foot))/2 + 100*var(--a-px));transform:translateX(-50%);width:calc(132*var(--a-px));margin:0;text-align:center;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
 .translate[data-said] .translate-hint,.translate[data-on] .translate-hint {display:none}

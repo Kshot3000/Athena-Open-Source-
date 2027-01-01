@@ -63,9 +63,7 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
 .ns-road img {position:absolute;width:calc(64*var(--a-px));height:calc(64*var(--a-px));bottom:calc(-10*var(--a-px));left:calc(var(--done)*(100% - 64*var(--a-px)));transition:left .25s linear}
 .ns-way[data-way=in] .ns-road {transform:scaleX(-1)}
 .ns-way[data-way=in] .ns-road img {transform:scaleX(-1)}
-.ns-way progress {appearance:none;width:100%;min-width:0;height:calc(8*var(--a-px));border:0;border-radius:var(--a-pill);overflow:hidden;background:#9cc8ff30}
-.ns-way progress::-webkit-progress-bar {background:none}
-.ns-way progress::-webkit-progress-value {border-radius:var(--a-pill);background:linear-gradient(90deg,#4fa8ff,#c8efff);transition:inline-size .25s linear}
+.ns-way progress {width:100%;min-width:0}
 /* Nothing known yet: light on its way, no part filled. */
 .ns-way progress:indeterminate {background:repeating-linear-gradient(90deg,var(--a-light) 0 6%,#0000 6% 20%)}
 @keyframes ns-wait {to {background-position:calc(280*var(--a-px)*.2) 0}}

@@ -39,15 +39,13 @@ dialog.pulse.pra .pra-new button {min-height:calc(52*var(--a-px));padding:0 calc
 .pra-sets h4 {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 calc(10*var(--a-px));font:500 calc(21*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
 .pra-sets h4 output {font:600 var(--a-type-lead)/1.2 var(--a-face);font-variant-numeric:tabular-nums;color:var(--a-gold);white-space:nowrap}
 dialog.pulse.pra .pra-sets .pra-row button {flex:1 1 auto;padding:0 calc(12*var(--a-px))}
-.pra input[type=range] {appearance:none;-webkit-appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer;--rail:linear-gradient(90deg,var(--a-light) var(--full,0%),#ffffff38 var(--full,0%))}
-.pra input[type=range]::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
-.pra input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:calc(-8.5*var(--a-px));border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
+.pra input[type=range] {width:100%;height:var(--a-tap);margin:0}
 dialog.pulse.pra .pra-key button {padding:0 calc(12*var(--a-px))}
 .pra-key {display:grid;grid-template-columns:auto minmax(min-content,1fr) auto;align-items:center;gap:calc(8*var(--a-px));min-height:var(--a-tap)}
 .pra-key output {text-align:center;color:var(--a-gold);font-size:var(--a-type);font-weight:600;line-height:1.25}
 .pra-how {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;min-height:var(--a-tap);display:grid;align-content:center}
 .pra-climb {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type);cursor:pointer}
-.pra-climb input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;accent-color:var(--a-gold)}
+.pra-climb input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0}
 .pra-acts {display:grid;grid-template-columns:1fr minmax(0,calc(280*var(--a-px))) 1fr;align-items:center;gap:calc(12*var(--a-px))}
 .pra-acts>:first-child {justify-self:end}
 .pra-acts>:last-child {justify-self:start}

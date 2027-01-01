@@ -83,7 +83,7 @@ dialog.pulse.crossword .cw-line {width:100%;min-height:calc(38*var(--a-px));disp
 .cw-line b {color:var(--a-light);font-weight:600}
 dialog.pulse.crossword .cw-line:hover {background:var(--a-glass)}
 dialog.pulse.crossword .cw-line[data-full] {color:var(--a-ink-3)}
-dialog.pulse.crossword .cw-line[aria-current] {border-color:var(--a-light);background:var(--a-raised);color:var(--a-ink)}
+dialog.pulse.crossword .cw-line[aria-current] {border-color:var(--a-light);background:var(--a-lit);color:var(--a-ink)}
 .cw-tools {display:grid;grid-template-columns:repeat(2,1fr);gap:calc(8*var(--a-px))}
 dialog.pulse.crossword .cw-tools button {padding:0 calc(6*var(--a-px))}
 /* The fifth button, on a PC, takes the row under the four. */

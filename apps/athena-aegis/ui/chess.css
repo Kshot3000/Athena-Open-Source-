@@ -10,15 +10,15 @@
 .chess-words img {width:calc(56*var(--a-px));height:calc(56*var(--a-px));flex:none;border-radius:50%}
 .chess .chess-words p {margin:0;line-height:1.4}
 .chess-facts {list-style:none;padding:0;display:grid;gap:4px;font-size:var(--a-type-small);color:#b9d0de}
-.chess .chess-moves {padding:0;list-style:none;counter-reset:n;max-height:calc(220*var(--a-px));overflow:auto;font-size:var(--a-type-small);font-variant-numeric:tabular-nums;border-block:1px solid #62e5ff26}
+.chess .chess-moves {padding:0;list-style:none;counter-reset:n;max-height:calc(220*var(--a-px));overflow:auto;font-size:var(--a-type-small);font-variant-numeric:tabular-nums;border-block:1px solid #9cc8ff26}
 .chess-moves li {counter-increment:n;display:grid;grid-template-columns:calc(34*var(--a-px)) 1fr 1fr;padding:4px 0}
 .chess-moves li::before {content:counter(n) ".";color:#8fabbd}
 .chess-set {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px));font-size:var(--a-type-small)}
 .chess-set :is(label,.chess-pick) {display:grid;gap:5px}
-.chess-set select {min-height:calc(44*var(--a-px));padding:0 calc(10*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #62e5ff44;background:#0a1c2d;color:inherit;font:inherit;font-size:var(--a-type)}
+.chess-set select {min-height:calc(44*var(--a-px));padding:0 calc(10*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #9cc8ff44;background:var(--a-well);color:inherit;font:inherit;font-size:var(--a-type)}
 .chess-side {display:grid;grid-template-columns:1fr 1fr;gap:calc(6*var(--a-px))}
 .chess-moves:empty {display:none}
-.chess :is(.chess-side,.pulse-tools) button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
+.chess :is(.chess-side,.pulse-tools) button[aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit)}
 .chess .chess-side button {min-height:calc(44*var(--a-px));padding:4px}
 .chess button:disabled {opacity:.45;cursor:default}
 .chess-promote {position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(8*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px));max-width:calc(var(--view-w) - calc(32*var(--a-px)))}
@@ -53,7 +53,7 @@ dialog.pulse.chess .chess-modes button[aria-pressed=true] {background:var(--a-li
 .chess-moves>li>button {all:unset}
 dialog.pulse.chess .chess-moves button {all:unset;box-sizing:border-box;min-height:calc(26*var(--a-px));padding:0 calc(8*var(--a-px));margin-left:calc(-8*var(--a-px));border-radius:calc(7*var(--a-px));cursor:pointer;font-variant-numeric:tabular-nums;font-size:var(--a-type-small)}
 dialog.pulse.chess .chess-moves button:hover {background:var(--a-glass)}
-dialog.pulse.chess .chess-moves button[aria-current] {background:var(--a-raised);color:#fff}
+dialog.pulse.chess .chess-moves button[aria-current] {background:var(--a-lit);color:#fff}
 dialog.pulse.chess .chess-moves button:focus-visible {outline:2px solid var(--a-light)}
 .chess-moves i {font-style:normal;font-weight:700;margin-left:2px;color:#e2bf7c}
 .chess-moves [data-kind=big] i {color:#ff9a6e}

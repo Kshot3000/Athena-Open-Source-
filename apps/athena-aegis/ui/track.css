@@ -16,7 +16,7 @@ dialog.pulse.track button:is(.track-kind,.track-quiet):hover {background:#9cc8ff
 .track-sign {flex:none;width:calc(34*var(--a-px));height:calc(34*var(--a-px));object-fit:contain;pointer-events:none}
 .track-head .track-sign {width:calc(64*var(--a-px));height:calc(56*var(--a-px))}
 .track-kind small {font-size:var(--a-type-small);color:var(--a-ink-3)}
-dialog.pulse.track button.track-kind[aria-current] {background:var(--a-raised);font-weight:600}
+dialog.pulse.track button.track-kind[aria-current] {background:var(--a-lit);font-weight:600}
 
 .track-sheet {position:relative;min-height:0;max-height:100%;align-self:start;display:flex;flex-direction:column;padding:calc(18*var(--a-px)) calc(10*var(--a-px)) calc(12*var(--a-px)) calc(22*var(--a-px))}
 .track-head {display:flex;align-items:center;flex-wrap:wrap;gap:0 calc(12*var(--a-px));min-height:var(--a-tap);padding-right:calc(6*var(--a-px))}
