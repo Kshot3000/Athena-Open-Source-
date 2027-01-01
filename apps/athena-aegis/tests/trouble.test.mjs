@@ -49,3 +49,9 @@ test("no page shows an error as it came", () => {
   const app = read("../ui/app.js");
   assert.match(app, /const info = said => \{\s*const message = plainTrouble\(said\)/); assert.doesNotMatch(app, /info\(String\(error/);
 });
+
+test("she says it of herself when she is asked why she is silent", async () => {
+  const { saidByHer } = await import("../ui/trouble.mjs");
+  assert.equal(saidByHer("Her voice is not on this device, so she stays silent."), "My voice is not on this device, so I stay silent.");
+  assert.equal(saidByHer("Get her voice under Downloads."), "Get my voice under Downloads.");
+});

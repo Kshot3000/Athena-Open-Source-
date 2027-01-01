@@ -168,7 +168,7 @@ import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { olympusState } from "./olympus-state.mjs";
-import { plainTrouble } from "./trouble.mjs";
+import { plainTrouble, saidByHer } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
@@ -4694,7 +4694,7 @@ function toolsHere(){
 function handleOwnHowTo(how,content,t,options={}){
   let answer=how.answer,show=how.show;
   if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
-  if(how.id==="not-talking")answer=!voiceAvailable()?plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})).replace(/^Her voice/,"My voice").replace("her voice","my voice").replace(/\b[Ss]he stays/,"I stay")
+  if(how.id==="not-talking")answer=!voiceAvailable()?saidByHer(plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})))
     :state.voice.autoSpeak?platform==="android"?"My voice is on. Press the volume button on the side of your phone and turn up the sound for media.":"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
     :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
   // FIRST-STEPS-1: what this device really does.

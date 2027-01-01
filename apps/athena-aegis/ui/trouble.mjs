@@ -59,3 +59,6 @@ export function plainTrouble(trouble) {
   const said = (named + String(trouble?.message ?? trouble ?? "")).replace(/^(?:Error: )+/, "").trim();
   return PLAIN.find(([looks]) => looks.test(said))?.[1] ?? said.replace(/^[A-Z]\w+Error: /, "");
 }
+
+/** The same words as she says them herself: "Her voice is not here" becomes "My voice is not here". */
+export const saidByHer = text => text.replace(/\b([Hh])er voice/g, (_, first) => `${first === "H" ? "M" : "m"}y voice`).replace(/\b[Ss]he stays/g, "I stay");
