@@ -801,7 +801,7 @@ kind is not written out as well: the words get that room.
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
 things seen straight from the front (`release/abilities/pieces.py`, packed into
-`ui/assets/play`, all of them together under 520 KB):
+`ui/assets/play`, all of them together under 560 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -874,6 +874,13 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   forms in blue and gold, because they are seen as large as a fingertip. Tools without one show the thing of
   their card. A page takes one with `dressSign(element, name)` from `ui/signs.mjs` and sets only its size
   (34 to 60 px). The tabs on the left, buttons and signs inside sentences stay thin lines (`.oly-glyph`).
+
+- In Coding blocks the path is marble slabs with blue enamel in them, seen from above, the stars are gold, and
+  the end is a small temple front that lights up (PATH-3D-1, `slab`, `gate`, `spark`). What the blocks steer is
+  Athena's own orb; a gold pointer on the floor shows which way it looks.
+- Every button of the Room planner shows its thing (ROOM-3D-1, `release/abilities/furniture.py`, `ui/assets/furniture`),
+  made from the same parts as the room in 3D: change `partsIn` and draw it again. Inside the room by day the sun
+  comes through the widest window and lies on the floor, hills and sky stand outside, and corners are softer.
 
 ## The first minute (WELCOME-1)
 
