@@ -45,7 +45,7 @@ dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}
 /* NOTES-3D-1: her notes lie on a clipboard, the sheet under a gold clip. Rendered by release/abilities/pieces.py and scenes.py. */
 .meeting .meeting-paper {--board:calc(18*var(--a-px));overflow:visible;border:var(--board) solid #0000;border-radius:0;border-image:url("./assets/play/desk.webp") 34 fill/var(--board) stretch;background:none;box-shadow:none}
 .meeting .meeting-paper::after {content:"";position:absolute;z-index:2;top:calc(-30*var(--a-px));left:50%;translate:-50% 0;width:calc(226*var(--a-px));aspect-ratio:420/132;background:url("./assets/play/jaw.webp") center/100% 100% no-repeat;pointer-events:none}
-.meeting .meeting-notes {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;padding-top:calc(52*var(--a-px));border-radius:calc(3*var(--a-px));background:radial-gradient(ellipse 90% 80% at 42% 24%,#fffaf0,#f8eed8 62%,#ead9b8);color:var(--a-ink);scrollbar-color:#a98a55 #0000}
+.meeting .meeting-notes {--a-ink:#1d2740;--a-ink-2:#39435c;--a-ink-3:#566079;--a-light:#1a4fa3;padding-top:calc(52*var(--a-px));border-radius:calc(3*var(--a-px));background:radial-gradient(ellipse 90% 80% at 42% 24%,#fffaf0,#f8eed8 62%,#ead9b8);color:var(--a-ink)}
 .meeting .meeting-notes h3 {color:#6a3d0c}
 .meeting-notes :is(.meeting-summary,[data-kind=decision] li>div) {color:var(--a-ink)}
 .meeting-notes :is(.meeting-date,.meeting-none,li small) {color:var(--a-ink-3)}
