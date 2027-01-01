@@ -151,6 +151,7 @@ export function dayWords(when, now) {
   const back = daysAgo(when, now), d = new Date(when);
   return back <= 0 ? "today" : back === 1 ? "yesterday" : back < 7 ? `on ${WEEKDAY[d.getDay()]}` : `on ${dateWords(when)}${d.getFullYear() === now.getFullYear() ? "" : `, ${d.getFullYear()}`}`;
 }
+export const listed = list => andList(list);
 const andList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")}${list.length > 2 ? "," : ""} and ${list.at(-1)}`;
 
 // ---- what money went to ----
@@ -166,7 +167,7 @@ const SORTS = [
 export function sortOf(text) { const said = String(text ?? "").toLowerCase(); return SORTS.find(([, , words]) => words.test(said))?.[0] ?? (said && isGrocery(said) ? "Food" : "Other"); }
 const stem = word => word.toLowerCase().replace(/(?:ies)$/, "y").replace(/(?<=[^s]{2})(?:s|'s)$/, "");
 const wordsIn = text => (String(text ?? "").toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []).map(stem);
-const says = (text, what) => { const have = new Set(wordsIn(text)); return wordsIn(what).every(word => have.has(word)); };
+export const says = (text, what) => { const have = new Set(wordsIn(text)); return wordsIn(what).every(word => have.has(word)); };
 // Eating out and what is carried home are both food, and people set a budget for each.
 const EATING_OUT = /\b(?:lunch|dinner|breakfast|brunch|supper|restaurants?|take ?out|takeaway|eating out|dining|coffee|cafe|starbucks|pizza|burgers?|tacos?|sushi|drinks|pub|doordash|uber eats|grubhub|mcdonald'?s|meals?|snacks?)\b|\b(?:the|a) bar\b|^bar$/, FROM_A_SHOP = /\b(?:grocer\w*|supermarket|food shop\w*)\b/;
 const PURPOSES = [
@@ -176,7 +177,7 @@ const PURPOSES = [
 const purpose = what => PURPOSES.find(([, asks]) => asks.test(what.toLowerCase().trim()));
 /** The same for "grocery" and "Groceries", so there is one budget for them. */
 function purposeOf(what) { return purpose(what)?.[0] ?? wordsIn(what).join(" "); }
-const isFor = (item, what) => { const own = purpose(what); if (own) return own[2](item.text.toLowerCase()); const sort = SORTS.find(([, asks]) => asks.test(what.toLowerCase())); return says(item.text, what) || !!sort && sortOf(item.text) === sort[0]; };
+export const isFor = (item, what) => { const own = purpose(what); if (own) return own[2](item.text.toLowerCase()); const sort = SORTS.find(([, asks]) => asks.test(what.toLowerCase())); return says(item.text, what) || !!sort && sortOf(item.text) === sort[0]; };
 /** [["Food", 34.5], ...], largest first, for one currency. */
 export function bySort(rows) { const sums = new Map(); for (const row of rows) { const sort = sortOf(row.text); sums.set(sort, cents((sums.get(sort) ?? 0) + row.value)); } return [...sums].sort((a, b) => b[1] - a[1]); }
 /** "$34.50 and €12": two currencies are never added up. */
@@ -187,7 +188,7 @@ export function waterTotal(rows) {
   const ml = rows.reduce((all, r) => all + toMl(r), 0); return units.has("ml") || units.has("liter") ? `about ${number(ml / 1000)} liters` : `about ${Math.round(ml / 29.5735)} ounces`;
 }
 export function moveTotal(rows) { const sums = new Map(); for (const row of rows) { const of = row.unit === "reps" ? row.text : row.unit; sums.set(of, (sums.get(of) ?? 0) + row.value); } return andList([...sums].map(([unit, value]) => amount({ kind: "exercise", ...(COUNTS.has(unit) ? { unit: "reps", text: unit } : { unit }), value: Math.round(value * 100) / 100 }))); }
-const inUnit = (item, unit) => item.unit === unit ? item.value : unit === "kg" ? item.value * .45359237 : item.value / .45359237;
+export const inUnit = (item, unit) => item.unit === unit ? item.value : unit === "kg" ? item.value * .45359237 : item.value / .45359237;
 const perSugar = (item, unit) => item.unit === unit ? item.value : unit === "mg/dL" ? item.value * 18.018 : item.value / 18.018;
 const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
 /** A weight, a sugar or a pressure over several entries, in the unit of the newest. */

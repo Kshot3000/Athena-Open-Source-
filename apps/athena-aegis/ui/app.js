@@ -5855,8 +5855,8 @@ $("nav-scan").addEventListener("click",()=>{closeMenu();scanView.open();});
 const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
 function handleTrackRequest(request,content,t,options={}){
   // "How much did we spend", with a receipt beside the Ask bar, is about the receipt.
-  if(["ask","left","compare","usual","biggest","top"].includes(request.do)&&(t.document||t.photo&&!t.photo.message))return false;
-  const now=new Date(),got=answerTrack(request,track,{now,screen:screenInput,lately:trackLately()});
+  if(["ask","left","compare","usual","biggest","top","told"].includes(request.do)&&(t.document||t.photo&&!t.photo.message))return false;
+  const now=new Date(),got=request.do==="told"?request.told:answerTrack(request,track,{now,screen:screenInput,lately:trackLately()});
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
@@ -5871,6 +5871,8 @@ function handleTrackRequest(request,content,t,options={}){
   if(got.open)trackView.open(got.open);
   return true;
 }
+/** COUNT-UP-1: what takes more than one step to count up, such as "gas and coffee since Christmas". */
+const figuresTold=said=>{const told=answers.here?.logFigures(said,track,new Date(),{lately:trackLately()});return told?{do:"told",told}:null;};
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
 const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
@@ -6787,7 +6789,13 @@ async function sendMessage(options={}){
   // "Show my invoices" on a PC is a file to find, until one was made here.
   // INVOICE-TALK-1: "he paid" and "add 8% tax" are about the one she spoke of last, or the one on the open page.
   const invoiceLast=invoiceLately.get(current()?.messages.at(-1)),invoiceHere={here:invoices.begun||platform==="android",book:invoices,lately:invoiceView.isOpen||invoiceLast!==undefined,about:invoiceView.isOpen?invoices.now?.id:invoiceLast};
-  const invoiceWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseInvoiceRequest(content,invoiceHere)??parseInvoiceRequest(said,invoiceHere):null;
+  // COUNT-UP-2: what takes counting up over bills, invoices, the calendar or a list, before those tools are asked.
+  const counted=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:(from,to)=>book.events(from,to),lists,listLast:listLately(),fresh:!current()?.messages.length,locale:LOCALE,raw:content}):null;
+  if(counted?.say)said=counted.say;
+  if(counted?.text){const ct=current();if(ct){
+    answerLocally(ct,content,counted.text,counted.source,options);const told=ct.messages.at(-1);
+    if(counted.source==="invoice")invoiceLately.set(told,counted.about??"");if(counted.event?.source==="own"&&!counted.event.every)calendarAbout.set(told,counted.event.id);if(counted.list)told.list=counted.list;return;}}
+  const invoiceWish=counted?.invoice??(!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseInvoiceRequest(content,invoiceHere)??parseInvoiceRequest(said,invoiceHere):null);
   if(invoiceWish){const it=current();if(it){
     const told=answerInvoice(invoiceWish,invoices,{locale:LOCALE,words:inLanguage,listed:listedNames,fromName:ownerNameFromNotes(state.memory)??""});
     answerLocally(it,content,told.text,"invoice",options);invoiceLately.set(it.messages.at(-1),told.about??"");
@@ -7029,7 +7037,7 @@ async function sendMessage(options={}){
   }
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
-  const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
+  const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?figuresTold(said)??parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
   // "What do I have to do next", in the middle of a recipe or a repair she explains, is about that.
   const outOfTheBlue=ask=>ask?.any&&current()?.messages.at(-1)?.role==="assistant"&&!current().messages.at(-1).source?null:ask;

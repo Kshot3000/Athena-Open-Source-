@@ -41,6 +41,8 @@ After an answer about a list, the next sentence can be short.
 
 These sentences are in English for now. The screen is in every language of the menus.
 
+"How many eggs do I need", "am I done packing", "how many things do I have left to buy" and "what percent of my packing list is done" are counted from the list (COUNT-UP-2, `ui/kept-figures.mjs`). "Make a packing list with socks, passport and charger" makes the list with those three on it.
+
 ## On the screen
 
 Press a star to cross something off, press the words to change them, and press × to take it off. **Undo** takes the last change back, in the chat too. The shopping list is in the order of the shop: fruit and vegetables first, then bread, and so on. On the right, the same stars hang as a constellation that turns gold as things get done.
