@@ -98,6 +98,7 @@ import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, p
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountFirstRun, readPc } from "./first-run.mjs";
+import { createFirstScene } from "./first-scene.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
@@ -8265,6 +8266,7 @@ if(packApi.available){
     firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packDesk.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
       draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();},tour:()=>tour.start()});
+    createFirstScene($("first-run"),$("olympus"),$("oly-touch"));
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
