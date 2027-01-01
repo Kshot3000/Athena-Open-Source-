@@ -45,6 +45,8 @@ export function parseResumeRequest(content, { here = false } = {}) {
   const rest = made.groups.rest ?? ""; if (!rest || FOR.test(rest) || FILE.test(rest)) return {};
   // "Make a resume for John Smith": the page opens with that name on it.
   const whose = /^ for (\p{L}[\p{L}'.-]*(?: \p{L}[\p{L}'.-]*){1,3})$/iu.exec(rest)?.[1]; if (whose && isFirstName(whose.split(" ")[0])) return { facts: `my name is ${/\p{Lu}/u.test(whose) ? whose : whose.replace(/(?<![\p{L}'])\p{L}/gu, one => one.toUpperCase())}` };
+  // "For Maria Lopez, nurse": the name and the job.
+  const both = /^ for (\p{Lu}[\p{L}'.-]*(?: \p{Lu}[\p{L}'.-]*){1,2}), (?:an? |the )?(\p{L}[\p{L} ]{2,30})$/u.exec(rest); if (both && isFirstName(both[1].split(" ")[0])) return { title: capital(both[2]), facts: `my name is ${both[1]}` };
   const title = AS.exec(rest)?.groups.title;
   // With more than that to say, her model writes one from it in the chat.
   return title && !MORE.test(title) && title.split(" ").length < 4 ? { title: capital(title) } : null;

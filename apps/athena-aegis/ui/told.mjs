@@ -250,17 +250,19 @@ const TITLES = /\b(Dr|Mrs?|Ms|St|Prof|Jr|Sr|No|Apt)\.(?= )/g;
 const WHAT = new RegExp(String.raw`^(?:${KNOW})?(?:what|who)(?:'s|s| is| are| was)? (?:(my|our|the) )?(.{3,60}?)(?: is| are)?$`, "i"), WEAR = /^what (?:size (\w+)|(\w+) size) does ([\p{L}'-]+(?: [\p{L}'-]+)?) (?:wear|take|have|need)$/iu;
 /** The thing asked for when it is the owner's own, or one only somebody who was told can know. Else "". */
 function factAsked(ask) {
+  // "What was that paint color", "what's the paint color for the hall": under the very words it was told.
+  const was = /^what (?:was|is) (?:that|the) (\p{L}[\p{L} ]{4,50}?)(?: again)?$/iu.exec(ask); if (was && (/^what was|\bfor (?:the|my|our)\b/i.test(ask)) && stems(was[1]).length > 1 && !/\b(?:name|birthday|age|plans?|weather|schedule|calendar|day|time|date|news|next|score|price)\b/i.test(was[1])) return was[1];
   const size = WEAR.exec(ask); if (size) return `${size[3]}'s ${size[1] ?? size[2]} size`;
   const m = WHAT.exec(ask), name = m?.[2] ?? "";
   return !name || /\b(?:name|birthday|age|plan|plans|weather|schedule|calendar|day|time|date|news|next)\b/i.test(name) || !/^(?:my|our)$/i.test(m[1] ?? "") && !/\b(?:pass ?(?:word|code)|code|combination|combo|pin|plate|(?:account|member(?:ship)?|serial|model|phone|policy|room|locker) (?:number|no)|wi-?fi|(?:shoe|ring|shirt|dress|pants|filter|tire) size)\b/i.test(name) ? "" : name;
 }
 /** "The plumber is Mike 555-0188", "what's the plumber's number". */
-const OF_ONE = /^what(?:'s|s| is| was) (?:the |my |our )?([\p{L}][\p{L} ]{1,30}?)'s (?:(?:phone |cell |telephone )?(number)|(name)|(email)(?: address)?)$/iu;
+const OF_ONE = /^what(?:'s|s| is| was) (?:the |my |our )?([\p{L}][\p{L}. ]{1,30}?)'s (?:(?:phone |cell |telephone )?(number)|(name)|(email)(?: address)?)$/iu;
 function personReply(ask, facts, now) {
   const m = OF_ONE.exec(ask), asked = m && stems(m[1]); if (!asked?.length) return null;
   for (const fact of facts) {
     const said = trim(plain(fact.text)), own = m[3] ? null : new RegExp(`^(?:the |my |our )?${m[1].replace(/[^\p{L} ]/gu, "")}'s (?:(?:phone|cell|telephone) )?(?:${m[2] ? "number" : "email(?: address)?"}) is (?:now )?(.{3,60}?)$`, "iu").exec(said), got = own ? null : FACT.exec(said);
-    const value = own ? own[1] : got && same(stems(got[1]), asked) ? got[2] : ""; if (!value || /\?\s*$/.test(fact.text)) continue;
+    const value = own ? own[1] : got && same(stems(got[1]), asked) ? got[2] : m[2] && said.length < 200 && covers(stems(said), asked) && /\b(?:number|phone|cell|call)\b/i.test(said) && (said.match(/\d[\d\s().-]{5,}\d/g) ?? []).length === 1 ? said : ""; if (!value || /\?\s*$/.test(fact.text)) continue;
     const held = m[2] ? /\+?\(?\d[\d\s().-]{5,}\d/.exec(value)?.[0] : m[4] ? /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.exec(value)?.[0] : /^\p{Lu}[\p{L}'-]+(?: \p{Lu}[\p{L}'-]+){0,2}/u.exec(value)?.[0]; if (!held) continue;
     return { answer: `${capital(held)}. You told me that ${saidOn(fact.ts, now)}.`, from: fact.text };
   }

@@ -191,7 +191,11 @@ export function createPosterView(root, host) {
     // Said before a design was chosen: it waits for that.
     if (!poster && wish.palette) { wanted = wish.palette; await api.open(); return "It will be in that color. Choose a design."; }
     if (!poster) return null; const at = role => poster.things.find(thing => thing.role === role && "text" in thing); let told = "", do_ = null;
-    if (wish.set) {
+    if (wish.says) {
+      // "2 dollars" on "Cookies 1 dollar" changes the price alone.
+      const title = at("title"), money = /^[$€£]?\d+(?:[.,]\d+)?(?: (\p{L}{3,}?)s?)?$/iu.exec(wish.says), part = money && title && (money[1] ? new RegExp(`\\d+(?:[.,]\\d+)? ${money[1]}s?(?!\\p{L})`, "iu") : /[$€£]?\d+(?:[.,]\d+)?/).exec(title.text); if (!title) return "";
+      const text = part && part[0].length < title.text.trim().length ? title.text.replace(part[0], () => wish.says) : wish.says; do_ = () => { title.text = text; settle(title); }; told = `It says now: ${text}.`;
+    } else if (wish.set) {
       const { more, ...said } = wish.set; if (wish.part) said.when = whenWith(at("when")?.text, said.when, wish.part); const fit = fitting(poster.design, said); if (more) fit.details = [fit.details ?? (writtenOn(poster).details || ""), more].filter(Boolean).join("\n"); if (!Object.keys(fit).every(at)) return "This design has no place for that. Press “Words” on the page to add it.";
       if (Object.hasOwn(fit, "details") && !Object.hasOwn(said, "details") && !more) fit.details = [writtenOn(poster).details, fit.details].filter(Boolean).join("\n");
       do_ = () => { for (const [role, text] of Object.entries(fit)) { const thing = at(role); thing.text = text; settle(thing); } }; told = `It says now: ${Object.values(fit).join(", ").replace(/\n/g, ", ")}.`;

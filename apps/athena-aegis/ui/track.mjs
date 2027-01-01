@@ -342,6 +342,7 @@ function look(request, book, now) {
     const far = unit => ({ mi: 1609, mile: 1609, miles: 1609, km: 1000, kilometers: 1000, m: 1, meters: 1, yd: .9144, yards: .9144 })[String(unit).toLowerCase()] ?? 0, told = rows.filter(row => far(row.unit)), all = told.length ? told : rows.filter(row => row.unit === end.unit), best = all.reduce((a, b) => b.value * (far(b.unit) || 1) >= a.value * (far(a.unit) || 1) ? b : a);
     return { reply: `The longest${where} was ${line(best)}, ${dayWords(best.at, now)}.` };
   }
+  if (kind === "exercise" && request.did) return { reply: `Yes: ${moveTotal(rows)}${what ? ` (${what})` : ""}${where}.` };
   if (kind === "exercise" && request.times) return { reply: `${capital(rows.length === 1 ? "once" : rows.length === 2 ? "twice" : `${rows.length} times`)}${where || ` since ${dateWords(rows[0].at)}`}: ${moveTotal(rows)}${what ? ` (${what})` : ""}.` };
   if (kind === "exercise") return { reply: `${capital(moveTotal(rows))}${what && what !== "steps" && !COUNTS.has(what) ? ` (${what})` : ""}${period ? where : ` since ${dateWords(rows[0].at)}`}${rows.length > 1 ? `, ${rows.length} times` : ""}.` };
   if (kind === "sleep") { const sum = rows.reduce((a, r) => a + r.value, 0); return { reply: days === 1 ? `${capital(hours(sum))} of sleep, ${period ? period.words : dayWords(end.at, now)}.` : `${capital(hours(sum / days))} of sleep a night${where}, over the ${days} nights you told me about.` }; }

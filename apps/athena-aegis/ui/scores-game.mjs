@@ -50,6 +50,8 @@ export function createScores({ storage = null, now = Date.now } = {}) {
     get step() { return Math.max(1, step.count); },
     /** The game is on the table now, not one of last month. */
     get fresh() { return !!game && now() - game.at < FRESH; },
+    /** "Continue our game", the day after: it is on the table again. */
+    goOn() { if (!game || game.done) return false; keep(); return true; },
     get canUndo() { return !!(game?.marks.length || before || mended); },
     total, best,
     /** Places as they are read out: the winner first. */

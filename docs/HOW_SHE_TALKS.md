@@ -330,6 +330,19 @@ worked out of the calendar's own answers. What her model said is never written
 down as a note this way, only what the app worked out. New words for an old
 thing go there, with a near miss in `tests/come-back.test.mjs`.
 
+MADE-BEFORE-1 (`ui/made-before.mjs`) is for the next day, in a new chat: "open
+the flyer I made yesterday", "show me the poem about Milo", "what was that sum",
+"what did I make this week", "where did we leave off", "who's winning". What has
+a page of its own (a table in the file, `THINGS`) is opened as it was left, and
+her answer names it. What stands only in a chat (`SPOKEN`) is told again with the
+day and the question it belongs to. A private line is never told again this way,
+and a name she does not have goes on to the other tools. A question with "the"
+and no day is answered only when something is found, so "open the poster about
+Italy" is not claimed. Words that could be about the world ("who won the war",
+"the Lakers score") stay out. A new page needs one row in `THINGS`. The tests are
+`tests/made-before.test.mjs` and, in the page on two days,
+`tests/next-day-browser.mjs`.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
