@@ -570,7 +570,7 @@ ownhowto | how do i download another ai model
 setting | turn off notifications
 chat | who made the Mona Lisa
 chat | which version of Windows should I buy
-chat | think of a name for my dog
+quick | think of a name for my dog
 chat | what is a workshop
 chat | how do backups work
 wiki | open Wikipedia
