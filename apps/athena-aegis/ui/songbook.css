@@ -10,32 +10,45 @@ dialog.pulse.songbook .pulse-bar {grid-area:bar;position:relative;inset:auto}
 .sb-kinds,.sb-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 dialog.pulse.songbook :is(.sb-kinds,.sb-chips) button {padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);font-size:var(--a-type-small);white-space:nowrap}
 .sb-list {position:relative;overflow:auto;overscroll-behavior:contain;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
-dialog.pulse.songbook .sb-list button {display:block;width:100%;padding:calc(9*var(--a-px)) calc(16*var(--a-px));border:0;border-radius:0;background:none;text-align:left;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
+dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;padding:calc(9*var(--a-px)) calc(16*var(--a-px));border:0;border-radius:0;background:none;text-align:left;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
+/* A small sheet before each name: five lines, a few notes. */
+.sb-list button::before {content:"";flex:none;width:calc(22*var(--a-px));height:calc(28*var(--a-px));border-radius:calc(2*var(--a-px));background:
+ radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 24% 28%/5px 4px no-repeat,radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 62% 17%/5px 4px no-repeat,
+ radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 36% 72%/5px 4px no-repeat,radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 78% 82%/5px 4px no-repeat,
+ repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 20%/78% 10px no-repeat,repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 82%/78% 10px no-repeat,linear-gradient(150deg,#fff8e6,#dccba3)}
+.sb-list button[aria-current]::before {outline:2px solid var(--a-gold);outline-offset:1px}
 dialog.pulse.songbook .sb-list button:hover {background:var(--a-card)}
 dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-raised);color:var(--a-gold)}
 .sb-list ul {list-style:none;padding:0}
 .sb-none {padding:calc(16*var(--a-px));color:var(--a-ink-2)}
 .sb-sheet {grid-area:sheet;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:calc(12*var(--a-px));min-height:0;min-width:0}
-.sb-head {display:grid;gap:calc(4*var(--a-px));text-align:center;justify-items:center}
-.sb-head h3 {font:500 calc(30*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
-.sb-head p {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;max-width:62em;text-wrap:balance}
+.sb-head {grid-area:1/1;display:grid;gap:calc(4*var(--a-px));margin:calc(36*var(--a-px)) calc(40*var(--a-px)) 0;text-align:center;justify-items:center}
+.sb-head h3 {font:600 calc(30*var(--a-px))/1.2 var(--a-face-title);color:#3a2110;text-wrap:balance}
+.sb-head p {color:#634d30;font-size:var(--a-type-small);line-height:1.4;max-width:62em;text-wrap:balance}
 dialog.pulse.songbook .sb-back {display:none}
-.sb-scroll {position:relative;overflow:auto;overscroll-behavior:contain;color:var(--a-ink);scrollbar-gutter:stable;-webkit-mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent)}
+.sb-scroll {grid-area:2/1;position:relative;margin:0 calc(34*var(--a-px)) calc(var(--lip)*.72);overflow:auto;overscroll-behavior:contain;color:#24160b;scrollbar-color:#a88f62 #0000;scrollbar-gutter:stable;-webkit-mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent)}
 .sb-notes {width:max-content;max-width:100%;margin:0 auto;overflow:hidden!important}
 .sb-notes svg {display:block}
 .sb-notes text {user-select:none}
 .sb-notes :is(.abcjs-staff,.abcjs-ledger) {opacity:.55}
-.sb-notes .abcjs-chord {fill:var(--a-light);font-weight:600}
+.sb-notes .abcjs-chord {fill:#184a9e;font-weight:600}
 .sb-notes .abcjs-note {cursor:pointer}
-.sb-notes .abcjs-lyric {fill:var(--a-ink-2);font-weight:400}
+.sb-notes .abcjs-lyric {fill:#4a3722;font-weight:400}
 .sb-notes[data-names=true] .abcjs-lyric {translate:0 8px}
-.sb-notes .sb-letter {font:600 12px var(--a-face);fill:var(--a-light);text-anchor:middle;stroke:none}
-/* What sounds now. */
-.sb-notes .sb-now,.sb-notes .sb-now :is(path,text) {fill:var(--a-gold)}
-.sb-notes .sb-now {filter:drop-shadow(0 0 5px var(--a-gold))}
+.sb-notes .sb-letter {font:600 12px var(--a-face);fill:#184a9e;text-anchor:middle;stroke:none}
+/* What sounds now: ink on paper turns red and the lamp falls on it. */
+.sb-notes .sb-now,.sb-notes .sb-now :is(path,text) {fill:#b52a00}
+.sb-notes .sb-now {filter:drop-shadow(0 0 4px #ff9d1c) drop-shadow(0 0 9px #ffc34d)}
+/* PAPER-3D-1: the notes are on paper, the paper stands on a music stand (release/abilities/pieces.py, `desk` and `lip`). The stand is behind, the lip in front of the sheet. */
+.sb-sheet {--rim:calc(18*var(--a-px));--lip:calc(40*var(--a-px));isolation:isolate}
+.sb-sheet::before,.sb-sheet::after {content:"";z-index:-1;grid-area:1/1/3/2;min-width:0}
+.sb-sheet::before {border:calc(30*var(--a-px)) solid #0000;border-image:url("./assets/play/desk.webp") 40 fill/calc(30*var(--a-px)) stretch}
+.sb-sheet::after {background:url("./assets/play/lip.webp") center bottom/100% var(--lip) no-repeat,
+ linear-gradient(#0000 calc(100% - 46px),#7a5a2e73) center var(--rim)/calc(100% - 2*var(--rim)) calc(100% - var(--rim) - var(--lip)*.66) no-repeat,
+ linear-gradient(90deg,#e2d2ae,#f3e8cf 4%,#f8f0de 30%,#f8f0de 70%,#f1e5ca 96%,#dccaa2) center var(--rim)/calc(100% - 2*var(--rim)) calc(100% - var(--rim) - var(--lip)*.66) no-repeat}
 .sb-notes .sb-now .abcjs-lyric {font-weight:600}
 .sb-paper {position:absolute;left:-9999px;top:0;color:#111;background:#fff}
-.sb-tools {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(10*var(--a-px)) calc(18*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
+.sb-tools {grid-area:3/1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(10*var(--a-px)) calc(18*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
 dialog.pulse.songbook .sb-gold {min-width:calc(104*var(--a-px));padding:0 calc(20*var(--a-px))}
 .sb-steps {display:flex;gap:calc(18*var(--a-px))}
 .sb-step {display:flex;align-items:center;gap:calc(6*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
@@ -54,7 +67,13 @@ dialog.pulse.songbook .sb-tools>button:not(.sb-gold) {padding:0 calc(16*var(--a-
  .songbook[data-page=list] .sb-sheet,.songbook[data-page=sheet] .sb-side {display:none}
  .sb-kinds,.sb-chips {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--view-gap));padding-inline:var(--view-gap)}
  .sb-kinds>*,.sb-chips>* {flex:none}
- .sb-head {grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;column-gap:calc(12*var(--a-px));align-items:center}
+ /* The name and the way back stay above the stand, and the stand is as wide as the phone. */
+ .sb-sheet {--rim:calc(7*var(--a-px));--lip:calc(24*var(--a-px))}
+ .sb-sheet::before,.sb-sheet::after {grid-row:2/3}
+ .sb-sheet::before {border-width:calc(12*var(--a-px));border-image-width:calc(12*var(--a-px))}
+ .sb-sheet :is(h3,.sb-head p) {color:var(--a-ink)}
+ .sb-scroll {margin:calc(7*var(--a-px)) calc(12*var(--a-px)) calc(var(--lip)*.72)}
+ .sb-head {margin:0;grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;column-gap:calc(12*var(--a-px));align-items:center}
  .sb-head h3 {font-size:calc(21*var(--a-px))}
  .sb-head p {grid-column:1/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  dialog.pulse.songbook .sb-back {display:inline-flex;align-items:center;padding:0 calc(14*var(--a-px))}
