@@ -9,14 +9,16 @@
  * column, a sum. What needs writing ("make it shorter") is handed back as
  * `change`, for her model with the work in front of it. No DOM, no model.
  */
+import { kept } from "./kept-pattern.mjs";
+import { OTHER_TOOLS } from "./other-tools.mjs";
 import { isGrocery } from "./list-aisles.mjs";
 import { COMES_IN, LIMITS, cellNumber, sheetCells } from "./studio-source.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|then|cool|great|nice|thanks|perfect|also|and|oh|athena)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:tell|show) me |let's |i (?:want|need) (?:you )?to |i'd like (?:you )?to |please )*/i;
-const tidy = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(COURTESY, "").replace(/(?:[,\s]+(?:please|thanks|thank you|athena|for me|too|as well|also))*[.?!\s]*$/i, "").trim();
-const capital = text => text.charAt(0).toUpperCase() + text.slice(1), fold = text => String(text ?? "").toLowerCase().replace(/^(?:the|my|our|a|an|some) /, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
-const list = parts => parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-const figure = n => Number(n.toFixed(2)).toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const tidy = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(COURTESY, "").replace(/(?:[,\s]+(?:please|thanks|thank you|athena|for me|too|as well|also))*[.?!\s]*$/i, "").trim();
+export const capital = text => text.charAt(0).toUpperCase() + text.slice(1), fold = text => String(text ?? "").toLowerCase().replace(/^(?:the|my|our|a|an|some) /, "").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+export const list = parts => parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+export const figure = n => Number(n.toFixed(2)).toLocaleString("en-US", { maximumFractionDigits: 2 });
 const N = "[$€£]?(\\d[\\d,]*(?:\\.\\d+)?)(?: ?(?:dollars?|bucks|euros?|pounds?))?(?: (?:a|per|each) (?:month|week|year))?";
 const amount = text => String(Number(text.replace(/,/g, "")));
 /** What another tool keeps is no line of a sheet. */
@@ -25,7 +27,7 @@ const OTHERS = /^(?:remind|wake|call|text|email|message|play|open|start|write|no
 const IT = "(?:it|this|that|(?:the|this|that|my) (?:(?:spread)?sheet|table|budget|document|report|letter|deck|presentation|slides|slide ?show|whole thing))";
 
 /** The one row or column a name means: said exactly, else the only one that holds all its words. -1 when none, -2 when several. */
-function called(names, name) {
+export function called(names, name) {
   const said = fold(name), all = names.map(fold); if (!said) return -1;
   const exact = all.indexOf(said); if (exact >= 0) return exact;
   const stem = word => word.replace(/(?:ies|y)$/, "i").replace(/s$/, ""), want = said.split(" ").map(stem), hits = all.flatMap((each, at) => { const words = each.split(" ").map(stem); return want.every(word => words.includes(word)) || words.length === want.length - 1 && words[0] && words.every(word => want.includes(word)) ? [at] : []; });
@@ -33,15 +35,15 @@ function called(names, name) {
 }
 const isActual = name => /\b(?:actual(?:ly)?|spent|paid|real|really)\b/i.test(name), isPlanned = name => /\b(?:planned|plan|budget(?:ed)?|expected|estimate[ds]?)\b/i.test(name), isMoney = name => /\b(?:cost|amount|price|total|value|spent|paid|planned|budget(?:ed)?|actual|expected|fee|each)\b/i.test(name);
 /** The column a figure goes into. */
-function figures(sheet, spent) {
+export function figures(sheet, spent) {
   const worked = new Set((sheet.formulas ?? []).map(f => f.column)), head = sheet.rows[0], free = head.map((_, c) => c).filter(c => c && !worked.has(c)), holds = c => sheet.rows.slice(1).some(row => cellNumber(row[c]) !== null);
   return (spent ? free.find(c => isActual(head[c])) : undefined) ?? free.find(c => isPlanned(head[c])) ?? free.find(c => isMoney(head[c])) ?? free.find(holds) ?? (head.length === 2 ? 1 : -1);
 }
 const copy = sheet => ({ rows: sheet.rows.map(row => [...row]), formulas: (sheet.formulas ?? []).map(f => ({ ...f })) });
 /** "The total is 2,000 planned and 1,850 actual." */
-function totalSays(sheet) {
+export function totalSays(sheet) {
   const { head, cells, total } = sheetCells(sheet), filled = head.map((_, c) => cells.some(row => typeof row[c].value === "number")), sums = total ? total.flatMap((cell, c) => c && typeof cell.value === "number" && filled[c] ? [{ name: head[c], value: cell.value }] : []) : [];
-  if (!sums.length) return "There is nothing to add up yet, because no figures are filled in. Say one, such as “make the rent 1400”, or click a cell and type it.".replace("the rent", () => `${sheet.rows[1]?.[0] ? sheet.rows[1][0].toLowerCase() : "the rent"}`);
+  if (!sums.length) return "There is nothing to add up yet, because no figures are filled in. Say one, such as “make the rent 1400”, or click a cell and type it.".replace("the rent 1400", () => sheet.rows[1]?.[0] ? `${sheet.rows[1][0].toLowerCase()} ${/\b(?:rent|mortgage)\b/i.test(sheet.rows[1][0]) ? 1400 : 20}` : "the rent 1400");
   const words = sums.length === 1 ? figure(sums[0].value) : list(sums.map(each => `${figure(each.value)} under ${each.name}`)), empty = sums.length === 1 ? cells.filter(row => row.every((cell, c) => !c || typeof cell.value !== "number")).length : 0;
   // "What is left over is -60" is a riddle.
   if (total[0].value === "Left over" && sums.length === 1 && sums[0].value < 0) return `That is ${figure(-sums[0].value)} more than comes in.`;
@@ -49,15 +51,15 @@ function totalSays(sheet) {
 }
 /** "Pets", "pets 50", "Netflix at 15 dollars", "50 for pets" as {name, value}. */
 function line(part) {
-  const back = new RegExp(`^${N} (?:for|on|to) (.{2,40})$`, "i").exec(part), front = new RegExp(`^(.{2,40}?)(?: at| for|:| -| is| =|,)? ${N}$`, "i").exec(part), name = (back?.[2] ?? front?.[1] ?? part).replace(/^(?:(?:a|another|one more|new) (?:row|line)(?: for| called| named)? |a |an |the |my |our |for )+/i, "").replace(/ (?:to (?:it|this|that|the (?:sheet|table|spreadsheet|budget)))$/i, "").trim();
+  const back = kept(`^${N} (?:for|on|to) (.{2,40})$`, "i").exec(part), front = kept(`^(.{2,40}?)(?: at| for|:| -| is| =|,)? ${N}$`, "i").exec(part), name = (back?.[2] ?? front?.[1] ?? part).replace(/^(?:(?:a|another|one more|new) (?:row|line)(?: for| called| named)? |a |an |the |my |our |for )+/i, "").replace(/ (?:to (?:it|this|that|the (?:sheet|table|spreadsheet|budget)))$/i, "").trim();
   return !name || name.length > 40 || name.split(" ").length > 5 || /\d/.test(name) && !back && !front || /^(?:it|that|this|them|more|one|another|something|column|row)$/i.test(name) ? null : { name: capital(name), value: back ? amount(back[1]) : front ? amount(front[2]) : "" };
 }
 const parts = text => text.split(/\s*,\s*(?:and\s+)?(?!\d{3}\b)|\s+and\s+/i).filter(Boolean);
-const SET = [new RegExp(`^(?:make|set|change|put|update|turn) (.{2,40}?)(?: to| at| as| =|:)? ${N}$`, "i"), new RegExp(`^(.{2,40}?) (?:is|are|was|were|costs?|should be|will be|comes to|=|:) (?:about |only |now )?${N}$`, "i")];
-const PUT = [new RegExp(`^(?:put|write|enter|type|set) (?:in )?${N} (?:for|in|into|on|next to|beside|under|as) (.{2,40})$`, "i"), new RegExp(`^(?:i|we)(?:'ve| have)? (?:really |actually )?(?:spent|paid) ${N} (?:on|for) (.{2,40})$`, "i"), new RegExp(`^(?:i|we)(?:'ve| have)? (?:only )?(?:pay|spend) ${N} (?:on|for) (.{2,40})$`, "i")];
+const SET = [kept(`^(?:make|set|change|put|update|turn) (.{2,40}?)(?: to| at| as| =|:)? ${N}$`, "i"), kept(`^(.{2,40}?) (?:is|are|was|were|costs?|should be|will be|comes to|=|:) (?:about |only |now )?${N}$`, "i")];
+const PUT = [kept(`^(?:put|write|enter|type|set) (?:in )?${N} (?:for|in|into|on|next to|beside|under|as) (.{2,40})$`, "i"), kept(`^(?:i|we)(?:'ve| have)? (?:really |actually )?(?:spent|paid) ${N} (?:on|for) (.{2,40})$`, "i"), kept(`^(?:i|we)(?:'ve| have)? (?:only )?(?:pay|spend) ${N} (?:on|for) (.{2,40})$`, "i")];
 /** {name, value} for one figure that is given, else null. */
-function given(part) { for (const form of SET) { const m = form.exec(part); if (m) return { name: m[1], value: amount(m[2]) }; } for (const [at, form] of PUT.entries()) { const m = form.exec(part); if (m) return { name: m[2], value: amount(m[1]), spent: at === 1 }; } return null; }
-const more = new RegExp(`^(?:add|put) (?:another )?${N} (?:more )?(?:to|on|onto) (.{2,40})$|^(?:take|subtract|remove) ${N} (?:off|from|out of) (.{2,40})$`, "i");
+export function given(part) { for (const form of SET) { const m = form.exec(part); if (m) return { name: m[1], value: amount(m[2]) }; } for (const [at, form] of PUT.entries()) { const m = form.exec(part); if (m) return { name: m[2], value: amount(m[1]), spent: at === 1 }; } return null; }
+const more = kept(`^(?:add|put) (?:another )?${N} (?:more )?(?:to|on|onto) (.{2,40})$|^(?:take|subtract|remove) ${N} (?:off|from|out of) (.{2,40})$`, "i");
 
 /** The table as lines for a chart: "Rent 1200". */
 export function chartOf({ rows }) {
@@ -74,7 +76,7 @@ export const wantsChart = text => /^(?:make|draw|show|create|give|put|turn)(?: m
  */
 export function sheetNext(content, work) {
   const text = tidy(content), low = text.toLowerCase(), old = work?.sheet; if (!old || !text || text.length > 160) return null;
-  const head = old.rows[0], names = old.rows.slice(1).map(row => row[0]), sheet = copy(old), done = (answer, rest = {}) => ({ answer, sheet, ...rest }), is = form => new RegExp(`^(?:${form})$`, "i").test(text);
+  const head = old.rows[0], names = old.rows.slice(1).map(row => row[0]), sheet = copy(old), done = (answer, rest = {}) => ({ answer, sheet, ...rest }), is = form => kept(`^(?:${form})$`, "i").test(text);
   if (wantsChart(text)) { const chart = chartOf(old); return chart.split("\n").length > 1 ? { answer: "", chart } : { answer: "There are not enough numbers in the sheet for a chart yet." }; }
   // ---- questions ----
   const plan = head.findIndex(isPlanned), real = head.findIndex(isActual), sums = sheetCells(old).total;
@@ -131,7 +133,7 @@ export function sheetNext(content, work) {
   const step = more.exec(text), into = step && called(names, step[2] ?? step[4]);
   if (step && into >= 0) { const c = figures(old), was = c < 0 ? null : cellNumber(old.rows[into + 1][c]); if (c >= 0) { const now = (was ?? 0) + (step[1] ? 1 : -1) * Number(amount(step[1] ?? step[3])); sheet.rows[into + 1][c] = String(Number(now.toFixed(2))); return done(`${names[into]} is ${figure(now)} now.`); } }
   const said = [text, ...(/\band\b|,/.test(text) ? [null] : [])].flatMap(each => each === null ? [] : parts(each)), verb = /^(make|set|change|put) /i.exec(text)?.[0] ?? "";
-  const sets = said.map((part, i) => given(part) ?? (i ? given(verb + part) : null)), bare = !sets.every(Boolean) && said.map(part => { const m = new RegExp(`^(.{2,40}?),? ${N}$`, "i").exec(part); return m && called(names, m[1]) >= 0 ? { name: m[1], value: amount(m[2]) } : null; });
+  const sets = said.map((part, i) => given(part) ?? (i ? given(verb + part) : null)), bare = !sets.every(Boolean) && said.map(part => { const m = kept(`^(.{2,40}?),? ${N}$`, "i").exec(part); return m && called(names, m[1]) >= 0 ? { name: m[1], value: amount(m[2]) } : null; });
   const all = sets.every(Boolean) ? sets : bare && bare.every(Boolean) ? bare : null;
   if (all?.length) {
     const spent = all[0].spent, told = [], missing = [], under = new Set();
@@ -155,14 +157,13 @@ export function sheetNext(content, work) {
     }
   }
   // Anything else that is plainly about the sheet is for her model, with the sheet in front of it.
-  if (text.length > 5 && new RegExp(`^(?:make|change|turn|fill|update|give|add|remove|replace|round|split|convert|translate|redo|group|use)\\b.*\\b(?:it|this|(?:spread)?sheet|table|budget|columns?|rows?|cells?|prices|amounts|figures|numbers)\\b`, "i").test(text) && !/\b(?:slides?|picture|email|song|poem|list|calendar)\b/i.test(text)) return { change: text };
+  if (text.length > 5 && kept(`^(?:make|change|turn|fill|update|give|add|remove|replace|round|split|convert|translate|redo|group|use)\\b.*\\b(?:it|this|(?:spread)?sheet|table|budget|columns?|rows?|cells?|prices|amounts|figures|numbers)\\b`, "i").test(text) && !/\b(?:slides?|picture|email|song|poem|list|calendar)\b/i.test(text)) return { change: text };
   return null;
 }
 
 const WHICH = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
 const TONE = "(?:(?:a (?:bit|little|lot)|much|way|even|more|less|sound|look|slightly|very|really|not so|not as) )*(?:short(?:er)?|long(?:er)?|simpl(?:e|er)|easier|easier to read|clearer|funn(?:y|ier)|fun|serious|formal|informal|casual|friendly|friendlier|professional|persuasive|personal|warmer|polite|detailed|detail|exciting|interesting|concise|brief|upbeat|stronger|better)";
-/** Words that name another of her tools. "Change my alarm to 7" is never about the work on the page, however it is built. */
-export const OTHER_TOOLS = /\b(?:alarms?|timers?|remind(?:ers?)?|thermostat|volume|brightness|lights|lamps?|calendar|appointments?|events?|flash ?cards?|whiteboard|family tree|briefing|subscriptions?|subscribe|playlists?|(?:shopping|grocery|to-?do|packing) list|my (?:lists?|notes?|chats?|memory|e-?mails?|bills|budget|habits|workouts?)|(?:note|memo) (?:about|that|to|for)|this chat|the chat|voice ?(?:message|over|memo)|a (?:month|week|year)|monthly|weekly|heat pumps|team)\b/i;
+export { OTHER_TOOLS };
 const KEEP_WORK = /^(?:save|download|export|keep)(?: (?:it|this|that|the (?:picture|painting|image|video|film|presentation|deck|slides|document|report|(?:spread)?sheet|file)))?(?: as (?:an? )?(?:new )?(?:picture|image|photo|png|video|word|excel|powerpoint|docx|xlsx|pptx|file)(?: (?:file|document|sheet))?)?$/i;
 /** "Save it", said of the work in the Studio. */
 export const keepsWork = content => KEEP_WORK.test(tidy(content));
@@ -175,14 +176,14 @@ const IN_PICTURE = / (?:in|into|on|to|at|beside|next to|behind|under|over|near) 
  */
 export function pictureNext(content) {
   const text = tidy(content).replace(/^(?:now|and|then|but|no,)[, ]+/i, ""); if (!text || text.length > 200) return null; let m; const IT = "(?:it|this|that|the (?:picture|painting|image|whole thing|whole picture))";
-  if (m = new RegExp(`^(?:make|turn|paint|do) ${IT} (?:in(?:to)? |as )?(?:an? )?(wide|landscape|horizontal|square|tall|portrait|vertical|upright)(?: (?:one|picture|format|shape))?$`, "i").exec(text)) return { shape: /wide|land|horiz/i.test(m[1]) ? "wide" : /square/i.test(m[1]) ? "square" : "tall" };
+  if (m = kept(`^(?:make|turn|paint|do) ${IT} (?:in(?:to)? |as )?(?:an? )?(wide|landscape|horizontal|square|tall|portrait|vertical|upright)(?: (?:one|picture|format|shape))?$`, "i").exec(text)) return { shape: /wide|land|horiz/i.test(m[1]) ? "wide" : /square/i.test(m[1]) ? "square" : "tall" };
   if (/^(?:(?:paint|make|draw|do|show me|give me|try)(?: me)? )?(?:another|a new|a different|one more)(?: (?:one|picture|painting|version|try))?$|^(?:try|paint it|do it|make it|once) (?:again|once more|over|new)$|^again$/i.test(text)) return { again: true };
   // "Paint a picture of a castle" and "paint a lighthouse" are new pictures, unless they say where in this one it goes.
   if (NEW_PICTURE.test(text) && !IN_PICTURE.test(text)) return null;
   if (OFF_TOPIC.test(text) || OTHER_TOOLS.test(text) || /\b(?:my|our|your|password|pdf|cards?|noise|sound|voice|video|phone|computer|internet|wifi)\b/i.test(text)) return null;
-  if (new RegExp(`^(?:make|turn|paint|change|set|keep|put|give) ${IT} (?:to |into |in |at |on |a |an |more |less |much |all |look |even |brighter|darker|night|day|[a-z]+(?:er|y|ful|ish)?$)`, "i").test(text) && !/^(?:make|turn|put) (?:it|this|that) (?:up|down|off|on|back|away|work|stop|happen|big|bigger|small|smaller|larger|move)\b/i.test(text)) return { change: text };
+  if (kept(`^(?:make|turn|paint|change|set|keep|put|give) ${IT} (?:to |into |in |at |on |a |an |more |less |much |all |look |even |brighter|darker|night|day|[a-z]+(?:er|y|ful|ish)?$)`, "i").test(text) && !/^(?:make|turn|put) (?:it|this|that) (?:up|down|off|on|back|away|work|stop|happen|big|bigger|small|smaller|larger|move)\b/i.test(text)) return { change: text };
   const PLACE = "(?:sky|sea|water|ocean|sun|moon|background|foreground|light|lights|colou?rs?|clouds?|trees?|grass|ground|sand|mountains?|house|hair|eyes|dress|animal|dog|cat|bird|boat|style|weather|season|picture|painting|image)";
-  if (new RegExp(`^(?:make|turn|change|paint|give|brighten|darken|remove|take out|get rid of|leave out|replace|move) (?:the |all the )(?:\\w+ )?${PLACE}\\b`, "i").test(text)) return { change: text };
+  if (kept(`^(?:make|turn|change|paint|give|brighten|darken|remove|take out|get rid of|leave out|replace|move) (?:the |all the )(?:\\w+ )?${PLACE}\\b`, "i").test(text)) return { change: text };
   if (/^(?:add|put(?: in)?|paint(?: in)?|include|give it) (?:an?|some|more|two|three|a few|a couple of) .{2,80}$/i.test(text) && (!isGrocery(text.replace(/^(?:add|put in|put|paint in|paint|include|give it) (?:an?|some|more|two|three|a few|a couple of) /i, "")) || / (?:in|on|to|at|beside|next to|behind|under|over|near) (?:the|it)\b/i.test(text))) return { change: text };
   if (/^(?:without|with|no) (?:the |an? |more |less |some )?[a-z ]{3,40}$/i.test(text)) return { change: text }; return /^(?:more|less) [a-z]{3,20}$/i.test(text) ? { change: `make it ${text}` } : null;
 }
@@ -195,16 +196,16 @@ export function piecesNext(content, work) {
   const text = tidy(content), n = work?.pieces?.length ?? 0; if (!n || !text || text.length > 160) return null;
   const one = work.kind === "slides" ? "slide" : "section", heads = work.pieces.map(p => p.heading), ONE = "(?:slide|page|section|paragraph|part)";
   /** "slide 3", "the last slide", "the slide about lava" as its place, or -1. A deck counts its title as slide 1. */
-  const which = words => { const m = new RegExp(`^(?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh|eighth|last|final) ${ONE}|${ONE} (?:number )?(\\d{1,2}|one|two|three|four|five|six|seven|eight)|(?:${ONE} (?:about|on|called) )(.{2,50})|(.{2,50}?) ${ONE})$`, "i").exec(words); if (!m) return -1; if (/^(?:last|final)$/i.test(m[1] ?? "")) return n - 1; const name = m[3] ?? m[4]; if (name) { const at = called(heads, name); return at >= 0 ? at : -1; } const at = (WHICH[(m[1] ?? m[2]).toLowerCase()] ?? Number(m[2])) - (work.kind === "slides" ? 2 : 1); return at >= 0 && at < n ? at : -1; };
+  const which = words => { const m = kept(`^(?:the )?(?:(first|second|third|fourth|fifth|sixth|seventh|eighth|last|final) ${ONE}|${ONE} (?:number )?(\\d{1,2}|one|two|three|four|five|six|seven|eight)|(?:${ONE} (?:about|on|called) )(.{2,50})|(.{2,50}?) ${ONE})$`, "i").exec(words); if (!m) return -1; if (/^(?:last|final)$/i.test(m[1] ?? "")) return n - 1; const name = m[3] ?? m[4]; if (name) { const at = called(heads, name); return at >= 0 ? at : -1; } const at = (WHICH[(m[1] ?? m[2]).toLowerCase()] ?? Number(m[2])) - (work.kind === "slides" ? 2 : 1); return at >= 0 && at < n ? at : -1; };
   if (/^how many (?:slides|sections|pages|parts)(?: (?:are there|does it have|are in it|do (?:i|we) have))?$/i.test(text)) return { answer: work.kind === "slides" ? `${n + 1} slides, with the title.` : `${n} ${one}${n === 1 ? "" : "s"}.` };
   const title = /^(?:change|set) (?:the |its )?(?:title|name) to (.{2,80})$|^(?:call|name|title|rename) (?:it|this|the (?:deck|presentation|document|report))(?: to)? (.{2,80})$/i.exec(text), name = title && capital((title[1] ?? title[2]).replace(/^["“]|["”]$/g, "")); if (name) return { answer: `It is called “${name}” now.`, title: name.slice(0, LIMITS.heading) };
   const drop = /^(?:remove|delete|take out|drop|get rid of|lose) (.{4,70})$/i.exec(text);
-  if (drop) { const at = which(drop[1]); if (at >= 0) return n < 2 ? { answer: `It is the only ${one}, so I left it in.` } : { answer: `I took out the ${one}${heads[at] ? ` “${heads[at]}”` : ""}.`, drop: at }; if (new RegExp(`\\b${ONE}\\b`, "i").test(drop[1])) return { answer: work.kind === "slides" && /\b(?:first slide|slide (?:1|one))\b/i.test(drop[1]) ? "The first slide is the title, so I left it in." : `I can't find that ${one}. It has: ${list(heads.filter(Boolean))}.` }; }
-  const tone = new RegExp(`^(?:make|keep) (.{2,60}?) (${TONE}(?: (?:and|but) ${TONE})*(?: (?:for|so) .{2,40})?)$`, "i").exec(text);
+  if (drop) { const at = which(drop[1]); if (at >= 0) return n < 2 ? { answer: `It is the only ${one}, so I left it in.` } : { answer: `I took out the ${one}${heads[at] ? ` “${heads[at]}”` : ""}.`, drop: at }; if (kept(`\\b${ONE}\\b`, "i").test(drop[1])) return { answer: work.kind === "slides" && /\b(?:first slide|slide (?:1|one))\b/i.test(drop[1]) ? "The first slide is the title, so I left it in." : `I can't find that ${one}. It has: ${list(heads.filter(Boolean))}.` }; }
+  const tone = kept(`^(?:make|keep) (.{2,60}?) (${TONE}(?: (?:and|but) ${TONE})*(?: (?:for|so) .{2,40})?)$`, "i").exec(text);
   const FEWER = /short|simpl|concise|brief|tighten/i.test(text) ? " Use fewer words than before, and no new facts." : "";
-  if (tone) { if (new RegExp(`^${IT}$|^(?:them|everything|all of (?:it|them)|(?:all )?the slides)$`, "i").test(tone[1])) return { change: text + (FEWER && `.${FEWER}`), at: null }; const at = which(tone[1]); if (at >= 0) return { change: `Make it ${tone[2]}.${FEWER}`, at }; }
-  if (new RegExp(`^(?:shorten|simplify|expand|tighten|improve|polish) (?:${IT}|it all|everything)$|^(?:translate|rewrite|redo|write) ${IT} (?:in|into|to|as|so|for|with) .{3,80}$|^(?:shorter|longer|simpler|more formal|less formal|friendlier|funnier)$`, "i").test(text)) return { change: text + (FEWER && `.${FEWER}`), at: null };
-  const about = new RegExp(`^(?:change|rewrite|redo|fix|shorten|simplify|expand|improve) (.{4,60}?)(?: (?:to|so|with|and|into) (.{3,100}))?$`, "i").exec(text), at = about ? which(about[1]) : -1; if (at >= 0) return { change: text, at };
+  if (tone) { if (kept(`^${IT}$|^(?:them|everything|all of (?:it|them)|(?:all )?the slides)$`, "i").test(tone[1])) return { change: text + (FEWER && `.${FEWER}`), at: null }; const at = which(tone[1]); if (at >= 0) return { change: `Make it ${tone[2]}.${FEWER}`, at }; }
+  if (kept(`^(?:shorten|simplify|expand|tighten|improve|polish) (?:${IT}|it all|everything)$|^(?:translate|rewrite|redo|write) ${IT} (?:in|into|to|as|so|for|with) .{3,80}$|^(?:shorter|longer|simpler|more formal|less formal|friendlier|funnier)$`, "i").test(text)) return { change: text + (FEWER && `.${FEWER}`), at: null };
+  const about = kept(`^(?:change|rewrite|redo|fix|shorten|simplify|expand|improve) (.{4,60}?)(?: (?:to|so|with|and|into) (.{3,100}))?$`, "i").exec(text), at = about ? which(about[1]) : -1; if (at >= 0) return { change: text, at };
   const onto = /^(?:add|mention|say|include|put) (.{3,100}?) (?:to|on|in|into) (.{4,60})$/i.exec(text), place = onto ? which(onto[2]) : -1; if (place >= 0) return { change: `Add this: ${onto[1]}.`, at: place };
   return null;
 }
