@@ -10,7 +10,9 @@ import { planetAnswer } from "./planet-answers.mjs";
 import { inMicrowave } from "./in-microwave.mjs";
 import { grumbleAnswer } from "./grumbles.mjs";
 import { houseFacts } from "./house-facts.mjs";
+import { bareQuestion } from "./bare-question.mjs";
 import { kitchenBasics } from "./kitchen-basics.mjs";
+import { exAndSorry } from "./ex-and-sorry.mjs";
 import { quitSmoking } from "./quit-smoking.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
@@ -400,7 +402,9 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
-  const own = readAlone(...arguments), aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
+  // BARE-QUESTION-1: "okay so, do you know how long I boil corn" is the question in it, once the whole sentence found nothing.
+  let own = readAlone(...arguments); const bare = own ? "" : bareQuestion(text); if (bare) { own = readAlone(bare, ...[...arguments].slice(1)); if (own?.grumble) own = null; }
+  const aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
   if (own || arguments.length < 2) return own;
   // HOME-TALKS-1: the second and third line of an everyday talk.
   const home = homeTalk(text, earlier, question => { const one = readAlone(question, now, "", [], known); return one && !one.grumble ? one.answer : ""; }); if (home) return { answer: home, source: "" };
@@ -458,6 +462,7 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const planet = planetAnswer(text, asks, now); if (planet) return { answer: planet, source: "" };
   // MICROWAVE-SAFE-1: foil, foam, plastic, an egg; "can I put foil in it" after a talk about the microwave.
   const heated = inMicrowave(text, asks); if (heated) return { answer: heated, source: "" };
+  const ex = sent && exAndSorry(text, asks); if (ex) return { answer: ex, source: "" };
   const smoke = sent && quitSmoking(text, asks); if (smoke) return { answer: smoke, source: "" };
   // HOUSE-FACTS-1: paint, towels, rice, a stuck ring, a toilet that runs.
   // An allergy she knows of comes first: then her model writes, with the allergy in front of it.
@@ -493,5 +498,5 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
 /** SMOOTH-CHAT-2: the parts of the long reader above, each to be practised alone (warm-up.mjs). In one
  *  go its first sentence kept a slow phone busy for a second, just when somebody began to type. */
 export const QUICK_PIECES = Object.freeze([
-  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, filmPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
+  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, filmPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), []))));

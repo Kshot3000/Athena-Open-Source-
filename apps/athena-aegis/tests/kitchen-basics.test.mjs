@@ -22,7 +22,7 @@ test("the plain dishes come with amounts that are right, and Cook can read each 
   assert.match(says("how do I cook chicken breast"), /165 °F/);
 });
 test("anything more than the plain dish stays with her model, and so does an allergy", () => {
-  for (const ask of ["how do I make gravy without flour", "how do I make pancakes for 12 people", "make pancakes", "how do I make vegan brownies", "I made brownies today", "how long do I bake a potato", "how do I make money", "remind me to make gravy", "what goes with mashed potatoes", "how do I make grilled cheese in the air fryer"]) assert.equal(kitchenBasics(ask), "", ask);
+  for (const ask of ["how do I make gravy without flour", "how do I make pancakes for 12 people", "let's make pancakes on sunday", "how do I make vegan brownies", "I made brownies today", "how long do I bake a potato", "how do I make money", "remind me to make gravy", "what goes with mashed potatoes", "how do I make grilled cheese in the air fryer"]) assert.equal(kitchenBasics(ask), "", ask);
   assert.doesNotMatch(says("how do I make pancakes", [{ text: "my son is allergic to eggs", from: "chat" }]), /^## Pancakes/);
 });
 test("what is missing for the dish gets what takes its place", () => {

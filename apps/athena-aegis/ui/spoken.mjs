@@ -42,7 +42,7 @@ export function asSaid(text) {
     // ", um," goes with both its commas, except between two things of a list: "milk, um, eggs and bread".
     .replace(UMS, (all, word, rest) => !LINK.test(word) && /,| and /.test(rest) ? `${word}, ` : `${word} `)
     .replace(UM, (all, before, at) => /,/.test(all) || sure ? before === "." ? "." : at || before ? " " : "" : all)
-    .replace(/,? (?:you know|i mean|like|kind of|sort of|let's see|let me see|let me think|i don't know|i dunno|what else|what was it|what(?:'s| is) it called|how do you say(?: it)?),(?= )/gi, "")
+    .replace(/,? (?:you know|i mean|(?<!\b(?:look|sound|feel|taste|smell|seem|act)(?:s|ed)? |\bbe )like|kind of|sort of|let's see|let me see|let me think|i don't know|i dunno|what else|what was it|what(?:'s| is) it called|how do you say(?: it)?),(?= )/gi, "")
     // "Milk and eggs and, oh, bread".
     .replace(/(?:,| and,?) (?:oh|oh yeah|oh right|oh and|and oh),? (?=\S)/gi, (all, at, whole) => /\b(?:list|to buy|need|get|add|put|pick up)\b/i.test(whole) ? / and,? oh|oh and/i.test(all) || /and, oh/i.test(all) ? " and " : ", " : all);
   out = out.replace(/\b(wanna|gimme|lemme)\b/gi, (all, word) => ({ wanna: "want to", gimme: "give me", lemme: "let me" })[word.toLowerCase()]);

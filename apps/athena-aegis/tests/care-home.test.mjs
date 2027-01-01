@@ -48,3 +48,7 @@ test("someone who was hurt is believed in the answers after that", () => {
   const before = [{ role: "user", content: "my husband hit me" }, { role: "assistant", content: "…", care: "hurt" }], ask = { role: "user", content: "i dont know what to do" };
   assert.match(withCareHint([...before, ask], before).at(-1).content, /^i dont know what to do\n\n\(This person said that someone hurt them\. Believe them\./);
 });
+test("a threat by a partner, by itself, is enough", () => {
+  for (const said of ["my ex threatened me", "my husband threatened me last night", "My boyfriend threatened me with a bat"]) assert.equal(careNeeded(said), "hurt", said);
+  for (const said of ["my ex threatened to sue me", "my boss threatened to fire me"]) assert.notEqual(careNeeded(said), "hurt", said);
+});
