@@ -143,8 +143,8 @@ export function createStudio(root, host) {
     node.addEventListener("blur", () => { if (node.textContent === before) return; if (block) { block.marks = readMarks(node); setWords(target, path, node.textContent.slice(0, WHOLE.text)); } else setWords(target, path, node.textContent.slice(0, LIMITS.paragraph)); keep(); render(); });
   }
   function drawSlide(index, { edit = false } = {}) {
-    const piece = index ? work.pieces[index - 1] : null, { bg, boxes } = index ? pieceSlide(work, index - 1) : titleSlide(work);
-    const slide = make("div", "studio-slide"); slide.style.background = `#${bg}`;
+    const piece = index ? work.pieces[index - 1] : null, { bg, place, boxes } = index ? pieceSlide(work, index - 1) : titleSlide(work);
+    const slide = make("div", "studio-slide"); slide.style.background = place ? `#${bg} url("./assets/slides/${place}.jpg") center/cover` : `#${bg}`;
     for (const b of boxes) {
       if (b.t === "image") {
         const frame = make("div", "studio-frame"); frame.append(pictureNode(b.id, `Picture for ${piece.heading}`));
@@ -159,7 +159,7 @@ export function createStudio(root, host) {
         if (edit && b.path && (!piece || piece.state === "done")) editable(words, piece ?? work, b.path, b.label);
         node.append(words);
       } else {
-        if (b.fill) node.style.background = `#${b.fill}`;
+        if (b.fill) node.style.background = `#${b.fill}${Math.round((1 - (b.see ?? 0) / 100) * 255).toString(16).padStart(2, "0")}`;
         if (b.line) node.style.border = `${unit(b.width / 72)} solid #${b.line}${Math.round((1 - (b.alpha ?? 0) / 100) * 255).toString(16).padStart(2, "0")}`;
         if (b.radius) node.style.borderRadius = unit(b.radius);
       }
@@ -312,7 +312,7 @@ export function createStudio(root, host) {
     const piece = current(), one = KINDS[work.kind].one, parts = [];
     if (work.kind === "slides") {
       const looks = make("div", "studio-themes"); looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Look");
-      for (const [id, t] of Object.entries(THEMES)) { const node = button(t.name, () => { work.theme = id; keep(); render(); }); node.setAttribute("aria-pressed", String((work.theme || "olympus") === id)); node.style.setProperty("--bg", `#${t.bg}`); node.style.setProperty("--ink", `#${t.accent}`); looks.append(node); }
+      for (const [id, t] of Object.entries(THEMES)) { const node = button(t.name, () => { work.theme = id; keep(); render(); }); node.setAttribute("aria-pressed", String((work.theme || "olympus") === id)); node.style.setProperty("--bg", `#${t.bg}`); node.style.setProperty("--ink", `#${t.accent}`); if (t.place) node.style.setProperty("--place", `url("./assets/slides/${t.place}.jpg")`); looks.append(node); }
       parts.push(make("h3", "", "Look"), looks);
     }
     if (piece) {

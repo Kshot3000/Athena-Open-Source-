@@ -108,8 +108,9 @@
 .studio .pulse-info .pulse-actions button {padding:calc(8*var(--a-px)) calc(12*var(--a-px));flex:1}
 .studio-row {display:flex;align-items:center;gap:calc(12*var(--a-px));margin-top:calc(12*var(--a-px));font-size:var(--a-type-small)}
 .studio-themes {display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px))}
-.studio .studio-themes button {background:var(--bg);color:var(--ink);font-family:Georgia,serif;font-weight:500}
-.studio .studio-themes button[aria-pressed=true] {outline:2px solid var(--energy);outline-offset:1px}
+/* A look is chosen by its picture. */
+dialog.pulse.studio .studio-themes button {position:relative;display:flex;align-items:flex-end;aspect-ratio:16/9;min-height:0;padding:calc(6*var(--a-px)) calc(8*var(--a-px));overflow:hidden;border:1px solid var(--a-line);background:var(--bg) var(--place,none) center/cover;color:var(--ink);font-family:Georgia,serif;font-size:var(--a-type-small);font-weight:600;text-align:left}
+dialog.pulse.studio .studio-themes button[aria-pressed=true]:not(.pulse-story,.pulse-day) {background:var(--bg) var(--place,none) center/cover;color:var(--ink);border-color:var(--energy);outline:2px solid var(--energy);outline-offset:1px}
 .studio .pulse-foot {display:flex;justify-content:center;left:calc(272*var(--a-px));right:calc(320*var(--a-px))}
 .studio .pulse-tools {flex-wrap:wrap;justify-content:center}
 /* The first page is start-page.css. Without any work of one's own it has the whole width. */
@@ -118,6 +119,9 @@
 .studio[data-any=false] .studio-start {left:calc(18*var(--a-px))}
 .studio [data-studio=browse] {display:none}
 .studio[data-show] :is(.pulse-bar,.pulse-side,.studio-status) {display:none}
+/* A talk has the whole window: the tabs at the left are covered until it ends. */
+dialog.pulse.studio[data-show]:focus {outline:none}
+dialog.pulse.studio[data-show][data-beside] {inset:0;width:100vw;--view-w:100vw}
 .studio[data-show] .studio-stage {inset:0 0 calc(72*var(--a-px));background:#02060c}
 .studio[data-show] .studio-main {width:min(100cqw,calc(100cqh*1.7777))}
 .studio[data-show] .studio-slide {border-radius:0}
@@ -137,6 +141,7 @@
  .studio[data-browse] .pulse-side {display:flex;top:calc(124*var(--a-px));left:calc(12*var(--a-px));right:calc(12*var(--a-px));bottom:calc(12*var(--a-px));width:auto;max-height:none;z-index:4;background:var(--a-slate)}
  .studio-status {top:calc(112*var(--a-px));left:calc(14*var(--a-px));right:calc(14*var(--a-px));font-size:var(--a-type-small)}
  .studio-stage {inset:calc(162*var(--a-px)) calc(12*var(--a-px)) auto;height:36dvh;justify-content:flex-start;gap:calc(10*var(--a-px))}
+ .studio[data-show][data-kind] .studio-stage {inset:0 0 calc(84*var(--a-px));height:auto;justify-content:center}
  .studio[data-kind=document] .studio-stage,.studio[data-kind=sheet] .studio-stage {height:44dvh}
  .studio:not([data-show]) .studio-main {--rim:calc(9*var(--a-px));margin-top:var(--rim);width:min(100cqw - 2*var(--rim),calc((100cqh - calc(92*var(--a-px)))*1.7777))}.studio-paper {border-width:calc(10*var(--a-px));border-image-width:calc(12*var(--a-px))}
  .studio .studio-strip button {width:calc(92*var(--a-px))}
