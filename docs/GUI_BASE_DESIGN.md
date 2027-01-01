@@ -355,6 +355,15 @@ The text keeps its height, so nothing under the orb moves from one state to the 
 stay away there, because the words are already on the screen. In high contrast the words she has
 said are underlined.
 
+While they talk the world goes quiet (TALK-SCENE-1). Within a second the sky, the mountains and
+the clouds sink into the dark, and what is left is her orb, the fires of the temple and Athena.
+It is darkest while she thinks. When she speaks the light of the orb reaches further, over a
+phrase and never with a syllable, and the world comes back when the talk ends. In `ui/night.mjs`
+this is `quiet`, 0 to 1, from `stillness(view, state)`; the phone fades its still picture by the
+same states in `ui/olympus.css`. The words stand on a soft patch of night, because at sunset her
+words had a contrast of 2 on a PC and 2.9 on a phone. Now none has less than 4.5, which
+`tests/talk-words-browser.mjs` checks in front of the sunset (`ONLY=evening,evening-phone`).
+
 ### When her brain stops
 
 The program that holds her model can end by itself, for example after the computer slept.
@@ -727,6 +736,24 @@ on a French keyboard as well. A tab shows its key only while it is pointed at,
 or the menu would be full of numbers. A new tab gets the next number, in
 `index.html`, in the list of keys under Accessibility and in all languages.
 
+## The first minute (WELCOME-1)
+
+On a new PC or phone the set-up window is not a window. Only the sleeping orb,
+the world in half-light and Athena are on the screen, and the words stand right
+under the orb: one sentence, one gold button, what was found out about this PC
+in a quiet line. The tabs, the stars, the greeting and the Ask bar come when the
+window goes (`data-welcome` on the page).
+
+- What arrives is a constellation of its own: a star for each part, gold while
+  it arrives, lit when it is here. On a phone they stand in a list.
+- The orb and the world get their light as her brain arrives, and the whole
+  world wakes with her, at full speed: this is the one window over the home
+  screen that does not slow the pictures down.
+- `ui/first-scene.mjs` only says where the words go; `ui/first-run.mjs` is the
+  window and knows nothing of it. Opened from Settings, over a chat, with more
+  contrast, or with less than 290 pixels under the orb, it is the plain window.
+- Least contrast of its words: 9 on a PC and two phones.
+
 ## The orb lights the stars (FIRST-LIGHT-1)
 
 When she opens, the orb comes up first and then lights the stars, the upper pair
@@ -999,6 +1026,18 @@ has to ask `document.hasFocus()` too (OUT-OF-SIGHT-1): the planets and World
 went on for their clocks, with 103 and 81 % of a core in the test browser, which
 draws without a graphics chip. Now it is 2 and 4 %. World takes one new picture
 each minute there, and a replay waits.
+
+On a real PC with the internet on, World still took 84 % (WORLD-REST-1): the
+space stations asked for a picture at every refresh of the screen, although their
+clock moves once a second. What moves now asks for a picture only when it has
+moved, and behind another window World looks once a second whether there is
+anything to draw, without the map engine's own loop. Measure a page with the data
+it has in real life. And draw the engine through `widget.render()`: with
+`scene.render()` it lost its clock and then the globe.
+
+A page is on screen before it works something out (LATE-WORK-1). What nobody sees
+yet is made when it is looked at, and long work over many things goes in pieces of
+9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
 
 ## A low, wide window (LOW-1)
 

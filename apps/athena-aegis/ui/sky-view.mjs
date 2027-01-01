@@ -39,9 +39,9 @@ export function reminderDraft(what, due, now) {
 const nightOf = (day, place) => ({ ...bestTime(new Date(day.getTime() - place.lon / 15 * 3600000), place), why: "picked" });
 export function skyAnswer(request, place, now) {
   const told = request.ask && skyTalk(request, place, now); if (told) return told;
-  const best = request.at ? { date: request.at, why: "later" } : request.night ? { ...bestTime(request.night, place), why: "later" } : request.day ? nightOf(request.day, place) : bestTime(now, place), next = comingUp(now, place);
+  const best = request.at ? { date: request.at, why: "later" } : request.night ? { ...bestTime(request.night, place), why: "later" } : request.day ? nightOf(request.day, place) : bestTime(now, place);
   if (request.coming) {
-    const event = next.find(e => request.coming === "eclipse" ? e.kind === "eclipse" : request.coming === "lunar" ? e.title.endsWith("Moon") && e.kind === "eclipse" : request.coming === "solar" ? e.title.endsWith("Sun") : e.kind === request.coming);
+    const event = comingUp(now, place).find(e => request.coming === "eclipse" ? e.kind === "eclipse" : request.coming === "lunar" ? e.title.endsWith("Moon") && e.kind === "eclipse" : request.coming === "solar" ? e.title.endsWith("Sun") : e.kind === request.coming);
     return { best, event, text: event ? `Seen from ${place.name}: ${eventText(event, place, now)}` : `I found none you can see from ${place.name} in the next few years.` };
   }
   const target = targetById(request.target);
@@ -165,7 +165,11 @@ export function createSky(root, host) {
     }));
     renderDetail(); renderBar();
   }
-  function renderEvents() {
+  // The eclipses of years are worked out for it, so it is made when the list is looked at.
+  let listed = false;
+  const renderEvents = () => { listed = false; if (!ui.events.hidden) drawEvents(); };
+  function drawEvents() {
+    if (listed) return; listed = true;
     ui.events.replaceChildren(...comingUp(now(), place).slice(0, 5).map(event => {
       const row = make("li"), pick = button("", () => showEvent(event)); pick.className = "pulse-story";
       const words = make("span"); words.append(make("strong", "", event.title), make("small", "", whenLabel(event.date, place, now()))); pick.append(words); row.append(pick); return row;
@@ -279,7 +283,7 @@ export function createSky(root, host) {
     endTour(); usePlace(next); visiting = false; ui.placeform.closest("details").open = false;
     const best = bestTime(now(), place); why = best.why; following = why === "now"; setDate(best.date); select(null); aim();
   });
-  function listing(soon) { ui.up.setAttribute("aria-pressed", String(!soon)); ui.soon.setAttribute("aria-pressed", String(soon)); ui.list.hidden = soon; ui.events.hidden = !soon; }
+  function listing(soon) { ui.up.setAttribute("aria-pressed", String(!soon)); ui.soon.setAttribute("aria-pressed", String(soon)); ui.list.hidden = soon; ui.events.hidden = !soon; if (soon) drawEvents(); }
   ui.up.addEventListener("click", () => listing(false)); ui.soon.addEventListener("click", () => listing(true));
   // Another day, at the same time of day.
   const dayOf = when => new Intl.DateTimeFormat("en-CA", { timeZone: place.zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(when);

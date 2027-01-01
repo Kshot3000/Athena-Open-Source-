@@ -207,6 +207,17 @@ const lower = text => text.replace(/^(?:Your|Yours|The)\b/, all => all.toLowerCa
 /** "My mom's birthday is May 3" is about "your mom". */
 const holderSaid = sentence => { const said = trim(plain(sentence)), m = BIRTHDAY.exec(said)?.[1] ?? BIRTHDAY_TURNED.exec(said)?.[2] ?? BORN.exec(said)?.[1] ?? /^(.+?) (?:birthday|bday)$/i.exec(said)?.[1] ?? ""; return plain(m).replace(/'s$|(?<=s)'$/i, "").replace(/^(?:my|our) /i, "your "); };
 
+// ---- what is due: "my library book is due on the 20th" ----
+const DUE = /^when(?:'s| is| are) (?:my |our |the )?(.{2,50}?)(?: due)(?: back)?(?: again)?$/i, DUE_SAID = /^(?:(?:remember|note|fyi|btw|by the way|just so you know|also|and|so|ok(?:ay)?)[,:]? (?:that )?)*((?:my|our|the) .{2,50}?) (?:is|are|comes?) due (?!(?:soon|now|again|already|any)\b)(?:back )?(.{2,40}?)$/i;
+function dueTold(ask, facts, now) {
+  const asked = stems(DUE.exec(ask)?.[1] ?? ""); if (!asked.length) return null;
+  for (const fact of facts) for (const sentence of sentencesOf(fact.text).reverse()) {
+    const said = trim(plain(sentence)), got = NOT_SAID.test(said) ? null : DUE_SAID.exec(said); if (!got || !covers(stems(got[1]), asked)) continue;
+    return `${capital(got[1].replace(/^(?:my|our) /i, "your "))} ${/ are due/i.test(said) ? "are" : "is"} due ${got[2]}. You told me that ${saidOn(fact.ts, now)}.`;
+  }
+  return null;
+}
+
 // ---- the owner's name ----
 const NAME = new RegExp(String.raw`^(?:${KNOW})?(?:what(?:'s| is)? my (?:first )?name(?: is)?|my name|what am i called|what do you call me|who am i)$`, "i");
 function nameReply(ask, facts) {
@@ -220,7 +231,7 @@ function nameReply(ask, facts) {
 }
 
 // ---- a fact with a name: "my locker combination is 12-30-8" ----
-const FACT = /^(?:(?:remember|note|fyi|btw|by the way|just so you know|also|and|oh|so|ok(?:ay)?)[,:]? (?:that )?)*(.{2,80}?)(?: is| are|:|=) (?!(?:not|very|so|too|really|pretty|quite|a bit|a little|getting|going|being|coming|gone|broken|late|done|over|off|on|out|back|up|down|here|there|killing|driving)\b)(.{1,160})$/i;
+const FACT = /^(?:(?:remember|note|fyi|btw|by the way|just so you know|also|and|oh|so|ok(?:ay)?)[,:]? (?:that )?)*(.{2,80}?)(?: is| are|:|=) (?!(?:not|very|so|too|really|pretty|quite|a bit|a little|getting|going|being|coming|gone|broken|late|done|over|off|on(?! (?:the|my|our|an?) \w)|out|back|up|down|here|there|killing|driving)\b)(.{1,160})$/i;
 /** "Dr. Lee" is one name, not the end of a sentence. */
 const TITLES = /\b(Dr|Mrs?|Ms|St|Prof|Jr|Sr|No|Apt)\.(?= )/g;
 const WHAT = new RegExp(String.raw`^(?:${KNOW})?(?:what|who)(?:'s|s| is| are| was)? (?:(my|our|the) )?(.{3,60}?)(?: is| are)?$`, "i"), WEAR = /^what (?:size (\w+)|(\w+) size) does ([\p{L}'-]+(?: [\p{L}'-]+)?) (?:wear|take|have|need)$/iu;
@@ -258,9 +269,9 @@ function factReply(ask, facts, now) {
 export function parseToldAsk(said, facts = [], now = new Date()) {
   const ask = plain(said).replace(/^(?:(?:hey|hi|ok(?:ay)?|so|um|please|wait|and|athena)[,:]? )+/i, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|again|thanks|athena)$/i, "");
   if (!ask || ask.length > 110) return null;
-  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask)) return null;
+  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask)) return null;
   const newest = (typeof facts === "function" ? facts() : facts).filter(fact => fact?.text && !Number.isNaN(new Date(fact.ts).getTime())).sort((a, b) => new Date(b.ts) - new Date(a.ts));
-  const answer = nameReply(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn);
+  const answer = nameReply(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn) ?? dueTold(ask, newest, now);
   return answer ? { answer } : factReply(ask, newest, now);
 }
 

@@ -5,7 +5,7 @@
  * and nothing of it is stored or sent.
  */
 import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
-import { KINDS, frontOf, kindOfDay, tonesOf, wordsFor } from "./cards-words.mjs";
+import { KINDS, frontOf, kindOfDay, tonesOf, wordsFor, pictureOf } from "./cards-words.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { paperFor } from "./paper-size.mjs";
 
@@ -22,7 +22,7 @@ export function fileName(name, translate = text => text) { const plain = String(
 export function createCardsView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-gc]")].map(node => [node.dataset.gc, node])), tones = [...root.querySelectorAll("[data-gc-tone]")];
   const H = heightOf(host.paper), language = host.language ?? "en";
-  const fresh = (wish = {}) => { const kind = wish.kind ?? kindOfDay(); return { kind, tone: "warm", age: 0, polite: false, teacher: false, name: "", from: "", design: KINDS[kind][2], turn: 0, ...wish, title: frontOf({ kind, age: wish.age }, language), titled: false, own: null, words: "" }; };
+  const fresh = (wish = {}) => { const kind = wish.kind ?? kindOfDay(); return { kind, tone: "warm", age: 0, polite: false, teacher: false, name: "", from: "", design: pictureOf(wish) ?? KINDS[kind][2], turn: 0, ...wish, title: frontOf({ kind, age: wish.age }, language), titled: false, own: null, words: "" }; };
   let card = null, photo = null, open = false, ready = false, saying = 0, wanted = 0, painted = {}, busy = false;
   const arts = new Map();
 
@@ -30,7 +30,7 @@ export function createCardsView(root, host) {
   const texts = () => { const all = wordsFor(card, language); return all[card.turn % all.length]; };
   /** The words of the list again, unless the owner has written their own. */
   function choose({ tone = card.tone, turn = 0 } = {}) { const has = tonesOf(card.kind, language); card.tone = has.length && !has.includes(tone) ? has[0] : tone; card.turn = turn; card.words = texts(); }
-  function begin(wish) { card = fresh(wish); choose(); photo?.close?.(); photo = null; }
+  function begin(wish) { card = fresh(wish); choose(); if (wish?.says) { if (wish.says.length <= 40) { card.title = wish.says; card.titled = true; } else card.own = card.words = wish.says; } photo?.close?.(); photo = null; }
 
   // The painted picture is kept without its words, so typing only paints the words.
   function artAt(design, width) { const key = `${design} ${width}`; if (!arts.has(key)) { if (arts.size > 12) arts.delete(arts.keys().next().value); const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = Math.round(width * H / WIDE); const c = canvas.getContext("2d"); c.scale(width / WIDE, width / WIDE); paintArt(c, design, H); arts.set(key, canvas); } return arts.get(key); }

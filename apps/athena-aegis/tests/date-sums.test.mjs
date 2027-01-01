@@ -57,5 +57,5 @@ test("months of different length, and the last or the coming one", () => {
   assert.equal(dayOf("february 30 2027", now), null);
   assert.equal(dayOf("friday 2027", now), null);
 });
-test("anything unsure goes to Athena", () => answers(Object.fromEntries(["in 3 days", "3 weeks", "a year ago", "what's in 2 weeks", "what happened 3 days ago", "what was the weather 3 days ago", "how many weeks until summer", "how long until dinner",
+test("anything unsure goes to Athena", () => answers(Object.fromEntries(["in 3 days", "3 weeks", "a year ago", "what's in 2 weeks", "what happened 3 days ago", "what was the weather 3 days ago", "how long until dinner",
   "how old is the universe", "how old is someone born in France", "how many people from 1900 to 2000", "how many days between flights and hotels", "what day is trash day", "what day was the moon landing", "how many days since we met"].map(ask => [ask, null]))));

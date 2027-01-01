@@ -95,7 +95,9 @@ export function readWhen(text, now) {
   for (const [pattern, use] of FINDERS) { if (day) break; take(pattern, m => { day = use(m, now); if (!day) return false; if (/tonight/i.test(m[0])) part = "night"; }); }
   take(RANGE, m => {
     // "2 to 3" without a sign of a clock is not a time.
-    if (!/[ap]\.?m|:|noon|midnight/i.test(m[0]) && !/^\s*(?:from|between|at)\b/i.test(m[0])) return false;
+    // With a day it is one: "lunch with Amy friday 12 to 1", at the end of what is said.
+    const bare = day && /(?:-|–|to|til|till|until)\s*\d{1,2}$/i.test(m[0].trim()) && !rest.slice(m.index + m[0].length).trim() && !/\b(?:ages?|aged|grades?|pages?|chapters?|levels?|rooms?|weeks?|lanes?|gates?|sizes?|class(?:es)?|kids|score|won|lost)\s*$/i.test(rest.slice(0, m.index));
+    if (!bare && !/[ap]\.?m|:|noon|midnight/i.test(m[0]) && !/^\s*(?:from|between|at)\b/i.test(m[0])) return false;
     const a = clock(m[1]), b = clock(m[2]); if (!a || !b) return false;
     [from, to] = [a, b]; sure = true;
   });

@@ -31,7 +31,9 @@ const doodles = names => names.flatMap((name, i) => doodleStrokes(name, { x: i *
 /** Fills the page of an empty board. */
 export function fillStart(ui, { sketch, start, days }) {
   const document = ui.hint.ownerDocument; const card = (words, items, w, h, press) => { const node = document.createElement("button"), picture = sheet(document, w * 2, h * 2); node.type = "button"; const words2 = document.createElement("span"); words2.textContent = words; node.append(picture, words2); node.addEventListener("click", press); return { node, draw: () => miniature(picture, items, { pad: 14, most: 1.7 }) }; };
-  const all = [...IDEAS.map(([words, names]) => card(words, doodles(names), 176, 72, () => sketch(words))), ...STARTS.map(([id, words]) => card(words, startItems(id, { t: inLanguage, days }), 116, 78, () => start(id)))]; ui.ideas.append(...all.slice(0, IDEAS.length).map(c => c.node)); ui.ready.append(...all.slice(IDEAS.length).map(c => c.node)); return () => { for (const one of all) one.draw(); };
+  const all = [...IDEAS.map(([words, names]) => card(words, doodles(names), 176, 72, () => sketch(words))), ...STARTS.map(([id, words]) => card(words, startItems(id, { t: inLanguage, days }), 116, 78, () => start(id)))]; ui.ideas.append(...all.slice(0, IDEAS.length).map(c => c.node)); ui.ready.append(...all.slice(IDEAS.length).map(c => c.node));
+  // One in each picture of the page: all at once they held up the tap that opened it on a phone.
+  return () => { const rest = [...all], next = () => { rest.shift()?.draw(); if (rest.length) requestAnimationFrame(next); }; next(); };
 }
 /** Tools, shapes, inks and sizes. */
 export function fillTools(ui, tools, shapes, { pick, shape, form, fill, ink, size }) {

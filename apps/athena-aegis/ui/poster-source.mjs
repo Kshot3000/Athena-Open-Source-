@@ -4,6 +4,8 @@
  * "A poster of a dragon" is a picture to paint, and "a flyer about volcanoes
  * for school" is a text to write: both stay with the Studio.
  */
+import { isFirstName, properName, properPlace } from "./proper.mjs";
+
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|real quick|quickly))*[.?!\s]*$/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?(?:help me )?(?:to )?|(?:i|we)(?:'d like| would like| want| wanna| need|'d love)(?: you)?(?: to)? |help me (?:to )?|let's |let us |let me |how (?:do|can|would) i |please )+/i;
@@ -12,8 +14,8 @@ const NICE = "(?:(?:new|nice|good|big|small|simple|beautiful|pretty|cute|cool|co
 const PAGE = "(?:posters?|flyers?|fliers?|handbills?|placards?)";
 const PETS = "(?:cat|dog|pet|kitten|puppy|bird|parrot|rabbit|bunny|hamster|tortoise|turtle|ferret|horse|keys|wallet|phone|ring|bag|backpack|bike|bicycle|glasses|teddy bear|person)";
 const SALE = "(?:(?:garage|yard|rummage|tag|moving|estate|car boot|boot|jumble|stoop|attic|bake|book|plant|toy|craft|clearance|church|school|community|neighbou?rhood|multi[- ]family) )+sale";
-const JOB = "(?:baby ?sitting|dog walking|pet sitting|cat sitting|house sitting|lawn (?:mowing|care)|snow (?:removal|shovell?ing)|(?:house |window )?cleaning|(?:(?:math|piano|guitar|english|spanish|music|swim(?:ming)?|driving) )?(?:tutoring|lessons)|handyman(?: work| services)?|yard work|gardening|car wash(?:ing)?|moving help|painting services|computer help|tech help)(?: (?:business|services?|company|job))?";
-const EVENT = "(?:open house|concert|recital|bake off|block party|potluck|barbecue|bbq|cookout|fundraiser|charity (?:run|walk|dinner)|church service|bible study|prayer (?:meeting|night)|book club|movie night|game night|trivia night|karaoke night|talent show|school play|fair|craft fair|farmers'? market|festival|workshop|class|meeting|reunion|family reunion|grand opening|tournament|car show|art show|picnic|dance|gala|vacation bible school|blood drive|food drive|toy drive)";
+const JOB = "(?:baby ?sitting|dog walking|pet sitting|cat sitting|house sitting|lawn (?:mowing|care)|snow (?:removal|shovell?ing)|(?:house |window )?cleaning|(?:(?:math|piano|guitar|english|spanish|music|swim(?:ming)?|driving) )?(?:tutoring|lessons)|handyman(?: work| services)?|yard work|gardening|car wash(?:ing)?(?! fund)|moving help|painting services|computer help|tech help)(?: (?:business|services?|company|job))?";
+const EVENT = "(?:open house|concert|recital|bake off|block party|potluck|barbecue|bbq|cookout|(?:(?:car wash|spaghetti|pancake|bake|school|church|dinner|team) )?fundraiser|charity (?:run|walk|dinner)|church service|bible study|prayer (?:meeting|night)|book club|movie night|game night|trivia night|karaoke night|talent show|school play|fair|craft fair|farmers'? market|festival|workshop|class|meeting|reunion|family reunion|grand opening|tournament|car show|art show|picnic|dance|gala|vacation bible school|blood drive|food drive|toy drive)";
 const PARTY = "(?:(?:(?:[\\p{L}]+(?:'s|s')|my|our|surprise|kids'?|children's|\\d{1,2}(?:st|nd|rd|th)) )*(?:birthday(?: party)?|(?:halloween|christmas|new year'?s?(?: eve)?|holiday|pool|graduation|retirement|housewarming|costume|dance|engagement|farewell|garden|tea|easter|summer) party|baby shower|bridal shower|party))";
 const KINDS = [["sale", SALE], ["lost", `(?:lost|missing|found)(?: (?:and found|${PETS}))?`], ["forsale", "for sale"], ["help", JOB], ["party", PARTY], ["event", EVENT]].map(([design, words]) => [design, new RegExp(`^(?:my |our |the |an? )?(?<title>${words})(?![\\p{L}'-])`, "iu"), words]);
 
@@ -21,18 +23,22 @@ const DAY = "(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?)", MONTH = "(?:janu
 const DATE = `(?:(?:this |next |every )?${DAY}(?:(?: and| &|,? to| through) ${DAY})?(?:,? (?:the \\d{1,2}(?:st|nd|rd|th)|${MONTH} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}))?|${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|(?:the )?\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}(?![\\p{L}])|today|tomorrow|tonight|this weekend|next weekend|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)`;
 const HOUR = "(?:\\d{1,2}(?::\\d{2})?(?: ?[ap]\\.?m\\b\\.?)?|noon|midnight)", TIME = `(?:(?:from |at |@ ?)?${HOUR}(?: ?(?:to|-|–|until|till) ?(?:${HOUR}|sold out|dark))?)`;
 const WHEN = new RegExp(`(?:^|[\\s,])(?:on )?(?<when>${DATE}(?:,? (?:morning|afternoon|evening|night))?(?:,? ${TIME}(?![\\p{L}\\d]))?|(?:from |at )?${HOUR} ?(?:to|-|–|until|till) ?${HOUR}(?: (?:on |this |next )?${DATE})?|at (?:\\d{1,2}(?::\\d{2})? ?[ap]\\.?m\\b|\\d{1,2}:\\d{2}|noon)(?: (?:on )?${DATE})?)(?![\\p{L}\\d/])`, "iu");
+const ASK_FOR = /(?:^|[\s,])(?:(?:please )?(?:call|text|phone|ring|contact)|ask for) (?!(?:me|us|at|on|my|now|today|for|or|if)\b)(?<who>\p{L}[\p{L}'-]+(?: (?!at\b|on\b)\p{L}[\p{L}'-]+)?) (?:at |on )?(?=\+?\(?\d[\d ().-]{5,})/iu;
 const CALL = /(?:^|[\s,])(?:(?:please )?(?:call|text|phone|ring|contact|my (?:phone )?number is|phone(?: number)?|with my number|tel\.?)[: ]*(?:me (?:at|on) |at |on )?)?(?<phone>\+?\(?\d[\d ().-]{5,}\d)(?![\d/])/i;
 const COST = /(?:^|[\s,])(?:(?:for|only|just|asking)(?: only)? )?(?<price>[$€£]\s?\d[\d,.]*\d|[$€£]\s?\d|\d[\d,.]* ?(?:dollars|euros|pounds|bucks|€|\$))(?<per> (?:an hour|per hour|a day|each|or best offer|obo))?/i;
-const PLACE = /(?:^|[\s,])(?:(?:last seen |near |held )?(?:at|near|in|on|by)) (?<where>(?!\d{1,2}(?::\d{2})?\s*(?:$|,|[ap]\.?m\b|o'clock|to\b|until\b|till\b|-))(?!noon\b|midnight\b|my (?:photo|picture)|it\b|which\b)[\p{L}\d][^,;]{2,60}?)(?=$|[,;]| (?:from|on|this|next) (?=[\p{L}\d]))/iu;
+const PLACE = /(?:^|[\s,])(?:(?:last seen |near |held )?(?:at|near|in|on|by)) (?<where>(?!\d{1,2}(?::\d{2})?\s*(?:$|,|[ap]\.?m\b|o'clock|to\b|until\b|till\b|-))(?!noon\b|midnight\b|my (?:photo|picture)|it\b|which\b)[\p{L}\d][^,;]{2,60}?)(?=$|[,;]| (?:from|on|this|next) (?=[\p{L}\d])|(?<= (?:street|road|drive|avenue|lane|boulevard|court|way|st|rd|dr|ave|ln|blvd)) (?=\d))/iu;
 
 const upper = text => text.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase());
 const tidy = text => text.replace(/\s+/g, " ").replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, "");
 const NAMES = /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|june|july|august|september|october|november|december)\b/g;
 /** Takes when, where, a number and a price out of what follows. What is left over comes back as `left`. */
 export function readDetails(text) {
+  // "Call Emma 555-0101": whose number it is stands beside it.
+  const whose = ASK_FOR.exec(text)?.groups.who ?? ""; if (whose) text = text.replace(new RegExp(` ${whose} (?=(?:at |on )?\\+?\\(?\\d)`), " ");
   const found = {}; let left = ` ${text} `; const take = (pattern, name, shape = upper) => { const hit = pattern.exec(left); if (!hit) return; const said = tidy(`${hit.groups[name]}${hit.groups.per ?? ""}`); if (!said) return; found[name] = shape(said); left = `${left.slice(0, hit.index)} , ${left.slice(hit.index + hit[0].length)}`; };
   if ((CALL.exec(left)?.groups.phone.match(/\d/g) ?? []).length >= 7) take(CALL, "phone");
-  take(COST, "price"); take(WHEN, "when", said => upper(said.replace(/^(?:from|at) /i, "").replace(NAMES, upper).replace(/(?<=\d ?)([ap])\.?m\b\.?/gi, (_, part) => `${part.toUpperCase()}M`))); take(PLACE, "where");
+  take(COST, "price"); take(WHEN, "when", said => upper(said.replace(/^(?:from|at) /i, "").replace(NAMES, upper).replace(/(?<=\d ?)([ap])\.?m\b\.?/gi, (_, part) => `${part.toUpperCase()}M`))); take(PLACE, "where", said => upper(properPlace(said)));
+  if (found.price) found.price = found.price.replace(/\d{4,}/, digits => Number(digits).toLocaleString("en-US")); if (whose && found.phone) found.whose = properName(whose);
   return { ...found, left: tidy(left.replace(/(?:\s*,\s*)+/g, ", ")) };
 }
 
@@ -60,9 +66,13 @@ const TONGUES = [
   /^(?:quero |queria |você pode |pode |vamos )?(?:fazer|faça|faz|criar?|crie|abra|abrir) (?:uma?|o|outro) (?:cartaz|pôster|poster|panfleto|folheto)(?: (?:de|para)(?: (?:o meu|a minha|uma?|a|o))? (?<what>.{3,50}))?$/iu,
 ];
 
+const PET_GONE = new RegExp(`^(?:my|our) (?<pet>${PETS})(?: (?:is|has been|has gone|went|got|ran)) (?:lost|missing|away)(?<more>[^.!?]*?)[,.!;]*(?: (?:so|and|can you|could you|please|i need you to|help me))* ?(?:${DO}|i need|i want) (?:a |an |some )?(?:(?:lost|missing)(?: \\p{L}+)? )?${PAGE}(?: for (?:him|her|it))?(?:[,.:;! ]+(?<rest>.+))?$`, "iu");
+const BAND = new RegExp(`^${DO} (?:a |an |the |my )?${NICE}${PAGE} for (?:my|our) band(?:'s (?:show|gig|concert))?(?:[ ,]+(?:we're |we are |is |who is |that is )?(?:playing|performing|live))?(?<rest>[ ,].*)?$`, "iu");
 function kindOf(words) { for (const [design, start] of KINDS) { const hit = start.exec(words); if (hit) return { design, title: hit.groups.title, after: words.slice(hit[0].length) }; } return null; }
 const NAMED = /^(?:[, ]*(?:for|called|named|whose name is|her name is|his name is|the name is))[ :]+(?:(?:my|our) (?:cat|dog|pet|\p{L}+)[, ]+)?(?<name>\p{Lu}[\p{L}'-]{1,24}?(?: \p{Lu}[\p{L}'-]{1,24}?)?)(?:'s)?(?=$|[ ,])/u;
 const NTH = n => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+/** A lost pet's name in small letters: "for whiskers, gray cat", "for luna she is black", "his name is max". */
+const PET_NAME = /^[, ]*(?:for|called|named) (?:(?:my|our) (?:cat|dog|pet|kitten|puppy|bird|parrot|rabbit|bunny|hamster|horse)[, ]+(?:named |called )?)?(?!(?:my|our|the|a|an|his|her|their|this|it|cat|dog|pet|lost|missing)\b)(?<name>\p{Ll}[\p{L}'-]{1,20})(?=$|,| (?:he|she|it|is|who|last|call|text|reward|from|a|an|the|with)\b|\.)/u, NAME_IS = /[, .]*(?:and )?(?:(?:his|her|its|the cat's|the dog's) name(?:'s| is)|(?:he|she|it)(?:'s| is) (?:called|named)|who(?:'s| is) (?:called|named)|answers to|(?:called|named)) (?<name>\p{L}[\p{L}'-]{1,20})(?=$|[ ,.])/iu, REWARD = /\breward\b/i;
 const TURNS = /[, ]+(?:and |who )?(?:(?:he|she|they)(?:'s| is|'re| are)? |who(?:'s| is) )?(?:turn(?:s|ing)|(?:will|going to) (?:be|turn)) (?<age>\d{1,3})(?: years old)?(?=$|[ ,])/iu;
 /** What the kind of poster was said to be, and the details after it. */
 function fill(design, title, after) {
@@ -76,9 +86,12 @@ function fill(design, title, after) {
     const turns = TURNS.exec(rest); if (turns) { rest = `${rest.slice(0, turns.index)} ${rest.slice(turns.index + turns[0].length)}`; title = `${NTH(Number(turns.groups.age))} birthday`; }
   }
   if (design === "lost" || design === "party") { const hit = NAMED.exec(rest); if (hit && !kindOf(hit.groups.name)) { texts.name = hit.groups.name; rest = rest.slice(hit[0].length); } }
-  const { left, ...found } = readDetails(rest), more = tidy(left.replace(/^(?:(?:and|with|for|it'?s|is|on|of|selling|we have|there (?:is|are|will be)|because|who is|which is)(?:[ ,]+|$))+/i, ""));
+  if (design === "lost" && !texts.name) { const hit = PET_NAME.exec(rest) ?? NAME_IS.exec(rest); if (hit) { texts.name = properName(hit.groups.name); rest = `${rest.slice(0, hit.index)} ,${rest.slice(hit.index + hit[0].length)}`; } }
+  const { left: over, whose, ...found } = readDetails(rest), left = design === "sale" ? over.replace(/[, ]*(?:with |and )?(?:an? |the )?arrows?$/i, "") : design === "lost" ? over.replace(/(?<=^|[, ])(?:lost|missing|(?:last )?seen)(?=\s*(?:,|$))/gi, "").replace(/^(?:[, ]*(?:and |who |it's |it is |(?:he|she)(?:'s| is) |it has |(?:he|she) has )+)/i, "").replace(/(?<=[, ])(?:(?:and )?(?:he|she|it)(?:'s| is) )/gi, "") : over, more = tidy(left.replace(/^(?:(?:and|with|for|it'?s|is|on|of|selling|we have|there (?:is|are|will be)|because|who is|which is)(?:[ ,]+|$))+/i, ""));
+  if (design === "lost" && found.price && REWARD.test(left)) { found.details = [left.replace(/[, ]*(?:(?:there is |with )?a )?reward(?: of)?/i, ""), `reward ${found.price}`].map(tidy).filter(Boolean).join(", "); delete found.price; }
+  if (whose) { if (design === "help") texts.name ??= whose; else found.phone = `${whose} ${found.phone}`; }
   Object.assign(texts, found); if (title) texts.title = upper(tidy(title.replace(/^(?:my|our|the|an?) /i, "")));
-  if (more && /\p{L}/u.test(more)) { if (design === "forsale" && !texts.name) texts.name = upper(more.replace(/^(?:my|our|an?) /i, "")); else texts.details = upper(more); }
+  if (texts.details) texts.details = upper(texts.details); else if (more && /\p{L}/u.test(more)) { if (design === "forsale" && !texts.name) texts.name = upper(more.replace(/^(?:my|our|an?) /i, "")); else texts.details = upper(more); }
   if (design === "party" && texts.name) { if (!/'s\b|s' /.test(texts.title ?? "")) texts.title = `${texts.name}'s ${(texts.title ?? "Party").replace(/^\p{Lu}/u, letter => letter.toLowerCase())}`; delete texts.name; }
   if (design === "event" && texts.price) texts.details = [texts.details, texts.price].filter(Boolean).join(", ");
   return { design, texts };
@@ -88,9 +101,13 @@ function fill(design, title, after) {
  *  @returns {{design?: string, texts?: object, here?: true} | null} an empty wish opens the page */
 export function parsePosterRequest(content, { photo = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 400 || /\n/.test(raw)) return null;
-  const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, ""), here = photo ? { here: true } : {};
+  const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\b(\p{L}{2,})s (?=(?:(?:\d{1,3}(?:st|nd|rd|th)|first|surprise) )?(?:birthday|graduation|retirement|party|baby shower|bridal shower)\b)/giu, (all, name) => isFirstName(name) && !isFirstName(`${name}s`) || /^(?:mom|dad|grandma|grandpa|son|daughter|sister|brother|wife|husband)$/i.test(name) ? `${isFirstName(name) ? properName(name) : name}'s ` : all).replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, ""), here = photo ? { here: true } : {};
   for (const form of CAPTION) { const hit = form.exec(plain); if (hit) { const says = hit.groups?.says && tidy(hit.groups.says.replace(/^["“']|["”']$/g, "")); return { design: "caption", texts: says ? { title: says } : {}, ...here }; } }
   const sign = SIGN.exec(plain); if (sign) return { design: "sign", texts: sign.groups.says ? { title: upper(tidy(sign.groups.says)) } : {}, ...here };
+  if (/^(?:make|create|design|print|i need|i want)?(?: (?:me|us))?(?: ?(?:a|an|the))? ?help[- ]wanted (?:sign|poster|flyer|notice|ad)$/i.test(plain)) return { design: "sign", texts: { title: "Help wanted" }, ...here };
+  // "My dog is lost, make a poster": the same wish the other way round.
+  const gone = PET_GONE.exec(text); if (gone) return { ...fill("lost", `lost ${gone.groups.pet}`, `, ${[gone.groups.more, gone.groups.rest].map(part => tidy(part ?? "")).filter(Boolean).join(", ")}`), ...here };
+  const band = BAND.exec(plain); if (band) return { ...fill("event", "Live music", band.groups.rest ?? ""), ...here };
   const before = FORMS[0].exec(plain), kind = before && kindOf(before.groups.kind);
   if (kind) {
     // "A lost dog called Rex poster" and "a poster" with more words before it than the kind.

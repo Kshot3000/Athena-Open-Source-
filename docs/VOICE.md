@@ -216,6 +216,26 @@ Stop ends the writing and the reading together.
 The orb is the button of the Talk screen, and her words light up under it as she says them
 (TALK-WORDS-1): see "The Talk screen" in [GUI_BASE_DESIGN.md](GUI_BASE_DESIGN.md).
 
+### A page asked for with everything in one sentence (SAID-AT-ONCE-1)
+
+"Make an invoice for 300 dollars to Bob for mowing the lawn", "my dog is lost, make a poster, he is a black poodle named Rex, call Emma 555-0142", "make a birthday card for my sister Anna who loves gardening", "make me a resume, my name is John Smith and I worked at Target for 3 years". Each thing told stands in its own place on the page: the name, the price, the street, the phone number. Names and streets typed in small letters get their capitals (`ui/proper.mjs`), unless a capital was used somewhere.
+
+- A greeting card gets one line about what the person loves, or what they are thanked for, and a matching picture (`ownLine` and `pictureOf` in `cards-words.mjs`). News she has no line for ("who broke his leg") decides which card it is, and she says that the words are general.
+- "Make a receipt" makes an invoice that says it was paid today.
+- On a resume, what fits nowhere is said back.
+
+### Said politely, or in a hurry (RUN-UP-1)
+
+"I was wondering if you could set a timer for 10 minutes", "yo play some
+music", "do me a favor and open my calendar", "can you help me make a budget"
+and "remind me to, uh, call Bob" are read by her tools from the order on
+(`ui/run-up.mjs`). The chat and her model keep the words as they were said.
+Something is taken off only where an order or a question follows. "Is it okay
+to give my cat milk" asks whether it is okay, so it stays whole.
+
+"Read this to me:" and "say this out loud:", followed by the words, are read as
+they stand, without an answer from her model.
+
 ## Hands-free (2026-12-22, HANDS-FREE-1)
 
 **Say "Athena".** Switch it on once in the menu. Then "Athena, what's the

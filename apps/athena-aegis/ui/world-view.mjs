@@ -70,7 +70,7 @@ export function createWorld(dialog, deps) {
       centres = countryCentres(atlas); shapes = countryShapes(atlas);
       try {
         const { createGlobe } = await import("./world-globe.mjs");
-        globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: (id, point) => { if (id) { stopBriefing(); caption(""); choose(id, { fly: false }); } else if (point) touch(point); else choose(null); } });
+        globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, busy: () => !!brief, onFrame: follow, onPick: (id, point) => { if (id) { stopBriefing(); caption(""); choose(id, { fly: false }); } else if (point) touch(point); else choose(null); } });
         globe.onLost(() => { $("no-globe").hidden = false; });
         globe.setTime(Date.now()); globe.home(sunnySide(Date.now()));
       } catch (error) {

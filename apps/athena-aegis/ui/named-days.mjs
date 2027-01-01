@@ -23,6 +23,13 @@ function easter(year) {
   return new Date(year, Math.trunc(n / 31) - 1, n % 31 + 1);
 }
 const FROM_EASTER = Object.freeze({ __proto__: null, "easter": 0, "easter sunday": 0, "good friday": -2, "easter monday": 1, "palm sunday": -7, "ash wednesday": -46, "mardi gras": -47, "fat tuesday": -47 });
+/** SEASON-DAYS-1: the days the seasons begin, from the mean solstices and equinoxes (Meeus), exact to about a quarter of an hour. South of the equator they stand the other way round. */
+const TURNS = [[2451623.80984, 365242.37404, .05169], [2451716.56767, 365241.62603, .00325], [2451810.21715, 365242.01767, -.11575], [2451900.05952, 365242.74049, -.06223]], SEASONS = ["spring", "summer", "fall", "winter"];
+const SOUTH = /^(?:Australia|Antarctica)\/|^Pacific\/(?:Auckland|Chatham|Fiji|Tongatapu|Apia)$|^Africa\/(?:Johannesburg|Maputo|Harare|Windhoek|Gaborone|Lusaka)$|^Indian\/(?:Antananarivo|Mauritius|Reunion)$|^America\/(?:Sao_Paulo|Argentina\/.+|Buenos_Aires|Santiago|Montevideo|Asuncion|La_Paz|Lima|Bahia|Recife|Fortaleza)$/;
+function seasonStart(season, year, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const [a, b, c] = TURNS[(SEASONS.indexOf(season) + (SOUTH.test(zone) ? 2 : 0)) % 4], y = (year - 2000) / 1000, at = new Date((a + b * y + c * y * y - 2440587.5) * 864e5);
+  return new Date(at.getFullYear(), at.getMonth(), at.getDate());
+}
 /** The next time a named day comes round, today included, or null. */
 export function nextDate(name, now) {
   // "July 4th next year", "Christmas in 2027".
@@ -36,6 +43,7 @@ export function nextDate(name, now) {
   if (FIXED[said]) return coming(year => new Date(year, FIXED[said][0] - 1, FIXED[said][1]));
   if (MOVING[said]) return coming(year => nthWeekday(year, ...MOVING[said]));
   if (said in FROM_EASTER) return coming(year => { const sunday = easter(year); return new Date(year, sunday.getMonth(), sunday.getDate() + FROM_EASTER[said]); });
+  const season = /^(?:the )?(?:start of |beginning of |first day of )?(?:the )?(spring|summer|fall|autumn|winter)(?:time)?$/.exec(said)?.[1]; if (season) return coming(year => seasonStart(season === "autumn" ? "fall" : season, year));
   if (said === "black friday" || said === "cyber monday") return coming(year => { const thursday = nthWeekday(year, 11, 4, 4); return new Date(year, 10, thursday.getDate() + (said === "black friday" ? 1 : 4)); });
   const weekday = WEEKDAYS.indexOf(said);
   if (weekday >= 0) return new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((weekday - today.getDay() + 7) % 7 || 7));
