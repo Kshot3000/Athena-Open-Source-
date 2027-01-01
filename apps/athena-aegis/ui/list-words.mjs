@@ -29,7 +29,7 @@ const bare = word => word.length > 3 && word.endsWith("e") ? word.slice(0, -1) :
 /** The words that say something, in the form that is the same for all of them. */
 export const stems = text => String(text ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’]/g, "'").split(/[^\p{L}\p{N}']+/u).map(word => word.replace(/^'+|'s$|'+$/g, "")).filter(word => word && !SMALL.has(word)).map(word => bare(stem(word)));
 export const sameThing = (a, b) => { const x = stems(a), y = stems(b); return x.length ? x.join(" ") === y.join(" ") : flat(a).toLowerCase() === flat(b).toLowerCase(); };
-const AMOUNT = /^(?:[\d.,/\u00bc-\u00be\u2150-\u215e\u2013-]+ ?|(?:a|an|one|two|three|four|five|six|half) |(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|bunch(?:es)?|dozen|couple|pinch|sticks?|large|small|medium|big)\b\.? ?|of )+(?=\p{L})/iu;
+const AMOUNT = /^(?:and (?:a )?(?:half|quarter|third) (?:of )?|[\d.,/\u00bc-\u00be\u2150-\u215e\u2013-]+ ?|(?:a|an|one|two|three|four|five|six|half) |(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|bunch(?:es)?|dozen|couple|pinch|sticks?|large|small|medium|big)\b\.? ?|of )+(?=\p{L})/iu;
 /** What it is, without how much: "100 g bacon" and "two packs of bacon" are bacon. */
 export const noAmount = text => flat(text).replace(AMOUNT, "").replace(/ ?\([^)]*\)|, .*$/g, "") || flat(text);
 export const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
@@ -37,6 +37,8 @@ export const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
 // One thing, though it has an "and" in it.
 const PAIRS = /\b(?:mac(?:aroni)?|half|salt|fish|oil|peanut butter|bread|pork|beans|rice|ham|cookies|sweet|surf|black|head|bed|washer|bacon|cheese|biscuits|chicken|spaghetti) and (?:cheese|half|pepper|chips|vinegar|jelly|butter pickles?|beans|cream|sour|turf|decker|shoulders|breakfast|dryer|egg (?:roll|sandwich|muffin)s?|onion (?:crisps|chips)|gravy|waffles|dumplings|meatballs)\b/gi;
 
+// "Two and a half pounds of chicken" is one thing to buy.
+const HALF = / and (?:a (?:half|quarter|third)|one half|three quarters)(?= \p{L})/giu;
 /**
  * "Milk, eggs and bread" as single things. `shop` also cuts at a lone "and":
  * on a to-do list "clean and vacuum the car" stays one thing.
@@ -44,7 +46,7 @@ const PAIRS = /\b(?:mac(?:aroni)?|half|salt|fish|oil|peanut butter|bread|pork|be
 export function splitItems(text, shop = false) {
   const kept = [], hold = hit => `\u0001${kept.push(hit) - 1}\u0001`;
   // A comma inside a number is no gap between things.
-  const line = String(text ?? "").replace(/^\s*[-*•]\s+/, "").replace(/\r?\n+\s*(?:[-*•]\s+|\d+[.)]\s+)?/g, ", ").replace(/\d,\d{3}\b/g, hold).replace(PAIRS, hold);
+  const line = String(text ?? "").replace(/^\s*[-*•]\s+/, "").replace(/\r?\n+\s*(?:[-*•]\s+|\d+[.)]\s+)?/g, ", ").replace(/\d,\d{3}\b/g, hold).replace(HALF, hold).replace(PAIRS, hold);
   const several = /[,;]/.test(line.replace(/[,;]\s*$/, "")), and = /\s+(?:and(?: also)?|&|plus|as well as)\s+/i;
   return line.split(/\s*[;,]\s*(?:(?:and|&|plus|also)\s+)?/i).flatMap(part => {
     const [first, ...more] = part.split(and);

@@ -146,6 +146,9 @@ export function planForgetLast(notes, only) {
 export function parseMemoryCommand(text) {
   const flat = flatten(text).replace(/’/g, "'");
   if (!flat) return null;
+  // "My gate code is 4419. Can you remember that?" keeps the sentence before it.
+  const told = /^(.{8,220}?)[.,;!]+ (?:and |so )?(?:(?:can|could|would|will) you (?:please )?(?:remember|save|keep|note|note down|write down|jot down) (?:that|this|it)|don't (?:let me )?forget (?:that|it|this))(?: for me)?(?:,? please)?[.!?\s]*$/i.exec(flat);
+  if (told && !/\?/.test(told[1]) && !/^(?:what|who|when|where|why|how|can|could|do|does|did|is|are|will|would|remember|remind)\b/i.test(told[1])) return readCommand(`remember that ${told[1]}`);
   const rest = politely(flat);
   return readCommand(flat) ?? (rest && readCommand(rest));
 }

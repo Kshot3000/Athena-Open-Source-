@@ -252,6 +252,8 @@ function follow(text, now, lately) {
   if (/^(?:undo(?: (?:that|it))?|(?:delete|remove|scratch|erase|take back) (?:that|it|this)(?: one| entry)?|take (?:that|it) back|cancel that|never ?mind|nvm)$/i.test(bare)) return { do: "undo" };
   if (lately.asked) { const hit = kept(`^(?:and |what about |how about |and what about )(${PERIOD})$`, "i").exec(text), period = hit && periodOf(hit[1], now); if (period) return { ...lately.asked, do: "ask", period };
     const move = lately.asked.kind === "exercise" && kept(`^(?:and |what about |how about |and what about )(?:my |the )?(${REPS}|steps|${MOVE})$`, "i").exec(text), name = move && (countedOf(move[1]) ?? (/^steps$/i.test(move[1]) ? "steps" : moveOf(move[1]))); if (name) return { ...lately.asked, do: "ask", what: name === "workout" ? "" : name }; }
+  // "Log a run" was asked back how far: "3 miles", "about half an hour".
+  if (lately.wants) { const hit = kept(`^(?:(?:about|around|maybe|only|just|like|for|it was|i did|i (?:${MOVE})(?: for)?) )*(${NUMBER}|half an?|an?)[ -]?(${FAR})$`, "i").exec(plain(text)), rows = hit && exercise(`log ${hit[1]} ${hit[2]} ${lately.wants}`); if (rows) return { do: "keep", rows: rows.map(row => ({ ...row, at: now.getTime() })) }; }
   if (!lately.id) return null;
   const hit = kept(`^(?:(?:make|change) (?:that|it)(?: to)?|(?:that|it) was(?: actually)?|(?:that|it) should be|i mean|i meant)? ?(${PAID}) ?(?:${LB}|glasses|hours|minutes|miles)?(?:,? (?:and )?not [^,]+)?$`, "i").exec(bare);
   if (hit && (bare !== text || !/^[\d$€£]/.test(bare)) && lately.kind !== "pressure" && lately.kind !== "journal" && lately.kind !== "medicine") { const got = moneyOf(hit[1]); if (got) return { do: "fix", value: got.value, ...(lately.kind === "money" && got.unit && { unit: got.unit }) }; }
@@ -266,7 +268,9 @@ function follow(text, now, lately) {
   return null;
 }
 
-export const plain = content => flat(content).replace(LEAD, "").replace(/[.!?\s]+$/, "");
+// "Two and a half miles" is 2.5 of them.
+const HALVES = `\\b(${NUMBER}) and a half(?=[ -]?(?:hours?|hrs?|miles?|mi|kilometers?|kilometres?|km|k|minutes?|mins?|${LB})\\b)`;
+export const plain = content => flat(content).replace(LEAD, "").replace(/[.!?\s]+$/, "").replace(kept(HALVES, "gi"), (all, many) => String(numberOf(many) + .5));
 /**
  * What is asked of her log, or null.
  * @param {string} said the owner's words, tidied (typing.mjs)
@@ -291,6 +295,7 @@ export function parseTrackRequest(said, now = new Date(), { raw = said, lately =
   if (OPEN_BOOK.test(text)) return { do: "open", kind: "journal" };
   const gone = kept(`^(?:delete|remove|undo|erase) (?:my|the) last (expense|purchase|entry|journal entry|diary entry|glass of water|${KIND})(?: (?:entry|reading|log))?$`, "i").exec(text);
   if (gone) { const what = gone[1].toLowerCase(); return { do: "drop", kind: /expense|purchase/.test(what) ? "money" : /journal|diary/.test(what) ? "journal" : /water/.test(what) ? "water" : KINDS[what] ?? "" }; }
+  const bare = kept(`^(?:log|record|track|add|enter|write down) (?:an? |another )(${MOVE})(?: (?:today|for today|session))?$`, "i").exec(text); if (bare) return { do: "far", what: moveOf(bare[1]) };
   return entry(text, now) ?? (/\?/.test(said) || /^(?:how|what|when|where|did|have|am|show|open|see|graph|chart|plot|track|log|record|view|start|keep|help|total|sum|add up|list|read|tell|search|look|find|this|last|today|yesterday|in|over|since)\b/i.test(text) ? question(text, now) : null);
 }
 function entry(text, now) {

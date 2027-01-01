@@ -13,6 +13,7 @@ const WISH = /^(?:(?:can|could|would|will|shall) (?:you|we|i) (?:please )?(?:hel
 const LOW = /[,;.]? *(?:(?:and|but|where) )?(?:the )?(?:low(?:est)?|fewest|least)(?: (?:score|points?|number|total))? (?:wins|is best|is better)$/i, HIGH = /[,;.]? *(?:(?:and|but|where) )?(?:the )?(?:high(?:est)?|most)(?: (?:score|points?|number|total))? (?:wins|is best|is better)$/i;
 const KEEPER = "(?:score[- ]?(?:sheet|keeper|board|pad|counter|tracker)|point counter|points? tracker)";
 const KEEP = new RegExp(`^(?:(?:keep|count|track|write down|keep track of|take care of)(?: me| us)? (?:the |our |a |my )?(?:scores?|points)|(?:(?:open|show|start|make|create|set up|use|give|get|bring up|pull up)(?: me| us)? )?(?:the |our |a |my |your )?(?:new )?${KEEPER}|(?:start|open|begin|make|set up) (?:a |the )?(?:new )?score(?= (?:for|with|between) )|start (?:keeping|counting) (?:the )?(?:scores?|points)|be (?:the|our|my) score ?keeper)(?:(?:[:,]? (for|between|with|in|of|while|when|as)|[:,]) (.+))?$`, "i");
+const AT_TABLE = /^(?:start |begin |set up |new |play |open )(?:a |the )?(?:new )?(?:game|round|match|hand) of (?:hearts|uno|(?:gin )?rummy|rummikub|spades|yahtzee|scrabble|bridge|canasta|euchre|darts|corn ?hole|skip[- ]?bo|phase (?:10|ten)|(?:mini )?golf|bowling|farkle|cribbage|pinochle|domino(?:e?s)?|cards|horseshoes|pool|ping[- ]?pong|table tennis|bocce|trivia) (?:with|for|between) (.+)$/i;
 const TONGUES = /^(?:(?:lleva|llevar|apunta|anota|cuenta) (?:el marcador|la puntuación|los puntos)|(?:abre |abrir )?(?:el )?marcador|(?:compte|compter|note|noter|marque) les (?:points|scores)|(?:ouvre )?(?:la )?feuille de score|(?:zähl|zähle|schreib|schreibe|notier|notiere) (?:die |unsere )?punkte(?: auf| mit)?|(?:öffne )?(?:den )?punktezähler|(?:segna|tieni|conta) (?:i punti|il punteggio)|(?:apri )?(?:il )?segnapunti|(?:marque|marca|anote|anota|conte) (?:os pontos|o placar|a pontuação)|(?:abra |abre )?(?:o )?placar)$/i;
 const HOW_MANY = /^(?:the )?(?:(\w+) (?:players|people|teams|persons|kids|of us)|(?:the )?(\w+) of us)$/i;
 
@@ -39,6 +40,8 @@ export function parseScoreRequest(content, scores = null, { lately = false } = {
   // "To 100, lowest score wins" and "lowest score wins, first to 100".
   for (let turn = 0; turn < 2; turn++) { if (!rule) { const lowest = LOW.test(text); if (lowest || HIGH.test(text)) { rule = true; low = lowest; text = text.replace(LOW, "").replace(HIGH, "").trim(); } } if (!to) ({ text, to } = withoutGoal(text)); }
   const plain = text.replace(WISH, ""), goal = to ? { to } : {};
+  // "Start a game of hearts with Ann and Bob": she doesn't play it, she keeps its score.
+  const table = AT_TABLE.exec(plain), sit = table && whoPlays(table[1], "with"); if (sit) return { do: "begin", names: sit, rule, low, ...goal };
   if (TONGUES.test(plain)) return { do: "open", rule, low, ...goal };
   const first = BEFORE.exec(plain), playing = first && PLAYING.exec(first[1]), ask = playing ? plain.slice(first[0].length) : plain, named = playing?.[1] && readNames(playing[1]);
   const kept = KEEP.exec(ask.replace(/ for (?:me|us)$/i, "").replace(/(?<!(?:for|between|with|of)) (?=(?:us|we) (?:and|&|vs\.?|versus|against) (?:them|they)$)/i, " for "));
