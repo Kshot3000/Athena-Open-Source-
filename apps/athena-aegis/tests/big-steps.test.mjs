@@ -22,6 +22,8 @@ const TALKS = [
   [["my best friend is moving away", "we see each other every week"], "how do we stay close", /^Keep the day/],
   [["my sister is moving to denver"], "how do we stay close", /^With a fixed day/],
   [["we just bought our first house"], "what should i do first", /Change the locks.*main water valve/s],
+  [["i want to ask a girl out", "i see her at the gym"], "what do i say", /^Short, and with an easy way out for her.*At the gym.*headphones/s],
+  [["i want to ask a girl out", "i see her at the gym", "what do i say"], "what if she says no", /^Then you say.*keep going to the gym/s],
   [["my husband wants a third kid", "i dont"], "what do we do", /Maybe he misses.*your no/s],
 ];
 
@@ -32,6 +34,20 @@ test("the big steps in a life get a real answer, once", () => {
     assert.equal(bigSteps(ask, [...earlier, ask]), null, `twice: ${ask}`);
     assert.doesNotMatch(answer, /\b(?:undefined|null|they (?:is|does|has|wants)|he (?:are|do) )\b/);
   }
+});
+
+test("what is said after the advice goes on with it", () => {
+  const offers = ["i got two job offers", "one pays more but the other is closer", "which one should i take"];
+  assert.match(bigSteps("its 6000 more a year and 40 minutes longer each way", offers), /\$19 for each hour.*320 hours, or 8 work weeks.*closer one/s);
+  assert.match(bigSteps("$500 more a month and half an hour longer each way", offers), /\$25 for each hour.*240 hours/s);
+  assert.match(bigSteps("15k more but an hour more a day", offers), /\$63 for each hour.*240 hours.*well paid/s);
+  for (const line of ["one is 60k and the other 72k", "its 40 minutes longer", "its 6000 more", "remind me in 40 minutes"]) assert.equal(bigSteps(line, offers), null, line);
+  const army = ["my son wants to join the army", "im scared", "what do i say to him"];
+  assert.match(bigSteps("he is 17 and already signed something", army), /Under 18.*written consent.*Delayed Entry.*877-447-4487/s);
+  assert.doesNotMatch(bigSteps("he already signed", army), /Under 18/);
+  assert.equal(bigSteps("he hasnt signed yet", army), null);
+  assert.equal(bigSteps("he signed on friday", ["my son is joining the navy", "so proud of him"]), null);
+  assert.match(carriedAnswer("how", ["my coworker smells bad", "should i tell him"], { tag: "en-US" }), /^Out loud.*HR to tell him/s);
 });
 
 test("what only sounds like one of them is left alone", () => {

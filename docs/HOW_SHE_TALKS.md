@@ -484,4 +484,12 @@ BIG-STEPS-1 (`ui/big-steps.mjs`): two job offers, a first run, an instrument at 
 don't want, a business with a friend, somebody who wants to join up, shopping that won't stop, a friend who moves
 away, a first house, one more child. Her models gave the choice back ("only Sam can decide") or took a wrong end of it.
 On the phone each has a first line of its own (`ui/first-words.mjs`), and the reply to it brings the advice. "I sleep
-8 hours" is no bad night any more (`ui/close-home.mjs`).
+8 hours" is no bad night any more (`ui/close-home.mjs`). What is said next goes on with it: "6000 more a year
+and 40 minutes longer each way" is worked out (her model said 375 dollars an hour, it is 19), and "he is 17 and already
+signed something" gets what the law and the GI Rights Hotline say, only when the owner is worried.
+
+PARTY-CARRY-1 (`partyCarried` in `ui/party-sums.mjs`): "we're having 12 people", and two lines later "how big should it
+be", "and how many buns", "what about beer". PET-SWALLOWED-1 (`ui/pet-swallowed.mjs`): after "my dog ate a sock", the
+questions "when should I worry" and "he seems fine" stay with the vet; her model sent the dog back to the couch.
+DAY-BY-DAY-1 (`ui/day-by-day.mjs`): a call to the IRS, a hamster for a child, a visit after a birth. A burned tongue has
+steps of its own (`ui/first-aid.mjs`), and a neighbor's party at 2 AM gets an answer for tonight.

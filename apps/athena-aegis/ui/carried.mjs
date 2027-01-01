@@ -81,6 +81,8 @@ export function carried(messages, question) {
   if (said.length < 80 && HER_OR_HIM.test(said) && !WELL_AGAIN.test(said) && !ASIDE.test(said) && before.slice(-3).some((line, at, all) => AMONG.test(line) && !ASIDE.test(line) && carriedIll([...before.slice(0, before.length - all.length + at), line]))) return "home";
   const scene = sceneOf(before, said); if (scene) return scene.kind;
   const near = [...before.slice(-4), said];
+  // "I want to start running" alone asks for nothing yet, and the facts came back as "that plan you have there".
+  if (!before.length && STARTS_RUNNING.test(said) && !/\b(?:how|what|should|can|plan|tips|help|start with)\b/.test(said)) return "";
   return near.some(line => STARTS_RUNNING.test(line) && !NO_RUN.test(line)) && runFact(said) && !NO_RUN.test(said) ? "running" : "";
 }
 
