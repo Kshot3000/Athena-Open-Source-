@@ -10,6 +10,7 @@
  * about; without it nothing here answers.
  */
 import { parseBodyRequest } from "./body-source.mjs";
+import { readWords } from "./crossword-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parseRepsRequest } from "./reps-source.mjs";
 import { targetById } from "./sky-math.mjs";
@@ -100,8 +101,24 @@ export function jigsawNext(content, count, sizes) {
   const step = /^(?:make it |with |i want |give me |even |a (?:bit|little) |much )*(?:(more|bigger|harder|tougher|too easy)|(fewer|less|easier|simpler|too (?:hard|many)))(?: pieces)?$|^(?:it's |that's )?too (?:(easy|few)|(hard|difficult|many))(?: pieces)?$/.exec(text), exact = /^(?:make it |with |give me |i want |try |do )*(\d{2,3}) pieces$/.exec(text);
   if (exact) return { unknown: true, count: Number(exact[1]) }; if (!step) return null; const at = Math.max(0, sizes.indexOf(count)); return { unknown: true, count: sizes[Math.max(0, Math.min(sizes.length - 1, at + (step[1] ?? step[3] ? 1 : -1)))] };
 }
+/** CROSS-OWN-1: "one about space", "print it", and with one of their own on the page "add poodle", "take out cat", "another one". Undefined when it is nothing of that. */
+function ownCrosswordNext(content, kind, about) {
+  const raw = tidy(content), text = raw.toLowerCase(); if (!text || raw.length > 300) return undefined;
+  if (/^print (?:it|that|this|(?:the|this|my) (?:crossword|puzzle))(?: out)?$/.test(text)) return { print: true };
+  const topic = /^(?:(?:now |and |then )?(?:make|do|give me|write|try|let's do|what about|how about)? ?(?:it|(?:a |an |another |a new |the next )?(?:one|crossword|puzzle))|(?:change|switch) (?:it|the (?:subject|topic|theme)) to|(?:make|do) (?:it|one) on) ?(?:about |on |with )?(.{2,60})$/i.exec(raw), named = topic && /\b(?:about|on|subject|topic|theme)\b/i.test(raw.slice(0, raw.length - topic[1].length)) ? topic[1].trim() : "";
+  if (named && !/^(?:it|this|that|paper|the (?:phone|pc|computer|screen|tablet))$/i.test(named)) return /^(?:my|our)\b/i.test(named) ? { own: true } : { topic: named };
+  if (/^(?:(?:use|with|from|i want to use) )?(?:my|our) own words$/.test(text)) return { own: true };
+  if (kind !== "own") return undefined;
+  if (/^(?:change|edit|show(?: me)?|see|fix|let me (?:see|change|edit)) (?:the |my |all the )?(?:words|clues|words and (?:the )?clues|list)$/.test(text)) return { own: true };
+  if (new RegExp(`^(?:${FRESH("crossword|puzzle|game")})$`).test(text)) return about ? { topic: about } : { again: true };
+  const put = /^(?:add|put in|include)(?: the)?(?: words?)? (.+?)(?: (?:to|in|into) (?:it|the (?:crossword|puzzle|list)|there))?$/i.exec(raw), out = /^(?:take out|remove|leave out|drop|delete)(?: the)?(?: words?)? (.+?)(?: (?:from|out of) (?:it|the (?:crossword|puzzle|list)))?$/i.exec(raw), words = readWords((put ?? out)?.[1] ?? "").words;
+  if (words.length && words.every(({ said }) => said.split(" ").length < 3) && !/^(?:it|that|this|all|everything|a|an|the)\b/i.test((put ?? out)[1])) return put ? { add: words } : { drop: words };
+  // Harder and larger are kinds of the app's own crosswords.
+  return /^(?:make it |much |even |too )*(?:bigger|larger|smaller|harder|easier)$/.test(text) ? about ? { topic: about, size: /^(?:.* )?(?:bigger|larger|harder)$/.test(text) ? "large" : "small" } : { own: true } : undefined;
+}
 /** "Make it easier", "a small one", and another one while today's is on the page, which has no button for that. */
-export function crosswordNext(content, kind) {
+export function crosswordNext(content, kind, about = "") {
+  const own = ownCrosswordNext(content, kind, about); if (own !== undefined) return own;
   const text = tidy(content).toLowerCase(), sizes = ["small", "medium", "large"]; if (!text || text.length > 50) return null;
   const step = /^(?:make it |give me |do |try |a |an |something |one |much |even |(?:bit|little) |that's |it's )*(?:(harder|bigger|larger|too (?:easy|small))|(easier|smaller|simpler|shorter|too (?:hard|big|difficult)))(?: (?:one|crossword|puzzle))?$/.exec(text), named = /^(?:make it |give me |do |try |a |the |now )*(small|medium|large|big|today's)(?: (?:one|crossword|puzzle))?$/.exec(text)?.[1];
   if (named) return { kind: { big: "large", "today's": "today" }[named] ?? named }; if (step) return { kind: sizes[Math.max(0, Math.min(2, (kind === "today" ? 1 : sizes.indexOf(kind)) + (step[1] ? 1 : -1)))] };
