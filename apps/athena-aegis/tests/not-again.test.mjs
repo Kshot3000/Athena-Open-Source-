@@ -39,7 +39,7 @@ test("nothing is shown and then taken back while she writes", () => {
 
 test("the app uses it in plain talk only, while she writes and at the end", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(app, /state\.progress\.before=chatty\?/);
-  assert.match(app, /notAgain\(state\.progress\.raw,state\.progress\.before,\{done:false\}\)/);
-  assert.match(app, /if\(chatty&&!answer\.tool_call&&answer\.content\)/);
+  assert.match(app, /const lately=chatty\?/);
+  assert.match(app, /notAgain\(text,lately,\{done\}\)/);
+  assert.match(app, /if\(smooth&&!answer\.tool_call&&answer\.content\)/);
 });
