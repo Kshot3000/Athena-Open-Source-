@@ -34,3 +34,14 @@ The days that were written, the look and the switches, on this device only (`ath
 - `node --test tests/wallcal.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/wallcal-browser.mjs <folder>` asks for it, writes on it, puts photos in, and reads the saved PDF back.
 - Not yet printed on paper, nor tried on a real PC or phone, nor with a real voice.
+
+## What it hangs on (WALL-3D-1)
+
+- The calendar hangs on a wire binding with a bow and a nail (`wire` and `hook`
+  in `release/abilities/pieces.py`, `.wc-stage::after` and `::before`). The view
+  tells the page where the sheet is (`--sheet-top`, `--sheet-w`), and the room
+  above it is the padding of `.wc-stage`. Nothing of it is in the PDF or the
+  picture.
+- A month turns over the binding in 0.46 seconds (`turn` in
+  `ui/wallcal-view.mjs`): a picture of the old page lifts off the new one, and
+  comes down again on the way back. With reduced motion the page just changes.
