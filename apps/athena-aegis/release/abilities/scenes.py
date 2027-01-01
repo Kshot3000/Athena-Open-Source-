@@ -1111,6 +1111,17 @@ def lock_offline():
     group([shape(_shield(1.0), .20, _bright(), bevel=.05), shape(_shield(.86), .12, paint("#1c55c4", .12, 1, .22), (0, -.12, 0), bevel=.03), small], (0, 0, 1.10), (-4, 0, 16), .98)
 
 
+# For Always ready: a screen with its window closed, and her orb by the clock.
+@scene
+def stay_clock():
+    stage(eye=(0, -8.6, 2.0), look=(0, 0, 1.0)); desk = [plate(2.9, 1.86, GOLD, deep=.14, round_=.16, edge=.03), plate(2.74, 1.70, paint("#0d2f78", .18, 1, .10), (0, -.06, 0), deep=.08, round_=.11), plate(2.74, .40, paint("#2465dc", .22, .8, .22), (0, -.10, -.65), deep=.06, round_=.10)]
+    for k, m in enumerate((PEARL, ICE, GOLD)): desk.append(plate(.20, .20, m, (-1.10 + k * .30, -.15, -.65), deep=.05, round_=.05))
+    clock = [disc(.36, .12, PEARL, bevel=.03), ring(.36, .045, GOLD, (0, -.03, 0)), line([(0, -.08, 0), (0, -.08, .22)], .028, NAVY, smooth=False), line([(0, -.08, 0), (.15, -.08, -.07)], .028, NAVY, smooth=False)]
+    desk.append(group(clock, (1.02, -.22, -.60)))
+    desk += [ball(.30, paint("#39b8ff", .05, 1, 1.1), (.24, -.34, -.56)), ring(.40, .020, LIGHT, (.24, -.34, -.56)), ring(.50, .010, LIGHT, (.24, -.34, -.56))]
+    group(desk, (0, 0, 1.12), (-6, 0, 12)); lathe([(0, 0), (.62, 0), (.62, .05), (.16, .12), (.12, .30), (0, .30)], GOLD, (.02, .18, 0))
+
+
 # SIGNS-3D-1: one small thing for each row of Settings. It is seen about as large as a fingertip, so: one or two thick forms, blue and gold.
 def _near(): stage(eye=(0, -8.6, 2.0), look=(0, 0, 1.0), blur=0)
 def _blue(): return paint("#2465dc", .16, 1, .30)

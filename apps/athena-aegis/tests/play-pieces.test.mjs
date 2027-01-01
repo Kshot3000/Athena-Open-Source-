@@ -71,7 +71,7 @@ test("everything that Keep track writes down has its own small 3D thing", async 
 });
 
 test("every shelf of a shopping list has a 3D thing of its own, Reminders a bell and two more, Memory an owl and three, the locks are there, and each letter of Law has one", () => {
-  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves")), windows = ["remind-bell", "remind-break", "remind-call", "memory-owl", "memory-name", "memory-answers", "memory-place", "lock-weak", "lock-fair", "lock-strong", "lock-best", "lock-shield", "lock-offline"], styles = ["ui/dialogs.css", "ui/password.css", "ui/privacy.css"].map(read).join("\n");
+  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves")), windows = ["remind-bell", "remind-break", "remind-call", "memory-owl", "memory-name", "memory-answers", "memory-place", "lock-weak", "lock-fair", "lock-strong", "lock-best", "lock-shield", "lock-offline", "stay-clock"], styles = ["ui/dialogs.css", "ui/password.css", "ui/privacy.css", "ui/access.css"].map(read).join("\n");
   const letters = LETTERS.map(one => `letter-${one.id}`);
   assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, ...windows, ...letters].sort());
   for (const name of letters) assert.match(scenes, new RegExp(`\\ndef ${name.replace("-", "_")}\\(`), name); assert.match(read("ui/law-view.mjs"), /assets\/shelves\/letter-\$\{one\.id\}\.webp/);
@@ -94,4 +94,10 @@ test("every row of Settings has a small 3D thing of its own, and every tool has 
   for (const name of SIGNS) { assert.ok(scenes.includes(`\ndef set_${name}(`) || scenes.includes(`\ndef ${name}(`) || pack.includes(`"${name}": "`), name); assert.ok(statSync(at(`ui/assets/signs/${name}.webp`)).size < 9_000, name); }
   for (const name of [...ORB_GROUPS.flatMap(({ abilities }) => abilities).map(target => olympusMark({ ref: { app: { target } } })).filter(Boolean), ...SUBJECTS.map(({ icon }) => icon), ...BUILTIN_SKILLS.map(({ sign }) => sign)]) assert.match(signUrl(name), /assets\/signs\//, name);
   assert.equal(signUrl("unheard-of"), "url(./assets/olympus/app-unheard-of.svg)");
+});
+
+test("the first page of Room planner shows each kind of room, and no picture is left over", async () => {
+  const { KINDS } = await import("../ui/roomplan-logic.mjs"), there = readdirSync(at("ui/assets/rooms"));
+  assert.deepEqual(there.sort(), Object.keys(KINDS).map(kind => `${kind}.webp`).sort()); for (const file of there) assert.ok(statSync(at(`ui/assets/rooms/${file}`)).size < 26_000, file);
+  assert.match(read("ui/roomplan-view.mjs"), /assets\/rooms\/\$\{kind\}\.webp/); assert.ok(read("release/room_pictures.mjs").includes("Object.keys(KINDS)"));
 });

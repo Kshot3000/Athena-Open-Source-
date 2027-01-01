@@ -94,7 +94,10 @@ export function createRoomplanView(root, host) {
   const sizeAsked = () => { const w = readLength(ui.newWide.value, { metric: metric() }), d = readLength(ui.newDeep.value, { metric: metric() }); return w && d && [w, d].every(n => n >= SMALLEST && n <= LARGEST) ? [w, d] : ui.newWide.value.trim() || ui.newDeep.value.trim() ? null : []; };
   function startWith(kind) { const size = sizeAsked(); if (!size) { ui.oddSize.hidden = false; ui.oddSize.textContent = metric() ? "Write both sizes, like 3.5 and 4." : "Write both sizes, like 12 and 14."; ui.newWide.focus(); return; } ui.oddSize.hidden = true; if (begin(furnish(newRoom(kind, ...size)))) { group = KINDS[kind].group; render(); ui.see.focus({ preventScroll: true }); } }
 
-  for (const [kind, one] of Object.entries(KINDS)) ui.kinds.append(button(kind === "empty" ? "An empty room" : one.name, () => startWith(kind), { room: kind }));
+  for (const [kind, one] of Object.entries(KINDS)) {
+    // ROOM-FACES-1: each kind shows the room she will make of it (release/room_pictures.mjs).
+    const pick = button(kind === "empty" ? "An empty room" : one.name, () => startWith(kind), { room: kind }), face = document.createElement("img"); face.src = `./assets/rooms/${kind}.webp`; face.alt = ""; face.loading = "lazy"; face.decoding = "async"; pick.prepend(face); ui.kinds.append(pick);
+  }
   for (const [id, name] of Object.entries(GROUPS)) ui.groups.append(button(name, () => { group = id; render(); ui.groups.querySelector(`[data-group=${id}]`)?.focus({ preventScroll: true }); }, { group: id }));
   for (const node of root.querySelectorAll("[data-unit]")) node.addEventListener("click", () => { kept.metric = node.dataset.unit === "meters"; for (const field of [ui.wide, ui.deep, ui.itemWide, ui.itemDeep]) if (document.activeElement === field) field.blur(); store(); hints(); render(); });
   const hints = () => { ui.newWide.placeholder = metric() ? "3.5 m" : "12 ft"; ui.newDeep.placeholder = metric() ? "4 m" : "14 ft"; }; hints();

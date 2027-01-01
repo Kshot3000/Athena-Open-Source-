@@ -40,3 +40,7 @@ Starting her again while she runs opens the window that is there. Two of her wou
 - [PC_TEST.md](PC_TEST.md), the row about *Always ready*
 
 Not yet seen on a real PC.
+
+## Its picture
+The window and the question on closing show a screen with her orb by the clock: the scene `stay_clock` in
+`release/abilities/scenes.py`, kept as `ui/assets/shelves/stay-clock.webp`. In a very low window it steps aside.
