@@ -157,7 +157,7 @@ import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parsePlayRequest } from "./instrument-source.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { createWiki } from "./wiki-view.mjs";
-import { parseDrawRequest } from "./draw-source.mjs";
+import { parseDrawRequest } from "./draw-ask.mjs";
 import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";

@@ -6,6 +6,8 @@
  * Everything is drawn four times life size: one unit is a quarter of a metre.
  */
 import { Body, Box, ContactMaterial, GSSolver, Material, Plane, NaiveBroadphase, Sphere, Vec3, World } from "./vendor/cannon/cannon-es.min.js";
+import { fallTime } from "./physics-fall.mjs";
+export { fallTime };
 
 export const UNITS = 4;
 export const STEP = 1 / 120;
@@ -143,8 +145,6 @@ export const waveAngle = (i, phase) => WAVE.swing * Math.cos(2 * Math.PI * (WAVE
 /** How much faster or slower a pendulum swings than on Earth. */
 export const swingRate = gravity => Math.sqrt(gravity / 9.81);
 
-/** Seconds to fall some metres with no air. Never lands with no gravity. */
-export const fallTime = (metres, gravity) => gravity > 0 ? Math.sqrt(2 * metres / gravity) : Infinity;
 /** Height of a ball let go at a height, with a small bounce at the end. */
 export function fallAt(metres, gravity, seconds) {
   const down = fallTime(metres, gravity); if (seconds <= down) return metres - gravity * seconds * seconds / 2;
