@@ -71,7 +71,7 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
   await press("Milk"); await press("6 apples"); await page.waitForTimeout(1200);
   // LISTS-DONE-1: how far along it is, as a line under the name where there is no room for the stars at the side.
   const way = await page.$eval(ui("way"), node => ({ seen: node.getClientRects().length > 0, part: node.firstElementChild.getBoundingClientRect().width / node.getBoundingClientRect().width }));
-  assert.equal(way.seen, name === "phone"); if (way.seen) { const { items } = await stored(page), mine = items.filter(i => i.list === "shopping"); assert.ok(Math.abs(way.part - mine.filter(i => i.done).length / mine.length) < .02, String(way.part)); }
+  assert.equal(way.seen, name !== "wide", "the stars at the side, or the line"); if (way.seen) { const { items } = await stored(page), mine = items.filter(i => i.list === "shopping"); assert.ok(Math.abs(way.part - mine.filter(i => i.done).length / mine.length) < .02, String(way.part)); }
   assert.ok(!(await rows()).includes("Milk")); assert.ok(!(await left(page, "shopping")).includes("Milk"));
   // Change a thing by pressing on its words.
   await page.locator("#lists .lists-text", { hasText: "Coffee" }).click(); await page.fill("#lists .lists-write input", "Coffee beans"); await page.keyboard.press("Enter");

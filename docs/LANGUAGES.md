@@ -56,6 +56,12 @@ French says **vous** on every page, in her answers and in the examples to say. O
 
 French also puts a space before ? ! : ; » and %. `french` in `ui/language.mjs` makes it one that never breaks, so no line begins with a lone "?" (LINE-END-1).
 
+## Days, hours and figures
+
+Pages write a day or a clock the English way ("Jan 1, 5:30 PM"). A text that is nothing but a day, a clock or a number is turned on the way to the screen by `dayWords` (DATES-1) and `figureWords` (FIGURES-1) in `ui/due-words.mjs`, also inside the `{}` of a pack text. So a page needs no translation for them. "Sun", "Mon" and "Sat" alone are left, because they mean other things too: such a head uses `LOCALE`. "12,742 km" becomes "12.742 km" in German; a number with three places behind a dot stays, because it may already be the local way.
+
+An answer with names in it has its form in `RULES` of `ui/answer-abroad.mjs`. SAY-WHOLE-1 in `tests/local-figures.test.mjs` asks that no English word is left in the everyday ones: a new answer of a tool that can be asked in the five languages gets a line there.
+
 ## How it works
 
 - `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.
