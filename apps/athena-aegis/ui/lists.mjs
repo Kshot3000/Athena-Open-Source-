@@ -468,6 +468,14 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if ((m = ONLY_NAME.exec(text)) && (m[2] || m[3]) && !/^(?:an?|that|this)$/i.test(m[1] ?? "")) { const list = book.find(m[2] ?? m[3]); if (list) return { do: "read", list }; }
   if (m = NOT_NEEDED.exec(text)) { const got = pick(m[1], SHOPPING); return got.ids.length && !got.missing.length ? { do: "remove", list: SHOPPING, ids: got.ids, lost: [], unsure: got.unsure } : null; }
 
+  // LIST-CHORE-1: "I weeded the garden", "did I water the garden" and "what's left in the garden", with a list for the garden.
+  const root = word => word.toLowerCase().replace(/^swept$/, "sweep").replace(/(?<=.{3})(?:ed|ing|e)$/, ""), whose = words => { const end = words.toLowerCase().replace(/^(?:the|my|our) /, ""), hits = book.names().filter(l => new RegExp(`(?:^| )${end.replace(/[^\p{L}\p{N} ]/gu, "")}$`, "i").test(l.name)); return hits.length === 1 ? hits[0].id : null; };
+  if ((m = /^(?:so )?(?:what(?:'s| is)|what do i have|is anything|anything) (?:left|still)(?: to do)? (?:in|for|on|with) ((?:the |my |our )?[\p{L}]{3,20}(?: [\p{L}]{3,20})?)$|^(?:did|have) (?:i|we) (?:finish|finished|done|do) (?:everything |all )?(?:on |in |for |with )?((?:the |my |our )?[\p{L}]{3,20})(?: list)?$/iu.exec(text)) && whose(m[1] ?? m[2])) return { do: "read", list: whose(m[1] ?? m[2]) };
+  if ((m = /^(?:i|we)(?:'ve| have)?(?: just| already| finally)* (\p{L}{3,15}(?:ed|ept|ut)) ((?:the |my |our )?[\p{L}]{3,20})$|^(?:did|have) (?:i|we) (?:already )?(\p{L}{3,15}) ((?:the |my |our )?[\p{L}]{3,20})(?: already| yet)?$/iu.exec(text))) {
+    const list = whose(m[2] ?? m[4]), item = list && book.things(list).filter(i => root(i.text) === root(m[1] ?? m[3])); if (item?.length === 1) { if (m[3]) return { do: "has", list, item: item[0].text, packed: true }; if (!item[0].done) return { do: "done", list, ids: [item[0].id], lost: [], unsure: [] }; }
+  }
+  // "What am I getting Tom": "bike for Tom" on one of the lists.
+  if ((m = /^what (?:am|are|did) (?:i|we) (?:getting|get|buying|buy|giving|give)(?: for)? (?:my )?(\p{L}[\p{L}'-]{1,20})(?: for (?:christmas|(?:his|her|their) birthday))?$/iu.exec(text))) { const ends = new RegExp(` for (?:my )?${m[1]}$`, "i"), on = book.names().find(l => book.things(l.id).some(i => ends.test(i.text))); if (on) return { do: "gifts", list: on.id, who: m[1] }; }
   // LIST-PACKED-1: "I packed the towels" and "what do I still need to pack" are about the packing list.
   const packing = /\bpack/i.test(text) ? last && /pack|trip|travel|vacation|suitcase/i.test(book.names().find(l => l.id === last)?.name ?? "") ? last : book.names().filter(l => /\bpack/i.test(l.name)).at(-1)?.id : null;
   if (packing) {
@@ -688,6 +696,7 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
     const [one, ...more] = [...book.open(list)].sort((a, b) => newest ? b.at - a.at : a.at - b.at); if (!one) return say(`${capital(where)} is empty.`, list);
     return say(`${capital(word(one))} ${several([one.text]) ? "have" : "has"} been on ${where} since ${day(one.at)}${!more.length ? ", and it is the only thing there" : newest ? ", nothing came later" : ", longer than anything else"}.`, list);
   }
+  if (ask.do === "gifts") { const ends = new RegExp(` for (?:my )?(${ask.who})$`, "i"), hits = book.things(ask.list).filter(i => ends.test(i.text)); return hits.length ? say(`For ${ends.exec(hits[0].text)[1]}: ${inWords(hits.map(i => i.text.replace(ends, "")))}. ${hits.length > 1 ? "They are" : hits[0].done ? "It is crossed off" : "It is"} on ${book.called(ask.list)}.`, ask.list) : null; }
   if (ask.do === "has") {
     const held = book.things(some), hit = matching(held.filter(i => !i.done), ask.item)[0] ?? matching(held, ask.item)[0], where = book.called(some), are = hit ? several([hit.text], some === TODO) : false;
     if (!hit) { const asked = splitItems(ask.item, some !== TODO), many = several(asked, some === TODO); return say(`No, ${inWords(asked)} ${many ? "are" : "is"} not on ${where}. Shall I put ${many ? "them" : "it"} there?`, some, { asking: { offer: "add", list: some, items: asked } }); }

@@ -47,6 +47,8 @@ const FORMS = [
   ["sum", new RegExp(`^(?<cash>${CASH}) (?:for|of) (?<what>.+)$`, "i")],
   ["count", new RegExp(`^(?<name>\\D+?)(?:,| for|:)? (?<many>half an|${FIGURE}|an?) (?<what>${UNIT}) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
   ["count", new RegExp(`^(?<name>\\D+?)(?:,|:) (?<many>${FIGURE}) (?<what>\\p{L}+s) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "iu")],
+  // "Lawn mowing 3 times at 45" is three of them, and "3 times for $135" is the price of all.
+  ["times", new RegExp(`^(?<name>\\D+?),? (?:(?<many>${FIGURE}) (?:times|x)|(?<twice>twice)),? (?:(?:at|@) (?<cash>${BARE})(?:${PER})?|(?:for |costs? )?(?<dear>${BARE})(?:${PER}))$`, "i")],
   ["sum", new RegExp(`^(?<cash>\\d[\\d.,]*) for (?<what>\\D+)$`, "i")],
   ["sum", new RegExp(`^(?<what>.+?)(?:,|:| -)?(?: (?:for|at|is|was|costs?))? (?<cash>${CASH})(?<per>${PER})?$`, "i")],
   ["sum", /^(?<what>\D*(?<!\b(?:rooms?|numbers?|no\.?|apartments?|apts?|units?|suites?|lots?|models?|buildings?|orders?|jobs?|route|highway|the|in|of|on|for))),? (?<cash>(?!(?:19|20)\d\d$)\d[\d,]*\d(?:\.\d\d)?)$/i],
@@ -59,7 +61,8 @@ const figure = said => { const bare = said.replace(/[$€£]|dollars?|bucks|euro
 function lineOf(text) {
   const said = text.replace(/^an? (?=[$€£]|\d)/i, ""), down = said !== text && new RegExp(`^(${CASH}) (deposit|down payment)$`, "i").exec(said); if (down) return { what: tidy(down[2]), many: "", each: figure(down[1]) };
   for (const [kind, form] of FORMS) {
-    const got = form.exec(said)?.groups; if (!got) continue; const each = figure(got.cash); if (!each) continue;
+    const got = form.exec(said)?.groups; if (!got) continue; const each = figure(got.cash ?? got.dear); if (!each) continue;
+    if (kind === "times") return { what: tidy(got.name), many: got.twice ? "2" : figure(got.many), each };
     if (kind === "sum") return { what: tidy(/ of$/i.test(got.what ?? "") ? got.what.replace(/ of$/i, "").replace(/^an? /i, "") : got.what ?? ""), many: "", each };
     // "3 hours of gardening for $120" is a price for all of it.
     if (got.how === "for" && !got.per) return HAS_CASH.test(got.cash) ? { what: tidy(/^an?$/i.test(got.many) ? got.what : `${got.many} ${got.what}`), many: "", each } : null;

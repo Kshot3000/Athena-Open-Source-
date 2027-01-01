@@ -25,6 +25,7 @@ const WISHES = [
   ["(?:how much (?:more|less) (?:did|have) i (?:spend|spent)|how does my spending compare) (?:this (week|month|year) )?(?:than|to|with|vs|versus) last (week|month|year)", m => !m[1] || m[1].toLowerCase() === m[2].toLowerCase() ? `did i spend more than last ${m[2].toLowerCase()}` : ""],
   ["(?:how (?:long|much time)(?: is it| is left| left| do i have)? (?:until|till|before|to)|what time is) (?:my |the )?next (reminder|alarm)", m => `when is my next ${m[1].toLowerCase()}`],
   ["(?:did (?:you remind me|i (?:ask|tell) you to remind me)|(?:do i have|is there|did i set) a reminder) to (.{3,60})", m => `when do i need to ${m[1]}`],
+  ["did you remind me (?:about|of) (?:the |my )?(.{3,60})", m => `when is my ${m[1]} reminder`],
   ["what (?:did|have) i (?:ask(?:ed)?|t(?:ell|old)) you to remind me(?: (?:of|about))?|what(?:'s| is| was|s) my last reminder|what am i being reminded (?:of|about)", () => "what reminders do i have"],
   ["what (?:size )?(shoe|dress|ring|shirt|pants?|hat|jacket|bra)s?(?: size)? (?:do|am) i(?: wear| take)?|what (?:size )(shoe|dress|ring|shirt|pants?|hat|jacket)s? do i (?:wear|take|need)", m => `what's my ${(m[1] ?? m[2]).toLowerCase()} size`],
   ["(?:what(?:'s| is) |show me |give me |tell me )?my (?:daily|day's) (?:summary|recap|review)|(?:sum up|recap|summarize) my day", () => "what did i do today"],
@@ -35,6 +36,18 @@ const WISHES = [
   [`(?:i(?:'m| am) (?:putting|popping|throwing)|i(?:'ve| have)? (?:just )?(?:put|popped|threw)) (?:the |a |an |some |my |our )?(${FOOD}) (?:in|on)(?: the (?:oven|stove|microwave|washer|dryer|air fryer|grill|pot))?(?: now)? for ${LONG}`, m => `set a ${m[1].toLowerCase()} timer for ${span(m[2], m[3])}`],
   ["how (?:much time|long) (?:is |do i have |have i got )?left", () => "how much time is left on the timer"],
   [`(?:start |do |make |give me )?(?:a )?count ?down (?:to|till|until|for) (?:my |our |the )?(.{2,40})`, m => { const day = new RegExp(`\\b(${MONTH} \\d{1,2})(?:st|nd|rd|th)?$`, "i").exec(m[1]); return /\d (?:second|minute|hour)|^\d+$|^(?:zero|launch|blast ?off|lift ?off)$/i.test(m[1]) ? null : `how long until ${day ? day[1] : /^(?:birthday|anniversary)$/i.test(m[1]) ? `my ${m[1]}` : m[1]}`; }],
+  // "Start a letter to my landlord", "begin a poem about rain".
+  ["(?:start|begin|help me start) (an? (?:\\w+ )?(?:letter|poem|story|essay|e-?mail|speech|song|report|article|blog post|toast|cover letter|script|paragraph|review|thank you note)\\b.*)", m => `write ${m[1]}`],
+  ["(?:start|begin) (an? (?:presentation|slide ?show|spread ?sheet|budget|quiz|resume|cv|invoice|document)\\b .+)", m => `make ${m[1]}`],
+  ["(?:make|create|build|start|begin) (?:me )?(?:an? |my |our )family tree with (my .+)", () => "make a family tree"],
+  ["what was (\\d[\\d,.]* ?(?:percent|%|times|x|plus|minus|divided by|\\+|\\*|/|-) ?(?:of )?[$]?\\d.*)", m => `what is ${m[1]}`],
+  ["what did (?:i|we) (?:ask|say to|tell) you last", () => "what was the last thing i asked you"],
+  ["(?:set|make|add|create|give me) (?:an? |the |my )(?!(?:new|daily|weekly|monthly|quick|repeating|recurring|another|calendar) )(\\p{L}[\\p{L}' -]{2,30}?) reminder (?:(for|at|on) )?((?:(?:every|each|daily|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|noon)\\b|\\d).*)", m => `remind me ${/^\d/.test(m[3]) ? "at " : ""}${m[3]} about ${/s$/.test(m[1]) ? "" : "the "}${m[1]}`],
+  ["how (much|many) (.{2,30}?) (?:did|do) (?:i|we) (?:say|want|need|decide|plan)(?: (?:that )?(?:i|we) (?:need|needed|want|wanted))? to (?:get|buy|pick up)", m => `how ${m[1]} ${m[2]} do we need`],
+  ["(?:what time|when) (?:is|'s) my alarm(?: (?:for|on))? (?:tomorrow|today|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|when's my alarm(?: (?:for|on))? (?:tomorrow|today|(?:mon|tues|wednes|thurs|fri|satur|sun)day)", () => "what alarms do I have"],
+  ["what did (i|we) need (?:from|at) the (?:store|shop|grocery store|supermarket)", m => `what do ${m[1]} still need from the store`],
+  ["(?:start|begin|make|create) (?:me )?a (?:new )?(?:word )?document (?:called|named|titled) .{2,60}", () => "start a new document"],
+  ["what (?:was|am) i (?:supposed|meant|going) to (?:do|be doing) (today|tomorrow|this week)", m => `what do I have ${m[1]}`],
   // She can't call. With a day or an hour it is something not to forget.
   ["(call|phone|ring) ((?!with\\b|for\\b|me\\b|him\\b|her\\b|them\\b|it\\b|that\\b|this\\b|us\\b|off\\b|in sick\\b)[\\p{L}][\\p{L}' .]{1,40}?)(?<! (?:about|for|on|by|until|from)) ((?:tomorrow|tonight|today|(?:on |this |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?: (?:morning|afternoon|evening))?(?: at \\d{1,2}(?::\\d{2})?(?: ?[ap]\\.?m\\.?)?)?|at \\d{1,2}(?::\\d{2})?(?: ?[ap]\\.?m\\.?)?)", m => `remind me to call ${m[2]} ${m[3]}`],
   // Her log knows "I ran 3 miles today".
