@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
 import { BESIDE, NARROW, PICTURES, beside, frameViews, hallOf, topView } from "../ui/view-frame.mjs";
 import { GROUPS } from "../ui/groups.mjs";
+import { titleSign } from "../ui/signs.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), css = read("view-frame.css");
@@ -25,7 +26,7 @@ test("the frame takes its colours and sizes from the design system", () => {
   assert.ok(css.includes(`@media ${BESIDE.replace(": ", ":")}`), "the same width in the code and the styles");
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   const known = read("design.css") + css;
-  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (name !== "--full") assert.ok(known.includes(`${name}:`) || known.includes(`@property ${name} `), name); // --full: a slider's page says it
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (!["--full", "--title-sign"].includes(name)) assert.ok(known.includes(`${name}:`) || known.includes(`@property ${name} `), name); // --full: a slider's page says it; --title-sign: signTitle
 });
 
 // BACK-TO-SETTINGS-1: Privacy, opened from Settings, said "Back to chat" and went to the chat.
@@ -33,7 +34,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   const words = { textContent: "" }, heard = { click: [], close: [] }, went = [];
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => words, addEventListener: (name, run) => heard[name]?.push(run) };
   const bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {} };
-  const view = { id: "privacy", ownerDocument: { querySelector: () => null }, dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
+  const view = { id: "privacy", ownerDocument: { querySelector: () => null }, dataset: {}, style: { setProperty() {} }, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
     querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back, addEventListener: (name, run) => heard[name]?.push(run) };
   const page = { defaultView: { matchMedia: () => ({ matches: true }) }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
   let from = "settings";
@@ -93,7 +94,7 @@ test("no full-screen view is styled by the words of a label", () => {
 // FULL-VIEW-1: a picture between two panels had less than half of the page. One press clears the panels.
 test("the views that are a picture can have the whole page, and Escape gives the panels back first", () => {
   // A page of just what the frame asks for.
-  const node = (more = {}) => { const heard = {}; return { dataset: {}, attributes: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute() {}, append(child) { this.children.push(child); }, prepend() {}, querySelector: () => null, querySelectorAll: () => [],
+  const node = (more = {}) => { const heard = {}; return { dataset: {}, style: { setProperty() {} }, attributes: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute() {}, append(child) { this.children.push(child); }, prepend() {}, querySelector: () => null, querySelectorAll: () => [],
     addEventListener(name, run, { capture = false } = {}) { (heard[name] ??= []).push({ run, capture }); },
     removeEventListener(name, run) { heard[name] = (heard[name] ?? []).filter(each => each.run !== run); }, querySelectorAll: () => [],
     dispatchEvent(event) { let stopped = false; event.preventDefault ??= () => { event.defaultPrevented = true; }; event.stopImmediatePropagation = () => { stopped = true; }; for (const { run } of [...heard[event.type] ?? []].sort((a, b) => b.capture - a.capture)) { if (stopped) break; run(event); } return !event.defaultPrevented; }, ...more }; };
@@ -120,7 +121,7 @@ test("on a phone the card of a picture view ends where its buttons begin, and no
   for (const file of ["solar", "sky", "chess", "graph", "molecule", "body"]) for (const [rule] of read(`${file}.css`).slice(read(`${file}.css`).indexOf("@media (max-width:760px)")).matchAll(/^ [^\n{]*\.pulse-(?:info|side)[^\n{]*\{[^}]*\}/gm)) assert.doesNotMatch(rule, /[;{]bottom:/, `${file}: ${rule}`);
   let measure = null; const set = [], foot = { offsetHeight: 90, offsetTop: 700 }, gone = { textContent: "" };
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => gone, addEventListener() {} }, bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {}, append() {}, addEventListener() {} };
-  const view = { id: "solar", dataset: {}, clientHeight: 800, style: { setProperty: (...one) => set.push(one) }, showModal() {}, close() {}, addEventListener() {}, querySelector: what => what === ":scope > .pulse-foot" ? foot : what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back };
+  const view = { id: "solar", dataset: {}, clientHeight: 800, style: { setProperty: (...one) => one[0] === "--title-sign" || set.push(one) }, showModal() {}, close() {}, addEventListener() {}, querySelector: what => what === ":scope > .pulse-foot" ? foot : what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back };
   view.ownerDocument = { createElement: () => ({ setAttribute() {}, addEventListener() {} }), defaultView: { ResizeObserver: class { constructor(run) { measure = run; } observe(node) { assert.equal(node, foot); } } } };
   frameViews({ defaultView: { matchMedia: () => ({ matches: false }) }, querySelectorAll: () => [view], addEventListener() {} });
   measure(); assert.deepEqual(set, [["--foot-room", "100px"]]);
@@ -181,4 +182,8 @@ test("every switch is the same: silver in a dark groove when off, gold with ligh
   const tokens = read("design.css");
   for (const name of ["--a-off", "--a-on", "--a-silver", "--a-lane"]) assert.ok(tokens.includes(` ${name}:`), name);
   for (const [name, off, on] of [["olympus.css", "var(--a-off)", "var(--a-on)"], ["dialogs.css", "var(--a-off)", "var(--a-on)"], ["privacy.css", "var(--a-silver)", "var(--a-lane)"], ["bills.css", "var(--a-silver)", "var(--a-lane)"], ["home.css", "var(--a-silver)", "var(--a-lane)"], ["world.css", "var(--a-silver)", "var(--a-lane)"]]) assert.ok(read(name).includes(off) && read(name).includes(on), name);
+});
+
+test("TITLE-3D-1: every page and window has a 3D thing before its name", () => {
+  for (const [, id] of html.matchAll(/<dialog [^>]*?\bid="([\w-]+)"/g)) if (id !== "first-run") assert.match(titleSign(id), /assets\/signs\/([a-z]+)\.webp/, id);
 });

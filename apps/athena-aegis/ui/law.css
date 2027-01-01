@@ -61,7 +61,9 @@ dialog.pulse.law button.law-mark {display:inline-grid;place-items:center;min-wid
 .law-fields label {display:grid;gap:calc(5*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
 .law-more {width:min(calc(980*var(--a-px)),100%);margin-top:calc(26*var(--a-px));display:grid;gap:calc(12*var(--a-px))}
 .law-topics {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px))}
-dialog.pulse.law .law-topics button {font-size:var(--a-type-small);padding:0 calc(14*var(--a-px))}
+dialog.pulse.law .law-topics button {display:flex;align-items:center;gap:calc(9*var(--a-px));font-size:var(--a-type-small);text-align:start;padding:calc(4*var(--a-px)) calc(14*var(--a-px)) calc(4*var(--a-px)) calc(8*var(--a-px))}
+.law-thing {flex:none;width:calc(34*var(--a-px));height:calc(34*var(--a-px));background:var(--thing) center/contain no-repeat}
+.law-name>.law-thing {display:inline-block;width:1.7em;height:1.7em;margin-inline-end:.4em;vertical-align:-.5em}
 .law .now-consent {display:grid;gap:calc(12*var(--a-px))}
 @media (max-width:820px) {
  dialog.pulse.law .pulse-bar {flex-wrap:wrap;gap:calc(8*var(--a-px))}

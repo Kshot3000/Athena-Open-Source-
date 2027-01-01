@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { CASES, LAW_NAMES, STATES, TOPICS } from "../ui/law-guide.mjs";
 import * as L from "../ui/law-source.mjs";
 import { CLAUSES, LETTERS, contractSummary, fillGap, gapsOf, isContract, marksOf, readContract, readContractReply, writeLetter } from "../ui/law-papers.mjs";
+import { THINGS } from "../ui/law-view.mjs";
+import { existsSync } from "node:fs";
 import * as F from "./law-fixtures.mjs";
 
 const known = name => { const one = L.caseNamed(name); return L.withKnown({ ...L.caseCite(one.cite), url: "x" }); };
@@ -144,4 +146,8 @@ test("LAW-LOOK-1: the page marks the words that matter and the facts still missi
     const late = kind.fields.reduce((text, one) => fillGap(one, text, values[one.id]), `${blank}\nP.S. My own words.`); assert.match(late, /Sincerely,\n\nSam Sample\nP\.S\. My own words\.$/); assert.ok(late.startsWith("Sam Sample\n12 Elm St\nAustin, TX 78701\n")); assert.ok(!gapsOf(kind, late).some(one => one[1]), kind.id);
   }
   assert.equal(fillGap(LETTERS[0].fields[0], "Dear [Your name],", "  "), "Dear [Your name],"); assert.deepEqual(gapsOf(LETTERS[0], "As [Smith] said"), [["As [Smith] said", ""]]);
+});
+
+test("LAW-3D-1: every topic has its 3D thing", () => {
+  for (const { id } of TOPICS) assert.ok(existsSync(new URL(`../ui/assets/${THINGS[id]}.webp`, import.meta.url)), id);
 });
