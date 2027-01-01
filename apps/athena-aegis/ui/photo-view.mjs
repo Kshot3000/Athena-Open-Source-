@@ -450,20 +450,25 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     }
     endCut();endText();fixer.end();hider.end();draw();
     if(hide){startHide(hide);return hide.draw?"Draw a box over what you want to hide, then save the picture.":"I hide the faces I find. Look whether I missed one, then save the picture.";}
+    // PHOTO-WORDS-1: nothing can be moved or taken off where nothing was written.
+    if(fix.words&&!("text" in fix.words)&&!fix.words.date&&!fix.words.today&&!fix.words.day&&!fixer.wordsOn(files[index]))return "There are no words on it yet. Say what to write, such as “write Happy Birthday on it”.";
     startFix(fix);return photoSaid(fix);
   }
   return {
     get has(){return dialog.open?!!bitmap&&!actions.hidden||!$("photo-fix").hidden||!$("photo-cut").hidden||!$("photo-hide").hidden:!!bitmap||!!rest;},
+    get words(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.wordsOn(at);},
     get many(){return (dialog.open||bitmap?files:rest?.files??[]).length>1;},
     /** PAPER-TALK-1: what was said about the photo. The page comes back with it when it was closed. */
     async said(wish_){
-      if(dialog.open)return bitmap?doSaid(wish_):null;
+      // The day it was taken is read from the file first, so what she says is what the photo says.
+      const dated=!!(wish_.fix?.words?.date||wish_.fix?.words?.today);
+      if(dialog.open){if(!bitmap)return null;const words=doSaid(wish_);return dated&&await fixer.told()||words;}
       if(bitmap)leave();const was=rest;if(!was)return null;
       $("nav-photos").click();let words="";
       const ready=new Promise(done=>{const late=setTimeout(done,4000);wish={then:()=>{clearTimeout(late);words=doSaid(wish_,was);done();}};});
       files=was.files;index=was.index;turns=was.turns;dialog.dataset.any="true";$("photo-more").hidden=false;clear();fillStrip();
       // It was allowed when the owner opened it, a moment ago.
-      void show(true);await ready;return words||"That photo can't be opened any more. Choose it once more.";
+      void show(true);await ready;if(dated&&words)words=await fixer.told()||words;return words||"That photo can't be opened any more. Choose it once more.";
     },
     // The constellation opens a photo the owner already chose. `approved` is
     // the owner's "Allow once" for this same photo, given a moment earlier.
