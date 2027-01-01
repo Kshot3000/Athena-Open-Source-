@@ -6,6 +6,7 @@
  * goes along with such a message, to the model only.
  */
 import { numbersFor } from "./care.mjs";
+import { acheFacts } from "./aches.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim();
 const WHO = "(?:i|im|ive|my|me|he|hes|she|shes|our|we|baby|kid|son|daughter|toddler)";
@@ -20,8 +21,6 @@ const SCAM = new RegExp([`\\b${CALLER}\\b.{0,160}\\b(?:sends?|buy|pay|paid|get|w
   `\\b(?:virus|hacked|infected)\\b.{0,60}\\bcall (?:this|the) number\\b`, `\\b(?:is|was|could|might) (?:this|that|it|he|she) (?:be )?(?:a |an )?scam\\b`, `\\bi (?:think|may|might) (?:i |have |ive )*(?:been|got|gotten|getting) scammed\\b`].join("|"));
 // "My wife texted me to get a gift card for the teacher" is an errand, unless it is urgent, secret or from a new number.
 const FAMILY = /\bmy (?:wife|husband|mom|mum|dad|son|daughter|sister|brother|friend|girlfriend|boyfriend|partner|kids?|grand\w+|aunt|uncle|cousin|niece|nephew|neighbou?r) (?:just |also )?(?:texted|called|says?|said|wants?|asked|asks|told|emailed|messaged|needs?)\b/, URGENT = /\b(?:jail|arrest\w*|hospital|accident|stuck|stranded|new (?:number|phone)|secret|dont tell|urgent\w*|emergency|right away|lawyer|bail|scam\w*)\b/;
-// "Check for light changes, and call 911 if you see red spots", she said. nhs.uk/conditions/headaches, read 2026-12-31.
-const HEAD = /\b(?:head ?aches?|migraine|head (?:really |still )?hurts|head is (?:killing|pounding|throbbing))\b/;
 // Both together is a common question; NHS, "Can I take paracetamol and ibuprofen together?", read 2026-12-23.
 const PAIR = /\b(?:ibuprofen|advil|motrin|nurofen)\b.{0,40}\b(?:tylenol|acetaminophen|paracetamol|calpol)\b|\b(?:tylenol|acetaminophen|paracetamol|calpol)\b.{0,40}\b(?:ibuprofen|advil|motrin|nurofen)\b/;
 // NPR "The dog isn't sleeping" and KidsHealth "When a pet dies", read 2026-12-23.
@@ -70,9 +69,9 @@ export const helpsFirst = text => !["", "meals"].includes(firstHelp(text));
 export function withFirstHelp(messages, question, tag = globalThis.navigator?.language ?? "") {
   const last = messages.at(-1), kind = last?.role === "user" ? firstHelp(question) : "";
   if (!kind) return messages;
-  const [emergency] = numbersFor("urgent", tag), us = /-(?:US|CA)\b/i.test(tag);
+  const [emergency] = numbersFor("urgent", tag), us = /-(?:US|CA)\b/i.test(tag), facts = kind === "unwell" ? acheFacts(question, tag) : "";
   const hint = {
-    unwell: `Answer at once with what to do now, in short plain steps. Then name the signs that mean a doctor today, and the signs that mean calling ${emergency}. Count what they already told you: if it is one of those signs, say so in the first sentence. A sick child who will not drink needs a doctor today. Never list what they did not tell you or what you cannot check. Give no exact doses, the label or a pharmacist has them. Do not say that you have no access to anything.${HEAD.test(plain(question)) ? ` For a headache: water, something to eat, rest in a dim, quiet room, a break from the screen, and the usual pain reliever as its label says. A doctor today: it keeps coming back, gets worse, or comes with vomiting or sore eyes. ${emergency}: it came suddenly and is the worst ever, it follows a blow to the head, or it comes with a stiff neck and fever, confusion, weakness, or trouble speaking or seeing. Name no other signs.` : ""}`,
+    unwell: facts ? `Answer in a few warm, plain sentences, and speak to what they just said. These are the facts, name no other signs: ${facts}` : `Answer at once with what to do now, in short plain steps. Then name the signs that mean a doctor today, and the signs that mean calling ${emergency}. Count what they already told you: if it is one of those signs, say so in the first sentence. A sick child who will not drink needs a doctor today. Never list what they did not tell you or what you cannot check. Give no exact doses, the label or a pharmacist has them. Do not say that you have no access to anything.`,
     money: `Begin with one warm sentence. Then give the three steps that help most, today's first: talk to the landlord or the company before the due date and offer a part now, ask for unemployment pay or other support at once${us ? ", and call 211, which is free and finds local help with rent, bills and food" : ", and ask the town or a charity for help with rent, bills and food"}. Use the amounts and dates in the message, and never ask for them again. End with one offer to help, such as writing the message.`,
     // Written to the owner as "you": her small model often says these steps as they stand, and "if they
     // wait for a parcel" then read as if it were about the sender (seen on the real 4B, 5 of 8 answers).

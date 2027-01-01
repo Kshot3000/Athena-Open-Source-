@@ -115,6 +115,23 @@ about the new position?". What five versions showed:
   ("Is Lily the horse lover worrying?"), so there is none.
 - It still makes up small things and is weak at steps, such as tying a tie.
 
+## Aches, danger signs, and what comes after a list
+
+ACHE-1 (`ui/aches.mjs`). On the phone's 2B "my knee hurts" and "my tooth hurts"
+got a sick daughter nobody had named and a call to 911. A model that size makes
+up danger signs, so a plain complaint (nineteen aches) gets a fixed first answer
+on every device: what helps, when to see a doctor, when to call, one question.
+The signs come from nhs.uk, 111.wales.nhs.uk and aad.org, named in the file. When
+they say more than the ache, the same facts go along as a hint and she answers
+in her own words. `dangerSign` catches lines such as "my back hurts and I can't
+pee" before any model sees them.
+
+After such a list the 2B wrote the whole list again at every next line.
+`withAcheTalk` and `withFixTalk` (FIX-TALK-1, "it just clicks" after "my car
+won't start") put one line beside the question, on the phone only: read side by
+side, the PC's 4B does this well by itself. A hint that mentions the emergency
+number, even to say "leave it out", makes the 2B say it more often.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
