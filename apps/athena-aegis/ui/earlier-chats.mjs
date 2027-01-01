@@ -150,12 +150,15 @@ export function usedEarlier(recalled, answer, question) {
 /** What one statement costs in her prompt ("\n- 3 December 2026: text"). */
 export const promptBytes = s => utf8.encode(`\n- ${statementDate(s.ts)}: ${s.text}`).length;
 
+const SAYS_WHAT = /^(?!.*\?\s*$)(?!\W*(?:what|who|where|when|why|how|is|are|was|does|did|do|forget|tell me)\b).{2,200}\b(?:is|are|was|were)\b/is;
+const TO_KEEP = /^\W*(?:(?:please|athena|hey|ok|okay|can you|could you)[, ]+)*(?:note|remember|keep in mind|write down|save|make a note|don't forget)\b/i;
 /** Ids of the chats where the owner said what she is now asked to forget. */
 export function chatsMentioning(threads, query) {
-  const q = flatten(query).toLowerCase().replace(/[.!?]+$/, "");
+  // "Forget the gate code" means "my gate code is 4412" too, and "note that the gate code is 4412".
+  const q = flatten(query).toLowerCase().replace(/[.!?]+$/, "").replace(/^(?:(?:about|that|the|my|our|what i said about) )+(?=\S{3})/, "");
   if (q.length < 3) return [];
   return threads.filter(t => t.messages.some(m => m.role === "user"
-    && statementsIn(m.content).some(text => text.toLowerCase().includes(q)))).map(t => t.id);
+    && [...statementsIn(m.content), ...(TO_KEEP.test(m.content) || SAYS_WHAT.test(m.content) ? [flatten(m.content)] : [])].some(text => text.toLowerCase().includes(q)))).map(t => t.id);
 }
 
 const SETTINGS_KEY = "athena.earlierChats.v1";

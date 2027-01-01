@@ -234,8 +234,8 @@ export function createGraphs(root, host) {
   /** CHART-TALK-1: what was said about the numbers that stand there. @returns {{ say: string, look?: string, numbers: string } | null} */
   let typedBefore = null;
   function asked(content) {
-    if (kind() !== "numbers" || !own) return null; if (typedBefore !== null && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it))?\W*$/i.test(content)) { const back = typedBefore; typedBefore = null; open({ numbers: back, lines: true }); return { say: "Taken back.", numbers: back }; }
-    const wish = chartTalk(content, { typed, look }); if (!wish) return null; if (wish.look === "pie") return { ...wish, numbers: typed }; if (wish.look) look = wish.look; const was = typed; if (wish.look || wish.typed) open({ numbers: wish.typed ?? typed, lines: true }); if (wish.typed) typedBefore = was; return { ...wish, numbers: typed };
+    if (kind() !== "numbers" || !own) return null; if (typedBefore !== null && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it))?\W*$/i.test(content)) { const back = typedBefore; typedBefore = null; look = back.look; open({ numbers: back.typed, lines: true }); return { say: "Taken back.", numbers: back.typed }; }
+    const wish = chartTalk(content, { typed, look }); if (!wish) return null; if (wish.look === "pie") return { ...wish, numbers: typed }; const was = { typed, look }; if (wish.look) look = wish.look; if (wish.look || wish.typed) open({ numbers: wish.typed ?? typed, lines: true }); if (wish.typed || look !== was.look) typedBefore = was; return { ...wish, numbers: typed };
   }
 
   ui.form.addEventListener("submit", e => { e.preventDefault(); if (draw(ui.find.value, { byOwner: true })) ui.find.blur(); });

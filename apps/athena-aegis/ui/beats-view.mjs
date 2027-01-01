@@ -146,6 +146,8 @@ export function createBeatsView(root, host) {
     takesStop: text => running && hearBeats(text)?.do === "stop",
     forget() { stop(); kept = forget(host.storage); past = []; fresh = false; starting = false; render(); },
     /** @param wish from parseBeatRequest. @returns the beat it came to, or null when there is one to pick */
+    /** START-OVER-1: every square empty. "Undo that" has them back. */
+    empty() { if (!beat() || isEmpty(beat())) return false; if (!root.open) root.showModal(); stop(); change(now => { for (const id of IDS) now.rows[id] = ".".repeat(STEPS); now.tune = NOTES.map(() => ".".repeat(STEPS)); }); return true; },
     open(wish = {}) { if (!root.open) root.showModal(); clearTimeout(opening); starting = !kept.beats.length; say(""); render(); root.scrollTop = 0; root.querySelector("h2").focus({ preventScroll: true }); return wish.make ? carry(wish) : beat(); },
     /** VIEW-NEXT-1: the same words typed in the chat, also after the page was closed. @returns the beat, "stop", or null when it was about something else */
     asked(text) {

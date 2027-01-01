@@ -8,6 +8,8 @@
  * Pure logic, no DOM and no model. Only what was said goes in, worded as it was
  * said, and she says back what stands there now.
  */
+import { isFirstName } from "./proper.mjs";
+import { startsOver } from "./page-next.mjs";
 import { points } from "./resume-layout.mjs";
 import { LIMITS, isEmpty, newJob, newSchool } from "./resume-store.mjs";
 
@@ -70,6 +72,8 @@ export function parseResumeTalk(content, resume, lately) {
   const raw = flat(content); if (!raw || raw.length > 900) return null; const named = NAMED.test(raw) || /\b(?:my|the) (?:r[ée]sum[ée]|cv)\b/i.test(raw), here = lately ?? (named ? {} : null); if (!here) return null;
   // "At Target from 2019 to 2023 as a cashier" and "5 years as a nurse at City Hospital": the time goes to the end.
   const text = raw.replace(NAMED, "").replace(START, "").replace(/^(?:add|put|write|say|include|mention)(?: down| in)? that (?=(?:i|i'm|i've|my)\b)/i, "").replace(END, "").replace(/^(i (?:also )?(?:worked|work|was|have worked|'ve worked) .*?),? ((?:from|since|between|in|for|during) (?=[^,]*(?:\d|years?|months?))[^,]{2,40}?) (as (?:an? |the )?[^,\d]{2,60})$/i, "$1 $3 $2").replace(/^(i (?:also )?(?:worked|have worked|'ve worked|was)) (?:for )?((?:\d{1,2}|an?|one|two|three|four|five|six|seven|eight|nine|ten) (?:years?|months?)) ((?:as|at|for|with|an?) .+)$/i, "$1 $3 for $2").trim(); if (!text) return null; let m;
+  // "Start over" is no job title, and "delete my resume" no line on it.
+  if (startsOver(text) && (named || lately)) return { do: "fresh" };
   if (BACK.test(text)) return here.before ? { do: "undo" } : null; if (TELL.test(text) || TELL.test(raw.replace(START, ""))) return { do: "tell", missing: /missing|else|next/i.test(text) }; if ((m = LOOK.exec(text))) return { do: "look", look: m[1].toLowerCase().replace("strong", "bold") }; if (SHOW.test(text)) return { do: "show" };
   if ((m = SAVE.exec(text)) && (m[1] || /^(?:save|download|export|print)/i.test(text))) return { do: "save", kind: /^(?:word|docx|document)/i.test(m[1] ?? "") ? "word" : "pdf" };
   if (/\?$/.test(raw) || /^(?:who|how|what|when|where|why|which|is|are|does|do|did|can|could|remind|set|play|call|open|tell|show|search|find|look|turn)\b/i.test(text)) return null;
@@ -104,6 +108,8 @@ function lineOf(part, here) {
     if (field === "email" && !/^\S+@\S+\.\S{2,}$/.test(value = value.replace(/ at /i, "@").replace(/ dot /gi, ".").replace(/\s+/g, ""))) return null; if (field === "phone" && value.replace(/\D/g, "").length < 7) return null; if (field === "web" && !/\w\.\w/.test(value)) return null;
     if (field === "name" && (value.split(" ").length > 5 || /\d/.test(value))) return null; return { field, value: field === "name" || field === "place" ? title(value) : field === "title" ? capital(value) : value };
   }
+  // "I'm mike and I worked at ...": typed small, and a name people have.
+  if ((m = /^(?:i'm|i am) (\p{L}[\p{L}'-]+(?: \p{L}[\p{L}'-]+){0,2})$/iu.exec(said)) && isFirstName(m[1].split(" ")[0]) && m[1].split(" ").length < 3) return { field: "name", value: title(m[1]) };
   return here.ask === "name" && (m = /^(?:i'm |i am |it's )?(\p{L}[\p{L}'.-]+(?: \p{L}[\p{L}'.-]*){0,3})$/iu.exec(said)) && (/^\p{Lu}/u.test(m[1])) ? { field: "name", value: title(m[1]) } : null;
 }
 function itemsOf(text) { const items = apart(text).map(one => one.replace(/^(?:an? |the |some |my )/i, "")).filter(one => one.length > 1 && one.length < 60); return items.length && items.length < 25 && !items.some(one => /^(?:to|that|it|this|not|i|you|we)\b/i.test(one)) ? items.map(one => capital(one)) : null; }
@@ -132,6 +138,7 @@ export function answerResumeTalk(wish, store, { owner = "", lately = null } = {}
   /** What is still missing on one job, as one question at a time. */
   const next = (at, job) => !job.role ? [" What was your job there?", "role"] : !job.did.trim() ? [" What did you do there? Say it in your own words.", "did"] : ["", ""];
   switch (wish.do) {
+    case "fresh": if (isEmpty(was)) return { text: "Your resume is empty already.", lately: {} }; store.keep({ look: was.look, jobs: [newJob()], schools: [newSchool()] }); return { text: "Your resume is empty again. Say “undo that” to have it back.", lately: { before: was } };
     case "undo": store.keep(lately.before); return { text: "Taken back.", lately: {} };
     case "show": return { ...told(isEmpty(was) ? "Here is your resume page." : "Here is your resume, as it stands."), open: true };
     case "save": { if (!base.name.trim()) return told("First your name. What should stand at the top?", { ask: "name", then: wish.kind }); if (isEmpty({ ...base, name: "" })) return told("There is only your name on it so far. Tell me where you worked, for example “I was a cashier at Target from 2019 to 2023”."); if (base !== was) keep({}); return { ...told(`Here it is as a ${wish.kind === "pdf" ? "PDF" : "Word file"}. Read it once before you send it.`), open: true, save: wish.kind }; }
@@ -164,8 +171,8 @@ const factsIn = facts => flat(facts).replace(/[.!\s]+$/, "").split(/(?:[,;]|[.!]
 /** Whether anything in these words belongs on a resume. */
 export const tellsResume = facts => factsIn(facts).some(part => TOLD.includes(parseResumeTalk(part, { jobs: [], schools: [] }, {})?.do));
 export function tellResume(facts, store, { owner = "" } = {}) {
-  const parts = factsIn(facts), lost = []; let lately = {}, done = 0;
+  const parts = factsIn(facts), lost = [], was = store.now; let lately = {}, done = 0;
   for (const part of parts) { const wish = parseResumeTalk(part, store.now, lately); if (!wish || !TOLD.includes(wish.do)) { lost.push(part); continue; } lately = answerResumeTalk(wish, store, { owner, lately }).lately; done++; }
   if (!done) return null; const told = answerResumeTalk({ do: "tell" }, store, { owner, lately });
-  return { text: `${told.text}${lost.length ? `\n\nI did not know where this goes: “${lost.join("”, “")}”. Write it on the page, or tell me another way.` : ""}`, lately: { ...lately, before: undefined } };
+  return { text: `${told.text}${lost.length ? `\n\nI did not know where this goes: “${lost.join("”, “")}”. Write it on the page, or tell me another way.` : ""}`, lately: { ...lately, before: store.now === was ? undefined : was } };
 }

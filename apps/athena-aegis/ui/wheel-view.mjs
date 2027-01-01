@@ -107,6 +107,8 @@ export function createWheelView(root, host) {
     open(wish = {}, { heard = null } = {}) {
       stop(); stops = []; if (!root.open) root.showModal(); root.scrollTop = 0; write(); say(); fresh(); hint(); ui.spin.disabled ? root.querySelector("h2").focus({ preventScroll: true }) : ui.spin.focus({ preventScroll: true }); told = heard; carry(wish);
     },
+    /** UNDO-1: these entries again. */
+    set(items) { stop(); if (!root.open) root.showModal(); wheel.edit(items); write(); say(); fresh(); hint(); },
     /** Words spoken while the page is open. @returns whether they were for the wheel */
     hear(text) { if (!root.open) return false; const wish = hearWheel(text); if (!wish) return false; if (!turning) carry(wish); return true; },
   };

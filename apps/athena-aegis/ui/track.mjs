@@ -72,11 +72,11 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
     },
     edit(which, change) {
       const at = items.findIndex(i => i.id === which), was = items[at], next = was && readItem({ ...was, ...change, id: was.id, kind: was.kind }); if (!next || JSON.stringify(next) === JSON.stringify(was)) return null;
-      items[at] = next; keep(() => { items = items.map(i => i.id === which ? was : i); return { kind: was.kind, words: was.value === next.value && was.at !== next.at ? `It is ${dayWords(was.at, new Date(now()))} again: ${named(was)}.` : `It says ${amount(was)} again.` }; }); return next;
+      items[at] = next; keep(() => { items = items.map(i => i.id === which ? was : i); return { kind: was.kind, id: was.id, words: was.value === next.value && was.at !== next.at ? `It is ${dayWords(was.at, new Date(now()))} again: ${named(was)}.` : `It says ${amount(was)} again.` }; }); return next;
     },
     remove(ids) {
       const out = new Set(ids), rows = items.filter(i => out.has(i.id)); if (!rows.length) return [];
-      items = items.filter(i => !out.has(i.id)); keep(() => { items.push(...rows); return { kind: rows[0].kind, words: `It is back: ${andList(rows.map(named))}.` }; }); return rows;
+      items = items.filter(i => !out.has(i.id)); keep(() => { items.push(...rows); return { kind: rows[0].kind, id: rows.at(-1).id, words: `It is back: ${andList(rows.map(named))}.` }; }); return rows;
     },
     get limits() { return limits; },
     limitFor: what => limits.find(limit => purposeOf(limit.what) === purposeOf(what)) ?? null,
@@ -345,7 +345,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
   if (request.do === "ask") { const got = look(request, book, now); return got && { ...got, lately: { kind: request.kind, asked: request } }; }
   if (request.do === "open") return { reply: request.kind === "journal" ? "Your journal is open." : `${NAMES[request.kind]} is open.${book.of(request.kind).length ? "" : ` Say “${HINTS[request.kind]}”, or write it there.`}`, open: request.kind };
   if (request.do === "when") return { reply: "I write things down by the day. Say which day it was, such as “yesterday” or “on December 3”, and I will." };
-  if (request.do === "undo") { const back = book.canUndo && book.undo(); return back ? { reply: `${back.words}${book.saved ? "" : LOST}`, lately: { kind: back.kind } } : null; }
+  if (request.do === "undo") { const back = book.canUndo && book.undo(); return back ? { reply: `${back.words}${book.saved ? "" : LOST}`, lately: { kind: back.kind, ...(back.id && { id: back.id, stands: true }) } } : null; }
   if (request.do === "drop") {
     const day = request.on, named = request.what && (day === undefined ? book.of("money") : book.of("money", day, dayStart(day, 1).getTime())).findLast(row => says(row.text, request.what) && (request.value === undefined || row.value === request.value));
     // "Delete the coffee" may be about a list or a note when no expense has that name.
@@ -355,7 +355,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
   }
   if (request.do === "fix") {
     const which = request.id ?? lately?.id, held = which && book.find(which); if (!held) return null;
-    const about = { ...(which === lately?.id && lately), kind: held.kind, id: held.id, unit: request.unit ?? held.unit, at: request.at ?? held.at };
+    const about = { ...(which === lately?.id && lately), stands: true, kind: held.kind, id: held.id, unit: request.unit ?? held.unit, at: request.at ?? held.at };
     // "That was yesterday": the same thing, on its own day.
     if (request.text) { const next = book.edit(held.id, { text: request.text }); return { reply: `${next ? "Changed to" : "It already says"} ${line(next ?? held)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (request.value === undefined) { const next = book.edit(held.id, { at: request.at }); return { reply: `${next ? "Changed" : "It already says"}: ${named(next ?? held)}, ${dayWords((next ?? held).at, now)}.${book.saved ? "" : LOST}`, lately: about }; }
