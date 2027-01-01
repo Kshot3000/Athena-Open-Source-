@@ -52,7 +52,7 @@ Pages that are not saved yet, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN
 
 - `ui/scan-worker.mjs` finds the sheet with [scanic](https://github.com/marquaye/scanic) 2.0.0 (MIT), 152 KB in `ui/vendor/scanic`, loaded only when a picture is read, in a worker whose ways to the network are shut first. `scripts/vendor-scanic.mjs` is the only way to change it. Its optional trained detector is left out, because the licence of its training pictures is unclear.
 - `ui/scan-pages.mjs` holds the sums. `closeIn` moves the found line onto the real step from table to paper. `sheetShape` works out the true shape of a sheet seen from the side from its four corners (Zhang and He, "Whiteboard scanning and image enhancement", 2007). `cleanPaper` measures the light on the paper and divides it out.
-- `ui/scan-words.mjs` lays the words over the pages. Each word is stretched to its own place by the middle of its letters, in a font of one plain block that is never painted (text mode 3), 400 bytes, made here.
+- `ui/scan-words.mjs` lays the words over the pages. Each word is stretched to its own place by the middle of its letters, in a font of one plain block that is never painted (text mode 3) and is made here.
 - `ui/scan-view.mjs` and `ui/scan.css` are the page. `ui/scan-source.mjs` hears the sentences, with a short form in the other five languages.
 
 ## Proofs
