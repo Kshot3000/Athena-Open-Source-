@@ -66,7 +66,7 @@ dialog.pulse.resume .rs-more {justify-self:start}
 
 .rs-looks button[aria-pressed=true] {box-shadow:var(--tool-edge),inset 0 -3px var(--a-gold)}
 /* Each look shows the top of the owner's own page. */
-dialog.pulse.resume .rs-looks button:has(.rs-mini) {display:flex;align-items:end;gap:calc(10*var(--a-px));height:calc(62*var(--a-px));padding:0 calc(16*var(--a-px)) 0 calc(12*var(--a-px));overflow:hidden;border:1px solid #e9bd6266;border-radius:calc(12*var(--a-px));background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);line-height:calc(60*var(--a-px))}
+dialog.pulse.resume .rs-looks button:has(.rs-mini) {display:flex;align-items:end;gap:calc(10*var(--a-px));height:calc(62*var(--a-px));padding:0 calc(16*var(--a-px)) 0 calc(12*var(--a-px));overflow:hidden;border:1px solid #e9bd6266;border-radius:calc(12*var(--a-px));background:var(--a-royal);line-height:calc(60*var(--a-px))}
 dialog.pulse.resume .rs-looks button[aria-pressed=true]:has(.rs-mini) {border-color:var(--a-gold);color:var(--a-ink)}
 .rs-mini {flex:none;width:calc(52*var(--a-px));height:calc(50*var(--a-px));overflow:hidden;border-radius:calc(3*var(--a-px)) calc(3*var(--a-px)) 0 0;background:#fff}
 .rs-mini svg {display:block;width:100%;height:auto}

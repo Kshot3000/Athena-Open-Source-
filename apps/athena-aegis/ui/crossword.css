@@ -90,8 +90,10 @@ dialog.pulse.crossword .cw-tools button {padding:0 calc(6*var(--a-px))}
 .cw-tools :is([data-cw=fresh],[data-cw=change]):not([hidden])~[data-cw=print] {grid-column:1/-1}
 .crossword button:disabled {opacity:.45}
 .cw-keys {display:none}
-.cw-end {display:grid;justify-items:start;gap:calc(10*var(--a-px));padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
+.cw-end {display:grid;justify-items:start;gap:calc(10*var(--a-px));padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:var(--a-royal);line-height:1.5}
 .crossword[data-done] :is(.cw-words,.cw-lists) {display:none}
+/* Solved: the wreath has one card, as high as what it says. */
+@media (min-width:821px) and (min-height:521px) and (min-aspect-ratio:101/100) {.crossword.crossword.crossword[data-done] .cw-side {align-self:center;border:0;padding:0;background:none}}
 .cw-title {font:500 calc(34*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
 .cw-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}
 

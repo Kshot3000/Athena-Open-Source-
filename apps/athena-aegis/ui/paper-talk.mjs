@@ -121,6 +121,7 @@ export function photoNext(content, { region = "", many = false, words = false, t
 }
 /** What she says when it is done to the photo in sight. */
 export function photoSaid(fix) {
+  if (fix.trim) return `I took ${fix.half ? "half" : "a strip"} off ${{ left: "the left", right: "the right", top: "the top", bottom: "the bottom" }[fix.trim]}. Say “a bit more off ${{ left: "the left", right: "the right", top: "the top", bottom: "the bottom" }[fix.trim]}”, or drag the frame.`;
   if (fix.passport) return `It has the passport shape now, ${fix.passport}. Put the face in the middle, and check what your office asks for.`; if (fix.clean) return "What you save here has no place, date or camera in it."; if (fix.lean) return "Move Straighten until it stands straight.";
   if (fix.under) return `It is ${fix.under < 1e6 ? `under ${Math.round(fix.under / 1e3)} KB` : `under ${fix.under / 1e6} MB`} when you save it.`; if (fix.size) return "It has that size when you save it."; if (fix.type) return `It is saved as a ${fix.type === "png" ? "PNG" : "JPEG"}.`;
   if (fix.words) { const { off, at, size, ink } = fix.words, text = fix.words.day ?? fix.words.text; return off ? off === "date" ? "The date is off." : "The words are off." : text ? `It says “${text}” now. Drag it where you want it.` : text === "" ? "Write your words beside the photo, and they appear on it." : at ? "Moved." : size ? `The words are ${/small/.test(size) ? "smaller" : "bigger"} now.` : ink ? `The words are ${ink} now.` : "Done."; }

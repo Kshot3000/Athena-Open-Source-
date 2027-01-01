@@ -70,6 +70,7 @@ export { notesReal, notesAsked } from "./notes-real.mjs";
 export { foreignWord, listIn, parseSayInRequest, sayingAloud, sayingIn, tongueTalk, translatesText, wordsAsked, withSayIn } from "./say-in.mjs";
 export { WEB_OFF_SEEN, lookUpAsk, lookUpCall, searchWords, withWebOffHint } from "./look-up.mjs";
 export { gameOrder, nowAgain, nowReal } from "./now-real.mjs";
+export { pagesReal, paperAlone, pdfAlone, photoFacts, photoReal } from "./paper-real.mjs";
 export { musicReal, onYouTube, songByName } from "./music-real.mjs";
 export { addsMore, editText, letterReal, mannerOf, toTake } from "./letter-real.mjs";
 export { SILENT, mailReal, onward, quoteLine, saysIt } from "./mail-real.mjs";

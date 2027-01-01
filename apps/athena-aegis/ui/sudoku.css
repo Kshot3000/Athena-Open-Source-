@@ -67,7 +67,7 @@ dialog.pulse.sudoku .sudoku-acts button {padding:0 calc(6*var(--a-px))}
 dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit);color:var(--a-ink)}
 .sudoku-acts button:last-child {grid-column:span 2}
 .sudoku-end {display:grid;justify-items:start;gap:calc(10*var(--a-px))}
-.sudoku[data-done] .sudoku-side {padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8}
+.sudoku[data-done] .sudoku-side {padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:var(--a-royal)}
 .sudoku[data-done] .sudoku-words {display:none}
 .sudoku-title {font:500 calc(34*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
 .sudoku-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}

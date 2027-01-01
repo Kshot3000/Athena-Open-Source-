@@ -16,7 +16,7 @@
 .brain>*{grid-column:2}
 /* BRAIN-3D-1: crystals, more of them for a bigger brain. brainThing in models-page.mjs says which. */
 .brain::before{content:"";grid-area:1/1/span 6;align-self:center;aspect-ratio:1;background:var(--thing) center/contain no-repeat}
-.brain:has(.brain-now){background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);border-color:#e9bd6299}
+.brain:has(.brain-now){background:var(--a-royal);border-color:#e9bd6299}
 .brain-pc::before{content:"";align-self:center;width:calc(28*var(--a-px));aspect-ratio:1;background:url("./assets/near/pc.webp") center/contain no-repeat}
 .brain-pc{align-items:center}
 .brain-own::before{content:"";flex:none;width:calc(56*var(--a-px));aspect-ratio:1;background:url("./assets/brain/own.webp") center/contain no-repeat}

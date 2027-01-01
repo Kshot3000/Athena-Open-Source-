@@ -56,7 +56,7 @@ dialog.pulse.habits .hb-open {min-width:0;height:auto;min-height:calc(68*var(--a
 .hb-said {min-height:1.3em;padding-inline:calc(6*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type);overflow-wrap:anywhere}
 
 /* The chosen one. */
-.hb-one {grid-area:one;justify-self:start;width:100%;min-height:0;overflow:auto;display:grid;align-content:safe center;align-self:center;max-height:100%;box-sizing:border-box;gap:calc(14*var(--a-px));padding:calc(22*var(--a-px)) calc(24*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.hb-one {grid-area:one;justify-self:start;width:100%;min-height:0;overflow:auto;display:grid;align-content:safe center;align-self:center;max-height:100%;box-sizing:border-box;gap:calc(14*var(--a-px));padding:calc(22*var(--a-px)) calc(24*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:var(--a-royal)}
 .hb-back {display:none}
 .hb-one {grid-template-columns:minmax(0,1fr) auto}
 .hb-one>* {grid-column:1/-1}

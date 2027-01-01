@@ -18,7 +18,7 @@ dialog.pulse.jigsaw .jig-sizes button {min-width:calc(56*var(--a-px));min-height
 dialog.pulse.jigsaw .jig-sizes button:hover {background:var(--a-glass)}
 dialog.pulse.jigsaw .jig-sizes button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 .jig-gold {display:inline-flex;align-items:center;justify-content:center;gap:calc(10*var(--a-px));padding:0 calc(22*var(--a-px))}
-.jig-stop {padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
+.jig-stop {padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:var(--a-royal);line-height:1.5}
 .jig-trouble:empty {display:none}
 .jig-pictures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(16*var(--a-px))}
 dialog.pulse.jigsaw .jig-picture {position:relative;display:block;padding:0;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
@@ -37,7 +37,7 @@ dialog.pulse.jigsaw .jig-picture:is(:hover,:focus-visible) {border-color:var(--a
 .jig-acts {flex:none;display:flex;gap:calc(8*var(--a-px))}
 .jig-acts button {display:flex;padding:0 calc(16*var(--a-px));align-items:center;justify-content:center;gap:calc(8*var(--a-px))}
 dialog.pulse.jigsaw .jig-acts button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
-.jig-end {flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px)) calc(24*var(--a-px));padding:calc(12*var(--a-px)) calc(20*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
+.jig-end {flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px)) calc(24*var(--a-px));padding:calc(12*var(--a-px)) calc(20*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:var(--a-royal);line-height:1.5}
 .jigsaw[data-done] .jig-words {display:none}
 .jig-end button {margin-left:auto}
 .jig-title {font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);color:var(--a-gold)}

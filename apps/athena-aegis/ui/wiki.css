@@ -23,7 +23,7 @@
 .wiki-front {width:min(calc(330*var(--a-px)),62vw);height:auto}
 .wiki-offers {display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:calc(16*var(--a-px));width:100%}
 .wiki-offers:empty {display:none}
-.wiki-offer {flex:0 1 calc(340*var(--a-px));display:grid;grid-template-rows:auto 1fr auto auto;gap:calc(8*var(--a-px));justify-items:start;padding:calc(18*var(--a-px)) calc(20*var(--a-px));text-align:start;background:#0b183199;border:1px solid #f3e3c03d;border-radius:calc(16*var(--a-px))}
+.wiki-offer {flex:0 1 calc(340*var(--a-px));display:grid;grid-template-rows:auto 1fr auto auto;gap:calc(8*var(--a-px));justify-items:start;padding:calc(18*var(--a-px)) calc(20*var(--a-px));text-align:start;background:var(--a-slate);border:1px solid var(--a-line);border-radius:calc(16*var(--a-px))}
 .wiki .wiki-offer h4 {margin:0;font-size:var(--a-type);font-weight:600;color:#f6e8c8}
 .wiki .wiki-offer p {font-size:var(--a-type-small);line-height:1.5}
 .wiki .wiki-offer .wiki-sizes {color:#a9c0cf}

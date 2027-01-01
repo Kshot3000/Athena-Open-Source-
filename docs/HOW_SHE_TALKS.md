@@ -823,3 +823,8 @@ PUSHED-ME-1 (`care-home.mjs`): "he pushed me into the wall", "he grabbed me by t
 "I'm afraid of him" after "my husband and I fight a lot": `afraidAtHome` reads the two together, and a "yes" after "are you afraid of him?".
 LETTER-ALOUD-1 (`voice.mjs`): lines set in italics end before the next one.
 Once somebody was hit (`HANDS`), a talk about fights no longer proposes an evening for two. Who hit (`I_HIT`) gets the hotline too: it talks with both.
+
+HOUSE-FIRST-1 (`housePrice` in `home-talks.mjs`): which house somebody can afford is a sum, so the app makes it: 28 percent of the pay, 36 with the
+debts, 3 percent for closing, a quarter of the savings stays. The interest (7.2 percent) stands there as a number and has to be looked at again
+in the spring of 2027, as in `first-times.mjs`. MOM-FORGETS-1, NEW-CITY-1, CAR-NOISE-1, RAISE-1: four more talks. `first` may look at the lines
+before (`before`): "he keeps forgetting things" about a son of eight is no case for a doctor.

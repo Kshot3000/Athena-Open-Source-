@@ -1697,6 +1697,12 @@ no card. A page is looked at on 1280, 1920 and 2560 wide: a short song in Sheet 
 (`large` in `songbook-view.mjs`), coding blocks grow with their room (`roomy` in `coding-view.mjs`), and cards that do not fill a large
 window stand in its middle.
 
+A long side that scrolls (Posters, Room planner, Beat maker) has a card for each part. `--a-royal` with a golden rim is the one open thing on a
+page, or something finished: an open list, the short answer of a report, "You won".
+
+A report in Long jobs is a row of cards (REPORT-CARD-1), one for each question, with the picture of the helper who answered it before her words.
+In Lists the stars of a list hang in a night over Olympus beside it (LISTS-NIGHT-1, windows over 1400 px).
+
 ## Parts of a form (FORM-3D-1)
 
 A heading inside a form carries `data-head-sign` and its picture in `--thing`; view-frame.css sets the piece before the words.

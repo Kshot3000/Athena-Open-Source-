@@ -76,7 +76,7 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
 .sol-acts svg {flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .solitaire button:disabled {opacity:.45}
 .sol-end {display:grid;justify-items:start;gap:calc(10*var(--a-px))}
-.solitaire[data-done] .sol-side {padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8}
+.solitaire[data-done] .sol-side {padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:var(--a-royal)}
 .solitaire[data-done] .sol-words {display:none}
 .sol-title {font:500 calc(34*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
 .sol-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}

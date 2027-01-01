@@ -32,7 +32,7 @@
 /* MAP-2: what is around here, and the way from one place to another. */
 /* MAP-3D-1: a thing for each kind of place (placeThing in map-source.mjs). */
 .streets-kinds {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px));padding:calc(14*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px))}
-dialog.pulse.streets .streets-kinds button {flex:1 1 calc(66*var(--a-px));display:grid;justify-items:center;gap:calc(3*var(--a-px));min-width:min-content;min-height:calc(66*var(--a-px));padding:calc(7*var(--a-px)) calc(3*var(--a-px)) calc(6*var(--a-px));font-size:var(--a-type-small);line-height:1.2;font-weight:400;border-radius:calc(12*var(--a-px));border-color:#e9bd6240;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+dialog.pulse.streets .streets-kinds button {flex:1 1 calc(66*var(--a-px));display:grid;justify-items:center;gap:calc(3*var(--a-px));min-width:min-content;min-height:calc(66*var(--a-px));padding:calc(7*var(--a-px)) calc(3*var(--a-px)) calc(6*var(--a-px));font-size:var(--a-type-small);line-height:1.2;font-weight:400;border-radius:calc(12*var(--a-px));border-color:#e9bd6240;background:var(--a-royal)}
 dialog.pulse.streets .streets-kinds button:hover {border-color:#f0d9a6}
 /* Longer words than the English ones: three in a row, so that none is left alone. */
 :root:not(:lang(en)) dialog.pulse.streets .streets-kinds button {flex-basis:calc(88*var(--a-px))}
