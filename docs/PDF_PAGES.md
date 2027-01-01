@@ -30,7 +30,7 @@ Press a page to choose it. With a mouse, pages can be dragged into order; **Move
 
 **Watermark** puts light words such as DRAFT across every page from corner to corner. They follow when pages are turned or added, and Undo takes them off. They are not taken along into Writer.
 
-**Black out words** finds what is typed on every page, or all email addresses, phone numbers or account numbers, says how often it is there, and puts a black box on each place. **Draw by hand**, or **Black out** on a single page, draws boxes with the mouse or a finger. A page with a box is saved as a picture at 200 dots to the inch, so the words under it are not in the new file. The other pages keep their words. What those do not show themselves, such as the pictures of the blacked out page or the page a link led to, is left out too, and so is the title of the file. The same goes for pages that were removed.
+**Black out words** finds what is typed on every page, or all email addresses, phone numbers or account numbers, says how often it is there, and puts a black box on each place. **Draw by hand**, or **Black out** on a single page, draws boxes with the mouse or a finger. A page with a box is saved as a picture at 200 dots to the inch, so the words under it are not in the new file. The other pages keep their words. What those do not show themselves, such as the pictures of the blacked out page or the page a link led to, is left out too, and so is the title of the file. The same goes for pages that were removed, except in a rare file that cannot be followed.
 
 **Lock with a password** saves a copy that opens only with the password that was typed twice. Whoever has it can also print and copy. To take a password off, open the file here with it and press **Save PDF**.
 
