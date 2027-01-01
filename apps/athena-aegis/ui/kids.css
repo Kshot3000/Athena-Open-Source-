@@ -12,7 +12,8 @@ dialog.pulse.kids .kids-tabs button:hover {background:var(--a-card)}
 dialog.pulse.kids .kids-tabs button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
 
 /* The cards: large, each in its own color. */
-.kids-pick {overflow:auto;display:grid;align-content:start;justify-items:center;gap:calc(18*var(--a-px));padding:calc(4*var(--a-px)) calc(6*var(--a-px)) calc(20*var(--a-px));outline:none}
+/* The row above the cards is as high as it is: in a longer language its two buttons stand one under the other. */
+.kids-pick {overflow:auto;display:grid;grid-auto-rows:max-content;align-content:start;justify-items:center;gap:calc(18*var(--a-px));padding:calc(4*var(--a-px)) calc(6*var(--a-px)) calc(20*var(--a-px));outline:none}
 .kids-top {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2);min-height:var(--a-tap)}
 .kids-top button {padding:0 calc(20*var(--a-px))}
 .kids-name {display:flex;gap:var(--a-gap-2);width:min(100%,calc(420*var(--a-px)))}

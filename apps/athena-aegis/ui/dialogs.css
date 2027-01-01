@@ -282,3 +282,5 @@
 /* NO-SLIP-1: the note that was just forgotten leaves one line with the way back in its place. */
 #memory-list li.memory-lost{border-style:dashed;color:var(--a-ink-2)}
 @media (max-width:600px){#memory-list li.memory-lost{flex-direction:row;align-items:center}}
+/* A long name of a page ("Bedienungshilfen") stays clear of its close button on a small phone. */
+@media (max-width:400px){:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)>:is(.dialog-head,header) h2{min-width:0;font-size:calc(var(--a-u)*1.35);overflow-wrap:anywhere}}

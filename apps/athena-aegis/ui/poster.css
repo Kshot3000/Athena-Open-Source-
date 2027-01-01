@@ -79,7 +79,7 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-side {gap:calc(16*var(--a-px));padding-top:calc(10*var(--a-px));border-top:1px solid var(--a-line)}
  .ps-acts {grid-template-columns:repeat(4,minmax(0,1fr))}
  .ps-acts .ps-gold {grid-column:auto}
- dialog.pulse.poster .ps-acts button {padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+ dialog.pulse.poster .ps-acts button {min-width:min-content;padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
 }
 /* WALL-3D-1: on a short phone the room belongs to the poster. */
 @media (max-width:820px) and (max-height:700px) {
@@ -102,5 +102,5 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-side {gap:calc(14*var(--a-px));padding-top:3px;border-top:0}
  .ps-acts {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(6*var(--a-px))}
  .ps-acts .ps-gold {grid-column:auto}
- dialog.pulse.poster .ps-acts button {padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+ dialog.pulse.poster .ps-acts button {min-width:min-content;padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
 }
