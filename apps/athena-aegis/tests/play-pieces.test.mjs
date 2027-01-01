@@ -108,3 +108,10 @@ test("the first page of Room planner shows each kind of room, and no picture is 
   assert.deepEqual(there.sort(), Object.keys(KINDS).map(kind => `${kind}.webp`).sort()); for (const file of there) assert.ok(statSync(at(`ui/assets/rooms/${file}`)).size < 26_000, file);
   assert.match(read("ui/roomplan-view.mjs"), /assets\/rooms\/\$\{kind\}\.webp/); assert.ok(read("release/room_pictures.mjs").includes("Object.keys(KINDS)"));
 });
+test("PARCEL-3D-1: Send files shows each device, each kind of file and the parcel in 3D", () => {
+  const view = read("ui/near-view.mjs"), page = read("ui/index.html"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/near")).map(file => file.replace(".webp", ""));
+  const kinds = [...view.match(/export function fileKind[\s\S]+?\n\}/)[0].matchAll(/[?:] "([a-z]+)"/g)].map(([, kind]) => kind); assert.equal(kinds.length, 5);
+  assert.deepEqual([...new Set([...kinds, "phone", "pc", "tablet", "good", "none", "drop"])].sort(), there.sort());
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef near_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/near/${name}.webp`)).size < 14_000, name); }
+  for (const name of ["drop", "box"]) assert.ok(page.includes(`./assets/near/${name}.webp`), name);
+});

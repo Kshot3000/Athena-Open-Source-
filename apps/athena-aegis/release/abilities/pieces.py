@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); house = file.stem.startswith("house_"); home_ = Path(home).parent / ("muses" if file.stem in MUSES else "house") if house or file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -611,6 +611,63 @@ def house_alarm():
 def house_other():
     """A dial that shows a number."""
     _turned([disc(.90, .18, _w(), bevel=.05), ring(.90, .075, _g(), (0, -.05, 0))] + [box((.06, .05, .17), _n(), (.64 * math.sin(math.radians(a)), -.10, .64 * math.cos(math.radians(a))), (0, a, 0), bevel=.01) for a in range(-120, 121, 40)] + [rod(.055, (0, -.15, 0), (.34, -.15, .40), paint("#e0303c", .2, 1, .4), r2=.02), ball(.12, _b(), (0, -.15, 0), (1, .6, 1))])
+
+
+# ---- PARCEL-3D-1: what stands around the orb in Send files, what is sent, and the parcel it goes in. Packed to ui/assets/near. ----
+def _wall(w, h, z=0, r=.10): return [plate(w, h, _g(), (0, 0, z), deep=.16, round_=r, edge=.05), plate(w - .14, h - .14, _n(), (0, -.08, z), deep=.08, round_=max(.02, r - .05), edge=.02)]
+def _sky(w, h, z=0):
+    """What the screen shows: a hill under a sun, as bright as a screen."""
+    return [plate(w, h, paint("#3fa4ff", .25, .9, .75), (0, -.135, z), deep=.02, round_=.05, edge=.004), ball(h * .13, paint("#ffe08a", .2, .6, 1.5), (w * .18, -.15, z + h * .17), (1, .2, 1)), shape([(-w / 2 + .02, -h / 2 + .02), (w / 2 - .02, -h / 2 + .02), (w / 2 - .02, -h * .08), (w * .12, -h * .24), (-w * .14, h * .02), (-w / 2 + .02, -h * .20)], .02, paint("#1b57d6", .2, 1, .5), (0, -.16, z), bevel=.004)]
+
+@piece(2.0, 220)
+def near_phone(): _turned(_wall(.98, 1.74, 0, .20) + _sky(.74, 1.46) + [plate(.24, .05, _n(), (0, -.17, .62), deep=.02, round_=.02, edge=0)])
+
+@piece(2.0, 220)
+def near_tablet(): _turned(_wall(1.74, 1.28, 0, .14) + _sky(1.50, 1.04))
+
+@piece(2.0, 220)
+def near_pc(): _turned(_wall(1.78, 1.16, .20) + _sky(1.56, .94, .20) + [rod(.11, (0, .06, -.36), (0, .06, -.66), _b()), plate(.96, .14, _g(), (0, 0, -.72), deep=.46, round_=.06, edge=.03)])
+
+def _sheet_(m): return [shape([(-.62, -.84), (.62, -.84), (.62, .48), (.28, .84), (-.62, .84)], .10, m, bevel=.03), shape([(.28, .84), (.62, .48), (.28, .48)], .05, _g(), (0, -.07, 0), bevel=.015)]
+
+@piece(2.0, 120)
+def near_paper(): _turned(_sheet_(_w()) + [box((w, .05, .11), _b(), ((w - .86) / 2, -.07, z), bevel=.02) for w, z in ((.50, .46), (.86, .18), (.86, -.10), (.86, -.38), (.56, -.62))])
+
+@piece(2.0, 120)
+def near_picture(): _turned(_wall(1.74, 1.40) + _sky(1.46, 1.12))
+
+@piece(2.0, 120)
+def near_film():
+    _turned([plate(1.80, 1.30, _b(), deep=.16, round_=.10, edge=.05), plate(1.22, 1.06, _n(), (0, -.08, 0), deep=.06, round_=.05, edge=.01), shape([(-.24, -.38), (-.24, .38), (.42, 0)], .12, _g(), (0, -.15, 0), bevel=.05)] + [box((.14, .05, .17), _w(), (x * .76, -.09, z), bevel=.03) for x in (-1, 1) for z in (-.42, -.14, .14, .42)])
+
+@piece(2.0, 120)
+def near_sound():
+    """Two notes under one beam."""
+    _turned([ball(.27, _b(), (-.48, 0, -.56), (1.15, .6, .85)), ball(.27, _b(), (.48, 0, -.38), (1.15, .6, .85)), rod(.065, (-.24, 0, -.52), (-.24, 0, .56), _g()), rod(.065, (.72, 0, -.34), (.72, 0, .74), _g()), shape([(-.30, .36), (.78, .54), (.78, .84), (-.30, .66)], .14, _g(), bevel=.03)])
+
+def _parcel(lid=True):
+    """Seen a little from above, so that it is a box."""
+    cloth = paint("#2f7bff", .3, .8, .22); gold = _g(); out = [box((1.16, 1.0, .82), cloth, (0, 0, -.26), bevel=.05), box((.20, 1.02, .84), gold, (0, 0, -.26), bevel=.02)]
+    if lid: out += [box((1.26, 1.10, .24), paint("#4b90ff", .3, .8, .25), (0, 0, .24), bevel=.05), box((.21, 1.12, .26), gold, (0, 0, .24), bevel=.02), box((1.28, .21, .26), gold, (0, 0, .24), bevel=.02)] + [group([ring(.21, .065, gold, (0, 0, 0))], (x * .22, 0, .50), (0, x * 32, 0)) for x in (-1, 1)] + [ball(.10, gold, (0, 0, .42))]
+    return group(out, (0, 0, 0), (16, 0, 26), .96)
+
+@piece(2.0, 160)
+def near_box(): _parcel()
+
+@piece(2.0, 260)
+def near_good():
+    """It has arrived."""
+    _parcel(); group([disc(.40, .14, paint("#1fa36a", .18, 1, .4), bevel=.04), ring(.40, .05, _g(), (0, -.04, 0)), line([(-.19, -.12, .0), (-.05, -.12, -.14), (.20, -.12, .15)], .062, _w(), smooth=False)], (.52, -.95, -.50), (0, 0, 8))
+
+@piece(2.0, 260)
+def near_none():
+    """It did not arrive."""
+    _parcel(); group([disc(.40, .14, paint("#c9333d", .18, 1, .3), bevel=.04), ring(.40, .05, _g(), (0, -.04, 0)), box((.40, .10, .11), _w(), (0, -.10, 0), bevel=.03)], (.52, -.95, -.50), (0, 0, 8))
+
+@piece(2.0, 180)
+def near_drop():
+    """A tray that waits, and an arrow into it."""
+    _turned([shape([(-.84, -.10), (-.62, -.10), (-.46, -.44), (.46, -.44), (.62, -.10), (.84, -.10), (.84, -.80), (-.84, -.80)], .46, _b(), (0, 0, 0), bevel=.06), line([(-.80, -.30, -.08), (-.64, -.30, -.08), (-.48, -.30, -.42), (.48, -.30, -.42), (.64, -.30, -.08), (.80, -.30, -.08)], .035, _g(), smooth=False), shape([(-.14, .86), (.14, .86), (.14, .32), (.38, .32), (0, -.12), (-.38, .32), (-.14, .32)], .16, _g(), (0, -.10, 0), bevel=.05)])
 
 
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
