@@ -144,7 +144,7 @@ const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seven
 const COUNTS_ITSELF = /^\W*(?:first|second|third|next|then|finally|last|lastly|after that|now|step \d|day \d|number \d|question \d)\b/i;
 let steps = false;
 const stepWord = (n, words) => !steps || !ORDINALS[n - 1] ? `${n}. ` : COUNTS_ITSELF.test(words) ? "" : `${ORDINALS[n - 1]}, `;
-const asSentence = s => (/[.!?:;]$/.test(s) ? s : s + ".");
+const asSentence = s => (/(?:[.!?]["”’']?|[:;])$/.test(s) ? s : s + ".");
 // LINES-ALOUD-1: a poem came out in one breath, "Roses are red Violets are blue Sugar is sweet". A line that ends
 // without a mark gets a small pause when the next begins like a new one, and a stanza or a letter's "Sam" ends there.
 const ENDED = /[.!?:;,…–—-]["'”’»)\]*_]*$/;
