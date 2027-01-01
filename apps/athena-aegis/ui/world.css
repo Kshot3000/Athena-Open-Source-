@@ -147,6 +147,8 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
  .w-bar{flex-wrap:wrap;padding:calc(10*var(--a-px)) calc(12*var(--a-px));gap:calc(8*var(--a-px))}
  .w-bar h1{margin-right:auto;font-size:var(--a-type-lead)}
  .w-ask{order:9;flex:1 0 100%}.w-ask input{width:100%}
+ /* The voice stands beside Layers and Events: in the bar it went under the title, and the search field under those two. */
+ .world .w-bar [data-w=mute]{position:absolute;right:calc(12*var(--a-px));top:calc(118*var(--a-px))}
  .w-tabs{top:calc(118*var(--a-px));left:calc(12*var(--a-px))}.w-panel{top:calc(170*var(--a-px));left:calc(12*var(--a-px))}
  .w-layers{width:min(calc(320*var(--a-px)),calc(100% - calc(24*var(--a-px))))}
  .w-card{top:calc(170*var(--a-px));right:calc(12*var(--a-px));left:calc(12*var(--a-px));width:auto;max-height:30%}

@@ -129,7 +129,7 @@ dialog.pulse.law .law-group~.law-group {color:var(--a-ink-2)}
 .law-points:is(ul) li::before {content:"";position:absolute;left:calc(5*var(--a-px));top:.34em;width:.34em;height:.68em;border:solid var(--a-light);border-width:0 2px 2px 0;rotate:42deg}
 .law-points:is(ol) {list-style:none;padding-left:0;counter-reset:step;gap:calc(12*var(--a-px))}
 .law-points:is(ol) li {counter-increment:step;position:relative;padding-left:calc(40*var(--a-px));min-height:calc(28*var(--a-px))}
-.law-points:is(ol) li::before {content:counter(step);position:absolute;left:0;top:-.08em;display:grid;place-items:center;box-sizing:border-box;width:calc(28*var(--a-px));height:calc(28*var(--a-px));border:1px solid var(--a-gold);border-radius:50%;color:var(--a-gold);font-weight:600;font-size:var(--a-type-small);line-height:1}
+.law-points:is(ol) li::before {content:counter(step);position:absolute;left:0;top:-.08em;display:grid;place-items:center;box-sizing:border-box;width:calc(28*var(--a-px));height:calc(28*var(--a-px));border:1.5px solid var(--a-gold);border-radius:50%;background:var(--a-bead);color:#fff;font-weight:600;font-size:var(--a-type-small);line-height:1}
 .law-source b {display:grid;place-items:center;box-sizing:border-box;min-width:calc(26*var(--a-px));height:calc(26*var(--a-px));border:1px solid var(--a-line-strong);border-radius:7px;font-size:var(--a-type-small)}
 .law-source .law-year {min-width:calc(66*var(--a-px));height:auto;align-self:center;border:0;color:var(--a-gold);font:500 calc(var(--a-type)*1.35)/1.2 var(--a-face-title)}
 /* A case in five steps, on one line from what happened to what it means. */

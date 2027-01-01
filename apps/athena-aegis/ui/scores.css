@@ -68,7 +68,6 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
 .scores[data-done] .sc-board {align-content:start}
 
 @media (max-width:820px) and (min-height:521px),(max-width:599px),(max-aspect-ratio:1/1) {
- .scores::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .scores[open] {gap:calc(8*var(--a-px))}
  .sc-setup {align-self:start}
  .sc-setup h3 {font-size:calc(27*var(--a-px))}

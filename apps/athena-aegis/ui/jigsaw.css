@@ -43,7 +43,6 @@ dialog.pulse.jigsaw .jig-acts button[aria-pressed=true] {background:var(--a-lit)
 .jig-title {font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);color:var(--a-gold)}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .jigsaw::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .jigsaw[open] {gap:calc(10*var(--a-px))}
  .jig-side {display:grid;width:min(100%,calc(620*var(--a-px)));justify-self:center;gap:calc(8*var(--a-px))}
  .jig-words {display:grid;min-height:calc(42*var(--a-px));align-content:center;text-align:center;font-size:var(--a-type-small);line-height:1.4;text-wrap:balance}

@@ -2,6 +2,8 @@
 
     python release/abilities/halls.py ui/assets/halls [files world create learn play day]
 
+With --tall it makes the same halls for a phone held upright (<name>-tall.webp): narrow, high and open above.
+
 Everything stands at the sides and on the floor: the middle is where the page is.
 """
 import math, random, sys
@@ -15,6 +17,7 @@ cos, sin, pi = math.cos, math.sin, math.pi
 
 
 BULK = {}
+TALL = False
 def many(m, size, at):
     """One of thousands of small blocks. They become one thing for each material (`pour`), or Blender needs minutes to place them."""
     v, f = BULK.setdefault(m, ([], [])); n = len(v); v += [(at[0] + a * size[0] / 2, at[1] + b * size[1] / 2, at[2] + c * size[2] / 2) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
@@ -47,17 +50,19 @@ def brazier(x, y, s=1.0):
 def sky(low, mid, top, stars=260, moon=None):
     """What lies behind the last columns, as a far wall with its own light."""
     from PIL import Image, ImageDraw, ImageFilter
-    w, h = 1600, 800; im = Image.new("RGB", (w, h)); d = ImageDraw.Draw(im); n = random.Random(5)
+    w, h = 1600, 1600 if TALL else 800; im = Image.new("RGB", (w, h)); d = ImageDraw.Draw(im); n = random.Random(5)
     for y in range(h):
         t = 1 - y / h; a, b, k = (low, mid, t * 2) if t < .5 else (mid, top, t * 2 - 1); d.line([(0, y), (w, y)], fill=tuple(int(p + (q - p) * k) for p, q in zip(a, b)))
     for _ in range(stars): x, y, v = n.randint(0, w), n.randint(0, int(h * .8)), n.randint(120, 255); d.ellipse([x, y, x + 1 + v // 200, y + 1 + v // 200], fill=(v, v, 255))
-    if moon: x, y, r = moon; g = Image.new("RGB", (w, h)); ImageDraw.Draw(g).ellipse([x - r * 3, y - r * 3, x + r * 3, y + r * 3], fill=(70, 90, 140)); g = g.filter(ImageFilter.GaussianBlur(r * 1.4)); from PIL import ImageChops; im = ImageChops.add(im, g); ImageDraw.Draw(im).ellipse([x - r, y - r, x + r, y + r], fill=(244, 246, 255))
+    if moon: x, y, r = moon; x, y = (800 + (x - 800) // 4, 470) if TALL else (x, y); g = Image.new("RGB", (w, h)); ImageDraw.Draw(g).ellipse([x - r * 3, y - r * 3, x + r * 3, y + r * 3], fill=(70, 90, 140)); g = g.filter(ImageFilter.GaussianBlur(r * 1.4)); from PIL import ImageChops; im = ImageChops.add(im, g); ImageDraw.Draw(im).ellipse([x - r, y - r, x + r, y + r], fill=(244, 246, 255))
     import os; file = f"/tmp/halls-sky-{os.getpid()}.png"; im.save(file); m = bpy.data.materials.new("sky"); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); out = t.nodes.new("ShaderNodeOutputMaterial"); e = t.nodes.new("ShaderNodeEmission"); p = t.nodes.new("ShaderNodeTexImage"); p.image = bpy.data.images.load(file, check_existing=False); t.links.new(p.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], out.inputs[0])
-    o = _made(bpy.ops.mesh.primitive_plane_add, size=1); o.scale = (44, 22, 1); _put(o, None, (0, 24, 8.5), (90, 0, 0), smooth=False); o.data.materials.append(m)
+    o = _made(bpy.ops.mesh.primitive_plane_add, size=1); o.scale = (44, 44 if TALL else 22, 1); _put(o, None, (0, 24, 15 if TALL else 8.5), (90, 0, 0), smooth=False); o.data.materials.append(m)
 
 
 def hall(back=True, rows=(0, 2.9, 5.8, 8.7), wide=4.3, high=5.0):
-    stage(eye=(0, -7.4, 1.75), look=(0, 3, 1.95), lens=25, blur=0, floor=False, glow=.9)
+    # On a phone the beam over the last columns crossed the page right behind its headline, so there it is left out.
+    if TALL: back, wide, high = False, 2.35, 8.6
+    stage(eye=(0, -7.4, 1.75), look=(0, 3, 2.9 if TALL else 1.95), lens=25, blur=0, floor=False, glow=.9)
     # Behind words the veins of the marble have to be fewer and paler than on a small thing.
     vein = mat(MARBLE).node_tree.nodes; next(n for n in vein if n.type == "TEX_NOISE").inputs["Scale"].default_value = .8; next(n for n in vein if n.type == "VALTORGB").color_ramp.elements[1].color = (.58, .63, .74, 1)
     for o in [o for o in kit.S.collection.objects if o.type == "LIGHT" or o.name.startswith("Ico") or o.location.y == 9]: bpy.data.objects.remove(o)
@@ -71,20 +76,23 @@ def hall(back=True, rows=(0, 2.9, 5.8, 8.7), wide=4.3, high=5.0):
         for y in rows: column(s * wide, y, high)
         box((.95, rows[-1] + 1.4, .34), MARBLE, (s * wide, rows[-1] / 2, high + .18)); box((1.05, rows[-1] + 1.5, .07), gold, (s * wide, rows[-1] / 2, high + .39), bevel=.01); box((1.25, rows[-1] + 1.7, .26), MARBLE, (s * wide, rows[-1] / 2, high + .56))
     if back: box((2 * wide + 1.3, .9, .34), MARBLE, (0, rows[-1], high + .18)); box((2 * wide + 1.4, 1, .07), gold, (0, rows[-1], high + .39), bevel=.01); box((2 * wide + 1.6, 1.2, .8), MARBLE, (0, rows[-1], high + .84))
-    brazier(-2.9, 1.5, 1.05); brazier(2.9, 1.5, 1.05); brazier(-2.9, 7.2, 1.05); brazier(2.9, 7.2, 1.05)
+    for s in (-1, 1): [brazier(s * (wide - (.9 if TALL else 1.4)), y, .8 if TALL else 1.05) for y in (1.5, 7.2)]
     _lamp((-3.5, -6, 6.5), (0, 3, .8), (5, 4), 420, (.62, .76, 1)); _lamp((4, -6, 6), (1, 3, 1), (4, 4), 330, (.45, .66, 1)); _lamp((0, 11, 6), (0, 2, 0), (8, 3), 520, (.35, .58, 1))
+    for o in kit.S.collection.objects: o["hall"] = 1
 
 
 def shelves(fill, wide=5.35, rows=5):
     """Walls of shelves behind the columns on both sides."""
+    if TALL: wide, rows = 3.1, 9
     wood = paint("#0e2250", .3, .6)
     for s in (-1, 1):
-        box((.12, 11, 4.9), wood, (s * (wide + .55), 4.2, 2.45))
+        box((.12, 11, rows * .98), wood, (s * (wide + .55), 4.2, rows * .49))
         for z in range(rows + 1): box((.62, 11, .07), wood, (s * (wide + .22), 4.2, .12 + z * .92)); box((.03, 11, .05), GOLD, (s * (wide - .1), 4.2, .12 + z * .92), bevel=.008)
-        for y in range(8): box((.62, .07, 4.7), wood, (s * (wide + .22), -1.2 + y * 1.52, 2.4))
+        for y in range(8): box((.62, .07, rows * .94), wood, (s * (wide + .22), -1.2 + y * 1.52, rows * .48))
         for z in range(rows):
             for y in range(7): fill(s, s * (wide + .12), -1.2 + y * 1.52 + .08, .16 + z * .92, random)
     pour()
+    for o in kit.S.collection.objects: o["hall"] = 1
 
 
 def scrolls(s, x, y, z, n):
@@ -105,8 +113,11 @@ def books(s, x, y, z, n):
         at += t + .008
 
 
-def files(): hall(); shelves(scrolls); sky((16, 40, 96), (8, 22, 62), (3, 9, 30), moon=(800, 300, 34)); table(-2.55, 3.9); [rod(.07, (-2.9 + k * .22, 3.7, 1.03 + .02 * k), (-2.6 + k * .2, 4.2, 1.03 + .02 * k), paint("#f3e4c2", .6, .1)) for k in range(3)]; urn(2.6, 4.3)
-def learn(): hall(); shelves(books); sky((16, 40, 96), (8, 22, 62), (3, 9, 30), moon=(800, 300, 34)); table(2.6, 3.9); stack(2.45, 3.8); globe(-2.6, 4.2, 1.0)
+def files(): library(); shelves(scrolls); sky((16, 40, 96), (8, 22, 62), (3, 9, 30), moon=(800, 300, 34)); table(-2.55, 3.9); [rod(.07, (-2.9 + k * .22, 3.7, 1.03 + .02 * k), (-2.6 + k * .2, 4.2, 1.03 + .02 * k), paint("#f3e4c2", .6, .1)) for k in range(3)]; urn(2.6, 4.3)
+def learn(): library(); shelves(books); sky((16, 40, 96), (8, 22, 62), (3, 9, 30), moon=(800, 300, 34)); table(2.6, 3.9); stack(2.45, 3.8); globe(-2.6, 4.2, 1.0)
+
+
+def library(): hall(rows=(0, 6.2)) if TALL else hall()
 
 
 def table(x, y):
@@ -163,10 +174,22 @@ def day():
         for _ in range(150): a, b, q = n.random() * 2 * pi, n.random() * pi, .46 * n.random() ** .33; ball(.055, paint(n.choice(("#4f8f55", "#3f7a4a", "#6aa864")), .6, .2), (x + q * sin(b) * cos(a), y + q * sin(b) * sin(a), 1.5 + q * 1.1 * cos(b)), (1, .5, 1.5))
 
 
+def nearer():
+    """In a narrow hall what stands at the sides stands nearer to the middle."""
+    bpy.context.view_layer.update()
+    for o in kit.S.collection.objects:
+        if o.parent or o.get("hall") or o.type not in ("MESH", "CURVE", "EMPTY", "FONT"): continue
+        x = sum((o.matrix_world @ __import__("mathutils").Vector(c)).x for c in o.bound_box) / 8 if o.type != "EMPTY" else o.location.x
+        if 1.2 < abs(x) < 4.2: o.location.x -= math.copysign(1.95 if abs(x) > 3.75 else 1.15, x)
+
+
 HALLS = {f.__name__: f for f in (files, world, create, learn, play, day)}
 if __name__ == "__main__":
     from PIL import Image
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); small = "--draft" in sys.argv
+    TALL = "--tall" in sys.argv
     for name in [a for a in sys.argv[2:] if a in HALLS] or HALLS:
-        HALLS[name](); png = f"/tmp/hall-{name}.png"; shoot(png, 640 if small else 1400, 24 if small else 36, .60)
-        Image.open(png).convert("RGB").save(out / f"{name}.webp", quality=74, method=6); print(name, (out / f"{name}.webp").stat().st_size)
+        HALLS[name](); to = f"{name}-tall" if TALL else name; png = f"/tmp/hall-{to}.png"
+        if TALL: nearer()
+        shoot(png, *((300, 24) if small else (640, 32)) if TALL else ((640, 24) if small else (1400, 36)), 2.1 if TALL else .60)
+        Image.open(png).convert("RGB").save(out / f"{to}.webp", quality=74, method=6); print(to, (out / f"{to}.webp").stat().st_size)
