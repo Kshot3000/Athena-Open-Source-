@@ -11,7 +11,7 @@
 @media (min-width:601px) {.backup .backup-two {grid-template-columns:1fr 1fr}.backup .backup-two>button {grid-column:1/-1}}
 
 /* BACKUP-LOOK-1: one job at a time, what goes in, and the answer under the button that was pressed. */
-#backup[data-state=restore] .backup-make,#backup:not([data-state=restore]) .backup-restore,#backup[data-state=saved] :is(.backup-which,.backup-make>:not(.backup-answer),.text-more,.backup-answer p),#backup[data-state=found] :is(.backup-which,.backup-make,.text-more),#backup[data-state=back] :is(.backup-which,.backup-make,.backup-found,.text-more),#backup:not(:is([data-state=back],[data-state=saved])) .backup-done {display:none}
+#backup[data-state=restore] .backup-make,#backup:not([data-state=restore]) .backup-restore,#backup[data-state=saved] :is(.backup-which,.backup-part,.text-more,[data-backup=last]),#backup[data-state=found] :is(.backup-which,.backup-make,.text-more),#backup[data-state=back] :is(.backup-which,.backup-make,.backup-found,.text-more),#backup:not(:is([data-state=back],[data-state=saved])) .backup-done {display:none}
 #backup [hidden] {display:none!important}
 #backup h3:focus {outline:none}
 #backup .backup-which {margin:0 0 var(--a-gap-4)}

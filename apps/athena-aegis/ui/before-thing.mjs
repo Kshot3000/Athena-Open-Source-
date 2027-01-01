@@ -10,6 +10,7 @@
  * door (handleReminderCommand), and says the day and the hour it understood, so
  * a misreading shows at once. Null for everything else.
  */
+import { kept } from "./kept-pattern.mjs";
 import { LEAD, TAIL, eventCalled } from "./calendar-change.mjs";
 import { parseEntryAsk } from "./calendar-add.mjs";
 import { dayStart, glue, hasDay, parseCalendarRequest, readWhen, sameDay } from "./calendar-source.mjs";
@@ -129,7 +130,7 @@ export function beforeThing(text, events = [], now = new Date(), just = null, { 
     else return null;
     if (!amount && !plain) return null;
     // "Tell me about the week before the crash" is for her to tell.
-    telling = /^(?:please )?(?:tell me|let me know)/i.test(m[1] ?? ""); if (telling && !new RegExp(`^${COUNTED}$`, "i").test(amount)) return null;
+    telling = /^(?:please )?(?:tell me|let me know)/i.test(m[1] ?? ""); if (telling && !kept(`^${COUNTED}$`, "i").test(amount)) return null;
     // "Cook for an hour before dinner" is how long, and "call Mom at 5 before the show" has its own time.
     if (errand && last && (/\b(?:for|about|least|within|than|every)$/i.test(errand) || !amount && readWhen(tidy(errand), now))) return null;
     if (day && !readWhen(tidy(thing), now)?.day) thing = `${thing} ${day}`; else if (day && !timeOf(thing, now)?.day) thing = `${thing} ${day}`;
@@ -175,7 +176,7 @@ export function completeBefore({ verb, amount, thing, errand, days }, answer, no
   return errand ? `${verb} to ${errand} ${amount ? `${amount} ` : ""}before ${whole}` : `${verb} ${amount ? `${amount} ` : ""}before ${whole}`;
 }
 
-const AGAIN = /\b(?:every|each|daily|(?:mon|tues|wednes|thurs|fri|satur|sun)days|weekdays|weekends)\b/i, GAP = new RegExp(`\\b(${AMOUNT}) ${BEFORE} (.{1,60}?)(?=$|,| (?:to|that|about|every|each|daily|on (?:mon|tues|wednes|thurs|fri|satur|sun|week)\\w*) ?)`, "i");
+const AGAIN = /\b(?:every|each|daily|(?:mon|tues|wednes|thurs|fri|satur|sun)days|weekdays|weekends)\b/i, GAP = kept(`\\b(${AMOUNT}) ${BEFORE} (.{1,60}?)(?=$|,| (?:to|that|about|every|each|daily|on (?:mon|tues|wednes|thurs|fri|satur|sun|week)\\w*) ?)`, "i");
 /** "Every Monday an hour before my 6pm class" with the hour worked out: "every Monday at 5:00 pm about my class". Everything else stays as it is. */
 export function everyBefore(text, now = new Date()) {
   const m = AGAIN.test(text) && /\b(?:remind|wake|tell|alert|notify|ping|nudge|reminder|alarm)\b/i.test(text) ? GAP.exec(text) : null; if (!m) return text;
@@ -191,7 +192,7 @@ export function everyBefore(text, now = new Date()) {
 /** "Remind me a day before and an hour before my flight": two orders, or null. */
 export function beforesApart(text, now = new Date()) {
   const said = flat(text).replace(/[?.!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), piece = `(?:${AMOUNT.replace(SPAN, "(?:\\d{1,3}|an?|one|two|three|half an) ?(?:min(?:ute)?s?|h(?:ou)?rs?|days?|weeks?)")})`;
-  const m = new RegExp(`^(remind me) (${piece})( before)?,? and (?:again |also )?(${piece}) (before .+)$`, "i").exec(said);
+  const m = kept(`^(remind me) (${piece})( before)?,? and (?:again |also )?(${piece}) (before .+)$`, "i").exec(said);
   if (!m || !m[3] && !(/day|week|night/i.test(m[2]) && /min|h(?:ou)?r/i.test(m[4]))) return null;
   const out = [m[2], m[4]].map(amount => `${m[1]} ${amount} ${m[5]}`), due = out.map(order => beforeThing(order, [], now)?.due);
   return due.every(Boolean) ? out : null;

@@ -10,6 +10,7 @@
  * month (31 is always the last one). A routine with a rule counts from its
  * `from` day. One without a rule repeats on its `days`, as before.
  */
+import { kept } from "./kept-pattern.mjs";
 import { readEvery } from "./calendar-repeats.mjs";
 import { DAY_LIST, namedDays, nextDate } from "./named-days.mjs";
 import { parseClock } from "./reminder-times.mjs";
@@ -88,7 +89,7 @@ export function whenWords(routine) {
 const NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, "twenty five": 25, thirty: 30, "forty five": 45, ninety: 90 };
 const COUNT = "(\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty[ -]five|ninety)", many = word => NUMBERS[word.toLowerCase().replace("-", " ")] ?? Number(word);
 const EACH = "(?:every|each)", FULL = "(?:sun|mon|tues|wednes|thurs|fri|satur)day", MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)";
-const HEAD = "(?:remind me|wake me(?: up)?|(?:set|create|add|make|give me|i need|i want)(?: me)?(?: up)? (?:an? |my )?(?:new )?(?:reminder|alarm))", AT_HEAD = new RegExp(`^${HEAD}\\b`, "i"), RINGS = new RegExp(`\\b${HEAD}\\b`, "i");
+const HEAD = "(?:remind me|wake me(?: up)?|(?:set|create|add|make|give me|i need|i want)(?: me)?(?: up)? (?:an? |my )?(?:new )?(?:reminder|alarm))", AT_HEAD = kept(`^${HEAD}\\b`, "i"), RINGS = kept(`\\b${HEAD}\\b`, "i");
 const DAYS_IN = new RegExp(`\\b(?:${EACH} (?:day|week ?day|weekend|${FULL}|morning|afternoon|evening|night)|on (?:week ?days|weekends|${FULL}s)|week ?days|weekends|daily)\\b`, "i");
 const ORDERS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"], ORDER = `(?:${ORDERS.join("|")})`;
 const digit = word => ORDERS.indexOf(word.toLowerCase()) + 1 || Number.parseInt(word, 10);
@@ -99,7 +100,7 @@ const squeeze = text => text.replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/^
 
 const RANGE = new RegExp(`\\b(?:(?:${EACH}|on|from) )?((?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\\.?) ?(?:to|through|thru|till?|until|-|–) ?((?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\\.?)(?=$|,| (?:at|to|in|about|for|that|remind|wake|tell|give|show|read|from|between|${EACH})\\b)`, "i");
 const EXCEPT = new RegExp(`\\b(?:${EACH} ?(day|week ?day|morning|afternoon|evening|night)|daily),? (?:except|but|besides|apart from|other than|excluding|not)(?: not)?(?: for)?(?: on)? (${DAY_LIST}|(?:the )?weekends?)(?![\\w])`, "i");
-const PLURALS = `${FULL}s(?:(?:, and |, | and |, or | or )${FULL}s)*`, BARE_FIRST = new RegExp(`^(${HEAD}),? (${PLURALS})(?=$|,| (?:at|to|in|about|for|that)\\b)`, "i"), BARE_LAST = new RegExp(`^(.*?[a-z0-9]) (?<!\\b(?:every|each|on|and|or|of|about|for|to|the|with|from|until|between|like|hate|love) )(${PLURALS})(?=$| at \\d)`, "i");
+const PLURALS = `${FULL}s(?:(?:, and |, | and |, or | or )${FULL}s)*`, BARE_FIRST = kept(`^(${HEAD}),? (${PLURALS})(?=$|,| (?:at|to|in|about|for|that)\\b)`, "i"), BARE_LAST = kept(`^(.*?[a-z0-9]) (?<!\\b(?:every|each|on|and|or|of|about|for|to|the|with|from|until|between|like|hate|love) )(${PLURALS})(?=$| at \\d)`, "i");
 const SHORT = new RegExp(`\\b(?:${EACH}|on) (${DAY_LIST})(?=$|,| (?:at|to|in|about|for|that|remind|wake|tell)\\b)`, "i");
 /**
  * The same sentence with its days said in full: "every weekday" for "monday to
@@ -119,12 +120,12 @@ export function plainDays(text) {
     if (days.length) return text.replace(m[0], `${listed(days)}${part ? ` ${part}` : ""}`);
   }
   if (!rings) return text;
-  text = text.replace(new RegExp(`\\b(${FULL}s?) (?=${FULL})`, "gi"), "$1, ");
+  text = text.replace(kept(`\\b(${FULL}s?) (?=${FULL})`, "gi"), "$1, ");
   const bare = text.replace(BARE_FIRST, "$1 on $2"); if (bare !== text) return bare;
   if (!DAYS_IN.test(text) && BARE_LAST.test(text)) return text.replace(BARE_LAST, "$1 on $2");
   m = SHORT.exec(text);
   // "Every mon and wed". A single day after "on" is one time only.
-  return m && !new RegExp(`${FULL}`, "i").test(m[1]) && (/^on /i.test(m[0]) ? /s\b/i.test(m[1]) && namedDays(m[1]).length > 1 : true) ? text.replace(m[0], listed(namedDays(m[1]))) : text;
+  return m && !kept(`${FULL}`, "i").test(m[1]) && (/^on /i.test(m[0]) ? /s\b/i.test(m[1]) && namedDays(m[1]).length > 1 : true) ? text.replace(m[0], listed(namedDays(m[1]))) : text;
 }
 
 const ADJECTIVE = /\b(an?|my) (?:new )?(hourly|weekly|bi-?weekly|fortnightly|monthly|quarterly|yearly|annual) (reminder|alarm)\b/i, OFTEN = { hourly: "every hour", weekly: "every week", biweekly: "every 2 weeks", "bi-weekly": "every 2 weeks", fortnightly: "every 2 weeks", monthly: "every month", quarterly: "every 3 months", yearly: "every year", annual: "every year", annually: "every year" };
@@ -138,16 +139,16 @@ export const endLast = text => text.replace(MID_END, (all, before, end, m1, rest
 function plainWords(text) {
   let said = text.replace(ADJECTIVE, (all, a, often, what) => `${a} ${what} ${OFTEN[often.toLowerCase()]}`)
     .replace(ADVERB, often => OFTEN[often.toLowerCase()])
-    .replace(new RegExp(`\\bonce (?:a|per|an|every|each|in a|in an) (?=(?:${COUNT} )?(?:day|week|month|year|hour)s?\\b)`, "i"), "every ")
+    .replace(kept(`\\bonce (?:a|per|an|every|each|in a|in an) (?=(?:${COUNT} )?(?:day|week|month|year|hour)s?\\b)`, "i"), "every ")
     .replace(/\b(?:hourly)\b/i, "every hour").replace(/\b(?:quarterly|(?:every|each) quarter)\b/i, "every 3 months").replace(/\b(?:(?:every|each) (?:half(?: a)?|half-) ?year|twice a year)\b/i, "every 6 months")
     .replace(/\b(every|each) (?:couple of|couple) (?=days|weeks|months|years)/i, "$1 2 ")
-    .replace(/\b(?:every|each) (?:2nd|second) (day|week|month|year)\b/i, "every other $1").replace(new RegExp(`\\b${EACH} (\\d{1,2}(?:rd|th)|${ORDER}) (day|week|month|year)\\b`, "i"), (all, nth, unit) => digit(nth) > 1 ? `every ${digit(nth)} ${unit}s` : all)
-    .replace(new RegExp(`\\b${EACH} (${DATE}|last day)(?: day)? (?:of|in) (?:the|a|each|every) month\\b`, "i"), "on the $1 of every month");
+    .replace(/\b(?:every|each) (?:2nd|second) (day|week|month|year)\b/i, "every other $1").replace(kept(`\\b${EACH} (\\d{1,2}(?:rd|th)|${ORDER}) (day|week|month|year)\\b`, "i"), (all, nth, unit) => digit(nth) > 1 ? `every ${digit(nth)} ${unit}s` : all)
+    .replace(kept(`\\b${EACH} (${DATE}|last day)(?: day)? (?:of|in) (?:the|a|each|every) month\\b`, "i"), "on the $1 of every month");
   let unsure = false;
   const month = `(?:of|in) (the|a|each|every) month`;
-  said = said.replace(new RegExp(`\\b(?:(?:on|at|by) )?the (?:(end|close|last day)|(start|beginning)|(${DATES})(?: days?)?) ${month}\\b`, "i"), (all, end, start, dates, which) => { unsure = /^the$/i.test(which); return end ? "on the last day of every month" : start ? "on the 1st of every month" : `on the ${dates} of every month`; })
-    .replace(new RegExp(`\\b(?:on )?the (first|1st|second|2nd|third|3rd|fourth|4th|last) (${FULL}) ${month}\\b`, "i"), (all, nth, day, which) => { unsure = /^the$/i.test(which); return `on the ${nth} ${day} of every month`; });
-  const named = new RegExp(`\\b${EACH} (${FIXED_DAY})\\b`, "i").exec(said);
+  said = said.replace(kept(`\\b(?:(?:on|at|by) )?the (?:(end|close|last day)|(start|beginning)|(${DATES})(?: days?)?) ${month}\\b`, "i"), (all, end, start, dates, which) => { unsure = /^the$/i.test(which); return end ? "on the last day of every month" : start ? "on the 1st of every month" : `on the ${dates} of every month`; })
+    .replace(kept(`\\b(?:on )?the (first|1st|second|2nd|third|3rd|fourth|4th|last) (${FULL}) ${month}\\b`, "i"), (all, nth, day, which) => { unsure = /^the$/i.test(which); return `on the ${nth} ${day} of every month`; });
+  const named = kept(`\\b${EACH} (${FIXED_DAY})\\b`, "i").exec(said);
   if (named) said = said.replace(named[0], `every year on ${named[1]}`);
   return [said, unsure];
 }
@@ -170,7 +171,7 @@ export function startDay(words, now) {
 // ---- every so many hours ----
 const TIME = "(?:noon|midnight|\\d{1,2}(?:[:.]\\d{2})?(?: ?[ap]\\.?m\\b\\.?)?)(?! ?(?:minutes?|hours?|%|percent|degrees)\\b)";
 const GAP = new RegExp(`,? ?\\b${EACH} (?:(?:(${COUNT.slice(1, -1)}|other|couple(?: of)?|few|half(?: an)?|quarter(?: of an)?) )?(hours?|hrs?|minutes?|mins?)( and a half)?)\\b`, "i");
-const FROM_TO = new RegExp(`,? ?\\b(?:from|between) (${TIME}) ?(?:to|until|till?|through|and|-|–) ?(${TIME})`, "i"), TILL = new RegExp(`,? ?\\b(?:until|till?) (${TIME})`, "i"), FROM = new RegExp(`,? ?\\b(?:starting|beginning|from)(?: at| from)? (${TIME})(?: on(?:wards?)?)?`, "i");
+const FROM_TO = kept(`,? ?\\b(?:from|between) (${TIME}) ?(?:to|until|till?|through|and|-|–) ?(${TIME})`, "i"), TILL = kept(`,? ?\\b(?:until|till?) (${TIME})`, "i"), FROM = kept(`,? ?\\b(?:starting|beginning|from)(?: at| from)? (${TIME})(?: on(?:wards?)?)?`, "i");
 const WORK = /,? ?\b(?:during|in|at|throughout) (?:the |my )?(?:work(?:ing)? ?(?:hours|day)|work|business hours|office hours|school)\b|,? ?\bwhile (?:i'm|i am) (?:at work|working)\b/i, BY_DAY = /,? ?\b(?:(?:during|throughout|in) the day(?:time)?|all day(?: long)?|while (?:i'm|i am) awake)\b/i, ROUND = /,? ?\b(?:(?:all )?day and night|(?:a)?round the clock|24\/7|all night(?: long)?|(?:even|also) at night)\b/i;
 const LASTS = new RegExp(`,? ?\\bfor (?:the )?(?:next )?(?:${COUNT}|an|(couple of|few)) hours?\\b|,? ?\\bfor the next hour\\b`, "i"), TODAY = /,? ?\b(?:(?:just|only) )?(?:for )?today(?: only)?\b/i;
 const BY_THE_CLOCK = /\b(?:take|pills?|tablets?|capsules?|medicines?|medications?|meds?|dos(?:e|es|age)|antibiotics?|insulin|inhaler|ibuprofen|tylenol|acetaminophen|paracetamol|advil|aspirin|amoxicillin|eye ?drops|ear ?drops|baby|newborn|bottle|breastfeed|nurse|pump)\b/i;
@@ -209,7 +210,7 @@ function readGap(text, now) {
 export function otherHours(text, times) {
   const gap = gapOf(times) || (times.length > 2 ? times[1] - times[0] : 0); if (!gap) return null;
   const said = flat(text).replace(/[.!?]+$/, "").replace(/^(?:(?:no|oh|ok|okay|actually|and|but|only|just|please|make (?:it|that)|do (?:it|that)|change (?:it|that)(?: to)?|between hours)[, ]+)*/i, "").replace(/(?:,? (?:only|please|instead|then))+$/i, "");
-  if (!new RegExp(`^(?:${[FROM_TO, TILL, FROM, WORK, BY_DAY, ROUND].map(each => each.source.replace(/^,\? \?/, "")).join("|")})$`, "i").test(said)) return null;
+  if (!kept(`^(?:${[FROM_TO, TILL, FROM, WORK, BY_DAY, ROUND].map(each => each.source.replace(/^,\? \?/, "")).join("|")})$`, "i").test(said)) return null;
   const read = readGap(`every ${gap} minutes ${/^(?:until|till?) /i.test(said) ? `from ${clock(times[0])} ` : ""}${said}`.replace(/from (\S+ [ap]m) (until|till?) /i, "from $1 to "), new Date(2026, 0, 1, 12));
   return read?.times?.length ? read.times : null;
 }
@@ -217,10 +218,10 @@ export function otherHours(text, times) {
 // ---- the whole sentence ----
 const TIMES_A_WEEK = new RegExp(`,? ?\\b(?:(twice|thrice)|(\\d|two|three|four|five|six) ?(?:times|x)) (?:a|per|each|every) week\\b`, "i");
 const NEW_FORMS = new RegExp([`\\b(?:every|each) (?:other|second|2nd|third|3rd|fourth|4th|first|1st|last|two|2|bi)\\b`, `\\b(?:every|each) (?:${COUNT} )?(?:weeks?|months?|years?|days(?! a (?:week|month|year)\\b))\\b`, `\\b(?:every|each) ${MONTH}\\b`, `\\b(?:every|each) \\d{1,2}(?:st|nd|rd|th)\\b`].join("|"), "i");
-const ON_DAYS = new RegExp(`,? ?\\b(?:on|each|every) (${DAY_LIST})${PART}(?=$|,| )`, "i"), ON_NTH = new RegExp(`,? ?\\b(?:on )?the (first|1st|second|2nd|third|3rd|fourth|4th|last) (${FULL})(?=$|,| )`, "i"), ON_LAST = /,? ?\b(?:on |at )?the (?:last(?: day)?|end)(?: of (?:it|the month))?(?=$|,| at | to )/i, ON_DATES = new RegExp(`,? ?\\b(?:on (?:the )?|the )(${DATES})(?=$|,| (?:at|to|about|for|that|in the)\\b)`, "i");
+const ON_DAYS = kept(`,? ?\\b(?:on|each|every) (${DAY_LIST})${PART}(?=$|,| )`, "i"), ON_NTH = kept(`,? ?\\b(?:on )?the (first|1st|second|2nd|third|3rd|fourth|4th|last) (${FULL})(?=$|,| )`, "i"), ON_LAST = /,? ?\b(?:on |at )?the (?:last(?: day)?|end)(?: of (?:it|the month))?(?=$|,| at | to )/i, ON_DATES = kept(`,? ?\\b(?:on (?:the )?|the )(${DATES})(?=$|,| (?:at|to|about|for|that|in the)\\b)`, "i");
 const NTHS = { first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3, fourth: 4, "4th": 4, last: -1 };
 const YEAR_DAY = new RegExp(`,? ?\\b(?:on |for )?((?:the )?(?:${MONTH}\\.? \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH})\\b|${FIXED_DAY}(?=$|,| (?:at|to)\\b))`, "i");
-const datesIn = words => [...new Set((words.match(new RegExp(DATE, "gi")) ?? []).map(digit))].filter(day => day >= 1 && day <= 31).sort((a, b) => a - b);
+const datesIn = words => [...new Set((words.match(kept(DATE, "gi")) ?? []).map(digit))].filter(day => day >= 1 && day <= 31).sort((a, b) => a - b);
 
 /**
  * What comes back in another way than on days of the week, or null: the sentence
@@ -245,13 +246,13 @@ export function readRepeat(text, now) {
   }
   if (first && (NEW_FORMS.test(said) || DAYS_IN.test(said))) { said = squeeze(said.replace(start[0], " ")); from = first; }
   if (!NEW_FORMS.test(said) && !/ of every month\b/i.test(said)) return from ? { sentence: said, from } : null;
-  const begins = new RegExp(`^(?:on )?(?:the )?(?:every|each|\\d|first|last)`, "i").test(said);
-  const twice = new RegExp(`,? ?\\b(?:(?:on )?the (${DATE}(?:(?:,? (?:and|&) |, )(?:the )?${DATE})+) of ${EACH} month|(?:monthly|${EACH} month) on the (${DATE}(?:(?:,? (?:and|&) |, )(?:the )?${DATE})*))(?=$|,| )`, "i").exec(said), once = !twice && new RegExp(`,? ?\\b(?:on )?the (${ORDER}) of ${EACH} month\\b`, "i").exec(said);
+  const begins = kept(`^(?:on )?(?:the )?(?:every|each|\\d|first|last)`, "i").test(said);
+  const twice = kept(`,? ?\\b(?:(?:on )?the (${DATE}(?:(?:,? (?:and|&) |, )(?:the )?${DATE})+) of ${EACH} month|(?:monthly|${EACH} month) on the (${DATE}(?:(?:,? (?:and|&) |, )(?:the )?${DATE})*))(?=$|,| )`, "i").exec(said), once = !twice && kept(`,? ?\\b(?:on )?the (${ORDER}) of ${EACH} month\\b`, "i").exec(said);
   let rule, rest, end = {}, part = "";
   if (twice || once) { rule = { unit: "month", step: 1, on: datesIn((twice ?? once).slice(1).find(Boolean)) }; rest = said.replace((twice ?? once)[0], " "); }
   else {
     // "Every week on tuesday night": the night goes with the hour.
-    const night = new RegExp(`\\b${EACH} (?:other |${COUNT} )?weeks?\\b.*\\b${FULL}( (?:in the )?(?:morning|afternoon|evening|night))\\b`, "i").exec(said)?.[2]; if (night) said = said.replace(night, "");
+    const night = kept(`\\b${EACH} (?:other |${COUNT} )?weeks?\\b.*\\b${FULL}( (?:in the )?(?:morning|afternoon|evening|night))\\b`, "i").exec(said)?.[2]; if (night) said = said.replace(night, "");
     const read = readEvery(said, now); part = night ?? ""; if (!read) return from ? { sentence: said, from } : null;
     rule = { ...read.rule }; rest = read.rest; if (rule.on) rule.on = [rule.on]; if (read.from && !from && read.from > now) from = read.from;
     if (read.until) end = { until: dayKey(read.until) }; else if (read.lasts) end = { lasts: read.lasts[0] * { day: 1, week: 7, month: 30, year: 365 }[read.lasts[1]] };
@@ -308,12 +309,12 @@ export function daysSaid(ask, text) {
   let said = flat(text).replace(/[.!?]+$/, "").replace(SO, "").replace(NOW, "").trim(); const at = AT_END.exec(said); if (at) said = said.slice(0, at.index).replace(NOW, "").trim();
   const clocked = at ? ` at ${at[1]}` : ""; if (!said || said.length > 70) return "";
   if (ask === "month") {
-    const nth = new RegExp(`^${ON_NTH.source.replace(/^,\? \?\\b/, "").replace(/\(\?=\$\|,\| \)$/, "").replace("the ", "(?:the )?")}$`, "i").exec(said); if (nth) return `on the ${nth[1]} ${nth[2]} of every month${clocked}`;
+    const nth = kept(`^${ON_NTH.source.replace(/^,\? \?\\b/, "").replace(/\(\?=\$\|,\| \)$/, "").replace("the ", "(?:the )?")}$`, "i").exec(said); if (nth) return `on the ${nth[1]} ${nth[2]} of every month${clocked}`;
     if (/^(?:on |at )?(?:the )?(?:last(?: day)?|end)$/i.test(said)) return `on the last day of every month${clocked}`;
-    const dates = new RegExp(`^(?:on )?(?:the )?(${DATES})$`, "i").test(said) ? datesIn(said) : []; return dates.length ? `on the ${dates.map(th).join(" and the ")} of every month${clocked}` : "";
+    const dates = kept(`^(?:on )?(?:the )?(${DATES})$`, "i").test(said) ? datesIn(said) : []; return dates.length ? `on the ${dates.map(th).join(" and the ")} of every month${clocked}` : "";
   }
-  if (ask === "date") { const date = new RegExp(`^${YEAR_DAY.source.replace(/^,\? \?\\b/, "")}$`, "i").exec(said); return date ? `every year on ${date[1].replace(/^the /i, "")}${clocked}` : ""; }
+  if (ask === "date") { const date = kept(`^${YEAR_DAY.source.replace(/^,\? \?\\b/, "")}$`, "i").exec(said); return date ? `every year on ${date[1].replace(/^the /i, "")}${clocked}` : ""; }
   const plain = plainDays(`remind me ${/^(?:on|every|each|from) /i.test(said) ? said : `on ${said}`} to x`), whole = /^(?:on )?(?:the )?weekends?$/i.test(said) ? WEEKEND : /^(?:on )?week ?days?$/i.test(said) ? WEEKDAYS : /^(?:every day|daily)$/i.test(said) ? ALL : null;
-  const words = /^remind me (?:every|on) (.*) to x$/i.exec(plain)?.[1] ?? "", days = whole ?? (words === "weekday" ? WEEKDAYS : new RegExp(`^${DAY_LIST}$`, "i").test(words) ? namedDays(words) : []);
+  const words = /^remind me (?:every|on) (.*) to x$/i.exec(plain)?.[1] ?? "", days = whole ?? (words === "weekday" ? WEEKDAYS : kept(`^${DAY_LIST}$`, "i").test(words) ? namedDays(words) : []);
   return days.length ? `${same(days, ALL) ? "every day" : listed(days)}${clocked}` : "";
 }

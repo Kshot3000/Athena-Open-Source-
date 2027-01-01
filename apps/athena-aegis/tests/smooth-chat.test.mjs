@@ -35,10 +35,26 @@ test("no style hangs the whole screen on something inside it", () => {
 // LONG-CHAT-SMOOTH-1: a chat of sixty answers froze a phone for seconds at each question.
 test("old messages far outside the view cost nothing, and the newest are always laid out", () => {
   const css = readFileSync(new URL("olympus.css", ui), "utf8");
-  assert.match(css, /#messages>\.message:not\(:nth-last-child\(-n\+6\)\)\{content-visibility:auto\}/);
+  assert.match(css, /#messages>\.message\[data-older\]\{content-visibility:auto\}/);
+  assert.match(app, /toggleAttribute\("data-older",older\)/);
   assert.match(css, /#messages>\.message\{contain-intrinsic-size:auto /, "every height is kept from the first time it is seen");
   // innerText is empty where nothing is laid out.
   assert.doesNotMatch(app, /\.innerText(?!\s*=)/);
+});
+
+// SMOOTH-CHAT-3: one such rule, on any page, and every question had the whole chat and all menus styled again, several times.
+test("what changes with a question reaches no rule for every element", () => {
+  const split = (text, sign) => { const out = [""]; let deep = 0; for (const c of text) { if (c === "(" || c === "[") deep++; else if (c === ")" || c === "]") deep--; if (!deep && sign.test(c)) out.push(""); else out[out.length - 1] += c; } return out.map(part => part.trim()).filter(Boolean); };
+  // The last part names no class, no id, no attribute and no kind of element: "*", ":not(.x)", ":nth-child(2)".
+  const every = selector => { const last = split(selector, /[\s>+~]/).at(-1) ?? "", list = /^:is\((.*)\)(?:::?[\w-]+)?$/.exec(last)?.[1]; return list ? split(list, /,/).some(every) : /^\*?(?:::?[\w-]+(?:\(.*?\)+)?)*$/.test(last) && !/^\*?::/.test(last); };
+  assert.ok(every(".a *") && every(".a>:not(.b)") && every(".a :is(.b,.c>*)")); assert.ok(!every(".a .b:not(.c)") && !every("p") && !every(".a :is(.b,.c)"));
+  const found = [];
+  for (const name of readdirSync(ui).filter(file => file.endsWith(".css")))
+    for (const [, head] of readFileSync(new URL(name, ui), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{};]+)\{/g)) if (!head.trim().startsWith("@"))
+      for (const selector of split(head, /,/)) if (/\[data-(?:motion|state)\b|:has\(/.test(selector) && split(selector, /[\s>+~]/).length > 1 && every(selector)) found.push(`${name}: ${selector}`);
+  assert.deepEqual(found, []);
+  // Counting messages from the end does the same to the whole chat.
+  for (const name of ["app.css", "olympus.css"]) assert.doesNotMatch(readFileSync(new URL(name, ui), "utf8"), /\.message(?:-user|-athena)?[^\s,{>]*:(?:nth-last|not\(:nth)/, name);
 });
 
 // STARS-REST-1: on a fast screen the stars alone had everything put together again 144 times a second, all day.
