@@ -49,3 +49,9 @@ A profile for a child does not have this page.
 `node --test tests/law.test.mjs`, `node tests/law-browser.mjs <folder>` and `cargo test law_feeds`. The first two use short copies of real answers (`tests/law-fixtures.mjs`).
 
 Not proved yet: the real Windows and Android apps, and a real CourtListener token. The topics, cases and clauses themselves are in English only; the buttons and labels are in all six languages.
+
+## The letters to pick from (LETTERS-3D-1)
+Each of the eight letters is its own small sheet of paper with its real words on it, its gaps in gold, and the thing
+it is about in front: a key and a house, a wrench, a magnifier, a stop sign, coins, a shopping bag, a card, a gavel.
+The things are `letter_*` scenes in `release/abilities/scenes.py`, kept as `ui/assets/shelves/letter-<id>.webp`. A new
+letter needs its own. Screen readers hear only the name and the line; the small sheet is hidden from them.

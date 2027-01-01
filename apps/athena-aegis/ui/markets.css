@@ -14,7 +14,8 @@
 .markets-list .now-price .now-name strong {font-size:var(--a-type)}
 .markets .markets-list .now-price[aria-current] {background:#62e5ff1f;box-shadow:inset calc(3*var(--a-px)) 0 0 var(--energy)}
 .markets-list .now-chart[data-way=down] {--way:#e8663a}
-.markets .markets-list .now-wash {fill:none}
+.markets .markets-list .now-wash {fill:color-mix(in srgb,var(--way,#62e5ff) 15%,transparent)}
+.markets-list .now-price .now-stroke {stroke-width:2}
 .markets-wait {font-size:var(--a-type-small);line-height:1.5;color:#c3d5e0;padding:calc(12*var(--a-px)) calc(8*var(--a-px))}
 .markets-main {overflow:auto;grid-auto-rows:max-content;min-width:0;min-height:0;display:grid;gap:calc(14*var(--a-px));align-content:start;overscroll-behavior:contain}
 .markets[data-gap] .markets-main>:not([data-markets=gap]) {display:none}
@@ -63,7 +64,7 @@
 .markets-chart[data-panes="2"] {height:clamp(calc(500*var(--a-px)),calc(100dvh - 300*var(--a-px)),calc(940*var(--a-px)))}
 .markets-main[data-state=loading] .markets-chart {opacity:.45;transition:opacity .2s .15s}
 .markets[data-picking] .markets-chart {cursor:crosshair;outline:2px dashed var(--a-gold);outline-offset:2px}
-.markets-pane {position:absolute;left:calc(8*var(--a-px));z-index:3;font-size:var(--a-type-small);font-weight:600;color:#c3d6ec;pointer-events:none}
+.markets-pane {position:absolute;left:calc(8*var(--a-px));z-index:3;padding:0 calc(7*var(--a-px));border-radius:calc(6*var(--a-px));background:#0b1a33d9;font-size:var(--a-type-small);font-weight:600;color:#c3d6ec;pointer-events:none}
 .markets-under {display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px));margin-top:calc(6*var(--a-px))}
 .markets-under span {flex:1 1 calc(180*var(--a-px))}
 .markets .markets-under .markets-credit {background:none;border-color:transparent;padding-inline:0;color:#a9c0cf;font-weight:400;font-size:var(--a-type-small)}
@@ -105,8 +106,8 @@
 .markets-lean i {flex:1;height:calc(10*var(--a-px));background:#8fa9ba}
 .markets-lean i:first-child {border-radius:calc(5*var(--a-px)) 0 0 calc(5*var(--a-px))}
 .markets-lean i:last-child {border-radius:0 calc(5*var(--a-px)) calc(5*var(--a-px)) 0}
-.markets-lean i[data-lean=up] {background:#4ade9b}
-.markets-lean i[data-lean=down] {background:#e8663a}
+.markets-lean i[data-lean=up] {background:linear-gradient(#a5f5cf,#4ade9b 45%,#1f9d68)}
+.markets-lean i[data-lean=down] {background:linear-gradient(#ffb697,#e8663a 45%,#a83d17)}
 /* The open Fold and a narrow window: the chart comes first, the ranges of the price after it. */
 @media (max-width:1000px) and (min-width:761px) {
  .markets-stage {display:flex;flex-direction:column}

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
 import { AISLES } from "../ui/list-aisles.mjs";
+import { LETTERS } from "../ui/law-papers.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
@@ -69,9 +70,11 @@ test("everything that Keep track writes down has its own small 3D thing", async 
   for (const kind of TRACKED) { assert.ok(statSync(at(`ui/assets/track/${kind}.webp`)).size < 28_000, kind); assert.match(scenes, new RegExp(`def track_${kind}\\(`), kind); }
 });
 
-test("every shelf of a shopping list has a 3D thing of its own, Reminders a bell and two more, Memory an owl and three, and the locks are there", () => {
+test("every shelf of a shopping list has a 3D thing of its own, Reminders a bell and two more, Memory an owl and three, the locks are there, and each letter of Law has one", () => {
   const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves")), windows = ["remind-bell", "remind-break", "remind-call", "memory-owl", "memory-name", "memory-answers", "memory-place", "lock-weak", "lock-fair", "lock-strong", "lock-best", "lock-shield", "lock-offline"], styles = ["ui/dialogs.css", "ui/password.css", "ui/privacy.css"].map(read).join("\n");
-  assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, ...windows].sort());
+  const letters = LETTERS.map(one => `letter-${one.id}`);
+  assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, ...windows, ...letters].sort());
+  for (const name of letters) assert.match(scenes, new RegExp(`\\ndef ${name.replace("-", "_")}\\(`), name); assert.match(read("ui/law-view.mjs"), /assets\/shelves\/letter-\$\{one\.id\}\.webp/);
   for (const name of names) { assert.ok(css.includes(`[data-thing=${name}] {--thing:url("./assets/shelves/${name}.webp")}`), name); assert.match(scenes, new RegExp(`\\ndef shelf_${name}\\(`), name); }
   for (const name of windows) { assert.ok(styles.includes(`./assets/shelves/${name}.webp`), name); assert.match(scenes, new RegExp(`\\ndef ${name.replace("-", "_")}\\(`), name); }
   for (const file of there) assert.ok(statSync(at(`ui/assets/shelves/${file}`)).size < (file === "memory-owl.webp" ? 34_000 : 15_000), file);

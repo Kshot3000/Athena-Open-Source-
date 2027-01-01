@@ -1005,6 +1005,73 @@ def _lock(body, arch, face, key, open_=False, studs=False, wide=1.34, thick=.115
 
 IRON, STEEL = "#6d7c96", "#b9c6da"
 def _bright(): return paint("#ffc04d", .27, .9, .27, .70)   # gold that is seen flat from the front
+
+# LETTERS-3D-1: one thing for each of the eight letters in Law.
+@scene
+def letter_deposit():
+    stage(); bow = [ring(.46, .10, GOLD, (0, 0, 1.45)), ball(.10, GOLD, (0, 0, .93)), rod(.085, (0, 0, .98), (0, 0, -.62), GOLD), ring(.12, .04, GOLD, (0, 0, .80), (0, 0, 0))]
+    bow += [box((.34, .11, .15), GOLD, (.20, 0, -.50), bevel=.02), box((.25, .11, .13), GOLD, (.16, 0, -.24), bevel=.02)]
+    home = [shape([(-.40, -.36), (.40, -.36), (.40, .16), (.52, .16), (0, .62), (-.52, .16), (-.40, .16)], .13, paint("#1f6dff", .2, 1, .22), bevel=.03), box((.20, .06, .34), GOLD, (0, -.08, -.17), bevel=.015)]
+    group(bow, (-.22, 0, .72), (0, 24, -12), .92); group(home, (.62, -.45, .50), (0, 0, -10), 1.05)
+
+
+@scene
+def letter_repairs():
+    stage(); steel = paint("#c9d6e6", .22, .6, .06, 1)
+    jaw = [(.40 * math.cos(math.radians(a)), .40 * math.sin(math.radians(a))) for a in range(128, 413, 8)] + [(.17, .34), (.17, .02), (-.17, .02), (-.17, .34)]
+    group([shape(jaw, .18, steel, bevel=.03), plate(.24, 1.50, steel, (0, 0, -.98), deep=.14, round_=.08, edge=.03), plate(.12, 1.0, NAVY, (0, -.065, -1.0), deep=.05, round_=.05), ring(.20, .09, steel, (0, 0, -1.78))], (.10, 0, 1.62), (0, 32, 0), .92)
+    group([disc(.34, .20, GOLD, bevel=.04), box((.44, .05, .07), NAVY, (0, -.09, 0), bevel=.01), rod(.13, (0, .05, 0), (0, .80, 0), GOLD)], (-.62, -.50, .36), (-6, 0, 28))
+
+
+@scene
+def letter_proof():
+    stage(); sheet = [plate(1.20, 1.55, PEARL, deep=.05, round_=.05)]
+    for k in range(6): sheet.append(box((.84 if k != 5 else .5, .012, .045), paint("#31508c", .5, .2), (0 if k != 5 else -.17, -.032, .52 - k * .20), bevel=.005))
+    group(sheet, (-.28, .28, .84), (-8, 0, 14))
+    group([disc(.44, .05, GLASS, bevel=.02), ring(.47, .065, GOLD), rod(.075, (0, 0, -.50), (0, 0, -1.05), GOLD, bevel=.03), rod(.10, (0, 0, -.72), (0, 0, -1.28), NAVY, bevel=.04)], (.34, -.46, 1.12), (0, -34, 0))
+
+
+@scene
+def letter_stop():
+    stage(); eight = lambda r: [(r * math.cos(math.radians(22.5 + k * 45)), r * math.sin(math.radians(22.5 + k * 45))) for k in range(8)]
+    rod(.055, (0, .12, 0), (0, .12, 1.5), GOLD); lathe([(0, 0), (.42, 0), (.42, .06), (.16, .13), (.07, .22), (0, .22)], GOLD, (0, .12, 0))
+    group([shape(eight(.82), .12, PEARL, bevel=.03), shape(eight(.74), .08, paint("#d3222f", .2, 1, .25), (0, -.06, 0), bevel=.02), text("STOP", .46, PEARL, (0, -.12, 0), deep=.05)], (0, 0, 1.28), (0, 0, -12))
+
+
+@scene
+def letter_wages():
+    stage(eye=(0, -8.4, 3.0), look=(0, 0, .82))
+    for x, y, n in ((-.66, .1, 4), (.06, .28, 7), (.74, .05, 5)):
+        for k in range(n): disc(.40, .15, GOLD, (x + (.02, -.025, .01)[k % 3], y, .08 + k * .158), (0, 0, 0), bevel=.03)
+    star = [(r * math.sin(math.radians(k * 36)), r * math.cos(math.radians(k * 36))) for k in range(10) for r in ((.22, .095)[k % 2],)]
+    coin = [disc(.40, .11, GOLD, bevel=.03), ring(.32, .022, GOLD, (0, -.058, 0)), shape(star, .05, NAVY, (0, -.06, -.01))]
+    group(coin, (.30, -.66, .41), (-10, 0, -18))
+
+
+@scene
+def letter_refund():
+    stage(); blue = paint("#1f6dff", .28, .9, .18)
+    group([plate(1.18, 1.24, blue, deep=.60, round_=.06, edge=.03), box((1.20, .62, .07), GOLD, (0, 0, .46), bevel=.01), line([(-.28, -.33, .50), (-.27, -.35, .95), (0, -.36, 1.10), (.27, -.35, .95), (.28, -.33, .50)], .032, GOLD), line([(-.28, .33, .50), (-.27, .35, .95), (0, .36, 1.10), (.27, .35, .95), (.28, .33, .50)], .032, GOLD)], (-.16, .12, .64), (0, 0, 18))
+    arc = [(.34 * math.cos(math.radians(a)), .34 * math.sin(math.radians(a))) for a in range(150, -121, -10)]
+    group([disc(.52, .12, PEARL, bevel=.03), ring(.52, .03, GOLD, (0, -.03, 0)), line([(x * .86, -.09, z * .86) for x, z in arc], .045, NAVY), shape([(-.16, 0), (.10, .17), (.10, -.17)], .07, NAVY, (-.12, -.09, -.27), bevel=.01)], (.66, -.56, .54), (-6, 0, -14))
+
+
+@scene
+def letter_credit():
+    stage(); card = [plate(1.86, 1.16, paint("#1b57d6", .16, 1, .2), deep=.07, round_=.13, edge=.02), box((1.86, .02, .22), NAVY, (0, -.036, .30), bevel=.004), plate(.30, .24, GOLD, (-.62, -.045, -.06), deep=.04, round_=.04)]
+    for k in range(4): card.append(box((.27, .03, .055), PEARL, (-.57 + k * .38, -.045, -.36), bevel=.008))
+    group(card, (-.10, .1, .86), (-10, -8, 14))
+    group([disc(.40, .13, paint("#1f9d68", .2, 1, .3), bevel=.035), ring(.40, .03, GOLD, (0, -.03, 0)), line([(-.17, -.09, .01), (-.05, -.09, -.12), (.18, -.09, .15)], .048, PEARL, smooth=False)], (.74, -.50, .42), (-6, 0, -12))
+
+
+@scene
+def letter_demand():
+    stage(); wood = paint("#7a3c1c", .28, .9, .10)
+    lathe([(0, 0), (.72, 0), (.74, .05), (.74, .15), (.66, .20), (.60, .26), (0, .26)], wood, (-.22, -.10, 0)); ring(.735, .022, GOLD, (-.22, -.10, .10), (0, 0, 0))
+    head = [rod(.30, (-.44, 0, 0), (.44, 0, 0), wood, bevel=.04), ring(.305, .03, GOLD, (-.28, 0, 0), (0, 90, 0)), ring(.305, .03, GOLD, (.28, 0, 0), (0, 90, 0)), rod(.35, (-.56, 0, 0), (-.42, 0, 0), wood, bevel=.03), rod(.35, (.42, 0, 0), (.56, 0, 0), wood, bevel=.03), rod(.065, (0, 0, .2), (0, 0, 1.62), wood), ball(.10, GOLD, (0, 0, 1.66))]
+    group(head, (-.20, -.1, .78), (0, 62, 14), .94)
+
+
 @scene
 def lock_weak(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint(IRON, .45, .3, .06), paint(STEEL, .3, .5, .05, 1), paint("#48566f", .4, .4, .05), NAVY, open_=True), (0, 0, 0), (0, 0, 16), .96)
 
