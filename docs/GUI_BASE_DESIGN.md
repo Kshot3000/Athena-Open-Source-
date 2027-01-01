@@ -1371,8 +1371,6 @@ container, before and after: Right now 45 and 5 milliseconds, Markets 65 and 5 t
 Sports 24 and 2, Music 21 and 2, What Athena remembers over the home screen 336 and 2.
 
 Questions about her own app are answered by the app (FIRST-STEPS-1, 2027-01-01), because
-
-**Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1, HINT-OLD-1).** Try a change with hundreds of notes, lists and events in her, not with an empty app. What every question looks through stands ready (an index, a memory for words), it is not searched anew each time. Find's list is only built when Find opens. No stylesheet may look at the `style` of an ancestor, and nothing that changes with a question (`data-state`, `data-motion`) may end in a plain `li`, `p`, `span` or `b`: the whole chat is styled again each time. Give the element a class, or pass a variable down. The rules for high contrast name every kind of text, so they stand in `contrast.css`, which `access.mjs` puts on only when it is wanted; new rules of that kind go there. A line under the Ask bar about one moment leaves by itself (`MOMENT` in app.js), any other leaves with the next answer.
 her model has never seen her screens: 57 of 89 questions a new owner asks went to it. The
 answers stand in `own-howto.mjs`. Whoever moves, renames or removes something on a screen
 changes them too. An answer that names a key, a mouse or the left side needs its own words
@@ -1381,6 +1379,17 @@ in `PHONE` there. Words that mean her only at the start of a chat ("is it free")
 `parseToolAsk`, from the names on the screen: a new page needs nothing, except a line in
 `MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
 something else first ("where is the universe").
+
+Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
+HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
+app. What every question looks through stands ready (an index, a memory for words), it is
+not searched anew each time. Find's list is only built when Find opens. No stylesheet may
+look at the `style` of an ancestor, and nothing that changes with a question (`data-state`,
+`data-motion`) may end in a plain `li`, `p`, `span` or `b`: the whole chat is styled again
+each time. Give the element a class, or pass a variable down. The rules for high contrast
+name every kind of text, so they stand in `contrast.css`, which `access.mjs` puts on only
+when it is wanted; new rules of that kind go there. A line under the Ask bar about one
+moment leaves by itself (`MOMENT` in app.js), any other leaves with the next answer.
 
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had
