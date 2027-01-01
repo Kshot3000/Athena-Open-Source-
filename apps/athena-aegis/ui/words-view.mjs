@@ -9,7 +9,7 @@ import { seatForm, startPage } from "./start-page.mjs";
 
 const FEW = 4;
 /** Where the stars stand, in hundredths of the map. The middle is the word's own. */
-const SIDES = Object.freeze([[21, 36], [79, 36], [21, 64], [79, 64], [27, 19], [73, 19], [27, 81], [73, 81]]);
+const SIDES = Object.freeze([[18, 38], [82, 38], [18, 62], [82, 62], [25, 22], [75, 22], [25, 78], [75, 78]]);
 
 /**
  * The neighbours of one meaning, each with its place. Pure, so it can be tested.
@@ -18,7 +18,7 @@ const SIDES = Object.freeze([[21, 36], [79, 36], [21, 64], [79, 64], [27, 19], [
 export function starsAround(word, sense, narrow = false) {
   const fits = each => each.length <= (narrow ? 15 : 20), seen = new Set([word.toLowerCase()]), fresh = words => (words ?? []).filter(each => fits(each) && !seen.has(each.toLowerCase()) && seen.add(each.toLowerCase()));
   const wide = fresh(sense.b).slice(0, 1), against = fresh(sense.o?.length ? sense.o : sense.f).slice(0, 1), like = fresh([...(sense.s ?? []), ...(sense.n ?? []), ...(sense.u ?? [])]).slice(0, SIDES.length);
-  return [...wide.map(each => ({ word: each, kind: "wide", x: 50, y: 6 })), ...like.map((each, at) => ({ word: each, kind: "like", x: SIDES[at][0], y: SIDES[at][1] })), ...against.map(each => ({ word: each, kind: "against", x: 50, y: 94 }))];
+  return [...wide.map(each => ({ word: each, kind: "wide", x: 50, y: 14 })), ...like.map((each, at) => ({ word: each, kind: "like", x: SIDES[at][0], y: SIDES[at][1] })), ...against.map(each => ({ word: each, kind: "against", x: 50, y: 86 }))];
 }
 
 /**
@@ -49,10 +49,10 @@ export function createWordsView(root, host) {
 
   function drawMap(word, sense) {
     const stars = starsAround(word, sense, root.clientWidth < 760), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
-    for (const star of stars) { const line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("d", `M50 50L${star.x} ${star.y}`); line.dataset.kind = star.kind; svg.append(line); }
+    for (const star of stars) for (const part of ["rod", "shine"]) { const line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("d", `M50 50L${star.x} ${star.y}`); line.dataset.kind = star.kind; line.dataset.part = part; svg.append(line); }
     ui.map.hidden = !stars.length; const self = make("strong", "word-self", word); self.dataset.long = String(word.length > 11);
     ui.map.replaceChildren(svg, self, ...stars.map(star => {
-      const node = button("", () => void show(star.word), "word-star"); node.dataset.kind = star.kind; node.style.left = `${star.x}%`; node.style.top = `${star.y}%`;
+      const node = button("", () => void show(star.word), "word-star"); node.dataset.kind = star.kind; node.dataset.side = star.y < 50 ? "above" : "below"; node.style.left = `${star.x}%`; node.style.top = `${star.y}%`;
       if (star.kind !== "like") { const small = make("small", "", star.kind === "wide" ? "a kind of" : "opposite"); node.append(small); }
       node.append(make("span", "", star.word)); return node;
     }));
