@@ -763,6 +763,10 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
  .oly-fault{grid-template-columns:minmax(0,1fr)}
  :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:1/-1;grid-row:auto}
  .oly-ask:has(#read-aloud:not([hidden])) #send-button:disabled{display:none}
+ /* TYPING-1: a question of several lines has the width to itself (app.js). */
+ .oly-ask[data-tall]{flex-wrap:wrap;row-gap:0}
+ .oly-ask[data-tall] textarea{order:-1;flex:1 0 100%}
+ .oly-ask[data-tall] .oly-more{margin-right:auto}
  .oly-voice{--say:calc(var(--a-u)*1.2);--lines:5}
  .olympus[data-view=voice] .oly-ask:has(#read-aloud:not([hidden])) .oly-seat{display:none}
 }

@@ -1158,6 +1158,26 @@ had faults and fails when a button is under something or outside the window. It
 looks along the whole length of a field, and at the home screen: the greeting
 above the Ask field has to be free.
 
+## A phone with its keyboard open (TYPING-1)
+
+The keyboard takes nearly half of a phone (390 by 480 is left, 360 by 410 on a
+small one), and split screen takes as much without one. Four rules:
+
+- The end of the chat stays in sight when the keyboard opens or the Ask box
+  grows, if it was in sight before; who reads further up keeps that line
+  (`chatRoom` in app.js).
+- A question of more than one line gets the whole width of the Ask box and the
+  buttons go below it (`data-tall` on the composer, olympus.css, up to 760 px).
+- On a full-screen page the buttons along the bottom step aside while the
+  page's own field is written in, and only then: in split screen they stay.
+  `@media (max-width:599px) and (max-height:560px)` at the end of
+  `view-frame.css`, one page's own part at the end of its stylesheet.
+- A page with buttons stuck to its bottom edge gives its scroller a
+  `scroll-padding-bottom` as high as they are (Wall calendar).
+
+Proofs: `tests/typing-browser.mjs` (the chat) and `ONLY=typing
+tests/low-window-browser.mjs` (seven pages).
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - While her brain is downloaded she can be spoken to (WHILE-ARRIVING-1). A hello,
