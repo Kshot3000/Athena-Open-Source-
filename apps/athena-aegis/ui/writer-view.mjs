@@ -6,6 +6,7 @@
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
 import { KEEP_BYTES, MOST_BYTES, MOST_SWAPS, MOST_WORDS, bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom, isLocked, isZip, nextZoom, pictureSize, starter, stylesOf, writerKind } from "./writer-logic.mjs";
+import { writerNext } from "./writer-talk.mjs";
 import { phonePage } from "./writer-phone.mjs";
 import { atTheEdge, changeFor, findWish, findWords, foundSaid, lineAround, placeAfter, putAs, rangesOf, waysToSay, wordAround } from "./writer-find.mjs";
 
@@ -235,7 +236,7 @@ export function createWriterView(root, host) {
   new view.ResizeObserver(() => { if (root.open && opened) fit(); }).observe(ui.stage);
   ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { stopAsking(); panel = ""; wanted = false; if (marked) unmark(); say(); void keep(); }); view.addEventListener("pagehide", () => void keep());
 
-  return {
+  const writer = {
     get isOpen() { return root.open; }, get busy() { return !!editor; },
     forget() { waiting++; clearTimeout(keeping); stopAsking(); editor?.destroy(); paper?.remove(); editor = paper = before = null; opened = false; changed = false; panel = ""; hits = []; hit = -1; marked = false; sought = ui.seekbox.value = ui.swap.value = ""; try { host.storage.removeItem(WRITER_KEY); } catch { /* nothing there */ } if (root.open) show(); },
     /** @param wish {fresh, letter, find} from writer-source.mjs */
@@ -272,8 +273,9 @@ export function createWriterView(root, host) {
       if (what === "mark") return run({ type: "applyFormatting", marks: { [to]: true } }) ? finish(`It is ${to === "underline" ? "underlined" : `in ${to}`.replace("in bold", "bold")} now.`) : no; if (what === "align") return run({ type: "setAlignment", align: to }) ? finish(to === "center" ? "It stands in the middle now." : `It stands on the ${to} now.`) : no;
       return run({ type: what === "larger" ? "increaseFontSize" : "decreaseFontSize" }) ? finish(what === "larger" ? "The words are larger now." : "The words are smaller now.") : no;
     },
-    /** WRITER-FIND-1: "find the deposit", "where does it say pets", "next". @returns {Promise<string | null>} what she says, or null when it is not about this document */
+    /** The next sentence: an order of writer-talk.mjs, or "find the deposit", "where does it say pets", "next". @returns {Promise<string | null>} what she says, or null when it is not about this document */
     async asked(content) {
+      const order = writerNext(content); if (order) return writer.said(order);
       const wish = findWish(content); if (!wish) return null; for (let n = 0; n < 150 && root.dataset.busy; n++) await new Promise(done => setTimeout(done, 60)); if (!editor) await bringBack(); if (!editor) return wish.sure ? "There is no document here yet. Say “start a blank document”, or choose one." : null;
       const there = () => { if (!root.open) root.showModal(); opened = true; show(); }, settled = () => new Promise(done => view.requestAnimationFrame(() => view.requestAnimationFrame(done)));
       if (wish.go !== undefined) { there(); if (phone && typeof wish.go === "number") { reading = false; fit(); await settled(); } const total = editor.getTotalPages(), page = wish.go === "top" ? 1 : wish.go === "end" ? total : Math.min(total, Math.max(1, wish.go)); if (wish.go === "end") ui.stage.scrollTop = ui.stage.scrollHeight; else editor.scrollToPage(page); later(); return wish.go === "top" ? "Here is the beginning." : wish.go === "end" ? "Here is the end." : wish.go > total ? `It has only ${total === 1 ? "one page" : `${total} pages`}. Here is the last one.` : `Here is page ${page}.`; }
@@ -288,4 +290,5 @@ export function createWriterView(root, host) {
     /** A document made elsewhere in the app. */
     bytes(title, bytes) { if (!root.open) root.showModal(); return begin(async () => ({ bytes, title: bareName(title) || String(title) })); },
   };
+  return writer;
 }

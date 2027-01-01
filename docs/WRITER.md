@@ -99,6 +99,7 @@ screen; the document knows nothing of it, and the browser test compares the size
 - `ui/writer-source.mjs`: when it is asked for, and what she says.
 - `ui/writer-logic.mjs`: files, sizes, the ready pages, what she is asked about chosen words.
 - `ui/writer-phone.mjs`: large words on a phone.
+- `ui/writer-talk.mjs`: the next sentence to an open document.
 - `ui/writer-find.mjs`: where words stand, what takes their place, and how it is asked for.
 - `ui/writer-view.mjs`, `ui/writer.css`: the page.
 - `ui/pdf-layout.mjs`: from places on a page to paragraphs, lists and tables. `ui/pdf-word.mjs`: reads

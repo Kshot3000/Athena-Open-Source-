@@ -8,7 +8,7 @@ import { bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom
 import { parseWriterRequest, writerAnswer } from "../ui/writer-source.mjs";
 import { readDocument } from "../ui/document-text.mjs";
 import { changeFor, findWish, findWords, foundSaid, lineAround, placeAfter, putAs, rangesOf, waysToSay, wordAround } from "../ui/writer-find.mjs";
-import { writerNext } from "../ui/writer-source.mjs";
+import { writerNext } from "../ui/writer-talk.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 const ui = new URL("../ui/", import.meta.url), read = path => readFileSync(new URL(path, ui), "utf8");
