@@ -74,3 +74,20 @@ export function parseNoteSay(flat) {
 
 /** "Yes" right after she asked whether all the notes may go. */
 export const saysYes = text => /^(?:(?:yes|yeah|yep|yup|sure|ok|okay|please|do it|go ahead|delete them(?: all)?|forget them(?: all)?|remove them(?: all)?|i'm sure|i am sure|confirm)\b[,.! ]*)+$/i.test(String(text ?? "").replace(/[‘’]/g, "'").trim());
+
+// KEEP-YES-1: "Shall I keep that?" was answered with "yes", and she told them to say "remember that" (2026-12-31).
+const YES = /^(?:(?:yes|yeah|yep|yup|ya|sure|ok|okay|please|absolutely|definitely|of course|go ahead|do it|do that|do|si|sì|sí|claro|certo|oui|bien sûr|ja|gerne|bitte|sim|athena)\b[,.! ]*)+$/iu, YES_MARK = /^(?:s[ií]|sì)[,.! ]*(?:por favor|per favore)?[.! ]*$/iu;
+const KEEP_IT = /^(?:(?:yes|yeah|yep|sure|ok|okay|please|and|athena)\b[,.! ]*)*(?:(?:can|could|would) you )?(?:please )?(?:keep|remember|save|note|store) (?:it|that|this|them)(?: (?:for me|please|then|down|too))*[.!? ]*$/i;
+const NOT_KEPT = /^(?:(?:no|nope|nah|não|nao|non|nein|athena)\b[,.! ]*)+(?:thanks|thank you|thats ok|that's ok|not (?:necessary|needed|now)|(?:you )?(?:dont|don't|do not) (?:have|need) to|(?:dont|don't|do not) (?:keep|remember|save)(?: (?:it|that))?|gracias|grazie|merci|danke|obrigad[oa])?[,.! ]*$|^(?:dont|don't|do not|please don't|please dont) (?:keep|remember|save) (?:it|that|this)[.! ]*$/iu;
+/** What this says to her offer to keep a note: "yes", "no" or "". `asked`: her last words were the question itself. */
+export function keepsOffer(text, asked = false) {
+  const said = String(text ?? "").replace(/[’‘]/g, "'").trim(); if (!said || said.length > 60) return "";
+  if (KEEP_IT.test(said) || asked && (YES.test(said) || YES_MARK.test(said))) return "yes";
+  return asked && NOT_KEPT.test(said) || /^(?:please )?(?:don't|dont|do not) (?:keep|remember|save) (?:it|that|this)\b/i.test(said) ? "no" : "";
+}
+/** Whether a bare "yes" can only mean the note: she asked just that, or nothing that a yes would answer ("How's work going?"). */
+export function yesMeansKeep(answer, ask) {
+  const text = String(answer ?? "").replace(/[’‘]/g, "'").trim(); if (text.endsWith(String(ask).replace(/[’‘]/g, "'"))) return true;
+  const asked = text.match(/[^.!?\n]+\?/g) ?? [];
+  return asked.every(each => /^[\s"“]*(?:(?:so|and|but|oh|well|now|then),? )*(?:how|what|when|where|who|why|which)\b/i.test(each) && !/^\s*(?:how about|what about|why not|why don't)\b/i.test(each) && !/\bor\b/i.test(each));
+}

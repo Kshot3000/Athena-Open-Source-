@@ -85,6 +85,8 @@
 :root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
 :root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
+/* A page's main button is gold without an edge; on black it needs one, and a yellow one says that it is the main one. */
+:root[data-contrast=more] body dialog.pulse button:is([class*=-gold],[type=submit]):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}
 :root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]) {background:#ffe08a!important;color:#000!important}
 :root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *) :is(span,small,strong,b,time) {color:#000!important}
 :root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}

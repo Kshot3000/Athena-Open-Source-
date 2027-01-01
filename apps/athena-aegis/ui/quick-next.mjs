@@ -162,3 +162,16 @@ export function steadOf(said, kind, { title = "" } = {}) {
   if (kind === "poster") return was ? `change ${was} to ${now}` : clock ? `make it ${clock}` : "";
   return "";
 }
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** "What day of the week is that", after an answer with one date in it: "Your anniversary is March 12" got "a Tuesday" from her model. */
+export function weekdayOfThat(said, answer, now = new Date()) {
+  const text = flat(said).replace(LEAD, "").replace(TAIL, ""); if (!THAT_DAY.test(text) || /\bday is it$/i.test(text) || String(answer ?? "").length > 400) return null;
+  const days = [...String(answer ?? "").matchAll(/\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})(?:st|nd|rd|th)?\b(?:,? (\d{4}))?/g)];
+  if (!days.length || new Set(days.map(d => d[1] + d[2])).size > 1) return null;
+  const [, month, day] = days[0], year = days.find(d => d[3])?.[3], at = (y) => new Date(y, MONTHS.indexOf(month.toLowerCase()), Number(day), 12);
+  if (!year && /\bwas\b/i.test(text)) return null;
+  let date = at(year ? Number(year) : now.getFullYear()); if (!year && date < new Date(now.getFullYear(), now.getMonth(), now.getDate())) date = at(now.getFullYear() + 1);
+  if (date.getDate() !== Number(day)) return null;
+  return `A ${date.toLocaleDateString("en-US", { weekday: "long" })}: ${month} ${Number(day)}, ${date.getFullYear()}.`;
+}

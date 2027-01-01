@@ -29,7 +29,7 @@ try {
     await page.fill("#memory-find", "elephant"); assert.equal(await page.isVisible("#memory-none"), true); await page.fill("#memory-find", "");
     // One note goes, and the keyboard stays with the notes.
     await page.click('[aria-label="Forget: I am learning Portuguese for the trip in March"]');
-    assert.equal((await kept(page)).length, 9); assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), `Forget: ${TEXTS[7]}`);
+    assert.equal((await kept(page)).length, 9); assert.equal(await page.evaluate(() => document.activeElement.textContent), "Undo", "the keyboard stands on the way back");
     // Telling her something: the Ask bar holds the beginning. A message already begun is never replaced.
     await page.click("#memory-tell"); assert.equal(await page.inputValue("#prompt"), "Remember that "); assert.equal(await page.evaluate(() => document.activeElement.id), "prompt");
     await page.fill("#prompt", "Half a question"); await open(); await page.click("#memory-tell"); assert.equal(await page.inputValue("#prompt"), "Half a question");

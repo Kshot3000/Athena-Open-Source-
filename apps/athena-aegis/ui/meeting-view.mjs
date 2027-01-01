@@ -10,6 +10,7 @@
 import { ITEMS, LIMITS, LIVE_WORDS, addItems, askPrompt, clock, endPrompt, lasted, loadMeetings, meetingWork, nameOf, newMeeting, partEnd, partPrompt, readAnswer, readEnd, readPart, saveMeetings, unread } from "./meeting-source.mjs";
 import { makeFile } from "./studio-files.mjs";
 import { fileName, workMarkdown } from "./studio-source.mjs";
+import { undoBeside } from "./undo-line.mjs";
 
 const RETRY_MS = 4000;
 const joined = pieces => { const all = new Uint8Array(pieces.reduce((sum, p) => sum + p.length, 0)); let at = 0; for (const p of pieces) { all.set(p, at); at += p.length; } return all; };
@@ -18,7 +19,7 @@ export function createMeeting(root, badge, host) {
   const document = root.ownerDocument, window = document.defaultView, home = badge.parentElement;
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "", label = "") => { const node = make("button", className, text); node.type = "button"; if (label) node.setAttribute("aria-label", label); node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries([...root.querySelectorAll("[data-meeting]")].map(node => [node.dataset.meeting, node]));
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-meeting]")].map(node => [node.dataset.meeting, node])), taken = undoBeside(ui.status);
   const tag = name => badge.querySelector(`[data-badge=${name}]`);
   let meetings = loadMeetings(host.storage()), work = null, saving = false;
   // The meeting being heard: `live` until it is finished, `ear` while open.
@@ -26,7 +27,7 @@ export function createMeeting(root, badge, host) {
   let thinking = null, job = 0, drawn = 0, drawnFor = null, answer = null, asking = 0;
 
   const keep = () => { if (!saveMeetings(meetings, host.storage())) say("This device has no room left to keep this meeting. Save it as a file before closing.", "error"); };
-  function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; }
+  function say(text, tone = "") { taken.off(); ui.status.textContent = text; ui.status.dataset.tone = tone; }
   const elapsed = () => live ? live.seconds + (ear ? (Date.now() - since) / 1000 : 0) : work?.seconds ?? 0;
 
   // ── Hearing ─────────────────────────────────────────────────
@@ -150,6 +151,11 @@ export function createMeeting(root, badge, host) {
     if (low && live === work) box.scrollTop = box.scrollHeight;
     ui.quiet.hidden = !!work?.lines.length; drawTime();
   }
+  /** NO-SLIP-1: one line of the notes goes, and one press has it back where it stood. */
+  function takeOut(meeting, item) {
+    const at = meeting.items.indexOf(item), draw = () => { keep(); drawNotes(); drawTime(); }; meeting.items = meeting.items.filter(i => i !== item); draw(); say("Taken out.");
+    taken.offer(() => { if (!meetings.includes(meeting)) return; meeting.items = meeting.items.toSpliced(at, 0, item); say(""); draw(); });
+  }
   function drawNotes() {
     if (ui.notes.contains(document.activeElement) && document.activeElement.isContentEditable) { document.activeElement.addEventListener("blur", () => drawNotes(), { once: true }); return; }
     ui.notes.replaceChildren(); if (!work) return; const meeting = work;
@@ -169,7 +175,7 @@ export function createMeeting(root, badge, host) {
         if (kind === "todo") { const tick = make("input"); tick.type = "checkbox"; tick.checked = item.ticked; tick.setAttribute("aria-label", `Done: ${item.text}`); tick.addEventListener("change", () => { item.ticked = tick.checked; keep(); }); row.append(tick); }
         body.append(editable(make("span", "", item.text), name, words => { item.text = words.slice(0, LIMITS.item); }));
         if (kind === "todo") { const more = make("small"); if (item.who) more.append(editable(make("b", "", item.who), "Who", words => { item.who = words.slice(0, 60); })); if (item.when) more.append(make("i", "", "by "), editable(make("b", "", item.when), "By when", words => { item.when = words.slice(0, 60); })); if (more.childNodes.length) body.append(more); }
-        row.append(body, moment(item.line), button("×", () => { meeting.items = meeting.items.filter(i => i !== item); keep(); drawNotes(); drawTime(); }, "meeting-drop", `Remove: ${item.text}`)); list.append(row);
+        row.append(body, moment(item.line), button("×", () => takeOut(meeting, item), "meeting-drop", `Remove: ${item.text}`)); list.append(row);
       }
       const head = make("h4", "", name); head.dataset.kind = kind; ui.notes.append(head, list);
     }

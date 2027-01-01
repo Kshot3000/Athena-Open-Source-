@@ -95,7 +95,9 @@ export function createAddonsView(root, host) {
     if (key === drawn) return;
     drawn = key; endRun();
     const page = offer ? renderOffer() : addon ? renderOne(addon) : renderStore();
-    ui.body.replaceChildren(page); seatForm(ui.form, root.querySelector(".pulse-bar"), page);
+    // The field may stand in the page that goes: whoever is writing in it goes on.
+    const field = ui.form.contains(document.activeElement) ? document.activeElement : null;
+    ui.body.replaceChildren(page); seatForm(ui.form, root.querySelector(".pulse-bar"), page); field?.focus({ preventScroll: true });
     if (addon && !offer && addon.kind === "view") run(addon);
   }
   function select(id) { offer = null; selected = id; drawn = ""; root.dataset.picked = String(!!id); ui.body.scrollTop = 0; render(); }

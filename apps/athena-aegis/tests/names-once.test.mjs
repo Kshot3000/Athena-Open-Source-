@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { namesIn, namesOnce } from "../ui/names-once.mjs";
+import { namesIn, asKin, namesOnce } from "../ui/names-once.mjs";
 
 const NOTES = ["My name is Sam.", "My daughter Lily is 6 and loves horses.", "My wife Ana hates fish.", "My favorite color is Blue", "I live in Ohio"].map(text => ({ text }));
 const said = (...lines) => lines.map((content, at) => ({ role: at % 2 ? "assistant" : "user", content }));
@@ -40,3 +40,9 @@ test("while she writes, nothing is shown that goes again", () => {
   }
 });
 test("the app leaves written texts and recipes alone", () => assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /!recipeAsked&&!translates&&!rewrites&&!asksForText\(question\)\?\(text,done=true\)=>namesOnce\(/));
+
+test("a name from the notes is one of their own people", () => {
+  const notes = [{ text: "My wife Carol is vegetarian." }, { text: "My friend Tom moved." }];
+  assert.equal(asKin("carol eats fish now", notes), "my wife eats fish now"); assert.equal(asKin("Carol's sister called", notes), "my wife's sister called");
+  assert.equal(asKin("I told Carol", notes), "I told Carol"); assert.equal(asKin("carolina is nice", notes), "carolina is nice");
+});

@@ -198,3 +198,10 @@ dialog.pulse .jobs-side:has([data-addons=list]:empty):has([data-addons=status]:e
  dialog.pulse>.pulse-bar:has(input:focus)~:is(.pulse-foot,.drawing-foot) {display:none}
  dialog.pulse:is(.solar,.sky,.chess,.graphs,.molecules,.body)>.pulse-bar:has(input:focus)~:is(.pulse-side,.pulse-info,.pulse-caption) {bottom:calc(8*var(--a-px))}
 }
+/* FOCUS-STAYS-1: a group that only holds the keyboard's place shows no ring. */
+[data-holds]:focus {outline:none}
+/* NO-SLIP-1: the way back beside the words that say what is gone. */
+dialog.pulse .said-undo {flex:none;min-height:var(--a-tap);padding:0 var(--a-gap-3);border-width:0;background:none;color:var(--a-light);font-weight:600}
+dialog.pulse .said-undo[hidden] {display:none}
+.sc-gone {display:flex;align-items:center;justify-content:center;gap:var(--a-gap-2);margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
+.sc-gone:not(:has([data-sc=gone]:not(:empty))) {display:none}

@@ -48,12 +48,18 @@ export function notesToShow(notes, looked = "", all = false, first = FIRST_NOTES
 
 /**
  * @param {(id: string) => HTMLElement} $ finds a part of the window
- * @param {{ notes: () => object[], forget: (note: object) => void, change: (note: object, words: string) => {ok: boolean, reply: string, id?: string}, forgetAll: () => void, start: (words: string) => void, locale?: string }} host
+ * @param {{ notes: () => object[], forget: (note: object) => (() => void) | void, change: (note: object, words: string) => {ok: boolean, reply: string, id?: string}, forgetAll: () => void, start: (words: string) => void, locale?: string }} host
  */
 export function createMemoryView($, { notes, forget, change, forgetAll, start, locale }) {
   const list = $("memory-list"), find = $("memory-find"), more = $("memory-more"), every = $("memory-forget-all");
   const ideas = [...$("memory-empty").querySelectorAll("[data-start]")];
-  let all = false, sure = 0, writing = null;
+  // NO-SLIP-1: the note that was just forgotten leaves its place to one line that has it back.
+  let all = false, sure = 0, writing = null, lost = null;
+  function lostRow() {
+    const li = document.createElement("li"), said = document.createElement("span"), back = document.createElement("button"); li.className = "memory-lost"; li.setAttribute("role", "status"); said.textContent = "Forgotten."; back.type = "button"; back.dataset.took = "undo"; back.textContent = "Undo";
+    back.addEventListener("click", () => { const { back: again, text } = lost; lost = null; again(); draw(); const row = [...list.children].find(each => each.querySelector("span")?.textContent === text); (row?.querySelector(".memory-acts button:last-child") ?? tell()).focus(); });
+    li.append(said, back); return li;
+  }
 
   const tell = () => notes().length ? $("memory-tell") : ideas[0];
   const notSure = () => { clearTimeout(sure); sure = 0; every.textContent = "Forget all notes"; delete every.dataset.sure; };
@@ -104,10 +110,11 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
     if (day) { when.dateTime = note.ts; when.textContent = day; when.title = whenFull(Date.parse(note.ts), locale); }
     button.type = "button"; button.textContent = "Forget"; button.setAttribute("aria-label", "Forget: " + note.text);
     button.addEventListener("click", () => {
-      const at = [...list.children].indexOf(li);
-      forget(note);
-      // The list was drawn again: the keyboard goes on with the note that took its place.
-      (list.children[Math.min(at, list.children.length - 1)]?.querySelector(".memory-acts button:last-child") ?? tell()).focus();
+      const at = [...list.children].filter(each => !each.matches(".memory-lost")).indexOf(li); lost = null;
+      const back = forget(note);
+      if (typeof back === "function") lost = { at, back, text: note.text };
+      // The list is drawn again, and the keyboard stands on the way back.
+      draw(); (list.querySelector(".memory-lost button") ?? list.children[Math.min(at, list.children.length - 1)]?.querySelector(".memory-acts button:last-child") ?? tell()).focus();
     });
     box.append(text, ...(day ? [when] : [])); acts.append(edit, button); li.append(box, acts);
     return li;
@@ -118,6 +125,7 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
     if (!many) find.value = "";
     const { found, shown } = notesToShow(held, find.value, all);
     list.replaceChildren(...shown.map(note => row(note, find.value)));
+    if (lost) list.insertBefore(lostRow(), list.children[lost.at] ?? null);
     find.hidden = !many;
     $("memory-none").hidden = !held.length || found.length > 0;
     $("memory-empty").hidden = held.length > 0;
@@ -129,22 +137,22 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
     if (field) { const next = list.querySelector("textarea"); next?.focus(); next?.setSelectionRange(next.value.length, next.value.length); }
   }
 
-  find.addEventListener("input", draw);
+  find.addEventListener("input", () => { lost = null; draw(); });
   more.addEventListener("click", () => {
-    all = !all; draw();
+    all = !all; lost = null; draw();
     if (!all) $("memory-dialog").scrollTop = 0;
   });
   // Everything at once is asked for twice, as with all chats.
   every.addEventListener("click", event => {
     if (event.detail > 1) return;   // a double click is one press, not a yes
     if (!sure) { every.textContent = "Forget all for good?"; every.dataset.sure = ""; sure = setTimeout(notSure, SURE_MS); return; }
-    notSure(); forgetAll(); tell().focus();
+    notSure(); lost = null; forgetAll(); tell().focus();
   });
   $("memory-tell").addEventListener("click", () => start("Remember that "));
   for (const idea of ideas) idea.addEventListener("click", () => start(idea.dataset.start));
   return {
     draw,
     /** The window was closed: next time it opens on its first notes. */
-    closed() { all = false; writing = null; find.value = ""; notSure(); },
+    closed() { all = false; writing = lost = null; find.value = ""; notSure(); },
   };
 }
