@@ -153,8 +153,8 @@ export async function createRoomScene(canvas, { phone = false, motion = () => tr
     const door = room.holes.find(({ kind }) => kind === "door"), [dx, dy] = door ? wallSpot(room, door.wall, door.at, Math.min(92, (door.wall % 2 ? room.w : room.d) / 2)) : [room.w / 2, room.d - 45]; if (first || other) { stand.x = dx / 100; stand.z = dy / 100; stand.yaw = Math.atan2(w / 2 - stand.x, d / 2 - stand.z); stand.pitch = -.16; frameIt(); if (first && motion()) { eye.yaw = goal.yaw + 1.1; eye.pitch = .5; eye.far = goal.far * 1.35; } else Object.assign(eye, goal); }
     light(); prepared ??= finish.ready().catch(() => {}).then(() => { prepared = true; light(); wake(); }); wake();
   }
-  /** Far enough away for the whole room, whatever the window's shape. */
-  function frameIt() { if (!room) return; const w = room.w / 100, d = room.d / 100, half = Math.tan(16 * Math.PI / 180), across = Math.hypot(w, d) * .5 + .45; goal.far = Math.max(across / half / Math.min(1.25, wide / high), across / half * .95) + .4; }
+  /** Far enough away for the whole room, with the corner where its far walls meet, whatever the window's shape. */
+  function frameIt() { if (!room) return; const w = room.w / 100, d = room.d / 100, half = Math.tan(16 * Math.PI / 180), across = Math.hypot(w, d) * .5 + .45; goal.far = Math.max(across / half / Math.min(1.25, wide / high), across / half * 1.02) + .5; }
   /** ROOM-3D-1. Inside there is a ceiling, so the sun comes in by the windows and lies on the floor, the sky stands in them, and the room is bright near them and softer in its corners. */
   function light() {
     if (!room) return;
@@ -172,7 +172,7 @@ export async function createRoomScene(canvas, { phone = false, motion = () => tr
   function draw() {
     const w = room.w / 100, d = room.d / 100;
     if (look === "inside") { camera.fov = wide < high ? 78 : 62; camera.position.set(stand.x, EYES, stand.z); camera.lookAt(stand.x + Math.sin(stand.yaw) * Math.cos(stand.pitch), EYES + Math.sin(stand.pitch), stand.z + Math.cos(stand.yaw) * Math.cos(stand.pitch)); }
-    else { camera.fov = 32; camera.position.set(w / 2 + Math.sin(eye.yaw) * Math.cos(eye.pitch) * eye.far, .7 + Math.sin(eye.pitch) * eye.far, d / 2 + Math.cos(eye.yaw) * Math.cos(eye.pitch) * eye.far); camera.lookAt(w / 2, .55, d / 2); }
+    else { camera.fov = 32; camera.position.set(w / 2 + Math.sin(eye.yaw) * Math.cos(eye.pitch) * eye.far, .98 + Math.sin(eye.pitch) * eye.far, d / 2 + Math.cos(eye.yaw) * Math.cos(eye.pitch) * eye.far); camera.lookAt(w / 2, .83, d / 2); }
     camera.updateProjectionMatrix(); ceiling.visible = look === "inside"; if (pool) pool.visible = look !== "inside"; for (const one of outside) one.visible = look === "inside";
     for (const { full, foot, wall } of walls) { const front = look !== "inside" && (wall === 0 ? camera.position.z < 0 : wall === 1 ? camera.position.x > w : wall === 2 ? camera.position.z > d : camera.position.x < 0); full.visible = !front; foot.visible = front; }
     finish.render();

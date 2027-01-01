@@ -42,3 +42,9 @@ The furniture that comes with a new room is a sample. The bed, sofa, table or ot
 - `NODE_PATH=$(npm root -g) node tests/roomplan-browser.mjs`: the page in Chromium at five sizes and in German, with dragging, keys, 3D, saving and a reload
 
 Not proven: a real PC, a real phone, a real voice. Row 4.286 in [PC_TEST.md](PC_TEST.md).
+
+## The first page (ROOM-FACES-1)
+Each kind of room shows the very room she will make of it, drawn by the page's own scene with
+`release/room_pictures.mjs` into `ui/assets/rooms/`. Run it again when a kind of room, its furniture or the scene
+changes; a new kind without a picture fails in `tests/play-pieces.test.mjs`. In the view from above the camera
+stands far and high enough that the corner where the far walls meet is never cut off.
