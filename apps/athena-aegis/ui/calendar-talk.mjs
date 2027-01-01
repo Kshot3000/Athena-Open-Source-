@@ -10,6 +10,7 @@
  * function takes `now`.
  */
 import { clockWords, dayName, dayStart, eventWords, findEvents, hasDay, leftover, plainTitle, readSpan, readWhen, sameDay, timeWords, within } from "./calendar-source.mjs";
+import { kept } from "./kept-pattern.mjs";
 import { CLOCK_WORDS, parseClock } from "./reminder-times.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -70,15 +71,33 @@ const SLOTS = [
   /^when do (?:i|we) have (?:some |any )?(?:time|free time|room|a gap)\b(.*)$/i,
   /^(?:find|show)(?: me)? (?:a |some |my )?(?:free (?:times?|hours?|slots?)|gaps?)\b(.*)$/i,
 ];
-const EDGE = [
+const FIRST_DUE = /^what(?:'s| is) the (first|last) thing (?:(?:that )?(?:i|we) (?:have|need|'ve got) to do|(?:i|we) have(?: on)?|for me|on my (?:plate|agenda))\b ?(.+)$/i, EDGE = [
   new RegExp(`^(?:what(?:'s| is)|when(?:'s| is)|what time(?:'s| is)) (?:my|our|the) (first|last|earliest|latest) (?:${THING}|call|thing|one)(?: (?:i have|on ${CAL}))?\\b(.*)$`, "i"),
   /^(?:what time|when) (?:do i|does my day|do we|am i|are we) (start|begin|end|finish|done|finished)\b(?: (?:my day|work))?(.*)$/i,
 ];
 const NEXT = new RegExp(`^(?:what(?:'s| is) next (?:on ${CAL}|for me(?: today)?|today)|what (?:do i|do we) have next(?: on ${CAL})?|(?:what|when)(?:'s| is) (?:my|the) next (?:${THING}|call|thing)(?: (?:on ${CAL}|i have))?|when(?:'s| is| do i have) (?:my|the|a) next (?:${THING}|call)|who(?:'s| is) my next (?:${THING}|call) with)$`, "i");
+/** "What do I have to do next": the soonest of everything, not only of the calendar. */
+const NEXT_ANY = /^(?:what(?:'s| is) (?:the |my )?next(?: thing)?(?: (?:(?:that )?i (?:have|need|ought|'ve got|got) to do|to do|i should do|on my (?:list|plate|agenda)))|what do (?:i|we) (?:have|need) to do next|what(?:'s| is) (?:coming up next(?: for me)?|up next for me)|what(?:'s| is) next (?:for me(?: today)?|today))$/i;
+/** "When did I last see the dentist": a day gone by, when the calendar holds one. */
+const LAST_TIME = [/^when (?:did (?:i|we) last|was the last time (?:i|we)) (?:go to|went to|see|saw|visit|visited|have|had|meet|met)(?: with)?(?: (?:a|an|the|my|our))? (?<what>.{2,50})$/i, kept(`^when (?:was|were) (?:my|our|the) last (?<what>.{2,50}?)$`, "i"), /^how long (?:ago|has it been|is it) (?:was|since) (?:my last|i (?:last )?(?:went to|saw|visited)(?: (?:a|an|the|my))?|the last) (?<what>.{2,50})$/i];
+/** The newest one that is over, by the words that were said: { do, event }, or null. @param events(from, to) */
+export function parseLastTime(content, events, now = new Date()) {
+  const ask = flat(content).replace(/[?.!\s]+$/, "").replace(TAIL, "").replace(LEAD, ""); for (const form of LAST_TIME) { const what = form.exec(ask)?.groups.what; if (what && !/^(?:it|that|this|one|time|them|him|her|you)$/i.test(what)) { const event = lastOf(events(dayStart(now, -800), now), what, now); return event && { do: "lasttime", event }; } }
+  return null;
+}
+export function lastOf(events, what, now) { const at = about(events.filter(e => e.end <= now), what, new Date(0)); return at.sort((a, b) => b.start - a.start)[0] ?? null; }
+export function lastTimeReply(event, now) { const days = Math.round((dayStart(now) - dayStart(event.start)) / DAY); return `The last one on your calendar was ${plainTitle(event.title)}, ${dayName(event.start, now)}${event.allDay ? "" : ` from ${timeWords(event)}`}${days > 1 ? `, ${days} days ago` : ""}.`; }
+/** @param rows reminders as { due, text }  @param bills what is to be paid as { at, name, cost, late } */
+export function nextOfAll(events, rows, bills, now) {
+  const next = events.filter(e => e.start > now && !e.allDay).sort((a, b) => a.start - b.start)[0], row = [...rows].filter(r => r.due > now).sort((a, b) => a.due - b.due)[0], late = bills.filter(bill => bill.late || bill.at <= now).map(({ name, cost }) => `${plainTitle(name)}, ${cost}`);
+  const first = row && (!next || row.due < next.start), name = row && `${plainTitle(row.text)}, ${dayName(row.due, now)} at ${clockWords(row.due)}`, said = next && plainTitle(eventWords(next, now)).replace(/^./, letter => letter), all = first ? [name, said] : [said, name], [one, two] = all.filter(Boolean);
+  return `${one ? `Next: ${one}.` : "Nothing is coming up this week."}${two ? ` After that: ${two}.` : ""}${late.length ? ` To pay today: ${late.slice(0, 3).join("; ")}.` : ""}`;
+}
 const NEXT_WHERE = new RegExp(`^where(?:'s| is| do i (?:have to |need to )?(?:go|be) for| am i going for) my next (?:${THING}|call|thing)$`, "i"), NEXT_UNTIL = new RegExp(`^how (?:long|much time|many (?:minutes|hours))(?: is it| do i have| is there| left)?(?: left)? (?:until|till|til|to|before) my next (?:${THING}|call|thing)(?: starts)?$`, "i"), NEXT_LONG = new RegExp(`^how long is my next (?:${THING}|call|thing)$`, "i");
 
 function sureAsk(ask, now) {
   let m;
+  if (NEXT_ANY.test(ask)) return { do: "next", any: true };
   if (NEXT.test(ask)) return { do: "next" };
   if (NEXT_WHERE.test(ask)) return { do: "next", tell: "where" };
   if (NEXT_UNTIL.test(ask)) return { do: "next", tell: "until" };
@@ -88,6 +107,7 @@ function sureAsk(ask, now) {
   if ((m = CAN.exec(ask))) { const span = spanIn(m[1], now); if (span) return { do: "free", span }; }
   if ((m = ROOM.exec(ask))) { const span = spanIn(m[1], now); if (span) return { do: "free", span }; }
   for (const each of SLOTS) if ((m = each.exec(ask))) { const span = m[1].trim() ? spanIn(m[1], now) : weekAhead(now); if (span && !span.point) return { do: "slots", span }; }
+  if ((m = FIRST_DUE.exec(ask))) { const span = spanIn(` ${m[2]}`, now); if (span && !span.point) return { do: "edge", last: /last/i.test(m[1]), span, all: true }; }
   for (const each of EDGE) if ((m = each.exec(ask))) { const span = m[2].trim() ? spanIn(m[2], now) : today(now); if (span && !span.point) return { do: "edge", last: /last|latest|end|finish|done/i.test(m[1]), span }; }
   if ((m = DAYS_LOOK.exec(ask))) { const span = spanIn(m[1].replace(/^(?:my|the) /i, "").replace(/^day$/i, "today").replace(/^(week|weekend|month|morning|afternoon|evening)$/i, "this $1"), now); if (span) return { do: "look", span }; }
   if ((m = MINE_LIKE.exec(ask))) { const span = spanIn(/day$/i.test(m[1]) && m[1].length > 3 ? m[1] : /^day$/i.test(m[1]) ? "today" : `this ${m[1]}`, now); if (span) return { do: "look", span }; }
@@ -203,6 +223,8 @@ const SMALL = new Set(["the", "my", "our", "a", "an", "at", "for", "and", "to", 
 const count = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** "2 hours and 30 minutes", "3 days". */
 export function spanWords(ms) {
+  // Three days and more are said in whole days, the nearest: 9 days and 23 hours are 10.
+  if (ms >= 2.95 * DAY) return count(Math.round(ms / DAY), "day");
   const all = Math.max(1, Math.round(ms / MIN)), days = Math.floor(all / 1440), hours = Math.floor(all / 60) % 24, minutes = all % 60;
   const parts = days ? [count(days, "day"), hours && days < 3 ? count(hours, "hour") : ""] : [hours ? count(hours, "hour") : "", minutes ? count(minutes, "minute") : ""];
   return parts.filter(Boolean).join(" and ");
@@ -237,7 +259,9 @@ export function nextAbout(events, now, tell) {
   return next ? aboutReply([next], { tell, what: next.title }, now) : "Nothing is coming up in the next months.";
 }
 /** "Your first thing tomorrow is Lunch with Mara, from 12 pm to 1 pm." */
-export function edgeReply(events, span, last, now) {
+export function edgeReply(events, span, last, now, rows = null) {
+  // "What's the first thing I have to do tomorrow": a reminder counts as well.
+  if (rows) { const both = [...within(events, span.from, span.to).filter(e => !e.allDay).map(e => ({ at: e.start, words: `${plainTitle(e.title)}, ${span.to - span.from > DAY + 2 * HOUR ? `${dayName(e.start, now)} ` : ""}from ${timeWords(e)}` })), ...rows.map(r => ({ at: r.due, words: `${plainTitle(r.text)}, ${span.to - span.from > DAY + 2 * HOUR ? `${dayName(r.due, now)} ` : ""}at ${clockWords(r.due)}` }))].sort((a, b) => a.at - b.at); if (last) both.reverse(); const [one, two] = both; if (one) return `The ${last ? "last" : "first"} thing ${span.label}: ${one.words}.${two ? ` ${last ? "Before" : "After"} that: ${two.words}.` : ""}`; }
   const all = within(events, span.from, span.to), timed = all.filter(e => !e.allDay), e = last ? [...timed].sort((a, b) => b.end - a.end)[0] : timed[0], notes = all.filter(e => e.allDay), note = notes.length ? ` All day: ${notes.slice(0, 5).map(one => plainTitle(one.title)).join(", ")}.` : "";
   if (!e) return notes.length ? `Nothing with an hour is on your calendar ${span.label}.${note}` : `Nothing is on your calendar ${span.label}.`;
   const many = span.to - span.from > DAY + 2 * HOUR;

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { WITHOUT, besideOthers, cutOff, noInternet, plainReason, reachOf, reachWords } from "../ui/now-reach.mjs";
 import { COINS, LEAGUES, NEWS_TOPICS, WATCH, INDEXES, parseNowQuery, parseNowRequest, teamNamed } from "../ui/now-ask.mjs";
-import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, dayTitle, mainGame, untilWords, dayDetail, daysAsked, placeTime, wearWords, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
+import { admitNow, skyAlone, skyFor, admitNowPlace, aheadWords, aroundNow, byDay, dayTitle, mainGame, untilWords, dayDetail, daysAsked, placeTime, wearWords, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
 import { createLookups, moving, planCards, planNow } from "../ui/now-view.mjs";
 import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
@@ -57,6 +57,9 @@ test("every kind, league and subject the view can name has a native address", ()
   assert.match(read("../src-tauri/src/lib.rs"), /generate_handler!\[[\s\S]*\bnow_feed\b/);
 });
 
+test("a clear sky is not the word of a button that empties something", () => {
+  assert.equal(skyAlone(0), "Clear sky"); assert.equal(skyAlone(1), "Mostly clear"); assert.equal(skyFor(0).label, "Clear");
+});
 test("weather is worded from the reported values, in the place's own units and clock", () => {
   const denver = parsePlace(text(F.place), { within: splitPlace("Denver, CO").within }), w = parseWeather(text(F.weather()));
   assert.equal(denver.region, "Colorado");

@@ -38,6 +38,10 @@ The translations were made by an AI. No native speaker has read them yet; correc
 
 ## Checks
 
-`node --test tests/language.test.mjs`, and `NODE_PATH=$(npm root -g) node tests/language-browser.mjs es-ES` opens every screen at two sizes, lists what is still English, and fails where a longer word makes a screen too wide.
+`node --test tests/language.test.mjs`, and `NODE_PATH=$(npm root -g) node tests/language-browser.mjs es-ES` opens every screen at two sizes, lists what is still English (`LIST=1`), and fails where a longer word makes a screen too wide, is cut off, or runs out of its button.
+
+A row of buttons gets `flex: 1 0 auto` and scrolls or wraps, never `min-width: 0` with `nowrap`: "Evidenziatore" lay over "Gomma" on the Whiteboard. A long word alone in a narrow card gets `overflow-wrap: anywhere; hyphens: auto`.
+
+One English word with two meanings is two keys. "Clear" empties a list, so a clear sky was "Borrar todo" in Spanish. The sky is "Clear sky" where it stands alone (`skyAlone`), and the light of a 3D scene is "Lighting".
 
 The real 4B model was asked for a lesson, a quiz question, slides and a sheet in Spanish, German and French, and the app could read all of them. It makes more language mistakes than in English. Nothing here was tried yet on Windows, on a phone, or with a real microphone.

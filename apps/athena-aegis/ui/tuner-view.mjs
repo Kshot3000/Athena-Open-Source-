@@ -108,7 +108,7 @@ export function createTunerView(root, host) {
     // The arc: left is too low, right is too high, and the gold gate is where it should be.
     const room = ui.dial.offsetHeight, r = Math.min(wide / 2 / Math.sin(HALF) * .9, room * 1.02), x = wide / 2, y = room * .11 + r, up = -Math.PI / 2, on = cents => up + cents / SPAN * HALF, dot = (angle, far) => [x + Math.cos(angle) * far, y + Math.sin(angle) * far];
     // The two words stand under the ends of the arc.
-    const low = `${Math.round(dot(up - HALF, r)[1] + r * .05)}px`, side = `${Math.round(dot(up - HALF, r)[0])}px`; if (ui.ends.style.top !== low || ui.ends.style.left !== side) { ui.ends.style.top = low; ui.ends.style.left = ui.ends.style.right = side; }
+    const low = `${Math.round(dot(up - HALF, r)[1] + r * .05)}px`, side = `${Math.round(dot(up - HALF, r)[0])}px`; if (ui.ends.style.top !== low || ui.ends.style.left !== side) { ui.ends.style.top = low; ui.ends.style.left = ui.ends.style.right = side; ui.ends.style.setProperty("--room", `${parseFloat(side) + 14}px`); }
     if (glow > .01) { c.globalAlpha = glow; light(x, y - r * .45, r * .54, "rgb(241 204 116/.26)", "rgb(241 204 116/0)"); c.globalAlpha = 1; }
     c.lineWidth = Math.max(2, r * .012); c.strokeStyle = "rgb(150 205 255/.28)"; c.beginPath(); c.arc(x, y, r, up - HALF, up + HALF); c.stroke();
     for (let cents = -SPAN; cents <= SPAN; cents += 5) { if (!cents) continue; const long = cents % 25 === 0 ? .07 : cents % 10 === 0 ? .045 : .025, angle = on(cents); c.lineWidth = Math.max(1.4, r * .006); c.strokeStyle = `rgb(150 205 255/${cents % 10 === 0 ? .6 : .34})`; c.beginPath(); c.moveTo(...dot(angle, r * .97)); c.lineTo(...dot(angle, r * (.97 - long))); c.stroke(); }

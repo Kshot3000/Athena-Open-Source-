@@ -24,6 +24,7 @@ const say = (talk, then, answer = "All right.") => thatSaid(then, talk, answer)?
 test("a greeting before an order, and one day after another", () => {
   assert.equal(plainOrder("good morning, what do i have today"), "what do i have today"); assert.equal(plainOrder("good evening set an alarm for 6:30"), "set an alarm for 6:30"); assert.equal(plainOrder("good morning"), "good morning");
   assert.equal(say(["good morning, what do i have today"], "what about tomorrow"), "what do i have tomorrow"); assert.equal(say(["what do i have today", "what about tomorrow"], "and friday"), "what do i have friday"); assert.equal(say(["am i free on saturday"], "what about sunday"), "am i free sunday");
+  assert.equal(say(["am i busy tonight?"], "what's on friday"), "what do i have friday"); assert.equal(say(["am i busy tonight?"], "and friday"), "am i busy friday"); assert.equal(say(["am i busy tonight?", "what's on friday"], "and saturday?"), "what do i have saturday"); assert.equal(say(["am i free tonight"], "what about friday"), "am i free friday");
   assert.equal(say(["what's the weather today"], "what about tomorrow"), null, "the weather has its own next day"); assert.equal(say(["tell me a joke"], "and friday"), null);
   assert.equal(parseCalendarAsk("what else do i have today", NOW)?.do, "look");
 });

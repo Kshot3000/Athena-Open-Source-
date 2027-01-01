@@ -96,7 +96,9 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
     const key = keyOf(name); if (!key) return null;
     for (const list of Object.keys(OWN)) if (ALIASES[list].test(key)) return list;
     const exact = data.lists.find(l => keyOf(l.name) === key); if (exact) return exact.id;
-    const near = data.lists.filter(l => ` ${keyOf(l.name)} `.includes(` ${key} `)); return near.length === 1 ? near[0].id : null;
+    const near = data.lists.filter(l => ` ${keyOf(l.name)} `.includes(` ${key} `)); if (near.length) return near.length === 1 ? near[0].id : null;
+    // "My gift list" is the one called "Christmas gifts".
+    const one = key.replace(/(?:s|(?<=\w{3})ing)$/, ""), alike = one.length > 2 && !/ /.test(one) ? data.lists.filter(l => keyOf(l.name).split(" ").some(word => word.replace(/s$/, "") === one)) : []; return alike.length === 1 ? alike[0].id : null;
   }
   /**
    * Puts things on a list. What is already there is not put there twice, and
@@ -471,7 +473,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if (m = /^add (.+)$/i.exec(text)) { const items = splitItems(m[1], true); if (shopOf(items)) return put(m[1], { list: SHOPPING }); }
   const next = listNext(content, text, { book, last, those }); if (next) return next;
   // LIST-TALK-1: everything else people say about a list.
-  return listTalk(content, text, { book, last, those, known: named !== null, calledIt, put, pick, parse: words => parseListRequest(words, book, last, now) });
+  return listTalk(content, text, { book, last, those, now, known: named !== null, calledIt, put, pick, parse: words => parseListRequest(words, book, last, now) });
 }
 /**
  * Everything a message can ask of the lists, with her last answer in mind.
@@ -661,6 +663,12 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "read" && book.open(some).length === 1) named.push(book.open(some)[0].id);
   if (ask.do === "read") return say([readOut(book, some), some === TODO ? also() : ""].filter(Boolean).join("\n\n"), some, { open: ask.open });
   if (ask.do === "newest") { const last = book.things(some).reduce((a, b) => !a || b.at > a.at ? b : a, null); if (!last) return say(`${capital(book.called(some))} is empty.`, some); named.push(last.id); return say(`The last thing you added to ${book.called(some)}: ${lower(last.text)}${last.done ? ". It is crossed off" : ""}.`, some); }
+  if (ask.do === "aged" || ask.do === "came") {
+    const { list, period, newest } = ask, where = book.called(list), day = at => new Date(at).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }), word = item => list === TODO ? `“${item.text}”` : item.text;
+    if (period) { const rows = book.things(list).filter(({ at }) => at >= period.from && at < period.to); return say(rows.length > 6 ? `You put ${count(rows.length)} on ${where} ${period.words}:\n\n${rows.map(({ text }) => `- ${text}`).join("\n")}` : rows.length ? `You put ${inWords(rows.map(word))} on ${where} ${period.words}.` : `You put nothing on ${where} ${period.words}.`, list); }
+    const [one, ...more] = [...book.open(list)].sort((a, b) => newest ? b.at - a.at : a.at - b.at); if (!one) return say(`${capital(where)} is empty.`, list);
+    return say(`${capital(word(one))} ${several([one.text]) ? "have" : "has"} been on ${where} since ${day(one.at)}${!more.length ? ", and it is the only thing there" : newest ? ", nothing came later" : ", longer than anything else"}.`, list);
+  }
   if (ask.do === "has") {
     const held = book.things(some), hit = matching(held.filter(i => !i.done), ask.item)[0] ?? matching(held, ask.item)[0], where = book.called(some), are = hit ? several([hit.text], some === TODO) : false;
     if (!hit) { const asked = splitItems(ask.item, some !== TODO), many = several(asked, some === TODO); return say(`No, ${inWords(asked)} ${many ? "are" : "is"} not on ${where}. Shall I put ${many ? "them" : "it"} there?`, some, { asking: { offer: "add", list: some, items: asked } }); }

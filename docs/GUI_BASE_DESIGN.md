@@ -176,7 +176,10 @@ only on a real Aegis event.
 
 Proof: in `apps/athena-aegis`, `node tests/olympus-browser.mjs <folder>` drives
 the screen (`ONLY=desktop` for one part), `tests/access-browser.mjs` opens all
-screens four ways. `tests/open-ability.mjs` opens a card the way a person does.
+screens four ways. That one sees pages only as they open. With
+`AXE=<axe.min.js> AXE_OUT=<file>` every proof built on `tests/view-harness.mjs`
+also looks at each page it takes a picture of, in use, and writes what a screen
+reader or weak eyes would miss. `tests/open-ability.mjs` opens a card the way a person does.
 
 ---
 

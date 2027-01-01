@@ -84,7 +84,7 @@ function takingOut(text, now, lately, book) {
 
 // ---- how the spending goes ----
 const SPAN = "(week|month|year)", ON = `(?: (?:on|for) ${W})?`;
-function looking(text, now) {
+function looking(text, now, book) {
   let hit = rule(`^(?:did|do|have|am|are) (?:i|we)(?: been)? (?:spend|spent|spending) (?:more|less)(?: money)?${ON}(?: this ${SPAN})? than(?: i did| we did)?(?: in)? last ${SPAN}${ON}$`).exec(text)
     ?? rule(`^(?:how does|compare) (?:my|our) spending${ON}(?: this ${SPAN})?(?: compare)? (?:to|with|and|against) last ${SPAN}()$`).exec(text);
   if (hit) { const what = nameOf(hit[1], hit[4]); return what === null || hit[2] && hit[2].toLowerCase() !== hit[3].toLowerCase() ? null : { do: "compare", what, span: hit[3].toLowerCase() }; }
@@ -94,7 +94,7 @@ function looking(text, now) {
   hit = rule(`^what(?:'s| is) (?:my|our) average (daily|weekly|monthly) spending${ON}$`).exec(text);
   if (hit) { const what = nameOf(hit[2]); return what === null ? null : { do: "usual", what, per: { daily: "day", weekly: "week", monthly: "month" }[hit[1].toLowerCase()] }; }
   const { rest, period, said } = withoutPeriod(text, now);
-  if (rule("^(?:what(?:'s| is| was)|show(?: me)?|which was) (?:my|our) (?:biggest|largest|highest|most expensive|priciest)(?: single)? (?:expense|purchase|payment)$").test(rest)) return said && !period && !/(?:ever|all time|so far)$/i.test(text) ? null : { do: "biggest", period };
+  if (rule("^(?:what(?:'s| is| was)|show(?: me)?|which was) (?:my|our|the) (?:biggest|largest|highest|most expensive|priciest)(?: single)? (?:expense|purchase|payment|thing (?:(?:that )?(?:i|we) (?:bought|paid for)))$").test(rest) && (!/ the /i.test(rest) || book?.last("money"))) return said && !period && !/(?:ever|all time|so far)$/i.test(text) ? null : { do: "biggest", period };
   return null;
 }
 
@@ -114,5 +114,5 @@ export function parseSpending(said, now = new Date(), { lately = null, book = nu
   if (gone) { const what = nameOf(gone[1], gone[3]); return what === null ? null : { do: "nolimit", what, all: !what && (!!gone[2] || /^\w+ all\b/i.test(text)) }; }
   const out = takingOut(text, now, lately, book); if (out) return out;
   if (!/\b(?:budgets?|spend|spent|spending|left|remaining|expense|purchase|payment)\b/i.test(text)) return null;
-  return setting(text, /\?\s*$/.test(said)) ?? asking(text, now) ?? looking(text, now);
+  return setting(text, /\?\s*$/.test(said)) ?? asking(text, now) ?? looking(text, now, book);
 }

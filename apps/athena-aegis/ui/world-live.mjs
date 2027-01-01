@@ -53,7 +53,7 @@ export function parseReports(text, { fahrenheit = false, now = Date.now() } = {}
     return [{
       id: `weather:${r.icaoId}`, layer: "weather", city, temp, sky: label, title: `${city}: ${warmth(temp, fahrenheit)}${label ? `, ${label.toLowerCase()}` : ""}`, lat, lon, time,
       weight: Math.max(sky.weight, windy ? 0.75 : 0, temp >= 40 || temp <= -20 ? 0.7 : temp >= 35 || temp <= -10 ? 0.5 : 0),
-      facts: [`${warmth(temp, true)} (${warmth(temp, false)})`, ...(label ? [label] : []), ...(knots === null ? [] : [knots ? `Wind ${speed(knots)}${gust ? `, gusts ${speed(gust)}` : ""}` : "No wind"]), "Measured at the airport, from NOAA's Aviation Weather Center"],
+      facts: [`${warmth(temp, true)} (${warmth(temp, false)})`, ...(label ? [label === "Clear" ? "Clear sky" : label] : []), ...(knots === null ? [] : [knots ? `Wind ${speed(knots)}${gust ? `, gusts ${speed(gust)}` : ""}` : "No wind"]), "Measured at the airport, from NOAA's Aviation Weather Center"],
       source: "NOAA", url: "",
     }];
   });

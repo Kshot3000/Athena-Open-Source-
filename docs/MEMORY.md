@@ -402,7 +402,7 @@ hands it the notes and the last twelve things typed in the chat.
 
 ## What did I ask you yesterday
 
-"What did I ask you yesterday?" and "what did we talk about last time?" are answered from the chats on this device (`ui/past-asks.mjs`), without the model. Messages about suicide or an emergency are left out of that list.
+"What did I ask you yesterday?" and "what did we talk about last time?" are answered from the chats on this device (`ui/past-asks.mjs`), without the model. So are "did we ever talk about banana bread?", "when did we talk about the landlord?" and "how many chats do we have?". Messages about suicide or an emergency are left out of that list.
 
 ## A note that is out of date
 

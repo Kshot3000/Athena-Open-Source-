@@ -62,6 +62,8 @@ const SKIES = [
 ];
 /** WMO weather code to words and an icon name. */
 export const skyFor = code => { const hit = SKIES.find(([codes]) => codes.includes(code)); return hit ? { icon: hit[1], label: hit[2] } : { icon: "cloud", label: "Conditions not reported" }; };
+/** The same where it stands alone: "Clear" is also what a button says that empties something, and so it was translated. */
+export const skyAlone = code => { const { label } = skyFor(code); return label === "Clear" ? "Clear sky" : label; };
 const theirs = place => ["US", "LR", "BS", "KY", "PW", "FM", "MH", "PR", "GU", "VI"].includes(place?.code);
 const US_TIME = /^(?:US\/|(?:America\/(?:New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Indianapolis|Louisville|Puerto_Rico|Nassau|Cayman)|Pacific\/(?:Honolulu|Guam))$)/;
 /** The degrees the owner is used to, told from their clock: somebody in Chicago asks about Rome in Fahrenheit. A clock that names no country leaves it to the place. */
