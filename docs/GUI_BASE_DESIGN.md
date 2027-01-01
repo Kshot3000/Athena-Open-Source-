@@ -1764,3 +1764,8 @@ colors air reports use everywhere: every step is as wide as the next, the step
 she names is lit, and the golden ball stands where the figure is. Each day has a
 bar in the color of its step. The word always stands beside the color, so
 nobody needs to tell the colors apart. No old hologram stands behind the cards.
+
+The user agreement (AGREE-LOOK-1) is the first window anybody sees. Its four short
+lines stand on cards beside the thing they are about, the whole text lies on a dark
+well in a width that reads well, and the button stands beside its question. On a
+phone the cards give up their frames, so the lines get the room.

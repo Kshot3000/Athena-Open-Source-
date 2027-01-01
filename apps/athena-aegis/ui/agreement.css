@@ -1,8 +1,16 @@
 /* AGREEMENT-1: the short words, the whole text in a part that scrolls, and the button always in sight. */
 .agree.agree[open]{display:flex;flex-direction:column;max-height:min(94dvh,calc(var(--a-u)*60));overflow:hidden}
 .agree>.dialog-head{flex:none}
-.agree [data-agree=short]{flex:none;margin:0;padding-inline-start:1.2em;display:grid;gap:var(--a-gap-2);color:var(--a-ink)}
-.agree [data-agree=whole]{flex:1 1 auto;min-height:calc(var(--a-u)*7);overflow:auto;margin:var(--a-gap-4) 0 0;padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);user-select:text}
+.agree [data-agree=short]{flex:none;margin:0;padding:0;list-style:none;display:grid;gap:var(--a-gap-2);color:var(--a-ink)}
+/* AGREE-LOOK-1: each of the four short lines stands on its own card, beside the thing it is about. */
+.agree [data-agree=short]>li{display:grid;grid-template-columns:var(--thing-size) minmax(0,1fr);gap:var(--a-gap-3);align-items:center;padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);line-height:1.45}
+.agree [data-agree=short]>li::before{content:"";aspect-ratio:1;background:var(--thing) center/contain no-repeat}
+.agree [data-agree=short]{--thing-size:calc(var(--a-u)*3.5)}
+.agree [data-agree=short]>:nth-child(1){--thing:url(assets/signs/models.webp)}
+.agree [data-agree=short]>:nth-child(2){--thing:url(assets/signs/search.webp)}
+.agree [data-agree=short]>:nth-child(3){--thing:url(assets/signs/permissions.webp)}
+.agree [data-agree=short]>:nth-child(4){--thing:url(assets/signs/law.webp)}
+.agree [data-agree=whole]{flex:1 1 auto;min-height:calc(var(--a-u)*7);overflow:auto;margin:var(--a-gap-4) 0 0;padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-well);line-height:1.6;user-select:text}
 .about-dialog.agree [data-agree=whole] h3{margin:0;font-size:var(--a-type-lead)}
 .about-dialog.agree [data-agree=whole] h4{margin:var(--a-gap-4) 0 var(--a-gap-1)}
 .about-dialog.agree [data-agree=whole] p{margin:0 0 var(--a-gap-2)}
@@ -14,9 +22,20 @@
 /* She opens it by herself: the title takes the keyboard, and nothing is ringed before anyone pressed a key. */
 #agree-title:focus{outline:none}
 .about-dialog.agree [data-agree=read]{display:none}
+@media (min-width:1000px) and (min-height:641px){
+ .agree.agree[open]{width:min(calc(var(--a-u)*60),calc(100vw - 64px))}
+ .agree [data-agree=short]{grid-template-columns:1fr 1fr;gap:var(--a-gap-3)}
+ .agree [data-agree=whole]{padding:var(--a-gap-4) calc(var(--a-u)*1.75)}
+ .about-dialog.agree [data-agree=whole] p{max-width:76ch}
+ .agree [data-agree=ask]{grid-template-columns:minmax(0,1fr) calc(var(--a-u)*15);align-items:center;gap:var(--a-gap-6,32px)}
+}
 /* A small or low window scrolls as one page, and only the question stays at its foot. The whole text is one press away. */
 @media (max-width:600px),(max-height:640px){
  .agree.agree[open]{--pad:var(--a-gap-5);display:block;overflow:auto}
+ .agree [data-agree=short]{--thing-size:calc(var(--a-u)*2.5)}
+ .agree [data-agree=short]>li{padding:var(--a-gap-1) 0 var(--a-gap-2);gap:var(--a-gap-3);border:0;border-bottom:1px solid var(--a-line);border-radius:0;background:none;line-height:1.4}
+ .agree [data-agree=short]>li:last-child{border-bottom:0}
+ .about-dialog.agree [data-agree=ask]>p{line-height:1.4}
  .agree [data-agree=whole]{overflow:visible;scroll-margin-top:calc(var(--a-u)*4)}
  .agree [data-agree=ask]{position:sticky;bottom:calc(var(--pad)*-1);gap:var(--a-gap-2);margin:var(--a-gap-4) calc(var(--pad)*-1) calc(var(--pad)*-1);padding:var(--a-gap-3) var(--pad) var(--a-gap-4);background:var(--a-panel);border-top:1px solid var(--a-line)}
  .about-dialog.agree [data-agree=read]{display:block}
