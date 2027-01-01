@@ -11767,4 +11767,9 @@ export default {
   "Update Athena to {} now?": "Atualizar a Athena para {} agora?",
   "She closes, updates and opens again. Her brain, voice and hearing stay on this PC. Chats you have not chosen to keep are lost.": "Ela fecha, atualiza e abre de novo. O cérebro, a voz e a audição dela ficam neste PC. Os chats que você não escolheu guardar são perdidos.",
   "Update now": "Atualizar agora",
+  "Play the film": "Reproduzir o filme",
+  "Turn the sound on": "Ligar o som",
+  "Turn the sound off": "Desligar o som",
+  "Full screen": "Tela cheia",
+  "Place in the film": "Ponto do filme",
 };
