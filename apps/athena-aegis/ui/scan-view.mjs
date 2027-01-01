@@ -5,9 +5,10 @@
  */
 import { openPicture } from "./document-source.mjs";
 import { INSIDE, LOOKS, MOST_PAGES, SURE, WHOLE, apart, moveCorner, scanName, scansToPdf, shiftPage } from "./scan-pages.mjs";
+import { createTextReader } from "./text-reader.mjs";
 import { TROUBLE } from "./room-source.mjs";
 
-const KEPT = 3200, FRAME = 900, REST = 140, THUMB = 150, LOUPE = 132, CLOSER = 2.6;
+const KEPT = 3200, FRAME = 900, SETTLED = 900, REST = 140, THUMB = 150, LOUPE = 132, CLOSER = 2.6;
 const plain = text => Object.assign(new Error(text), { plain: true });
 
 /** One worker for one stay on the page. */
@@ -37,8 +38,9 @@ export function createScanner(make = () => new Worker(new URL("./scan-worker.mjs
  * @param host.phone whether the camera comes first, as it does in the hand
  * @param host.work createKeptWork: where pages that are not saved yet stay when the app is closed
  * @param host.claimCamera() lets go of the camera elsewhere
+ * @param read makes a reader of pictures, for the words in the PDF
  */
-export function createScanView(root, host, scanner = createScanner()) {
+export function createScanView(root, host, scanner = createScanner(), read = createTextReader) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-scan]")].map(node => [node.dataset.scan, node]));
   const looks = [...root.querySelectorAll("[data-scan-look]")], corners = [...root.querySelectorAll("[data-scan-corner]")];
   const tools = ui.undo.parentNode;
@@ -90,8 +92,8 @@ export function createScanView(root, host, scanner = createScanner()) {
   }
   /** Straightens a page again after a change. The newest change wins. */
   async function develop(page) {
-    const round = page.round = (page.round ?? 0) + 1, made = await scanner.flatten(await window.createImageBitmap(page.photo.blob), page.corners, page.look, page.turn);
-    if (page.round !== round) return; page.made = made;
+    const round = page.round = (page.round ?? 0) + 1, place = JSON.stringify([page.corners, page.turn]), made = await scanner.flatten(await window.createImageBitmap(page.photo.blob), page.corners, page.look, page.turn);
+    if (page.round !== round) return; page.made = Object.assign(made, { place });
     const picture = await window.createImageBitmap(made.blob); if (page.round !== round) { picture.close(); return; }
     page.thumb ??= document.createElement("canvas"); const less = Math.min(1, THUMB * 2 / Math.max(picture.width, picture.height)); page.thumb.width = Math.max(1, Math.round(picture.width * less)); page.thumb.height = Math.max(1, Math.round(picture.height * less));
     const pen = page.thumb.getContext("2d"); pen.imageSmoothingQuality = "high"; pen.drawImage(picture, 0, 0, page.thumb.width, page.thumb.height); picture.close();
@@ -126,7 +128,7 @@ export function createScanView(root, host, scanner = createScanner()) {
   // ── The camera ─────────────────────────────────────────────
   function stopCamera() { live++; window.clearTimeout(timer); for (const track of stream?.getTracks() ?? []) track.stop(); stream = null; ui.video.srcObject = null; seen = null; taking = false; outline(ui.live, null); }
   async function camera() {
-    await back; if (stream || busy) return; stopCamera(); const mine = live; say("Starting the camera…", "wait"); host.claimCamera();
+    await back; if (stream || busy) return; stopCamera(); stopReading(); const mine = live; say("Starting the camera…", "wait"); host.claimCamera();
     try {
       if (!window.navigator.mediaDevices?.getUserMedia) throw new window.DOMException("", "NotFoundError");
       // Small print needs every dot the camera has.
@@ -173,7 +175,7 @@ export function createScanView(root, host, scanner = createScanner()) {
     keepIt(); at = Math.max(0, Math.min(pages.length - 1, at)); const page = now(), many = pages.length > 1; root.toggleAttribute("aria-busy", busy > 0);
     ui.strip.hidden = !many; ui.earlier.hidden = ui.later.hidden = !many; ui.earlier.disabled = at === 0; ui.later.disabled = at === pages.length - 1; ui.undo.hidden = !gone;
     for (const each of looks) each.setAttribute("aria-pressed", String(each.dataset.scanLook === page?.look));
-    ui.count.textContent = many ? "Page {} of {}".replace("{}", at + 1).replace("{}", pages.length) : "One page"; for (const each of [ui.save, ui.ask]) each.disabled = busy > 0 || !pages.length;
+    ui.count.textContent = many ? "Page {} of {}".replace("{}", at + 1).replace("{}", pages.length) : "One page"; ui.ask.disabled = busy > 0 || !pages.length; ui.save.disabled = ui.ask.disabled && !hurry; ui.save.textContent = hurry ? "Save without waiting" : "Save as PDF"; if (!busy) readSoon();
     ui.strip.replaceChildren(...pages.map((each, index) => {
       const button = document.createElement("button"), number = document.createElement("span"); button.type = "button"; button.className = "scan-small"; number.textContent = String(index + 1); if (each.thumb) button.append(each.thumb); button.append(number);
       button.setAttribute("aria-label", "Page {}".replace("{}", index + 1)); if (index === at) button.setAttribute("aria-current", "true"); if (!each.sure) button.dataset.unsure = "";
@@ -192,10 +194,43 @@ export function createScanView(root, host, scanner = createScanner()) {
     if (busy) return; const time = window.performance.now(); if (pages.length > 1 && time - asked > 6000) { asked = time; say("Press Start over once more to remove all pages.", "note"); return; }
     asked = -Infinity; pages = []; gone = null; at = 0; drawnOf = null; ui.sheet.width = ui.sheet.height = 0; say(""); show("none");
   }
-  async function pdf() { return scansToPdf(await Promise.all(pages.map(async ({ made }) => ({ bytes: new Uint8Array(await made.blob.arrayBuffer()), width: made.width, height: made.height })))); }
-  async function hand(over) {
-    if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
-    try { await Promise.all(pages.map(({ work }) => work)); const done = await over(scanName(), await pdf()); if (done) letGo(); say(done ? "Saved as a PDF." : ""); } catch { say("That could not be saved.", "error"); } finally { busy--; if (root.dataset.state === "pages") render(); }
+
+  // ── The words on them ──────────────────────────────────────
+  /**
+   * SCAN-WORDS-1: the pages are read one after the other while somebody still looks at them, so that saving rarely
+   * waits. The reader takes much memory, so it goes as soon as all are read, and while the camera is on. Another look
+   * leaves the words where they are; other edges or a turn do not.
+   */
+  let reader = null, reading = null, settled = 0, hurry = null;
+  const unread = () => pages.filter(({ made, words }) => made && words?.of !== made.place);
+  function readSoon() { window.clearTimeout(settled); if (unread().length) settled = window.setTimeout(() => void readPages(), SETTLED); }
+  function readPages() {
+    return reading ??= (async () => {
+      const mine = reader = read();
+      for (let page; (page = unread()[0]) && root.open && !stream;) {
+        const made = page.made; let lines = []; if (hurry) tellReading();
+        try { ({ lines } = await mine.read(await window.createImageBitmap(made.blob))); } catch { /* A page that cannot be read is a picture, as it was. */ }
+        if (reader !== mine) return; page.words = { of: made.place, lines };
+      }
+    })().finally(() => { stopReading(); reading = null; });
+  }
+  function stopReading() { window.clearTimeout(settled); reader?.end(); reader = null; }
+  const tellReading = () => say("Reading page {} of {}…".replace("{}", pages.length - unread().length + 1).replace("{}", pages.length), "wait");
+  /** Waits for the words, or until somebody does not want to wait any longer. */
+  async function wordsReady() {
+    if (!unread().length) return; const now = new Promise(done => { hurry = done; }); tellReading(); render();
+    try { await Promise.race([now, (async () => { while (unread().length && root.open) await readPages(); })()]); } finally { hurry = null; stopReading(); }
+  }
+
+  async function pdf(words) { return scansToPdf(await Promise.all(pages.map(async ({ made, words: seen }) => ({ bytes: new Uint8Array(await made.blob.arrayBuffer()), width: made.width, height: made.height, lines: words && seen?.of === made.place ? seen.lines : [] })))); }
+  /** @param words whether the words are laid over the pages too */
+  async function hand(over, words) {
+    if (hurry) { hurry(); return; } if (busy || !pages.length) return; busy++; render(); say("Writing the PDF…", "wait");
+    try {
+      await Promise.all(pages.map(({ work }) => work)); if (words) { await wordsReady(); render(); say("Writing the PDF…", "wait"); }
+      const found = words && !unread().length && pages.some(page => page.words.lines.length), done = await over(scanName(), await pdf(words)); if (done) letGo();
+      say(!done ? "" : found ? "Saved as a PDF. Its words can be searched and copied." : "Saved as a PDF.");
+    } catch { say("That could not be saved.", "error"); } finally { busy--; if (root.dataset.state === "pages") render(); }
   }
 
   /** One page on or back. */
@@ -248,13 +283,13 @@ export function createScanView(root, host, scanner = createScanner()) {
   press("remove", remove); press("undo", () => { if (!gone) return; pages.splice(gone.at, 0, gone.page); at = gone.at; gone = null; home(); ui.remove.focus({ preventScroll: true }); }); press("over", startOver);
   // The look that was chosen last is the one new pages get.
   for (const each of looks) each.addEventListener("click", () => { const page = now(); look = each.dataset.scanLook; if (page && LOOKS.includes(look) && page.look !== look) void change(page, { look }); });
-  press("save", () => void hand((name, bytes) => host.save(name, bytes)));
+  press("save", () => void hand((name, bytes) => host.save(name, bytes), true));
   ui.ask.hidden = !host.ask; press("ask", () => void hand(async (name, bytes) => { const file = new window.File([bytes], name, { type: "application/pdf" }); root.close(); host.ask(file); return false; }));
   press("whole", () => { edge.corners = WHOLE; drawEdges(); }); press("back", () => closeEdges(false)); press("set", () => closeEdges(true));
   press("close", () => root.close());
   if (host.phone) { ui.choose.before(ui.camera); ui.camera.classList.add("scan-gold"); ui.choose.classList.remove("scan-gold"); }
   root.addEventListener("cancel", event => { if (event.target !== root) return; if (root.hasAttribute("data-rest")) { event.preventDefault(); rest(false); ui.dots.focus({ preventScroll: true }); } else if (edge) { event.preventDefault(); closeEdges(false); } else if (stream) { event.preventDefault(); finish(); } });
-  root.addEventListener("close", () => { stay++; stopCamera(); if (edge) { edge.picture?.close(); edge = null; } ui.loupe.hidden = true; say(""); show(pages.length ? "pages" : "none"); host.work?.save(); if (!busy && !pages.length) scanner.end(); });
+  root.addEventListener("close", () => { stay++; stopCamera(); stopReading(); if (edge) { edge.picture?.close(); edge = null; } ui.loupe.hidden = true; say(""); show(pages.length ? "pages" : "none"); host.work?.save(); if (!busy && !pages.length) scanner.end(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && stream) { stopCamera(); home(); say("The camera stopped because the app was hidden.", "note"); } });
   const pictures = list => [...list ?? []].filter(({ type }) => type.startsWith("image/")), takes = () => root.open && !stream && !edge;
   root.addEventListener("paste", event => { const files = takes() ? pictures(event.clipboardData?.files) : []; if (files.length) { event.preventDefault(); void add(files); } });

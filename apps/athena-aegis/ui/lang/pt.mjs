@@ -8220,6 +8220,8 @@ export default {
   "Looking for the edges…": "Procurando as bordas…",
   "Writing the PDF…": "Escrevendo o PDF…",
   "Saved as a PDF.": "Salvo como PDF.",
+  "Saved as a PDF. Its words can be searched and copied.": "Salvo como PDF. Dá para buscar e copiar as palavras dele.",
+  "Save without waiting": "Salvar sem esperar",
   "I am not sure about the edges of some pages. Look at them and press Edges.": "Não tenho certeza das bordas de algumas páginas. Olhe-as e pressione Bordas.",
   "I am not sure about the edges of this page. Press Edges to set them.": "Não tenho certeza das bordas desta página. Pressione Bordas para ajustá-las.",
   "I see the page. Hold still and press the button.": "Estou vendo a página. Não se mexa e pressione o botão.",
