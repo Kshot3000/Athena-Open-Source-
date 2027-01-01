@@ -10,7 +10,7 @@
 import { aheadLabel, changeText, dayAhead, dayDetail, dayShort, daysAsked, degrees, direction, placeLabel, placeTime, priceText, skyFor, skyAlone, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
 import { AIR_SOURCE, airPicture } from "./air.mjs";
 import { bothWays, figure, inWords, moneyName, sharedWords } from "./money-abroad.mjs";
-import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
+import { lineChart, nowThing, skyMark, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
 
 export const RIBBON = 128;    // points of the line her stars follow
@@ -34,14 +34,14 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
   }
   if (kind === "air") {
     const look = airPicture(item, asked);
-    return { kind, tell, sky: null, title: placeLabel(data.place), note: `${look.title}${data.place.guess ? " · Guessed from your time zone" : ""}`, big: look.big, word: look.word, under: look.under, way: look.way,
+    return { kind, tell, sky: null, thing: asked.about === "pollen" ? "pollen" : "air", title: placeLabel(data.place), note: `${look.title}${data.place.guess ? " · Guessed from your time zone" : ""}`, big: look.big, word: look.word, under: look.under, way: look.way,
       facts: look.facts, source: from(AIR_SOURCE), line: look.line ?? { values: [] }, days: [] };
   }
   if (kind === "price") {
     const coin = item.kind === "coin", money = value => priceText({ ...item, price: value }), fact = (name, value) => value === null || value === undefined ? [] : [[name, money(value)]];
     const last = item.line.length - 1;
     return {
-      kind, tell, sky: null, title: item.name, note: item.type === "INDEX" || item.symbol === item.name ? "" : item.symbol, big: priceText(item),
+      kind, tell, sky: null, thing: coin ? "coin" : { up: "up", down: "down" }[item.change === null ? "" : direction(item.change)] ?? "markets", title: item.name, note: item.type === "INDEX" || item.symbol === item.name ? "" : item.symbol, big: priceText(item),
       under: item.change === null ? "" : `${changeText(item.change)} ${coin ? "in 24 hours" : "from the previous close"}`, way: item.change === null ? "" : direction(item.change),
       facts: [...fact(coin ? "24-hour high" : "High", item.high), ...fact(coin ? "24-hour low" : "Low", item.low), ...fact("Previous close", item.before || null)],
       source: `${from(item.source)}. Prices can be delayed. Not financial advice.`,
@@ -52,7 +52,7 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
   }
   if (kind === "fx") {
     return {
-      kind, pairs: true, sky: null, title: inWords(item.amount, item.from), note: "", big: figure(item.value, item.to), under: moneyName(item.to, item.value), way: "",
+      kind, pairs: true, sky: null, thing: "fx", title: inWords(item.amount, item.from), note: "", big: figure(item.value, item.to), under: moneyName(item.to, item.value), way: "",
       facts: [...bothWays(item), ["As of", stamp(item.time)]], source: `${from(item.source)}.${sharedWords(item) || " Banks and card companies usually give a little less."}`,
       line: { name: `1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}`, values: item.line, rest: item.line.length - 1, format: value => figure(value, item.other),
         label: i => i === item.line.length - 1 ? "Latest" : "Latest session", ends: [`1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}, latest session`, ""] },
@@ -82,7 +82,7 @@ export function createScene(box, sky, { close, more, talk }) {
     const head = make("header"), shut = button("×", close, "oly-round"), big = make("p", "scene-big", scene.big), under = make("p", "scene-under", scene.under);
     shut.setAttribute("aria-label", "Close this answer");
     head.append(make("h2", "", scene.title), make("small", "", scene.note), shut);
-    under.dataset.way = scene.way; big.toggleAttribute("data-word", !!scene.word); big.style.setProperty("--figures", scene.big.length);
+    under.dataset.way = scene.way; big.toggleAttribute("data-word", !!scene.word); big.style.setProperty("--figures", scene.big.length); big.toggleAttribute("data-long", scene.big.length > 8);
     const facts = make("dl", "scene-facts"); facts.toggleAttribute("data-pairs", !!scene.pairs);
     for (const [name, value] of scene.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
     // The big number says it; the full sentence is what she speaks. Asked when
@@ -90,7 +90,7 @@ export function createScene(box, sky, { close, more, talk }) {
     const top = make("div", "scene-top"), about = make("div");
     about.append(under, facts);
     top.append(big, about);
-    if (scene.sky) { const thing = skyMark(scene.sky.icon, scene.sky.day); thing.classList.add("scene-thing"); big.before(thing); }
+    if (scene.sky || scene.thing) { const thing = scene.sky ? skyMark(scene.sky.icon, scene.sky.day) : nowThing(scene.thing); thing.classList.add("scene-thing"); big.before(thing); }
     const parts = [head, make("p", scene.tell ? "scene-said" : "sr-only", words), top];
     heights = ribbonOf(scene.line.values); chart = null;
     if (heights) {

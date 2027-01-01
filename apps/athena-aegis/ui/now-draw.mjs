@@ -13,6 +13,16 @@ export function skyMark(icon, day = true) {
   return img;
 }
 
+/** NOW-3D-1: what a card is about, as a thing (release/abilities/pieces.py, `now_*`; the globe and the atom are signs of her tools). */
+const BALLS = { nfl: "football", ncaaf: "football", nba: "basketball", wnba: "basketball", ncaam: "basketball", mlb: "baseball", nhl: "puck", epl: "soccer", ucl: "soccer", laliga: "soccer", mls: "soccer" };
+const ABOUT = { top: "paper", politics: "temple", war: "shield", us: "map", world: "world", business: "case", technology: "chip", science: "atom", health: "heart", entertainment: "clap", markets: "bars", stocks: "bars", crypto: "coin", coin: "coin", fx: "coins", up: "up", down: "down", air: "breeze", pollen: "flower" };
+const SIGNED = new Set(["map", "world", "atom"]);
+export function nowThing(about) {
+  const img = document.createElement("img"), name = BALLS[about] ?? ABOUT[about] ?? "paper";
+  img.className = "now-thing"; img.alt = ""; img.draggable = false; img.src = `./assets/${SIGNED.has(name) ? "signs" : "now"}/${name}.webp`;
+  return img;
+}
+
 const light = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const apart = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const INK = "#04080f", PLAIN = "#3f6580";
