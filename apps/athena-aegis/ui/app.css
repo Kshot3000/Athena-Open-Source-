@@ -580,6 +580,8 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .md-table:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .md-table table{border-collapse:collapse;min-width:100%;font-size:13.5px;line-height:1.45}
 .md-table th,.md-table td{padding:7px 12px;border-bottom:1px solid #91e7fc1a;text-align:left;vertical-align:top;white-space:normal;word-break:normal;overflow-wrap:normal;min-width:5.5em}
+.md-table .md-pinned :is(th,td):first-child{position:sticky;left:0;z-index:1;max-width:38vw;overflow-wrap:break-word;background:#0a1834;box-shadow:1px 0 #91e7fc1a}
+.md-table .md-wordy{min-width:min(16em,58vw)}
 .md-table th{white-space:nowrap;color:var(--gold);font-weight:600;letter-spacing:.03em;border-bottom-color:#eec96f40;background:#eec96f0d}
 .md-table tbody tr:last-child td{border-bottom:0}
 .md-table tbody tr:nth-child(even) td{background:#91e7fc08}

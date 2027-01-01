@@ -110,6 +110,26 @@ test("rich: a link shows its words and keeps its address; anything but the web s
   for (const other of ["[x](javascript:alert(1))", "[x](file:///etc/passwd)", "[1] and (see)", "[a]"]) assert.ok(parseRich(other).every(p => p.type === "text"), other);
 });
 
+test("a table of many columns keeps its first one in sight, and sentences in it keep room", () => {
+  const code = readFileSync(new URL("../ui/markdown.mjs", import.meta.url), "utf8"), look = readFileSync(new URL("../ui/app.css", import.meta.url), "utf8"), home = readFileSync(new URL("../ui/olympus.css", import.meta.url), "utf8");
+  assert.match(code, /block\.head\.length > 3 && !wordy\[0\]/);
+  assert.match(look, /\.md-pinned :is\(th,td\):first-child\{position:sticky;left:0/);
+  // Opaque in every row, or what slides under it shows through.
+  assert.match(home, /\.md-pinned tr :is\(th,td\):first-child\{background:#[0-9a-f]{6}\}/);
+  assert.match(look, /\.md-wordy\{min-width:min\(16em,58vw\)\}/);
+});
+
+test("rich: an address written out is a link too, without what ends the sentence", () => {
+  const links = text => { const all = []; const walk = pieces => { for (const p of pieces) { if (p.type === "link") all.push(p.url); if (p.inside) walk(p.inside); } }; walk(parseRich(text)); return all; };
+  assert.deepEqual(parseRich("Read https://example.com/a_b_c, please."), [{ type: "text", text: "Read " },
+    { type: "link", url: "https://example.com/a_b_c", inside: [{ type: "text", text: "https://example.com/a_b_c" }] }, { type: "text", text: ", please." }]);
+  for (const [text, want] of [["(see https://en.wikipedia.org/wiki/Mercury_(planet))", "https://en.wikipedia.org/wiki/Mercury_(planet)"], ["(https://example.com)", "https://example.com"],
+    ["<https://example.com/x?a=1&b=2>", "https://example.com/x?a=1&b=2"], ["**https://example.com/x**", "https://example.com/x"], ["at http://example.com.", "http://example.com"], ["“https://example.com/x”", "https://example.com/x"]]) assert.deepEqual(links(text), [want], text);
+  // Once inside a link, and never in code or in something that is no address.
+  assert.deepEqual(links("[https://example.com/x](https://example.com/x)"), ["https://example.com/x"]);
+  for (const none of ["`https://example.com`", "https://", "https://localhost", "xhttps://example.com", "http and https: both"]) assert.deepEqual(links(none), [], none);
+});
+
 test("formulas and code are drawn by engines that come with the app, without HTML from the model", () => {
   const look = readFileSync(new URL("../ui/answer-type.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(look, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|https?:/);
