@@ -195,6 +195,10 @@
 #memory-empty::before{content:"";display:block;height:calc(150*var(--a-px));margin-bottom:var(--a-gap-3);background:url("./assets/shelves/memory-owl.webp") center/contain no-repeat}
 .memory-dialog:has(#memory-empty[hidden]) .memory-lead{display:flex;align-items:center;gap:var(--a-gap-3)}
 .memory-dialog:has(#memory-empty[hidden]) .memory-lead::before{content:"";flex:none;width:calc(48*var(--a-px));height:calc(66*var(--a-px));background:url("./assets/shelves/memory-owl.webp") center/contain no-repeat}
+/* TOLD-3D-1: what a note is about. toldThing in planned-things.mjs reads it. */
+.memory-dialog #memory-list li[data-thing]{position:relative;padding-inline-start:calc(68*var(--a-px))}
+#memory-list li[data-thing]::before{content:"";position:absolute;inset-inline-start:calc(16*var(--a-px));top:calc(10*var(--a-px));width:calc(38*var(--a-px));height:calc(38*var(--a-px));background:var(--thing) center/contain no-repeat}
+@media (max-width:600px){.memory-dialog #memory-list li[data-thing]{padding-inline:calc(56*var(--a-px)) var(--a-gap-2)}#memory-list li[data-thing]::before{inset-inline-start:calc(11*var(--a-px));width:calc(34*var(--a-px))}}
 .memory-dialog .memory-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .memory-dialog .memory-ideas button{display:grid;align-content:start;gap:var(--a-gap-1);padding:var(--a-gap-2) var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-panel)}
 .memory-ideas button::before{content:"";height:calc(64*var(--a-px));background:url("./assets/shelves/memory-name.webp") center/contain no-repeat}

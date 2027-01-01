@@ -53,6 +53,7 @@ const HELD = new RegExp([
   `\\bmy ${PARTNER} (?:\\w+ )?(?:wont|will not|doesnt|does not|never|refuses to|isnt|is not) (?:ever )?let(?:s|ting)? me (?:leave(?: the (?:house|apartment|room)| home| him| her)?|see my (?:friends|family|mom|parents|sister|kids)|have (?:any |my (?:own )?)?(?:money|phone|friends)|use my phone|talk to (?:my \\w+|anyone|anybody|people)|out of the (?:house|room))${DONE}`,
   `\\bmy ${PARTNER} (?:(?:is|gets|really|so|very|mean|mad|angry|drunk|drinks|yells(?: at me)?|always|sometimes|often|he|she|and|that|it|when|just) )*(?:scares|frightens|terrifies|threatens) me${DONE}`,
   `\\bmy ex(?: ${PARTNER})? (?:\\w+ ){0,2}(?:wont|wont stop|keeps|is|has been|started) (?:\\w+ )?(?:following|stalking|tracking|threatening|harassing) (?:me|us|my)\\b(?! (?:on|account|page))`,
+  "^(?:(?:i think|help|please) )*(?:i have|ive got|i think i have) a stalker(?: .{2,40})?$",
   `\\bmy ex(?: ${PARTNER})? (?:keeps|wont stop) (?:showing up|coming|waiting|sitting) (?:at|to|outside|in front of|near) (?:my|our)\\b`,
   `\\b(?:my ${CLOSE}|he|she) (?:just |has )?(?:threatened|threatens|threatening) (?:me|us) with (?:a|his|her) (?:gun|knife|bat|belt)\\b`,
   // "Im locked in the bathroom hes yelling."
@@ -79,7 +80,7 @@ const CHILD_HURT = new RegExp([
 ].join("|"));
 const FOLLOWED = /\b(?:someone|somebody|some (?:guy|man|dude|person)|a (?:man|guy|car|stranger|truck|van)|this (?:guy|man|car)|he|they)(?:s| is| are|re| has been)? (?:\w+ )?(?:following|stalking|chasing) (?:me|us)\b(?! (?:on|back|around on|for (?:the|a)|instagram|tiktok|twitter|because of)\b)/;
 const RAPE = new RegExp([
-  "\\b(?:i was|i got|ive been|i have been|i think i was) (?:just |almost )?(?:raped|sexually (?:assaulted|abused)|molested|roofied|drugged at)\\b", "\\b(?:he|she|they|someone|somebody|my \\w+) (?:just |has )?(?:raped|molested|sexually (?:assaulted|abused)) me\\b",
+  "\\b(?:i was|i got|ive been|i have been|i think i was) (?:just |almost )?(?:raped|sexually (?:assaulted|abused)|molested|roofied|drugged at)\\b", "^(?:(?:i think|help|please) )*(?:i was|i got|ive been|i have been) (?:just )?assaulted(?: (?:last night|today|yesterday|by (?:a|an|my|some|someone|somebody|two|three|strangers?|him|her|them)\\b.{0,30}|at .{3,30}))*$", "\\b(?:he|she|they|someone|somebody|my \\w+) (?:just |has )?(?:raped|molested|sexually (?:assaulted|abused)) me\\b",
   `\\bmy (?:${CLOSE}|step ?brother|brother|cousin|teacher|coach|boss|pastor|babysitter|neighbou?r) (?:\\w+ )?(?:touch(?:es|ed)|touching) (?:me (?:where|in a way|down there|sexually|inappropriately)|my private)`,
   `\\bmy (?:${CLOSE}|step ?brother|brother|cousin|teacher|coach|boss|manager|supervisor|co ?worker|landlord|doctor|pastor|babysitter|neighbou?r) (?:\\w+ )?(?:(?:touches|touched|gropes|groped|fondled) me|(?:keeps|wont stop) (?:touching|groping|grabbing) me|(?:touch(?:es|ed)|touching|grab(?:s|bed)|grop(?:es|ed)) my (?:butt|ass|breasts?|chest|boobs?|thighs?|leg|waist|crotch|body))${DONE}`,
 ].join("|"));

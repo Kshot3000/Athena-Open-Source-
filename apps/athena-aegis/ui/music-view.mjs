@@ -15,7 +15,7 @@ import { clockWords, takeUntil } from "./music-until.mjs";
 import { createViewPace } from "./pace.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
-const SCENE_KEY = "athena.music.scene.v1", HOW_KEY = "athena.music.how.v1", TURN = 28000, REST = 4200, FEW = 200;
+const SCENE_KEY = "athena.music.scene.v1", HOW_KEY = "athena.music.how.v1", TURN = 28000, REST = 4200, FEW = 200, GROWN = 24;
 // Its lines are one dot wide. Drawn finer than this they lose their light on a large screen.
 const FINEST = 1600;
 const GLYPHS = { play: "M8 5.2v13.6L19 12z", pause: "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", next: "M6 5.4v13.2L15.4 12zM16 5h2.4v14H16z", back: "M18 5.4v13.2L8.6 12zM5.6 5H8v14H5.6z", stop: "M6.5 6.5h11v11h-11z",
@@ -39,11 +39,12 @@ export function createMusic(root, host) {
   try { const how = JSON.parse(deviceStorage().getItem(HOW_KEY)) ?? {}; if (Number.isFinite(how.volume)) player.setVolume(how.volume); player.mixed = how.mixed === true; } catch { /* As it comes. */ }
   const remember = () => { try { deviceStorage().setItem(HOW_KEY, JSON.stringify({ volume: player.volume, mixed: player.mixed })); } catch { /* It lasts until the app closes. */ } };
   const keep = id => { try { if (id) deviceStorage().setItem(SCENE_KEY, id); else deviceStorage().removeItem(SCENE_KEY); } catch { /* The same. */ } };
-  const picture = song => song?.cover ?? `./assets/music/${song?.scene ?? "halo"}.webp`;
-  function cover(node, song) { const url = song && (song.cover || song.scene) ? picture(song) : ""; if (node.dataset.url === url) return; node.dataset.url = url; node.style.backgroundImage = url ? `url("${url}")` : ""; node.replaceChildren(...url ? [] : [glyph("note")]); }
+  // A song shows its own cover. A mood of hers has a painted one, any other piece a thing on blue enamel, and a song without a cover is a record.
+  const picture = song => song?.cover ?? `./assets/${song?.art ?? "play/vinyl"}.webp`;
+  function cover(node, song) { const url = song ? picture(song) : ""; if (node.dataset.url === url) return; node.dataset.url = url; const thing = Boolean(url) && !song.cover && !song.art?.includes("cover-"); node.toggleAttribute("data-thing", thing); node.style.backgroundImage = !url ? "" : thing ? `url("${url}"),var(--enamel)` : `url("${url}")`; }
 
   // What there is to choose from.
-  ui.moods.append(...PIECES.filter(p => p.own).map(piece => { const node = button("", () => piecePlay(piece.id)); node.className = "music-mood"; node.dataset.piece = piece.id; node.style.backgroundImage = `url("./assets/music/${piece.scene}.webp")`; node.append(make("strong", "", piece.name), make("span", "", piece.line)); return node; }));
+  ui.moods.append(...PIECES.filter(p => p.own).map(piece => { const node = button("", () => piecePlay(piece.id)); node.className = "music-mood"; node.dataset.piece = piece.id; node.style.backgroundImage = `url("${picture(piece)}")`; node.append(make("strong", "", piece.name), make("span", "", piece.line)); return node; }));
   ui.known.append(...PIECES.filter(p => !p.own).map((piece, i, all) => row(songOfPiece(piece), () => start(() => player.setSongs(all.map(songOfPiece), i)), piece.line)));
   ui.sounds.append(...SOUNDS.map((sound, i, all) => row(songOfPiece(sound), () => start(() => player.setSongs(all.map(songOfPiece), i)), sound.line)));
   ui.ends.append(...[[15, "15 minutes"], [30, "30 minutes"], [45, "45 minutes"], [60, "1 hour"], [120, "2 hours"], [480, "8 hours"]].map(([minutes, words]) => button(words, () => { player.stopAt(Date.now() + minutes * 60000); panel(""); })));
@@ -55,7 +56,7 @@ export function createMusic(root, host) {
     const { song } = node, [name, by] = node.querySelector(".music-words").children; name.textContent = song.name; by.textContent = song.piece && pieceById(song.piece).sound ? node.line : node.line ? `${song.by} · ${node.line}` : [song.by, song.album].filter(Boolean).join(" · ") || song.where || (song.away ? "Not on this PC yet" : ""); if (!song.piece) node.translate = false;
     cover(node.querySelector(".music-cover"), song); current(node, player.song === song || Boolean(song.piece) && player.song?.piece === song.piece);
   }
-  ui.note.append(glyph("note")); ui.scenes.append(...SCENES.map(s => { const node = button("", () => { auto = false; keep(s.id); use(s); }); node.dataset.scene = s.id; node.style.backgroundImage = `url("./assets/music/${s.id}.webp")`; node.append(make("span", "", s.name)); return node; }));
+  ui.scenes.append(...SCENES.map(s => { const node = button("", () => { auto = false; keep(s.id); use(s); }); node.dataset.scene = s.id; node.style.backgroundImage = `url("./assets/music/${s.id}.webp")`; node.append(make("span", "", s.name)); return node; }));
   const seen = new IntersectionObserver(rows => { for (const { isIntersecting, target } of rows) if (isIntersecting) { seen.unobserve(target); songs.look(target.song); } }, { rootMargin: "200px" });
   function mine() {
     const all = songs.all, asked = ui.find.value.trim(), list = asked ? findSongs(all, asked).length ? findSongs(all, asked) : all.filter(s => `${s.name} ${s.by} ${s.where ?? ""}`.toLowerCase().includes(asked.toLowerCase())) : all;
@@ -85,7 +86,9 @@ export function createMusic(root, host) {
     frame = requestAnimationFrame(loop);
     if (!engine || !onStage() || !pace.due(now)) return; const moving = host.motion() && player.playing && !player.held;
     if (moving && auto && now - turned > TURN) use(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length]);
-    if (moving || !drawn) { engine.render(); drawn = true; }
+    if (moving) { engine.render(); drawn = true; }
+    // A picture that holds still is shown grown, not as its first thin line.
+    else if (!drawn) { for (let i = 0; i < GROWN; i++) engine.render({ elapsedTime: 1 / 30 }); drawn = true; }
   }
   /** Runs while there is a song, also when the view is closed: lower for her voice, silent while the owner speaks, and the coming piece made in time. */
   function tick() { if (player.fade()) return; player.hold(Boolean(host.hearing?.())); player.prepare(); if (root.open && Math.floor(player.time) !== shown) renderTime(); }

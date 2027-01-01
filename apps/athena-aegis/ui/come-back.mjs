@@ -36,7 +36,11 @@ function amountIn({ ask, answer }) {
  * @param {{ask: string, answer: string, source?: string}[]} trail the exchanges of this chat, oldest first
  * @param {{alarms?: {due: string|Date}[]}} held the alarms that are set
  */
-export function comeBack(text, trail, { alarms = [] } = {}) {
+export function comeBack(text, trail, { alarms = [], reminders = [] } = {}) {
+  // "Did I call the vet", and the reminder for it is still to come: that says when.
+  const did = /^did i (?:already |remember to )?([a-z]{3,12} .{3,40}?)(?: yet| already)?$/i.exec(bare(text)); if (did && reminders.filter(each => bare(each.text).toLowerCase().replace(/\b(?:the|my|a) /g, "") === did[1].toLowerCase().replace(/\b(?:the|my|a) /g, "")).length === 1) return { say: `when do i need to ${did[1]}` };
+  // "Move the stain one to Saturday", with one reminder that speaks of stain.
+  const other = /^(?:please )?(?:move|push|change|cancel|delete|switch) the ([a-z][a-z ]{2,24}?) one(?: (?:to|until|back|at|for) .{1,30})?$/i.exec(bare(text)); if (other && !/^(?:first|second|third|last|next|other|same|new|old|[\d: ]+(?:am|pm)?)$/i.test(other[1]) && reminders.filter(each => new RegExp(`\\b${other[1]}`, "i").test(each.text)).length === 1) return { say: bare(text).replace(/ one(?= |$)/i, " reminder") };
   const said = bare(text).replace(/^(?:(?:ok|okay|so|oh|thanks|great|and now|now)[, ]+)+(?=\S)/i, ""), last = trail.at(-1); if (!said || !last || said.length > 110) return null;
   // As far back as the app itself answered.
   let from = trail.length; while (from > 0 && trail[from - 1].source && trail.length - from < 6) from--;
