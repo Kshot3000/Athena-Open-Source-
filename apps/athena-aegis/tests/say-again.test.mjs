@@ -20,7 +20,7 @@ test("the line beside it names how long, and for what the other one is", () => {
   assert.match(more, /It was for: "how would I ask him"\./);
   for (const [messages, said] of [[talk("hi", "Hello.", "shorter"), "shorter"], [talk("shorter"), "shorter"], [talk("how would I ask him", TEXT, "ok thanks"), "ok thanks"]]) assert.equal(withAgain(messages, said), messages);
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(app, /plan\.messages=withAgain\(plan\.messages,question\);/); assert.match(app, /thinkingFor\(talks\|\|reworks&&platform!=="android"/);
+  assert.match(app, /plan\.messages=withAgain\(plan\.messages,question\);/); assert.match(app, /reworks=platform!=="android"&&plan\.messages!==asTold;[\s\S]*thinkingFor\(talks\|\|reworks,/);
 });
 test("being fired belongs to the interview they talk about, and to the rent only when they say so", () => {
   const sent = (...lines) => withFirstHelp(talk(...lines), lines.at(-1), "en-US").at(-1).content;
