@@ -974,6 +974,8 @@ export function createOlympus(root, host) {
     for (const each of dialogs) if (each.open) { covers = each; break; }
     return covers;
   };
+  // The orb itself fills the middle of its place; the glow around it is nothing behind a darkened screen.
+  const hides = one => { const all = one.getBoundingClientRect(), orb = core_.getBoundingClientRect(), x = orb.width / 5, y = orb.height / 5; return orb.top + y >= all.top && orb.bottom - y <= all.bottom && orb.left + x >= all.left && orb.right - x <= all.right; };
   const again = () => { nap = 0; frame = requestAnimationFrame(step); };
   /** The next step comes in `ms`; a short wait is no rest. */
   const rest = ms => { if (ms > 20) { frame = -1; nap = setTimeout(again, ms); } else again(); };
@@ -994,7 +996,8 @@ export function createOlympus(root, host) {
     // A full-screen view needs the graphics chip; this screen waits under it.
     const under = Boolean(covered?.matches(".pulse,.world"));
     if (under !== (root.dataset.covered === "true")) root.dataset.covered = String(under);
-    if (under) { rest(COVERED); return; }
+    // On a phone her orb is all that moves, and most windows hide it whole.
+    if (under || simple && covered && covered.dataset.scene !== "on" && !flying() && hides(covered)) { floated = last = now; rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures
     // of a busy PC it flew into a chat in jerks (seen on the PC, 2026-12-23).
     if (!pace.due(now, fps, busy)) { if (flying()) { float(now); place(); } else floated = now; again(); return; }

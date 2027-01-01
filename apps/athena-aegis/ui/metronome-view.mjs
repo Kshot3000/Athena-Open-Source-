@@ -15,9 +15,9 @@ const AHEAD = .2, AHEAD_HIDDEN = 2.5, LOOK = 40, REACH = 33 * Math.PI / 180, CLI
  * @param host.behind() whether the beat goes on while the window is away
  */
 export function createMetronomeView(root, host) {
-  const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-met]")].map(node => [node.dataset.met, node])), c = ui.canvas.getContext("2d"), pace = createViewPace(), taps = createTaps();
+  const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-met]")].map(node => [node.dataset.met, node])), c = ui.canvas.getContext("2d"), pace = createViewPace(undefined, { watched: true }), taps = createTaps();
   const plan = { bpm: 100, accents: accentsFor(4), parts: 1, climb: null }, beat = createBeat(plan, () => show());
-  let sound = SOUNDS[0].id, goal = 140, speaker = null, buffers = new Map(), running = false, turn = 0, timer = 0, frame = 0, last = 0, lock = null, queue = [], now = null, nodes = new Set(), angle = 0, flash = 0, told = "";
+  let sound = SOUNDS[0].id, goal = 140, speaker = null, buffers = new Map(), running = false, turn = 0, timer = 0, last = 0, lock = null, queue = [], now = null, nodes = new Set(), angle = 0, flash = 0, told = "";
   const button = (words, act) => { const node = document.createElement("button"); node.type = "button"; node.textContent = words; node.addEventListener("click", act); return node; };
 
   // ---- what is shown ----
@@ -127,7 +127,7 @@ export function createMetronomeView(root, host) {
     c.restore();
     const cap = Math.max(4, r * .026), shine = c.createRadialGradient(x - cap * .4, y - cap * .4, 0, x, y, cap); shine.addColorStop(0, "#fff3c7"); shine.addColorStop(.5, "#e2aa55"); shine.addColorStop(1, "#80501d"); c.fillStyle = shine; c.beginPath(); c.arc(x, y, cap, 0, 7); c.fill();
   }
-  function loop() { if (!root.open) return; frame = window.requestAnimationFrame(loop); const time = window.performance.now(); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone); }
+  function loop() { if (!root.open) return; pace.next(loop); const time = window.performance.now(); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone); }
 
   /** What was said, with the beat going on under it. */
   function change(wish) {
@@ -139,7 +139,7 @@ export function createMetronomeView(root, host) {
   /** @param wish from parseMetronomeRequest: it begins at once, unless somebody only wants to look. */
   function open(wish = null) {
     stop(); if (wish && !wish.look) { plan.parts = 1; climbTo(null); setBeats(wish.beats ?? 4); change(wish); }
-    if (!root.open) { root.showModal(); root.scrollTop = 0; ui.go.focus({ preventScroll: true }); } window.cancelAnimationFrame(frame); last = window.performance.now(); frame = window.requestAnimationFrame(loop);
+    if (!root.open) { root.showModal(); root.scrollTop = 0; ui.go.focus({ preventScroll: true }); } pace.stop(); last = window.performance.now(); pace.next(loop);
     if (wish && !wish.look) { const said = told; void start(); if (said) { told = said; show(); } }
   }
   /** Words spoken while the page is open. @returns whether they were for the metronome */
@@ -177,7 +177,7 @@ export function createMetronomeView(root, host) {
     else if (event.target !== ui.slide && (event.key === "ArrowUp" || event.key === "ArrowDown")) { event.preventDefault(); setSpeed(plan.bpm + (event.key === "ArrowUp" ? 1 : -1)); }
   });
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { window.cancelAnimationFrame(frame); stop(); taps.clear(); void speaker?.close().catch(() => {}); speaker = volume = null; buffers = new Map(); });
+  root.addEventListener("close", () => { pace.stop(); stop(); taps.clear(); void speaker?.close().catch(() => {}); speaker = volume = null; buffers = new Map(); });
   document.addEventListener("visibilitychange", () => { if (!running) return; if (document.hidden && !host.behind()) stop(); else feed(); });
   show();
   return Object.freeze({ open, hear, asked, takesStop: text => running && hearMetronome(text)?.do === "stop", get isOpen() { return root.open; }, get running() { return running; }, get bpm() { return plan.bpm; } });

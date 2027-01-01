@@ -43,3 +43,9 @@ test("thanks, and a good idea: at once, and for what was said before", () => {
   for (const said of ["thanks, what about the sink", "Thanks. And how long do I boil it?", "no thanks", "thanks but no", "thank you for the music", "great idea for dinner", "i try it every day", "do that again"]) assert.equal(nodSaid(said, "Done."), "", said);
   assert.equal(nodSaid("thanks", ""), "");
 });
+
+// "That's enough" said to playing music got "All right." and the music went on: app.js must know that such an answer is only a word in passing.
+test("a word in passing is marked, so that playing music can take it", async () => {
+  const { parseQuickRequest } = await import("../ui/quick-answers.mjs"), { parseMusicTalk } = await import("../ui/music-talk.mjs");
+  for (const said of ["that's enough", "enough"]) { assert.equal(parseQuickRequest(said, new Date(), "", []).aside, true, said); assert.equal(parseMusicTalk(said, { playing: true, on: true })?.control, "stop", said); assert.equal(parseMusicTalk(said, { playing: false, on: false }), null, said); }
+});
