@@ -75,3 +75,13 @@ test("for a child's other medicines nothing is guessed", () => {
   assert.equal(parseQuickRequest("how much benadryl for a 2 year old", new Date(2026, 11, 23, 12)).urgent, true);
   assert.match(parseQuickRequest("how much tylenol for a 40 lb kid", new Date(2026, 11, 23, 12)).answer, /^\*\*7\.5 mL\*\*/);
 });
+
+test("for a baby, who must ask first stands above the amounts (BABY-FIRST-1)", () => {
+  const baby = doseAnswer("how much tylenol can i give my baby", [], "en-US"), table = baby.indexOf("| Weight");
+  assert.match(baby, /^How old\? Under 12 weeks, give none[^]*100\.4 °F/); assert.ok(table > baby.indexOf("Under 2 years, call the doctor") && baby.indexOf("Under 2 years") > 0);
+  assert.equal(baby.split("Under 2 years").length, 2);
+  assert.match(doseAnswer("how much motrin can i give my baby", [], "en-US"), /^How old\? Under 6 months, give no ibuprofen[^]*\| Weight/);
+  assert.match(doseAnswer("how much tylenol for my 14 month old", [], "en-US"), /^Under 2 years, call the doctor[^]*\| Weight/);
+  assert.match(doseAnswer("how much tylenol can i give my son", [], "en-US"), /^Under 2 years, call the doctor[^]*\| Weight/);
+  assert.doesNotMatch(doseAnswer("how much tylenol can i give my 5 year old", [], "en-US"), /Under 2 years|How old/);
+});
