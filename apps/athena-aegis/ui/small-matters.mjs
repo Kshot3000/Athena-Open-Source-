@@ -40,11 +40,22 @@ function toilet(said, lines) {
 }
 
 const TOAST = /\b(?:toast|speech)\b.{0,16}\b(?:at|for) (?:my )?(\w+?)s? (?:\w+ )?wedding\b/, NERVES = /^(?:(?:but|and|so|ugh) )*(?:i|im|i am) (?:(?:really|so|kind of|super|very|just|always) )*(?:(?:hate|cant do|(?:scared|afraid|terrified) of|(?:bad|not good|terrible) at|nervous about) (?:public speaking|speaking(?: in public| in front of .{3,20})?|talking in front of .{3,20}|speeches|giving speeches|it|this|that)|nervous|scared|terrified)$/;
-function toast(said, lines) {
+// "his name is Mike and he's marrying Sarah", "Mike and Sarah", spoken or typed: the two names, or null.
+function namesIn(raw) {
+  const line = String(raw ?? "").replace(/[’‘]/g, "'").trim().replace(/[.!]+$/, ""), NAME = "([A-Za-z][a-z'-]{1,15})";
+  const hit = new RegExp(`^(?:(?:so|ok|okay|well|yes)[, ]+)?(?:(?:his|her|their|my \\w+'?s?) names? (?:is|are) |(?:he|she|it|they)(?:'s| is|'re| are)(?: called)? |names? )?${NAME}(?: and| is|,)?(?: (?:he|she|they)(?:'s| is|'re| are))? ?(?:marrying |getting married to |and (?:his|her) (?:wife|husband|bride|fianc\\w+|girlfriend|boyfriend)(?:'s name)?(?: is)? |and )?${NAME}$`, "i").exec(line);
+  const common = /^(?:is|and|he|she|they|his|her|my|the|a|so|nervous|scared|happy|great|good|nice|funny|kind|him|them|you|me|it|very|really|best|love|speech|toast|wedding|marrying|getting|called)$/i;
+  return hit && !common.test(hit[1]) && !common.test(hit[2]) ? hit.slice(1).map(n => n[0].toUpperCase() + n.slice(1)) : null;
+}
+function toast(said, lines, raw) {
   const at = lines.findLast(line => TOAST.test(line) && !/\b(?:best man|maid of honor)\b/.test(line)); if (!at) return null;
   const who = TOAST.exec(at)[1], [o, s] = /^(?:sister|daughter|mom|mother|cousin|niece|friend)$/.test(who) ? ["her", "she"] : ["him", "he"], o2 = /^(?:cousin|friend)$/.test(who) ? "them" : o, s2 = /^(?:cousin|friend)$/.test(who) ? "they" : s;
   if (said === at && !/\b(?:write|draft)\b/.test(said)) return `How nice that they asked you. And it's shorter than you think: two minutes, one story, one wish, glass up.\n\nThree questions, and then I'll write it with you:\n1. What's a small story with ${o2}, one only you can tell?\n2. What changed in ${o2} since ${s2} met the other one?\n3. What do you wish the two of them?\n\nJust write how it comes, half sentences are fine.`;
-  if (NERVES.test(said) && !before(lines, NERVES)) return `Most people do. The good news: nobody at a wedding wants a good speaker, they want somebody who loves ${o2}. A shaking voice does no harm there, it mostly makes people cry in the right place.\n\n- **Two minutes,** not more. That's ten sentences.\n- **Read it from a card,** in big letters. Nobody minds.\n- **Say the first sentence by heart,** then the rest comes.\n- **Look at ${o2},** not at the room.\n- Read it aloud three times at home, and have only one glass before it.\n\nNow the story: what's a moment with ${o2} that only you know?`;
+  if (NERVES.test(said) && !before(lines, NERVES)) return `Most people ${/\b(?:hate|cant)\b/.test(said) ? "do" : "are"}. The good news: nobody at a wedding wants a good speaker, they want somebody who loves ${o2}. A shaking voice does no harm there, it mostly makes people cry in the right place.\n\n- **Two minutes,** not more. That's ten sentences.\n- **Read it from a card,** in big letters. Nobody minds.\n- **Say the first sentence by heart,** then the rest comes.\n- **Look at ${o2},** not at the room.\n- Read it aloud three times at home, and have only one glass before it.\n\nNow the story: what's a moment with ${o2} that only you know?`;
+  // TOAST-ON-1: "how long should it be" and the two names went to her model, which made up the story between them.
+  if (whole("how (?:long|many minutes)(?: .{1,40})?", "(?:is )?(?:two|three|five|ten|\\d{1,2}) minutes(?: (?:ok|okay|enough|too (?:long|short)|good))*").test(said)) return `${/\b(?:ten|1\d|[6-9]) minutes\b/.test(said) ? "That's too long, even for a good one. " : ""}Two to three minutes, and never more than five. Nobody has ever complained that a toast was too short.\n\nThat's about a page in big letters: who you are, one story, one line about the two of them, glass up. Read it aloud once with a clock, because standing there everybody gets faster or cries.\n\nDo you have the story yet? One moment with ${o2} is all I need.`;
+  const two = /\b(?:name is|names?|called|marrying|married to|and)\b/.test(said) && namesIn(raw);
+  if (two?.length === 2) return `${two[0]} and ${two[1]}, that sounds good together already. Now only one thing is missing, and I can't make that up: **one moment with ${o2}** that only you know. Something small: what you two got into trouble for, what ${s2} did when you needed ${o2}, what ${s2} always ${s2 === "they" ? "say" : "says"}.\n\nOne sentence is enough, as it comes. Then I'll write the whole thing, two minutes, with ${two[0]} and ${two[1]} in it.`;
   if (whole("can you help(?: me)?(?: with (?:it|that|the (?:toast|speech)))?", "(?:can you )?(?:help me )?write (?:it|one)(?: for me| with me)?", "where do i (?:start|begin)").test(said)) return `Of course. Give me one thing first, and it's the most important one: **a small moment with ${o2}** that only you know. The time ${s2} got you out of trouble, the thing ${s2} always ${s2 === "they" ? "say" : "says"}, what you two laughed about until it hurt.\n\nThen the other one's name, and since when they're together. Half sentences are fine, I'll make two minutes out of it.`;
   return null;
 }
@@ -122,6 +133,6 @@ export function signHidden(text, earlier = []) {
 export function smallMatters(text, earlier = []) {
   const said = plain(text); if (!said || said.length > 110) return null;
   const lines = [...earlier.slice(-5).map(plain), said];
-  for (const talk of [tires, toilet, toast, steals, visit, bloated, tattoo, reads, readsNext, parallel, flapper]) { const answer = talk(said, lines); if (answer) return answer; }
+  for (const talk of [tires, toilet, toast, steals, visit, bloated, tattoo, reads, readsNext, parallel, flapper]) { const answer = talk(said, lines, text); if (answer) return answer; }
   return null;
 }

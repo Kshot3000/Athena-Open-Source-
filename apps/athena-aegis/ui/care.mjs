@@ -127,6 +127,16 @@ const DOWN = /^(?:ok(?:ay)?|yes|yeah|yep|yup|done|i did|did it|alright|all right
 const SHOOK = /\bi (?:(?:just|think i|may have|might have|accidentally|kind of|kinda) )*(?:shook|shaken|threw|dropped)\b.{0,12}\b(?:him|her|them|it|the baby|my (?:son|daughter|baby|child|kid))\b(?! (?:off|at)\b)/;
 const NOT_DOWN = /\b(?:but|still|cant|cannot|can not|wont|shak\w*|shook|hit|hurt\w*|dropp\w*|threw|not breathing|blue|limp|help|kill\w*|die|dead)\b/;
 
+// WORN-ON-1: "I want to shake her", "I'm losing it", said after "my baby won't stop crying". In one sentence it was understood; in two lines
+// it went to her model, or was taken for despair about life.
+const CRIES = /\b(?:baby|newborn|infant|(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten) (?:months?|weeks?)[ -]old)\b.{0,60}\b(?:cry\w*|cries|scream\w*|colic\w*|wont (?:stop|sleep|settle|calm down)|up all night)\b|\b(?:crying|screaming|colic\w*)\b.{0,40}\b(?:baby|newborn|infant)\b/;
+const HER = "(?:her|him|it|them|the baby|my (?:son|daughter|baby))";
+const AT_THE_END = new RegExp([
+  `\\bi(?:m| am)? (?:\\w+ ){0,5}(?:want|wanna|gonna|going to|about to|feel like|feeling like|afraid|scared|worried|might|could|almost|nearly|just) (?:\\w+ ){0,4}(?:hurt\\w*|shak(?:e|ing)|shook|hit|hitting|throw|throwing|threw|smack\\w*|slap\\w*|smother\\w*|strangle|squeeze|drop) ${HER}\\b`,
+  `\\bi (?:really |just |kind of |think i |almost )*hate ${HER}\\b`,
+  "\\bi(?:m| am)? (?:\\w+ ){0,3}(?:losing it|going (?:crazy|insane)|los(?:e|ing) (?:it|my mind|control|my temper)|snap|at (?:my|the) (?:limit|breaking point|wits end|end of my (?:rope|strength))|(?:cant|cannot|can not) (?:take|do|handle|stand) (?:it|this|the (?:crying|screaming))(?: any ?more)?)\\b",
+].join("|"));
+const SHOOK_NOW = new RegExp(`\\bi (?:(?:just|think i|may have|might have|accidentally|kind of|kinda) )*(?:shook|shaken|threw|dropped|hit|slapped) ${HER}\\b(?! (?:off|at)\\b)`);
 /** What kind of help this needs first, or "" when it is an ordinary message.
  *  `before`: the chat so far, which says what a short answer is about. */
 // GRIEF-1: "he can't talk right", after "my dad had a stroke last week", is how he is now. The answer in grief.mjs still begins with the number.
@@ -143,6 +153,11 @@ function needed(content, before) {
   const text = plain(content);
   if (/\bod['’]?(?:d|ing)\b/i.test(String(content ?? "")) && /['’]/.test(String(content)) && /\b(?:friend|brother|sister|son|daughter|husband|wife|he|she|they|someone|roommate|cousin|kid|mom|dad)\b/.test(text) && text.length < 300) return "urgent";
   if (!text || text.length > 600) return "";
+  if (text.length < 160 && before.length && before.slice(-10).some(m => m.role === "user" && CRIES.test(plain(m.shown ?? m.content ?? ""))) && !/\b(?:how do i (?:not|avoid)|toy|rattle|bottle|blanket|die|dead|kill\w*|suicid\w*|myself|end it|my life)\b/.test(text)) {
+    if (SHOOK_NOW.test(text) && !/\b(?:didnt|did not|never|almost|nearly)\b/.test(text)) return "urgent";
+    // The same answer twice in a row helps nobody: then her model goes on, with the hint.
+    if (AT_THE_END.test(text) && !before.slice(-3).some(m => m.care === "worn")) return "worn";
+  }
   if (NOW.test(text) && ["self", "pills", "now", "low", "means"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   // After that answer, "i think i shook her too hard" is for a doctor at once, not for a talk.
   if (SHOOK.test(text) && !/\b(?:didnt|did not|never|almost|nearly)\b/.test(text) && ["worn", "rest"].includes(before.slice(-5).findLast(m => m.care)?.care)) return "urgent";
