@@ -233,6 +233,20 @@ and "remind me to, uh, call Bob" are read by her tools from the order on
 Something is taken off only where an order or a question follows. "Is it okay
 to give my cat milk" asks whether it is okay, so it stays whole.
 
+### Heard a little wrong (MISHEARD-1)
+
+245 everyday sentences were said aloud in ten voices, with the noise of a room,
+and heard by the Whisper she uses. What it bends again and again is put right
+before a tool reads it (`ui/misheard.mjs`): "city timer for 10 minutes" is "set
+a timer", "lit $126 four ways" is "split", "how many tablespoons and a quarter
+cup" is "in a quarter cup", "I spent 6380" is $63.80. Hesitating goes too: "the,
+uh, list", "for, like, five minutes", "what's on my, um, on my calendar". The
+chat shows what she took it for. Only what was heard goes through here, never
+what was typed, and a sentence that makes sense stays as it is: of 27,895
+ordinary sentences 15 are changed. When Whisper writes one word over and over,
+nothing is sent and she asks for it once more. English only. The recordings were
+made by a voice program, so real people in real rooms are still to be tested.
+
 "Read this to me:" and "say this out loud:", followed by the words, are read as
 they stand, without an answer from her model.
 

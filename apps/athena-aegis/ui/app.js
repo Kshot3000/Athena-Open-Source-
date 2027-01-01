@@ -115,6 +115,7 @@ import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
 import { asTyped, wellSpelled } from "./typing.mjs";
 import { plainOrder } from "./run-up.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
+import { onlyEcho, putHeard } from "./misheard.mjs";
 import { parseAppRequest, parsePageRequest, videoSearch } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { SKY_PLACE_KEY, keptSkyPlace, parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
@@ -2245,11 +2246,14 @@ function syncEar(){
 // (prompt + sendMessage) only when the screen passes it; a flagged
 // final blocks the session and is never submitted or echoed back.
 function receiveVoiceTranscript(text,isFinal){
-  if(language==="en")text=withoutFillers(text);
+  const echo=isFinal&&onlyEcho(text);
+  // MISHEARD-1: "lit $126 four ways" is "split". What was typed never comes through here.
+  if(language==="en")text=echo?"":isFinal?putHeard(withoutFillers(text)):withoutFillers(text);else if(echo)text="";
   const plan=voiceInTranscript({text,final:isFinal,findings:screenInput(text)});
   if(plan.action==="preview"){info(`Listening… ${plan.text}`);return plan;}
   if(plan.action==="discard"){
     if(state.voiceIn==="transcribing")state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
+    if(echo)info("That came through as one word over and over. Please say it once more.");
     renderVoiceIn();
     return plan;
   }

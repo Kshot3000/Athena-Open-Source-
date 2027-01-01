@@ -274,11 +274,17 @@ function hoursToo(a, b, amount, out) {
   const small = b.one === "hour" ? [60, "minute"] : [24, "hour"], all = Math.round(out * small[0]), big = Math.floor(all / small[0]), rest = all % small[0]; if (!rest || Math.abs(all - out * small[0]) > .01) return "";
   return `, that is ${big} ${b.one}${big === 1 ? "" : "s"} ${rest} ${small[1]}${rest === 1 ? "" : "s"}`;
 }
+/** "Two and a half cups", "a cup and a half", "half a mile", "a gallon", "minus five": the amounts people say, as figures. */
+const amounts = asked => inFigures(asked).replace(/(?<= (?:in|per|are|is) |^(?:convert |what(?:'s| is) )?)(?:an? |one |1 )([a-z]+) and a half\b/, "1.5 $1").replace(/\bhalf (?:an? |of an? )?(?=[a-z])/, "0.5 ").replace(/\b(?:an? |one )?quarter (?:of an? |an? )?(?=[a-z])/, "0.25 ").replace(/\b(?:minus|negative) (?=\d)/, "-").replace(/^(convert |what(?:'s| is) |how much is )?an? (?=[a-z]+ (?:in|to|into) )/, (all, lead = "") => `${lead}1 `);
+const unitTurn = asked => readTurn(asked) ?? readTurn(amounts(asked));
 /** { answer }, and for all but temperatures also what was turned into what. */
-function unitTurn(asked) {
+function readTurn(asked) {
   const ask = asked.replace(/(?<=\b|\d)(mm|cm|km|m|ft|in|yd|mi)(?:²|2\b)/gi, "sq $1").replace(/\bsq\. ?/gi, "sq ");
   const many = /^(?:how many |(?=(?:square|sq) ))([a-z/ ]{1,18}?) (?:(?:are |is )?(?:there )?(?:in|per)|is|are|equals?|makes?) (?:(an?|one|half an?|\d[\d,]*(?:\.\d+)?) ?)?([a-z/ ]{1,18}?)$/i.exec(ask);
   const turn = new RegExp(`^(?:convert |what(?:'s| is| are) |how (?:much|fast|big|far|long|heavy|large) (?:is|are) )?${NUMBER} ?(?:°|degrees? )?([a-z/ ]{1,18}?) (?:to|in|into) (?:°|degrees? )?([a-z/ ]{1,18})$`, "i").exec(ask);
+  // "What's 72 degrees in celsius": there are only two scales, so the other one is meant.
+  const bare = /^(?:convert |turn |change |what(?:'s| is| are) |how (?:much|hot|cold|warm) is )?(-?\d{1,4}(?:\.\d+)?) ?(?:(?:°|degrees?) ?(?:to|in|into) (?:°|degrees? )?(f|c)|(?:°|degrees? )?(?:to|in|into) (?:°|degrees? )?(fahrenheit|celsius|centigrade))$/i.exec(ask);
+  if (bare) { const given = Number(bare[1]), cold = /^c/i.test(bare[2] ?? bare[3]); return { answer: `${given}°${cold ? "F" : "C"} is ${Number((cold ? (given - 32) * 5 / 9 : given * 9 / 5 + 32).toFixed(1))}°${cold ? "C" : "F"}.` }; }
   if (!many && !turn) return null;
   const amount = turn ? number(turn[1]) : /^half/i.test(many[2] ?? "") ? .5 : /^\d/.test(many[2] ?? "") ? number(many[2]) : 1, from = turn ? turn[2] : many[3], to = turn ? turn[3] : many[1];
   const [hot, cold] = [TEMPERATURE.exec(from), TEMPERATURE.exec(to)];

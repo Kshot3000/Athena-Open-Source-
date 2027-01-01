@@ -107,7 +107,7 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
   // CAL-CANT-1: "I can't make my 3pm" asks for another time, or for it to go.
   const cant = CANT.exec(flat(content).replace(/[?.!\s]+$/, ""));
   if (cant) { const moved = parseChangeAsk(`reschedule ${cant[1]}`, now, events, just); return moved?.do === "ask" ? { ...moved, cant: true } : null; }
-  const whole = glue(flat(content)), { ask, bare } = hourFirst(whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, "")); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
+  const whole = glue(flat(content).replace(/\b(to|at|until|till|from) (\d{1,2})[ -]?o'?clock\b/gi, "$1 $2")), { ask, bare } = hourFirst(whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, "")); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
   let m;
   // Told who moved it: "the dentist" is the appointment when that is on the calendar.
   if ((m = THEY.exec(ask))) {
