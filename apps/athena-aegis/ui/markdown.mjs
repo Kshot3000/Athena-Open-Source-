@@ -15,6 +15,7 @@
 
 import { colourCode, setFormula } from "./answer-type.mjs";
 import { isDiagram } from "./diagram-source.mjs";
+import { french } from "./language.mjs";
 
 const FENCE = /^\s{0,3}(```|~~~)\s*([\w+#.-]*)\s*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -432,7 +433,7 @@ export function wordsNameSite(words, url) {
 
 function appendInline(doc, parent, pieces, options) {
   for (const piece of pieces) {
-    if (piece.type === "text") { parent.append(doc.createTextNode(piece.text)); continue; }
+    if (piece.type === "text") { parent.append(doc.createTextNode(doc.documentElement?.lang === "fr" ? french(piece.text) : piece.text)); continue; }
     if (piece.type === "math") { parent.append(formulaNode(doc, piece)); continue; }
     if (piece.type === "link") {
       // The words of the link and the site it names. It opens nothing by

@@ -13,6 +13,7 @@
  * many people type them that way. That copy has the length of the original, so
  * a place found in it is the same place in the owner's words.
  */
+import { familiar } from "./polite-asks.mjs";
 import { kept } from "./kept-pattern.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { WEEKDAYS } from "./reminder-times.mjs";
@@ -335,6 +336,13 @@ function about(G, own, low) {
  * { code, open } for what she still has to ask. Null for anything else.
  */
 export function reminderInTongue(text, now, code = "en") {
+  const found = asSaid(text, now, code); if (found) return found;
+  // "Mettez un minuteur", "ponga una alarma": VOUS-ASK-1.
+  const own = flat(text).replace(/^[¿¡\s]+/, "");
+  for (const each of order(code)) { const plain = familiar(own, each), polite = plain !== own && asSaid(plain, now, each); if (polite) return polite; }
+  return null;
+}
+function asSaid(text, now, code) {
   let own = flat(text).replace(/^[¿¡\s]+/, "").replace(/^((?:sag|gib) mir) (.+) (bescheid)(?=[.!]*$)/i, "$1 $3 $2");
   const polite = PLEASE.exec(fold(own)); if (polite?.index) own = own.slice(0, polite.index);
   const low = fold(own);
