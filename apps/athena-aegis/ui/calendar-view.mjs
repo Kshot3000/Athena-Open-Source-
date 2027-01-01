@@ -4,6 +4,7 @@
  * holds one event, a change waiting for the owner's yes, or the linked
  * calendars.
  */
+import { lossWords } from "./now-reach.mjs";
 import { LOCALE, language } from "./language.mjs";
 import { everyWords, moveAll, ruleKind, simpleRule, untilWords } from "./calendar-repeats.mjs";
 import { parseEntryAsk } from "./calendar-add.mjs";
@@ -259,7 +260,7 @@ export function createCalendarView(root, host) {
   async function act(ready, press, problem) {
     if (busy) return; busy = true; press.disabled = true; problem.textContent = ""; say("Saving.");
     try { const done = await book().commit(ready); busy = false; const waiting = panel?.waiting; if (panel) panel.waiting = false; shut(); if (ready.to) go(ready.to.start); say(done); if (waiting) host.answered(done); }
-    catch (error) { busy = false; press.disabled = false; say(""); problem.textContent = String(error?.message ?? error); }
+    catch (error) { busy = false; press.disabled = false; say(""); problem.textContent = lossWords(error); }
   }
 
   // ── Linked calendars ────────────────────────────────────────
@@ -290,7 +291,7 @@ export function createCalendarView(root, host) {
     form.addEventListener("submit", async event => {
       event.preventDefault(); send.disabled = true; problem.textContent = ""; busy = true; say(`Asking ${service.name} for your calendars.`);
       try { const made = await book().link({ address: address.value.trim(), user: service.ics ? "" : user.value.trim(), password: service.ics ? "" : password.value }); password.value = ""; busy = false; linking(); say(`${made.name} is linked: ${made.calendars.map(c => c.name).join(", ")}.`); }
-      catch (error) { busy = false; send.disabled = false; say(""); problem.textContent = String(error?.message ?? error); }
+      catch (error) { busy = false; send.disabled = false; say(""); problem.textContent = lossWords(error); }
     });
     box.append(make("h3", "", `Link ${service.name}`), steps, form, make("p", "pulse-note", service.ics ? "Anyone who has this address can read the calendar, so she keeps it on this device only and never shows it." : "The password is kept on this device only. The chat and her model never see it.")); return box;
   }

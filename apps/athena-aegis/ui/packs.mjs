@@ -22,6 +22,7 @@ export function readPack(row) {
 }
 
 /** Installed with the app, downloaded and checked, or already here from another app. */
+import { lossWords } from "./now-reach.mjs";
 export const packReady = pack => ["installed", "ready", "found"].includes(pack?.state);
 
 export function sizeText(bytes) {
@@ -129,7 +130,7 @@ export function createDesk({ api = createPacks(), changed = () => {} } = {}) {
         const pack = await api.download(id, event => { line = progressText(event, eta(event)); done = event.done; tell("step"); });
         here = packReady(pack);
         if (here) changed(pack);
-      } catch (error) { failure = { id, text: String(error?.message ?? error) }; }
+      } catch (error) { failure = { id, text: lossWords(error) }; }
       running = null;
       await refresh();
       if (!here) return false;
@@ -140,7 +141,7 @@ export function createDesk({ api = createPacks(), changed = () => {} } = {}) {
     failure = null;
     for (const id of ids) {
       try { changed(await api.remove(id)); }
-      catch (error) { failure = { id, text: String(error?.message ?? error) }; break; }
+      catch (error) { failure = { id, text: lossWords(error) }; break; }
     }
     await refresh();
   }

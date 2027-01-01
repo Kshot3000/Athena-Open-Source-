@@ -301,3 +301,7 @@ own time zone: Fahrenheit in the United States, Celsius elsewhere, for every
 place asked about. When the place itself counts the other way, the first number
 says so: "It's 55°F in Rome". A clock that names no country (UTC) leaves it to
 the place. Nothing about the time zone is sent for this.
+
+## With no internet, in every tool (WITHOUT-1)
+
+`lossWords` and `notGot` in `ui/now-reach.mjs` are the one place that says a connection is gone. A page says "I can't reach the internet right now. Check the connection, then try again." and the chat "Ask me again when the connection is back." One source that does not answer while the device is online is still named. An address that can not be found is named too: "I can't find exampel.com. Check the address, or the internet connection." A new tool that shows an error from the internet passes it through `lossWords`.
