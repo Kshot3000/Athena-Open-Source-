@@ -13,7 +13,8 @@ const WISH = /^(?:(?:can|could|would|will|shall) (?:you|we|i) (?:please )?(?:hel
 const LOW = /[,;.]? *(?:(?:and|but|where) )?(?:the )?(?:low(?:est)?|fewest|least)(?: (?:score|points?|number|total))? (?:wins|is best|is better)$/i, HIGH = /[,;.]? *(?:(?:and|but|where) )?(?:the )?(?:high(?:est)?|most)(?: (?:score|points?|number|total))? (?:wins|is best|is better)$/i;
 const KEEPER = "(?:score[- ]?(?:sheet|keeper|board|pad|counter|tracker)|point counter|points? tracker)";
 const KEEP = new RegExp(`^(?:(?:keep|count|track|write down|keep track of|take care of)(?: me| us)? (?:the |our |a |my )?(?:scores?|points)|(?:(?:open|show|start|make|create|set up|use|give|get|bring up|pull up)(?: me| us)? )?(?:the |our |a |my |your )?(?:new )?${KEEPER}|(?:start|open|begin|make|set up) (?:a |the )?(?:new )?score(?= (?:for|with|between) )|start (?:keeping|counting) (?:the )?(?:scores?|points)|be (?:the|our|my) score ?keeper)(?:(?:[:,]? (for|between|with|in|of|while|when|as)|[:,]) (.+))?$`, "i");
-const AT_TABLE = /^(?:start |begin |set up |new |play |open )(?:a |the )?(?:new )?(?:game|round|match|hand) of (?:hearts|uno|(?:gin )?rummy|rummikub|spades|yahtzee|scrabble|bridge|canasta|euchre|darts|corn ?hole|skip[- ]?bo|phase (?:10|ten)|(?:mini )?golf|bowling|farkle|cribbage|pinochle|domino(?:e?s)?|cards|horseshoes|pool|ping[- ]?pong|table tennis|bocce|trivia) (?:with|for|between) (.+)$/i;
+export const GAMES = "hearts|uno|(?:gin )?rummy|rummikub|spades|yahtzee|scrabble|bridge|canasta|euchre|darts|corn ?hole|skip[- ]?bo|phase (?:10|ten)|(?:mini )?golf|bowling|farkle|cribbage|pinochle|domino(?:e?s)?|cards|horseshoes|pool|ping[- ]?pong|table tennis|bocce|trivia";
+const AT_TABLE = new RegExp(`^(?:start |begin |set up |new |play |open )(?:a |the )?(?:new )?(?:game|round|match|hand) of (?:${GAMES}) (?:with|for|between) (.+)$`, "i");
 const TONGUES = /^(?:(?:lleva|llevar|apunta|anota|cuenta) (?:el marcador|la puntuación|los puntos)|(?:abre |abrir )?(?:el )?marcador|(?:compte|compter|note|noter|marque) les (?:points|scores)|(?:ouvre )?(?:la )?feuille de score|(?:zähl|zähle|schreib|schreibe|notier|notiere) (?:die |unsere )?punkte(?: auf| mit)?|(?:öffne )?(?:den )?punktezähler|(?:segna|tieni|conta) (?:i punti|il punteggio)|(?:apri )?(?:il )?segnapunti|(?:marque|marca|anote|anota|conte) (?:os pontos|o placar|a pontuação)|(?:abra |abre )?(?:o )?placar)$/i;
 const HOW_MANY = /^(?:the )?(?:(\w+) (?:players|people|teams|persons|kids|of us)|(?:the )?(\w+) of us)$/i;
 
@@ -25,8 +26,9 @@ const BEFORE = /^(.{3,80}?)(?:,|;|\.|:)? (?:so |and )?(?:(?:can|could|will|would
 const PLAYING = /^(?:(?:we|i)(?:'re| are|'m| am| want to| will|'ll)? (?:play|playing|about to play|going to play|gonna play|starting)\b.*|(?:let's )?play\b.*|(.+) (?:are|is|will be) (?:playing|about to play|going to play)\b.*)$/i;
 const NAMELIKE = /^(?:\p{Lu}|(?:me|my|i|mom|mum|dad|grandma|grandpa)\b)/iu, NOT_WHO = /^(?:yes|no|ok|okay|thanks|he|she|they|you|who|what|when|where|how|why|stop|undo|close|open|add|show|set|make|play|start|end|good|bad|fine|nice)\b/i;
 /** Who plays, from what follows "keep score": "Anna, Ben and me", or "Uno with Ben", which is the two of us. */
-function whoPlays(rest, link) {
-  const names = readNames(rest); if (names) return names;
+function whoPlays(given, link) {
+  // "Me and Jess, rummy": the game is no player.
+  const rest = given.replace(new RegExp(`,? (?:at |in |playing |play |for |a game of )?(?:${GAMES})$`, "i"), "") || given, names = readNames(rest); if (names) return names;
   const inside = /^(?:.* )?(?:with|between|for) (.+)$/i.exec(/^with$/i.test(link) ? `with ${rest}` : rest)?.[1], more = inside && readNames(inside, 1); if (!more || more.some(name => name.split(" ").length > 2 || /^(?:my|the|friends|family|kids)\b/i.test(name))) return null;
   return more.length > 1 ? more : /^me$/i.test(more[0]) ? null : ["me", more[0]];
 }
@@ -53,7 +55,9 @@ export function parseScoreRequest(content, scores = null, { lately = false } = {
     return /^of$/i.test(link) || !NOT_NAME.test(rest) || rest.split(" ").length > 6 ? null : { do: "open", rule, low, ...goal };
   }
   // SCORES-WHO-1: "Tom, Anna and Mia", right after she asked who is playing.
-  if (lately && (!scores?.fresh || !scores.players.length || !scores.marks.length && / playing$/i.test(plain))) { const who = /^(?:(?:it's|it is|just|only|the players are|we are|we're|there's|there are|with|for) )*(.+?)(?: (?:are|is|will be) (?:playing|in)| (?:play|today|tonight))?$/i.exec(plain)[1], many = HOW_MANY.exec(who), count = many ? numberOf(many[1] ?? many[2]) : 0, names = readNames(who); if (count > 1 && count <= 10) return { do: "begin", names: [], count, rule, low, ...goal }; if (names?.every(name => NAMELIKE.test(name) && !NOT_WHO.test(name))) return { do: "begin", names, rule, low, ...goal }; }
+  // "Jess got 20, I got 35" says who plays, and how it stands.
+  if (lately && (!scores?.fresh || !scores.players.length)) { const told = plain.split(/, (?:and )?| and /i).map(part => /^(\p{L}[\p{L}'-]{0,20}) (?:got|has|had|have|scored|gets?) (\d{1,4})(?: points?)?$/iu.exec(part)); if (told.length > 1 && told.length <= 10 && told.every(one => one && NAMELIKE.test(one[1]) && !NOT_WHO.test(one[1]))) return { do: "begin", names: told.map(one => one[1]), entries: told.map((one, who) => [who, Number(one[2])]).filter(([, points]) => points), rule, low, ...goal }; if (told.some(Boolean)) return null; }
+  if (lately && (!scores?.fresh || !scores.players.length || !scores.marks.length && / playing$/i.test(plain))) { const who = /^(?:(?:it's|it is|just|only|the players are|we are|we're|there's|there are|with|for) )*(.+?)(?: (?:are|is|will be) (?:playing|in)| (?:play|today|tonight))?$/i.exec(plain.replace(new RegExp(`(?<= playing),? (?:some |a game of |a round of )?(?:${GAMES})$`, "i"), ""))?.[1] ?? "", many = HOW_MANY.exec(who), count = many ? numberOf(many[1] ?? many[2]) : 0, names = readNames(who); if (count > 1 && count <= 10) return { do: "begin", names: [], count, rule, low, ...goal }; if (names?.every(name => NAMELIKE.test(name) && !NOT_WHO.test(name))) return { do: "begin", names, rule, low, ...goal }; }
   if (!scores?.fresh || !scores.players.length) return null;
   if (!plain && (rule || to) && !/^(?:up )?to /i.test(whole)) return scores.done ? null : rule ? { do: "rule", low, ...goal } : { do: "goal", to };
   if (rule) return null;
@@ -93,7 +97,7 @@ export function answerScore(wish, scores, { listed = names => names.length > 1 ?
   if (wish.do === "open") { if (scores.players.length && !scores.done) { if (wish.rule) scores.lowest(wish.low); if (wish.to) scores.goal(wish.to); } return { open: true, low: wish.rule ? wish.low : undefined, to: wish.to, text: scores.fresh && scores.players.length ? "Here is your score." : "Here is the score keeper. Who is playing?" }; }
   if (wish.do === "begin") {
     const me = wish.names.findIndex(ownName), names = wish.count ? Array.from({ length: wish.count }, (_, at) => numbered(at + 1)) : wish.names.map((each, at) => at === me ? owner() || "Me" : each);
-    scores.begin(names, { low: wish.low, me, to: wish.to }); return { open: true, text: `I am keeping score. ${goalText(scores) || (wish.low ? "The lowest score wins." : "")}`.trim() + ` Say it like this: ${name(me === 0 && names.length > 1 ? 1 : 0)} gets 5.` };
+    scores.begin(names, { low: wish.low, me, to: wish.to }); if (wish.entries?.length && scores.addAll(wish.entries)) return { open: true, text: `I am keeping score. ${all()}` }; return { open: true, text: `I am keeping score. ${goalText(scores) || (wish.low ? "The lowest score wins." : "")}`.trim() + ` Say it like this: ${name(me === 0 && names.length > 1 ? 1 : 0)} gets 5.` };
   }
   if (wish.do === "rule") { scores.lowest(wish.low); if (wish.to) scores.goal(wish.to); return { open: false, text: goalText(scores) || (wish.low ? "The lowest score wins." : "The highest score wins.") }; }
   if (wish.do === "goal") { if (wish.to) scores.goal(wish.to); return { open: false, text: goalText(scores) }; }

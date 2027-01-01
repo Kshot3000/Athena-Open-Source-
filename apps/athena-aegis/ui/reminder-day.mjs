@@ -29,8 +29,9 @@ const ONLY = [
   /^(?:do i have|have i got|are there)(?: any| some)? reminders(?: set| left| due| coming up)?(?: for| on)? (.+)$/i,
 ];
 const MISSED = [
+  /^(?:did|have|has) (?:my|the|any)(?: other)? (?:reminder|alarm|timer)s? (?:go off|gone off|ring|rung|rang|come|sound)(?: (?:yet|already|today|this morning|last night|yesterday|on time))?$/i, /^(?:what (?:did|have) (?:i|we) miss(?:ed)?|(?:did|have) (?:i|we) miss(?:ed)? (?:anything|something)(?= ))(?: (?:today|yesterday|last night|while i was (?:away|gone|out|asleep)))?$/i,
   /^(?:did|have) (?:i|we) miss(?:ed)? (?:any|an|a|my)(?: of my)? (?:reminder|alarm|timer)s?(?: today| yesterday| last night| lately)?$/i,
-  /^(?:(?:what|which) reminders? (?:did|have) i miss(?:ed)?|(?:do i have )?(?:any )?(?:missed|overdue) reminders?|are there (?:any )?(?:missed|overdue) reminders?)$/i,
+  /^(?:(?:what|which) reminders? (?:did|have) i miss(?:ed)?(?: (?:today|yesterday|last night|this week|lately))?|(?:do i have )?(?:any )?(?:missed|overdue) reminders?|are there (?:any )?(?:missed|overdue) reminders?)$/i,
   /^(?:what(?:'s| is)|is anything|anything|do i have anything|(?:are |do i have )?any reminders|(?:what|which) reminders are)(?: that's)? overdue$/i,
 ];
 

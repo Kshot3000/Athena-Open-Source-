@@ -1573,7 +1573,7 @@ function messageActions(thread,m){
   }
   // App-answered replies (memory, reminders) are not Qwen's to redo:
   // asking again would repeat the command, not produce a new answer.
-  if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
+  if(!m.source&&thread.messages.at(-1)===m&&!lookedUp.has(m)&&thread.messages.at(-2)?.role==="user"){
     const again=document.createElement("button");
     again.type="button";again.className="message-action";again.append(sign(document,"again"),"Try again");
     again.setAttribute("aria-label","Try again: a new answer to the same message");
@@ -3318,7 +3318,7 @@ const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.
 // TOLD-SUMS-1: what was asked in this chat, each with what the app itself answered. Her model's figures are not built on.
 const toldPairs=t=>(t?.messages??[]).slice(-16).flatMap((m,i,all)=>m.role==="user"&&typeof m.content==="string"?[[inAsked(m.content),all[i+1]?.role==="assistant"&&all[i+1].source?all[i+1].content:""]]:[]);
 /** COME-BACK-1: the exchanges of this chat, oldest first; one without a source was talk with her model. */
-const appSaid=new WeakSet(),trailHere=()=>(current()?.messages??[]).slice(-36).flatMap((m,i,all)=>m.role==="assistant"&&all[i-1]?.role==="user"&&typeof all[i-1].content==="string"?[{ask:inAsked(all[i-1].content),answer:m.content,source:m.source||(appSaid.has(m)?"app":"")}]:[]);
+const appSaid=new WeakSet(),lookedUp=new WeakSet(),trailHere=()=>(current()?.messages??[]).slice(-36).flatMap((m,i,all)=>m.role==="assistant"&&all[i-1]?.role==="user"&&typeof all[i-1].content==="string"?[{ask:inAsked(all[i-1].content),answer:m.content,source:m.source||(appSaid.has(m)?"app":"")}]:[]);
 const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.toldSum(said,toldPairs(current()),ask=>parseQuickRequest(ask,now)?.answer??null,{late,now})??(late?answers.here?.loneSum(said):null);return answer?{answer}:null;};
 // What the calendar or a bill already took is not told a second time.
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
@@ -6623,9 +6623,15 @@ async function sendMessage(options={}){
   const forIt=/ for (?:it|that|this)\W*$/i.test(said),wished=forIt?"":wishes();
   if(goes?.ask||wished)said=goes?.ask||wished;
   // THAT-SAID-1: "log that" and "remind me of that at 9", with the thing in the sentence before.
-  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm"))}):null):null;
+  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm")),reminders:openReminders()}):null):null;
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
-  if(meant?.say)said=meant.say;
+  if(meant?.say)said=/^when do i need to /i.test(meant.say)&&whenKept(meant.say)||meant.say;
+  // MADE-BEFORE-1: "open the flyer I made yesterday", "what was that sum we did", "continue where we left off".
+  const madeWish=language==="en"&&inWords&&!goes?.do&&!meant&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.document&&!current()?.photo?answers.here?.madeAsk(said):null;
+  const madeThen=madeWish&&answers.here.madeReply(madeWish,{threads:state.threads,current:current()?.id,now:new Date(),kept:key=>deviceStorage()?.getItem(key)??null,keeps:state.keepConversations,private:m=>!!m.care||!!careNeeded(m.content)||screenInput(m.content).length>0});
+  if(madeThen?.chat){const old=state.threads.find(each=>each.id===madeThen.chat);if(old){el.prompt.value="";syncComposerDraft();selectConversation(old);renderComposer();return;}}
+  if(madeThen?.reply){const mt=current();if(mt){if(madeThen.source==="scores")scores.goOn();answerLocally(mt,content,madeThen.reply,madeThen.source,options);if(madeThen.open)$(madeThen.open)?.click();return;}}
+  if(madeThen?.say)said=madeThen.say;
   if(forIt)said=wishes()||said;
   // REMIND-WHEN-1: "when do I call the dentist" and "when is trash day": a reminder says it, unless the calendar does.
   if(!meant?.say&&language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
@@ -8047,6 +8053,8 @@ function openNamed(button,say){
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:inLanguage(reply),mode:"athena",ts:new Date(),source});
+  // What was looked up on this device comes out the same when it is asked again.
+  if(!source)lookedUp.add(t.messages.at(-1));
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
