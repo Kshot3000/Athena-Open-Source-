@@ -79,7 +79,7 @@ function sentences(text) {
   return flatten(text).match(/[^.!?\n]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) ?? [];
 }
 
-const TRAILING = /[,;]?\s*(?:by the way|btw|thanks|thank you|fyi|just so you know)\s*$/i;
+const TRAILING = /[,;]?\s*(?:by the way|btw|thanks|thank you|fyi|just so you know|though|tho|lol|haha|anyways?|you know)\s*$/i;
 
 /** The note a sentence would become, or null. Exported for tests. */
 export function noteFromSentence(sentence) {
