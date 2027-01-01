@@ -161,7 +161,7 @@ import { parsePlacesRequest } from "./places-source.mjs";
 import { STOPS, parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
-import { parsePlayRequest } from "./instrument-source.mjs";
+import { parsePlayRequest, tuneById } from "./instrument-source.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { parseDrawRequest } from "./draw-ask.mjs";
 import { parseMapRequest } from "./map-source.mjs";
@@ -4891,10 +4891,20 @@ setTimeout(()=>void music.readFolder(),12000);
 function musicMeant(said){const {song,playing,muted}=music.player;return /\bunmute\b|\b(?:sound|volume)(?: back)? on\b/i.test(said)?!!song&&(muted||!playing):playing;}
 // MUSIC-TALK-1: the song she offered to look for on YouTube, under that answer only.
 const songOffered=new WeakMap();
+/** One thing plays at a time: a tune on the piano or in the songbook makes the music wait. */
+function musicRests(){if(music.player.playing)music.player.toggle();}
+// MUSIC-REAL-1: what her last answer about music left open: a question, a list, songs put together.
+const musicLately=new WeakMap();
+/** What the older readers of music say to a sentence, in the order they are asked. */
+const readMusic=(said,last=false)=>{const song=music.player.song;return parseMusicStop(said,{playing:!!song,until:music.player.until})??parseMusicTalk(said,{playing:!!song,on:music.player.playing||music.player.loading,last})??parseMusicRequest(said,{playing:!!song,piece:song?.piece})??music.find(said)??parseMusicKind(said);};
+function musicHere(){
+  const last=current()?.messages.at(-1),about=last?.source==="music";
+  return {...music.here,last:about,lately:musicLately.get(last)??null,timers:openReminders().some(r=>isKind(r,"timer")),phone:platform==="android",read:said=>readMusic(said,about)};
+}
 function handleMusicRequest(request,content,t,options={}){
   if(!request.control)stopMic();
-  const now=new Date(),reply=music.open(request);
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"music"});
+  const now=new Date(),did=request.still?"":music.open(request),more=request.then?music.open(request.then):"",reply=[request.say??did,more,request.note].filter(Boolean).join(" ");
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"music"});musicLately.set(t.messages.at(-1),request);
   if(request.wanted&&!childHere)songOffered.set(t.messages.at(-1),request.wanted);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -5163,8 +5173,10 @@ const instruments=pageLater(()=>import("./instrument-view.mjs"),({createInstrume
 $("nav-play").addEventListener("click",()=>{closeMenu();instruments.open();});
 async function handlePlayRequest(request,content,t,options={}){
   if(!await awake(instruments,t))return;
+  if(request.mode!=="free")musicRests();
   const now=new Date(),reply=instruments.open(request,{tell:state.voice.autoSpeak});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"play"});
+  {const tune=request.tune&&tuneById(request.tune);if(tune)musicLately.set(t.messages.at(-1),{tune:{id:tune.id,name:tune.name,by:tune.by}});}
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;persistConversations();renderAll();scrollToLatest();
 }
@@ -6867,6 +6879,10 @@ async function sendMessage(options={}){
   const lettersAsked=language==="en"&&!state.editing&&!options.restoreOnFailure&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document,letterTalk=lettersAsked?answers.here?.letterReal(said,{messages:(options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages)??[],now:Date.now(),linked:!!mail.account,mail:!!mailLately()||childHere,owner:ownerNameFromNotes(state.memory)??"",raw:content}):null;
   if(letterTalk?.link&&!childHere&&current()){handleMailRequest({do:"open"},content,current(),options);return;}
   if(letterTalk?.reply&&!options.replaceTail&&current()){answerLocally(current(),content,letterTalk.reply,letterTalk.source??"",options);if(letterTalk.aside)asides.add(current().messages.at(-1));return;}
+  // MUSIC-REAL-1: "turn it down, I'm on the phone", "I can't sleep, play something", "then play Hurt", "add ten more minutes".
+  const musicSaid=about||reshape||toTranslate||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open||current()?.document||current()?.photo?null:answers.here?.musicReal(said,musicHere())??(content!==said?answers.here?.musicReal(content,musicHere()):null);
+  if(typeof musicSaid==="string")said=musicSaid;
+  else if(musicSaid&&current()){handleMusicRequest(musicSaid,content,current(),options);return;}
   // WRITE-ABOUT-1: "the heater is broken", right after she asked what the text to the landlord should say, and "since monday" after that.
   const writing=language==="en"&&!state.editing&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document?letterTalk?.order?letterTalk:letterTalk?.card?null:aboutTheText(content,options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages):null;
   if(writing?.reply&&!options.replaceTail){const at=current();if(at){answerLocally(at,content,writing.reply,"",options);return;}}
@@ -6942,7 +6958,7 @@ async function sendMessage(options={}){
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(spelled,true)??parseCardNext(typed,true):null;
   if(cardNext){const gt=current();if(!await awake(cardsView,gt,draft))return;const cardWas=cardsView.now,told=cardsView.change(cardNext);if(told){answerLocally(gt,content,told,"cards",options);if(cardsView.now!==cardWas)keepStep(gt,()=>cardsView.back(cardWas));return;}}
   const songWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSongbookRequest(content)??parseSongbookRequest(said):null;
-  if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});viewLately.set(gt.messages.at(-1),songWish);songbookView.open(songWish);return;}}
+  if(songWish){const gt=current();if(gt){answerLocally(gt,content,songbookAnswer(songWish),"songbook",{...options,silent:options.silent||Boolean(songWish.play)});viewLately.set(gt.messages.at(-1),songWish);if(songWish.play)musicRests();songbookView.open(songWish);return;}}
   // The address must arrive as it was typed, so `content` and not `said`.
   const watchWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWatchRequest(content)??parseWatchRequest(said):null;
   if(watchWish){const wt=current();if(wt){handleWatchRequest(watchWish,content,wt,options);return;}}
@@ -7416,7 +7432,7 @@ async function sendMessage(options={}){
   const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(said,linkRunner.connections):null;
   if(linkRequest&&(linkRequest.action==="open"||state.model.state==="ready")){const lt=current();if(lt&&handleConnectionRequest(linkRequest,content,lt,options))return;}
   // A page named by the owner opens in their own browser, or its app does.
-  const pageRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(songOffered.has(current()?.messages.at(-1))&&takesYouTube(said)?videoSearch(songOffered.get(current().messages.at(-1))):null)??parsePageRequest(said):null;
+  const pageRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(songOffered.has(current()?.messages.at(-1))&&(takesYouTube(said)||answers.here?.onYouTube(said))?videoSearch(songOffered.get(current().messages.at(-1))):null)??parsePageRequest(said):null;
   if(pageRequest){const pt=current();if(pt){await handlePageRequest(pageRequest,content,said,pt,options);return;}}
   const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(said):null;
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
@@ -7435,9 +7451,9 @@ async function sendMessage(options={}){
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   // "Play Joy to the World": her own music files and the instruments were asked first.
   const songRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSongRequest(asked):null;
-  if(songRequest){const ut=current();if(ut){answerLocally(ut,content,songbookAnswer(songRequest),"songbook",{...options,silent:true});viewLately.set(ut.messages.at(-1),songRequest);songbookView.open(songRequest);return;}}
+  if(songRequest){const ut=current();if(ut){answerLocally(ut,content,songbookAnswer(songRequest),"songbook",{...options,silent:true});viewLately.set(ut.messages.at(-1),songRequest);musicRests();songbookView.open(songRequest);return;}}
   // MUSIC-TALK-1: last, so what she can play herself never ends here.
-  const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said):null;
+  const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said)??(language==="en"?answers.here?.songByName(said,current()?.messages.at(-1)?.source==="music"):null)??null:null;
   if(wantedMusic){const ut=current();if(ut){handleMusicRequest(wantedMusic,content,ut,options);return;}}
   const pieRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePieRequest(asked):null;
   if(pieRequest){const gt=current();if(gt){answerLocally(gt,content,`Here is your pie chart.\n\n${pieOf(pieRequest.pie)}`,"pie",options);viewLately.set(gt.messages.at(-1),pieRequest);return;}}
