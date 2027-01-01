@@ -56,6 +56,13 @@ export function marketWords(item, read, now = Date.now()) {
   const pick = [read.signs.find(sign => sign.id === "long") ?? read.signs[0], read.signs.find(sign => sign.id === "rsi")].filter(Boolean);
   return `${price} ${readSummary(read)} ${[...new Set(pick.map(sign => sign.words))].join(" ")}`;
 }
+/** NOW-REAL-1: "how was it last week" is about the week, so its change comes first. Empty for a day, which the price itself tells. */
+export function spanWords(item, bars, range, high) {
+  const change = changeOver(bars, range, item), shown = bars.slice(startOf(bars, range, item)), price = priceOf(item); if (range.id === "1d" || change === null || shown.length < 2) return "";
+  const way = Math.abs(change) < .05 ? "hardly changed" : `is ${change > 0 ? "up" : "down"} ${Math.abs(change).toFixed(1)}%`, most = Math.max(...shown.map(bar => bar.high ?? bar.close)), low = Math.min(...shown.map(bar => bar.low ?? bar.close));
+  if (high) { const top = shown.reduce((best, bar) => (bar.high ?? bar.close) > (best.high ?? best.close) ? bar : best); return `The highest on this chart is ${price(most)}, ${new Date(top.time).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}. Now it's ${price(item.price)}${item.price < most ? `, ${((1 - item.price / most) * 100).toFixed(1)}% below that` : ""}.`; }
+  return `${item.name} ${way} ${range.words}, between ${price(low)} and ${price(most)}.`;
+}
 export const NOT_ADVICE = "This describes past prices. It is not a forecast or financial advice.";
 
 export function createMarkets(root, host) {
@@ -104,7 +111,8 @@ export function createMarkets(root, host) {
     }));
     if (focus) ui.list.querySelector(`[data-symbol="${CSS.escape(focus)}"]`)?.focus();
   }
-  const showList = id => { list = id; for (const node of ui.lists.children) node.setAttribute("aria-pressed", String(node.dataset.list === id)); ui.list.scrollTo(0, 0); void fillList(); };
+  const showList = id => { list = id; for (const node of ui.lists.children) node.setAttribute("aria-pressed", String(node.dataset.list === id)); ui.list.scrollTo(0, 0); return filling = fillList(); };
+  let filling = Promise.resolve();
 
   // --- One instrument
   const legendNames = range => range.step >= 30 * DAY ? n => `${n}-month` : range.step >= 7 * DAY ? n => `${n}-week` : range.step >= DAY ? n => `${n}-day` : n => `${n} bars`;
@@ -215,7 +223,7 @@ export function createMarkets(root, host) {
     const year = rangeOf("1y"), news = get("search", newsFor(shown.item), text => ({ items: parseHeadlines(text) })).then(found => { if (wanted === symbol) { stories = admitNow(found.items, screenInput).items; drawNews(); } }).catch(error => { if (wanted === symbol && !stories.length) drawNews(plainReason(reasonOf(error))); });
     try { const got = range.feed === year.feed ? shown : await candles(wanted, year); if (mine !== run) return; daily = got; read = chartRead(got.bars, { price: priceOf(got.item), coin: isCoin(got.item), whole: !isOpen(got.item) }); } catch { read = { signs: [], facts: [], levels: { below: [], above: [] } }; }
     drawRead(); if (quiet) return;
-    const words = other ? compareWords() : marketWords(shown.item, read); say(words); status(words); done(`${words} ${NOT_ADVICE} Source: Yahoo Finance.`);
+    const words = other ? compareWords() : [next.range ? spanWords(shown.item, shown.bars, range, next.high) : "", marketWords(shown.item, read)].filter(Boolean).join(" "); say(words); status(words); done(`${words} ${NOT_ADVICE} Source: Yahoo Finance.`);
     if (root.open && (aloud ?? host.autoSpeak())) void host.speak(words);
     await news;
   }
@@ -281,14 +289,13 @@ export function createMarkets(root, host) {
     if (allowed.ask && !options.approved && !root.dataset.agreed) { stopTalking(); run++; pending = { next, options }; ui.consent.hidden = false; say("Shall I look this up?"); ui.agree.focus(); return "asked"; }
     ui.consent.hidden = true; clearInterval(timer); timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);
     if (next.kind === "list" || next.kind === "open" || !rows.length) showList(list);
-    if (next.kind === "list" && next.list !== "mine") {
+    if (next.kind === "list" && (next.list !== "mine" || next.told)) {
       // The list is the answer; its first row is the chart beside it.
-      void (async () => { await until(() => rows.length || !root.open || ui.list.querySelector(".markets-wait:not(:empty)")?.textContent !== "Checking…"); const top = rows.slice(0, 5), words = top.length ? `${LISTS.find(item => item.id === next.list).label} right now: ${top.map(item => `${item.name} ${changeText(item.change)}`).join(", ")}.` : "That list did not come back just now."; if (top.length) await show({ symbol: top[0].symbol }, { quiet: false, aloud: false }); say(words); status(words); options.done?.(`${words} Source: Yahoo Finance.`); if (root.open && host.autoSpeak()) void host.speak(words); })();
+      void (async () => { await filling; const mine = next.list === "mine", top = rows.filter(item => !mine || item.change !== null).slice(0, mine ? 8 : 5), words = mine ? top.length ? `On your Markets list: ${top.map(item => `${item.name} ${changeText(item.change)}`).join(", ")}.` : kept.watch.length ? "The prices of your list did not come back just now." : "Your Markets list is empty. Say “add Apple to my watchlist”, and next time I can tell you how it is doing." : top.length ? `${LISTS.find(item => item.id === next.list).label} right now: ${top.map(item => `${item.name} ${changeText(item.change)}`).join(", ")}.` : "That list did not come back just now."; if (top.length) await show({ symbol: top[0].symbol }, { quiet: false, aloud: false }); say(words); status(words); options.done?.(`${words} Source: Yahoo Finance.`); if (root.open && host.autoSpeak()) void host.speak(words); })();
       return "searching";
     }
     void show(["open", "list"].includes(next.kind) ? { symbol: symbol || kept.last } : next, options); return "searching";
   }
-  const until = async test => { for (let n = 0; n < 150 && !test(); n++) await new Promise(done => setTimeout(done, 100)); };
   async function refresh(quiet = false) { if (!ui.consent.hidden) return; if (!quiet) say("Checking again…"); await Promise.all([fillList(true), show({ symbol: symbol || kept.last, ...(other && { other: other.item.symbol }) }, { quiet: Boolean(shown) })]); if (!quiet && shown) say(`Checked at ${stamp(Date.now())}.`); }
   const glow = createGlow(root, { motion: host.motion, voice: host.voiceLevel });
   function open(next = { kind: "open" }, options = {}) { if (["keep", "drop"].includes(next.kind)) return ask(next, options); if (!root.open) root.showModal(); glow(); drawTools(); return ask(next, options); }

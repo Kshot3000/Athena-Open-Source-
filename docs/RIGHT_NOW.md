@@ -114,6 +114,36 @@ instead of answering from memory.
 question, `ui/game-words.mjs` answers it. Tests: `tests/now-words.test.mjs`;
 browser proof: `tests/now-words-browser.mjs`.
 
+## What comes after the answer (NOW-REAL-1)
+
+`ui/now-real.mjs` keeps what the last lookups of a chat brought back and reads
+the next sentence with it. Nothing of this goes to her model:
+
+- **A game:** "by how much", "is that my time", "what time is that eastern",
+  "when is their next home game", "how did they do this year".
+- **A reminder from the schedule:** "remind me when the Cowboys play", "remind
+  me an hour before", "put the next Cowboys game on my calendar" (three hours,
+  two for soccer). With no time set yet, or no game coming, she says that.
+- **A price:** "what are 10 shares worth", "if I put in 500 dollars how much
+  would I get", "I bought 10 shares at 200, how much have I made", "convert
+  that to euros", "which one did better", "what was it last week", "what's the
+  highest it's ever been". Sums are the app's, before fees and taxes.
+- **Your list:** "how are my stocks doing" tells the list of the Markets page.
+- **Headlines:** "any other news" goes on with the same list, "any local news"
+  asks for the town the weather is for, and she names it.
+- **Your team:** "did my team win" uses a team you told her about, else she
+  asks once which it is.
+
+Four kinds of question have no source here, so she searches the web first
+instead of answering from an old memory: who coaches or plays for a team, when
+a season or a big event is, what gas costs, why a market fell. Words the owner
+did not say go out by themselves only when they are the name of a team or a
+league from the app's own list. "Tell me more about the first one" would send
+a headline, which is somebody else's text, so that search asks first.
+
+Checks: `tests/now-real.test.mjs`, `tests/now-real-browser.mjs` (12 whole
+conversations with made-up scores and prices). Not yet tried with live sources.
+
 ## Weather questions (WEATHER-ASK-1)
 
 She answers the thing that was asked, first, and in one or two sentences:

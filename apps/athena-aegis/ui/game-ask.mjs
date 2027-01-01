@@ -22,7 +22,7 @@ const WHEN = [
   [/ ?\b(?:last night|yesterday)(?:'s)?(?: (?:night|afternoon|evening))?\b/, () => ({ day: "yesterday" })],
   [/ ?\b(?:on |over )?(?:(last) |this |the )weekend(?:'s)?\b/, hit => ({ day: "weekend", ...(hit[1] ? { past: true } : {}) })],
   [/ ?\b(?:so far )?(?:this|the) (?:season|year)(?: so far)?\b| ?\bso far\b/, () => ({ season: true })],
-  [/ ?\b(?:right now|now|currently|at the moment|this week)\b/, () => ({})],
+  [/ ?\b(?:right now|now|currently|at the moment|(?:this|last|next|this past) week)\b/, () => ({})],
 ];
 /** Takes the day out: "are the bears playing sunday" is "are the bears playing" and sunday. */
 function dayTaken(text) {
