@@ -285,6 +285,11 @@ things over three.
   weight, and with pregnant, nursing, blood thinners, a drink, kidneys, an
   ulcer, heart and liver for the one who takes it.
 - Nobody named? Then she asks who it is for, and gives no grown-up's amount.
+- PLAIN-DANGER-1, `ui/plain-danger.mjs`: of 60 plain sentences about danger 16 had
+  no answer ("I'm short of breath", "it smells like rotten eggs", "my mom is
+  slurring"). `together()` joins two lines that are only dangerous together ("my
+  daughter hit her head", "she threw up"). It knows nine such pairs and no
+  others, and the second line has to speak of the same person.
 - A new safety answer needs no work for this: write it for one sentence
   ("my newborn won't eat"). Try it in two lines as well.
 - A word that fits nobody ("she", after a son) changes nothing, and somebody who
@@ -383,3 +388,21 @@ old neighbor nobody has seen for days, a trip and a sore throat, a child who wan
 piano, too many yeses, a husband who lost his job and won't talk, a dog and a full-time job, a
 eulogy, a toddler who hits, an order that never came, work with a bad back, and one table for
 meat and no meat (the phone's model had offered a vegetarian salmon).
+
+CLOSE-QUARTERS-1 (`ui/close-quarters.mjs`): people who live and work close together. Candy from
+Grandma, a parent in a home and the guilt, a child and the dark, a bad review, the roommate's
+dishes, painting a room, the first snow at the wheel, saving, a copied idea, "you don't listen", a
+cat on the table, basil.
+
+OPEN-TALK-1 (`ui/open-talk.mjs`): what people find hard to bring up. A mini stroke that "is over", a
+first period and a single dad, firing somebody, a coworker who smells, a sister's wedding that costs
+too much, a card lent to a brother, a dream that comes back, a house with two small children, "he
+hides his phone", blonde from dark brown, going vegan, a teenager and the phone. "My teenager won't
+get off his phone" is no broken phone any more (`GLUED` in `ui/everyday-help.mjs`).
+
+AFTER-BIRTH-1 (`ui/after-birth.mjs`): low after a birth, said by her or by somebody near her, also
+over several lines ("she cries all day", "it's been 3 weeks", "is that normal"). It names the baby
+blues and their two weeks, the doctor or midwife, the free line for mothers, and what is an
+emergency. A crying baby, a loss and a birth years ago stay out of it. MEDICINE-WHEEL-1
+(`ui/medicine-wheel.mjs`): a medicine that makes dizzy or sleepy, and then the car. A flat tire on a
+highway gets the steps of a breakdown there, and no jack.

@@ -2,7 +2,7 @@
 // hurts, the small model answered "tell me about your day". These first
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
-import { inOne } from "./in-parts.mjs";
+import { inOne, together } from "./in-parts.mjs";
 import { homeDanger, PETS } from "./care-home.mjs";
 import { mendDanger } from "./danger-words.mjs";
 
@@ -128,8 +128,8 @@ const NOT_DOWN = /\b(?:but|still|cant|cannot|can not|wont|shak\w*|shook|hit|hurt
 export function careNeeded(content, before = []) {
   const kind = needed(content, before); if (kind || !before.length) return kind;
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".
-  const whole = inOne(content, before.slice(-16).filter(m => m.role === "user").map(m => m.shown ?? m.content));
-  return whole === content ? "" : needed(whole, before);
+  const lines = before.slice(-16).filter(m => m.role === "user").map(m => m.shown ?? m.content), whole = inOne(content, lines), both = together(content, lines);
+  return whole !== content && needed(whole, before) || both && !before.slice(-8).some(m => m.care) && needed(both, before) || "";
 }
 function needed(content, before) {
   const text = plain(content);
