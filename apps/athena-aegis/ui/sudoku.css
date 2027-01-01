@@ -73,7 +73,6 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
 .sudoku-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}
 
 @media (max-width:820px),(max-aspect-ratio:1/1),(max-height:520px) {
- .sudoku::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .sudoku[data-done] .sudoku-stage {align-items:start}
  .sudoku[open] {grid-template:"bar" auto "levels" auto "stage" minmax(0,1fr) "keys" auto/minmax(0,1fr);gap:calc(10*var(--a-px))}
  .sudoku-side {width:min(100%,calc(620*var(--a-px)));justify-self:center;gap:calc(8*var(--a-px))}
