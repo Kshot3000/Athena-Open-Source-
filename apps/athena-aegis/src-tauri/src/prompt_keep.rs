@@ -53,6 +53,8 @@ pub fn other_moment(moment: &str) -> &'static str {
 pub struct Engine<'a> { pub client: &'a reqwest::Client, pub root: &'a str, pub key: Option<&'a str> }
 impl Engine<'_> {
     async fn ask(&self, path: &str, body: &Value) -> Option<Value> {
+        // Her own engine on this device and nothing else.
+        if !self.root.starts_with("http://127.0.0.1:") { return None; }
         let mut call = self.client.post(format!("{}{path}", self.root)).json(body);
         if let Some(key) = self.key { call = call.bearer_auth(key); }
         let answer = call.send().await.ok()?;
