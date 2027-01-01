@@ -345,7 +345,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (bill) return { answer: bill };
   if (/[\n\r]/.test(String(text ?? "").trim())) return null;
   if (String(text ?? "").length > 120) { const shared = sharedSum(text); return shared ? { answer: shared } : null; }
-  const ask = tidy(text);
+  // "Until my vacation on June 12" is until June 12, and "what time is it for me" is the time here.
+  const ask = tidy(text).replace(/\b(until|till|til|to|before) (?:my|our|the|his|her|their|\w+['’]s) [a-z'’ ]{2,30}?,? (?:is )?(?:on )?(?=(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]* \d|the \d{1,2}(?:st|nd|rd|th))/i, "$1 ").replace(/^(what time (?:is it|will it be)) for me (?=(?:when|if) )/i, "$1 here ");
   // "Another one", right after a joke or a fun fact.
   if (before && /^(?:(?:tell me|give me|and) )?(?:another|one more|another one|more)(?: (?:joke|fact|please))*$/i.test(ask)) text = parseJokeRequest(before) || parseFactRequest(before) ? before : text;
   if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };

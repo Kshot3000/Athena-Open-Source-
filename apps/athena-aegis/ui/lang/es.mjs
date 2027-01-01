@@ -8187,6 +8187,8 @@ export default {
   "Thinking of you": "Pienso en ti",
   "Sorry": "Perdón",
   "Sympathy": "Pésame",
+  "Good luck": "Buena suerte",
+  "Goodbye": "Despedida",
   "Here are the greeting cards. Pick what it is for, and I put a card together.": "Aquí están las tarjetas. Elige la ocasión y te preparo una.",
   "Here is your card. Press Your photo to put a picture on the front. Then save it to send, or print it and fold it.": "Aquí está tu tarjeta. Pulsa Tu foto para poner una imagen en la portada. Luego guárdala para enviarla, o imprímela y dóblala.",
   "Here is your card, with words inside. Change what you like, then save it to send, or print it and fold it.": "Aquí está tu tarjeta, con un texto dentro. Cambia lo que quieras y luego guárdala para enviarla, o imprímela y dóblala.",
