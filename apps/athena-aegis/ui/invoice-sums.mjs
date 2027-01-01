@@ -13,9 +13,21 @@ function marksOf(locale) {
   if (!marks.has(locale)) { const parts = new Intl.NumberFormat(locale, { useGrouping: "always" }).formatToParts(12345.5), one = type => parts.find(part => part.type === type)?.value; marks.set(locale, { point: one("decimal") ?? ".", group: one("group") ?? "," }); }
   return marks.get(locale);
 }
+// BY-HAND-1: "1.5 hours", "40/hr", "2 1/2" and "two" were "not a number". Minutes stay one: 30 of them are no 30 hours.
+const TIMES = "hours?|hrs?|h|days?|weeks?|months?|mo|years?|yrs?|stunden?|std|tage?|heures?|jours?|horas?|d[ií]as?|ore|ora|giorn[oi]|dias?";
+const BEHIND = new RegExp(`(?<=\\d)\\s*(?:(?:dollars?|bucks|euros?|pounds?|each|ea|apiece|x|pcs|pieces?|items?|units?|bags?|boxes|visits?|rooms?|yards?|pairs?|sets?|st(?:ück|k)|${TIMES})|(?:dollars? |euros? )?(?:\\/|per |an? |pro |por |par |al? )\\s*(?:${TIMES}|piece|item|unit|bag|visit|room|yard|person|foot|sq\\.? ?ft))\\.?$`, "i");
+const WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" "), PARTS = { "½": .5, "¼": .25, "¾": .75, "1/2": .5, "1/4": .25, "3/4": .75 };
+/** What people write around a number, taken off: "40 per hour" as "40", "2 ½" as "2.5". */
+function bareNumber(typed, locale) {
+  const text = String(typed ?? "").trim().replace(/(?<=\d)([½¼¾])/, " $1"), said = text.replace(BEHIND, "").replace(/^(?:x|approx\.?|about|ca\.?)\s*(?=\d)/i, ""), word = WORDS.indexOf(text.toLowerCase().replace(/ (?:hours?|days?)$/, ""));
+  if (word > 0) return String(word);
+  const part = /^(?:(\d{1,5}) (?:and )?)?([½¼¾]|1\/2|1\/4|3\/4)$/.exec(said); if (part) return String(Number(part[1] ?? 0) + PARTS[part[2]]).replace(".", marksOf(locale).point);
+  const half = /^(\d{1,5}) and a half$/i.exec(said); if (half) return `${half[1]}${marksOf(locale).point}5`;
+  return said;
+}
 /** "$1,250.50" or "1.250,50 €" as it is kept, "" for nothing and null for what is no number. */
 export function readAmount(typed, locale = "en-US") {
-  const text = settled(typed).replace(/\p{Sc}|^\s*[A-Z]{3}(?=[\s\d-])|(?<=[\s\d])[A-Z]{3}\s*$|[\s'’]/gu, "").replace(/^[–−]/, "-").replace(/^\+/, ""); if (!text) return settled(typed).trim() ? null : "";
+  const text = settled(bareNumber(typed, locale)).replace(/\p{Sc}|^\s*[A-Z]{3}(?=[\s\d-])|(?<=[\s\d])[A-Z]{3}\s*$|[\s'’]/gu, "").replace(/^[–−]/, "-").replace(/^\+/, ""); if (!text) return settled(typed).trim() ? null : "";
   if (!/^-?[\d.,]*\d[\d.,]*$/.test(text)) return null;
   const dots = text.split(".").length - 1, commas = text.split(",").length - 1, { point, group } = marksOf(locale); let decimal = "";
   // With both signs the last one stands before the cents. One sign alone goes by the language when three digits follow.

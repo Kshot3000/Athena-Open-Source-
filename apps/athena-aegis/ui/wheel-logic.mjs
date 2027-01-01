@@ -12,7 +12,9 @@ export const WHEEL_KEY = "athena.wheel.v1", MOST = 60, LONGEST = 60, TURNS = 5;
 export const cleanEntry = text => { const said = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, LONGEST).trim(); return said && said[0].toLocaleUpperCase() + said.slice(1); };
 /** What was written in the field: one to a line, or one line with commas. */
 export function entriesOf(text) {
-  const lines = String(text ?? "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const rows = String(text ?? "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  // BY-HAND-1: a pasted list leaves its dots and its numbers behind, "1. Anna" is Anna. Numbers alone stay what they are.
+  const numbered = rows.length > 1 && rows.every((line, at) => new RegExp(`^${at + 1}[.)] ?\\S`).test(line)), lines = rows.map(line => (numbered ? line.replace(/^\d{1,2}[.)] ?/, "") : line.replace(/^(?:[-*•–] ?(?=\D)|[☐☑✓]\s*)/u, "")).trim()).filter(Boolean);
   return (lines.length === 1 ? lines[0].split(/[,;]/) : lines).map(cleanEntry).filter(Boolean);
 }
 /** The entries still on the wheel: each one picked takes one of its name away. */

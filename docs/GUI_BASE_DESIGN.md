@@ -933,6 +933,13 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   pieces.py, packed to `ui/assets/mail`). Who wrote is a wax seal with their first letter; one address keeps one color,
   in the list and on the letter. What Athena says of a letter never stands on the paper: it is on her own blue plate
   with her face, above it. The paper sets its own ink, and turns dark with white words in high contrast.
+- A step of a lesson is written on a board (BOARD-3D-1, `learn_*` in pieces.py, packed to `ui/assets/learn`): slate in a
+  walnut frame with gold corners (border-image), an example in a chalk line. Only the lesson itself stands there; what
+  she answers or explains again comes under it on her plate. A, B and C are glass balls, gold for the right answer and
+  red for a wrong one. A finished lesson gives a diploma, where the window is high enough for it.
+- What Studio makes is shown as what it is (STAGE-3D-1, `make_*` in pieces.py, packed to `ui/assets/make`): a picture in
+  a carved frame, a film between two curtains that draw back once when it is new, a slide on a screen, a document on
+  leather. The curtains stay behind the film and never cover it. Presenting a slide fills the window, without a frame.
 
 ## The first minute (WELCOME-1)
 
@@ -1012,6 +1019,15 @@ On screen a talk with her in writing is a "chat", never a "conversation" or a
 "session". The one exception is the translator view, where two people do have a
 conversation. `"New conversation"` in the code is the mark of a chat without a
 name, not a text for the screen.
+
+## One word for one thing (SAME-WORDS-1)
+
+What does the same is called the same in every tool: **Save picture**, **Save as
+PDF**, **Save as Word**, **Save as Excel**, **Start over** (what is there goes,
+Undo brings it back), **Undo**, **Done**, **Cancel**, **Delete**. Only PDF pages
+say **Save PDF**, because a PDF is what was opened. A sentence that names a button
+uses the button's own word, in every language. `tests/button-words.test.mjs`
+knows the names that are no longer used.
 
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
@@ -1346,6 +1362,15 @@ subject, all subjects, and then to the chat.
 `wayOut` in `phone-back.mjs` finds the button. A page that puts away a smaller
 part itself does that in its own `cancel` listener, which is asked first. Proof:
 `tests/back-step-browser.mjs`.
+
+## The keyboard keeps its place (FOCUS-STAYS-1)
+
+A button that goes dark or disappears when it is pressed takes the keyboard with
+it: Enter and the arrows then reach nothing, and a screen reader starts again at
+the top. `keepPlace` in `view-frame.mjs` looks after every dialog. The button that
+stands there now gets the keyboard back; is there none, the group it was in holds
+the place, so that pressing Enter once more does nothing by mistake. A tool that
+moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 

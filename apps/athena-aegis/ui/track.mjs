@@ -16,7 +16,7 @@ import { bodyFacts } from "./body-facts.mjs";
 import { isFood, isGrocery } from "./list-aisles.mjs";
 import { parseSpending } from "./spend-words.mjs";
 import { parseTrackTalk } from "./track-talk.mjs";
-import { COUNTED, capital, dateWords, dayStart, isWeight, moneyOf, moveOf, parseTrackRequest as parseEntry, periodOf, toMl, weekStart, withoutDay } from "./track-words.mjs";
+import { COUNTED, capital, dateWords, dayStart, isWeight, moneyOf, moveOf, parseTrackRequest as parseEntry, periodOf, plainFigures, slept, toMl, weekStart, withoutDay } from "./track-words.mjs";
 
 /** What is asked of her log, or null: a budget first (spend-words.mjs), then the rest (track-words.mjs), then,
  *  with the log at hand as `book`, what is short or said in passing (track-talk.mjs). */
@@ -394,8 +394,25 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
 // A measure by its name before the number, or (`true`) by words only that measure has.
 const NAMED = [["weight", /^(?:my )?weight(?: is| was|:)? (?=\d)/i], ["pressure", /^(?:my )?(?:blood pressure|bp)(?: is| was|:)? (?=\d)/i], ["sugar", /^(?:my )?(?:blood sugar|glucose)(?: is| was|:)? (?=\d)/i],
   ["water", /^\d[\d.,]* (?:glass(?:es)?|cups?|bottles?) of water$/i, true], ["pressure", /^\d{2,3} ?(?:over|\/) ?\d{2,3}$/i, true]];
+// BY-HAND-1: "2 coffees 9.50" was two dollars and "180 lbs" a hundred and eighty. A number with a measure
+// behind it is no price, and one sentence may hold several.
+const SUM = "(?:[$€£] ?)?\\d[\\d,]*(?:\\.\\d{1,2})?(?: ?[$€£]| (?:dollars?|bucks|euros?|quid)\\b)?", SIGNED = /[$€£]|\b(?:dollars?|bucks|euros?|quid)\b/i;
+function priceIn(part) {
+  const said = part.trim().replace(/[.!]$/, ""), sums = [...said.matchAll(new RegExp(`(?<![\\w.,/])${SUM}(?![\\w%/])`, "gi"))]; if (!sums.length) return null;
+  const last = sums.at(-1), ends = last.index + last[0].length === said.length && !/\b(?:for|of|x|size|no|number|#) $/i.test(said.slice(0, last.index));
+  const hit = sums.find(each => SIGNED.test(each[0])) ?? (sums.filter(each => /\.\d\d/.test(each[0])).length === 1 ? sums.find(each => /\.\d\d/.test(each[0])) : sums.length > 1 && !ends ? sums[0] : ends ? last : sums[0].index ? null : sums[0]); if (!hit) return null;
+  const paid = moneyOf(hit[0]), what = `${said.slice(0, hit.index)} ${said.slice(hit.index + hit[0].length)}`.replace(/\s+/g, " ").trim().replace(/^(?:for|on|at|:|-|=)\s+/i, "").replace(/\s*(?::|-|=|\b(?:for|at|was|is|cost))$/i, "");
+  return paid && /\p{L}/u.test(what) && what.length <= TRACK_LIMITS.text ? { ...paid, text: what } : null;
+}
+/** What a line under Spending is when it is no price at all: the body, a walk, a night. */
+const MEASURED = [["weight", /^\d{2,3}(?:\.\d)? ?(?:lbs?|pounds|kgs?|kilos?|kilograms?)$/i], ["sleep", /\bsle(?:pt|ep)\b/i], ["exercise", /\d ?(?:min(?:ute)?s?|hours?|hrs?|miles?|mi|km|kilometers?|laps?|steps?|reps?|push[ -]?ups?|sit[ -]?ups?|squats?|pull[ -]?ups?)\b/i], ["water", /\d ?(?:glass(?:es)?|cups?|bottles?|oz|ml|lit(?:er|re)s?)(?: of)? water$/i]];
+function spent(said, now) {
+  if (!SIGNED.test(said)) for (const [other, form] of MEASURED) { const rows = form.test(said) && !(/pounds$/i.test(said) && globalThis.navigator?.language === "en-GB") && readQuick(other, said, now, true); if (rows) return rows; }
+  const parts = said.split(/\s*(?:[;\n+]|,(?!\d{3}))\s*(?:and )?|\s+and\s+(?=\D*\d)/i).filter(Boolean), each = parts.map(priceIn);
+  const rows = parts.length > 1 && each.every(Boolean) ? each : [priceIn(said)]; return rows[0] && rows.map(row => ({ kind: "money", ...row }));
+}
 export function readQuick(kind, text, now = new Date(), elsewhere = false) {
-  const whole = String(text ?? "").trim(); if (!whole) return null;
+  let whole = String(text ?? "").trim(); if (!whole) return null; if (kind !== "journal" && kind !== "pressure") whole = plainFigures(whole);
   if (kind === "journal") return [{ kind, value: 0, unit: "", text: whole, at: now.getTime() }];
   // "40 gas yesterday"
   const { rest, at } = withoutDay(whole.replace(/\s+/g, " "), now); if (!rest || at === null) return null;
@@ -408,12 +425,16 @@ export function readQuick(kind, text, now = new Date(), elsewhere = false) {
     if (sentence?.do === "keep" && sentence.rows[0].kind !== kind && sentence.rows.every(row => row.kind === sentence.rows[0].kind)) return sentence.rows.map(row => ({ ...row, at }));
     const there = named && readQuick(named[0], named[2] ? said : said.replace(named[1], ""), now, true); if (there) return there.map(row => ({ ...row, at }));
   }
+  if (kind === "sleep") { const hours = slept(said.replace(/^(?:i )?sle(?:pt|ep)(?: for)? /i, "")) || Number(/^sle(?:pt|ep) (?:for )?(\d{1,2}(?:\.\d{1,2})?) ?(?:h|hrs?|hours?)?$/i.exec(said)?.[1] ?? 0); if (hours) return [{ kind, value: Math.round(hours * 100) / 100, unit: "h", text: "", at }]; }
+  if (kind === "money" && !elsewhere) { const rows = spent(said, now); if (rows) return rows.map(row => ({ ...row, at })); }
   const tries = { money: [said, `log ${said}`, `log $${said.replace(/^\$/, "")}`], water: [said, `log ${said}`, `log ${said} of water`, `log ${said} glasses of water`], weight: [said, `log my weight ${said}`], pressure: [said, `log my blood pressure ${said}`], sugar: [said, `log my blood sugar ${said}`], medicine: [said, `I took my ${said}`], sleep: [said, `log ${said} of sleep`, `log ${said} hours of sleep`], exercise: [said, `log ${said}`, `log ${said} today`] }[kind];
   for (const each of tries) { const got = parseEntry(each, now); if (got?.do === "keep" && got.rows.every(row => row.kind === kind)) return got.rows.map(row => ({ ...row, at })); }
   // "12.50 lunch" or "lunch 12.50"
   if (kind === "money") { const sum = "[$€£]?\\s?\\d[\\d.,]*(?:\\s?[$€£])?", first = new RegExp(`^(${sum})\\s+(?:(?:for|on)\\s+)?(\\D.*)$`).exec(said), end = !first && new RegExp(`^(\\D.*?)\\s+(${sum})$`).exec(said), paid = moneyOf(first?.[1] ?? end?.[2] ?? ""), what = first?.[2] ?? end?.[1]; if (paid && /\p{L}/u.test(what)) return [{ kind, ...paid, text: what.trim(), at }]; }
   // Any medicine has a name of its own.
   if (kind === "medicine" && said.length <= TRACK_LIMITS.text && /\p{L}/u.test(said)) return [{ kind, value: 1, unit: "", text: said, at }];
+  // "Lunch 12.50" on the page of her weight is still lunch: the page moves there by itself.
+  if (!elsewhere && /^(?:weight|exercise|water|sleep)$/.test(kind) && !/\b(?:slept|sleep|nap|weigh\w*|weight|bmi|ran|run|walked)\b/i.test(said) && (SIGNED.test(said) || /\.\d\d(?!\d)/.test(said)) && /\p{L}{3}/u.test(said)) { const rows = spent(said, now); if (rows?.every(row => row.kind === "money")) return rows.map(row => ({ ...row, at })); }
   return null;
 }
 /** One value a day for the last days: sums for what adds up, the mean for what is measured. */

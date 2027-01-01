@@ -14,7 +14,7 @@ Up to 12 of your own photos in one picture, to send or to print. Ask for it in t
 - Drag a photo to show another part of it. Drag it onto another one to swap them. The wheel, or two fingers, brings it closer.
 - Press a photo for **Closer**, **Farther**, **Turn**, **Swap** and **Remove**.
 - Shape, space between, round corners, what lies behind the photos, and a line of words under them.
-- **Undo** takes back up to 40 steps, **Start again** too.
+- **Undo** takes back up to 40 steps, **Start over** too.
 - On a keyboard: the arrows choose a photo, + and - bring it closer or farther, Shift with the arrows moves it, Delete removes it, Ctrl+Z is Undo.
 - **Save picture** makes a JPG, 3200 points on its longer side on a PC and 2400 on a phone.
 
@@ -26,7 +26,7 @@ layout", "undo that", "save it".
 
 ## What is kept
 
-The collage that is being made, with copies of its photos, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN.md)), so nothing is lost when a phone closes Athena. **Start again** ends it. It stands on the Privacy page. The files themselves are never changed, and nothing is sent.
+The collage that is being made, with copies of its photos, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN.md)), so nothing is lost when a phone closes Athena. **Start over** ends it. It stands on the Privacy page. The files themselves are never changed, and nothing is sent.
 
 ## How it is built
 

@@ -58,6 +58,31 @@ function wayUp(view, bar, back) {
   view.addEventListener("cancel", () => { view.removeEventListener("cancel", step); view.addEventListener("cancel", step); }, { capture: true });
 }
 
+/** FOCUS-STAYS-1: a button that goes dark when it is pressed ("Undo", at the last step) or is drawn anew takes the
+ *  keyboard with it: the arrows and Enter reached nothing any more, and a screen reader lost the place. Then the button
+ *  that stands there now gets it back. Is there none, the group it was in holds the place: nothing there can be pressed
+ *  by mistake, and Tab goes on from it. */
+function keepPlace(view, document) {
+  const window = document.defaultView; let last = 0;
+  const usable = node => node.isConnected && !node.disabled && node.checkVisibility();
+  function hold(node) {
+    if (!node.hasAttribute("tabindex")) { node.tabIndex = -1; node.addEventListener("blur", () => node.removeAttribute("tabindex"), { once: true }); }
+    node.dataset.holds = ""; node.addEventListener("blur", () => delete node.dataset.holds, { once: true }); node.focus({ preventScroll: true });
+  }
+  view.addEventListener("click", event => {
+    const pressed = event.target.closest?.("button,summary"); if (!pressed || document.activeElement !== pressed) return;
+    const all = () => [...view.querySelectorAll("button,summary")], were = all(), place = were.indexOf(pressed), mine = ++last, words = pressed.textContent, kind = pressed.className, around = []; for (let node = pressed.parentElement; node && node !== view; node = node.parentElement) around.push(node);
+    const look = () => {
+      const at = document.activeElement, lost = !at || at === document.body || "holds" in at.dataset;
+      if (mine !== last || !view.open || !lost || [...document.querySelectorAll("dialog[open]")].at(-1) !== view) return;
+      const now = all(), alike = node => node && node.className === kind && usable(node), again = usable(pressed) ? pressed : pressed.isConnected ? null : now.find(node => node.textContent === words && alike(node)) ?? (now.length === were.length && alike(now[place]) ? now[place] : null);
+      if (again) again.focus({ preventScroll: true }); else if (!at || at === document.body) hold(around.find(node => node.isConnected && node.checkVisibility()) ?? view);
+    };
+    // Once the page is drawn, and again for what comes a moment later.
+    window.requestAnimationFrame(() => window.setTimeout(look)); for (const soon of [150, 450, 1200]) window.setTimeout(look, soon);
+  }, { capture: true });
+}
+
 /** Give one view the common frame. */
 export function frameView(view) {
   const bar = view.querySelector(":scope > .pulse-bar, :scope > .w-bar"), close = bar?.querySelector(".pulse-close, [data-w=close]");
@@ -90,6 +115,7 @@ export const topView = (opened, blocked) => blocked ? null : opened.filter(view 
 export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "", flight = null) {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
   let opened = [];
+  for (const dialog of document.querySelectorAll("dialog")) keepPlace(dialog, document);
   // The browser tells about a closing late. When somebody asks for a page that is open, it is closed and
   // opened again at once, and the late word then stopped what the page had just begun: a metronome
   // that said "Here is your beat" and stood still. No page hears of a closing that is over.
@@ -127,6 +153,13 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
     const held = view.contains(document.activeElement) ? document.activeElement : null, rolled = [view, ...view.querySelectorAll("*")].filter(node => node.scrollTop).map(node => [node, node.scrollTop]);
     view.close.plain(); view.dataset.beside = ""; view.show(); toView(view);
     held?.focus({ preventScroll: true }); for (const [node, top] of rolled) node.scrollTop = top;
+  });
+  // BY-HAND-1: Ctrl+Z presses the page's own Undo, unless words are being written. A page with its own rule comes first.
+  document.addEventListener("keydown", event => {
+    if (event.key?.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.defaultPrevented) return;
+    const at = document.activeElement, view = [...document.querySelectorAll("dialog[open]")].at(-1); if (!view || at?.isContentEditable || at?.matches?.("input:not([type=checkbox],[type=range]),textarea") && at.value) return;
+    const undo = [...view.querySelectorAll("button")].find(each => !each.disabled && Object.entries(each.dataset).some(([page, part]) => part === "undo" || part === "back" && /^(?:iv|rs|fl)$/.test(page)) && each.checkVisibility?.({ visibilityProperty: true }));
+    if (undo) { event.preventDefault(); undo.click(); }
   });
   // A blocking dialog hears Escape from the browser; one beside the tabs does not.
   document.addEventListener("keydown", event => {
