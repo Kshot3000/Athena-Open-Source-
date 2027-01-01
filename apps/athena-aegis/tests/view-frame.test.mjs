@@ -38,10 +38,10 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   let from = "settings";
   assert.equal(frameViews(page, () => went.push("chat"), shown => went.push(shown?.id ?? "none"), () => from === "settings" ? "Back to Settings" : ""), 1);
   view.showModal(); assert.equal(words.textContent, "Back to Settings"); assert.ok("stays" in back.dataset);
-  for (const run of heard.click) run(); view.close();
+  for (const run of heard.click) run({ target: {} }); view.close();
   assert.deepEqual(went, ["privacy", "none"], "the chat is not shown: Settings is still under the page");
   from = "chat"; went.length = 0; view.showModal(); assert.equal(words.textContent, "Back to chat"); assert.ok(!("stays" in back.dataset));
-  for (const run of heard.click) run(); view.close();
+  for (const run of heard.click) run({ target: {} }); view.close();
   assert.deepEqual(went, ["privacy", "chat", "none"]);
   // The app asks its tabs, each time a page opens.
   assert.match(read("app.js"), /\(\)=>\$\("olympus"\)\.dataset\.group==="settings"\?"Back to Settings":"",\s*createFlight\(/);
