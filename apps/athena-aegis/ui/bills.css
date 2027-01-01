@@ -10,7 +10,7 @@
 dialog.pulse.bills .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
 
 /* A new one, or a change. */
-.bl-form {grid-row:2;grid-column:1/-1;align-self:center;justify-self:center;width:min(100%,calc(660*var(--a-px)));display:grid;gap:calc(12*var(--a-px))}
+.bl-form {grid-row:2;grid-column:1/-1;align-self:safe center;justify-self:center;width:min(100%,calc(660*var(--a-px)));display:grid;gap:calc(12*var(--a-px))}
 .bl-form .start-art {justify-self:center;margin-bottom:0;height:calc(150*var(--a-px))}
 .bl-form h3 {font:500 calc(36*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-align:center;text-wrap:balance}
 .bl-form .start-words {justify-self:center;margin:0;text-align:center}

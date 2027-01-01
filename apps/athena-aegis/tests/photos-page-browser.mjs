@@ -72,7 +72,7 @@ try {
     }
     // One that is no photo says so, in its place, and the way on stays open.
     await page.setInputFiles("#photo-files", [{ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no photo") }, photos[0]]);
-    await page.waitForFunction(() => document.getElementById("photo-status").textContent.startsWith("Cannot open this photo")); assert.equal(await page.isVisible("#photo-actions"), false); assert.equal(await page.isVisible("#photo-preview"), false); await shot(`${size}-broken`);
+    await page.waitForFunction(() => document.getElementById("photo-status").textContent.startsWith("This is not a picture")); assert.equal(await page.isVisible("#photo-actions"), false); assert.equal(await page.isVisible("#photo-preview"), false); await shot(`${size}-broken`);
     await page.click("#photo-next"); await shown(page); assert.equal(await page.isVisible("#photo-status"), false);
     if (size === "pc") {
       // Dropped while the page is open: looked at here, not taken to the chat.

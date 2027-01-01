@@ -73,3 +73,21 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-acts .ps-gold {grid-column:auto}
  dialog.pulse.poster .ps-acts button {padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
 }
+/* LOW-1: see view-frame.css. The sheet, what is done to the chosen thing, and the words stand in three columns. */
+@media (min-width:600px) and (max-height:520px) {
+ .poster[open] {gap:calc(8*var(--a-px))}
+ .ps-work {grid-template:"stage under side" minmax(0,1fr) "stage under acts" auto/minmax(0,1fr) calc(112*var(--a-px)) minmax(0,calc(330*var(--a-px)));gap:calc(8*var(--a-px)) calc(12*var(--a-px))}
+ .ps-under {min-height:0;align-content:safe center;overflow:auto;scrollbar-width:none;font-size:var(--a-type-small);text-align:center}
+ .ps-one {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(4*var(--a-px));width:100%;align-self:center}
+ .ps-one:not([data-idle=true])+.ps-hint,.ps-one[data-idle=true] {display:none}
+ dialog.pulse.poster .ps-one button {flex-direction:row;justify-content:flex-start;gap:calc(6*var(--a-px));min-height:calc(42*var(--a-px));padding:0 calc(8*var(--a-px));font-size:var(--a-type-small);line-height:1.1;white-space:normal;text-align:left}
+ .ps-one svg {flex:none;width:calc(16*var(--a-px));height:calc(16*var(--a-px))}
+ /* What she says stands on the sheet's own place, at its foot. */
+ .ps-work {position:relative}
+ .ps-said {position:absolute;z-index:1;left:0;bottom:0;width:calc(100% - 454*var(--a-px));box-sizing:border-box;min-height:0;padding:calc(6*var(--a-px)) calc(10*var(--a-px));border-radius:var(--a-round-s);background:var(--a-night)}
+ .ps-said:empty {display:none}
+ .ps-side {gap:calc(14*var(--a-px));padding-top:3px;border-top:0}
+ .ps-acts {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(6*var(--a-px))}
+ .ps-acts .ps-gold {grid-column:auto}
+ dialog.pulse.poster .ps-acts button {padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+}

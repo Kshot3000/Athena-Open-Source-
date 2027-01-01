@@ -33,7 +33,7 @@ dialog.pulse.met .met-lights button {display:grid;place-items:center;width:var(-
 .met-go {display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--a-px));width:min(100%,calc(440*var(--a-px)))}
 dialog.pulse.met .met-go button {min-height:calc(54*var(--a-px));touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .met-told {min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;text-align:center}
-.met-side {grid-area:side;align-self:center;display:grid;gap:calc(20*var(--a-px));min-width:0}
+.met-side {grid-area:side;align-self:safe center;display:grid;gap:calc(20*var(--a-px));min-width:0}
 .met-row {display:grid;gap:calc(8*var(--a-px));min-width:0}
 .met-row>span {color:var(--a-ink-2);font-size:var(--a-type-small)}
 .met-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
@@ -72,4 +72,21 @@ dialog.pulse.met .met-count button {display:grid;place-items:center;flex:none;wi
 }
 @media (max-width:820px) and (max-height:760px) {
  .met-speed h3 {font-size:calc(60*var(--a-px))}
+}
+/* LOW-1: see view-frame.css. The pendulum beside the number, so that Start is in sight. */
+@media (min-width:600px) and (max-height:520px) {
+ .met[open] {grid-template:"bar bar" auto "stage side" minmax(0,1fr)/minmax(0,1fr) calc(270*var(--a-px));gap:calc(8*var(--a-px)) calc(24*var(--a-px))}
+ .met-stage {grid-template:repeat(5,max-content)/minmax(0,2fr) minmax(0,3fr);align-content:center;gap:calc(6*var(--a-px)) calc(12*var(--a-px))}
+ .met-stage>* {grid-column:2}
+ .met-stage canvas {grid-area:1/1/5/2}
+ .met-speed h3 {font-size:calc(60*var(--a-px))}
+ /* Twelve beats stand in one line too. */
+ .met-lights {flex-wrap:nowrap;width:100%}
+ dialog.pulse.met .met-lights button {flex:0 1 var(--a-tap);width:auto;min-width:0}
+ .met-speed {grid-template-columns:auto calc(130*var(--a-px)) auto}
+ dialog.pulse.met .met-go button {min-height:calc(48*var(--a-px));padding-inline:calc(8*var(--a-px))}
+ .met-row:not(.met-tall) {grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:600px) and (max-width:760px) and (max-height:520px) {
+ .met[open] {grid-template:"bar" auto "stage" max-content "side" max-content/minmax(0,1fr)}
 }

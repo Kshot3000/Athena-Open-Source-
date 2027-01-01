@@ -13,7 +13,7 @@ dialog.pulse.reps .pulse-bar {grid-area:bar;position:relative;inset:auto;justify
 .reps:not([data-live]) .reps-stage video {width:0!important;height:0!important}
 .reps[data-live] .reps-stage video {opacity:.5}
 .reps[data-live][data-sees=away] .reps-stage video {opacity:.85}
-.reps-side {grid-area:side;align-self:center;display:grid;gap:calc(14*var(--a-px));min-width:0;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.reps-side {grid-area:side;align-self:safe center;display:grid;gap:calc(14*var(--a-px));min-width:0;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
 .reps-side section {display:grid;gap:calc(14*var(--a-px));min-width:0}
 .reps-side button {min-width:0}
 .reps-side h3 {font:600 var(--a-type)/1.2 var(--a-face);color:var(--a-ink-2)}
@@ -35,7 +35,7 @@ dialog.pulse.reps .reps-goals button {flex:1 1 auto;padding:0 calc(6*var(--a-px)
 .reps-said {color:var(--a-ink-2);line-height:1.45}
 .reps-said[data-tone=error] {color:var(--a-ink)}
 
-@media (max-width:820px),(max-aspect-ratio:1/1) {
+@media (max-width:820px) and (min-height:521px),(max-width:599px),(max-aspect-ratio:1/1) {
  .reps::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .reps[open] {grid-template:"bar" auto "stage" minmax(calc(170*var(--a-px)),1fr) "side" auto/minmax(0,1fr);gap:calc(10*var(--a-px))}
  .reps-stage {min-height:0}
@@ -48,7 +48,7 @@ dialog.pulse.reps .reps-goals button {flex:1 1 auto;padding:0 calc(6*var(--a-px)
  .reps-state {font-size:calc(18*var(--a-px))}
  .reps-total b {font-size:calc(130*var(--a-px))}
 }
-@media (max-width:820px) and (max-height:760px) {
+@media (max-width:820px) and (max-height:760px) and (min-height:521px),(max-width:599px) and (max-height:760px) {
  .reps-side {padding:calc(8*var(--a-px)) calc(10*var(--a-px))}
  /* What went wrong takes the place of the small print. */
  .reps-side:has(.reps-said:not([hidden])) .reps-care {display:none}
@@ -63,12 +63,13 @@ dialog.pulse.reps .reps-goals button {flex:1 1 auto;padding:0 calc(6*var(--a-px)
 @media (max-height:520px) and (min-aspect-ratio:1/1) {
  .reps[open] {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
  .reps-stage {position:sticky;top:0;align-self:start;height:calc(100dvh - 84*var(--a-px));min-height:0}
- .reps-side,.reps-side section {gap:calc(8*var(--a-px))}
+ .reps-side {padding:calc(10*var(--a-px)) calc(12*var(--a-px))}
+ .reps-side,.reps-side section {gap:calc(7*var(--a-px))}
  .reps-side h3 {display:none}
  .reps-moves {grid-template-columns:repeat(3,minmax(0,1fr))}
  dialog.pulse.reps .reps-moves button {padding:0 calc(6*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
  .reps-now {grid-template-columns:auto minmax(0,1fr);align-items:center}
  .reps-what,.reps-acts {grid-column:span 2}
  .reps-count {font-size:calc(140*var(--a-px))}
- .reps-total b {font-size:calc(110*var(--a-px))}
+ .reps-total b {font-size:calc(64*var(--a-px))}
 }

@@ -146,3 +146,21 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
  .pdf-picked svg {display:block}.pdf-picked button span,.pdf[data-picked] .pdf-all .pdf-foot p {display:none}
 }
 @media (max-height:500px) {.pdf-foot>[data-pdf=part] {margin-left:auto}.pdf .pdf-tools .pdf-rest {flex:none}}
+/* LOW-1: see view-frame.css. One page to write on has the whole height at the left, its tools stand at the right. */
+@media (min-width:600px) and (max-height:520px) {
+ /* All pages: the tools stand beside the name, and a whole page fits under them. */
+ .pdf-all {margin-top:calc(-56*var(--a-px));gap:calc(8*var(--a-px))}
+ .pdf-all>.pdf-tools {position:relative;z-index:3;margin-left:calc(230*var(--a-px));min-height:var(--a-tap)}
+ .pdf[data-more] .pdf-all>.pdf-tools {gap:calc(6*var(--a-px))}
+ .pdf-list,.pdf[data-few] .pdf-list {grid-template-columns:repeat(auto-fill,minmax(calc(150*var(--a-px)),1fr));gap:calc(10*var(--a-px))}
+ dialog.pulse.pdf button.pdf-thumb,dialog.pulse.pdf[data-few] button.pdf-thumb {height:calc(186*var(--a-px))}
+ .pdf-one {grid-template:"stage tools" minmax(0,1fr) "stage foot" auto/minmax(0,1fr) minmax(0,calc(300*var(--a-px)));gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
+ .pdf-one .pdf-tools {grid-area:tools;align-content:start;min-height:0;overflow:auto}
+ .pdf-one .pdf-stage {grid-area:stage}
+ .pdf-one .pdf-foot {grid-area:foot}
+ .pdf .pdf-one .pdf-tools button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
+ .pdf-one .pdf-change {flex:1 0 100%}
+ .pdf-card {gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px))}
+ .pdf-pad {height:calc(130*var(--a-px))}
+ .pdf-do {position:sticky;bottom:calc(-14*var(--a-px));margin-bottom:calc(-14*var(--a-px));padding-block:calc(8*var(--a-px));background:var(--a-panel)}
+}

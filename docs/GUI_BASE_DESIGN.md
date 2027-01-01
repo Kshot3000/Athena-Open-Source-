@@ -1243,6 +1243,29 @@ had faults and fails when a button is under something or outside the window. It
 looks along the whole length of a field, and at the home screen: the greeting
 above the Ask field has to be free.
 
+Most phones held sideways are 844 by 390 or 915 by 412, which is wider than the
+820 px where many pages change to their narrow layout. So that layout has to say
+`(max-width:820px) and (min-height:521px)`, and the low window gets a block of
+its own. What helped most often there:
+
+- The tools of a page share the line with its name.
+- The sheet, photo, slide or map has the whole height at the left, and what can
+  be done with it is a column at the right.
+- Something that runs or was just said (a timer, a result) stands beside the
+  buttons, not in a row of its own.
+- `align-self:safe center` for a card that can be taller than the window. Plain
+  `center` lets it grow upwards, under the name of the page.
+
+Pages are right when they are in use, not only when they open:
+`LOOK_SIZE=844x390 LOOK_OUT=<file>` with any proof on `tests/view-harness.mjs`
+turns the page to that size for every picture, saves `<name>-844x390.png` beside
+the usual one, and lists words that lie over each other as well.
+
+When a window is made narrower than 1,100 px while a page stands beside the
+tabs, the page covers them (SNAP-1, `data-beside` in `view-frame.css`), and when
+it is made wider, an open page goes beside them (`view-frame.mjs`). Proof:
+`ONLY=snap tests/low-window-browser.mjs`.
+
 ## A phone with its keyboard open (TYPING-1)
 
 The keyboard takes nearly half of a phone (390 by 480 is left, 360 by 410 on a

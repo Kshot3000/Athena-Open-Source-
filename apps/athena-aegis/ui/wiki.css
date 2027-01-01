@@ -75,3 +75,11 @@
   .wiki[data-browse] :is(.wiki-start,.wiki-paper) {display:none}
   .wiki-words {font-size:var(--a-type)}
 }
+/* LOW-1: see view-frame.css. What to look up stands beside the name. */
+@media (min-width:600px) and (max-height:520px) {
+ .wiki .pulse-bar {display:flex;flex-wrap:nowrap;margin-bottom:calc(6*var(--a-px))}
+ .wiki .pulse-form {flex:1 1 0;min-width:0;width:auto}
+ .wiki-topics {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .wiki-front {width:calc(190*var(--a-px))}
+ .wiki :is(.wiki-get,.wiki-start) {gap:calc(10*var(--a-px));padding-bottom:calc(16*var(--a-px))}
+}

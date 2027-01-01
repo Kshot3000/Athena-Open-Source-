@@ -29,3 +29,10 @@
  .instruments-pads {bottom:calc(124*var(--a-px));gap:5px;width:calc(var(--view-w) - calc(14*var(--a-px)));height:30vh}
  .instruments .instruments-pads button {border-radius:calc(11*var(--a-px))}
 }
+/* LOW-1: see view-frame.css. The instruments stand beside the name, and the note that sounds under the line of words. */
+@media (min-width:600px) and (max-height:520px) {
+ .instruments .pulse-bar {flex-wrap:nowrap}
+ .instruments [data-play=kinds] {flex:0 1 auto;min-width:0;margin-left:auto;padding:0;overflow-x:auto;scrollbar-width:none}
+ .instruments-status {top:calc(58*var(--a-px))}
+ .instruments-heard {top:24%;font-size:calc(38*var(--a-px))}
+}
