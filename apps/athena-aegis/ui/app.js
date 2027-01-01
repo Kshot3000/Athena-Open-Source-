@@ -6335,7 +6335,7 @@ let sentNotes=null,sentEarlier=[];
 function prepareModel(){
   if(state.model.state!=="ready"){state.preparedFor="";return;}
   if(platform==="android"||!nativeAvailable()||state.busy||state.preparedFor===state.model.model)return;
-  const brain=state.preparedFor=state.model.model;
+  const brain=state.preparedFor=state.model.model;preparing=true;
   const {webTools,views,openTools}=toolOffers();
   const continuity={memory:sentNotes=memoryPromptNotes(state.memory,{keep:sentNotes}),moment:momentLabel(new Date())};
   prepareQwen(state.mode,state.reasoning.level,{tools:state.shared.length>0||state.writeShared.length>0||webTools||views||openTools,webTools,views,openTools,continuity,quick:state.quickReplies})
@@ -6345,7 +6345,26 @@ function prepareModel(){
       // READ-ON-1: "hey" right after she opens stops the reading. It goes on once she has answered (refreshStatus), not at the next real question.
       if(!read)state.preparedFor="";
     })
-    .catch(()=>{/* she still answers; the first answer is just slower */});
+    .catch(()=>{/* she still answers; the first answer is just slower */}).finally(()=>{preparing=false;});
+}
+// READ-TALK-1: an answer of the app, and hints that went with a question only once, are new to her brain at the next
+// question. She reads the talk as it stands while nothing else goes on; a message sent meanwhile stops that.
+let preparing=false,talkAt=0,talkRead="";
+function readTalk(){
+  clearTimeout(talkAt);if(!nativeAvailable())return;let tries=0;
+  const look=()=>{
+    if(state.busy||state.speaking||state.pendingSend||preparing||state.loading){talkAt=setTimeout(look,900);return;}
+    const t=current(),m=t?.messages??[],now=`${state.model.model} ${t?.id} ${m.length} ${state.mode}`;
+    if(state.model.state!=="ready"||m.at(-1)?.role!=="assistant"||t.document||t.skill||platform==="android"&&state.model.brain_on)return;
+    if(talkRead===now){if(tries++<6)talkAt=setTimeout(look,900);return;}
+    talkRead=now;preparing=true;
+    const recap=validRecap(m,t.recap),earlier=state.mode==="athena"?sentEarlier.filter(s=>s.threadId!==t.id):[],{webTools,views,openTools}=platform==="android"?{}:toolOffers(),files=platform!=="android"&&state.shared.length+state.writeShared.length>0;
+    const plan=prepareRecentMessages(m,"Hello.",{reserveTokens:(earlier.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0),contextTokens:state.model.context_tokens});
+    prepareQwen(state.mode,state.reasoning.level,{tools:files||!!(webTools||views||openTools),webTools,views,openTools,quick:state.quickReplies,messages:withCutEnd(plan.messages,m),
+      continuity:{memory:memoryPromptNotes(state.memory,{query:m.findLast(one=>one.role==="user")?.content,context:m.slice(-8).map(one=>one.content),keep:sentNotes}),...(earlier.length?{earlier:earlier.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})}})
+      .catch(()=>{}).finally(()=>{preparing=false;});
+  };
+  talkAt=setTimeout(look,900);
 }
 // BRAIN-REST-1: after a quarter of an hour without a question her brain gives the graphics card's memory back to
 // other programs (engine_cards.rs). The first letter, or the first sound of a voice, brings it back, so it is there
@@ -6576,7 +6595,7 @@ async function sendMessage(options={}){
   if(!content||state.pendingSend)return;
   if(!answers.here&&!await haveAnswers(draft))return;
   if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
-  bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
+  readTalk();bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
   // "Next" and "stop", said while she shows someone around, are for the tour.
   if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!options.cook&&toHerVoice(content)){acted=true;el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();return;}
