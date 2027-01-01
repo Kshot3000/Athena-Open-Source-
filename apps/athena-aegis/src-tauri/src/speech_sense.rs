@@ -79,6 +79,7 @@ impl Around<'_> {
     fn about(&self, topic: &[&str]) -> bool { self.before.iter().chain(&self.after).any(|w| topic.contains(w)) }
 }
 
+const ORDINALS: [&str; 10] = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 struct Word { at: usize, text: String, capital: bool, clause: usize, sentence: usize }
 
 /// The words of a passage, with where each begins.
@@ -94,7 +95,10 @@ impl Words {
                 let start = i;
                 while i < chars.len() && (chars[i].is_alphabetic() || chars[i] == '\'' && at(i + 1).is_alphabetic()) { i += 1; }
                 let text: String = chars[start..i].iter().collect();
-                list.push(Word { at: start, capital: c.is_uppercase(), text: text.to_lowercase(), clause, sentence });
+                // "First, Polish the table": a step begins like a sentence, so its capital says nothing (STEPS-ALOUD-1).
+                let step = list.last().is_some_and(|o: &Word| o.sentence == sentence && o.clause != clause && ORDINALS.contains(&o.text.as_str()))
+                    && list.iter().rev().nth(1).is_none_or(|o: &Word| o.sentence != sentence);
+                list.push(Word { at: start, capital: c.is_uppercase() && !step, text: text.to_lowercase(), clause, sentence });
                 continue;
             }
             if c.is_ascii_digit() {
@@ -803,7 +807,7 @@ mod tests {
         check("refuse", &["I refuse.", "They refuse to go.", "You can refuse."], &["The refuse collection is on Monday.", "Household refuse."]);
         check("resume", &["Resume the download.", "Press to resume.", "It will resume soon.", "The resume button.", "Let her resume.", "Work will resume at nine."],
             &["Update your resume.", "Send me a resume.", "My resume is one page.", "A strong resume helps you get the job.", "Resume tips for a new career."]);
-        check("polish", &["Polish the silver.", "Use shoe polish.", "A coat of polish."], &["She speaks Polish.", "Polish food is hearty.", "The Polish border."]);
+        check("polish", &["First, Polish the silver.", "Dust it. Second, Polish the table.", "Polish the silver.", "Use shoe polish.", "A coat of polish."], &["First, she learned Polish.", "She speaks Polish.", "Polish food is hearty.", "The Polish border."]);
         check("uses", &["It uses less power.", "She uses a pencil.", "The app uses your camera.", "Athena uses it.", "My brother Sam uses it."],
             &["It has many uses.", "Other uses include cleaning.", "The uses of vinegar.", "The Many Uses Of Vinegar"]);
         check("misuse", &["Do not misuse it.", "They misuse the word."], &["The misuse of power.", "Drug misuse is rising."]);

@@ -56,7 +56,7 @@ const SWAPS = [
   [/\b(?:cooking )?wine\b/, "1 cup of wine in cooking", ["1 cup of broth with 1 tablespoon of lemon juice or vinegar"]], [/\btomato sauce\b/, "a 15-ounce can of tomato sauce", ["a 6-ounce can of tomato paste and 1 cup of water"]],
   [/\b(?:garlic cloves?|cloves? of garlic|fresh garlic)\b/, "1 clove of garlic", ["⅛ teaspoon of garlic powder"]], [/\bonions?\b/, "1 small onion", ["1 teaspoon of onion powder", "or 1 to 2 tablespoons of dried onion"]],
   [/\b(?:chicken|beef|vegetable) (?:broth|stock)\b|\bbroth\b/, "1 cup of broth", ["1 bouillon cube in 1 cup of boiling water"]], [/\bmayo(?:nnaise)?\b/, "1 cup of mayonnaise in a salad", ["1 cup of sour cream or plain yogurt"]], [/\bketchup\b/, "1 cup of ketchup", ["1 cup of tomato sauce, ½ cup of sugar and 2 tablespoons of vinegar. Half of the sugar is plenty for many"]],
-  [/\bmilk\b/, "1 cup of milk", ["½ cup of evaporated milk and ½ cup of water", "or 1 cup of water with ⅓ cup of milk powder", "or 1 cup of oat or soy milk without sugar"]],
+  [/\bmilk\b/, "1 cup of milk", ["½ cup of evaporated milk and ½ cup of water", "or 1 cup of water with ⅓ cup of milk powder", "or 1 cup of oat or soy milk without sugar", "in baking, when there is nothing else: 1 cup of water and 1 tablespoon of melted butter"]],
 ];
 const OUT = /\b(?:substitut\w*|replace\w*|instead of|in place of|swap|alternative)\b|\b(?:out of|ran out of|dont have(?: any)?|havent got(?: any)?|have no|without|no)\b.{0,30}\b(?:what (?:can|do|should|else)|can i|use|now what)\b|\bwhat (?:can|do|should|else can) (?:i|we) use\b/;
 /** "What can i use instead of buttermilk". */
@@ -65,6 +65,18 @@ export function swapFor(text) {
   // What stands after "instead of" is missing; in "can i use milk instead of cream" the milk is what they have.
   const missing = /\b(?:instead of|in place of|substitutes? for|replacement for|replace|alternative to|out of|dont have(?: any)?|havent got(?: any)?|have no|swap for|substitute|without)\b (.{2,60})/.exec(said)?.[1] ?? said, found = SWAPS.find(([words]) => words.test(missing)); if (!found?.[1]) return null;
   return `For **${found[1]}**, take:\n${found[2].map(line => `- ${line[0].toUpperCase()}${line.slice(1)}`).join("\n")}\n\nIt changes the taste or the crumb a little, and works for everyday cooking. What are you making?`;
+}
+/**
+ * SWAP-HERE-1: "I don't have any milk" after a recipe. Her 4B made "buttermilk" of vinegar and water (2027-01-01). Only when one of the
+ * last three lines asks for a dish, and not for what the dish is made of: an omelet without eggs is another dinner.
+ */
+export function swapInTalk(text, earlier = []) {
+  const said = plain(text), m = /^(?:(?:oh|oh no|but|and|wait|hmm|ok|okay|so|actually|shoot|damn) )*(?:(?:what if )?(?:i|we) (?:(?:dont|do not) have(?: any| an)?|havent got(?: any)?|have no|ran out of|only have no)|(?:im|i am|were|we are) (?:all )?out of|(?:theres )?no|what (?:can|do|should) i use (?:instead of|if i (?:dont have(?: any)?|have no))|(?:can|could) i (?:make (?:it|them|that|this) |do (?:it|that) )?without(?: any| the)?) (?:more |any |the )?(.{3,30}?)(?: (?:left|at home|here|in the house|what (?:can|do|should) i (?:use|do)(?: instead)?|what now|now what|can i (?:still )?make (?:it|them)))*$/.exec(said);
+  if (!m) return null;
+  const dish = earlier.slice(-3).map(line => plain(typeof line === "string" ? line : line?.text)).reverse().map(line => /\b(?:how (?:do|can|should|would|to) ?(?:i|you|we)? ?(?:make|cook|bake|fry)|recipe for) (.{3,60})|^(?:.{0,30}?)(\w+ ?\w+) recipe$/.exec(line)?.slice(1).find(Boolean)).find(Boolean); if (!dish) return null;
+  const found = SWAPS.find(([words]) => new RegExp(`^(?:${words.source})$`).test(m[1])); if (!found?.[1]) return null;
+  const thing = m[1].replace(/s$/, ""); if (dish.includes(thing) || thing === "egg" && /\b(?:omelet|omelette|french toast|quiche|frittata|custard|meringue)/.test(dish)) return null;
+  return `No problem. For **${found[1]}**, take:\n${found[2].map(line => `- ${line[0].toUpperCase()}${line.slice(1)}`).join("\n")}\n\nEverything else stays as it is.`;
 }
 
 /** "How do i jump start a car": the order of the clamps is the part that matters. */

@@ -11,7 +11,7 @@ test("a long answer stops before the next step of its list, and the rest follows
   const whole = planOf(LIST), part = sharePlan(whole), first = part.chunks.slice(0, -1).map(chunk => chunk.text).join(" ");
   assert.equal(part.chunks.at(-1).text, GO_ON); assert.deepEqual(part.chunks.map(chunk => chunk.index), part.chunks.map((_, index) => index));
   assert.ok(first.length >= 350 && first.length < 620, String(first.length));
-  const rest = planOf(LIST, part.more); assert.match(said(rest), /^\d\. /); assert.equal(`${first} ${said(rest)}`, said(whole));
+  const rest = planOf(LIST, part.more); assert.match(said(rest), /^(?:Third|Fourth|Fifth), /); assert.equal(`${first} ${said(rest)}`, said(whole));
   assert.equal(sharePlan(part), null, "only once"); assert.equal(sharePlan(rest)?.more > part.more, sharePlan(rest) !== null);
 });
 test("a short answer, and one with little left, is said whole", () => {
