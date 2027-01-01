@@ -4,7 +4,8 @@
 // Usage: NODE_PATH=$(npm root -g) node tests/talk-words-browser.mjs [folder]
 // The microphone, her voice and her answer are stand-ins: tones, one per word.
 import assert from "node:assert/strict";
-import { launch, tooWide } from "./view-harness.mjs";
+import { faintest } from "./faintest.mjs";
+import { launch, PHONE, tooWide } from "./view-harness.mjs";
 
 const RATE = 24000, REST = .25, ASKED = "How do birds find their way home?";
 const ANSWER = "Birds use the **sun**, the stars and the Earth's magnetic field to find their way home.\n\n- Music and World are two words of the menu.\n- As it passes through the air, tiny specks scatter the short blue waves far more than the long red ones.\n\nThat is all.";
@@ -88,10 +89,33 @@ async function conversation(name, options, storage = {}) {
   assert.deepEqual(errors, []); await context.close();
   console.log(`${name}: ${said.length} passages, ${seen.length} looks, ${Math.round(off.filter(count => !count).length / off.length * 100)}% on the word, worst ${off.at(-1)}`);
 }
+/** TALK-SCENE-1: in front of the sunset, the brightest sky there is, the world goes quiet, every word is easy to read, and the world comes back. */
+async function evening(name, options) {
+  const { page, shot, errors, context } = await app.open({ reducedMotion: "reduce", ...options }, { init, storage: { "athena.home.sky.v1": "sunset", "athena.tour": "done" } });
+  const light = async () => page.evaluate(async picture => {   // how bright the sky is at the right, over the temple and clear of the orb
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(picture), c => c.charCodeAt(0))])), pen = new OffscreenCanvas(image.width, image.height).getContext("2d"); pen.drawImage(image, 0, 0);
+    const { data } = pen.getImageData(image.width * .9, image.height * (image.width > image.height ? .3 : .55), image.width * .08, image.height * .12); return data.reduce((sum, value, i) => i % 4 === 3 ? sum : sum + value, 0) / data.length;
+  }, (await page.screenshot()).toString("base64"));
+  const words = async () => { const least = (await faintest(page, ".oly-voice :is(p,span,button)"))[0]; assert.ok(least.contrast >= 4.5, `${name}: ${JSON.stringify(least)}`); await page.evaluate(() => { document.adoptedStyleSheets = []; }); return least.contrast; };
+  await page.waitForSelector("#voice-in:visible"); await page.waitForTimeout(3000); const before = await light();
+  await page.click("#voice-in"); await state(page, "listening"); await page.waitForTimeout(1200); const during = await light(), listens = await words();
+  assert.ok(during < before * .75, `${name}: the sky goes from ${before} to ${during}`);
+  await page.evaluate(() => talk(true)); await page.waitForFunction(() => document.querySelector("#composer").dataset.voiceIn === "hearing"); await page.waitForTimeout(600);
+  await page.click("#oly-touch"); await state(page, "thinking"); await page.evaluate(() => talk(false)); await page.waitForFunction(() => document.querySelector("#oly-voice-heard").textContent.length > 5); answer();
+  await state(page, "speaking"); await page.waitForFunction(() => document.querySelectorAll("#oly-voice-words .said").length > 4); await shot(`${name}-sunset`);
+  const [said, next] = await page.evaluate(() => [".said", "span>span:not(.said)"].map(which => getComputedStyle(document.querySelector(`#oly-voice-words ${which}`)).color)); assert.notEqual(said, next);
+  const speaks = await words();
+  await page.click("#voice-in"); await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby"); await page.evaluate(() => document.querySelector("#new-chat").click());
+  await page.waitForFunction(() => document.querySelector("#olympus").dataset.view === "home"); await page.waitForTimeout(1500); const after = await light();
+  assert.ok(Math.abs(after - before) < before * .15, `${name}: the sky came back to ${after} from ${before}`); assert.deepEqual(errors, []); await context.close();
+  console.log(`${name} at sunset: sky ${before.toFixed(0)}, in the talk ${during.toFixed(0)}, after it ${after.toFixed(0)}; faintest word ${listens} and ${speaks}`);
+}
 const only = process.env.ONLY?.split(","), part = (name, ...rest) => !only || only.includes(name) ? conversation(name, ...rest) : null;
 try {
   await part("pc", { viewport: { width: 1396, height: 889 } });
   await part("large", { viewport: { width: 2560, height: 1369 } });
   await part("german", { viewport: { width: 1280, height: 720 } }, { "athena.language.v1": "de" });
   await part("phone", { viewport: { width: 390, height: 844 }, hasTouch: true });
+  if (!only || only.includes("evening")) await evening("pc", { viewport: { width: 1396, height: 889 } });
+  if (!only || only.includes("evening-phone")) await evening("phone", PHONE);
 } finally { await app.close(); }

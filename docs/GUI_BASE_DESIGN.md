@@ -355,6 +355,15 @@ The text keeps its height, so nothing under the orb moves from one state to the 
 stay away there, because the words are already on the screen. In high contrast the words she has
 said are underlined.
 
+While they talk the world goes quiet (TALK-SCENE-1). Within a second the sky, the mountains and
+the clouds sink into the dark, and what is left is her orb, the fires of the temple and Athena.
+It is darkest while she thinks. When she speaks the light of the orb reaches further, over a
+phrase and never with a syllable, and the world comes back when the talk ends. In `ui/night.mjs`
+this is `quiet`, 0 to 1, from `stillness(view, state)`; the phone fades its still picture by the
+same states in `ui/olympus.css`. The words stand on a soft patch of night, because at sunset her
+words had a contrast of 2 on a PC and 2.9 on a phone. Now none has less than 4.5, which
+`tests/talk-words-browser.mjs` checks in front of the sunset (`ONLY=evening,evening-phone`).
+
 ### When her brain stops
 
 The program that holds her model can end by itself, for example after the computer slept.
