@@ -9,7 +9,10 @@ from PIL import Image
 source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; total = 0
 for file in sorted(source.glob("*.png")):
     im = Image.open(file); to = home / f"{file.stem}.webp"; most = 78_000 if alone else 29_000
-    if alone: im.thumbnail((760, 560), Image.LANCZOS)
+    # The signs of Keep track are small and stand in a folder of their own.
+    sign = alone and file.stem.startswith("track-")
+    if sign: to = home.parent / "track" / f"{file.stem[6:]}.webp"; to.parent.mkdir(exist_ok=True); most = 26_000
+    if alone: im.thumbnail((400, 360) if sign else (760, 560), Image.LANCZOS)
     else: im = im.convert("RGB").resize((640, 400), Image.LANCZOS)
     for quality in range(88, 50, -4):
         out = io.BytesIO(); im.save(out, "WEBP", quality=quality, alpha_quality=80 if quality > 70 else 50, method=6)

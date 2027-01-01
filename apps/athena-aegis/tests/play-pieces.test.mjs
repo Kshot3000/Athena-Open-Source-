@@ -5,7 +5,7 @@ import test from "node:test";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/cook.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
+const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
 
 test("every piece a game asks for is there, small, and has its scene", () => {
   const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king", "first", "second", "third"), scenes = read("release/abilities/pieces.py");
@@ -59,4 +59,9 @@ test("ink on the sheet on the music stand is dark enough to read", () => {
 test("a saved family tree needs no paint from the page", () => {
   const chart = read("ui/family-chart.mjs"), css = read("ui/family.css"); for (const name of ["NIGHT", "PAPER"]) assert.doesNotMatch(chart.match(new RegExp(`export const ${name} = [^\\n]+`))[0], /url\(/, name);
   for (const [, id] of css.matchAll(/fill:url\(#([\w-]+)\)/g)) assert.match(chart, new RegExp(`"${id}"`), id);
+});
+
+test("everything that Keep track writes down has its own small 3D thing", async () => {
+  const { TRACKED } = await import("../ui/track.mjs"), scenes = read("release/abilities/scenes.py"); assert.deepEqual(readdirSync(at("ui/assets/track")).sort(), TRACKED.map(kind => `${kind}.webp`).sort());
+  for (const kind of TRACKED) { assert.ok(statSync(at(`ui/assets/track/${kind}.webp`)).size < 28_000, kind); assert.match(scenes, new RegExp(`def track_${kind}\\(`), kind); }
 });
