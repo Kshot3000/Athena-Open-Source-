@@ -230,8 +230,8 @@
    same. The timing goes for each part between two keyframes, so the keyframes carry the soft beginning and end. */
 .olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.6s steps(42) infinite alternate}
 .olympus[data-live=true][data-view=home] .oly-star::after{animation:oly-glint 4s steps(30) infinite alternate}
-/* With nobody there for minutes only she herself goes on. */
-.olympus[data-alone=true] .oly-star::before,.olympus[data-alone=true] .oly-star::after{animation-play-state:paused!important}
+/* With nobody there for minutes only she herself goes on. Under a full page nobody sees them, and the graphics chip drew them all the same. */
+.olympus:is([data-alone=true],[data-covered=true]) .oly-star::before,.olympus:is([data-alone=true],[data-covered=true]) .oly-star::after{animation-play-state:paused!important}
 .oly-orb:nth-child(2n) .oly-star::before,.oly-orb:nth-child(2n) .oly-star::after{animation-delay:-2.3s!important}
 .oly-orb:nth-child(3n) .oly-star::before,.oly-orb:nth-child(3n) .oly-star::after{animation-delay:-3.7s!important}
 @keyframes oly-twinkle{0%{scale:.94;opacity:.86}25%{scale:.956;opacity:.88}50%{scale:.995;opacity:.93}75%{scale:1.034;opacity:.98}100%{scale:1.05;opacity:1}}
@@ -818,4 +818,6 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 /* The light of the evening can stand right behind the words here, so they get a soft shade of night. */
 [data-simple=true] .olympus .oly-under::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.52),rgb(4 10 28/.36) 58%,transparent);pointer-events:none}
 @media (max-height:600px){[data-simple=true] .olympus .oly-under{display:none}}
+/* LOW-1: under the greeting there is no room for what is next today or for an idea to try: they lay behind the Ask field. */
+@media (min-width:600px) and (max-height:520px){.olympus .oly-under{top:calc(var(--orb-end,70%) + var(--a-u)*.7)}.olympus .oly-under :is(.athena-brief,.oly-next,.oly-try){display:none}}
 html[data-simple=true] *,html[data-simple=true] *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

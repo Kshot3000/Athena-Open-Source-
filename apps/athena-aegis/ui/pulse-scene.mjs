@@ -250,7 +250,7 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
     }
     return { pos: look.clone().addScaledVector(sight, -far), look };
   }
-  let goal = whole(), look = goal.look.clone(), atWhole = true, yaw = 0, pitch = 0, drag = null, moved = 0, dirty = true, frame = 0, last = 0, live = false, lastDay = -1;
+  let goal = whole(), look = goal.look.clone(), atWhole = true, yaw = 0, pitch = 0, drag = null, moved = 0, dirty = true, last = 0, live = false, lastDay = -1;
   eye.copy(goal.pos); camera.position.copy(eye);
   const MOUTH = 30, clampZ = z => Math.min(MOUTH, Math.max(-depth + 4, z));
   const leave = () => { if (atWhole) { atWhole = false; onWhole(false); } };
@@ -454,7 +454,7 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
   const easing = () => eye.distanceTo(goal.pos) + look.distanceTo(goal.look) > 0.02;
   function loop(now) {
     if (!live) return;
-    frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
+    pace.next(loop); if (!pace.due(now)) return;
     const moving = motion();
     if (!dirty && !(moving && (!phone || easing()))) return;
     dirty = false;
@@ -509,10 +509,10 @@ export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => 
     /** The room the lists take at each edge, so the tunnel lies in what is left. */
     setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; panel = { ...next }; if (atWhole) goal = whole(); dirty = true; },
     get whole() { return atWhole; },
-    start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
-    stop() { live = false; cancelAnimationFrame(frame); },
+    start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); pace.next(loop); },
+    stop() { live = false; pace.stop(); },
     renderOnce() { draw(performance.now(), false, voice()); },
     screenOf(id) { const e = entries.find(x => x.lead && x.story.id === id), at = onScreen(e.at); return { x: at.x, y: at.y }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); for (const node of [...names.values(), ...lines.values(), ...dayTags.map(tag => tag.node)]) node.remove(); band?.letGo(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); for (const node of [...names.values(), ...lines.values(), ...dayTags.map(tag => tag.node)]) node.remove(); band?.letGo(); finish.dispose(); renderer.dispose(); },
   });
 }

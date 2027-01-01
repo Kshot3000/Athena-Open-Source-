@@ -69,8 +69,8 @@ first: before adding something to the main screen, take something away.**
 2. Its id in `GROUPS` and its everyday words in `WORDS` (`ui/groups.mjs`); words
    to try in `TRY`. A picture, 640 by 400 and under 30 KB, in
    `ui/assets/abilities/x.webp`: the real screen when it is one worth looking
-   at, otherwise a scene added to `release/ability_pictures.mjs`, which draws
-   the others.
+   at, otherwise a scene added to `release/abilities/scenes.py` (see "The
+   pictures of her tools").
 3. A line in `MARKS` (`ui/olympus-entities.mjs`), and every new text in the five
    `ui/lang/*.mjs`.
 
@@ -736,6 +736,32 @@ on a French keyboard as well. A tab shows its key only while it is pointed at,
 or the menu would be full of numbers. A new tab gets the next number, in
 `index.html`, in the list of keys under Accessibility and in all languages.
 
+## The pictures of her tools (TOOLS-3D-1)
+
+A card shows either the real screen (World, Chess, Physics, Night sky and eleven more) or a
+small real scene. The scenes were flat blue drawings next to those screens, and a new person
+met them first on every tab. Now each is built from things: gold, white marble, blue glass,
+light. All stand on one dark polished floor under the same light as the temple, so 68
+pictures look like one set.
+
+- `release/abilities/kit.py` has the materials, the things to build with (plates, rods, coins,
+  cut sheets, things turned on a wheel, letters) and the stage. `scenes.py` has one short
+  function for each card. The prints in them (cards, posters, calendar pages, a collage) are
+  drawn by the tools' own code, `prints.mjs`.
+- With `--clear` the same scene comes without floor and night, cut to its edges. Those stand on
+  the first page of a tool (`ui/assets/start`), so the card and the page behind it show the
+  same thing.
+- A card cuts off a tenth at the top and the bottom: keep the thing between z = 0 and 2. No
+  words, because the picture is the same in every language. Letters as toys are fine.
+- Made with Blender (`pip install bpy`), about ten seconds each. It is a build tool and is not
+  shipped. For a quick look: `--size 480 --spp 16`.
+
+    node release/abilities/prints.mjs prints
+    python release/abilities/scenes.py cards --prints prints --spp 20
+    python release/abilities/pack.py cards ui/assets/abilities
+    python release/abilities/scenes.py alone addons cook law ... --clear --size 1100 --spp 18 --prints prints
+    python release/abilities/pack.py alone ui/assets/start
+
 ## The first minute (WELCOME-1)
 
 On a new PC or phone the set-up window is not a window. Only the sleeping orb,
@@ -1035,6 +1061,20 @@ anything to draw, without the map engine's own loop. Measure a page with the dat
 it has in real life. And draw the engine through `widget.render()`: with
 `scene.render()` it lost its clock and then the globe.
 
+The other 3D pages did nothing behind another window either, and yet asked for
+the next picture sixty times a second (OUT-OF-SIGHT-2). Their loops now go
+through `pace.next(loop)` and `pace.stop()` from `pace.mjs`, never
+`requestAnimationFrame`: behind another window they look three times a second, and
+the focus, a press, the wheel or a key wakes them at once. Under a page that
+covers it the home screen's stars stand still (`data-covered`). A page that draws
+by itself remembers what it drew last, and leaves the same picture standing.
+
+A page asked for again while it is open is closed and opened in one go, and the
+browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had
+just said "Here is your beat" was stopped by it. `frameViews` keeps that late word
+from every page that is open again, so a page's own "close" listener may trust
+that it is closed.
+
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
 yet is made when it is looked at, and long work over many things goes in pieces of
 9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
@@ -1049,7 +1089,9 @@ keys on the right, and the way back is an arrow without words. The shared part
 is at the end of `view-frame.css`, what one page needs at the end of its own
 stylesheet under the same name. A new page with a board or a picture is looked
 at in these three sizes too: `tests/low-window-browser.mjs` opens the pages that
-had faults and fails when a button is under something or outside the window.
+had faults and fails when a button is under something or outside the window. It
+looks along the whole length of a field, and at the home screen: the greeting
+above the Ask field has to be free.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 

@@ -775,3 +775,11 @@ Proof: `tests/where-to.test.mjs`, and `tests/where-to-browser.mjs`, which
 speaks through a stand-in microphone at phone and PC size and then asks for
 every card by name. Real voices on a real phone are for the owner to judge.
 English only.
+
+## "Log that", "remind me of that at 9" (THAT-SAID-1, 2027-01-01)
+
+Somebody tells her a thing first, and says what to do with it second: "I weigh 182 pounds", "log that". `ui/that-said.mjs` puts the two together into the one sentence the tool already knows ("log my weight 182 pounds"), before any reader sees it. It covers weight and sleep, bills, lists, the calendar, reminders, the days until a date, an age, and the BMI. What is already there is said and not put there twice.
+
+Nothing is kept because it was only told. The second sentence is the owner's own order.
+
+A new tool gets one rule in `thatSaid`, one pair in `tests/that-said.test.mjs`, and must not take any line of `tests/everyday/requests.txt`, which the same test checks.

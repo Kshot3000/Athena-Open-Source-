@@ -87,7 +87,7 @@ test("the list, its pictures and its texts are whole", () => {
   // The width of a WebP stands at a fixed place in the file.
   const wide = name => { const b = readFileSync(new URL(`../ui/assets/graphs/${name}.webp`, import.meta.url)), kind = b.toString("latin1", 12, 16); return kind === "VP8 " ? b.readUInt16LE(26) & 0x3fff : kind === "VP8X" ? b.readUIntLE(24, 3) + 1 : (b.readUInt32LE(21) & 0x3fff) + 1; };
   assert.equal(wide("list"), THINGS.length * 96, "run release/graph_pictures.mjs again"); assert.equal(wide("places"), PLACES.length * 240, "run release/graph_pictures.mjs again"); assert.ok(existsSync(new URL("../ui/assets/abilities/graphs.webp", import.meta.url)));
-  const view = read("../ui/graph-view.mjs"), html = read("../ui/index.html"); for (const name of ["deep", "tabs", "fly", "save"]) assert.ok(html.includes(`data-graph="${name}"`), name); assert.match(view, /restWhenClosed\(root, ui\.deep/); assert.match(read("../ui/graph-deep-scene.mjs"), /requestAnimationFrame\(loop\); if \(!pace\.due\(now\)\) return;/);
+  const view = read("../ui/graph-view.mjs"), html = read("../ui/index.html"); for (const name of ["deep", "tabs", "fly", "save"]) assert.ok(html.includes(`data-graph="${name}"`), name); assert.match(view, /restWhenClosed\(root, ui\.deep/); assert.match(read("../ui/graph-deep-scene.mjs"), /pace\.next\(loop\); if \(!pace\.due\(now\)\) return;/);
 });
 
 test("a flight always has a sharp picture around what is seen, however fast the graphics card", () => {

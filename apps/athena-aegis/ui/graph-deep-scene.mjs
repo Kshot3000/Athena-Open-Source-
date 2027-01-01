@@ -46,7 +46,7 @@ async function programs(gl, list) {
 export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = () => {} }) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" }); if (!gl || !gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No WebGL 2");
   const [work, show] = await programs(gl, [[FLAT, WORK], [FLAT, SHOW]]), sheet = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null, unseated = null, seat = null;
+  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null, unseated = null, seat = null;
   let view = { re: fixed("-0.7"), im: 0n, w: 3.7 }, free = { left: 0, right: 0, top: 0, bottom: 0 };
   // DEEP-UNSIZED-1: asked for before the screen has a size (the owner left Graphs while it loaded), there is no shape yet. 0 / 0 made every number of the view NaN.
   const tall = () => W ? H / W : 0.72, far = (a, b) => ({ x: plain(a.re - b.re), y: plain(a.im - b.im) }), moved = (at, x, y) => ({ re: at.re + fixed(x), im: at.im + fixed(y), w: at.w });
@@ -117,7 +117,7 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
 
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (!W) return;
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (!W) return;
     if (flight) fly(gone); else if (slide) glide(gone);
     if (fence) { waited++; if (gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(fence); fence = null; strip = waited <= 1 ? Math.min(1, strip * 1.35) : waited > 2 ? Math.max(1 / 400, strip * 0.6) : strip; if (job && job.y >= job.picture.h) finished(); } }
     if (!fence) { if (stale()) giveUp(); if (!job && !slide) next(); if (job) work_(); } if (dirty) { dirty = false; draw(); }
@@ -156,8 +156,8 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
     get stretch() { return Math.min(Infinity, ...layers.filter(l => l.scale === 1 && l.at.w >= view.w * 0.999).map(l => l.at.w / view.w)); },
     /** The screen as it is, for a picture. */
     still() { draw(); return canvas; },
-    start() { if (live) return; live = true; resize(); dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); empty(); for (const p of spare.splice(0)) drop(p); gl.deleteTexture(reader); gl.deleteBuffer(sheet); for (const { p } of [work, show]) gl.deleteProgram(p); },
+    start() { if (live) return; live = true; resize(); dirty = true; last = performance.now(); pace.next(loop); }, stop() { live = false; pace.stop(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); empty(); for (const p of spare.splice(0)) drop(p); gl.deleteTexture(reader); gl.deleteBuffer(sheet); for (const { p } of [work, show]) gl.deleteProgram(p); },
   });
   return scene;
 }

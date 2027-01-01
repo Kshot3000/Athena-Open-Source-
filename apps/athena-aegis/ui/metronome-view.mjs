@@ -7,7 +7,7 @@ import { createViewPace } from "./pace.mjs";
 import { setWords } from "./language.mjs";
 import { FASTEST, MOST_BEATS, SLOWEST, accentsFor, createBeat, createTaps, held, speedName } from "./metronome-beat.mjs";
 import { SOUNDS, clickSound, strengthOf } from "./metronome-sound.mjs";
-import { hearMetronome } from "./metronome-source.mjs";
+import { hearMetronome, parseMetronomeRequest } from "./metronome-source.mjs";
 
 const AHEAD = .2, AHEAD_HIDDEN = 2.5, LOOK = 40, REACH = 33 * Math.PI / 180, CLIMB = { by: 5, bars: 4 }, KINDS = ["Silent", "Plain", "Strong"];
 /**
@@ -95,9 +95,12 @@ export function createMetronomeView(root, host) {
     while (queue.length && queue[0].at <= time) { now = queue.shift(); flash = now.strength === 2 ? 1 : now.strength ? .6 : 0; light(now.beat); }
     return now && now.count + Math.min(1, (time - now.at) / now.long);
   }
+  let hanging = "";
   function draw(gone) {
     const { wide, tall, sharp } = measure(), at = follow(), moves = host.motion(); if (!wide || !tall) return;
     const want = moves && at != null ? REACH * Math.cos(Math.PI * at) : 0; angle = running && now ? want : angle + (want - angle) * (moves ? 1 - Math.exp(-gone * 5) : 1); if (moves) flash *= Math.exp(-gone * 6); else flash = 0;
+    // It hangs still: the same picture is not made again and again.
+    const same = !running && Math.abs(angle) < .001 && flash < .02 ? `${wide} ${tall} ${sharp} ${plan.bpm}` : ""; if (same && same === hanging) return; hanging = same;
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); c.lineCap = "round";
     const r = Math.min(tall * .87, wide / 2 / Math.sin(REACH) * .82), x = wide / 2, y = tall - Math.max(14, tall * .06), up = -Math.PI / 2, dot = (turned, far) => [x + Math.cos(up + turned) * far, y + Math.sin(up + turned) * far];
     // The way it swings, with a gate at each end where the beat falls.
@@ -143,8 +146,10 @@ export function createMetronomeView(root, host) {
 
   /** VIEW-NEXT-1: the same words typed in the chat. The page may have been closed, which ends the beat. @returns {bpm, limits?} | "stop" | null */
   function asked(text) {
+    // A whole new request with the page closed is a new beat, four to the bar, and not the last one going on.
+    if (!root.open && parseMetronomeRequest(text)) return null;
     const wish = hearMetronome(text); if (!wish) return null; if (wish.do === "stop") { stop(); if (root.open) root.close(); return "stop"; }
-    change(wish); const { limits } = wish, { bpm } = plan; if (!root.open) open(); if (!running) void start(); return { bpm, ...(limits && { limits }) };
+    change(wish); const { limits } = wish, { bpm } = plan, said = told; if (!root.open) open(); if (!running) void start(); if (said) { told = said; show(); } return { bpm, ...(limits && { limits }) };
   }
 
   /** One step for a press, and more for as long as it is held. */

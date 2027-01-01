@@ -25,7 +25,7 @@ export async function createPlacesScene(canvas, { phone }) {
     `) }); return { gsplat: grow.apply({ gsplat, wave }).gsplat };
   });
 
-  let mesh = null, info = null, ticket = 0, live = false, frame = 0, last = 0, still = 0, revealing = false, curve = null;
+  let mesh = null, info = null, ticket = 0, live = false, last = 0, still = 0, revealing = false, curve = null;
   let motion = () => true; const eye = V(0, 0.8, 3), aim = V(), spin = { x: 0, y: 0 }, held = new Set(), a = V(), b = V();
   let walk = null, glide = null, reach = 3;
   const wake = () => { still = 0; };
@@ -74,7 +74,7 @@ export async function createPlacesScene(canvas, { phone }) {
 
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.1, gone); last = now; if (!mesh) { if (still++ < 2) renderer.render(scene, camera); return; }
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.1, gone); last = now; if (!mesh) { if (still++ < 2) renderer.render(scene, camera); return; }
     if (revealing) { wave.value += gone * (1.6 + wave.value * 1.1); if (wave.value > 260) { revealing = false; wave.value = 1e4; } mesh.updateVersion(); wake(); }
     if (glide) { glide.t = Math.min(1, glide.t + gone / LEAP); const e = ease(glide.t); eye.lerpVectors(glide.from, glide.to, e); aim.lerpVectors(glide.look, a.set(0, 0, 0), e); if (glide.t >= 1) glide = null; wake(); }
     if (walk) {
@@ -97,6 +97,6 @@ export async function createPlacesScene(canvas, { phone }) {
   canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-clamp(e.deltaY, -60, 60) * 0.003)); }, { signal: stop.signal, passive: false });
   const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
   return Object.freeze({ show, turnOver, home, setWalk, swing, zoomBy, hold, get walking() { return Boolean(walk); }, get eye() { return eye.toArray(); }, get revealing() { return revealing; },
-    setPanels(next) { panel = next; resize(); }, start(given) { motion = given.motion; if (live) return; live = true; last = performance.now(); wake(); frame = requestAnimationFrame(loop); }, stop() { live = false; held.clear(); cancelAnimationFrame(frame); },
-    dispose() { live = false; ticket++; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); mesh?.dispose(); spark?.dispose(); renderer.dispose(); } });
+    setPanels(next) { panel = next; resize(); }, start(given) { motion = given.motion; if (live) return; live = true; last = performance.now(); wake(); pace.next(loop); }, stop() { live = false; held.clear(); pace.stop(); },
+    dispose() { live = false; ticket++; pace.stop(); stop.abort(); watcher.disconnect(); mesh?.dispose(); spark?.dispose(); renderer.dispose(); } });
 }

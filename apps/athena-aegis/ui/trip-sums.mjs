@@ -43,7 +43,11 @@ export function driveTime(text) {
 
 /** "Gas is 3.29 and the car does 28 mpg, how much is that", with the miles from this message or an earlier one. */
 export function gasCost(text, earlier = []) {
-  const said = plain(text).replace(/\$/g, ""), mpg = /\b(\d{1,3}(?:\.\d)?) ?(?:mpg|miles (?:to the|a|per) gallon)\b/.exec(said); if (!mpg || said.length > 220 || !Number(mpg[1])) return null;
+  let said = plain(text).replace(/\$/g, "");
+  // "And at 3.20 a gallon", after the miles and the mpg were said.
+  const then = /^(?:(?:and|ok|okay|so|what|if|gas|is|its|it|costs?|at|about|how much|that|with|for) )*(\d\.\d{1,3})(?: dollars)?(?: (?:a|per) gallon| (?:for )?gas)?(?: (?:how much|what) (?:is|does|would|will) (?:that|it)(?: cost| be| come to)?)?$/.exec(said), with_ = then && earlier.map(plain).findLast(words => way(words) && /\b\d{1,3}(?:\.\d)? ?(?:mpg|miles (?:to the|a|per) gallon)\b/.test(words));
+  if (with_ && (/\bgallon|gas\b/.test(said) || earlier.length && plain(earlier.at(-1)) === with_)) said = `how much is ${with_.replace(/^how much /, "")} with gas at ${then[1]} a gallon`;
+  const mpg = /\b(\d{1,3}(?:\.\d)?) ?(?:mpg|miles (?:to the|a|per) gallon)\b/.exec(said); if (!mpg || said.length > 220 || !Number(mpg[1])) return null;
   const rest = said.replace(mpg[0], " "), m = /\b(?:gas(?:oline)?|fuel|gallon|its|is|at|costs?|price)\b[^.\d]{0,24}(\d(?:\.\d{1,3})?)\b(?! ?(?:miles|people|kids|days|hours|am|pm))|\b(\d\.\d{2,3}) ?(?:a|per|\/) ?gal(?:lon)?\b/.exec(rest), price = m ? Number(m[1] ?? m[2]) : 0;
   const here = way(rest), far = here ?? earlier.map(words => way(plain(words))).findLast(Boolean); if (!far || !/\b(?:how much|what|cost|total|need|spend|gallons?)\b/.test(said) || far.unit === "km" || price > 9) return null;
   const back = /\b(?:round ?trip|there and back|both ways|and back)\b/.test([said, ...(here ? [] : earlier.map(plain))].join(" ")), miles = far.n * (back ? 2 : 1), gallons = miles / Number(mpg[1]), money = value => `$${(Math.round(value * 100) / 100).toFixed(2)}`;

@@ -45,6 +45,7 @@ import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-me
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextLoanSum } from "./loan-sums.mjs";
+import { dailyNext, dailySum } from "./daily-sums.mjs";
 import { saySum } from "./say-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
 import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
@@ -285,7 +286,7 @@ function spokenSum(text) {
 /** A whole question with its answer and, where there is one, the result to go on from. */
 function sumState(text, named = false) {
   // SUM-SAY-1: the same sum in other words, under the name it has here.
-  const other = named ? null : saySum(text), renamed = other?.ask && sumState(other.ask, true); if (renamed) return renamed;
+  const other = named ? null : saySum(text) ?? dailySum(text), renamed = other?.ask && sumState(other.ask, true); if (renamed) return renamed;
   const ask = tidy(inFigures(text)), money = /[$€£]|\b(?:tip|tax|discount|bill|check|rent)\b| off /.test(ask), turned = unitTurn(ask);
   if (turned) return { ask, ...turned };
   const plain = reckoned(ask); if (plain) return { ask, money: !!plain.sign, ...plain };
@@ -303,6 +304,12 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 
 /** Two plain clock times are answered further down, by dateSum, in the unit that was asked for. */
 const hoursWorked = (text, now) => { const answer = timeWork(text); return answer && !dateSum(tidy(text), now) ? answer : null; };
+/** "How much is that at 18 an hour", right after the hours were worked out. */
+function wageFor(text, asks) {
+  const rate = /^(?:(?:and|so|ok|okay|what|whats|how much|is|does|would|do|did|will|i|that|it|this|be|make|makes|made|get|come to|pay|paid|if|at|for|with|earn) )*[$€£]?(\d{1,3}(?:\.\d+)?)(?: dollars| bucks)? (?:an|per|a) hour(?: (?:how much|what) (?:is|does|would|do|did|will) (?:that|it|i)(?: be| make| come to| get| earn)?)?$/.exec(tidy(inFigures(text)).replace(/['’]/g, "")), worked = rate && timeWork(asks.at(-1) ?? "");
+  const hours = worked && (/\bor ([\d.]+) hours\b/.exec(worked) ?? /^\*\*(\d+) hours?\*\*/.exec(worked)); if (!hours) return null;
+  return { answer: `**$${(Number(hours[1]) * Number(rate[1])).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}** for ${hours[1]} hours at $${rate[1]} an hour, before taxes.` };
+}
 // The answers about food and an allergy that were checked beforehand.
 const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? allergyMeals(ask) ?? allergyFood(ask);
 /**
@@ -327,7 +334,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const other = saySum(text), told = other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask));
+  const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
@@ -338,7 +345,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (bill) return { answer: bill };
   if (/[\n\r]/.test(String(text ?? "").trim())) return null;
   if (String(text ?? "").length > 120) { const shared = sharedSum(text); return shared ? { answer: shared } : null; }
-  const ask = tidy(text);
+  // "Until my vacation on June 12" is until June 12, and "what time is it for me" is the time here.
+  const ask = tidy(text).replace(/\b(until|till|til|to|before) (?:my|our|the|his|her|their|\w+['’]s) [a-z'’ ]{2,30}?,? (?:is )?(?:on )?(?=(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]* \d|the \d{1,2}(?:st|nd|rd|th))/i, "$1 ").replace(/^(what time (?:is it|will it be)) for me (?=(?:when|if) )/i, "$1 here ");
   // "Another one", right after a joke or a fun fact.
   if (before && /^(?:(?:tell me|give me|and) )?(?:another|one more|another one|more)(?: (?:joke|fact|please))*$/i.test(ask)) text = parseJokeRequest(before) || parseFactRequest(before) ? before : text;
   if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };
