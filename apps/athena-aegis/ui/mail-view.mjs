@@ -204,7 +204,10 @@ export function createMailView(root, host) {
     }
     return { to: sure.join(", "), who: who.join(" and "), ...open };
   }
-  async function begin() { if (!root.open) root.showModal(); ui.title.focus({ preventScroll: true }); await load(); render(); }
+  async function begin() { if (!root.open) root.showModal(); ui.title.focus({ preventScroll: true });
+    // The list of accounts can take a while: a word instead of an empty page.
+    const slow = setTimeout(() => { if (!account && !draft) sheet(make("p", "mail-quiet", "One moment.")); }, 400);
+    try { await load(); } finally { clearTimeout(slow); } render(); }
   const api = {
     load, fetch, letterOf, sumUp,
     /** From the chat: one letter opened here, or marked. */
