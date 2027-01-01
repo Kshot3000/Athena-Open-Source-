@@ -29,6 +29,9 @@ drawn full screen as it plays.
 - **Talk to it as you would to a person.** While something plays: "turn it down a bit", "way louder", "volume 50",
   "mute", "play that again", "repeat this song", "skip ahead 30 seconds", "play something else", "what's the next song".
   While her music can be heard "volume" means the music. Say "turn the computer volume up" for the speakers.
+- **Say it the way you would at home.** "I can't sleep, play something", "turn it down, I'm on the phone" and then "turn it back up",
+  "add ten more minutes", "play more like this", "then play Hurt", "start it again" after it stopped. Of your own songs: "what songs do
+  I have", "do I have any Johnny Cash", "play Adele and Queen". A slip of the hand in a name ("bohemian rapsody") is forgiven.
 - **A song she has not.** "Play Hello by Adele" is found in your own files first. Without them she says that
   she has no music service and offers to look on YouTube in your browser. "Yes" opens that search, and so does
   "play Hello by Adele on YouTube".
@@ -49,6 +52,9 @@ drawn full screen as it plays.
   end runs into its beginning. No recordings are used.
 - `ui/music-talk.mjs` reads what is said to the music. It is asked after nearly everything else, so "stop" or "turn it off" are about
   the music only when nothing else took them, and words that fit a story as well, such as "start over", only right after the music was spoken of.
+- `ui/music-real.mjs` (MUSIC-REAL-1, English) is asked first and knows how people talk: a reason around an order ("turn it down, I'm on
+  the phone"), what is meant by "then play Hurt", "add ten more minutes" or "start it again", and what the owner has ("do I have any
+  Johnny Cash"). Short words count only right after an answer about music. What the older readers know already it hands to them.
 - `ui/music-until.mjs` reads when the music is to stop. The player holds the time; it is not a reminder and ends when the music does.
 - `ui/music-tags.mjs` reads names, makers and covers out of the files (ID3, FLAC,
   Ogg, MP4). Every length is checked, because files come from strangers.
@@ -79,7 +85,10 @@ drawn full screen as it plays.
 ## Limits
 
 - A style she has not, such as jazz, and a sound she cannot make, such as thunder, is said so. An own song by that name plays first.
-- A song's name is known by its form ("… by …", a title in capitals, some famous names). "Play hotel california" in small letters still goes to her model.
+- A song's name is known by its form ("… by …", a title in capitals, some famous names). In small letters it is asked last, after every game and tool, and a single word only right after an answer about music.
+- She keeps no playlists. "Make a playlist with Adele and Queen" plays everything of theirs, mixed. "Make me a playlist for the road" gets ideas from her model.
+- One thing plays at a time: a tune on the instruments or in the songbook pauses the music, and rain and piano together do not go.
+- An alarm cannot start music. She offers a normal one.
 - The end is kept by the app: a PC that sleeps stops the sound itself, and the end passes while it sleeps.
 - How the four sounds are to the ear was not judged by a person yet.
 - No streaming services. A named artist or song plays only from your own songs.

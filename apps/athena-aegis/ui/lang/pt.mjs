@@ -6763,6 +6763,7 @@ export default {
   "{} of {} paid": "{} de {} pagos",
   "your part of {}": "a sua parte de {}",
   "the last one in {}": "a última em {}",
+  "Louder. That is all the way up.": "Mais alto. Agora está no máximo.",
   "I can't reach the internet right now.": "Não consigo acessar a internet agora.",
   "This source can't be reached right now.": "Não dá para acessar esta fonte agora.",
   "{} is not answering right now.": "{} não está respondendo agora.",
