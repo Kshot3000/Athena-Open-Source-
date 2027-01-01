@@ -6352,7 +6352,7 @@ async function viewNext(asked,t,options,draft,meant=asked){
   const drawing=drawnIn(last);if(drawing&&keepsDrawing(content)){tell(DRAWING_KEPT,held);void diagrams.save(drawing);return true;}
   // PAPER-TALK-1: the photo, the pages, the scan or the collage on its page.
   if(last.source==="photos"){
-    const wish=photoNext(content,{region:navigator.language,many:photos.many});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
+    const wish=photoNext(content,{region:navigator.language,many:photos.many,words:photos.words});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
     if(wish.press){tell("There is no photo open yet. Choose one first.");$("nav-photos").click();return true;}if(wish.fix){tell(fixAnswer(wish.fix,false));photos.fix(wish.fix);}else if(wish.hide){tell(faceAnswer(wish.hide,false));photos.hide(wish.hide);}else{tell(cutAnswer(false));photos.cut(wish.cut);}return true;
   }
   if(last.source==="pdf"){

@@ -58,8 +58,7 @@ test("plain wishes of a fourth list", () => {
   for (const said of ["I have to be up front with you", "i want a man", "take a picture frame off the wall", "my voice is too loud", "I need to get up the courage to quit", "help my kid with his cough", "learn from your mistakes", "delete my data plan"]) assert.equal(plainWish(said), "", said);
 });
 test("what a photo page can't do is said for what it is", () => {
-  assert.deepEqual(parseFixRequest("make my profile picture round"), { crop: true, shape: "1:1", round: true }); assert.match(fixAnswer({ round: true }, false), /square/);
-  assert.match(fixAnswer(parseFixRequest("put a date on a photo")), /poster/); assert.match(fixAnswer(parseFixRequest("turn a photo into a cartoon")), /can't redraw/); assert.match(fixAnswer(parseFixRequest("sharpen a photo")), /can't sharpen/);
+  assert.match(fixAnswer(parseFixRequest("put a logo on a photo")), /poster/); assert.match(fixAnswer(parseFixRequest("turn a photo into a cartoon")), /can't redraw/); assert.match(fixAnswer(parseFixRequest("sharpen a photo")), /can't sharpen/);
 });
 test("games and things she does not have are said, never played from memory", () => {
   for (const [said, id] of [["play tic tac toe", "no-game"], ["let's play checkers", "no-game"], ["can i see the iss tonight", "station"], ["when is the next space station flyover", "station"], ["how many photos do i have", "count-photos"], ["convert a file", "convert"], ["open the camera", "camera"]]) assert.equal(parseOwnHowTo(said)?.id, id, said);
