@@ -207,8 +207,6 @@ import { readyName } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
-import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
-import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, offWheel, parseWheelRequest, swapOnWheel, wheelAnswer, wheelTold } from "./wheel-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
@@ -688,6 +686,7 @@ const infoBriefly = message => { info(message); const line = hintNow; setTimeout
 const answers = { here: null, coming: null };
 const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => { answers.here = read; if (current()?.messages.some(m => m.source === "sayin" || !m.source && m.role === "assistant" && /^\*\*[^*\n]+\*\*$/.test(m.content))) renderMessages(); return read; }).catch(error => { answers.coming = null; throw error; });
 // MEALS-1: with "my wife hates mushrooms" in her notes, three dishes from a table are the wrong answer.
+const parsePieRequest = said => answers.here?.parsePieRequest(said) ?? null;
 const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRequest(...asked) ?? null; return own?.meal && answers.here.foodNoted(state.memory.map(n => String(n?.text ?? ""))) ? null : own; };
 // SAY-LATER-1: a hundred phrases in twelve languages wait until the home screen is there.
 const foreignWord = said => answers.here?.foreignWord(said) ?? null, parseSayInRequest = (...asked) => answers.here?.parseSayInRequest(...asked) ?? null, translatesText = said => answers.here?.translatesText(said) ?? false, sayingAloud = (...asked) => answers.here.sayingAloud(...asked), sayingIn = (...asked) => answers.here?.sayingIn(...asked) ?? null, withSayIn = (messages, ...asked) => answers.here?.withSayIn(messages, ...asked) ?? messages;
@@ -5320,6 +5319,8 @@ function factsAbout(doc){try{return doc?.sheets&&tableFile?tableFile.factsOfFile
 function briefMaterial(brief,budget){
   const t=current();
   if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}),factsAbout(t.document))};
+  // STUDIO-REAL-1: right after something was made in the Studio, "flash cards from it" and "a summary of this" mean that.
+  if(t?.messages.findLast(m=>m.role==="assistant")?.source==="studio"&&/^this$|\b(?:from|of|into|about|with) (?:it|this|that)\b/i.test(brief)&&studio.work?.pieces.some(piece=>piece.state==="done")&&["slides","document","sheet"].includes(studio.work.kind)&&answers.here){const paper=answers.here.workPaper(studio.work);return{name:`“${studio.work.title}”`,pick:()=>paper.slice(0,budget)};}
   const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
   return last?{name:"your chat",pick:()=>last.slice(0,budget)}:null;
 }
@@ -6729,27 +6730,10 @@ function watchSays(wish){
   if(wish.do==="often")return `I look at “${name}” ${often[watch.every]}, while Athena is running.${watch.state==="paused"?" Right now it is paused.":""}`;
   return "";
 }
-/** STUDIO-TALK-1: "make the rent 1400", "what's the total", "make it shorter", about what is in the Studio. */
-function studioNext(content,t,tell){
-  const work=studio.work,sheet=work?.kind==="sheet"&&work.pieces[0]?.state==="done"?work.pieces[0].sheet:null;
-  if(work&&keepsWork(content))return tell(studio.file()||`I'm saving “${work.title}”.`);
-  const brush=work?.kind==="picture"?pictureNext(content):null;
-  if(brush){
-    if(studio.busy)return tell("I'm still painting. Say it again when it is done.");const painting=work.pieces.some(piece=>piece.state==="done")?studio.repaint(brush):null;if(!painting)return tell(studio.status||"There is no finished picture to change yet.");
-    tell(brush.change?"I'm changing the picture. The one you have stays beside it.":"I'm painting another one. The one you have stays beside it.");const message=t.messages.at(-1);
-    void painting.then(done=>{message.content=done?"The new picture is beside the first one in the Studio. Say what else to change, or “save it”.":`The new picture is not painted. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});return true;
-  }
-  if(!work||studio.busy||!sheet&&!["slides","document"].includes(work.kind))return false;
-  if(/^(?:please )?(?:undo(?: (?:that|it|the last (?:one|change)))?|(?:take|put) (?:that|it) back)[.! ]*$/i.test(content))return studio.undo()&&tell("Taken back.");
-  const wish=sheet?sheetNext(content,{title:work.title,sheet}):piecesNext(content,work);if(!wish)return false;
-  if(wish.chart){$("studio").close();void handleGraphRequest({numbers:wish.chart},content,t);return true;}
-  if(wish.answer!==undefined){if(wish.sheet||wish.title||wish.drop!==undefined)studio.revise(wish,"Changed. Say “undo” to take it back.");return tell(wish.answer);}
-  if(state.model.state!=="ready"||state.recapping)return false;
-  const changing=studio.change(wish.change,sheet?null:wish.at);if(!changing)return false;
-  tell(`I'm changing “${work.title}”.`);const message=t.messages.at(-1);
-  void changing.then(done=>{message.content=done?`I changed “${work.title}”. Look it over in the Studio. Say “undo” and it is as before.`:`The change to “${work.title}” is not finished. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});
-  return true;
-}
+// STUDIO-REAL-1: what an answer about the work left open: a look just tried, a column just added, slides that were offered.
+/** The Studio as people talk about it: studio-does.mjs, read with the answers. */
+let studioWords=null;
+const studioTalks=()=>studioWords??=answers.here?.studioTalking({state,studio,answers,$,get phone(){return platform==="android";},answerLocally,persistConversations,renderAll,handleStudioRequest,handleGraphRequest,mustBeQuiet,voiceAvailable,ownerNameFromNotes,saysYes,copyAnswer,printSheet,renderMarkdown,room:()=>documentBudget(historyTokenBudget(state.model.context_tokens),"")})??null;
 const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio","metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -6772,7 +6756,7 @@ async function viewNext(asked,t,options,draft,meant=asked,back=null){
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
   const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView,pdf:pdfView,scan:scanView,collage:collageView,writer,movie:movieView}[last.source];
   if(page&&!await awake(page,t,draft))return true;
-  if(last.source==="studio")return studioNext(content,t,words=>tell(words,null));
+  if(last.source==="studio")return studioTalks()?.next(content,t,words=>tell(words,null))??false;
   // DIAGRAM-SAVE-1: "save it" under a drawing is that drawing.
   const drawing=drawnIn(last);if(drawing&&keepsDrawing(content)){tell(DRAWING_KEPT,held);void diagrams.save(drawing);return true;}
   // PAPER-TALK-1: the photo, the pages, the scan or the collage on its page.
@@ -6801,8 +6785,8 @@ async function viewNext(asked,t,options,draft,meant=asked,back=null){
   if(last.source==="sudoku"){const wish=parseSudokuNext(content,{level:sudokuView.level});if(!wish)return false;if(wish.level){tell(sudokuAnswer(wish));sudokuView.open(wish);return true;}return tell(sudokuView.asked(wish)||sudokuAnswer());}
   if(last.source==="lesson"){const wish=lessonNext(content),words=wish&&lessons.asked(wish);return !!words&&tell(words);}
   if(last.source==="sheet"){const now=await sheetView.asked(content);if(now?.chart){$("sheet").close();await handleGraphRequest({numbers:now.chart},asked,t,options);return true;}if(now)return tell(now.say,null,"sheet");}
-  if(held?.pie){const now=chartTalk(content,{typed:held.pie,look:"pie"});if(now?.look&&now.look!=="pie"){await handleGraphRequest({numbers:held.pie,look:now.look},asked,t,options);return true;}if(now)return now.typed&&pieOf(now.typed)?tell(`${now.say}\n\n${pieOf(now.typed)}`,{pie:now.typed}):tell(now.say,held);}
-  if(held?.numbers){const now=graphs.asked(content);if(now?.look==="pie"){graphs.close();return tell(`${now.say}\n\n${pieOf(now.numbers)}`,{pie:now.numbers},"pie");}if(now)return tell(now.say,held);}
+  if(held?.pie){const now=answers.here?.chartTalk(content,{typed:held.pie,look:"pie"});if(now?.look&&now.look!=="pie"){await handleGraphRequest({numbers:held.pie,look:now.look},asked,t,options);return true;}if(now)return now.typed&&answers.here.pieOf(now.typed)?tell(`${now.say}\n\n${answers.here.pieOf(now.typed)}`,{pie:now.typed}):tell(now.say,held);}
+  if(held?.numbers){const now=graphs.asked(content);if(now?.look==="pie"){graphs.close();return tell(`${now.say}\n\n${answers.here.pieOf(now.numbers)}`,{pie:now.numbers},"pie");}if(now)return tell(now.say,held);}
   if(last.source==="sky"){const whole=skyNext(content,skyAbout.get(last));if(whole)return whole;}
   if(last.source==="watch"){const said=watchSays(watchNext(content));return !!said&&tell(said,null,"watch");}
   if(last.source==="guess"){const wish=guessNext(content,guessView.letters);if(wish?.give)return tell(`The word is ${guessView.word.toUpperCase()}.`);if(wish){tell(wish.word?`I put ${wish.word.toUpperCase()} in for you.`:wish.skip?"Here is another word.":"Here is a word of that length.");guessView.open(wish);return true;}}
@@ -6959,6 +6943,9 @@ async function sendMessage(options={}){
   // WHAT-NEXT-1: "what do I have to do now", the day after a death, is no question about the to-do list.
   const after=said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?answers.here?.heavyAfter(said,askedEarlier(current())):null;
   if(after){handleQuickRequest({answer:after,source:"",urgent:true},content,current(),options);return;}
+  // STUDIO-REAL-1: "put my name on it", "swap slides 2 and 3", "what should I say on slide 2", "we need 50 boards", about the work in the Studio, and "5 slides on dogs".
+  const workSaid=language==="en"&&!childHere&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length?studioTalks()?.hear(content,said,current(),options)??null:null;
+  if(workSaid===true)return;if(workSaid)said=workSaid;
   // TONGUE-REAL-1: "how do I tell him his car is in my way", "and please?", "say it more politely": words in another language, and nothing else.
   const earlierAsks=[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])],tongueFree=!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&(!current()?.photo||!!current().photo.message);
   const wordsWanted=tongueFree&&!translatesText(content)?answers.here?.wordsAsked(content,earlierAsks)??null:null;
@@ -7579,7 +7566,7 @@ async function sendMessage(options={}){
   const wantedMusic=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicWanted(said)??(language==="en"?answers.here?.songByName(said,current()?.messages.at(-1)?.source==="music"):null)??null:null;
   if(wantedMusic){const ut=current();if(ut){handleMusicRequest(wantedMusic,content,ut,options);return;}}
   const pieRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePieRequest(asked):null;
-  if(pieRequest){const gt=current();if(gt){answerLocally(gt,content,`Here is your pie chart.\n\n${pieOf(pieRequest.pie)}`,"pie",options);viewLately.set(gt.messages.at(-1),pieRequest);return;}}
+  if(pieRequest){const gt=current();if(gt){answerLocally(gt,content,`Here is your pie chart.\n\n${answers.here.pieOf(pieRequest.pie)}`,"pie",options);viewLately.set(gt.messages.at(-1),pieRequest);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){await handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
@@ -7711,6 +7698,9 @@ async function sendMessage(options={}){
   // PLANETS-TOLD-1: what is true of the moon goes along when she tells about it.
   const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner says: "+question+"\nTell it in your own words, as if you simply knew it.";
   if(about)forModel=forPicked(question,about.text,about);else if(tongueText)forModel=tongueText;
+  // STUDIO-REAL-1: "what does it say about the battery", "quiz me on it": she has the work in front of her.
+  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):"";
+  if(workFacts)forModel=workFacts+"\n\nThe owner says about it:\n"+question;
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.
   const recipeWanted=!!toCook||!task&&!about&&!toList&&!toWord&&!attached&&asksForRecipe(question);
@@ -9106,6 +9096,7 @@ void import("./press.mjs").then(({feelPresses})=>feelPresses(document)).catch(()
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
+const STUDIO_SHEET=Object.freeze({kind:"sheet",title:"Trip",pieces:[{heading:"",state:"done",sheet:{rows:[["Item","Cost"],["Gas","60"]],formulas:[]}}]});
 const TALK_BEFORE=Object.freeze([{ask:"what do owls eat",answer:"Owls eat mice and other small animals.",source:"app"}]);
 setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
@@ -9114,7 +9105,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,said=>parseSettingAsk(said,addedBrains()),parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseForgetKind,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseToolAsk,parseHowTo,parseOrder,said=>answers.here?.pcReal(said,null),parseSettingsPage,said=>parseSayInRequest(said),said=>parseTextWork(said),parseFarRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parseUniverseRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,said=>answers.here?.studioStart(said),said=>answers.here?.studioReal(said,STUDIO_SHEET),parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
   // READY-TO-TALK-1: these read every question as well, most of them beside what was said before it.
