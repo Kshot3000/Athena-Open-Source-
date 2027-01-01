@@ -260,7 +260,7 @@ test("slice 2 wiring: app.js drives answer speech from the stream layer", () => 
   assert.ok(appJs.includes('from "./speech-stream.mjs"'), "app.js does not import the speech-stream layer");
   const start = appJs.slice(appJs.indexOf("function startSpeechStream"),
     appJs.indexOf("function interruptSpeech"));
-  assert.ok(start.includes('speechChunkPlan({text:m.content,gatePassed:true,persona:"athena",from})'),
+  assert.ok(start.includes('speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from})'),
     "startSpeechStream does not plan gate-passed Athena text");
   assert.ok(start.includes("nextSpeechChunk(state.speechPlan,state.speechIndex)") || appJs.includes("nextSpeechChunk(state.speechPlan,state.speechIndex)"),
     "the chunk queue is not advanced through nextSpeechChunk");

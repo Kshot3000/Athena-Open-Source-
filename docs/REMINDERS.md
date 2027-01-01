@@ -74,7 +74,7 @@ A line under the Ask bar that says why something could not be done ("That time h
 - What is set, how long is left, and cancelling: "¿qué recordatorios tengo?", "wie lange läuft der Timer noch?", "annule tous mes rappels", and "cancélalo" right after one was set.
 - She asks for a missing time or thing in that language, and "a las 5", "in einer Stunde" or "olvídalo" answers her. "Next week at 5" is asked about, never taken as today.
 - Her answer is in the language of the menus, with the day and the time, and a notice names a timer in it. The sentence itself may be in any of the five, whatever the menus are in.
-- Not yet: reminders that repeat ("todos los días"), moving one to another time, snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
+- Reminders that repeat ("todos los lunes a las 9", "jeden Tag um 20 Uhr") are read too, and so is another time right after one was set ("lieber um 18 Uhr"), see [LANGUAGES.md](LANGUAGES.md). Not yet: snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
 - `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.202).
 
 She holds up to 60 reminders at a time. With more open than that she says so and asks you to cancel one.

@@ -50,7 +50,7 @@ const SAME = [
   [`(?:negative|minus) (${D}) (plus|minus|times|divided by) (?:(negative) )?(${D})`, (all, a, sign, less, b) => `-${a} ${{ plus: "+", minus: "-", times: "*", "divided by": "/" }[sign]} ${less ? `(-${b})` : b}`],
   // Units the other way round
   [`(?:convert )?${UNIT} (?:to|into) ${UNIT}(?: (?:for|of))?:? (${D})`, "$3 $1 to $2"],
-  [`(?:how many )?${LONG} (?:is|are|in|are in|is in) (\\d) ?(?:'|ft|foot|feet) ?(?:and )?(\\d{1,2})? ?(?:"|''|in|inch|inches)?`, (all, to, feet, inches = 0) => (/^(?:feet|in)/.test(to) ? all : `${feet * 12 + Number(inches)} inches to ${to}`)],
+  [`(?:how many )?${LONG} (?:is|are|in|are in|is in) (\\d) ?(?:'|ft|foot|feet) ?(?:and )?(\\d{1,2})? ?(?:"|''|in|inch|inches)?`, (all, to, feet, inches = 0) => (/^(?:feet|in)/.test(to) ? all : inches ? `${feet * 12 + Number(inches)} inches to ${to}` : `${feet} feet to ${to}`)],
   [`${WHAT}${UNIT} in (\\d+(?:\\.\\d+)?) ${UNIT}`, "how many $1 in $2 $3"],
   [`(?:convert )?${WHAT}(\\d{1,3}(?:\\.\\d+)?) (?:degrees )?(fahrenheit|celsius)`, (all, many, scale) => `${many} ${scale} to ${scale === "celsius" ? "fahrenheit" : "celsius"}`],
   // Roads

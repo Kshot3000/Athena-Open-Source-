@@ -102,6 +102,8 @@ export function changedTime(event, change) {
  * @param {object|null} just what her last answer was about
  */
 export function parseChangeAsk(content, now = new Date(), events = [], just = null) {
+  // "Put dentist on friday at 10 on the calendar" is a new one, also when another dentist is on it.
+  if (/^(?:please )?(?:put|add) (?!the |my |our |that |it )\S.* (?:on|in|to) (?:the|my|our) calendar(?: please)?[.! ]*$/i.test(content)) return null;
   // CAL-CANT-1: "I can't make my 3pm" asks for another time, or for it to go.
   const cant = CANT.exec(flat(content).replace(/[?.!\s]+$/, ""));
   if (cant) { const moved = parseChangeAsk(`reschedule ${cant[1]}`, now, events, just); return moved?.do === "ask" ? { ...moved, cant: true } : null; }
