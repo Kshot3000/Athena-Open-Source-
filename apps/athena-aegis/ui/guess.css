@@ -78,7 +78,10 @@ dialog.pulse.guess .guess-key[data-mark=no] {border-color:transparent;background
 @media (min-width:600px) and (max-height:520px) {
  .guess[open] {grid-template:"bar kinds" auto "stage words" auto "stage keys" auto "stage hint" minmax(0,1fr)/minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:calc(8*var(--a-px)) calc(24*var(--a-px))}
  dialog.pulse.guess .pulse-bar {grid-area:bar;flex-wrap:nowrap}
- .guess-kinds {grid-area:kinds;align-self:center;flex-wrap:nowrap}
+ .guess-kinds {grid-area:kinds;align-self:center;flex-wrap:nowrap;justify-content:flex-end}
+ /* The name is longer than the board is wide: the sizes make room for it. */
+ dialog.pulse.guess .pulse-bar h2 {font-size:calc(25*var(--a-px));white-space:nowrap}
+ dialog.pulse.guess .guess-kinds button {padding-inline:calc(10*var(--a-px));font-size:var(--a-type-small)}
  .guess-stage {grid-area:stage;align-self:stretch}
  .guess-words {grid-area:words;justify-self:center}
  .guess-keys {grid-area:keys}

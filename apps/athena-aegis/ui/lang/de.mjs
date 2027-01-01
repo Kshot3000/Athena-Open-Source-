@@ -5373,6 +5373,9 @@ export default {
   "The web search service turned this search away. It can be asked again in half an hour.": "Der Websuchdienst hat diese Suche abgewiesen. In einer halben Stunde kann er wieder gefragt werden.",
   "Web access is off in Settings, so nothing was looked up.": "Der Webzugriff ist in den Einstellungen ausgeschaltet, deshalb wurde nichts nachgeschlagen.",
   // SEARCH-KEY-1: the field in Settings for the owner's own search key.
+  "Searched with DuckDuckGo": "Mit DuckDuckGo gesucht",
+  "Searched in Wikipedia": "In Wikipedia gesucht",
+  "Searched in Google News": "In Google News gesucht",
   "Searched the web with your own key": "Mit deinem eigenen Schlüssel im Web gesucht",
   "\"{}\" These words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.": "„{}“ Diese Worte gehen an tavily.com, den Suchdienst deines eigenen Schlüssels. Antwortet er nicht, gehen sie an duckduckgo.com.",
   "Starting sends exactly these searches to Tavily, the search service of your own key, or to DuckDuckGo and Wikipedia if it does not answer. Each helper then opens up to {} of the pages their search returned. Nothing else about you is sent.": "Beim Start gehen genau diese Suchen an Tavily, den Suchdienst deines eigenen Schlüssels, oder an DuckDuckGo und Wikipedia, falls er nicht antwortet. Jeder Helfer öffnet dann bis zu {} der gefundenen Seiten. Sonst wird nichts über dich gesendet.",

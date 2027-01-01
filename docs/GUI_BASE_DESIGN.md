@@ -1504,6 +1504,25 @@ tabs, the page covers them (SNAP-1, `data-beside` in `view-frame.css`), and when
 it is made wider, an open page goes beside them (`view-frame.mjs`). Proof:
 `ONLY=snap tests/low-window-browser.mjs`.
 
+### The chat and the tabs of a phone held sideways (SIDEWAYS-1)
+
+The tabs took a third of such a screen and the chat was a slit 200 px high. Now
+they are a drawer there, as on a phone held upright: `DRAWER` in
+`view-frame.mjs`, and the same words in `design.css`, `app.css` and
+`olympus.css`. It asks for `(pointer:coarse)`, so a PC with a low window keeps
+its tabs. Nothing but the words and the Ask field takes a row of its own: the
+buttons for the tabs and for Find float in the corners and the words keep 68 px
+free beside them, the line for hints has height only while it says something,
+and a tab shows four cards side by side with their names. With the keyboard open
+(under 280 px) the greeting leaves. Proof: `ONLY=held
+tests/low-window-browser.mjs`.
+
+What she says in Universe, Night sky, Graphs and Molecules stands at the right
+of the picture in every low, wide window, where the card is, and the picture
+moves over for it (`wordsAside` in `view-frame.mjs`; a view hands it to its
+`setPanels`). In Human body it stands in the card, above Next. Proof:
+`ONLY=sideways tests/said-browser.mjs`.
+
 ## A phone with its keyboard open (TYPING-1)
 
 The keyboard takes nearly half of a phone (390 by 480 is left, 360 by 410 on a

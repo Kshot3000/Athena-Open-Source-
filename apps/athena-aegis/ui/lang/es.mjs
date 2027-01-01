@@ -5373,6 +5373,9 @@ export default {
   "The web search service turned this search away. It can be asked again in half an hour.": "El servicio de búsqueda web rechazó esta búsqueda. Se le puede volver a preguntar en media hora.",
   "Web access is off in Settings, so nothing was looked up.": "El acceso a la web está desactivado en Ajustes, así que no se buscó nada.",
   // SEARCH-KEY-1: the field in Settings for the owner's own search key.
+  "Searched with DuckDuckGo": "Buscado con DuckDuckGo",
+  "Searched in Wikipedia": "Buscado en Wikipedia",
+  "Searched in Google News": "Buscado en Google Noticias",
   "Searched the web with your own key": "Buscó en la web con tu propia clave",
   "\"{}\" These words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.": "«{}» Estas palabras se envían a tavily.com, el servicio de búsqueda de tu propia clave. Si no responde, se envían a duckduckgo.com.",
   "Starting sends exactly these searches to Tavily, the search service of your own key, or to DuckDuckGo and Wikipedia if it does not answer. Each helper then opens up to {} of the pages their search returned. Nothing else about you is sent.": "Al empezar se envían exactamente estas búsquedas a Tavily, el servicio de búsqueda de tu propia clave, o a DuckDuckGo y Wikipedia si no responde. Cada ayudante abre después hasta {} páginas de los resultados. No se envía nada más sobre ti.",

@@ -112,7 +112,7 @@ test("a fetched step persists host and path only, whatever the runner said", asy
     summary: "Fetched https://example.com/p?q=secret-ish (40 bytes)", target: "https://example.com/p?q=secret-ish" });
   const plan = planAgentToolCall(call("web_fetch", { url: "https://example.com/p?q=secret-ish" }), ALLOW);
   const ran = await runAgentTool(invoke, plan, true, ALLOW);
-  assert.equal(ran.summary, "Fetched example.com/p");
+  assert.equal(ran.summary, "Opened example.com/p");
   assert.equal(ran.target, "example.com/p");
 });
 

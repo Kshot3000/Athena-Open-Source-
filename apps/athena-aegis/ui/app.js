@@ -35,7 +35,7 @@ import { SAYINGS, dayWords } from "./find-things.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { PC_ONLY_WORDS, TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
-import { BESIDE, frameViews } from "./view-frame.mjs";
+import { BESIDE, DRAWER, frameViews } from "./view-frame.mjs";
 import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -382,7 +382,7 @@ if(platform==="android")document.documentElement.dataset.light="on";
 // A page opened from the Settings tab leads back to Settings, and its button says so.
 frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id),()=>$("olympus").dataset.group==="settings"?"Back to Settings":"",
   createFlight(document,{orb:()=>$("oly-core"),may:()=>document.documentElement.dataset.motion==="running"&&document.documentElement.dataset.light!=="on"&&!document.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches}));
-const mobileLayout = matchMedia("(max-width: 820px)");
+const mobileLayout = matchMedia(DRAWER);
 const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}

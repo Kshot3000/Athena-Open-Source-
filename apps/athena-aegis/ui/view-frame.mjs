@@ -17,6 +17,8 @@ export const VIEWS = "dialog.pulse, dialog.world";
 /** FULL-VIEW-1: the views that are a picture with panels beside it. They have a button that clears the panels. */
 export const PICTURES = new Set(["graphs", "molecules", "body-view", "solar", "sky", "places", "chess", "physics", "pulse"]);
 const CORNERS = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="view-out" d="M7.5 3H3v4.5M12.5 3H17v4.5M7.5 17H3v-4.5M12.5 17H17v-4.5"/><path class="view-in" d="M3 7.5h4.5V3M17 7.5h-4.5V3M3 12.5h4.5V17M17 12.5h-4.5V17"/></svg>`;
+/** SAID-1: the width her words take from the picture where they stand at its right, in a low, wide window; 0 where they are under it. */
+export const wordsAside = (view, words) => words.offsetHeight && words.offsetLeft > view.clientWidth / 2 ? words.offsetWidth : 0;
 /** The width a panel takes from the picture beside it: none in the full view, where only the name of what is seen is left. */
 export const beside = (view, panel) => !panel || "full" in view.dataset && !("quiz" in view.dataset) ? 0 : panel.offsetWidth;
 
@@ -45,6 +47,8 @@ function footRoom(view) {
 
 /** WAY-UP-1: a view that opens one thing inside itself marks its button for the way out of it with "view-up". On a
  *  phone two arrows stood side by side. There the one arrow leads a step up, and to the chat from the view's first page. */
+/** SIDEWAYS-1: where the tabs are a drawer. The same words stand in design.css, app.css and olympus.css. */
+export const DRAWER = "(max-width:820px),(max-width:1000px) and (max-height:520px) and (pointer:coarse)";
 export const NARROW = "(max-width: 760px)";
 function wayUp(view, bar, back) {
   const up = bar.querySelector(".view-up");
