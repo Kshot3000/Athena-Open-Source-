@@ -83,6 +83,15 @@ all read side by side.
 - **Another chat came into this one** (TALK-STEADY-1, `docs/MEMORY.md`). In the middle
   of plain talk no line of an earlier chat is called up.
 
+- **What is told is not searched.** "I mean the interview tomorrow" asked to search the
+  web for "interview tips", and "my teenager won't talk to me" for "teenager not
+  talking to parent". A line with nothing asked in it no longer asks for the
+  internet (`onlyTold`).
+- **"What should I wear"** right after an interview, a wedding or a funeral is about that
+  and not about the weather (DRESS-FOR-1).
+- **"Perfect" took 45 s**, because it was thought over. A word of thanks or praise is
+  answered at once. "What do I tell him" calls up no other chat (`leansBack`).
+
 ## The phone's small brain
 
 PHONE-TALK-1. Qwen3.5 2B has its own prompt, `SMALL_BRAIN_PROMPT`. Before, "I got

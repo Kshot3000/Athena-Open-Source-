@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { asksHerTaste, asksOwnLife, justTalking, onlyDoubts, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
+import { asksHerTaste, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, remarksOnWeather, thinkingFor, withTalkNote } from "../ui/just-talk.mjs";
 import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
 import { asksWhatToDo } from "../ui/reminder-day.mjs";
 import { helpHint } from "../ui/everyday-help.mjs";
@@ -97,4 +97,29 @@ test("OWN-LIFE-1: what she knows of the owner is never looked up on the web", ()
   for (const said of ["what do you know about whales", "what do you know about the meaning of life", "do you know a good pizza place", "how is my team doing", "do you know what my IP is", "what do you know about Microsoft"]) assert.equal(asksOwnLife(said), false, said);
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.ok(app.indexOf("needsInternet(decision)&&asksOwnLife(content)") < app.indexOf("approved=await askApproval(entry,decision.preview)"));
+});
+
+test("a word of thanks is answered at once, and a line that leans back calls up no other chat", () => {
+  for (const said of ["perfect", "that's perfect, thanks", "love it", "makes sense", "sounds good", "thanks so much", "ok got it"]) assert.equal(justTalking(said, ["could you write him a note"]), true, said);
+  for (const said of ["perfect pancakes", "sounds good but how long", "got it from my mom, how long does it keep"]) assert.equal(justTalking(said, []), false, said);
+  for (const said of ["what do I tell him", "is it far", "what about that one", "he's 5"]) assert.equal(leansBack(said), true, said);
+  for (const said of ["what should I cook for my sister", "what's a good gift for Lily", "tell me about whales"]) assert.equal(leansBack(said), false, said);
+});
+
+test("DRESS-FOR-1: what to wear belongs to the interview that was just spoken of", () => {
+  assert.equal(dressingFor("what should I wear", ["is it going to be ok", "I mean the interview tomorrow"]), true);
+  assert.equal(dressingFor("so what should I wear?", ["I'm going to my cousin's wedding"]), true);
+  assert.equal(dressingFor("what should I wear today", []), false);
+  assert.equal(dressingFor("what should I wear", ["how's the weather", "it's cold out"]), false);
+  assert.equal(dressingFor("what should I wear", ["I have a wedding", "what's the weather tomorrow"]), false);
+});
+
+test("what is only told is no reason to ask for the internet", () => {
+  for (const said of ["I mean the interview tomorrow", "it's at a bank", "my car is a Honda"]) assert.equal(onlyTold(said), true, said);
+  for (const said of ["I need the number of the bank", "what's the interview like", "it's at the bank, right?", "I want to know who won", "find the bank"]) assert.equal(onlyTold(said), false, said);
+});
+
+test("somebody who won't talk is no broken machine", () => {
+  for (const said of ["my teenager won't talk to me", "my sister won't even call", "he won't come out of his room"]) assert.equal(justTalking(said, []), true, said);
+  for (const said of ["my car won't start", "the printer won't print", "my toddler won't eat", "my phone won't charge", "the door won't come open"]) assert.equal(justTalking(said, []), false, said);
 });
