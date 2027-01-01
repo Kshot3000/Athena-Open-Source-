@@ -16,6 +16,22 @@ dialog.pulse.crossword .cw-kinds button {min-height:var(--a-tap);padding:0 calc(
 dialog.pulse.crossword .cw-kinds button:hover {background:var(--a-card)}
 dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
 
+/* CROSS-OWN-1: a subject or one's own words, in the place of the board. */
+.crossword[open][data-forming] {grid-template:"bar" auto "kinds" auto "own" minmax(0,1fr)/minmax(0,1fr)}
+.crossword[data-forming] :is(.cw-stage,.cw-side) {display:none}
+.cw-own {grid-area:own;min-height:0;overflow:auto;box-sizing:border-box;width:min(100%,calc(720*var(--a-px)));justify-self:center;display:grid;align-content:start;gap:calc(26*var(--a-px));padding:calc(18*var(--a-px)) calc(4*var(--a-px)) calc(12*var(--a-px))}
+.cw-own section {display:grid;gap:calc(10*var(--a-px))}
+.cw-own h3 {font:500 calc(25*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
+.cw-own p {color:var(--a-ink-2);line-height:1.45}
+.cw-ask {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(8*var(--a-px))}
+.cw-own :is(input,textarea) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0a1c3ad9;color:var(--a-ink);font:400 max(16px,var(--a-type))/1.45 var(--a-face)}
+.cw-own textarea {display:block;resize:vertical;min-height:calc(190*var(--a-px))}
+.cw-own ::placeholder {color:var(--a-ink-3)}
+.cw-own :is(input,textarea):read-only {opacity:.7}
+dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22*var(--a-px));justify-self:start}
+.cw-own .cw-told {min-height:calc(24*var(--a-px));color:var(--a-ink)}
+.cw-told[data-tone=error] {color:var(--a-bad)}
+
 .cw-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(240*var(--a-px))}
 .cw-board {--cell:min(100cqw/var(--cols,9),100cqh/var(--rows,9),calc(74*var(--a-px)));touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .cw-row {display:grid;grid-template-columns:repeat(var(--cols,9),var(--cell))}
@@ -70,6 +86,8 @@ dialog.pulse.crossword .cw-line[data-full] {color:var(--a-ink-3)}
 dialog.pulse.crossword .cw-line[aria-current] {border-color:var(--a-light);background:var(--a-raised);color:var(--a-ink)}
 .cw-tools {display:grid;grid-template-columns:repeat(2,1fr);gap:calc(8*var(--a-px))}
 dialog.pulse.crossword .cw-tools button {padding:0 calc(6*var(--a-px))}
+/* The fifth button, on a PC, takes the row under the four. */
+.cw-tools :is([data-cw=fresh],[data-cw=change]):not([hidden])~[data-cw=print] {grid-column:1/-1}
 .crossword button:disabled {opacity:.45}
 .cw-keys {display:none}
 .cw-end {display:grid;justify-items:start;gap:calc(10*var(--a-px));padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid #f1cc7466;border-radius:var(--a-round-m);background:#06142ee8;line-height:1.5}
@@ -94,6 +112,7 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  .cw-words {min-height:calc(20*var(--a-px));text-align:center;font-size:var(--a-type-small);line-height:1.35;text-wrap:balance}
  dialog.pulse.crossword .cw-now .cw-all {min-height:calc(66*var(--a-px));text-align:center}
  .cw-tools {grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column}
+ .cw-tools :is([data-cw=fresh],[data-cw=change]):not([hidden])~[data-cw=print] {grid-column:auto}
  dialog.pulse.crossword .cw-tools button {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
  .cw-end {justify-items:center;text-align:center}
  .cw-narrow {display:inline}
@@ -105,8 +124,9 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  .crossword[data-listing] :is(.cw-stage,.cw-keys,.cw-tools,.cw-words) {display:none}
 }
 @media (max-width:820px) {
- .cw-kinds {gap:calc(6*var(--a-px))}
- dialog.pulse.crossword .cw-kinds button {padding:0 calc(11*var(--a-px));font-size:var(--a-type-small)}
+ .cw-kinds {gap:calc(5*var(--a-px));flex-wrap:nowrap}
+ dialog.pulse.crossword .cw-kinds button {flex:0 0 auto;min-width:0;padding:0 min(calc(11*var(--a-px)),1.9vw);font-size:var(--a-type-small)}
+ .cw-own {gap:calc(20*var(--a-px));padding-top:calc(6*var(--a-px))}
 }
 @media (max-width:820px) and (max-height:760px) {
  .cw-stage {min-height:0}

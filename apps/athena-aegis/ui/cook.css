@@ -105,7 +105,7 @@ dialog.pulse.cook button.cook-star {width:calc(34*var(--a-px));min-height:var(--
 .cook-star[data-done] path {fill:#c9a65c;stroke:#c9a65c}
 dialog.pulse.cook button:is(.cook-back,.cook-next) {min-height:calc(64*var(--a-px));padding-inline:calc(30*var(--a-px));font-size:calc(21*var(--a-px));border-radius:var(--a-round-m)}
 dialog.pulse.cook button.cook-back {justify-self:start}
-dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:var(--a-gold);border-color:var(--a-gold-edge,transparent);box-shadow:var(--a-gold-ring,none);color:var(--a-gold-ink);font-weight:600}
+dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:var(--a-gold);border-color:transparent;color:var(--a-gold-ink);font-weight:600}
 @media (hover:hover) {dialog.pulse.cook button.cook-next:hover {background:#f8d98c}}
 @media (prefers-reduced-motion:no-preference) {
  :root[data-motion=running] .cook .cook-new {animation:cook-in var(--a-calm)}

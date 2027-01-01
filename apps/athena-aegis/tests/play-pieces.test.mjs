@@ -8,7 +8,7 @@ import { LETTERS } from "../ui/law-papers.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/studio.css", "ui/lessons.css", "ui/mail.css", "ui/practice.css", "ui/recorder.css", "ui/workshop.css", "ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
+const used = ["ui/movie.css", "ui/studio.css", "ui/lessons.css", "ui/mail.css", "ui/practice.css", "ui/recorder.css", "ui/workshop.css", "ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
 
 test("each helper on a long job has a medal of her own, and so has the one who checks (MUSES-3D-1)", () => {
   const names = [...HELPERS, CHECKER].map(name => name.toLowerCase()), scenes = read("release/abilities/pieces.py"); assert.deepEqual(readdirSync(at("ui/assets/muses")).sort(), names.map(name => `${name}.webp`).sort());
@@ -110,7 +110,7 @@ test("the first page of Room planner shows each kind of room, and no picture is 
 });
 test("PARCEL-3D-1: Send files shows each device, each kind of file and the parcel in 3D", () => {
   const view = read("ui/near-view.mjs"), page = read("ui/index.html"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/near")).map(file => file.replace(".webp", ""));
-  const kinds = [...view.match(/export function fileKind[\s\S]+?\n\}/)[0].matchAll(/[?:] "([a-z]+)"/g)].map(([, kind]) => kind); assert.equal(kinds.length, 5);
+  const kinds = [...view.match(/export function fileKind[\s\S]+?\n\}/)[0].matchAll(/[?:] "([a-z]+)"/g)].map(([, kind]) => kind); assert.equal(kinds.length, 6);
   assert.deepEqual([...new Set([...kinds, "phone", "pc", "tablet", "good", "none", "drop"])].sort(), there.sort());
   for (const name of there) { assert.match(pieces, new RegExp(`\\ndef near_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/near/${name}.webp`)).size < 14_000, name); }
   for (const name of ["drop", "box"]) assert.ok(page.includes(`./assets/near/${name}.webp`), name);
@@ -130,9 +130,22 @@ test("BOARD-3D-1: a lesson stands on its board, its answers on glass, and a fini
   assert.match(css, /data-contrast=more\] \.lessons-board \{[^}]*border-image:none/, "white words on black, no picture under them");
 });
 test("STAGE-3D-1: Studio hangs a picture in a frame, runs a film between curtains, and shows a thing for each kind of work", async () => {
-  const css = read("ui/studio.css"), view = read("ui/studio-view.mjs"), pieces = read("release/abilities/pieces.py"), { KINDS } = await import("../ui/studio-source.mjs"), there = readdirSync(at("ui/assets/make")).map(file => file.replace(".webp", ""));
-  assert.deepEqual(there.sort(), ["curtain", "frame", "scene", "sheet", "slides"]);
+  const css = read("ui/studio.css") + read("ui/movie.css"), view = read("ui/studio-view.mjs"), pieces = read("release/abilities/pieces.py"), { KINDS } = await import("../ui/studio-source.mjs"), there = readdirSync(at("ui/assets/make")).map(file => file.replace(".webp", ""));
+  assert.deepEqual(there.sort(), ["curtain", "film", "frame", "reel", "scene", "sheet", "slides"]);
   for (const name of there) { assert.match(pieces, new RegExp(`\\ndef make_${name}\\(`), name); assert.ok(css.includes(`./assets/make/${name}.webp`), name); assert.ok(statSync(at(`ui/assets/make/${name}.webp`)).size < 22_000, name); }
   for (const kind of Object.keys(KINDS)) if (kind !== "document") assert.ok(css.includes(`.pulse-story[data-kind=${kind}] {--thing:url(`), kind); assert.match(view, /open\.dataset\.kind = w\.kind/);
   assert.match(css, /prefers-reduced-motion:reduce\) \{\.studio-canvas\[data-fresh\]::before/, "the curtains stand still when motion is off");
+});
+test("REEL-3D-1: in Edit videos the clips lie on a film between two reels, which wind it on while it is made", () => {
+  const css = read("ui/movie.css"), view = read("ui/movie-view.mjs"), page = read("ui/index.html"), movie = page.slice(page.indexOf('<dialog id="movie"'), page.indexOf("</dialog>", page.indexOf('<dialog id="movie"')));
+  assert.equal(movie.match(/class="mov-reel" aria-hidden="true"/g).length, 2); assert.equal(movie.match(/class="mov-screen"/g).length, 2);
+  for (const of of ["music", "voice", "shape"]) { assert.ok(movie.includes(`data-of="${of}"`), of); const [, file] = css.match(new RegExp(`\\[data-of=${of}\\] \\{--thing:url\\("\\./([^"]+)"`)); assert.ok(statSync(at(`ui/${file}`)).size > 0, file); }
+  assert.match(view, /ui\.bar\.value = event\.done; wind\(event\.done\);/); assert.match(view, /turning \? .*: "0deg"/, "nothing turns when motion is off");
+  assert.match(css, /prefers-reduced-motion:reduce\) \{\.mov\[data-film=video\] \.mov-done\[data-fresh\]::before/);
+});
+test("FILES-3D-1: every kind of file she finds on the PC has its thing", async () => {
+  const css = read("ui/work-tools.css"), work = read("ui/pc-work.mjs"), page = read("ui/index.html"), { fileSign } = await import("../ui/pc-work.mjs");
+  const kinds = new Set([...["a.jpg", "a.pdf", "a.xlsx", "a.pptx", "a.mp4", "a.mp3", "a.zip", "a.exe"].map(name => fileSign(name).family), ...work.match(/const GLYPHS = \{.+\}/)[0].matchAll(/: "([a-z]+)"/g).map(([, kind]) => kind), ...page.matchAll(/class="pc-glyph" data-family="([a-z]+)"/g).map(([, kind]) => kind), "folder", "app"]);
+  assert.equal(kinds.size, 11); assert.equal(fileSign("a.txt").family, "other");
+  for (const kind of kinds) { const file = css.match(new RegExp(`\\[data-family=${kind}\\] \\{--thing:url\\("\\./([^"]+)"`))?.[1]; assert.ok(file || kind === "other", kind); if (file) assert.ok(statSync(at(`ui/${file}`)).size < 14_000, file); }
 });

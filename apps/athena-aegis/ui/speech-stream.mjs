@@ -127,7 +127,7 @@ export function speechStreamPresenceActivity(state) {
   return PRESENCE_BY_STATE[state];
 }
 
-function splitSentences(clean) {
+export function splitSentences(clean) {
   // Periods that are not sentence ends are masked before splitting
   // and restored after, so "16.4 tok/s" is never read as "16. 4",
   // a numbered-list marker stays with its item, and "Dr. Smith" /

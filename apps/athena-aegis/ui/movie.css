@@ -21,12 +21,24 @@ dialog.pulse.mov .mov-new button {min-height:calc(52*var(--a-px));padding:0 calc
 dialog.pulse.mov .mov-new [data-mov=get] {order:-1}
 
 .mov-work {grid-area:page;justify-self:center;width:min(100%,calc(1360*var(--a-px)));min-height:0;display:grid;grid-template:"strip strip" auto "cut side" minmax(0,1fr) "acts acts" auto/minmax(0,1fr) calc(400*var(--a-px));gap:calc(16*var(--a-px)) calc(24*var(--a-px))}
-.mov-strip {grid-area:strip;display:flex;align-items:center;gap:calc(14*var(--a-px));min-width:0}
-.mov-clips {display:flex;gap:calc(10*var(--a-px));min-width:0;overflow-x:auto;padding:calc(3*var(--a-px))}
-.mov-strip>button {flex:none}
-dialog.pulse.mov .mov-clip {flex:none;position:relative;display:grid;grid-template:auto auto/minmax(0,1fr) auto;gap:calc(4*var(--a-px)) calc(8*var(--a-px));align-items:center;width:calc(172*var(--a-px));height:auto;min-height:0;padding:calc(6*var(--a-px)) calc(6*var(--a-px)) calc(8*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#0a1c3a99;color:var(--a-ink-2);text-align:start}
-dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-shadow:0 0 0 1px var(--a-gold);color:var(--a-ink)}
-.mov-clip img {grid-column:1/-1;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:calc(8*var(--a-px));background:#02081a}
+.mov-strip {grid-area:strip;display:flex;align-items:start;gap:0;min-width:0}
+/* REEL-3D-1: the clips are pictures on one long film, run from a full reel onto an empty one. --edge is the strip with the holes. */
+.mov-strip {--one:calc(182*var(--a-px));--first:calc(42*var(--a-px));--edge:calc(14*var(--a-px));--pic:calc(97*var(--a-px));--film:url("./assets/make/film.webp") left top/var(--edge) var(--edge) repeat-x,url("./assets/make/film.webp") left calc(var(--edge) + var(--pic))/var(--edge) var(--edge) repeat-x,linear-gradient(90deg,#33528f 0 calc(1.5*var(--a-px)),#0000 0) var(--first) var(--edge)/var(--one) var(--pic) repeat-x,linear-gradient(#0a1124,#0a1124) left top/100% calc(2*var(--edge) + var(--pic)) no-repeat}
+.mov-clips {flex:1;display:flex;min-width:0;overflow-x:auto;scroll-padding-inline:var(--first);background:var(--film)}
+/* The last clip comes out from under the reel too. */
+.mov-clips::after {content:"";flex:none;width:var(--first)}
+.mov-reel {flex:none;position:relative;z-index:1;width:calc(132*var(--a-px));aspect-ratio:1;filter:drop-shadow(0 calc(8*var(--a-px)) calc(12*var(--a-px)) #000a)}
+.mov-reel:first-child {margin-inline-end:calc(-40*var(--a-px))}.mov-clips+.mov-reel {margin-inline-start:calc(-40*var(--a-px))}
+.mov-reel>* {position:absolute;inset:0;background:url("./assets/make/reel.webp") center/contain no-repeat;transform:rotate(var(--turned,0deg));transition:transform .5s linear}
+.mov-reel>i {border-radius:50%;background:repeating-radial-gradient(circle,#6a4630 0 calc(1*var(--a-px)),#3a2318 calc(2*var(--a-px)) calc(3*var(--a-px)));transform:scale(var(--wound,.6))}
+.mov-strip>button {flex:none;margin-inline-start:calc(14*var(--a-px));align-self:center}
+dialog.pulse.mov .mov-clip {flex:none;position:relative;display:grid;grid-template:auto auto/minmax(0,1fr) auto;gap:calc(5*var(--a-px)) calc(8*var(--a-px));align-items:center;width:var(--one);height:auto;min-height:0;padding:0 0 calc(4*var(--a-px));border:0;border-radius:0;background:none;box-shadow:none;color:var(--a-ink-2);text-align:start}
+.mov-clip:first-child {margin-inline-start:var(--first)}
+.mov-clip img {grid-column:1/-1;box-sizing:content-box;width:calc(100% - 8*var(--a-px));height:var(--pic);padding:var(--edge) calc(4*var(--a-px));object-fit:cover}
+.mov-clip::after {content:"";position:absolute;top:calc(var(--edge) - 1*var(--a-px));left:calc(3*var(--a-px));right:calc(3*var(--a-px));height:calc(var(--pic) + 2*var(--a-px));box-sizing:border-box;border:1px solid #6f97dc55;border-radius:calc(5*var(--a-px));pointer-events:none}
+.mov-clip[aria-pressed=true]::after {border:calc(3*var(--a-px)) solid var(--a-gold);box-shadow:0 0 calc(18*var(--a-px)) #ffc85a88}
+dialog.pulse.mov .mov-clip[aria-pressed=true] {background:none;color:var(--a-ink)}
+.mov-clip>:is(.mov-clip-name,small) {padding-inline:calc(6*var(--a-px))}
 .mov-clip-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--a-type-small)}
 .mov-clip small {font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
 
@@ -36,7 +48,9 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 .mov-cut h3 {min-width:0;font:600 var(--a-type-lead)/1.3 var(--a-face);color:var(--a-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mov-ends {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(18*var(--a-px))}
 .mov-end {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(4*var(--a-px)) calc(10*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
-.mov-end img {grid-column:1/-1;width:100%;aspect-ratio:16/9;max-height:calc(300*var(--a-px));object-fit:contain;border-radius:var(--a-round-s);background:#02081a}
+.mov-screen {--rim:calc(12*var(--a-px));grid-column:1/-1;position:relative;display:block;margin:var(--rim)}
+.mov-screen::after {content:"";position:absolute;inset:calc(-1*var(--rim));border:var(--rim) solid #0000;border-image:url("./assets/play/device.webp") 124/calc(var(--rim)*2.16) stretch;pointer-events:none}
+.mov-end img {display:block;width:100%;aspect-ratio:16/9;max-height:calc(276*var(--a-px));object-fit:contain;background:#02081a}
 .mov-end input[type=range] {grid-column:1/-1}
 .mov-end input[type=text] {grid-area:2/2;width:6.5em;min-height:var(--a-tap);text-align:center;font-variant-numeric:tabular-nums}
 .mov :is(input[type=text],textarea,select) {box-sizing:border-box;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:#061430;color:var(--a-ink);font:400 var(--a-type)/1.35 var(--a-face);padding-inline:calc(12*var(--a-px))}
@@ -44,7 +58,7 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 .mov select {min-height:var(--a-tap);max-width:100%}
 .mov input[type=range] {appearance:none;-webkit-appearance:none;width:100%;height:var(--a-tap);margin:0;background:none;cursor:pointer;--rail:linear-gradient(90deg,var(--a-light) var(--full,0%),#ffffff38 var(--full,0%))}
 .mov input[type=range]::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
-.mov input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:calc(-8.5*var(--a-px));border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
+.mov input[type=range]::-webkit-slider-thumb {-webkit-appearance:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:calc(-8.5*var(--a-px));border:0;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff 0 9%,#ffe7ab 22%,#f2bb4c 52%,#a8690f 92%);box-shadow:0 2px 5px #000a}
 .mov-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type);cursor:pointer}
 .mov-check input {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin:0;accent-color:var(--a-gold)}
 .mov-head h3 {flex:1 1 calc(140*var(--a-px))}
@@ -53,7 +67,9 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 
 .mov-side {grid-area:side;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(12*var(--a-px))}
 .mov-part {display:grid;gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#0a1c3a99}
-.mov-part h4 {font:500 calc(21*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
+.mov-part h4::before {content:"";flex:none;width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--thing) center/contain no-repeat}
+.mov-part[data-of=music] {--thing:url("./assets/signs/sounds.webp")}.mov-part[data-of=voice] {--thing:url("./assets/signs/voice.webp")}.mov-part[data-of=shape] {--thing:url("./assets/near/film.webp")}
+.mov-part h4 {display:flex;align-items:center;gap:calc(10*var(--a-px));font:500 calc(21*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
 .mov-part .mov-row>* {flex:1 1 calc(130*var(--a-px));min-width:0}
 .mov-set {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(2*var(--a-px)) calc(10*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
 .mov-set strong {color:var(--a-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -62,9 +78,19 @@ dialog.pulse.mov .mov-clip[aria-pressed=true] {border-color:var(--a-gold);box-sh
 .mov-set[data-mov=voiceset] {grid-template-columns:auto minmax(0,1fr) auto}
 .mov-set output {color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums}
 
-.mov-done {grid-area:done;display:grid;justify-items:center;gap:calc(8*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
+.mov-done {grid-area:done;position:relative;display:grid;justify-items:center;gap:calc(8*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type)}
 .mov-done video {width:100%;max-height:calc(380*var(--a-px));border-radius:var(--a-round-s);background:#02081a}
 .mov-done video.mov-sound {height:calc(64*var(--a-px));background:none}
+/* The finished film runs between the curtains of the Studio (STAGE-3D-1), which draw back once. */
+.mov[data-film=video] .mov-done {--curtain:calc(150*var(--a-px));place-items:center;overflow:hidden;border-radius:calc(14*var(--a-px));background:radial-gradient(ellipse 60% 56% at 50% 50%,#2b5fb855,#0000 74%),linear-gradient(#030817,#071431);padding:calc(12*var(--a-px)) 0;box-sizing:border-box}
+.mov[data-film=video] .mov-done video {position:relative;z-index:2;box-sizing:border-box;width:auto;max-width:calc(100% - .7*var(--curtain));border:calc(3*var(--a-px)) solid #d9a441;border-radius:calc(5*var(--a-px));box-shadow:0 0 0 calc(5*var(--a-px)) #050d1f,0 calc(10*var(--a-px)) calc(36*var(--a-px)) #000c}
+.mov[data-film=video] .mov-done::before,.mov[data-film=video] .mov-done::after {content:"";position:absolute;z-index:1;top:0;bottom:0;left:0;width:var(--curtain);background:url("./assets/make/curtain.webp") left center/100% 100% no-repeat;pointer-events:none}
+.mov[data-film=video] .mov-done::after {left:auto;right:0;transform:scaleX(-1)}
+.mov[data-film=video] .mov-done[data-fresh]::before {animation:mov-open 1.8s cubic-bezier(.3,0,.2,1)}.mov[data-film=video] .mov-done[data-fresh]::after {animation:mov-open-right 1.8s cubic-bezier(.3,0,.2,1)}
+@keyframes mov-open {from {width:58%}}
+@keyframes mov-open-right {from {width:58%;transform:scaleX(-1)}}
+:root[data-reduced-motion] .mov[data-film=video] .mov-done[data-fresh]::before,:root[data-reduced-motion] .mov[data-film=video] .mov-done[data-fresh]::after {animation:none}
+@media (prefers-reduced-motion:reduce) {.mov[data-film=video] .mov-done[data-fresh]::before,.mov[data-film=video] .mov-done[data-fresh]::after {animation:none}.mov-reel>* {transition:none}}
 .mov-acts {grid-area:acts;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(18*var(--a-px));padding-top:calc(12*var(--a-px));border-top:1px solid var(--a-line)}
 .mov-long {color:var(--a-ink-2);font-size:var(--a-type)}
 .mov-long output {color:var(--a-gold);font-weight:600;font-variant-numeric:tabular-nums}
@@ -77,17 +103,18 @@ dialog.pulse.mov .mov-acts .mov-gold {min-height:calc(50*var(--a-px));padding:0 
 /* What is finished stands right under the clips until something changes; a video in place of the two pictures. */
 .mov[data-film] .mov-work {grid-template-areas:"strip strip" "done side" "cut side" "acts acts";grid-template-rows:auto auto minmax(0,1fr) auto}
 .mov[data-film=video] .mov-work {grid-template-rows:auto minmax(0,1fr) auto auto}
-.mov[data-film=video] .mov-end img {display:none}
+.mov[data-film=video] .mov-screen {display:none}
 .mov[data-film=video] .mov-end input[type=text] {grid-row:1}
 .mov[data-film=video] .mov-done {grid-template-rows:minmax(0,1fr);min-height:calc(160*var(--a-px))}
 .mov[data-film=video] .mov-done video {height:100%;max-height:none}
 
-/* A low window: the clips lie flat, so that all of it fits and only the side scrolls. */
+/* A low or narrow window: a smaller film, so that all of it fits and only the side scrolls. */
+@media (max-height:760px),(max-width:1000px) {
+ .mov-strip {--one:calc(130*var(--a-px));--first:calc(26*var(--a-px));--edge:calc(10*var(--a-px));--pic:calc(58*var(--a-px))}
+ .mov-reel {width:calc(84*var(--a-px))}.mov-reel:first-child {margin-inline-end:calc(-24*var(--a-px))}.mov-clips+.mov-reel {margin-inline-start:calc(-24*var(--a-px))}
+}
 @media (max-height:760px) {
  .mov-work {row-gap:calc(12*var(--a-px))}
- dialog.pulse.mov .mov-clip {grid-template:auto auto/auto minmax(0,1fr);gap:0 calc(10*var(--a-px));width:calc(200*var(--a-px));padding:calc(5*var(--a-px))}
- .mov-clip img {grid-area:1/1/3/2;width:calc(78*var(--a-px))}
- .mov-clip-name {align-self:end}.mov-clip small {align-self:start}
  .mov-end img {max-height:max(calc(90*var(--a-px)),calc(100dvh - 530*var(--a-px)))}
  .mov-new {gap:calc(12*var(--a-px))}
  .mov-new .start-art {width:auto;height:min(26vh,calc(190*var(--a-px)))}

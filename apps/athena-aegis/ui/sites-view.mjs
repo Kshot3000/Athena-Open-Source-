@@ -24,6 +24,8 @@ export function createSitesView(root, host) {
   const $ = name => root.querySelector(`[data-sites="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  // NO-SLIP-1: a lot of work goes with this one, so it takes a second press, as in Long jobs.
+  const sureButton = act => { let back = 0; const node = button("Delete", () => { if (back) { clearTimeout(back); act(); return; } node.textContent = "Yes, delete it"; back = setTimeout(() => { back = 0; if (node.isConnected) node.textContent = "Delete"; }, 6000); }); return node; };
   const ui = Object.fromEntries(["form", "topic", "status", "list", "body", "close", "new"].map(name => [name, $(name)]));
   let selected = null, drawn = "", draft = null;
   const bar = root.querySelector(".pulse-bar"), narrow = root.ownerDocument.defaultView.matchMedia("(max-width:760px)");
@@ -103,7 +105,7 @@ export function createSitesView(root, host) {
     if (busy) actions.append(button("Stop", () => runner().stop(task.id)), ...(task.card ? [] : [button("Show the window", () => host.show())]));
     else {
       if (task.answer) { const copy = button("Copy", () => host.copy(task.answer, copy)); actions.append(copy); }
-      actions.append(button("Do it again", () => { const again = runner().plan(task.task, task.legs.map(leg => leg.address)); select(again.id); }), button("Delete", () => { runner().remove(task.id); select(null); }));
+      actions.append(button("Do it again", () => { const again = runner().plan(task.task, task.legs.map(leg => leg.address)); select(again.id); }), sureButton(() => { runner().remove(task.id); select(null); say("Deleted."); }));
     }
     if (task.answer) {
       const short = make("div", "jobs-short"), words = make("div", "jobs-words md"); words.append(renderMarkdown(document, task.answer)); short.append(make("h4", "", task.legs.length > 1 ? "Side by side" : "What she found"), words);

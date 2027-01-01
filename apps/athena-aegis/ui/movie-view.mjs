@@ -22,7 +22,7 @@ export function createMovieView(root, host) {
   const say = (text = "", tone = "") => { for (const node of [ui.said, ui.told]) { node.textContent = text; node.dataset.tone = tone; } };
   const why = error => String(error?.message ?? error);
   const make = (tag, name = "", text = "") => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; if (tag === "button") node.type = "button"; return node; };
-  const dropFilm = () => { if (url) URL.revokeObjectURL(url); url = ""; made = null; ui.film.removeAttribute("src"); ui.film.load(); };
+  const dropFilm = () => { if (url) URL.revokeObjectURL(url); url = ""; made = null; ui.film.removeAttribute("src"); ui.film.load(); wind(0); };
   /** Something changed, so the finished film no longer shows how it will be: the two pictures come back. */
   const changed = () => { prior = null; if (made) { dropFilm(); say("You changed something. Make it again to see it."); } render(); };
 
@@ -56,6 +56,9 @@ export function createMovieView(root, host) {
     choose(ui.speed, cut.speed, `${cut.speed}× speed`); choose(ui.limit, limit, `Under ${limit} MB`); ui.shape.value = shape; ui.total.textContent = moment(lengthOf(cuts)); ui.make.textContent = busy === "make" ? "Stop" : made ? "Make it again" : "Make the video"; ui.make.disabled = Boolean(busy) && busy !== "make"; ui.only.disabled = Boolean(busy); ui.make.classList.toggle("mov-gold", !made); if (made && url) root.dataset.film = made.kind === "mp4" ? "video" : "sound"; else delete root.dataset.film;
     ui.save.hidden = !made; ui.save.disabled = Boolean(busy); ui.save.textContent = made?.kind === "mp3" ? "Save the sound" : "Save the video"; ui.done.hidden = !made || !url; ui.bar.hidden = busy !== "make";
   }
+  /** REEL-3D-1: while it is made the film runs from the left reel onto the right one. At rest the left one is full. */
+  const reels = [...root.querySelectorAll(".mov-reel")];
+  function wind(part) { const turning = host.motion?.() ?? true; reels.forEach((reel, i) => { reel.style.setProperty("--wound", (Math.sqrt(.2 + .6 * (i ? part : 1 - part))).toFixed(3)); reel.style.setProperty("--turned", turning ? `${Math.round(part * (i ? 900 : 1100))}deg` : "0deg"); }); }
   /** The two ends, as soon as the slider rests a moment. */
   function pictureEnds() { clearTimeout(looks); const cut = cuts[at]; looks = view.setTimeout(() => { if (cuts[at] !== cut) return; put(ui.first, cut, cut.from); put(ui.last, cut, Math.max(cut.from, cut.to - .1)); }, 140); }
   const change = cut => { cuts[at] = cut; changed(); };
@@ -83,9 +86,9 @@ export function createMovieView(root, host) {
     say(clip.seconds + voice.at > lengthOf(cuts) + .3 ? "Her words are longer than the video. What does not fit is cut off." : "Her words are in. The music gets quieter while she speaks.");
   }); };
   const build = soundOnly => during("make", soundOnly ? "Taking out the sound…" : "Making the video…", async mine => {
-    dropFilm(); ui.bar.value = 0; render(); host.quiet();
-    const got = await host.call("make_movie", { request: movieRequest({ cuts, shape, large: ui.size.value === "large", soft: ui.soft.checked, music, voice, limit }, soundOnly) }, event => { if (mine()) { ui.bar.value = event.done; ui.said.textContent = `${words(soundOnly ? "Taking out the sound…" : "Making the video…")} ${Math.round(event.done * 100)}%`; } });
-    if (!mine()) return; made = got; if (got.shown) { const bytes = await host.call("read_movie", { id: got.id, kind: got.kind }); if (!mine()) return; url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: got.kind === "mp3" ? "audio/mpeg" : "video/mp4" })); ui.film.src = url; ui.film.classList.toggle("mov-sound", got.kind === "mp3"); }
+    dropFilm(); ui.bar.value = 0; wind(0); render(); host.quiet();
+    const got = await host.call("make_movie", { request: movieRequest({ cuts, shape, large: ui.size.value === "large", soft: ui.soft.checked, music, voice, limit }, soundOnly) }, event => { if (mine()) { ui.bar.value = event.done; wind(event.done); ui.said.textContent = `${words(soundOnly ? "Taking out the sound…" : "Making the video…")} ${Math.round(event.done * 100)}%`; } });
+    if (!mine()) return; made = got; if (got.shown) { const bytes = await host.call("read_movie", { id: got.id, kind: got.kind }); if (!mine()) return; url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: got.kind === "mp3" ? "audio/mpeg" : "video/mp4" })); ui.film.src = url; ui.film.classList.toggle("mov-sound", got.kind === "mp3"); ui.done.dataset.fresh = "1"; }
     say(`${words("Done")}: ${moment(got.seconds)}, ${words(sizeWords(got.bytes))}. ${words("Look at it, then save it.")}`); view.requestAnimationFrame(() => ui.done.scrollIntoView?.({ block: "nearest" }));
   });
   const save = () => made && during("save", "", async mine => { const name = await host.call("save_movie", { id: made.id, kind: made.kind, name: movieName(cuts, made.kind) }); if (mine()) say(name ? `${words("Saved")}: ${name}` : "Not saved."); });
@@ -119,7 +122,7 @@ export function createMovieView(root, host) {
     const time = view.performance.now(); if (cuts.length && time - askedOver > 6000) { askedOver = time; say("Press Start over once more to take everything out."); return; }
     askedOver = -Infinity; clear();
   }); ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { ui.film.pause(); });
+  root.addEventListener("close", () => { ui.film.pause(); }); ui.done.addEventListener("animationend", () => { delete ui.done.dataset.fresh; }); wind(0);
 
   /** MOVIE-TALK-1: what was said about the video. @param wish from movieNext  @returns what she says */
   function said({ do: what, seconds = 0, at: when, value, by, of }) {

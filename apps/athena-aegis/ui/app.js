@@ -45,12 +45,12 @@ import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { MEMORY_LIMITS, looksSecret, normaliseNote, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
+import { MEMORY_LIMITS, notesBack, looksSecret, normaliseNote, loadMemory, saveMemory, parseMemoryCommand, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, planForgetNotes, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryView } from "./memory-view.mjs";
 import { noteFollow } from "./note-asks.mjs";
-import { saysYes } from "./note-say.mjs";
+import { keepsOffer, saysYes, yesMeansKeep } from "./note-say.mjs";
 import { findNotes, noteMeant, noteNews, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { asksPcBrain, pcBrainAnswer } from "./pc-brain.mjs";
@@ -81,8 +81,8 @@ import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
-import { namesOnce } from "./names-once.mjs";
-import { namedNote, outdatedNote, promisedNote } from "./note-truth.mjs";
+import { asKin, namesOnce } from "./names-once.mjs";
+import { namedNote, outdatedNote, stillSo, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
@@ -98,7 +98,7 @@ import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
-import { doneText, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
+import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
@@ -135,7 +135,7 @@ import { remindOffer, takesOffer } from "./remind-offer.mjs";
 import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
-import { quickNext, rightedAsk, steadOf, turnedTo } from "./quick-next.mjs";
+import { quickNext, rightedAsk, steadOf, turnedTo, weekdayOfThat } from "./quick-next.mjs";
 import { plainWish } from "./plain-wish.mjs";
 import { thatSaid } from "./that-said.mjs";
 import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
@@ -274,6 +274,7 @@ import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply }
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { fittingMeals, tableRules, withNoteDiet } from "./note-diet.mjs";
 import {longAgo,withLongAgo} from "./long-ago.mjs";
 import {justTells,plainReply} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
@@ -293,6 +294,7 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
+import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { groupOf } from "./groups.mjs";
@@ -485,6 +487,11 @@ function forgetInChats(ids){
   state.statements=state.statements.filter(s=>!state.earlier.aside.has(s.threadId));
   saveEarlier();syncMeaning();
   return known.length;
+}
+/** The chats that are set aside, as they were before a note was forgotten. */
+function setAside(ids){
+  if(ids.length===state.earlier.aside.size)return;
+  state.earlier.aside=new Set(ids);saveEarlier();syncMeaning(0);
 }
 function saveEarlier(){
   // Ids of chats that no longer exist mean nothing; but an unread store may still hold them.
@@ -1779,7 +1786,7 @@ function renderAttached(){
   if(end){const tail=document.createElement("i");name.translate=false;name.textContent="";const head=document.createElement("i");head.textContent=start;tail.textContent=end;name.append(head,tail);}
   if(label!==doc?.name)box.dataset.reading="";else delete box.dataset.reading;
   if(photo&&doc===photo)box.append(photoThumb(photo));
-  else box.append(sign(document,doc?.kind==="site"?"link":"word"));
+  else box.append(doc?.kind==="site"||reading?.site?sign(document,"link"):fileThing(document,(doc??reading).name));
   box.append(name);
   // Scanned pages take a few seconds each. What was read until then is kept.
   if(reading?.scan&&reading.thread===t){
@@ -1792,7 +1799,8 @@ function renderAttached(){
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this chat.");});
   box.append(detail);
-  if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);}
+  if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);
+    if(sheetHere(t)){const open=document.createElement("button");open.type="button";open.className="oly-button attached-ask";open.textContent="Open in Spreadsheets";open.addEventListener("click",()=>openSheetHere(t));box.append(open);}}
   box.append(remove);
 }
 // SKILL-CHIP-1: the way of working this chat has on, held with the conversation like
@@ -1909,13 +1917,16 @@ const pdfHere=t=>{const held=!childHere&&t?pdfHeld.get(t):null;return held&&t.do
 // WRITER-1: the Word file in this chat, so that "let me edit it" opens that one.
 const wordHeld=new WeakMap();
 const wordHere=t=>{const held=t?wordHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
+// TABLE-ASK-1: an Excel or CSV file in this chat is asked about like any other, and its sums are worked out over every row (table-file.mjs).
+const sheetHeld=new WeakMap(),tableLately=new WeakMap();let tableFile=null;
+const sheetHere=t=>{const held=!childHere&&t?sheetHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
+const placeHere=()=>{const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;return{language,region:navigator.language,zone,currency:homeMoney(zone)};};
+function openSheetHere(t){const file=sheetHere(t);if(file)void sheetView.take(file);return Boolean(file);}
 async function attachDocument(file){
   if(!file)return;
   if(isBook(file.name)&&!childHere){void books.take(file);return;}
   // FILES-AS-THEY-ARE-1: a photo or a song chosen here goes where a dropped one goes.
   const kind=kindOf(file);if(kind==="photo"){void attachPhotoFile(file);return;}if(kind==="song"&&!childHere){music.open();music.choose([file]);return;}
-  // An Excel file is opened to be worked on; "Ask Athena" there brings what is in it back here. Rows of a CSV can be read right away.
-  if(/\.(?:xls[xmb]?|ods|numbers)$/i.test(file.name)&&sheetKind(file.name)){void sheetView.take(file);return;}
   if(answering()||state.readingDocument){info("Wait for the current step to finish, then add the document.");return;}
   const t=current();if(!t)return;
   const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
@@ -1926,10 +1937,11 @@ async function attachDocument(file){
   renderComposer();
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
-    const scan=new AbortController(),doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
+    const table=sheetKind(file.name);if(table)tableFile??=await import("./table-file.mjs");
+    const scan=new AbortController(),doc=table?await tableFile.readTableFile(file.name,new Uint8Array(await file.arrayBuffer()),placeHere()):await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
       scans:createTextReader,signal:scan.signal,onScan:(page,total)=>{Object.assign(reading,{scan,page,total});renderAttached();}});
-    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});
-    info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
+    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});if(table)sheetHeld.set(t,{file,doc});
+    info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.cut?" It is so long that I read only its first part.":"")+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
   }finally{state.readingDocument=null;renderComposer();}
@@ -2140,6 +2152,8 @@ async function takeFloorWords(text){
   ear.close();
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
+  // "That's enough" after her "Shall I go on?" ends the answer, not the conversation.
+  if(answersHer(state.speechMessage,text)){state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();return;}
   if(isStop(text))bell.stop();
   if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!workoutView.takesStop(text)&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
@@ -2211,6 +2225,8 @@ async function hearUtterance(audio){
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
   // In the kitchen "be quiet" ends her reading along and "stop" a ringing timer: the microphone stays open for "next".
+  // "That's enough" after her "Shall I go on?" ends the answer, not the conversation.
+  if(answersHer(state.speechMessage,text)){state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();return;}
   if(isStop(text))bell.stop();
   if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!workoutView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
@@ -2451,6 +2467,15 @@ function speakNextChunk(){
   // SPEAK-EARLY-1: she has said all that is written. The next words wake this again.
   if(waits!==!!state.speechWaits){state.speechWaits=waits;renderSpeechStream();}
   if(waits)return;
+  if(!chunk&&state.speechPlan.more){
+    // SPOKEN-SHARE-1: she has asked "Shall I go on?" and keeps her place.
+    const left=state.speechPlan.more;
+    state.speechStream=speechStreamTransition(state.speechStream,"barge_in");
+    state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechLeft=left;
+    shared={of:m,at:Date.now()};held={length:current()?.messages.length,at:Date.now()};
+    renderSpeechStream();renderMessages();
+    return;
+  }
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;onceAt=null;
@@ -2534,7 +2559,8 @@ function startSpeechStream(m,growing=null,from=0){
     state.speechMessage=null;
   }
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
-  const plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
+  let plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
+  if(!growing&&!from&&!replay&&comesInParts(m))plan=sharePlan(plan)??plan;
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -2597,7 +2623,11 @@ function finishEarly(e,reply){
   if(hers){state.speechMessage=reply;if(state.speaking===e.message)state.speaking=reply;e.message=reply;renderMessages();}
   if(hers&&e.goOn&&state.speechStream==="interrupted"){startSpeechStream(reply,null,state.speechLeft);return true;}
   if(!hers||state.speechStream!=="speaking")return true;
+  const made=e.growing.plan.chunks.length;
   if(!e.growing.finish(reply.content)){stopSpeech();return false;}
+  // What is planned already may be sound by now; only what came with the end can still be held back.
+  const part=comesInParts(reply)?sharePlan(e.growing.plan,made):null;
+  if(part){e.growing.plan.chunks.splice(made,Infinity,...part.chunks.slice(made));e.growing.plan.more=part.more;}
   readOn();return true;
 }
 /** What she began to read is not the answer: stop, or with `gently` end after the words already planned. */
@@ -2622,9 +2652,27 @@ let held=null;
 // words were heard over her voice, which has stopped her already. False when
 // they are about something else, so they go the usual way.
 const NOW_HELD=120_000;
+// SPOKEN-SHARE-1: in a spoken conversation a long answer stops once, and she asks whether to go on
+// (spoken-share.mjs). `shared`: the answer she asked about, and when.
+let shared=null;
+function comesInParts(m){
+  if(!talking()||mustBeQuiet()||language!=="en")return false;
+  const messages=current()?.messages??[],at=messages.indexOf(m);
+  const asked=(at<0?messages:messages.slice(0,at)).findLast(each=>each.role==="user")?.content;
+  return !!asked&&m.mode==="athena"&&messages.slice(at<0?messages.length:at+1).length===0&&mayShare(asked,m.content);
+}
+/** "Yes" and "no" to her "Shall I go on?". */
+function answersHer(m,content){
+  if(!m||shared?.of!==m||state.speechStream!=="interrupted"||current()?.messages.at(-1)!==m||Date.now()-shared.at>NOW_HELD)return false;
+  const said=goesOn(content);
+  if(said==="on"){shared=null;info("");startSpeechStream(m,null,state.speechLeft);}
+  else if(said==="off"){shared=null;stopSpeech();state.speechLeft=0;info("");renderMessages();}
+  return !!said;
+}
 function toHerVoice(content,over=false){
   const m=state.speechMessage,reads=state.speechStream==="speaking",still=state.speechStream==="interrupted",writes=!!early?.message&&early.message===m&&state.busy;
   if(!m||!reads&&!still||topDialog(document)||!writes&&!current()?.messages.includes(m))return false;
+  if(answersHer(m,content))return true;
   const ask=parseVoiceAsk(content);
   if(!ask)return false;
   const goOn=()=>{
@@ -2922,7 +2970,11 @@ function renderBrief(brief,review=0){
   box.append(go,dismiss);
 }
 const memoryView=createMemoryView($,{notes:()=>state.memory,locale:LOCALE,
-  forget(note){state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();},
+  forget(note){
+    const was=state.memory,aside=[...state.earlier.aside];
+    state.memory=was.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();
+    return ()=>{state.memory=notesBack(was.filter(n=>n===note||state.memory.includes(n)),state.memory);setAside(aside);persistMemory();};
+  },
   change(note,words){
     const plan=replaceNote(state.memory,note,words,{findings:screenInput(words)});
     if(plan.ok&&plan.reason!=="same"){state.memory=plan.notes;persistMemory();}
@@ -3164,6 +3216,9 @@ async function startOver(source,t,draft){
   return null;
 }
 const noteBefore=new WeakMap(),NOTE_BACK=/^(?:(?:no|oops|wait|sorry|actually|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put|bring|get) (?:that|it|this|the note) back|never ?mind(?: that)?|scratch that|i (?:still )?need (?:that|it)(?: back)?)(?: please)?[.! ]*$/i;
+// KEEP-YES-1: the offer under the owner's last message, while her answer to it is the last one.
+const KEEP_ASK="Shall I keep that? Say yes, or press Remember under your message.";
+const offeredNote=t=>{const [asked,answer]=(t?.messages??[]).slice(-2);return asked?.role==="user"&&answer?.role==="assistant"&&asked.memoryProposal?.state==="open"?{proposal:asked.memoryProposal,asked:yesMeansKeep(answer.content,inLanguage(KEEP_ASK))}:null;};
 const justKept=t=>noteKept.get(t?.messages.at(-1));
 // NOTE-FIND-1: the one note her last answer shows. "Change it to ..." and "forget
 // that note" mean this one; a bare "forget it" does not, as she was only asked to look.
@@ -3176,7 +3231,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   let reply,kept,shown,asks;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
   if(command.action==="undo"){
     const was=noteBefore.get(t.messages.at(-1)),now=new Set(was.notes),gone=state.memory.filter(n=>!now.has(n)),back=was.notes.filter(n=>!state.memory.includes(n)),quoted=list=>list.length>3?`${list.length} notes`:list.map(n=>`“${n.text.replace(/\.$/,"")}”`).join(" and ");
-    state.memory=was.notes;if(was.aside.length!==state.earlier.aside.size){state.earlier.aside=new Set(was.aside);saveEarlier();syncMeaning(0);}
+    state.memory=notesBack(was.notes,state.memory);setAside(was.aside);
     reply=back.length&&gone.length?`It says again: ${quoted(back)}.`:back.length?`I have it back: ${quoted(back)}.`:`Taken out again: ${quoted(gone)}.`;
   }else if(command.action==="find"){
     const found=findNotes(state.memory,command,{score,said:state.statements});
@@ -3222,7 +3277,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory),held=state.memory.length;state.memory=plan.notes;reply=plan.reply;if(held)reply+=" Say “undo that” now if you want them back.";
     if(forgetInChats(state.threads.map(t=>t.id)))reply+=" I will not bring up anything from your chats so far either.";
-  }else reply=recallReply(state.memory,{shared:share.connected(),told:toldBesides(state.memory,()=>toldFacts(t))});
+  }else reply=recallReply(state.memory,{shared:share.connected(),told:toldBesides(state.memory,()=>stillSo(toldFacts(t)))});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
@@ -3240,7 +3295,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 const textHere=t=>({last:()=>{const m=(t?.messages??[]).findLast(m=>m.role==="assistant");return m&&!m.cut?m.content:"";},document:()=>{const doc=t?.document;return doc?{text:doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n"),whole:!doc.partial&&!doc.unread.length}:null;}});
 const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>inAsked(m.content));
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
-const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg/i.test(k.text));
+const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg|night ?shifts?|\bnights\b/i.test(k.text)).concat(stillSo(toldFacts(t)).filter(k=>k.text.length<160&&/night ?shifts?|\b(?:work|working) nights\b/i.test(k.text)).map(k=>({text:k.text,from:"chat"})));
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
@@ -5011,10 +5066,12 @@ const saveMany={
   async folder(){if(!nativeAvailable())return "Downloads";takeFileTurn();return globalThis.__TAURI__.core.invoke("made_folder");},
   add:(name,bytes)=>nativeAvailable()?globalThis.__TAURI__.core.invoke("made_folder_add",{name,data:inLetters(bytes)}):saveMadeFile(name,bytes)
 };
+/** The sums of a whole table, which her model could not work out from the rows it has room for. */
+function factsAbout(doc){try{return doc?.sheets&&tableFile?tableFile.factsOfFile(doc,{how:placeHere()}):"";}catch(error){console.warn("table:",error);return"";}}
 /** What a view should write from: {name, pick(question)}, or null for what she knows. */
 function briefMaterial(brief,budget){
   const t=current();
-  if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
+  if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}),factsAbout(t.document))};
   const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
   return last?{name:"your chat",pick:()=>last.slice(0,budget)}:null;
 }
@@ -5090,7 +5147,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
+function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -5510,7 +5567,7 @@ const programsView=pageLater(()=>import("./programs-view.mjs"),({createProgramsV
 $("nav-programs").hidden=!pictures.offered();
 $("nav-programs").addEventListener("click",()=>{closeMenu();programsView.open();});
 // MOVIE-1: cut and join the owner's videos, with music and her voice.
-const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{
+const movieView=pageLater(()=>import("./movie-view.mjs"),({createMovieView})=>createMovieView($("movie"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   translate:inLanguage,offered:()=>pictures.offered(),get(){pictures.get();},
   missing:()=>movieMissing(),
   call(command,args={},seen){
@@ -5556,7 +5613,9 @@ $("nav-guess").addEventListener("click",()=>{closeMenu();guessView.open();});
 const sudokuView=pageLater(()=>import("./sudoku-view.mjs"),({createSudokuView})=>createSudokuView($("sudoku"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{level:undefined});
 $("nav-sudoku").addEventListener("click",()=>{closeMenu();sudokuView.open();});
 // CROSSWORD-1: crosswords made here from words and clues of her own, and the same one for everybody each day.
-const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name)}),{kind:"today"});
+const crosswordView=pageLater(()=>import("./crossword-view.mjs"),({createCrosswordView})=>createCrosswordView($("crossword"),{storage:deviceStorage(),tone:name=>tones.play(name),own:language,translate:inLanguage,
+  // CROSS-OWN-1: about a subject her model writes the words; a child has no way from here into the book of words.
+  ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,about:readFirst,look:childHere?null:word=>wordBook.find(word),print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node))}),{kind:"today",about:""});
 $("nav-crossword").addEventListener("click",()=>{closeMenu();crosswordView.open();});
 // SCORES-1: the score of the game on the table, written by saying it or on the page.
 const scores=createScores({storage:deviceStorage()}),listedNames=names=>new Intl.ListFormat(LOCALE).format(names);
@@ -6068,7 +6127,7 @@ function selectConversation(thread){
   leftChat();
   const previous=current();
   if(previous){
-    previous.draft=el.prompt.value;
+    previous.draft=el.prompt.value;if(unsent(previous))halfWritten=previous;
     previous.scrollTop=el.workspace.scrollTop;
     previous.followLatest=nearLatest();
     // "Ask anything about lease.txt" belongs to the chat that holds the file.
@@ -6083,6 +6142,17 @@ function selectConversation(thread){
   const wasOpen=body.classList.contains("menu-open");
   closeMenu();
   if(wasOpen) $("conversation").focus({preventScroll:true});
+}
+// NO-SLIP-1: words half written in a chat with nothing in it. Recent chats shows only chats
+// with something said in them, so "New chat" goes back to these instead of hiding them for good.
+let halfWritten=null;
+const unsent=t=>!!t&&!t.messages.length&&!!t.draft?.trim()&&state.threads.includes(t);
+function openNewChat(){
+  if(!state.editing)syncComposerDraft();
+  const waits=[current(),halfWritten].find(unsent);
+  if(!waits||state.pendingSend||state.busy)return newConversation();
+  if(waits!==current())selectConversation(waits);
+  el.prompt.focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
   if(state.pendingSend||state.busy){info("She is still answering. Press Stop first, then start a new chat.");return;}
@@ -6404,7 +6474,7 @@ async function viewNext(asked,t,options,draft,meant=asked){
   if(last.source==="sky"){const whole=skyNext(content,skyAbout.get(last));if(whole)return whole;}
   if(last.source==="watch"){const said=watchSays(watchNext(content));return !!said&&tell(said,null,"watch");}
   if(last.source==="guess"){const wish=guessNext(content,guessView.letters);if(wish?.give)return tell(`The word is ${guessView.word.toUpperCase()}.`);if(wish){tell(wish.word?`I put ${wish.word.toUpperCase()} in for you.`:wish.skip?"Here is another word.":"Here is a word of that length.");guessView.open(wish);return true;}}
-  if(last.source==="crossword"){const wish=crosswordNext(content,crosswordView.kind);if(wish){tell(crosswordAnswer(wish));crosswordView.open(wish);return true;}}
+  if(last.source==="crossword"){const wish=crosswordNext(content,crosswordView.kind,crosswordView.about);if(wish?.print&&platform==="android")return tell("Printing works on the PC.");if(wish){tell(crosswordAnswer(wish));crosswordView.open(wish);if(wish.topic||wish.add||wish.drop)keepStep(t,()=>crosswordView.back());return true;}}
   if(last.source==="jigsaw"){const wish=jigsawNext(content,jigsawView.count,jigsawView.sizes);if(wish){tell(wish.count?`${wish.count} pieces. Now choose a picture.`:"Choose another picture, or a photo of your own.");jigsawView.open(wish);return true;}}
   if(last.source==="tuner"){const wish=tunerNext(content);if(wish?.string)return tell("Just play it. I hear by myself which string it is.",null,"tuner",true);if(wish&&"listen" in wish){if(wish.listen!==tunerView.listening){if(!tunerView.isOpen)tunerView.open();$("tuner").querySelector('[data-tuner="listen"]').click();}return tell(wish.listen?"I'm listening.":"I stopped listening.",null,"tuner",true);}if(wish){tell(tunerAnswer(wish.open),null,"tuner",true);tunerView.open(wish.open);return true;}}
   if(last.source==="reps"&&!childHere){const wish=repsNext(content,held);if(wish){tell(`${repsAnswer(wish.open)}${wish.sets?` That is one set. Say “again” for each of the other ${wish.sets-1}.`:""}`,wish.open);repsView.open(wish.open);return true;}}
@@ -6473,6 +6543,10 @@ async function sendMessage(options={}){
   // UNDO-1: the same for what a page just did, step by step.
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
+  // TABLE-ASK-1: a table is in this chat, and the sentence asks for a sum, a count or a name in it. Everything else goes on to the other tools.
+  const tableIn=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&tableFile&&current()?.document?.sheets?current():null;
+  if(tableIn){let told=null;try{told=tableFile.askFile(said,tableIn.document,{how:placeHere(),lately:tableLately.get(tableIn.messages.at(-1))??null});}catch(error){console.warn("table:",error);}
+    if(told){answerLocally(tableIn,content,told.text,"table",options);if(told.wish)tableLately.set(tableIn.messages.at(-1),told.wish);return;}}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
   const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
@@ -6591,12 +6665,12 @@ async function sendMessage(options={}){
   if(!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&asksHowLong(said)){const pt=current();if(!pt||!await awake(prompterView,pt,draft))return;if(prompterView.text){answerLocally(pt,content,howLong(prompterView.text,prompterView.pace),"prompter",options);return;}}
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
   if(promptWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
-  const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
+  const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said,{here:!!sheetHere(current())})??parseSheetRequest(content,{here:!!sheetHere(current())}):null;
   // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
   const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
   const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,writerHere())??parseWriterRequest(content,writerHere()):null;
   if(writerWish){const wt=current();if(wt){const held=writerWish.here?writerWish.pdf?pdfHere(wt):wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy,phone:platform==="android"}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
-  if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
+  if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);if(!sheetWish.here||!openSheetHere(et))void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(spelled,true)??parseCardNext(typed,true):null;
@@ -6677,7 +6751,7 @@ async function sendMessage(options={}){
     }
   }
   const crosswordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCrosswordRequest(said)??parseCrosswordRequest(content):null;
-  if(crosswordWish){const ct=current();if(ct){answerLocally(ct,content,crosswordAnswer(crosswordWish),"crossword",options);crosswordView.open(crosswordWish);return;}}
+  if(crosswordWish){const ct=current();if(ct){if(crosswordWish.words)Object.assign(crosswordWish,parseCrosswordRequest(content));if(crosswordWish.print&&platform==="android"){delete crosswordWish.print;if(!Object.keys(crosswordWish).length){answerLocally(ct,content,"Printing works on the PC.","crossword",options);return;}}answerLocally(ct,content,crosswordAnswer(crosswordWish),"crossword",options);crosswordView.open(crosswordWish);if(crosswordWish.topic||crosswordWish.words)keepStep(ct,()=>crosswordView.back());return;}}
   const sudokuWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSudokuRequest(said)??parseSudokuRequest(content):null;
   if(sudokuWish){const st=current();if(st){answerLocally(st,content,sudokuAnswer(sudokuWish),"sudoku",options);sudokuView.open(sudokuWish);return;}}
   const repsWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRepsRequest(said)??parseRepsRequest(content):null;
@@ -6877,6 +6951,13 @@ async function sendMessage(options={}){
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
+  const thatDay=plainAsk&&language==="en"?weekdayOfThat(said,current()?.messages.findLast(m=>m.role==="assistant")?.content):null;if(thatDay){answerLocally(current(),content,thatDay,"exact",options);return;}
+  const offer=plainAsk?offeredNote(current()):null,offerSaid=offer?keepsOffer(content,offer.asked):"";
+  if(offerSaid){
+    const {proposal}=offer;
+    if(offerSaid==="no"){proposal.state="dismissed";state.declinedProposals.add(proposal.note);answerLocally(current(),content,inLanguage("All right, I won’t keep it."),"memory",options);return;}
+    handleMemoryCommand({action:"remember",note:proposal.note},content,current(),options);if(state.memory.some(n=>n.text.toLowerCase()===proposal.note.toLowerCase())){proposal.state="kept";renderAll();}return;
+  }
   const noteTold=plainAsk&&!childHere?noteNews(said,state.memory):"";if(noteTold){answerLocally(current(),content,noteTold,undefined,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(said);
   if(memoryCommand){
@@ -7149,9 +7230,9 @@ async function sendMessage(options={}){
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
   let forModel=question;
   if(attached){
-    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
+    const tableFacts=factsAbout(attached),picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-Math.ceil(tableFacts.length/2)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
     documents.push(documentSource(attached,picked,question));
-    forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
+    forModel=documentForModel(attached,picked,tableFacts)+"\n\nThe owner's question about it:\n"+question;
   }
   const listed=task||about||toList||toWord||toCook?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
@@ -7176,7 +7257,7 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(content,ownLines);
+  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines);
   const talks=chatty&&platform!=="android";
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
@@ -7370,6 +7451,8 @@ async function sendMessage(options={}){
       if(!answer||id!==state.requestSeq)return;
     }
     if(smooth&&!answer.tool_call&&answer.content)answer={...answer,content:smooth(answer.content)};
+    // NOTE-DIET-1: a meal that somebody at the table doesn't eat leaves her list.
+    const table=!task&&!about&&!answer.tool_call&&answer.content&&!translates?tableRules(question,state.memory,ownLines):[];if(table.length)answer={...answer,content:fittingMeals(answer.content,table)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});
@@ -7395,7 +7478,7 @@ async function sendMessage(options={}){
       const words=promise.note||(userMessage.memoryProposal?"":noteFromChat([userMessage],isLocalCommandText)??""),note=words&&normaliseNote(namedNote(words,ownLines));
       if(note&&!userMessage.memoryProposal&&note.length<=MEMORY_LIMITS.maxNoteChars&&!looksSecret(note)&&!screenInput(note).length)userMessage.memoryProposal={kind:"said",note,...(correctsNote?{old:correctsNote}:{}),state:"open"};
       // "I'll remember that" was all she said to "I have 4000 dollars in debt": then a plain word comes first.
-      answer={...answer,content:[promise.rest||inLanguage("Thank you for telling me."),inLanguage(userMessage.memoryProposal?"Press Remember under your message, and I will keep it.":"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
+      answer={...answer,content:[promise.rest||inLanguage("Thank you for telling me."),inLanguage(userMessage.memoryProposal?KEEP_ASK:"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
@@ -7532,7 +7615,7 @@ function refreshRecap(t){
   })();
 }
 
-$("new-chat").addEventListener("click",()=>{toChat();newConversation();});
+$("new-chat").addEventListener("click",()=>{toChat();openNewChat();});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();brainBack();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
@@ -7594,7 +7677,7 @@ $("drop-chats").addEventListener("click",()=>answerKeep(false));
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  toChat();newConversation();
+  toChat();openNewChat();
 });
 $("search-close").addEventListener("click",()=>el.searchDialog.close());
 el.searchQuery.addEventListener("input",renderSearch);
@@ -7773,7 +7856,7 @@ document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
     if(event.key.toLowerCase()==="n"){
-      event.preventDefault();toChat();newConversation();
+      event.preventDefault();toChat();openNewChat();
     }
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
@@ -8411,7 +8494,8 @@ saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
 addEventListener("pagehide",()=>{saveLastSeen(new Date());syncComposerDraft();persistConversations();});
-newConversation(false);
+// What was half written when Athena closed stands in the Ask bar again.
+if(unsent(state.threads[0]))selectConversation(state.threads[0]);else newConversation(false);
 deliverDueReminders();
 syncReminderNotices();
 setInterval(deliverDueReminders,15000);

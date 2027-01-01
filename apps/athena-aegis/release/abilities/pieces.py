@@ -448,11 +448,11 @@ def arm():
     line([(x, -.14, z + .10), (x, -.14, z - .55), (x + .012, -.14, z - .72), (x - .008, -.14, z - .80)], .027, silver); rod(.072, (x, -.14, z + .09), (x, -.14, z + .25), silver, bevel=.02); ring(.073, .012, GOLD, (x, -.14, z + .12), (0, 0, 0)); ball(.048, GOLD, (x, -.17, z), (1, .7, 1))
     group([plate(.115, .22, _blue_(), (0, 0, 0), deep=.06, round_=.03, edge=.015), box((.018, .05, .10), GOLD, (.075, 0, .03), bevel=.006), box((.06, .05, .035), GOLD, (0, -.02, -.085), bevel=.01)], (x - .012, -.14, z - .90), (0, 8, 0))
 
-def _spun(path):
+def _spun(path, turns=12):
     """What turns carries no light from one side: everything round the label is the middle of twelve turns, by whole pearls."""
     import numpy as np
     from PIL import Image
-    im = Image.open(path).convert("RGBA"); n = im.width; all_ = np.mean([np.asarray(im.rotate(k * 30, Image.BICUBIC), np.float32) for k in range(12)], 0); y, x = np.mgrid[:n, :n]; far = np.hypot(x - n / 2 + .5, y - n / 2 + .5) / (n / 2.04 * 1.02); keep = np.clip((.347 - far) * 60, 0, 1)[..., None]
+    im = Image.open(path).convert("RGBA"); n = im.width; all_ = np.mean([np.asarray(im.rotate(k * 360 / turns, Image.BICUBIC), np.float32) for k in range(turns)], 0); y, x = np.mgrid[:n, :n]; far = np.hypot(x - n / 2 + .5, y - n / 2 + .5) / (n / 2.04 * 1.02); keep = np.clip((.347 - far) * 60, 0, 1)[..., None]
     Image.fromarray((np.asarray(im, np.float32) * keep + all_ * (1 - keep)).round().astype("uint8"), "RGBA").save(path)
 
 def _blue_(): return paint("#1b57d6", .16, 1, .2)
@@ -632,6 +632,9 @@ def _sheet_(m): return [shape([(-.62, -.84), (.62, -.84), (.62, .48), (.28, .84)
 
 @piece(2.0, 120)
 def near_paper(): _turned(_sheet_(_w()) + [box((w, .05, .11), _b(), ((w - .86) / 2, -.07, z), bevel=.02) for w, z in ((.50, .46), (.86, .18), (.86, -.10), (.86, -.38), (.56, -.62))])
+
+@piece(2.0, 120)
+def near_pdf(): _turned(_sheet_(_w()) + [box((w, .05, .11), paint("#9fb4d8", .4, .6, .15), ((w - .86) / 2, -.07, z), bevel=.02) for w, z in ((.50, .46), (.86, .18), (.86, -.04))] + [plate(1.42, .56, paint("#d3242f", .2, 1, .16), (0, -.10, -.48), deep=.12, round_=.06, edge=.02)])
 
 @piece(2.0, 120)
 def near_picture(): _turned(_wall(1.74, 1.40) + _sky(1.46, 1.12))
@@ -923,6 +926,23 @@ def make_curtain():
     group([ball(.046, GOLD, (0, 0, 0)), lathe([(.018, -.02), (.040, -.06), (.052, -.24), (.058, -.26), (0, -.26)], GOLD)], (-.20, -.20, tie - .03))
     line([(-.52 + (wide(-1.20)) * t, -.12, -1.195) for t in (0, .33, .66, 1)], .020, GOLD)
 
+@piece(2.0, 288)
+def make_reel():
+    """A film reel from the front: six round windows through which the film shows. It turns in the page, so it has no light from one side (_spun)."""
+    def _hole(r, a, n=40): x, z = r * math.sin(math.radians(a)), r * math.cos(math.radians(a)); return [(x + .225 * math.cos(-k * math.tau / n), z + .225 * math.sin(-k * math.tau / n)) for k in range(n)]
+    shape(_arc(.95, 0, 360, 96)[:-1], .05, paint("#dbe6f7", .26, .7, .16, .55), bevel=.02, holes=[_hole(.60, t) for t in range(0, 360, 60)])
+    ring(.95, .040, GOLD, (0, -.02, 0)); disc(.24, .10, paint("#123a86", .16, 1, .16), (0, -.03, 0), bevel=.03); ring(.24, .026, GOLD, (0, -.06, 0)); disc(.085, .10, GOLD, (0, -.10, 0), bevel=.03)
+    for t in range(0, 360, 60): x, z = .60 * math.sin(math.radians(t)), .60 * math.cos(math.radians(t)); ring(.235, .018, GOLD, (x, -.03, z))
+    for t in range(30, 360, 120): x, z = .165 * math.sin(math.radians(t)), .165 * math.cos(math.radians(t)); ball(.026, GOLD, (x, -.09, z), (1, .6, 1))
+
+@piece(2.0, 112)
+def make_film():
+    """One hole of a film's edge with the film round it. They stand side by side without a joint, so it is as wide as the picture."""
+    _hole = [(-.46, -.52), (.46, -.52), (.46, .52), (-.46, .52)]
+    shape([(-1.3, -1.3), (1.3, -1.3), (1.3, 1.3), (-1.3, 1.3)], .10, paint("#0b1326", .5, .3, .06), holes=[_hole[::-1]], bevel=.0)
+    shape([(-.56, -.62), (.56, -.62), (.56, .62), (-.56, .62)], .10, paint("#2c4680", .3, 1, .10), at=(0, -.03, 0), holes=[_hole[::-1]], bevel=.03)
+    plate(1.0, 1.1, paint("#6f97dc", .6, .1, .42), (0, .20, 0), deep=.04, round_=.02)
+
 @piece(2.0, 120)
 def make_slides(): _turned([plate(1.80, 1.16, _g(), (0, 0, .16), deep=.16, round_=.08, edge=.04), plate(1.62, .98, _b(), (0, -.08, .16), deep=.06, round_=.05, edge=.02), box((.80, .05, .13), _w(), (-.28, -.13, .42), bevel=.02), rod(.05, (0, .05, -.42), (0, .05, -.90), _g(), bevel=.02)] + [box((w, .05, .30 + .17 * k), _w() if k < 2 else _g(), (.10 + .24 * k, -.13, -.14 + .085 * k), bevel=.02) for k, w in enumerate((.16, .16, .16))])
 
@@ -952,4 +972,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

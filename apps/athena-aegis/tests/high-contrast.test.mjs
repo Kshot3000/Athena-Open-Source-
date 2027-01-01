@@ -22,8 +22,7 @@ test("a pressed button is dark on gold, and a button that shows a color keeps it
   assert.match(pressed, /:not\(:where\([^)]*--swatch/);
 });
 
-test("the main button of a page has a white edge in high contrast", async () => {
-  const frame = await readFile(new URL("../ui/view-frame.css", import.meta.url), "utf8");
-  assert.match(css, /--a-gold-edge:#fff;--a-gold-ring:inset/);
-  assert.match(frame, /\.photos-gold[^}]*border-color:var\(--a-gold-edge,transparent\)[^}]*box-shadow:var\(--a-gold-ring,none\)/);
+test("the main button of a page has an edge in high contrast", () => {
+  const edge = css.split("\n").find(line => line.includes("border:2px solid #ffe08a!important"));
+  for (const main of ["[class*=-gold]", "[type=submit]", ".cook-next", ".workout-start"]) assert.ok(edge.includes(main), main);
 });

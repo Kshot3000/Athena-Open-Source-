@@ -2577,6 +2577,7 @@
     <h3>Who is playing?</h3>
     <p class="start-words">Press a name and add points, or just tell her: “Anna gets 5”.</p>
     <div class="sc-names" data-sc="names"></div>
+    <p class="sc-gone"><span data-sc="gone" role="status"></span></p>
     <button type="button" class="sc-more" data-sc="more">Add a player</button>
     <div class="sc-rules" role="group" aria-label="Which score wins"><button type="button" data-sc-low="false" aria-pressed="true">Highest score wins</button><button type="button" data-sc-low="true" aria-pressed="false">Lowest score wins</button></div>
     <button type="submit" class="sc-gold" data-sc="start">Start</button>
@@ -2600,7 +2601,16 @@
     <h2 id="crossword-title" tabindex="-1">Crossword</h2>
     <button type="button" class="pulse-close" data-cw="close" aria-label="Close Crossword">×</button>
   </header>
-  <div class="cw-kinds" role="group" aria-label="Which crossword"><button type="button" data-cw-kind="today" aria-pressed="true">Today's</button><button type="button" data-cw-kind="small" aria-pressed="false">Small</button><button type="button" data-cw-kind="medium" aria-pressed="false">Medium</button><button type="button" data-cw-kind="large" aria-pressed="false">Large</button></div>
+  <div class="cw-kinds" role="group" aria-label="Which crossword"><button type="button" data-cw-kind="today" aria-pressed="true">Today's</button><button type="button" data-cw-kind="small" aria-pressed="false">Small</button><button type="button" data-cw-kind="medium" aria-pressed="false">Medium</button><button type="button" data-cw-kind="large" aria-pressed="false">Large</button><button type="button" data-cw-kind="own" aria-pressed="false">Your own</button></div>
+  <form class="cw-own" data-cw="own" autocomplete="off" hidden>
+    <section><h3 id="cw-about">About a subject</h3>
+      <div class="cw-ask"><input data-cw="subject" maxlength="60" aria-labelledby="cw-about" placeholder="Dogs, the solar system…" enterkeyhint="go"><button type="submit" class="cw-gold" data-cw="write">Write it</button></div></section>
+    <section><h3 id="cw-words">From your own words</h3>
+      <p id="cw-how">One on each line. A clue goes after a dash. A word without one gets a clue from me.</p>
+      <textarea data-cw="list" maxlength="4000" rows="8" aria-labelledby="cw-words" aria-describedby="cw-how" placeholder="Rex - our dog&#10;Lisbon - where we met&#10;apple" translate="no"></textarea>
+      <button type="button" class="cw-gold" data-cw="lay">Make it</button></section>
+    <p class="cw-told" data-cw="told" role="status"></p>
+  </form>
   <div class="cw-stage" data-cw="stage"><div class="cw-board" data-cw="board" role="grid" aria-label="The board" tabindex="0"></div></div>
   <div class="cw-side">
     <div class="cw-now" data-cw="now">
@@ -2614,7 +2624,7 @@
     </div>
     <div class="cw-lists" data-cw="lists" tabindex="0" role="group" aria-label="Clues"><h3>Across</h3><div data-cw="across"></div><h3>Down</h3><div data-cw="down"></div></div>
     <div class="cw-keys" data-cw="keys" role="group" aria-label="Letters" translate="no"></div>
-    <div class="cw-tools" data-cw="tools"><button type="button" data-cw="letter">Show a letter</button><button type="button" data-cw="word">Show the word</button><button type="button" data-cw="check">Check letters</button><button type="button" data-cw="fresh">New crossword</button></div>
+    <div class="cw-tools" data-cw="tools"><button type="button" data-cw="letter">Show a letter</button><button type="button" data-cw="word">Show the word</button><button type="button" data-cw="check">Check letters</button><button type="button" data-cw="fresh">New crossword</button><button type="button" data-cw="change" hidden>Change the words</button><button type="button" data-cw="print" hidden>Print</button></div>
     <section class="cw-end" data-cw="end" aria-label="How it went" hidden>
       <p class="cw-title">Solved</p>
       <p data-cw="stats"></p>
@@ -2872,29 +2882,31 @@
   </section>
   <div class="mov-work" data-mov="work" hidden>
     <section class="mov-strip" aria-label="Your clips, in order">
+      <i class="mov-reel" aria-hidden="true"><i></i><b></b></i>
       <div class="mov-clips" data-mov="strip"></div>
+      <i class="mov-reel" aria-hidden="true"><i></i><b></b></i>
       <button type="button" data-mov="add">Add videos</button>
     </section>
     <section class="mov-done" data-mov="done" aria-label="The finished video" hidden><video data-mov="film" controls playsinline></video></section>
     <section class="mov-cut" aria-labelledby="movie-clip">
       <div class="mov-head"><h3 id="movie-clip" data-mov="name" translate="no"></h3><button type="button" data-mov="turn">Turn it</button><select data-mov="speed" aria-label="Speed of this clip"></select><label class="mov-check"><input type="checkbox" data-mov="sound"><span data-mov="soundwords">Keep its own sound</span></label></div>
       <div class="mov-ends">
-        <div class="mov-end"><img data-mov="first" alt="The first picture of this clip"><label for="movie-from">Starts at</label><input id="movie-from" type="range" data-mov="from" min="0" max="1" step="0.1" value="0"><input type="text" data-mov="fromat" inputmode="decimal" autocomplete="off" aria-label="Starts at, in minutes and seconds"></div>
-        <div class="mov-end"><img data-mov="last" alt="The last picture of this clip"><label for="movie-to">Ends at</label><input id="movie-to" type="range" data-mov="to" min="0" max="1" step="0.1" value="1"><input type="text" data-mov="toat" inputmode="decimal" autocomplete="off" aria-label="Ends at, in minutes and seconds"></div>
+        <div class="mov-end"><span class="mov-screen"><img data-mov="first" alt="The first picture of this clip"></span><label for="movie-from">Starts at</label><input id="movie-from" type="range" data-mov="from" min="0" max="1" step="0.1" value="0"><input type="text" data-mov="fromat" inputmode="decimal" autocomplete="off" aria-label="Starts at, in minutes and seconds"></div>
+        <div class="mov-end"><span class="mov-screen"><img data-mov="last" alt="The last picture of this clip"></span><label for="movie-to">Ends at</label><input id="movie-to" type="range" data-mov="to" min="0" max="1" step="0.1" value="1"><input type="text" data-mov="toat" inputmode="decimal" autocomplete="off" aria-label="Ends at, in minutes and seconds"></div>
       </div>
       <div class="mov-row mov-tools"><button type="button" data-mov="earlier">Move earlier</button><button type="button" data-mov="later">Move later</button><button type="button" data-mov="half">Cut in two</button><button type="button" data-mov="remove">Leave out</button></div>
     </section>
     <section class="mov-side" aria-label="Music, voice and shape">
-      <div class="mov-part"><h4>Music</h4>
+      <div class="mov-part" data-of="music"><h4>Music</h4>
         <div class="mov-row"><button type="button" data-mov="song">Choose a song</button><select data-mov="piece" aria-label="Music she plays"><option value="">Music she plays…</option></select></div>
         <div class="mov-set" data-mov="songset" hidden><strong data-mov="songname" translate="no"></strong><button type="button" data-mov="nosong">No music</button><label for="movie-loud">How loud</label><input id="movie-loud" type="range" data-mov="loud" min="5" max="100" step="5" value="45"></div>
       </div>
-      <div class="mov-part"><h4>Her voice</h4>
+      <div class="mov-part" data-of="voice"><h4>Her voice</h4>
         <textarea data-mov="words" rows="2" aria-label="What she says in the video" placeholder="What should she say?"></textarea>
         <div class="mov-row"><button type="button" data-mov="speak">Say it in the video</button></div>
         <div class="mov-set" data-mov="voiceset" hidden><label for="movie-voice">She starts at</label><output data-mov="voicewhen" for="movie-voice"></output><button type="button" data-mov="novoice">No voice</button><input id="movie-voice" type="range" data-mov="voiceat" min="0" max="10" step="1" value="0"></div>
       </div>
-      <div class="mov-part"><h4>Shape</h4>
+      <div class="mov-part" data-of="shape"><h4>Shape</h4>
         <div class="mov-row"><select data-mov="shape" aria-label="Shape"></select><select data-mov="size" aria-label="Size"><option value="normal">Normal size</option><option value="large">Large, sharper</option></select><select data-mov="limit" aria-label="How large the file may be"><option value="0">Any file size</option></select></div>
         <label class="mov-check"><input type="checkbox" data-mov="soft"><span>Soft changes between clips</span></label>
       </div>
@@ -3477,12 +3489,12 @@
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>
   <p class="pc-lead">Ask in the chat, or start here. She moves or opens nothing before you say yes.</p>
-  <form id="pc-find" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-find-text">Find a file</label>
+  <form id="pc-find" class="pc-job"><span class="pc-glyph" data-family="find" aria-hidden="true"></span><label class="pc-name" for="pc-find-text">Find a file</label>
     <div class="pc-row"><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off" autofocus><button type="submit" class="primary">Find</button></div>
     <div class="pc-chips" role="group" aria-label="Files to look for"><button type="button" data-find="photos from this week">Photos from this week</button><button type="button" data-find="pdfs from last month">PDFs from last month</button></div></form>
-  <form id="pc-open" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-open-text">Open an app or file</label>
+  <form id="pc-open" class="pc-job"><span class="pc-glyph" data-family="app" aria-hidden="true"></span><label class="pc-name" for="pc-open-text">Open an app or file</label>
     <div class="pc-row"><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
-  <form id="pc-tidy" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><h3 class="pc-name">Tidy a folder</h3>
+  <form id="pc-tidy" class="pc-job"><span class="pc-glyph" data-family="folder" aria-hidden="true"></span><h3 class="pc-name">Tidy a folder</h3>
     <fieldset class="pc-chips"><legend class="sr-only">Tidy a folder</legend><div id="pc-tidy-folders"></div></fieldset>
     <div class="pc-row"><fieldset class="pc-how"><legend class="sr-only">Sort by</legend><label><input type="radio" name="pc-how" value="type" checked><span>By type</span></label><label><input type="radio" name="pc-how" value="month"><span>By month</span></label></fieldset><button type="submit">See the plan</button></div>
     <p class="pc-small">She never deletes a file, and a tidy can be undone. <button type="button" id="pc-undo">Undo the last tidy</button></p></form>

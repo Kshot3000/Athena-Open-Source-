@@ -156,3 +156,7 @@ test("table regions are labelled by their headers, not all 'Table'", () => {
   const frag = renderMarkdown(doc, "| Model | Size |\n|--|--|\n| Qwen | 4B |");
   assert.equal(frag.children[0].attrs["aria-label"], "Table: Model, Size");
 });
+
+test("a star on the telephone and number one are no markup", () => {
+  for (const [written, said] of [["Dial *67 first.", "Dial star 6 7 first."], ["Press *69 or #2.", "Press star 6 9 or #2."], ["#1 dad", "#1 dad"], ["# 1 thing", "1 thing"], ["### Steps", "Steps"], ["*12* and *34*", "12 and 34"], ["* 20 eggs", "20 eggs"]]) assert.equal(speechText(written).text.replace(/\.$/, ""), said.replace(/\.$/, ""), written);
+});

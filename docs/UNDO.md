@@ -21,4 +21,16 @@ put things back as they were. English only.
 - **Nothing to take back**: she says so. Her model would have said "done".
 - In the video page "Start over" takes a second press, as it does for scans.
 
-Tests: `tests/take-it-back.test.mjs`. Not yet tried on a real PC or phone.
+## One wrong press in a page (NO-SLIP-1)
+
+- **Undo beside the words** (`ui/undo-line.mjs`): a player, a line of meeting notes, a slide, a part of a
+  document, a row or a picture in Studio. `undoBeside(node).offer(back, over)` stands until the page says
+  something else; `over` is for what has to wait that long, such as deleting the picture's file.
+- **Forget** on the Memory page leaves "Forgotten. Undo" where the note stood. A note that comes back gets a new
+  id (`notesBack` in `ui/athena-memory.mjs`): connected devices have the old one down as forgotten and would take
+  it away again. "Undo that" in the chat does the same.
+- **A second press** is asked for a program in the Workshop, a website job, and "Start over" in PDF pages.
+- **Words not sent yet**: "New chat" goes back to them (`openNewChat` in `ui/app.js`), and with chats kept they
+  stand in the Ask bar again after Athena was closed.
+
+Tests: `tests/take-it-back.test.mjs`, `tests/no-slip.test.mjs`, `tests/no-slip-browser.mjs`. Not yet tried on a real PC or phone.

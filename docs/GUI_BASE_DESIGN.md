@@ -943,6 +943,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - What Studio makes is shown as what it is (STAGE-3D-1, `make_*` in pieces.py, packed to `ui/assets/make`): a picture in
   a carved frame, a film between two curtains that draw back once when it is new, a slide on a screen, a document on
   leather. The curtains stay behind the film and never cover it. Presenting a slide fills the window, without a frame.
+- In Edit videos the clips are pictures on one film between two reels (REEL-3D-1, `make_film`, `make_reel`). The reels turn
+  only while the video is made, as far as it is. The finished video gets the Studio's curtains.
+- A file in the chat, in a plan to tidy and in Your PC stands as the thing it is, with its letters on it (FILES-3D-1,
+  work-tools.css). The things are those of Send files and Studio; a new kind of file goes into `near_*`.
 
 ## The first minute (WELCOME-1)
 
@@ -1433,5 +1437,5 @@ in `ui/access.css`. So a page with a light surface needs one of two things:
   `:root[data-contrast=more]` with a dark `background` and white `--a-ink`.
 
 Dark words on a gold piece say so with their own rule and `!important`. The main
-button of a page gets its white edge from `--a-gold-edge` and `--a-gold-ring`; a
-new rule for a gold button uses both. A button that shows a color keeps it.
+button of a page gets a yellow edge there: a class that ends in `-gold`, or its
+name in that rule. A button that shows a color keeps it.
