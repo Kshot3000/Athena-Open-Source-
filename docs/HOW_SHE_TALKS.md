@@ -770,3 +770,13 @@ SWAP-HERE-1 (`swapInTalk` in `home-facts.mjs`): "I don't have any milk" after on
 
 QUIT-SMOKING-1 (`ui/quit-smoking.mjs`). Wanting to quit, having quit, and what helps (patches, gum, the quitline). The urge and the slip are
 in `close-talk.mjs`. "How do I drink less" is a row in `heavy-words.mjs`, with the warning about stopping from one day to the next first.
+
+## Small things by hand (BY-HAND-1)
+
+121 everyday questions on a real PC (Qwen3.5 4B, 2027-01-01) were read one by one. About a hundred answers were good. The rest were wrong in the same way: something a person shows you with their hands, or a number. Solitaire had 78 cards, and a dog was to eat a quarter of its own weight a day.
+
+- `ui/by-hand.mjs`: 30 such things with the steps in the right order, sources on top. It reads the whole question only, so "how do I cut a video" and "how do I say no" in the middle of a story stay with her model.
+- A dog's food goes by weight (`dogFood`), also when the weight comes one line later.
+- What broke at home stays with her model, which asks back well, and the facts go along with it (`THINGS` in `ui/everyday-help.mjs`): a dryer, a phone that won't charge, a laptop, a garage door and hot water are new.
+- NOTE-UNSAID-1 (`withoutNote` in `ui/plain-reply.mjs`): her model once began its answer with the note beside the question, "Two or three plain sentences as a good friend would:". That line goes.
+- Before you write a new row, ask her real model first. Most of what she knows is fine, and a fixed answer is always the same.
