@@ -32,6 +32,8 @@ Press a page to choose it. With a mouse, pages can be dragged into order; **Move
 
 **Black out words** finds what is typed on every page, or all email addresses, phone numbers or account numbers, says how often it is there, and puts a black box on each place. **Draw by hand**, or **Black out** on a single page, draws boxes with the mouse or a finger. A page with a box is saved as a picture at 200 dots to the inch, so the words under it are not in the new file. The other pages keep their words. What those do not show themselves, such as the pictures of the blacked out page or the page a link led to, is left out too, and so is the title of the file. The same goes for pages that were removed, except in a rare file that cannot be followed.
 
+**In a scan** the same works. Pages that are pictures, also ones that lie crooked, sideways or upside down and ones with only a line such as "Scanned with" under them, are read on the device by the same reader as in [Photos](PHOTOS.md), a few seconds for each. The page says which one it is reading, **Cancel** stops it, and what was read is kept until **Start over**, so the next words are found at once. Letters a reader mixes up, such as 0 and O or 1 and l, count as the same there. The boxes are a little larger than in typed text, and the page names the ones that were hard to read.
+
 **Lock with a password** saves a copy that opens only with the password that was typed twice. Whoever has it can also print and copy. To take a password off, open the file here with it and press **Save PDF**.
 
 ## Going on by talking (PAPER-TALK-1)
@@ -54,7 +56,7 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - A file its maker locked against changes opens only with the maker's password. A file with an opening password is saved without one.
 - The lock is AES-256, as PDF 2.0 describes it. Acrobat Reader, Edge, Chrome, Firefox and Preview open it; a very old reader may not. It is as strong as the password.
 - A watermark is a word on the page, not protection: a PDF editor can take it out. One that was already in a file cannot be taken out here, and a logo cannot be used as one.
-- Black out finds only what is written as text: not a scan, not words inside a picture on a page, and not a name that is spelled in another way. The page says when whole pages are pictures. Look through the pages before you send the file. Its name may still hold what was covered, and your own file keeps everything.
+- Black out does not find a name that is spelled in another way, and not words inside a smaller picture on a typed page. In a scan it can misread or miss words, handwriting above all, and it reads Latin letters only; for others the page says that it can't search there. A scan that brings its own hidden text is searched by that text, as good as the scanning program made it. Look through the pages before you send the file. Its name may still hold what was covered, and your own file keeps everything.
 - A page with a black box can no longer be searched or copied from, because it is a picture.
 - Pictures that lie inside a page are not taken out one by one: the whole page becomes the picture. A poster is drawn with at most 4,000 (JPEG) or 5,000 (PNG) dots on its long side.
 - A number is put on top of the page, so a page that already has one there shows both. Choose another place then. Numbers that are already in a file cannot be taken out.
@@ -66,7 +68,7 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `ui/pdf-pages.mjs` is the work on the files, with [pdf-lib in Cantoo's maintained version](https://github.com/cantoo-scribe/pdf-lib) (MIT, 2.11.1, `ui/vendor/pdf-lib`). A photo becomes a PDF of one page in the photo's own shape.
 - `ui/pdf-view.mjs` and `ui/pdf.css` are the page. PDF.js draws it, with its own fonts and its readers for scanned pictures. Both libraries load when a file is first opened.
 - `ui/pdf-smaller.mjs` finds the pictures in the finished file and puts smaller JPEGs in their place, drawn by the page's own canvas. A picture is only replaced when that saves a fifth of it.
-- `ui/pdf-hide.mjs` finds words to the letter in PDF.js's list of drawing orders. `keepOnly` in `ui/pdf-pages.mjs` follows what the pages that stay draw and empties the rest of the file. When it cannot follow a page, that page is saved as a picture too.
+- `ui/pdf-hide.mjs` finds words to the letter in PDF.js's list of drawing orders. `keepOnly` in `ui/pdf-pages.mjs` follows what the pages that stay draw and empties the rest of the file. When it cannot follow a page, that page is saved as a picture too. For a scan, `lettersRead` there makes the same kind of letters from what `ui/text-reader.mjs` read; its model tells the middle of each letter.
 - `ui/pdf-source.mjs` holds the sentences that open it.
 - Letters outside the PDF's own Helvetica (Greek, Chinese) are put in as a picture of themselves.
 
@@ -78,4 +80,5 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `NODE_PATH=$(npm root -g) node tests/pdf-lock-browser.mjs <folder>`: a password and page numbers, by asking and by pressing, on a PC and a phone.
 - `NODE_PATH=$(npm root -g) node tests/pdf-pictures-browser.mjs <folder>`: pages as pictures and a watermark, by asking and by pressing, on a PC and a phone. The saved pictures are opened and measured.
 - `node --test tests/pdf-hide.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-hide-browser.mjs <folder>`: blacked out words, with the saved file opened up and searched for them.
+- `NODE_PATH=$(npm root -g) node tests/pdf-scan-browser.mjs <folder>`: the same in a scanned file, with the real reader, one page crooked and one upside down. The saved file is drawn again and looked at.
 - Not yet tried on a real Windows PC or phone, and not with a pen.

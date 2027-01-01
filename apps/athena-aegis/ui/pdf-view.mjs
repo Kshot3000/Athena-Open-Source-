@@ -6,11 +6,12 @@
  */
 import { openPicture } from "./document-source.mjs";
 import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
-import { bare, covered, findOn, lettersOf, mayHave } from "./pdf-hide.mjs";
+import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable } from "./pdf-hide.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
+import { createTextReader, doubtful } from "./text-reader.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
 
-const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600, FEW = 8;
+const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600, SCAN_SIDE = 2200, SCAN_SHARE = .4, FEW = 8;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 let library;
@@ -26,7 +27,7 @@ const plain = text => Object.assign(new Error(text), { plain: true });
 export function createPdfView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-pdf]")].map(node => [node.dataset.pdf, node]));
   const sources = new Map(), images = new Map(), thumbs = new Map();
-  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, wish = {}, kept = null, making = 0, made = null, covering = false, kind = "", places = null, looking = 0;
+  let pages = [], chosen = new Set(), past = [], task = "", one = null, mark = null, zoom = 1, busy = false, round = 0, strokes = [], signs = 0, saying = 0, under = 0, wish = {}, kept = null, making = 0, made = null, covering = false, kind = "", places = null, looking = 0, reader = null;
 
   function say(text, tone = "") { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text && !tone) saying = setTimeout(() => say(""), 7000); }
   const pageOf = id => pages.find(page => page.id === id), sizeOf = page => sources.get(page.source).sheets[page.index];
@@ -94,7 +95,7 @@ export function createPdfView(root, host) {
         const bytes = new Uint8Array(await file.arrayBuffer()), isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
         const read = await readPdf(file.name, isPdf ? bytes : await readPhoto(file)); if (mine !== round) { void read?.loading.destroy(); return; }
         if (!read) continue;
-        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
+        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [], seen: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
       } catch (error) { trouble = error?.plain ? error.message : `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`; }
     }
     busy = false; if (added && before.length) past.push(before);
@@ -419,22 +420,50 @@ export function createPdfView(root, host) {
   const kinds = [...root.querySelectorAll("[data-kind-of]")];
   /** The page's own words, and whether there is more on it that can be read, such as a filled form. */
   async function plainOf(page) { const { texts } = sources.get(page.source), sheet = sizeOf(page); return texts[page.index] ??= { text: (await sheet.getTextContent()).items.map(item => item.str + (item.hasEOL ? "\n" : "")).join(""), notes: (await sheet.getAnnotations()).length > 0 }; }
+  /** The typed letters of the page, and how much of it is covered by pictures. */
   async function lettersOn(page) {
     const { letters } = sources.get(page.source), sheet = sizeOf(page); if (letters[page.index]) return letters[page.index];
-    const { OPS } = await drawer(), list = await sheet.getOperatorList(); return letters[page.index] = lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } });
+    const { OPS } = await drawer(), list = await sheet.getOperatorList(), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height) };
+  }
+  /** BLACKOUT-SCAN-1: the words in a picture of the page, read once by the text reader and then kept. */
+  function seenOn(page) {
+    const { seen } = sources.get(page.source), { index } = page, sheet = sizeOf(page);
+    return seen[index] ??= new Promise((done, fail) => {
+      jobs.unshift(async () => {
+        try {
+          const whole = sheet.getViewport({ scale: 1 }), view = sheet.getViewport({ scale: Math.min(4, SCAN_SIDE / Math.max(whole.width, whole.height)) }), canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(view.width)); canvas.height = Math.max(1, Math.round(view.height));
+          await sheet.render({ canvas, viewport: view, background: "#fff" }).promise; const picture = await window.createImageBitmap(canvas), at = [canvas.width, canvas.height]; canvas.width = canvas.height = 0; if (ui.hiding.hidden) { picture.close(); throw Error("closed"); }
+          reader ??= createTextReader(); reader.read(picture).then(({ lines }) => done({ letters: lettersRead(lines, (x, y) => view.convertToPdfPoint(x * at[0], y * at[1])), hard: doubtful(lines) }), fail);
+        } catch (error) { fail(error); }
+      });
+      void work();
+    }).catch(error => { delete seen[index]; throw error; });
   }
   async function look() {
-    const mine = ++looking, wanted = { words: ui.gone.value.trim(), kind }, some = !!(kind || wanted.words), list = pages, found = new Map(); let count = 0, all = 0, blind = 0; places = null; ui.hide.disabled = true; ui.found.textContent = some ? "Looking…" : "";
+    const mine = ++looking, wanted = { words: ui.gone.value.trim(), kind }, some = !!(kind || wanted.words), list = pages, found = new Map(), scans = [], hard = []; let count = 0, all = 0, blind = 0, failed = 0; places = null; ui.hide.disabled = true; ui.found.textContent = some ? "Looking…" : ""; ui.rough.textContent = "";
+    /** @param typed what the page's own letters found there already */
+    const take = (page, letters, typed = []) => {
+      const covers = page.marks.filter(each => each.kind === "cover"), at = findOn(letters, wanted).filter(boxes => !boxes.every(box => onOne(box, typed))), open = at.filter(boxes => !boxes.every(box => covered(box, covers)));
+      all += at.length; count += open.length; if (open.length) found.set(page.id, [...found.get(page.id) ?? [], ...open.flat()]); return at.flat();
+    };
     try {
       for (const page of list) {
-        const { text, notes } = await plainOf(page); if (mine !== looking) return; if (!bare(text) && !notes) { blind++; continue; }
-        if (!some || !notes && !mayHave(text, wanted)) continue; const letters = await lettersOn(page); if (mine !== looking) return;
-        // Words she can read but not place to the letter are not covered by guessing.
-        if (!bare(letters.map(each => each.text).join("")) && bare(text)) { blind++; continue; }
-        const covers = page.marks.filter(each => each.kind === "cover"), at = findOn(letters, wanted), open = at.filter(boxes => !boxes.every(box => covered(box, covers))); all += at.length; count += open.length; if (open.length) found.set(page.id, open.flat());
+        const { text, notes } = await plainOf(page); if (mine !== looking) return; let scan = !bare(text), typed = [];
+        if (notes || bare(text) && (fewWords(text) || some && mayHave(text, wanted))) {
+          const on = await lettersOn(page); if (mine !== looking) return; if (some) typed = take(page, on.typed);
+          // Few words on a large picture, and words that can be read but not placed: what is seen there counts.
+          if (fewWords(text) && on.share >= SCAN_SHARE || bare(text) && !bare(on.typed.map(each => each.text).join(""))) scan = true;
+        }
+        if (scan) scans.push([page, typed]);
+      }
+      if (some && scans.length && wanted.words && !kind && !readable(wanted.words)) blind = scans.length;
+      else if (some) for (const [at, [page, typed]] of scans.entries()) {
+        if (failed > 1) { blind++; continue; } ui.found.textContent = scans.length === 1 ? "Reading the scanned page…" : `Reading scanned page ${at + 1} of ${scans.length}…`;
+        try { const seen = await seenOn(page); if (mine !== looking) return; take(page, seen.letters, typed); if (seen.hard) hard.push(list.indexOf(page) + 1); } catch (error) { if (mine !== looking) return; console.warn("pdf:", error); failed++; blind++; }
       }
     } catch (error) { console.warn("pdf:", error); if (mine === looking) ui.found.textContent = "That could not be searched. Draw over it by hand."; return; }
     ui.blind.textContent = !blind ? "" : blind === list.length ? "I can't search here: the pages are pictures, such as a scan. Draw over the words by hand." : `I can't search ${blind} of the ${list.length} pages: they are pictures, such as a scan. Look at those yourself.`;
+    if (scans.length > blind) ui.rough.textContent = !some ? "Scanned pages are pictures. I read them here on your device first, a few seconds for each." : hard.length ? `Hard to read: page ${hard.slice(0, 6).join(", ")}${hard.length > 6 ? " …" : ""}. Words there can be missed, so look at it yourself.` : "Words in a scan can be misread or missed, handwriting above all. Look at every page before you send it.";
     if (!some || blind === list.length) { ui.found.textContent = ""; return; } ui.hide.disabled = !count; if (count) places = { found, count };
     ui.found.textContent = count === 1 ? "Found in one place." : count ? found.size === 1 ? `Found in ${count} places on one page.` : `Found in ${count} places on ${found.size} pages.` : all ? "That is covered already." : "I did not find that. Check how it is written, or draw over it by hand.";
   }
@@ -443,9 +472,9 @@ export function createPdfView(root, host) {
   /** @param asked by a sentence: "black out part of page 2" goes straight to that page */
   function openHide(asked = false) {
     if (busy || !pages.length) return; const { words = "", find = "" } = wish; wish = {}; if (asked && chosen.size && !words && !find) { byHand(); return; }
-    ui.gone.value = words; ui.found.textContent = ui.blind.textContent = ""; pickKind(find); card(ui.hiding, true); ui.gone.focus({ preventScroll: true }); void look();
+    ui.gone.value = words; ui.found.textContent = ui.blind.textContent = ui.rough.textContent = ""; pickKind(find); card(ui.hiding, true); ui.gone.focus({ preventScroll: true }); void look();
   }
-  function closeHide() { clearTimeout(waiting); looking++; places = null; card(ui.hiding, false); }
+  function closeHide() { clearTimeout(waiting); looking++; places = null; card(ui.hiding, false); reader?.end(); reader = null; }
   function hideFound() {
     if (!places || busy) return; const { found, count } = places; closeHide(); past.push(pages); pages = coverPages(pages, found); render(); thumbs.get(pages.find(page => found.has(page.id)).id)?.item.scrollIntoView({ block: "nearest" }); ui.save.focus({ preventScroll: true });
     say(count === 1 ? "One place is black now. Look through the pages before you save." : `${count} places are black now. Look through the pages before you save.`, "note");
