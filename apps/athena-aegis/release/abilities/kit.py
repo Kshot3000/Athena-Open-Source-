@@ -217,12 +217,12 @@ def stage(eye=(0, -8.6, 2.35), look=(0, 0, .92), lens=60, blur=.10, floor=True, 
     return S
 
 
-def shoot(path, size=960, spp=96):
-    r = S.render; r.engine = "CYCLES"; r.resolution_x = size; r.resolution_y = size * 5 // 8; r.filepath = str(path); r.image_settings.file_format = "PNG"
+def shoot(path, size=960, spp=96, tall=.625, after=None):
+    r = S.render; r.engine = "CYCLES"; r.resolution_x = size; r.resolution_y = round(size * tall); r.filepath = str(path); r.image_settings.file_format = "PNG"
     c = S.cycles; c.device = "CPU"; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 10; c.transmission_bounces = 8; c.caustics_refractive = False; c.caustics_reflective = False; c.sample_clamp_indirect = 4
     S.view_settings.view_transform = "Khronos PBR Neutral"; S.view_settings.exposure = .15
     r.film_transparent = CLEAR; c.film_transparent_glass = CLEAR; r.image_settings.color_mode = "RGBA" if CLEAR else "RGB"
-    bpy.ops.render.render(write_still=True); (cut if CLEAR else finish)(path)
+    bpy.ops.render.render(write_still=True); (after or (cut if CLEAR else finish))(path)
 
 
 def finish(path):
