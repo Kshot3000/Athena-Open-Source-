@@ -15,7 +15,7 @@ const SHOWN = 1600, HOLD = 30;
  */
 export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone = false }) {
   const $ = id => document.getElementById(id), layer = $("photo-crop"), frame = $("photo-crop-box"), line = $("photo-fix-line"), shapes = $("photo-shapes"), sizes = $("photo-fix-size"), kinds = $("photo-fix-type"), lean = $("photo-lean"), light = $("photo-light"), gray = $("photo-gray"), all = $("photo-fix-all"), one = $("photo-fix-save");
-  const kept = new WeakMap(), most = phone ? 24e6 : 40e6, START = "Drag the corners to keep only a part.";
+  const kept = new WeakMap(), past = new WeakMap(), most = phone ? 24e6 : 40e6, START = "Drag the corners to keep only a part.";
   let on = null, pull = null, due = 0;
   const own = sizes.querySelector("[data-own]"), extra = shapes.querySelector("[data-own]");
   const note = () => kept.set(on.file, { turn: on.turn, look: on.look });
@@ -38,7 +38,8 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     // Only a JPEG can be made to fit a number of bytes.
     if (want.under) kinds.value = "jpg"; kinds.disabled = !!want.under;
     $("photo-fix-pixels").textContent = sizeOf(photo.width, photo.height, look, want.size, most).join(" × ") + " px";
-    canvas.style.filter = filterOf(look); place();
+    // Phones do without filters in windows (light.css). This one is the photo itself, so it stays.
+    canvas.style.setProperty("filter", filterOf(look), "important"); place();
   }
   function draw() {
     due = 0; if (!on) return;
@@ -47,7 +48,9 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     paint(canvas, on.small, on.look, WHOLE); tell();
   }
   const soon = () => { due ||= requestAnimationFrame(draw); };
-  function change(look, words = START) { if (!on || on.busy) return; on.look = look; note(); line.textContent = words; draw(); }
+  /** PAPER-TALK-1: the looks before this one, so "undo that" has something to go back to. */
+  const mark = () => { const list = past.get(on.file) ?? [], now = JSON.stringify(on.look); if (list.at(-1) !== now) past.set(on.file, [...list.slice(-29), now]); };
+  function change(look, words = START) { if (!on || on.busy) return; if (JSON.stringify(look) !== JSON.stringify(on.look)) mark(); on.look = look; note(); line.textContent = words; draw(); }
   const shaped = (look, shape) => ({ ...look, shape, box: shapedBox(look.box, shape, ...sides(on.photo.width, on.photo.height, look.turn)) });
 
   function ownShape(shape) { extra.hidden = !shape; extra.dataset.shape = shape || "own"; extra.textContent = shape ? shape.replace(":", " : ") : ""; }
@@ -73,7 +76,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     on = { file, photo, turn, small, look, batch, many: !!wish.many, all: null, allowed: false, busy: false }; tellAll();
     own.hidden = own.disabled = true; sizes.value = ""; kinds.value = wish.type ?? (file.type === "image/png" ? "png" : "jpg");
     for (let left = wish.turn ?? 0; left > 0; left--) look = turnedLook(look);
-    if (wish.mirror) look = mirroredLook(look); if (wish.light) look = { ...look, light: wish.light }; if (wish.gray) look = { ...look, gray: true };
+    if (wish.mirror) look = mirroredLook(look); if (wish.light) look = { ...look, light: Math.max(Number(light.min), Math.min(Number(light.max), look.light + wish.light)) }; if ("gray" in wish) look = { ...look, gray: !!wish.gray };
     const shape = wish.shape ?? look.shape; ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); if (wish.shape) look = shaped(look, wish.shape);
     askedSize(wish);
     dialog.dataset.fix = "true"; layer.hidden = $("photo-fix").hidden = false; $("photo-foot").hidden = true; $("photo-fix").scrollTop = 0;
@@ -105,7 +108,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
   }
   layer.addEventListener("pointerdown", event => {
     const hold = !on || on.busy || event.button ? null : holdAt(event); if (!hold) return;
-    event.preventDefault(); layer.setPointerCapture(event.pointerId); pull = { id: event.pointerId, hold, x: event.clientX, y: event.clientY, box: on.look.box }; layer.dataset.pulled = "true"; frame.focus({ preventScroll: true });
+    event.preventDefault(); mark(); layer.setPointerCapture(event.pointerId); pull = { id: event.pointerId, hold, x: event.clientX, y: event.clientY, box: on.look.box }; layer.dataset.pulled = "true"; frame.focus({ preventScroll: true });
   });
   layer.addEventListener("pointermove", event => {
     if (!on) return;
@@ -124,8 +127,10 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
   $("photo-fix-turn").addEventListener("click", () => { if (on) change(turnedLook(on.look)); });
   $("photo-fix-mirror").addEventListener("click", () => { if (on) change(mirroredLook(on.look)); });
   gray.addEventListener("click", () => { if (on) change({ ...on.look, gray: !on.look.gray }); });
-  lean.addEventListener("input", () => { if (on && !on.busy) { on.look = { ...on.look, lean: Number(lean.value) }; note(); soon(); } });
-  light.addEventListener("input", () => { if (on && !on.busy) { on.look = { ...on.look, light: Number(light.value) }; note(); tell(); } });
+  // One move of a slider is one step back.
+  let sliding = false; for (const slider of [lean, light]) slider.addEventListener("change", () => { sliding = false; }); const slide = () => { if (!sliding) mark(); sliding = true; };
+  lean.addEventListener("input", () => { if (on && !on.busy) { slide(); on.look = { ...on.look, lean: Number(lean.value) }; note(); soon(); } });
+  light.addEventListener("input", () => { if (on && !on.busy) { slide(); on.look = { ...on.look, light: Number(light.value) }; note(); tell(); } });
   sizes.addEventListener("change", () => { if (on) { line.textContent = START; tell(); } });
   $("photo-fix-again").addEventListener("click", () => { if (on && !on.busy) { ownShape(""); change(freshLook(on.turn)); } });
   /** All the chosen photos, changed like this one. One that can't be opened is left out and named. */
@@ -163,7 +168,12 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     } catch { if (on === mine) line.textContent = "That could not be saved."; }
     finally { mine.busy = button.disabled = false; }
   });
-  return { start, end, get on() { return !!on; } };
+  /** One step back. False when nothing was changed. */
+  function undo() {
+    if (!on || on.busy) return false; const list = [...past.get(on.file) ?? []], now = JSON.stringify(on.look); let look = list.pop(); while (look === now) look = list.pop(); if (!look) return false;
+    past.set(on.file, list); on.look = JSON.parse(look); note(); const { shape } = on.look; ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); line.textContent = START; draw(); return true;
+  }
+  return { start, end, undo, get on() { return !!on; }, get small() { return !!on && Object.keys(chosen()).length > 0; } };
 }
 
 /** What became of a batch, with every photo that was left out. */

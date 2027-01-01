@@ -31,6 +31,14 @@ Press a page to choose it. With a mouse, pages can be dragged into order; **Move
 
 **Lock with a password** saves a copy that opens only with the password that was typed twice. Whoever has it can also print and copy. To take a password off, open the file here with it and press **Save PDF**.
 
+## Going on by talking (PAPER-TALK-1)
+
+With pages on the page, the next sentence is about them: "turn the second page",
+"delete pages 2 and 4", "keep only pages 1 to 3", "put the last page first", "swap
+pages 1 and 2", "how many pages", "sign it", "put a password on it", "undo that",
+"save it". A page that is not there is told. A watermark on every page is not
+something she can do, and she says so.
+
 ## What is kept
 
 Nothing on disk. Files are read into memory, the work stays there until **Start over** or until Athena closes, and what is saved is always a new file. Nothing is sent anywhere. A password is gone from the page as soon as the file is saved, and Athena cannot bring it back.

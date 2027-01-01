@@ -6,6 +6,7 @@
  */
 import { JULIAS, PLACES, WHOLE, bigWords, eyeOf, sizeOf } from "./graph-deep.mjs";
 import { lifeById, lifeStart } from "./graph-life.mjs";
+import { chartTalk } from "./chart-talk.mjs";
 import { NUMBERS_EXAMPLE, lineThrough, numberFacts, readNumbers, written } from "./graph-numbers.mjs";
 import { GraphError, areaFact, describe, features, frameFor, number, readFormulas, readMath, spoken, startValues, ticks } from "./graph-source.mjs";
 import { flowById, shapeById } from "./graph-space.mjs";
@@ -222,7 +223,7 @@ export function createGraphs(root, host) {
    *  conversation. */
   function open(request = { formula: "" }, { tell: talk = false, aloud = host.autoSpeak() } = {}) {
     if (!ui.list.children.length) fillList(); if (!root.open) root.showModal(); endTour(); browse(false);
-    if (request.numbers) { typed = request.numbers.split(/\n|;/).length > 1 ? request.numbers : request.numbers.split(/,\s+(?:and\s+)?|\s+and\s+/).join("\n"); own = true; choose("numbers"); }
+    if (request.numbers) { typedBefore = null; if (request.look) look = request.look; typed = request.lines || request.numbers.split(/\n|;/).length > 1 ? request.numbers : request.numbers.split(/,\s+(?:and\s+)?|\s+and\s+/).join("\n"); own = true; choose("numbers"); }
     else if (request.thing) { choose(request.thing, { fly: request.fly }); if (talk && !request.fly) void startTour({ aloud }); }
     else if (request.problem) { if (!thing) draw("sin(x)"); ui.find.value = request.formula; refuse(request.problem); ui.find.setAttribute("aria-invalid", "true"); wake(); }
     else if (request.formula) { ui.find.value = request.formula; if (draw(request.formula) && talk) void startTour({ aloud }); }
@@ -230,6 +231,12 @@ export function createGraphs(root, host) {
     return graphsAnswer(request);
   }
   function close() { if (root.open) root.close(); }
+  /** CHART-TALK-1: what was said about the numbers that stand there. @returns {{ say: string, look?: string, numbers: string } | null} */
+  let typedBefore = null;
+  function asked(content) {
+    if (kind() !== "numbers" || !own) return null; if (typedBefore !== null && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it))?\W*$/i.test(content)) { const back = typedBefore; typedBefore = null; open({ numbers: back, lines: true }); return { say: "Taken back.", numbers: back }; }
+    const wish = chartTalk(content, { typed, look }); if (!wish) return null; if (wish.look === "pie") return { ...wish, numbers: typed }; if (wish.look) look = wish.look; const was = typed; if (wish.look || wish.typed) open({ numbers: wish.typed ?? typed, lines: true }); if (wish.typed) typedBefore = was; return { ...wish, numbers: typed };
+  }
 
   ui.form.addEventListener("submit", e => { e.preventDefault(); if (draw(ui.find.value, { byOwner: true })) ui.find.blur(); });
   ui.wider.addEventListener("click", () => range(1 / 1.5)); ui.closer.addEventListener("click", () => range(1.5)); ui.reset.addEventListener("click", again); ui.fly.addEventListener("click", () => { if (deep?.flying) { deep.halt(); endTour(); renderBar(); } else if (kind() === "julia") { const eye = eyeOf(julia); deep?.whole({ point: julia }); deep?.fly({ re: eye.x.toFixed(17), im: eye.y.toFixed(17), wide: 1e-11, name: "" }); renderBar(); } else flyTo(PLACES[Math.max(0, PLACES.findIndex(p => p.id === flown) + 1) % PLACES.length]); });
@@ -243,5 +250,5 @@ export function createGraphs(root, host) {
   root.addEventListener("close", () => { endTour(); cancelAnimationFrame(clock); clearTimeout(settle); clearTimeout(quiet); caption(""); deep?.halt(); plane?.stop(); space?.stop(); deep?.stop(); });
   addEventListener("resize", panels);
   restWhenClosed(root, ui.solid, () => { if (!space) return false; space.dispose(); space = pending = null; return true; }); restWhenClosed(root, ui.deep, () => { if (!deep) return false; deep.dispose(); deep = sinking = null; return true; });
-  return Object.freeze({ open, close, draw, choose, range, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return space; }, get deep() { return deep; }, get thing() { return thing; }, get twist() { return twist; } });
+  return Object.freeze({ open, asked, close, draw, choose, range, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return space; }, get deep() { return deep; }, get thing() { return thing; }, get twist() { return twist; } });
 }

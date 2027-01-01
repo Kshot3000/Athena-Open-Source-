@@ -169,6 +169,14 @@ export function parsePdfRequest(content, { here = false } = {}) {
   return null;
 }
 
+/** PAPER-TALK-1: what is asked of the PDF that lies on the page, where "it" is enough: "sign it", "make it smaller", "a password". */
+export function pdfFollow(content) {
+  const plain = String(content ?? "").trim().replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, "").replace(WISH, ""); if (!plain || plain.length > 120) return null;
+  if (/^(?:add|put|place|insert)(?: in)? (?:my |a |the )?signature(?: (?:there|here|on (?:it|this|that|the (?:last |first )?page)))?$|^sign(?: (?:here|there))?$/i.test(plain)) return { task: "sign" }; if (/^(?:add|put|set|use)(?: in)? an? (?:password|passcode)$/i.test(plain)) return { task: "guard" };
+  if (/^(?:write|type|put|add) (?:something|some words|some text|text|words|a note|the date|today's date|a date|my name)(?: (?:on|in|into) (?:it|this|that|the (?:\w+ )?page))?$|^fill (?:it|this|that) (?:in|out)$/i.test(plain)) return { task: "fill" };
+  return parsePdfRequest(plain.replace(/\b(?:it|this|that)\b(?! (?:pdf|file|document|attachment|scan|page)\b)/i, "this pdf"), { here: true });
+}
+
 /** Does the owner mean the PDF in the chat? "Sign this PDF" does; "a PDF", "two PDFs" and photos are still to be chosen. */
 export const meansThatPdf = (content, task = "") => task === "pictures" ? !/\b(?:an?|another|some|several|two|three|multiple|many|other|different)(?: \w+)? pdf|\bpdfs\b/i.test(String(content ?? "")) : !/\b(?:an?|another|some|several|two|three|four|five|multiple|many|other|different|these|those|un|une|ein|eine|um)(?: \w+)? pdf|\bpdfs\b|\b(?:photos?|pictures?|images?|scans)\b/i.test(String(content ?? ""));
 

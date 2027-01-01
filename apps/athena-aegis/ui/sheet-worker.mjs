@@ -23,6 +23,9 @@ const DO = {
   sum(area, what) { const plan = sumPlan(within(area), number); if (plan.length) book.sum(plan, what); return plan; }, fill: (from, to) => book.fill(from, to), widths: list => { for (const [left, right, width] of list) book.setWidth(left, right, width); },
   addRows: (row, count) => book.addRows(row, count), addColumns: (column, count) => book.addColumns(column, count), dropRows: (row, count) => book.dropRows(row, count), dropColumns: (column, count) => book.dropColumns(column, count), freeze: rows => book.freeze(rows),
   undo: () => book.undo(), redo: () => book.redo(), edge: (row, column, key) => book.edge(row, column, key), rows: () => book.rows(), save: () => book.toXlsx(),
+  /** The whole sheet for what is said about it, and what that changes, one small step after the other. */
+  all() { const used = book.used(), grid = of => Array.from({ length: Math.min(300, used.rows) }, (_, row) => Array.from({ length: Math.min(26, used.columns) }, (_, column) => String(of(row + 1, column + 1) ?? ""))); return { cells: grid((row, column) => book.content(row, column)), texts: grid((row, column) => book.text(row, column)) }; },
+  steps: list => { for (const [what, ...args] of list) DO[what](...args); return list.length; }, undoMany: count => { for (let at = 0; at < count && book.canUndo; at++) book.undo(); return true; },
   /** What the line under the cells says, and the words for the clipboard, which must be there at the moment of copying. */
   facts(area) { const real = within(area), small = (real.bottom - real.top + 1) * (real.right - real.left + 1) <= 20_000, one = area.top === area.bottom && area.left === area.right; return { ...(!one && book.facts(area)), copy: small ? book.copy(real).csv : null }; },
   hold(area, cut) { held = { ...book.copy(within(area)), cut }; return held.csv; },
