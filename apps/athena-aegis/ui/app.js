@@ -7250,7 +7250,8 @@ async function sendMessage(options={}){
     if(promise){
       const words=promise.note||(userMessage.memoryProposal?"":noteFromChat([userMessage],isLocalCommandText)??""),note=words&&normaliseNote(namedNote(words,ownLines));
       if(note&&!userMessage.memoryProposal&&note.length<=MEMORY_LIMITS.maxNoteChars&&!looksSecret(note)&&!screenInput(note).length)userMessage.memoryProposal={kind:"said",note,...(correctsNote?{old:correctsNote}:{}),state:"open"};
-      answer={...answer,content:[promise.rest,inLanguage(userMessage.memoryProposal?"Press Remember under your message, and I will keep it.":"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
+      // "I'll remember that" was all she said to "I have 4000 dollars in debt": then a plain word comes first.
+      answer={...answer,content:[promise.rest||inLanguage("Thank you for telling me."),inLanguage(userMessage.memoryProposal?"Press Remember under your message, and I will keep it.":"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
