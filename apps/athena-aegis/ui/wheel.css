@@ -12,25 +12,24 @@ dialog.pulse.wheel .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 .wh-glow {fill:#3f9bff;opacity:.16;filter:blur(26px)}
 .wh-back {fill:#071831}
 .wh-face {will-change:transform}
-:is(.wh-slice,.wh-empty) :is(path,circle) {stroke:#a9dcff8c;stroke-width:1.2}
-:is(.wh-slice,.wh-empty)[data-shade="0"] :is(path,circle) {fill:#1f56a4}
-:is(.wh-slice,.wh-empty)[data-shade="1"] :is(path,circle) {fill:#11305f}
-:is(.wh-slice,.wh-empty)[data-shade="2"] :is(path,circle) {fill:#2f7fc6}
-:is(.wh-slice,.wh-empty)[data-shade="3"] :is(path,circle) {fill:#2b3a86}
+:is(.wh-slice,.wh-empty) :is(path,circle) {stroke:#e0ab55;stroke-width:1.6}
+:is(.wh-slice,.wh-empty)[data-shade="0"] :is(path,circle) {fill:url(#wh-blue)}
+:is(.wh-slice,.wh-empty)[data-shade="1"] :is(path,circle) {fill:url(#wh-marble)}
+:is(.wh-slice,.wh-empty)[data-shade="2"] :is(path,circle) {fill:url(#wh-night)}
+:is(.wh-slice,.wh-empty)[data-shade="3"] :is(path,circle) {fill:url(#wh-sky)}
 :is(.wh-slice,.wh-empty) text {fill:#fff;font-family:var(--a-face);font-weight:600}
-.wh-slice[data-picked] :is(path,circle) {fill:var(--a-gold);stroke:#fff3cf}
-.wh-slice[data-picked] text {fill:var(--a-gold-ink)}
-/* Only an example: seen, but clearly not somebody's own names. */
-.wh-empty {opacity:.42}
+/* PLAY-3D-1: blue glass, marble and night, and gold for the one that is picked. On marble the name is dark. */
+:is(.wh-slice,.wh-empty)[data-shade="1"] text {fill:#0d1d42}
+.wh-slice[data-picked] :is(path,circle) {fill:url(#wh-won);stroke:#fff3cf}
+.wheel .wh-slice[data-picked] text {fill:var(--a-gold-ink)}
+/* Only an example: the names are faint, so they are clearly not somebody's own. */
+.wh-empty text {opacity:.5}
 /* Once it stopped, the picked one is the bright one. */
 .wh-slice {transition:opacity .35s}
 .wh-face:has([data-picked]) .wh-slice:not([data-picked]) {opacity:.6}
 .wh-face:has([data-picked]) ~ .wh-shine .wh-depth {opacity:.25}
 .wh-shine,.wh-pegs {pointer-events:none}
-.wh-rim {fill:none;stroke:#bfe6ff;stroke-width:6}
-.wh-pegs circle {fill:var(--a-gold);stroke:#5c3d0c;stroke-width:.8}
-.wheel[data-none] .wh-pegs {opacity:.5}
-.wh-rim-light {fill:none;stroke:#59c4ff;stroke-width:12;opacity:.3;filter:blur(5px)}
+.wh-pegs circle {fill:#f4f8ff;stroke:#6b4a14;stroke-width:1}
 .wh-pointer {pointer-events:none;transform-origin:229px 0;fill:var(--a-gold);stroke:#fff3cf;stroke-width:1.5;filter:drop-shadow(0 0 7px #ffc45a)}
 .wh-said {min-height:calc(54*var(--a-px));max-width:100%;display:grid;align-content:center;text-align:center;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.25;overflow-wrap:anywhere}
 .wh-said[data-winner] {color:var(--a-gold);font:500 calc(42*var(--a-px))/1.1 var(--a-face-title)}
@@ -49,12 +48,12 @@ dialog.pulse.wheel .wh-gold:disabled {background:#0d2245b3;border:1px solid var(
 .wh-ideas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 dialog.pulse.wheel .wh-ideas button {display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;gap:calc(8*var(--a-px));height:auto;padding:calc(12*var(--a-px)) calc(6*var(--a-px));white-space:normal;line-height:1.2;text-align:center}
 .wh-ideas svg {width:calc(54*var(--a-px));height:calc(54*var(--a-px))}
-.wh-mini {stroke:#a9dcff8c;stroke-width:.4;fill:#1f56a4}
-.wh-mini[data-shade="1"] {fill:#11305f}
-.wh-mini[data-shade="2"] {fill:#2f7fc6}
-.wh-mini[data-shade="3"] {fill:#2b3a86}
-.wh-mini-rim {fill:none;stroke:#bfe6ff;stroke-width:1.4}
-.wh-mini-hub {fill:#d3efff}
+.wh-mini {stroke:#e0ab55;stroke-width:.5;fill:#2359cf}
+.wh-mini[data-shade="1"] {fill:#e6e3e0}
+.wh-mini[data-shade="2"] {fill:#0f2a68}
+.wh-mini[data-shade="3"] {fill:#2f8fd6}
+.wh-mini-rim {fill:none;stroke:#d9a04a;stroke-width:2}
+.wh-mini-hub {fill:#f0c06a}
 dialog.pulse.wheel .wh-tools button {flex:1 1 auto;padding:0 calc(12*var(--a-px));white-space:normal;line-height:1.2}
 dialog.pulse.wheel .wh-take {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(12*var(--a-px));width:100%;height:auto;padding:calc(8*var(--a-px)) calc(14*var(--a-px));text-align:start;white-space:normal;line-height:1.3}
 .wh-take i {position:relative;width:calc(42*var(--a-px));height:calc(24*var(--a-px));border-radius:99px;background:#ffffff2e;transition:background-color .2s}

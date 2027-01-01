@@ -762,6 +762,20 @@ pictures look like one set.
     python release/abilities/scenes.py alone addons cook law ... --clear --size 1100 --spp 18 --prints prints
     python release/abilities/pack.py alone ui/assets/start
 
+## What the games are played with (PLAY-3D-1)
+
+Guess the word, Spinning wheel and Solitaire look like the pictures that lead to them. Their
+pieces are real 3D things seen straight from the front (`release/abilities/pieces.py`, packed
+into `ui/assets/play`, all eleven together under 160 KB):
+
+- Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
+  elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
+  apart without color. Under a letter there is no glint: it stands near the edge.
+- The wheel has a gold rim that stays still while the slices of blue glass, marble and night turn
+  under it, so the light does not turn with them. Gold is kept for the one that is picked.
+- The court has a crown, a diadem with rays and a laurel wreath, all gold. The back of a card is
+  blue enamel with gold laid in.
+
 ## The first minute (WELCOME-1)
 
 On a new PC or phone the set-up window is not a window. Only the sleeping orb,
