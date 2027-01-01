@@ -9,9 +9,13 @@ const box = (start = {}) => { const all = new Map(Object.entries(start)); return
 const visit = (host, address, more = {}) => ({ first: 1, last: 2, host, address, times: 1, ...more });
 
 test("every native sender lists its request first", () => {
-  // The model's own server on 127.0.0.1 is the only thing these two talk to.
+  // The model's own server on 127.0.0.1 is the only thing these talk to.
   // Sharing notes stays between the owner's own devices on their network.
-  const local = new Set(["lib.rs", "local_server.rs", "memory_share.rs", "pc_brain.rs"]), senders = [];
+  const local = new Set(["lib.rs", "local_server.rs", "memory_share.rs", "pc_brain.rs", "prompt_keep.rs"]), senders = [];
+  // KEPT-PROMPT-1: one door, and it opens to the engine on 127.0.0.1 alone.
+  const keep = read("../src-tauri/src/prompt_keep.rs");
+  assert.equal((keep.match(/client\s*\.(?:post|get|put|request)\(/g) ?? []).length, 1);
+  assert.match(keep, /if !self\.root\.starts_with\("http:\/\/127\.0\.0\.1:"\) \{ return None; \}\s+let mut call = self\.client\.post\(/);
   assert.match(read("../src-tauri/src/memory_share.rs"), /if !is_own_network\(/);
   // PC-BRAIN-1: the PC asks its own server; the phone reaches the PC only over that link.
   const brain = read("../src-tauri/src/pc_brain.rs").split("#[cfg(test)]\nmod tests")[0];
