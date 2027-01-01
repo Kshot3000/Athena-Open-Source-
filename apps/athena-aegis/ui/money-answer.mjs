@@ -64,7 +64,7 @@ const OF = new Set(["bills", "invoice", "track", "table"]);
  */
 export function dressMoney(node, source, { thing, show, say = text => text }) {
   if (!OF.has(source)) return false; const document = node.ownerDocument;
-  const only = part => part.childNodes.length === 1 && part.firstChild.nodeType === 3 ? part.textContent : null;
+  const only = part => part.childNodes?.length === 1 && part.firstChild.nodeType === 3 ? part.textContent : null;
   const write = (list, items, rows) => {
     const most = Math.max(...rows.map(({ amount }) => amount ?? 0)), bars = rows.length > 1 && rows.every(({ amount }) => amount >= 0) && most > 0 && rows.every(({ kind }) => kind === "sum" || kind === "budget"), shares = rows.some(({ share }) => share);
     // Where few lines have a picture, as in a file with names of people, none is better than a gap in every row.
@@ -77,7 +77,7 @@ export function dressMoney(node, source, { thing, show, say = text => text }) {
       if (bars) { item.dataset.bar = "true"; item.style.setProperty("--part", String(Math.min(1, row.kind === "budget" ? row.amount / (row.of || 1) : shares ? row.share ?? 0 : row.amount / most))); }
     });
   };
-  const sentence = node.children.length === 1 && node.firstElementChild.tagName === "P" ? only(node.firstElementChild) : null, told = sentence && readSentence(sentence, source);
+  const sentence = node.children?.length === 1 && node.firstElementChild.tagName === "P" ? only(node.firstElementChild) : null, told = sentence && readSentence(sentence, source);
   if (told) {
     const head = node.firstElementChild, list = document.createElement("ul"), items = told.rows.map(() => document.createElement("li"));
     // The packs know her sentence as one piece: what stands before the bills is taken out of it.
