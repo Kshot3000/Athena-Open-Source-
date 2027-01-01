@@ -2,7 +2,7 @@
  * FLASH-CARDS-1: which sentences ask for flash cards, what her model is asked
  * to write, and how cards are read from her answer or from a pasted list.
  */
-import { readyFor } from "./flash-ready.mjs";
+import { byHeart, readyFor } from "./flash-ready.mjs";
 import { LIMITS } from "./flash-store.mjs";
 
 export const USUAL = 12, MOST = 30;
@@ -22,6 +22,9 @@ const NAMED = new RegExp(`^(?:(?:open|start|show(?: me)?) )?(?<kind>\\p{L}[\\p{L
 const TURN = new RegExp(`^${WISH}(?:turn|make|change|convert) (?<what>.+?) into ${KIND}${CARDS}$`, "i");
 const DUE = new RegExp(`^(?:(?:which|what|how many) (?:of my )?${CARDS}(?: cards)? (?:are|is|do i have)(?: there)?(?: (?:due|to (?:learn|study|review|go over)|left|for))?(?: today| now)?|(?:do i have|are there)(?: any)? ${CARDS} (?:due|to (?:learn|study|review|do)|left)(?: today| now)?)$`, "i");
 const STUDY = new RegExp(`^${WISH}(?:study|learn|practi[cs]e|review|revise|go over|go through|do|continue|quiz me (?:on|with)|test me (?:on|with)|drill me (?:on|with))(?: with)? (?:my |the |some |our )?(?<name>(?:\\p{L}[\\p{L} ]{1,40} )?)${CARDS}(?: today| now)?$`, "iu");
+// "Quiz me on the capitals of Europe" got a lesson that said "pick a country you already know".
+const WHOM = "(?:me|us|him|her|them|my (?:[\\w-]+ ){0,3}?(?:son|daughter|kids?|child(?:ren)?|boy|girl|class|students?|brother|sister|husband|wife|friend|grandson|granddaughter|niece|nephew))";
+const BY_HEART = new RegExp(`^(?:${WISH}(?:(?:quiz|test|drill|teach) ${WHOM}(?: on| about| with| in)?|(?:give|make|do) (?:me |us )?(?:a |another )?(?:short |quick |little )?(?:quiz|test) (?:on|about|of|for|with)|help ${WHOM} (?:to )?(?:learn|study|memori[sz]e|remember|practi[cs]e)|(?:learn|memori[sz]e|practi[cs]e|study))|(?:i|we) (?:need|have|want)(?: to)? (?:learn|memori[sz]e|practi[cs]e|study)) (?:all (?:of )?)?(?<what>.+?)(?: by heart)?$`, "iu");
 const OPEN = new RegExp(`^(?:${WISH}(?:open|show(?: me)?|see|go to|go back to|pull up|bring up|use|start)(?: up)? )?(?:my |the |your |our )?${CARDS}(?: page)?$|^\\/flash$`, "i");
 const ABOUT = /^(?:about|on|for|of|from|with|covering|to (?:learn|study|practi[cs]e|help me (?:learn|study)))(?: (?:learning|studying))? (?<topic>.+)$/i;
 const POINTING = /^(?:it|this|that|these|those|(?:this|that|the|my|these|those|your|our) (?:one|document|file|pdf|article|chapter|book|paper|answer|page|report|notes?|text|chat|conversation|last answer|words))$/i;
@@ -63,6 +66,7 @@ export function parseFlashRequest(content, own = "en") {
     // "For my biology test", "about it for my daughter": what it is about counts, not who it is for.
     return making(`${kind ? `${kind} ` : ""}${about.replace(/^(?:my|the|a|an) (.+) (?:test|exam|quiz|class|final)$/i, "$1")}`, count, own);
   }
+  const heart = BY_HEART.exec(said); if (heart) { const ready = readyFor(heart.groups.what, own); if (ready && byHeart(ready) && ready !== "bones" && !(/\bteach\b/i.test(said) && /^(?:planets|elements)$/.test(ready))) return { action: "ready", ready }; }
   const named = NAMED.exec(said); if (named && !NOT_A_KIND.test(named.groups.kind) && readyFor(named.groups.kind, own)) return making(named.groups.kind, 0, own);
   for (const [make, open] of TONGUES) { const found = make.exec(said); if (found) return making(found.groups.topic, found.groups.count, own); if (open.test(said)) return { action: "open" }; }
   return null;
@@ -71,14 +75,32 @@ export function parseFlashRequest(content, own = "en") {
 // ── Her model ─────────────────────────────────────────────────
 const quote = words => `"${squeeze(words).replace(/"/g, "'").slice(0, 160)}"`;
 const WORDS = /\b(?:verbs?|nouns?|adjectives?|vocabulary|vocab|words|phrases|idioms|vokabeln|verben|wörter|verbos|palabras|vocabulario|verbes|mots|vocabulaire|verbi|parole|vocaboli|palavras)\b/i;
-/** @param source {name, text} to make them from; `have` the fronts there already. The example is of the kind that is wanted: the 4B copies its shape. */
+/** Words to learn are not in an encyclopedia's article. */
+export const wantsFacts = topic => !WORDS.test(topic);
+/** @param source {name, text} to make them from, with `about` what they asked for; `have` the fronts there already. The example is of the kind that is wanted: the 4B copies its shape. */
 export function cardsPrompt({ topic = "", count = USUAL, source = null, have = [] }) {
   const words = !source && WORDS.test(topic), kind = words ? "the word, then \" | \", then what it means" : "a short question that ends with a question mark, then \" | \", then its short answer";
-  return `Write ${count} flash cards ${source ? "about the material below" : `for someone who wants to learn this: ${quote(topic)}`}.
+  return `Write ${count} flash cards ${source ? `about the material below${source.about ? `, for someone who wants to learn this: ${quote(source.about)}` : ""}` : `for someone who wants to learn this: ${quote(topic)}`}.
 Each card is one line: ${kind}. For example:
-${words ? "der Hund | the dog\ndie Katze | the cat" : "Who painted the Mona Lisa? | Leonardo da Vinci\nHow many legs does a spider have? | Eight"}
-One fact on each card. The answer has at most eight words${words ? "" : " and does not stand in the question"}. ${source ? "Use only what the material says." : "Use only facts you are sure of."} Write ${words ? "the meaning" : "questions and answers"} in the language of ${source ? "the material" : "the request"}. Write only the ${count} lines, without numbers or a heading.${have.length ? `\nThese cards are there already, so write different ones:\n${have.slice(-40).map(front => front.split("\n")[0]).join("\n")}` : ""}${source ? `\n\nMaterial:\n${source.text}` : ""}`;
+${words ? "der Hund | the dog\ndie Katze | the cat" : `Who painted the Mona Lisa? | Leonardo da Vinci\n${source ? "When did the Titanic sink? | In 1912\nWhy is the sky blue? | Air scatters blue light the most" : "How many legs does a spider have? | Eight"}`}
+${source ? "Take one sentence of the material for each card, and ask for the most important thing in it. A question with Who gets a person or a group, When gets a date, Where gets a place. Copy names, dates and numbers exactly. " : ""}One fact on each card. The answer has at most eight words${words ? "" : " and does not stand in the question"}. ${source ? "Use only what the material says." : "Use only facts you are sure of."} Write ${words ? "the meaning" : "questions and answers"} in the language of ${source ? "the material" : "the request"}. Write only the ${count} lines, without numbers or a heading.${have.length ? `\nThese cards are there already, so write different ones:\n${have.slice(-40).map(front => front.split("\n")[0]).join("\n")}` : ""}${source ? `\n\nMaterial:\n${source.text}` : ""}`;
 }
+
+/**
+ * Does the material bear this card out? With World War II in front of her she
+ * wrote "Hiroshima and Nagasaki in 1944": a figure has to stand in the material,
+ * and close to something else the card is about.
+ */
+export function bornOut({ front, back }, text) {
+  const numbers = back.match(/\d[\d,.]*\d|\d/g) ?? []; if (!numbers.length) return true;
+  const plain = words => words.toLowerCase().replace(/(\d),(?=\d{3})/g, "$1"), parts = plain(text).split(/(?<=[.!?])\s+|\n+/), want = numbers.map(plain), about = plain(`${front} ${back}`).match(/\p{L}{4,}/gu)?.filter(word => !/^(?:what|when|where|which|who|whom|whose|many|much|long|does|were|that|this|with|from|about|year|date|have|into|around|approximately|between|than|more|million|billion|thousand)$/.test(word)).map(word => word.slice(0, 5)) ?? [];
+  const holds = (part, number) => new RegExp(`(?<![\\d.])${number.replace(/[.]/g, "\\.")}(?![\\d]|[.]\\d)`).test(part);
+  return want.every(number => parts.some((part, at) => holds(part, number) && (!about.length || about.some(word => `${parts[at - 1] ?? ""} ${part}`.includes(word))))) && (numbers.length > 1 || about.length < 2 || parts.some((part, at) => holds(part, want[0]) && about.filter(word => `${parts[at - 1] ?? ""} ${part} ${parts[at + 1] ?? ""}`.includes(word)).length * 2 >= about.length));
+}
+
+const TIMES = /\d|\b(?:centur\w+|years?|months?|days?|weeks?|ago|era|age|period|epoch|dynasty|war|spring|summer|autumn|fall|winter|night|morning|noon|dawn|before|after|during|when|until|while|never|always|(?:jan|febr)uary|march|april|may|june|july|august|(?:sept|nov|dec)ember|october|easter|christmas)\b|\w(?:ean|ozoic|assic|ocene)\b/i, ONLY_DATE = /^(?:(?:in|on|by) )?(?:\d{1,2} )?(?:(?:jan|febr)uary|march|april|may|june|july|august|(?:sept|nov|dec)ember|october)?(?: \d{1,2},?)? ?\d{4}$/i;
+/** "Where did the war end? On 2 September 1945", "When did the Soviet Union invade the Soviet Union": an answer that does not fit its question, or a question that says nothing. */
+export const makesSense = ({ front, back }) => !(/^when (?!you\b|a\b)/i.test(front) && !TIMES.test(back)) && !(/^(?:where|who)\b/i.test(front) && ONLY_DATE.test(back)) && !/\b(\p{Lu}\p{L}+ \p{Lu}\p{L}+)\b.*\b\1\b/u.test(front);
 
 // ── Reading cards ─────────────────────────────────────────────
 const bare = side => side.replace(/<br\s*\/?>/gi, " ").replace(/<\/?[a-z][^>]{0,200}>/gi, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();

@@ -91,3 +91,7 @@ Windows PC or phone.
 ## When this device is full (NO-ROOM-1)
 
 What Athena keeps lies in the window's storage, which holds about 10 MB. When something does not fit any more, her answer says that it is gone when Athena closes, and does not promise to remember it. On a page a line says the same. `deviceStorage()` tells of every save (`onSaving`), and `ui/no-room.mjs` has the words. Nothing is deleted to make room: old chats and drawings are the owner's to delete.
+
+## Reading before she writes cards (READ-FIRST-1)
+
+Flash cards about a subject are written from its Wikipedia article. When Wikipedia is not on this device and Web access is set to allow, the topic you typed is sent to en.wikipedia.org, and the list of what left the device shows it. A topic about you ("my", "our", a mail address, a long number) is never sent.

@@ -35,6 +35,12 @@ const NOUNS = [
   ["sheet", "(?:excel )?(?:spreadsheet|worksheet|workbook)|excel (?:file|sheet|table)|budget (?:sheet|table)|budget"],
   ["document", "(?:word )?document|word (?:file|doc)|report|essay|article|(?:business |project |grant )?proposal|(?:user |study |how-?to |travel )?guide|handbook|white ?paper|one-?pager|(?:business|lesson|marketing|study) plan|flyer|leaflet|brochure|newsletter|invitation(?! e-?mail)|fact ?sheet"],
 ].map(([kind, words]) => [kind, new RegExp(`^(?:${words})(?![\\w-])`, "i")]);
+/** "A packing list spreadsheet", "a volcano powerpoint", "a meal plan in Excel": what it is about stands first, in a few words and none of them small. */
+const TOPIC = "(?!help\\b)(?:(?!(?:of|to|for|from|about|with|on|in|as|at|and|the|my|our|your|this|that|it|a|an|formulas?|macros?|functions?|jokes?|poems?|e-?mails?|letters?|notes?|reminders?|speech|script|better|shorter|longer|pivot|graph|changes?|copy|backup)\\b)[\\p{L}\\d][\\p{L}\\d'-]* ){1,4}";
+const AFTER = [
+  ["slides", new RegExp(`^${TOPIC}(?:power ?point(?: presentation)?|slide ?show|slide deck|presentation)(?![\\w-])`, "iu")],
+  ["sheet", new RegExp(`^(?!charts? )${TOPIC}(?:(?:in |as |on )(?:an? )?)?(?:excel(?: (?:file|sheet|spreadsheet|table))?|spread ?sheet|google sheets?)(?![\\w-])`, "iu")],
+];
 const LEAD = /^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) you (?:please )?|please |i (?:want|need) you to |i(?:'d| would) like you to |let's |help me )?(?:make|create|build|write|draft|prepare|generate|produce|put together|design|turn (?:this|that|it|my (?:notes|document|file|report)) into|i (?:need|want|would like)|i'd like|give me|\/studio)(?: me| us| up)? /i;
 const COUNT = /^(?:(?:a|an|the|some|my|our)\b ?)?(?:(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)[- ]?(?:slides?|pages?|sections?)?[- ]?)?(?:(?:short|quick|simple|brief|detailed|long|full|nice|good|great|beautiful|professional|new|clean|fun|basic|monthly|weekly|yearly|household|family|personal|persuasive|formal|friendly|small|one-page|school) )*/i;
 const NUMBERS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
@@ -50,11 +56,13 @@ export function parseStudioRequest(content) {
   if (video) return Object.freeze({ kind: "video", count: 0, ...video });
   const picture = parsePictureRequest(raw);
   if (picture) return Object.freeze({ kind: "picture", count: 0, ...picture });
+  // "I make 4000 a month, make me a budget", "help me budget 4800 a month": the figures are enough.
+  if (/^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could) you )?(?:please )?(?:(?:i|we) (?:make|earn|get|have|bring home|take home) .+\b(?:make|build|write|create|give|need|want|help)\b.+\bbudget\b|help (?:me|us) (?:to )?(?:budget|plan) .+|(?:make|build|create|give) (?:me|us) a budget .+|how should (?:i|we) budget .+)$/i.test(raw) && usualBudget(raw.replace(/\?$/, ""))) return Object.freeze({ kind: "sheet", brief: raw, count: 0 });
   const lead = LEAD.exec(raw);
   if (!lead) return null;
   const rest = raw.slice(lead[0].length), counted = COUNT.exec(rest), thing = rest.slice(counted[0].length);
   // "slides" straight after a number was eaten with it: "make 8 slides about".
-  const named = /\bslides?[- ]?$/i.test(counted[0]) ? ["slides"] : NOUNS.find(([, words]) => words.test(thing));
+  const named = /\bslides?[- ]?$/i.test(counted[0]) ? ["slides"] : NOUNS.find(([, words]) => words.test(thing)) ?? AFTER.find(([, words]) => words.test(thing));
   if (!named) return null;
   const tail = named.length === 1 ? thing : thing.replace(named[1], "");
   // A named file or folder is the file tool's job, and code is not an essay.
@@ -246,6 +254,37 @@ const GIVEN = /^(?:(?:my|our|the|and|plus) )*([\p{L}][\p{L}' &/-]{1,40}?)(?: is|
 const GIVEN_FIRST = /^(?:(?:and|plus) )*[$€£]? *(\d[\d,]*(?:\.\d+)?) *[$€£]?(?: *(?:dollars?|bucks|euros?|pounds?))?(?: *(?:a|per) *month)? (?:for|on|goes to|to) (?:my |our |the )?([\p{L}][\p{L}' &/-]{1,40})$/iu;
 const EARNS = /^(?:i|we) (?:make|earn|get|bring (?:home|in)|have|take home) *[$€£]? *(\d[\d,]*(?:\.\d+)?)(?: *(?:dollars?|bucks|euros?|pounds?))?(?: *(?:a|per|each|every) *month)?$/i;
 /**
+ * USUAL-SHARES-1: what US households spent in 2025, in hundredths of the whole
+ * (Bureau of Labor Statistics, Consumer Expenditure Survey, released 29 October
+ * 2026: $81,905 a year). Her model left a budget "with 4800 a month" empty.
+ * Utilities and phones are one figure there, parted here. Look again once a year.
+ */
+const USUAL = [["Rent or mortgage", 27.9, "rent|mortgage|housing|house payment"], ["Electricity, water and gas", 4.3, "electric(?:ity)?|utilities|water|gas bill|power"], ["Phone and internet", 1.7, "phones?|internet|cell"], ["Groceries", 7.9, "grocer(?:y|ies)|food"], ["Eating out", 5.1, "eating out|restaurants?|dining(?: out)?"], ["Car and transport", 16.5, "cars?|car payment|transport(?:ation)?|bus|gas"], ["Health and insurance", 7.9, "health(?:care)?|insurance|medical"], ["Clothes", 2.5, "cloth(?:es|ing)"], ["Fun", 5, "fun|entertainment|going out"], ["School and learning", 1.9, "school|tuition|education"], ["Gifts and giving", 2.7, "gifts?|giving|church|charity|donations?"], ["Other", 4.2, "other|misc(?:ellaneous)?"], ["Savings and retirement", 12.4, "savings?|retirement"]];
+const SUM = "([$€£]?) ?(\\d[\\d,]*(?:\\.\\d+)?) ?(k)?(?: ?(?:dollars?|bucks|euros?|pounds?))?", PER = "(?: ?(?:a|an|per|each|every|\\/) ?(month|mo|week|year)| (monthly|weekly|yearly|annually))";
+const COMING = [new RegExp(`\\b(?:income|salary|pay|wages?|make|earn|bring(?:ing)? (?:home|in)|take ?-?home|live on|living on)(?: (?:is|of|about|around|pay|a month|per month|monthly))* ?:? ?${SUM}(?:${PER})?`, "i"), new RegExp(`${SUM}${PER}(?: (?:income|salary|pay|take ?-?home))?`, "i"), new RegExp(`${SUM}(?: (?:income|salary|take ?-?home))`, "i"), new RegExp(`\\b(?:with|on|of|from|using) ${SUM}`, "i")];
+const AT_HOME = /\b(?:trip|travel\w*|vacation|holidays?|honeymoon|wedding|party|birthday|christmas|event|project|business|company|startup|marketing|advertising|campaign|renovat\w*|remodel\w*|kitchen|bathroom|construction|film|movie|club|team|church budget|department|conference|baby shower|grocery budget|food budget|clothing budget|gift budget|years?\b(?! ?(?:income|salary))\d)\b/i;
+/** A month of a home with the usual shares, when only what comes in was told, and perhaps a few bills. Null when a figure is left that it can not place. */
+function usualBudget(said) {
+  if (AT_HOME.test(said)) return null;
+  let left = said.replace(/\b(?:family|household|group|home|house) of (?:\d+|\w+)\b|\b(?:\d+|one|two|three|four|five|six) (?:people|persons|adults|kids|children|of us)\b/gi, " "), sign = "";
+  const fixed = new Map();
+  for (const [name, , words] of USUAL) {
+    const got = new RegExp(`\\b(?:${words})\\b(?: (?:is|are|costs?|bills?|payment|comes to|of|at))* ?:? ?[$€£]?(\\d[\\d,]*(?:\\.\\d+)?)|[$€£]?(\\d[\\d,]*(?:\\.\\d+)?) (?:goes to|for|on|in|of) (?:my |our |the )?(?:${words})\\b`, "i").exec(left);
+    if (got) { fixed.set(name, Number((got[1] ?? got[2]).replace(/,/g, ""))); left = left.replace(got[0], " "); }
+  }
+  for (const form of COMING) {
+    const got = form.exec(left); if (!got) continue;
+    const often = (got[4] ?? got[5] ?? "month").toLowerCase(), plenty = Number(got[2].replace(/,/g, "")) * (got[3] ? 1000 : 1), income = Math.round(plenty * (/^year|^annual/.test(often) ? 1 / 12 : /^week/.test(often) ? 52 / 12 : 1));
+    if (/\d/.test(left.replace(got[0], " ")) || income < 300 || income > 200000) return null;
+    sign = got[1]; const spent = [...fixed.values()].reduce((a, b) => a + b, 0), open = USUAL.filter(([name]) => !fixed.has(name)), whole = open.reduce((sum, [, share]) => sum + share, 0), rest = income - spent, step = income < 3000 ? 5 : 10;
+    if (rest < 0 || !open.length) return null;
+    const planned = new Map([...fixed, ...open.map(([name, share]) => [name, Math.round(rest * share / whole / step) * step])]), last = open.at(-1)[0]; planned.set(last, planned.get(last) + income - [...planned.values()].reduce((a, b) => a + b, 0));
+    if (planned.get(last) < 0) return null;
+    return { title: "Monthly budget", usual: true, rows: [["Category", "Planned", "Actual"], ["Income", `${sign}${income}`, ""], ...USUAL.map(([name]) => [name, `${sign}${planned.get(name)}`, ""])], formulas: [] };
+  }
+  return null;
+}
+/**
  * A sheet whose figures the owner gave in one breath, "income 4200, rent
  * 1500, food 600", or a home budget with nothing given. The small model put
  * such figures in the wrong cells and made up the ones it was not told.
@@ -256,14 +295,14 @@ export function givenSheet(brief) {
   const title = /\bmonthly\b/i.test(said) ? "Monthly budget" : /\bfamily\b/i.test(said) ? "Family budget" : "Budget";
   if (budget && !/\d/.test(said) && BARE_BUDGET.test(said)) return { title, rows: [["Category", "Planned", "Actual"], ...HOME_BUDGET.map(name => [name, "", ""])], formulas: [] };
   const list = /^[^:\d]{0,120}: *(.+)$/.exec(said)?.[1] ?? /^[^\d]{0,120}?\b(?:with|from|of|using|budget|sheet|spreadsheet)\b,? (?=(?:(?:my|our|the) )?[\p{L}' ]{2,30} [$€£]?\d)(.+)$/iu.exec(said)?.[1] ?? "";
-  const rows = [];
+  const shared = () => budget ? usualBudget(said) : null, rows = [];
   for (const part of list.replace(/^(?:with|from|of|using|for) /i, "").replace(/[.!]+$/, "").split(/\s*(?:;|,(?!\d{3}\b)|\band\b(?= [^,;]*\d))\s*/i).filter(Boolean)) {
     const earns = EARNS.exec(part), named = !earns && GIVEN.exec(part), first = !earns && !named && GIVEN_FIRST.exec(part);
-    if (!earns && !named && !first) return null;
+    if (!earns && !named && !first) return shared();
     const name = earns ? "Income" : (named ? named[1] : first[2]).trim(), amount = (earns ? earns[1] : named ? named[2] : first[1]).replace(/,/g, "");
     rows.push([name.charAt(0).toUpperCase() + name.slice(1), amount]);
   }
-  if (rows.length < 3 || rows.length > LIMITS.rows) return null;
+  if (rows.length < 3 || rows.length > LIMITS.rows) return shared();
   if (budget) return { title, rows: [["Category", "Planned", "Actual"], ...rows.map(row => [...row, ""])], formulas: [] };
   const topic = /\b(?:of|for|with) (?:my |our |the )?([\p{L} ]{3,40})[:,]/iu.exec(said)?.[1] ?? "";
   return { title: topic ? topic.charAt(0).toUpperCase() + topic.slice(1) : "List", rows: [["Item", "Amount"], ...rows], formulas: [] };
@@ -282,7 +321,7 @@ export function moneySigns({ rows, formulas = [] }) {
   return signs;
 }
 // What comes in is not added to what goes out.
-const COMES_IN = /^(?:(?:my|our|your|total|gross|net|take-?home|monthly|annual|yearly|household|other|extra|side) )*(?:income|salary|salaries|wages?|pay(?:check|cheque)?|earnings|revenue)\b(?!\s+tax)/i;
+export const COMES_IN = /^(?:(?:my|our|your|total|gross|net|take-?home|monthly|annual|yearly|household|other|extra|side) )*(?:income|salary|salaries|wages?|pay(?:check|cheque)?|earnings|revenue)\b(?!\s+tax)/i;
 /** Rows 2 and on as few ranges as they fit in: B2:B4,B7. */
 function ranges(column, rows) {
   const runs = [];

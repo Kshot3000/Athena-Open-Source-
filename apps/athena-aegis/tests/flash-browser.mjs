@@ -26,7 +26,7 @@ async function proof([size, options]) {
   }
 
   // Asked for in the chat: her model writes, and the cards are read first.
-  await say("make flash cards about the planets"); await page.waitForSelector("#flash[open]"); assert.match(await lastReply(), /I can be wrong\./); await on("edit"); assert.match(asked.at(-1), /Write 12 flash cards for someone who wants to learn this: "the planets"/); assert.equal(await page.inputValue("#flash [data-fl=name]"), "The planets"); assert.equal(await page.isVisible("#flash [data-fl=check]"), true); assert.equal(await page.locator("#flash .fl-row").count(), 4); await inside("written"); await shot(`${size}-edit`);
+  await say("make flash cards about the giant planets"); await page.waitForSelector("#flash[open]"); assert.match(await lastReply(), /I can be wrong\./); await on("edit"); assert.match(asked.at(-1), /Write 12 flash cards for someone who wants to learn this: "the giant planets"/); assert.equal(await page.inputValue("#flash [data-fl=name]"), "The giant planets"); assert.equal(await page.isVisible("#flash [data-fl=check]"), true); assert.equal(await page.locator("#flash .fl-row").count(), 4); await inside("written"); await shot(`${size}-edit`);
   await press("further10"); await page.waitForFunction(() => document.querySelectorAll("#flash .fl-row").length === 5); assert.match(asked.at(-1), /already[\s\S]*Which planet spins on its side\?/);
   await page.fill("#flash .fl-row:nth-child(1) textarea:nth-of-type(2)", "Jupiter\nmore than twice all the others"); await tap("#flash .fl-row:nth-child(2) .fl-out"); assert.equal(await page.locator("#flash .fl-row").count(), 4); await press("back"); assert.equal(await page.locator("#flash .fl-row").count(), 5); await tap("#flash .fl-row:nth-child(5) .fl-out"); await inside("changed");
 
@@ -36,7 +36,7 @@ async function proof([size, options]) {
   const seen = [await text("front")]; if (touch) await press("again"); else await page.keyboard.press("1");
   for (let at = 0; await page.evaluate(() => document.querySelector("#flash").dataset.page === "learn"); at++) { assert.ok(at < 12); seen.push(await text("front")); await press("turn"); await press("knew"); }
   assert.equal(seen.indexOf(seen[0], 1), 4, "it came back after three others"); assert.equal(await text("result"), "You went over 4 cards."); assert.equal(await text("next"), "The next ones come back tomorrow."); await inside("end"); await shot(`${size}-end`);
-  await press("leave"); await on("home"); assert.match(await page.textContent("#flash .fl-set"), /The planets.*4 cards.*Done for today/); assert.ok((await kept()).sets[0].cards.every(card => card.plan.length === 11));
+  await press("leave"); await on("home"); assert.match(await page.textContent("#flash .fl-set"), /The giant planets.*4 cards.*Done for today/); assert.ok((await kept()).sets[0].cards.every(card => card.plan.length === 11));
 
   // A pasted list, and a set that is ready.
   await press("toPaste"); await on("paste"); await page.fill("#flash [data-fl=list]", "der Hund, the dog\ndie Katze, the cat\nnichts"); assert.equal(await text("found"), "2 cards found"); await inside("paste"); await shot(`${size}-paste`); await press("take"); await on("edit"); await page.fill("#flash [data-fl=name]", "German animals"); await press("all"); await on("home"); assert.match(await page.textContent("#flash .fl-set"), /German animals.*2 cardsTo learn today: 2/);
