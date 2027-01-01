@@ -6977,7 +6977,7 @@ async function sendMessage(options={}){
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // WRITE-ABOUT-1: "write a text to my landlord" says nothing yet about what is in it.
-  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current()).length>0):"";
+  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current())):"";
   if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}

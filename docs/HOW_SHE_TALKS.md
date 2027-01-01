@@ -527,3 +527,22 @@ should I do". Sources stand at the top of the file.
 
 FINDING: one general hint ("first the danger, then the steps, then what it depends on") beside every wish for advice was
 tried on the 4B with five talks. The answers got longer and not better, in one talk worse. It is not in the app.
+
+BAD-DAY-1 (`ui/bad-day.mjs`) and SMALL-MATTERS-1 (`ui/small-matters.mjs`): twenty-five more talks that people really
+have, each with its sources at the top of the file: a neighbor's tree on the fence, a driving test failed three times and
+parallel parking, a water bill that doubled and the flapper, a laptop taken from the car, a teenager who wants to drive, a
+partner who doesn't text back, a used car that breaks on the first day (her model promised a "cooling-off period", and
+there is none for cars), hit by somebody without insurance, a knee on the stairs, Instagram at thirteen, retirement begun
+at 45, a neighbor who is still loud, a dog that panics alone, a sleepover, a drowned plant, two bedrooms; four new tires
+("ninety hundred dollars is a fair price"), a toilet that still runs, a toast for a sister, a coworker who takes money, a
+mother who stays two weeks, a bloated belly, a first tattoo, a child who reads badly with the letter to the principal, a
+parking sign behind a tree. What is said one or two lines later has its own answers too. A loan where "he keeps making
+excuses" gets a firm sentence and a monthly sum instead of the light one (`ui/good-advice.mjs`).
+
+"Write a text to my landlord" is not asked back about when the landlord, or what the letter is for, was just told
+(`askWhatAbout` in `ui/write-about.mjs` gets the lines themselves now).
+
+FINDING: the bench without thinking makes her look worse than she is. The real app gives every message that isn't plain
+small talk up to 128 tokens of thinking; with it her replies to something that is only told are short and mostly fine, and
+a line beside them ("answer with a reaction and a question") changed nothing. What stays weak are the questions: "should I
+let him" got "it depends on how much he knows about safety". There a fixed answer helps, and nothing else tried so far.
