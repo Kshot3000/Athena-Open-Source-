@@ -44,6 +44,8 @@ const REST = [
 /** "Because she got a new job": the news says which card it is. */
 const NEWS = [["sympathy", /\b(?:died|passed away|lost (?:his|her|their))\b/i], ["getwell", /\b(?:sick|ill|hospital|surgery|operation|broke|hurt|accident)\b/i], ["retirement", /\bretir/i], ["graduation", /\bgraduat/i], ["wedding", /\b(?:married|marrying|wedding)\b/i], ["baby", /\b(?:had (?:a|her|their) baby|gave birth|new baby)\b/i], ["goodbye", /\b(?:moving away|(?:is|'s|are|'re) (?:leaving|moving)|last day)\b/i], ["luck", /\b(?:(?:has|have|having|got|taking|takes?) (?:a |an |her |his |their |the )?(?:big |driving |job |final |important )*(?:test|exam|interview|finals|audition|race)|starts? (?:a |her |his )?new (?:job|school))\b/i], ["congrats", /\b(?:new job|promoted|promotion|passed|won|got into|got accepted|new (?:house|home)|engaged|made the team)\b/i]];
 const OPEN = /^(?:open|show(?: me)?|start|go to|pull up) (?:the |your |my )?(?:greeting cards?|card maker|cards(?: page| tool)?)$/i;
+/** What a text for a card is about, by the words in it. */
+export const occasionIn = text => OCCASIONS.find(([, words]) => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "iu").test(String(text)))?.[0] ?? "thinking";
 const kindOf = text => OCCASIONS.find(([, words]) => new RegExp(`^(?:${words})$`, "i").test(text))?.[0] ?? "";
 const upper = text => text.replace(/^\p{Ll}/u, letter => letter.toUpperCase());
 const capital = text => text.replace(/(^|[ -])(?!and )\p{L}/gu, letter => letter.toUpperCase());
