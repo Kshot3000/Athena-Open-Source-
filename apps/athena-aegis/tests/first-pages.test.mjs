@@ -49,7 +49,7 @@ test("a new list offers what many people need, and shows where its stars will be
 });
 
 test("Maps: the download is the gold button, and on a phone the way back stands first", () => {
-  assert.match(read("view-frame.css"), /dialog\.pulse button:is\([^)]*\.streets-gold[^)]*\)[^{]*\{[^}]*background:var\(--a-gold\)/);
+  assert.match(read("view-frame.css"), /dialog\.pulse button:is\([^)]*\.streets-gold[^)]*\)[^{]*\{[^}]*background:var\(--a-gilt\)/);
   // A rule from before the common frame sent the way back to the fourth column, far right, and the title a row down.
   const css = read("map.css"); assert.doesNotMatch(css, /pulse-close \{grid-column:4\}/); assert.match(css, /\.streets \.pulse-bar \{display:grid;grid-template-columns:auto 1fr auto auto/);
   // The line she speaks in stands over the page, so the page begins under it, and it never lies on a button.
