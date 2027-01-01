@@ -86,7 +86,7 @@
 :root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
 :root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]) {background:#ffe08a!important;color:#000!important}
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *) :is(span,small,strong,b) {color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *) :is(span,small,strong,b,time) {color:#000!important}
 :root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}
 :root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
 :root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}

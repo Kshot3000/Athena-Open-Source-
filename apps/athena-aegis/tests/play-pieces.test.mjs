@@ -8,7 +8,7 @@ import { LETTERS } from "../ui/law-papers.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/practice.css", "ui/recorder.css", "ui/workshop.css", "ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
+const used = ["ui/mail.css", "ui/practice.css", "ui/recorder.css", "ui/workshop.css", "ui/wiki.css", "ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/invoice.css", "ui/resume.css", "ui/meeting.css", "ui/wallcal.css", "ui/poster.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
 
 test("each helper on a long job has a medal of her own, and so has the one who checks (MUSES-3D-1)", () => {
   const names = [...HELPERS, CHECKER].map(name => name.toLowerCase()), scenes = read("release/abilities/pieces.py"); assert.deepEqual(readdirSync(at("ui/assets/muses")).sort(), names.map(name => `${name}.webp`).sort());
@@ -114,4 +114,11 @@ test("PARCEL-3D-1: Send files shows each device, each kind of file and the parce
   assert.deepEqual([...new Set([...kinds, "phone", "pc", "tablet", "good", "none", "drop"])].sort(), there.sort());
   for (const name of there) { assert.match(pieces, new RegExp(`\\ndef near_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/near/${name}.webp`)).size < 14_000, name); }
   for (const name of ["drop", "box"]) assert.ok(page.includes(`./assets/near/${name}.webp`), name);
+});
+test("MAIL-3D-1: every color of a sender has its seal, every mail service its envelope, and a letter its stamp", async () => {
+  const css = read("ui/mail.css"), view = read("ui/mail-view.mjs"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/mail")).map(file => file.replace(".webp", ""));
+  const { signOf } = await import("../ui/mail-source.mjs"), colors = new Set(Array.from({ length: 300 }, (_, k) => signOf({ name: "", address: `a${k}@example.org` }).color)), services = [...view.match(/const SERVICES = [\s\S]+?\]\);/)[0].matchAll(/\{ id: "([a-z]+)"/g)].map(([, id]) => id);
+  assert.equal(services.length, 5); assert.deepEqual([...services, ...[...colors].map(color => `seal${color}`), "stamp"].sort(), there.sort());
+  for (const name of there) { assert.match(pieces, new RegExp(`\\ndef mail_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/mail/${name}.webp`)).size < 9_000, name); if (!services.includes(name)) assert.ok(css.includes(`./assets/mail/${name}.webp`), name); }
+  for (const paper of [".mail-page", ".mail-paper"]) assert.match(css, new RegExp(`data-contrast=more\\] \\.mail :is\\([^)]*\\${paper}`), `${paper} in high contrast`);
 });

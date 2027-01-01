@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -774,6 +774,78 @@ def spark():
     p = [((.36 if k % 2 == 0 else .175) * math.sin(math.radians(k * 36)), (.36 if k % 2 == 0 else .175) * math.cos(math.radians(k * 36))) for k in range(10)]; group([shape(p, .10, paint("#ffb02e", .38, .5, .12, .55), bevel=.045)], (0, 0, 0), (-38, 0, 12))
 
 
+# ---- MAIL-3D-1: a letter is a letter: a wax seal for who wrote it (the page sets the first letter in its middle), a stamp, and an envelope for each mail service. ----
+def _wax(color, size=1.0, at=(0, 0, 0)):
+    """Poured and pressed: a rim that ran out unevenly, and a flat round middle."""
+    n, rows = 144, [(0, .10), (.50, .10), (.585, .105), (.615, .14), (.64, .215), (.68, .255), (.75, .27), (.84, .235), (.92, .15), (.975, .06), (1, 0)]; v, f = [], []
+    for t, h in rows:
+        for k in range(n): a = k * 2 * math.pi / n; out = .895 + .045 * math.sin(3 * a + .7) + .032 * math.sin(5 * a + 2.1) + .018 * math.sin(9 * a); u = t * (1 + (out - 1) * max(0, (t - .62) / .38)) ; v.append((u * math.cos(a) * size, -h * size, u * math.sin(a) * size))
+    for j in range(len(rows) - 1): f += [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for k in range(n)]
+    me = bpy.data.meshes.new("wax"); me.from_pydata(v, [], f); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); return kit._put(bpy.data.objects.new("wax", me), paint(color, .30, .55, .10), at)
+
+
+def _seals(color): _wax(color); ring(.545, .012, paint(color, .3, .5, .22), (0, -.115, 0))
+
+@piece(2.0, 132)
+def mail_seal0(): _seals("#1f63d8")
+
+@piece(2.0, 132)
+def mail_seal1(): _seals("#0f7f92")
+
+@piece(2.0, 132)
+def mail_seal2(): _seals("#6a4fd6")
+
+@piece(2.0, 132)
+def mail_seal3(): _seals("#b9781a")
+
+@piece(2.0, 132)
+def mail_seal4(): _seals("#2b3fae")
+
+@piece(2.0, 132)
+def mail_seal5(): _seals("#b32a52")
+
+@piece(2.0, 190)
+def mail_stamp():
+    """Her temple over the clouds, with a torn edge. 1.2 times as high as wide."""
+    w, h, r = .92, 1.12, .055; edge = []
+    def side(x0, z0, x1, z1, n):
+        for k in range(n):
+            mx, mz = x0 + (x1 - x0) * (k + .5) / n, z0 + (z1 - z0) * (k + .5) / n; d = math.atan2(z1 - z0, x1 - x0)
+            edge.append((x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n))
+            for a in range(0, 181, 30): b = d + math.pi - math.radians(a); edge.append((mx + r * math.cos(b), mz + r * math.sin(b)))
+    side(-w, -h, w, -h, 11); side(w, -h, w, h, 13); side(w, h, -w, h, 11); side(-w, h, -w, -h, 13)
+    shape(edge, .05, paint("#f6ecd6", .6, .1, .12), bevel=.008)
+    sky = paint("#1b57d6", .3, .6, .3); white = paint("#eef4ff", .4, .5, .25)
+    plate(1.50, 1.90, sky, (0, -.035, 0), deep=.02, round_=.03, edge=.004); disc(.34, .03, paint("#ffc04d", .3, .6, .5), (.30, -.05, .44), bevel=.006)
+    shape([(-.56, .14), (.56, .14), (0, .50)], .06, white, (0, -.08, 0), bevel=.012); plate(1.10, .07, white, (0, -.08, .09), deep=.07, round_=.01)
+    for x in (-.44, -.15, .15, .44): plate(.13, .52, white, (x, -.08, -.20), deep=.08, round_=.03, edge=.02)
+    for k, z in enumerate((-.50, -.58)): plate(1.14 + .14 * k, .07, white, (0, -.08 - .01 * k, z), deep=.07, round_=.01)
+    for z, lift, tone in ((-.64, 0, "#a9c6ff"), (-.76, .5, "#dfeaff")):
+        hill = [(-.745, -.945)]
+        for k in range(6): hill += [(-.745 + 1.49 * (k + .5 - .5 * math.cos(math.radians(a))) / 6, z + (.115 if (k + lift * 2) % 2 == 0 else .07) * math.sin(math.radians(a))) for a in range(0, 181, 20)]
+        shape(hill + [(.745, -.945)], .03, paint(tone, .5, .3, .2), (0, -.10 - .05 * lift, 0), bevel=.008)
+
+
+def _envelope(back, flap, wax):
+    b, l = paint(back, .28, .8, .2), paint(flap, .26, .9, .22); w, h = .90, .60
+    _turned([plate(2 * w, 2 * h, b, deep=.12, round_=.07, edge=.03), shape([(-w + .03, -h + .03), (w - .03, -h + .03), (0, .12)], .03, b, (0, -.08, 0), bevel=.014), shape([(-w + .02, h - .01), (0, -.14), (w - .02, h - .01)], .04, l, (0, -.13, 0), bevel=.022), line([(-w + .04, -.165, h - .03), (0, -.175, -.12), (w - .04, -.165, h - .03)], .016, _g(), smooth=False), _wax(wax, .27, (0, -.20, -.10))])
+
+@piece(2.0, 120)
+def mail_gmail(): _envelope("#f3f6ff", "#d9382c", "#d9382c")
+
+@piece(2.0, 120)
+def mail_icloud(): _envelope("#dcecff", "#3f9cf2", "#1f6ee0")
+
+@piece(2.0, 120)
+def mail_yahoo(): _envelope("#7a3fe0", "#5a20c4", "#ffc04d")
+
+@piece(2.0, 120)
+def mail_fastmail(): _envelope("#2459c8", "#153a8e", "#39c3e6")
+
+@piece(2.0, 120)
+def mail_other(): _envelope("#f1dfb4", "#d9a441", "#b32a52")
+
+
 def _bind(path):
     """The cloth becomes shade and light without a color; the pages and the gold stay as they are."""
     import numpy as np
@@ -793,4 +865,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
