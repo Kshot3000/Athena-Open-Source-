@@ -40,7 +40,9 @@ The translations were made by an AI. No native speaker has read them yet; correc
 | Spending | "he gastado 45 euros en gasolina", "quanto ho speso questo mese?" |
 | Reminders that repeat | "me lembra toda segunda às 9 de tirar o lixo" |
 | Coin, die, stopwatch, music, news | "pile ou face", "starte die Stoppuhr", "pon música" |
+| Opening a page | "kannst du mir bitte den Kalender zeigen?", "abre la configuración", "je voudrais jouer aux échecs", "vai alle impostazioni" |
 
+- **Opening a page (OPEN-ABROAD-1):** `ui/open-abroad.mjs` reads the ways people ask (an order, a question, a wish, a game, "where are my ..."). A page's name on the screen and the everyday words in `ui/findwords/` are enough, so a new page needs nothing there. Wishes about life ("ich will schlafen", "quiero ver el mundo") open nothing.
 - **The next sentence** goes on with the same tool: "und am Samstag?", "y azúcar", "et 20 % ?", "lieber um 18 Uhr", "annulla".
 - **Her answer** is in the language of the menus, with days, clocks, sums of money, units and the names of countries written the local way. What is on a list, in a note or in the calendar stays as it was written. It is the same on the page, read aloud, copied and saved.
 - **How:** `ui/say-abroad.mjs` turns the ask into the English one the tools read, with the owner's own words kept letter for letter. `ui/answer-abroad.mjs` has a form of each answer in each language (typed gaps: a day, a clock, money, a sky), used before the packs. A new answer needs a line in `RULES` there, or a line in the packs.

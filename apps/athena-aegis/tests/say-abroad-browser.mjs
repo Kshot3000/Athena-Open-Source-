@@ -11,6 +11,8 @@ const TALK = {
   it: [["aggiungi latte e uova alla lista della spesa", /^Ho aggiunto latte e uova alla tua lista della spesa\./], ["e lo zucchero", /^Ho aggiunto zucchero/], ["togli il latte", /^Ho tolto latte dalla/], ["quanto fa il 15 per cento di 80?", /^Il 15% di 80 fa 12\.$/], ["e il 20%?", /fa 16\.$/], ["aggiungi dentista domani alle 10 al calendario", /^È nel tuo calendario: Dentista, domani dalle 10:00 alle 11:00\./], ["annulla", /^Tolto dal tuo calendario: Dentista/]],
   pt: [["adicione leite e ovos à lista de compras", /^Adicionei leite e ovos à sua lista de compras\./], ["e açúcar", /^Adicionei açúcar/], ["tira o leite", /^Tirei leite da sua lista/], ["quanto é 15% de 80?", /^15% de 80 é 12\.$/], ["e 20%?", /é 16\.$/], ["coloca dentista amanhã às 10 no calendário", /^Está no seu calendário: Dentista, amanhã das 10:00 às 11:00\./], ["desfaz", /^Tirado do seu calendário: Dentista/]],
 };
+const OPENS = { es: [["¿Puedes abrir el calendario, por favor?", "calendar"], ["Abre la configuración", "settings"]], fr: [["Je voudrais jouer aux échecs", "chess"], ["Va dans les réglages", "settings"]],
+  de: [["Kannst du mir bitte den Kalender zeigen?", "calendar"], ["Mach mal die Einstellungen auf", "settings"]], it: [["Giochiamo a scacchi", "chess"], ["Vai alle impostazioni", "settings"]], pt: [["Me mostra meu calendário", "calendar"], ["Abra as configurações", "settings"]] };
 for (const [n, [code, talk]] of Object.entries(TALK).entries()) {
   const { page, context, errors } = await app.open({ ...(n % 2 ? PHONE : DESKTOP), reducedMotion: "reduce" }, { storage: { "athena.language.v1": code, "athena.sounds.v1": "off" } }); await page.waitForTimeout(1500);
   for (const [said, reply] of talk) {
@@ -19,9 +21,16 @@ for (const [n, [code, talk]] of Object.entries(TALK).entries()) {
     let got = ""; for (let i = 0; i < 40 && !reply.test(got); i++) { await page.waitForTimeout(100); got = await last(); }
     if (!reply.test(got)) failures.push(`${code}: ${said}\n  → ${got}`);
   }
+  // OPEN-ABROAD-1: a page and Settings, asked for the way people ask.
+  for (const [said, open] of OPENS[code]) {
+    await page.fill("#prompt", said); await page.press("#prompt", "Enter");
+    const there = await page.waitForFunction(open => open === "settings" ? document.querySelector("#olympus").dataset.group === "settings" : document.getElementById(open)?.open, open, { timeout: 5000 }).then(() => true, () => false);
+    if (!there) failures.push(`${code}: ${said} did not open ${open}`);
+    await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+  }
   await page.screenshot({ path: `${folder}/${code}.png` }); if (errors.length) failures.push(...errors); await context.close();
 }
 await app.close();
 if (asked.length) failures.push(`her model was asked ${asked.length} times`);
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
-console.log("five languages, 35 sentences: each done by its tool and answered in that language");
+console.log("five languages, 35 sentences and ten pages: each done by its tool and answered in that language");
