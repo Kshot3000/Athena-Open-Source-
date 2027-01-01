@@ -12,7 +12,7 @@ import { collageNext, pagesIn, pagesNext, photoNext, photoSaid, scanExtra, scanL
 import { pdfFollow } from "../ui/pdf-source.mjs";
 import { sheetTalk } from "../ui/sheet-talk.mjs";
 import { keepsWork, pictureNext } from "../ui/studio-talk.mjs";
-import { writerNext } from "../ui/writer-source.mjs";
+import { writerNext } from "../ui/writer-talk.mjs";
 
 const all = (read, table) => { for (const [words, want] of table) assert.deepEqual(read(words), want, words); };
 const BACKS = ["white", "cream", "blush", "sage", "sky", "night", "black", "soft"];

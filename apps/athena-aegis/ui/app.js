@@ -251,7 +251,7 @@ import { pieceWav } from "./movie-logic.mjs";
 import { nearAnswer, parseNearRequest } from "./near-source.mjs";
 import { parseSheetRequest, sheetAnswer } from "./sheet-source.mjs";
 import { sheetKind } from "./sheet-logic.mjs";
-import { parseWriterRequest, writerAnswer, writerNext } from "./writer-source.mjs";
+import { parseWriterRequest, writerAnswer } from "./writer-source.mjs";
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { parseTextWork } from "./text-work.mjs";
@@ -6793,7 +6793,7 @@ async function viewNext(asked,t,options,draft,meant=asked,back=null){
     const more=count?pdfFollow(order)??(order===content?null:pdfFollow(content)):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures|hide)$/.test(more.task)?pdfPagesIn(order):[],on});return true;
   }
   if(last.source==="scan"){const count=scanView.count,look=scanLook(content),more=scanExtra(content),wish=look?{look}:more?{do:more}:pagesNext(content,{count,at:scanView.at});return !!wish&&tell(scanView.said(wish));}
-  if(last.source==="writer"){const wish=writerNext(content);return !!wish&&tell(await writer.said(wish));}
+  if(last.source==="writer"){const words=await writer.asked(content);return !!words&&tell(words);}
   if(last.source==="movie"&&pictures.offered()){const wish=movieNext(content);return !!wish&&tell(movieView.said(wish),null,"movie",true);}
   if(last.source==="collage"){const wish=collageNext(content,collageView.look);return !!wish&&tell(collageView.said(wish));}
   if(last.source==="metronome"){const was=metronomeView.bpm,now=metronomeView.asked(content);if(!now)return false;tell(now==="stop"?"Stopped.":metronomeAnswer(now),null,"metronome",true);if(now.bpm&&now.bpm!==was)keepStep(t,()=>metronomeAnswer(metronomeView.asked(`${was} bpm`)||{bpm:was}));return true;}

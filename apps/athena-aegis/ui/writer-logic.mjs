@@ -3,7 +3,7 @@
  * takes, how large a page is shown, the ready pages, and what she is asked about
  * chosen words. The engine itself is ui/vendor/docxedit.
  */
-export const MOST_BYTES = 25 * 1024 * 1024, KEEP_BYTES = 400 * 1024, MOST_WORDS = 3000;
+export const MOST_BYTES = 25 * 1024 * 1024, KEEP_BYTES = 400 * 1024, MOST_WORDS = 3000, MOST_SWAPS = 2000;
 export const bareName = name => String(name ?? "").replace(/\.[a-z]{2,5}$/i, "").trim().slice(0, 80);
 /** "word" opens here, "pdf" is made into one first; "old" is a text file of another program, that has to be saved as .docx first. */
 export function writerKind(name) { const end = /\.([a-z]+)$/i.exec(String(name ?? ""))?.[1].toLowerCase(); return end === "docx" ? "word" : end === "pdf" ? "pdf" : ["doc", "docm", "dot", "dotx", "dotm", "odt", "rtf", "pages", "wps"].includes(end) ? "old" : null; }
@@ -45,7 +45,7 @@ export function stylesOf(list) {
 /** The chosen words, or the paragraph the caret is in. Null when they reach over several. */
 export function chosenWords(range, paragraph) {
   if (!range || !paragraph || range.anchor.blockId !== range.head.blockId) return null;
-  const [start, end] = [range.anchor.offset, range.head.offset].sort((a, b) => a - b), whole = start === end, at = place => { const span = paragraph.spans.find(one => place >= one.start && place <= one.start + one.length); return span ? span.acceptedStart + place - span.start : null; };
+  const [start, end] = [range.anchor.offset, range.head.offset].sort((a, b) => a - b), whole = start === end, at = place => { const span = paragraph.acceptedSpans.find(one => place >= one.start && place <= one.start + one.length); return span ? span.acceptedStart + place - span.start : null; };
   let from = whole ? 0 : at(start), to = whole ? paragraph.acceptedText.length : at(end); if (from === null || to === null) return null;
   const text = paragraph.acceptedText; while (from < to && /\s/.test(text[from])) from++; while (to > from && /\s/.test(text[to - 1])) to--;
   return { blockId: paragraph.blockId, start: from, length: to - from, text: text.slice(from, to), whole };
