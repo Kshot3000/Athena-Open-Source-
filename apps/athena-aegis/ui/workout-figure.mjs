@@ -216,3 +216,11 @@ export function drawPodium(c, mid, y, rx, ring = null) {
   for (const [wide, tone, part] of [[.05, "#0b2a66", 1], [.03, ring.tone, ring.part]]) if (part > 0) { c.lineWidth = Math.max(3, rx * wide); c.strokeStyle = tone; c.beginPath(); c.ellipse(mid, y, rx * .91, ry * .9, 0, Math.PI / 2, Math.PI / 2 + round * part); c.stroke(); }
   c.restore();
 }
+
+/** MOVE-3D-1: a move as a small picture for the button that stands for it: the same person, held where the move is easiest to know. */
+export function movePicture(document, move, size = 44) {
+  const canvas = document.createElement("canvas"), sharp = 3, c = canvas.getContext?.("2d"); canvas.className = "move-picture"; canvas.width = canvas.height = size * sharp; canvas.setAttribute("aria-hidden", "true"); if (!c?.setTransform) return canvas;
+  const joints = figureAt(move, move.even ? roundOf(move) * .25 : move.poses[0][1] / 2, { still: !move.even }), spots = spotsOf(joints), xs = spots.map(([x]) => x), high = Math.max(...spots.map(([, y]) => y)) + .16;
+  const left = Math.min(...xs, ...move.chair ? [-.4] : []) - .16, right = Math.max(...xs, ...move.chair ? [.2] : []) + .16, scale = Math.min(size / Math.max(right - left, .6), size / high), view = { width: size, height: size, scale, x: size / 2 - (left + right) / 2 * scale, floor: Math.min(size - 1, size / 2 + high * scale / 2), front: !!move.front };
+  c.setTransform(sharp, 0, 0, sharp, 0, 0); if (move.chair) drawChair(c, view); drawFigure(c, joints, view, { uses: move.uses, kneel: move.kneel }); return canvas;
+}

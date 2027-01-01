@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { drawChair, drawFigure, figureAt, jointsOf, roomOf, roundOf } from "../ui/workout-figure.mjs";
+import { drawChair, drawFigure, figureAt, jointsOf, movePicture, roomOf, roundOf } from "../ui/workout-figure.mjs";
 import { KINDS, MOVES, PARTS, movesFor } from "../ui/workout-moves.mjs";
 import { LONGEST, MINUTES, READY, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "../ui/workout-plan.mjs";
 import { CARE, hearWorkout, parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "../ui/workout-source.mjs";
@@ -105,4 +105,10 @@ test("the body of light: every move is drawn whole, and what works is gold", () 
     // Each word of a move lights up a muscle of its own.
     for (const word of move.uses) { const one = paper(); drawFigure(one.c, figureAt(move, at, { other }), view, { uses: [word] }); assert.ok(one.fills.some(tone => /^rgb\(255 \d+ \d+\/\./.test(tone)), `${move.id}: ${word} is gold`); }
   }
+});
+
+test("MOVE-3D-1: every move has a small picture of itself, inside its button and drawn without a screen reader hearing of it", () => {
+  const spots = [], pen = new Proxy({}, { get: (own, key) => key in own ? own[key] : (...at) => { if (key === "lineTo" || key === "moveTo") spots.push(at); }, set: (own, key, value) => { own[key] = value; return true; } });
+  const document = { createElement: () => ({ setAttribute(name, value) { this[name] = value; }, getContext: () => pen }) };
+  for (const move of Object.values(MOVES)) { spots.length = 0; const picture = movePicture(document, move, 50); assert.equal(picture["aria-hidden"], "true"); assert.equal(picture.width, picture.height); assert.ok(spots.length > 10, move.id); for (const [x, y] of spots) assert.ok(x > -6 && x < 56 && y > -6 && y < 56, `${move.id} at ${x}, ${y}`); }
 });
