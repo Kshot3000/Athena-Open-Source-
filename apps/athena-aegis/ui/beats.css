@@ -97,3 +97,13 @@ dialog.pulse.beats .bt-styles button {min-height:calc(54*var(--a-px));padding:ca
  .bt-acts button {grid-column:span 2!important}
  .bt-acts .bt-gold {grid-column:1/-1!important}
 }
+/* LOW-1: see view-frame.css. What to choose from comes before the picture, and the squares are scrolled under the bar, never over it. */
+@media (min-width:600px) and (max-height:520px) {
+ .bt-setup .start-art,.bt-top {display:none}
+ .bt-setup {align-content:safe center}
+ .bt-styles {grid-template-columns:repeat(5,1fr)}
+}
+@media (min-width:821px) and (max-height:520px) {
+ .bt-main {grid-template-rows:auto auto auto;align-content:start;overflow:auto}
+ .bt-side {gap:calc(10*var(--a-px))}
+}

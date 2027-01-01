@@ -73,9 +73,11 @@ dialog.pulse.prm .prm-tools .prm-gold {min-width:calc(150*var(--a-px))}
 }
 /* A phone lying on its side: one row, and the letters keep the height. */
 @media (max-height:520px) {
- .prm textarea {min-height:110px}.prm-write :is(.start-words,.start-art) {display:none!important}
+ .prm textarea {min-height:84px}.prm-write :is(.start-words,.start-art) {display:none!important}
  .prm-tools {display:flex}
  dialog.pulse.prm .prm-tools>:is(button,.prm-gold) {order:0;min-width:0;padding:0 calc(12*var(--a-px))}
+ .prm-write .prm-gold {flex:0 1 auto}
+ .prm-tools {gap:calc(6*var(--a-px))} dialog.pulse.prm .prm-bar .prm-tools>button {padding-inline:calc(8*var(--a-px))}
  .prm-bar {padding-top:calc(30*var(--a-px));gap:0}
  .prm-count {width:64px;height:64px;font-size:34px}
 }

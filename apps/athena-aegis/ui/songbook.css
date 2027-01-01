@@ -61,7 +61,7 @@ dialog.pulse.songbook .sb-tools>button:not(.sb-gold) {padding:0 calc(16*var(--a-
 .sb-said:empty {display:none}
 .sb-said[data-tone=error] {color:var(--a-bad)}
 
-@media (max-width:820px) {
+@media (max-width:820px),(max-height:520px) {
  .songbook[open] {grid-template:"bar" auto "page" minmax(0,1fr)/minmax(0,1fr);gap:calc(12*var(--a-px))}
  :is(.sb-side,.sb-sheet) {grid-area:page}
  .songbook[data-page=list] .sb-sheet,.songbook[data-page=sheet] .sb-side {display:none}
@@ -90,4 +90,14 @@ dialog.pulse.songbook .sb-tools>button:not(.sb-gold) {padding:0 calc(16*var(--a-
  .sb-step>button:last-of-type {grid-area:more}
  .sb-chips {grid-column:1/-1;min-width:0;margin-inline:calc(-10*var(--a-px));padding-inline:calc(10*var(--a-px))}
  .sb-said {grid-column:1/-1}
+}
+/* LOW-1: see view-frame.css. The notes have the whole height, what changes them stands beside. */
+@media (min-width:600px) and (max-height:520px) {
+ .sb-sheet {grid-template:auto minmax(0,1fr)/minmax(0,1fr) calc(306*var(--a-px))}
+ .sb-head p {-webkit-line-clamp:1}
+ .sb-tools {grid-area:1/2/3/3;grid-template-columns:minmax(0,1fr) auto;align-self:start;max-height:100%;box-sizing:border-box;overflow:hidden auto}
+ .sb-chips {flex-wrap:wrap;overflow:visible}
+ dialog.pulse.songbook .sb-gold {grid-area:1/1/2/-1}
+ .sb-tools>select {grid-area:2/1;max-width:none}
+ dialog.pulse.songbook .sb-tools>button[data-sb=save] {grid-area:2/2}
 }

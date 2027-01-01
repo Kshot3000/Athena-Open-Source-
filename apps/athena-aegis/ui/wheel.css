@@ -73,3 +73,16 @@ dialog.pulse.wheel .wh-take {display:grid;grid-template-columns:minmax(0,1fr) au
  .wh-side textarea {height:calc(170*var(--a-px))}
  .wh-said[data-winner] {font-size:calc(34*var(--a-px))}
 }
+/* LOW-1: see view-frame.css. The wheel has the whole height, and what it stopped at stands beside it, over the button. */
+@media (min-width:600px) and (max-height:520px) {
+ .wheel[open] {grid-template:"bar bar" auto "stage side" minmax(0,1fr)/minmax(0,1.7fr) minmax(0,1fr);gap:calc(10*var(--a-px)) calc(18*var(--a-px));align-content:stretch}
+ .wh-main {min-height:0;grid-template:"wheel said" minmax(0,1fr) "wheel go" auto/minmax(0,1.25fr) minmax(0,1fr);gap:calc(10*var(--a-px)) calc(12*var(--a-px))}
+ .wh-stage {grid-area:wheel}
+ .wh-said {grid-area:said;min-height:0;align-content:safe center;overflow:auto}
+ .wh-said[data-winner] {font-size:calc(28*var(--a-px))}
+ dialog.pulse.wheel .wh-gold {grid-area:go;min-height:var(--a-tap);margin-bottom:calc(14*var(--a-px))}
+ .wh-side {align-self:stretch;align-content:start;max-height:100%;overflow:auto;width:auto;justify-self:stretch;padding:calc(12*var(--a-px));gap:calc(10*var(--a-px))}
+ .wh-side textarea {height:calc(126*var(--a-px));padding-block:calc(8*var(--a-px))}
+ dialog.pulse.wheel .wh-ideas button {padding:calc(6*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small)}
+ .wh-ideas svg {width:calc(34*var(--a-px));height:calc(34*var(--a-px))}
+}
