@@ -144,7 +144,7 @@ export const readyAnswer = text => answers?.(text, language, translator) ?? text
 /** One text in the chosen language, for what is spoken or kept rather than drawn. */
 export const inLanguage = text => answers?.(text, language, translator) ?? translator?.(text) ?? text;
 /** FIND-OWN-1: the words people look for things with in this language, once they are read. */
-let found = null;
+let found = null, asked = null;
 export const ownWords = () => found;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
@@ -153,6 +153,7 @@ export async function startLanguage(root = document.body) {
   document.documentElement.lang = language;
   translatePage(root, translator);
   import(`./findwords/${language}.mjs`).then(words => { found = words; }, () => {});
+  import("./open-abroad.mjs").then(read => { asked = read.openAbroad; }, () => {});
 }
 
 const OPEN = {
@@ -165,11 +166,15 @@ const OPEN = {
  */
 export function openByName(content, tools, translate = inLanguage, code = language) {
   if (code === "en" || !OPEN[code]) return null;
-  const plain = text => text.toLowerCase().normalize("NFC").replace(/[.!?¡¿«»“”„"]/gu, "").replace(/\s+/g, " ").trim();
   const said = new RegExp(`^(?:athena,? )?(?:${OPEN[code]}) (.{2,40})$`, "u").exec(plain(content));
-  if (!said) return null;
-  const name = said[1].replace(/^(?:el|la|los|las|le|les|l['’]|die|der|das|den|dem|il|lo|gli|i|o|a|os|as) ?(?=\p{L}{3})/u, "");
-  return tools.find(tool => [tool.name, tool.also].some(called => called && [name, said[1]].includes(plain(translate(called) ?? called))))?.target ?? null;
+  const exact = said && named(said[1], tools, translate); if (exact) return exact;
+  // OPEN-ABROAD-1: the many other ways people ask for a page, once that reader is here.
+  return asked?.(content, code, tools.flatMap(tool => tool.target ? [tool.name, tool.also].filter(Boolean).map(called => [translate(called) ?? called, tool.target]) : []), found ?? {}) ?? null;
+}
+const plain = text => text.toLowerCase().normalize("NFC").replace(/[.!?¡¿«»“”„"]/gu, "").replace(/\s+/g, " ").trim();
+function named(words, tools, translate) {
+  const name = words.replace(/^(?:el|la|los|las|le|les|l['’]|die|der|das|den|dem|il|lo|gli|i|o|a|os|as) ?(?=\p{L}{3})/u, "");
+  return tools.find(tool => [tool.name, tool.also].some(called => called && [name, words].includes(plain(translate(called) ?? called))))?.target ?? null;
 }
 
 // Short words that are common in one of these languages and rare in the others.

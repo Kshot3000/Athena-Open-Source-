@@ -6695,6 +6695,7 @@ async function sendMessage(options={}){
   if(writing?.order){options={...options,shown:options.shown??content};content=spelled=typed=writing.order;said="";}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
+    if(ct&&(target==="settings"||target==="explore")){answerLocally(ct,content,target==="settings"?"Settings are open.":"That is open.","access",options);olympus.open(target);return;}
     if(ct&&button&&!button.disabled){openNamed(button,line=>answerLocally(ct,content,line??"That is open.","access",options));return;}
   }
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseTourRequest(said)){const ct=current();if(ct){answerLocally(ct,content,"Of course. Here is the way around.",undefined,options);closeMenu();tour.start();return;}}

@@ -95,3 +95,8 @@ dialog.pulse.workout .workout-acts button {padding:0 calc(8*var(--a-px))}
  .workout-kinds b {font-size:var(--a-type-small)}
  .workout-count {font-size:calc(84*var(--a-px))}
 }
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .workout-kinds {display:flex}
+ dialog.pulse.workout .workout-kinds button {flex:1 1 auto;min-width:min-content;padding-inline:calc(5*var(--a-px));font-size:var(--a-type-small)}
+}
