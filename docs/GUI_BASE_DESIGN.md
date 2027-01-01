@@ -766,7 +766,7 @@ pictures look like one set.
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
 things seen straight from the front (`release/abilities/pieces.py`, packed into
-`ui/assets/play`, all sixteen together under 170 KB):
+`ui/assets/play`, all nineteen together under 210 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -781,6 +781,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Letters and numbers in Kids' corner are toy blocks. There is one block without color
   (`block.webp`); the page lays the card's own color under it. Shapes and colors stay on dark
   cards, because there the color is what is learned.
+- The strings of the Tuner run over a fingerboard, with gold frets for a guitar and its family
+  and without for a violin's. Each has a marble: gold once it is in tune.
+- The Metronome has a body of marble and gold. Only the rod and its weight are drawn live, in
+  front of it; the rod turns at the middle of the picture, .86 of the way down (`BODY` in
+  `ui/metronome-view.mjs`). Draw the body again and that place must stay.
 
 ## The first minute (WELCOME-1)
 

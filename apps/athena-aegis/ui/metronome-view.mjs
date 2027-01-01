@@ -95,6 +95,8 @@ export function createMetronomeView(root, host) {
     while (queue.length && queue[0].at <= time) { now = queue.shift(); flash = now.strength === 2 ? 1 : now.strength ? .6 : 0; light(now.beat); }
     return now && now.count + Math.min(1, (time - now.at) / now.long);
   }
+  // PLAY-3D-1: the body it swings in front of (assets/play/body.webp). The rod turns at its middle, .86 of the way down.
+  const BODY = .86, body = document.createElement("img"); body.addEventListener("load", () => { hanging = ""; }); body.src = "./assets/play/body.webp";
   let hanging = "";
   function draw(gone) {
     const { wide, tall, sharp } = measure(), at = follow(), moves = host.motion(); if (!wide || !tall) return;
@@ -102,15 +104,17 @@ export function createMetronomeView(root, host) {
     // It hangs still: the same picture is not made again and again.
     const same = !running && Math.abs(angle) < .001 && flash < .02 ? `${wide} ${tall} ${sharp} ${plan.bpm}` : ""; if (same && same === hanging) return; hanging = same;
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); c.lineCap = "round";
-    const r = Math.min(tall * .87, wide / 2 / Math.sin(REACH) * .82), x = wide / 2, y = tall - Math.max(14, tall * .06), up = -Math.PI / 2, dot = (turned, far) => [x + Math.cos(up + turned) * far, y + Math.sin(up + turned) * far];
+    const r = Math.min(tall / (2.02 - BODY), wide / 2 / Math.sin(REACH) * .82), x = wide / 2, y = tall - r * (1.01 - BODY), up = -Math.PI / 2, dot = (turned, far) => [x + Math.cos(up + turned) * far, y + Math.sin(up + turned) * far];
     // The way it swings, with a gate at each end where the beat falls.
     c.lineWidth = Math.max(2, r * .009); c.strokeStyle = "rgb(150 205 255/.26)"; c.beginPath(); c.arc(x, y, r, up - REACH, up + REACH); c.stroke();
     for (let nr = -8; nr <= 8; nr++) { const turned = nr / 8 * REACH, end = Math.abs(nr) === 8; c.lineWidth = Math.max(end ? 3 : 1.4, r * (end ? .012 : .005)); c.strokeStyle = end ? "#f1cc74" : `rgb(150 205 255/${nr % 4 ? .3 : .55})`; c.beginPath(); c.moveTo(...dot(turned, r)); c.lineTo(...dot(turned, r * (end ? .92 : nr % 4 ? .97 : .95))); c.stroke(); }
+    if (body.naturalWidth) c.drawImage(body, x - r / 2, y - r * BODY, r, r);
     if (flash > .02 && now) { const side = now.count % 2 ? -REACH : REACH; glow(...dot(side, r * .96), r * .2, now.strength === 2 ? "241 204 116" : "143 224 255", .6 * flash); }
     // The rod, and the weight on it: high for slow, low for fast, as on a real one.
-    const far = r * (.84 - .5 * (Math.log(plan.bpm / SLOWEST) / Math.log(FASTEST / SLOWEST))), [tx, ty] = dot(angle, r * .97), [wx, wy] = dot(angle, far), g = c.createLinearGradient(x, y, tx, ty); g.addColorStop(0, "rgb(143 224 255/.25)"); g.addColorStop(1, "rgb(232 247 255/.95)");
-    c.strokeStyle = "rgb(143 224 255/.16)"; c.lineWidth = Math.max(9, r * .035); c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke(); c.strokeStyle = g; c.lineWidth = Math.max(2.5, r * .011); c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke();
-    glow(wx, wy, r * .15, "241 204 116", .34 + .4 * flash); const size = Math.max(9, r * .046);
+    const far = r * (.84 - .5 * (Math.log(plan.bpm / SLOWEST) / Math.log(FASTEST / SLOWEST))), [tx, ty] = dot(angle, r * .97), [wx, wy] = dot(angle, far), nx = Math.cos(angle), ny = Math.sin(angle), w = Math.max(1.6, r * .0085), g = c.createLinearGradient(x - nx * w, y - ny * w, x + nx * w, y + ny * w); g.addColorStop(0, "#fff0c4"); g.addColorStop(.45, "#e9b45a"); g.addColorStop(1, "#7c4a17");
+    // A shadow on the marble, then the brass rod.
+    c.strokeStyle = "rgb(8 16 40/.34)"; c.lineWidth = w * 2.6; c.beginPath(); c.moveTo(x + r * .012, y + r * .012); c.lineTo(tx + r * .012, ty + r * .012); c.stroke(); c.strokeStyle = g; c.lineWidth = w * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke();
+    glow(wx, wy, r * .15, "241 204 116", .12 + .5 * flash); const size = Math.max(9, r * .05);
     c.save(); c.translate(wx, wy); c.rotate(angle);
     // Keep the reflection facing the room as the weight moves.
     const brass = c.createLinearGradient(-size, 0, size, 0);
@@ -121,7 +125,7 @@ export function createMetronomeView(root, host) {
     c.clip(); c.fillStyle = "#59331230";
     for (let k = -6; k <= 6; k++) c.fillRect(-size * 1.2, k * size / 8, size * 2.4, .6);
     c.restore();
-    glow(x, y, r * .06, "190 236 255", .9);
+    const cap = Math.max(4, r * .026), shine = c.createRadialGradient(x - cap * .4, y - cap * .4, 0, x, y, cap); shine.addColorStop(0, "#fff3c7"); shine.addColorStop(.5, "#e2aa55"); shine.addColorStop(1, "#80501d"); c.fillStyle = shine; c.beginPath(); c.arc(x, y, cap, 0, 7); c.fill();
   }
   function loop() { if (!root.open) return; frame = window.requestAnimationFrame(loop); const time = window.performance.now(); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone); }
 
