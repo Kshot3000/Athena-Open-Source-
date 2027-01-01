@@ -79,6 +79,11 @@ export function quickNext(said, { ask = "", answer = "", word = "", wants = "" }
   const held = /^((?:\d[\d,]*(?:\.\d+)?|a|an) ?(?:°[CF]|[a-z]+(?: [a-z]+)?)) (?:is|are) (?:about )?[\d,.]+ ?[°a-z]/i.exec(told)?.[1];
   if (held && (m = HOW_MANY.exec(text) ?? UNIT.exec(text))) return first([`${held} in ${m[1]}`, `convert ${held} to ${m[1]}`]);
 
+  // "How many cups in a liter", "and in a gallon": the same measure of another one.
+  const inOne = /^how many [a-z]+(?: [a-z]+)? ((?:are |is )?(?:there )?in an? [a-z]+(?: [a-z]+)?)$/i.exec(before), others = inOne && /^(?:(?:and|so|what about|how about|or) )+(?:how many )?([a-z]{3,14}(?: [a-z]+)?)$/i.exec(text); if (others && !/^(?:in|an?|the|that|it|how)\b/i.test(others[1])) { const got = first([`how many ${others[1]} ${inOne[1]}`]); if (got) return got; }
+  const per = /^(how many [a-z]+(?: [a-z]+)? (?:are |is |go )?(?:there )?in) an? [a-z]+(?: [a-z]+)?$/i.exec(before);
+  if (per && (m = /^(?:(?:and|or|so|what about|how about|how many(?: are| is)?(?: there)?) )+(?:in )?(an? [a-z]+(?: [a-z]+)?)$/i.exec(text))) { const got = first([`${per[1]} ${m[1]}`]); if (got) return got; }
+
   // "What if we're 4", "make it 5 people", after a bill that is split.
   const heads = /\b(?:an?|two|three|four|five|six|seven|eight|nine|ten|\d{1,3}) (?=(?:ways|people|persons|friends|of us|guests|adults)\b)/i.exec(before);
   if (heads && (m = /^(?:and |but |or )?(?:(?:what|and|so) if (?:we're|we are|there(?:'s| is| are|'re)|there were|we were|it's|it is|it's for)|if (?:we're|there are)|what about|how about|make (?:it|that)|for|between|with|there are|we're)(?: only| just)? (\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: (?:people|persons|of us|ways|friends|guests))?$/i.exec(text))) {
