@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "../ui/own-howto.mjs";
+import { screenBlind } from "../ui/screen-source.mjs";
 import { parseHowTo } from "../ui/pc-howto.mjs";
 
 const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
@@ -98,4 +99,35 @@ test("every page she has is found by its name, and a word about the world is lef
   for (const [said, id] of [["where is chess", "nav-chess"], ["Hey Athena, how do I open the workshop?", "nav-workshop"], ["what is the workshop", "nav-workshop"], ["what are skills", "nav-skills"], ["where is the universe page", "nav-solar"], ["where is kids corner", "nav-kids"], ["how do i get to my lists", ""], ["how do i get to the list", "nav-lists"]]) assert.equal(ask(said)?.show.card ?? "", id, said);
   assert.equal(ask("where is chess").answer, "You find **Chess** in **Play**. You can also just say “Let's play chess”.");
   for (const said of ["what is chess", "where is the universe", "where is my license", "where is the license", "what is a model", "what are models", "how do i play chess", "where is chess played", "what is a workshop", "where is Chester", "", null]) assert.equal(ask(said), null, said);
+});
+
+test("NEWCOMER-1: what people ask before they trust a new app gets what is true, never her model's guess", () => {
+  for (const [said, topic] of [["do you collect data", "private"], ["do you sell my data", "private"], ["are you safe to use", "private"], ["can I trust you with my files?", "private"], ["do you need the cloud", "private"], ["how big is the download", "room"], ["how much space do you need", "room"],
+    ["what are the system requirements", "needs"], ["can you run on an old laptop", "needs-pc"], ["do you need a graphics card", "needs-pc"], ["do you work on iphone", "not-there"], ["is there a mac version", "not-there"], ["can I use you on my iPad?", "not-there"], ["can i use you on two computers", "devices-two"],
+    ["how do I use you on two computers", "devices-two"], ["where do you store my data", "stored"], ["how long do you keep chats", "chats-kept"], ["how old are you", "born"], ["can I change your name?", "name-hers"], ["can you wear something else", "look"], ["are you better than chatgpt", "versus"], ["are you like siri", "versus"],
+    ["can you control my computer", "control"], ["can you make phone calls", "calls"], ["can you send texts", "calls"], ["can you order food", "shops"], ["can you book a flight for me", "shops"], ["can I use my own model", "own-brain"], ["when is the next update", "update-when"], ["will you tell me when there is an update", "update-when"],
+    ["how do I add a widget", "widget"], ["how do I minimize you", "minimize"], ["how do I make the window bigger", "window-size"], ["how do I delete one message", "message-delete"], ["can I edit my question", "edit"], ["how do I get more voices", "voices-more"], ["why is the screen so dark", "colors"], ["do you have a light mode", "colors"], ["can you open websites", "sites"], ["how do I turn you off completely", "quit"]])
+    assert.equal(id(said), topic, said);
+  for (const [said, topic] of [["what's new", "news-you"], ["whats new", "news-you"], ["what has changed", "news-you"], ["is it safe to use", "private"], ["do I need a graphics card", "needs-pc"], ["what is a skill", "skill"], ["what is an add-on", "add-on"], ["how do I take a photo", "photo-take"]]) { assert.equal(parseOwnHowTo(said, { fresh: true })?.id, topic, said); assert.equal(id(said), null, `${said}: later it is about what was talked of`); }
+  // The world's own questions stay with her.
+  for (const said of ["how old are you supposed to be to drive", "how do I take a photo of the moon", "is it safe to eat raw eggs", "can you book a table in Excel", "what's new york like", "can you call 911", "why is the sky dark at night", "how much space does a couch need", "can you order these numbers", "what are the requirements for a passport", "is a graphics card worth it", "can you control diabetes with food", "how big is the sun"]) assert.equal(parseOwnHowTo(said, { fresh: true }), null, said);
+});
+
+test("NEWCOMER-1 on a phone: nothing of a window, a taskbar or a mouse", () => {
+  for (const ask of ["how do I add a widget", "how do I minimize you", "how do I make the window bigger", "can I put you on my home screen", "can you control my phone", "can you order food", "can I use my own model", "how much space do you need", "how do I delete one message", "can you open websites", "how do I turn you off"])
+    assert.doesNotMatch(parseOwnHowTo(ask, { phone: true, fresh: true })?.answer ?? "nothing: window", /window|taskbar|mouse|desktop|this PC|top right|right click|GGUF/i, ask);
+});
+
+test("the numbers she gives about herself are those of the README and of what is downloaded", () => {
+  const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8"), packs = JSON.parse(readFileSync(new URL("../src-tauri/packs.json", import.meta.url), "utf8")).packs;
+  const pc = parseOwnHowTo("what are the system requirements").answer, phone = parseOwnHowTo("what are the system requirements", { phone: true }).answer, room = parseOwnHowTo("how big is the download").answer;
+  const [onPc, onPhone] = ["**Windows:**", "**Android:**"].map(from => readme.slice(readme.indexOf(from)).split("\n")[0]);
+  for (const part of ["Windows 10 or 11, 64-bit", "8 GB of memory or more", "about 6 GB of free space", "6 GB of its own memory"]) { assert.ok(onPc.includes(part), part); assert.ok(pc.includes(part), part); }
+  for (const part of ["64-bit ARM processor", "8 GB of memory or more is best", "less than 5 GB"]) { assert.ok(onPhone.includes(part), part); assert.ok(phone.includes(part), part); }
+  const first = packs.filter(pack => pack.starter).flatMap(pack => pack.files).reduce((sum, file) => sum + file.bytes, 0) / 1e9; assert.equal(Math.round(first), 4); assert.match(room, /about 4 GB/);
+});
+
+test("when she can't look at the screen she says so in the chat, with what works instead", () => {
+  assert.match(screenBlind({ pc: false, ready: true, vision: true }).answer, /screenshot/); assert.match(screenBlind({ pc: true, ready: true, vision: false }).answer, /Seeing photos/);
+  for (const can of [{ pc: true, ready: true, vision: true }, { pc: true, ready: false, vision: false }, { pc: true, ready: true, vision: false, off: true }]) assert.equal(screenBlind(can), null);
 });

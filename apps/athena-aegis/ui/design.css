@@ -37,7 +37,7 @@
 }
 /* TINY-1: on the smallest phones, 320 points wide, everything is a sixteenth smaller, as if they were 341 wide. What is pressed keeps its 44 points. */
 @media (max-width:340px) {:root{--a-u:15px}}
-@media (max-width:820px){:root{--a-rail-w:0px;--a-her-w:0px}}
+@media (max-width:820px),(max-width:1000px) and (max-height:520px) and (pointer:coarse){:root{--a-rail-w:0px;--a-her-w:0px}}
 @media (max-width:1120px){:root{--a-her-w:0px}}
 /* One slim scroll bar everywhere, without the arrow buttons Windows adds to its
    own. A phone keeps the bar it fades out by itself. */

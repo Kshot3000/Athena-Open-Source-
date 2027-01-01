@@ -2,7 +2,8 @@
 // node tests/low-window-browser.mjs <folder for pictures>
 // TYPING-1: then a phone with its keyboard open, each page's field in use.
 // SNAP-1: last, a window that is made smaller and larger while a page is open.
-// ONLY=sideways, wider, large, larger, typing or snap runs one of them.
+// SIDEWAYS-1: the chat, the tabs and the Ask field of a phone held sideways.
+// ONLY=held, sideways, wider, large, larger, typing or snap runs one of them.
 import assert from "node:assert/strict";
 import { launch } from "./view-harness.mjs";
 
@@ -33,6 +34,25 @@ const outOfReach = () => {
   }
   return faults;
 };
+
+if (!process.env.ONLY || process.env.ONLY === "held") for (const [width, height] of [[844, 390], [780, 360], [915, 412], [844, 180]]) {
+  const size = `${width} x ${height}`, { page, shot, errors } = await app.open({ ...touch, viewport: { width, height }, reducedMotion: "reduce" });
+  await page.waitForTimeout(900);
+  const reach = async what => assert.deepEqual(await page.evaluate(outOfReach), [], `${size}, ${what}: everything can be pressed`);
+  if (height > 300) assert.ok(await page.evaluate(() => { const line = document.querySelector("#athena-greeting-detail").getBoundingClientRect(); return line.height && line.bottom < document.querySelector("#composer").getBoundingClientRect().top; }), `${size}: the greeting stands between the orb and the Ask field`);
+  else assert.ok(!await page.evaluate(() => document.querySelector("#athena-greeting-line").checkVisibility()), `${size}: with the keyboard open no greeting lies behind the field`);
+  await reach("home"); await shot(`held-${height}-home`);
+  await page.fill("#prompt", "tell me about owls"); await page.press("#prompt", "Enter"); await page.waitForSelector(".message-athena .message-actions"); await page.waitForTimeout(300);
+  const room = await page.evaluate(() => { const at = selector => document.querySelector(selector).getBoundingClientRect(), talk = at(".oly-talk .workspace-body"), words = at(".oly-talk .conversation"); return { high: talk.height, wide: words.width, left: words.left - at("#mobile-menu").right, right: at("#oly-find-top").left - words.right, under: innerHeight - at("#composer").bottom }; });
+  assert.ok(room.high > height - 80 && room.wide > width * .75 && room.left >= 4 && room.right >= 4 && room.under <= 12, `${size}: the chat has the window to itself (${JSON.stringify(room)})`);
+  await reach("chat"); await shot(`held-${height}-chat`);
+  await page.click("#mobile-menu"); await page.waitForFunction(() => document.querySelector(".sidebar").getBoundingClientRect().left === 0);
+  await page.evaluate(() => [...document.querySelectorAll(".oly-tab")].find(tab => tab.textContent.trim().startsWith("My day")).click()); await page.waitForTimeout(500);
+  assert.ok(await page.evaluate(() => document.querySelector(".sidebar").getBoundingClientRect().right <= 0), `${size}: the tabs leave when one is chosen`);
+  if (height > 300) assert.ok(await page.evaluate(() => { const name = document.querySelector("#nav-calendar strong")?.getBoundingClientRect(); return name && name.bottom < document.querySelector("#composer").getBoundingClientRect().top; }), `${size}: the first cards show their names`);
+  await reach("My day"); await shot(`held-${height}-day`);
+  assert.deepEqual(errors, [], size); await page.close();
+}
 
 for (const [name, options] of Object.entries(windows)) {
   if (process.env.ONLY && process.env.ONLY !== name) continue;

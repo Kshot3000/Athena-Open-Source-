@@ -5373,6 +5373,9 @@ export default {
   "The web search service turned this search away. It can be asked again in half an hour.": "Il servizio di ricerca web ha respinto questa ricerca. Si può richiedere tra mezz’ora.",
   "Web access is off in Settings, so nothing was looked up.": "L’accesso al web è disattivato nelle Impostazioni, quindi non è stato cercato nulla.",
   // SEARCH-KEY-1: the field in Settings for the owner's own search key.
+  "Searched with DuckDuckGo": "Cercato con DuckDuckGo",
+  "Searched in Wikipedia": "Cercato in Wikipedia",
+  "Searched in Google News": "Cercato in Google News",
   "Searched the web with your own key": "Ha cercato sul web con la tua chiave",
   "\"{}\" These words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.": "«{}» Queste parole vengono inviate a tavily.com, il servizio di ricerca della tua chiave. Se non risponde, vengono inviate a duckduckgo.com.",
   "Starting sends exactly these searches to Tavily, the search service of your own key, or to DuckDuckGo and Wikipedia if it does not answer. Each helper then opens up to {} of the pages their search returned. Nothing else about you is sent.": "Iniziando si inviano esattamente queste ricerche a Tavily, il servizio di ricerca della tua chiave, o a DuckDuckGo e Wikipedia se non risponde. Ogni aiutante apre poi fino a {} delle pagine trovate. Nient’altro su di te viene inviato.",
@@ -11646,4 +11649,13 @@ export default {
   "This version of Athena can't do that here.": "Questa versione di Athena non può farlo qui.",
   "One chat isn't saved and is gone when Athena closes.": "Una chat non viene salvata e sparisce quando Athena si chiude.",
   "{} chats aren't saved and are gone when Athena closes.": "{} chat non vengono salvate e spariscono quando Athena si chiude.",
+  "Open Models in Settings and get Athena's voice under Downloads.": "Apri Modelli nelle impostazioni e scarica la voce di Athena in Download.",
+  "Her voice is on this device.": "La sua voce è su questo dispositivo.",
+  "Looking for her voice.": "Cerco la sua voce.",
+  "She stays silent until it is ready.": "Resta in silenzio finché non è pronta.",
+  "Her voice failed in the middle of that.": "La sua voce si è interrotta a metà.",
+  "Press Listen to hear it again.": "Premi Ascolta per sentirlo di nuovo.",
+  "Her voice can't be used right now, so she stays silent.": "La sua voce non è disponibile ora, quindi resta in silenzio.",
+  "Voice on.": "Voce attiva.",
+  "She reads her answers aloud.": "Legge le sue risposte ad alta voce.",
 };

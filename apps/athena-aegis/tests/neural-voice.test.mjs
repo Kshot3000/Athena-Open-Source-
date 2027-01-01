@@ -235,7 +235,7 @@ test("app wiring: Aegis Listen, the Voice card, and the voice-on clip stay hones
     "Listen on Aegis is not silent with its reason");
   const render = appJs.slice(appJs.indexOf("function renderVoice(){"),
     appJs.indexOf("function renderVoiceIn()"));
-  assert.match(render, /supported\?"Read her answers aloud":voiceSilenceReason\(\{status:state\.neuralVoice,persona:"athena"\}\)\);/,
+  assert.match(render, /supported\?"Read her answers aloud":plainTrouble\(voiceSilenceReason\(\{status:state\.neuralVoice,persona:"athena"\}\)\)\);/,
     "the card of a voice that cannot speak does not give the native reason");
   assert.doesNotMatch(appJs, /voice-select/, "she has one voice, so there is nothing to pick");
   // The cast clip confirms voice-on; a clip that cannot play is a

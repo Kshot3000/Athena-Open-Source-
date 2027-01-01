@@ -47,7 +47,7 @@ export function createBody(root, host) {
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar"), left = side.offsetWidth ? side.offsetWidth + 18 : 0, right = beside(root, ui.detail) + 18;
     root.style.setProperty("--foot", `${foot.offsetHeight}px`);
-    root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`); const low = ui.caption.hidden ? foot : ui.caption;
+    root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`); const low = ui.caption.offsetHeight ? ui.caption : foot;
     scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight + 6, bottom: root.clientHeight - low.offsetTop + 8 } : { left: 0, right: 0, top: 0, bottom: 0 });
   }
   /** The name of whatever lies under the pointer. Not while she asks for it. */

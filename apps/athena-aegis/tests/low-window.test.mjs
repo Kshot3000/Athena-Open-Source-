@@ -29,3 +29,11 @@ test("a phone with its keyboard open has one shape on every page too", () => {
   // Only while the field is written in: in split screen the buttons have to stay.
   assert.match(read("view-frame.css"), /\.pulse-bar:has\(input:focus\)~:is\(\.pulse-foot,\.drawing-foot\) \{display:none\}/);
 });
+
+test("SIDEWAYS-1: the tabs are a drawer on a phone held sideways, by the same rule everywhere", async () => {
+  const { DRAWER } = await import("../ui/view-frame.mjs");
+  assert.match(DRAWER, /^\(max-width:820px\),.*max-height:520px.*pointer:coarse/, "a PC with a low window keeps its tabs");
+  for (const file of ["design", "app", "olympus"]) assert.ok(read(`${file}.css`).includes(`@media ${DRAWER}{`), file);
+  assert.match(read("app.js"), /matchMedia\(DRAWER\)/);
+  assert.match(read("design.css"), /pointer:coarse\)\{:root\{--a-rail-w:0px/);
+});
