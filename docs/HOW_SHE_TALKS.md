@@ -320,6 +320,16 @@ filter today", "remind me" after the day of the trash, "it's QX7P2L" after
 kept. "When did I change the furnace filter", "who's picking her up" and "what
 was the budget" are read back from what was told (`ui/told-life.mjs`).
 
+COME-BACK-1 (`ui/come-back.mjs`) is for one long chat that jumps from tool to
+tool: a timer, a sum, a list, and then "and bread", "actually it's at 11", "add
+that to my shopping list", "make an invitation for it". It looks back over what
+the app itself answered and gives the sentence the thing it speaks of, so the
+tool gets a whole order. A free talk with her model in between ends the search,
+because then "and New Zealand" belongs to that. "How much time between them" is
+worked out of the calendar's own answers. What her model said is never written
+down as a note this way, only what the app worked out. New words for an old
+thing go there, with a near miss in `tests/come-back.test.mjs`.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

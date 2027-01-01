@@ -3317,6 +3317,8 @@ const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
 // TOLD-SUMS-1: what was asked in this chat, each with what the app itself answered. Her model's figures are not built on.
 const toldPairs=t=>(t?.messages??[]).slice(-16).flatMap((m,i,all)=>m.role==="user"&&typeof m.content==="string"?[[inAsked(m.content),all[i+1]?.role==="assistant"&&all[i+1].source?all[i+1].content:""]]:[]);
+/** COME-BACK-1: the exchanges of this chat, oldest first; one without a source was talk with her model. */
+const appSaid=new WeakSet(),trailHere=()=>(current()?.messages??[]).slice(-36).flatMap((m,i,all)=>m.role==="assistant"&&all[i-1]?.role==="user"&&typeof all[i-1].content==="string"?[{ask:inAsked(all[i-1].content),answer:m.content,source:m.source||(appSaid.has(m)?"app":"")}]:[]);
 const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.toldSum(said,toldPairs(current()),ask=>parseQuickRequest(ask,now)?.answer??null,{late,now})??(late?answers.here?.loneSum(said):null);return answer?{answer}:null;};
 // What the calendar or a bill already took is not told a second time.
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
@@ -3333,6 +3335,7 @@ const gameAsked=t=>gameLast((t?.messages??[]).filter(m=>m.role==="user").slice(-
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>inAsked(m.content)));
 function handleQuickRequest({answer,source="exact",urgent=false},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
+  if(!source)appSaid.add(message);
   state.aegisBlock=0;
   // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
   const proposal=urgent||translatesText(content)?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
@@ -6615,15 +6618,18 @@ async function sendMessage(options={}){
   if(page&&goThere(page,options))return;
   if(goes?.pc&&platform==="android"){const ct=current();if(ct){answerLocally(ct,content,PC_ONLY_WORDS,"access",options);return;}}
   // PLAIN-WISH-1: "I need to focus for 25 minutes" and "count down to New Year" name no tool, and one of them does it.
-  const wished=language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
+  const wishes=()=>language==="en"&&!goes?.ask&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&!current()?.document?plainWish(said):"";
+  // COME-BACK-1: "make an invitation for it" is first given the day it is for.
+  const forIt=/ for (?:it|that|this)\W*$/i.test(said),wished=forIt?"":wishes();
   if(goes?.ask||wished)said=goes?.ask||wished;
   // THAT-SAID-1: "log that" and "remind me of that at 9", with the thing in the sentence before.
-  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content):null;
+  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm"))}):null):null;
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
   if(meant?.say)said=meant.say;
+  if(forIt)said=wishes()||said;
   // REMIND-WHEN-1: "when do I call the dentist" and "when is trash day": a reminder says it, unless the calendar does.
-  else if(language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
-  else if(heard&&language==="en")said=withoutRunUp(said);
+  if(!meant?.say&&language==="en"&&/^\W*(?:\w+,? ){0,2}(?:when|what (?:time|day))\b/i.test(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!childHere&&!current()?.about)said=whenKept(said)||said;
+  else if(!meant?.say&&heard&&language==="en")said=withoutRunUp(said);
   // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
   // lists. Anything else is a question about them, or a change to them.
   const marked=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.about?.part?current().about.text:"";
@@ -6712,7 +6718,7 @@ async function sendMessage(options={}){
   const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(spelled,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))})??parseRoomTalk(typed,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
   if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
-  const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parsePosterRequest(content,{photo:!!current()?.photo})??parsePosterRequest(said,{photo:!!current()?.photo}):null;
+  const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?(meant?.say?null:parsePosterRequest(content,{photo:!!current()?.photo}))??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?wholePhoto(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}
   // START-OVER-1: "start over" and "clear it", said of the page she just opened or changed.
   const overOn=pageNext&&language==="en"&&startsOver(said)?current()?.messages.at(-1)?.source:"";
@@ -6927,7 +6933,9 @@ async function sendMessage(options={}){
   else if(dateTold?.remind){handleReminderCommand({action:"set",...dateTold.remind,reason:null},content,current(),options);return;}
   else if(dateTold){handleQuickRequest(dateTold,content,current(),options);return;}
   const foundDay=!about&&!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&answers.here?.foundNow(said,current()?.messages.at(-1)?.content);if(foundDay)said=foundDay;
-  const quickLast=about||task||filled||offered||follows||!inWords||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  const quickLast=about||task||filled||offered||follows||!inWords||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere();let quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
+  // "And in a kilo", with a list or a reminder between it and "how many ounces in a pound".
+  if(!quickOn&&!about&&!task&&!filled&&!offered&&!follows&&inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure)for(const old of answers.here?.olderQuestions(said,trailHere())??[]){const next=quickNext(said,{...old,word:""},answeredHere);if(typeof next==="string"){quickOn=next;break;}}
   if(quickOn?.answer){const qt=current();if(qt){wholeAsk={said:content,ask:quickLast.ask,wants:quickOn.wants};handleQuickRequest(quickOn,content,qt,options);return;}}
   if(quickOn)said=quickOn;
   wholeAsk={said:content,ask:quickOn||(quickLast&&!answeredHere(said)?quickLast.ask:said)};

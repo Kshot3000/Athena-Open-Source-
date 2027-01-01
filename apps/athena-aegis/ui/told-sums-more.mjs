@@ -105,6 +105,8 @@ export function moreOn(s, said, worked, now = new Date()) {
     if (is(`${SO}(?:i |only |just |take |took |with )*${BREAK}(?: (?:lunch|break|lunch break))?(?: instead)?`) && /lunch|break|\b(?:if|only|just|took|take|with|about)\b/.test(said)) { const next = { ...s, off: m[1] ? +m[1] : HALF(m[2]) }; return [next, shift(next)]; }
     if (is(`${SO}(?:i |only |just |need |work |to |for |want )*${N} hours(?: instead)?`) && said.split(" ").length > 2) { const next = { ...s, hours: num(m[1]) }; return [next, shift(next)]; }
   }
+  // "What's 19 times 23", "divide that by 7" is a sum, and no bill.
+  if (s.kind === "money" && s.bare && (m = /^(?:(?:and|so|now|then|ok) )*divide (?:that|it|this) by (\d[\d.]*)$/.exec(said)) && num(m[1])) { const got = s.value / num(m[1]), whole = Math.round(got * 10000) / 10000; return [{ ...s, value: got }, `${plain(s.value)} ÷ ${plain(num(m[1]))} is ${whole === got ? "" : "about "}**${whole.toLocaleString("en-US", { maximumFractionDigits: 4 })}**.`]; }
   if (s.kind === "money") {
     if (s.per && is(`${SO}(?:much )?(?:is |what's )?(?:that |it )?(?:a|per|each|every) ${s.per}`)) return [s, `**${money(s.value)}** a ${s.per}.`];
     if (is(`${SO}(?:can you |could you |let's |we |i )*(?:split|divide|share)(?: (?:that|it|this))? (?:with (?:my [a-z]+|him|her|them)|(?:between|among|by|in|into) (?:the )?${N}(?: of us| people| ways| departments| teams| friends| [a-z]+s)?|${N} ways)(?: how much(?: is that)?(?: each)?)?`)) { const n = num(m[1] ?? m[2] ?? 2); return n > 1 ? [{ ...s, value: s.value / n }, `**${money(s.value / n)} each**. ${money(s.value)} split ${plain(n)} ways.`] : null; }
