@@ -44,3 +44,9 @@ test("what is not about the kept things is left alone", () => {
 test("a list is made with the things named after it", () => {
   for (const [said, items] of [["make a packing list with socks, passport and charger", ["socks", "passport", "charger"]], ["make a list for the party with chips, cups and ice", ["chips", "cups", "ice"]]]) { const got = JSON.stringify(parseListRequest(said)).toLowerCase(); for (const item of items) assert.ok(got.includes(item), `${said}: ${got}`); }
 });
+test("a budget says what is left by the day, whether it goes well, and by how much not", () => {
+  const own = {}, book = createTrack({ storage: () => ({ getItem: key => own[key] ?? null, setItem: (key, value) => { own[key] = value; } }), now: () => NOW.getTime() }); let lately = null; const say = said => { const got = logFigures(said, book, now(), { lately }); lately = got?.lately ?? null; return got?.reply ?? null; };
+  assert.equal(say("am I on track with my budget"), null); book.limit({ what: "groceries", value: 400, unit: "$", per: "month" }); assert.match(say("am I on track with my budget"), /^Yes: nothing of your \$400 for groceries/);
+  book.add([{ kind: "money", value: 120, unit: "$", text: "groceries", at: NOW.getTime() }]); assert.match(say("how much can I spend on groceries per week"), /^\$72\.59 a week for groceries: \$280 of \$400 is left this month, with 27 days to go/); assert.match(say("am I on track for groceries"), /^Not quite: \$120 of \$400/); assert.match(say("what's left now"), /^\$280 left/);
+  book.add([{ kind: "money", value: 300, unit: "$", text: "groceries", at: NOW.getTime() }]); assert.match(say("how much can I spend a day"), /^Nothing for groceries: .* \$20 over\.$/); assert.match(say("by how much"), /^\$20 over your \$400 for groceries/); for (const said of ["how much do people spend a day", "what's left to do", "am I on track to graduate"]) assert.equal(say(said), null, said);
+});

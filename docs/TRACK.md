@@ -64,6 +64,8 @@ A budget is for a week or a month, for one thing or for everything: "Set a groce
 - "Set a budget of $400 for groceries" means a month. For a trip or a wedding she asks for a week or a month, because a budget for one event can't be kept yet. "My budget is $800" without a week or a month stays a conversation: it is often about something to buy.
 - "Did I spend more than last month?" compares with the same day of last month, and gives the whole month too.
 
+"How much can I spend a day on groceries", "am I on track with my budget", "by how much" and "what budgets do I have" are answered in `ui/log-figures.mjs`: what is left, divided by the days to go with today, and how much an even pace would have used by now. A budget for something that comes once, such as Christmas or a wedding, is not made into one by the month.
+
 ## On the screen
 
 **Set a budget** is below the chart of Spending. Each budget shows what is left. Press one to change it and × to take it out.
