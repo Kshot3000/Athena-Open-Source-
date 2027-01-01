@@ -68,3 +68,12 @@ test("a wedding toast: how long, and the two names", () => {
   for (const line of ["his name is Mike and he's marrying Sarah", "Mike and Sarah", "their names are mike and sarah"]) assert.match(smallMatters(line, [wedding]), /^Mike and Sarah, that sounds good together/, line);
   for (const line of ["he's funny and kind", "we grew up together", "he is nervous and happy"]) assert.equal(smallMatters(line, [wedding]), null, line);
 });
+
+// TOAST-WRITTEN-1
+test("one true moment, and the toast is written in the person's own words", () => {
+  const before = ["I have to give a speech at my brother's wedding", "his name is Mike and he's marrying Sarah"], story = "when i was ten he walked five miles in the snow to bring me my inhaler";
+  const one = smallMatters(story, before); assert.match(one, /^\*Good evening, everybody\. I'm \[your name\], Mike's \[brother or sister\]/); assert.match(one, /\*When I was ten, he walked five miles in the snow to bring me my inhaler\.\*/); assert.match(one, /To Mike and Sarah!/);
+  assert.match(smallMatters("he's always been like that", [...before, story]), /my inhaler\. He's always been like that\./);
+  assert.match(smallMatters("she taught me to drive in dads old truck", ["toast at my sister's wedding"]), /\[her name\]/);
+  for (const line of ["I'm so nervous about it", "the wedding is on saturday", "can you make it shorter", "i don't know what to say"]) assert.doesNotMatch(smallMatters(line, before) ?? "", /Good evening/, line);
+});

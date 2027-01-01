@@ -450,7 +450,7 @@ quick | give me a fun fact
 word | what rhymes with orange
 quick | should I text my ex
 chat | help me plan a birthday party for a 6 year old
-chat | what's the best way to learn guitar
+quick | what's the best way to learn guitar
 chat | explain what a mortgage is
 quick | what are the planets in order
 chat | I'm bored
@@ -741,7 +741,7 @@ map | directions on foot from Navy Pier to Wrigley Field
 map | give me walking directions to the Art Institute
 map | show me the route from Union Station to Millennium Park by bike
 chat | how far is it from the earth to the moon
-chat | what is the best way to learn piano
+quick | what is the best way to learn piano
 chat | who made the first map of America
 draw | open the whiteboard
 draw | sketch the water cycle

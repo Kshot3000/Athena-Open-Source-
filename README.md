@@ -32,12 +32,12 @@ These are screens of the app itself, as the source is now; release 0.1.8 looks d
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/world.webp" alt="The World view: a bright Earth in deep blue space, with the weather in Tokyo and Mumbai and an earthquake marked on it"><br><b>World.</b> Weather, earthquakes and news on a living globe.</td>
+<td width="50%" valign="top"><img src="docs/pictures/world.webp" alt="The World view: a bright Earth in deep blue space, with the weather in Los Angeles and Toronto and an earthquake in Mexico marked on it"><br><b>World.</b> Weather, earthquakes and news on a living globe.</td>
 <td width="50%" valign="top"><img src="docs/pictures/universe.webp" alt="The Universe view: the black hole at the center of the Milky Way, with its bright ring of gas"><br><b>Universe.</b> From the planets to the edge of what can be seen.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/human-body.webp" alt="The Human body view: a heart in 3D, and a list with a small picture of each part"><br><b>Human body.</b> Heart, bones, nerves and more in 3D, explained.</td>
-<td width="50%" valign="top"><img src="docs/pictures/physics.webp" alt="The Physics playground: a small marble temple floating above the Earth"><br><b>Physics playground.</b> Build it, throw a ball at it, turn time back.</td>
+<td width="50%" valign="top"><img src="docs/pictures/physics.webp" alt="The Physics playground: a marble temple with a golden ball inside, high above the Earth, and a choice of gravity from the Moon to Jupiter"><br><b>Physics playground.</b> Build it, throw a ball at it, turn time back.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/chess.webp" alt="A marble chess board in 3D"><br><b>Chess.</b> Play her on a marble board.</td>
@@ -48,7 +48,7 @@ These are screens of the app itself, as the source is now; release 0.1.8 looks d
 <td width="50%" valign="top"><img src="docs/pictures/shopping-list.webp" alt="A shopping list with a small 3D picture beside each thing, from an avocado to dog food"><br><b>Lists.</b> Say what you need. She sorts it by the shelves of the shop.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/night-sky.webp" alt="The Night sky view: Orion, Taurus and Gemini over dark hills, with lines and names"><br><b>Night sky.</b> What is up tonight where you are, with every star in its place.</td>
+<td width="50%" valign="top"><img src="docs/pictures/night-sky.webp" alt="The Night sky view over Chicago: Orion, Taurus and Gemini in the east, with lines and names"><br><b>Night sky.</b> What is up tonight where you are, with every star in its place.</td>
 <td width="50%" valign="top"><img src="docs/pictures/law-letters.webp" alt="Law: eight letters to pick from, each a sheet of paper with a small 3D thing in front of it"><br><b>Law.</b> Clear letters for deposits, wages and refunds. She explains the law, and she is not a lawyer.</td>
 </tr>
 <tr>

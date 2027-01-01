@@ -810,3 +810,9 @@ BABY-CRIES-1 and SORE-BACK-1: what is said after the first answers in `plain-dan
 another reader would take out of the talk ("she threw up", "from shoveling snow"); it goes before all of them, so keep it short.
 SAVE-MONEY-1 (`PUT_ASIDE`) and TRIP-1 (`TRIP_MONEY`, `TRIP_ASK`): one sum for the whole talk, worked out from what was said. `TRIP_ASK` asks for
 the first thing that is still missing. Everyday talks get eight lines of the person's (`farther` in `quick-answers.mjs`), every other reader four.
+
+TOAST-WRITTEN-1 (`small-matters.mjs`): with the names and one true moment she writes the wedding speech. Her 4B asked for one more thing at every
+line. The moment stays in the person's own words (`tidy` only adds the capital and the full stop), because nothing may be made up about the two.
+SCHOOL-NO-1, INSTRUMENT-1, LOSE-WEIGHT-1 (`home-talks.mjs`): a child who doesn't want to go to school, learning an instrument, losing weight. What
+is said about weight stops as soon as somebody under 18, a pregnancy or an eating disorder is named (`NO_DIET`). "Plan the days" (`TRIP_DAYS`)
+counts the road: her 4B drove 14 hours home on the last evening.
