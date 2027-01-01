@@ -46,7 +46,7 @@ test("the star sky has its six sides in both sizes, and the globe draws them ins
   assert.ok(!Object.keys(manifest.files).some(name => name.includes("SkyBox")), "Cesium's own sky pictures are left out");
   assert.match(readFileSync(join(root, "earth/LICENSE"), "utf8"), /build-world-sky\.py/);
   // The glow is for a PC only.
-  assert.match(globe, /if \(!isLight\(\)\) \{ const glow = scene\.postProcessStages\.bloom;/);
+  assert.match(globe, /isLight\(\) \? \[\] : \[\(\) => \{ scene\.skyAtmosphere\.show = true; \}, \(\) => \{ shine\.enabled = true; \}\]/);
 });
 
 // WORLD-NAME-1: at the edge of the Earth the ground cut the name of a space station in half.
