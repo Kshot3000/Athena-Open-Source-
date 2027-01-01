@@ -77,6 +77,7 @@ decision or a licence only the owner can give.
 | 4.7 | Agent | Studio: slides, a document, a sheet, saved and opened in Office | They open without a repair question |
 | 4.8 | Agent | Paint a picture (5.2 GB download), then change it | Note the minutes on the graphics card |
 | 4.9 | Agent | Workshop: "make me a tip calculator" | It runs, and it cannot reach the internet or files |
+| 4.461 | Person | In the Workshop, say "make me a tip calculator". Press Phone, Tablet and Full width, then Make it bigger. Then ask for a script that lists the first 20 primes. | The app runs on a phone, a tablet and a screen in a gold frame, and every button in it can be pressed up to the edge. What the script printed hangs on paper from a printer. |
 | 4.10 | Person | Hand control with the webcam | The camera is off until asked for. Pinch and swipe work, approvals cannot be pressed by hand |
 | 4.11 | Person | Windows Narrator, and the keyboard alone | Every button is read by name and can be reached |
 | 4.12 | Agent | "Add milk, eggs and coffee to my shopping list", "what's on it", "I got the milk", then Lists under My day | Said at once, without the model. The same things on the screen, the stars turn gold, and all of it is there after a restart |

@@ -364,6 +364,29 @@ def ribbon():
     for x in (-.21, .21): line([(x, -.075 - .06 * math.sin(k / n * 7), 1.20 - 2.3 * k / n) for k in range(n)], .012, GOLD)
 
 
+# ---- SHOP-3D-1: what Athena builds runs on a device, and a script prints on paper. ----
+@piece(2.0, 400)
+def device():
+    """The frame of a phone, a tablet or a screen, by its corners (border-image): dark glass in a gold rim. Its middle is open, the page shows there."""
+    def corner(half, r): return [(sx * (half - r) + r * math.cos(a), sz * (half - r) + r * math.sin(a)) for sx, sz, t in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for k in range(13) for a in [math.radians(t + 7.5 * k)]]
+    shine = paint("#ffc65a", .26, .6, .34, .55)
+    shape(corner(.975, .44), .20, shine, bevel=.03, holes=[corner(.80, .30)]); shape(corner(.90, .385), .16, paint("#0e2350", .14, 1, .10), (0, -.07, 0), bevel=.025, holes=[corner(.72, .235)])
+    line([(x, -.16, z) for x, z in corner(.735, .25)], .018, paint("#5aa2ff", .1, 1, .9), closed=True, smooth=False)
+
+@piece(3.0, 420)
+def foot():
+    """What a screen stands on. Its neck goes up behind the screen."""
+    shape([(-.34, .52), (.34, .52), (.46, -.18), (-.46, -.18)], .12, paint("#123a86", .18, 1, .14), (0, .10, 0), bevel=.03)
+    for x in (-1, 1): line([(x * .33, .0, .52), (x * .45, .0, -.18)], .022, GOLD)
+    plate(2.5, .24, GOLD, (0, -.06, -.26), deep=.5, round_=.10, edge=.045); plate(2.2, .05, paint("#3f8dff", .1, 1, .6), (0, -.32, -.26), deep=.03, round_=.02)
+
+@piece(4.0, 900)
+def slot():
+    """The mouth of a printer. The paper comes out of it, downwards."""
+    plate(3.96, .40, paint("#123a86", .18, 1, .14), deep=.30, round_=.18, edge=.05); line([(-1.86, -.16, .10), (1.86, -.16, .10)], .016, GOLD); plate(3.56, .085, paint("#03070f", .6, .1), (0, -.15, -.055), deep=.06, round_=.04, edge=.008); rod(.022, (-1.78, -.19, -.005), (1.78, -.19, -.005), GOLD)
+    ball(.05, paint("#5fe0a6", .1, 1, 1.2), (1.84, -.17, -.05)); ball(.05, GOLD, (-1.84, -.17, -.05))
+
+
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
 def _medallion(color, metal=False):
     disc(.90, .12, paint(color, .18, 1, .16) if not metal else paint("#ffc04d", .3, .8, .2, .55), bevel=.03); ring(.90, .085, GOLD if not metal else paint("#1b4fb8", .2, 1, .2), (0, -.04, 0))
@@ -487,4 +510,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

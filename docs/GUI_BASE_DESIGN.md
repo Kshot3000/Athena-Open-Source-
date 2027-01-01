@@ -911,6 +911,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - An article of Wikipedia is a page of a bound encyclopedia (PAGE-3D-1): a cover of blue leather (`folder`), a silk
   ribbon (`ribbon`), and the first letter of a longer opening on a plate of gold and enamel (`capital`), which also
   stands before each result. A picture stands in an article only where it shows that very thing: the eight topics.
+- What she builds in the Workshop runs on a device (SHOP-3D-1): one rendered frame (`device`, an open middle, cut at its
+  corners) is a phone, a tablet, or a screen on its `foot`. The code she writes stands on a screen too, and what a
+  script printed comes out of a printer (`slot`) on paper.
 
 ## The first minute (WELCOME-1)
 
