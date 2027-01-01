@@ -959,6 +959,12 @@ def make_slides(): _turned([plate(1.80, 1.16, _g(), (0, 0, .16), deep=.16, round
 @piece(2.0, 120)
 def make_sheet(): _turned([plate(1.66, 1.66, _w(), deep=.16, round_=.10, edge=.05), box((1.50, .06, .34), _b(), (0, -.08, .56), bevel=.02)] + [box((.42, .06, .25), _g() if (r_, c) in ((2, 2), (1, 2)) else paint("#8fb4f2", .3, .6, .2), (-.52 + .52 * c, -.08, .20 - .34 * r_), bevel=.02) for r_ in range(3) for c in range(3)])
 
+@piece(2.3, 480)
+def make_brush():
+    """The brush she paints with. Its wet tip is at the bottom left: the page puts that point on the canvas."""
+    b, g, h = paint("#1f5fe0", .14, 1, .22), paint("#ffc04d", .2, 1, .3, .8), paint("#e8c08a", .5, .4, .1); wet = paint("#39b6ff", .06, 1, .55)
+    handle = lathe([(0, .02), (.105, .02), (.13, .22), (.145, .42), (.11, .78), (.07, 1.20), (.085, 1.34), (.06, 1.44), (0, 1.46)], b); hair = [line([(.095 * math.cos(a), .095 * math.sin(a), -.34), (.13 * math.cos(a), .13 * math.sin(a), -.56), (.02 * math.cos(a), .02 * math.sin(a), -.90)], .045, h, taper=[1, 1.1, .4]) for a in (math.radians(k * 30) for k in range(12))]
+    group([handle, lathe([(0, -.40), (.115, -.40), (.125, -.34), (.12, -.10), (.125, .0), (.105, .04), (0, .04)], g), *[ring(.126, .016, g, (0, 0, z), (0, 0, 0)) for z in (-.30, -.24, -.02)], ball(.10, h, (0, 0, -.50), (1, 1, 1.7)), *hair, lathe([(0, -.96), (.03, -.93), (.085, -.80), (.135, -.66), (.12, -.60), (0, -.58)], wet), ring(.055, .018, g, (0, 0, 1.46))], (-.28, 0, -.20), (0, 42, 0), .92)
 @piece(2.0, 120)
 def make_scene(): group([box((1.02, 1.02, 1.02), _b(), (0, 0, 0), bevel=.10)] + [line([(s_ * .52, -.53, -.46), (s_ * .52, -.53, .46)], .035, _g()) for s_ in (-1, 1)] + [line([(-.46, -.53, s_ * .52), (.46, -.53, s_ * .52)], .035, _g()) for s_ in (-1, 1)] + [ball(.26, _g(), (0, -.56, 0), (1, .55, 1))], (0, 0, 0), (-24, 0, 34))
 

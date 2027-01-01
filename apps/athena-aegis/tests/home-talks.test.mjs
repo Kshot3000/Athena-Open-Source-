@@ -75,3 +75,52 @@ test("a used car or a new one: the money, the miles, electric, and a pick", () =
   assert.match(last(ask, "I have 15000", "I drive about 50 miles a day", "so what would you get"), /^\*\*A used Prius[\s\S]*nhtsa\.gov/);
   for (const [lines, line] of [[[], "should I lease or buy a new car"], [[ask], "no"], [[ask], "its raining"], [[], "new car smell"]]) assert.equal(homeTalk(line, lines, () => "x"), "", line);
 });
+
+// FRIEND-MAD-1
+test("a friend who is angry: the silence, one's own words, the message, and no second one", () => {
+  const mad = "I think my friend is mad at me", her = [mad, "she didn't answer my text", "it's been three days", "I said something dumb about her boyfriend"];
+  assert.match(last(mad), /Do you have an idea what it's about\? Or have they just gone quiet/); assert.match(last("my brother is ignoring me"), /has he just gone quiet/);
+  assert.match(last(...her.slice(0, 2)), /Did I do something\?/); assert.match(last(...her.slice(0, 3)), /Long enough to notice/); assert.match(last(...her), /before she has to[\s\S]*What I said about your boyfriend was dumb/);
+  assert.match(last(...her, "what should I text her"), /^Short, and the thing itself in it:\n\n\*"What I said about your boyfriend was dumb, and I'm sorry/);
+  assert.match(last(mad, "I forgot her birthday"), /I forgot your birthday, and I'm really sorry/); assert.match(last(mad, "i dont know why"), /is something going on with you/); assert.match(last(mad, "what should i text him"), /I'd rather know than guess/);
+  assert.match(last(mad, "should i text her again"), /^Not today[\s\S]*then she has to/); assert.match(last(mad, "I already said sorry"), /waiting/); assert.match(last(mad, "its been 3 weeks"), /call, or write a card/);
+  for (const line of [...her, "should i call him", "what if she never answers"]) assert.doesNotMatch(last(mad, line), /\((?:she|her)\)|they (?:has|hears|knows|is)\b/, line);
+  for (const [lines, line] of [[[], "my friend is mad at his boss"], [[], "my friend is mad and hit me"], [[mad], "I told you already"], [[mad], "whats the weather"]]) assert.equal(homeTalk(line, lines, () => "x"), "", line);
+});
+
+// BORED-AT-WORK-1
+test("bored at work: the time cut up, nobody there, and no pity for it", () => {
+  const bored = "I'm bored at work";
+  assert.match(last(bored), /putting off/); assert.match(last(bored, "I have like two hours left"), /^2 hours is long/); assert.match(last(bored, "an hour to go"), /^One hour/); assert.match(last(bored, "nobody is here"), /^Even better/);
+  assert.match(last(bored, "nobody is here", "give me something to do"), /nobody's watching anyway/); assert.match(last(bored, "give me something to do"), /draw your boss/); assert.match(last(bored, "i cant use my phone"), /look like work/);
+  assert.match(last("what do you think about tattoos", "what would you get"), /^An owl/);
+});
+
+// RUN-START-1, DAY-OFF-1, KEYS-ON-1
+test("starting to run: slowly, three times, and shins that hurt mean a rest", () => {
+  const run = "I want to start running";
+  assert.match(last(run), /One minute of running, a minute and a half of walking/); assert.match(last(run, "I'm 45 and kind of out of shape"), /start at 45[\s\S]*Ask your doctor first/); assert.match(last(run, "how often"), /^Three times a week/);
+  assert.match(last(run, "my shins hurt"), /shin splints[\s\S]*See a doctor/); assert.match(last(run, "my shins hurt", "should I stop"), /^With the running yes/); assert.match(last(run, "what shoes do i need"), /^Running shoes, yes/);
+  for (const line of ["start running the script", "how do I start a run on sentence"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+  assert.equal(homeTalk("should I stop", [run], () => "x"), "");
+});
+test("a day off: the message, the reason, a strict boss, a no", () => {
+  const off = "how do I ask for a day off";
+  assert.match(last(off), /I'd like to take \[date\] off/); assert.match(last(off, "it's for a wedding"), /I'm invited to a wedding on \[date\]/); assert.match(last(off, "its for a funeral"), /bereavement leave/); assert.match(last(off, "its for an interview"), /I have an appointment/);
+  assert.match(last(off, "it's for a wedding", "my boss is strict"), /easy to say yes/); assert.match(last(off, "it's for a wedding", "my boss is strict", "can you write it"), /^\*Hi \[name\],\n\nI'm invited to a wedding/); assert.match(last(off, "can you write it", "make it shorter"), /^\*"Hi \[name\], could I take/); assert.match(last(off, "he said no"), /What would have to be solved/);
+  for (const line of ["put a day off in my calendar", "how do i turn a day off"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});
+test("keys in the car: the place, no spare, the price, and the window stays whole", () => {
+  const keys = "I locked my keys in the car";
+  assert.match(last(keys, "I'm at the grocery store"), /number for roadside help on your insurance card/); assert.match(last(keys, "no spare"), /insurance card/); assert.match(last(keys, "how much does a locksmith cost"), /\$100 to \$250[\s\S]*whole price/); assert.match(last(keys, "can i break the window"), /^Only if somebody is in danger/);
+  assert.match(last("i locked my keys in the car and my baby is in there", "no spare") || "911", /911|call/i);
+});
+
+// GIFT-ON-1
+test("a birthday present: wants nothing, the money, what they like, and a pick", () => {
+  const mom = "my mom's birthday is next week";
+  assert.match(last(mom, "she says she doesn't want anything"), /who picks her up[\s\S]*her list/); assert.match(last(mom, "50 dollars"), /^\$50 is plenty[\s\S]*What does she do/); assert.match(last(mom, "she likes gardening"), /small to big[\s\S]*pruning shears[\s\S]*What can it cost/);
+  assert.match(last(mom, "she says she doesn't want anything", "I have like 50 dollars", "she likes gardening"), /^For \$50:\n- \*\*a rose/); assert.match(last(mom, "she likes gardening", "what should I get her"), /^If I had to pick one: \*\*a rose/); assert.match(last(mom, "what should i get her"), /mine is broken/);
+  assert.match(last("gift ideas for my friend", "they read a lot", "about 20 dollars"), /^For \$20:\n- \*\*a book you loved yourself/); assert.match(last("my friend's birthday is tomorrow", "50 dollars"), /What do they do on a free afternoon/);
+  for (const line of ["when is my mom's birthday", "my mom's birthday is march 3", "what can i give my friend for a headache", "remind me of my dads birthday"]) assert.equal(homeTalk(line, [], () => "x"), "", line);
+});

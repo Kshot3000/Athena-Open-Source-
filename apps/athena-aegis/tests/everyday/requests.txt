@@ -941,7 +941,7 @@ quick | the toilet is overflowing
 chat | my wifi isnt working what do i do
 chat | im bored
 chat | i had a fight with my husband
-chat | whats a good gift for my mom shes 70 and likes gardening
+quick | whats a good gift for my mom shes 70 and likes gardening
 quick | what should we have for dinner
 card | make a birthday card for my dad
 chat | my dog ate chocolate
@@ -1242,7 +1242,7 @@ quick | plan a week of dinners
 quick | what do i write in a card for my boss
 chat | write a card for my best friends mom she has cancer
 quick | what do i get my mother in law
-chat | what do i get my dad who loves fishing
+quick | what do i get my dad who loves fishing
 quick | whats a good side w ham
 quick | leftover turkey ideas
 quick | what do i do with the christmas tree after christmas

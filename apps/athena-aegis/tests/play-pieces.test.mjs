@@ -132,10 +132,11 @@ test("BOARD-3D-1: a lesson stands on its board, its answers on glass, and a fini
 });
 test("STAGE-3D-1: Studio hangs a picture in a frame, runs a film between curtains, and shows a thing for each kind of work", async () => {
   const css = read("ui/studio.css") + read("ui/movie.css") + read("ui/photos.css"), view = read("ui/studio-view.mjs"), pieces = read("release/abilities/pieces.py"), { KINDS } = await import("../ui/studio-source.mjs"), there = readdirSync(at("ui/assets/make")).map(file => file.replace(".webp", ""));
-  assert.deepEqual(there.sort(), ["curtain", "film", "frame", "lamp", "reel", "scene", "sheet", "slides"]);
+  assert.deepEqual(there.sort(), ["brush", "curtain", "film", "frame", "lamp", "reel", "scene", "sheet", "slides"]);
   for (const name of there) { assert.match(pieces, new RegExp(`\\ndef make_${name}\\(`), name); assert.ok(css.includes(`./assets/make/${name}.webp`), name); assert.ok(statSync(at(`ui/assets/make/${name}.webp`)).size < 22_000, name); }
   for (const kind of Object.keys(KINDS)) if (kind !== "document") assert.ok(css.includes(`.pulse-story[data-kind=${kind}] {--thing:url(`), kind); assert.match(view, /open\.dataset\.kind = w\.kind/);
   assert.match(css, /prefers-reduced-motion:reduce\) \{\.studio-canvas\[data-fresh\]::before/, "the curtains stand still when motion is off");
+  assert.match(css, /prefers-reduced-motion:reduce\) \{\.studio-brush,\.studio-paint::before \{animation:none/, "PAINT-1: so do the colors and the brush"); assert.match(view, /studio-paint/);
 });
 test("GALLERY-3D-1: a photo hangs in the carved frame under its lamp, and stands without them while something is done with it", () => {
   const css = read("ui/photos.css"), looking = ".photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage";
