@@ -105,11 +105,13 @@ const BODY = {
       text(.95, 2.75, w, 3.7, piece.line, fitSize(piece.line, w, 3.5, 44, 20, "head"), theme.ink, { font: "head", path: ["line"], label: "Idea" })];
   },
 };
+/** What its layout needs is there. Just after another layout was chosen it is not, until she has written it anew. */
+export const fitsLayout = piece => ({ points: piece.points, steps: piece.points, compare: piece.left && piece.right, table: piece.rows, idea: piece.line }[piece.layout] ?? null) !== null;
 /** One slide of the deck, as boxes. */
 export function pieceSlide(work, index) {
   const theme = themeOf(work), piece = work.pieces[index], done = piece.state === "done";
   const open = done && piece.layout === "idea", half = open || done && piece.picture && canHoldPicture(piece);
-  return { bg: theme.bg, place: theme.place && (open && !piece.picture ? theme.place : `${theme.place}-page`), boxes: [...(done ? BODY[piece.layout](piece, theme) : []), ...heading(piece, theme, half ? 6.5 : 11.43),
+  return { bg: theme.bg, place: theme.place && (open && !piece.picture ? theme.place : `${theme.place}-page`), boxes: [...(done && fitsLayout(piece) ? BODY[piece.layout](piece, theme) : []), ...heading(piece, theme, half ? 6.5 : 11.43),
     text(.95, 6.98, half ? 5.4 : 9, .32, work.title, 11, theme.soft), text(half ? 6.45 : 11.38, 6.98, 1, .32, String(index + 2), 11, theme.soft, { align: "right" })] };
 }
 

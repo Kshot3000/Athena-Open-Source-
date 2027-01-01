@@ -6830,6 +6830,7 @@ export default {
   "I'm doing the same to all of them, and save them as new pictures.": "Ich mache dasselbe mit allen und speichere sie als neue Bilder.",
   "I'm saving the first half as a PDF of its own. Then say “save the last page” for the rest.": "Ich speichere die erste Hälfte als eigenes PDF. Sag dann „save the last page“ für den Rest.",
   "I'm saving the first half as a PDF of its own. Then say “save the last {} pages” for the rest.": "Ich speichere die erste Hälfte als eigenes PDF. Sag dann „save the last {} pages“ für den Rest.",
+  "Changed again.": "Wieder geändert.",
   "I can't reach the internet right now.": "Ich komme gerade nicht ins Internet.",
   "This source can't be reached right now.": "Diese Quelle ist gerade nicht erreichbar.",
   "{} is not answering right now.": "{} antwortet gerade nicht.",

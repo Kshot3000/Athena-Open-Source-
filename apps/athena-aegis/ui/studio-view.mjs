@@ -7,7 +7,7 @@ import { hasShape, leaveBlank, sheetShape } from "./sheet-shapes.mjs";
 import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, moneySigns, newPiece, onlyGiven, painted, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords, videoPrompt } from "./picture-source.mjs";
 import { LOOKS_3D, SCENE_LIMITS, declined, lookIn, parseSceneRequest, plainChange, plainScene, readScene, sceneLines, sceneProblem, sceneProgress, scenePrompt, sceneTitle } from "./scene-source.mjs";
-import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
+import { FONTS, PAGE, THEMES, canHoldPicture, fitsLayout, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
 import { seatForm } from "./start-page.mjs";
 import { WIKI, guessed, isFactual, subjectOf, withoutGuesses } from "./topic-source.mjs";
@@ -209,7 +209,7 @@ export function createStudio(root, host) {
     paper.append(title);
     if (piece.state !== "done") { paper.append(waiting(piece)); return paper; }
     const { head, cells, total } = sheetCells(piece.sheet), signs = moneySigns(piece.sheet), money = (value, c) => typeof value === "number" && signs[c] ? `${value < 0 ? "-" : ""}${signs[c]}${shown(Math.abs(value))}` : shown(value), node = make("table"), wrap = make("div", "studio-grid"), thead = make("thead"), body = make("tbody"), top = make("tr");
-    head.forEach((name, c) => { const th = make("th", "", name); th.scope = "col"; if (!busy) editable(th, piece.sheet, ["rows", 0, c], `Name of column ${c + 1}`); top.append(th); });
+    head.forEach((name, c) => { const th = make("th", "", name); th.scope = "col"; if (cells.some(row => typeof row[c].value === "number" || row[c].formula)) th.className = "studio-number"; if (!busy) editable(th, piece.sheet, ["rows", 0, c], `Name of column ${c + 1}`); top.append(th); });
     thead.append(top); node.append(thead);
     cells.forEach((row, r) => { const tr = make("tr"); row.forEach((cell, c) => {
       const td = make("td", typeof cell.value === "number" ? "studio-number" : "", money(cell.value, c));
@@ -349,7 +349,8 @@ export function createStudio(root, host) {
       about.addEventListener("keydown", e => e.stopPropagation());
       form.className = "studio-change studio-add"; form.append(about, go); form.addEventListener("submit", e => { e.preventDefault(); if (about.value.trim()) void add(about.value.trim()); }); parts.push(form);
     }
-    parts.push(make("p", "pulse-note", work.source ? `Written by Athena from ${work.source}. Check it before you share it.` : plannedHere(work) ? "From the yearly US survey of household spending, released in October 2026 (Bureau of Labor Statistics). Only a start: your own bills count." : "Written by the model on this device, from what it knows. It can be wrong, so check facts before you share it."));
+    // An empty sheet to fill in by hand says nothing that could be wrong.
+    if (!work.pieces.every(piece => piece.sheet?.rows.slice(1).every(row => row.every(cell => !cell)))) parts.push(make("p", "pulse-note", work.source ? `Written by Athena from ${work.source}. Check it before you share it.` : plannedHere(work) ? "From the yearly US survey of household spending, released in October 2026 (Bureau of Labor Statistics). Only a start: your own bills count." : "Written by the model on this device, from what it knows. It can be wrong, so check facts before you share it."));
     ui.side.replaceChildren(...parts);
   }
   function renderFoot() {
@@ -499,10 +500,10 @@ export function createStudio(root, host) {
   }
   function dropOld(all) { works = all.slice(0, LIMITS.works); letGo(all.slice(LIMITS.works).flatMap(idsOf)); }
   /** Start something new. Resolves true when every piece was written. */
-  async function begin({ kind, brief, count = 0, shape = "wide", title = "", scene = "", film = false }) {
+  async function begin({ kind, brief, count = 0, shape = "wide", title = "", scene = "", film = false, from: given = null }) {
     // "Five slides" are five with the title slide, which the deck always has.
     if (kind === "slides" && count > 2) count--;
-    stopTalk(); showing = false; ui.get.hidden = true;
+    stopTalk(); showing = usual = false; ui.get.hidden = true;
     if (painted(kind)) {
       if (pictureRefused(brief)) { say(PICTURE_REFUSED, "aegis"); return false; }
       if (!paintable(kind)) { if (!scene) { ui.kind.value = kind; ui.ask.value = brief; } render(); if (scene) say(host.pictures.missing(true), "error"); return false; }
@@ -511,7 +512,7 @@ export function createStudio(root, host) {
       if (!ended && status === PICTURE_REFUSED && !busy) { works = works.filter(w => w !== made); if (work === made) work = null; render(); }
       return ended;
     }
-    const mine = ++job, from = host.source(brief), source = from?.name ?? "";
+    const mine = ++job, from = given ?? host.source(brief), source = from?.name ?? "";
     work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: "", subtitle: "", theme: "olympus", source, at: Date.now(), pieces: [newPiece({ heading: "" })] };
     if (kind === "slides") work.pieces = [];
     const made = work; if (from) sources.set(work.id, from.pick); dropOld([work, ...works]); at = 0;
@@ -535,15 +536,16 @@ export function createStudio(root, host) {
     await working(mine, async () => { try { await writePiece(piece, mine, change || "Write it better."); say("Rewritten."); } catch (error) { if (oldLayout) piece.layout = oldLayout; throw error; } });
     if (oldLayout && piece.state !== "done") render();
   }
-  async function add(about) {
+  async function add(about, { heading = "", first = false, place = null, layout = "points" } = {}) {
     if (busy) return;
+    if (heading) { const piece = newPiece({ heading, covers: about, ...(work.kind === "slides" ? { layout } : {}) }); if (place !== null) { work.pieces.splice(place, 0, piece); at = place + (work.kind === "slides" ? 1 : 0); } else if (first) { work.pieces.unshift(piece); at = work.kind === "slides" ? 1 : 0; } else { work.pieces.push(piece); at = pieces() - 1; } await run(); return; }
     const piece = newPiece({ heading: about.replace(/^./, c => c.toUpperCase()).slice(0, LIMITS.heading), covers: about, ...(work.kind === "slides" ? { layout: "points" } : {}) });
     work.pieces.splice(work.kind === "slides" ? at : at + 1, 0, piece); at++; await run();
   }
   function stop() { if (!busy) return; job++; busy = false; host.stopAsking(); host.pictures.stop(); host.scenes.stop(); for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting"; const kept = work?.pieces.length; if (work && !kept) { works = works.filter(w => w !== work); work = null; } say(kept && !painted(work.kind) ? "Stopped. Press Keep writing to go on." : "Stopped."); keep(); render(); }
   async function store(ext) {
     saving = true; renderFoot(); say("Making the file…");
-    try { const saved = await host.save(fileName(work, ext), await (work.kind === "scene" ? host.scenes.read(current().id, ext) : makeFile(painted(work.kind) ? { ...work, pieces: [current()] } : work, ext, host.pictures.read))); say(saved ? `Saved ${saved}.` : "Not saved."); }
+    try { const saved = await host.save(fileName(work, ext), await (work.kind === "scene" ? host.scenes.read(current().id, ext) : makeFile(painted(work.kind) ? { ...work, pieces: [current()] } : work, ext, host.pictures.read))); if (saved) lastFile = { work, name: saved }; say(saved ? `Saved ${saved}.` : "Not saved."); }
     catch (error) { say(`The file could not be saved. ${plainTrouble(error)}`, "error"); }
     saving = false; renderFoot();
   }
@@ -584,33 +586,58 @@ export function createStudio(root, host) {
     ui.tools.querySelector(".studio-gold")?.focus({ preventScroll: true }); return true;
   }
   /** One more slide or section at the end of what is open. Null when there is nothing to add to. */
-  function extend(about) {
+  function extend(about, more) {
     if (busy || !work || !["slides", "document"].includes(work.kind) || !work.pieces.length || work.pieces.length >= KINDS[work.kind].max) return null;
     stopTalk(); showing = false; at = work.kind === "slides" ? work.pieces.length : work.pieces.length - 1;
     if (!root.open) root.showModal();
-    root.removeAttribute("data-browse"); const to = work, last = work.pieces.length + (work.kind === "slides" ? 1 : 0);
-    return add(about).then(() => { if (work === to && !busy) { at = last; render(); } return to.pieces.at(-1).state === "done"; });
+    root.removeAttribute("data-browse"); held(); const to = work, spot = more?.first ? 0 : Math.min(more?.place ?? work.pieces.length, work.pieces.length), last = spot + (work.kind === "slides" ? 1 : 0);
+    return add(about, more).then(() => { if (work === to && !busy) { at = last; render(); } return to.pieces.at(spot).state === "done"; });
   }
   // STUDIO-TALK-1: what the owner says about it in the chat. The last change can be taken back.
-  let earlier = null;
-  const held = () => { earlier = { work, title: work.title, pieces: structuredClone(work.pieces), at }; };
+  let earlier = null, later = null, lastFile = null;
+  const standing = () => ({ work, title: work.title, subtitle: work.subtitle, theme: work.theme, pieces: structuredClone(work.pieces), at }), held = () => { earlier = standing(); later = null; };
+  const stands = then => { const { work: _, at: place, ...rest } = then; Object.assign(work, rest); at = Math.max(0, Math.min(place, pieces() - 1)); };
   function shows(line) { stopTalk(); showing = false; if (!root.open) root.showModal(); root.removeAttribute("data-browse"); say(line); keep(); render(); }
   /** A new sheet, a new name, or one slide or section less. False while she is writing. */
-  function revise({ sheet, title, drop }, line = "Changed.") {
+  function revise({ sheet, title, drop, pieces: parts, subtitle, theme, at: place }, line = "Changed.") {
     if (busy || !work) return false; held();
-    if (sheet) work.pieces[0].sheet = sheet; if (title) work.title = title;
+    if (sheet) work.pieces[0].sheet = sheet; if (title) work.title = title.slice(0, LIMITS.heading); if (subtitle !== undefined) work.subtitle = subtitle; if (theme) work.theme = theme;
+    if (parts) work.pieces = parts; if (place !== undefined) at = Math.max(0, Math.min(pieces() - 1, place + (work.kind === "slides" ? 1 : 0)));
     if (drop !== undefined) { work.pieces.splice(drop, 1); at = Math.max(0, Math.min(at, pieces() - 1)); }
     shows(line); return true;
   }
   /** One piece, or all of them, written again the way it was asked. Null when there is nothing to change. */
-  function change(words, only = null) {
+  function change(words, only = null, layout = "") {
     const list = work && !busy && !painted(work.kind) ? (only === null ? work.pieces : [work.pieces[only]]).filter(piece => piece?.state === "done") : []; if (!list.length) return null;
-    held(); shows("Rewriting…"); const mine = ++job, to = work; let failed = 0;
-    return working(mine, async () => { for (const piece of list) { at = work.kind === "slides" ? work.pieces.indexOf(piece) + 1 : work.pieces.indexOf(piece); await writePiece(piece, mine, words); if (mine !== job) return; if (piece.state !== "done") failed++; keep(); } say(failed ? "Not all of it could be changed." : "Changed."); }).then(() => work === to && !busy && !failed && mine === job);
+    held(); const shapes = list.map(piece => piece.layout); if (layout) for (const piece of list) piece.layout = layout; shows("Rewriting…"); const mine = ++job, to = work; let failed = 0;
+    return working(mine, async () => { for (const piece of list) { at = work.kind === "slides" ? work.pieces.indexOf(piece) + 1 : work.pieces.indexOf(piece); await writePiece(piece, mine, words); if (mine !== job) return; if (piece.state !== "done") failed++; keep(); } say(failed ? "Not all of it could be changed." : "Changed."); }).then(() => { if (layout && (mine !== job || status !== "Changed.")) { list.forEach((piece, i) => { if (!fitsLayout(piece)) piece.layout = shapes[i]; }); render(); } }).then(() => work === to && !busy && !failed && mine === job);
   }
   function undo() {
     if (busy || !earlier || earlier.work !== work) return false;
-    work.title = earlier.title; work.pieces = earlier.pieces; at = Math.min(earlier.at, pieces() - 1); earlier = null; shows("Taken back."); return true;
+    const then = earlier; later = standing(); stands(then); earlier = null; shows("Taken back."); return true;
+  }
+  function redo() {
+    if (busy || !later || later.work !== work) return false;
+    const then = later; earlier = standing(); stands(then); later = null; shows("Changed again."); return true;
+  }
+  /** STUDIO-REAL-1: the page does what was said in the chat. Nothing of it is written by her model. */
+  function real(wish) {
+    if (!work) return false;
+    const slides = work.kind === "slides", front = () => { if (!root.open) root.showModal(); root.removeAttribute("data-browse"); };
+    if (wish.do === "open") { front(); render(); return true; }
+    if (wish.do === "present" || wish.do === "aloud" && slides) { front(); stopTalk(); showing = true; at = 0; render(); root.focus(); if (wish.do === "aloud") void present(); return true; }
+    if (wish.do === "aloud") { const words = workMarkdown(work).replace(/^#+ /gm, "").replace(/^\|(?:---\|)+$\n?/gm, "").replace(/^\| ?(.*?) ?\|$/gm, (_, row) => `${row.split(" | ").filter(cell => cell.trim()).join(", ")}.`); void host.speak(words); return true; }
+    if (wish.do === "end") { stopTalk(); showing = false; render(); return true; }
+    if (wish.do === "step" || wish.do === "go") { const to = wish.do === "go" ? wish.at + (slides ? 1 : 0) : at + wish.by; if (to < 0 || to >= pieces()) return false; front(); stopTalk(); pick(to); return true; }
+    if (wish.do === "twin") { const twin = { ...structuredClone(work), id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, title: `${work.title.slice(0, LIMITS.heading - 4)} (2)`, at: Date.now() }; for (const piece of twin.pieces) delete piece.picture; const from = sources.get(work.id); if (from) sources.set(twin.id, from); work = twin; dropOld([work, ...works]); keep(); return true; }
+    if (wish.do === "nopicture") { const piece = work.pieces[wish.at]; if (!piece?.picture) return false; front(); pictureOff(piece); return true; }
+    return false;
+  }
+  /** A picture for one slide. Null when it cannot be painted; `status` says why. */
+  function illustrated(i) {
+    const piece = work?.kind === "slides" && !busy ? work.pieces[i] : null, had = piece?.picture; if (piece?.state !== "done" || !canHoldPicture(piece)) return null;
+    if (!root.open) root.showModal(); root.removeAttribute("data-browse"); at = i + 1; render(); if (!paintable()) return null;
+    return illustrate(piece).then(() => piece.picture && piece.picture !== had);
   }
   /** VIDEO-1: "make it move". Null when no finished picture is open. */
   function move() {
@@ -653,5 +680,7 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, take, extend, move, repaint, file, revise, change, undo, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get usual() { return usual; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, take, extend, move, repaint, file, revise, change, undo, redo, real, illustrated, run,
+    /** What a sentence about the work is read with (studio-real.mjs). */
+    get here() { return { at: work?.kind === "slides" ? at - 1 : at, open: root.open, showing, undoable: !busy && !!earlier && earlier.work === work, redoable: !busy && !!later && later.work === work, before: earlier?.work === work ? earlier?.pieces[0]?.sheet : undefined, saved: lastFile?.work === work ? lastFile?.name : "", paints: host.pictures.offered() && !host.pictures.missing(false) }; }, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get usual() { return usual; }, get work() { return work; }, get status() { return status; } });
 }

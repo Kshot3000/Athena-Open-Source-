@@ -1793,3 +1793,10 @@ the words; every other slide stands in the same place far out of focus. What is
 read has a card, letters are as large as the words allow, and ink, soft words and
 accent keep at least 4.5 to 1 on both the ground and the cards (studio.test.mjs).
 A look is chosen by its picture. While a talk runs it has the whole window.
+
+Invoices (INVOICE-LOOK-1), Word documents and Excel sheets (PAPER-LOOK-1) share one
+quiet look: deep blue #12305F with a line of gold, white words on the head of a
+table, pale lines instead of black frames, every second row tinted. An invoice has
+the first letter of its name as a mark and its sum in a box.
+
+**What is pressed gives way (PRESS-1, `ui/press.mjs`).** Every button, link, tab and ticked line sinks by about five pixels whatever its size while it is held, and springs back. It is done once for the whole app; a page must not add its own `:active` look. A finger that starts to scroll presses nothing. What is dragged or played (`touch-action: none`) and an element with its own `scale` are left alone, and nothing moves for someone who wants less motion. The system's blue tap box is off everywhere (`design.css`). Proof: `tests/press-browser.mjs`.

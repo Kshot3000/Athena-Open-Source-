@@ -138,3 +138,8 @@ test("WHOLE-1: a text from a Wikipedia article names it at the end, a text of he
   assert.ok(S.workMarkdown(work).endsWith(`\n\n${line}\n`)); assert.ok(L.titleSlide(work).boxes.some(box => box.text === line && !box.path)); assert.equal(L.titleSlide(SLIDES).boxes.some(box => /^Source/.test(box.text ?? "")), false);
   const plan = title => S.readPlan("document", `Title: ${title}\n1. One | a\n2. Two | b`).title; assert.equal(plan("The French Revolution Report Outline"), "The French Revolution"); assert.equal(plan("Outline"), "Outline"); assert.equal(plan("Volcano Basics"), "Volcano Basics");
 });
+test("PAPER-LOOK-1: a saved table has a deep blue head with white words, in Word and in Excel", async () => {
+  const part = (bytes, name) => { const file = Buffer.from(bytes); let at = 0; while ((at = file.indexOf("PK\x01\x02", at, "latin1")) >= 0) { const long = file.readUInt16LE(at + 28), from = file.readUInt32LE(at + 42); if (file.toString("utf8", at + 46, at + 46 + long) === name) { const begin = from + 30 + file.readUInt16LE(from + 26) + file.readUInt16LE(from + 28), body = file.subarray(begin, begin + file.readUInt32LE(at + 20)); return (file.readUInt16LE(at + 10) ? inflateRawSync(body) : body).toString("utf8"); } at += 46; } return ""; };
+  const word = part(await makeFile(DOCUMENT, "docx"), "word/document.xml"), head = word.slice(word.indexOf("<w:tbl>"), word.indexOf("</w:tr>")); assert.match(head, /w:fill="12305F"/); assert.match(head, /w:color w:val="FFFFFF"/); assert.doesNotMatch(word, /EEE8D8/);
+  const styles = part(await makeFile(SHEET, "xlsx"), "xl/styles.xml"); assert.match(styles, /12305F/i); assert.match(styles, /FFFFFF/i); assert.match(styles, /F3F7FC/i);
+});

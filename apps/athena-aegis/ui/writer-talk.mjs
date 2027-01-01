@@ -1,5 +1,5 @@
 /** WRITER-TALK-1: what is said about the document on the page. Read with the page itself (writer-view.mjs), not at the start. */
-import { OTHER_TOOLS } from "./studio-talk.mjs";
+import { OTHER_TOOLS } from "./other-tools.mjs";
 import { END, FILE, PDF_OUT, START, WISH } from "./writer-source.mjs";
 
 const TITLED = { bold: "bold", italic: "italic", italics: "italic", underlined: "underline", underline: "underline" };
