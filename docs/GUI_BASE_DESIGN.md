@@ -1035,6 +1035,20 @@ anything to draw, without the map engine's own loop. Measure a page with the dat
 it has in real life. And draw the engine through `widget.render()`: with
 `scene.render()` it lost its clock and then the globe.
 
+The other 3D pages did nothing behind another window either, and yet asked for
+the next picture sixty times a second (OUT-OF-SIGHT-2). Their loops now go
+through `pace.next(loop)` and `pace.stop()` from `pace.mjs`, never
+`requestAnimationFrame`: behind another window they look three times a second, and
+the focus, a press, the wheel or a key wakes them at once. Under a page that
+covers it the home screen's stars stand still (`data-covered`). A page that draws
+by itself remembers what it drew last, and leaves the same picture standing.
+
+A page asked for again while it is open is closed and opened in one go, and the
+browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had
+just said "Here is your beat" was stopped by it. `frameViews` keeps that late word
+from every page that is open again, so a page's own "close" listener may trust
+that it is closed.
+
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
 yet is made when it is looked at, and long work over many things goes in pieces of
 9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).
@@ -1049,7 +1063,9 @@ keys on the right, and the way back is an arrow without words. The shared part
 is at the end of `view-frame.css`, what one page needs at the end of its own
 stylesheet under the same name. A new page with a board or a picture is looked
 at in these three sizes too: `tests/low-window-browser.mjs` opens the pages that
-had faults and fails when a button is under something or outside the window.
+had faults and fails when a button is under something or outside the window. It
+looks along the whole length of a field, and at the home screen: the greeting
+above the Ask field has to be free.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
