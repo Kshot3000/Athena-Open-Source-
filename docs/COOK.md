@@ -57,7 +57,14 @@ With no recipe open, Cook with me shows a picture, one sentence about what it do
 
 In the chat, with the kitchen closed, "next" and "go back a step" open it at that step. "How many eggs", "how long do I cook them" and "how many people is that for" are answered from the recipe in the chat, "add the ingredients to my shopping list" finds it a few sentences later, and "save this recipe" puts it into the Studio as a document (COOK-CHAT-1).
 
+Short questions in the chat are read with what stands before them (KITCHEN-REAL-1, 2027-01-01, `ui/kitchen-real.mjs`, English, no model):
+
+- About the recipe in the chat: "I only have 1 egg" gives the amounts for that part of it and what to take instead, "in grams please" the same list by weight, "what's step 3" and "next" its steps, "how long does it take" the times of its steps added up, "I don't have baking powder" what to use instead.
+- About the stove: how hot a steak is for medium rare ("and well done", "and pork chops"), a potato in the oven or the microwave, pasta, rice and its water for any number of cups, when salmon is done, gas marks, and "at what temperature" right after the minutes for a chicken. "How long is chicken good in the fridge", then "can I freeze it". Every figure has its public source in the file; below 145 °F she adds what the US government advises.
+
 ## Checking it
+
+- `node --test tests/kitchen-real.test.mjs tests/timer-real.test.mjs`, and in the page `NODE_PATH=$(npm root -g) node tests/timer-real-browser.mjs`
 
 - `NODE_PATH=$(npm root -g) node tests/first-pages-browser.mjs` (the first pages of Cook with me, In your room, Maps, Lists, Keep track and Home, on a PC and a phone)
 

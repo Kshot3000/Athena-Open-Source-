@@ -253,6 +253,8 @@ export function planOff(routines, open, command, now) {
   if (!days && command.next && rows.length === 1 && rows[0].times.length === 1) { const at = nextTimes(rows[0], now, 1)[0]; if (at) days = [dayKey(at), dayKey(at)]; }
   if (!days) return no(`Until when? Say “until Monday”, “for a week” or “just today”. To end it for good, say “cancel it”.`, { about: { kind: "until", ids: rows.map(r => r.id), today: rows.some(r => setOff(r, [dayKey(now), dayKey(now)], now).routine) }, routine: rows.length === 1 ? rows[0] : null });
   const done = rows.map(r => [r, setOff(r, days, now)]), changed = done.filter(([, got]) => got.routine), first = done[0][1];
+  // "Don't wake me up tomorrow": the weekday one rests then anyway, but one set for that single day would still ring.
+  if (!changed.length && command.single && once.some(inDays)) return { ok: false, routines, once: once.filter(inDays) };
   if (!changed.length) return no(first.over ? `That would leave no time for it before it ends. To end it now, say “cancel it”.` : rows.length > 1 ? "None of them comes then anyway." : `It does not come then anyway. The next time is ${dayWords(nextTimes(rows[0], now, 1)[0], now)}.`, { routine: rows.length === 1 ? rows[0] : null });
   const next = new Map(changed.map(([r, got]) => [r.id, got.routine])), one = changed.length === 1 ? changed[0] : null, words = offWords(changed[0][1].routine, now, days);
   const still = command.all ? once.filter(r => dayKey(new Date(r.due)) >= days[0] && dayKey(new Date(r.due)) <= days[1]) : [];
