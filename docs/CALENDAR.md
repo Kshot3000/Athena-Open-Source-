@@ -94,3 +94,7 @@ Not proved yet: a real iCloud, Fastmail, Yahoo, Google or Outlook account, and n
 ## Days gone by (CALENDAR-PAST-1, 2027-01-01)
 
 "What was on my calendar yesterday", "what meetings did I have last week", "did I have anything on Monday" are answered from the calendar (`pastLook` in `ui/calendar-talk.mjs`). Without the word calendar, meeting or appointment, as in "what did I do yesterday", she answers only when something stands there. "How many days until my flight" counts days on the calendar, whatever the hour.
+
+## A full calendar
+
+With more than six entries over several days, each day is named once with its entries under it. "When is my next dentist appointment" names the next one and says how many follow.

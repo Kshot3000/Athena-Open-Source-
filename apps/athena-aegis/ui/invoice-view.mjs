@@ -89,13 +89,16 @@ export function createInvoiceView(root, host) {
   // ── All of them ──
   function drawAll() {
     const list = invoices.list, open = invoices.unpaid, today = invoices.today; ui.owed.textContent = !list.some(one => one.kind === "invoice") ? "" : open.length ? `Still to come: ${owedText(open, locale)}` : "Every invoice is paid.";
-    ui.list.replaceChildren(...list.map(one => {
+    // A long list begins with what is still to come; what is paid stands below it.
+    const settled = one => one.kind === "invoice" && !!one.paid, apart = list.length > 8 && list.some(settled) && !list.every(settled), head = words => { const line = make("li", "iv-part"); line.append(make("h3", "", words)); return line; };
+    const drawn = one => {
       const row = make("li", "iv-row"), pick = button("", "iv-pick", () => { invoices.pick(one.id); offerMoneys(); fill(); say(); show("write"); fieldOf("to").focus({ preventScroll: true }); ui.form.scrollTop = 0; }), estimate = one.kind === "estimate", late = invoices.isLate(one);
       const state = make("span", "iv-state", estimate ? "Estimate" : one.paid ? "Paid" : late ? "Late" : "Unpaid"); state.dataset.state = estimate ? "estimate" : one.paid ? "paid" : late ? "late" : "open";
       pick.append(one.to.trim() ? own("strong", "", one.to) : make("strong", "", "No name yet"), own("b", "", hasPrice(one) ? moneyText(sumsOf(one).total, one.money, locale) : "–"), own("span", "iv-when", [one.number.trim(), dayText(one.date, locale)].filter(Boolean).join(" · ")), state);
-      row.append(pick); if (!estimate) { const paid = button(one.paid ? "Mark as unpaid" : "Mark as paid", "iv-quiet", () => { invoices.change({ paid: one.paid ? "" : today }, one.id); drawAll(); refresh(); later(); ui.list.children[list.indexOf(one)]?.querySelector(".iv-quiet")?.focus({ preventScroll: true }); }); row.append(paid); }
-      return row;
-    }));
+      row.append(pick); if (!estimate) { const paid = button(one.paid ? "Mark as unpaid" : "Mark as paid", "iv-quiet", () => { invoices.change({ paid: one.paid ? "" : today }, one.id); drawAll(); refresh(); later(); ui.list.querySelector(`[data-iv-id="${one.id}"] .iv-quiet`)?.focus({ preventScroll: true }); }); row.append(paid); }
+      row.dataset.ivId = one.id; return row;
+    };
+    ui.list.replaceChildren(...apart ? [...list.filter(one => !settled(one)).map(drawn), head("Paid"), ...list.filter(settled).map(drawn)] : list.map(drawn));
   }
   function show(way) { if (way === "all" && !invoices.begun) way = "write"; root.dataset.way = way; for (const one of ways) one.setAttribute("aria-pressed", String(one.dataset.ivWay === way)); if (way === "all") drawAll(); if (way === "see") later(); }
   function begin(fields = {}) { const one = invoices.start(fields); if (!one) { say("There is no room for more invoices. Delete one you no longer need.", { tone: "error" }); return false; } if (!one.from) invoices.change({ from: host.ownerName?.() ?? "" }); offerMoneys(); fill(); return true; }

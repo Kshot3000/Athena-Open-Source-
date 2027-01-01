@@ -30,6 +30,7 @@ import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
+import { dinnerAnswer, dinnerLines } from "./dinner-talk.mjs";
 import { holidayTrouble } from "./holiday-trouble.mjs";
 import { familyPeace } from "./family-peace.mjs";
 import { familyEvening } from "./family-evening.mjs";
@@ -66,7 +67,7 @@ import { PEOPLE, partsOf, placeZone, titled, zoneOf } from "./place-zones.mjs";
 import { armyTime, thereNow } from "./there-now.mjs";
 import { placeTimes, wall } from "./time-places.mjs";
 import { faithAnswer } from "./faith-answers.mjs";
-import { aboutApp, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
+import { aboutApp, moreFun, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
 // The model spells letter by letter badly. These are the words people ask
 // about; a near miss ("neccessary") finds the right one, any other word goes
 // to Athena, because echoing a typo back would be worse.
@@ -260,6 +261,12 @@ const unitOf = name => UNITS.find(unit => unit.names.includes(name.toLowerCase()
 const TEMPERATURE = /^(?:degrees? )?(f|fahrenheit|c|celsius|centigrade)$/i;
 
 const units = ask => unitTurn(ask)?.answer ?? null;
+/** "95 minutes is about 1.583 hours" is no time anyone can use: "that is 1 hour 35 minutes". */
+function hoursToo(a, b, amount, out) {
+  if (a.kind !== "time" || !/^(?:hour|day)$/.test(b.one) || Number.isInteger(out) || out < 1) return "";
+  const small = b.one === "hour" ? [60, "minute"] : [24, "hour"], all = Math.round(out * small[0]), big = Math.floor(all / small[0]), rest = all % small[0]; if (!rest || Math.abs(all - out * small[0]) > .01) return "";
+  return `, that is ${big} ${b.one}${big === 1 ? "" : "s"} ${rest} ${small[1]}${rest === 1 ? "" : "s"}`;
+}
 /** { answer }, and for all but temperatures also what was turned into what. */
 function unitTurn(asked) {
   const ask = asked.replace(/(?<=\b|\d)(mm|cm|km|m|ft|in|yd|mi)(?:²|2\b)/gi, "sq $1").replace(/\bsq\. ?/gi, "sq ");
@@ -279,7 +286,7 @@ function unitTurn(asked) {
   if (!a || !b || a === b || a.kind !== b.kind) return null;
   const out = amount * a.size / b.size, value = out >= 100 ? Number(out.toFixed(1)) : Number(out.toPrecision(4)), exact = Math.abs(value - out) < 1e-9 * Math.abs(out);
   const words = n => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
-  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.${a.kind === "data" ? " Windows counts in steps of 1,024, so there it can look a little different." : ""}` };
+  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}${hoursToo(a, b, amount, out)}.${a.kind === "data" ? " Windows counts in steps of 1,024, so there it can look a little different." : ""}` };
 }
 
 // ---- Sums in other words, and sums that go on ----------------------------------
@@ -315,6 +322,9 @@ function wageFor(text, asks) {
   const hours = worked && (/\bor ([\d.]+) hours\b/.exec(worked) ?? /^\*\*(\d+) hours?\*\*/.exec(worked)); if (!hours) return null;
   return { answer: `**$${(Number(hours[1]) * Number(rate[1])).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}** for ${hours[1]} hours at $${rate[1]} an hour, before taxes.` };
 }
+// A sum put in the words another reader knows goes through them all, once.
+let asking = false;
+function sameAsk(ask, now) { if (asking) return null; asking = true; try { return parseQuickRequest(ask, now)?.answer ?? null; } finally { asking = false; } }
 // The answers about food and an allergy that were checked beforehand.
 const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? allergyMeals(ask) ?? allergyFood(ask);
 /**
@@ -334,6 +344,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // CARRIED-1: "should I still go to my mom's birthday", after "I think I have the flu".
   const carriedOn = carriedAnswer(text, earlier);
   if (carriedOn) return { answer: carriedOn, source: "" };
+  // DINNER-TALK-1: "I have chicken and rice", "no oven", after "what should I cook".
+  const dishes = dinnerAnswer(text, earlier);
+  if (dishes) return { answer: dishes, source: "" };
   // HER-LIFE-1: "do you ever get lonely" gets the truth, and no story of waiting at the kitchen table.
   const life = herLife(text, earlier);
   if (life) return { answer: life, source: "" };
@@ -345,12 +358,12 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
+  const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask) ?? sameAsk(other.ask, now)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
+  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
@@ -359,7 +372,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // "Until my vacation on June 12" is until June 12, and "what time is it for me" is the time here.
   const ask = tidy(text).replace(/\b(until|till|til|to|before) (?:my|our|the|his|her|their|\w+['’]s) [a-z'’ ]{2,30}?,? (?:is )?(?:on )?(?=(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]* \d|the \d{1,2}(?:st|nd|rd|th))/i, "$1 ").replace(/^(what time (?:is it|will it be)) for me (?=(?:when|if) )/i, "$1 here ");
   // "Another one", right after a joke or a fun fact.
-  if (before && /^(?:(?:tell me|give me|and) )?(?:another|one more|another one|more)(?: (?:joke|fact|please))*$/i.test(ask)) text = parseJokeRequest(before) || parseFactRequest(before) ? before : text;
+  const fun = before || /\b(?:entertain|amuse|cheer|surprise|smile|something)\b/i.test(ask) ? moreFun(ask, earlier.length ? earlier : before ? [before] : []) : "";
+  if (fun) return { answer: fun, source: "" };
   if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };
   if (parseFactRequest(text)) return { answer: nextFact(), source: "" };
   const word = spelling(text);

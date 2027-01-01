@@ -25,7 +25,7 @@ test("times are read by fixed local rules, in either order", () => {
     ["remind me in 20 minutes to stretch", "today at 2:50 pm"],
     ["remind me in half an hour to check the oven", "today at 3:00 pm"],
     ["remind me in two hours to leave", "today at 4:30 pm"],
-    ["remind me in 3 days to renew the domain", "Friday 11 December at 2:30 pm"],
+    ["remind me in 3 days to renew the domain", "Friday, December 11 at 2:30 pm"],
     ["remind me tomorrow to file taxes", "tomorrow at 9:00 am"],
     ["remind me tomorrow evening to call Sol", "tomorrow at 7:00 pm"],
     ["remind me tomorrow at 5 to review the PR", "tomorrow at 5:00 pm"],
@@ -38,9 +38,9 @@ test("times are read by fixed local rules, in either order", () => {
     ["remind me tonight to back up the rig", "today at 9:00 pm"],
     ["remind me to x at 17.45", "today at 5:45 pm"],
     ["remind me at noon tomorrow to eat", "tomorrow at 12:00 pm"],
-    ["remind me on Monday at 10am to plan the week", "Monday 14 December at 10:00 am"],
-    ["remind me to pay rent on Friday", "Friday 11 December at 9:00 am"],
-    ["remind me next Tuesday to check the build", "Tuesday 15 December at 9:00 am"],
+    ["remind me on Monday at 10am to plan the week", "Monday, December 14 at 10:00 am"],
+    ["remind me to pay rent on Friday", "Friday, December 11 at 9:00 am"],
+    ["remind me next Tuesday to check the build", "Tuesday, December 15 at 9:00 am"],
   ];
   for (const [text, label] of cases) assert.equal(at(text), label, text);
 });
@@ -55,7 +55,7 @@ test("a bare hour takes the next time the clock reads it", () => {
 
 test("a weekday named on that day is today while the time is ahead", () => {
   assert.equal(at("remind me on Tuesday at 6pm to call"), "today at 6:00 pm");
-  assert.equal(at("remind me on Tuesday at 9am to call"), "Tuesday 15 December at 9:00 am");
+  assert.equal(at("remind me on Tuesday at 9am to call"), "Tuesday, December 15 at 9:00 am");
 });
 
 test("unreadable, past and far-off times are refused, never guessed", () => {
@@ -196,7 +196,7 @@ test("everyday ways to ask for a reminder, alarm or timer", () => {
     "wake me up at 6:30": "wake up @ tomorrow at 6:30 am",
     "set a timer for 10 minutes": "your timer @ today at 1:15 pm",
     "start a 25 minute timer for the pasta": "your pasta timer @ today at 1:30 pm",
-    "don't let me forget to pay rent on Friday": "pay rent @ Friday 25 December at 9:00 am",
+    "don't let me forget to pay rent on Friday": "pay rent @ Friday, December 25 at 9:00 am",
     "I need to remember to buy milk tomorrow at 9": "buy milk @ tomorrow at 9:00 am",
     "don't let me forget to pay rent": "no_time",
     "set a timer for 30 seconds": "your timer @ today at 1:05 pm",
@@ -231,17 +231,17 @@ const told = ask => { const plan = setIn([], ask); return plan.ok ? `${plan.remi
 
 test("a named day is that day, never today by mistake", () => {
   for (const [ask, want] of Object.entries({
-    "remind me to call mom on 28 December at 5pm": "call mom @ Monday 28 December at 5:00 pm",
-    "remind me on December 28 to call mom": "call mom @ Monday 28 December at 9:00 am",
-    "remind me on January 3rd at 10am to renew my passport": "renew my passport @ Sunday 3 January at 10:00 am",
-    "remind me on Friday December 25 at 8 to open presents": "open presents @ Friday 25 December at 8:00 am",
-    "remind me to pay rent on the 1st": "pay rent @ Friday 1 January at 9:00 am",
-    "remind me to buy a gift on Christmas Eve": "buy a gift @ Thursday 24 December at 9:00 am",
-    "remind me the day after tomorrow to call Sam": "call Sam @ Thursday 24 December at 9:00 am",
+    "remind me to call mom on 28 December at 5pm": "call mom @ Monday, December 28 at 5:00 pm",
+    "remind me on December 28 to call mom": "call mom @ Monday, December 28 at 9:00 am",
+    "remind me on January 3rd at 10am to renew my passport": "renew my passport @ Sunday, January 3 at 10:00 am",
+    "remind me on Friday December 25 at 8 to open presents": "open presents @ Friday, December 25 at 8:00 am",
+    "remind me to pay rent on the 1st": "pay rent @ Friday, January 1 at 9:00 am",
+    "remind me to buy a gift on Christmas Eve": "buy a gift @ Thursday, December 24 at 9:00 am",
+    "remind me the day after tomorrow to call Sam": "call Sam @ Thursday, December 24 at 9:00 am",
     "remind me tomorrow to call mom at 5": "call mom @ tomorrow at 5:00 pm",
     "remind me tomorrow morning to pick up Sam at 5": "pick up Sam at 5 @ tomorrow at 9:00 am",
     "remind me in the morning to call Sam": "call Sam @ tomorrow at 9:00 am",
-    "set a reminder for December 28 to call": "call @ Monday 28 December at 9:00 am",
+    "set a reminder for December 28 to call": "call @ Monday, December 28 at 9:00 am",
     "remind me tonight at 12 to sleep": "sleep @ tomorrow at 12:00 am",
     "remind me tonight at midnight to sleep": "sleep @ tomorrow at 12:00 am",
     // Days she can't pin down are asked about.

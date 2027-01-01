@@ -2,17 +2,18 @@
  * PAGE-WATCH-1: the "Page watch" screen. Paste an address, she reads the page
  * once, and the owner says what to wait for. Layout is jobs.css.
  */
+import { dressSign } from "./signs.mjs";
 import { EVERY as SPANS, WATCH_LIMITS, amount, inKind, inStock, nameOf, pageAddress, pathOf, pricesOn, siteOf, waitsFor } from "./watch-source.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 
 const EVERY = [["hour", "Every hour"], ["six", "Every 6 hours"], ["day", "Once a day"]];
 const IDEAS = [
-  { title: "Wait for a lower price", line: "She tells you when it drops", icon: "markets", kind: "price" },
-  { title: "Wait until it is back in stock", line: "For what is sold out today", icon: "lists", kind: "stock" },
+  { title: "Wait for a lower price", line: "She tells you when it drops", icon: "price", kind: "price" },
+  { title: "Wait until it is back in stock", line: "For what is sold out today", icon: "stock", kind: "stock" },
   { title: "Notice any change", line: "News, rules, open jobs, opening hours", icon: "read", kind: "any" },
 ];
-const SIGNS = { any: "read", price: "markets", stock: "lists", says: "words" };
+const SIGNS = { any: "read", price: "price", stock: "stock", says: "search" };
 const STEPS = ["You paste an address", "She looks at the page now and then", "She compares it word by word", "She tells you what is new"];
 
 export function createWatchView(root, host) {
@@ -32,7 +33,7 @@ export function createWatchView(root, host) {
     ui.list.replaceChildren(...runner().watches.map(watch => {
       const row = make("li"), pick = button("", () => select(watch.id), "jobs-pick"), words = make("span", "watch-row"), sign = make("i", "start-glyph"), small = make("small");
       pick.dataset.state = watch.state === "paused" ? "paused" : "running"; pick.dataset.unread = String(watch.unread); pick.setAttribute("aria-pressed", String(watch.id === selected));
-      sign.style.setProperty("--icon", `url(./assets/olympus/app-${SIGNS[watch.kind]}.svg)`);
+      dressSign(sign, SIGNS[watch.kind]);
       if (watch.kind === "price") small.append(theirs("b", watch.said), " ");
       small.append(make("span", "", watch.unread ? "Something new" : watch.state === "paused" ? "Paused" : waitsFor(watch)));
       words.append(theirs("strong", watch.name), small); pick.append(sign, words); row.append(pick);

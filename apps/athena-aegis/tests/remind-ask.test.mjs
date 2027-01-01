@@ -49,7 +49,7 @@ test("her question takes the time however it is said", () => {
   for (const [answer, due] of Object.entries({
     3: "today at 3:00 pm", "at 3": "today at 3:00 pm", "3 o'clock.": "today at 3:00 pm", "um, half past 3 please": "today at 3:30 pm", "5pm works": "today at 5:00 pm",
     "in an hour": "today at 12:30 pm", "20 minutes": "today at 11:50 am", "in a bit": "today at 11:40 am", later: "today at 12:30 pm", "after lunch": "today at 1:00 pm",
-    tomorrow: "tomorrow at 9:00 am", "the morning": "tomorrow at 9:00 am", evening: "today at 7:00 pm", "friday at 2": "Friday 25 December at 2:00 pm",
+    tomorrow: "tomorrow at 9:00 am", "the morning": "tomorrow at 9:00 am", evening: "today at 7:00 pm", "friday at 2": "Friday, December 25 at 2:00 pm",
   })) assert.equal(set("remind me to call the bank", answer), `call the bank @ ${due}`, answer);
   const open = openFor("remind me to call the bank");
   assert.equal(completeOpen(open, "never mind", now), "drop");
@@ -60,11 +60,11 @@ test("her question takes the time however it is said", () => {
 
 test("before the thing's own time, and a day of next week", () => {
   for (const [answer, due] of Object.entries({ "15 minutes before": "3:45 pm", "half an hour before": "3:30 pm", "a bit earlier": "3:45 pm", "an hour before that": "3:00 pm", "at 2": "2:00 pm" })) assert.equal(set("make sure I leave by 4", answer), `leave by 4 @ today at ${due}`, answer);
-  assert.equal(set("remind me next week to call Sam", "tuesday"), "call Sam @ Tuesday 29 December at 9:00 am");
-  assert.equal(set("remind me to call Sam next week at 5", "Friday"), "call Sam @ Friday 1 January at 5:00 pm");
-  assert.equal(set("remind me next week to call Sam", "wednesday morning"), "call Sam @ Wednesday 30 December at 9:00 am");
+  assert.equal(set("remind me next week to call Sam", "tuesday"), "call Sam @ Tuesday, December 29 at 9:00 am");
+  assert.equal(set("remind me to call Sam next week at 5", "Friday"), "call Sam @ Friday, January 1 at 5:00 pm");
+  assert.equal(set("remind me next week to call Sam", "wednesday morning"), "call Sam @ Wednesday, December 30 at 9:00 am");
   // On a Monday, "monday" is the one a week on.
-  assert.equal(set("remind me next week to call Sam", "monday", new Date(2026, 11, 28, 8, 0)), "call Sam @ Monday 4 January at 9:00 am");
+  assert.equal(set("remind me next week to call Sam", "monday", new Date(2026, 11, 28, 8, 0)), "call Sam @ Monday, January 4 at 9:00 am");
   assert.equal(openFor("remind me next weekend to clean the garage"), null);
   assert.equal(asks("remind me to plan next week's menu"), "When should I remind you to plan next week's menu?");
 });

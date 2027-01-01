@@ -11,6 +11,7 @@
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
 import { CHATS_FIRST, findThings, fold, isQuestion, termsOf } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
+import { dressSign } from "./signs.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { keepOpening } from "./opening-place.mjs";
 import { createFirstLight } from "./first-light.mjs";
@@ -507,10 +508,12 @@ export function createOlympus(root, host) {
 
   // FIND-3D-1: a tool shows its own picture, as its card does (release/abilities/pack.py), and everything else its sign on a small plate.
   const pictured = new Set(ORB_GROUPS.flatMap(({ abilities }) => abilities));
-  function thumbOf(target) {
+  /** `name`: of a tool's button, of a setting's picture, or of a sign. */
+  function thumbOf(target, name) {
     const look = make("span", "oly-look"); look.setAttribute("aria-hidden", "true");
     if (pictured.has(target)) look.append(Object.assign(make("img", ""), { alt: "", loading: "lazy", decoding: "async", width: 168, height: 105, src: `./assets/abilities/small/${target.slice(4)}.webp` }));
-    else look.append(make("i", "oly-glyph"));
+    else if (name?.startsWith("url(")) { const sign = make("i", name.includes("/signs/") ? "oly-sign" : "oly-glyph"); sign.style.setProperty("--icon", name); look.append(sign); }
+    else look.append(dressSign(make("i", "oly-glyph"), name || "sessions"));
     return look;
   }
 
@@ -519,7 +522,7 @@ export function createOlympus(root, host) {
     const lines = found.map(({ entity, said }) => {
       const row = make("li"), pick = action("", () => activate(entity.id), "oly-row");
       dress(pick, entity);
-      const mark = thumbOf(entity.ref.app?.target), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
+      const mark = thumbOf(entity.ref.app?.target, entity.ref.setting?.icon ?? olympusMark(entity)), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
       // What the owner wrote or named keeps its own words.
       if (OWN.has(entity.type)) name.translate = false;
       if (entity.type === "session") line.translate = false;

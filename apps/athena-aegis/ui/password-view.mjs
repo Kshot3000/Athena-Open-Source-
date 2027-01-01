@@ -36,7 +36,7 @@ export function createPasswordView(root, host, { words = () => import("./passwor
     ui.card.hidden = ui.acts.hidden = !now; if (!now) return;
     const { level, name, text, n } = strength(now.kind, now.bits);
     ui.text.replaceChildren(...letters(now.text)); ui.text.dataset.long = String(now.text.length > 34);
-    ui.meter.dataset.level = level; ui.meter.hidden = now.kind === "pin"; ui.name.textContent = name; ui.holds.textContent = text.replace("{}", () => n.toLocaleString(host.locale));
+    ui.card.dataset.level = now.kind === "pin" ? "pin" : level; ui.meter.dataset.level = level; ui.meter.hidden = now.kind === "pin"; ui.name.textContent = name; ui.holds.textContent = text.replace("{}", () => n.toLocaleString(host.locale));
     ui.back.hidden = !before; ui.wifi.hidden = !wifi || now.kind === "pin";
   }
   async function another(keep = true) {

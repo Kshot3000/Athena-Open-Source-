@@ -280,53 +280,53 @@
           <div class="oly-set">
             <h3 class="oly-sub">About you</h3>
             <div class="oly-abilities">
-              <button type="button" id="nav-profiles" class="ability" aria-haspopup="dialog" aria-controls="profiles"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-profiles.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Profiles</b> <small id="profile-name"></small></strong><span class="ability-line">One for each person at home</span></span></button>
-              <button type="button" id="nav-memory" class="ability" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Memory</b> <small id="memory-count" hidden>0</small></strong><span class="ability-line">What she remembers for you</span></span></button>
-              <button type="button" id="chats-kept" class="ability" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sessions.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep my chats</b></strong><span class="ability-line" id="storage-disclosure">They go when Athena closes</span></span></button>
-              <button type="button" id="nav-privacy" class="ability" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Privacy</b> <small id="privacy-state"></small></strong><span class="ability-line">What she keeps and what goes online</span></span></button>
-              <button type="button" id="nav-permissions" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-permissions.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tool permissions</b></strong><span class="ability-line">What she may do without asking</span></span></button>
-              <button type="button" id="nav-backup" class="ability" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Backup</b></strong><span class="ability-line">Save everything in one locked file</span></span></button>
+              <button type="button" id="nav-profiles" class="ability" aria-haspopup="dialog" aria-controls="profiles"><span class="oly-sign" style="--icon:url(./assets/signs/profiles.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Profiles</b> <small id="profile-name"></small></strong><span class="ability-line">One for each person at home</span></span></button>
+              <button type="button" id="nav-memory" class="ability" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-sign" style="--icon:url(./assets/signs/memory.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Memory</b> <small id="memory-count" hidden>0</small></strong><span class="ability-line">What she remembers for you</span></span></button>
+              <button type="button" id="chats-kept" class="ability" aria-pressed="false"><span class="oly-sign" style="--icon:url(./assets/signs/chats.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep my chats</b></strong><span class="ability-line" id="storage-disclosure">They go when Athena closes</span></span></button>
+              <button type="button" id="nav-privacy" class="ability" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-sign" style="--icon:url(./assets/signs/privacy.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Privacy</b> <small id="privacy-state"></small></strong><span class="ability-line">What she keeps and what goes online</span></span></button>
+              <button type="button" id="nav-permissions" class="ability"><span class="oly-sign" style="--icon:url(./assets/signs/permissions.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tool permissions</b></strong><span class="ability-line">What she may do without asking</span></span></button>
+              <button type="button" id="nav-backup" class="ability" aria-haspopup="dialog" aria-controls="backup"><span class="oly-sign" style="--icon:url(./assets/signs/backup.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Backup</b></strong><span class="ability-line">Save everything in one locked file</span></span></button>
             </div>
           </div>
           <div class="oly-set">
             <h3 class="oly-sub">Her mind and voice</h3>
             <div class="oly-abilities">
-              <button type="button" id="nav-model" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Models</b> <small id="model-now"></small></strong><span class="ability-line">The brain she thinks with</span></span></button>
-              <button type="button" id="nav-voice" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Voice</b> <small id="voice-state">Off</small></strong><span class="ability-line">Read her answers aloud</span></span></button>
-              <button type="button" id="voice-pace" class="ability" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pace.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Speaking speed</b> <small id="pace-now" role="status">Normal</small></strong><span class="ability-line">How fast she reads to you</span></span></button>
-              <button type="button" id="nav-voices" class="ability" aria-haspopup="dialog" aria-controls="voices" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voices.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Which voice</b> <small id="voice-now" translate="no">Isabella</small></strong><span class="ability-line">Eight to choose from, British and American</span></span></button>
-              <button type="button" id="nav-wake" class="ability" aria-pressed="false" title="The microphone stays on and listens for her name, on this device only" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Say “Athena”</b> <small id="wake-state">Off</small></strong><span class="ability-line">Call her by name, hands free</span></span></button>
-              <button type="button" id="nav-language" class="ability" aria-haspopup="dialog" aria-controls="language"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-language.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Language</b> <small id="language-now"></small></strong><span class="ability-line">Menus and answers in your language</span></span></button>
+              <button type="button" id="nav-model" class="ability"><span class="oly-sign" style="--icon:url(./assets/signs/models.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Models</b> <small id="model-now"></small></strong><span class="ability-line">The brain she thinks with</span></span></button>
+              <button type="button" id="nav-voice" class="ability"><span class="oly-sign" style="--icon:url(./assets/signs/voice.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Voice</b> <small id="voice-state">Off</small></strong><span class="ability-line">Read her answers aloud</span></span></button>
+              <button type="button" id="voice-pace" class="ability" hidden><span class="oly-sign" style="--icon:url(./assets/signs/pace.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Speaking speed</b> <small id="pace-now" role="status">Normal</small></strong><span class="ability-line">How fast she reads to you</span></span></button>
+              <button type="button" id="nav-voices" class="ability" aria-haspopup="dialog" aria-controls="voices" hidden><span class="oly-sign" style="--icon:url(./assets/signs/voices.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Which voice</b> <small id="voice-now" translate="no">Isabella</small></strong><span class="ability-line">Eight to choose from, British and American</span></span></button>
+              <button type="button" id="nav-wake" class="ability" aria-pressed="false" title="The microphone stays on and listens for her name, on this device only" hidden><span class="oly-sign" style="--icon:url(./assets/signs/wake.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Say “Athena”</b> <small id="wake-state">Off</small></strong><span class="ability-line">Call her by name, hands free</span></span></button>
+              <button type="button" id="nav-language" class="ability" aria-haspopup="dialog" aria-controls="language"><span class="oly-sign" style="--icon:url(./assets/signs/language.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Language</b> <small id="language-now"></small></strong><span class="ability-line">Menus and answers in your language</span></span></button>
             </div>
           </div>
           <div class="oly-set">
             <h3 class="oly-sub">This app</h3>
             <div class="oly-abilities">
-              <button type="button" id="nav-stay" class="ability" aria-haspopup="dialog" aria-controls="stay" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-stay.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Always ready</b> <small id="stay-state">Off</small></strong><span class="ability-line">By the clock when you close her</span></span></button>
-              <button type="button" id="nav-updates" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Updates &amp; versions</b> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></strong><span class="ability-line">Check for a newer version</span></span></button>
-              <button type="button" id="nav-diagnostics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">System readiness</b></strong><span class="ability-line">See if everything works</span></span></button>
-              <button type="button" id="nav-about" class="ability" aria-haspopup="dialog" aria-controls="about-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-about.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">About Athena</b></strong><span class="ability-line">Her version, and where she thinks</span></span></button>
-              <button type="button" id="nav-license" class="ability" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">License</b></strong><span class="ability-line" id="license-row">Checking this device for a license…</span></span></button>
+              <button type="button" id="nav-stay" class="ability" aria-haspopup="dialog" aria-controls="stay" hidden><span class="oly-sign" style="--icon:url(./assets/signs/stay.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Always ready</b> <small id="stay-state">Off</small></strong><span class="ability-line">By the clock when you close her</span></span></button>
+              <button type="button" id="nav-updates" class="ability"><span class="oly-sign" style="--icon:url(./assets/signs/updates.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Updates &amp; versions</b> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></strong><span class="ability-line">Check for a newer version</span></span></button>
+              <button type="button" id="nav-diagnostics" class="ability"><span class="oly-sign" style="--icon:url(./assets/signs/readiness.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">System readiness</b></strong><span class="ability-line">See if everything works</span></span></button>
+              <button type="button" id="nav-about" class="ability" aria-haspopup="dialog" aria-controls="about-dialog"><span class="oly-sign" style="--icon:url(./assets/signs/about.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">About Athena</b></strong><span class="ability-line">Her version, and where she thinks</span></span></button>
+              <button type="button" id="nav-license" class="ability" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-sign" style="--icon:url(./assets/signs/license.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">License</b></strong><span class="ability-line" id="license-row">Checking this device for a license…</span></span></button>
             </div>
           </div>
           <div class="oly-set">
             <h3 class="oly-sub">Look and sound</h3>
             <div class="oly-abilities">
-              <button type="button" id="nav-access" class="ability" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Accessibility</b></strong><span class="ability-line">Bigger text, captions and contrast</span></span></button>
-              <button type="button" id="drawer-graphics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphics</b> <small id="graphics-choice" role="status">Automatic</small></strong><span class="ability-line">How richly Olympus is drawn</span></span></button>
-              <button type="button" id="nav-skies" class="ability" aria-haspopup="dialog" aria-controls="skies"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skies.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Home sky</b> <small id="sky-now">Like outside</small></strong><span class="ability-line">What shines behind the temple</span></span></button>
-              <button type="button" id="drawer-motion" class="ability" aria-pressed="true"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Motion</b></strong><span class="ability-line">Everything on the screen moves</span></span></button>
-              <button type="button" id="drawer-sounds" class="ability" aria-pressed="true"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sounds</b></strong><span class="ability-line">Soft sounds when something happens</span></span></button>
-              <button type="button" id="mic-motion" class="ability" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mic motion</b></strong><span class="ability-line">She moves with the sound in the room</span></span></button>
-              <button type="button" id="float-athena" class="ability" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Float on the desktop</b></strong><span class="ability-line">A small Athena on your desktop</span></span></button>
+              <button type="button" id="nav-access" class="ability" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-sign" style="--icon:url(./assets/signs/access.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Accessibility</b></strong><span class="ability-line">Bigger text, captions and contrast</span></span></button>
+              <button type="button" id="drawer-graphics" class="ability"><span class="oly-sign" style="--icon:url(./assets/signs/graphics.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphics</b> <small id="graphics-choice" role="status">Automatic</small></strong><span class="ability-line">How richly Olympus is drawn</span></span></button>
+              <button type="button" id="nav-skies" class="ability" aria-haspopup="dialog" aria-controls="skies"><span class="oly-sign" style="--icon:url(./assets/signs/skies.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Home sky</b> <small id="sky-now">Like outside</small></strong><span class="ability-line">What shines behind the temple</span></span></button>
+              <button type="button" id="drawer-motion" class="ability" aria-pressed="true"><span class="oly-sign" style="--icon:url(./assets/signs/motion.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Motion</b></strong><span class="ability-line">Everything on the screen moves</span></span></button>
+              <button type="button" id="drawer-sounds" class="ability" aria-pressed="true"><span class="oly-sign" style="--icon:url(./assets/signs/sounds.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Sounds</b></strong><span class="ability-line">Soft sounds when something happens</span></span></button>
+              <button type="button" id="mic-motion" class="ability" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-sign" style="--icon:url(./assets/signs/hum.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mic motion</b></strong><span class="ability-line">She moves with the sound in the room</span></span></button>
+              <button type="button" id="float-athena" class="ability" hidden><span class="oly-sign" style="--icon:url(./assets/signs/float.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Float on the desktop</b></strong><span class="ability-line">A small Athena on your desktop</span></span></button>
             </div>
           </div>
           <div class="oly-set">
             <h3 class="oly-sub">More she can do</h3>
             <div class="oly-abilities">
-              <button type="button" id="nav-skills" class="ability" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Skills</b></strong><span class="ability-line">Ways of working you teach her</span></span></button>
-              <button type="button" id="nav-links" class="ability" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Connections</b></strong><span class="ability-line">Link her to your other tools</span></span></button>
-              <button type="button" id="nav-addons" class="ability" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Add-ons</b></strong><span class="ability-line">Screens and skills by other people</span></span></button>
+              <button type="button" id="nav-skills" class="ability" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-sign" style="--icon:url(./assets/signs/skills.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Skills</b></strong><span class="ability-line">Ways of working you teach her</span></span></button>
+              <button type="button" id="nav-links" class="ability" aria-haspopup="dialog" aria-controls="links"><span class="oly-sign" style="--icon:url(./assets/signs/links.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Connections</b></strong><span class="ability-line">Link her to your other tools</span></span></button>
+              <button type="button" id="nav-addons" class="ability" aria-haspopup="dialog" aria-controls="addons"><span class="oly-sign" style="--icon:url(./assets/signs/addons.webp)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Add-ons</b></strong><span class="ability-line">Screens and skills by other people</span></span></button>
             </div>
           </div>
         </div>
@@ -368,7 +368,7 @@
           <header><button type="button" class="oly-button oly-back"><span aria-hidden="true">‹</span> Settings</button><h2 id="permissions-title" tabindex="-1">Tool permissions</h2></header>
           <div class="oly-prefs">
             <div id="permission-settings">
-              <p id="tool-permissions-hint" class="tool-promise"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-permissions.svg)" aria-hidden="true"></span><span>Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.</span></p>
+              <p id="tool-permissions-hint" class="tool-promise"><span class="oly-glyph oly-sign" style="--icon:url(./assets/signs/privacy.webp)" aria-hidden="true"></span><span>Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.</span></p>
               <div id="tool-permissions"></div>
             </div>
             <div class="oly-pref search-key" id="search-key-settings"></div>
@@ -705,12 +705,12 @@
     <section class="pulse-start" data-pulse="start" aria-label="Topics to begin with">
       <h3>Start with one of these</h3>
       <div class="start-ideas" data-many="6">
-        <button type="button" class="start-idea" data-topic="Local AI models"><span class="start-glyph" style="--icon:url(./assets/olympus/app-reasoning.svg)" aria-hidden="true"></span><span><strong>Local AI models</strong><small>What people run at home</small></span></button>
-        <button type="button" class="start-idea" data-topic="Space telescopes"><span class="start-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span><span><strong>Space telescopes</strong><small>New pictures and finds</small></span></button>
-        <button type="button" class="start-idea" data-topic="Electric cars"><span class="start-glyph" style="--icon:url(./assets/olympus/app-pace.svg)" aria-hidden="true"></span><span><strong>Electric cars</strong><small>Prices, range and charging</small></span></button>
-        <button type="button" class="start-idea" data-topic="Video games"><span class="start-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span><strong>Video games</strong><small>What people play and argue about</small></span></button>
-        <button type="button" class="start-idea" data-topic="Extreme weather"><span class="start-glyph" style="--icon:url(./assets/olympus/app-weather.svg)" aria-hidden="true"></span><span><strong>Extreme weather</strong><small>Storms, heat and floods</small></span></button>
-        <button type="button" class="start-idea" data-topic="Sleep research"><span class="start-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span><strong>Sleep research</strong><small>What studies found this month</small></span></button>
+        <button type="button" class="start-idea" data-topic="Local AI models"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/reasoning.webp)" aria-hidden="true"></span><span><strong>Local AI models</strong><small>What people run at home</small></span></button>
+        <button type="button" class="start-idea" data-topic="Space telescopes"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/sky.webp)" aria-hidden="true"></span><span><strong>Space telescopes</strong><small>New pictures and finds</small></span></button>
+        <button type="button" class="start-idea" data-topic="Electric cars"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/pace.webp)" aria-hidden="true"></span><span><strong>Electric cars</strong><small>Prices, range and charging</small></span></button>
+        <button type="button" class="start-idea" data-topic="Video games"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/chess.webp)" aria-hidden="true"></span><span><strong>Video games</strong><small>What people play and argue about</small></span></button>
+        <button type="button" class="start-idea" data-topic="Extreme weather"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/skies.webp)" aria-hidden="true"></span><span><strong>Extreme weather</strong><small>Storms, heat and floods</small></span></button>
+        <button type="button" class="start-idea" data-topic="Sleep research"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/body.webp)" aria-hidden="true"></span><span><strong>Sleep research</strong><small>What studies found this month</small></span></button>
       </div>
     </section>
     <section class="pulse-start" data-pulse="without" aria-label="Without the internet" hidden>
@@ -1523,7 +1523,7 @@
     <label><input type="radio" name="backup-which" value="restore"><span>Put a backup back</span></label>
   </div>
   <section class="backup-make" aria-label="Make a backup">
-    <div class="backup-answer" data-backup="answer"><i aria-hidden="true"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)"></span></i><strong data-backup="verdict"></strong><p data-backup="last"></p></div>
+    <div class="backup-answer" data-backup="answer"><i aria-hidden="true"><span class="oly-glyph oly-sign" style="--icon:url(./assets/signs/backup.webp)"></span></i><strong data-backup="verdict"></strong><p data-backup="last"></p></div>
     <h3 id="backup-goes-in" class="backup-part">What goes in</h3>
     <div class="backup-inside backup-part">
       <ul data-backup="inside" aria-labelledby="backup-goes-in"></ul>
@@ -1542,7 +1542,7 @@
   </section>
   <section class="backup-restore" aria-label="Put a backup back">
     <form data-backup="unlock">
-      <label class="backup-file"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span><span><strong data-backup="name">Choose your backup file</strong><small data-backup="size">or drop it here</small></span><input type="file" data-backup="file" aria-label="Backup file"></label>
+      <label class="backup-file"><span class="oly-glyph oly-sign" style="--icon:url(./assets/signs/backup.webp)" aria-hidden="true"></span><span><strong data-backup="name">Choose your backup file</strong><small data-backup="size">or drop it here</small></span><input type="file" data-backup="file" aria-label="Backup file"></label>
       <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
       <label class="backup-show"><input type="checkbox" data-backup="peek">Show the password</label>
       <button type="submit" data-backup="open" class="primary">Open the backup</button>
@@ -1611,7 +1611,7 @@
   </header>
   <div class="privacy-body" data-privacy="body">
     <div class="privacy-promise">
-      <svg class="privacy-shield" viewBox="0 0 24 24" aria-hidden="true"><path class="privacy-plate" d="M12 3.2l7.2 2.6v5.4c0 4.7-3 7.9-7.2 9.6-4.2-1.7-7.2-4.9-7.2-9.6V5.8Z"/><path class="privacy-open" d="M8.8 12l2.3 2.3 4.2-4.6"/><path class="privacy-lock" d="M9 11.5h6v4.3H9zM10.2 11.5V9.9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
+      <i class="privacy-shield" aria-hidden="true"></i>
       <div class="privacy-words"><h3>She thinks on this device</h3><p>Her thinking, hearing and speaking happen here, so your chats, voice and files are not sent to anyone to be processed.</p></div>
       <div class="privacy-switch">
         <div><strong id="privacy-offline-label">Stay offline</strong><p id="privacy-offline-state" data-privacy="state"></p></div>
@@ -1743,7 +1743,7 @@
     <div><dt>Where she thinks</dt><dd data-about="where"></dd></div>
     <div><dt>Chats</dt><dd id="about-chat-storage">They go when Athena closes</dd></div>
   </dl>
-  <div class="about-guard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-permissions.svg)" aria-hidden="true"></span><div><strong>Aegis guards her</strong><p>He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the chat.</p></div></div>
+  <div class="about-guard"><span class="oly-glyph oly-sign" style="--icon:url(./assets/signs/privacy.webp)" aria-hidden="true"></span><div><strong>Aegis guards her</strong><p>He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the chat.</p></div></div>
 </dialog>
 <dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading" closedby="any">
   <div class="dialog-head"><h2 id="update-heading">Updates</h2><button type="button" id="update-close" aria-label="Close updates">×</button></div>
@@ -1798,7 +1798,7 @@
     <p>Press one, and she works that way in this chat until you turn it off. The arrow shows what it tells her.</p>
     <section id="skill-ready" aria-labelledby="skill-ready-title"><h3 id="skill-ready-title">Ready-made</h3><ul id="skill-list" class="skill-list"></ul></section>
     <section id="skill-mine" aria-labelledby="skill-mine-title"><h3 id="skill-mine-title">Yours</h3><ul id="skill-own" class="skill-list"></ul>
-      <button type="button" id="skill-new" class="skill-new"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-write.svg)" aria-hidden="true"></span><strong>Write your own</strong><small>Tell her in your words how to work</small></button></section>
+      <button type="button" id="skill-new" class="skill-new"><span class="oly-glyph oly-sign" style="--icon:url(./assets/signs/write.webp)" aria-hidden="true"></span><strong>Write your own</strong><small>Tell her in your words how to work</small></button></section>
   </div>
   <div id="skill-reader" class="skill-reader" hidden>
     <button type="button" id="skill-reader-back" data-up class="oly-back">All skills</button>
@@ -2491,9 +2491,9 @@
       <div><input data-fl="topic" maxlength="160" aria-label="What do you want to learn?" placeholder="The planets, the bones of the hand…" enterkeyhint="go"><button type="submit" class="fl-gold" data-fl="ask">Write my cards</button></div>
     </form>
     <div class="fl-ready" role="group" aria-label="Or start with these">
-      <label class="fl-idea fl-tongue"><span class="start-glyph" style="--icon:url(./assets/olympus/app-language.svg)" aria-hidden="true"></span><span><strong>A language</strong><small>The first phrases to know</small></span><select data-fl="tongue" aria-label="Learn a language"></select></label>
-      <button type="button" class="fl-idea" data-fl="tables"><span class="start-glyph" style="--icon:url(./assets/olympus/app-sheet.svg)" aria-hidden="true"></span><span><strong>Times tables</strong><small>From 2 × 2 to 12 × 12</small></span></button>
-      <button type="button" class="fl-idea" data-fl="capitals"><span class="start-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span><span><strong>US state capitals</strong><small>All fifty states</small></span></button>
+      <label class="fl-idea fl-tongue"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/language.webp)" aria-hidden="true"></span><span><strong>A language</strong><small>The first phrases to know</small></span><select data-fl="tongue" aria-label="Learn a language"></select></label>
+      <button type="button" class="fl-idea" data-fl="tables"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/sheet.webp)" aria-hidden="true"></span><span><strong>Times tables</strong><small>From 2 × 2 to 12 × 12</small></span></button>
+      <button type="button" class="fl-idea" data-fl="capitals"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/map.webp)" aria-hidden="true"></span><span><strong>US state capitals</strong><small>All fifty states</small></span></button>
       <p><button type="button" data-fl="toPaste">Paste a list</button><button type="button" data-fl="toOwn">Write my own</button></p>
     </div>
     <div class="fl-mine" data-fl="mine" hidden><div class="fl-head"><h3>Your sets</h3><button type="button" data-fl="every">Learn all of today</button></div><ul data-fl="sets"></ul></div>
@@ -3195,7 +3195,7 @@
   </header>
   <section class="pass-show" aria-label="Your new password">
     <div class="pass-card" data-pass="card" hidden>
-      <p class="pass-text" data-pass="text" translate="no" tabindex="0"></p>
+      <div class="pass-plate"><i class="pass-lock" aria-hidden="true"></i><p class="pass-text" data-pass="text" translate="no" tabindex="0"></p></div>
       <div class="pass-strong"><div class="pass-meter" data-pass="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="pass-name" data-pass="name"></p><p class="pass-holds" data-pass="holds"></p></div>
     </div>
     <div class="pass-acts" data-pass="acts" hidden><button type="button" class="pass-gold" data-pass="copy">Copy</button><button type="button" data-pass="another">Make another</button><button type="button" data-pass="back">The one before</button><button type="button" data-pass="wifi">Make a wifi code with it</button></div>
@@ -3288,9 +3288,9 @@
       <div class="start-ask"><form class="pulse-form" data-cook="write"><label class="sr-only" for="cook-dish">A dish</label><input id="cook-dish" data-cook="dish" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="Pancakes for four"><button type="submit">Cook</button></form></div>
       <p class="cook-wait" data-cook="wait" role="status" hidden></p>
       <div class="start-ideas" data-many="3" data-cook="ideas">
-        <button type="button" class="start-idea"><span class="start-glyph" style="--icon:url(./assets/olympus/app-cook.svg)"></span><span><strong>Tomato soup</strong><small>One pot, half an hour</small></span></button>
-        <button type="button" class="start-idea"><span class="start-glyph" style="--icon:url(./assets/olympus/app-cook.svg)"></span><span><strong>Pancakes for four</strong><small>From what is in the cupboard</small></span></button>
-        <button type="button" class="start-idea"><span class="start-glyph" style="--icon:url(./assets/olympus/app-cook.svg)"></span><span><strong>Chicken stir-fry</strong><small>A quick dinner in one pan</small></span></button>
+        <button type="button" class="start-idea"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/cook.webp)"></span><span><strong>Tomato soup</strong><small>One pot, half an hour</small></span></button>
+        <button type="button" class="start-idea"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/cook.webp)"></span><span><strong>Pancakes for four</strong><small>From what is in the cupboard</small></span></button>
+        <button type="button" class="start-idea"><span class="start-glyph oly-sign" style="--icon:url(./assets/signs/cook.webp)"></span><span><strong>Chicken stir-fry</strong><small>A quick dinner in one pan</small></span></button>
       </div>
       <div class="cook-earlier" data-cook="before" hidden><h4>From your chats</h4><ul data-cook="recent"></ul></div>
       <ol class="start-steps" data-cook="how"><li>She writes the recipe</li><li>One step at a time, in large letters</li><li>Timers start with a press or a word</li><li>Ask her anything while you cook</li></ol>

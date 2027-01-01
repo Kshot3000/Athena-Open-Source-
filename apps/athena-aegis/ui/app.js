@@ -20,6 +20,7 @@ import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
+import { saidLast } from "./jokes.mjs";
 import { asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withLossNote, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
@@ -164,6 +165,7 @@ import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
+import { tellMeeting } from "./meeting-told.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords, within } from "./calendar-source.mjs";
@@ -200,7 +202,7 @@ import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrN
 import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
 import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
-import { hearWheel, parseWheelRequest, swapOnWheel, wheelAnswer } from "./wheel-source.mjs";
+import { hearWheel, offWheel, parseWheelRequest, swapOnWheel, wheelAnswer, wheelTold } from "./wheel-source.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
@@ -231,8 +233,8 @@ import { createHabits } from "./habits-logic.mjs";
 import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
 import { answerBill, parseBillRequest } from "./bills-talk.mjs";
-import { unknownBill } from "./bills-source.mjs";
-import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
+import { billsDue, unknownBill } from "./bills-source.mjs";
+import { asksHowLong, howLong, lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
 import { parsePracticeRequest, practiceAnswer } from "./practice-source.mjs";
 import { parseProgramsRequest, programsAnswer } from "./programs-source.mjs";
 import { movieAnswer, movieNext, parseMovieRequest } from "./movie-source.mjs";
@@ -3014,9 +3016,9 @@ function syncReminderNotices(){
   if(!nativeAvailable())return Promise.resolve();
   const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()}).map(one=>/^(?:your (?:.+ )?(?:timer|alarm)|wake up)$/i.test(one.text)?{...one,text:inLanguage(one.text)}:one);
   // One-time reminders always have their place; the soonest of the rest fill
-  // the 32 the native side holds.
+  // the 96 the native side holds.
   if(state.reminderNotices)notices.push(...[...routineNotices(state.routines,new Date()),...(childHere?[]:eventNotices(book.events(),{now:new Date(),lead:book.settings.lead}))]
-    .sort((a,b)=>a.dueMs-b.dueMs).slice(0,32-notices.length));
+    .sort((a,b)=>a.dueMs-b.dueMs).slice(0,Math.max(0,96-notices.length)));
   // The opt-in is recorded natively first: the schedule command alone
   // never turns notices on.
   return setReminderNoticesEnabled(state.reminderNotices)
@@ -4133,7 +4135,7 @@ function syncAddonButtons(){
     if($(addonButton(addon.id)))continue;
     const node=document.createElement("button"),glyph=document.createElement("span");
     node.type="button";node.id=addonButton(addon.id);node.className="ability";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
-    glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
+    glyph.className="oly-sign";glyph.style.setProperty("--icon","url(./assets/signs/addons.webp)");glyph.setAttribute("aria-hidden","true");
     const copy=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("span");
     copy.className="ability-copy";line.className="ability-line";name.textContent=addon.name;line.textContent=addon.about??"";copy.append(name,line);
     node.append(glyph,copy);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
@@ -5136,6 +5138,8 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyAnswer,save:saveMadeFile,
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
+/** Which meeting her last answer was about. */
+const meetingLately=new WeakMap();
 function handleMeetingRequest(request,content,t,options={}){
   if(request.do==="none"){answerLocally(t,content,"I have no meeting notes yet. Say “take meeting notes” when one starts, and I can answer that afterwards.","meeting",options);return;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=meeting.open(request);
@@ -5859,13 +5863,13 @@ async function calendarReply(request,message){
   if(request.do==="again"){calendarAbout.set(message,request.event.id);return aboutReply([request.event],{tell:request.tell,what:request.event.title},now);}
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
-  if(request.do==="due")return dueReply({rows:dayRows(request.span,now),events:childHere?null:all,todo:lists.open(TODO).map(i=>i.text),span:request.span,now})+missed;
+  if(request.do==="due")return dueReply({rows:dayRows(request.span,now),events:childHere?null:all,bills:childHere?[]:billsDue(bills,request.span,now,LOCALE),todo:lists.open(TODO).map(i=>i.text),span:request.span,now})+missed;
   // FOLLOW-ON-1: one entry alone in her answer is what "it" means next.
   const alone=found=>{const seen=found.filter(e=>e.source==="own"&&!e.every);if(found.length===1&&seen.length)calendarAbout.set(message,seen[0].id);};
   if(request.do==="look"){
     alone(within(all,request.span.from,request.span.to));
     const due=dayRows(request.span,now).slice(0,20).map(r=>`${dueLabel(r.due,now)}, ${r.text}`);
-    return lookReply(all,request.span,now)+(due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
+    return lookReply(all,request.span,now)+(due.length>3?`\n\n**Reminders**\n\n${due.map(each=>`- ${each}`).join("\n")}`:due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
   }
   if(request.do==="free")alone(within(all,request.span.from,request.span.to).filter(e=>!e.allDay&&!e.free));
   if(request.do==="free")return freeReply(all,request.span,now,request.busy)+missed;
@@ -6415,6 +6419,7 @@ async function sendMessage(options={}){
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
   let typed=asTyped(content),spelled=wellSpelled(content);let said=plainOrder(typed);
+  saidLast(current()?.messages.at(-1)?.content);
   // MEANT-1: "no, I meant 50", right after something worked out here, asks that again with 50 in it.
   const righted=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?rightedAsk(said,quickHere(),answeredHere,ask=>!!parseQuickRequest(ask,new Date(),quickHere()?.ask??"",[])?.answer):null;
   if(righted?.answer){const qt=current();wholeAsk={said:content,ask:wholeAsk?.ask??"",wants:righted.wants};handleQuickRequest(righted,content,qt,options);return;}
@@ -6542,6 +6547,7 @@ async function sendMessage(options={}){
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
+  if(!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&asksHowLong(said)){const pt=current();if(!pt||!await awake(prompterView,pt,draft))return;if(prompterView.text){answerLocally(pt,content,howLong(prompterView.text,prompterView.pace),"prompter",options);return;}}
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
   if(promptWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
@@ -6612,7 +6618,9 @@ async function sendMessage(options={}){
   if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
   const swapped=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.messages.at(-1)?.source==="wheel"?swapOnWheel(said,wheel.items):null;
   if(swapped){const wt=current(),was=[...wheel.items];wheelView.set(swapped.items);answerLocally(wt,content,`On the wheel now: ${swapped.now}, and ${swapped.was} is off.`,"wheel",options);keepStep(wt,()=>{wheelView.set(was);return "The wheel is as it was before.";});return;}
-  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(spelled)??hearWheel(typed):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
+  const onWheel=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?wheelTold(said,wheel.items,listedNames):null;
+  if(onWheel){const wt=current();if(wt){answerLocally(wt,content,onWheel,"wheel",options);return;}}
+  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(spelled)??hearWheel(typed):wheel.items.length?offWheel(said):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
   if(wheelWish){
     const wt=current();
     if(wt){
@@ -6647,6 +6655,9 @@ async function sendMessage(options={}){
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
   // A document in the chat is what "it" means, unless it is a recording she put there herself.
+  // What stands in the notes of a meeting is read out of them, from the meeting that was named.
+  const meetingTold=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&!current()?.document&&!meeting.live&&meeting.any?tellMeeting(said,meeting.all,{lately:meetingLately.get(current()?.messages.at(-1))??""}):null;
+  if(meetingTold&&(meetingTold.text||state.model.state==="ready"&&!state.recapping)){const mt=current();if(mt){if(meetingTold.ask)handleMeetingRequest(meetingTold,content,mt,options);else answerLocally(mt,content,meetingTold.text,"meeting",options);if(meetingTold.id)meetingLately.set(mt.messages.at(-1),meetingTold.id);return;}}
   const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.listening};
   const recordTold=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&(!current()?.document||current().document.kind==="recording")&&!recordLast?.recordings?.length&&!meeting.live
     ?parseRecorderTalk(recordLast?.source==="recorder"&&!Object.values(recordHere.lately??{}).some(Boolean)?justRecorded(content):content,recordHere)??parseRecorderTalk(said,recordHere):null;
@@ -7783,7 +7794,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseRecorderRequest,said=>parseRecorderTalk(said),parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseRecorderRequest,said=>parseRecorderTalk(said),said=>tellMeeting(said),parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||parseMailRequest(content)?.loose===undefined&&!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video","scene"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
@@ -7944,8 +7955,8 @@ const showManual=manualDialog({
 // FIND-1: the rows of Settings, as Find lists them. The page may already be in the owner's language.
 // A card that an add-on or a taught task put there can lack a line or a sign: it is listed with what it has, and one without a name is left out.
 const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:(card.querySelector("b")??card.querySelector("strong"))?.textContent.trim()??"",
-  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-glyph")?.style.getPropertyValue("--icon")||'url("./assets/olympus/app-settings.svg")'})).filter(card=>card.name),
-  ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:'url("./assets/olympus/app-reasoning.svg")'}))];
+  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-sign,.oly-glyph")?.style.getPropertyValue("--icon")||"url(./assets/signs/settings.webp)"})).filter(card=>card.name),
+  ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:"url(./assets/signs/reasoning.webp)"}))];
 /** A page or window of its own opens. A switch or a choice is only shown: finding it must not change it. */
 function openSetting(id){
   const node=$(id);

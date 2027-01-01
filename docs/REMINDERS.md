@@ -77,11 +77,13 @@ A line under the Ask bar that says why something could not be done ("That time h
 - Not yet: reminders that repeat ("todos los días"), moving one to another time, snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
 - `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.202).
 
+She holds up to 60 reminders at a time. With more open than that she says so and asks you to cancel one.
+
 ## What is due, and what is done
 
 **REMIND-DONE-1, 2026-12-24.** "What's due tomorrow", "mark pay the rent as done" and "I called mom" went to her model, which holds no reminders: it could only say that it was done, and the reminder rang all the same.
 
-- **Due on a day:** "what's due today", "anything due tomorrow", "what do I have to do on Friday", "what's my plan for tomorrow". One answer with the reminders, those that repeat, the calendar, and what is on the to-do list. "What do I have to do tomorrow" used to answer with today. "What reminders do I have tomorrow" names those of that day only.
+- **Due on a day:** "what's due today", "anything due tomorrow", "what do I have to do on Friday", "what's my plan for tomorrow". One answer with the reminders, those that repeat, the calendar, the bills still to pay (not those that pay themselves, and not for a child), and what is on the to-do list. "What do I have to do tomorrow" used to answer with today. "What reminders do I have tomorrow" names those of that day only.
 - **When one thing is:** "when do I call the dentist", "when is trash day" are answered from the reminder that says it, unless the calendar knows (REMIND-WHEN-1; PC_TEST 4.378). With no such reminder the question goes on to her.
 - **One more that repeats:** right after "remind me every Tuesday at 7pm to take out the trash", "and the recycling every other Tuesday" and "and on Thursdays too" are enough. An hour that is not said is the one before (FOLLOW-ROUTINE-1).
 - **Missed:** "what's overdue" and "did I miss any reminders" name what she told you in the last 24 hours, read from the chats on this device. Nothing stays overdue: what came due while Athena was closed is told when she opens.

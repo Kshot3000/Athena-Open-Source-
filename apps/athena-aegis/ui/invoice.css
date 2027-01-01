@@ -42,6 +42,7 @@ dialog.pulse.invoice .iv-quiet {min-height:var(--a-tap);padding:0 calc(14*var(--
 .iv-list {display:grid;gap:calc(10*var(--a-px));padding:0;list-style:none}
 .iv-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(6*var(--a-px));padding-right:calc(14*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
 dialog.pulse.invoice .iv-pick {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(4*var(--a-px)) calc(12*var(--a-px));align-items:baseline;min-height:var(--a-tap);height:auto;padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:0;border-radius:var(--a-round-l);background:none;box-shadow:none;color:var(--a-ink-2);font:400 var(--a-type-small)/1.35 var(--a-face);text-align:left;white-space:normal}
+.iv-part h3 {margin:calc(14*var(--a-px)) 0 calc(2*var(--a-px));color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face)}
 .iv-pick strong {color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face);overflow-wrap:anywhere}
 .iv-pick b {justify-self:end;color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face);font-variant-numeric:tabular-nums}
 .iv-state {justify-self:end;color:var(--a-ink-2)}

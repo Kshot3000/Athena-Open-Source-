@@ -2,6 +2,7 @@
  * ADDON-1: the "Add-ons" view. The list to pick from, what one may do before
  * it is added, and the running add-on itself. Layout is jobs.css.
  */
+import { dressSign } from "./signs.mjs";
 import { abilitySigns, addonAddress, addonSign, newer, wantsMore } from "./addons.mjs";
 import { createSandbox, keepInSight } from "./workshop-sandbox.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
@@ -13,7 +14,7 @@ export function createAddonsView(root, host) {
   const ui = Object.fromEntries(["form", "topic", "file", "status", "list", "body", "close"].map(name => [name, $(name)]));
   let selected = null, offer = null, box = null, fit = null, session = null, drawn = "";
   const all = () => host.addons(), say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
-  const sign = (name, className = "") => { const node = make("span", `start-glyph ${className}`.trim()); node.style.setProperty("--icon", `url(./assets/olympus/app-${name}.svg)`); node.setAttribute("aria-hidden", "true"); return node; };
+  const sign = (name, className = "") => dressSign(make("span", `start-glyph ${className}`.trim()), name);
   const by = ({ kind, author }) => `${kind === "skill" ? "Skill" : "Screen"} by ${author}`;
   /** Its sign, its name and who made it, side by side. */
   function head(addon, title) { const node = make("header", "addon-head"), words = make("div"); words.append(make("h3", "", title), make("p", "addon-by", by(addon))); node.append(sign(addonSign(addon), "addon-sign"), words); return node; }

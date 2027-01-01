@@ -251,6 +251,24 @@ raise, a burnt dinner, a child asking where babies come from, somebody coming af
 years of silence. The sources stand in the file. Each goes on from the lines
 before it, and none says the same list twice.
 
+## Dinner, good advice, and one more fun fact
+
+DINNER-TALK-1 (`ui/dinner-talk.mjs`): "what should I cook", "I have chicken and
+rice", "no oven", "my son hates onions" is one wish in four lines. Read one by one,
+"no oven" got the steps for a broken oven with a turkey in it. Now everything said
+about the meal stands together, and three dishes from a table fit all of it. When
+the next line changes nothing, she says that they still fit, and not the whole list
+again. What the table does not know (kale, tofu, an allergy) goes to her model or to
+`allergy-meals.mjs`.
+
+GOOD-ADVICE-1 (`ui/good-advice.mjs`): a wedding where somebody knows nobody, money
+lent to a friend, telling a wife about a lost job, a teenager who stopped talking,
+two job offers with the price of the road worked out, stretches at a desk, names.
+
+MORE-FUN-1 (`ui/jokes.mjs`): each fun fact has its why. "Wow" and "where did you
+learn that" bring it, "another one" brings the next true fact. Left to the model,
+the next one was made up. A new fact needs its why in the same place of the list.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
@@ -270,3 +288,24 @@ Read the answers. A count tells how long they are and how often she called a
 tool, not whether a person would like them. Look for: words of the instructions
 or the examples, a past that was made up, the same answer twice, and facts that
 the old wording got right.
+
+## Turns in a life
+
+LIFE-TURNS-1 (`ui/life-turns.mjs`): talks where the small brain said something that
+hurts, and the larger one something empty. A stepson who says "you're not my dad" (the
+2B: "if you are his dad, tell him the truth"), nursing school at 41, an old dog and "how
+do I know when it's time" (the 2B: "rehoming him"), what to bring to a neighbor's
+husband, eating at night, a week to plan around work, a birthday that was yesterday, a
+car that only clicks an hour before work, a husband who says he doesn't snore.
+
+Each answer needs the earlier line it belongs to, and a line that goes on with a talk is
+matched whole: "should I bring something" after a death, never "how do I make pancakes".
+Someone's own loss stays with her, in `first-help.mjs` and her own words. The sources are
+named at the top of the file.
+
+NEXT-STEPS-1 (`ui/next-steps.mjs`) does the same for news that asks for a first step:
+locked out (a child alone inside comes before everything else), a deer, a leaking roof
+and no money, a speeding ticket, a friend's divorce, a puppy, a child on the way, a
+tattoo at 16, a job for somebody who likes working with their hands, retired and bored,
+a child who eats no vegetables. A bare "what do I do" belongs to the last thing said:
+`near` in `ui/life-turns.mjs` gives nothing once something new stands between.

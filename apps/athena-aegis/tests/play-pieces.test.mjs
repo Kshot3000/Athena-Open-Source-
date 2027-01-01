@@ -67,15 +67,26 @@ test("everything that Keep track writes down has its own small 3D thing", async 
   for (const kind of TRACKED) { assert.ok(statSync(at(`ui/assets/track/${kind}.webp`)).size < 28_000, kind); assert.match(scenes, new RegExp(`def track_${kind}\\(`), kind); }
 });
 
-test("every shelf of a shopping list has a 3D thing of its own, Reminders a bell and two more, Memory an owl and three", () => {
-  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves")), windows = ["remind-bell", "remind-break", "remind-call", "memory-owl", "memory-name", "memory-answers", "memory-place"];
+test("every shelf of a shopping list has a 3D thing of its own, Reminders a bell and two more, Memory an owl and three, and the locks are there", () => {
+  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves")), windows = ["remind-bell", "remind-break", "remind-call", "memory-owl", "memory-name", "memory-answers", "memory-place", "lock-weak", "lock-fair", "lock-strong", "lock-best", "lock-shield", "lock-offline"], styles = ["ui/dialogs.css", "ui/password.css", "ui/privacy.css"].map(read).join("\n");
   assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, ...windows].sort());
   for (const name of names) { assert.ok(css.includes(`[data-thing=${name}] {--thing:url("./assets/shelves/${name}.webp")}`), name); assert.match(scenes, new RegExp(`\\ndef shelf_${name}\\(`), name); }
-  for (const name of windows) { assert.ok(read("ui/dialogs.css").includes(`./assets/shelves/${name}.webp`), name); assert.match(scenes, new RegExp(`\\ndef ${name.replace("-", "_")}\\(`), name); }
+  for (const name of windows) { assert.ok(styles.includes(`./assets/shelves/${name}.webp`), name); assert.match(scenes, new RegExp(`\\ndef ${name.replace("-", "_")}\\(`), name); }
   for (const file of there) assert.ok(statSync(at(`ui/assets/shelves/${file}`)).size < (file === "memory-owl.webp" ? 34_000 : 15_000), file);
 });
 
 test("the figure of Workouts and the Rep counter stands on the one marble podium, whole, and the ring runs in its stone", () => {
   const figure = read("ui/workout-figure.mjs"); assert.match(figure, /export function drawPodium\(/); assert.match(figure, /assets\/play\/podium\.webp/);
   for (const view of ["ui/workout-view.mjs", "ui/reps-view.mjs"]) { assert.match(read(view), /drawPodium\(c, /, view); assert.match(read(view), /\/ LOW \* \.97/, `${view}: its lower edge stays on the picture`); }
+});
+
+test("every row of Settings has a small 3D thing of its own, and every tool has one for the lists", async () => {
+  const { SIGNS, signUrl } = await import("../ui/signs.mjs"), { ORB_GROUPS } = await import("../ui/groups.mjs"), { SUBJECTS } = await import("../ui/lesson-courses.mjs"), { BUILTIN_SKILLS } = await import("../ui/skill-library.mjs"), { olympusMark } = await import("../ui/olympus-entities.mjs");
+  const html = read("ui/index.html"), rows = [...html.matchAll(/class="oly-sign" style="--icon:url\(\.\/assets\/signs\/([a-z]+)\.webp\)" aria-hidden="true"/g)].map(found => found[1]), scenes = read("release/abilities/scenes.py"), pack = read("release/abilities/pack.py");
+  assert.ok(rows.length >= 27); assert.equal(new Set(rows).size, rows.length, "no two rows of Settings share one");
+  assert.deepEqual(readdirSync(at("ui/assets/signs")).sort(), [...SIGNS].map(name => `${name}.webp`).sort());
+  for (const [, name] of html.matchAll(/assets\/signs\/([a-z]+)\.webp/g)) assert.ok(SIGNS.has(name), name);
+  for (const name of SIGNS) { assert.ok(scenes.includes(`\ndef set_${name}(`) || scenes.includes(`\ndef ${name}(`) || pack.includes(`"${name}": "`), name); assert.ok(statSync(at(`ui/assets/signs/${name}.webp`)).size < 9_000, name); }
+  for (const name of [...ORB_GROUPS.flatMap(({ abilities }) => abilities).map(target => olympusMark({ ref: { app: { target } } })).filter(Boolean), ...SUBJECTS.map(({ icon }) => icon), ...BUILTIN_SKILLS.map(({ sign }) => sign)]) assert.match(signUrl(name), /assets\/signs\//, name);
+  assert.equal(signUrl("unheard-of"), "url(./assets/olympus/app-unheard-of.svg)");
 });

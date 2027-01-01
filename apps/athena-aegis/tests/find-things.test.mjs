@@ -170,7 +170,7 @@ test("a chat says when it was last used", () => {
 test("a card in Settings without a line or a sign does not stop the app", async () => {
   // An add-on put such a card there, and "Add it" then ended in an error: every change asks Find for its list.
   const app = await (await import("node:fs/promises")).readFile(new URL("../ui/app.js", import.meta.url), "utf8"), cards = app.slice(app.indexOf("const settingCards="), app.indexOf("const settingCards=") + 700);
-  assert.match(cards, /querySelector\("\.ability-line"\)\?\./); assert.match(cards, /querySelector\("\.oly-glyph"\)\?\./); assert.match(cards, /filter\(card=>card\.name\)/);
+  assert.match(cards, /querySelector\("\.ability-line"\)\?\./); assert.match(cards, /querySelector\("\.oly-sign,\.oly-glyph"\)\?\./); assert.match(cards, /filter\(card=>card\.name\)/);
 });
 
 test("two hundred kept chats need three writers of dates, not two hundred", () => {

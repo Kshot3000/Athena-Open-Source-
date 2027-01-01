@@ -577,6 +577,10 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-set .oly-sub{margin:0 0 var(--a-gap-2) var(--a-gap-1)!important;color:var(--a-ink-2);font-size:var(--a-type)}
 .oly-set .oly-abilities{display:block;margin:0;border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);overflow:hidden}
 .oly-set .ability{align-items:center;min-height:calc(var(--a-u)*3.7);padding:var(--a-gap-2) var(--a-gap-4);border:0;border-radius:0;background:none;box-shadow:inset 0 1px var(--a-line)}
+/* SIGNS-3D-1: a small 3D thing stands for each tool, setting and kind of work (ui/signs.mjs; release/abilities, set_*). Where a list still asks for the thin line, the picture takes its place. */
+.oly-sign{flex:none;display:block;width:calc(var(--a-u)*2.5);height:calc(var(--a-u)*2.5);background:var(--icon) center/contain no-repeat}
+.oly-sign:is(.oly-glyph,.start-glyph):not(.addon-sign){background:var(--icon) center/contain no-repeat!important;-webkit-mask:none;mask:none}
+.oly-look .oly-sign{width:calc(var(--a-u)*2.1);height:calc(var(--a-u)*2.1)}
 .oly-set .ability:hover{background:#ffffff0a}
 .oly-set .ability:focus-visible{outline-offset:-3px;border-radius:var(--a-round-l)}
 .oly-set .ability-copy{flex:1;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--a-gap-3);align-items:center}
