@@ -59,6 +59,8 @@ const SELF = [
 const THEM = "(?:my (?:\\w+ ){1,2}|(?:he|she|they|someone|somebody|a friend)(?:s| is| are)? |his |her )";
 const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a)\b)|(?:hurt|harm|cut)(?:s|ting|ing)? (?:himself|herself|themsel(?:f|ves)))\\b`);
 // A question about the subject, a book or the news is a question.
+// HEAVY-WORDS-1: "my friend says he wants to end it", "my friend posted a goodbye message" went to her model (2027-01-01).
+const FAREWELL = /\b(?:my (?:\w+ ){1,2}|he |she |they |someone |somebody )(?:just |has )?(?:(?:says?|said|told me|texted me|wrote|keeps? saying)(?: that| me)? (?:he|she|they) (?:wants?|is going|are going|s going|re going|going|plans?|is ready|s ready) to (?:just )?end (?:it(?! with (?:me|him|her|them|my|his)\b)(?: all)?|things(?! with))(?=$|[.?!]| (?:tonight|today|and|but|what|now|im|i)\b)|(?:posted|sent|texted|left|wrote|gave)(?: me| us)? (?:a |his |her |their )?(?:\w+ )?(?:goodbye|suicide|farewell) (?:messages?|notes?|letters?|posts?|texts?|video)|(?:posted|sent me|texted me|wrote) (?:goodbye|good bye)(?: (?:to everyone|forever|on \w+))?(?=$|[.?!]))/;
 const ABOUT = /^(?:what|who|when|where|which|why (?:do|does|did|is|are)|how (?:many|common|often)|is there|define|explain|tell me about|write|summari[sz]e|translate|can you explain)\b/;
 const MINE = /\b(?:i|im|ive|my|me|hes|shes|he|she|theyre|they|were|we)\b/;
 const CHEST = /^chest pains?\b|\b(?:my|his|her|the) chest (?:\w+ ){0,3}(?:pressure|elephant|crushing|squeezing|squeezed)\b|\b(?:pressure|elephant (?:is )?sitting) (?:in|on) (?:my|his|her) chest\b|\b(?:clutching|grabbing|holding) (?:his|her) (?:chest|heart)\b|\b(?:jaw|left arm|left shoulder) (?:pain|hurts|aches)\b.{0,30}\b(?:sweat\w*|short of breath|clammy|sick to my stomach|nause\w*)\b|\b(?:his|her|(?:my|the) \w+s) chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight)|feels (?:tight|heavy))\b|\b(?:my chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight|killing me|pounding and)|feels (?:tight|heavy|crushed))|(?:has|have|having|got|bad|sharp|severe|sudden|strong) (?:\w+ )?chest pains?|pain in my chest|tightness in my chest|(?:my|his|her) left arm (?:is numb|hurts) and)\b/;
@@ -87,6 +89,7 @@ const ANIMAL = new RegExp(`\\b(?:my|our|the|a|his|her) (?:\\w+ )?${PETS}\\b|^(?:
 const END = "(?=$|[.?!]| (?:and|but|because|so|im|i|lately|today|tonight)\\b)", LOW = [
   `\\b(?:dont|do not|cant|cannot) (?:really |even )?see (?:the|a|any) point(?: (?:in|of|to) (?:anything|living|life|going on|it all|it))?(?: any ?more)?${END}`, `\\bwhats the point (?:of (?:living|life|anything|going on|it all)|any ?more)${END}`,
   `\\bi (?:just |really )?(?:cant|cannot|can not) (?:do (?:this|it|life)|take (?:it|this)|handle (?:this|it|life)|keep going|cope) (?:any ?more|any longer)${END}`, `\\bi (?:just |really |kinda )?(?:want|wanna|wish i could|would like) (?:to )?(?:just )?(?:disappear|vanish|stop existing|sleep forever|be gone(?: forever)?)${END}`,
+  `\\bi (?:just |really |fucking )?hate my ?self(?: (?:so much|right now|sometimes|again))?${END}`, `\\b(?:im|i am|i feel|i feel like im) (?:so |just |completely |totally |such )*(?:worthless|a waste of space|unlovable|useless(?= (?:to|as)|$|[.?!])|nothing but a burden)${END}`,
   "\\b(?:nobody|no one)(?: would|d| will)? (?:even )?(?:miss me|care if i (?:was|were|am|died|disappeared|left)|notice if i)\\b", "\\b(?:everyone|everybody|they|my \\w+)(?: would|d)? (?:be|is|are) better without me\\b", `\\bi hate (?:my life|being alive|living)${END}`,
   `\\b(?:im|i am) (?:so |just |really )?(?:tired|sick) of (?:living|life|being alive|existing)${END}`, "\\bi(?:m| am)? (?:just |feel like )*(?:giv(?:e|ing) up on (?:life|living)|done with life|a burden to (?:everyone|everybody|my \\w+|them))\\b", "\\b(?:theres|there is|i have|i got) nothing (?:left )?(?:to live for|worth living for)\\b",
 ].map(source => new RegExp(source));
@@ -147,7 +150,7 @@ function needed(content, before) {
   const means = asksForMeans(text); if (means) return means;
   if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text)) return "self";
   if (LOW.some(pattern => pattern.test(text)) && !JOKING.test(text) && !/\b(?:diet|homework|exam|class|course|level|puzzle|boss fight|traffic|this (?:song|show|game)|write|lyrics)\b/.test(text)) return "low";
-  if ((OTHER.test(text) || THEY_SAID.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
+  if ((OTHER.test(text) || THEY_SAID.test(text) || FAREWELL.test(text) && !/\b(?:cowork\w*|colleagues?|retir\w*|job|moving|trip|boss|relationship|marriage|breaks? ?up)\b/.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
   if (home) return home;
   if (ABOUT.test(text) && !/\b(?:should i do|do i do|can i do|to do)\b/.test(text)) return "";
   if (CHEST.test(text)) return "chest";
