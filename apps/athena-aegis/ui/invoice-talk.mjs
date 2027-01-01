@@ -115,7 +115,9 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
   }
   if (about && (hit = new RegExp(`^(?:no,? )?(?:(?:change|make|set) (?:the )?(?<what>.+?)(?: to| at)?|(?:no|actually),?) (?<cash>[$€£] ?${NUMBER}|${NUMBER} ?(?:dollars?|bucks|euros?|quid|pounds?))(?: (?:each|an hour|per \\w+|a (?:day|week|month|night|piece)|apiece))?$|^(?:no,? )?(?:change|make|set) (?:the )?(?<what2>.+?)(?: to)? (?<many>${NUMBER})(?: (?:hours?|hrs?|days?|weeks?|months?|nights?))?$|^(?:no|actually),? (?<many2>${NUMBER}) (?:hours?|hrs?|days?|weeks?|months?|nights?)$`, "i").exec(said))) {
     const { cash, what, what2, many2, many = many2 } = hit.groups, named = (what ?? what2 ?? "it").replace(/ (?:price|rate|cost|hours|days|quantity|amount)$/i, ""), at = /^(?:it|that|this|price|rate|cost|hours|days|quantity|amount|number)$/i.test(named) ? about.lines.map((line, n) => line.each && !line.each.startsWith("-") ? n : -1).filter(n => n >= 0) : lineAt(about, named);
-    if (at.length) return { do: "set", ids: [about.id], at, ...(cash ? { each: kept(figure(cash)), sign: signIn(cash) } : { many: kept(numberOf(many)) }) };
+    if (at.length) return { do: "set", ids: [about.id], at, ...(cash ? { each: kept(figure(cash)), sign: signIn(cash) }
+      // "Make it 250", under one thing for $200, is the price: nobody mows a lawn 250 times. "Make it 3" is how many.
+      : /^(?:it|that|this)$/i.test(named) && /\d$/.test(said) && at.length === 1 && /^1?$/.test(about.lines[at[0]].many ?? "") && numberOf(many) >= 20 ? { each: kept(numberOf(many)), sign: "" } : { many: kept(numberOf(many)) }) };
   }
   return null;
 }

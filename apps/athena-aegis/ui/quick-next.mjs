@@ -8,6 +8,7 @@
  * It is said again as a whole question, and only one the app really answers
  * (`answers`) takes its place. Pure words, no DOM.
  */
+import { isFirstName, properName } from "./proper.mjs";
 import { parseChance } from "./chance.mjs";
 
 const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
@@ -97,3 +98,63 @@ export function quickNext(said, { ask = "", answer = "", word = "", wants = "" }
   return null;
 }
 const figure = text => Number(String(text ?? "").replace(/[^\d.]/g, "")), show = n => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const WRONG = "(?:(?:no|nope|sorry|oops|wait|actually|my bad|my mistake|whoops)[,.! ]+)", MEANT = "(?:(?:i|we) (?:really |actually )?(?:mean|meant|said|wanted|should have said)(?: to say)?|(?:it|that)(?:'s| is| was| should be| should have been)|make (?:it|that)|should be)";
+const TURNED = [new RegExp(`^${WRONG}*(?:${MEANT} )?not (?<was>.{1,40}?)(?:,? but|,? ${MEANT}|,) (?<now>.{1,60})$`, "i"), new RegExp(`^${WRONG}*(?:${MEANT} )?(?<now>.{1,60}?),? (?:and )?(?:not|instead of|rather than) (?<was>.{1,40})$`, "i"), new RegExp(`^(?:${WRONG}+(?:${MEANT} )?|(?:i|we) (?:really |actually )?(?:mean|meant|said) )(?<now>.{1,60})$`, "i")];
+/**
+ * MEANT-1: "no, I meant 50", "sorry, 18%", "meters, not miles" and "no, in
+ * French", right after something the app worked out: the question before with
+ * that one thing put right. @returns the whole question, { answer }, or null
+ */
+export function rightedAsk(said, held, answers = () => true, leans = () => false) {
+  const text = flat(said).replace(TAIL, ""), before = flat(held?.ask).replace(/[?.!\s]+$/, ""); if (!text || !before || text.length > 90) return null;
+  const turned = TURNED.map(shape => shape.exec(text)?.groups).find(Boolean); if (!turned) return null;
+  const now = turned.now.replace(/^(?:the |a |an )(?=\S+$)/i, "").replace(/^there (?:are|were|will be) (\d+)(?: of us| people)?$/i, "$1").trim(), was = turned.was?.trim();
+  // "No, I meant how far is it" is a question of its own.
+  if (/^(?:what|how|when|where|who|why|which|is|are|do|does|can|could|will|i|you|he|she|they|we|it|that|this|thanks?|never ?mind|problem|need|worries|way|idea|more|one|thank)\b/i.test(now) && !/^i(?:n|'m)\b/i.test(now)) return null;
+  if (!isName(now) && !/\d/.test(now)) return null;
+  const swap = (old, fresh) => { const at = before.toLowerCase().lastIndexOf(old.toLowerCase()); return at < 0 || /[\p{L}\p{N}]/u.test(before[at - 1] ?? "") || /[\p{L}\p{N}]/u.test(before[at + old.length] ?? "") ? "" : before.slice(0, at) + fresh + before.slice(at + old.length); };
+  const good = ask => ask && ask.toLowerCase() !== before.toLowerCase() && answers(ask) ? ask : null;
+  if (was) { const bare = was.replace(/^(?:the |a |an )/i, ""), put = good(swap(was, now)) ?? good(swap(bare, now)); if (put || !/^\d/.test(now)) return put; }
+  if (!was && PLACE.test(before)) { const there = good(`what time is it in ${now.replace(/^in /i, "")}`); if (there) return there; }
+  const next = quickNext(`what about ${now}`, held, answers) ?? quickNext(`and ${now}`, held, answers) ?? quickNext(now, held, answers); if (next) return next;
+  // "Sorry, 6 feet 1" under "5 feet 10 in cm", and "no, 12 x 15": a whole sum.
+  const whole = /\d.*\D/.test(now) && (good(before.replace(/^((?:convert|what(?:'s| is)|how much is) )?\d.*(?= (?:in|to|into) [a-z°]+$)/i, (_, start = "") => start + now)) ?? good(now) ?? good(`what's ${now}`)); if (whole) return whole;
+  const figures = before.match(/[$€£]?\d[\d,.]*%?/g) ?? [], figure = /^[$€£]?\d[\d,.]*%?$/.test(now) ? figures.filter(one => one.endsWith("%") === now.endsWith("%")) : [];
+  return figure.length === 1 && good(before.replace(figure[0], now)) || (/\p{L}/u.test(now) && now.split(" ").length < 5 && leans(`what about ${now}`) ? `what about ${now}` : null);
+}
+/** "No, I meant Dallas" as "what about Dallas", for the weather and others that follow such a question; "" for everything else. */
+export function turnedTo(said) { const now = TURNED[2].exec(flat(said).replace(TAIL, ""))?.groups.now ?? TURNED[1].exec(flat(said).replace(TAIL, ""))?.groups.now; return !now || now.split(" ").length > 4 || !isName(now) ? "" : TIMED.test(now) ? `what about ${now}` : `in ${now.replace(/^(?:in|for) /i, "")}`; }
+
+/** Short enough, and no sentence of its own. */
+const isName = now => now.split(" ").length < 6 && !/^(?:(?:fine|ok|okay|good|great|alright|all right|enough)$|(?:fine|okay|ok|too|not|never|sorry|other|another|sound|luck)\b)|\b(?:other|one|ones)$|\bon my\b/i.test(now) && !/^(?:what|why|how|who|when|where|which|please|add|put|make|set|open|show|give|tell|play|find|use|do|don't|let|maybe|if|but)\b|\b(?:is|are|was|were|am|says?|said|do|does|don't|can|can't|could|will|would|should|has|have|had|it's|i'm|i|you|he|she|they|we)\b/i.test(now);
+const TIMED = /^(?:at |on |for |to )?((?:this |next |this coming )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|day after tomorrow)|(?:\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\.?)?|noon|midnight)(?: (?:in the (?:morning|afternoon|evening)|at night|o'?clock))?)$/i, SUM = /^[$€£]? ?\d[\d.,]*(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?$/i;
+/**
+ * MEANT-2: "emma, not anna", "not lunch, dinner", "at 8, not 7" and "I said
+ * Wednesday" about what she has just kept or made, in the words that tool
+ * already follows. @param kind the tool her last answer came from
+ * @param title what the entry on the calendar is called @returns a sentence, or ""
+ */
+export function steadOf(said, kind, { title = "" } = {}) {
+  const text = flat(said).replace(TAIL, ""); if (!text || text.length > 90) return "";
+  const m = TURNED.map(shape => shape.exec(text)?.groups).find(Boolean), to = /^(?:change|switch) (?<was>.{2,40}?) (?:to|for|into) (?<now>.{1,60})$/i.exec(text)?.groups, got = m ?? to; if (!got) return "";
+  // "Change john to jon" is about a name here. Everything else that is changed "to" something has its own reader.
+  if (!m && !(kind === "calendar" && title.toLowerCase().includes(to.was.toLowerCase()) || ["cards", "invoice"].includes(kind) && isFirstName(to.was))) return "";
+  const tidy = part => part?.replace(/^(?:(?:it|that)(?:'s| is| was| should be) |the |a |an )+/i, "").trim() ?? "", now = tidy(got.now), was = tidy(got.was), bare = now.replace(/^(?:for|with|to|at|on) /i, "");
+  if (!now || /^(?:i|you|thanks?|thank you|never ?mind|problem|way|idea|need|one|more)\b/i.test(now) || was && /^(?:sure|now|today|yet|really|that|this|it|me|you|here|there|so|as|very|too|much|many|all|even|only|for|to|in|going|an?)\b|^\S+(?:ing|ed)$/i.test(was)) return "";
+  // "My package says delivered but it's not here" puts nothing right: both sides are short names of things.
+  if (!isName(now) || was.split(" ").length > 4) return "";
+  const clock = TIMED.exec(now)?.[1];
+  if (kind === "reminder") return clock && (!was || TIMED.test(was)) ? `actually make it ${clock}` : m && was ? `it's ${now}, not ${was}` : "";
+  if (kind === "calendar") {
+    if (clock) return `no ${clock}`; if (!title) return "";
+    const old = was.replace(/^(?:with|for) /i, ""), at = old ? title.toLowerCase().indexOf(old.toLowerCase()) : -1; if (at >= 0) return `rename it to ${title.slice(0, at)}${bare}${title.slice(at + old.length)}`;
+    return !was && /^with /i.test(now) ? `rename it to ${title.replace(/ with .+$/i, "")} ${now}` : "";
+  }
+  if (kind === "list") return was ? `change the ${was} to ${now}` : "";
+  if (kind === "track") return SUM.test(now) ? `no ${now}` : clock || /^(?:yesterday|last night)$/i.test(now) ? `that was ${clock ?? now}` : was ? `it was ${bare} not ${was}` : "";
+  if (kind === "invoice") return SUM.test(now) ? (/^\d+$/.test(now) ? `no $${now}` : `no ${now}`) : was || /^for /i.test(now) ? `it's for ${properName(bare)}` : "";
+  if (kind === "cards") return was || /^for /i.test(now) ? `it's for ${bare}` : "";
+  if (kind === "poster") return was ? `change ${was} to ${now}` : clock ? `make it ${clock}` : "";
+  return "";
+}

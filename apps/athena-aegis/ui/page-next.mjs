@@ -84,7 +84,8 @@ export function parsePosterNext(content, here) {
 const MORE = { words: 1, characters: 6, pin: 2 };
 /** The wish for the next one, {copy: true}, or null. @param last the wish of the one on the page */
 export function parsePasswordNext(content, last) {
-  const text = tidy(content).replace(/^(?:make|give me|try|do|i want|get me) (?:it |that |me )?/i, "").replace(/^(?:a |an |one )?(?:bit |little |much |even )?/i, ""); if (!text || text.length > 70 || !last) return null;
+  // "No symbols": here the "no" is no mere start of a sentence.
+  const text = tidy(String(content ?? "").replace(/^(\W*(?:ok(?:ay)?|and|but)?\W*)no (?=(?:symbols?|signs?|special characters?|punctuation)\b)/i, "without ")).replace(/^(?:make|give me|try|do|i want|get me) (?:it |that |me )?/i, "").replace(/^(?:a |an |one )?(?:bit |little |much |even )?/i, ""); if (!text || text.length > 70 || !last) return null;
   const kind = last.kind ?? "words", length = last.length ?? LENGTHS[kind][2], next = more => ({ ...last, kind, ...more });
   if (/^copy(?: (?:it|that|the password|the pin))?$/i.test(text)) return { copy: true };
   if (/^(?:another|again|other|new|different|one more)(?: (?:one|password|pin))?$|^(?:i )?don't like (?:it|that)(?: one)?$/i.test(text)) return next({});
@@ -112,5 +113,12 @@ export function parseQrNext(content, last) {
   }
   if ((hit = /^(?:(?:make|do|create|give me|i need|now)(?: me)? )?(?:another(?: one| code)?|one|a new one|a second one|one more|the same)(?: code)? (?:for|of|to|with|that|saying) (.+)$/i.exec(text))) { const got = readRest(/^(?:says?|reads?)\b/i.test(hit[1]) ? `that ${hit[1]}` : hit[1], false); return Object.keys(got.fields).length || /\b(?:website|link|page|site|menu|instagram|facebook|youtube|tiktok|shop|store|wi-?fi|phone|number|contact|email|address|text|note)\b/i.test(hit[1]) ? got : null; }
   if (last.kind !== "wifi" && (hit = new RegExp(`^${PUT} (?:it|that|the (?:link|address|website|number|text|words))${TO} (.+)$`, "i").exec(text))) { const got = readRest(hit[1], false); if (got.kind === last.kind && Object.keys(got.fields).length) return got; if (last.kind === "text") return { kind: "text", fields: { text: bare(hit[1]) } }; }
+  return null;
+}
+/** "Make it blue" and "make it bigger" about a QR code: what it can and cannot be. */
+export function qrLook(content) {
+  const text = tidy(content);
+  if (/^(?:(?:can you |could you )?(?:make|turn|color|colour|paint) (?:it|the (?:qr )?code) |change (?:it|the colou?r) to |in )(?:(?:dark|light) )?(?:blue|red|green|purple|pink|orange|yellow|gold(?:en)?|silver|white|brown|gray|grey|black|colou?rful)$|^change the colou?r$/i.test(text)) return "It stays black on white: that is what every phone reads best. Put it on a poster or a card if you want color around it.";
+  if (/^(?:make|print) (?:it|the (?:qr )?code) (?:a (?:bit|little|lot) |much )?(?:bigger|larger|smaller)$|^(?:bigger|larger|smaller)$/i.test(text)) return "You choose its size where you put it: the saved picture is large and stays sharp. Print it at least an inch wide, and bigger when people stand farther away.";
   return null;
 }

@@ -6,7 +6,7 @@
 import { LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
-import { isSomebody, properName } from "./proper.mjs";
+import { isFirstName, isSomebody, properName } from "./proper.mjs";
 import { numberOf } from "./track-words.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
@@ -115,7 +115,8 @@ function readPlain(rest) {
  */
 export function parseInvoiceRequest(content, { here = false, book = null, lately = false, about = "" } = {}) {
   const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").replace(COINS, (all, whole, coin, part) => `${/^e/i.test(coin) ? "€" : /^p/i.test(coin) ? "£" : "$"}${numberOf(whole)}.${String(numberOf(part)).padStart(2, "0")}`).trim(); if (!raw || raw.length > 400) return null;
-  const said = raw.replace(START, "").replace(END, ""); if (PAGE.test(said)) return { action: "page" };
+  // "An invoice for john for 200" and "for mike 250" end in the price.
+  const said = raw.replace(START, "").replace(END, "").replace(/ for (\d[\d,]*(?:\.\d\d)?)$/i, (all, sum) => ` for $${sum}`).replace(/ (\p{L}+) (\d{2,}(?:\.\d\d)?)$/u, (all, name, sum) => isFirstName(name) ? ` ${name} for $${sum}` : all); if (PAGE.test(said)) return { action: "page" };
   if (book?.begun || lately && book?.taken.size) { const wish = invoiceTalk(said, { book, lately, about, readWork, signIn, hasCash: text => HAS_CASH.test(text) }); if (wish) return { action: "talk", ...wish }; }
   if (here) {
     const show = SHOW.exec(said); if (show) return { action: "show", open: !!(show.groups.open || show.groups.open2 || /^wh/i.test(said)) }; if (OWED.test(said)) return { action: "show", open: true };
