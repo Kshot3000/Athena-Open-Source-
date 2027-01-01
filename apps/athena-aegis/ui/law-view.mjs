@@ -17,6 +17,10 @@ export const LAW_KEY = "athena.law.v1";
 const reasonOf = error => String(error?.message ?? error).replace(/^Error: /, "").slice(0, 220);
 const HELP = [["Free legal aid near you", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"], ["Legal help and forms by state", "https://www.lawhelp.org/"], ["Ask a volunteer lawyer online", "https://abafreelegalanswers.org/"]];
 
+/** The pictures of other pages that fit a topic of the law; every one of them has one (law.test.mjs). */
+export const THINGS = Object.freeze({ police: "shelves/lock-shield", sued: "near/paper", eviction: "house/lock", rent: "house/door", debt: "plan/card", credit: "shelves/letter-proof", pay: "shelves/letter-wages", fired: "plan/case", leave: "signs/body", bought: "shelves/letter-refund",
+  small: "shelves/letter-demand", family: "signs/family", will: "signs/license", copyright: "signs/books", speech: "signs/voice", recording: "signs/recorder", status: "signs/world" });
+
 export function createLaw(root, host) {
   const document = root.ownerDocument;
   const ui = Object.fromEntries([...root.querySelectorAll("[data-law]")].map(node => [node.dataset.law, node]));
@@ -310,9 +314,12 @@ export function createLaw(root, host) {
     });
   }
 
+  /** LAW-3D-1: the 3D thing of a topic, beside its name here and over its own page. */
+  const thingOf = id => { const node = make("i", "law-thing"); node.style.setProperty("--thing", `url(./assets/${THINGS[id]}.webp)`); node.setAttribute("aria-hidden", "true"); return node; };
+
   // ---- The first page ----
   function drawHome() {
-    const topics = make("div", "law-topics"); topics.append(...TOPICS.map(one => button(one.title, () => topicPage(one))));
+    const topics = make("div", "law-topics"); topics.append(...TOPICS.map(one => { const node = button(one.title, () => topicPage(one)); node.prepend(thingOf(one.id)); return node; }));
     const more = make("section", "law-more"); more.append(make("h3", "", "Know your rights"), topics, make("p", "law-note", "For the law of the United States."));
     const page = startPage(document, { picture: "law", title: "Ask about the law", words: "She looks it up in the real laws and court cases, and says it in plain words.", ideas: [
       { title: "Read a court case", line: "Miranda, Roe, Brown and more", icon: "books", act: () => cases() },
@@ -323,7 +330,7 @@ export function createLaw(root, host) {
   }
   function topicPage(topic) {
     go("answer", topic.title, page => {
-      const [main, side] = sides(page, topic.title); main.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state)));
+      const [main, side] = sides(page, topic.title); page.querySelector(".law-name")?.prepend(thingOf(topic.id)); main.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state)));
       const laws = topic.laws.map(lawCite), known = topic.cases.map(caseNamed).map(one => withKnown({ ...caseCite(one.cite), name: one.name, year: one.year, court: "U.S. Supreme Court", url: placeOf(caseCite(one.cite)) }));
       const from = sourcesFor(topic, laws, known).map(one => ({ ...one, number: 0 })); if (from.length) { const shown = make("div", "law-list"); shown.append(...from.map(sourceRow)); side.append(card("Where it is written", shown)); }
       if (topic.letters.length) side.append(card("A letter for this", row(...topic.letters.map(id => button(letterOf(id).title, () => openLetter(id)))))); side.append(helpCard());

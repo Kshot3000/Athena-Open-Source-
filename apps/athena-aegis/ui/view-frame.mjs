@@ -7,6 +7,7 @@
 // listen for "cancel" and "close", whatever opens or closes them.
 import { wayOut } from "./phone-back.mjs";
 import { GROUPS } from "./groups.mjs";
+import { titleSign } from "./signs.mjs";
 
 const ARROW = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const WORDS = "Back to chat";
@@ -92,6 +93,9 @@ export function hallOf(view) {
   return group === "settings" ? "" : group;
 }
 
+/** TITLE-3D-1: the 3D thing of a page or a window stands before its name; view-frame.css shows it. */
+export function signTitle(dialog) { const sign = titleSign(dialog.id); if (sign) { dialog.dataset.sign = ""; dialog.style.setProperty("--title-sign", sign); } }
+
 /** Give one view the common frame. */
 export function frameView(view) {
   const bar = view.querySelector(":scope > .pulse-bar, :scope > .w-bar"), close = bar?.querySelector(".pulse-close, [data-w=close]");
@@ -125,7 +129,7 @@ export const topView = (opened, blocked) => blocked ? null : opened.filter(view 
 export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "", flight = null) {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
   let opened = [];
-  for (const dialog of document.querySelectorAll("dialog")) keepPlace(dialog, document);
+  for (const dialog of document.querySelectorAll("dialog")) { keepPlace(dialog, document); signTitle(dialog); }
   // The browser tells about a closing late. When somebody asks for a page that is open, it is closed and
   // opened again at once, and the late word then stopped what the page had just begun: a metronome
   // that said "Here is your beat" and stood still. No page hears of a closing that is over.
