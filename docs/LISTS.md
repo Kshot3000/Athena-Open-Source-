@@ -30,6 +30,7 @@ After an answer about a list, the next sentence can be short.
 - After the shopping list the thing alone is enough: "cheese", "eggs, bread and ham", "apples too".
 - "It" and "that" are what she just named: "Is the milk on there?", then "Take it off". "Make that 3", "I meant oat milk", "Cross it off", "Move it to my to-do list".
 - "Is butter on my list?" gets "No, butter is not on your shopping list. Shall I put it there?" Say yes, or press **Put it there**.
+- More and less are counted (SAID-RIGHT-1, `countChange` in `ui/list-talk.mjs`): "add 3 more apples" beside 6 apples makes 9, "take 2 off the eggs", "double the pears", "one more box of crackers", "only half a dozen". A thing without a number, such as "bananas", gets none made up for it.
 - When two things fit ("Remove milk", with oat milk and almond milk), each of them is a button under her question.
 - Right under a packing list she wrote, "add sunscreen" or "you forgot sunscreen" keeps the whole list with that on it, and nothing lands on the shopping list (LIST-PACK-1). "Make it a list" keeps what she wrote as it is.
 - "Make a list" asks for its name. Then say the things one after another, and "that's all" at the end.

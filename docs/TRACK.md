@@ -38,6 +38,7 @@ The app reads these sentences itself (`ui/track-words.mjs`), so they work at onc
 - A week begins on Monday. A glass or a cup counts as 240 ml and a bottle as 500 ml, but only once different measures have to be added up.
 - What money went to ("Food", "Getting around") is guessed from a short list of words (`sortOf` in `ui/track.mjs`). The rest is "Other".
 - She counts and compares. She does not judge a weight or a price. Only a blood pressure over 180 or over 120, or a blood sugar under 70 or from 250 mg/dL, from the last three hours, gets the steps from `ui/body-facts.mjs`.
+- Numbers are read the way they are said (SAID-RIGHT-1, `figuredOut` in `ui/track.mjs`): "thirty five fifty" is $35.50, "3 twenties" $60, "20 each on 3 gifts" $60, "slept from 11 to half past 6" seven and a half hours. "Log a 3 mile run in 28 minutes" keeps the miles and the minutes.
 - "Did I take my pills?" is answered from what she was told, and she says that she can't know more than that.
 - With a document or a new photo beside the Ask bar, "how much did we spend?" is about that.
 

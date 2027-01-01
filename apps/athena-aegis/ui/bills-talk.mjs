@@ -6,7 +6,7 @@
  * Almost all of this counts only while there is a bill with the name that was
  * said, so talk stays talk. Fixed rules, no model.
  */
-import { datesHeard } from "./reminder-times.mjs";
+import { datesHeard, saidFigures } from "./reminder-times.mjs";
 import { EVERY, aMonth, aYear, addUp, dateOf, dayNumber } from "./bills-logic.mjs";
 import { END, KNOWN, NO_BILL, START, WISH, answerBill as answerPlain, centsOf, meant, nameOf, parseBillRequest as parsePlain, readBill, takeDue, takeRhythm, tellers } from "./bills-source.mjs";
 import { DAY_SAID, MONTHS } from "./named-days.mjs";
@@ -149,7 +149,7 @@ function readLeft(plain, home) {
 
 /** @param bills from createBills(), or null where none are known  @param lately what her last answer was about, if that was one about bills: {ids, form, wish, undo} */
 export function parseBillRequest(content, bills = null, now = new Date(), lately = null) {
-  const raw = datesHeard(String(content ?? "").trim()); if (!raw || raw.length > 200 || /\n/.test(raw)) return null; content = raw;
+  const raw = saidFigures(datesHeard(String(content ?? "").trim())); if (!raw || raw.length > 200 || /\n/.test(raw)) return null; content = raw;
   const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = text.replace(WISH, ""), list = bills?.list ?? [], home = bills?.home ?? "USD", asks = /\?\s*$/.test(raw);
   const follow = lately && bills ? readFollow(text, plain, lately, bills, now) : null; if (follow) return follow;
   // "And internet 60 on the 15th", right after a bill: a name, a price and a day are the next one.

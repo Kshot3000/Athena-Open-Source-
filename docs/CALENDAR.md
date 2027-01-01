@@ -29,6 +29,8 @@ Said the way people say it (CAL-TALK-2, `ui/calendar-add.mjs`; PC_TEST 4.195):
 - **Whole days.** "Vacation January 5 to 9", "We're out of town Friday to Monday", "I'm off on Friday".
 - **Time kept free.** "Block off Friday afternoon", "Block an hour tomorrow at 2 for email".
 
+Hours and lengths in any words (SAID-RIGHT-1, `whenSaid` in `ui/reminder-times.mjs`, `lengthLast` and `daysLong` in `ui/calendar-source.mjs`): "at quarter to 10", "from half past 12 to quarter to 2", "a two hour meeting tomorrow at 9", "a 3 day conference starting January 12", "from the 10th to the 14th", "two weeks from Monday", "at 1430". A year stays a year: "a calendar for 2027" has no hour in it.
+
 Her answer always says what she wrote down. A meal without an hour gets its usual one, and she says which hour she took: "at 1" changes it. If the day is missing she asks for it, and "Friday at 4" is enough. "Book the dentist for Monday at 9" is only written down, and she says that booking it is still up to the owner.
 
 One press under the answer takes the change back: *Take it off*, *Change it back*, *Put it back*. "Undo" does the same. This is for her own calendar; a linked one still waits for the press on its card.
