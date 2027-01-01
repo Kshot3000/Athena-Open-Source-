@@ -36,11 +36,13 @@ import { plainDanger } from "./plain-danger.mjs";
 export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
+export { safeSaid } from "./safe-said.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
+import { toldTogether } from "./told-together.mjs";
 import { petSick } from "./pet-sick.mjs";
 import { petSwallowed } from "./pet-swallowed.mjs";
 import { safeHome } from "./safe-home.mjs";
@@ -357,7 +359,14 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * { answer } with the exact answer in words, or null when Athena should answer. `earlier` holds the last few things asked, for "what time do i put it in".
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
-export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = [], asks = earlier) {
+export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
+  const own = readAlone(...arguments); if (own || arguments.length < 2 || !earlier.length) return own;
+  // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
+  let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith ? one.answer : ""; });
+  return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
+}
+/** One line alone, or with the lines before where a reader asks for them. */
+function readAlone(text, now = new Date(), before = "", earlier = [], known = [], asks = earlier) {
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
   const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };

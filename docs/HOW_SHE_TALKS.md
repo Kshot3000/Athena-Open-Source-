@@ -501,3 +501,29 @@ be", "and how many buns", "what about beer". PET-SWALLOWED-1 (`ui/pet-swallowed.
 questions "when should I worry" and "he seems fine" stay with the vet; her model sent the dog back to the couch.
 DAY-BY-DAY-1 (`ui/day-by-day.mjs`): a call to the IRS, a hamster for a child, a visit after a birth. A burned tongue has
 steps of its own (`ui/first-aid.mjs`), and a neighbor's party at 2 AM gets an answer for tonight.
+
+## What she wrote is looked at once more, and bare questions are read with their story
+
+SAFE-SAID-1 (`ui/safe-said.mjs`): "I found mold in the bathroom" got "scrub it with bleach and vinegar" from the 4B, and
+that makes a poisonous gas. Eleven steps that are wrong in every situation (bleach with vinegar or ammonia, butter or ice
+on a burn, the head back with a nosebleed, a spoon between the teeth in a seizure, making somebody throw up, water on
+burning oil, honey for a baby, aspirin for a child, a grill or the oven for warmth, cutting a snake bite, rubbing
+frostbite) never stand in an answer that her model wrote: that sentence goes, and the right one takes its place, also
+while she is still writing. A sentence that warns of them stays. Checked on 31,000 lines of older answers: it changed
+only the wrong ones. This is no list for advice that is merely poor; add a step only when it is wrong for everybody.
+
+TOLD-TOGETHER-1 (`ui/told-together.mjs`): "my car battery died", "I have jumper cables", "how do I do it". The app had
+the steps, but not for three short lines. When nothing answers a bare question from a closed list ("what should I do",
+"is it bad", "can it wait"), it is read once more joined with up to four lines told before it. A question, a command or a
+yes in between ends the story, and so does something that is long over.
+
+PLAIN-TROUBLE-1 (`ui/plain-trouble.mjs`): giving up drinking after drinking every day (never from one day to the next),
+a letter from a debt collector and calls at work, a broken tooth, mold, a mother who forgets the stove and won't see a
+doctor, a passport lost two weeks before the flight, a deposit the landlord keeps, sushi eaten while pregnant, a
+grandchild who went quiet, and what is asked after a swallowed coin or battery. "Write the letter" gives the letter to the
+landlord or the collector at once, with brackets where something is missing; her model had put in photos that nobody had
+spoken of. What is told right away gets the answer right away: "she forgot the stove twice" doesn't wait for "what
+should I do". Sources stand at the top of the file.
+
+FINDING: one general hint ("first the danger, then the steps, then what it depends on") beside every wish for advice was
+tried on the 4B with five talks. The answers got longer and not better, in one talk worse. It is not in the app.
