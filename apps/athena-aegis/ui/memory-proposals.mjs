@@ -21,12 +21,13 @@
 import { MEMORY_LIMITS, looksSecret, normaliseNote } from "./athena-memory.mjs";
 import { dayFact, placeNote } from "./told.mjs";
 import { dealNote } from "./told-deals.mjs";
-import { lastingNote } from "./lasting-notes.mjs";
+import { selfNamed } from "./proper.mjs";
+import { lastingNote, placed } from "./lasting-notes.mjs";
 
 const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
 
 // Words after "I'm a" that describe a passing state, not who the owner is.
-const PASSING = /^(?:a|an)\s+(?:bit|little|lot|tad|sort|kind|touch|mess|wreck)\b/i;
+const PASSING = /^(?:a|an)\s+(?:bit|little|lot|tad|sort|kind|touch|mess|wreck|hour|minute|mile|block|inch|idiot|fool)\b/i;
 // Hypotheticals and reported speech are not facts about the owner.
 const HEDGED = /\b(?:if|maybe|perhaps|suppose|pretend|imagine|what if|would you|could you|can you)\b/i;
 
@@ -70,6 +71,9 @@ const RULES = [
   { kind: "home", re: new RegExp(LEAD + String.raw`((?:my|our) (?:wedding )?anniversary is\s+.{2,})$`, "i") },
 ];
 
+// "My brother mark lives in boston".
+const SMALL_NAME = new RegExp(String.raw`(?<=^(?:my|our) ${KIN} )\p{Ll}[\p{L}'-]+(?= (?:is|has|lives?|works?|can't|cannot|doesn't|never)\b)`, "iu");
+
 function capitalise(name) {
   return name.split(" ").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
 }
@@ -95,7 +99,8 @@ export function noteFromSentence(sentence) {
 
 function noteFromFact(s) {
   const body = s.replace(/[.!]+$/, "").replace(TRAILING, "").trim();
-  if (HEDGED.test(body)) return null;
+  if (HEDGED.test(body) || /\ballergic to (?:something|it|that|this|everything|work|mornings|mondays|you|them)$/i.test(body)) return null;
+  const own = selfNamed(body); if (own) return { kind: "name", note: normaliseNote(`My name is ${own}`) };
   // LASTING-NOTES-1: "we adopted a cat, her name is Olive", "I can't stand cilantro".
   const lasting = normaliseNote(lastingNote(body));
   if (lasting && lasting.length <= MEMORY_LIMITS.maxNoteChars) return { kind: "home", note: lasting };
@@ -114,7 +119,8 @@ function noteFromFact(s) {
     const raw = rule.note ? rule.note(m) : m[1];
     const note = normaliseNote(raw.replace(/^i\b/, "I").replace(/^i'm\b/i, "I'm").replace(/^i'd\b/i, "I'd"));
     if (note.length > MEMORY_LIMITS.maxNoteChars) return null;
-    return { kind: rule.kind, note };
+    // "My sister lives in ohio".
+    return { kind: rule.kind, note: note.replace(SMALL_NAME, name => /^(?:who|that|also|still|just|now|only|never|really|always|and|in|is|has)$/i.test(name) ? name : capitalise(name)).replace(/(?<=\b(?:lives?|based) in |^I(?:'m| am) from )(\p{Ll}[\p{L} ]+)(?=\.?$)/u, name => placed(name) || name) };
   }
   // TOLD-ME-1: where something was put, and a birthday told without "my"
   // ("mom's birthday is May 3"). "Tomorrow" says nothing next week.

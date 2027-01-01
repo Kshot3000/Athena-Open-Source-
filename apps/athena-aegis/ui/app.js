@@ -479,7 +479,7 @@ let meaningTimer=0;
 function syncMeaning(delay=1200){
   clearTimeout(meaningTimer);
   meaningTimer=setTimeout(()=>{
-    state.statements=state.earlier.on?earlierStatements(state.threads.filter(t=>!isPrivate(t)),screenInput,{aside:state.earlier.aside}):[];
+    state.statements=state.earlier.on?earlierStatements(state.threads,screenInput,{aside:state.earlier.aside}):[];
     // TOLD-LIFE-1: what was said is found by its words also where the file for meaning is missing.
     if(meaning.available)void meaning.learn([...state.memory,...state.statements].map(n=>n.text));
   },delay);
@@ -3340,7 +3340,7 @@ function handleQuickRequest({answer,source="exact",urgent=false},content,t,optio
   if(!source)appSaid.add(message);
   state.aegisBlock=0;
   // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
-  const proposal=urgent||translatesText(content)?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  const proposal=urgent||translatesText(content)?null:proposeMemory(wellSpelled(content),state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal)asked.memoryProposal={...proposal,state:"open"};
   t.messages.push(asked,message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -7385,7 +7385,7 @@ async function sendMessage(options={}){
   if(about){userMessage.about=about;delete t.about;}
   const correctsNote=/^(?:no|nope|actually|wait|sorry|oops|i mean(?:t)?|correction)\b/i.test(content)?justKept(t):undefined;
   const changedNote=translates||mode!=="athena"||screenInput(content).length?null:outdatedNote(content,state.memory);
-  const proposal=translates?null:proposeMemory(answers.here?.toldNow(content)??content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
+  const proposal=translates?null:proposeMemory(wellSpelled(answers.here?.toldNow(content)??content),state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
   if(proposal) userMessage.memoryProposal={...proposal,...(correctsNote?{old:correctsNote}:{}),state:"open"};
   t.messages.push(userMessage);
   t.draft="";
@@ -7400,7 +7400,7 @@ async function sendMessage(options={}){
   const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
   const smoothed=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
   // PRACTICE-TALK-1: after her words about an answer comes the next question of the interview.
-  const smooth=state.progress.smooth=smoothed&&language==="en"&&answers.here?(text,done=true)=>answers.here.thenNext(answers.here.safeSaid(answers.here.plainlySaid(smoothed(text,done),ownAsk||content),ownAsk||content,{done}),content,baseMessages,{done}):smoothed;
+  const smooth=state.progress.smooth=smoothed&&language==="en"&&answers.here?(text,done=true)=>answers.here.thenNext(answers.here.safeSaid(answers.here.plainlySaid(smoothed(text,done),ownAsk||content,{done}),ownAsk||content,{done}),content,baseMessages,{done}):smoothed;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;

@@ -6,6 +6,8 @@
 // them itself: newest first, in the owner's words, with the day they were
 // said. Pure logic, no DOM, and nothing is stored here. Anything it can't pin
 // down returns null and goes to her model.
+import { selfNamed } from "./proper.mjs";
+import { wellSpelled } from "./typing.mjs";
 import { identityName, planRemember } from "./athena-memory.mjs";
 import { MONTHS } from "./named-days.mjs";
 import { dayOf } from "./date-sums.mjs";
@@ -225,7 +227,7 @@ const NAME = new RegExp(String.raw`^(?:${KNOW})?(?:what(?:'s| is)? my (?:first )
 function nameReply(ask, facts) {
   if (!NAME.test(ask)) return null;
   for (const fact of facts) for (const sentence of sentencesOf(fact.text).reverse()) {
-    const said = plain(sentence).replace(/^(?:(?:hi|hello|hey|actually|and|so|oh|btw|by the way|athena)[,:]? )+/i, ""), name = /\?\s*$/.test(said) || NOT_SAID.test(said) ? null : identityName(said);
+    const said = plain(wellSpelled(sentence)).replace(/^(?:(?:hi|hello|hey|actually|and|so|oh|btw|by the way|athena)[,:]? )+/i, ""), name = /\?\s*$/.test(said) || NOT_SAID.test(said) ? null : identityName(said) ?? (selfNamed(said) || null);
     // "My name is hard to pronounce" gives none.
     if (name && (name.split(" ").length < 3 || !/(?:^| )\p{Ll}/u.test(name))) return /^(?:please )?call me\b/i.test(said) ? `You asked me to call you ${capital(name)}.` : `Your name is ${capital(name)}.`;
   }
