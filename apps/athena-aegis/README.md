@@ -1,24 +1,26 @@
 # Athena + Aegis — Qwen-first Windows and Android app
 
-**Status: early test builds are public.** The current build is
-[0.1.8 for Windows and Android](release/UPDATES.md), published
-2027-01-01 as a free download; it is an early test build with rough
+**Status: early test builds are public.** The current build is the
+[latest release for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest),
+a free download; it is an early test build with rough
 edges, not a finished product, and the Windows installer carries no
 publisher's certificate yet. What a person downloading it is told is
 in [docs/EARLY_TEST.md](../../docs/EARLY_TEST.md).
 
-The owner requires a **locally bundled Qwen model inside every customer installation**.
+The owner requires a **local Qwen model on every customer installation**.
 Athena and Aegis are two interchangeable assistants on top of that model,
-not separate cloud AI providers. The core experience must work without an
-internet connection after installation. The installer must include the
-native inference runtime, verified model weights, required license notices,
-and a supported update path.
+not separate cloud AI providers. The public Windows installer and the
+public Android APK carry the app and its engines. Models and the voice
+download the first time you start Athena. After that first download, the
+core experience must work without an internet connection. The installer
+must include the native inference runtime, required license notices, and
+a supported update path.
 
 | Edition | Core model | Distribution | Current status |
 |---|---|---|---|
-| Windows PC | **Qwen3.5-4B** (bundled default; larger brains selectable under Models) | The one-click Windows installer (about 184 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | Early test build 0.1.8 is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
+| Windows PC | **Qwen3.5-4B** (default; larger brains selectable under Models) | The one-click Windows installer (about 184 MB: app and engine; brain, voice and hearing arrive afterwards through the app's own checked downloads) | The latest early test build is public; the installer is signed for updates with the owner's update key but has **no publisher's certificate** yet |
 | Windows PC on the test rig | **Qwen3.5-4B** | The same PC app (`athena-aegis-app.exe`), built unbundled by the verified-tree launcher | The rig serves the PC model itself through its local server; there is no separate Dev app (DEV-COLLAPSE-1). See [the PC app on the test rig](../../docs/DEV_APP.md). |
-| Android mobile | **Qwen3.5-2B** to start (PHONE-2B-1); **Qwen3.5-4B** selectable, **Qwen3.5-0.8B** Lite | Signed APK from the Releases page / athenaaegissystems.com, model included | Native on-device runtime, signing and APK/model packaging shipped since the 0.1.1 early test builds; **the 2B start model has no measured speed on a real phone yet**, and the public APK's own device gate is still owed |
+| Android mobile | **Qwen3.5-2B** to start (PHONE-2B-1); **Qwen3.5-4B** selectable, **Qwen3.5-0.8B** Lite | Signed small APK from the Releases page / athenaaegissystems.com; models and the voice download the first time you start Athena | Native on-device runtime and signing shipped since the 0.1.1 early test builds; the public APK is the small package, and the model arrives on first start; **the 2B start model has no measured speed on a real phone yet**, and the public APK's own device gate is still owed |
 
 Google Play can be considered later, but is not required for the initial
 distribution. All editions run inference on the device. The customer Windows
@@ -108,8 +110,10 @@ real model picks the right view is not yet measured.
 Windows uses a verified, bundled inference helper compatible with the
 chosen Qwen GGUF build, launched by the Rust app with these restrictions:
 
-- The model and runtime are looked up only inside the app's **resource
-  directory**; no arbitrary binaries or remote addresses can be chosen.
+- The runtime is looked up only inside the app's **resource
+  directory**. After the first-start download, the model is read from
+  the app's local data folder. No arbitrary binaries or remote
+  addresses can be chosen.
 - SHA-256 hashes of both files are required in the embedded release
   manifest. A missing or mismatched artifact refuses to start.
 - The child binds **127.0.0.1** on an ephemeral port and requires a
@@ -188,38 +192,38 @@ and the 2B start model still need real hardware validation.
 
 ## Standard Windows PC installer
 
-Customers open one signed Windows x64 installer. It contains the Athena and
-Aegis desktop app, one shared Qwen3.5-4B GGUF, the native inference runtime,
-its reviewed dependencies and redistribution notices. Windows App Installer
-also applies newer signed versions with the same package name and publisher.
-Source ZIPs are for developers.
+Customers open one Windows x64 installer. It contains the Athena and
+Aegis desktop app, the native inference runtime, its reviewed
+dependencies and redistribution notices. Models and the voice download
+the first time you start Athena (4 GB together on Windows). Windows App
+Installer also applies newer signed versions with the same package name
+and publisher. Source ZIPs are for developers.
 
-The standard build command is `npm run desktop:build`. It validates the staged
-release files, builds the desktop app, signs the MSIX, verifies its Windows
-signature and reads the model and runtime back from the signed package to
-check their hashes. Stage the PC model in a separate release checkout so the
-rig checkout stays clean. See the [reference PC build](release/CANDIDATE_MODELS.md).
+The public installer is the small one-click build in
+[release/UPDATES.md](release/UPDATES.md). An older MSIX builder can still
+stage a model into a self-contained package; no public release is made
+that way. See the [reference PC build](release/CANDIDATE_MODELS.md).
 On the test rig, use [the verified-tree launcher](../../docs/DEV_APP.md).
 
 ## Android device gates still owed
 
 The native Android inference adapter, its tokenizer/chat template,
-Hexagon/CPU behavior, failure and cancellation paths, and packaging
-the model inside the signed APK are implemented and shipped in the
-public early test builds (since 0.1.1). What is still owed is proof
+Hexagon/CPU behavior, failure and cancellation paths, and the first-start
+download of the model and voice are implemented and shipped in the
+public early test builds. What is still owed is proof
 on real phones, not the implementation:
 
 1. Benchmark the shipped standard APK — whose start model is now the
    Qwen3.5-2B — on real devices for storage, RAM, token speed,
    temperature, battery and model startup. No 2B speed on a real
    phone is known yet.
-2. Verify actual cold-start chat on the public APK **with Wi-Fi and
-   mobile data disabled**.
+2. After the first-start download, verify actual cold-start chat on
+   the public APK **with Wi-Fi and mobile data disabled**.
 3. Keep validating Android sideload, developer verification,
    permission, signing key and update requirements as they change.
 
 Google Play remains an optional future channel. The Qwen evidence on
-a real phone so far is the 4B's: Kyle's Fold7 Hexagon-or-error test
+a real phone so far is the 4B's: Kshot's Fold7 Hexagon-or-error test
 build, 2026-12-12, Ready at 16.4 tok/s — one phone, test package;
 the public APK still owes its own device gate.
 
@@ -242,19 +246,22 @@ Muse's voice system remains a separate workstream. The app does not
 pretend to include a native speech engine or lip-synced avatar yet.
 
 **Athena's own voice (ATHENA-VOICE-1; required since
-KOKORO-BOTH-APPS-1, Kyle 2026-12-12).** Every app build script and
-release packer enables `--features neural-voice` and requires the
-five pinned voice files: the native core speaks Athena's answers in
-a Kokoro-82M voice through sherpa-onnx, fully offline
+KOKORO-BOTH-APPS-1, Kshot 2026-12-12).** Every app build script and
+release packer enables `--features neural-voice`. The native core
+speaks Athena's answers in a Kokoro-82M voice through sherpa-onnx,
+fully offline
 (`bf_isabella`, unless the owner picks another of the eight in Settings),
-and there is no system-voice build. The voice files go in
-`voice/kokoro/` under the app's resource directory (Windows) or
-inside the signed APK (Android, extracted to the private bundle
-store): `model.onnx`, `voices.bin`, `tokens.txt`,
+and there is no system-voice build. On the public Windows installer
+and the public Android APK, models and the voice download the first
+time you start Athena. The voice files then live in
+`voice/kokoro/`: `model.onnx`, `voices.bin`, `tokens.txt`,
 `lexicon-gb-en.txt`, `lexicon-us-en.txt` from sherpa-onnx's
 `kokoro-multi-lang-v1_0` release, each verified against its pinned
-size and SHA-256; the Android packer also refuses a base APK without
-the sherpa/onnxruntime engine libraries. Kyle has heard her on the
+size and SHA-256. A full offline package can still carry those files
+inside the signed APK. The public phone download leaves them out, and
+they arrive on first start. The
+Android packer also refuses a base APK without
+the sherpa/onnxruntime engine libraries. Kshot has heard her on the
 phone; the Windows compile and first listen are still their own gate
 (`council/handoffs/kokoro_windows_gate_2026-12-12.md`). To
 build in a sandbox that cannot reach GitHub releases, point
@@ -269,7 +276,7 @@ The application has an **Updates & versions** panel inside the navigation. Devel
 - A release signing key is **not** included in this repository. The application does not magically update until an approved release operator provisions and safeguards real keys, creates the signed installers, hosts the release metadata on the official domain and verifies it on real devices.
 - Chat threads live in memory by default. With the Memory panel's keep setting on, they are kept in the app's local webview storage (versioned envelope, ui/conversation-store.mjs). That storage is not encrypted; an encrypted native store is still owed before the commercial launch.
 
-See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable (0.1.8, 2027-01-01); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
+See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. The early test installer built on this infrastructure **is** publicly downloadable from the [latest release](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest); it has no publisher's certificate yet, and signing ceremonies stay the owner's.
 
 ### Native Aegis output boundary (AEGIS-NATIVE-1)
 

@@ -82,3 +82,11 @@ test("the native address asks for every value the answers use", () => {
   const rust = readFileSync(new URL("../src-tauri/src/now_feeds.rs", import.meta.url), "utf8"), raw = air({ pollen: { grass: [1] } });
   for (const name of [...Object.keys(raw.current), ...Object.keys(raw.hourly)]) if (name !== "time") assert.match(rust, new RegExp(`[",]${name}[",]`), name);
 });
+
+test("AIR-SCALE-1: the ball stands in the step that is named, for the air and for pollen, and each day has its bar", () => {
+  for (const when of ["air", "air quality tomorrow"]) {
+    const look = airPicture(read(air()), when === "air" ? { about: "air" } : parseWeatherAsk(when, AT)), { at, tone, steps } = look.scale;
+    assert.equal(steps, 6); assert.ok(at > tone / steps - .001 && at <= (tone + 1) / steps + .001, `${at} in ${tone}`);
+    assert.ok(look.days.length); for (const day of look.days) { assert.ok(day.at > 0 && day.at <= 1); assert.ok(day.at > day.tone / 6 - .001 && day.at <= (day.tone + 1) / 6 + .001, JSON.stringify(day)); }
+  }
+});
