@@ -50,7 +50,7 @@ export function parseCollageRequest(content, { photo = false } = {}) {
 }
 /** @param begun how many photos the collage already holds */
 export function collageAnswer({ here, side } = {}, { begun = 0 } = {}) {
-  if (begun) return here ? "Your photo is added to the collage you began." : "Here is the collage you began. Start again empties it.";
+  if (begun) return here ? "Your photo is added to the collage you began." : "Here is the collage you began. Start over empties it.";
   if (here) return "Your photo is in. Add more, and I put them together in one picture.";
   return side ? "Choose two photos, and I put them side by side. They stay on this device." : "Choose your photos, and I put them together in one picture. They stay on this device.";
 }

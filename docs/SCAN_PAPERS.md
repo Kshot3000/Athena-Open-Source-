@@ -15,7 +15,7 @@ Each page then stands straight, in its own shape: a sheet close to A4 or Letter 
 - **Turn**, **Move earlier**, **Move later** and **Remove**. **Put it back** undoes a removal, also of the only page.
 - With a finger, a wipe over the page goes to the next one. With the keyboard: the left and right arrow keys in the row of small pages.
 - On a phone the paper has most of the screen. **Add photos**, **Ask her about it** and **Start over** wait behind the three dots.
-- **Save PDF** writes one file. **Ask her about it** puts the PDF in the chat, where she reads the words off the pages ([DOCUMENTS.md](DOCUMENTS.md)).
+- **Save as PDF** writes one file. **Ask her about it** puts the PDF in the chat, where she reads the words off the pages ([DOCUMENTS.md](DOCUMENTS.md)).
 
 ## Going on by talking (PAPER-TALK-1)
 
