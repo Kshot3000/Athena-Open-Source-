@@ -36,8 +36,6 @@ const UNSURE = /^(?:(?:hmm|um|uh|well|oh)[,. ]+)*(?:i (?:really )?(?:don't|dont|
 // Another wish altogether, and no words for the text. "When can he come and fix it" is for the landlord.
 const ELSEWHERE = /^(?:(?:hey|ok|okay|athena|wait|actually|first)[,. ]+)*(?:play|open|show|set|start|turn|remind me|look up|google|search|call|tell me|translate|calculate|write|draft|help me|who|whos|who's|(?:can|could|do|are|did|will) you|what|whats|what's|how|when|where|why|which|is it)\b/i;
 const FOR_THEM = /\b(?:he|she|they|him|her|them|his|their)\b/i, NAMES_ONE = /^(?:(?:it'?s |its |it is )?(?:to|for) )?(.{2,40}?)[.! ]*$/i;
-const COMPLETE = ({ kind, to }, words) => `Write ${kind === "email" ? "an email" : `a ${kind}${kind === "text" ? " message" : ""}`}${to ? ` from me to ${to}. I want to tell them this` : " from me. I want to say this"}: ${words}`;
-
 const SAY_HOW = "Just tell me what happened, or what you'd like";
 const userLines = messages => messages.filter(m => m?.role === "user" && typeof m.content === "string").slice(-5);
 /** The order she asked back about, when her last line is that question. */
@@ -59,6 +57,15 @@ const THEIRS = /^(?:(?:and|also|oh|but|plus|ok|okay|yes|yeah)[,. ]+)*(?:also )?(
 /** "I'll take her to dinner" as she reads it: "I'll take you to dinner". "Her mom" stays. */
 const toThem = (words, them) => words.replace(/^((?:when|if|what|where|how|whether|what time|how long) )(?:he|she|they)\b/i, "$1you")
   .replace(them === "her" ? /\bher\b(?= (?:to|up|out|for|a|the|at|on|in|next|soon|tomorrow|today|tonight|when|if|and|but|back|later|so|very|again|that|then)\b|[.,!?]|$)/gi : new RegExp(`\\b${them}\\b`, "gi"), "you");
+// "He can pick up the kids at 5", in a text to the ex, is "you can". In a letter to a teacher he is the son.
+const SPEAKS_OF_ANOTHER = /\b(?:teacher|doctor|coach|principal|school|office|company|team|professor|therapist|dentist|lawyer)\b/i;
+function meant(words, to) {
+  const told = THEIRS.exec(words); if (told) return toThem(words.slice(told[0].length), told[1].toLowerCase());
+  return SPEAKS_OF_ANOTHER.test(to) || !to ? words : words.replace(/^(?:he|she|they) (can|could|should|must|owes?|needs?|has|have|forgot|still|left)\b/i, (_, verb) => `you ${verb.toLowerCase() === "has" ? "have" : verb.replace(/^(owe|need)s$/i, "$1")}`)
+    .replace(/^((?:when|what time|where|if|how soon) (?:can|could|will|would|should) )(?:he|she|they)\b/i, "$1you");
+}
+const COMPLETE = ({ kind, to }, words) => `Write ${kind === "email" ? "an email" : `a ${kind}${kind === "text" ? " message" : ""}`}${to ? ` from me to ${to}. I want to tell them this` : " from me. I want to say this"}: ${meant(words, to)}`;
+
 /** What kind of text of theirs the last thing she wrote is, or "". */
 function justWritten(messages) {
   const last = messages.at(-1); if (last?.role !== "assistant" || last.source || String(last.content ?? "").length < 20) return "";

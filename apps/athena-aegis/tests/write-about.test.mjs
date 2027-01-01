@@ -30,7 +30,8 @@ test("The next line is what it says, and a detail after that goes into the same 
 
 test("Another wish is another wish", () => {
   for (const line of ["never mind", "whats the weather", "play some music", "forget it", "what time is it", "remind me at 5 to call mom", "write a poem about rain"]) assert.equal(talk("write a text to my landlord", line)[1], null, line);
-  assert.match(talk("write a text to my landlord", "when can he come and fix it")[1].order, /when can he come/);
+  assert.match(talk("write a text to my landlord", "when can he come and fix it")[1].order, /: when can you come and fix it$/);
+  assert.match(talk("help me text my ex", "he can pick up the kids at 5 instead of 4")[1].order, /: you can pick up the kids at 5/); assert.match(talk("write a letter to my sons teacher", "he has been sick since tuesday")[1].order, /: he has been sick/);
   for (const line of ["since when", "and i need a timer for 5 minutes", "say that again", "thanks", "and what about tomorrow"]) assert.equal(talk("write a text to my boss that im late", line)[1], null, line);
   assert.equal(talk("the heater is broken", "since monday")[1], null); assert.equal(talk("write a text to my boss that im late", "how tall is the eiffel tower", "since monday")[2], null);
 });
