@@ -71,7 +71,8 @@ export { foreignWord, listIn, parseSayInRequest, sayingAloud, sayingIn, tongueTa
 export { musicReal, onYouTube, songByName } from "./music-real.mjs";
 export { addsMore, editText, letterReal, mannerOf, toTake } from "./letter-real.mjs";
 export { SILENT, mailReal, onward, quoteLine, saysIt } from "./mail-real.mjs";
-export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
+export { opensThat, PAGES, parseHowTo, parseOrder, parseSettingsPage } from "./pc-howto.mjs";
+export { pcReal, phoneReal } from "./pc-real.mjs";
 export { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { eatingTrouble } from "./eating-trouble.mjs";
