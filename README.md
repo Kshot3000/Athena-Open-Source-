@@ -359,6 +359,8 @@ See [Real-work outcomes](docs/OUTCOMES.md) for evidence and privacy rules.
 
 ## Open source
 
+Using the official app is covered by the [user agreement](docs/USER_AGREEMENT.md).
+
 Athena is free and open source under the Apache License 2.0 (see
 `LICENSE` and `OPEN_SOURCE.md`). No purchase, no billing, no
 license key is required to use, study, modify, or redistribute it.
