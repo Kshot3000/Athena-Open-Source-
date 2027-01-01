@@ -1647,7 +1647,7 @@ odds | how much does $20 on +150 pay
 now | did the Lakers win last night
 now | NBA scores
 chat | what are the odds of winning the lottery
-chat | I think I have a gambling problem
+quick | I think I have a gambling problem
 chat | what's a point spread
 book | show me my books
 book | read me a book
