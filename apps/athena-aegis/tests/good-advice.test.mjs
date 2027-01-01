@@ -5,7 +5,7 @@ import { carried } from "../ui/carried.mjs";
 import { dinnerAnswer, dinnerHint } from "../ui/dinner-talk.mjs";
 import { withEverydayHelp } from "../ui/everyday-help.mjs";
 import { goodAdvice } from "../ui/good-advice.mjs";
-import { FACTS, WHY, moreFun, saidLast } from "../ui/jokes.mjs";
+import { JOKES, WHY, FACTS, moreFun, nextFact, saidLast } from "../ui/jokes.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const over = (reader, ...lines) => lines.map((line, at) => reader(line, lines.slice(Math.max(0, at - 4), at)));
@@ -60,4 +60,12 @@ test("After a fact comes its why, and then another true one", () => {
   for (const lines of [["whats 5 plus 5", "another one"], ["hi", "wow"], ["tell me a joke", "what time is it", "another one"]]) assert.equal(moreFun(lines.at(-1), lines.slice(0, -1)), "", lines.join(" / "));
   // The app reads a line more than once. What stands in the chat is what "wow" is about.
   saidLast(`${FACTS[10]}\n\nAnother one, or a joke?`); quick("tell me something interesting"); assert.equal(moreFun("wow", ["entertain me"]), WHY[10]); saidLast(WHY[10]); assert.equal(moreFun("cool", ["entertain me", "wow"]), ""); assert.match(moreFun("are you sure", ["entertain me", "wow"]), /^Yes, that one/); saidLast("It is sunny."); assert.equal(moreFun("wow", ["tell me a fun fact"]), "");
+});
+
+// DOUBTED-1
+test("a true fact that is doubted is explained, not taken back", () => {
+  const fact = nextFact();
+  for (const line of ["that's not true is it", "that can't be right", "I don't believe you", "who told you that", "are you kidding", "no it isn't", "that sounds fake", "you made that up"]) { saidLast(fact); const said = moreFun(line, ["tell me something interesting"]); assert.match(said, /^It sounds made up, but it's true\. /, line); }
+  saidLast(WHY[3]); assert.match(moreFun("thats not true", ["tell me something interesting", "why"]), /that one is checked/);
+  saidLast(JOKES[3]); assert.equal(moreFun("thats not true", ["tell me a joke"]), ""); saidLast(fact); assert.equal(moreFun("its raining", ["tell me something interesting"]), "");
 });

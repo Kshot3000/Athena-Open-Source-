@@ -103,6 +103,8 @@ const REAL = /ha|he|lol|lmao|wow|whoa|cool|nice|good|great|funny|interesting|cra
 const ASKS_WHY = /^(?:(?:wow|haha|lol|wait|ok|but|really|no way|huh|hm+|and|cool) )*(?:why(?: is that| though)?|how(?: come| so)?|how(?: is that possible| does that work| do you know(?: that)?)|is (?:that|it) (?:really |actually )?true|are you sure|where did you (?:learn|read|hear|get) (?:that|this)|(?:tell me|say|know) more(?: about (?:that|it|them))?|what do you mean|explain(?: that| it)?|seriously|says who|source)$/;
 const ENTERTAIN = /^(?:(?:ok|please|just|athena|im bored|well|so) )*(?:entertain me|amuse me|cheer me up|surprise me|make me smile|tell me something)(?: (?:please|athena|then))?$/;
 let whyTold = false, turn = 0, lastKind = "", onScreen = null;
+// DOUBTED-1: "that's not true, is it?" about her own true fact. Her 4B gave it up at once: "I'm not sure about that exact claim."
+const DOUBTS = /^(?:(?:wow|haha|lol|wait|ok|but|really|no way|huh|hm+|and|come on|nah|no|what|hang on|hold on|um|i think) )*(?:(?:thats|that is|that|this|it|its)(?: (?:is|really))?(?: (?:not|cant(?: be)?|cannot(?: be)?|doesnt sound|isnt|sounds)) (?:true|right|real|possible|correct|wrong|fake|made up)|thats (?:a lie|fake|wrong|bs|nonsense|made up|impossible|false|ridiculous)|i (?:dont|do not|cant) believe (?:you|that|it|this)|i doubt (?:that|it)|(?:youre|you are|are you|did you|you) (?:just )?(?:lying|kidding|joking|making (?:that|this|it) up|made (?:that|it) up|make (?:that|it) up|kidding me|serious)|who (?:told you|says)(?: that)?|prove it|for real|is (?:that|it|this) (?:for real|a (?:real )?fact|real|made up|right|correct|fake)|no (?:it|they|she|he) (?:isnt|arent|doesnt|dont|wasnt|didnt|cant))(?: (?:is it|right|now|though|at all|athena|or what|is that))*$/;
 /** Her last answer as it stands in the chat. A question may be read more than once before it is answered, and each
  *  reading takes the next fact: in the real app "wow" about Oxford brought the why of Cleopatra. */
 export const saidLast = text => { onScreen = String(text ?? ""); };
@@ -110,7 +112,7 @@ export const saidLast = text => { onScreen = String(text ?? ""); };
 function funBefore(earlier) {
   for (const line of [...earlier].reverse()) {
     if (parseJokeRequest(line)) return "joke"; if (parseFactRequest(line)) return "fact"; if (ENTERTAIN.test(flat(line))) return "both";
-    const said = flat(line); if (!MORE.test(said) && !REACTS.test(`${said} `) && !ASKS_WHY.test(said)) return "";
+    const said = flat(line); if (!MORE.test(said) && !REACTS.test(`${said} `) && !ASKS_WHY.test(said) && !DOUBTS.test(said)) return "";
   }
   return lastKind && earlier.length >= 4 ? lastKind : "";
 }
@@ -124,7 +126,8 @@ export function moreFun(text, earlier = [], random = Math.random) {
   }
   // A laugh about a joke is enough by itself.
   const fact = onScreen === null ? lastFact : FACTS.findIndex(one => onScreen.includes(one)), told = onScreen === null ? whyTold : WHY.some(one => onScreen.includes(one));
-  if (kind === "joke" && fact < 0 || fact < 0 && !told || told && !ASKS_WHY.test(said) || !ASKS_WHY.test(said) && !(REACTS.test(`${said} `) && REAL.test(said.replace(/\bathena\b/g, "")))) return "";
+  const doubts = DOUBTS.test(said);
+  if (kind === "joke" && fact < 0 || fact < 0 && !told || told && !doubts && !ASKS_WHY.test(said) || !doubts && !ASKS_WHY.test(said) && !(REACTS.test(`${said} `) && REAL.test(said.replace(/\bathena\b/g, "")))) return "";
   if (told) return "Yes, that one is checked. I keep a small stock of true ones ready, so I don't have to guess.";
-  whyTold = true; return `${/^(?:is (?:that|it)|are you sure|really|seriously|no way)/.test(said) ? "It's true. " : ""}${WHY[fact]}`;
+  whyTold = true; return `${doubts ? "It sounds made up, but it's true. " : /^(?:is (?:that|it)|are you sure|really|seriously|no way)/.test(said) ? "It's true. " : ""}${WHY[fact]}`;
 }
