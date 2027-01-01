@@ -58,7 +58,7 @@ async function run([size, options]) {
     assert.deepEqual(await page.$$eval("#wheel .wh-empty text", all => all.map(node => node.textContent)), ["Kim", "Lee", "Max", "Noa"]); assert.equal(await page.$$eval("#wheel .wh-empty path", all => new Set(all.map(node => getComputedStyle(node).fill)).size), 4, "each has its shade"); assert.equal(await text("spin"), "Put them all back"); await press(part("spin")); assert.equal(await page.locator("#wheel .wh-slice").count(), 4); await press(part("take")); await press(part("close"));
     // Closed in the middle of a turn: nothing goes on behind it.
     await say("spin a yes or no wheel"); await page.waitForSelector("#wheel[data-turning]"); await press(part("close")); await page.waitForTimeout(300); assert.equal(await page.getAttribute("#wheel", "data-turning"), null);
-    await page.reload(); await openAbility(page, "nav-wheel"); assert.equal(await page.inputValue(part("field")), "Yes\nNo");
+    await page.reload(); await openAbility(page, "nav-wheel"); await page.waitForSelector("#wheel[open]"); assert.equal(await page.inputValue(part("field")), "Yes\nNo");
   }
   assert.deepEqual(errors, []); await context.close(); console.log(`${size}: passes`);
 }

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { PHONE, launch } from "./view-harness.mjs";
 
 const [, , folder = "/tmp/phone-pages", ...only] = process.argv;
-const SIZES = { folded: { width: 411, height: 900 }, open: { width: 750, height: 790 } };
+const SIZES = { folded: { width: 411, height: 900 }, open: { width: 750, height: 790 }, german: { width: 360, height: 740, lang: "de" }, spanish: { width: 360, height: 740, lang: "es" } };
 const app = await launch(folder, { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], native: command => {
   if (command === "pack_list") return [];
   throw new Error("Not in this stand-in");
@@ -18,7 +18,10 @@ const problems = [];
 const misfits = page => page.evaluate(() => {
   const top = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, wrong = [];
   const name = node => node.id || node.getAttribute("aria-label") || node.className || node.textContent.trim().slice(0, 30);
-  if (document.scrollingElement.scrollWidth > innerWidth) wrong.push("the whole page slides sideways");
+  if (document.scrollingElement.scrollWidth > innerWidth || top.scrollWidth > top.clientWidth + 1) wrong.push("the whole page slides sideways");
+  // LONG-NAME-1: the name stands beside the arrow, in two lines when it is long.
+  const back = top.querySelector(".pulse-bar [data-frame=back]")?.getBoundingClientRect(), title = top.querySelector(".pulse-bar h2")?.getBoundingClientRect();
+  if (back?.width && title?.width && (title.top > back.bottom - 4 || title.right > innerWidth)) wrong.push("the name of the page has no room beside the arrow");
   const held = (node, way) => { for (let at = node.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at)[way])) return true; return false; };
   for (const node of top.querySelectorAll("button,input,select,textarea,a[href]")) {
     if (!node.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
@@ -30,8 +33,8 @@ const misfits = page => page.evaluate(() => {
   return wrong;
 });
 
-async function tour(label, viewport) {
-  const { page, errors, shot, context } = await app.open({ ...PHONE, viewport, reducedMotion: "reduce" });
+async function tour(label, { lang, ...viewport }) {
+  const { page, errors, shot, context } = await app.open({ ...PHONE, viewport, reducedMotion: "reduce" }, lang ? { storage: { "athena.language.v1": lang } } : {});
   const back = () => page.evaluate(() => globalThis.athenaBack());
   const check = async name => { for (const wrong of await misfits(page)) problems.push(`${label} ${name}: ${wrong}`); await shot(`${label}-${name}`); };
   await check("home");

@@ -44,9 +44,11 @@ dialog.pulse.coding .cd-levels button {min-width:var(--a-tap);padding:0;font-siz
  .cd-levels {gap:calc(5*var(--a-px))}
  .cd-pictures {flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
  dialog.pulse.coding .cd-top button {padding:0 calc(11*var(--a-px));flex:none}
+ @media (max-width:400px) {.cd-top,.cd-levels {gap:calc(5*var(--a-px))} dialog.pulse.coding .cd-top button {padding:0 calc(7*var(--a-px));font-size:var(--a-type-small)} dialog.pulse.coding .cd-levels button {padding:0;font-size:calc(24*var(--a-px))}}
  .cd-stage {gap:calc(6*var(--a-px))}
  .cd-said {font-size:var(--a-type);line-height:1.3;min-height:2.6em}
  .cd-go {flex-wrap:nowrap;gap:calc(5*var(--a-px))}
+ @media (max-width:340px) {.cd-top,.cd-go {flex-wrap:wrap}}
  dialog.pulse.coding .cd-go button {padding:0 calc(4*var(--a-px));flex:1 1 auto;min-width:min-content;font-size:var(--a-type-small);line-height:1.1;white-space:normal}
  dialog.pulse.coding .cd-go .cd-gold {flex:1 1 18%;font-size:var(--a-type)}
 }
