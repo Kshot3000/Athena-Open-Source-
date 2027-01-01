@@ -1,0 +1,28 @@
+/**
+ * What the app answers by itself because of the lines before: the talks about life, one module for each round, and
+ * then the facts of carried.mjs. Read together with quick-answers.mjs, after the home screen: carried.mjs itself is
+ * read at the start (withCarried), so nothing that only answers belongs there (tests/later.test.mjs).
+ */
+import { carriedFacts } from "./carried.mjs";
+import { closeTalk } from "./close-talk.mjs";
+import { goodAdvice } from "./good-advice.mjs";
+import { lifeTurns } from "./life-turns.mjs";
+import { nextSteps } from "./next-steps.mjs";
+import { closeHome } from "./close-home.mjs";
+import { firstTimes } from "./first-times.mjs";
+import { whatNow } from "./what-now.mjs";
+import { talkOver } from "./talk-over.mjs";
+
+/** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
+export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
+  const said = String(text ?? "").replace(/\s+/g, " ").trim(); if (!said || said.length > 120) return null;
+  return closeTalk(text, earlier, { small, tag })
+    ?? goodAdvice(text, earlier, { tag })
+    ?? lifeTurns(text, earlier, { tag })
+    ?? nextSteps(text, earlier, { tag })
+    ?? closeHome(text, earlier)
+    ?? firstTimes(text, earlier, { tag })
+    ?? whatNow(text, earlier, { tag })
+    ?? talkOver(text, earlier)
+    ?? carriedFacts(text, earlier, { small, tag });
+}

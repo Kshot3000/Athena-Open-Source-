@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { carried, carriedAnswer, withCarried } from "../ui/carried.mjs";
+import { carried, withCarried } from "../ui/carried.mjs";
+import { carriedAnswer } from "../ui/carried-answer.mjs";
 import { withDiet } from "../ui/everyday-help.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 import { noteFromSentence } from "../ui/memory-proposals.mjs";
