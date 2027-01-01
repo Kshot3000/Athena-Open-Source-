@@ -255,7 +255,7 @@ export function createRecorderView(root, host) {
   async function saveWords() { try { const name = await fileOfWords(one, about); if (name) say("The words are saved."); } catch (error) { say(String(error?.message ?? error), "error"); } }
   async function openFile(file) {
     const clean = cleanNext; cleanNext = false; if (!file) return; if (store.full) return say("There are 200 recordings already. Delete one first.", "error"); if (file.size > LIMITS.file) return say("That sound file is too large. The most is 40 MB.", "error");
-    closeOne(); const mine = turn; say("I'm opening the file…"); let samples; try { samples = await samplesOf(file, undefined, window); } catch { if (mine === turn) say("That file could not be read as sound.", "error"); return; }
+    closeOne(); const mine = turn; say("I'm opening the file…"); let samples; try { samples = await samplesOf(file, undefined, window); } catch { if (mine === turn) say("That file could not be read as sound. MP3, M4A, FLAC, WAV and OGG work.", "error"); return; }
     if (mine !== turn) return; const seconds = samples.length / 16000; if (seconds < LEAST) return say("There is no sound in that file.", "error"); if (seconds > LIMITS.minutes * 60) return say("That is longer than an hour. Cut it into shorter files first.", "error");
     const heights = createHeights(); for (let at = 0; at < samples.length; at += 16000) heights.add(samples.subarray(at, at + 16000)); const entry = store.add({ name: file.name.replace(/\.[^.]{1,5}$/, "").replace(/[_\s]+/g, " ").trim(), seconds });
     try { if (!entry) throw new Error(); await store.sounds.piece(entry.id, 0, new Blob([file], { type: file.type || "audio/mpeg" })); await store.sounds.describe(entry.id, { peaks: heights.all, lines: [], heard: 0 }); }

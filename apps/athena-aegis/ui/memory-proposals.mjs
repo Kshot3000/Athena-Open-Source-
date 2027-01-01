@@ -21,6 +21,7 @@
 import { MEMORY_LIMITS, looksSecret, normaliseNote } from "./athena-memory.mjs";
 import { dayFact, placeNote } from "./told.mjs";
 import { dealNote } from "./told-deals.mjs";
+import { lastingNote } from "./lasting-notes.mjs";
 
 const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
 
@@ -95,6 +96,9 @@ export function noteFromSentence(sentence) {
 function noteFromFact(s) {
   const body = s.replace(/[.!]+$/, "").replace(TRAILING, "").trim();
   if (HEDGED.test(body)) return null;
+  // LASTING-NOTES-1: "we adopted a cat, her name is Olive", "I can't stand cilantro".
+  const lasting = normaliseNote(lastingNote(body));
+  if (lasting && lasting.length <= MEMORY_LIMITS.maxNoteChars) return { kind: "home", note: lasting };
   if (/\b(?:not|n't)\b|n't\b/i.test(body) && !/\b(?:don't|do not) like\b/i.test(body) && !NOT_EATEN.test(body)) {
     // "my name is not X", "I'm not a developer": negations are skipped,
     // except a stated dislike and what somebody does not eat.
@@ -117,6 +121,19 @@ function noteFromFact(s) {
   const kept = placeNote(body) ?? dealNote(body) ?? (dayFact(body) && !TODAY.test(body) && !/day$/i.test(body) ? body.replace(new RegExp(LEAD, "i"), "") : null), note = normaliseNote(kept);
   if (note && note.length <= MEMORY_LIMITS.maxNoteChars) return { kind: "home", note };
   return null;
+}
+
+/**
+ * "What do you know about me" said "I hold nothing yet", right after a chat about a cat, a friend and a job. What
+ * was told in chats and would make a note, the newest first, without what the notes already say.
+ */
+export function toldBesides(notes, facts, most = 6) {
+  const held = new Set(notes.map(note => key(note.text))), out = [];
+  for (const fact of [...(typeof facts === "function" ? facts() : facts)].sort((a, b) => new Date(b.ts) - new Date(a.ts))) for (const sentence of sentences(flatten(fact.text))) {
+    const found = noteFromSentence(sentence); if (!found || found.kind === "preference" || looksSecret(found.note) || held.has(key(found.note))) continue;
+    held.add(key(found.note)); out.push(found.note); if (out.length === most) return out;
+  }
+  return out;
 }
 
 const key = note => flatten(note).toLowerCase().replace(/[.!]+$/, "");

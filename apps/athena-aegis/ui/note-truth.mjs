@@ -58,13 +58,15 @@ export function namedNote(note, lines = []) {
 }
 
 // ── "I will remember that" ───────────────────────────────────
-const PROMISE = /(?:\b(?:okay|ok|sure|got it|yes|noted|understood)[,.!]? )?\bI(?:'ll| will|'ve| have)(?: now| also| always| just| gladly)? (?:remember(?:ed)?|kept?|keep|noted|saved?|stored?)(?: that (?:you|your|he|she|his|her|they|it's|we|my|the)\b[^.!?\n]{2,160}| (?:that|this|it)(?: (?:for you|down|in mind|for next time|for later))?(?:\s*:\s*[“"]([^”"\n]{3,200})[”"][^.!?\n]{0,80}|(?=[.!,]|$)))[.!,]*\s*/i;
+const PROMISE = /(?:\b(?:okay|ok|sure|got it|yes|noted|understood)[,.!]? )?\bI(?:'ll| will|'ve| have)(?: now| also| always| just| gladly)? (?:remember(?:ed)?|kept?|keep|noted|saved?|stored?)(?: that (?!(?:time|day|days|night|moment|one|evening|feeling|for|down|in|next|too|as|and|when|if)\b)[a-zà-ÿ'-]+ [^.!?\n]{2,160}| (?:that|this|it)(?: (?:for you|down|in mind|for next time|for later))?(?:\s*:\s*[“"]([^”"\n]{3,200})[”"][^.!?\n]{0,80}|(?=[.!,]|$)))[.!,]*\s*/i;
 /** Her model's "I will remember that": what she would keep, if she said it, and the answer without it. */
 export function promisedNote(answer) {
   const text = String(answer ?? "").replace(/[’]/g, "'"), m = PROMISE.exec(text);
   if (!m || /\?\s*$/.test(m[0])) return null;
   // "If you tell me, I'll remember it" and "I have kept it in mind that ..." promise nothing yet.
   if (/\b(?:if|when|once|so)\b[^.!?\n]*$/i.test(text.slice(0, m.index))) return null;
+  // Nor does "write \"remember that\" and tell me the date, and I will keep it": the app's own line came twice, in the middle of it.
+  if (/\b(?:tell me|say|write|type|let me know|share)\b[^.!?\n]*$/i.test(text.slice(0, m.index))) return null;
   return { note: m[1]?.trim() ?? "", rest: (String(answer).slice(0, m.index) + String(answer).slice(m.index + m[0].length)).replace(/ {2,}/g, " ").trim() };
 }
 

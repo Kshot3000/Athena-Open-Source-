@@ -76,7 +76,7 @@ without place, date and camera.
   draws, `ui/photo-fix-view.mjs` is the page. PC and phone, no download.
 - Changes are remembered for each photo until Photos is closed. **Turn** on the
   page before starts them anew.
-- Limits: JPEG, PNG and WebP up to 16 MB, so no HEIC; she says so. A picture is
+- Limits: JPEG, PNG, WebP, GIF, BMP and AVIF up to 40 MB. HEIC and TIFF do not open; she says what the file is and how to save it as a JPG. A picture is
   never enlarged, and never more than 40 megapixels on a PC or 24 on a phone.
   She can't sharpen a photo or take out red eyes, and says so. Colors end up in the common sRGB range.
 - `made_folder` in `src-tauri/src/made_file.rs` asks for the folder and

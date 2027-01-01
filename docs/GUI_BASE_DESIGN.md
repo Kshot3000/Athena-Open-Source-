@@ -766,7 +766,7 @@ pictures look like one set.
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
 things seen straight from the front (`release/abilities/pieces.py`, packed into
-`ui/assets/play`, all nineteen together under 210 KB):
+`ui/assets/play`, all twenty-two together under 400 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -786,6 +786,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The Metronome has a body of marble and gold. Only the rod and its weight are drawn live, in
   front of it; the rod turns at the middle of the picture, .86 of the way down (`BODY` in
   `ui/metronome-view.mjs`). Draw the body again and that place must stay.
+- The books in the Library are bound in cloth (BOOKS-3D-1). `book` and `bound` (with a gold
+  frame, for the covers drawn by `ui/library-covers.mjs`) hold no color: only shade, light,
+  paper and gold, see-through elsewhere, so they lie over any cover without blending. The
+  front is a true 2 x 3; what lies behind it goes up and to the right (`BACK`). Each book
+  stands on a `ledge` of its own. The light page is an open book on a PC.
 
 ## The first minute (WELCOME-1)
 

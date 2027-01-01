@@ -1,6 +1,6 @@
 import { pickedFilePath } from "./obelisk-scope.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
-import { addToDraft } from "./document-source.mjs";
+import { SVG_FILE, addToDraft, openPicture } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
 import { mountFaces } from "./face-view.mjs";
 import { mountFix } from "./photo-fix-view.mjs";
@@ -10,8 +10,11 @@ import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, s
 
 export function photoAccess(file,permissions){
   const path=file && pickedFilePath(file);
-  if(!path || !/^image\/(jpeg|png|webp)$/.test(file.type) || !file.size || file.size>16*1024*1024)
-    throw Error("Choose a JPEG, PNG or WebP photo up to 16 MB.");
+  // A HEIC photo has no type on a PC without the right program. Opening it says what helps.
+  if(!path || !/^image\//.test(file.type) && !/\.(?:hei[cf]|tiff?|avif|bmp)$/i.test(file.name))throw Error("This is not a photo. Choose a picture such as a JPG or a PNG.");
+  if(/svg/.test(file.type))throw Error(SVG_FILE);
+  if(!file.size)throw Error("This file is empty.");
+  if(file.size>40*1024*1024)throw Error("This photo is over 40 MB. Choose a smaller one.");
   const {decision}=gateToolCall("file-read",{path},permissions);
   if(decision==="deny")throw Error("Aegis blocked access to this file. Check file permissions.");
   return decision;
@@ -155,7 +158,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
         return;
       }
       status.textContent=canvas.hidden?"Opening photo…":"";
-      const image=await createImageBitmap(file,{resizeQuality:"high",imageOrientation:"from-image"});
+      const image=await openPicture(file,globalThis,{resizeQuality:"high"});
       if(ticket!==epoch||!dialog.open){image.close();return;}
       bitmap=image;
       if(photoAccess(file,permissions())==="ask"&&!approved)throw Error("Permission changed. Choose this photo again.");
@@ -189,7 +192,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     if(!bitmap||cut||writing||hider.on)return;
     const batch={files,turn:file=>turns.get(file)??0,
       asks:()=>files.some(file=>{try{return photoAccess(file,permissions())==="ask";}catch{return false;}}),
-      open:async(file,approved)=>{if(photoAccess(file,permissions())!=="allow"&&!approved)throw Error("not allowed");return createImageBitmap(file,{imageOrientation:"from-image"});}};
+      open:async(file,approved)=>{if(photoAccess(file,permissions())!=="allow"&&!approved)throw Error("not allowed");return openPicture(file);}};
     fixer.start({file:files[index],photo:bitmap,turn:turned(),wish:fix,batch});
   }
   function leaveFix(){fixer.end();draw();$("photo-change").focus({preventScroll:true});}
