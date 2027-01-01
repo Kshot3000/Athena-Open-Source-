@@ -274,7 +274,7 @@ export function createOlympus(root, host) {
   });
 
   // A card shows the screen it opens, or a small scene where that is mostly text
-  // (release/ability_pictures.mjs).
+  // (release/abilities).
   for (const { abilities } of ORB_GROUPS) for (const id of abilities) {
     const ability = document.getElementById(id), look = make("span", "ability-look"), picture = make("img", "");
     look.setAttribute("aria-hidden", "true");

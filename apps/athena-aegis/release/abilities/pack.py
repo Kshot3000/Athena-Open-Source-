@@ -1,0 +1,20 @@
+"""TOOLS-3D-1: from the PNGs of scenes.py to what the app carries.
+
+    python release/abilities/pack.py <folder> ui/assets/abilities           640 x 400, for the cards
+    python release/abilities/pack.py <folder of --clear> ui/assets/start    the things alone, for first pages
+"""
+import io, sys
+from pathlib import Path
+from PIL import Image
+source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; total = 0
+for file in sorted(source.glob("*.png")):
+    im = Image.open(file); to = home / f"{file.stem}.webp"; most = 78_000 if alone else 29_000
+    if alone: im.thumbnail((760, 560), Image.LANCZOS)
+    else: im = im.convert("RGB").resize((640, 400), Image.LANCZOS)
+    for quality in range(88, 50, -4):
+        out = io.BytesIO(); im.save(out, "WEBP", quality=quality, alpha_quality=80 if quality > 70 else 50, method=6)
+        if out.tell() < most: break
+    # Studio's cards are kept with the first pages and have the night behind them.
+    if not alone and file.stem.startswith("make-"): to = home.parent / "start" / to.name
+    to.write_bytes(out.getvalue()); total += out.tell(); print(f"{to.name} {im.size[0]}x{im.size[1]} {out.tell() // 1000} KB, quality {quality}")
+print(f"{total / 1e6:.2f} MB")

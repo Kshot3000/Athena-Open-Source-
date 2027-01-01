@@ -69,8 +69,8 @@ first: before adding something to the main screen, take something away.**
 2. Its id in `GROUPS` and its everyday words in `WORDS` (`ui/groups.mjs`); words
    to try in `TRY`. A picture, 640 by 400 and under 30 KB, in
    `ui/assets/abilities/x.webp`: the real screen when it is one worth looking
-   at, otherwise a scene added to `release/ability_pictures.mjs`, which draws
-   the others.
+   at, otherwise a scene added to `release/abilities/scenes.py` (see "The
+   pictures of her tools").
 3. A line in `MARKS` (`ui/olympus-entities.mjs`), and every new text in the five
    `ui/lang/*.mjs`.
 
@@ -735,6 +735,32 @@ their order, Ctrl+comma for Settings. The place of the key counts, so they work
 on a French keyboard as well. A tab shows its key only while it is pointed at,
 or the menu would be full of numbers. A new tab gets the next number, in
 `index.html`, in the list of keys under Accessibility and in all languages.
+
+## The pictures of her tools (TOOLS-3D-1)
+
+A card shows either the real screen (World, Chess, Physics, Night sky and eleven more) or a
+small real scene. The scenes were flat blue drawings next to those screens, and a new person
+met them first on every tab. Now each is built from things: gold, white marble, blue glass,
+light. All stand on one dark polished floor under the same light as the temple, so 68
+pictures look like one set.
+
+- `release/abilities/kit.py` has the materials, the things to build with (plates, rods, coins,
+  cut sheets, things turned on a wheel, letters) and the stage. `scenes.py` has one short
+  function for each card. The prints in them (cards, posters, calendar pages, a collage) are
+  drawn by the tools' own code, `prints.mjs`.
+- With `--clear` the same scene comes without floor and night, cut to its edges. Those stand on
+  the first page of a tool (`ui/assets/start`), so the card and the page behind it show the
+  same thing.
+- A card cuts off a tenth at the top and the bottom: keep the thing between z = 0 and 2. No
+  words, because the picture is the same in every language. Letters as toys are fine.
+- Made with Blender (`pip install bpy`), about ten seconds each. It is a build tool and is not
+  shipped. For a quick look: `--size 480 --spp 16`.
+
+    node release/abilities/prints.mjs prints
+    python release/abilities/scenes.py cards --prints prints --spp 20
+    python release/abilities/pack.py cards ui/assets/abilities
+    python release/abilities/scenes.py alone addons cook law ... --clear --size 1100 --spp 18 --prints prints
+    python release/abilities/pack.py alone ui/assets/start
 
 ## The first minute (WELCOME-1)
 
