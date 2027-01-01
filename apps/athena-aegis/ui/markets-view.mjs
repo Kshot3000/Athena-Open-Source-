@@ -12,7 +12,7 @@ import { RANGES, changeOver, compact, coinSymbol, isCoin, isOpen, isSymbol, news
 import { parseMarketsQuery } from "./markets-ask.mjs";
 import { planNow } from "./now-view.mjs";
 import { lineChart } from "./now-draw.mjs";
-import { cutOff, plainReason, reachWords, WITHOUT } from "./now-reach.mjs";
+import { cutOff, notGot, plainReason, reachWords, WITHOUT } from "./now-reach.mjs";
 import { startPage } from "./start-page.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { ago, clean } from "./world-feeds.mjs";
@@ -204,7 +204,7 @@ export function createMarkets(root, host) {
       if (mine !== run) return; ui.main.dataset.state = shown ? "ready" : "empty"; const reason = reasonOf(error), text = plainReason(reason);
       // A chart that is on the screen stays, with its own time on it.
       if (shown) { if (!quiet) { say(text, "error"); status(text); } } else showGap(reason);
-      return done(`I couldn't get that. ${text}`);
+      return done(notGot(reason));
     }
     const wanted = symbol; if (!quiet) { drawRead(); ui.news.replaceChildren(make("li", "markets-wait", "Checking…")); }
     const year = rangeOf("1y"), news = get("search", newsFor(shown.item), text => ({ items: parseHeadlines(text) })).then(found => { if (wanted === symbol) { stories = admitNow(found.items, screenInput).items; drawNews(); } }).catch(error => { if (wanted === symbol && !stories.length) drawNews(plainReason(reasonOf(error))); });

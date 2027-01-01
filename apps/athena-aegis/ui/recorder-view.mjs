@@ -59,7 +59,7 @@ export function createRecorderView(root, host) {
       setWords(ui.pause, "Pause"); root.removeAttribute("data-paused"); show("making"); ui.done.focus({ preventScroll: true }); window.cancelAnimationFrame(frame); lastDraw = -Infinity; hotUntil = 0; loop();
     } catch (error) {
       if (mine !== opening) return; live = null;
-      say(error?.name === "NotAllowedError" ? "Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press Record again." : error?.name === "NotFoundError" ? "No microphone was found. Connect one, then press Record again." : "The microphone could not be opened.", "error"); if (page === "making") show("home");
+      const why = error?.name === "NotAllowedError" ? "Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press Record again." : error?.name === "NotFoundError" ? "No microphone was found. Connect one, then press Record again." : "The microphone could not be opened."; say(why, "error"); host.deaf?.(why); if (page === "making") show("home");
     } finally { if (mine === opening) ui.record.disabled = false; if (!take && live === own) live = null; host.changed(); }
   }
   /** Each piece is on the device before the next one comes, with the list saying how long it is by now. */

@@ -18,7 +18,7 @@ import { liveClouds } from "./world-clouds.mjs";
 import { isLight } from "./light.mjs";
 import { citiesCalled, cityArticles, knownCity, titled, townInState } from "./world-cities.mjs";
 import { regionCalled } from "./world-waters.mjs";
-import { besideOthers, cutOff } from "./now-reach.mjs";
+import { besideOthers, cutOff, cutShort } from "./now-reach.mjs";
 import { HERE, TOLD, layerScript } from "./world-asks.mjs";
 import { CONSENT_KEY, sourcesAllowed, briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
@@ -516,7 +516,7 @@ export function createWorld(dialog, deps) {
       info.title = placeTitle(info); info.events = whole ? eventsIn(all, shapes, country) : eventsNear(all, point); info.news = newsFrom(all, country);
       const used = [info.weather && "Weather: Open-Meteo", (info.about || info.nearby.length) && "Background: Wikipedia, CC BY-SA", finite(info.aircraft) && "Aircraft: adsb.lol"].filter(Boolean).join(". ");
       chosen = { id: "place", layer: "place", title: info.title, lat: point.lat, lon: point.lon, time: null, weight: 1, url: info.about?.url ?? "",
-        facts: placeFacts(info), source: [used, info.missing.length ? `Could not reach ${info.missing.join(", ")}` : ""].filter(Boolean).join(". ") };
+        facts: placeFacts(info), source: [used, info.missing.length && navigator.onLine === false ? "No internet right now" : info.missing.length ? `Could not reach ${info.missing.join(", ")}` : ""].filter(Boolean).join(". ") };
       renderCard(chosen); renderMore(info);
       return true;
     };
@@ -619,7 +619,7 @@ export function createWorld(dialog, deps) {
   }
 
   // ── Briefing ─────────────────────────────────────────────────────
-  const caption = (text, place = "") => { $("caption").textContent = text; $("place").textContent = place; $("athena").hidden = !text; };
+  const caption = (words, place = "") => { const text = cutShort(words); $("caption").textContent = text; $("place").textContent = place; $("athena").hidden = !text; };
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   // Her microphone waits while she talks; the app is told when that changes.
   const turn = () => queueMicrotask(deps.turn);

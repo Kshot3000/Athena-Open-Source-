@@ -16,25 +16,29 @@ export function createBoard(canvas, { motion = () => true } = {}) {
     const box = canvas.getBoundingClientRect(); if (!box.width || !box.height) return;
     sharp = Math.min(2, window.devicePixelRatio || 1); wide = box.width; high = box.height; for (const each of [canvas, trail]) { each.width = Math.round(wide * sharp); each.height = Math.round(high * sharp); } drawn = 0; paint();
   }
+  // PATH-3D-1: the slabs, the stars and the gate are pictures seen from 58 degrees above (release/abilities/pieces.py), the light is Athena's own orb.
+  const LEAN = .848, seen = name => { const image = canvas.ownerDocument.createElement("img"); image.decoding = "async"; image.onload = () => { if (!run) paint(); }; image.src = `./assets/${name}.webp`; return image; };
+  const THINGS = { slabs: ["slab", "slabb", "slabc"].map(name => seen(`play/${name}`)), gate: seen("play/gate"), lit: seen("play/gatelit"), spark: seen("play/spark"), orb: seen("orb-small") };
+  const put = (image, x, y, size) => { if (image.naturalWidth) pen.drawImage(image, x - size / 2, y - size / 2, size, size); };
   const glow = (x, y, size, color, strength = 1) => { const light = pen.createRadialGradient(x, y, 0, x, y, size); light.addColorStop(0, color); light.addColorStop(1, `${color.slice(0, 7)}00`); pen.globalAlpha = strength; pen.fillStyle = light; pen.beginPath(); pen.arc(x, y, size, 0, 7); pen.fill(); pen.globalAlpha = 1; };
-  function star(x, y, size) { pen.beginPath(); for (let at = 0; at < 10; at++) { const out = at % 2 ? size * .46 : size, turn = at * Math.PI / 5 - TURN; pen.lineTo(x + Math.cos(turn) * out, y + Math.sin(turn) * out); } pen.closePath(); }
-  /** The light, with a point in front that shows where it looks. */
-  function light(x, y, turn, size) {
-    glow(x, y, size * 2.3, "#7fd0ffaa"); pen.save(); pen.translate(x, y); pen.rotate(turn); pen.beginPath(); pen.moveTo(0, -size * 1.45); pen.quadraticCurveTo(size * .35, -size * .75, size * .95, -size * .1); pen.arc(0, 0, size * .96, -.1, Math.PI + .1); pen.quadraticCurveTo(-size * .35, -size * .75, 0, -size * 1.45); pen.closePath();
-    const body = pen.createRadialGradient(0, size * .1, 0, 0, 0, size * 1.5); body.addColorStop(0, "#ffffff"); body.addColorStop(.45, "#c9ecff"); body.addColorStop(1, "#4aa8f0"); pen.fillStyle = body; pen.fill(); pen.restore();
-  }
-  function gate(x, y, size, open) {
-    glow(x, y, size * (open ? 1.5 : .8), open ? "#ffdf8fdd" : "#ffc45a88"); pen.save(); pen.translate(x, y); pen.strokeStyle = "#ffd27a"; pen.lineCap = "round"; pen.lineWidth = size * .11;
-    pen.beginPath(); pen.moveTo(-size * .27, size * .3); pen.lineTo(-size * .27, -size * .05); pen.arc(0, -size * .05, size * .27, Math.PI, 0); pen.lineTo(size * .27, size * .3); pen.stroke();
-    const inside = pen.createLinearGradient(0, -size * .3, 0, size * .3); inside.addColorStop(0, "#fff6d8"); inside.addColorStop(1, open ? "#ffe7a8" : "#ffc45a22"); pen.globalAlpha = open ? .95 : .5; pen.fillStyle = inside; pen.beginPath(); pen.moveTo(-size * .2, size * .3); pen.lineTo(-size * .2, -size * .05); pen.arc(0, -size * .05, size * .2, Math.PI, 0); pen.lineTo(size * .2, size * .3); pen.closePath(); pen.fill(); pen.restore();
+  const shade = (x, y, size, strength = .6) => { pen.save(); pen.translate(x, y); pen.scale(1, .55); glow(0, 0, size, "#020814ff", strength); pen.restore(); };
+  /** Her orb over the floor, and on the floor a golden point that shows where it looks. `lean` 1: seen from straight above. */
+  function light(x, y, turn, size, lean = LEAN) {
+    pen.save(); pen.translate(x, y); pen.scale(1, lean); pen.rotate(turn); pen.beginPath(); pen.moveTo(0, -size * 2.65); pen.quadraticCurveTo(size * .42, -size * 2, size * 1.02, -size * 1.4); pen.quadraticCurveTo(0, -size * 1.9, -size * 1.02, -size * 1.4); pen.quadraticCurveTo(-size * .42, -size * 2, 0, -size * 2.65); pen.closePath();
+    pen.fillStyle = "#ffd877"; pen.shadowColor = "#ffb93caa"; pen.shadowBlur = size * .9 * sharp; pen.fill(); pen.restore();
+    const up = lean < 1 ? size * .2 : 0; if (up) shade(x, y + size * .12, size * 1.15, .75); glow(x, y - up, size * 1.9, "#5fc4ff88"); put(THINGS.orb, x, y - up, size * 2.3);
   }
   function paintPuzzle() {
-    const { board, taken } = scene, size = Math.min(wide / (board.width + .5), high / (board.height + .5), 120), left = (wide - size * board.width) / 2, top = (high - size * board.height) / 2, mid = (x, y) => [left + (x + .5) * size, top + (y + .5) * size];
-    for (const key of board.path) { const [x, y] = mid(...key.split(",").map(Number)), half = size * .45, stone = pen.createLinearGradient(x, y - half, x, y + half); stone.addColorStop(0, "#2d6db8"); stone.addColorStop(1, "#143a70"); pen.beginPath(); pen.roundRect(x - half, y - half, half * 2, half * 2, size * .17); pen.fillStyle = stone; pen.fill(); pen.strokeStyle = "#9bd4ff99"; pen.lineWidth = Math.max(1, size * .022); pen.stroke(); }
-    for (const key of board.stars) if (!taken.has(key)) { const [x, y] = mid(...key.split(",").map(Number)); glow(x, y, size * .5, "#ffc45a99"); star(x, y, size * .25); pen.fillStyle = "#ffd977"; pen.fill(); }
-    const [gx, gy] = mid(board.gate.x, board.gate.y); gate(gx, gy, size * .86, burst > 0);
-    if (burst > 0 && burst < 1) for (let at = 0; at < 18; at++) { const turn = at * 2.4, far = size * (.4 + 1.5 * ease(burst)) * (.6 + at % 5 / 8), x = gx + Math.cos(turn) * far, y = gy + Math.sin(turn) * far; pen.globalAlpha = 1 - burst; pen.fillStyle = at % 3 ? "#ffdf8f" : "#9fdcff"; star(x, y, size * .09); pen.fill(); pen.globalAlpha = 1; }
-    if (spark) { const [x, y] = mid(spark.x, spark.y); pen.globalAlpha = 1 - (spark.fall ?? 0) * .75; light(x, y, spark.turn, size * .21 * (1 - (spark.fall ?? 0) * .5)); pen.globalAlpha = 1; }
+    // A gate in the first row reaches over the top, and the last row shows the edge of its slabs.
+    const { board, taken } = scene, over = Math.max(.1, .96 - (board.gate.y + .5) * LEAN), rows = board.height * LEAN + over + .2, size = Math.min(wide / (board.width + .5), high / rows, 132), left = (wide - size * board.width) / 2, top = (high - size * rows) / 2 + size * over, mid = (x, y) => [left + (x + .5) * size, top + (y + .5) * size * LEAN];
+    const path = [...board.path].map(key => key.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    for (const [x, y] of path) { const [sx, sy] = mid(x, y); glow(sx, sy, size * .95, "#2f7dff44"); }
+    for (const [x, y] of path) put(THINGS.slabs[(x * 7 + y * 5) % 3], ...mid(x, y), size * 1.5);
+    const [gx, gy] = mid(board.gate.x, board.gate.y), things = [[board.gate.y, () => { shade(gx, gy, size * .5, .5); if (burst > 0) glow(gx, gy - size * .25, size * 1.1, "#ffdf8fbb"); put(burst > 0 ? THINGS.lit : THINGS.gate, gx, gy, size * 2); }]];
+    for (const key of board.stars) if (!taken.has(key)) { const [x, y] = key.split(",").map(Number), [sx, sy] = mid(x, y); things.push([y, () => { shade(sx, sy + size * .1, size * .34); glow(sx, sy - size * .12, size * .5, "#ffc45a66"); put(THINGS.spark, sx, sy - size * .12, size * .84); }]); }
+    if (spark) things.push([spark.y + .01, () => { const [x, y] = mid(spark.x, spark.y), fall = spark.fall ?? 0; pen.globalAlpha = 1 - fall * .75; pen.save(); pen.translate(0, fall * size * .25); light(x, y, spark.turn, size * .185 * (1 - fall * .5)); pen.restore(); pen.globalAlpha = 1; }]);
+    for (const [, show] of things.sort((a, b) => a[0] - b[0])) show();
+    if (burst > 0 && burst < 1) for (let at = 0; at < 18; at++) { const turn = at * 2.4, far = size * (.4 + 1.5 * ease(burst)) * (.6 + at % 5 / 8); pen.globalAlpha = 1 - burst; put(THINGS.spark, gx + Math.cos(turn) * far, gy - size * .3 + Math.sin(turn) * far, size * .3); pen.globalAlpha = 1; }
   }
   function paintDrawing() {
     const { box, moves } = scene, scale = Math.min((wide - 32) / Math.max(120, box.right - box.left), (high - 32) / Math.max(120, box.bottom - box.top), 2.4), x0 = wide / 2 - (box.left + box.right) / 2 * scale, y0 = high / 2 - (box.top + box.bottom) / 2 * scale, done = scene.shown;
@@ -42,7 +46,7 @@ export function createBoard(canvas, { motion = () => true } = {}) {
     ink.setTransform(sharp, 0, 0, sharp, 0, 0); ink.lineCap = "round"; ink.globalCompositeOperation = "source-over";
     const stroke = (from, to, color) => { for (const [width, alpha] of [[9, .16], [4.5, .3], [1.9, 1]]) { ink.globalAlpha = alpha; ink.strokeStyle = color; ink.lineWidth = width; ink.beginPath(); ink.moveTo(x0 + from.x * scale, y0 + from.y * scale); ink.lineTo(x0 + to.x * scale, y0 + to.y * scale); ink.stroke(); } ink.globalAlpha = 1; };
     for (; drawn < done; drawn++) { const move = moves[drawn]; if (move.line) stroke(moves[drawn - 1] ?? { x: 0, y: 0 }, move, INKS[move.ink]); }
-    pen.drawImage(trail, 0, 0, wide, high); if (!scene.bare && spark) light(x0 + spark.x * scale, y0 + spark.y * scale, spark.turn, 9);
+    pen.drawImage(trail, 0, 0, wide, high); if (!scene.bare && spark) light(x0 + spark.x * scale, y0 + spark.y * scale, spark.turn, 8, 1);
   }
   function paint() { if (!scene || !wide) return; pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, wide, high); if (scene.board) paintPuzzle(); else paintDrawing(); }
 

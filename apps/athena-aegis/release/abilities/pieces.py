@@ -289,6 +289,42 @@ def ledge():
     box((2.14, .56, .11), paint("#1b4aa6", .20, .9, .16), (0, .16, -1.557), bevel=.012); box((2.16, .012, .022), GOLD, (0, -.122, -1.523), bevel=.004); box((2.16, .012, .022), GOLD, (0, -.122, -1.600), bevel=.004); _lean((-.05, 1.5))
 
 
+# PATH-3D-1: the path of Coding blocks, seen from 58 degrees above. One slab is one unit, its top at z = 0 and its middle in the middle of the picture.
+ABOVE = ("slab", "slabb", "slabc", "gate", "gatelit", "spark")
+def above(wide):
+    a = math.radians(58); stage(eye=(0, -9 * math.cos(a), 9 * math.sin(a)), look=(0, 0, 0), blur=0); kit.S.camera.data.type = "ORTHO"; kit.S.camera.data.ortho_scale = wide
+
+def _slab(turn):
+    kit.S.view_settings.exposure = -.30
+    box((.95, .95, .30), MARBLE, (0, 0, -.15), (0, 0, turn), bevel=.055); box((.76, .76, .05), GOLD, (0, 0, -.012), bevel=.02); box((.70, .70, .05), paint("#103c92", .24, 1, .10), (0, 0, -.004), bevel=.022)
+
+@piece(1.5, 288)
+def slab(): _slab(0)
+
+@piece(1.5, 288)
+def slabb(): _slab(90)
+
+@piece(1.5, 288)
+def slabc(): _slab(180)
+
+def _gate(lit):   # a small temple front (an arch on two columns looked like a padlock), leaning back so that it is seen from the front
+    g = paint("#ffc04d", .27, .9, .27, .70); out = []
+    for x in (-.31, .31): out += [lathe([(0, 0), (.13, 0), (.13, .07), (.095, .10), (.082, .14), (.076, .62), (.095, .66), (.13, .70), (.13, .76), (0, .76)], MARBLE, (x, 0, 0)), ring(.097, .022, g, (x, 0, .11), (0, 0, 0)), ring(.097, .022, g, (x, 0, .65), (0, 0, 0))]
+    out += [box((.96, .20, .11), MARBLE, (0, 0, .81), bevel=.02), shape([(-.54, .88), (.54, .88), (0, 1.20)], .16, g, bevel=.03), shape([(-.30, .935), (.30, .935), (0, 1.11)], .03, paint("#103c92", .24, 1, .2), (0, -.12, 0), bevel=.004)]
+    if lit: out.append(shape([(-.24, .02), (.24, .02), (.24, .76), (-.24, .76)], .03, paint("#ffe9b0", .5, 0, 1.15), (0, .05, 0), bevel=0))
+    group(out, (0, .04, .06), (-36, 0, 0), .80)
+
+@piece(2.0, 384)
+def gate(): _gate(False)
+
+@piece(2.0, 384)
+def gatelit(): _gate(True)
+
+@piece(1.0, 192)
+def spark():
+    p = [((.36 if k % 2 == 0 else .175) * math.sin(math.radians(k * 36)), (.36 if k % 2 == 0 else .175) * math.cos(math.radians(k * 36))) for k in range(10)]; group([shape(p, .10, paint("#ffb02e", .38, .5, .12, .55), bevel=.045)], (0, 0, 0), (-38, 0, 12))
+
+
 def _bind(path):
     """The cloth becomes shade and light without a color; the pages and the gold stay as they are."""
     import numpy as np
@@ -308,4 +344,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
