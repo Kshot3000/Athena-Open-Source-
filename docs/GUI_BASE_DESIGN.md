@@ -1686,3 +1686,9 @@ calendar and Spinning wheel, and the choices in Language, use the same silver an
 - A recipe shows what it makes: beside its name in the chat, on its sheet in Cooking, before its name in the bar, and large on the last page. `dishThing(title)` in `ui/dish-things.mjs` picks it from the words, in six languages; what a dish is stands before what is in it, so chicken soup is a soup.
 - A dish no line knows has none. It never gets a picture of something else.
 - The pictures are made by `release/abilities/dishes.py` and packed to `ui/assets/dishes`.
+
+## A thing for every song (SONG-3D-1)
+
+- In Sheet music each song has its own small thing before its name and before the title of its sheet: `tuneThing(song)` in `ui/tune-things.mjs`, pieces from `release/abilities/tunes.py` in `ui/assets/tunes`, and pieces the app has already. The songs everyone knows share their picture with no other.
+- Solitaire lays its cards further apart when the table is much taller than wide (a phone), up to 1.7 times.
+- Meeting notes: nothing to ask with before there is a meeting. On an upright phone its title gives up its picture once there are earlier notes, so the way to them stands beside it.

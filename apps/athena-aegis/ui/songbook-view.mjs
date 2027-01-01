@@ -9,6 +9,7 @@
 import { createSound } from "./instrument-sound.mjs";
 import { INSTRUMENTS, instrumentById } from "./instrument-source.mjs";
 import { SONGS } from "./songbook-list.mjs";
+import { tuneThing } from "./tune-things.mjs";
 import { KINDS, barsInLine, barsOf, fieldOf, hasParts, letterOf, liftInto, musicSize, reline, searchSongs, shape, songById, songOfDay, splitTunes, versesOf, wholesPerSecond } from "./songbook-source.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { PAPERS } from "./cards-art.mjs";
@@ -29,12 +30,13 @@ export function createSongbookView(root, host) {
   const small = () => root.clientWidth <= 820 || root.clientHeight <= 520;
 
   // --- The list.
+  const pictureOf = one => `url(./assets/${tuneThing(one)}.webp)`;
   const all = () => [...own, ...SONGS];
   function list() {
     ui.kinds.querySelector("[data-kind=own]").hidden = !own.length;
     for (const button of ui.kinds.children) button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
     const found = searchSongs(ui.search.value, all().filter(one => kind === "all" || one.kind === kind));
-    ui.list.replaceChildren(...found.map(one => { const button = document.createElement("button"), item = document.createElement("li"); button.type = "button"; button.textContent = one.title; button.translate = false; if (one === song) button.setAttribute("aria-current", "true"); button.addEventListener("click", () => void choose(one, { focus: true })); item.append(button); return item; }));
+    ui.list.replaceChildren(...found.map(one => { const button = document.createElement("button"), item = document.createElement("li"); button.type = "button"; button.textContent = one.title; button.translate = false; button.style.setProperty("--thing", pictureOf(one)); if (one === song) button.setAttribute("aria-current", "true"); button.addEventListener("click", () => void choose(one, { focus: true })); item.append(button); return item; }));
     ui.none.hidden = found.length > 0;
     const box = ui.list.parentNode, open = ui.list.querySelector("[aria-current]"); if (open) { const top = open.offsetTop - box.scrollTop; if (top < 0 || top + open.offsetHeight > box.clientHeight) box.scrollTop = open.offsetTop - box.clientHeight / 3; }
   }
@@ -47,7 +49,7 @@ export function createSongbookView(root, host) {
     try {
       const [text, notesProgram] = await Promise.all([textOf(one), abcjs(document)]); if (mine !== ticket || !root.open) return;
       song = one; abc = text; page("sheet"); if (guitar) show = { ...show, guitar: true, all: false }; if (guitar) show.names = false; verses();
-      ui.name.textContent = song.title; ui.by.textContent = creditOf(abc); list(); draw(notesProgram); ui.scroll.scrollTop = 0; if (focus && small()) ui.name.focus({ preventScroll: true }); say(""); if (play) await start(0);
+      ui.name.textContent = song.title; ui.name.style.setProperty("--thing", pictureOf(song)); ui.by.textContent = creditOf(abc); list(); draw(notesProgram); ui.scroll.scrollTop = 0; if (focus && small()) ui.name.focus({ preventScroll: true }); say(""); if (play) await start(0);
     } catch { if (mine === ticket) say("That song could not be opened.", "error"); }
   }
   /** "Words: John Newton, 1779. Music: ..." without where the setting was printed. */
