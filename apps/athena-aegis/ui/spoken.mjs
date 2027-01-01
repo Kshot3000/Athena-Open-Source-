@@ -65,24 +65,3 @@ export function asSaid(text) {
   if (!out.trim()) return raw;
   return out === raw ? raw : /^\p{Lu}/u.test(raw) ? out.charAt(0).toUpperCase() + out.slice(1) : out;
 }
-
-const BEFORE = "(?:(?:oh|ok|okay|no|um+|uh+|ah|well|actually|sorry|wait|hey|athena|just|you know what|alright|all right|yeah|please)[,.! ]+)*", AFTER = "(?:[,.! ]+(?:athena|please|then|for now|now|thanks|thank you|sorry|ok|okay))*[.!? ]*";
-const ASIDES = [
-  [/never ?mind(?: (?:that|it|about (?:that|it)))?|nvm|forget (?:it|that|about it|about that|i (?:said|asked)(?: anything| that)?)|(?:it's |it is |that's )?not (?:that )?important|scratch that|don't worry about it/, "All right. I'm here if you want to come back to it."],
-  [/(?:hold|hang) on(?: (?:a|one|just a) (?:second|sec|moment|minute|bit))?|(?:just |wait |give me )(?:a|one) (?:second|sec|moment|minute|bit)|one (?:second|sec|moment|minute)|(?:give me|i need) a (?:second|sec|moment|minute) to think|(?:hold|hang) on,? let me think|let me think(?: (?:about it|for a (?:second|moment|minute)))?|i'?ll be right back|brb|be right back/, "Take your time."],
-  [/that'?s (?:enough|all|plenty|all i (?:need|needed|wanted))|that (?:will|'ll) be all|(?:be |stay )?quiet|shh+|shush|hush|stop talking|(?:ok|okay),? stop|enough|nothing(?: else)?/, "All right."],
-].map(([words, answer]) => [new RegExp(`^${BEFORE}(?:${words.source})${AFTER}$`, "i"), answer]);
-/** What is said in passing took her model 15 to 30 seconds. "Uh, never mind" after a list got "Oh, nothing special. Just paper towels". Whole sentences only, or "". */
-export function asideSaid(text) {
-  const said = String(text ?? "").replace(/[’]/g, "'").trim(); if (!said || said.length > 60) return "";
-  const answer = ASIDES.find(([form]) => form.test(said))?.[1] ?? "";
-  return answer === "All right." && /\bthank/i.test(said) ? "You're welcome." : answer;
-}
-
-const NOD = /^(?:(?:oh|ah|yeah|yep|yes|no|ok|okay|alright|all right|well|um+|uh+)[,.! ]+)*(?:uh[ -]?huh|mm[ -]?hmm?|ok(?:ay)?|alright|all right|got it|gotcha|i see|cool|nice|great|perfect|fair enough|(?:that )?makes sense|(?:that's |it's )?(?:fine|ok|okay|good to know|all good)|that's (?:good|great|cool|nice)|no (?:worries|problem)|sounds good|will do|understood|noted)(?:[,. ]+(?:then|athena|thanks|thank you))*[.! ]*$/i;
-/** "Uh huh", after an answer that asked nothing: a nod, not a new question ("Just say what you want" came after 50 seconds). "" where she had asked. */
-export function nodSaid(text, answer) {
-  const said = String(text ?? "").replace(/[’]/g, "'").trim(), before = String(answer ?? "").trim();
-  if (!before || said.length > 40 || /\?|\bsay [“"]|\bor press\b/i.test(before.slice(-240)) || !NOD.test(said)) return "";
-  return /\bthank/i.test(said) ? "You're welcome." : /\b(?:great|perfect|nice|cool|good)\b/i.test(said) ? "Good." : "All right.";
-}

@@ -4,7 +4,8 @@
 // function takes `now`. Anything this file is not sure about returns null and
 // goes to Athena as usual.
 
-import { asideSaid } from "./spoken.mjs";
+import { homeTalk } from "./home-talks.mjs";
+import { asideSaid } from "./passing.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
 import { sharedSum } from "./shared-costs.mjs";
@@ -38,6 +39,7 @@ export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
+export { nodSaid } from "./passing.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
@@ -379,7 +381,10 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
   const own = readAlone(...arguments), aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "" };
-  if (own || arguments.length < 2 || !earlier.length) return own;
+  if (own || arguments.length < 2) return own;
+  // HOME-TALKS-1: the second and third line of an everyday talk.
+  const home = homeTalk(text, earlier, question => readAlone(question, now, "", [], known)?.answer ?? ""); if (home) return { answer: home, source: "" };
+  if (!earlier.length) return own;
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith ? one.answer : ""; });
   return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
