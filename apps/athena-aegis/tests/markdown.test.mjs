@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isAmount, parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
+import { isAmount, isLabel, parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
 
 test("inline bold, italic and code become spans; the rest stays text", () => {
   assert.deepEqual(parseInline("a **b** _c_ `d`"), [
@@ -143,4 +143,9 @@ test("formulas and code are drawn by engines that come with the app, without HTM
 test("ANSWER-STARS-1: an amount in a table is told from words and times", () => {
   for (const amount of ["18 €", "$1,200.50", "45%", "12 kg", "-3", "~20", "1.050 g", "7", "21 °C"]) assert.ok(isAmount(amount), amount);
   for (const words of ["2 hours", "8:30", "all day", "3 to 5", "2026-12-31", "", "free", "40 cm wide"]) assert.ok(!isAmount(words), words);
+});
+
+test("ANSWER-STARS-1: a short line that names what follows is a heading, a sentence is not", () => {
+  for (const label of ["Morning:", "What you need:", "Red flags:", "Zutaten:", "Вечер:"]) assert.ok(isLabel(label), label);
+  for (const words of ["Here are a few tips:", "Morning", "Note: wait:", "8:", "First, mix:", "Yes.\nMorning:", "It is:\n"]) assert.ok(!isLabel(words), words);
 });
