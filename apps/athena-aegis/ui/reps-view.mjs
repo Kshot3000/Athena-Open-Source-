@@ -26,8 +26,8 @@ const figureOf = move => move.figure ? SHOWN[move.figure] : SITUP;
  */
 export function createRepsView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-reps]")].map(node => [node.dataset.reps, node])), c = ui.canvas.getContext("2d");
-  let move = MOVES[0], goal = 0, aloud = true, run = null, live = 0, frame = 0, clock = 0, last = 0, result = null;
-  const pace = createViewPace(), now = () => window.performance.now();
+  let move = MOVES[0], goal = 0, aloud = true, run = null, live = 0, clock = 0, last = 0, result = null;
+  const pace = createViewPace(undefined, { watched: true }), now = () => window.performance.now();
   const say = (text, tone = "") => { setWords(ui.said, text); ui.said.dataset.tone = tone; ui.said.hidden = !text; };
   function page(name) { root.dataset.at = name; for (const each of ["pick", "go", "end"]) ui[each].hidden = each !== name; }
 
@@ -137,19 +137,19 @@ export function createRepsView(root, host) {
     if (run.spots) { const spots = run.spots.map(box.at); c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip(); drawBody(c, spots, run.shape, run.front, ABOUT[move.id]); c.restore(); }
     gauge(box, gone);
   }
-  function loop(at) { if (!root.open) return; frame = window.requestAnimationFrame(loop); if (!pace.due(at)) return; const gone = Math.min(.25, (at - last) / 1000 || 0); last = at; clock += gone; draw(gone); }
+  function loop(at) { if (!root.open) return; pace.next(loop); if (!pace.due(at)) return; const gone = Math.min(.25, (at - last) / 1000 || 0); last = at; clock += gone; draw(gone); }
 
   /** @param wish { move, goal } from parseRepsRequest: chosen already, the camera waits for a press */
   function open(wish = null) {
     release(); host.hush(); root.removeAttribute("data-live"); if (wish) goal = 0; choose(wish?.move ?? move.id, wish?.goal ?? 0); page("pick"); say("");
-    if (!root.open) root.showModal(); ui.start.focus({ preventScroll: true }); window.cancelAnimationFrame(frame); last = now(); frame = window.requestAnimationFrame(loop);
+    if (!root.open) root.showModal(); ui.start.focus({ preventScroll: true }); pace.stop(); last = now(); pace.next(loop);
   }
   const back = () => { page("pick"); say(""); ui.start.focus({ preventScroll: true }); };
   ui.start.addEventListener("click", () => void begin()); ui.done.addEventListener("click", () => finish()); ui.again.addEventListener("click", () => void begin()); ui.other.addEventListener("click", back); ui.close.addEventListener("click", () => root.close());
   ui.voice.addEventListener("click", () => { aloud = !aloud; voice(); if (!aloud) host.hush(); });
   ui.log.addEventListener("click", () => { const kept = result && host.log(result.minutes, result.words); setWords(ui.logged, kept ? "Written down in Keep track." : "That could not be written down."); ui.logged.hidden = false; ui.log.hidden = !!kept; ui.again.focus({ preventScroll: true }); });
   root.addEventListener("cancel", event => { if (run) { event.preventDefault(); finish(); } });
-  root.addEventListener("close", () => { window.cancelAnimationFrame(frame); release(); host.hush(); root.removeAttribute("data-live"); });
+  root.addEventListener("close", () => { pace.stop(); release(); host.hush(); root.removeAttribute("data-live"); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && run) stopped("The camera stopped because the app was hidden.", "note"); });
   window.addEventListener("pagehide", release); choose(move.id); page("pick");
   return Object.freeze({ open, get isOpen() { return root.open; }, get running() { return !!run; } });

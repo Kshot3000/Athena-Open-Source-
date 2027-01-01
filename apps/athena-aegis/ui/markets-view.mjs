@@ -6,6 +6,7 @@
  * a fixed lookup (now_feeds.rs). Every measure is worked out here from those
  * prices (markets-math.mjs), never by a model, and nothing here buys or sells.
  */
+import { createGlow } from "./pace.mjs";
 import { admitNow, changeText, direction, headlineSpeech, parseHeadlines, stamp } from "./now-feeds.mjs";
 import { chartRead, levels, macd, readSummary, rsi, sma } from "./markets-math.mjs";
 import { RANGES, changeOver, compact, coinSymbol, isCoin, isOpen, isSymbol, newsFor, parseCandles, parseFound, parseMovers, parseSpark, priceOf, rangeOf, shortSymbol, startOf } from "./markets-feeds.mjs";
@@ -288,8 +289,8 @@ export function createMarkets(root, host) {
   }
   const until = async test => { for (let n = 0; n < 150 && !test(); n++) await new Promise(done => setTimeout(done, 100)); };
   async function refresh(quiet = false) { if (!ui.consent.hidden) return; if (!quiet) say("Checking again…"); await Promise.all([fillList(true), show({ symbol: symbol || kept.last, ...(other && { other: other.item.symbol }) }, { quiet: Boolean(shown) })]); if (!quiet && shown) say(`Checked at ${stamp(Date.now())}.`); }
-  function loop() { frame = 0; if (!root.open || !host.motion()) return; root.style.setProperty("--now-voice", host.voiceLevel().toFixed(2)); frame = requestAnimationFrame(loop); }
-  function open(next = { kind: "open" }, options = {}) { if (["keep", "drop"].includes(next.kind)) return ask(next, options); if (!root.open) root.showModal(); if (!frame) loop(); drawTools(); return ask(next, options); }
+  const glow = createGlow(root, { motion: host.motion, voice: host.voiceLevel });
+  function open(next = { kind: "open" }, options = {}) { if (["keep", "drop"].includes(next.kind)) return ask(next, options); if (!root.open) root.showModal(); glow(); drawTools(); return ask(next, options); }
   function close() { if (root.open) root.close(); }
 
   ui.lists.replaceChildren(...LISTS.map(({ id, label }) => { const node = button(label, () => { const allowed = gate(""); if (allowed.ok && (!allowed.ask || root.dataset.agreed)) showList(id); else ask({ kind: "list", list: id }); }); node.dataset.list = id; node.setAttribute("aria-pressed", String(id === list)); return node; }));
@@ -326,7 +327,7 @@ export function createMarkets(root, host) {
   ui.credit.addEventListener("click", () => host.page("https://www.tradingview.com/", "TradingView"));
   globalThis.addEventListener("online", () => { if (root.open && root.hasAttribute("data-gap")) void refresh(); });
   root.addEventListener("cancel", event => { if (!ui.menu.hidden) { event.preventDefault(); menu(false); } else if (picking) { event.preventDefault(); picking = false; drawTools(); } else if (talking) { event.preventDefault(); stopTalking(); } });
-  root.addEventListener("close", () => { stopTalking(); host.hush(); hideFound(); menu(false); clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; picking = comparing = false; run++; delete root.dataset.agreed; });
+  root.addEventListener("close", () => { stopTalking(); host.hush(); hideFound(); menu(false); clearInterval(timer); pending = null; picking = comparing = false; run++; delete root.dataset.agreed; });
   ui.sources.textContent = "Athena will ask Yahoo Finance and Google News from this device. The names on your list and the one you look up go there. No account or key is used.";
   return Object.freeze({ open, close, forget() { kept = admitMarkets(null); shown = other = daily = read = null; symbol = ""; rows = []; list = "mine"; chart?.clear(); if (root.open) close(); }, get isOpen() { return root.open; } });
 }

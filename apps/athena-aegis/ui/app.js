@@ -7201,7 +7201,9 @@ async function sendMessage(options={}){
   if(childHere&&quickRequest?.ache)quickRequest.answer="**Tell your mom, your dad or another grown-up that it hurts.** Read this with them.\n\n"+quickRequest.answer;
   // SECOND-WORDS-1: the advice came before it was asked for. Now that it is asked for, it isn't read out again.
   if(quickRequest&&platform==="android"&&!quickRequest.urgent&&quickRequest.answer?.length>200&&current()?.messages.slice(-4).some(m=>m.role==="assistant"&&m.content.endsWith(quickRequest.answer.slice(-160))))quickRequest.answer=/^(?:(?:so|but|and|ok|okay|then|well|now) )*(?:what|how|any|help)\b/i.test(said)?"I'd do it just like that, one step after the other, and the first one today. Which part of it feels hardest to you?":quickRequest.answer.split(/\n/)[0].replace(/(?<=[.!?] )[^.!?]*:$/,"").trim();
-  if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
+  // "That's enough" and "quiet" while music plays are meant for the music, which reads them below.
+  const forMusic=quickRequest?.aside&&parseMusicTalk(said,{playing:Boolean(music.player.song),on:music.player.playing||music.player.loading,last:current()?.messages.at(-1)?.source==="music"});
+  if(quickRequest&&!forMusic){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // MAP-TALK-1: "how far is Chicago", measured from the owner's own town.
   const farRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseFarRequest(said):null;
   // Directions to a city whose map is here are worked out on that map.
