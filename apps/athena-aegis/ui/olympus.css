@@ -296,8 +296,7 @@
 #oly-voice-heard{max-width:calc(var(--a-u)*34);color:var(--a-ink-2);text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #oly-voice-words{color:var(--a-ink-2)}
 /* TALK-SCENE-1: the words of a talk stand on a soft patch of night, whatever the sky behind them does. */
-.olympus .oly-voice::before{content:"";position:absolute;z-index:-1;inset:-1.9em -11%;background:radial-gradient(closest-side,rgb(4 10 28/.66),rgb(4 10 28/.52) 56%,transparent);pointer-events:none}
-@media (max-width:820px){.olympus .oly-voice::before{inset-inline:-4%}}
+.olympus .oly-voice::before{content:"";position:absolute;z-index:-1;inset:.4em 5%;border-radius:3em;background:rgb(4 10 28/.6);box-shadow:0 0 3em 2.6em rgb(4 10 28/.6);pointer-events:none} /* a shadow, because it makes nothing wider */
 /* While she speaks her words have the place, and light up one by one. */
 .oly-voice[data-now=speaking] #oly-voice-does{display:none}
 .oly-voice[data-now=speaking] #oly-voice-words{font-size:var(--say);line-height:1.42;text-wrap:balance}
