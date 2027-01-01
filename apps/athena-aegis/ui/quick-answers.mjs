@@ -430,7 +430,7 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const carriedOn = carriedAnswer(text, earlier);
   if (carriedOn) return { answer: carriedOn, source: "", ...(carriedOn === MEETING ? { young: NOT_ALONE } : {}) };
   // DINNER-TALK-1: "I have chicken and rice", "no oven", after "what should I cook".
-  const dishes = dinnerAnswer(text, earlier);
+  const dishes = !sent || known.some(one => /allerg/i.test(one?.text ?? "")) || mealsWithoutEggs(text) ? "" : dinnerAnswer(text, earlier);
   if (dishes) return { answer: dishes, source: "", meal: true };
   // HER-LIFE-1: "do you ever get lonely" gets the truth, and no story of waiting at the kitchen table.
   const life = herLife(text, earlier);
