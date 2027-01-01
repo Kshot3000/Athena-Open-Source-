@@ -49,16 +49,16 @@ const ASKS = [
   { kind: "allergy", re: new RegExp(String.raw`^${KNOW}what (?:else )?(?:is|are|was) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{2,20})) allergic to$`, "iu") },
   { kind: "allergy", re: new RegExp(String.raw`^${KNOW}(?:does|do) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{2,20})) have (?:any |an )?allerg(?:y|ies)$`, "iu") },
   { kind: "about", re: new RegExp(String.raw`^[Ww]hat (?:else )?(?:did [iI] tell you|have [iI] told you|do you (?:know|remember)) about (?:${OF}(?: [\p{L}'-]+)?|(\p{Lu}[\p{L}'-]{1,20}))$`, "u") },
-  // Typed small: counts only where somebody told about a "mateo".
-  { kind: "about", small: true, re: new RegExp(String.raw`^${KNOW}(?:what (?:else )?(?:did i tell you|have i told you|do you (?:know|remember)) about|do you (?:know|remember)) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{3,20}))$`, "iu") },
   { kind: "thing", re: /^what (?:else )?(?:did i tell you|have i told you|do you (?:know|remember)) about (?:my|our) ([a-z]{3,15}(?: [a-z]{3,15})?)$/i },
-  { kind: "when", small: true, re: /^(?:do you (?:know|remember) )?(?:when(?:'s|s| is| was| does)|what day is) ((\p{Ll}[\p{Ll}-]{2,15}?)'?s? .{3,50})$/u },
   { kind: "when", re: /^(?:do you (?:know|remember) )?when(?:'s|s| is| was| are| does| do| did) (?!.*\b(?:birthday|bday|anniversary|next|last|bill|rent|payday)\b)((?:my|our) .{3,50}|\p{Lu}[\p{L}'-]+ .{3,50})$/u },
   // "When did I change the furnace filter", "who's picking mom up on thursday", "when does she take the cholesterol one": read back as it was told.
   { kind: "did", re: new RegExp(`^${KNOW}when (?:did (?:i|we)(?: last)?|was the last time (?:i|we)) ([a-z]+ .{3,50}?)(?: last)?$`, "i") },
   { kind: "doer", re: /^who(?:'s|s| is| will be) ([a-z]+ing .{2,60})$/i },
   { kind: "takes", re: /^(?:when|what time) (?:do|does|should) (?:i|he|she|they|my [a-z]+|mom|dad|grandma|grandpa) (?:take|get|have) ((?:the|his|her|my|their) .{3,40})$/i },
   { kind: "piece", re: /^(?:what|when)(?:'s|s| is| was| are| were) (?:the|our|my) (?!(?:weather|time|date|day|news|plan|plans|score|temperature|name|next|last|point|matter|problem|best|capital)\b)([a-z]+(?: [a-z]+)?)$/i },
+  // Typed small: counts only where somebody told about a "mateo".
+  { kind: "about", small: true, re: new RegExp(String.raw`^${KNOW}(?:what (?:else )?(?:did i tell you|have i told you|do you (?:know|remember)) about|do you (?:know|remember)) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{3,20}))$`, "iu") },
+  { kind: "when", small: true, re: /^(?:do you (?:know|remember) )?(?:when(?:'s|s| is| was| does)|what day is) ((\p{Ll}[\p{Ll}-]{2,15}?)'?s? .{3,50})$/u },
 ];
 const DONE = { buy: "bought", bring: "brought", pay: "paid", get: "got", put: "put", give: "gave", take: "took", see: "saw", go: "went", have: "had", send: "sent", sell: "sold", do: "did", make: "made", eat: "ate", drive: "drove", write: "wrote", cut: "cut", feed: "fed", find: "found", lose: "lost", leave: "left", meet: "met", start: "started", call: "called" };
 /** What the question asks for, or null. */
