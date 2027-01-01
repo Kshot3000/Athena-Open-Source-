@@ -120,7 +120,7 @@ export function answerScore(wish, scores, { listed = names => names.length > 1 ?
   if (!scores.marks.length) return { open: false, text: "Nobody has any points yet." };
   if (wish.do === "last") { const [who, points] = scores.marks.at(-1); return { open: false, text: `The last one: ${name(who)} ${points}.` }; }
   if (wish.do === "gap") {
-    const best = scores.best(), { who } = wish, mine = scores.total(who), left = scores.to - mine; if (wish.win && scores.to && !scores.low) return { open: false, text: left <= 0 ? `${name(who)}: ${mine}. ${lead()}` : `${you(who) ? "You need" : `${name(who)} needs`} ${left} more to reach ${scores.to}.` };
+    const best = scores.best(), who = wish.lead ? best[0] : wish.who, mine = scores.total(who), left = scores.to - mine; if (wish.win && scores.to && !scores.low) return { open: false, text: left <= 0 ? `${name(who)}: ${mine}. ${lead()}` : `${you(who) ? "You need" : `${name(who)} needs`} ${left} more to reach ${scores.to}.` };
     if (scores.players.length < 2 || best.length > 1 && best.includes(who)) return { open: false, text: scores.players.length < 2 ? of(who) : lead() };
     const other = best.includes(who) ? scores.order[1] : best[0], by = Math.abs(mine - scores.total(other)), them = you(other) ? "you" : name(other);
     return { open: false, text: `${you(who) ? "You are" : `${name(who)} is`} ${by} ${best.includes(who) ? "ahead of" : "behind"} ${them}.` };

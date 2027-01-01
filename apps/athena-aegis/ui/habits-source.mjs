@@ -66,6 +66,7 @@ export function parseHabitRequest(content, habits = null, now = new Date()) {
   const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = text.replace(WISH, ""), list = habits?.list ?? [];
   if (TONGUES.test(text)) return { do: "open" };
   if (/^(?:how (?:do|can|should|to|long does)|why|what (?:is a|are (?:some|good))|give me (?:ideas|tips))\b/i.test(text)) return null;
+  if (/^(?:what|which|how many) habits (?:do i have|have i got|am i (?:tracking|keeping|working on|doing))(?: now| here)?$/i.test(plain)) return { do: "all" };
   if (TELL.test(plain)) return { do: "tell" };
   if (EMPTY.test(plain)) return { do: "new" };
   if (OPEN.test(plain)) return { do: "open" };
@@ -116,6 +117,7 @@ export function answerHabit(wish, habits, { words = text => text, listed = names
   }
   if (wish.do === "open" || wish.do === "new") return { open: true, form: wish.do === "new", text: habits.list.length && wish.do === "open" ? "Here are your habits." : "What would you like to keep up?" };
   if (!habits.list.length) return { open: true, form: true, text: "You have no habits here yet. What would you like to keep up?" };
+  if (wish.do === "all") return { open: false, text: `You have ${habits.list.length === 1 ? "1 habit" : `${habits.list.length} habits`}:\n\n${habits.list.map(habit => `- ${habit.name}: ${planWords(habit, words)}`).join("\n")}` };
   if (wish.do === "tell") { const { done, all: many } = habits.progress(); return { open: false, text: !many ? "No habit is waiting today." : !left.length ? "All of today's habits are done." : `${done} of ${many} done today. Still open: ${all(left)}.` }; }
   if (wish.do === "remove") { if (wish.ids.length > 1) return which(wish.ids); const gone = name(wish.ids[0]); habits.remove(wish.ids[0]); return { open: true, text: `I deleted your habit: ${gone}. Undo brings it back.` }; }
   if (wish.do === "streak") {

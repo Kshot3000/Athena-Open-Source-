@@ -9,6 +9,8 @@ Money, water, weight, blood pressure, blood sugar, medicine, sleep, exercise and
 - "I did 30 pushups today", "Log 20 squats", "How many pushups did I do this week?", "and squats?": push-ups, sit-ups, pull-ups, squats, crunches, lunges, burpees, jumping jacks and curls are counted, each by itself (TRACK-REPS-1; PC_TEST 4.378)
 - "Write in my journal that we went to the lake", "Dear diary, ..."
 - "How much did I spend this week?", "What did I spend on food in November?", "And last month?"
+- "Did I buy coffee this week?", "How many times did I buy gas?", "What was my last expense?", and after an answer "average per day" or "compare this week and last week".
+- "What did I do today?" reads back what was written down that day: the journal, sport, spending, sleep, water. "When did I go hiking?" finds the day in the journal. "Is my blood pressure ok?" goes by the last one you logged.
 - "How much weight have I lost this month?", "What's my average blood pressure this week?", "Did I take my pills today?", "What did I write in my journal about the lake?"
 - "What's my biggest expense this month?", "Did I spend more than last month?", "How much do I spend a week on average?"
 - "Set a grocery budget of $400 a month", "How much is left in my grocery budget?", "Am I over budget?"

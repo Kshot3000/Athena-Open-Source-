@@ -98,6 +98,8 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
   if (scores.to && is("(?:what|how far|how high) (?:are we|do we|is the game) (?:playing|play|going)(?: up)?(?: to)?|what(?:'s| is) the (?:goal|target|limit)")) return { do: "goal" };
 
   // ---- questions ----
+  // "Who's winning", "by how much".
+  if (lately && /^(?:and |so )?by how (?:much|many(?: points)?)$/i.test(plain)) return { do: "gap", lead: true };
   const gap = is(`how (?:far|much|many points) (?:(?:is|am|are) (?<a>${who}) )?(?:behind|ahead)(?: of (?:${who}|everyone|everybody))?(?: (?:is|am|are) (?<b>${who}))?`) ?? is(`how (?:much|many)(?: more)?(?: points)?(?: more)? (?:does|do) (?<a>${who}) (?:still )?need(?: (?:to (?:win|catch(?: up)?|reach \\d+|get there|finish|overtake|beat)|for the win)(?: (?:with |to )?(?:${who}))?)?`);
   if (gap && (lately || /behind|ahead|win|catch|overtake|beat/i.test(plain))) { const said = gap.groups.a ?? gap.groups.b; if (said) return { do: "gap", who: one(said), win: /need/i.test(plain) && !/catch|overtake|beat/i.test(plain) }; }
   if (is("who(?:'s| is| was|'s coming)? (?:in |on )?(?:second|third|fourth|fifth|2nd|3rd|4th|5th)(?: place)?|(?:what are|show me|tell me) the (?:places|rankings?)|who(?:'s| is) (?:closest|catching up)")) return { do: "tell" };

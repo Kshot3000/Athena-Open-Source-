@@ -6,6 +6,7 @@
  * words with the day it was said, because "on monday" means another Monday a week later.
  */
 import { capital, flat, stems } from "./list-words.mjs";
+import { isFirstName } from "./proper.mjs";
 
 const plain = text => flat(text).replace(/[‘’]/g, "'");
 const NAME = String.raw`\p{Lu}[\p{L}'-]{1,20}(?: \p{Lu}[\p{L}'-]{1,20})?`;
@@ -28,7 +29,7 @@ const OF = `(?:my|our) ${ELDER}(${KIN})`;
 const ASKS = [
   { kind: "name", re: new RegExp(`^${KNOW}(?:what(?:'s|s| is| was) )?${OF}(?:'s|s)? name(?: is| was)?$`, "i") },
   { kind: "name", re: new RegExp(`^${KNOW}(?:what(?:'s|s| is| was) )?the name of ${OF}$`, "i") },
-  { kind: "name", re: new RegExp(`^${KNOW}(?:what|how) (?:is|do i call|did i (?:name|call)) ${OF}(?: (?:called|named))?$`, "i") },
+  { kind: "name", re: new RegExp(`^${KNOW}(?:(?:what|how)(?: is|'s| do i call| did i (?:name|call))) ${OF}(?: (?:called|named))?$`, "i") },
   { kind: "name", re: new RegExp(`^${KNOW}who(?:'s|s| is| was) ${OF}$`, "i") },
   { kind: "home", re: /^(?:do you (?:know|remember) )?where (?:do|did) (?:i|we) live$/i },
   { kind: "lives", re: new RegExp(String.raw`^${KNOW}where (?:does |is |do )?(?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{2,20})) (?:live|living|lives)(?: now| these days)?$`, "iu") },
@@ -36,6 +37,9 @@ const ASKS = [
   { kind: "pills", re: /^(?:do you (?:know|remember) )?(?:what|which) (?:pills?|medicines?|medications?|meds|tablets?) (?:do i take|am i (?:on|taking)|do i have to take)$/i },
   { kind: "car", re: /^(?:do you (?:know|remember) )?(?:what (?:kind of |sort of )?(?:car|truck) do (?:i|we) (?:drive|have|own)|what(?:'s| is) my car)$/i },
   { kind: "who", re: new RegExp(String.raw`^${KNOW}who(?:'s|s| is) ([\p{L}'-]{2,20})(?: to me)?$`, "iu") },
+  { kind: "mine", re: /^(?:do you (?:know|remember) )?(?:what am i allergic to|(?:do i have|what are) (?:any |my )?allergies|what allergies do i have)$/i },
+  { kind: "allergy", re: new RegExp(String.raw`^${KNOW}what (?:else )?(?:is|are|was) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{2,20})) allergic to$`, "iu") },
+  { kind: "allergy", re: new RegExp(String.raw`^${KNOW}(?:does|do) (?:${OF}(?: [\p{L}'-]+)?|([\p{L}'-]{2,20})) have (?:any |an )?allerg(?:y|ies)$`, "iu") },
   { kind: "about", re: new RegExp(String.raw`^[Ww]hat (?:else )?(?:did [iI] tell you|have [iI] told you|do you (?:know|remember)) about (?:${OF}(?: [\p{L}'-]+)?|(\p{Lu}[\p{L}'-]{1,20}))$`, "u") },
   { kind: "when", re: /^(?:do you (?:know|remember) )?when(?:'s|s| is| was| are| does| do| did) (?!.*\b(?:birthday|bday|anniversary|next|last|bill|rent|payday)\b)((?:my|our) .{3,50}|\p{Lu}[\p{L}'-]+ .{3,50})$/u },
 ];
@@ -47,15 +51,25 @@ export function lifeAsked(ask) {
 
 const parts = text => String(text ?? "").replace(/\b(Dr|Mrs?|Ms|St)\.(?= )/g, "$1\u2024").match(/[^.!?\n]+[.!?]*/g)?.map(each => plain(each).replaceAll("\u2024", ".").trim()).filter(Boolean) ?? [];
 const bare = text => text.replace(/^(?:(?:also|and|oh|btw|fyi|by the way|just so you know|so|well|actually|remember(?: that)?|hey|athena)[,:]? )+/i, "").replace(/[.! ]+$/, "");
+/** A name typed small ("my wife's name is sarah") is one too. `sure` where the sentence says that it is a name ("our cat is called biscuit"). */
+const NO_NAME = /^(?:a|an|the|my|our|so|very|not|and|but|is|was|in|on|at|from|after|for|really|like|who|what|same|just|here|there)$/i;
+// Words of every day that are names as well: taken for one only right behind "my brother", with a verb after it.
+const ALSO_NAMES = /^(?:mark|will|rose|grace|faith|hope|joy|frank|jack|bill|rob|pat|may|june|april|dawn|art|grant|chase|hunter|mason|carter|max|olive|sue|jo|dean|drew|ray|gene|josh|skip|lance|miles|cole|rich|nick|summer|autumn|ruby|pearl|amber|ivy|daisy|violet|heather|holly|robin|penny|carol|christian|angel|sandy|brook|wade|cliff|glen|chuck)$/i;
+const placeSaid = text => { const said = String(text ?? "").trim(); return /^\p{Lu}/u.test(said) ? properly(said) ? said : "" : /^(?:an?|the|my|our|his|her|their|your|this|that|these|one|fear|peace|sin|same|another|town|there|here)\b/i.test(said) || said.split(" ").length > 3 || !/^[\p{L}' .-]+$/u.test(said) ? "" : said.split(" ").map(capital).join(" "); };
+function nameSaid(text, sure = false) {
+  const [first, next = ""] = String(text ?? "").replace(/'s$/, "").split(" "), upper = word => /^\p{Lu}/u.test(word); if (!first || NO_NAME.test(first)) return "";
+  if (upper(first)) return properly(first) ? `${first}${upper(next) && !NO_NAME.test(next) ? ` ${next}` : ""}` : "";
+  return isFirstName(first) || sure && first.length > 2 ? capital(first) : "";
+}
 const properly = name => /^\p{Lu}/u.test(name ?? "") && !/^(?:I|I'm|And|But|Is|Was|Has)$/.test(name);
 
 /** Who is named in this sentence, as [{ kin, name }]. */
 function named(said) {
-  const found = [], add = (kin, name) => { if (properly(name)) found.push({ kin: same(kin), name: name.replace(/'s$/, "") }); };
-  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN})(?:'s name is| is (?:called|named)|,? (?:called|named)) (${NAME})`, "giu"))) add(m[1], m[2]);
-  const pet = new RegExp(String.raw`\ban? (?:new |little |baby |rescue )?(${PETS})(?:,? (?:and )?(?:(?:her|his|its|the) name is|(?:she|he|it)(?:'s| is) (?:called|named)|named|called)) (${NAME})`, "iu").exec(said); if (pet) add(pet[1], pet[2]);
-  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN}),? (${NAME})(?!'s \p{Ll}+ is called)`, "giu"))) add(m[1], m[2].replace(/ .*$/, ""));
-  for (const m of said.matchAll(new RegExp(String.raw`(?<![\p{L}'])(\p{Lu}[\p{L}'-]{1,20}) is (?:my|our) ${ELDER}(${KIN})\b`, "gu"))) add(m[2], m[1]);
+  const found = [], add = (kin, text, sure) => { const name = nameSaid(text, sure); if (name) found.push({ kin: same(kin), name }); };
+  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN})(?:'s name is| is (?:called|named)|,? (?:called|named)) (${NAME})`, "giu"))) add(m[1], m[2], true);
+  const pet = new RegExp(String.raw`\ban? (?:new |little |baby |rescue )?(${PETS})(?:,? (?:and )?(?:(?:her|his|its|the) name is|(?:she|he|it)(?:'s| is) (?:called|named)|named|called)) (${NAME})`, "iu").exec(said); if (pet) add(pet[1], pet[2], true);
+  for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN}),? (${NAME})(?!'s \p{Ll}+ is called)`, "giu"))) { const [first, next = ""] = m[2].split(" "); add(m[1], first, ALSO_NAMES.test(first) && /^(?:is|was|lives?|has|had|works?|likes?|loves?|moved|got|turns|and)$/i.test(next)); }
+  for (const m of said.matchAll(new RegExp(String.raw`(?<![\p{L}'])([\p{L}'-]{2,20}) is (?:my|our) ${ELDER}(${KIN})\b`, "gu"))) add(m[2], m[1]);
   for (const m of said.matchAll(new RegExp(String.raw`\b(?:my|our) ${ELDER}(${KIN}) is (${NAME})$`, "giu"))) add(m[1], m[2]);
   return found;
 }
@@ -81,21 +95,21 @@ export function lifeReply(ask, facts, now, saidOn) {
   }
   if (kind === "home") {
     const hit = told.map(fact => ({ ...fact, m: new RegExp(String.raw`^(?:i|we)(?:'ve| have)? (?:just |recently )?(?:live in|moved to) (.{2,50}?)(?:,? (?:last|now|recently|since|with|and) .*)?$`, "iu").exec(fact.said) })).find(fact => fact.m);
-    return hit ? as(`you live in ${hit.m[1]}`, hit) : null;
+    return hit ? as(`you live in ${placeSaid(hit.m[1]) || hit.m[1]}`, hit) : null;
   }
   if (kind === "lives") {
     const who = of[0].toLowerCase(), kin = new RegExp(`^(?:${KIN})$`, "i").test(who) ? same(who) : "";
     // "Where does Carla live" finds "my best friend moved to Denver" when Carla is the best friend.
-    const known = kin ? null : told.flatMap(fact => named(fact.said)).find(each => each.name.toLowerCase() === who);
+    const known = kin ? null : told.flatMap(fact => named(fact.said)).find(each => each.name.toLowerCase().split(" ")[0] === who);
     let found = null;
     for (const fact of told) {
-      const m = new RegExp(String.raw`^(?:(?:my|our) ${ELDER}(${KIN})(?:,? (\p{Lu}[\p{L}'-]+),?)?|(\p{Lu}[\p{L}'-]+)) (?:just |recently |has |still |now )*${PLACE}`, "iu").exec(fact.said);
-      if (!m || !properly(m[4])) continue;
+      const m = new RegExp(String.raw`^(?:(?:my|our) ${ELDER}(${KIN})(?:,? (?!(?:just|recently|has|still|now|lives?|moved|is) )(\p{Lu}[\p{L}'-]+),?)?|(\p{Lu}[\p{L}'-]+)) (?:just |recently |has |still |now )*${PLACE}`, "iu").exec(fact.said);
+      const place = m && placeSaid(m[4]); if (!place) continue;
       const name = (m[2] ?? m[3] ?? "").toLowerCase(), theirs = m[1] ? same(m[1]) : "";
       if (kin ? theirs === kin : name === who || known && !name && theirs === known.kin) {
         // Two sisters: she doesn't pick one.
         if (found && found.name !== name) return null;
-        found ??= { name, answer: as(`${kin ? `your ${who}${m[2] ? ` ${m[2]}` : ""}` : capital(who)} lives in ${m[4]}`, fact) };
+        found ??= { name, answer: as(`${kin ? `your ${who}${m[2] ? ` ${capital(m[2])}` : ""}` : capital(who)} lives in ${place}`, fact) };
       }
     }
     return found?.answer ?? null;
@@ -111,15 +125,19 @@ export function lifeReply(ask, facts, now, saidOn) {
     const hits = told.filter(({ said }) => /\b(?:i|i'm) (?:\w+ ){0,3}(?:take|taking|on)\b/i.test(said) && PILL.test(said) && !/\b(?:today|forgot|this morning|just)\b/i.test(said)).slice(0, 4);
     return hits.length ? { answer: `You told me ${saidOn(hits[0].ts, now)}: “${capital(hits[0].said)}.”${hits.slice(1).map(hit => ` And ${saidOn(hit.ts, now)}: “${capital(hit.said)}.”`).join("")} For the full list, look at the boxes or ask your pharmacist.`, from: hits[0].from } : null;
   }
+  if (kind === "mine") {
+    const hits = told.filter(({ said }) => /^(?:i|i'm|i've|my)\b.{0,40}\ballerg(?:ic to|y|ies)\b/i.test(said) && !new RegExp(`\\bmy (?:${KIN}|kids?|child(?:ren)?)\\b`, "i").test(said)).filter((hit, at, all) => all.findIndex(other => other.said.toLowerCase() === hit.said.toLowerCase()) === at).slice(0, 5);
+    return hits.length ? { answer: `${hits.map((hit, at) => `${at ? "And" : "You told me"} ${saidOn(hit.ts, now)}: “${capital(hit.said)}.”`).join(" ")} I only know what you told me.`, from: hits[0].from } : null;
+  }
   if (kind === "car") {
     const hit = told.map(fact => ({ ...fact, m: /^(?:(?:i|we) (?:drive|have|own|bought|got)|(?:my|our) (?:new )?(?:car|truck) is) an? (.{3,40})$/iu.exec(fact.said) })).find(({ m }) => m && /\b(?:19|20)\d\d\b|\b(?:honda|toyota|ford|chevy|chevrolet|nissan|hyundai|kia|subaru|mazda|volkswagen|vw|bmw|audi|mercedes|lexus|jeep|dodge|gmc|tesla|volvo|acura|buick|cadillac|chrysler|fiat|porsche|mitsubishi)\b/i.test(m[1]));
     return hit ? as(`you drive a ${hit.m[1]}`, hit) : null;
   }
-  if (kind === "about") {
+  if (kind === "about" || kind === "allergy") {
     const who = of[0].toLowerCase(), kin = new RegExp(`^(?:${KIN})$`, "i").test(who) ? same(who) : "", people = told.flatMap(fact => named(fact.said));
     const names = new Set(kin ? people.filter(each => each.kin === kin).map(each => each.name.toLowerCase()) : [who]);
     // "Our cat Olive", then "Olive sleeps all day": both are about the cat.
-    const hits = told.filter(({ said }) => !ASKED.test(said) && said.length <= 200 && said.toLowerCase().split(/[^\p{L}'-]+/u).some(word => names.has(word.replace(/'s$/, "")) || kin && same(word.replace(/'s$/, "")) === kin)).filter((hit, at, all) => all.findIndex(other => other.said.toLowerCase() === hit.said.toLowerCase()) === at);
+    const hits = told.filter(({ said }) => !ASKED.test(said) && said.length <= 200 && (kind === "about" || /\ballerg(?:ic|y|ies)\b/i.test(said)) && said.toLowerCase().split(/[^\p{L}'-]+/u).some(word => names.has(word.replace(/'s$/, "")) || kin && same(word.replace(/'s$/, "")) === kin)).filter((hit, at, all) => all.findIndex(other => other.said.toLowerCase() === hit.said.toLowerCase()) === at);
     return hits.length ? { answer: hits.length === 1 ? `You told me ${saidOn(hits[0].ts, now)}: “${capital(hits[0].said)}.”` : `You told me this about ${kin ? `your ${who}` : capital(who)}:\n${hits.slice(0, 6).map(hit => `- “${capital(hit.said)}” (${saidOn(hit.ts, now)})`).join("\n")}`, from: hits[0].from } : null;
   }
   // When: every word of the thing, and a day, in one sentence. Read back as it was said.
