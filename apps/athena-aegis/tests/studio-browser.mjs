@@ -10,8 +10,12 @@ import { pieceText } from "../ui/studio-source.mjs";
 
 const layoutWords = { points: p => pieceText(p), steps: p => pieceText(p), table: p => pieceText(p), idea: p => `Idea: ${p.line}\nNotes: ${p.notes}`,
   compare: p => `Left: ${p.left.name}\n${p.left.points.map(x => `- ${x}`).join("\n")}\nRight: ${p.right.name}\n${p.right.points.map(x => `- ${x}`).join("\n")}\nNotes: ${p.notes}` };
-let hold = null;
+let hold = null; const asked = [];
+// WHOLE-1: the article that stands behind "a report on volcanoes".
+const VOLCANO = `A volcano is a vent in the crust that lets lava, ash and gases escape. ${"Most volcanoes lie where the plates of the Earth pull apart or push together. ".repeat(8)}\n\n\n== Lava flows ==\nThick lava stops after about 300 metres.\n`;
+const wikipedia = url => JSON.stringify({ query: { pages: [{ title: "Volcano", index: 1, extract: url.includes("generator") ? VOLCANO.slice(0, 640) : VOLCANO }] } });
 async function answer(prompt) {
+  asked.push(prompt);
   if (hold) await hold;
   await new Promise(done => setTimeout(done, 60));
   if (/^Plan a deck/.test(prompt)) return `Title: ${SLIDES.title}\nSubtitle: ${SLIDES.subtitle}\n${SLIDES.pieces.map((p, i) => `${i + 1}. ${p.heading} | ${p.layout} | what it covers`).join("\n")}`;
@@ -24,6 +28,7 @@ async function answer(prompt) {
 }
 const saved = [];
 const app = await launch(process.argv[2] ?? "studio-captures", { answer, native: (command, args) => {
+  if (/web_fetch/.test(command)) { if (!/volcanoes|Volcano/.test(args.url)) throw new Error("no internet"); return { text: wikipedia(args.url), summary: "", target: "en.wikipedia.org" }; }
   if (command !== "save_made_file") throw new Error("Not in this stand-in");
   const bytes = Buffer.from(args.data, "base64"); saved.push([args.name, bytes]); writeFileSync(join(app.out, args.name), bytes); return args.name;
 } });
@@ -68,6 +73,13 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     }
     await page.click("[data-studio=tools] .studio-gold"); await page.waitForFunction(() => /^Saved/.test(document.querySelector("[data-studio=status]").textContent));
     await page.click("[data-studio=close]");
+  }
+  if (!llm) { // WHOLE-1: a text about a subject is written from its Wikipedia article, and says so.
+    asked.length = 0; await say("make a document about volcanoes"); await page.waitForSelector("#studio[open]"); await done(page);
+    assert.match(asked[0], /^Plan a document[\s\S]*A volcano is a vent[\s\S]*goes on about: Lava flows\./); assert.ok(asked.length > 1 && asked.slice(1).every(p => p.includes("A volcano is a vent")));
+    assert.match(await page.textContent(".studio-paper .studio-from"), /^Source: Wikipedia, “Volcano”, en\.wikipedia\.org\/wiki\/Volcano$/); assert.match(await page.textContent("#studio"), /Written by Athena from Wikipedia: Volcano\./);
+    await page.locator(".studio-paper .studio-from").scrollIntoViewIfNeeded(); await shot(`${label}-source`); assert.deepEqual(await tooWide(page, "#studio, #studio .studio-paper"), []);
+    const drop = page.locator("[data-studio=tools] button:text-is('Delete')"); await drop.click(); await page.click("[data-studio=tools] button:text-is('Delete for good?')"); await page.click("[data-studio=close]");
   }
   // Kept on this device: a new window still has all three.
   await page.reload(); await page.waitForTimeout(800); await openAbility(page, "nav-studio");

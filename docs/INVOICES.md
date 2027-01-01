@@ -61,3 +61,19 @@ Right after an invoice, "add 25 for gas" is a line with that price, "what's the 
 - `NODE_PATH=$(npm root -g) node tests/invoice-browser.mjs <folder>`, and the same with `tests/invoice-talk-browser.mjs`
 - Not yet tried on a real PC or phone.
 - `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.
+
+## The page in its folder (DESK-3D-1)
+
+- The finished page lies in a leather folder, and four gold corners hold it
+  (`folder` and `corners` in `release/abilities/pieces.py`, `.iv-see::before`
+  and `::after`). The folder ends where the page ends. The Resume maker uses
+  the same two pictures.
+- Each row under **All** shows the top of its own page (`smallPage` in
+  `ui/paper-draw.mjs`, drawn from the same plan as the PDF, eight rows at a
+  time) and a small thing for how it stands: an envelope for unpaid, an alarm
+  clock for late, a seal for paid, a pencil and a ruler for an estimate
+  (`bill_*` in `release/abilities/scenes.py`). The word stands beside it.
+- A paid invoice also has the seal on its folder. The seal is not part of the
+  page: in the PDF stands "Paid on" and the day, as before.
+- In the Resume maker the three looks are small pages of this very resume. They
+  follow 0.3 seconds after the last letter.

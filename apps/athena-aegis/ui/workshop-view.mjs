@@ -138,9 +138,9 @@ export function createWorkshopView(root, host) {
     if (["unsure", "failed"].includes(project.state) && project.reason) sheet.append(make("pre", "jobs-flag shop-problem", project.reason));
     const again = ready ? null : button(project.code ? "Try to fix it" : "Try again", () => shop().retry(project.id), "jobs-main");
     if (project.code) {
-      if (app) { const stage = make("div", "shop-stage"); stage.dataset.size = size; sheet.append(tools(project), stage); }
+      if (app) { const stage = make("div", "shop-stage"); stage.dataset.size = size; const device = make("div", "shop-device"); device.append(stage); sheet.append(tools(project), device); }
       else {
-        if (project.output.trim()) sheet.append(make("h4", "", "What it printed"), outputBox(project.output, "What it printed"));
+        if (project.output.trim()) { const print = make("div", "shop-print"); print.append(outputBox(project.output, "What it printed")); sheet.append(make("h4", "", "What it printed"), print); }
         if (project.made.length) { const row = make("div", "shop-files"); for (const file of project.made) row.append(button(`Save ${file.name}`, () => save(file.name, file.bytes))); sheet.append(make("h4", "", "Files it made"), row); }
         sheet.append(fileRow(project));
       }
@@ -177,7 +177,7 @@ export function createWorkshopView(root, host) {
       // Escape inside the app: out of the big view, or out of the app and back to the page.
       if (event.is === "leave") { if (root.dataset.big === "true") { fill(false); ui.body.querySelector(".shop-big")?.focus(); } else ui.body.focus({ preventScroll: true }); return; }
       if (event.is === "data") shop().keep(project.id, event.data);
-      else if (event.is === "file") { const offer = button(`Save ${event.file.name}`, () => { offer.remove(); void save(event.file.name, event.file.bytes); }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.after(offer); }
+      else if (event.is === "file") { const offer = button(`Save ${event.file.name}`, () => { offer.remove(); void save(event.file.name, event.file.bytes); }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.parentElement.after(offer); }
       else if (event.is === "error" && project.state === "ready") { project.state = "unsure"; project.reason = event.text; for (const note of [ui.body.querySelector(".jobs-lead")]) note.textContent = `Something went wrong while it ran: ${event.text}`; say("Use “Try to fix it” below if it stopped working."); offerFix(project); }
     } });
     fit = keepInSight(box, stage); box.show(project.code, project.data);

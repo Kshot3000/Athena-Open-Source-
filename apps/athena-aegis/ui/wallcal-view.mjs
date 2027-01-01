@@ -33,8 +33,9 @@ export function createWallcalView(root, host) {
   function sheet(c, width, nr) { const { year, month } = monthAt(start, nr), page = { look: kept.look, paper: host.paper, year, month, first: first() }; c.save(); c.scale(width / WIDE, width / WIDE); const made = paintPage(c, page, kept.look === "squares" ? null : photos.get(month) ?? artOf(month, Math.ceil(width * .912)), { locale: host.locale, accent: SEASONS[seasonOf(month)].accent, marks }); c.restore(); return made; }
 
   function paint() {
-    frame = 0; if (!root.open) return; const [W, H] = sizeOf(kept.look, host.paper), wide = ui.stage.clientWidth, high = ui.stage.clientHeight; if (!wide || !high) return;
+    frame = 0; if (!root.open) return; const [W, H] = sizeOf(kept.look, host.paper), wide = ui.stage.clientWidth, rise = parseFloat(view.getComputedStyle(ui.stage).paddingTop) || 0, high = ui.stage.clientHeight - rise - 8; if (!wide || high <= 0) return;
     const width = Math.floor(Math.min(wide, high * W / H)), dense = Math.min(2, view.devicePixelRatio || 1); ui.sheet.style.width = `${width}px`; ui.sheet.style.height = `${Math.round(width * H / W)}px`; ui.sheet.width = Math.round(width * dense); ui.sheet.height = Math.round(width * dense * H / W);
+    for (const [name, value] of [["--sheet-w", width], ["--sheet-top", rise + Math.round((high - width * H / W) / 2)]]) ui.stage.style.setProperty(name, `${value}px`); ui.stage.dataset.more = String(at < pages() - 1);
     plan = sheet(ui.sheet.getContext("2d"), ui.sheet.width, at); const listed = kept.look === "year" ? [] : [...marks(shown().year, shown().month)].sort(([a], [b]) => a - b).map(([day, there]) => `${day}: ${there.map(({ words }) => words).join(", ")}`);
     ui.sheet.setAttribute("aria-label", [kept.look === "year" ? titleOf() : nameOf(shown()), ...listed].join(". "));
   }
@@ -52,7 +53,14 @@ export function createWallcalView(root, host) {
   /** The months to begin with: this year, the next and the one after, and whatever was asked for. */
   function fillMonths() { const from = { year: Math.min(now().getFullYear(), start.year), month: 0 }, many = Math.max(36, (start.year - from.year + 1) * 12); ui.from.replaceChildren(...Array.from({ length: Math.min(many, 1200) }, (_, nr) => { const month = monthAt(from, nr), option = document.createElement("option"); option.value = `${month.year}-${month.month}`; option.textContent = nameOf(month); return option; })); }
   function learn() { const last = monthAt(start, 12); try { known = knownDays(host.known(new Date(start.year, start.month, 1), new Date(last.year, last.month, 1)), words); } catch { known = []; } }
-  function go(to) { at = Math.max(0, Math.min(pages() - 1, to)); render(); }
+  function go(to) { const was = at; at = Math.max(0, Math.min(pages() - 1, to)); const before = at === was ? null : copy(); render(); if (before) { view.cancelAnimationFrame(frame); paint(); turn(before, at > was); } }
+  /** WALL-3D-1: a page turns over the binding. What lies over the sheet meanwhile is a picture of it and goes again. */
+  const moves = () => document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function copy() { ui.stage.querySelectorAll(".wc-leaf").forEach(one => one.remove()); if (!moves() || !ui.sheet.width) return null; const leaf = document.createElement("canvas"); leaf.className = "wc-leaf"; leaf.setAttribute("aria-hidden", "true"); leaf.width = ui.sheet.width; leaf.height = ui.sheet.height; leaf.getContext("2d").drawImage(ui.sheet, 0, 0); return leaf; }
+  function turn(before, ahead) {
+    const after = ahead ? null : copy(), leaf = after ?? before, leaves = after ? [before, after] : [before], up = "perspective(1400px) rotateX(96deg)", flat = "perspective(1400px) rotateX(0deg)"; for (const one of leaves) { one.style.width = ui.sheet.style.width; one.style.height = ui.sheet.style.height; ui.stage.append(one); }
+    const end = () => leaves.forEach(one => one.remove()); leaf.animate(ahead ? [{ transform: flat }, { transform: up }] : [{ transform: up }, { transform: flat }], { duration: 460, easing: ahead ? "cubic-bezier(.5,0,.9,.6)" : "cubic-bezier(.1,.5,.4,1)", fill: "both" }).finished.then(end, end);
+  }
 
   for (const [id, name] of Object.entries(LOOKS)) { const button = document.createElement("button"); button.type = "button"; button.dataset.look = id; button.textContent = name; button.addEventListener("click", () => { kept.look = id; store(); render(); }); ui.looks.append(button); }
   ui.back.addEventListener("click", () => { go(at - 1); if (ui.back.disabled) ui.on.focus(); }); ui.on.addEventListener("click", () => { go(at + 1); if (ui.on.disabled) ui.back.focus(); });

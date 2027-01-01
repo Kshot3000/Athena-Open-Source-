@@ -39,6 +39,10 @@ const THINGS = [
   [/\b(?:phone|tablet|ipad|iphone|laptop|computer|pc|tv|television|remote|keyboard|mouse)\b/, /./, "Begin with a restart: hold the power button until it is off, wait ten seconds, turn it on. Then the plug, the cable and another outlet, or fresh batteries. Then the one setting that most often causes this."],
 ];
 const BROKEN = /\b(?:(?:keeps|wont stop|always|constantly|still) (?:running|filling|refilling|hissing)|running (?:nonstop|non ?stop|constantly|all (?:the time|night|day))|puddle|(?:isnt|is not|not|wont|doesnt|dont|stopped|quit|cant get|can not get|cannot get) (?:\w+ ){0,4}?(?:work\w*|turn\w* on|start\w*|print\w*|connect\w*|drain\w*|flush\w*|heat\w*|cool\w*|charg\w*|open\w*|clos\w*|run\w*|cold|online|on|to work)|broke|broken|leak\w*|overflow\w*|flood\w*|burst|clogged|unclog|blocked|backed up|beep\w*|chirp\w*|buzz\w*|humm\w*|rattl\w*|nois\w*|stuck|jammed|dead|tripped|trips|trip|sparks?|sparking|no (?:hot water|wi-?fi|internet|heat|signal|power in)|(?:heat|heater|furnace|ac|internet|wi-?fi) is (?:out|down|off)|engine light|wont|keeps (?:turning off|going off|freezing|restarting))\b/;
+// "My landlord won't fix the heat" wants the landlord to move, not a list for the furnace (straight-talk.mjs).
+const LANDLORD = /\b(?:land ?lord|landlady|property manager)\b.{0,20}\b(?:wont|refuses|doesnt|isnt|never|ignor\w*|still hasnt|hasnt)\b/;
+// "My teenager won't get off his phone" got "restart your phone" (the phone's model, 2027-01-01): a person, not a thing that broke.
+const GLUED = /\b(?:teen\w*|son|daughter|kids?|child|children|boys?|girls?|husband|wife|boyfriend|girlfriend|partner|brother|sister|mom|mum|dad|roommate|students?|\d+ year old|he|she|they) (?:just )?(?:wont|doesnt|dont|cant|never|refuses to|isnt|keeps) (?:\w+ )?(?:(?:get|getting|stay) off|put(?:ting)? (?:\w+ ){0,3}?(?:down|away)|stop (?:playing|using|watching|looking|scrolling|staring|texting|gaming)|give (?:\w+ )?back|look up from|playing|scrolling)\b/;
 const NOT_HOME = /\b(?:code|script|function|program|python|javascript|excel|formula|athena|your (?:voice|orb|screen|app)|you (?:are|re)|website|movie|film|story|song|slides?|spanish|french|translate|mean|define)\b/;
 
 const HARD = /\b(?:(?:had|got into|having|in) (?:a |an |another |this )?(?:\w+ )?(?:fight|argument) with|(?:fought|argued|arguing|fighting|not talking|not speaking) (?:with|to) my|(?:we|and i|and me) (?:dont|do not|never|cant) get along|(?:im|i am|i feel|i felt|ive been|feeling|im feeling|i am feeling) (?:\w+ ){0,3}?(?:sad|lonely|alone|down|stressed|overwhelmed|anxious|nervous|scared|worried|angry|mad|upset|guilty|jealous|ashamed|burn(?:ed|t) out|exhausted|heartbroken|useless|like a failure|homesick|depressed)|(?:broke up with|dumped|left|cheated on|yelled at|ignores?|bullie[ds]|bullying|picking on|hates?) (?:me|my (?:son|daughter|kid))|i (?:really |just )?(?:miss|hate) my (?:mom|mum|dad|husband|wife|son|daughter|job|life|boss|brother|sister|ex|friends?|grandma|grandpa)|nobody (?:likes|loves|wants|calls)|(?:cant|cannot|could not|couldnt) stand (?:my|this) (?:\w+ )?(?:family|job|life|house|christmas|holidays?)|so tired of (?:cooking|cleaning|everything|people|this|work|it all|being)|sick of (?:cooking|cleaning|everything|people|work|it all|being)|(?:rough|bad|hard|awful|terrible|horrible|crappy|long) (?:day|week|night)$|(?:had|having) (?:a|such a|the) (?:\w+ )?(?:rough|bad|hard|awful|terrible|horrible|worst) (?:day|week|year))\b/;
@@ -59,7 +63,7 @@ const TIRED = /\b(?:tired|exhausted|worn out|wiped out|beat|long day|no energy|l
 /** "fix", "gone", "hard", "bored", "ideas", "dinner", "tv", "abroad" or "". */
 export function helpKind(text) {
   const said = plain(text).replace(/[?!.]+$/, ""); if (!said || said.length > 400 || asksForText(text)) return "";
-  if (BROKEN.test(said) && !NOT_HOME.test(said) && THINGS.some(([thing, fault]) => thing.test(said) && fault.test(said))) return "fix";
+  if (BROKEN.test(said) && !NOT_HOME.test(said) && !LANDLORD.test(said) && !GLUED.test(said) && THINGS.some(([thing, fault]) => thing.test(said) && fault.test(said))) return "fix";
   if (TV.test(said)) return "tv";
   if (GONE.test(said) && !/\b(?:movie|film|story|song|quote|essay|book|obituary|eulogy|write|card|text|what (?:do|should) i say|insurance|will|estate|funeral|bank|social security|custody|working|deployed|divorc\w*|recipe|kids are with)\b/.test(said)) return "gone";
   if (WHAT_TO_DO.test(said) && TIRED.test(said)) return "ideas";
@@ -135,6 +139,8 @@ export function withEverydayHelp(messages, question, tag = globalThis.navigator?
   const hint = dinner || last?.role === "user" ? dinner || helpHint(question, { us: /-US\b/i.test(tag), tired: messages.slice(-7).some(m => m.role === "user" && typeof m.content === "string" && m.content.length < 200 && TIRED.test(plain(m.content))) }) || magicHint(question) || wrapHint(question) || familyHint(question) : "";
   return hint ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${hint.replace(/\s+/g, " ").trim()})` }] : messages;
 }
+// The list before has said it already. Beside "it's freezing in here" the 2B made a gas leak out of it that nobody spoke of.
+const GAS_STEP = /A smell of gas: [^.]*\. |, because of carbon monoxide(?=\.)/g;
 /**
  * "It just clicks", right after the steps for a car: what that points to. The phone's small brain wrote six new
  * steps, "use your phone's flashlight to see a spark" among them. The PC's does this well by itself (2026-12-31).
@@ -146,11 +152,18 @@ export function withFixTalk(messages, question) {
   // "The heater is broken", as the words of a text to the landlord, is no call for repairs.
   if (!broke || asksForText(question) || messages.slice(-9, -1).some(m => m.role === "user" && typeof m.content === "string" && asksForText(m.content)) || /^(?:thanks?|thank you|ok(?:ay)?|got it|that (?:worked|did it)|it works?|its (?:working|fixed))\b/.test(said)) return messages;
   const known = THINGS.find(([thing, fault]) => thing.test(broke) && fault.test(broke))?.[2];
-  return known ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They tell you more about it. What is known: ${known} If their line is about this, say in two or three plain sentences what it points to and the one thing to do next. Do not give the whole list again.)` }] : messages;
+  return known ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They tell you more about it. What is known: ${known.replace(GAS_STEP, "")} If their line is about this, say in two or three plain sentences what it points to and the one thing to do next. Do not give the whole list again.)` }] : messages;
+}
+/** "I want to go vegan", then "I don't know how to cook without meat": the phone's model wrote a "Vegan Chicken
+ *  Stir-Fry" with eggs, because the second line alone sounds only vegetarian. */
+function stricter(messages, question) {
+  const said = plain(question); if (!DIETS[1][0].test(said) || DIETS[0][0].test(said)) return question;
+  const told = messages.slice(-9, -1).some(m => m.role === "user" && typeof m.content === "string" && m.content.length <= 400 && /\b(?:im|i am|(?:go|going|went|be|being|become|turn) (?:a )?)\s*vegan\b/.test(plain(m.content)) && !/\b(?:not|never|used to|isnt)\b/.test(plain(m.content)));
+  return told ? `${question} (vegan)` : question;
 }
 /** What somebody at the table doesn't eat goes along with any other line of help. */
 export function withDiet(messages, question) {
-  const last = messages.at(-1), hint = last?.role === "user" ? dietHint(question) || dietKept(messages, question) : "";
+  const last = messages.at(-1), hint = last?.role === "user" ? dietHint(stricter(messages, question)) || dietKept(messages, question) : "";
   return hint ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${hint})` }] : messages;
 }
 // SAME-TABLE-1: "my sister is coming over, she's vegetarian", two lines after "I'm making lasagna", got

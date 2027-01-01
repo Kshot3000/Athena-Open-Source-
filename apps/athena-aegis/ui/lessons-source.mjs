@@ -79,23 +79,23 @@ const words = step => step.text.join("\n\n");
 
 const PLAIN = 'Write two short paragraphs. Then write one line that starts with "Example:" and gives one concrete example.';
 /** What a step looks like. A lesson that belongs to no course keeps the plain words it always had. */
-const shape = ({ course }) => !course ? `Write two short paragraphs the way a friendly teacher explains something to a beginner: full sentences, everyday words, and why it works that way. Explain any new word the first time you use it. Then write one line that starts with "Example:" and gives one concrete example. Under 150 words in all. No headings, no lists, no question at the end.`
+const shape = ({ course }, source) => !course ? `Write two short paragraphs the way a friendly teacher explains something to a beginner: full sentences, everyday words, and why it works that way${source ? ", where the material says why" : ""}. Explain any new word the first time you use it. Then write one line that starts with "Example:" and gives one concrete example. Under 150 words in all. No headings, no lists, no question at the end.`
   : `Write the way a friendly teacher ${levelOf(course.level).voice}. Explain any new word the first time you use it. ${stepShape(course) || PLAIN}${course.kind === "tongue" ? "\nNo headings" : " Under 170 words in all. No headings"}, no lists, no question at the end.`;
 
 export const stepPrompt = (lesson, index, { source = "" } = {}) => `${place(lesson, index)}
 Teach step ${index + 1} now, ${quote(lesson.steps[index].heading)}. Its one idea: ${lesson.steps[index].covers || lesson.steps[index].heading}.
-${shape(lesson)} ${source ? "" : HONEST}${from(source)}`;
+${shape(lesson, source)} ${source ? "" : HONEST}${from(source)}`;
 
 export const againPrompt = (lesson, index) => `${place(lesson, index)}
 The learner did not follow step ${index + 1}, ${quote(lesson.steps[index].heading)}, which said:
 ${words(lesson.steps[index])}
 Explain the same idea in a different way, with an everyday comparison and easier words. Write one or two short paragraphs, under 110 words. No headings, no lists, no question at the end. ${HONEST}`;
 
-export const askPrompt = (lesson, index, question) => `${place(lesson, index)}
+export const askPrompt = (lesson, index, question, source = "") => `${place(lesson, index)}
 They are on step ${index + 1}, which said:
 ${words(lesson.steps[index])}
 The learner asks: ${quote(question)}
-Answer that question in under 100 words, in plain words. If you are not sure, say so. No headings, no lists.`;
+Answer that question in under 100 words, in plain words. If you are not sure, say so. No headings, no lists.${source ? `\n\nWhat is known about it:\n${source}` : ""}`;
 
 export const questionPrompt = (lesson, index, avoid = "") => `Here is one step of a lesson on ${quote(lesson.title)}:
 ${words(lesson.steps[index])}

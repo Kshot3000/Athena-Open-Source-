@@ -91,13 +91,13 @@ test("each lesson has its own figure, inside the sky", () => {
 
 // ── The teacher, with a scripted model ──────────────────────────
 const TEXT = "Gravity is a pull between things, and it bends light too.\n\nExample: a dropped ball.";
-function rig({ answer, material = () => null } = {}) {
+function rig({ answer, material = () => null, about } = {}) {
   const seen = [], host = { free: true, saves: 0, cancelled: 0 };
   let stop = null;
   Object.assign(host, {
     ask: (prompt, { level }) => { seen.push(prompt); assert.equal(level, "off"); return new Promise((done, fail) => { stop = () => fail(new Error("Generation cancelled")); Promise.resolve(answer?.(prompt, seen.length)).then(said => done(said ?? script(prompt)), fail); }); },
     idle: () => host.free, waiting: () => "Waiting while she talks with you", wait: () => new Promise(done => setTimeout(done, 1)),
-    cancelAsk: () => { host.cancelled++; stop?.(); }, save: lessons => { host.saves++; host.kept = lessons; }, changed() {}, now: () => now, id: () => `l${seen.length}-${host.saves}`, material,
+    cancelAsk: () => { host.cancelled++; stop?.(); }, save: lessons => { host.saves++; host.kept = lessons; }, changed() {}, now: () => now, id: () => `l${seen.length}-${host.saves}`, material, about,
   });
   return { host, seen, teacher: createTeacher(host) };
 }
@@ -163,6 +163,20 @@ test("a lesson from a document uses its words, and will not go on without it", a
   assert.ok(seen.filter(p => /^Plan|Teach step/.test(p)).every(p => p.includes("PASSAGE for") && p.includes("Teach only from this material")));
   const later = createTeacher({ ...rig().host }, [{ ...made, steps: [made.steps[0], newStep({ heading: "Light bends" })] }]), [again] = later.lessons;
   later.resume(again); await until(() => !later.working(again)); assert.match(again.problem, /needs notes\.pdf/);
+});
+
+test("WHOLE-1: a lesson on a subject is taught from the encyclopedia's article, and goes on after a restart", async () => {
+  const opened = [], article = name => ({ title: "Gravity", plan: "GRAVITY IS A PULL. The article goes on about: Light.", pick: q => `ARTICLE${name} for ${q}` }), about = async (topic, title) => { opened.push([topic, title]); return article(title ? " again" : ""); };
+  const { teacher, seen } = rig({ about }), made = teacher.begin({ brief: "how gravity works" }); await until(() => !teacher.working(made));
+  assert.deepEqual(opened, [["gravity", undefined]]); assert.equal(made.source, "Wikipedia: Gravity");
+  assert.match(seen.find(p => p.startsWith("Plan")), /GRAVITY IS A PULL/); assert.ok(seen.filter(p => /Teach step/.test(p)).every(p => p.includes("ARTICLE for") && p.includes("Teach only from this material")));
+  await teacher.answer(made, 0, "Why does it pull?"); assert.match(seen.at(-1), /What is known about it:\nARTICLE for Gravity Why does it pull\?/);
+  const half = () => [{ ...made, steps: [made.steps[0], newStep({ heading: "Light bends" })] }], go = async host => { const later = createTeacher(host, half()), [again] = later.lessons; later.resume(again); await until(() => !later.working(again)); return again; };
+  const second = rig({ about }), back = await go(second.host); assert.equal(back.problem, ""); assert.equal(back.steps[1].state, "done"); assert.deepEqual(opened.at(-1), ["", "Gravity"]); assert.match(second.seen[0], /ARTICLE again for Light bends/);
+  const offline = rig({ about: async () => { throw new Error("no internet"); } }), alone = await go(offline.host); assert.equal(alone.steps[1].state, "done", "without internet she goes on from what she knows"); assert.doesNotMatch(offline.seen[0], /Teach only from/);
+  for (const brief of ["fractions", "to cook rice"]) { const count = opened.length, own = rig({ about }), plain = own.teacher.begin({ brief }); await until(() => !own.teacher.working(plain)); assert.equal(opened.length, count, brief); assert.equal(plain.source, ""); }
+  const years = rig({ about, answer: p => p.includes("Teach step") ? "Gravity is a pull between things. It was found in 1687 by a man. It bends light.\n\nExample: a dropped ball." : undefined }), sure = years.teacher.begin({ brief: "gravity" });
+  await until(() => !years.teacher.working(sure)); assert.equal(sure.steps[0].text[0], "Gravity is a pull between things. It bends light.", "a year the article does not give is left out");
 });
 
 test("lessons are an orb, a menu entry, a line on the Privacy page and part of her greeting", () => {

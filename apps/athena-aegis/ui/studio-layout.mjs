@@ -6,6 +6,8 @@
  * owner sees is what opens in PowerPoint. Text boxes carry the `path` of the
  * words they show, which is how an edit finds its way back.
  */
+import { sourceLine } from "./studio-text.mjs";
+
 export const PAGE = Object.freeze({ w: 13.333, h: 7.5 });
 export const THEMES = Object.freeze({
   olympus: Object.freeze({ name: "Olympus", bg: "07111F", panel: "10253A", ink: "F6F1E4", soft: "B7C9D6", accent: "D9BC7E", glow: "62E5FF", rule: "2A4A63" }),
@@ -54,6 +56,7 @@ export function titleSlide(work) {
     text(.95, 1.5, 6.1, 2.8, work.title, size, theme.ink, { font: "head", valign: "bottom", path: ["title"], label: "Title" }),
     { t: "rect", x: .95, y: 4.52, w: 1.5, h: .05, fill: theme.accent },
     text(.95, 4.78, 5.9, 1.1, work.subtitle, 22, theme.soft, { path: ["subtitle"], label: "Subtitle" }),
+    ...(sourceLine(work) ? [text(.95, 6.78, 8.4, .32, sourceLine(work), 12, theme.soft)] : []),
   ] };
 }
 

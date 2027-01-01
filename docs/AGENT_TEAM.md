@@ -10,6 +10,8 @@ five more, after the Muses.
   statement she finds no support for goes back to its helper once. What is
   still there afterwards is marked in the report. She is the same small model
   reading a second time, so she misses things: check what matters.
+- **Each has a medal of her own** (MUSES-3D-1) on the plan, on the board where
+  they work and in the report: Clio a scroll, Urania a planet, Themis a balance.
 - **You see them work.** While a job runs, each helper is an orb in the
   Constellation. Its name, and what it is reading or writing, come from the
   job itself. Press one to open the job. They leave when it is done.

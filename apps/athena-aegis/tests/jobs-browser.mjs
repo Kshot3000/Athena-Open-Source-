@@ -100,6 +100,7 @@ async function run(label, options) {
   // The helpers take turns at the search engine, so the third is a moment behind.
   await page.waitForFunction(() => /ThaliaWaiting to write/.test(document.querySelector("#jobs").textContent), null, { timeout: 12000 });
   assert.match(await page.textContent(".team-helpers"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".team .team-orb")].map(orb => orb.style.backgroundImage.match(/muses\/(\w+)\.webp/)?.[1])), ["clio", "urania", "thalia", "themis"], "each helper has her own medal (MUSES-3D-1)");
   assert.equal(await page.locator(".team-lines path.runs").count(), 1, "one line runs: from the helper who writes to the checker");
   assert.equal(await page.locator(".jobs-parts > li").count(), 1, "what is written stands below");
   await leaveView(page, "jobs");
@@ -109,7 +110,8 @@ async function run(label, options) {
   await openAbility(page, "nav-jobs");
   await page.waitForSelector("#jobs[open]");
   await leaveView(page, "jobs");
-  await page.evaluate(() => { rig.hold = null; });
+  // The page itself ends what an earlier page left running when it opens, so only what comes from here on counts.
+  await page.evaluate(() => { rig.hold = null; rig.cancelled = 0; });
   await say("Should I ride to work tomorrow?");
   await answered("Tomorrow looks clear");
   assert.equal(await page.evaluate(() => rig.cancelled), 1);

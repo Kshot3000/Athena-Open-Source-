@@ -1127,10 +1127,12 @@
     <div class="wiki-offers" data-wiki="more"></div>
   </section>
   <article class="wiki-paper" data-wiki="paper" tabindex="0" aria-labelledby="wiki-article">
+    <div class="wiki-page">
     <header><h3 id="wiki-article" data-wiki="title"></h3><div><button type="button" data-wiki="back" data-up hidden>Back</button><button type="button" data-wiki="speak">Read aloud</button><button type="button" data-wiki="ask">Ask Athena</button></div></header>
     <nav class="wiki-chips" data-wiki="parts" aria-label="Parts of this article"></nav>
     <div class="wiki-words" data-wiki="words"></div>
     <p class="wiki-source" data-wiki="source"></p>
+    </div>
   </article>
 </dialog>
 <dialog id="lessons" class="pulse lessons" aria-labelledby="lessons-title">
@@ -1973,6 +1975,7 @@
   </section>
   <section class="iv-see" aria-label="The finished page">
     <div class="iv-paper" data-iv="paper" tabindex="0" role="group" aria-label="The finished page"></div>
+    <img class="iv-seal" data-iv="seal" src="./assets/shelves/bill-paid.webp" alt="" decoding="async" loading="lazy" draggable="false" hidden>
     <div class="iv-acts"><button type="button" class="iv-gold" data-iv="pdf">Save as PDF</button><button type="button" data-iv="paid">Mark as paid</button></div>
     <p class="iv-said"><span data-iv="said" role="status"></span> <button type="button" data-iv="back" hidden>Undo</button></p>
   </section>
@@ -2454,10 +2457,11 @@
     <div class="rec-mine" data-rec="mine" hidden><h3>Your recordings</h3><ul data-rec="list"></ul></div>
   </section>
   <section class="rec-making" data-rec="making" aria-label="Recording" hidden>
-    <p class="rec-time" data-rec="time" role="timer" translate="no">0:00</p>
-    <div class="rec-monitor">
+    <div class="rec-machine">
+      <span class="rec-reel" data-rec="offReel" aria-hidden="true"><i></i><b></b></span><span class="rec-reel" data-rec="onReel" aria-hidden="true"><i></i><b></b></span>
+      <p class="rec-time" data-rec="time" role="timer" translate="no">0:00</p>
+      <div class="rec-dial"><meter data-rec="level" min="0" max="1" low=".65" high=".94" optimum=".5" value="0" aria-label="Microphone peak"></meter><span aria-hidden="true"><i data-rec="needle"></i></span></div>
       <canvas data-rec="live" aria-hidden="true"></canvas>
-      <div class="rec-strip"><meter data-rec="level" min="0" max="1" low=".65" high=".94" optimum=".5" value="0" aria-label="Microphone peak"></meter></div>
       <small data-rec="warning" role="status"></small>
     </div>
     <ul class="rec-lines" data-rec="lines" tabindex="0" aria-label="What you said"></ul>
@@ -2466,10 +2470,11 @@
   </section>
   <section class="rec-one" data-rec="one" aria-label="One recording" hidden>
     <div class="rec-head"><input data-rec="name" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Name of the recording" translate="no"><p data-rec="when" translate="no"></p></div>
-    <div class="rec-sound" data-rec="playing">
+    <div class="rec-sound rec-machine" data-rec="playing">
+      <span class="rec-reel" data-rec="fromReel" aria-hidden="true"><i></i><b></b></span><span class="rec-reel" data-rec="toReel" aria-hidden="true"><i></i><b></b></span>
       <div class="rec-wave" data-rec="wave" role="img" aria-label="The sound of the recording"></div>
       <progress class="rec-cleaning" data-rec="cleaning" max="1" value="0" aria-label="Taking the noise out" hidden></progress>
-      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" title="Speed">1×</button></div>
+      <div class="rec-play"><p translate="no"><b data-rec="at">0:00</b> / <span data-rec="long"></span></p><div class="rec-keys"><button type="button" data-rec="back" aria-label="Back 10 seconds">−10</button><button type="button" class="rec-gold" data-rec="play">Listen</button><button type="button" data-rec="on" aria-label="On 10 seconds">+10</button><button type="button" data-rec="speed" title="Speed">1×</button></div></div>
       <div class="rec-cutting" data-rec="cutting" hidden><p>Drag the ends of the golden part, or press these while it plays.</p><div><button type="button" data-rec="from">Starts here</button><button type="button" data-rec="to">Ends here</button><button type="button" data-rec="hear">Hear this part</button><b data-rec="picked" translate="no"></b></div><div><button type="button" class="rec-gold" data-rec="out">Cut it out</button><button type="button" data-rec="only">Keep only this</button><button type="button" data-rec="leave">Cancel</button></div></div>
     </div>
     <div class="rec-said"><ul data-rec="words" tabindex="0" aria-label="What was said"></ul><p data-rec="wordsay"></p></div>
@@ -2507,8 +2512,13 @@
     <div class="fl-grades" data-fl="grades" role="group" aria-label="Did you know it?" hidden><button type="button" data-fl="again"><b>Not yet</b><small></small></button><button type="button" data-fl="hard"><b>It was hard</b><small></small></button><button type="button" data-fl="knew"><b>I knew it</b><small></small></button></div>
   </section>
   <section class="fl-end" data-fl="end" aria-label="Done for today" hidden>
-    <h3>Done for today</h3><p data-fl="result"></p><p data-fl="next"></p>
-    <div><button type="button" data-fl="further"></button><button type="button" data-fl="anyway">Practice anyway</button><button type="button" class="fl-gold" data-fl="leave">Back to my sets</button></div>
+    <div class="fl-how" tabindex="0" role="group" aria-label="How it went">
+      <div class="fl-hand" data-fl="hand" aria-hidden="true"></div>
+      <h3>Done for today</h3><p data-fl="result"></p><p data-fl="next"></p>
+      <ul class="fl-tally" data-fl="tally"></ul>
+      <div class="fl-once" data-fl="once"><h4>Read these once more</h4><ul data-fl="missed"></ul></div>
+    </div>
+    <div class="fl-on"><button type="button" data-fl="further"></button><button type="button" data-fl="anyway">Practice anyway</button><button type="button" class="fl-gold" data-fl="leave">Back to my sets</button></div>
   </section>
   <section class="fl-edit" data-fl="edit" aria-label="The cards of this set" hidden>
     <label class="fl-name"><span>Name of the set</span><input data-fl="name" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
@@ -2818,7 +2828,6 @@
     <button type="button" class="pulse-close" data-rp="close" aria-label="Close Room planner">×</button>
   </header>
   <section class="rp-setup" data-rp="setup" aria-label="A new room" hidden>
-    <img class="start-art" src="./assets/start/roomplan.webp" alt="" loading="lazy">
     <h3>Which room is it?</h3>
     <p>Give its size and press the room. It comes furnished, and you move everything to where you want it.</p>
     <div class="rp-size"><label><span>Wide</span><input data-rp="newWide" translate="no" autocomplete="off" maxlength="20"></label><label><span>Long</span><input data-rp="newDeep" translate="no" autocomplete="off" maxlength="20"></label><div class="rp-units" role="group" aria-label="Feet or meters"><button type="button" data-unit="feet">Feet</button><button type="button" data-unit="meters">Meters</button></div></div>
@@ -3442,6 +3451,7 @@
 </dialog>
 <dialog id="stay" class="about-dialog access-dialog stay" aria-labelledby="stay-title" closedby="any">
   <div class="dialog-head"><h2 id="stay-title" tabindex="-1" autofocus>Always ready</h2><button type="button" data-stay="close" aria-label="Close always ready">×</button></div>
+  <i class="stay-face" aria-hidden="true"></i>
   <p>Close her window, and she stays by the clock at the bottom right of your screen. One click on her icon opens her again. Windows may keep it behind the small arrow there.</p>
   <div class="access-row"><div><strong id="stay-on-label">Stay ready when the window closes</strong><span id="stay-on-hint">Your keys, reminders, routines and long jobs go on. Her voice, a talk, music and the camera stop.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="stay-on-label" aria-describedby="stay-on-hint" data-stay="on"><i></i></button></div>
@@ -3454,6 +3464,7 @@
 </dialog>
 <dialog id="stay-ask" class="about-dialog access-dialog stay" aria-labelledby="stay-ask-title">
   <div class="dialog-head"><h2 id="stay-ask-title">Stay ready for you?</h2></div>
+  <i class="stay-face" aria-hidden="true"></i>
   <p>This only works while Athena runs: <strong data-stay="uses" translate="no"></strong>.</p>
   <p>She can stay by the clock at the bottom right of your screen. One click on her icon opens this window again.</p>
   <p data-stay="hears" hidden>The microphone goes on listening for her name. What it hears stays on this PC and isn't kept.</p>

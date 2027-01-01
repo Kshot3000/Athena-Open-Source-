@@ -65,7 +65,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"},tasks:[]};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>true,document:{hidden:false},unseen:()=>false,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest, parseOddsRequest,parseSayInRequest,parseWordRequest,parseTextWork,textHere:()=>({}),parseQuickRequest,parseToldAsk,toldFacts:()=>[],plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>true,document:{hidden:false},unseen:()=>false,inEnglish:()=>"",parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest, parseOddsRequest,parseSayInRequest,parseWordRequest,parseTextWork,textHere:()=>({}),parseQuickRequest,parseToldAsk,toldFacts:()=>[],plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -90,7 +90,7 @@ test("Ask matches Enter offline: local commands and edits reach the handler, ord
   let native=false;
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null,tasks:[{name:"morning check"}]};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>native,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest, parseOddsRequest,parseSayInRequest,parseWordRequest,parseTextWork,textHere:()=>({}),parseQuickRequest,parseToldAsk,toldFacts:()=>[],plainView,asTyped,parseAppRequest,parsePageRequest},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>native,inEnglish:()=>"",parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest, parseOddsRequest,parseSayInRequest,parseWordRequest,parseTextWork,textHere:()=>({}),parseQuickRequest,parseToldAsk,toldFacts:()=>[],plainView,asTyped,parseAppRequest,parsePageRequest},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{

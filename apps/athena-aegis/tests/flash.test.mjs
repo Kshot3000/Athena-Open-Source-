@@ -7,7 +7,7 @@ import test from "node:test";
 import { CAPITALS, readyFor, readySet, tonguesFor } from "../ui/flash-ready.mjs";
 import { cardsPrompt, flashAnswer, parseFlashRequest, readCards, readList } from "../ui/flash-source.mjs";
 import { FLASH_KEY, LIMITS, NEW_A_DAY, cleaned, createFlash, daysUntil, graded, loadPlanner, nextDay, todays } from "../ui/flash-store.mjs";
-import { dayWords } from "../ui/flash-view.mjs";
+import { dayWords, handOf } from "../ui/flash-view.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
@@ -61,6 +61,9 @@ test("a day brings what is due and a few new ones of each set", async () => {
   plan = todays([flash.get(one.id)], day(1, 0)); assert.deepEqual([plan.due.length, plan.fresh.length], [NEW_A_DAY, NEW_A_DAY]); flash.change(two.id, { cards: [{ front: "half", back: "", plan: null }] }); assert.equal(todays([flash.get(two.id)], day(0)).fresh.length, 0);
   assert.deepEqual([0, 1, 5, 59, 90, 365].map(dayWords), ["again today", "tomorrow", "in 5 days", "in 59 days", "in 3 months", "in 12 months"]);
 });
+test("the hand on the last page holds nine at most, and every kind of answer there was", () => {
+  assert.deepEqual([[3, 0, 1], [0, 0, 0], [9, 0, 0], [7, 2, 1], [58, 1, 1], [1, 1, 200], [20, 20, 20], [33, 33, 1]].map(handOf), [[3, 0, 1], [0, 0, 0], [9, 0, 0], [6, 2, 1], [7, 1, 1], [1, 1, 7], [3, 3, 3], [4, 4, 1]]);
+});
 test("kept between visits, and a broken store is no sets", () => {
   const storage = store(), flash = createFlash({ storage }), set = flash.add({ name: " A\n set ", cards: [...cards(2), { front: "", back: "" }] }); assert.equal(set.name, "A set"); assert.equal(set.cards.length, 2); assert.equal(createFlash({ storage }).get(set.id).cards[1].front, "front 1"); const back = flash.remove(set.id); assert.equal(storage.map.size, 0); back(); assert.equal(createFlash({ storage }).sets.length, 1); assert.equal(countKept(KEPT.find(kind => kind.id === "flash"), storage), 1); flash.forget(); assert.equal(storage.map.size, 0);
   for (const kept of ["{", "null", "[]", { sets: 5 }, { sets: [null, { id: 3, name: "x" }, { id: "a" }] }]) assert.deepEqual(createFlash({ storage: store(kept) }).sets, []);
@@ -70,7 +73,7 @@ test("kept between visits, and a broken store is no sets", () => {
 });
 test("what she and the page say is known in every language", async () => {
   const page = read("../ui/index.html").toString(), start = page.indexOf('<dialog id="flash"'), dialog = page.slice(start, page.indexOf("</dialog>", start)), view = read("../ui/flash-view.mjs").toString();
-  const said = [...[...dialog.matchAll(/>([^<>\s×][^<>]*)</g), ...dialog.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g), ...view.matchAll(/(?:say|tell)\("([^"]+)"|failed = "([^"]+)"|\? "([A-Z][^"]+)" : "([A-Z][^"]+)"/g)].flatMap(hit => hit.slice(1).filter(Boolean)), "again today", "tomorrow", "in 5 days", "in 3 months", "The next ones come back tomorrow.", "The next ones come back in 5 days.", "The next ones come back in 3 months.", "card", "cards", "1 card left", "7 cards left", "1 card found", "7 cards found", "To learn today: 7", "You went over one card.", "You went over 7 cards.", "Learn 7 new ones now", "Remove card 7", "Question or word", "Answer", "Still empty", "All your sets", "My cards", "A language", ...["en", "de"].flatMap(own => tonguesFor(own).map(code => readySet(code, own).name)), "No cards found yet. Put a comma or a tab between the two sides.",
+  const said = [...[...dialog.matchAll(/>([^<>\s×][^<>]*)</g), ...dialog.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g), ...view.matchAll(/(?:say|tell)\("([^"]+)"|failed = "([^"]+)"|\? "([A-Z][^"]+)" : "([A-Z][^"]+)"/g)].flatMap(hit => hit.slice(1).filter(Boolean)), "again today", "tomorrow", "in 5 days", "in 3 months", "The next ones come back tomorrow.", "The next ones come back in 5 days.", "The next ones come back in 3 months.", "card", "cards", "1 card left", "7 cards left", "1 card found", "7 cards found", "To learn today: 7", "You went over one card.", "You went over 7 cards.", "You knew all 7 cards.", "Took a second try", "It was hard", "I knew it", "Learn 7 new ones now", "Remove card 7", "Question or word", "Answer", "Still empty", "All your sets", "My cards", "A language", ...["en", "de"].flatMap(own => tonguesFor(own).map(code => readySet(code, own).name)), "No cards found yet. Put a comma or a tab between the two sides.",
     ...["make", "from", "ready", "new", "due"].flatMap(action => [{}, { full: true }, { from: "your chat", name: "X", sets: 2 }, { due: 1, sets: 1 }, { due: 7, sets: 1 }].map(state => flashAnswer({ action }, { from: "your chat", name: "X", ...state }))), flashAnswer({ action: "from" })];
   assert.ok(said.length > 80); for (const code of ["es", "fr", "de", "it", "pt"]) { const translate = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default); for (const text of said) { const told = translate(text); assert.ok(told, `${code}: ${text}`); assert.doesNotMatch(told, /\b(?:your|the (?!dog)|from|what|cards?)\b/i, `${code}: ${told}`); } }
 });

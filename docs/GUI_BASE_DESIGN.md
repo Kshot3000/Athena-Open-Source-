@@ -850,7 +850,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The Score keeper gives medals (`first`, `second`, `third`) by place, the same one for the
   same points, and a `cup` at the end.
 - A flash card is paper in front and blue with a gold frame behind, drawn in CSS, and lies on
-  the cards that are left (`data-pile`).
+  the cards that are left (`data-pile`). On the last page `data-went` colors a card in the hand, in
+  the counts and in the list alike (FLASH-END-1); in high contrast no card stays on light paper.
 - The Jigsaw lies on `desk` too (JIGSAW-3D-1). `well()` lets the felt and the tray into the
   wood and `side()` makes a piece thick; the sides of all that hang together are drawn before
   their pictures, or an edge would show between two joined pieces.
@@ -896,6 +897,28 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Every button of the Room planner shows its thing (ROOM-3D-1, `release/abilities/furniture.py`, `ui/assets/furniture`),
   made from the same parts as the room in 3D: change `partsIn` and draw it again. Inside the room by day the sun
   comes through the widest window and lies on the floor, hills and sky stand outside, and corners are softer.
+- A finished page lies in a leather folder and four gold corners hold it (DESK-3D-1, `folder`, `corners`): Invoice
+  maker and Resume maker. A page to pick from is always the real one, small (`smallPage` in `ui/paper-draw.mjs`).
+- Her helpers on a long job each have a medal (MUSES-3D-1, `ui/assets/muses`): Clio a scroll, Urania a planet, Thalia
+  a laughing mask, Erato a lyre, Euterpe two flutes, Calliope a quill, Polymnia a wreath, Terpsichore a ribbon, Themis
+  a balance on gold. `medalOf(document, name)` in `ui/job-stage.mjs` makes one; a page sets only its size.
+- What is made for a wall hangs (WALL-3D-1): a calendar on a wire binding (`wire`, `hook`) whose pages turn, a poster
+  on a rail with clips (`rail`, `clip`). What holds a sheet covers only its edge and is never saved with it.
+- Notes of a meeting lie on a clipboard (NOTES-3D-1): walnut (`desk`), a cream sheet, a gold clip (`jaw`) at its
+  upper edge. A stamp, a tick, a question mark and a pin (`meet_*`) stand before decisions, things to do, open
+  questions and key points. An open microphone is a microphone with a green light. What was said hangs on a gold
+  thread, a gold bead where it was marked.
+- An article of Wikipedia is a page of a bound encyclopedia (PAGE-3D-1): a cover of blue leather (`folder`), a silk
+  ribbon (`ribbon`), and the first letter of a longer opening on a plate of gold and enamel (`capital`), which also
+  stands before each result. A picture stands in an article only where it shows that very thing: the eight topics.
+- What she builds in the Workshop runs on a device (SHOP-3D-1): one rendered frame (`device`, an open middle, cut at its
+  corners) is a phone, a tablet, or a screen on its `foot`. The code she writes stands on a screen too, and what a
+  script printed comes out of a printer (`slot`) on paper.
+- The Voice recorder is a tape machine (TAPE-3D-1): one enamel front (`console`, cut at its corners) holds two reels
+  (`reel` over its `coil`), the waveform between them and the keys. `wind()` in recorder-view.mjs turns the reels by the
+  moment that is heard, so they also turn when the sound is moved by hand, and the tape goes from one to the other.
+  While it records, a needle on a `dial` shows how loud it is; the real `<meter>` lies invisible over it for screen
+  readers. A recording in the list is a `cassette`, and each of the seven tools is a thing (`tape_*`).
 
 ## The first minute (WELCOME-1)
 

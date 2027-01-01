@@ -269,6 +269,32 @@ MORE-FUN-1 (`ui/jokes.mjs`): each fun fact has its why. "Wow" and "where did you
 learn that" bring it, "another one" brings the next true fact. Left to the model,
 the next one was made up. A new fact needs its why in the same place of the list.
 
+## Danger and medicine, told in pieces
+
+WHO-FOR-1 and IN-PARTS-1, 2027-01-01. "My baby has a fever", "she's 2 months
+old", "should I give her Tylenol" got the amount on the box for a grown-up. So
+did a limping dog and a cat, and somebody who had just said that she is
+pregnant. "My dog got into my purse", "he ate my ibuprofen" got no warning at
+all. Every answer was there, but its reader saw one line, and people tell such
+things over three.
+
+- `ui/in-parts.mjs` gives a line the one it speaks of back: "my 5 week old baby
+  has a fever". `careNeeded` and the readers of danger in `quick-answers.mjs`
+  read that version first. The chat and her model keep what was typed.
+- `ui/who-for.mjs` does the same for a question about a medicine, with age and
+  weight, and with pregnant, nursing, blood thinners, a drink, kidneys, an
+  ulcer, heart and liver for the one who takes it.
+- Nobody named? Then she asks who it is for, and gives no grown-up's amount.
+- PLAIN-DANGER-1, `ui/plain-danger.mjs`: of 60 plain sentences about danger 16 had
+  no answer ("I'm short of breath", "it smells like rotten eggs", "my mom is
+  slurring"). `together()` joins two lines that are only dangerous together ("my
+  daughter hit her head", "she threw up"). It knows nine such pairs and no
+  others, and the second line has to speak of the same person.
+- A new safety answer needs no work for this: write it for one sentence
+  ("my newborn won't eat"). Try it in two lines as well.
+- A word that fits nobody ("she", after a son) changes nothing, and somebody who
+  is only mentioned ("my husband is at work") does not take the baby's place.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
@@ -340,3 +366,43 @@ wedding without money, a card declined at the store, a forgotten anniversary, a 
 a strict boss, losing weight and loving bread, "am I weird", 1000 dollars and some debt, the
 question about Santa, slow Wi-Fi. "Am I weird" keeps quiet when a line before it says
 something heavier: then care answers, not this.
+
+STRAIGHT-TALK-1 (`ui/straight-talk.mjs`): worries where a wrong word does harm. "I hate my
+body" (never a word about weight), no heat and a landlord who does nothing, a parent in the
+hospital five hours away, saying sorry after two years, a teenager who fails math and takes no
+help, "my phone is listening to me", hives from nobody knows what, two tastes and one baby
+name, the phone first thing in the morning, learning to cook, an interview and nothing to
+wear. The phone's model had made a gas leak out of "it's freezing in here", because the facts
+beside the question spoke of a gas smell. So a follow-up about something broken gets its facts
+without that sentence; the first list says it, and "I smell gas" has its own answer.
+
+HARD-NEWS-1 (`ui/hard-news.mjs`): news that has to be told or has just come. A child who came
+out ("Welcome home", said the phone's model), telling a child that the dog died, laid off at
+62, fear the night before surgery, a son who moves out, friends who work for you now, a car
+that came back dented, a couple who only talks about the kids, friends at forty, passwords
+forgotten every week, a smoke alarm that chirps at 3 AM (the single chirp is a battery, three
+or four beeps in a row are not).
+
+GOOD-SENSE-1 (`ui/good-sense.mjs`): small duties of a normal week. A wallet on the street, an
+old neighbor nobody has seen for days, a trip and a sore throat, a child who wants to quit
+piano, too many yeses, a husband who lost his job and won't talk, a dog and a full-time job, a
+eulogy, a toddler who hits, an order that never came, work with a bad back, and one table for
+meat and no meat (the phone's model had offered a vegetarian salmon).
+
+CLOSE-QUARTERS-1 (`ui/close-quarters.mjs`): people who live and work close together. Candy from
+Grandma, a parent in a home and the guilt, a child and the dark, a bad review, the roommate's
+dishes, painting a room, the first snow at the wheel, saving, a copied idea, "you don't listen", a
+cat on the table, basil.
+
+OPEN-TALK-1 (`ui/open-talk.mjs`): what people find hard to bring up. A mini stroke that "is over", a
+first period and a single dad, firing somebody, a coworker who smells, a sister's wedding that costs
+too much, a card lent to a brother, a dream that comes back, a house with two small children, "he
+hides his phone", blonde from dark brown, going vegan, a teenager and the phone. "My teenager won't
+get off his phone" is no broken phone any more (`GLUED` in `ui/everyday-help.mjs`).
+
+AFTER-BIRTH-1 (`ui/after-birth.mjs`): low after a birth, said by her or by somebody near her, also
+over several lines ("she cries all day", "it's been 3 weeks", "is that normal"). It names the baby
+blues and their two weeks, the doctor or midwife, the free line for mothers, and what is an
+emergency. A crying baby, a loss and a birth years ago stay out of it. MEDICINE-WHEEL-1
+(`ui/medicine-wheel.mjs`): a medicine that makes dizzy or sleepy, and then the car. A flat tire on a
+highway gets the steps of a breakdown there, and no jack.

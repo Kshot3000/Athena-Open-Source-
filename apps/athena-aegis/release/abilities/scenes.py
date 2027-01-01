@@ -1072,6 +1072,114 @@ def letter_demand():
     group(head, (-.20, -.1, .78), (0, 62, 14), .94)
 
 
+# NOTES-3D-1: what Athena picks out of a meeting, and the microphone that is open. They stand before a heading, as large as a thumb.
+@scene
+def meet_decision():
+    stage(eye=(0, -8.4, 3.0), look=(0, 0, .9)); wood = paint("#1c4fb4", .14, 1, .16)   # a stamp: this is settled
+    stamp = [lathe([(0, .44), (.20, .44), (.165, .54), (.14, .68), (.135, .84), (.16, .98), (.22, 1.12), (.29, 1.25), (.345, 1.39), (.36, 1.52), (.335, 1.64), (.27, 1.74), (.17, 1.80), (.08, 1.825), (0, 1.83)], wood), ring(.185, .035, GOLD, (0, 0, .47), (0, 0, 0)), plate(1.50, .36, GOLD, (0, 0, .30), deep=.86, round_=.08, edge=.04), plate(1.40, .12, paint("#a3262f", .4, .3, .2), (0, 0, .07), deep=.76, round_=.03)]
+    group(stamp, (0, 0, .04), (0, -10, 20))
+
+
+@scene
+def meet_todo():
+    stage(); group([plate(1.56, 1.56, GOLD, deep=.20, round_=.34, edge=.06), plate(1.34, 1.34, paint("#1b57d6", .16, 1, .2), (0, -.08, 0), deep=.14, round_=.26, edge=.04), line([(-.40, -.24, .02), (-.10, -.24, -.30), (.66, -.24, .62)], .125, PEARL, smooth=False)], (-.06, 0, .94), (-6, 0, 14))
+
+
+@scene
+def meet_question():
+    stage(); group([line([(-.44, 0, .42), (-.40, 0, .68), (-.18, 0, .88), (.12, 0, .90), (.38, 0, .72), (.44, 0, .44), (.30, 0, .18), (.08, 0, -.02), (.0, 0, -.22), (0, 0, -.38)], .165, paint("#2b7bff", .12, 1, .30)), ball(.165, paint("#2b7bff", .12, 1, .30), (-.44, 0, .42)), ball(.165, paint("#2b7bff", .12, 1, .30), (0, 0, -.38)), ball(.20, GOLD, (0, 0, -.80))], (0, 0, 1.02), (0, 0, 16))
+
+
+@scene
+def meet_point():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .9)); red = paint("#d3222f", .14, 1, .22)   # a pin: keep this in sight
+    group([rod(.045, (0, 0, -.95), (0, 0, -.10), PEARL, r2=.05), lathe([(0, -.16), (.50, -.16), (.535, -.12), (.54, -.07), (.51, -.02), (.42, .02), (.32, .07), (.255, .15), (.225, .27), (.225, .42), (.26, .54), (.34, .63), (.42, .69), (.445, .75), (.43, .81), (.38, .84), (0, .85)], red), ring(.52, .030, GOLD, (0, 0, -.08), (0, 0, 0))], (.10, 0, .96), (0, 32, 0))
+
+
+@scene
+def meet_mic():
+    stage(); group([ball(.56, paint("#c9d6ea", .30, .6, .06, .7), (0, 0, .46), (1, 1, 1.05))] + [ring(.56 * math.cos(math.radians(a)) + .012, .014, NAVY, (0, 0, .46 + .588 * math.sin(math.radians(a))), (0, 0, 0)) for a in (-50, -32, -14, 14, 32, 50)] + [ring(.57, .065, GOLD, (0, 0, .46), (0, 0, 0)), lathe([(.30, -.06), (.36, -.14), (.30, -.50), (.20, -1.05), (.17, -1.12), (0, -1.12)], paint("#1c4fb4", .14, 1, .16)), ring(.335, .05, GOLD, (0, 0, -.10), (0, 0, 0)), ball(.075, LIGHT, (0, -.30, -.42))], (.10, 0, 1.05), (0, 24, 0))
+
+
+# TAPE-3D-1: what can be done with a recording, each as large as a thumb on its button.
+@scene
+def tape_clean():
+    stage(); blue = paint("#1c55c4", .14, 1, .22)   # a brush that sweeps the noise out
+    brush = [lathe([(0, .30), (.13, .32), (.15, .46), (.10, .80), (.12, 1.15), (.09, 1.28), (0, 1.32)], blue), lathe([(0, .0), (.40, .0), (.43, .10), (.38, .22), (.20, .32), (0, .33)], GOLD)]
+    for k in range(9): x = -.34 + k * .085; brush.append(rod(.052, (x, 0, .02), (x * 1.75, 0, -.52 - .03 * (k % 2)), PEARL, r2=.060, bevel=.01))
+    group(brush, (.14, 0, .74), (0, 32, 0), 1.10); [ball(r, LIGHT, at) for r, at in ((.085, (-.98, -.1, .34)), (.055, (-1.06, -.1, .68)), (.045, (-.78, -.1, .14)))]
+
+
+@scene
+def tape_cut():
+    stage(); steel = paint("#e3edfb", .18, .8, .14, .5)   # scissors
+    half = lambda s: group([shape([(-.10, -.02), (.10, -.02), (.075, .70), (0, 1.02), (-.085, .62)], .07, steel, bevel=.02), line([(0, 0, 0), (s * .05, 0, -.22), (s * .18, 0, -.42)], .075, paint("#1c55c4", .14, 1, .22)), ring(.25, .075, paint("#1c55c4", .14, 1, .22), (s * .30, 0, -.66))], (0, -.045 * s, 0), (0, -s * 24, 0))
+    group([half(-1), half(1), disc(.085, .24, GOLD, bevel=.03)], (-.06, 0, .94), (0, 22, 0), 1.04)
+
+
+@scene
+def tape_back():
+    stage(); a = [(.62 * math.sin(math.radians(t)), 0, .62 * math.cos(math.radians(t))) for t in range(-52, 226, 12)]   # an arrow that turns back
+    group([line(a, .135, _bright()), shape([(-.36, 0), (.36, 0), (0, .50)], .22, _bright(), (a[0][0] - .06, 0, a[0][2] - .02), (90, 0, 0), bevel=.05)], (.04, 0, .92), (-4, 0, 14), 1.06)
+
+
+def _sheet(lines=4, at=(0, 0, 0)):
+    return [plate(1.06, 1.38, PEARL, at, deep=.08, round_=.07, edge=.02)] + [box((w, .03, .080), paint("#1b57d6", .3, .7, .2), (at[0] + (w - .74) / 2, at[1] - .055, at[2] + .44 - k * .25), bevel=.012) for k, w in enumerate((.74, .74, .60, .74, .40)[:lines])]
+
+@scene
+def tape_copy():
+    stage(); group([plate(1.06, 1.38, paint("#2b7bff", .2, 1, .25), (.30, .16, .20), deep=.08, round_=.07, edge=.02)] + _sheet(4, (-.14, -.06, -.08)), (-.04, 0, .92), (0, 0, 14), 1.0)
+
+
+@scene
+def tape_words():
+    stage(); arrow = [(-.13, .42), (.13, .42), (.13, .02), (.34, .02), (0, -.40), (-.34, .02), (-.13, .02)]
+    group(_sheet(5, (-.16, 0, .06)) + [shape(arrow, .16, _bright(), (.44, -.20, -.34), bevel=.045)], (-.04, 0, .90), (0, 0, 14), 1.04)
+
+
+@scene
+def tape_sound():
+    stage(); arrow = [(-.13, .42), (.13, .42), (.13, .02), (.34, .02), (0, -.40), (-.34, .02), (-.13, .02)]; wave = (.26, .58, .96, .66, 1.16, .74, .40)
+    group([rod(.062, (-.80 + k * .22, 0, -h / 2), (-.80 + k * .22, 0, h / 2), LIGHT, bevel=.05) for k, h in enumerate(wave)] + [shape(arrow, .16, _bright(), (.72, -.20, -.30), bevel=.045)], (.06, 0, .92), (0, 0, 10), 1.06)
+
+
+@scene
+def tape_bin():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .85)); blue = paint("#1c55c4", .14, 1, .20); r = lambda z: .44 + .13 * z / 1.1
+    group([lathe([(0, 0), (.42, 0), (.44, .04), (.57, 1.10), (.53, 1.10), (.40, .06), (0, .06)], blue), ring(.575, .040, GOLD, (0, 0, 1.10), (0, 0, 0)), ring(.45, .030, GOLD, (0, 0, .05), (0, 0, 0))] + [rod(.022, (r(.14) * math.sin(math.radians(a)), -r(.14) * math.cos(math.radians(a)), .14), (r(1.0) * math.sin(math.radians(a)), -r(1.0) * math.cos(math.radians(a)), 1.0), GOLD) for a in range(-75, 90, 25)]
+          + [lathe([(.64, 1.20), (.65, 1.26), (.50, 1.36), (.12, 1.42), (0, 1.42)], blue), ring(.64, .034, GOLD, (0, 0, 1.22), (0, 0, 0)), line([(-.16, 0, 1.40), (-.14, 0, 1.56), (.14, 0, 1.56), (.16, 0, 1.40)], .045, GOLD)], (0, 0, .06), (0, -4, 0), 1.06)
+
+
+# DESK-3D-1: how an invoice stands, in front of its page in the list.
+@scene
+def bill_open():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .8)); w, h = 1.9, 1.22   # a closed envelope, on its way
+    group([plate(w, h, PEARL, deep=.12, round_=.06, edge=.02), line([(-w / 2 + .05, -.075, h / 2 - .05), (0, -.075, -.10), (w / 2 - .05, -.075, h / 2 - .05)], .020, GOLD, smooth=False), disc(.24, .10, paint("#1f6dff", .18, 1, .25), (0, -.10, -.08), bevel=.04), ring(.16, .022, GOLD, (0, -.16, -.08))], (0, 0, .80), (-10, 8, 14))
+
+
+@scene
+def bill_late():
+    stage(eye=(0, -8.4, 2.6), look=(0, 0, .85)); red = paint("#d3222f", .2, 1, .25)   # an alarm clock that rings
+    face = [disc(.66, .34, red, bevel=.06), disc(.53, .04, PEARL, (0, -.18, 0), bevel=.01), ring(.56, .05, GOLD, (0, -.18, 0)), rod(.032, (0, -.22, 0), (0, -.22, .36), NAVY), rod(.032, (0, -.22, 0), (.24, -.22, -.10), NAVY), ball(.06, GOLD, (0, -.22, 0), (1, .5, 1))]
+    for x in (-1, 1): face += [ball(.27, GOLD, (x * .44, 0, .66), (1, .8, .72)), rod(.06, (x * .36, 0, -.52), (x * .54, 0, -.80), GOLD)]
+    face += [rod(.035, (0, 0, .66), (0, 0, .92), GOLD), ball(.08, GOLD, (0, 0, .95))]; group(face, (0, 0, .84), (-4, 0, 16))
+
+
+@scene
+def bill_paid():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .8)); green = paint("#1f9d68", .2, 1, .3)   # a seal with a tick, its ribbons under it
+    edge = [(r * math.sin(math.radians(k * 11.25)), r * math.cos(math.radians(k * 11.25))) for k in range(32) for r in ((.74, .66)[k % 2],)]
+    group([plate(.30, .74, paint("#1f6dff", .28, .9, .18), (-.24, .07, -.74), (0, 14, 0), deep=.05, round_=.02), plate(.30, .74, paint("#1f6dff", .28, .9, .18), (.24, .07, -.74), (0, -14, 0), deep=.05, round_=.02), shape(edge, .16, GOLD, bevel=.03), disc(.54, .08, green, (0, -.10, 0), bevel=.03), ring(.55, .03, GOLD, (0, -.13, 0)), line([(-.24, -.17, .01), (-.07, -.17, -.17), (.25, -.17, .20)], .066, PEARL, smooth=False)], (0, 0, 1.08), (-8, 0, -12))
+
+
+@scene
+def bill_estimate():
+    stage(eye=(0, -8.4, 2.9), look=(0, 0, .8))   # a ruler and a pencil: not for certain yet
+    rule = [plate(2.1, .40, GOLD, deep=.08, round_=.04)] + [box((.022, .02, .20 if k % 2 == 0 else .12), NAVY, (-.90 + k * .2, -.045, .10 if k % 2 == 0 else .14), bevel=.003) for k in range(10)]
+    group(rule, (0, .16, .74), (0, -38, 8)); blue = paint("#1f6dff", .24, 1, .2)
+    group([rod(.13, (0, 0, -.62), (0, 0, .72), blue, bevel=.01), rod(.135, (0, 0, .72), (0, 0, .84), GOLD), rod(.125, (0, 0, .84), (0, 0, 1.02), paint("#ff8f8f", .4, .4, .1), bevel=.04), rod(.13, (0, 0, -.62), (0, 0, -.92), paint("#f2cf9a", .5, .2, .06), r2=.035), rod(.036, (0, 0, -.91), (0, 0, -1.0), NAVY, r2=.008)], (.08, -.34, .88), (0, 42, 0), .98)
+
+
 @scene
 def lock_weak(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint(IRON, .45, .3, .06), paint(STEEL, .3, .5, .05, 1), paint("#48566f", .4, .4, .05), NAVY, open_=True), (0, 0, 0), (0, 0, 16), .96)
 
@@ -1109,6 +1217,17 @@ def lock_shield():
 def lock_offline():
     stage(); small = group(_lock(_bright(), GOLD, paint("#123a8c", .2, 1, .15), GOLD, thick=.13), (0, -.26, -.52), (0, 0, 0), .56)
     group([shape(_shield(1.0), .20, _bright(), bevel=.05), shape(_shield(.86), .12, paint("#1c55c4", .12, 1, .22), (0, -.12, 0), bevel=.03), small], (0, 0, 1.10), (-4, 0, 16), .98)
+
+
+# For Always ready: a screen with its window closed, and her orb by the clock.
+@scene
+def stay_clock():
+    stage(eye=(0, -8.6, 2.0), look=(0, 0, 1.0)); desk = [plate(2.9, 1.86, GOLD, deep=.14, round_=.16, edge=.03), plate(2.74, 1.70, paint("#0d2f78", .18, 1, .10), (0, -.06, 0), deep=.08, round_=.11), plate(2.74, .40, paint("#2465dc", .22, .8, .22), (0, -.10, -.65), deep=.06, round_=.10)]
+    for k, m in enumerate((PEARL, ICE, GOLD)): desk.append(plate(.20, .20, m, (-1.10 + k * .30, -.15, -.65), deep=.05, round_=.05))
+    clock = [disc(.36, .12, PEARL, bevel=.03), ring(.36, .045, GOLD, (0, -.03, 0)), line([(0, -.08, 0), (0, -.08, .22)], .028, NAVY, smooth=False), line([(0, -.08, 0), (.15, -.08, -.07)], .028, NAVY, smooth=False)]
+    desk.append(group(clock, (1.02, -.22, -.60)))
+    desk += [ball(.30, paint("#39b8ff", .05, 1, 1.1), (.24, -.34, -.56)), ring(.40, .020, LIGHT, (.24, -.34, -.56)), ring(.50, .010, LIGHT, (.24, -.34, -.56))]
+    group(desk, (0, 0, 1.12), (-6, 0, 12)); lathe([(0, 0), (.62, 0), (.62, .05), (.16, .12), (.12, .30), (0, .30)], GOLD, (.02, .18, 0))
 
 
 # SIGNS-3D-1: one small thing for each row of Settings. It is seen about as large as a fingertip, so: one or two thick forms, blue and gold.

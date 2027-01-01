@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import * as S from "../ui/studio-source.mjs";
 import * as L from "../ui/studio-layout.mjs";
 import { makeFile } from "../ui/studio-files.mjs";
+import { sourceLine } from "../ui/studio-text.mjs";
 import { DOCUMENT, SHEET, SLIDES } from "./studio-fixture.mjs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -116,4 +117,11 @@ test("a budget keeps every figure it was given and gets none it was not", () => 
   const made = { title: "x", rows: [["Item", "Quantity", "Price each"], ["Tent", "1", "120"], ["Chair", "4", "25"]], formulas: [] };
   assert.deepEqual(S.onlyGiven(made, "camping for 4 people, the tent costs 120").rows.slice(1), [["Tent", "1", "120"], ["Chair", "4", ""]]);
   assert.equal(S.onlyGiven(made, "with rough prices"), made);
+});
+
+test("WHOLE-1: a text from a Wikipedia article names it at the end, a text of her own does not", () => {
+  const work = { ...SLIDES, source: "Wikipedia: French Revolution" }, line = "Source: Wikipedia, “French Revolution”, en.wikipedia.org/wiki/French_Revolution";
+  assert.equal(sourceLine(work), line); assert.equal(sourceLine({ ...work, source: "notes.pdf" }), ""); assert.equal(sourceLine({ ...work, kind: "sheet" }), ""); assert.equal(sourceLine(SLIDES), "");
+  assert.ok(S.workMarkdown(work).endsWith(`\n\n${line}\n`)); assert.ok(L.titleSlide(work).boxes.some(box => box.text === line && !box.path)); assert.equal(L.titleSlide(SLIDES).boxes.some(box => /^Source/.test(box.text ?? "")), false);
+  const plan = title => S.readPlan("document", `Title: ${title}\n1. One | a\n2. Two | b`).title; assert.equal(plan("The French Revolution Report Outline"), "The French Revolution"); assert.equal(plan("Outline"), "Outline"); assert.equal(plan("Volcano Basics"), "Volcano Basics");
 });

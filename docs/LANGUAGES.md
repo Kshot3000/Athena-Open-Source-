@@ -19,11 +19,32 @@ Hearing and speaking use the translator's native half: see [TRANSLATOR.md](TRANS
 
 - Some ready-made answers, a few credits, and add-ons made by other people. Ours are translated.
 - Example sentences for typed commands and code, because the commands themselves are English.
-- Typed commands such as "remember that". One-time reminders, timers and alarms are the exception: they are read in all six languages (see [REMINDERS.md](REMINDERS.md)). Asked for a list, a note or a reminder that repeats in another language, she says in that language that nothing was set, and which English words set it. An answer of her model that claims it was done is not shown (`ui/true-done-words.mjs`).
+- Commands for the bigger tools (the Studio, posters, graphs, the 3D pages) and everything in "What she can do". The everyday ones are read in all six languages, see below. Asked for something in another language that no rule reads, her model answers, and an answer of it that claims something was set or saved is not shown (`ui/true-done-words.mjs`).
 - The screen that asks for a profile's PIN before the app opens.
 - Whatever you or she wrote. Names, chats, notes and files are never translated.
 
 The translations were made by an AI. No native speaker has read them yet; corrections are welcome in `ui/lang/`.
+
+## Everyday asks in five more languages
+
+**SAY-ABROAD-1, 2027-01-01.** In Spanish, French, German, Italian and Portuguese these are done by the app itself, like in English. Before, only one-time reminders, timers, passwords, QR codes and opening a page were; the rest went to her small model, which cannot look up the weather or write on a list.
+
+| Ask | For example |
+| --- | --- |
+| Lists | "füge Brot, Milch und Eier zur Einkaufsliste hinzu", "¿qué hay en mi lista de la compra?", "enlève le lait de la liste de courses" |
+| Notes | "merk dir, dass ...", "anota: llamar al fontanero" |
+| Weather | "che tempo farà domani a Roma?", "vai chover hoje?", "brauche ich einen Regenschirm?" |
+| Sums, units, money | "was sind 15 Prozent von 80?", "10 millas en kilómetros", "combien font 100 dollars en euros ?" |
+| Clock and days | "wie spät ist es in Tokio?", "¿cuántos días faltan para Navidad?" |
+| Calendar | "trag am Freitag um 10 Uhr Zahnarzt in den Kalender ein", "qu'est-ce que j'ai demain ?" |
+| Spending | "he gastado 45 euros en gasolina", "quanto ho speso questo mese?" |
+| Reminders that repeat | "me lembra toda segunda às 9 de tirar o lixo" |
+| Coin, die, stopwatch, music, news | "pile ou face", "starte die Stoppuhr", "pon música" |
+
+- **The next sentence** goes on with the same tool: "und am Samstag?", "y azúcar", "et 20 % ?", "lieber um 18 Uhr", "annulla".
+- **Her answer** is in the language of the menus, with days, clocks, sums of money, units and the names of countries written the local way. What is on a list, in a note or in the calendar stays as it was written. It is the same on the page, read aloud, copied and saved.
+- **How:** `ui/say-abroad.mjs` turns the ask into the English one the tools read, with the owner's own words kept letter for letter. `ui/answer-abroad.mjs` has a form of each answer in each language (typed gaps: a day, a clock, money, a sky), used before the packs. A new answer needs a line in `RULES` there, or a line in the packs.
+- Not yet: "how do you say X in Japanese" asked in another language, moving a thing between lists, and two asks in one sentence. They go to her model.
 
 ## How it works
 
@@ -38,7 +59,7 @@ The translations were made by an AI. No native speaker has read them yet; correc
 
 ## Checks
 
-`node --test tests/language.test.mjs`, and `NODE_PATH=$(npm root -g) node tests/language-browser.mjs es-ES` opens every screen at two sizes, lists what is still English (`LIST=1`), and fails where a longer word makes a screen too wide, is cut off, or runs out of its button.
+`node --test tests/language.test.mjs tests/say-abroad.test.mjs` (230 everyday sentences in `tests/everyday/abroad.txt`), and `NODE_PATH=$(npm root -g) node tests/language-browser.mjs es-ES` opens every screen at two sizes, lists what is still English (`LIST=1`), and fails where a longer word makes a screen too wide, is cut off, or runs out of its button.
 
 A row of buttons gets `flex: 1 0 auto` and scrolls or wraps, never `min-width: 0` with `nowrap`: "Evidenziatore" lay over "Gomma" on the Whiteboard. A long word alone in a narrow card gets `overflow-wrap: anywhere; hyphens: auto`.
 

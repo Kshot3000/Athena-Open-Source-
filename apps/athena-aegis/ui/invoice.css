@@ -40,19 +40,29 @@ dialog.pulse.invoice .iv-quiet {min-height:var(--a-tap);padding:0 calc(14*var(--
 .iv-top {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(10*var(--a-px)) calc(16*var(--a-px))}
 .iv-owed {color:var(--a-ink);font:500 calc(21*var(--a-px))/1.3 var(--a-face-title)}
 .iv-list {display:grid;gap:calc(10*var(--a-px));padding:0;list-style:none}
-.iv-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(6*var(--a-px));padding-right:calc(14*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
-dialog.pulse.invoice .iv-pick {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(4*var(--a-px)) calc(12*var(--a-px));align-items:baseline;min-height:var(--a-tap);height:auto;padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:0;border-radius:var(--a-round-l);background:none;box-shadow:none;color:var(--a-ink-2);font:400 var(--a-type-small)/1.35 var(--a-face);text-align:left;white-space:normal}
+.iv-row {position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(6*var(--a-px));padding-right:calc(14*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+dialog.pulse.invoice .iv-pick {position:relative;display:grid;grid-template:1fr auto auto 1fr/calc(92*var(--a-px)) minmax(0,1fr) auto;gap:calc(4*var(--a-px)) calc(12*var(--a-px));align-items:baseline;min-height:var(--a-tap);height:auto;padding:calc(14*var(--a-px)) calc(18*var(--a-px));border:0;border-radius:var(--a-round-l);background:none;box-shadow:none;color:var(--a-ink-2);font:400 var(--a-type-small)/1.35 var(--a-face);text-align:left;white-space:normal}
 .iv-part h3 {margin:calc(14*var(--a-px)) 0 calc(2*var(--a-px));color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face)}
-.iv-pick strong {color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face);overflow-wrap:anywhere}
-.iv-pick b {justify-self:end;color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face);font-variant-numeric:tabular-nums}
-.iv-state {justify-self:end;color:var(--a-ink-2)}
+.iv-thumb {grid-area:1/1/-1/2;align-self:end;height:calc(84*var(--a-px));margin:calc(10*var(--a-px)) calc(10*var(--a-px)) 0 0;overflow:hidden;border-radius:calc(3*var(--a-px));background:#fff}
+.iv-mini {display:block}
+.iv-mini svg {display:block;width:100%;height:auto}
+.iv-sign {position:absolute;left:calc(66*var(--a-px));bottom:calc(6*var(--a-px));width:calc(46*var(--a-px));height:calc(46*var(--a-px));object-fit:contain;object-position:50% 100%;pointer-events:none}
+.iv-pick strong {grid-area:2/2;color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face);overflow-wrap:anywhere}
+.iv-pick b {grid-area:2/3;justify-self:end;color:var(--a-ink);font:500 var(--a-type)/1.35 var(--a-face);font-variant-numeric:tabular-nums}
+.iv-when {grid-area:3/2}
+.iv-state {grid-area:3/3;justify-self:end;color:var(--a-ink-2)}
 .iv-state[data-state=paid] {color:var(--a-good,#8fe3b4)}
 .iv-state[data-state=late] {color:var(--a-bad)}
 
-.iv-see {grid-row:2;grid-column:2;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:calc(12*var(--a-px))}
-.iv-paper {position:relative;box-sizing:border-box;width:100%;min-height:0;overflow:auto;display:grid;align-content:start;justify-items:center;gap:calc(14*var(--a-px));padding:calc(6*var(--a-px)) calc(16*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-round-s)}
+.iv-see {--fold:calc(18*var(--a-px));position:relative;grid-row:2;grid-column:2;min-width:0;min-height:0;display:grid;grid-template:minmax(0,auto) auto auto/minmax(0,1fr);align-content:start;justify-items:center;gap:calc(12*var(--a-px))}
+/* DESK-3D-1: the page lies in a leather folder (release/abilities/pieces.py, `folder`), and four gold corners hold it (`corners`, over the page). */
+.iv-see::before,.iv-see::after {content:"";grid-area:1/1;place-self:stretch;min-height:0;pointer-events:none}
+.iv-see::before {border:calc(20*var(--a-px)) solid #0000;border-image:url("./assets/play/folder.webp") 40 fill/calc(20*var(--a-px)) stretch}
+.iv-see::after {z-index:1;border:calc(46*var(--a-px)) solid #0000;border-image:url("./assets/play/corners.webp") 92/calc(46*var(--a-px)) stretch}
+.iv-paper {grid-area:1/1;position:relative;box-sizing:border-box;width:calc(100% - 2*var(--fold));max-height:calc(100% - 2*var(--fold));margin:var(--fold);min-height:0;overflow:auto;display:grid;align-content:start;justify-items:center;gap:calc(14*var(--a-px));border-radius:calc(3*var(--a-px))}
+.iv-seal {grid-area:1/1;z-index:2;place-self:start end;width:calc(74*var(--a-px));height:auto;margin:calc(-10*var(--a-px)) calc(-14*var(--a-px)) 0 0;pointer-events:none}
 .iv-paper svg {display:block;width:100%;height:auto;background:#fff;border-radius:calc(3*var(--a-px));box-shadow:0 calc(8*var(--a-px)) calc(26*var(--a-px)) rgb(0 0 0/.5)}
-.iv-paper[data-empty=true] svg>* {opacity:.42}
+.iv-paper[data-empty=true] svg>* {opacity:.72}
 .iv-example {position:absolute;left:50%;bottom:calc(60*var(--a-px));translate:-50%;width:max-content;max-width:86%;box-sizing:border-box;padding:calc(10*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-panel);color:var(--a-ink);font-size:var(--a-type-small);line-height:1.35;text-align:center}
 .iv-acts {display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
 .iv-said {display:flex;align-items:center;justify-content:center;gap:var(--a-gap-2);min-height:var(--a-tap);color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;text-align:center;text-wrap:balance}
@@ -67,7 +77,7 @@ dialog.pulse.invoice .iv-pick {display:grid;grid-template-columns:minmax(0,1fr) 
  .iv-write,.iv-all,.iv-see {grid-column:1}
  .invoice[data-way=see] .iv-write {display:none}
  .invoice:not([data-way=see]) .iv-see {display:contents}
- .invoice:not([data-way=see]) :is(.iv-paper,.iv-acts) {display:none}
+ .invoice:not([data-way=see]) :is(.iv-paper,.iv-acts,.iv-seal),.invoice:not([data-way=see]) .iv-see::before,.invoice:not([data-way=see]) .iv-see::after {display:none}
  .invoice:not([data-way=see]) .iv-said {grid-row:3}
  .invoice:not([data-way=see]) .iv-said[data-empty=true] {display:none}
  .iv-write,.iv-all {padding-right:2px}
@@ -80,7 +90,16 @@ dialog.pulse.invoice .iv-pick {display:grid;grid-template-columns:minmax(0,1fr) 
  .iv-sum {grid-column:1/-1;margin-top:0;min-height:0}
  .iv-row {grid-template-columns:minmax(0,1fr);padding:0 0 calc(12*var(--a-px))}
  .iv-row .iv-quiet {justify-self:end;margin-right:calc(14*var(--a-px))}
- .iv-paper {padding-inline:2px}
+ .iv-see {--fold:calc(12*var(--a-px))}
+ .iv-example {bottom:calc(22*var(--a-px))}
+ .iv-seal {width:calc(58*var(--a-px));margin:calc(-9*var(--a-px)) calc(-5*var(--a-px)) 0 0}
+}
+
+@media (max-width:360px) {
+ .iv-seal {width:calc(42*var(--a-px))}
+ dialog.pulse.invoice .iv-pick {grid-template-columns:calc(62*var(--a-px)) minmax(0,1fr) auto;padding-inline:calc(12*var(--a-px));column-gap:calc(8*var(--a-px))}
+ .iv-thumb {height:calc(56*var(--a-px));margin-right:calc(6*var(--a-px))}
+ .iv-sign {left:calc(38*var(--a-px));width:calc(36*var(--a-px));height:calc(36*var(--a-px))}
 }
 
 .iv-foot [data-iv=total] {font-variant-numeric:tabular-nums;color:var(--a-gold)}

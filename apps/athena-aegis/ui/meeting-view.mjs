@@ -171,9 +171,11 @@ export function createMeeting(root, badge, host) {
         if (kind === "todo") { const more = make("small"); if (item.who) more.append(editable(make("b", "", item.who), "Who", words => { item.who = words.slice(0, 60); })); if (item.when) more.append(make("i", "", "by "), editable(make("b", "", item.when), "By when", words => { item.when = words.slice(0, 60); })); if (more.childNodes.length) body.append(more); }
         row.append(body, moment(item.line), button("×", () => { meeting.items = meeting.items.filter(i => i !== item); keep(); drawNotes(); drawTime(); }, "meeting-drop", `Remove: ${item.text}`)); list.append(row);
       }
-      ui.notes.append(make("h4", "", name), list);
+      const head = make("h4", "", name); head.dataset.kind = kind; ui.notes.append(head, list);
     }
     if (!meeting.items.length && !meeting.summary) ui.notes.append(make("p", "meeting-none", meeting === live ? "Decisions, things to do and open questions appear here while you talk." : thinking === meeting || meeting.closing ? "She is reading what was said." : meeting.done ? "She found nothing that needed noting." : "She has not written notes for this meeting yet."));
+    // NOTES-3D-1: while nothing is noted yet, the sheet shows what it waits for.
+    if (!meeting.items.length && !meeting.summary && !meeting.done) { const wait = make("ul", "meeting-await"); wait.setAttribute("aria-hidden", "true"); for (const kind of ["decision", "todo", "question"]) { const row = make("li", "", ITEMS[kind]); row.dataset.kind = kind; wait.append(row); } ui.notes.append(wait); }
   }
   /** Put the list of meetings away on a narrow screen. */
   function shut() { root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); }
@@ -220,16 +222,20 @@ export function createMeeting(root, badge, host) {
     const g = canvas.getContext("2d"), long = Math.max(60, elapsed()) * (meeting === live ? 1.04 : 1), x = t => 6 + t / long * (w - 12), base = h * .6;
     g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, w, h);
     g.fillStyle = "#62e5ff30"; g.fillRect(6, base, w - 12, 1);
+    // NOTES-3D-1: bars of blue glass, lit from above, each with its reflection under the line.
+    const rise = g.createLinearGradient(0, 6, 0, base), fall = g.createLinearGradient(0, base, 0, h); rise.addColorStop(0, "#e6fbff"); rise.addColorStop(.35, "#6fdcff"); rise.addColorStop(1, "#1f6dff"); fall.addColorStop(0, "#3f9dff80"); fall.addColorStop(1, "#3f9dff00");
+    const wide = Math.max(2.4, Math.min(w > 500 ? 7 : 4.5, (w - 12) / Math.max(1, meeting.lines.length) * .34));
     const step = Math.max(1, Math.ceil(meeting.lines.length / w * 2));
     meeting.lines.forEach((entry, i) => {
-      if (i % step) return; const size = entry.gap ? 2 : 5 + Math.min(1, entry.text.length / 160) * (base - 12), at = x(entry.t);
-      g.fillStyle = entry.gap ? "#8fa3b180" : "#62e5ffb8"; g.beginPath(); g.roundRect(at, base - size, 2.4, size * 1.45, 1.2); g.fill();
+      if (i % step) return; const size = entry.gap ? 3 : 8 + Math.min(1, entry.text.length / 90) * (base - 26), at = x(entry.t);
+      g.fillStyle = entry.gap ? "#8fa3b1b0" : rise; g.beginPath(); g.roundRect(at, base - size, wide, size, [wide / 2, wide / 2, 0, 0]); g.fill();
+      if (!entry.gap) { g.fillStyle = fall; g.beginPath(); g.roundRect(at, base + 2, wide, size * .5, [0, 0, wide / 2, wide / 2]); g.fill(); }
     });
     const star = (at, size, color) => { g.fillStyle = color; g.shadowColor = color; g.shadowBlur = 9; g.beginPath(); for (let k = 0; k < 8; k++) { const r = k % 2 ? size * .34 : size, a = k * Math.PI / 4; g.lineTo(at + Math.sin(a) * r, 9 - Math.cos(a) * r); } g.fill(); g.shadowBlur = 0; };
     for (const item of meeting.items) if (item.kind !== "point") star(x(meeting.lines[item.line].t), 6.5, item.kind === "question" ? "#9fdcff" : "#f3d28c");
     for (const at of meeting.marks) if (meeting.lines[at]) star(x(meeting.lines[at].t), 7.5, "#ffffff");
     if (meeting === live && ear) {
-      const now = x(elapsed()), loud = Math.min(1, ear.level * 9), glow = g.createRadialGradient(now, base, 0, now, base, 12 + loud * 24);
+      const now = x(elapsed()), loud = Math.min(1, ear.level * 9), reach = Math.min(12 + loud * 24, h - base), glow = g.createRadialGradient(now, base, 0, now, base, reach);
       glow.addColorStop(0, "#ffffff"); glow.addColorStop(.18, "#9ff0ff"); glow.addColorStop(1, "#62e5ff00"); g.fillStyle = glow; g.fillRect(now - 40, 0, 80, h);
     }
   }
@@ -285,6 +291,8 @@ export function createMeeting(root, badge, host) {
   ui.close.addEventListener("click", () => root.close());
   ui.canvas.addEventListener("click", e => { if (!work?.lines.length) return; const box = ui.canvas.getBoundingClientRect(), t = (e.clientX - box.left - 6) / (box.width - 12) * Math.max(60, elapsed()); let near = 0; work.lines.forEach((entry, i) => { if (Math.abs(entry.t - t) < Math.abs(work.lines[near].t - t)) near = i; }); jump(near); });
   new window.ResizeObserver(() => drawTime()).observe(ui.canvas);
+  // Its buttons take one row or two: the sheets end where they begin.
+  new window.ResizeObserver(() => { if (ui.foot.offsetHeight) root.style.setProperty("--foot-h", `${ui.foot.offsetHeight}px`); }).observe(ui.foot);
   tag("open").addEventListener("click", () => { for (const node of document.querySelectorAll("dialog[open]")) if (node !== root) node.close(); open(); });
   render();
   return Object.freeze({ open, forget, question, get listening() { return !!ear; }, get live() { return !!live; }, get any() { return meetings.some(m => m.lines.length); }, get all() { return meetings; }, get latest() { return live ?? meetings[0] ?? null; }, get isOpen() { return root.open; }, get status() { return ui.status.textContent; } });

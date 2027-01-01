@@ -37,6 +37,11 @@ export async function paintPdf(pages, { family = "sans", size: [width, height], 
   return made.save();
 }
 
+/** DESK-3D-1: the top of a page, small and for the eye only, as a button or a row shows it. */
+export function smallPage(document, ops, { family = "sans", size: [width], part: shown = 1, name }) {
+  const frame = document.createElement("span"), page = pagePicture(document, ops, { family, size: [width, Math.round(width * shown)] }); frame.className = name; frame.translate = false; frame.setAttribute("aria-hidden", "true"); frame.append(page); return frame;
+}
+
 const SVG = "http://www.w3.org/2000/svg";
 const FAMILY = { sans: "Helvetica, Arial, 'Liberation Sans', sans-serif", serif: "'Times New Roman', Times, 'Liberation Serif', serif" };
 /** One page as a picture with real text. */

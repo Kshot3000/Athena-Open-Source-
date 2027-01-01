@@ -365,3 +365,10 @@ export function undoInTongue(text, code) {
   if (!TONGUES[code] || !kept(`^(?:${TONGUES[code].undo})$`, "u").test(low)) return "";
   return /^(?:desha[cz]|ruckgang|desfa)/.test(low) ? "undo" : "cancel that";
 }
+
+/** SAY-ABROAD-1: for the other tools. A day, a clock or both in English ("el viernes a las 10" as "friday at 10:00"), or "". */
+export const momentInEnglish = (text, code) => { const low = fold(flat(text)).trim(); return TONGUES[code] && low ? phraseInEnglish(grammar(code), low) : ""; };
+/** A sentence's time and the words without it, in the owner's letters: { when, thing }. */
+export const timeAndThing = (text, code) => { const { when, thing } = split(grammar(code), flat(text)); return { when, thing: tidy(thing) }; };
+/** The same, told as a clock on its own: "9", "9 uhr", "18h30". */
+export const clockAlone = (text, code) => { const low = fold(flat(text)).trim(); return BEFORE[code].map(before => phraseInEnglish(grammar(code), before + low)).find(when => when.startsWith("at ")) ?? ""; };

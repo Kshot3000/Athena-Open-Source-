@@ -7,7 +7,13 @@
 .wallcal[open] {isolation:isolate;display:grid;grid-template:"bar bar" auto "main side" minmax(0,1fr) "main acts" auto/minmax(0,1fr) calc(370*var(--a-px));gap:calc(14*var(--a-px)) calc(40*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
 dialog.pulse.wallcal .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
 .wc-main {grid-area:main;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:calc(12*var(--a-px))}
-.wc-stage {min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden}
+/* WALL-3D-1: the calendar hangs on a wire binding with a bow and a nail (release/abilities/pieces.py, `wire` and `hook`). The room for them is the padding; the view measures it. */
+.wc-stage {--hoop:calc(30*var(--a-px));box-sizing:border-box;position:relative;min-width:0;min-height:0;padding-top:calc(50*var(--a-px));display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse closest-side at 50% 42%,#3f74c440,#0000)}
+.wc-stage::before,.wc-stage::after {content:"";position:absolute;z-index:3;left:50%;translate:-50% 0;pointer-events:none}
+.wc-stage::before {top:calc(var(--sheet-top,0px) - 50*var(--a-px));width:calc(96*var(--a-px));height:calc(48*var(--a-px));background:url("./assets/play/hook.webp") center/100% 100% no-repeat}
+.wc-stage::after {top:calc(var(--sheet-top,0px) - var(--hoop)*.52);width:calc(var(--sheet-w,0px) - 20*var(--a-px));height:var(--hoop);background:url("./assets/play/wire.webp") 0 0/var(--hoop) var(--hoop) round}
+.wc-stage[data-more=true] canvas:not(.wc-leaf) {box-shadow:0 2px 0 #f4f7fb,0 3px 0 #8d9bb3,0 5px 0 #e6ecf4,0 6px 0 #7f8da6,0 calc(18*var(--a-px)) calc(60*var(--a-px)) #000a}
+.wc-stage .wc-leaf {position:absolute;z-index:2;top:var(--sheet-top);left:50%;translate:-50% 0;transform-origin:50% 0;backface-visibility:hidden;box-shadow:none;pointer-events:none}
 .wc-stage canvas {display:block;border-radius:calc(4*var(--a-px));box-shadow:0 calc(18*var(--a-px)) calc(60*var(--a-px)) #000a;cursor:pointer;touch-action:pan-y}
 .wc-stage canvas[data-photo=true] {touch-action:none}
 .wc-stage canvas:focus-visible {outline:3px solid var(--a-light);outline-offset:-3px}

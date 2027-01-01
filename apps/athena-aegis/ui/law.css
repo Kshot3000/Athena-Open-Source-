@@ -102,7 +102,7 @@ dialog.pulse.law .law-hers h3 {display:flex;align-items:center;gap:calc(12*var(-
 .law-fields label>span::before {content:"";flex:none;box-sizing:border-box;width:.62em;height:.62em;border-radius:50%;background:var(--a-gold)}
 .law-fields label[data-done=true]>span::before {border:2px solid var(--a-light);background:none}
 /* The letters to pick from: each is its own sheet with the thing it is about in front of it. */
-.law-picks {display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(210*var(--a-px)),1fr));gap:calc(14*var(--a-px))}
+.law-picks {display:grid;grid-template-columns:repeat(auto-fill,minmax(max(calc(210*var(--a-px)),(100% - 42*var(--a-px))/4),1fr));gap:calc(14*var(--a-px))}
 dialog.pulse.law button.law-pick {position:relative;display:grid;align-content:start;grid-template-rows:calc(178*var(--a-px)) auto;gap:calc(12*var(--a-px));width:100%;height:auto;padding:0 0 calc(14*var(--a-px));overflow:hidden;text-align:left;white-space:normal;line-height:1.4;border:1px solid #e9bd6266;border-radius:calc(14*var(--a-px));background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
 dialog.pulse.law button.law-pick:is(:hover,:focus-visible) {border-color:var(--a-gold)}
 .law-mini {display:block;margin:calc(18*var(--a-px)) calc(44*var(--a-px)) 0 calc(18*var(--a-px));padding:calc(13*var(--a-px)) calc(13*var(--a-px)) 0;overflow:hidden;border-radius:calc(4*var(--a-px)) calc(4*var(--a-px)) 0 0;background:linear-gradient(165deg,#fffaf0,#f3e7cd);color:#1d2740;font:400 calc(6.4*var(--a-px))/1.5 var(--law-serif);white-space:pre-line;transform-origin:50% 100%;transition:transform .25s}

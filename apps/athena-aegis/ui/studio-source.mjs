@@ -7,7 +7,7 @@
  * own words. A piece it cannot read is reported as failed, never filled in.
  */
 import { sheetShape } from "./sheet-shapes.mjs";
-import { WHOLE, blockText, keptBlock } from "./studio-text.mjs";
+import { WHOLE, blockText, keptBlock, sourceLine } from "./studio-text.mjs";
 import { PICTURE_LIMITS, SHAPES, parsePictureRequest, parseVideoRequest } from "./picture-source.mjs";
 import { SCENE_LIMITS, parseSceneRequest } from "./scene-source.mjs";
 
@@ -154,7 +154,7 @@ export function readPlan(kind, text, { count = 0 } = {}) {
     const heading = clip((parts[0] ?? "").replace(/^(?:slide|section) heading:\s*/i, ""), LIMITS.heading);
     if (heading) pieces.push(newPiece({ heading, covers: clip(covers, 200), ...(kind === "slides" ? { layout: layout ?? "points" } : {}) }));
   }
-  const title = clip(labelled(text, "Title"), LIMITS.heading);
+  const title = clip(labelled(text, "Title").replace(/(?:\s*[:–-])?\s*(?:\b(?:report|essay|presentation|document|deck|slides?) )?\boutline$/i, "") || labelled(text, "Title"), LIMITS.heading); // "The French Revolution Report Outline"
   if (!title || pieces.length < 2) return null;
   return { title, subtitle: clip(labelled(text, "Subtitle"), 140), pieces: pieces.slice(0, count || KINDS[kind].max) };
 }
@@ -368,7 +368,7 @@ export function pieceText(piece) {
   return piece.notes ? `${main}\n\nNotes: ${piece.notes}` : main;
 }
 export function workMarkdown(work) {
-  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" || !p.heading ? [] : [`## ${p.heading}`]), pieceText(p)])].join("\n\n") + "\n";
+  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" || !p.heading ? [] : [`## ${p.heading}`]), pieceText(p)]), ...(sourceLine(work) ? [sourceLine(work)] : [])].join("\n\n") + "\n";
 }
 export const fileName = (work, ext = KINDS[work.kind].ext) => `${(work.title || KINDS[work.kind].name).replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Athena"}.${ext}`;
 

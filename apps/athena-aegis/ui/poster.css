@@ -15,20 +15,25 @@ dialog.pulse.poster .pulse-bar {grid-area:bar;position:relative;inset:auto;justi
 .ps-designs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(22*var(--a-px));width:min(calc(1120*var(--a-px)),100%);margin:calc(26*var(--a-px)) auto calc(22*var(--a-px))}
 dialog.pulse button.ps-design {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-template-rows:minmax(0,1fr) auto;gap:calc(10*var(--a-px));height:auto;padding:calc(12*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));border-radius:var(--a-round-m);transition:transform .18s,border-color .18s,background-color .18s}
 dialog.pulse button.ps-design:hover {background:var(--a-raised);border-color:var(--a-light);transform:translateY(calc(-3*var(--a-px)))}
-.ps-design span {display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;aspect-ratio:1/1.294;min-height:0}
+.ps-design span::before {content:"";position:absolute;z-index:1;top:0;left:50%;translate:-50% 0;width:calc(28*var(--a-px));height:calc(36.4*var(--a-px));background:url("./assets/play/clip.webp") center/100% 100% no-repeat;pointer-events:none}
+.ps-design span {position:relative;box-sizing:border-box;padding-top:calc(26*var(--a-px));display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:start center;aspect-ratio:1/1.294;min-height:0}
 .ps-design canvas {display:block;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:3px;box-shadow:0 calc(6*var(--a-px)) calc(20*var(--a-px)) #0007}
 .ps-design strong {font-weight:600;font-size:var(--a-type);line-height:1.3;color:var(--a-ink)}
 
 /* The poster on the left with what is done to one thing under it, its words and looks on the right. */
 .ps-work {grid-area:body;min-height:0;display:grid;grid-template:"stage side" minmax(0,1fr) "under acts" auto/minmax(0,1fr) calc(370*var(--a-px));gap:calc(12*var(--a-px)) calc(28*var(--a-px))}
 .ps-work[hidden],.ps-start[hidden] {display:none}
-.ps-stage {grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden}
+/* WALL-3D-1: a poster hangs from a rail by two clips that hold only its edge (release/abilities/pieces.py, `rail` and `clip`). None of it is saved. */
+.ps-stage {--clip:calc(42*var(--a-px));box-sizing:border-box;grid-area:stage;position:relative;min-width:0;min-height:0;padding-top:calc(var(--clip)*1.02);overflow:hidden;background:radial-gradient(ellipse closest-side at 50% 42%,#3f74c440,#0000)}
+.ps-stage::before,.ps-stage::after {--grip:min(var(--clip),var(--sheet-w,0px)*.18);content:"";position:absolute;z-index:1;left:50%;translate:-50% 0;box-sizing:border-box;pointer-events:none}
+.ps-stage::before {top:calc(var(--sheet-top,0px) - var(--grip)*.93);width:calc(var(--sheet-w,0px) + var(--grip)*.9);height:calc(var(--grip)*.6);border:0 solid #0000;border-width:0 calc(var(--grip)*.8);border-image:url("./assets/play/rail.webp") 0 84 fill/0 calc(var(--grip)*.8) stretch}
+.ps-stage::after {top:calc(var(--sheet-top,0px) - var(--grip)*.88);width:calc(var(--sheet-w,0px)*.7);height:calc(var(--grip)*1.3);background:url("./assets/play/clip.webp") 0 0/var(--grip) auto no-repeat,url("./assets/play/clip.webp") 100% 0/var(--grip) auto no-repeat}
 .ps-stage>div {position:absolute;inset:0;border-radius:var(--a-round-s);outline-offset:-2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.ps-under {grid-area:under;display:grid;justify-items:center;align-content:center;min-height:calc(78*var(--a-px))}
+.ps-under {grid-area:under;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;min-height:calc(78*var(--a-px))}
 .ps-one {grid-area:1/1;display:flex;justify-content:center;gap:calc(8*var(--a-px));align-self:start}
 .ps-one button {display:flex;align-items:center;justify-content:center;gap:calc(8*var(--a-px));padding:0 calc(14*var(--a-px))}
 .ps-one[data-idle=true] {visibility:hidden}
-.ps-hint {grid-area:1/1;visibility:hidden;align-self:center;color:var(--a-ink-2)}
+.ps-hint {grid-area:1/1;text-align:center;text-wrap:balance;visibility:hidden;align-self:center;color:var(--a-ink-2)}
 .ps-one[data-idle=true]+.ps-hint {visibility:visible}
 .ps-said {grid-area:2/1;text-wrap:balance;min-height:1.45em;line-height:1.45;text-align:center;color:var(--a-ink)}
 .ps-said[data-tone=error] {color:var(--a-gold)}
@@ -63,6 +68,9 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-start {padding-inline:2px}
  .ps-designs {grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(10*var(--a-px))}
  dialog.pulse button.ps-design {padding:calc(8*var(--a-px))}
+ .ps-stage {--clip:calc(30*var(--a-px))}
+ .ps-design span {padding-top:calc(17*var(--a-px))}
+ .ps-design span::before {width:calc(18*var(--a-px));height:calc(23.4*var(--a-px))}
  .ps-design strong {font-size:var(--a-type-small)}
  .ps-work {grid-template:"stage" minmax(0,1.35fr) "under" auto "side" minmax(calc(120*var(--a-px)),1fr) "acts" auto/minmax(0,1fr);gap:calc(6*var(--a-px))}
  .ps-under {min-height:calc(76*var(--a-px));font-size:var(--a-type-small)}
@@ -72,6 +80,11 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-acts {grid-template-columns:repeat(4,minmax(0,1fr))}
  .ps-acts .ps-gold {grid-column:auto}
  dialog.pulse.poster .ps-acts button {padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+}
+/* WALL-3D-1: on a short phone the room belongs to the poster. */
+@media (max-width:820px) and (max-height:700px) {
+ .ps-stage {--clip:calc(18*var(--a-px))}
+ .ps-work {grid-template-rows:minmax(0,1.6fr) auto minmax(calc(120*var(--a-px)),1fr) auto}
 }
 /* LOW-1: see view-frame.css. The sheet, what is done to the chosen thing, and the words stand in three columns. */
 @media (min-width:600px) and (max-height:520px) {
