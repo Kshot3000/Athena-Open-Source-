@@ -8,6 +8,8 @@ body > :not(#print-sheet) { display: none !important; }
 #print-sheet h1 { margin: 0 0 6mm; font-size: 18pt; }
 #print-sheet:not(.print-pages) table { width: 100%; border-collapse: collapse; }
 #print-sheet:not(.print-pages) :is(th, td) { padding: 1.5mm 2mm; border: 1px solid #999; text-align: left; }
+/* A line to write on needs room for a hand. */
+#print-sheet:not(.print-pages) td:empty { height: 9mm; }
 #print-sheet pre { white-space: pre-wrap; }
 /* A poem or an address keeps its lines, as in the chat. */
 #print-sheet :is(p, li, blockquote) { white-space: pre-wrap; }
