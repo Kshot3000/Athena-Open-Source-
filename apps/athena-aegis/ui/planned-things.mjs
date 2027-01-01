@@ -6,6 +6,7 @@
 import { SHELVES, aisleOf } from "./list-aisles.mjs";
 import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
+import { dressMoney } from "./money-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
 export { dressLetters } from "./mail-answer.mjs";
@@ -151,7 +152,12 @@ export function dressFood(node, least = 3) {
     const name = node.querySelector("h1,h2,h3,h4"); if (name && node.querySelector("ol") && name.compareDocumentPosition(list) & 4) showThing(name, "", dishThing(name.textContent));
   }
 }
-export function dressAnswer(node, source) {
+// MONEY-CHAT-1: a bill is what it is paid for, spending its sort or the thing itself. A file holds anything: only what a line knows.
+const SORTS = new Set(["Food", "Getting around", "Home and bills", "Health", "Fun and gifts", "Clothes", "Other", "Everything else"]);
+const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(name) : source === "invoice" ? "" : source === "table" ? first(name, SPENT, PAID, THINGS) : kind === "budget" && name === "Everything" ? "./assets/track/money.webp" : SORTS.has(name) ? sortThing(name) : spentThing(name);
+/** @param say turns a sentence of the app into the owner's language */
+export function dressAnswer(node, source, say) {
+  if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   if (COOKS.has(source ?? "")) return dressFood(node);
   const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;
   for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {
