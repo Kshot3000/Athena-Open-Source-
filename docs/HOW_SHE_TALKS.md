@@ -415,6 +415,10 @@ FACE-TO-FACE-1 (`ui/face-to-face.mjs`): what has to be said to somebody. A weddi
 invitation, a child and the dentist, pounds since the last cigarette, a loud neighbor, a son who wants
 to quit college, interrupting, a boss who texts at ten, a house as a gift.
 
+FAIR-SHARE-1 (`ui/fair-share.mjs`): a lie about a grade, advice nobody asked for, earning less than the new
+colleague, a friend who always cancels, a couple and money, a brother after five years, a first phone at
+ten, and what comes after "I dropped my phone in the toilet". Nobody is told to call somebody who hurt them.
+
 ## The first line, on the phone
 
 FIRST-WORDS-1 (`ui/first-words.mjs`): most talks begin with telling, and the small model often took the
