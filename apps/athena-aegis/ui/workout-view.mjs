@@ -5,12 +5,12 @@
  */
 import { createViewPace } from "./pace.mjs";
 import { inLanguage, setWords } from "./language.mjs";
-import { blend, drawChair, drawFigure, figureAt, roomOf, roundOf } from "./workout-figure.mjs";
+import { FLAT, LOW, blend, drawChair, drawFigure, drawPodium, figureAt, roomOf, roundOf } from "./workout-figure.mjs";
 import { KINDS, PARTS, kindById } from "./workout-moves.mjs";
 import { MINUTES, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "./workout-plan.mjs";
 import { hearWorkout } from "./workout-source.mjs";
 
-const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, TURN = .7;
+const mix = (a, b, t) => a + (b - a) * t, TURN = .7;
 /**
  * @param host.motion() whether pictures may move  @param host.speak(text) her voice  @param host.hush() stops it
  * @param host.tone(name) a soft sound  @param host.ear() whether she hears what is said  @param host.log(minutes) writes it into Keep track, or null where there is none
@@ -101,7 +101,7 @@ export function createWorkoutView(root, host) {
   }
   /** How large and where, so that all of this move is seen. */
   function place(wide, tall) {
-    const room = roomOf(shown), floor = tall * .86, upright = Math.min(floor * .9 / 2.1, wide / 1.7), scale = Math.min(upright * 1.3, floor * .9 / room.top, wide / room.wide);
+    const room = roomOf(shown), floor = tall * .8, upright = Math.min(floor * .9 / 2.1, wide / 1.7), scale = Math.min(upright * 1.3, floor * .86 / room.top, wide / room.wide);
     return { scale, x: wide / 2 - room.middle * scale, floor };
   }
   function draw() {
@@ -110,12 +110,9 @@ export function createWorkoutView(root, host) {
     view = view && t < 1 ? { scale: mix(view.scale, goal.scale, ease), x: mix(view.x, goal.x, ease), floor: goal.floor } : goal;
     const next = figureAt(shown, clock, { other: !!run?.other, still }); joints = from && t < 1 ? blend(from, next, ease) : next;
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall);
-    // The ring on the floor: what is left of this move, or of the pause.
-    const work = root.hasAttribute("data-work"), spot = run && placeIn(plan, run.at), rx = Math.min(wide * .46, goal.scale * .98), ry = Math.min(rx * .16, tall * .1), mid = wide / 2, y = goal.floor + ry * .12;
-    const pool = c.createRadialGradient(0, 0, 0, 0, 0, rx); pool.addColorStop(0, "rgb(90 180 255/.34)"); pool.addColorStop(.6, "rgb(70 150 255/.12)"); pool.addColorStop(1, "rgb(70 150 255/0)");
-    c.save(); c.translate(mid, y); c.scale(1, ry / rx); c.fillStyle = pool; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
-    c.lineCap = "round"; c.lineWidth = Math.max(3, goal.scale * .018); c.strokeStyle = "rgb(150 205 255/.24)"; c.beginPath(); c.ellipse(mid, y, rx, ry, 0, 0, TAU); c.stroke();
-    if (spot) { c.strokeStyle = work ? "#f1cc74" : "#8fe0ff"; c.lineWidth *= 1.7; c.beginPath(); c.ellipse(mid, y, rx, ry, 0, Math.PI / 2, Math.PI / 2 + TAU * (1 - spot.part)); c.stroke(); }
+    // The ring in the stone: what is left of this move, or of the pause.
+    const work = root.hasAttribute("data-work"), spot = run && placeIn(plan, run.at), rx = Math.min(wide * .45, goal.scale * .9, (tall - goal.floor) / LOW * .97);
+    drawPodium(c, wide / 2, goal.floor + rx * FLAT * .12, rx, spot ? { part: 1 - spot.part, tone: work ? "#ffd35c" : "#8fe0ff" } : null);
     const seen = { ...view, front: !!shown.front }; if (shown.chair) drawChair(c, seen, t); drawFigure(c, joints, seen, { uses: shown.uses, kneel: shown.kneel });
   }
   function loop(now) {

@@ -9,10 +9,10 @@ import { steady } from "./hand-source.mjs";
 import { TROUBLE } from "./room-source.mjs";
 import { drawBody, facesMe } from "./reps-body.mjs";
 import { MOVES, createCounter, moveById, readBody } from "./reps-count.mjs";
-import { drawFigure, figureAt, roomOf } from "./workout-figure.mjs";
+import { FLAT, LOW, drawFigure, drawPodium, figureAt, roomOf } from "./workout-figure.mjs";
 import { MOVES as SHOWN } from "./workout-moves.mjs";
 
-const TAU = Math.PI * 2, WIDTH = 480, REST = 33, ALONE = 120_000, HINT = 3500, AGAIN = 9000;
+const WIDTH = 480, REST = 33, ALONE = 120_000, HINT = 3500, AGAIN = 9000;
 const GOALS = [0, 10, 15, 20, 30], HOLDS = [0, 30, 45, 60, 90];
 const LYING = { hip: [-.03, .11], lean: -88, ha: [150, .45], hb: [150, .45], fa: [.46, .05], fb: [.46, .05] };
 const SITUP = Object.freeze({ id: "reps-situp", uses: ["core"], poses: [[{ ...LYING, hip: [-.06, .11], lean: -12, nod: 6 }, 1.2, .15], [LYING, 1.2, .25]] });
@@ -119,15 +119,10 @@ export function createRepsView(root, host) {
     const wide = ui.canvas.clientWidth, tall = ui.canvas.clientHeight, sharp = Math.min(2, window.devicePixelRatio || 1) * pace.sharpness, w = Math.round(wide * sharp), h = Math.round(tall * sharp);
     if (ui.canvas.width !== w || ui.canvas.height !== h) { ui.canvas.width = w; ui.canvas.height = h; } c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); return { wide, tall };
   }
-  function ring(mid, y, rx, ry) {
-    const pool = c.createRadialGradient(0, 0, 0, 0, 0, rx); pool.addColorStop(0, "rgb(90 180 255/.34)"); pool.addColorStop(.6, "rgb(70 150 255/.12)"); pool.addColorStop(1, "rgb(70 150 255/0)");
-    c.save(); c.translate(mid, y); c.scale(1, ry / rx); c.fillStyle = pool; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore();
-    c.lineWidth = 3; c.strokeStyle = "rgb(150 205 255/.24)"; c.beginPath(); c.ellipse(mid, y, rx, ry, 0, 0, TAU); c.stroke();
-  }
   /** The move as it is done, on the first page and the last. */
   function example(wide, tall) {
-    const shown = figureOf(move), room = roomOf(shown), floor = tall * .84, scale = Math.min(Math.min(floor * .9 / 2.1, wide / 1.7) * 1.25, floor * .9 / room.top, wide / room.wide), rx = Math.min(wide * .46, scale * .98);
-    ring(wide / 2, floor + 6, rx, Math.min(rx * .16, tall * .1)); drawFigure(c, figureAt(shown, clock, { still: !host.motion() }), { scale, x: wide / 2 - room.middle * scale, floor, front: !!shown.front }, { uses: shown.uses, kneel: shown.kneel });
+    const shown = figureOf(move), room = roomOf(shown), floor = tall * .8, scale = Math.min(Math.min(floor * .9 / 2.1, wide / 1.7) * 1.25, floor * .86 / room.top, wide / room.wide), rx = Math.min(wide * .45, scale * .9, (tall - floor) / LOW * .97);
+    drawPodium(c, wide / 2, floor + rx * FLAT * .12, rx); drawFigure(c, figureAt(shown, clock, { still: !host.motion() }), { scale, x: wide / 2 - room.middle * scale, floor, front: !!shown.front }, { uses: shown.uses, kneel: shown.kneel });
   }
   /** Where the picture of the camera lies on the canvas: whole, and turned like in a mirror. */
   function mirror(wide, tall) { const shape = (ui.video.videoWidth || 4) / (ui.video.videoHeight || 3), w = Math.min(wide, tall * shape), h = w / shape, x = (wide - w) / 2, y = (tall - h) / 2; return { x, y, w, h, at: p => ({ x: x + (1 - p.x) * w, y: y + p.y * h, z: p.z }) }; }

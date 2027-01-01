@@ -5,12 +5,12 @@ import test from "node:test";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
+const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/beats.css", "ui/jigsaw.css", "ui/words.css", "ui/habits.css", "ui/bills.css", "ui/cook.css", "ui/index.html", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs", "ui/workout-figure.mjs"].map(read).join("\n");
 
 test("every piece a game asks for is there, small, and has its scene", () => {
-  const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king", "first", "second", "third"), scenes = read("release/abilities/pieces.py");
+  const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king", "first", "second", "third"), scenes = read("release/abilities/pieces.py"), things = read("release/abilities/scenes.py");
   assert.deepEqual([...new Set(asked)].sort(), files.map(file => file.replace(".webp", "")).sort());
-  for (const name of asked) assert.match(scenes, new RegExp(`@piece\\([^)]*\\)\\ndef ${name}\\(`), name);
+  for (const name of asked) assert.match(name === "podium" ? things : scenes, new RegExp(name === "podium" ? "\\ndef podium\\(" : `@piece\\([^)]*\\)\\ndef ${name}\\(`), name);
   for (const file of files) assert.ok(statSync(at(`ui/assets/play/${file}`)).size < (/^bo(ok|und)\./.test(file) ? 100_000 : 60_000), file);
   assert.ok(files.reduce((all, file) => all + statSync(at(`ui/assets/play/${file}`)).size, 0) < 520_000);
 });
@@ -64,4 +64,9 @@ test("a saved family tree needs no paint from the page", () => {
 test("everything that Keep track writes down has its own small 3D thing", async () => {
   const { TRACKED } = await import("../ui/track.mjs"), scenes = read("release/abilities/scenes.py"); assert.deepEqual(readdirSync(at("ui/assets/track")).sort(), TRACKED.map(kind => `${kind}.webp`).sort());
   for (const kind of TRACKED) { assert.ok(statSync(at(`ui/assets/track/${kind}.webp`)).size < 28_000, kind); assert.match(scenes, new RegExp(`def track_${kind}\\(`), kind); }
+});
+
+test("the figure of Workouts and the Rep counter stands on the one marble podium, whole, and the ring runs in its stone", () => {
+  const figure = read("ui/workout-figure.mjs"); assert.match(figure, /export function drawPodium\(/); assert.match(figure, /assets\/play\/podium\.webp/);
+  for (const view of ["ui/workout-view.mjs", "ui/reps-view.mjs"]) { assert.match(read(view), /drawPodium\(c, /, view); assert.match(read(view), /\/ LOW \* \.97/, `${view}: its lower edge stays on the picture`); }
 });
