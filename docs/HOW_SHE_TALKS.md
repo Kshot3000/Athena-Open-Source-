@@ -399,3 +399,10 @@ first period and a single dad, firing somebody, a coworker who smells, a sister'
 too much, a card lent to a brother, a dream that comes back, a house with two small children, "he
 hides his phone", blonde from dark brown, going vegan, a teenager and the phone. "My teenager won't
 get off his phone" is no broken phone any more (`GLUED` in `ui/everyday-help.mjs`).
+
+AFTER-BIRTH-1 (`ui/after-birth.mjs`): low after a birth, said by her or by somebody near her, also
+over several lines ("she cries all day", "it's been 3 weeks", "is that normal"). It names the baby
+blues and their two weeks, the doctor or midwife, the free line for mothers, and what is an
+emergency. A crying baby, a loss and a birth years ago stay out of it. MEDICINE-WHEEL-1
+(`ui/medicine-wheel.mjs`): a medicine that makes dizzy or sleepy, and then the car. A flat tire on a
+highway gets the steps of a breakdown there, and no jack.
