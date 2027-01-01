@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
-import { DOODLES } from "../ui/vendor/board/doodles.mjs";
-import { DRAWINGS, pictureOf } from "../ui/kids-drawings.mjs";
+import { DRAWINGS } from "../ui/kids-drawings.mjs";
 import { KIDS_KEY, createKidsStars, kidsAnswer, parseKidsRequest } from "../ui/kids-source.mjs";
 import { SHAPES, boxOf, cleanName, createTrace, pointsOf, strokesOf, strokesOfAll } from "../ui/kids-strokes.mjs";
+import { toyOf } from "../ui/kids-view.mjs";
 import { CODES, kidsWords, plainName } from "../ui/kids-words.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
@@ -37,10 +37,10 @@ test("names: what can be written stays, the rest goes", () => {
 test("every language has all letters, words that hold them, and pictures that exist", () => {
   for (const code of CODES) {
     const words = kidsWords(code), letters = words.letters.map(each => each.letter); assert.deepEqual([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(letter => !letters.includes(letter)), [], code); assert.equal(new Set(letters).size, letters.length); assert.equal(words.numbers.length, 21); assert.equal(new Set(words.numbers).size, 21);
-    const has = name => name.startsWith("shape:") ? SHAPES[name.slice(6)] : pictureOf(name) ?? DOODLES[name];
+    const has = name => existsSync(new URL(toyOf(name), new URL("../ui/", import.meta.url)));
     for (const { letter, word, picture } of words.letters) { assert.ok(word.toUpperCase().includes(letter), `${code}: ${letter} in ${word}`); assert.ok(has(picture), `${code}: ${picture}`); }
     assert.deepEqual(Object.keys(words.shapes), Object.keys(SHAPES)); for (const { name, fact } of Object.values(words.shapes)) { assert.ok(name && fact); assert.doesNotMatch(plainName(name), /^(?:The|El|La|Le|Les|Il|Der|Den|Das|Die|O|A|L') ?$|undefined/); }
-    for (const { paint, picture, mix, name, fact } of Object.values(words.colors)) { assert.match(paint, /^#[0-9a-f]{6}$/); assert.ok(has(picture), picture); assert.ok(name && fact); if (mix) for (const part of mix) assert.ok(words.colors[part]); }
+    for (const [key, { paint, picture, mix, name, fact }] of Object.entries(words.colors)) { assert.match(paint, /^#[0-9a-f]{6}$/); assert.ok(has(picture), picture); assert.ok(has(`paint:${key}`), key); assert.ok(name && fact); if (mix) for (const part of mix) assert.ok(words.colors[part]); }
     for (const [id, steps] of Object.entries(DRAWINGS)) { assert.ok(words.pictures[id], `${code} ${id}`); for (const [part, strokes] of steps) { assert.ok(words.parts[part], `${code} ${part}`); const box = boxOf(strokes.map(stroke => pointsOf(stroke))); assert.ok(box.x >= -12 && box.y >= -14 && box.x + box.w <= 112 && box.y + box.h <= 108, `${id} ${part}`); } }
     assert.equal(words.praise.length, 4); assert.doesNotMatch(words.say("as", "A", "x"), /[{}]/);
   }
@@ -62,4 +62,11 @@ test("it stays on the device, and its page is in every language", async () => {
   const page = /<dialog id="kids"[\s\S]*?<\/dialog>/.exec(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"))[0], texts = [...page.matchAll(/>([^<>\n]*[A-Za-z][^<>\n]*)<|(?:aria-label|placeholder)="([^"]+)"/g)].map(found => found[1] ?? found[2]);
   const answers = [...["letters", "numbers", "shapes", "colors", "draw"].map(tab => ({ tab })), { home: true }, { item: "A" }, { name: true }].map(kidsAnswer);
   for (const code of CODES.slice(1)) { const translate = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default); for (const text of [...texts, ...answers, "Now the small one", "Another picture", "I'm done", "One step back", "Next letter", "Next step", "Write it again"]) { const told = translate(text); assert.ok(told, `${code}: ${text}`); assert.doesNotMatch(told, /\b(?:the|with|press)\b/i, `${code}: ${told}`); } }
+});
+test("TOYS-3D-1: every toy is used, made by toys.py, and light", () => {
+  const ui = new URL("../ui/", import.meta.url), view = readFileSync(new URL("kids-view.mjs", ui), "utf8"), made = readFileSync(new URL("../release/abilities/toys.py", import.meta.url), "utf8");
+  const counted = JSON.parse(view.match(/const THINGS = (\[.+?\]);/)[1]), wanted = new Set([...counted, ...Object.keys(SHAPES).map(id => `shape:${id}`), ...CODES.flatMap(code => [...kidsWords(code).letters, ...Object.values(kidsWords(code).colors)].map(each => each.picture)), ...Object.keys(kidsWords("en").colors).map(id => `paint:${id}`)].map(toyOf));
+  assert.deepEqual(readdirSync(new URL("assets/toys/", ui)).map(file => `./assets/toys/${file}`).sort(), [...wanted].sort());
+  let whole = 0; for (const path of wanted) { const { size } = statSync(new URL(path, ui)), name = path.slice(14, -5); whole += size; assert.ok(size < 30_000, path); assert.ok(made.includes(`def ${name}(`) || made.includes(`def ${name}_(`) || /^(?:shape|paint)_/.test(name) && made.includes(`"${name.slice(6)}":`), name); }
+  assert.ok(whole < 1_000_000, `${whole} bytes`);
 });

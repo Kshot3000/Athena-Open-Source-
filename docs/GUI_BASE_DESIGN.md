@@ -953,6 +953,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
 - A connection is her face and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
+- Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six
+  languages, for what is counted, for each shape and a puddle for each paint. A new word in kids-words.mjs needs its toy. Only the Draw page keeps lines, because the child draws them.
 
 ## The first minute (WELCOME-1)
 
