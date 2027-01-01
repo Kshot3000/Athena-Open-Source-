@@ -89,6 +89,11 @@ export function toldDate(raw, asks = [], now = new Date(), { late = false, lastA
     return { parts: these.map(item => `put ${item.who ? `${item.who.replace(/^my /i, "")}'s ` : ""}${item.name}${item.due ? " due" : ""} on my calendar ${item.every ? `every ${item.every.days.map(day => upper(WEEK[day])).join(" and ")}` : `on ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(item.start)}`}${item.allDay ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(item.start)}`}`) };
   }
   if (fresh && /^(?:no|nope|no thanks|no thank you|not now|don't|no need)(?:,? (?:thanks|thank you|please))?$/i.test(said)) return { answer: "All right. I know them as long as we are in this chat." };
+  // "Yes, remind me" to the offer of the calendar: at 9 that morning, or an hour before it begins.
+  if (fresh && last.length === 1 && /^(?:(?:yes|yep|yeah|sure|ok|okay|no|please|just|and|can you|could you|rather),? )*remind me(?: (?:of|about) (?:it|that|this))?(?: (?:then|instead|please|that day|that morning|on that day|too|when it(?:'s| is) due))*$/i.test(said)) {
+    const day = next(last[0], now), due = last[0].allDay ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9) : new Date(day.getTime() - 3_600_000), text = `${last[0].say}${last[0].due ? " due" : ""}${last[0].allDay ? "" : ` (${clock(last[0]).trim()})`}`;
+    return due <= now ? { answer: `${upper(last[0].say)} is ${start(day).getTime() === start(now).getTime() ? "today" : long(day)}, so tell me an hour, such as “remind me at 5”.` } : { remind: { text, due } };
+  }
   if ((m = BEFORE.exec(said))) {
     const errand = (m[1] ?? m[6] ?? "").trim(), n = m[4] ? 1 : NUMBER[m[2].toLowerCase()] ?? Number(m[2]), week = /^w/i.test(m[3] ?? "");
     const pool = m[5] ? named(items, m[5]) : items, fits = about(pool, stems(errand), errand), from = fits.length ? fits : m[5] ? pool : lately;

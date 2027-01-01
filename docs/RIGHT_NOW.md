@@ -142,6 +142,19 @@ She answers the thing that was asked, first, and in one or two sentences:
   lawn", "can I wear shorts today", "what's it like outside"
 - **Then only the change:** "what about Sunday?", "and in Boston?"
 
+- **As it is said in real life (WEATHER-REAL-1):** "I'm having a bbq Saturday
+  afternoon, will it be dry", "we're flying to Phoenix on Friday, what's the
+  weather going to be", "do the kids need coats for school tomorrow", "should I
+  cover my plants tonight", "weather in Paris in celsius"
+- **And right after an answer:** "what time", "how much", "how long", "do I need
+  a jacket", "what about after work", "below freezing?", "which day is better",
+  "is it hotter than here". The town and the day stay those of the question
+  before. A sentence about something else in between ends that.
+
+A jacket gets a yes or a no first. Where nothing in the 7 days is near
+freezing she says "rain", not "rain or snow". Asked about a day to come, the
+curve shows the hours of that day.
+
 Yes and no come from the forecast's own chance: 55% and up is likely, 30% is
 maybe, under 15% is no. Everything reaches 7 days; a day after that is said to
 be too far. UV words and the advice from 3 up are the World Health
@@ -150,10 +163,12 @@ that she cannot see them, where to look, and what the forecast itself has.
 Yesterday is not in it either, so "is it colder than yesterday" goes to her
 model. English only.
 
-`ui/weather-ask.mjs` reads the question, `ui/weather-words.mjs` answers it, and
+`ui/weather-ask.mjs` reads the question, `ui/weather-real.mjs` puts everyday
+wordings into the ones it knows, `ui/weather-words.mjs` answers it, and
 `ui/weather-days.mjs` answers what looks across the days or at two towns.
-Tests: `tests/weather-ask.test.mjs`, `tests/weather-days.test.mjs`; in a browser
-with a sample forecast: `tests/weather-days-browser.mjs`.
+Tests: `tests/weather-ask.test.mjs`, `tests/weather-days.test.mjs`,
+`tests/weather-real.test.mjs`; in a browser with a sample forecast:
+`tests/weather-days-browser.mjs`, `tests/weather-real-browser.mjs`.
 
 ## Air quality and pollen (AIR-POLLEN-1)
 

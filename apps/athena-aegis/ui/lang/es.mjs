@@ -6764,6 +6764,7 @@ export default {
   "your part of {}": "tu parte de {}",
   "the last one in {}": "la última en {}",
   "Louder. That is all the way up.": "Más alto. Ya está al máximo.",
+  "Temperature by the hour": "Temperatura por horas",
   "I can't reach the internet right now.": "No puedo conectarme a internet ahora mismo.",
   "This source can't be reached right now.": "No se puede acceder a esta fuente ahora mismo.",
   "{} is not answering right now.": "{} no responde ahora mismo.",
