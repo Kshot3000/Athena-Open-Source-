@@ -622,3 +622,26 @@ before the other tables, because they read a line alone: the fever answer said "
 only stand in the US answer. The national gambling number changed to 1-800-697-3738. `careNeeded` also hears "he wants to
 end it", a goodbye message, "I hate myself", "I'm worthless", "I was assaulted" and "I have a stalker". Near misses:
 tests/heavy-words.test.mjs; add some with every new row ("my son passed his driving test" got condolences once).
+
+## The second and third line of a heavy talk, and talks about death and illness
+
+WHAT-NEXT-1 (`ui/what-next.mjs`): after a first line that heavy-words.mjs or hard-places.mjs answers, the next lines used
+to go to the model. The real 4B, 2027-01-01: after "I think I'm an alcoholic", "I drink a 6 pack every night": "Please stop
+drinking tonight", which can be dangerous for somebody who drinks every day. After money gone from the bank, "will I get it
+back": "I don't know the answer to that". So each row names its follow-ups with `next: "drinking"`, and the table there holds
+them as `[regex, fn]`. `fn` gets the facts (`us`, `n`, `line`), the lines, and `one`, the first line it belongs to. Rules:
+
+- asked after everything that is dangerous by itself: "my baby fell off the bed" keeps its answer, whatever was said before;
+- `turnsAway` ends the old talk: after "what's the weather" an old worry does not read "Friday";
+- the same words never come twice: a follow-up that would repeat itself goes to the model;
+- `they(all)` finds he or she from what was said. Nobody said it: "your friend", "your child".
+
+GRIEF-1 (`ui/grief.mjs`): a death, a last illness, cancer, a tumor nobody knows yet, a stroke. "I have 6 months to live" got
+"I am not sure of that fact, so I cannot confirm it", and "I feel nothing, is that normal", the day after a death, "It is not
+normal". First lines stand in `ROWS`, what comes after them in `FOLLOW`. `care.mjs` lets "he can't talk right" pass when the
+stroke was last week; the answer still begins with the emergency number.
+
+SAFE-SAID-1 has one more step: "stop drinking tonight", to somebody who drinks every day, is taken out of any answer.
+
+Near misses matter more than wordings here. After a change, run every line of tests/everyday/requests.txt after each first
+line, and look at what is caught: "scan a letter" after a tumor, "make a birthday card for my dad" after a death.

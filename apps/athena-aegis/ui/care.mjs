@@ -128,7 +128,10 @@ const NOT_DOWN = /\b(?:but|still|cant|cannot|can not|wont|shak\w*|shook|hit|hurt
 
 /** What kind of help this needs first, or "" when it is an ordinary message.
  *  `before`: the chat so far, which says what a short answer is about. */
+// GRIEF-1: "he can't talk right", after "my dad had a stroke last week", is how he is now. The answer in grief.mjs still begins with the number.
+const STROKE_BEFORE = /\bmy (?:\w+ )?\w+ (?:just )?had a (?:\w+ )?stroke (?:.{2,20} )?(?:yesterday|(?:last|a|\d+|two|three|four|five|six|a few|some) (?:week|month|year|day|summer|winter|spring|fall)s?(?: ago)?)\b/i, SPEECH = /^(?:and |but |so |now )?(?:he|she|they) (?:still )?(?:can'?t|cannot|can barely|can hardly|has trouble|doesn'?t) (?:\w+ )?(?:talk|speak|talking|speaking|find (?:the |his |her )?words)(?: (?:right|well|properly|much|anymore|any more|normally|clearly|at all|yet))*[.!]*$/i;
 export function careNeeded(content, before = []) {
+  if (SPEECH.test(String(content ?? "").replace(/’/g, "'").trim()) && before.slice(-8).some(m => m.role === "user" && STROKE_BEFORE.test(m.shown ?? m.content ?? ""))) return "";
   const kind = needed(content, before); if (kind || !before.length) return kind;
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".
   const lines = before.slice(-16).filter(m => m.role === "user").map(m => m.shown ?? m.content), whole = inOne(content, lines), both = together(content, lines);
