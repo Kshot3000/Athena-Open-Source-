@@ -7,7 +7,7 @@
 .books[open] {display:grid;grid-template:"bar" auto "status" auto "main" minmax(0,1fr) "foot" auto/minmax(0,1fr);gap:calc(8*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(calc(10*var(--a-px)),env(safe-area-inset-bottom))}
 dialog.pulse.books .pulse-bar {grid-area:bar;position:relative;inset:auto}
 dialog.pulse.books .pulse-bar h2 {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-dialog.pulse.books[data-stage=read] .pulse-bar h2 {font-size:calc(19*var(--a-px))}
+dialog.pulse.books[data-stage=read] .pulse-bar h2 {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:calc(19*var(--a-px));line-height:1.15}
 .books-tools {display:flex;align-items:center;gap:var(--a-gap-2)}
 .books-tools button {white-space:nowrap}
 .books-size {display:flex}

@@ -22,8 +22,9 @@ try {
   await focus(true); assert.ok(await during(1500) > 20, "the focus brings her back");
   await focus(false); await stops("behind another window again");
   // Windows turns the wheel of the window under the pointer, whichever has the focus.
-  const box = await page.locator("#world canvas").first().boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.wheel(0, -400);
-  assert.ok(await during(1500) > 5, "the wheel over her brings her back"); await stops("after the wheel");
+  const box = await page.locator("#world canvas").first().boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); const still = await page.evaluate(() => drawn); await page.mouse.wheel(0, -400);
+  // Without a graphics card one picture can take a second and more.
+  await page.waitForFunction(still => drawn > still + 5, still, { timeout: 6000 }).catch(() => assert.fail("the wheel over her brings her back")); await stops("after the wheel");
   // The engine must not have given up when it was woken.
   await page.waitForTimeout(1500); assert.equal(await page.isVisible("#world [data-w=no-globe]"), false, "the globe is still there");
   await page.evaluate(() => document.querySelector("#world").close()); await focus(true); await stops("closed");

@@ -29,7 +29,9 @@ try {
     // A search, then the page itself.
     web = url => ({ text: /duckduckgo/.test(url) ? results : page1 });
     replies = [call("web_fetch", { url: "https://html.duckduckgo.com/html/?q=yellowstone+west+entrance" }), call("web_fetch", { url: "https://www.nps.gov/yell/planyourvisit/hours.htm" }), "The west entrance is open to snow coaches from **December 15**."];
-    await say("yellowstone west entrance"); await answered("December 15");
+    // On a phone her small brain gets one look-up, which Athena makes herself, so there the page is asked for by its address.
+    if (name === "phone") { replies.shift(); await say("read https://www.nps.gov/yell/planyourvisit/hours.htm"); } else await say("yellowstone west entrance");
+    await answered("December 15");
     assert.equal(await sources.count(), 1); assert.match(await sources.first().innerText(), /^nps\.gov\nOperating Hours & Seasons/); assert.equal(await last.locator(".web-sources-head").innerText(), "She read this on the web");
     await shot(`${name}-read`);
     assert.ok(await sources.first().evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().height < 90), "a long name stays on its line");
@@ -46,11 +48,11 @@ try {
     // NO-INTERNET-1: the PC is offline. One plain line, no second search and no question about one, and she answers.
     let tried = 0; web = () => { tried += 1; throw new Error("Athena could not resolve that host."); };
     replies = [call("web_fetch", { url: "https://html.duckduckgo.com/html/?q=tallest+lighthouse" }), call("web_fetch", { url: "https://html.duckduckgo.com/html/?q=tallest+lighthouse+world+height+meters" }), "I could not check this online. From what I know it is the Jeddah Light."];
-    await say("what is the tallest lighthouse"); await answered("Jeddah Light");
+    if (name === "phone") replies.shift(); await say(name === "phone" ? "look up the tallest lighthouse" : "what is the tallest lighthouse"); await answered("Jeddah Light");
     assert.equal(tried, 1, "the second search is not run");
     await last.locator(".agent-steps summary").click();
     assert.deepEqual(await last.locator(".agent-step").evaluateAll(steps => steps.map(step => [step.querySelector(".agent-step-state").textContent, step.querySelector(".agent-step-note")?.textContent])),
-      [["Failed", "The internet could not be reached just now."], ["Did not run", "The internet could not be reached just now."]]);
+      [["Failed", "The internet could not be reached just now."], ["Did not run", "The internet could not be reached just now."]].slice(0, name === "phone" ? 1 : 2));
     assert.doesNotMatch(await last.innerText(), /native runner|tool_web_fetch|resolve that host/); await shot(`${name}-no-internet`);
     web = () => ({ text: results });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(wide <= 0, `${name}: ${wide}px too wide`);
