@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * DRAW-1: what somebody wants of the whiteboard, in their words. It is read at the
  * start; the drawings themselves (draw-source.mjs) come with the page.
@@ -10,7 +11,7 @@ const READY = [["mind", "mind ?map"], ["week", "week(?:ly)? plan(?:ner)?|plan (?
 export function parseDrawRequest(content) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 400) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, "").replace(/[’]/g, "'"), text = fold(plain);
-  const is = pattern => new RegExp(`^(?:${pattern})$`).test(text), part = pattern => new RegExp(`^(?:${pattern})$`, "i").exec(plain)?.slice(1).find(Boolean)?.trim();
+  const is = pattern => kept(`^(?:${pattern})$`).test(text), part = pattern => kept(`^(?:${pattern})$`, "i").exec(plain)?.slice(1).find(Boolean)?.trim();
   if (is(`(?:open|show me|show|start|go to) ${BOARD}|/(?:draw|board|whiteboard)|(?:let's|let us|i want to) (?:draw|sketch|doodle)(?: (?:something|together))?`)) return { action: "open", about: "" };
   if (is(`(?:look at|see|read|check|explain) (?:${BOARD}|what i (?:drew|have drawn|sketched)(?: on ${BOARD})?|my (?:drawing|sketch|doodle))|what (?:did i draw|do you see on ${BOARD}|is on ${BOARD}|have i drawn)`)) return { action: "look", about: "" };
   if (is(`(?:clear|wipe|empty|erase) ${BOARD}`)) return { action: "clear", about: "" };

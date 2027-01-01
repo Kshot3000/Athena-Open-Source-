@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * OFFLINE-1: when the owner wants Wikipedia from this device, and how its
  * answers are read. The articles and the search are native
@@ -17,7 +18,7 @@ const THE = "(?:the )?(?:offline )?(?:simple )?(?:wikipedia|encyclopa?edia)";
 export function parseWikiRequest(content) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 200) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, ""), text = fold(plain);
-  const is = pattern => new RegExp(`^(?:${pattern})$`).test(text), part = pattern => { const hit = new RegExp(`^(?:${pattern})$`, "i").exec(plain.replace(/[’]/g, "'")); return hit?.slice(1).find(Boolean)?.trim() ?? null; };
+  const is = pattern => kept(`^(?:${pattern})$`).test(text), part = pattern => { const hit = kept(`^(?:${pattern})$`, "i").exec(plain.replace(/[’]/g, "'")); return hit?.slice(1).find(Boolean)?.trim() ?? null; };
   if (is(`(?:open|show me|show|start|read|browse|go to) ${THE}(?: offline)?|/wiki`)) return { action: "open", about: "" };
   if (is(`(?:download|get|install|save) ${THE}(?: (?:offline|to (?:this|my) (?:pc|phone|computer|device)|for offline(?: use)?))?`)) return { action: "download", about: "" };
   if (is(`(?:download|get|install|save) ${ALL} (?:wikipedia|encyclopa?edia)(?: articles)?(?: (?:offline|(?:on|to) (?:this|my) (?:pc|computer|laptop|device)|for offline(?: use)?))?`)) return { action: "download", about: "", full: true };

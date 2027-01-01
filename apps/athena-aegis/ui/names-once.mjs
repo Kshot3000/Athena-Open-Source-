@@ -4,6 +4,7 @@
  * (2026-12-31, the real 2B). People who know each other do neither. The notes stay in front of her model, which
  * needs them; what it says too often is left out here, in short answers only.
  */
+import { keptAll as keptFormAll } from "./kept-pattern.mjs";
 import { ownerNameFromNotes } from "./athena-greeting.mjs";
 
 const flat = text => String(text ?? "").toLowerCase().replace(/[’‘]/g, "'");
@@ -64,7 +65,7 @@ const WRITTEN = /["“”«»]|^\s*(?:dear|hi|hello) \p{Lu}|\n\s*(?:[-*•\d#|]|
  * `talk`: the messages of this chat so far. `done` false: while she writes, a beginning that may still go waits.
  */
 export function namesOnce(text, notes, talk = [], said = "", { done = true } = {}) {
-  const whole = String(text ?? ""); if (!whole || whole.length > 700 || WRITTEN.test(whole.replace(new RegExp(HOW_TO_KEEP.source, "gi"), ""))) return whole;
+  const whole = String(text ?? ""); if (!whole || whole.length > 700 || WRITTEN.test(whole.replace(keptFormAll(HOW_TO_KEEP.source, "gi"), ""))) return whole;
   const { owner, others, kins } = namesIn(notes), hers = talk.filter(m => m?.role === "assistant" && typeof m.content === "string").map(m => m.content), theirs = [...talk.filter(m => m?.role === "user").map(m => m.content), said].join("\n");
   const known = owner && hers.slice(-3).some(line => holds(line, owner)), open = TOLD_TOO.test(theirs) || ASKED.test(theirs), invited = open && INVITED.test(theirs);
   // A neighbor's noise got "explain that your daughter loves horses and needs rest too", a first date "mention Ana's dinner".

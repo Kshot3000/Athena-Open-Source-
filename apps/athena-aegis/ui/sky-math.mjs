@@ -6,6 +6,7 @@
  * scene are [east, up, south]: x east, y toward the zenith, z south, so
  * a camera looking down -z faces north.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import * as A from "./vendor/sky/astronomy.min.js";
 import { CONSTELLATIONS, NAMED_STARS, STARS, ZONES, ZONE_ALIASES } from "./vendor/sky/sky-data.mjs";
 import { LORE } from "./sky-lore.mjs";
@@ -379,10 +380,10 @@ export function parseSkyRequest(content) {
   if (!raw || raw.length > 160 || /[\n\r]/.test(raw)) return null;
   const text = fold(raw).replace(/[’]/g, "'").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "");
   const when = "(?: (?:right )?now| tonight| this evening| today)?", sky = "(?:in|across) the (?:night )?sky|overhead|above (?:me|us)";
-  if (/^\/sky$/.test(text) || new RegExp(`^(?:show(?: me)?|open|pull up|bring up|see) (?:the |my )?(?:night sky|sky tonight|sky|stars|planets)(?: above (?:me|us)| overhead)?${when}$`).test(text) ||
-    new RegExp(`^what(?:'s| is|s| are)? (?:up |out |visible )?(?:${sky})${when}$`).test(text) || /^what(?:'s| is|s) (?:up|out) tonight in the sky$/.test(text) || new RegExp(`^what(?:'s| is|s| can (?:i|we) see) (?:up|out up) there(?: in the (?:night )?sky)?(?: right now| now| tonight| this evening)$`).test(text) ||
-    new RegExp(`^(?:what|which) (?:stars|planets|constellations|stars and planets)(?: can (?:i|we) see| are (?:out|up|visible))(?: ${sky.replace("|overhead", "|overhead")})?${when}$`).test(text) ||
-    new RegExp(`^what (?:stars|planets|constellations) (?:is|are) (?:${sky})${when}$`).test(text) || /^what does the (?:night )?sky look like(?: right now| tonight)?$/.test(text)) return { target: null };
+  if (/^\/sky$/.test(text) || keptForm(`^(?:show(?: me)?|open|pull up|bring up|see) (?:the |my )?(?:night sky|sky tonight|sky|stars|planets)(?: above (?:me|us)| overhead)?${when}$`).test(text) ||
+    keptForm(`^what(?:'s| is|s| are)? (?:up |out |visible )?(?:${sky})${when}$`).test(text) || /^what(?:'s| is|s) (?:up|out) tonight in the sky$/.test(text) || keptForm(`^what(?:'s| is|s| can (?:i|we) see) (?:up|out up) there(?: in the (?:night )?sky)?(?: right now| now| tonight| this evening)$`).test(text) ||
+    keptForm(`^(?:what|which) (?:stars|planets|constellations|stars and planets)(?: can (?:i|we) see| are (?:out|up|visible))(?: ${sky.replace("|overhead", "|overhead")})?${when}$`).test(text) ||
+    keptForm(`^what (?:stars|planets|constellations) (?:is|are) (?:${sky})${when}$`).test(text) || /^what does the (?:night )?sky look like(?: right now| tonight)?$/.test(text)) return { target: null };
   const then = /^(?:show me|open|what did|what does|what will) (?:the )?(?:night )?(?:sky|stars)(?: look like)? (?:on|from) (.+)$/.exec(text), day = then && dayFrom(then[1]);
   if (day) return { target: null, day };
   // Somewhere else, tonight or on a named day: "the night sky over Tokyo". The plain sky in a city is a question about its weather.

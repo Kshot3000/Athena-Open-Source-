@@ -7,11 +7,12 @@
  * Read 2027-01-01. IRS: irs.gov, "Be ready to verify your identity when calling the IRS" and "Telephone assistance".
  * Hamsters: humaneworld.org, "Would a hamster make a good pet for you?".
  */
+import { kept } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => kept(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can) (?:i|we) (?:even )?do(?: now)?|any (?:advice|tips|ideas|suggestions)|i dont know what to do";
 
 const IRS = /\b(?:call|calling|phone|talk to|speak (?:to|with)|on the phone with) (?:the )?irs\b/;

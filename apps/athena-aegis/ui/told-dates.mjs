@@ -7,6 +7,7 @@
  * out, and the next questions are answered from it. Nothing is written down
  * unless the owner says so: "put them on my calendar", or "yes".
  */
+import { kept } from "./kept-pattern.mjs";
 import { daysIn } from "./before-due.mjs";
 import { parseCalendarRequest } from "./calendar-source.mjs";
 
@@ -36,7 +37,7 @@ export function datesIn(sentence, now = new Date()) {
   const said = clean(sentence); if (!said || said.length > 200 || /[\n?]/.test(String(sentence).trim()) || QUESTION.test(said)) return [];
   const out = []; let who = "", led = false;
   for (const part of said.split(/,? and (?=(?:(?:an?|the|my|our|his|her|their) )?[a-z][a-z' ]{1,40}? (?:is |are |on |due |every |next |this |the |tomorrow|[a-z]+days?\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)))|, (?=(?:an?|the|my|our) )/i)) {
-    const had = new RegExp(`^${HAVE}?(?:(an?|the|my|our|his|her|their|another) )?([a-z][a-z' ]{1,40}?)((?: (?:is|are))?(?: (?:due|coming up|scheduled|set|happening))?) (${DAY})(${CLOCK})$`, "i").exec(part.trim()); if (!had) return [];
+    const had = kept(`^${HAVE}?(?:(an?|the|my|our|his|her|their|another) )?([a-z][a-z' ]{1,40}?)((?: (?:is|are))?(?: (?:due|coming up|scheduled|set|happening))?) (${DAY})(${CLOCK})$`, "i").exec(part.trim()); if (!had) return [];
     const [, holder, article, name, verb, day, hour] = had; if (holder) { who = /^(?:i|we)$/i.test(holder) ? "" : holder; led = true; }
     // "Dinner Friday" alone says too little: somebody has it, or it is on that day.
     if (!led && !/ (?:is|are|due)/i.test(verb) || NOT.test(name) || holder && /^(?:it|that|this|who|what|nobody|everyone|store|shop)$/i.test(holder)) return [];

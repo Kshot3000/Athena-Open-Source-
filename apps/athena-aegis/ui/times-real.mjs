@@ -116,7 +116,7 @@ const PART_OF = /^(?:doors?|kick ?off|check[- ]?in|check[- ]?out|parking|pick ?u
 const thing = new RegExp(`^(?:an? |my |the )?([\\p{L}\\d][\\p{L}\\d'&. -]{1,50}?)(?:,)? (?:((?:on |this |next )?${DAY}|today|tomorrow|tonight|(?:on )?the \\d{1,2}(?:st|nd|rd|th)|(?:on )?${MONTH} \\d{1,2}(?:st|nd|rd|th)?) (?:at |@ ?)?(${CLOCK}|from ${CLOCK} (?:to|until|till) ${CLOCK})|at (${CLOCK})(?: (?:on )?((?:this |next )?${DAY}|today|tomorrow|tonight|(?:on )?the \\d{1,2}(?:st|nd|rd|th)|${MONTH} \\d{1,2}(?:st|nd|rd|th)?))?)$`, "iu");
 /** "Movie night friday at 7 and brunch sunday at 11": an order for each, or null. */
 function severalThings(text) {
-  const m = new RegExp(`^(?:add|put|schedule|write down|(?:i|we) have|(?:i|we)'ve got) (.+?)(?: ${CAL})?$`, "i").exec(text); if (!m || NOT_THERE.test(m[1])) return null;
+  const m = kept(`^(?:add|put|schedule|write down|(?:i|we) have|(?:i|we)'ve got) (.+?)(?: ${CAL})?$`, "i").exec(text); if (!m || NOT_THERE.test(m[1])) return null;
   // "A team meeting every monday at 10 and a 1 on 1 with Sam friday at 3".
   const often = new RegExp(`^(.{3,50}? (?:every|each) .{3,50}? (?:at|from) ${CLOCK}(?: to ${CLOCK})?),? and (?:then )?((?:an? |my )?.+)$`, "i").exec(m[1]), other = often && thing.exec(often[2]); if (other && (other[2] ?? other[5])) return [`add ${often[1]} to my calendar`, ...severalOrders([other])];
   const pieces = m[1].split(/(?:,? and (?:then )?|, (?:then )?|; )(?=(?:an? |my |the )?\p{L})/iu); if (pieces.length < 2 || pieces.length > 5) return null;
@@ -189,7 +189,7 @@ export function timesReal(said, now = new Date()) {
     // "I'm on vacation from june 1 through june 8, add it": called "Vacation", not "I'm on vacation".
     const body = m[1].replace(HAVING, ""); if (body !== m[1] && !/^(?:to|been|not|no|thinking|going to|never)\b/i.test(body) && readWhen(body, now)?.rest) return `add ${body} to my calendar`;
   }
-  if ((m = new RegExp(`^(?:add|put|schedule) (.+?)(?: ${CAL})?$`, "i").exec(ask)) && !NOT_THERE.test(m[1]) && !/^(?:it|that|this)\b/i.test(m[1])) { const order = spanOrder(m[1].replace(/^(?:an?|the) /i, ""), now); if (order) return order; }
+  if ((m = kept(`^(?:add|put|schedule) (.+?)(?: ${CAL})?$`, "i").exec(ask)) && !NOT_THERE.test(m[1]) && !/^(?:it|that|this)\b/i.test(m[1])) { const order = spanOrder(m[1].replace(/^(?:an?|the) /i, ""), now); if (order) return order; }
   if (!NOT_THERE.test(ask) && (m = ON_FEAST.exec(ask))) { const day = feast(m[2], "", "", now); if (day) return `add ${m[1]} to my calendar ${day}${m[3] ?? ""}`; }
   const several = severalThings(ask); if (several) return { parts: several };
   for (const [words, say] of ENTRIES) if ((m = words.exec(ask))) { const put = say(m, now); if (put) return put; }

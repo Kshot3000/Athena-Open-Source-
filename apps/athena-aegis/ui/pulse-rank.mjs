@@ -10,6 +10,7 @@
  * sources Athena reads, no model reranking, and stories may merge across
  * sources up to six items.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 
 export const WINDOW_DAYS = 30;
@@ -326,12 +327,12 @@ export function parsePulseRequest(content) {
   const lead = "(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?";
   const forms = [
     /^\/last30(?:days)? (.+)$/i,
-    new RegExp(`^${lead}what(?:'s| is| has|s)? ?(?:been )?(?:happening|happened|going on|new|the latest)(?: been)? (?:with|in|on|about|around|to) (.+?),? (?:in|over|during|for|from) the (?:${month})$`, "i"),
-    new RegExp(`^${lead}(?:show|give|tell|pull up|open|get|find|research|search|check|brief)(?: me)?(?: up)?(?: on)? the (?:${month}) (?:of|on|in|about|for|with) (.+)$`, "i"),
-    new RegExp(`^${lead}(?:research|look up|look into|search|search for|brief me on|catch me up on) (.+?),? (?:in|over|during|for|from) the (?:${month})$`, "i"),
-    new RegExp(`^(?:the )?(?:${month})(?: of| on| in| about| for|:) (.+)$`, "i"),
-    new RegExp(`^${lead}what(?:'s| is|s) the (?:${month}) (?:of|on|in|about|for) (.+)$`, "i"),
-    new RegExp(`^${lead}(?:(?:show|tell)(?: me)? )?what (?:(?:are|have) people|people (?:are|have)) (?:been )?(?:saying|talking|said|written|writing|posting|posted) (?:about|on) (.+?)(?:,? (?:in|over|during) the (?:${month})| lately| recently| right now| these days| this month)?$`, "i"),
+    keptForm(`^${lead}what(?:'s| is| has|s)? ?(?:been )?(?:happening|happened|going on|new|the latest)(?: been)? (?:with|in|on|about|around|to) (.+?),? (?:in|over|during|for|from) the (?:${month})$`, "i"),
+    keptForm(`^${lead}(?:show|give|tell|pull up|open|get|find|research|search|check|brief)(?: me)?(?: up)?(?: on)? the (?:${month}) (?:of|on|in|about|for|with) (.+)$`, "i"),
+    keptForm(`^${lead}(?:research|look up|look into|search|search for|brief me on|catch me up on) (.+?),? (?:in|over|during|for|from) the (?:${month})$`, "i"),
+    keptForm(`^(?:the )?(?:${month})(?: of| on| in| about| for|:) (.+)$`, "i"),
+    keptForm(`^${lead}what(?:'s| is|s) the (?:${month}) (?:of|on|in|about|for) (.+)$`, "i"),
+    keptForm(`^${lead}(?:(?:show|tell)(?: me)? )?what (?:(?:are|have) people|people (?:are|have)) (?:been )?(?:saying|talking|said|written|writing|posting|posted) (?:about|on) (.+?)(?:,? (?:in|over|during) the (?:${month})| lately| recently| right now| these days| this month)?$`, "i"),
   ];
   const bare = text.replace(/[?.!\s]+$/, "");
   for (const form of forms) {

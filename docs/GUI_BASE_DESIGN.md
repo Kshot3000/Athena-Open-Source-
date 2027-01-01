@@ -1455,7 +1455,9 @@ A pattern put together inside a function, `new RegExp(...)`, is forgotten by the
 browser after a minute or two of other work and then built again: the first
 question after a rest stood still for a second on a slow phone. In a reader of
 questions it is written `kept(...)`, from `kept-pattern.mjs` (REST-KEEPS-1), and a
-long one `keptFor(cue, ...)`, which builds it only when the cue is heard. Kept
+long one `keptFor(cue, ...)`, which builds it only when the cue is heard. With a g
+it is `keptAll(...)`, for replace, match and matchAll only. `kept-pattern.test.mjs`
+counts what a second question builds. Kept
 patterns cost memory, a long one up to half a megabyte, so the cue matters.
 
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
@@ -1746,3 +1748,11 @@ to choose by looking. In Privacy what she keeps and what went online stand on on
 the picture of a hall. A hint that is longer than its field ends in three dots, everywhere (`design.css`).
 
 A jigsaw that is whole comes to the middle of the table and grows until it fills it (WHOLE-1).
+
+## A style the browser understands (VALID-STYLES-1, TUNE-1)
+
+A value with a color behind its picture (`--a-royal`, `--a-glass` and the others) can only be a whole `background`. Where a
+picture lies over it in `background-image`, use the sheet alone (`--a-royal-sheet`): with the color in it the browser
+drops both without a word, and the covers in Music were dark. `tests/styles-valid-browser.mjs` fills every value in
+and asks the browser about each style; run it after a change of the values in `design.css`.
+The sound of a film (Edit videos) is heard from a record with a golden key and a groove, not from the browser's gray bar.

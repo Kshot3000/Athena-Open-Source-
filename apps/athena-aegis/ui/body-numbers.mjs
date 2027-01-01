@@ -9,12 +9,13 @@
  * clevelandclinic.org ("Heart rate", by age). Oxygen: clevelandclinic.org ("Pulse
  * oximetry"), read 2027-01-01. Fever: as in emergencies.mjs.
  */
+import { kept } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 
 export const plain = text => mendDanger(text).toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 export const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n");
-export const any = list => new RegExp(`\\b(?:${list})\\b`);
+export const any = list => kept(`\\b(?:${list})\\b`);
 
 // --- Numbers from a cuff or a meter ---
 const VITAL_NOT = /\b(?:dogs?|cats?|puppy|remind|log|write down|note|save|calendar|essay|write|movie|song|how does|cuff|monitor|machine|buy|lower my|how (?:can|do) i lower|diet|foods?)\b/;

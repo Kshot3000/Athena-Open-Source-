@@ -11,11 +11,12 @@
  * readingrockets.org, "Seeking Help for a Struggling Reader". Toilet: everyday-help.mjs. Parallel parking: dmv.ny.gov,
  * Driver's Manual, chapter 7. Two new tires: tirerack.com, "Where to Install New Pairs of Tires".
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));
 const START = "^(?:(?:so|but|and|ok|okay|then|well|now|ugh|oh|please) )*";
-const whole = (...ways) => new RegExp(`${START}(?:${ways.join("|")})$`);
+const whole = (...ways) => keptForm(`${START}(?:${ways.join("|")})$`);
 const WHAT = "what (?:do|should|can) (?:i|we) (?:even )?do(?: (?:now|first|about (?:it|this|that|him|her|them)))?|what now|any (?:advice|tips|ideas|suggestions)|i dont know what to do|help(?: me)?";
 const ANY = /./;
 

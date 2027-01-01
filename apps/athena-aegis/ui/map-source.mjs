@@ -3,6 +3,7 @@
  * answers are read, and how the map is drawn (colors and buildings).
  * Fetching, tiles and place search are native (src-tauri/src/maps.rs).
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { citiesCalled, townInState } from "./world-cities.mjs";
 import { countryCalled } from "./world-places.mjs";
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
@@ -18,7 +19,7 @@ const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").rep
 export function parseMapRequest(content, saved = false, found = null, areas = []) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 200) return null;
   const plain = raw.replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/ (?:please|for me)$/i, "").replace(/[’]/g, "'"), text = fold(plain);
-  const is = pattern => new RegExp(`^(?:${pattern})$`).test(text), parts = pattern => new RegExp(`^(?:${pattern})$`, "i").exec(plain)?.slice(1).map(p => p?.trim() ?? "");
+  const is = pattern => keptForm(`^(?:${pattern})$`).test(text), parts = pattern => keptForm(`^(?:${pattern})$`, "i").exec(plain)?.slice(1).map(p => p?.trim() ?? "");
   const act = (action, about = "", near = "") => ({ action, about, near });
   if (is(`/maps?|(?:open|show me|show|go to|start) (?:(?:the|my|your) )?(?:offline maps?|street maps?|saved maps?|maps)`)) return act("open");
   if (is(`(?:download|get|save|install) (?:an? |some |the |my |more )?(?:offline |street )*maps?(?: (?:offline|for offline(?: use)?|to (?:this|my) (?:pc|phone|computer|device)))?`)) return act("get");
@@ -66,7 +67,7 @@ const LOOK = /^(?:(?:hey|hi|so|well|now|and|quick|um|uh|then),? )*(?:(?:do you k
 function parseNearMe(text) {
   let said = text.replace(/,? (?:athena|thanks|thank you)$/, ""), hours = false, rated = false, mine = false;
   if (OPEN_NOW.test(said)) { hours = true; said = said.replace(OPEN_NOW, "").trim(); }
-  const by = new RegExp(`(?:^|,? )${BY_ME}(?:,|$)`), hit = by.exec(said); if (hit) { mine = true; said = `${said.slice(0, hit.index)} ${said.slice(hit.index + hit[0].length)}`.replace(/\s+/g, " ").trim(); }
+  const by = keptForm(`(?:^|,? )${BY_ME}(?:,|$)`), hit = by.exec(said); if (hit) { mine = true; said = `${said.slice(0, hit.index)} ${said.slice(hit.index + hit[0].length)}`.replace(/\s+/g, " ").trim(); }
   said = said.replace(/^(?:where|is there (?:anywhere|somewhere)) (?:can|could|do|should|to)?(?: (?:i|we))? ?park$/, "parking").replace(LOOK, ""); if (/^(?:nearest|closest)(?: |$)/.test(said)) { mine = true; said = said.replace(/^(?:nearest|closest) (?:(?:good|open|public) )?/, "").replace(new RegExp(` to ${MY_PLACE}$`), ""); }
   if (!mine) return foreign(text);
   for (let more; (more = RATED.exec(said));) { rated = true; said = said.slice(more[0].length); }
@@ -128,7 +129,7 @@ const NOT_A_PLACE = /\b(?:earth|moon|sun|mars|venus|jupiter|saturn|planet|star|g
 function parseWay(plain, saved) {
   const lead = "(?:give me |get me |show me |show |find |i need |what are |what is )?(?:the |a )?", how = "(?:walking |driving |cycling |biking |bike )?", sure = `${lead}${how}(?:directions?|route)(?: on foot| by bike| by bicycle| by car)?`;
   const soft = `${lead}(?:best |fastest |shortest |quickest )?way|how (?:do|can|would|should) (?:i|we) (?:get|go|walk|drive|cycle|bike)|how (?:long|far)(?: is it| does it take| would it take| will it take)? (?:to |by )?(?:walk|drive|cycle|bike|foot|car|get|go)|(?:walk|drive|cycle|bike)`, by = "(?: (on foot|walking|by bike|by bicycle|cycling|by car|driving))?";
-  const both = new RegExp(`^(${sure}|${soft}) from (.+?) to (.+?)${by}$`, "i").exec(plain), one = both ? null : new RegExp(`^(${sure}) to (.+?)${by}$`, "i").exec(plain);
+  const both = keptForm(`^(${sure}|${soft}) from (.+?) to (.+?)${by}$`, "i").exec(plain), one = both ? null : keptForm(`^(${sure}) to (.+?)${by}$`, "i").exec(plain);
   const hit = both ?? one; if (!hit || !saved && !new RegExp(`^(?:${sure})$`, "i").test(hit[1])) return null;
   const [from, to] = both ? [both[2].trim(), both[3].trim()] : ["", one[2].trim()];
   if (NOT_A_PLACE.test(`${from} ${to}`) || /^(?:do|make|be|use|say|cook|write|learn|get|the top|success)\b/i.test(to)) return null;

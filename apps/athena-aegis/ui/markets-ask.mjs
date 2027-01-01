@@ -5,13 +5,14 @@
  * sales" goes to her drawing tools and "is my soup too hot" to her model. A
  * price alone ("Apple stock") stays with Right now, which answers it at once.
  */
+import { kept } from "./kept-pattern.mjs";
 import { COINS, priced } from "./now-ask.mjs";
 import { coinSymbol, isSymbol } from "./markets-feeds.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(/[\s?.!]+$/, "");
 const LEAD = "(?:(?:hey |hi |ok |okay )?athena[, ]+)?(?:please )?(?:(?:can|could|would|will) you )?(?:please )?";
 const SHOW = "(?:(?:show|give|get|find|open|pull|bring|draw|make|see|view|look at|let me see|i want to see)(?: me| us)?(?: up)? )";
-const make = source => new RegExp(`^${LEAD}${source}$`, "i");
+const make = source => kept(`^${LEAD}${source}$`, "i");
 
 const SPANS = [["1d", "today|(?:the |a )?(?:last |past )?(?:1 |one )?day|(?:the )?last 24 hours|intraday"], ["1w", "(?:the |this |a )?(?:last |past )?(?:1 |one |5 )?(?:week|days)"], ["1m", "(?:the |this |a )?(?:last |past )?(?:1 |one |30 )?(?:month|days)"],
   ["6m", "(?:the )?(?:last |past )?(?:6|six|3|three) months|(?:the )?(?:last |past )?half (?:a )?year"], ["ytd", "this year|(?:the )?year to date|ytd|so far this year"], ["1y", "(?:the |a )?(?:last |past )?(?:1 |one |12 )?(?:year|months)"],

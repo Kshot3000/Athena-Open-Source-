@@ -4,6 +4,7 @@
 // sentence she speaks has a named source and a time; no model writes it, and
 // it works before the model has loaded. The model is only used when the owner
 // asks a follow-up, and then it gets the same facts as quoted data.
+import { kept } from "./kept-pattern.mjs";
 import { isPlace } from "./where-to.mjs";
 import { DAY, LAYERS, ago } from "./world-feeds.mjs";
 import { HERE, parseLayerAsk, parseSafetyAsk } from "./world-asks.mjs";
@@ -88,7 +89,7 @@ export function recentScript({ kind: id, hours }, items, now) {
 
 /** "Show me the cameras in London", or null. */
 function cameraAsk(ask) {
-  const hit = new RegExp(`^${LEAD}(?:show me |show |open |look through |(?:are there )?any |are there )?(?:the |a |some )?(?:live |street |traffic |city |public )*(?:cameras?|cctv|webcams?)(?: (?:in|of|from|at|for) (?:the )?(.{2,40}))?$`, "i").exec(ask) ?? new RegExp(`^${LEAD}(?:show me |show |open )(?:the )?(.{2,30}?)(?:'s)? (?:live |street |traffic )*(?:cameras?|webcams?)$`, "i").exec(ask);
+  const hit = kept(`^${LEAD}(?:show me |show |open |look through |(?:are there )?any |are there )?(?:the |a |some )?(?:live |street |traffic |city |public )*(?:cameras?|cctv|webcams?)(?: (?:in|of|from|at|for) (?:the )?(.{2,40}))?$`, "i").exec(ask) ?? kept(`^${LEAD}(?:show me |show |open )(?:the )?(.{2,30}?)(?:'s)? (?:live |street |traffic )*(?:cameras?|webcams?)$`, "i").exec(ask);
   return hit ? { action: "cameras", name: hit[1]?.replace(/ (?:live|street|traffic|city|public)$/i, "") ?? "" } : null;
 }
 /** A chat message that asks for the World view, or null. */
@@ -100,7 +101,7 @@ export function parseWorldRequest(text) {
   if (country) return { action: "brief", country };
   if (OPEN.test(ask) || /^\/world$/i.test(ask)) return { action: "open" };
   // MAP-TALK-1: "show me a map of Denver". A map kept on this device comes first (map-source.mjs).
-  const mapped = new RegExp(`^${LEAD}${MAP_OF}$`, "i").exec(ask)?.[1];
+  const mapped = kept(`^${LEAD}${MAP_OF}$`, "i").exec(ask)?.[1];
   if (mapped && /^(?:the )?(?:world|earth|globe|planet)$/i.test(mapped)) return { action: "open" };
   if (mapped && (isPlace(mapped, true) || countryCalled(mapped) || townInState(mapped))) return { action: "command", text: `fly me to ${mapped}` };
   // Scores belong to Right now unless the owner says where to show them.
@@ -112,8 +113,8 @@ export function parseWorldRequest(text) {
   // WORLD-ASK-1: her layers, how safe a country is, and the street cameras of a place.
   const cameras = cameraAsk(ask), street = cameras && (/\b(?:street|traffic|city|public)\b|\bcctv\b/i.test(ask) || !!cameras.name && isPlace(cameras.name, true));
   if (street || parseSafetyAsk(ask) || parseLayerAsk(ask)) return { action: "command", text: ask };
-  const rides = ride(ask), about = new RegExp(`^${LEAD}(?:fly(?: me)? to|take me to|brief me on) (.{2,40})$`, "i").exec(ask);
-  return quakes(ask) || recentAsk(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
+  const rides = ride(ask), about = kept(`^${LEAD}(?:fly(?: me)? to|take me to|brief me on) (.{2,40})$`, "i").exec(ask);
+  return quakes(ask) || recentAsk(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || kept(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
 }
 
 const LAYER_WORDS = [

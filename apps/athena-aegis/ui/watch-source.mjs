@@ -6,6 +6,7 @@
  * her into anything nor invent news. The idea comes from OpenClaw's
  * blogwatcher skill (MIT); no code of it is here.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { deviceStorage } from "./device-storage.mjs";
@@ -39,7 +40,7 @@ export function parseWatchRequest(content) {
   const whole = String(content ?? "").trim();
   if (!whole || whole.length > 1700 || /[\n\r]/.test(whole)) return null;
   const text = flat(whole).replace(/[’]/g, "'"), bare = text.replace(/[?.!\s]+$/, "");
-  if (new RegExp(`^${LEAD}(?:(?:show|open|see|list|go to)(?: me)? (?:my |the )?(?:page ?watch(?:er)?|watched pages|pages you(?:'re| are) watching)|(?:what|which) (?:web ?)?(?:pages|websites|sites) (?:are you|do you) watch(?:ing)?(?: for me)?|(?:watch|keep an eye on) (?:a|this|some) (?:web ?)?(?:page|site|website)(?: for me)?)$`, "i").test(bare)) return { action: "open" };
+  if (keptForm(`^${LEAD}(?:(?:show|open|see|list|go to)(?: me)? (?:my |the )?(?:page ?watch(?:er)?|watched pages|pages you(?:'re| are) watching)|(?:what|which) (?:web ?)?(?:pages|websites|sites) (?:are you|do you) watch(?:ing)?(?: for me)?|(?:watch|keep an eye on) (?:a|this|some) (?:web ?)?(?:page|site|website)(?: for me)?)$`, "i").test(bare)) return { action: "open" };
   const address = ADDRESS.exec(text)?.[0].replace(/[?.!,;:)]+$/, "") ?? "", url = address && !FILE.test(address) ? pageAddress(address) : "";
   if (!url) return null;
   const rest = flat(text.replace(address, " PAGE ")).replace(/[?.!,\s]+$/, "");
