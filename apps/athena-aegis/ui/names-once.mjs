@@ -18,6 +18,18 @@ const INVITED = /\b(?:dinner|lunch|breakfast|cook\w*|bak\w+|recipes?|meals?|food
 // "Just remember, writing “remember that” saves it for later": nobody had asked about notes.
 const HOW_TO_KEEP = /\b(?:say|saying|write|writing|type|typing|use|using)\b[^.!?]{0,12}["“']remember (?:that|this)["”']?/i, OF_NOTES = /\b(?:remember|note|notes|memory|know|told|save|forget|keep)\b/i;
 
+// "My daughter Lily is 6 and loves horses": told that she's nervous before her first soccer game, the PC's model said
+// "even the horses in the field don't win every race" (2027-01-01). What somebody likes helps with a gift, a meal, a
+// film or a day out. In other talk it stays out, unless the owner speaks of it. An allergy is never left out.
+const LIKES = /\b(?:loves?|likes?|hates?|enjoys?|adores?|dislikes?|(?:is|am|im|'m|'s) (?:crazy about|into|afraid of|scared of|a fan of))\s+(?:to\s+)?([^.,;!?]{3,40})/gi;
+const PLAIN = new Set("when that this with them they her him his the and for from about very much really playing going doing being having eating watching reading listening taking making getting people things thing stuff time home work life good best food music family kids days talking spending want over under into more most lots".split(" "));
+const LIKING_HELPS = /\b(?:gifts?|presents?|birthday|christmas|party|ideas?|dinner|lunch|breakfast|cook\w*|bak\w+|recipes?|meals?|food|eat|snacks?|hungry|restaurants?|movies?|films?|books?|stor(?:y|ies)|poem|song|music|watch|read|trip|vacation|travel\w*|weekend|visit\w*|bored|hobb(?:y|ies)|activit\w+|things to do|what (?:should|can|could) (?:i|we) do|games? (?:for|to play)|costume|craft\w*|theme|names? for|(?:like|love|hate|enjoy)s?|know about|remember|told you)\b/i;
+// What the owner likes may help them through a hard evening, so that stays.
+const likedIn = notes => { const out = new Set(); for (const note of notes) if (!/^(?:I\b|I'm\b|My favou?rite)/.test(String(note?.text ?? note ?? ""))) for (const [, what] of String(note?.text ?? note ?? "").matchAll(LIKES)) for (const word of flat(what).split(" and ")[0].match(/[\p{L}]{4,}/gu) ?? []) if (!PLAIN.has(word)) out.add(word.replace(/(?:ies|y)$/, "").replace(/s$/, "")); return [...out]; };
+const speaksOf = (text, stem) => new RegExp(`(?<![\\p{L}])${escaped(stem)}(?:s|y|ies|es)?(?![\\p{L}])`, "u").test(flat(text));
+// "especially since she loves horses but is now playing soccer": the half sentence goes, the rest stays.
+const HALF = /,? (?:especially |even |just |and )?(?:since|because|as|though|although|like (?:when|how)|just like|who|which|considering|given that|given how)\b[^.!?]*?(?=[.!?]|$)/gi;
+
 /** What the owner is called, and who else is named in the notes about people: { owner, others }. */
 export function namesIn(notes = []) {
   const owner = ownerNameFromNotes(notes)?.split(" ")[0] ?? "", others = new Set(), kins = {};
@@ -47,11 +59,12 @@ export function namesOnce(text, notes, talk = [], said = "", { done = true } = {
   // A neighbor's noise got "explain that your daughter loves horses and needs rest too", a first date "mention Ana's dinner".
   const worn = others.filter(name => !holds(theirs, name) && !(kins[name] && holds(theirs, kins[name])) && (!invited || hers.some(line => holds(line, name))));
   const keeps = !OF_NOTES.test(theirs) && HOW_TO_KEEP.test(whole);
-  if (!known && !worn.length && !keeps) return whole;
+  const things = LIKING_HELPS.test(theirs) ? [] : likedIn(notes).filter(stem => !speaksOf(theirs, stem)), liked = part => things.some(stem => speaksOf(part, stem));
+  if (!known && !worn.length && !keeps && !things.length) return whole;
   let out = whole;
-  if (worn.length || keeps) {
-    const parts = sentences(out), open = !done && parts.length && !/[.!?]["”')]*\s*$/.test(parts.at(-1)) ? parts.pop() : null;
-    const gone = part => worn.some(name => holds(part, name)) || keeps && HOW_TO_KEEP.test(part);
+  if (worn.length || keeps || things.length) {
+    const parts = sentences(out).map(part => liked(part) ? part.replace(HALF, half => liked(half) ? "" : half) : part), open = !done && parts.length && !/[.!?]["”')]*\s*$/.test(parts.at(-1)) ? parts.pop() : null;
+    const gone = part => worn.some(name => holds(part, name)) || liked(part) || keeps && HOW_TO_KEEP.test(part);
     // "She loves horses", after the sentence that named her went, speaks of nobody.
     const kept = parts.filter((part, at) => !gone(part) && !(at && gone(parts[at - 1]) && /^\s*(?:she|he|they|her|his|their)\b/i.test(part)));
     if (done && !kept.length) return whole;

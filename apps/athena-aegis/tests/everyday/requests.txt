@@ -2128,3 +2128,10 @@ quick | how do I stop my glasses from fogging up
 chat | how do I raise my credit score
 chat | how often should I change my tires
 chat | my dog barked at the neighbor and now they are mad
+quick | whats a good movie for my 6 year old
+quick | what movie should we watch tonight
+quick | movie ideas for family movie night
+quick | any good action movies
+quick | can you recommend a movie
+chat | whats the best movie youve ever seen
+chat | good movies about the civil war

@@ -23,9 +23,15 @@ test("somebody from the notes is brought up once, unless the owner speaks of the
 });
 test("nobody from the notes comes into talk they have no part in", () => {
   const loud = said("my upstairs neighbor is so loud", "That sounds like a headache."), note = "Leave a polite note on his door. Explain that the noise wakes Lily. She loves horses and needs rest too. Be kind.";
-  assert.equal(namesOnce(note, NOTES, loud, "I already talked to him once"), "Leave a polite note on his door. Be kind."); assert.equal(namesOnce(note, NOTES, loud, "my daughter can't sleep"), note); assert.equal(namesOnce("Ask Lily about it.", NOTES, loud, "what now"), "Ask Lily about it.");
+  assert.equal(namesOnce(note, NOTES, loud, "I already talked to him once"), "Leave a polite note on his door. Be kind."); assert.equal(namesOnce(note, NOTES, loud, "my daughter can't sleep"), "Leave a polite note on his door. Explain that the noise wakes Lily. Be kind.", "she belongs here, her horses don't"); assert.equal(namesOnce("Ask Lily about it.", NOTES, loud, "what now"), "Ask Lily about it.");
   assert.equal(namesOnce("That sounds like a good start. Just remember, writing \"remember that\" and the fact saves it for later.", NOTES, [], "maybe I'll try that"), "That sounds like a good start.");
   assert.match(namesOnce("Nothing is saved. Say \"remember that\" and tell me.", NOTES, [], "do you know my shoe size"), /remember that/);
+});
+test("what somebody likes comes in for a gift or a film, not into a soccer game", () => {
+  const notes = ["My name is Sam.", "My daughter Lily is 6 and loves horses.", "My wife Ana hates fish.", "I like playing chess.", "My son Ben is allergic to peanuts."], game = "my daughter has her first soccer game tomorrow";
+  assert.equal(namesOnce("That's exciting for Lily, especially since she loves horses but is now playing soccer. How did she get into the team?", notes, [], game), "That's exciting for Lily. How did she get into the team?");
+  assert.equal(namesOnce("Tell her to have fun. Even the horses in the field don't win every race.", notes, said(game, "How nice."), "what should i tell her"), "Tell her to have fun.");
+  for (const [text, asked] of [["A book about horses would make her happy.", "what should i get my daughter for her birthday"], ["Maybe a riding stable lets her pet the horses.", "my daughter talks about horses all day"], ["A game of chess may help you unwind.", "im so stressed"], ["Careful, there are peanuts in it.", "is this sauce ok"], ["It's the horses next door.", "what is that noise"]]) assert.equal(namesOnce(text, notes, [], asked), text, text);
 });
 test("while she writes, nothing is shown that goes again", () => {
   for (const [whole, talk] of [["That is a long time, Sam. Tenants have rights. Sam, be firm, so he listens.", RENT], ["Pack layers, Sam. Bring snacks for Lily, who loves horses. Have a safe trip!", TRIP]]) {
