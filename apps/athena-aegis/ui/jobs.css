@@ -223,7 +223,8 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .links-state {margin:4px 0 0;font-size:var(--a-type-small);color:#a9c0cf}
 .links-task>button {margin-top:calc(14*var(--a-px))}
 .jobs .links-heading {margin:calc(32*var(--a-px)) 0 0;font-size:var(--a-type);color:#f3e3c0}
-.links-tools {list-style:none;margin:calc(10*var(--a-px)) 0 0;padding:0;display:grid}
+.links-tools {list-style:none;margin:calc(10*var(--a-px)) 0 0;padding:calc(4*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);display:grid}
+.links-tools li:first-child {border-top:0}
 .links-tools li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(16*var(--a-px));align-items:center;padding:calc(12*var(--a-px)) 0;border-top:1px solid #9cc8ff1f}
 .links-tools div {display:grid;gap:3px}
 .links-tools strong {font-size:var(--a-type);color:#e8f4fb;font-weight:600}
@@ -239,7 +240,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
  .jobs[data-any=false] .jobs-side {max-height:none!important}.jobs[data-any=false] .jobs-side>p:not(:empty) {padding-block:calc(10*var(--a-px))}
  #links[data-any=false] .jobs-side:not(:has([data-links=status]:not(:empty))) {display:none}
  #links[data-any=false][open]:not([data-picked=true]) {grid-template-rows:auto minmax(0,1fr)}
- .links-tools li {gap:calc(10*var(--a-px))}
+ .links-tools li {gap:calc(10*var(--a-px))}.links-tools {padding-inline:calc(12*var(--a-px))}
 }
 
 /* WIRE-3D-1: her and the other program on one cord. assets/link, made by release/abilities/pieces.py. */
