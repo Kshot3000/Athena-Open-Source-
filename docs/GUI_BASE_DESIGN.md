@@ -919,6 +919,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   moment that is heard, so they also turn when the sound is moved by hand, and the tape goes from one to the other.
   While it records, a needle on a `dial` shows how loud it is; the real `<meter>` lies invisible over it for screen
   readers. A recording in the list is a `cassette`, and each of the seven tools is a thing (`tape_*`).
+- Smart home shows each thing the way it stands (HOUSE-3D-1): `house_*` in pieces.py, packed to `ui/assets/house`. A lamp
+  shines as bright as it is set, also while its slider moves; a blind and a garage door come down as far as they are
+  (`--part` in home.css); a fan turns while it is on; locks, doors and windows are open or shut. `picturesOf` in
+  home-view.mjs says which pictures a thing has, the second lying over the first, both drawn from one place.
 
 ## The first minute (WELCOME-1)
 
