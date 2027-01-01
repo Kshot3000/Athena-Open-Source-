@@ -19,14 +19,14 @@ const DOES = { takes: "take", lasts: "last", works: "work", costs: "cost", lives
 const MODAL = "is|are|was|were|should|can|could|would|will|might|must|am|cant|wont|shouldnt|isnt|arent", ME = "i|you|we|they|people";
 /** With nothing asked around it, "if I work 38 hours how much do I make" stays as it is.
  * "how I should cook rice" to "how should I cook rice"; "" when it already stands as a question, or can't be turned. */
-function turned(said, wrapped) {
+function turned(said, wrapped, tools) {
   const whether = wrapped && new RegExp(`^(?:if|whether)(?: or not)? (its|im|youre|theyre|theres|(?:the |a |an |my |your |this |that |these |those )?[\\w-]+(?: [\\w-]+){0,2}?) ?(?:(${MODAL}) )?(.+)$`, "i").exec(said);
   if (whether) {
     const short = { its: ["it", "is"], im: ["I", "am"], youre: ["you", "are"], theyre: ["they", "are"], theres: ["there", "is"] }[whether[1].toLowerCase()];
     if (short) return `${short[1]} ${short[0]} ${whether[3]}`;
     return whether[2] ? `${whether[2]} ${whether[1]} ${whether[3]}` : new RegExp(`^(?:${ME})$`, "i").test(whether[1]) ? `do ${whether[1]} ${whether[3]}` : "";
   }
-  if (/^how to \S/i.test(said)) return said.replace(/^how to /i, "how do I ");
+  if ((wrapped || !tools) && /^how to \S/i.test(said)) return said.replace(/^how to /i, "how do I ");
   const asks = /^(what(?: kind of \w+| (?:time|size|temperature|day(?: of the \w+)?|date|year|month|color|number|age|language|country|state|season))?|which \w+|who|when|where|why|how(?: (?:(?:much|many)(?: (?!(?:is|are|do|does|did|should|can|could|would|will|it|the|a|i|you|we) )[\w-]+)?|long|often|far|old|big|tall|high|deep|hot|cold|warm|windy|rainy|humid|strong|expensive|busy|healthy|dangerous|wide|thick|loud|hard|bright|likely|fast|heavy|late|early|soon|bad|good|safe)(?: away| off)?)?) (.+)$/i.exec(said); if (!asks) return "";
   // "What day is it", "what day of the week was July 4": a question already.
   const [, word, rest] = asks; if (new RegExp(`^(?:${AUX}|to)\\b`, "i").test(rest) || /^wh|many|much/i.test(word) && new RegExp(`^(?!(?:the|a|an|my|your|it|this|that|i|you|we|they|he|she)\\b)[\\w-]+(?: (?!(?:the|a|an|my|your|it|this|that|i|you|we|they|he|she)\\b)[\\w-]+| of the \\w+){0,2} (?:${AUX}) \\S`, "i").test(rest) || /^(?:until|till|before|after|since)\b/i.test(rest)) return "";
@@ -34,7 +34,7 @@ function turned(said, wrapped) {
   const own = wrapped && new RegExp(`^(${ME}) ([a-z]+)\\b(.*)$`, "i").exec(rest);
   if (own && PAST.test(own[2])) return "";
   if (own && !new RegExp(`^(?:${MODAL})$`, "i").test(own[2])) return `${word} do ${rest}`;
-  const does = /^((?:the |a |an |my |your |it)?[\w-]*(?: [\w-]+){0,3}?) ([a-z]+s)\b(.*)$/i.exec(rest), verb = does && Object.hasOwn(DOES, does[2].toLowerCase()) ? DOES[does[2].toLowerCase()] : "";
+  const does = /^((?:the |a |an |my |your |it)?[\w-]*(?: [\w-]+){0,3}?) ([a-z]+s)\b(.*)$/i.exec(rest), verb = does && !(/^wh(?:at|ich|o)/i.test(word) && !/^(?:the|a|an|my|your|it|this|that)\b/i.test(rest)) && Object.hasOwn(DOES, does[2].toLowerCase()) ? DOES[does[2].toLowerCase()] : "";
   if (verb && !(modal && modal[1].length < does[1].length)) return `${word} does ${does[1]} ${verb}${does[3]}`;
   const many = /^((?:the |my |your )?(?:[\w-]+ )?[a-z]+s) ([a-z]+)\b(.*)$/i.exec(rest); if (many && !modal && (many[2] === "change" || Object.values(DOES).includes(many[2].toLowerCase()))) return `${word} do ${rest}`;
   return modal ? `${word} ${modal[2]} ${modal[1]}${modal[3] ? ` ${modal[3]}` : ""}` : "";
@@ -50,6 +50,8 @@ export function bareQuestion(text, { tools = false } = {}) {
   const end = /\?\s*$/.test(whole) ? "?" : "", flat = whole.replace(/[’‘]/g, "'").replace(/\b(i|you|we|they|it|don|doesn|can|won|shouldn|isn|aren|what|that|there|who|where|how)'(m|ve|d|t|s|re|ll)\b/gi, "$1$2").replace(/\s+/g, " ");
   // "Do you know how to dance" may well be about her.
   if (tools && /^\W*(?:\w+\W+){0,3}do you know how to\b/i.test(flat)) return "";
+  // "Now what do I need to buy for that, put it on my list" asks for two things, and the tools know how to part them.
+  if (tools && /, ?(?:(?:and|then|also|please) )*(?:put|add|set|remind|send|write|make|open|show|play|save|email|text|call|print|read|start)\b/i.test(flat)) return "";
   let said = flat.replace(/[\s.!?]+$/, ""), wrapped = false;
   for (let round = 0; round < 8; round++) {
     const before = said; said = said.replace(BEFORE, "");
@@ -57,14 +59,16 @@ export function bareQuestion(text, { tools = false } = {}) {
     if (said === before) break;
   }
   // "What was that again" asks for the same words once more.
-  for (let round = 0; round < 3; round++) { const cut = said.replace(AFTER, ""), again = /again$/i.test(said); if (again && !new RegExp(tools ? `^${WH}\\b` : `^(?:${WH}|is|are|do|does)\\b`, "i").test(cut) || again && /^(?:what|who|where|how)(?:s| is| was| were| did you say)? (?:that|it|this)(?: one)?$/i.test(cut)) break; said = cut; }
+  for (let round = 0; round < 3 && !(tools && /^(?:can|could|would|will) you\b/i.test(said)); round++) { const cut = said.replace(AFTER, ""), again = /again$/i.test(said); if (again && !new RegExp(tools ? `^${WH}\\b` : `^(?:${WH}|is|are|do|does)\\b`, "i").test(cut) || again && /^(?:what|who|where|how)(?:s| is| was| were| did you say)? (?:that|it|this)(?: one)?$/i.test(cut)) break; said = cut; }
   // "What's the best way to cook rice", "I need to learn how to cook rice", "can you help me cook rice".
   const way = !tools && /^(?:(?:whats|what is|whats) (?:the |a )?(?:best|easiest|right|fastest|quickest|proper|correct|good|safest|cheapest) way (?:to|for me to)|(?:i|we) (?:just |really )?(?:need|want|have|would like|d like) to (?:learn|know|figure out) how to|(?:can|could|would) you (?:please )?(?:help me(?: to)?|show me how to|teach me (?:how )?to)|(?:show|teach) me how to|i need help (?:to|with)|how (?:can|would|should|could) (?:i|we|you|one|someone) (?:best |even |properly )?|how do (?:you|we|people) (?:best |even |properly )?|how do (?:i|we) (?:best|even|properly|actually)) ?(\S.*)$/i.exec(said);
-  if (way) said = `how do I ${way[1]}`; else { const right = turned(said, wrapped); if (right) said = right; }
+  if (way) said = `how do I ${way[1]}`; else { const right = turned(said, wrapped, tools); if (right) said = right; }
   // "And in London, do you know?" goes on from the line before.
   if (!wrapped && !ASKED.test(said) && /^(?:and|or|but) /i.test(flat) && AFTER.test(flat.replace(/[\s.!?]+$/, "")) && flat.split(" ").length < 10) return `${flat.replace(/[\s.!?]+$/, "").replace(AFTER, "")}?`;
   if (!said || !ASKED.test(said) && !wrapped || said.split(" ").length < 2 || tools && !STANDS.test(said)) return "";
   // What is in the short forms goes back to how it is written, so that every reader knows it.
   const written = said.replace(/^(what|who|where|how)s\b/i, "$1's").replace(/\b(don|doesn|can|won|shouldn|isn|aren)t\b/gi, "$1't").replace(/\bim\b/gi, "I'm").replace(/\bi\b/g, "I");
-  return written.toLowerCase() === flat.replace(/[\s.!?]+$/, "").toLowerCase() ? "" : `${written}${end || (ASKED.test(written) ? "?" : "")}`;
+const same = text => text.toLowerCase().replace(/['’?.!]/g, "").trim();
+  // The tools get a question mark only where the owner set one, as with every other sentence.
+  return same(written) === same(flat) ? "" : `${written}${end || (!tools && ASKED.test(written) ? "?" : "")}`;
 }

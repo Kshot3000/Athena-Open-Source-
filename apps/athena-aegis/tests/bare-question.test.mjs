@@ -24,7 +24,7 @@ test("what she answers at once she still answers at once when it is said the way
   }
 });
 test("only the fixed answers hear it that way: a sentence that asks for none goes to her model whole", () => {
-  for (const said of ["I don't know what to do with my life", "I wonder what my ex is doing", "do you know what he said to me", "I don't know how to tell her"]) assert.equal(says(said), "", said);
+  for (const said of ["I don't know what to do with my life", "I wonder what my boss is doing", "do you know what he said to me", "I don't know how to tell her"]) assert.equal(says(said), "", said);
 });
 test("every tool hears the question too, and nothing that only sounds like one", async () => {
   const { plainOrder } = await import("../ui/run-up.mjs"), { asTyped } = await import("../ui/typing.mjs"), { requests, routeOf } = await import("./everyday/route.mjs"), now = new Date(2026, 11, 22, 13, 5);
