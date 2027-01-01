@@ -14,7 +14,7 @@ dialog.pulse.habits .pulse-bar {grid-area:bar;position:relative;inset:auto;justi
 .hb-form .start-art {justify-self:center;margin-bottom:0}
 .hb-form h3 {font:500 calc(38*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-align:center;text-wrap:balance}
 .hb-form .start-words {justify-self:center;margin:0 0 calc(6*var(--a-px));text-align:center}
-.habits input {box-sizing:border-box;min-width:0;min-height:calc(48*var(--a-px));padding:0 calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0a1c3ad9;color:var(--a-ink);font:500 max(16px,var(--a-type-lead))/1.2 var(--a-face);color-scheme:dark}
+.habits input {box-sizing:border-box;min-width:0;min-height:calc(48*var(--a-px));padding:0 calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:500 max(16px,var(--a-type-lead))/1.2 var(--a-face);color-scheme:dark}
 .hb-chips {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px))}
 dialog.pulse.habits .hb-chips button {padding:0 calc(16*var(--a-px));border-radius:var(--a-pill)}
 .hb-how {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--a-px));margin-top:calc(8*var(--a-px))}

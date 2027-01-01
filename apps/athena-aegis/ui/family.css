@@ -8,7 +8,7 @@ dialog.pulse.family .pulse-bar {grid-area:bar;position:relative;inset:auto}
 .family h3 {font:500 calc(24*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink);text-wrap:balance;overflow-wrap:anywhere}
 dialog.pulse.family .fam-gold {padding:0 calc(22*var(--a-px))}
 .family label {display:grid;gap:calc(5*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
-.family :is(input:not([type=checkbox],[type=file]),select,textarea) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
+.family :is(input:not([type=checkbox],[type=file]),select,textarea) {box-sizing:border-box;width:100%;min-width:0;min-height:var(--a-tap);padding:calc(8*var(--a-px)) calc(12*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
 .family [aria-invalid=true] {border-color:var(--a-bad)!important}
 .family textarea {resize:vertical}
 
