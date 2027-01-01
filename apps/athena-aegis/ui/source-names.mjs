@@ -44,6 +44,7 @@ const NAMES = Object.freeze({
   songbook: ["Sheet music · on this device", "nav-songbook"],
   writer: ["Writer · on this device", "nav-writer"],
   sheet: ["Spreadsheets · on this device", "nav-sheet"],
+  table: ["Your file · every row read on this device", ""],
   collage: ["Photo collage · on this device", "nav-collage"],
   poster: ["Posters and flyers · on this device", "nav-poster"],
   near: ["Send files · on your own Wi-Fi", "nav-near"],

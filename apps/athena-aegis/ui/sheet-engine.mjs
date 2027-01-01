@@ -50,6 +50,19 @@ export async function createBook(how, { bytes = null } = {}) {
     kind: (row, column) => ({ 1: "number", 2: "text", 4: "yes", 16: "error" })[m.getCellType(here(), row, column)] ?? "number",
     style: (row, column) => { const { style } = m.getCellStyle(here(), row, column), color = value => value && typeof value !== "string" ? m.resolveColor(value) : value || ""; return { bold: !!style.font?.b, italic: !!style.font?.i, under: !!style.font?.u, strike: !!style.font?.strike, size: style.font?.sz ?? 12, color: color(style.font?.color), fill: color(style.fill?.color), align: style.alignment?.horizontal ?? "general", wrap: !!style.alignment?.wrap_text, format: style.num_fmt ?? "general" }; },
     width: column => m.getColumnWidth(here(), column), height: row => m.getRowHeight(here(), row), merged: () => m.getMergedCells(here()), frozen: () => ({ rows: m.getFrozenRowsCount(here()), columns: m.getFrozenColumnsCount(here()) }), lines: () => m.getShowGridLines(here()),
+    /** TABLE-ASK-1: every sheet that is not hidden, its figures with all their digits and its days as 2026-12-31, for what is asked about the file. */
+    grids(most = 400_000) {
+      const old = here(), looks = new Map(); let left = most, cut = false;
+      /** What a figure is, by how its cell is written: a day, a share of a hundred, money or a plain one. */
+      const sort = (row, column) => { const look = book.style(row, column).format ?? ""; if (!looks.has(look)) { const bare = look.replace(/"[^"]*"|\\.|\[(?![$hms])[^\]]*\]/gi, ""); looks.set(look, /[dy]/i.test(bare.replace(/\[[^\]]*\]|general|red|yellow|standard/gi, "")) ? "day" : /%/.test(bare) ? "percent" : /\[?[hs]\]?:?|am\/pm/i.test(bare.replace(/general|standard/gi, "")) ? "clock" : /[$€£¥₹]/.exec(look)?.[0] ?? ""); } return looks.get(look); };
+      const day = serial => new Date(Math.round((serial - 25569) * 86400000)).toISOString().slice(0, 10);
+      const cell = (row, column) => {
+        const text = m.getFormattedCellValue(here(), row, column); if (!text || m.getCellType(here(), row, column) !== 1) return text; const raw = m.getCellContent(here(), row, column), what = sort(row, column); if (what === "clock") return text;
+        const value = raw.startsWith("=") ? NaN : plain(() => Number(m.getCellContent(here(), row, column))); if (!Number.isFinite(value)) return text;
+        return what === "day" ? value > 366 && value < 110000 ? day(value) : text : what === "percent" ? `${Number((value * 100).toPrecision(12))}%` : what ? `${value < 0 ? "-" : ""}${what}${Math.abs(value)}` : String(value);
+      };
+      try { return book.sheets.filter(({ hidden }) => !hidden).map(({ name, at }) => { m.setSelectedSheet(at); const { rows, columns } = book.used(), wide = Math.min(columns, 60), high = Math.min(rows, Math.floor(left / Math.max(1, wide))); if (high < rows) cut = true; left -= high * wide; return { name, rows: Array.from({ length: high }, (_, row) => Array.from({ length: wide }, (_, column) => cell(row + 1, column + 1))), cut: high < rows }; }); } finally { m.setSelectedSheet(old); }
+    },
     /** The last row and the last column with something in it. */
     used() { let rows = 0, columns = 0; for (let column = 1, empty = 0; column <= LAST_COLUMN && empty < 80; column++) { const last = m.getRowsWithData(here(), column).at(-1) ?? 0; if (last) { rows = Math.max(rows, last); columns = column; empty = 0; } else empty++; } return { rows, columns }; },
     write: (row, column, text) => change(() => { pick(row, column); m.setUserInput(here(), row, column, asWritten(text, true)); }),

@@ -6,21 +6,12 @@
  */
 import { KEEP_BYTES, LAST_COLUMN, LAST_ROW, MOST_BYTES, READY, bareName, between, columnName, createAxis, decodeText, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, toCommas, wantsCell } from "./sheet-logic.mjs";
 
+import { openDesk } from "./sheet-desk.mjs";
 import { sheetTalk } from "./sheet-talk.mjs";
 
 export const SHEET_KEY = "athena.sheet.v1";
 const FILLS = [["none", "No color", ""], ["yellow", "Yellow", "#FFE699"], ["green", "Green", "#A9D8A0"], ["blue", "Blue", "#A8D0F5"], ["red", "Red", "#F5B0A8"], ["purple", "Purple", "#D3BDF0"], ["gray", "Gray", "#CBD2DC"]];
 const tobase = bytes => { let text = ""; for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768)); return btoa(text); }, frombase = text => Uint8Array.from(atob(text), sign => sign.charCodeAt(0));
-
-/** One workbook in a worker of its own. A file that breaks the engine takes only its own worker along. */
-async function openDesk(how, what = {}) {
-  const worker = new Worker(new URL("./sheet-worker.mjs", import.meta.url), { type: "module" }), waiting = new Map(); let last = 0, dead = false;
-  const stop = error => { dead = true; worker.terminate(); for (const { failed } of waiting.values()) failed(error); waiting.clear(); };
-  worker.onerror = event => { event.preventDefault?.(); stop(Object.assign(new Error(event.message || "The engine did not start."), { broken: true })); };
-  worker.onmessage = ({ data: { id, value, state, error } }) => { const one = waiting.get(id); if (!one) return; waiting.delete(id); if (error) one.failed(Object.assign(new Error(error.message), error)); else one.done({ value, state }); };
-  const desk = { ask: (what, args = [], look = null) => new Promise((done, failed) => { if (dead) return failed(new Error("closed")); waiting.set(++last, { done, failed }); worker.postMessage({ id: last, what, args, look }); }), close: () => stop(new Error("closed")) };
-  try { desk.first = (await desk.ask("open", [how, what], {})).state; return desk; } catch (error) { desk.close(); throw error; }
-}
 
 /**
  * @param host.storage of the person  @param host.save(name, bytes) resolves to the file's name or null
