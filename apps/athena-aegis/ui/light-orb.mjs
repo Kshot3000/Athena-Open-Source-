@@ -17,7 +17,7 @@ const VERTEX = `#version 300 es
 in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}`;
 const fragment = inside => `#version 300 es
 precision highp float;
-in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,stir,ward,ripple,swirl,fault;uniform vec3 tint;
+in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,stir,ward,ripple,swirl,fault;uniform vec3 tint,hand,poke;
 const float R=${ORB.share.toFixed(2)};
 const vec3 DEEP_=vec3(.006,.045,.20),BLUE=vec3(.05,.36,1.),SKY=vec3(.30,.78,1.),PALE=vec3(.90,.97,1.),GOLD=vec3(1.,.70,.25);
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -75,6 +75,11 @@ const INSIDE = `
   // follows each sound (stir). Light takes the slow measure, or the orb flickers.
   u*=1.+in_*(.16+.22*stir)-out_*stir*.13*(1.-d);
   float turn=t*.045+swirl*(1.-d)*1.1*sin(time*.6);u=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*u;
+  // ORB-TOUCH-1: a hand near the glass. The water leans toward it and turns round it, and a
+  // press sends one wave out from there. With no hand near, hand.z is 0 and nothing changes.
+  vec2 to=e-hand.xy,from=e-poke.xy;float close=hand.z*exp(-dot(to,to)*5.5),far_=length(from),crest=(far_-poke.z*1.25)*6.5;
+  float ring=step(0.,poke.z)*exp(-crest*crest)*exp(-max(0.,poke.z)*1.7);
+  u+=(vec2(-to.y,to.x)*.95-to*.25)*close+from/max(far_,.04)*ring*.20;
   // The waves: water folded over itself again and again, so nothing in it is ever sharp or still.
   vec2 s=u*2.5+vec2(1.7,-.6),m=u*2.1+vec2(-3.1,4.2);
   for(int i=1;i<5;i++){float k=float(i);
@@ -92,11 +97,13 @@ const INSIDE = `
   // The gold: soft clouds carried by the waves, and sparkle inside them.
   vec2 o=u*.42+(s-u*2.5)*.030+vec2(t*.010,t*.006);
   vec4 g=texture(grain,o),k=texture(grain,o*2.1+g.rg*.22-t*.006);
-  float body=g.a*.68+k.b*.32,cloud=smoothstep(.50,.72,body+.06*(1.-d)),core=smoothstep(.60,.82,body);
+  float body=g.a*.68+k.b*.32+close*(.10+.16*k.r),cloud=smoothstep(.50,.72,body+.06*(1.-d)),core=smoothstep(.60,.82,body);
   vec3 smoke=mix(vec3(.92,.50,.10),vec3(1.,.82,.44),core*.8+.35*k.r);
   c=mix(c,c*.35+smoke*(.52+.85*core+.34*k.g),cloud*.80*(1.-.6*fault));
+  cloud=min(1.,cloud+close*.55);
   float dust=.9*specks(u*34.+m*.8,cloud,70.)+.8*specks(u*62.+s*1.1+7.,cloud,46.)+1.7*specks(u*15.+m*.5+3.,cloud*.8,330.);
-  c+=mix(GOLD,vec3(1.,.95,.80),.35)*dust*1.55*(.35+.65*z)*(1.+.8*energy+out_*sound)*(1.-.8*fault);`;
+  c+=mix(GOLD,vec3(1.,.95,.80),.35)*dust*1.55*(.35+.65*z)*(1.+.8*energy+out_*sound)*(1.-.8*fault);
+  c+=mix(SKY,GOLD,.35)*.20*close*z+mix(SKY,PALE,.6)*ring*.75*z;`;
 const FRAGMENT = fragment(INSIDE);
 
 /** Soft noise that repeats at its edges, four kinds in one small picture. */
@@ -142,6 +149,8 @@ function loadGrain(gl, pixels) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 }
 
+/** No hand near, and a wave that never began. */
+const AWAY = Object.freeze([0, 0, 0]), STILL = Object.freeze([0, 0, -1]);
 /** Null without WebGL 2; CSS then shows a still orb. */
 export function createOrb(canvas) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
@@ -156,7 +165,7 @@ export function createOrb(canvas) {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const learn = program => {
     const at = name => gl.getUniformLocation(program, name);
-    return { program, scalars: ["sound", "stir", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]), time: at("time"), energy: at("energy"), tint: at("tint") };
+    return { program, scalars: ["sound", "stir", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]), time: at("time"), energy: at("energy"), tint: at("tint"), hand: at("hand"), poke: at("poke") };
   };
   const ready = burning(gl, [program]).then(grainSoon).then(pixels => { loadGrain(gl, pixels); tell = learn(program); }).catch(() => { lost = true; canvas.hidden = true; });
   return {
@@ -165,7 +174,7 @@ export function createOrb(canvas) {
     /** What the graphics card calls itself, to choose how much to draw. */
     card: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ""),
     get lost() { return lost; },
-    draw({ size, seconds, level, color, sharpness = 1, large = false, phone = false, ...values }) {
+    draw({ size, seconds, level, color, sharpness = 1, large = false, phone = false, hand = AWAY, poke = STILL, ...values }) {
       if (lost || !tell) return;
       const pixels = Math.min(phone ? ORB.phone : large ? ORB.large : ORB.most, Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1) * sharpness));
       if (canvas.width !== pixels) canvas.width = canvas.height = pixels;
@@ -174,7 +183,7 @@ export function createOrb(canvas) {
       gl.uniform1f(tell.time, seconds);
       gl.uniform1f(tell.energy, level);
       for (const [name, slot] of tell.scalars) gl.uniform1f(slot, values[name] ?? (name === "stir" ? values.sound : 0));
-      gl.uniform3fv(tell.tint, color);
+      gl.uniform3fv(tell.tint, color); gl.uniform3fv(tell.hand, hand); gl.uniform3fv(tell.poke, poke);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
