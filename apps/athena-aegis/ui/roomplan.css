@@ -75,5 +75,5 @@ dialog.pulse.roomplan .rp-kinds button:focus-visible {outline:2px solid var(--a-
  .rp-kinds img {height:calc(118*var(--a-px))}
  .rp-size {grid-template-columns:1fr 1fr}
  .rp-size .rp-units {grid-column:1/-1}
- .rp-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(620*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 14%)}
+ .rp-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(620*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 calc(8*var(--a-px)))}
 }
