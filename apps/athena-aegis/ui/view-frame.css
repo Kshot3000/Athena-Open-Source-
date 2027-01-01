@@ -84,7 +84,6 @@ dialog.pulse :is(h3,.meeting-welcome p) {text-shadow:none}
 dialog.pulse .pulse-info h3 {font-size:var(--a-type-lead)}
 dialog.pulse :is(.pulse-info p,.pulse-head p,.pulse-story strong,.pulse-caption p) {font-size:var(--a-type)}
 dialog.pulse :is(.pulse-disclosure,.pulse-sources,.pulse-source small,.pulse-story small,.pulse-posts small,.pulse-info .pulse-note,.pulse-labels span) {font-size:var(--a-type-small)}
-dialog.pulse .pulse-caption img {box-shadow:0 0 calc(var(--athena-voice,0)*calc(26*var(--a-px))) #62e5ff}
 dialog.pulse .pulse-story {box-shadow:none}
 dialog.pulse .pulse-story::before {top:calc(10px + var(--a-type)*.45)}
 
