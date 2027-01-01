@@ -168,10 +168,12 @@ export function createDesk({ api = createPacks(), changed = () => {} } = {}) {
   });
 }
 
+/** ASK-CARD-1: her own card asks; it is read when the first question comes. */
+export const askOnCard = async (text, how) => (await import("./ask-card.mjs")).askCard(text, how);
 export const deleteQuestion = (name, bytes) => `Delete ${name}? This frees ${sizeText(bytes)}. You can download it again.`;
 
 /** The packs `only` lets through, with their buttons, drawn into `box`. */
-export function mountPacks(box, { desk = createDesk(), only = () => true, confirm = text => globalThis.confirm(text), place = "PC" } = {}) {
+export function mountPacks(box, { desk = createDesk(), only = () => true, confirm = askOnCard, place = "PC" } = {}) {
   const make = (tag, className, text) => {
     const node = box.ownerDocument.createElement(tag);
     if (className) node.className = className;
@@ -212,7 +214,7 @@ export function mountPacks(box, { desk = createDesk(), only = () => true, confir
       box.append(row);
     }
   }
-  function drop(pack) { if (confirm(deleteQuestion(pack.title, pack.done))) void desk.remove(pack.id); }
+  async function drop(pack) { if (await confirm(deleteQuestion(pack.title, pack.done), { thing: packThing(pack) })) void desk.remove(pack.id); }
   desk.watch(what => {
     if (what === "list") return draw();
     if (words) words.textContent = desk.line;

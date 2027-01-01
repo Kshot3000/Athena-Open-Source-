@@ -186,11 +186,11 @@ install.addEventListener("click",async()=>{
     finally{busy=false;refresh();}
     return;
   }
-  const approved=globalThis.confirm(
-    "Update Athena to "+(heldVersion??available.version)+" now?\n\n"
-    +"She closes, updates and opens again. Her brain, voice and hearing stay on this PC. "
-    +"Chats you have not chosen to keep are lost.");
-  if(!approved)return;
+  // ASK-CARD-1: no card, or one that closed without a yes, is a no.
+  const approved=await import("./ask-card.mjs").then(({askCard})=>askCard("Update Athena to "+(heldVersion??available.version)+" now?",{
+    more:"She closes, updates and opens again. Her brain, voice and hearing stay on this PC. Chats you have not chosen to keep are lost.",
+    yes:"Update now",no:"Not now",thing:"./assets/signs/updates.webp",lit:true})).catch(()=>false);
+  if(approved!==true || busy || !(available?.available || heldVersion))return;
   busy="install";outcome=null;share=null;show(heldVersion?"Starting the update…":"Downloading and checking the update…");refresh();
   const count=counting();
   try{

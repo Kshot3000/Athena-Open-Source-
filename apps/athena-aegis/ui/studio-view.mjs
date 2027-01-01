@@ -50,7 +50,7 @@ export function createStudio(root, host) {
   /** The same for a video. A still one is the small one in the strip. */
   function videoNode(id, words = "", still = false, read = () => host.pictures.read(id, true)) {
     const node = make("video", "studio-picture"); node.setAttribute("aria-label", words); node.muted = true; node.loop = true; node.playsInline = true;
-    if (still) node.preload = "metadata"; else { node.controls = true; node.autoplay = !matchMedia("(prefers-reduced-motion: reduce)").matches; }
+    if (still) node.preload = "metadata"; else { void import("./film-bar.mjs").then(({ filmBar }) => filmBar(node, { sound: false })); node.autoplay = !matchMedia("(prefers-reduced-motion: reduce)").matches; }
     if (!seen.has(id)) seen.set(id, read().then(bytes => URL.createObjectURL(new Blob([bytes], { type: "video/webm" }))));
     seen.get(id).then(url => { node.src = url; }, () => { seen.delete(id); node.replaceWith(make("p", "studio-lost", "This video is no longer on this device.")); });
     return node;
