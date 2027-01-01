@@ -171,6 +171,8 @@ export function createCrosswordView(root, host) {
     get about() { return play?.kind === OWN ? play.own.about : ""; },
     /** Privacy deleted the crosswords: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(CROSSWORD_KEY); },
+    /** "Undo", said after a change or a new one of their own. @returns what she says */
+    back() { if (!play) return ""; halt(); const done = play.back(); if (done) { form(false); if (root.open) { quiet(); draw(); } } return done ? "Your crossword from before is back." : "There is no other crossword to bring back."; },
     /** @param wish {kind, print}, {topic, size}, {words, out} or {own} from parseCrosswordRequest; {add} or {drop} of crosswordNext */
     open({ kind, topic, size, words, out, own, add, drop, again, print: paper } = {}) {
       play ??= createCrossword({ storage: host.storage, random: host.random, now: host.now }); halt(); form(false);

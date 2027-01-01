@@ -22,7 +22,7 @@ Then in the chat, right after it: "give me a hint", "make it easier", "next clue
 - **Print** puts the board and the clues on one page and the solution on a page of its own. On the PC only.
 - A child's profile may make them too. There the dictionary and Wikipedia are not asked.
 
-There is one crossword of your own at a time. A new one takes its place.
+There is one crossword of your own at a time. A new one takes its place, and "undo" in the chat brings the one before back with its letters, until Athena closes.
 
 ## How it goes
 

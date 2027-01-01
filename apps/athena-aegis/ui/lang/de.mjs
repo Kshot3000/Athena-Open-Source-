@@ -8640,6 +8640,8 @@ export default {
   "Check letters": "Prüfen",
   "New crossword": "Neues Rätsel",
   "Another crossword": "Noch ein Kreuzworträtsel",
+  "Your crossword from before is back.": "Dein Kreuzworträtsel von vorher ist wieder da.",
+  "There is no other crossword to bring back.": "Es gibt kein anderes Kreuzworträtsel zum Zurückholen.",
   "Your own": "Eigenes",
   "About a subject": "Über ein Thema",
   "Dogs, the solar system…": "Hunde, das Sonnensystem…",

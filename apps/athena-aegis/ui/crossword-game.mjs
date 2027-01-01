@@ -46,7 +46,7 @@ function load(storage) {
 }
 
 export function createCrossword({ storage, random = Math.random, now = () => new Date() }) {
-  const state = load(storage);
+  const state = load(storage); let before = null;
   const save = () => {
     const games = Object.fromEntries([...KINDS, OWN].filter(kind => state.games[kind]).map(kind => {
       const { day, words, letters, shown, counted, pool, about } = state.games[kind];
@@ -90,7 +90,9 @@ export function createCrossword({ storage, random = Math.random, now = () => new
      * @param list {word, said, clue}[]  @param most how many of them at most
      * @returns the words that found no place, or null when nothing came of it; then the one before stays
      */
-    make(list, { about = "", most } = {}) { const left = lay(list, about, most); if (!left) return null; state.kind = OWN; save(); return left; },
+    make(list, { about = "", most } = {}) { const was = state.games.own, left = lay(list, about, most); if (!left) return null; before = was ?? before; state.kind = OWN; save(); return left; },
+    /** UNDO-1: the one that stood there before, with its letters. @returns whether there was one */
+    back() { if (!before) return false; [state.games.own, before] = [before, state.games.own]; state.kind = OWN; save(); return true; },
     /** @returns whether the letter stands there now */
     write(at, letter) { const played = game(), big = String(letter).toUpperCase(); if (!mayWrite(played, at) || !/^[A-Z]$/.test(big)) return false; put(played, at, big); after(played); return true; },
     clear(at) { const played = game(); if (!mayWrite(played, at) || !played.letters[at]) return false; put(played, at, ""); save(); return true; },

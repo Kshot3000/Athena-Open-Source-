@@ -8640,6 +8640,8 @@ export default {
   "Check letters": "Controlla",
   "New crossword": "Nuovo schema",
   "Another crossword": "Un altro cruciverba",
+  "Your crossword from before is back.": "Il tuo cruciverba di prima è tornato.",
+  "There is no other crossword to bring back.": "Non c'è un altro cruciverba da recuperare.",
   "Your own": "Tuo",
   "About a subject": "Su un argomento",
   "Dogs, the solar system…": "Cani, il sistema solare…",

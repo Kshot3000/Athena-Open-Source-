@@ -35,6 +35,7 @@ try {
     await say("make a crossword with these words: apple, river, train, butter, Anna, bumf"); await board(); await page.waitForFunction(() => document.querySelector("#crossword [data-cw=where]").textContent); const mine = await kept(); assert.equal(mine.about, ""); assert.ok(mine.words.length >= 5); assert.match(mine.pool.find(each => each.word === "ANNA").clue, /^Mixed up: /); assert.doesNotMatch(mine.pool.find(each => each.word === "RIVER").clue, /Mixed up/); await shot(`${size}-words`); await press("close");
     await say("add mother and garden"); await board(); await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).games.own.words.some(each => each.word === "MOTHER"), CROSSWORD_KEY); assert.ok((await words()).includes("GARDEN")); await press("close");
     await say("take out apple"); await page.waitForFunction(key => !JSON.parse(localStorage.getItem(key)).games.own.words.some(each => each.word === "APPLE"), CROSSWORD_KEY); await press("close");
+    await say("undo that"); await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).games.own.words.some(each => each.word === "APPLE"), CROSSWORD_KEY); assert.match(await lastReply(), /from before is back/);
     // On paper: the board and the clues, and the solution on a page of its own.
     await say("print it"); if (phone) { await page.waitForFunction(() => /Printing works on the PC/.test([...document.querySelectorAll("#messages .message-content")].at(-1).textContent)); assert.equal(await page.evaluate(() => globalThis.printed), 0); }
     else {
