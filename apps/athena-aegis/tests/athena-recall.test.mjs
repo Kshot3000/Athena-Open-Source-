@@ -56,7 +56,8 @@ test("the chat request passes the owner's message and the last four turns to rec
   // A taught task asks the owner's original question again (TEACH-ONCE-APP-1).
   // What goes on a list (LISTS-3) or in a Word file (ANSWER-DOC-2) is asked without that part,
   // and "cook pancakes with me" (COOK-1) as a question for the recipe.
-  assert.match(app, /const question=task\?task\.ask:toList\?toList\.ask:toWord\|\|toCook\|\|content;/);
+  // "How far is it" has its word put in (IT-IS-1).
+  assert.match(app, /const question=task\?task\.ask:toList\?toList\.ask:toWord\|\|toCook\|\|meantIt\|\|content;/);
   assert.match(app, /memoryPromptNotes\(state\.memory,\{query:question,context:baseMessages\.slice\(-8\)/);
 });
 
