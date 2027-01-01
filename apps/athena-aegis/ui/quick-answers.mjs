@@ -49,6 +49,7 @@ export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
 export { nodSaid } from "./passing.mjs";
+export { shortPlan, wantsRest } from "./spoken-short.mjs";
 export { withTopic } from "./it-is.mjs";
 export { planetFacts } from "./planet-answers.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";

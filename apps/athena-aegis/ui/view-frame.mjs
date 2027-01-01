@@ -90,11 +90,11 @@ function keepPlace(view, document) {
 }
 
 /** HALLS-3D-1: the hall of Olympus a view stands in: that of the tab its card is in, "" for a picture that fills the view
- *  by itself and for Settings. view-frame.css shows it (ui/assets/halls). */
+ *  by itself. view-frame.css shows it (ui/assets/halls). */
 export function hallOf(view) {
   if (PICTURES.has(view.id)) return "";
-  const card = view.ownerDocument.querySelector(`.ability[aria-controls="${view.id}"]`)?.id, group = GROUPS.find(({ abilities }) => abilities.includes(card))?.id ?? "";
-  return group === "settings" ? "" : group;
+  const card = view.ownerDocument.querySelector(`.ability[aria-controls="${view.id}"]`)?.id, group = GROUPS.find(({ abilities }) => abilities.includes(card));
+  return group?.id ?? "";
 }
 
 /** TITLE-3D-1: the 3D thing of a page or a window stands before its name; view-frame.css shows it. */

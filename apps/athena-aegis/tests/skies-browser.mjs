@@ -33,7 +33,7 @@ try {
     if (pictures) {
       const sheet = await page.addStyleTag({ content: "body *{visibility:hidden!important}#oly-night{visibility:visible!important}" }); await page.waitForTimeout(200);
       const png = `${out}/bare-${id}.png`; await page.screenshot({ path: png, clip: { x: 500, y: 60, width: 896, height: 504 } });
-      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", "scale=480:270:flags=lanczos", "-quality", "82", fileURLToPath(new URL(`../ui/assets/skies/${id}.webp`, import.meta.url))]);
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", "scale=640:360:flags=lanczos", "-quality", "82", fileURLToPath(new URL(`../ui/assets/skies/${id}.webp`, import.meta.url))]);
       await sheet.evaluate(node => node.remove());
     }
     faint[id] = (await faintest(page))[0]; assert.deepEqual(errors, [], id); await context.close();

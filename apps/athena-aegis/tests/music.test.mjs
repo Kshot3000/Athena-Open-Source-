@@ -178,4 +178,6 @@ test("every piece and sound has its own picture, and it is in the app", () => {
   assert.equal(new Set(all.map(piece => piece.art)).size, all.length, "no two look alike");
   for (const piece of all) { assert.ok(readFileSync(new URL(`../ui/assets/${piece.art}.webp`, import.meta.url)).length > 2000, piece.id); assert.equal(songOfPiece(piece).art, piece.art); assert.equal(Boolean(piece.own), piece.art.startsWith("music/cover-"), piece.id); }
   assert.match(view, /song\?\.art \?\? "play\/vinyl"/); assert.match(page, /\.music-cover\[data-thing\]/);
+  // Under a picture only another picture can lie: with a color in it the browser drops both, and every cover was dark.
+  assert.match(page, /--enamel:var\(--a-royal-sheet\)/); assert.match(read("ui/design.css"), /--a-royal-sheet:linear-gradient\([^;]*\);/);
 });

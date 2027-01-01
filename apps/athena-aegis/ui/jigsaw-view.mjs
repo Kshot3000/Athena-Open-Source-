@@ -70,13 +70,15 @@ export function createJigsawView(root, host) {
     // Where things are drawn, for the proof in tests/jigsaw-browser.mjs.
     ui.board.dataset.spots = JSON.stringify({ x: at.x, y: at.y, F, wide: at.wide, tray: at.wide ? tray.x : tray.y, lanes: at.lanes, cell: at.cell, roll });
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, W, H);
+    if (finale) {
+      // WHOLE-1: the finished picture comes to the middle of the table and grows until it fills it. Its tray is empty and gone.
+      const part = Math.min(1, (now - finale) / 1700), way = 1 - (1 - Math.min(1, part * 1.5)) ** 3, tall = high / F, full = Math.min(W * .94, H * .92 / tall), wide = F + (full - F) * way, up = wide * tall, x = at.x + ((W - full) / 2 - at.x) * way, y = at.y + ((H - full * tall) / 2 - at.y) * way;
+      well(x - 5, y - 5, wide + 10, up + 10, 7, "rgb(13 32 74)"); c.imageSmoothingQuality = "high"; if (part < .7) c.drawImage(layer, x, y, wide, up); c.globalAlpha = Math.min(1, part * 1.6); c.drawImage(picture, x, y, wide, up); c.globalAlpha = 1;
+      if (part < 1) { c.save(); c.beginPath(); c.rect(x, y, wide, up); c.clip(); const spot = x - up + (wide + up * 2) * part, light = c.createLinearGradient(spot, 0, spot + wide * .3, wide * .12); light.addColorStop(0, "rgb(255 255 255/0)"); light.addColorStop(.5, "rgb(255 250 230/.55)"); light.addColorStop(1, "rgb(255 255 255/0)"); c.fillStyle = light; c.fillRect(x, y, wide, up); c.restore(); more = true; }
+      c.lineWidth = 3; c.strokeStyle = GOLD; c.strokeRect(x - 1.5, y - 1.5, wide + 3, up + 3); if (more) later(); return;
+    }
     well(at.x - 5, at.y - 5, F + 10, high + 10, 7, "rgb(13 32 74)"); c.globalAlpha = look ? .55 : .13; c.drawImage(picture, at.x, at.y, F, high); c.globalAlpha = 1;
     c.save(); c.shadowColor = "rgb(0 0 0/.7)"; c.shadowBlur = 4 * sharp; c.shadowOffsetX = sharp; c.shadowOffsetY = 2.5 * sharp; c.drawImage(layer, at.x, at.y, layer.width / sharp, layer.height / sharp); c.restore();
-    if (finale) {
-      const part = Math.min(1, (now - finale) / 1700); c.globalAlpha = Math.min(1, part * 1.6); c.drawImage(picture, at.x, at.y, F, high); c.globalAlpha = 1;
-      if (part < 1) { c.save(); c.beginPath(); c.rect(at.x, at.y, F, high); c.clip(); const spot = at.x - high + (F + high * 2) * part, light = c.createLinearGradient(spot, 0, spot + F * .3, F * .12); light.addColorStop(0, "rgb(255 255 255/0)"); light.addColorStop(.5, "rgb(255 250 230/.55)"); light.addColorStop(1, "rgb(255 255 255/0)"); c.fillStyle = light; c.fillRect(at.x, at.y, F, high); c.restore(); more = true; }
-      c.lineWidth = 3; c.strokeStyle = GOLD; c.strokeRect(at.x - 1.5, at.y - 1.5, F + 3, high + 3); if (more) later(); return;
-    }
     for (const [id, since] of flashes) { const part = (now - since) / 420; if (part >= 1) { flashes.delete(id); continue; } const [x, y] = middle(id); c.save(); c.translate(x - at.w * F / 2, y - at.h * F / 2); c.fillStyle = `rgb(255 246 214/${.6 * (1 - Math.max(0, part))})`; c.fill(paths[id]); c.restore(); more = true; }
     if (hint !== null) { const w = at.w * F, h = at.h * F; outline(hint, at.x + (hint % cols + .5) * w, at.y + (Math.floor(hint / cols) + .5) * h, GOLD); }
     // The tray, and what waits in it.
