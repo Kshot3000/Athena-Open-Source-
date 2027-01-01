@@ -239,7 +239,20 @@ export function createScanView(root, host, scanner = createScanner()) {
   show("none");
 
   return {
-    get isOpen() { return root.open; },
+    get isOpen() { return root.open; }, get count() { return pages.length; }, get at() { return at; },
+    /** PAPER-TALK-1: what was said about the scans. @param wish from pagesNext, or { look } or { do: "edges" }  @returns what she says */
+    said(wish) {
+      if (!root.open) this.open(); if (wish.do === "add") { const more = pages.length ? ui.more : ui.choose; (host.phone ? pages.length ? ui.another : ui.camera : more).click(); return host.phone ? "Hold the phone over the next page." : "Choose the photo of the next page. If nothing opens, press Add photos."; }
+      if (wish.do === "undo" && gone) { ui.undo.click(); return "It is back."; }
+      if (!pages.length && busy) return "One moment, the page is still working."; if (!pages.length) return "There is no page yet. Photograph one, or choose a photo of it."; if (wish.look) { look = wish.look; for (const page of pages) if (page.look !== look) void change(page, { look }); return look === "gray" ? "It is black and white now." : look === "clean" ? "The paper is clean now." : "It looks as in the photo now."; }
+      if (wish.do === "save") { ui.save.click(); return "I'm saving it as a PDF."; } if (wish.do === "count") return pages.length === 1 ? "One page." : `${pages.length} pages.`; if (wish.do === "over") { ui.over.click(); return pages.length ? "Press Start over once more to remove all pages." : "The page is empty again."; }
+      if (wish.do === "undo") return "There is nothing to take back."; if (wish.do === "edges") { ui.edges.click(); return "Pull the corners to the corners of the paper, then press Done."; }
+      if (wish.pages && !wish.pages.length || wish.to === -1) return pages.length === 1 ? "There is only one page." : `There are ${pages.length} pages, and that one is not among them.`; if (busy) return "One moment, the page is still working.";
+      if (wish.do === "turn") { for (const nr of wish.pages) void change(pages[nr], { turn: (pages[nr].turn + wish.by / 90) % 4 }); at = wish.pages[0]; render(); return "Turned."; }
+      if (wish.do === "remove" && wish.pages.length === 1) { at = wish.pages[0]; remove(); return "I took it out. Say “undo that” to bring it back."; }
+      if (wish.do === "move" && wish.pages.length === 1) { const [from] = wish.pages, held = pages[from], rest = pages.filter(page => page !== held), to = wish.to > from ? wish.to - 1 : wish.to; rest.splice(to, 0, held); pages = rest; at = to; render(); return "I moved it."; }
+      return "I do that one page at a time. Say it for one page.";
+    },
     /** @param file a photo to begin with, such as the one in the chat */
     open(file = null) { if (!root.open) root.showModal(); home(); if (file) void add([file]); },
   };

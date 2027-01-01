@@ -585,6 +585,17 @@ export function createStudio(root, host) {
     if (!root.open) root.showModal();
     root.removeAttribute("data-browse"); return animate(piece);
   }
+  /** STUDIO-TALK-1: the picture on the page painted once more, the way it was said. Null when that is not possible; `status` says why. */
+  function repaint({ change: words = "", shape, again }) {
+    const piece = work?.kind === "picture" && !busy ? current() : null; if (piece?.state !== "done" || work.pieces.length >= PICTURE_LIMITS.versions || !paintable()) return null;
+    if (!root.open) root.showModal(); root.removeAttribute("data-browse"); const many = work.pieces.length, to = work;
+    return version(words ? { change: words, from: piece.id, shape: piece.shape, words: `${piece.words} ${words}`.slice(0, PICTURE_LIMITS.words) } : { words: piece.words, shape: again ? piece.shape : shape }).then(() => work === to && work.pieces.length > many && work.pieces.at(-1).state === "done");
+  }
+  /** "Save it": the same as the gold button. @returns "" when it goes well, else why not */
+  function file() {
+    if (!work || busy || saving || !(painted(work.kind) ? current()?.state === "done" : work.pieces.some(piece => piece.state === "done"))) return busy ? "I'm still working on it. Say it again when it is done." : "There is nothing finished in the Studio to save yet.";
+    if (!root.open) root.showModal(); root.removeAttribute("data-browse"); void store(work.kind === "video" || work.kind === "scene" && current().film ? work.kind === "scene" ? "webm" : KINDS[work.kind].ext : KINDS[work.kind].ext); return "";
+  }
   function close() { stopTalk(); showing = false; if (root.open) root.close(); }
 
   ui.form.addEventListener("submit", e => {
@@ -608,5 +619,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, take, extend, move, revise, change, undo, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, take, extend, move, repaint, file, revise, change, undo, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
 }

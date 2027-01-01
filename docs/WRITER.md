@@ -46,6 +46,14 @@ reader; a page she cannot read comes as a picture, so nothing is silently left o
   **PDF pages** first, which asks for the password.
 - The other way, Word to PDF, is only there on a PC, through **Print**.
 
+## Going on by talking (WRITER-TALK-1)
+
+"Add a title Summer party", "add a heading Desserts", "write: We bring cake", "add a
+list: cake, ice cream and plates", "make it bold", "center the title", "replace Tom
+with Dana", "delete the last paragraph", "how many words", "call it Party plan",
+"undo that", "print it", "save it". What is to be written is taken as it was typed,
+after "write" and a colon. "Write a poem about the sea" is for her, in the chat.
+
 ## What it does not do
 
 - `.docx` and PDF only, up to 25 MB. No `.doc`, `.odt`, `.rtf` or files with a password. The page says how to

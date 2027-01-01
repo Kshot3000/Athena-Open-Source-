@@ -18,6 +18,12 @@ Up to 12 of your own photos in one picture, to send or to print. Ask for it in t
 - On a keyboard: the arrows choose a photo, + and - bring it closer or farther, Shift with the arrows moves it, Delete removes it, Ctrl+Z is Undo.
 - **Save picture** makes a JPG, 3200 points on its longer side on a PC and 2400 on a phone.
 
+## Going on by talking (PAPER-TALK-1)
+
+"Make it square", "a thicker border", "a white border", "round the corners", "make
+the background black", "write Summer 2026 under it", "shuffle them", "another
+layout", "undo that", "save it".
+
 ## What is kept
 
 Nothing. The photos stay in memory while Athena runs, so closing the page loses nothing, and they are gone when she closes. The files themselves are never changed, and nothing is sent.
