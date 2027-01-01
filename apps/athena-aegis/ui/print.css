@@ -12,6 +12,7 @@ body > :not(#print-sheet) { display: none !important; }
 /* A poem or an address keeps its lines, as in the chat. */
 #print-sheet :is(p, li, blockquote) { white-space: pre-wrap; }
 #print-sheet li, #print-sheet tr, #print-sheet pre { break-inside: avoid; }
+#print-sheet .letter-open { display: none; }
 /* A QR code alone in the middle of the page, large enough to read from a table. */
 #print-sheet .qr-sheet { padding-top: 20mm; text-align: center; font-size: 16pt; }
 #print-sheet .qr-sheet svg { width: 110mm; height: 110mm; }
