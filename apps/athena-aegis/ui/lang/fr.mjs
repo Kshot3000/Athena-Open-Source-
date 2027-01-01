@@ -11764,4 +11764,12 @@ export default {
   "{} planned": "{} prévus",
   "Nothing planned": "Rien de prévu",
   "My voice can't be used right now, so I stay silent.": "Ma voix n’est pas disponible pour le moment, je reste donc silencieuse.",
+  "Update Athena to {} now?": "Mettre Athena à jour vers {} maintenant ?",
+  "She closes, updates and opens again. Her brain, voice and hearing stay on this PC. Chats you have not chosen to keep are lost.": "Elle se ferme, se met à jour et se rouvre. Son cerveau, sa voix et son ouïe restent sur ce PC. Les discussions que vous n'avez pas choisi de garder sont perdues.",
+  "Update now": "Mettre à jour maintenant",
+  "Play the film": "Lire le film",
+  "Turn the sound on": "Activer le son",
+  "Turn the sound off": "Couper le son",
+  "Full screen": "Plein écran",
+  "Place in the film": "Position dans le film",
 };

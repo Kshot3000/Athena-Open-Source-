@@ -41,11 +41,10 @@ test("a quiet download is counted as it comes, and a phone never starts one", as
 
 test("every line of the window has its words in every language", async () => {
   const code = read("update-center.js"), page = read("index.html"), at = page.indexOf('<dialog id="update-dialog"'), window = page.slice(at, page.indexOf("</dialog>", at));
-  const texts = new Set(["Last looked today at {}.", "Last looked yesterday at {}.", "Last looked on {}.", "Version {} is downloading. You can go on using Athena."]);
+  const texts = new Set(["Last looked today at {}.", "Last looked yesterday at {}.", "Last looked on {}.", "Version {} is downloading. You can go on using Athena.", "Update Athena to {} now?", "Update now"]);
   for (const [, words] of window.matchAll(/>([A-Z][^<>]+)</g)) if (!/Checking installed/.test(words)) texts.add(words.trim());
   for (const [, words] of code.slice(code.indexOf("const VERDICTS"), code.indexOf("function stateNow")).matchAll(/"([^"]+)"/g)) texts.add(words);
-  // The question before a restart is the system's own box, which no pack reaches.
-  for (const [, words] of code.replace(/globalThis\.confirm\([\s\S]*?\);/, "").matchAll(/"([A-Z][^"]+[.?…])"/g)) if (!words.includes("\\")) texts.add(words);
+  for (const [, words] of code.matchAll(/"([A-Z][^"]+[.?…])"/g)) if (!words.includes("\\")) texts.add(words);
   assert.ok(texts.size > 30, String(texts.size));
   for (const { code } of LANGUAGES) if (code !== "en") { const pack = (await import(`../ui/lang/${code}.mjs`)).default; assert.deepEqual([...texts].filter(words => !pack[words]), [], code); }
 });

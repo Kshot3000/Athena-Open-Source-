@@ -18,12 +18,11 @@ test("update center sequencing: no capability read during a manual operation, st
   let timer,capCalls=0,capMode="enabled",holdCapResolve=null,holdCheckResolve=null;
   const cap={current_version:"1.0.0",platform:"windows",enabled:true,automatic_install:false,message:"Ready"};
   const result={current_version:"1.0.0",available:true,version:"1.1.0",message:"Available"};
-  const old={localStorage:globalThis.localStorage,document:globalThis.document,setInterval:globalThis.setInterval,confirm:globalThis.confirm,__TAURI__:globalThis.__TAURI__};
+  const old={localStorage:globalThis.localStorage,document:globalThis.document,setInterval:globalThis.setInterval,__TAURI__:globalThis.__TAURI__};
   try{
     globalThis.document={getElementById:element};
     const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
     globalThis.setInterval=fn=>{timer=fn;return 0};
-    globalThis.confirm=()=>false;
     globalThis.__TAURI__={core:{invoke:async cmd=>{
       if(cmd==="app_update_capability"){
         capCalls++;

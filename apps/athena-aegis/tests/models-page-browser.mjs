@@ -89,8 +89,8 @@ try {
   await page.locator(".brain-free summary").click(); const own = row("qwen3.5-9b-uncensored"); await own.scrollIntoViewIfNeeded(); assert.match(await own.textContent(), /Qwen3\.5 9B uncensored.*It refuses almost nothing.*by Alibaba.*changed by hletrd/); await shot("uncensored");
   assert.deepEqual(await tooWide(page, "#model-catalog, #model-catalog *"), []);
   let asked = ""; const before = (await told()).length;
-  page.once("dialog", box => { asked = box.message(); void box.dismiss(); }); await press("qwen3.5-9b-uncensored", /^Download/); assert.match(asked, /only if you are 18 or older/); assert.equal((await told()).length, before, "nothing is fetched after a no");
-  page.once("dialog", box => void box.accept()); await press("qwen3.5-9b-uncensored", /^Download/); await page.waitForFunction(() => rig.calls.includes("pack_download qwen3.5-9b-uncensored")); assert.equal(await own.isVisible(), true, "it stays open while one comes");
+  await press("qwen3.5-9b-uncensored", /^Download/); const card = page.locator("dialog.ask-card[open]"); await card.waitFor(); asked = await card.textContent(); assert.equal(await card.locator("button:focus").textContent(), "Cancel"); await shot("ask-grown"); await page.keyboard.press("Escape"); await card.waitFor({ state: "detached" }); assert.match(asked, /only if you are 18 or older/); assert.equal((await told()).length, before, "nothing is fetched after a no");
+  await press("qwen3.5-9b-uncensored", /^Download/); await card.getByRole("button", { name: "Download" }).click(); await page.waitForFunction(() => rig.calls.includes("pack_download qwen3.5-9b-uncensored")); assert.equal(await own.isVisible(), true, "it stays open while one comes");
   await page.evaluate(() => rig.stop()); await page.waitForTimeout(100); await page.evaluate(() => { rig.calls = rig.calls.filter(c => !c.includes("uncensored")); });
 
   // In plain words: switch, ask for one that is not here, download, and one that never runs here.
@@ -103,8 +103,7 @@ try {
   await ask("download uncensored gemma", "The uncensored versions are under Models in Settings. They are for adults only."); assert.equal(await page.getByRole("button", { name: /^Download · / }).filter({ visible: true }).count(), 0);
   await ask("use ChatGPT instead", "ChatGPT runs only on its maker's computers"); assert.match(await lastReply(), /gpt-oss 20B is by the same maker/);
   await ask("which model is best for my pc?", "Qwen3.5 9B suits this PC best."); await ask("delete the 9b", "You can delete Qwen3.5 9B under Models in Settings."); await page.getByRole("button", { name: "Open Models" }).click();
-  page.once("dialog", box => { assert.match(box.message(), /Delete Qwen3\.5 9B\? This frees 6\.6 GB/); void box.accept(); });
-  await press("qwen3.5-9b", /^Delete/); await page.waitForFunction(() => /More to download/.test(document.querySelector('[data-brain="qwen3.5-9b"]').closest(".brain-group").textContent));
+  await press("qwen3.5-9b", /^Delete/); await card.waitFor(); assert.match(await card.textContent(), /Delete Qwen3\.5 9B\? This frees 6\.6 GB/); await shot("ask-delete"); await card.getByRole("button", { name: "Delete" }).click(); await page.waitForFunction(() => /More to download/.test(document.querySelector('[data-brain="qwen3.5-9b"]').closest(".brain-group").textContent));
   assert.deepEqual(await told(), ["pack_download qwen3.5-9b", "pack_pause", "pack_download qwen3.5-9b", "pack_download vision-qwen3.5-9b", "pc_select_model qwen3.5-9b", "pc_forget_model_file own-model", "pc_select_model qwen3.5-4b", "pack_download glimmer-30b", "pack_download qwen4-35b-a3b", "pc_select_model qwen4-35b-a3b", "pack_remove qwen3.5-9b", "pack_remove vision-qwen3.5-9b"]);
   assert.deepEqual(errors, []);
 
