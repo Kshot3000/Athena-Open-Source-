@@ -15,6 +15,13 @@ body > :not(#print-sheet) { display: none !important; }
 /* A QR code alone in the middle of the page, large enough to read from a table. */
 #print-sheet .qr-sheet { padding-top: 20mm; text-align: center; font-size: 16pt; }
 #print-sheet .qr-sheet svg { width: 110mm; height: 110mm; }
+/* CROSS-OWN-1: the board, the clues in two columns, and the solution on a page of its own. */
+#print-sheet .cw-paper > svg, #print-sheet .cw-paper-end svg { display: block; margin: 0 auto 6mm; height: auto; max-width: 100%; }
+#print-sheet .cw-paper-clues { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; font-size: 11pt; line-height: 1.35; }
+#print-sheet .cw-paper h2 { margin: 0 0 2mm; font-size: 13pt; }
+#print-sheet .cw-paper ol { margin: 0; padding-left: 8mm; }
+#print-sheet .cw-paper li { margin-bottom: 1.2mm; }
+#print-sheet .cw-paper-end { break-before: page; }
 #print-sheet h2, #print-sheet h3 { break-after: avoid; }
 #print-sheet .print-list { margin: 0; padding: 0; list-style: none; font-size: 14pt; line-height: 1.9; }
 #print-sheet .print-list li::before { content: ""; display: inline-block; width: 4mm; height: 4mm; margin-right: 4mm; border: 1.5px solid #000; vertical-align: -0.5mm; }
