@@ -967,7 +967,9 @@ export function createOlympus(root, host) {
     // In the first minute the window is only words under her orb, and the world that wakes is what there is to see (WELCOME-1).
     const fps = covered && covered.dataset.scene !== "on" || alone ? Math.min(usual, IDLE_FPS) : usual;
     // A full-screen view needs the graphics chip; this screen waits under it.
-    if (covered?.matches(".pulse,.world")) { rest(COVERED); return; }
+    const under = Boolean(covered?.matches(".pulse,.world"));
+    if (under !== (root.dataset.covered === "true")) root.dataset.covered = String(under);
+    if (under) { rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures
     // of a busy PC it flew into a chat in jerks (seen on the PC, 2026-12-23).
     if (!pace.due(now, fps, busy)) { if (flying()) { float(now); place(); } else floated = now; again(); return; }
