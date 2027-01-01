@@ -6,7 +6,7 @@
  */
 import { isBlack, noteName } from "./instrument-source.mjs";
 import { pixelsFor, plainSurfaces } from "./light.mjs";
-import { finishing, hall, mirror, mirrored } from "./stage-kit.mjs";
+import { carve, finishing, hall, mirror, mirrored } from "./stage-kit.mjs";
 
 const TALL = 15, PACE = 3.4, BARS = 260, SPARKS = 700, DEEP = 6.2;
 export const TINTS = Object.freeze({ mine: [.30, .86, 1], hers: [1, .76, .36], next: [1, .84, .5], soft: [.80, .60, .30], pads: [[.35, .9, 1], [.3, .75, 1], [.42, 1, .85], [.55, 1, .6], [.95, .95, .5], [1, .78, .36], [1, .62, .42], [1, .55, .6]] });
@@ -24,14 +24,14 @@ export const FINISH = Object.freeze({
 export async function createInstrumentScene(canvas, { phone, motion = () => true }) {
   const T = await import("./vendor/three/three-pulse.min.js"), renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }), scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, .1, 400);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; scene.background = new T.Color("#03070e"); scene.environment = await hall(T, renderer); scene.environmentIntensity = .42; const night = await hall(T, renderer, { warm: .12, cool: 1.5 }); // black lacquer mirrors only the cool lamps: the gold ones make it look brown
-  const sun = new T.DirectionalLight("#fff0d6", 1.5), rim = new T.DirectionalLight("#62c8ff", .5); sun.position.set(-9, 17, 5); rim.position.set(6, 9, -12); scene.add(sun, sun.target, rim);
+  const sun = new T.DirectionalLight("#fff0d6", 1.5), rim = new T.DirectionalLight("#5f8cff", .5); sun.position.set(-9, 17, 5); rim.position.set(6, 9, -12); scene.add(sun, sun.target, rim);
   if (!phone) { renderer.shadowMap.enabled = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.normalBias = .03; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; }
   let seed = 11; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, clock = { value: 0 }, add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
 
   // --- The sky behind: a band of soft light and stars.
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthWrite: false, uniforms: { t: clock, beat: { value: 0 }, wide: { value: 1.7 } }, depthTest: false, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}",
     fragmentShader: `varying vec2 u; uniform float t, beat, wide; float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float c(vec2 p){float s=0.,a=.5;for(int i=0;i<${phone ? 2 : 4};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
-     void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),off=(p.y+p.x*.16-.55)*1.05,band=exp(-off*off);vec3 k=vec3(.008,.02,.042)+band*d*d*(vec3(.03,.17,.27)+vec3(.22,.13,.045)*smoothstep(.45,.85,c(p*1.7+3.))) * (1.+beat*.9);gl_FragColor=vec4(k,1.);
+     void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),off=(p.y+p.x*.16-.55)*1.05,band=exp(-off*off);vec3 k=vec3(.007,.016,.050)+band*d*d*(vec3(.035,.105,.40)+vec3(.34,.19,.05)*smoothstep(.42,.80,c(p*1.7+3.))) * (1.+beat*.9);gl_FragColor=vec4(k,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
      }` })); sky.frustumCulled = false; sky.renderOrder = -2; scene.add(sky);
@@ -55,8 +55,8 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   const drop = mesh => { stage.remove(mesh); mesh.geometry.dispose(); if (mesh.material === ink) ink.uniforms.map.value.dispose(); };
   function label() {
     const w = 2048, sheet = document.createElement("canvas"); sheet.width = w; sheet.height = 160; const pen = sheet.getContext("2d"); pen.textAlign = "center"; pen.textBaseline = "middle"; const size = Math.min(124, w / wide * .56); pen.font = `600 ${size}px "DM Sans", sans-serif`;
-    for (const p of order) if (!isBlack(p)) { pen.fillStyle = strings ? (p % 12 === 0 ? "#ffd98f" : "#bfe6f5") : p % 12 === 0 ? made.home : made.dark; pen.fillText(noteName(p), (spots.get(p).x + wide / 2) / wide * w, 82); }
-    const map = new T.CanvasTexture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; ink.uniforms.map.value = map; const mesh = new T.Mesh(new T.PlaneGeometry(wide, wide * 160 / w), ink); if (strings) mesh.position.set(0, -.78, 0); else { mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, .012, bars3 ? 2.1 : DEEP - .62); } return mesh;
+    for (const p of order) if (!isBlack(p)) { pen.fillStyle = strings ? (p % 12 === 0 ? "#ffd98f" : "#cfe0ff") : p % 12 === 0 ? made.home : made.dark; pen.fillText(noteName(p), (spots.get(p).x + wide / 2) / wide * w, 82); }
+    const map = new T.CanvasTexture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; ink.uniforms.map.value = map; const mesh = new T.Mesh(new T.PlaneGeometry(wide, wide * 160 / w), ink); if (strings) mesh.position.set(0, -.74, .56); else { mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, .012, bars3 ? 2.1 : DEEP - .62); } return mesh;
   }
   /** Lay out every pitch from `from` to `to` as keys, or only the white notes as strings. */
   function lay(from, to, { asStrings = false, showNames = true, kind = "piano" } = {}) {
@@ -67,7 +67,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
       const n = order.length, g = new T.PlaneGeometry(1, 1, 1, phone ? 40 : 64), tone = new Float32Array(n * 4), shake = new Float32Array(n * 2), kind = new Float32Array(n * 3); order.forEach((p, i) => { const s = spots.get(p), k = i / Math.max(1, n - 1); Object.assign(s, { i, tall: 13.2 - 6.6 * k ** .8 }); kind.set([s.x, s.tall, p % 12 === 0 ? 1 : p % 12 === 5 ? .5 : 0], i * 3); });
       for (const [name, data, size] of [["light", tone, 4], ["shake", shake, 2], ["kind", kind, 3]]) g.setAttribute(name, new T.InstancedBufferAttribute(data, size));
       const mesh = new T.InstancedMesh(g, new T.ShaderMaterial({ ...add, uniforms: { t: clock }, vertexShader: `attribute vec4 light; attribute vec2 shake; attribute vec3 kind; varying vec4 vL; varying vec2 u; varying float k; uniform float t; void main(){u=uv;vL=light;k=kind.z;float y=uv.y*kind.y,w=.34;float a=shake.x*(sin(uv.y*3.1416)*.8+sin(uv.y*6.2832+t*9.)*.25)*sin(t*(58.+shake.y*3.));gl_Position=projectionMatrix*modelViewMatrix*vec4(kind.x+(uv.x-.5)*w+a,y,0.,1.);}`,
-        fragmentShader: `varying vec4 vL; varying vec2 u; varying float k; void main(){float d=abs(u.x-.5)*2.;vec3 base=mix(vec3(.45,.78,.92),k>.75?vec3(1.,.74,.32):vec3(.25,.62,1.),step(.25,k));float core=smoothstep(.17,.05,d),halo=exp(-d*d*9.);vec3 c=base*(core*.75+halo*.10)+vL.rgb*vL.a*(core*1.6+halo*.9);gl_FragColor=vec4(c*smoothstep(0.,.02,u.y)*smoothstep(1.,.985,u.y),1.);}` }), n); mesh.frustumCulled = false; stage.add(mesh); harp = { mesh, tone: g.attributes.light, shake: g.attributes.shake };
+        fragmentShader: `varying vec4 vL; varying vec2 u; varying float k; void main(){float d=abs(u.x-.5)*2.;vec3 base=mix(vec3(.62,.76,1.),k>.75?vec3(1.,.74,.32):vec3(.25,.62,1.),step(.25,k));float core=smoothstep(.17,.05,d),halo=exp(-d*d*9.);vec3 c=base*(core*.75+halo*.10)+vL.rgb*vL.a*(core*1.6+halo*.9);gl_FragColor=vec4(c*smoothstep(0.,.02,u.y)*smoothstep(1.,.985,u.y),1.);}` }), n); mesh.frustumCulled = false; stage.add(mesh); harp = { mesh, tone: g.attributes.light, shake: g.attributes.shake };
     } else {
       for (const dark of [false, true]) { const own = order.filter(p => isBlack(p) === dark); own.forEach((p, i) => { spots.get(p).i = i; }); const g = dark ? slab(bars3 ? .8 : .54, bars3 ? .34 : .62, 3.9) : slab(bars3 ? .84 : .945, bars3 ? .34 : .5, DEEP), mesh = new T.InstancedMesh(g, dark ? skin.black : skin.white, Math.max(1, own.length)); mesh.count = own.length; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setAttribute("light", new T.InstancedBufferAttribute(new Float32Array(Math.max(1, own.length) * 4), 4)); stage.add(mesh); if (dark) blacks = mesh; else whites = mesh; for (const p of own) place(p, 0); }
     }
@@ -80,7 +80,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
 
   // --- What holds the keys or the strings: a lacquered piano case whose
   // board mirrors the keys, a harp's gold frame, or a xylophone's rails.
-  const gold = new T.MeshPhysicalMaterial({ color: "#dba95a", roughness: .2, metalness: 1, envMapIntensity: 1.7 }), lacquer = new T.MeshPhysicalMaterial({ envMap: night, color: "#04060a", roughness: .3, specularIntensity: .5, envMapIntensity: .3 }), felt = new T.MeshPhysicalMaterial({ color: "#0d2a63", roughness: 1, envMapIntensity: .2 });
+  const gold = new T.MeshPhysicalMaterial({ color: "#dba95a", roughness: .2, metalness: 1, envMapIntensity: 1.7 }), lacquer = new T.MeshPhysicalMaterial({ envMap: night, color: "#04060a", roughness: .3, specularIntensity: .5, envMapIntensity: .3 }), lapis = carve(T, new T.MeshPhysicalMaterial({ clearcoat: phone ? 0 : 1, clearcoatRoughness: .08 }), { phone, kind: 2, grain: .55 }), felt = new T.MeshPhysicalMaterial({ color: "#0d2a63", roughness: 1, envMapIntensity: .2 });
   const rail = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 24), gold); rail.rotation.z = Math.PI / 2; rail.position.set(0, .1, -.14); scene.add(rail); const frame = new T.Group(); scene.add(frame);
   const BOARD = 2.5, TILT = .16, glass = phone ? null : mirror(T, { renderer, scene, camera, hide: [frame, sky, rail], on: [0, 0, -.36], out: [0, TILT, 1] }), boardSkin = new T.MeshPhysicalMaterial({ envMap: night, color: "#04060a", roughness: .3, specularIntensity: .4, envMapIntensity: .16 }); if (glass) mirrored(boardSkin, glass, { strength: .62, blur: .4 });
   function nameplate() { const c = document.createElement("canvas"); c.width = 1024; c.height = 160; const pen = c.getContext("2d"); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.font = '500 104px Cinzel, Georgia, serif'; if ("letterSpacing" in pen) pen.letterSpacing = "26px"; pen.fillStyle = "#fff"; pen.fillText("ATHENA", 525, 86); const map = new T.CanvasTexture(c); map.anisotropy = 8; return new T.Mesh(new T.PlaneGeometry(5.4, .84), new T.MeshPhysicalMaterial({ color: "#e2b062", alphaMap: map, transparent: true, roughness: .25, metalness: 1, envMapIntensity: 1.8, emissive: "#6b4a1a", emissiveIntensity: .35 })); }
@@ -91,8 +91,15 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     if (!phone) { Object.assign(sun.shadow.camera, { left: -side - 2, right: side + 2, top: 9, bottom: -9 }); sun.shadow.camera.updateProjectionMatrix(); }
     if (strings) {
       const ends = order.map(p => { const { x, tall } = spots.get(p); return [x, tall + .3]; }), [[x0, y0]] = ends, [x1, y1] = ends.at(-1);
-      tube([[x0 - 1.5, -.3], [x0 - 1.42, y0 * .5], [x0 - 1.3, y0 + .5]], .2); tube([[x0 - 1.3, y0 + .5], [x0 - .8, y0 + 1.05], [x0 - .1, y0 + .55], ...ends.filter((_, i) => i && i % 3 === 0), [x1 + .5, y1 + .1], [x1 + .9, y1 - .6], [x1 + .8, y1 * .5], [x1 + .75, -.2]], .17);
-      const curl = Array.from({ length: 26 }, (_, i) => { const a = 1.2 + i * .34, r = .62 * (1 - i / 34); return [x0 - 1.55 + Math.cos(a) * r, y0 + 1.05 + Math.sin(a) * r]; }); tube(curl, .1); tube([[x0 - 1.7, -.02], [0, -.1], [x1 + 1, -.02]], .2);
+      // HARP-3D-1: a fluted column with a capital, a neck that grows thinner, a tuning pin over every string, all standing on a box of lapis.
+      const column = x0 - 1.42, top = y0 + .1, lathe = (points, x, y) => { const mesh = new T.Mesh(new T.LatheGeometry(points.map(([r, h]) => new T.Vector2(r, h)), 48), gold); mesh.position.set(x, y, 0); frame.add(mesh); return mesh; };
+      const shaft = new T.Mesh(new T.CylinderGeometry(.24, .32, top - 1.1, 96, 1), gold), at = shaft.geometry.attributes.position; for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getZ(i), dip = 1 - .09 * (.5 + .5 * Math.cos(Math.atan2(z, x) * 14)); at.setX(i, x * dip); at.setZ(i, z * dip); } shaft.geometry.computeVertexNormals(); shaft.position.set(column, (top - 1.1) / 2 + .62, 0); frame.add(shaft);
+      lathe([[0, 0], [.62, 0], [.62, .14], [.5, .2], [.5, .28], [.56, .36], [.5, .44], [.38, .5], [.42, .58], [.34, .66], [0, .66]], column, 0); lathe([[0, 0], [.27, 0], [.34, .08], [.27, .16], [.3, .24], [.52, .5], [.56, .58], [.56, .68], [.4, .74], [.24, .8], [0, .8]], column, top - .52);
+      const slim = (mesh, from, to) => { const line = mesh.geometry.parameters.path, spot = mesh.geometry.attributes.position, round = mesh.geometry.parameters.radialSegments + 1, rows = spot.count / round, c = new T.Vector3(); for (let i = 0; i < rows; i++) { line.getPointAt(i / (rows - 1), c); const k = from + (to - from) * i / (rows - 1); for (let j = i * round; j < (i + 1) * round; j++) spot.setXYZ(j, c.x + (spot.getX(j) - c.x) * k, c.y + (spot.getY(j) - c.y) * k * 1.25, c.z + (spot.getZ(j) - c.z) * k); } return mesh; };
+      slim(tube([[column, top + .24], [x0 - .75, y0 + 1.02], [x0 - .1, y0 + .62], ...ends.filter((_, i) => i && i % 3 === 0), [x1 + .5, y1 + .1], [x1 + .92, y1 - .5], [x1 + .9, y1 * .5], [x1 + .82, .1]], .22), 1.35, .8);
+      const curl = Array.from({ length: 34 }, (_, i) => { const a = 1.2 + i * .34, r = .66 * (1 - i / 42); return [column - .12 + Math.cos(a) * r, top + .9 + Math.sin(a) * r]; }); slim(tube(curl, .15), 1, .55); { const [x, y] = curl.at(-1), pearl = new T.Mesh(new T.SphereGeometry(.17, 24, 16), gold); pearl.position.set(x, y, 0); frame.add(pearl); }
+      for (const [x, y] of ends) { const pin = new T.Mesh(new T.SphereGeometry(.1, 16, 12), gold); pin.position.set(x, y - .02, .22); frame.add(pin); }
+      const middle = (column + x1 + .82) / 2, across = x1 + .82 - column + 1.5, box = block(across, .26, 1.1, middle, -.3, -.55, lapis); box.receiveShadow = false; tube([[middle - across / 2, -.02, .55], [middle, -.02, .55], [middle + across / 2, -.02, .55]], .055); tube([[middle - across / 2, -.3, .55], [middle, -.3, .55], [middle + across / 2, -.3, .55]], .055);
       return;
     }
     if (bars3) { for (const [z, y] of [[1.15, -.42], [-1.35, -.14]]) tube([[-side - .6, y, z], [0, y, z], [side + .6, y, z * .92]], .09); tube([[-side - .6, -.42, DEEP - 1.2], [side + .6, -.42, DEEP * .55 - .7]], .09); return; }

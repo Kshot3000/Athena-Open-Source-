@@ -7,12 +7,12 @@
 import { createPair, flowPath, outOf } from "./graph-space.mjs";
 import { mend, number, ticks } from "./graph-source.mjs";
 import { hands } from "./graph-scene.mjs";
-import { finishing, hall, mirror, starfield } from "./stage-kit.mjs";
+import { dais, finishing, hall, mirror, starfield } from "./stage-kit.mjs";
 import { pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 
 const HALF = 5, FLOOR = -2.7, TOP = 2.2, WIDE = 1024, TRAIL = 420; // a landscape is always this far from its middle to its edge
-const HEIGHTS = "vec3 heightInk(float h){ vec3 deep=vec3(0.004,0.032,0.10), water=vec3(0.010,0.155,0.40), light=vec3(0.03,0.44,0.74), marble=vec3(0.60,0.74,0.86); return h<0.35?mix(deep,water,h/0.35):h<0.7?mix(water,light,(h-0.35)/0.35):mix(light,marble,(h-0.7)/0.3); }";
+const HEIGHTS = "vec3 heightInk(float h){ vec3 deep=vec3(0.004,0.020,0.13), water=vec3(0.010,0.075,0.46), light=vec3(0.050,0.290,0.86), marble=vec3(0.78,0.80,0.84); return h<0.35?mix(deep,water,h/0.35):h<0.7?mix(water,light,(h-0.35)/0.35):mix(light,marble,(h-0.7)/0.3); }";
 /** Stars, dusk and floor end on their own; the rest is toned by the last step. */
 const LAST = "#include <tonemapping_fragment>\n#include <colorspace_fragment>";
 
@@ -21,13 +21,13 @@ export async function createSpace(canvas, { labels, phone }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: phone, alpha: false, powerPreference: "high-performance" }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 0.1, 200), world = new T.Group(); scene.background = new T.Color("#030812"); scene.add(world);
   const lamps = await hall(T, renderer, { warm: 0.9, cool: 1.2 }); scene.environment = lamps; scene.environmentIntensity = 0.7;
-  const key = new T.DirectionalLight("#fff0d8", 2.3), rim = new T.DirectionalLight("#6fd8ff", 1.8); key.position.set(5, 10, 5); rim.position.set(-7, 4, -7); scene.add(new T.AmbientLight("#86aede", 0.25), key, rim);
+  const key = new T.DirectionalLight("#fff0d8", 2.3), rim = new T.DirectionalLight("#7fb4ff", 1.8); key.position.set(5, 10, 5); rim.position.set(-7, 4, -7); scene.add(new T.AmbientLight("#86aede", 0.25), key, rim);
   if (!phone) { key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 1, far: 30 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05; key.shadow.radius = 4; renderer.shadowMap.enabled = true; }
 
   // --- Where it all stands: dusk, a few stars, and a floor that mirrors.
   const pixel = { value: 1 }, stars = starfield(T, { phone, many: phone ? 260 : 700, far: 120, seed: 31, pixel });
   const dusk = new T.Mesh(new T.SphereGeometry(80, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uWarm: { value: 0 } }, vertexShader: "varying vec3 vWay; void main(){ vWay=(viewMatrix*vec4(position,0.0)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.0); }",
-    fragmentShader: `varying vec3 vWay; uniform float uWarm; void main(){ vec3 d=normalize(vWay); float far=1.0-smoothstep(0.0,0.62,length(d.xy*vec2(0.8,1.3))); vec3 c=mix(vec3(0.0025,0.007,0.017),vec3(0.011,0.050,0.110),pow(far,1.4)*step(0.0,-d.z))*(1.0+uWarm*0.5); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/600.0; gl_FragColor=vec4(max(c,0.0),1.0);\n${LAST}\n}` })); dusk.renderOrder = -5; dusk.frustumCulled = false; scene.add(dusk, stars);
+    fragmentShader: `varying vec3 vWay; uniform float uWarm; void main(){ vec3 d=normalize(vWay); float far=1.0-smoothstep(0.0,0.62,length(d.xy*vec2(0.8,1.3))); vec3 c=mix(vec3(0.0025,0.007,0.017),vec3(0.014,0.040,0.165),pow(far,1.4)*step(0.0,-d.z))*(1.0+uWarm*0.5); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/600.0; gl_FragColor=vec4(max(c,0.0),1.0);\n${LAST}\n}` })); dusk.renderOrder = -5; dusk.frustumCulled = false; scene.add(dusk, stars);
   const left = [dusk, stars], glass = phone ? null : mirror(T, { renderer, scene, camera, hide: left, share: 0.5, on: [0, FLOOR, 0] });
   const n = phone ? 90 : 160, side = n + 1, map = new Float32Array(side * side), heights = new T.DataTexture(map, side, side, 1028, T.FloatType), step = { value: 1 }, first = { value: 0 }, lift = { value: 1 };
   // A landscape stands over its own map; everything else over a round of still water.
@@ -39,11 +39,11 @@ export async function createSpace(canvas, { labels, phone }) {
         if(uShine>0.0) seen=(textureLod(uMirror,at,soft).rgb*2.0+textureLod(uMirror,at+d*vec2(1.7,0.6),soft).rgb+textureLod(uMirror,at-d*vec2(1.7,0.6),soft).rgb+textureLod(uMirror,at+d*vec2(-0.6,1.7),soft).rgb+textureLod(uMirror,at-d*vec2(-0.6,1.7),soft).rgb)/6.0;
         vec3 c; float a;
         if(uMap>0.5){ vec2 q=abs(vFlat); float edge=max(q.x,q.y), px=max(fwidth(vFlat.x),fwidth(vFlat.y)); if(edge>${(HALF + 0.12).toFixed(2)}) discard; float h=high(vec2(vFlat.x,-vFlat.y)); c=vec3(0.002,0.008,0.018);
-          if(edge<${HALF.toFixed(1)}&&abs(h)<50.0){ float t=clamp(h/4.4+0.5,0.0,1.0), l=(h-uFirst)/uStep, w=fwidth(l); c+=heightInk(t)*0.085*uLift; c+=mix(vec3(0.05,0.30,0.44),vec3(0.62,0.42,0.17),smoothstep(0.55,0.95,t))*rule(l,w)*0.42*uLift*(1.0-smoothstep(0.25,0.6,w)); }
-          vec2 g=vFlat, w2=fwidth(g); c+=vec3(0.06,0.13,0.18)*max(rule(g.x,w2.x),rule(g.y,w2.y))*0.36; c+=seen*mix(0.16,0.7,graze); c=mix(c,vec3(0.62,0.42,0.17),smoothstep(px*1.8,px*0.6,abs(edge-${(HALF + 0.05).toFixed(2)}))*0.8); a=smoothstep(${(HALF + 0.12).toFixed(2)},${(HALF + 0.12).toFixed(2)}-px,edge)*0.96;
-        } else { float line=smoothstep(fwidth(away)*1.2+0.012,0.004,abs(away-3.6)), pool=exp(-away*away*0.10); c=vec3(0.0015,0.005,0.012)+vec3(0.006,0.034,0.062)*pool*(1.0+uGlow)+seen*mix(0.28,0.7,graze)+vec3(0.80,0.52,0.20)*line*0.26; a=smoothstep(9.0,3.4,away)*0.94; }
+          if(edge<${HALF.toFixed(1)}&&abs(h)<50.0){ float t=clamp(h/4.4+0.5,0.0,1.0), l=(h-uFirst)/uStep, w=fwidth(l); c+=heightInk(t)*0.085*uLift; c+=mix(vec3(0.07,0.22,0.58),vec3(0.62,0.42,0.17),smoothstep(0.55,0.95,t))*rule(l,w)*0.42*uLift*(1.0-smoothstep(0.25,0.6,w)); }
+          vec2 g=vFlat, w2=fwidth(g); c+=vec3(0.07,0.11,0.22)*max(rule(g.x,w2.x),rule(g.y,w2.y))*0.36; c+=seen*mix(0.16,0.7,graze); c=mix(c,vec3(0.62,0.42,0.17),smoothstep(px*1.8,px*0.6,abs(edge-${(HALF + 0.05).toFixed(2)}))*0.8); a=smoothstep(${(HALF + 0.12).toFixed(2)},${(HALF + 0.12).toFixed(2)}-px,edge)*0.96;
+        } else { float line=smoothstep(fwidth(away)*1.2+0.012,0.004,abs(away-3.6)), pool=exp(-away*away*0.10); c=vec3(0.0015,0.005,0.012)+vec3(0.008,0.026,0.094)*pool*(1.0+uGlow)+seen*mix(0.28,0.7,graze)+vec3(0.80,0.52,0.20)*line*0.26; a=smoothstep(9.0,3.4,away)*0.94; }
         gl_FragColor=vec4(c,a);\n${LAST}\n}` });
-  const ground = new T.Mesh(new T.PlaneGeometry(18, 18), plate); ground.rotation.x = -Math.PI / 2; ground.position.y = FLOOR; world.add(ground); left.push(ground);
+  const ground = new T.Mesh(new T.PlaneGeometry(18, 18), plate); ground.rotation.x = -Math.PI / 2; ground.position.y = FLOOR; const around = dais(T, { at: 3.6 }), edging = dais(T, { at: HALF + 0.06, square: true }); ground.add(around, edging); world.add(ground); left.push(ground);
   const finish = finishing(T, { renderer, scene, camera, phone, glow: [0.2, 0.6, 1.15], close: { reach: 0.45, strength: 0.75, tint: [0.012, 0.03, 0.07] } });
 
   // --- A landscape.
@@ -75,7 +75,7 @@ export async function createSpace(canvas, { labels, phone }) {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uShown,uClear,uRound; uniform vec2 uWeave; varying vec2 vOn;").replace("#include <color_fragment>", `#include <color_fragment>
       if(vOn.x>uShown) discard; vec2 g=vOn*uWeave, w=fwidth(g), q=1.0-smoothstep(vec2(0.6),vec2(1.6),abs(fract(g+0.5)-0.5)/max(w,vec2(1e-5))); q*=1.0-smoothstep(vec2(0.25),vec2(0.6),w); float line=max(q.x,q.y);
       float turn_=uRound>0.0?0.5-0.5*cos((vOn.x*0.5+(gl_FrontFacing?0.0:0.5))*6.2831853):gl_FrontFacing?0.16*(1.0-cos(vOn.x*6.2831853)):0.86;
-      vec3 face=turn_<0.5?mix(vec3(0.006,0.040,0.24),vec3(0.012,0.24,0.56),turn_*2.0):mix(vec3(0.012,0.24,0.56),vec3(0.80,0.30,0.06),smoothstep(0.5,1.0,turn_)); diffuseColor.rgb=mix(face,vec3(1.0,0.62,0.20),line*0.9);`)
+      vec3 face=turn_<0.5?mix(vec3(0.006,0.030,0.28),vec3(0.020,0.150,0.66),turn_*2.0):mix(vec3(0.020,0.150,0.66),vec3(0.80,0.30,0.06),smoothstep(0.5,1.0,turn_)); diffuseColor.rgb=mix(face,vec3(1.0,0.62,0.20),line*0.9);`)
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=line*0.85;")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,0.72,0.34)*(line*0.07+(uShown<1.0?exp(-(uShown-vOn.x)*90.0)*3.0:0.0));")
       .replace("#include <opaque_fragment>", "if(uClear>0.0){ float turnAway=1.0-saturate(abs(dot(normal,normalize(vViewPosition)))); diffuseColor.a=mix(1.0,mix(0.30,0.96,pow(turnAway,1.6))+line*0.35,uClear); }\n#include <opaque_fragment>");
@@ -88,7 +88,7 @@ export async function createSpace(canvas, { labels, phone }) {
     void main(){ vec4 here=on(aStep), p=modelViewMatrix*vec4(here.xyz,1.0), a=modelViewMatrix*vec4(on(aStep-1.0).xyz,1.0), b=modelViewMatrix*vec4(on(aStep+1.0).xyz,1.0); vec3 along=b.xyz-a.xyz; vec2 across=normalize(vec2(-along.y,along.x)+vec2(1e-7,0.0)); p.xy+=across*aSide*uWidth; vStep=aStep; vSpeed=here.w; vSide=aSide; vNear=-p.z; gl_Position=projectionMatrix*p; }`;
   const wayStuff = trail => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: 2, uniforms: { uWay: { value: null }, uMany: { value: 2 }, uShownWay: { value: 1 }, uWidth: { value: 0.02 }, uClock: { value: 0 }, uDim: { value: 1 }, uEye: { value: 10 }, uInk: { value: new T.Color("#ffffff") } }, vertexShader: ribbon,
     fragmentShader: `uniform float uMany,uShownWay,uClock,uDim,uEye; uniform vec3 uInk; varying float vStep,vSpeed,vSide,vNear; void main(){ float at=vStep/uMany; if(at>uShownWay) discard; float body=1.0-vSide*vSide, depth=mix(1.35,0.35,smoothstep(uEye-2.6,uEye+2.6,vNear));
-      ${trail ? "vec3 c=uInk*(pow(at,2.2)*2.6+pow(at,14.0)*5.0)*body;" : `float s=pow(vSpeed,0.8); vec3 c=mix(vec3(0.010,0.075,0.34),vec3(0.05,0.52,0.86),smoothstep(0.05,0.42,s)); c=mix(c,vec3(1.0,0.72,0.36),smoothstep(0.42,0.95,s)); float runner=fract(vStep/1500.0-uClock), comet=pow(runner,26.0); c=c*(0.09+comet*1.6)*body*uDim; c+=vec3(1.0,0.9,0.7)*(uShownWay<1.0?exp(-(uShownWay-at)*uMany/70.0)*2.0:0.0)*body;`}
+      ${trail ? "vec3 c=uInk*(pow(at,2.2)*2.6+pow(at,14.0)*5.0)*body;" : `float s=pow(vSpeed,0.8); vec3 c=mix(vec3(0.010,0.075,0.34),vec3(0.07,0.38,1.0),smoothstep(0.05,0.42,s)); c=mix(c,vec3(1.0,0.72,0.36),smoothstep(0.42,0.95,s)); float runner=fract(vStep/1500.0-uClock), comet=pow(runner,26.0); c=c*(0.09+comet*1.6)*body*uDim; c+=vec3(1.0,0.9,0.7)*(uShownWay<1.0?exp(-(uShownWay-at)*uMany/70.0)*2.0:0.0)*body;`}
       gl_FragColor=vec4(c*depth,1.0);\n${phone ? LAST : ""}\n}` });
   const ribbonShape = many => { const g = new T.BufferGeometry(), steps = new Float32Array(many * 2), sides = new Float32Array(many * 2), index = new Uint32Array((many - 1) * 6); for (let i = 0; i < many; i++) { steps[i * 2] = steps[i * 2 + 1] = i; sides[i * 2] = -1; sides[i * 2 + 1] = 1; if (i + 1 < many) index.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2], i * 6); } g.setAttribute("position", new T.BufferAttribute(new Float32Array(many * 6), 3)); g.setAttribute("aStep", new T.BufferAttribute(steps, 1)); g.setAttribute("aSide", new T.BufferAttribute(sides, 1)); g.setIndex(new T.BufferAttribute(index, 1)); return g; };
   const MANY = phone ? 14000 : 46000, pathStuff = wayStuff(false), way = new T.Mesh(ribbonShape(MANY), pathStuff); way.frustumCulled = false; way.visible = false; world.add(way); let wayMap = null;
@@ -99,7 +99,7 @@ export async function createSpace(canvas, { labels, phone }) {
   let motion = () => true, voice = () => 0, readings = () => {}; const v = new T.Vector3();
   const X = i => view.x0 + (view.x1 - view.x0) * i / n, Y = j => view.y0 + (view.y1 - view.y0) * j / n, drawnX = x => ((x - view.x0) / (view.x1 - view.x0) - 0.5) * 2 * HALF, drawnZ = y => -((y - view.y0) / (view.y1 - view.y0) - 0.5) * 2 * HALF, drawnY = z => tall ? ((z - low) / tall - 0.5) * 4.4 : 0;
   function become(next) {
-    kind = next; land.visible = pole.visible = kind === "surface"; way.visible = kind === "flow"; plate.uniforms.uMap.value = kind === "surface" ? 1 : 0; for (const t of twins) t.mesh.visible = t.bead.visible = false; pin.visible = plumb.visible = false; picked = null; pair = null; readings(null); if (kind !== "surface") for (const tag of tags) tag.hidden = true;
+    kind = next; land.visible = pole.visible = kind === "surface"; way.visible = kind === "flow"; plate.uniforms.uMap.value = kind === "surface" ? 1 : 0; edging.visible = kind === "surface"; around.visible = !edging.visible; for (const t of twins) t.mesh.visible = t.bead.visible = false; pin.visible = plumb.visible = false; picked = null; pair = null; readings(null); if (kind !== "surface") for (const tag of tags) tag.hidden = true;
     if (kind !== "shape") undress(); idle = 0; eased = null; dirty = true;
   }
   function undress() { for (const mesh of [body, front]) if (mesh) world.remove(mesh); body?.geometry.dispose(); body = front = null; shape = null; }
@@ -199,6 +199,6 @@ export async function createSpace(canvas, { labels, phone }) {
     start(options) { ({ motion, voice, readings } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); pace.next(loop); }, stop() { live = false; pace.stop(); },
     /** Everything in its place at once, and the canvas to copy from. */
     still({ yaw: y = yaw, pitch: p = pitch, bare = false, time = clock } = {}) { grown = 1; yaw = y; pitch = p; clock = time; ground.visible = !bare; stars.visible = !bare; const post = pole.visible; if (bare) pole.visible = false; if (kind === "shape" && shape.id === "strip") walk(); draw(1); ground.visible = stars.visible = true; pole.visible = post; return canvas; }, get kind() { return kind; }, get arrived() { return grown >= 1; },
-    dispose() { live = false; pace.stop(); stop(); watcher.disconnect(); undress(); for (const node of tags) node.remove(); glass?.dispose(); finish.dispose(); lamps.dispose(); wayMap?.dispose(); heights.dispose(); for (const t of twins) { t.texture.dispose(); t.stuff.dispose(); t.mesh.geometry.dispose(); t.bead.material.dispose(); } for (const thing of [stars, dusk, ground, pole, plumb, way]) { thing.geometry.dispose(); thing.material.dispose(); } for (const thing of [sheet, sheetStuff, solidStuff, veilStuff, veilFront, beadShape, pinStuff]) thing.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop(); watcher.disconnect(); undress(); for (const node of tags) node.remove(); glass?.dispose(); around.letGo(); edging.letGo(); finish.dispose(); lamps.dispose(); wayMap?.dispose(); heights.dispose(); for (const t of twins) { t.texture.dispose(); t.stuff.dispose(); t.mesh.geometry.dispose(); t.bead.material.dispose(); } for (const thing of [stars, dusk, ground, pole, plumb, way]) { thing.geometry.dispose(); thing.material.dispose(); } for (const thing of [sheet, sheetStuff, solidStuff, veilStuff, veilFront, beadShape, pinStuff]) thing.dispose(); renderer.dispose(); },
   });
 }

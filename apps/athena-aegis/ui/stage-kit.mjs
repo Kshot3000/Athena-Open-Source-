@@ -136,9 +136,9 @@ export async function hall(T, renderer, { warm = 1, cool = 1 } = {}) {
         vec3 c=mix(vec3(0.045,0.052,0.066),vec3(0.13,0.155,0.19),smoothstep(-0.5,0.9,v.y));
         c+=vec3(0.13,0.15,0.17)*exp(-v.y*v.y*25.0);
         c+=vec3(9.0,7.6,5.6)*uWarm*lamp(v,vec3(0.75,0.95,0.55),vec2(0.42,0.30),0.06);
-        c+=vec3(1.1,1.7,2.3)*uCool*lamp(v,vec3(-0.95,0.55,0.35),vec2(0.16,0.60),0.10);
+        c+=vec3(1.0,1.45,2.55)*uCool*lamp(v,vec3(-0.95,0.55,0.35),vec2(0.16,0.60),0.10);
         c+=vec3(3.4,2.3,1.1)*uWarm*lamp(v,vec3(-0.35,0.42,-1.0),vec2(0.55,0.10),0.07); c+=vec3(2.6,1.9,1.1)*uWarm*lamp(v,vec3(-0.25,0.12,1.0),vec2(0.75,0.28),0.22);
-        c+=vec3(1.1,1.7,2.2)*uCool*lamp(v,vec3(0.0,1.0,-0.02),vec2(0.7,0.35),0.25);
+        c+=vec3(1.0,1.45,2.45)*uCool*lamp(v,vec3(0.0,1.0,-0.02),vec2(0.7,0.35),0.25);
         gl_FragColor=vec4(c,1.0); }` }));
   room.add(walls); const dot = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }); await readied(T, renderer, room, new T.PerspectiveCamera(), { into: dot }); dot.dispose();
   // three.js would build the three programs that soften it while the page
@@ -255,6 +255,20 @@ export function milkyWay(T, { equator, strength = 0.2, far = 900, changed } = {}
       #include <colorspace_fragment>
       }` }));
   ball.frustumCulled = false; ball.renderOrder = -4; return Object.assign(ball, { letGo() { map.letGo(); ball.geometry.dispose(); ball.material.dispose(); } });
+}
+
+/** DAIS-1: the golden rim of a round of still water, a heavy ring and a fine one, with a breath of
+ *  light standing over it. Lies in the plane of its floor, so it is made a child of that floor. With
+ *  `square` it is the frame of a map instead. */
+export function dais(T, { at, square = false }) {
+  const room = new T.Group(), gold = new T.MeshPhysicalMaterial({ color: "#dba95a", roughness: 0.2, metalness: 1, envMapIntensity: 1.7, emissive: "#8a5a1c", emissiveIntensity: 0.22 }), own = [gold], put = (shape, skin = gold) => { const mesh = new T.Mesh(shape, skin); own.push(shape); room.add(mesh); return mesh; };
+  if (square) { const wide = at * 0.018, four = (shape, turned) => { const mesh = new T.InstancedMesh(shape, gold, 4), m = new T.Matrix4(); own.push(shape); for (const i of [0, 1, 2, 3]) { const a = i * Math.PI / 2, x = Math.cos(a) * at, y = Math.sin(a) * at; mesh.setMatrixAt(i, turned ? m.makeRotationZ(a).setPosition(x, y, 0) : m.makeTranslation(x - y, x + y, 0)); } room.add(mesh); }; four(new T.CylinderGeometry(wide, wide, at * 2, 12), true); four(new T.SphereGeometry(wide * 2.1, 20, 14), false); }
+  else {
+    put(new T.TorusGeometry(at, at * 0.013, 14, 144)); put(new T.TorusGeometry(at * 1.075, at * 0.0045, 10, 144));
+    const veil = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: T.AdditiveBlending, vertexShader: "varying float vUp; void main(){ vUp=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }", fragmentShader: "varying float vUp; void main(){ gl_FragColor=vec4(vec3(0.95,0.66,0.28)*pow(1.0-vUp,2.6)*0.08,1.0); }" }); own.push(veil);
+    const light = put(new T.CylinderGeometry(at * 1.02, at, at * 0.34, 96, 1, true), veil); light.rotation.x = Math.PI / 2; light.position.z = at * 0.17;
+  }
+  return Object.assign(room, { letGo() { for (const thing of own) thing.dispose(); } });
 }
 
 /** Stars of many sizes with a faint band of the Milky Way, far behind it all. */

@@ -1,5 +1,7 @@
 // FLASH-CARDS-1: which sentences ask for flash cards, how they are read from her
 // answer and from a list, the day each comes back, and what is kept.
+import { existsSync } from "node:fs";
+import { deckThing, deckThings } from "../ui/flash-things.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -14,6 +16,12 @@ import { KEPT, countKept } from "../ui/privacy.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url)), store = (value = null) => { const map = new Map(value === null ? [] : [[FLASH_KEY, typeof value === "string" ? value : JSON.stringify(value)]]); return { map, getItem: key => map.get(key) ?? null, setItem: (key, text) => void map.set(key, text), removeItem: key => void map.delete(key) }; };
 const day = (n, hour = 9) => new Date(2026, 5, 1 + n, hour), cards = count => Array.from({ length: count }, (_, at) => ({ front: `front ${at}`, back: `back ${at}` }));
+
+test("DECK-3D-1: every set has a picture of what it is about, and every picture is there", () => {
+  for (const thing of [...deckThings(), "deck/book"]) assert.ok(existsSync(new URL(`../ui/assets/${thing}.webp`, import.meta.url)), thing);
+  for (const [name, thing] of [["Times tables", "times"], ["US state capitals", "capitol"], ["Capitals of Europe", "globe"], ["US presidents", "hat"], ["The planets", "saturn"], ["Chemical elements", "flask"], ["Bones of the body", "bone"], ["Morse code", "key"], ["Greek alphabet", "omega"], ["Roman numerals", "roman"], ["Spanische Sätze", "talk"], ["Frases en inglés", "talk"], ["My own", "book"], ["", "book"]]) assert.equal(deckThing(name), `./assets/deck/${thing}.webp`, name);
+  assert.equal(deckThing("German animals"), "./assets/toys/cat.webp"); assert.equal(deckThing("Coffee"), "./assets/food/coffee.webp");
+});
 
 test("flash cards are asked for in plain words", () => {
   const make = (topic, count = 12) => ({ action: "make", topic, count });
