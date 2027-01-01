@@ -14,7 +14,7 @@ import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
 const folder = resolve(process.argv[2] ?? "/tmp/near"), only = process.env.ONLY?.split(",");
 const NEAR = [{ id: "a", name: "Galaxy Z Fold7", kind: "phone" }, { id: "b", name: "ALIEN", kind: "pc" }, { id: "c", name: "Anna's phone with a rather long name", kind: "phone" }];
-// Real photos for the page to show: the topic pictures of the app, as a phone would send them.
+// What stands in for photos: pictures of the app itself.
 const PHOTOS = Object.fromEntries(["a", "b", "c", "1"].map((id, nr) => [id, [...readFileSync(new URL(`../ui/assets/${["topics/northern-lights", "olympus/phone-aurora", "topics/volcano", "topics/northern-lights"][nr]}.webp`, import.meta.url))]]));
 let files = [], pieces = new Map(), end = "sent", hold = null, calls = [];
 const app = await launch(folder, { async native(command, args) {
