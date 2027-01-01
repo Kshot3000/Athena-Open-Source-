@@ -1692,3 +1692,10 @@ calendar and Spinning wheel, and the choices in Language, use the same silver an
 - In Sheet music each song has its own small thing before its name and before the title of its sheet: `tuneThing(song)` in `ui/tune-things.mjs`, pieces from `release/abilities/tunes.py` in `ui/assets/tunes`, and pieces the app has already. The songs everyone knows share their picture with no other.
 - Solitaire lays its cards further apart when the table is much taller than wide (a phone), up to 1.7 times.
 - Meeting notes: nothing to ask with before there is a meeting. On an upright phone its title gives up its picture once there are earlier notes, so the way to them stands beside it.
+
+## Pages in use on a phone (NIGHT-LEAF-1, BLOCKS-2, FIX-CARD-1)
+
+- Long reading never stands on the picture of a hall. The dark page of a book is a leaf of night-blue paper (`--leaf` in `ui/books.css`), on a PC inside the same boards as the light page.
+- In Kids' corner a shape or a color lies on a light toy block, the same for all; white paint lies on a blue one. What is to be drawn stands on a slate.
+- On an upright phone the tools for changing a photo are one card under it.
+- A title whose row also holds wide buttons gives up its picture on a phone (Family tree, Photos with a photo open, Meeting notes), so the name stays in one line.
