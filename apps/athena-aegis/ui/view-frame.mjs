@@ -154,6 +154,13 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
     view.close.plain(); view.dataset.beside = ""; view.show(); toView(view);
     held?.focus({ preventScroll: true }); for (const [node, top] of rolled) node.scrollTop = top;
   });
+  // BY-HAND-1: Ctrl+Z presses the page's own Undo, unless words are being written. A page with its own rule comes first.
+  document.addEventListener("keydown", event => {
+    if (event.key?.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.defaultPrevented) return;
+    const at = document.activeElement, view = [...document.querySelectorAll("dialog[open]")].at(-1); if (!view || at?.isContentEditable || at?.matches?.("input:not([type=checkbox],[type=range]),textarea") && at.value) return;
+    const undo = [...view.querySelectorAll("button")].find(each => !each.disabled && Object.entries(each.dataset).some(([page, part]) => part === "undo" || part === "back" && /^(?:iv|rs|fl)$/.test(page)) && each.checkVisibility?.({ visibilityProperty: true }));
+    if (undo) { event.preventDefault(); undo.click(); }
+  });
   // A blocking dialog hears Escape from the browser; one beside the tabs does not.
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;

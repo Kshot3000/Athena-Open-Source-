@@ -7,7 +7,7 @@
 import { createRowDrag } from "./drag-rows.mjs";
 import { inLanguage } from "./language.mjs";
 import { AISLES } from "./list-aisles.mjs";
-import { splitItems } from "./list-words.mjs";
+import { pastedLines, splitItems } from "./list-words.mjs";
 import { FIRST, LAST, LIST_REFUSED, SHOPPING, TODO, refusal } from "./lists.mjs";
 
 const STAR = "M12 1.6c.8 6.3 2.300 7.900 10.400 10.400-8.100 2.500-9.600 4.100-10.400 10.400-.8-6.300-2.300-7.900-10.400-10.400 8.100-2.500 9.600-4.100 10.400-10.400z";
@@ -169,6 +169,12 @@ export function createListsView(root, host) {
   ui.new.addEventListener("click", () => {
     if (ui.fresh.childElementCount) return; ui.new.hidden = true;
     ui.fresh.replaceChildren(field("Name of the new list", "", name => { ui.fresh.replaceChildren(); ui.new.hidden = false; if (!name || refused([name])) return; const made = book().start(name); if (!made.list) { say("That is as many lists as she can keep. Delete one first.", { tone: "error" }); return; } list = made.list; kept(); render(); ui.quick.focus(); }, 40)); ui.fresh.querySelector("input").focus();
+  });
+  // BY-HAND-1: a list copied from a mail or a note came in as one long thing, because the field holds one line.
+  ui.quick.addEventListener("paste", event => {
+    const texts = pastedLines(event.clipboardData?.getData("text/plain")); if (texts.length < 2 || ui.quick.value.trim()) return;
+    event.preventDefault(); if (refused(texts)) return; settling = 0; const put = book().add(list, texts), many = put.added?.length ?? 0;
+    say(put.full ? "This list is full." : !many ? "Those were already on it." : many === 1 ? "Added one thing." : `Added ${many} things.`, { undo: many > 0 && book().canUndo, tone: put.full ? "error" : "" }); kept();
   });
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const texts = splitItems(ui.quick.value, list === SHOPPING); if (!texts.length || refused(texts)) return;

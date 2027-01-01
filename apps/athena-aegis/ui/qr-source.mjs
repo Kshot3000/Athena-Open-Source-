@@ -12,7 +12,7 @@ const need = {}, problem = text => ({ problem: text });
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 
 /** "555 123 4567" as a phone dials it, or "". */
-export const dialled = text => { const said = String(text ?? "").trim(); if (!/^\+?[\d\s().*#/-]+$/.test(said)) return ""; const number = said.replace(/[^\d*#+]/g, ""); return number.replace(/\D/g, "").length >= 3 && number.length <= 24 ? number : ""; };
+export const dialled = text => { const whole = String(text ?? "").trim(), inner = /\s*(?:,|;)?\s*(?:ext\.?|extension|x|durchwahl)\s*:?\s*(\d{1,6})$/i.exec(whole); if (inner) { const main = dialled(whole.slice(0, inner.index)); return main && `${main},${inner[1]}`; } /* a comma waits, then dials the rest */ const said = whole; if (!/^\+?[\d\s().*#/-]+$/.test(said)) return ""; const number = said.replace(/[^\d*#+]/g, ""); return number.replace(/\D/g, "").length >= 3 && number.length <= 24 ? number : ""; };
 /** A web address with its https://, or "". */
 export function address(text) {
   const said = String(text ?? "").trim(); if (!said || /\s/.test(said)) return "";
