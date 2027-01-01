@@ -59,3 +59,13 @@ test("it stays on the device, a child may use it, and Privacy names it", () => {
   for (const file of ["game", "source", "view"]) assert.doesNotMatch(readFileSync(new URL(`../ui/scores-${file}.mjs`, import.meta.url), "utf8").replace("http://www.w3.org/2000/svg", ""), /https:|localStorage|innerHTML|fetch\(/);
   assert.ok(CHILD_SCREENS.includes("nav-scores")); const kept = KEPT.find(kind => kind.id === "scores"), storage = store(); table(["Anna", "Ben"], { storage }); assert.equal(countKept(kept, storage), 2);
 });
+
+test("PLAYER-3D-1: everyone has an animal, and keeps it when somebody else leaves", async () => {
+  const { existsSync } = await import("node:fs"), { facesOf, MOST, createScores } = await import("../ui/scores-game.mjs"), { FACES } = await import("../ui/scores-view.mjs");
+  assert.equal(FACES.length, MOST); for (const face of FACES) assert.ok(existsSync(new URL(`../ui/assets/toys/${face}.webp`, import.meta.url)), face);
+  const kept = new Map(), storage = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) };
+  const scores = createScores({ storage }); scores.begin(["Anna", "Ben", "Cara"]); assert.deepEqual(facesOf(scores.players), [0, 1, 2]);
+  scores.change([{ name: "Anna", from: 0 }, { name: "Cara", from: 2 }]); assert.deepEqual(facesOf(scores.players), [0, 2]);
+  scores.change([{ name: "Anna", from: 0 }, { name: "Cara", from: 1 }, { name: "Dan", from: -1 }]); assert.deepEqual(facesOf(scores.players), [0, 2, 1]);
+  assert.deepEqual(facesOf(createScores({ storage }).players), [0, 2, 1], "after a start too");
+});

@@ -16,10 +16,13 @@ const whole = (number, most) => Number.isInteger(number) && Math.abs(number) <= 
 /** SCORE-TALK-1: the points a game goes to, or 0 for a game without an end. */
 const goalOf = to => whole(to, LARGEST) && to > 0 ? to : 0;
 
+/** PLAYER-3D-1: which of the ten animals each player has. Theirs stays theirs when somebody else leaves the table; whoever comes takes a free one. */
+export const facesOf = players => { const taken = new Set(players.map(player => player.face).filter(face => face !== undefined)); return players.map(({ face }, at) => { if (face === undefined) { face = at; for (let next = 0; taken.has(face); next++) face = next; taken.add(face); } return face; }); };
+
 function readGame(kept) {
   if (!kept || !Array.isArray(kept.players) || kept.players.length > MOST) return null;
   const names = kept.players.map(player => cleanName(player?.name)); if (!names.length || names.some(name => !name)) return null;
-  const players = apart(names).map((name, at) => ({ name, wins: whole(kept.players[at].wins, 1e6) ? Math.max(0, kept.players[at].wins) : 0, ...(kept.players[at].me === true ? { me: true } : {}) }));
+  const players = apart(names).map((name, at) => ({ name, wins: whole(kept.players[at].wins, 1e6) ? Math.max(0, kept.players[at].wins) : 0, ...(kept.players[at].me === true ? { me: true } : {}), ...(whole(kept.players[at].face, MOST - 1) && kept.players[at].face >= 0 ? { face: kept.players[at].face } : {}) }));
   const marks = (Array.isArray(kept.marks) ? kept.marks : []).filter(mark => Array.isArray(mark) && players[mark[0]] && whole(mark[1], LARGEST) && mark[1]).slice(-MARKS).map(([who, points]) => [who, points]);
   return { players, marks, low: kept.low === true, ...(goalOf(kept.to) ? { to: kept.to } : {}), done: kept.done === true && marks.length > 0, at: Number.isFinite(kept.at) ? kept.at : 0 };
 }
@@ -65,7 +68,9 @@ export function createScores({ storage = null, now = Date.now } = {}) {
     change(rows, low = game.low) {
       const kept = rows.map(row => ({ name: cleanName(row.name), from: row.from, me: row.me })).filter(row => row.name).slice(0, MOST); if (!kept.length) return false;
       const names = apart(kept.map(row => row.name)), places = new Map(kept.map((row, at) => [row.from, at]).filter(([from]) => from >= 0));
-      const old = game; game = { ...game, low, players: kept.map(({ from, me }, at) => ({ ...(game.players[from] ?? { wins: 0 }), ...(me ? { me: true } : {}), name: names[at] })), marks: game.marks.filter(([who]) => places.has(who)).map(([who, points]) => [places.get(who), points]) }; keep();
+      const old = game; game = { ...game, low, players: kept.map(({ from, me }, at) => ({ ...(game.players[from] ?? { wins: 0 }), ...(me ? { me: true } : {}), name: names[at] })), marks: game.marks.filter(([who]) => places.has(who)).map(([who, points]) => [places.get(who), points]) };
+      const had = facesOf(old.players), faces = facesOf(kept.map(({ from }) => old.players[from] ? { face: had[from] } : {})), moved = faces.some((face, at) => face !== at);
+      for (const [at, player] of game.players.entries()) { delete player.face; if (moved) player.face = faces[at]; } keep();
       // Somebody taken out by mistake comes back with their points.
       if (JSON.stringify([old.players, old.marks, old.low]) !== JSON.stringify([game.players, game.marks, game.low])) mended = old; return true;
     },

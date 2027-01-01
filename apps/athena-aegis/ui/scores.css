@@ -15,7 +15,7 @@ dialog.pulse.scores .pulse-bar {position:relative;inset:auto;justify-self:stretc
 .sc-setup .start-words {justify-self:center;margin:0 0 calc(8*var(--a-px));text-align:center}
 .sc-setup h3 {font:500 calc(38*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-align:center}
 .sc-names {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8*var(--a-px))}
-.sc-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:calc(8*var(--a-px))}
+.sc-row {display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(8*var(--a-px))}
 .sc-row input {box-sizing:border-box;width:100%;min-height:calc(48*var(--a-px));padding:0 calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:500 max(16px,var(--a-type-lead))/1.2 var(--a-face)}
 .sc-row input::placeholder {color:var(--a-ink-3)}
 dialog.pulse.scores .sc-out {width:var(--a-tap);padding:0;border:0;background:none;color:var(--a-ink-3);font-size:calc(22*var(--a-px))}
@@ -26,16 +26,23 @@ dialog.pulse.scores .sc-rules button {padding:calc(6*var(--a-px)) calc(8*var(--a
 .sc-board {grid-row:2;min-height:0;overflow:auto;display:grid;grid-auto-rows:minmax(calc(84*var(--a-px)),calc(128*var(--a-px)));align-content:safe center;gap:calc(10*var(--a-px));padding:3px}
 .scores[data-many] .sc-board {grid-template-columns:1fr 1fr}
 .sc-side {grid-row:2;grid-column:2;align-self:safe center;display:grid;gap:calc(12*var(--a-px))}
-dialog.pulse.scores .sc-player {display:grid;grid-template:"name total" minmax(0,1fr) "foot total" auto/minmax(0,1fr) auto;gap:0 calc(12*var(--a-px));align-items:center;padding:calc(12*var(--a-px)) calc(20*var(--a-px));text-align:start;background:linear-gradient(160deg,#17396cd9,#0b2148d9);border:1px solid #7fb4e852;border-radius:var(--a-round-m);opacity:1}
-dialog.pulse.scores .sc-player[aria-pressed=true] {background:linear-gradient(160deg,#2d62a6,#1d4684);border-color:var(--a-light);outline:2px solid var(--a-light);outline-offset:-1px}
+dialog.pulse.scores .sc-player {display:grid;grid-template:"face name total" auto "face foot total" auto/auto minmax(0,1fr) auto;gap:0 calc(14*var(--a-px));align-items:center;align-content:center;padding:calc(12*var(--a-px)) calc(20*var(--a-px));text-align:start;background:var(--a-slate);border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);opacity:1}
+dialog.pulse.scores .sc-player[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);outline:2px solid var(--a-light);outline-offset:-1px}
+/* PLAYER-3D-1: everyone has an animal of their own. Whose turn it is stands a little taller. */
+.sc-face {position:relative;grid-area:face;flex:none;width:calc(76*var(--a-px));height:calc(76*var(--a-px));background:var(--thing) center/contain no-repeat;filter:drop-shadow(0 5px 7px #0008)}
+.sc-row .sc-face {grid-area:auto;width:calc(44*var(--a-px));height:calc(44*var(--a-px))}
+.scores[data-many] .sc-player .sc-face {width:calc(50*var(--a-px));height:calc(50*var(--a-px))}
+@media (prefers-reduced-motion:no-preference) {.sc-player .sc-face {transition:transform .35s cubic-bezier(.2,1.6,.4,1)}}
+.sc-player[aria-pressed=true] .sc-face {transform:scale(1.14)}
 .sc-name {grid-area:name;min-width:0;display:flex;align-items:center;gap:calc(8*var(--a-px));font:600 calc(21*var(--a-px))/1.2 var(--a-face);color:var(--a-ink)}
 .sc-name b {font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sc-medal {flex:none;width:calc(38*var(--a-px));height:auto}
+.sc-medal {position:absolute;right:-9%;bottom:-7%;width:46%;height:auto}
 .sc-total {grid-area:total;font:600 calc(50*var(--a-px))/1 var(--a-face);font-variant-numeric:tabular-nums;color:#fff}
 .sc-player[data-best] .sc-total {color:var(--a-gold)}
 .sc-foot {grid-area:foot;min-width:0;min-height:1.3em;display:flex;flex-wrap:wrap;gap:0 calc(14*var(--a-px));font:500 var(--a-type-small)/1.3 var(--a-face);color:#b6cbe0;font-variant-numeric:tabular-nums}
 .sc-last {white-space:pre;overflow:hidden}
 .sc-last:empty {display:none}
+.sc-wins {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scores button {-webkit-tap-highlight-color:transparent}
 .scores[data-many] .sc-total {font-size:calc(36*var(--a-px))}
 @media (prefers-reduced-motion:no-preference) {.sc-player[data-changed] .sc-total {animation:sc-count .45s ease-out}}
@@ -74,12 +81,12 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  dialog.pulse.scores .sc-player {padding:calc(6*var(--a-px)) calc(14*var(--a-px))}
  .sc-total {font-size:calc(38*var(--a-px))}
  .sc-name {font-size:calc(18*var(--a-px))}
- .sc-medal {width:calc(28*var(--a-px))}
+ .sc-player .sc-face {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}
+ .scores[data-many] .sc-player .sc-face {width:calc(32*var(--a-px));height:calc(32*var(--a-px))}
  .scores[data-many] .sc-total {font-size:calc(26*var(--a-px))}
- dialog.pulse.scores[data-many] .sc-player {grid-template:"name name" auto "foot total" auto/minmax(0,1fr) auto;align-content:center}
+ dialog.pulse.scores[data-many] .sc-player {grid-template:"face name name" auto "face foot total" auto/auto minmax(0,1fr) auto;align-content:center}
  .scores[data-many] .sc-last {text-overflow:ellipsis}
  .scores[data-many] .sc-name {font-size:calc(16*var(--a-px))}
- .scores[data-many] .sc-medal {width:calc(22*var(--a-px))}
  dialog.pulse.scores .sc-key {min-height:var(--a-tap)}
  .sc-tools {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
  dialog.pulse.scores .sc-tools button {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small)}
@@ -88,6 +95,8 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  dialog.pulse.scores[data-many] .sc-player {padding:calc(3*var(--a-px)) calc(12*var(--a-px))}
  .scores[data-many] .sc-total {font-size:calc(22*var(--a-px))}
  .sc-entry output {font-size:calc(26*var(--a-px))}
+ .sc-player .sc-face {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}
+ .scores[data-many] .sc-player .sc-face {width:calc(28*var(--a-px));height:calc(28*var(--a-px))}
  .sc-pad,.sc-side,.sc-keys {gap:calc(4*var(--a-px))}
  .sc-board {grid-auto-rows:minmax(calc(52*var(--a-px)),calc(112*var(--a-px)))}
 }
@@ -101,7 +110,8 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  .sc-entry output {font-size:calc(24*var(--a-px))}
  .sc-board {grid-auto-rows:minmax(calc(62*var(--a-px)),calc(100*var(--a-px)))}
  .scores[data-many] .sc-total {font-size:calc(24*var(--a-px))}
- dialog.pulse.scores[data-many] .sc-player {padding:calc(5*var(--a-px)) calc(12*var(--a-px));grid-template:"name name" auto "foot total" auto/minmax(0,1fr) auto;align-content:center}
+ dialog.pulse.scores[data-many] .sc-player {padding:calc(5*var(--a-px)) calc(12*var(--a-px));grid-template:"face name name" auto "face foot total" auto/auto minmax(0,1fr) auto;align-content:center}
  .scores[data-many] .sc-name {font-size:calc(16*var(--a-px))}
- .scores .sc-medal {width:calc(22*var(--a-px))}
+ .scores .sc-player .sc-face {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}
+ .scores[data-many] .sc-player .sc-face {width:calc(30*var(--a-px));height:calc(30*var(--a-px))}
 }
