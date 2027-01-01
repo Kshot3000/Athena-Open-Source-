@@ -89,10 +89,15 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
 
   // What is on it already.
   // Food is looked for on the shopping list, also right after the to-dos.
-  if (m = HAS.exec(text)) { m[1] = calledIt(m[1]); if (!m[1]) return null; const list = m[2] ? book.find(m[2]) : last || /\blist\b/i.test(text) ? isGrocery(m[1]) && (!last || last === TODO) ? SHOPPING : last ?? TODO : null; if (list) return { do: "has", list, item: m[1] }; }
+  if (m = HAS.exec(text)) { m[1] = calledIt(m[1]); if (!m[1]) return null; const list = m[2] ? book.find(m[2]) : last || /\blist\b/i.test(text) ? isGrocery(m[1]) && (!last || last === TODO) ? SHOPPING : last ?? TODO : isGrocery(m[1]) && open(SHOPPING).length ? SHOPPING : null; if (list) return { do: "has", list, item: m[1] }; }
   const crossed = words => pick(words, SHOPPING, true).ids.length > 0;
   if ((m = BOUGHT.exec(text)) && isGrocery(m[1]) && (held(m[1], SHOPPING) || crossed(m[1]))) return { do: "has", list: SHOPPING, item: m[1] };
   if (last === SHOPPING && (m = HOW_MANY.exec(text)) && shop(m[1])) return { do: "has", list: SHOPPING, item: m[1], much: true };
+  // "Do I have to call the bank": only where the to-do list says so.
+  if ((m = /^(?:do|did) (?:i|we)(?: still)? (?:have|need) to (.{3,80})$/i.exec(text)) && held(m[1], TODO)) return { do: "has", list: TODO, item: m[1] };
+  if ((m = /^(?:what(?:'s| is| was)?|which)(?: was)? the (last|newest|latest|most recent|first|top)(?: thing| item| one| task| to-?do)?(?: that)?(?: (?:i|we) (?:added|put|wrote)(?: (?:on|to|in|down))?)?(?: (?:on|to|in)?(?: (?:my|the|our) (?:(.+?) )?list| there| it))?$/i.exec(said.replace(/\?$/, "").replace(/\bto do\b/i, "to-do"))) && (last || /\blist\b/i.test(said)) && /\b(?:added|put|wrote|list|there|it)\b/i.test(said)) {
+    const list = m[2] ? book.find(m[2]) : last; if (list && book.things(list).length) return /^(?:first|top)$/i.test(m[1]) ? { do: "read", list, top: true } : { do: "newest", list };
+  }
   if (TO_BUY.test(text) || last === SHOPPING && WHAT_ELSE.test(text)) return { do: "read", list: SHOPPING };
   if (TO_DO.test(text)) return { do: "read", list: TODO };
   if (last && last !== SHOPPING && NEXT.test(text)) return { do: "read", list: last, top: true };
