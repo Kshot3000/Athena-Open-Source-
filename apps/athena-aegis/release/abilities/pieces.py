@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_').removeprefix('sky_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_').removeprefix('sky_').removeprefix('now_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -1024,6 +1024,109 @@ def sky_snow(): _cloud(_white(), (0, 0, .30), 1.02); [_flake(x, z, 1.1) for x, z
 
 @piece(2.0, 224)
 def sky_storm(): _cloud(_dark(), (0, 0, .30), 1.02); shape([(.10, .02), (-.28, -.44), (-.04, -.44), (-.20, -.90), (.30, -.32), (.06, -.32), (.34, .02)], .14, paint("#ffc12e", .22, .9, .75), (0, -.20, 0), bevel=.03); _drop(-.56, -.50, 1.1); _drop(.58, -.50, 1.1)
+
+# ---- NOW-3D-1: what a card of Right now is about. Packed to ui/assets/now. Seen from 30 to 140 px wide: thick forms. ----
+def _on(r, lat, lon): a, b = math.radians(lat), math.radians(lon); return Vector((r * math.cos(a) * math.sin(b), -r * math.cos(a) * math.cos(b), r * math.sin(a)))
+def _arc_on(r, p, q, n=8): p, q = Vector(p).normalized(), Vector(q).normalized(); return [tuple(r * p.slerp(q, k / n)) for k in range(n + 1)]
+def _r(): return paint("#e0303c", .2, 1, .2)
+
+@piece(2.0, 160)
+def now_basketball():
+    seam = paint("#3a1608", .6, .2, .02); around = [line([tuple(_on(.90, a, lon)) for a in range(-180, 180, 10)], .028, seam, closed=True) for lon in (0, 90)] + [line([tuple(_on(.90, 0, a)) for a in range(0, 360, 10)], .028, seam, closed=True)]
+    bow = [line([(x * .90, -.90 * math.cos(t) * math.sqrt(1 - x * x), .90 * math.sin(t) * math.sqrt(1 - x * x)) for t in (k * math.tau / 36 for k in range(36))], .028, seam, closed=True) for x in (-.62, .62)]
+    group([ball(.90, paint("#f0701c", .46, .5, .16))] + around + bow, (0, 0, 0), (16, -22, 24))
+
+@piece(2.0, 160)
+def now_football():
+    skin = paint("#9a4a22", .42, .6, .14); white = paint("#f4f7ff", .4, .6, .3); body = lathe([(.55 * math.sqrt(max(0, 1 - (z / .98) ** 2)) ** 1.25, z) for z in (.98 * math.sin(k * math.pi / 48) for k in range(-24, 25))], skin)
+    def wide(z): return .55 * math.sqrt(1 - (z / .98) ** 2) ** 1.25
+    bands = [ring(wide(z) + .004, .034, white, (0, 0, z), (0, 0, 0)) for z in (-.62, .62)]
+    lace = [line([(0, -wide(z) - .03, z) for z in (-.32, -.16, 0, .16, .32)], .030, white)] + [line([(x, -math.sqrt(max(0, wide(z) ** 2 - x * x)) - .035, z) for x in (-.13, -.05, .05, .13)], .030, white) for z in (-.27, -.135, 0, .135, .27)]
+    group([body] + bands + lace, (0, 0, 0), (0, 48, 0))
+
+@piece(2.0, 160)
+def now_baseball():
+    white = paint("#f6f3ea", .5, .4, .24); red = paint("#d3242f", .35, .6, .2); things = [ball(.90, white)]
+    for side in (-1, 1):
+        x = .58 * side; rr = math.sqrt(1 - x * x)
+        for k in range(28): t = k * math.tau / 28; u = t + .13; things.append(line([tuple(.905 * Vector(q).normalized()) for q in ((x - .09 * side, -rr * math.cos(u), rr * math.sin(u)), (x, -rr * math.cos(t), rr * math.sin(t)), (x + .09 * side, -rr * math.cos(u), rr * math.sin(u)))], .020, red))
+    group(things, (0, 0, 0), (8, -24, 14))
+
+@piece(2.0, 160)
+def now_soccer():
+    g = (1 + math.sqrt(5)) / 2; v = [Vector(q).normalized() for a in (-1, 1) for b in (-g, g) for q in ((0, a, b), (a, b, 0), (b, 0, a))]; near = min((a - b).length for a in v for b in v if a != b) * 1.01
+    dark = paint("#132c62", .3, .8, .10); things = [ball(.90, paint("#f4f7ff", .36, .8, .28))]; seam = paint("#8ea6d2", .5, .3, .05)
+    for a in v:
+        ends = [b for b in v if b != a and (b - a).length < near]; x = (ends[0] - a * ends[0].dot(a)).normalized(); y = a.cross(x); ends.sort(key=lambda b: math.atan2((b - a).dot(y), (b - a).dot(x)))
+        rim = [p for k in range(5) for p in _arc_on(.902, a.lerp(ends[k], .36), a.lerp(ends[(k + 1) % 5], .36), 6)[:-1]]; n = len(rim); pts, f = [tuple(a * .906)], []
+        for q in range(1, 7): pts += [tuple(.908 * (a * (1 - q / 6) + Vector(p).normalized() * q / 6).normalized()) for p in rim]
+        f += [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)] + [(1 + (q - 1) * n + k, 1 + q * n + k, 1 + q * n + (k + 1) % n, 1 + (q - 1) * n + (k + 1) % n) for q in range(1, 6) for k in range(n)]
+        me = bpy.data.meshes.new("patch"); me.from_pydata(pts, [], f); me.update(); things.append(kit._put(bpy.data.objects.new("patch", me), dark))
+        things += [line(_arc_on(.90, a.lerp(b, .36), a.lerp(b, .64), 4), .014, seam) for b in ends if tuple(a) < tuple(b)]
+    group(things, (0, 0, 0), (14, 8, 30))
+
+@piece(2.0, 160)
+def now_puck():
+    wood = paint("#e0a04a", .35, .8, .18); group([line([(.86, .1, .90), (.02, .1, -.36), (-.10, .1, -.50), (-.34, .1, -.56), (-.86, .1, -.56)], .070, wood, smooth=False), box((.56, .16, .24), paint("#3f74d8", .3, .8, .2), (-.60, .1, -.56), bevel=.05)])
+    group([disc(.40, .26, paint("#26344f", .34, .8, .10), (0, 0, 0), (0, 0, 0), bevel=.05), ring(.395, .016, paint("#7f97c6", .4, .6, .2), (0, 0, .05), (0, 0, 0)), ring(.395, .016, paint("#7f97c6", .4, .6, .2), (0, 0, -.05), (0, 0, 0))], (.42, -.35, -.56), (24, 0, 0))
+
+@piece(2.0, 160)
+def now_paper(): _turned([plate(1.50, 1.74, paint("#c6d5f2", .5, .4, .16), (.10, .12, .02), deep=.12, round_=.06, edge=.02), plate(1.50, 1.74, _w(), (0, 0, 0), deep=.14, round_=.06, edge=.02), box((1.20, .05, .22), _b(), (0, -.09, .62), bevel=.02), plate(.56, .50, _g(), (-.32, -.08, .14), deep=.06, round_=.04, edge=.01)] + [box((w, .05, .09), paint("#8ea6d2", .5, .4, .1), (x, -.08, z), bevel=.02) for w, x, z in ((.52, .34, .32), (.52, .34, .14), (.52, .34, -.04), (1.20, 0, -.28), (1.20, 0, -.46), (.80, -.20, -.64))])
+
+@piece(2.0, 160)
+def now_temple(): _turned([shape([(-.90, .34), (.90, .34), (0, .86)], .40, _w(), bevel=.03), box((1.76, .44, .13), _g(), (0, 0, .25), bevel=.03), box((1.56, .44, .12), _w(), (0, 0, -.62), bevel=.02), box((1.84, .54, .14), _g(), (0, 0, -.76), bevel=.03)] + [rod(.115, (x, -.06, -.56), (x, -.06, .19), _w(), bevel=.01) for x in (-.60, -.20, .20, .60)] + [disc(.11, .06, _b(), (0, -.23, .52), bevel=.02)])
+
+@piece(2.0, 160)
+def now_shield(): _turned([shape(o, d, m, (0, y, 0), bevel=.03) for o, d, m, y in (([(-.72, .70), (0, .88), (.72, .70), (.70, .0), (.46, -.52), (0, -.90), (-.46, -.52), (-.70, .0)], .16, _g(), 0), ([(-.56, .57), (0, .71), (.56, .57), (.55, .0), (.36, -.42), (0, -.72), (-.36, -.42), (-.55, .0)], .16, _b(), -.07))] + [ball(.20, _g(), (0, -.17, .04), (1, .6, 1))])
+
+@piece(2.0, 160)
+def now_case(): _turned([plate(1.74, 1.18, paint("#8a4d26", .36, .7, .14), (0, 0, -.18), deep=.44, round_=.14, edge=.05), box((1.76, .47, .10), _g(), (0, 0, -.10), bevel=.03), plate(.30, .30, _g(), (0, -.24, -.14), deep=.08, round_=.06, edge=.02), line([(-.34, 0, .42), (-.34, 0, .66), (-.24, 0, .76), (.24, 0, .76), (.34, 0, .66), (.34, 0, .42)], .060, _g(), smooth=False)])
+
+@piece(2.0, 160)
+def now_chip(): _turned([rod(.045, a, b, _g(), bevel=.01) for t in (-.42, -.14, .14, .42) for a, b in (((t, 0, -.86), (t, 0, .86)), ((-.86, 0, t), (.86, 0, t)))] + [plate(1.30, 1.30, _b(), (0, -.04, 0), deep=.26, round_=.12, edge=.05), plate(.70, .70, _g(), (0, -.15, 0), deep=.10, round_=.08, edge=.03), plate(.46, .46, paint("#62e5ff", .1, 1, .7), (0, -.19, 0), deep=.08, round_=.06, edge=.02)])
+
+@piece(2.0, 160)
+def now_heart():
+    """The known curve, smaller and higher with every step, so that the front is one round."""
+    n = 96; o = [(.055 * 16 * math.sin(t) ** 3, .055 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) + .12) for t in (k * math.tau / n for k in range(n))]
+    pts, f = [(0, -.46, .10)], [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]; steps = [math.sin(j * math.pi / 32) for j in range(1, 17)]
+    for q in steps: pts += [(x * q, -.46 * math.sqrt(max(0, 1 - q * q)), .10 + (z - .10) * q) for x, z in o]
+    f += [(1 + j * n + k, 1 + (j + 1) * n + k, 1 + (j + 1) * n + (k + 1) % n, 1 + j * n + (k + 1) % n) for j in range(15) for k in range(n)]
+    me = bpy.data.meshes.new("heart"); me.from_pydata(pts, [], f); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); kit._put(bpy.data.objects.new("heart", me), _r())
+    line([(-.92, -.50, .06), (-.36, -.50, .06), (-.20, -.50, .36), (0, -.50, -.32), (.18, -.50, .18), (.28, -.50, .06), (.92, -.50, .06)], .050, _w(), smooth=False)
+
+@piece(2.0, 160)
+def now_clap(): _turned([plate(1.70, 1.06, _n(), (0, 0, -.32), deep=.22, round_=.08, edge=.04), plate(1.56, .92, paint("#173a7c", .3, .9, .12), (0, -.08, -.32), deep=.12, round_=.06, edge=.02), box((1.70, .24, .26), _w(), (0, 0, .36), bevel=.03)] + [box((.20, .25, .27), _b(), (x, -.005, .36), (0, 24, 0), bevel=.02) for x in (-.62, -.20, .22, .64)] + [group([box((1.70, .24, .26), _w(), (.85, 0, 0), bevel=.03)] + [box((.20, .25, .27), _b(), (x, -.005, 0), (0, -24, 0), bevel=.02) for x in (.22, .64, 1.06, 1.48)], (-.85, 0, .60), (0, -14, 0)), shape([(-.16, -.54), (.24, -.32), (-.16, -.10)], .08, _g(), (0, -.16, 0), bevel=.02)])
+
+@piece(2.0, 160)
+def now_bars(): _turned([box((.40, .40, h), m, (x, 0, -.80 + h / 2), bevel=.06) for x, h, m in ((-.58, .62, _b()), (0, 1.06, _b()), (.58, 1.58, _g()))])
+
+def _coin(at, turn, m, sign, size=1.0, metal=False): return group([disc(.80, .20, m, bevel=.05), ring(.66, .035, m, (0, -.10, 0)), text(sign, 1.06, m, (0, -.11, .01), deep=.10, bevel=.022)], at, turn, size)
+@piece(2.0, 160)
+def now_coin():
+    gold = paint("#ffc04d", .24, .9, .24, .75); group([disc(.86, .24, gold, bevel=.06), ring(.70, .040, gold, (0, -.12, 0)), shape([(.40 * math.sin(k * math.pi / 3), .40 * math.cos(k * math.pi / 3)) for k in range(6)], .12, _b(), (0, -.12, 0), bevel=.04), ring(.10, .030, gold, (0, -.21, 0))], (0, 0, 0), (-8, 0, 24))
+
+@piece(2.0, 160)
+def now_coins(): _coin((.34, .30, .26), (-8, 0, 20), paint("#c3d4f4", .24, .9, .2, .6), "\u20ac", .74); _coin((-.22, -.20, -.20), (-8, 0, 20), paint("#ffc04d", .24, .9, .24, .75), "$", .86)
+
+_ARROW = [(0, .88), (.66, .16), (.27, .16), (.27, -.84), (-.27, -.84), (-.27, .16), (-.66, .16)]
+@piece(2.0, 160)
+def now_up(): _turned([shape(_ARROW, .22, paint("#35c98a", .2, 1, .26), bevel=.06)])
+
+@piece(2.0, 160)
+def now_down(): _turned([shape([(x, -z) for x, z in _ARROW][::-1], .22, paint("#f0605a", .2, 1, .24), bevel=.06)])
+
+@piece(2.0, 160)
+def now_flower():
+    leaf = paint("#3fae6a", .35, .7, .16); line([(0, .1, -.92), (.04, .1, -.40), (0, .05, .10)], .050, leaf); ball(.26, leaf, (.30, .05, -.62), (1.1, .35, .5)).rotation_euler = (0, math.radians(-28), 0)
+    group([ball(.27, _w(), (.42 * math.sin(a), 0, .42 * math.cos(a)), (1, .42, 1)) for a in (k * math.tau / 7 for k in range(7))] + [ball(.25, _g(), (0, -.10, 0), (1, .6, 1))], (0, 0, .28), (-10, 0, 12))
+
+@piece(2.0, 160)
+def now_breeze():
+    a, b = _w(), _b()
+    def gust(z, x0, x1, r, m, up=1): return line([(x0, 0, z), ((x0 + x1) / 2, 0, z), (x1, 0, z)] + [(x1 + r * math.sin(t), 0, z + up * (r - r * math.cos(t))) for t in (.6, 1.2, 1.8, 2.5, 3.2, 3.9, 4.4)], .075, m)
+    _turned([gust(.12, -.88, .28, .34, a), gust(-.16, -.66, .44, .26, b, -1), gust(-.46, -.88, -.10, .20, a, -1)])
+
 
 
 if __name__ == "__main__":

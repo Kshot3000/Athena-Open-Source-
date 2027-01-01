@@ -949,6 +949,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   work-tools.css). The things are those of Send files and Studio; a new kind of file goes into `near_*`.
 - The weather is ten things (WEATHER-3D-1, `sky_*` in pieces.py, packed to `ui/assets/weather`): sun, moon, clouds, fog, rain,
   sleet, snow, storm. They stand in the days and large beside the temperature. The words always say the same.
+- Everything else in Right now has its thing too (NOW-3D-1, `now_*`, `nowThing` in now-draw.mjs): a ball for each sport, a coin,
+  an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
 
 ## The first minute (WELCOME-1)
 
