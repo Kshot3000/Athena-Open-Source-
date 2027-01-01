@@ -98,9 +98,12 @@ export function createTunerView(root, host) {
     if (ui.canvas.width !== w || ui.canvas.height !== h) { ui.canvas.width = w; ui.canvas.height = h; } return { wide, tall, sharp };
   }
   function light(x, y, size, inner, outer) { const g = c.createRadialGradient(x, y, 0, x, y, size); g.addColorStop(0, inner); g.addColorStop(1, outer); c.fillStyle = g; c.beginPath(); c.arc(x, y, size, 0, 7); c.fill(); }
+  let silent = "";
   function draw(gone, time) {
     const { wide, tall, sharp } = measure(); if (!wide || !tall) return; const still = !host.motion(), ease = still ? 1 : 1 - Math.exp(-gone * 9);
     at += ((heard ? Math.max(-SPAN, Math.min(SPAN, heard.cents)) : 0) - at) * ease; glow += ((heard?.right ? 1 : 0) - glow) * ease;
+    // Nothing sounds and nothing swings: the same picture is not made again and again.
+    const same = !heard && !sounding && Math.abs(at) < .02 && glow < .01 && swing.every(far => !(far > .01)) ? [wide, tall, sharp, tuning.id, [...done], ui.dial.offsetHeight, ui.wires.offsetTop, ui.wires.offsetHeight, ui.strings.offsetLeft, ui.strings.offsetWidth].join(" ") : ""; if (same && same === silent) return; silent = same;
     c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); c.lineCap = "round";
     // The arc: left is too low, right is too high, and the gold gate is where it should be.
     const room = ui.dial.offsetHeight, r = Math.min(wide / 2 / Math.sin(HALF) * .9, room * 1.02), x = wide / 2, y = room * .11 + r, up = -Math.PI / 2, on = cents => up + cents / SPAN * HALF, dot = (angle, far) => [x + Math.cos(angle) * far, y + Math.sin(angle) * far];

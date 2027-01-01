@@ -171,7 +171,7 @@ export async function createPhysicsScene(canvas, { phone }) {
   }
 
   // --- Camera and frame.
-  let live = false, dirty = true, frame = 0, last = 0, view = VIEWS.tower, yaw = 0, pitch = 0.3, wantYaw = 0, wantPitch = 0.3, zoom = 1, free = { top: 0, bottom: 0, left: 0, right: 0 }, frameSize = [1, 1, 1], tick = () => false, motion = () => true, voice = () => 0;
+  let live = false, dirty = true, last = 0, view = VIEWS.tower, yaw = 0, pitch = 0.3, wantYaw = 0, wantPitch = 0.3, zoom = 1, free = { top: 0, bottom: 0, left: 0, right: 0 }, frameSize = [1, 1, 1], tick = () => false, motion = () => true, voice = () => 0;
   function look(id, instant = false) { kind = id; view = VIEWS[id]; setPlate(view.plate); wantYaw = view.yaw; wantPitch = view.pitch; zoom = 1; if (instant || !motion()) { yaw = wantYaw; pitch = wantPitch; } dirty = true; }
   function place() {
     const wide = canvas.clientWidth, tall = canvas.clientHeight, half = Math.tan(camera.fov * Math.PI / 360), h = Math.max(0.35, (tall - free.top - free.bottom) / tall), w = Math.max(0.5, 1 - (free.left + free.right) / wide), far = Math.max(view.far * 0.72 / h, view.wide / 2 / half / camera.aspect / w + 3) / zoom; const [x, y, z] = view.at;
@@ -179,7 +179,7 @@ export async function createPhysicsScene(canvas, { phone }) {
   }
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (waits) return; if (tick(gone)) dirty = true;
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (waits) return; if (tick(gone)) dirty = true;
     if (Math.abs(wantYaw - yaw) + Math.abs(wantPitch - pitch) > 0.0004) { const ease = motion() ? 1 - Math.exp(-gone * 8) : 1; yaw += (wantYaw - yaw) * ease; pitch += (wantPitch - pitch) * ease; dirty = true; }
     if (glow) for (let i = 0; i < glow.length; i++) if (glow[i]) { glow[i] = glow[i] < 0.01 ? 0 : glow[i] * Math.exp(-gone * 2.1); dirty = true; }
     if (dust.any > 0) drift(gone); if (planet.visible && !phone && motion()) { planet.rotation.y += gone * 0.004; ground.uDrift.value += gone * 0.00012; dirty = true; } if (voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw();
@@ -208,7 +208,7 @@ export async function createPhysicsScene(canvas, { phone }) {
     ahead(px, py) { aim(px, py); return from.clone().addScaledVector(ray, 24).toArray(); }, hand() { place(); return camera.position.clone().addScaledVector(camera.getWorldDirection(d), 3).add(o.set(0, -1.1, 0)).toArray(); },
     swing(dx, dy) { wantYaw += dx; wantPitch = Math.max(0.02, Math.min(1.45, wantPitch + dy)); dirty = true; }, scale(by) { zoom = Math.max(0.6, Math.min(2.4, zoom * by)); dirty = true; }, setFree(next) { free = next; dirty = true; },
     screenOf(x, y, z) { place(); p.set(x, y, z).project(camera); return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight }; },
-    start(options) { ({ tick, motion, voice } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; waits = 0; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); watcher.disconnect(); clear(); for (const skin of new Set(kept ?? [])) skin.dispose(); kept = null; for (const map of maps.values()) map.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
+    start(options) { ({ tick, motion, voice } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); pace.next(loop); }, stop() { live = false; waits = 0; pace.stop(); },
+    dispose() { live = false; pace.stop(); watcher.disconnect(); clear(); for (const skin of new Set(kept ?? [])) skin.dispose(); kept = null; for (const map of maps.values()) map.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
   });
 }

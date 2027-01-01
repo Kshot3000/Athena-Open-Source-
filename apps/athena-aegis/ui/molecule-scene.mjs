@@ -115,7 +115,7 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
   skinStuff.customProgramCacheKey = () => "mol-skin";
   let ribbonStuff = null;
 
-  let shape = null, parts = null, springs = null, starts = EMPTY, pieces = EMPTY, hull = EMPTY, reach = 1, count = 0, atomPiece = EMPTY, want = "sticks", ball = 0, skin = 0, arrive = 1, lit = null, glow = new Float32Array(1), picked = EMPTY, live = false, frame = 0, last = 0, dirty = true, ran = 0;
+  let shape = null, parts = null, springs = null, starts = EMPTY, pieces = EMPTY, hull = EMPTY, reach = 1, count = 0, atomPiece = EMPTY, want = "sticks", ball = 0, skin = 0, arrive = 1, lit = null, glow = new Float32Array(1), picked = EMPTY, live = false, last = 0, dirty = true, ran = 0;
   let turn = new T.Quaternion(), spin = { x: 0, y: 0 }, idle = 0, zoom = 1, near = 6, floorAt = -1.3, panel = { left: 0, right: 0, top: 0, bottom: 0 }, seen = null, held = null, shown = 0;
   const m4 = new T.Matrix4(), v = new T.Vector3(), w = new T.Vector3(), up = new T.Vector3(0, 1, 0), q = new T.Quaternion(), size = new T.Vector3(), tint = new T.Color(), gold = new T.Color("#ffcf7a");
 
@@ -226,7 +226,7 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
   let motion = () => true, voice = () => 0;
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; if (!shape || !parts) return;
+    if (!live) return; pace.next(loop); if (!pace.due(now)) return; if (!shape || !parts) return;
     const moving = motion(), gone = (now - last) / 1000 || 0.016, dt = Math.min(0.05, gone); last = now; const soft = k => moving ? 1 - Math.exp(-dt * k) : 1; let moved = false;
     if (arrive < 1) { arrive = moving ? Math.min(1, arrive + Math.min(0.5, gone) / (shape.protein ? 2.6 : 2)) : 1; moved = true; }
     if (Math.abs(ball - wantBall()) > 0.002) { ball += (wantBall() - ball) * soft(6); if (Math.abs(ball - wantBall()) <= 0.002) ball = wantBall(); moved = true; }
@@ -300,11 +300,11 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
     /** Atoms in gold, or links of a protein that light up. */
     mark(list) { picked = list; if (shape && !shape.protein) shape.atoms.forEach((a, i) => { tint.set(a.colour); if (list.includes(i)) tint.copy(gold); paint.set([tint.r, tint.g, tint.b], i * 4); }); if (look && shape) brush(); dirty = true; },
     setPanels(next) { panel = { left: 0, right: 0, top: 0, bottom: 0, ...next }; dirty = true; },
-    start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
-    stop() { live = false; cancelAnimationFrame(frame); },
+    start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); pace.next(loop); },
+    stop() { live = false; pace.stop(); },
     get arrived() { return arrive >= 1; }, get dressed() { return Boolean(parts?.skin); }, get shape() { return shape; },
     /** For the proofs: the end of every movement, at once. */
     settle(yaw = 0, pitch = 0) { arrive = 1; ball = wantBall(); if (parts?.skin && want === "charge") { skin = 1; parts.skin.visible = true; veil.value = 1; } glow.forEach((_, i) => { glow[i] = lightOf(i); }); brush(); if (yaw || pitch) swing(yaw, pitch); layout(); seen = null; const was = motion; motion = () => false; draw(0, 1); motion = was; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); clear(); if (helper) helper.terminate(); tag.remove(); glass?.dispose(); finish.dispose(); lamps.dispose(); for (const thing of [stars, dusk, floor]) { thing.geometry.dispose(); thing.material.dispose(); } for (const thing of [square, rod, ballStuff, rodStuff, skinStuff]) thing.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); clear(); if (helper) helper.terminate(); tag.remove(); glass?.dispose(); finish.dispose(); lamps.dispose(); for (const thing of [stars, dusk, floor]) { thing.geometry.dispose(); thing.material.dispose(); } for (const thing of [square, rod, ballStuff, rodStuff, skinStuff]) thing.dispose(); renderer.dispose(); },
   });
 }

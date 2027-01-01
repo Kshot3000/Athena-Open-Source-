@@ -7884,7 +7884,7 @@ function olympusSignals(){return{
   model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading()||openingUp(),wakes:canWake(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
-paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
+paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy,unseen:!document.hasFocus()&&!state.busy&&state.speechStream!=="speaking"&&!clipPlaying}));
 // A suggestion is sent as if the owner had typed it. A draft is never overwritten.
 function askNow(words){
   if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}

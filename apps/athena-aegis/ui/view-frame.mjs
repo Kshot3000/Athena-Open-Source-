@@ -87,6 +87,10 @@ export const topView = (opened, blocked) => blocked ? null : opened.filter(view 
 export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "", flight = null) {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
   let opened = [];
+  // The browser tells about a closing late. When somebody asks for a page that is open, it is closed and
+  // opened again at once, and the late word then stopped what the page had just begun: a metronome
+  // that said "Here is your beat" and stood still. No page hears of a closing that is over.
+  document.addEventListener("close", event => { if (event.target.open && views.includes(event.target)) event.stopImmediatePropagation(); }, { capture: true });
   for (const view of views) {
     const cover = view.showModal.bind(view), shut = view.close.bind(view);
     const back = view.querySelector("[data-frame=back]"), words = back.querySelector("span");
