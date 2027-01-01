@@ -11,6 +11,7 @@ import { MONTHS } from "./named-days.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { capital, flat, stems } from "./list-words.mjs";
 import { asksDeal, dealReply } from "./told-deals.mjs";
+import { lifeAsked, lifeReply } from "./told-life.mjs";
 
 const plain = text => flat(text).replace(/[\u2018\u2019]/g, "'");
 const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -269,10 +270,10 @@ function factReply(ask, facts, now) {
 export function parseToldAsk(said, facts = [], now = new Date()) {
   const ask = plain(said).replace(/^(?:(?:hey|hi|ok(?:ay)?|so|um|please|wait|and|athena)[,:]? )+/i, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|again|thanks|athena)$/i, "");
   if (!ask || ask.length > 110) return null;
-  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask)) return null;
+  if (![NAME, AGE, WHEN, LEFT, PARK, WHERE, SEEN, WHERE_IS, DUE].some(shape => shape.test(ask)) && !NEXT_DAYS.test(ask) && !asksDeal(ask) && !factAsked(ask) && !lifeAsked(ask)) return null;
   const newest = (typeof facts === "function" ? facts() : facts).filter(fact => fact?.text && !Number.isNaN(new Date(fact.ts).getTime())).sort((a, b) => new Date(b.ts) - new Date(a.ts));
   const answer = nameReply(ask, newest) ?? nextDays(ask, newest, now) ?? dayReply(ask, newest, now) ?? whereReply(ask, newest, now) ?? dealReply(ask, newest, now, saidOn) ?? dueTold(ask, newest, now);
-  return answer ? { answer } : factReply(ask, newest, now);
+  return answer ? { answer } : factReply(ask, newest, now) ?? lifeReply(ask, newest, now, saidOn);
 }
 
 // "I left my laptop at work" is talk; a drawer, a level or a hiding place is
