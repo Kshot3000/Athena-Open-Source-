@@ -125,6 +125,21 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 
 @media (max-width:1240px) {.odds-cards {columns:1}.sports-stage {grid-template-columns:calc(320*var(--a-px)) minmax(0,1fr)}}
 @media (min-width:1900px) {.sports-stage {grid-template-columns:calc(440*var(--a-px)) minmax(0,1fr)}}
+/* LOW-1: see view-frame.css. What to show and the leagues share one line, and she says it in one or two. */
+@media (min-width:600px) and (max-height:520px) {
+ .sports:is([open],.leaving) {grid-template:auto auto minmax(0,1fr) auto/auto minmax(0,1fr)}
+ .sports>:is(.pulse-bar,.sports-stage,.now-athena) {grid-column:1/-1}
+ .sports>.sports-tabs {grid-area:2/1;flex-wrap:nowrap;padding:0 calc(6*var(--a-px)) calc(8*var(--a-px)) calc(12*var(--a-px))}
+ .sports>.now-leagues {grid-area:2/2;min-width:0;padding:0 0 calc(8*var(--a-px));margin:0}
+ .sports>.sports-stage {grid-row:3}
+ .sports .sports-tabs button,.sports .now-leagues button {padding-inline:calc(10*var(--a-px))}
+ .sports-tabs [data-sports=format] {display:none}
+ .odds-card [data-sports=format] {display:flex;gap:calc(6*var(--a-px))}
+ .odds-card [data-sports=format] button {flex:1;padding-inline:4px}
+ .sports .now-athena {grid-row:4;padding-block:calc(4*var(--a-px));margin-bottom:max(calc(8*var(--a-px)),env(safe-area-inset-bottom))}
+ .sports .now-athena img {width:calc(36*var(--a-px));height:calc(36*var(--a-px))}
+ .sports .now-athena p {font-size:var(--a-type-small);max-height:2.9em}
+}
 /* A phone, and a narrow window: the list first, and one game over it. */
 @media (max-width:1000px) {
  .sports-stage,.sports:not([data-tab=games]) .sports-stage {grid-template-columns:minmax(0,1fr)}

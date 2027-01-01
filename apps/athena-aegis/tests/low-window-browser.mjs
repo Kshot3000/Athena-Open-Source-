@@ -1,15 +1,18 @@
 // LOW-1: a phone held sideways, and a PC with its text at 150 and 200 %.
 // node tests/low-window-browser.mjs <folder for pictures>
 // TYPING-1: then a phone with its keyboard open, each page's field in use.
-// ONLY=sideways, large, larger or typing runs one of the four.
+// SNAP-1: last, a window that is made smaller and larger while a page is open.
+// ONLY=sideways, wider, large, larger, typing or snap runs one of them.
 import assert from "node:assert/strict";
 import { launch } from "./view-harness.mjs";
 
 const app = await launch(process.argv[2] ?? "/tmp/low", { answer: () => "Understood." });
 const touch = { hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" };
-const windows = { sideways: { viewport: { width: 780, height: 360 }, ...touch }, large: { viewport: { width: 920, height: 510 } }, larger: { viewport: { width: 690, height: 405 } } };
+const windows = { sideways: { viewport: { width: 780, height: 360 }, ...touch }, wider: { viewport: { width: 844, height: 390 }, ...touch }, large: { viewport: { width: 920, height: 510 } }, larger: { viewport: { width: 690, height: 405 } } };
 // The pages where buttons lay over the board, the picture or each other (2026-12-31).
 const pages = ["sudoku", "solitaire", "wallcal", "draw", "sky", "solar", "pulse", "graphs", "molecules", "body", "cards", "markets", "sports", "meeting"];
+// The pages where what one presses first stood below the window, or the name of the page lay over it (2027-01-01).
+const first = { bills: null, qr: null, near: "choose", guess: null, physics: null, metronome: "go", password: "copy", workout: "start", reps: "go", tuner: "listen", practice: "Open a song", scores: "Start", beats: "Lo-fi", songbook: null, habits: null };
 
 /** Every button of the open page, or of the home screen, that is out of reach: outside the window with nothing to scroll, or under something else. */
 const outOfReach = () => {
@@ -36,11 +39,16 @@ for (const [name, options] of Object.entries(windows)) {
   const { page, shot, errors } = await app.open({ ...options, reducedMotion: "reduce" });
   await page.waitForTimeout(1500); assert.deepEqual(await page.evaluate(outOfReach), [], `${name}, home: everything can be pressed`);
   assert.ok(await page.evaluate(() => { const words = document.querySelector(".oly-under"), last = [...words.querySelectorAll("*")].filter(node => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && node.getClientRects().length).map(node => node.getBoundingClientRect().bottom); return Math.max(0, ...last) <= document.querySelector("#composer").getBoundingClientRect().top + 1; }), `${name}: the greeting ends above the Ask field`);
-  for (const id of pages) {
+  for (const id of [...pages, ...Object.keys(first)]) {
     await page.evaluate(id => document.getElementById(`nav-${id}`).click(), id);
     await page.waitForFunction(() => document.querySelector("dialog[open]"), null, { timeout: 20000 });
     await page.waitForTimeout(600);
     assert.deepEqual(await page.evaluate(outOfReach), [], `${name}, ${id}: everything can be pressed`);
+    if (first[id] !== undefined) {
+      // Its name stands above what is on it: a card that is taller than the window grew upwards, under the name.
+      assert.ok(await page.evaluate(() => { const view = [...document.querySelectorAll("dialog[open]")].at(-1), name = view.querySelector("h2").getBoundingClientRect(); return ![...view.querySelectorAll("h3,h4,p,button,input")].some(node => { const at = node.getBoundingClientRect(); return !node.closest(".pulse-bar") && at.width > 2 && node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && at.top < name.bottom - 4 && at.bottom > name.top + 4 && at.left < name.right - 4 && at.right > name.left + 4; }); }), `${name}, ${id}: nothing lies over the name of the page`);
+      if (first[id]) assert.ok(await page.evaluate(() => { const view = [...document.querySelectorAll("dialog[open]")].at(-1); return [...view.querySelectorAll("button")].some(node => { const at = node.getBoundingClientRect(), look = getComputedStyle(node); return at.width > 2 && at.top < innerHeight - 24 && !node.closest(".pulse-bar") && /rgb\(2[34]\d, (?:18|19|20|21)\d/.test(look.backgroundColor + look.backgroundImage); }) || Boolean(view.querySelector(".bt-styles button")?.getBoundingClientRect().bottom < innerHeight); }), `${name}, ${id}: what one presses first is in sight`);
+    }
     if (["sudoku", "sky", "solar", "pulse"].includes(id)) await shot(`${name}-${id}`);
     // Beyond the planets other buttons stand there.
     if (id === "solar") {
@@ -52,7 +60,7 @@ for (const [name, options] of Object.entries(windows)) {
     for (let n = 0; n < 3 && await page.evaluate(() => Boolean(document.querySelector("dialog[open]"))); n++) { await page.keyboard.press("Escape"); await page.waitForTimeout(80); }
   }
   assert.deepEqual(errors, []);
-  console.log(`${name}: ${pages.length} pages, everything in reach`);
+  console.log(`${name}: ${pages.length + Object.keys(first).length} pages, everything in reach`);
 }
 if (!process.env.ONLY || process.env.ONLY === "typing") {
   const { page, shot, errors } = await app.open({ viewport: { width: 390, height: 844 }, ...touch, reducedMotion: "reduce" });
@@ -71,5 +79,19 @@ if (!process.env.ONLY || process.env.ONLY === "typing") {
     for (let n = 0; n < 3 && await page.evaluate(() => Boolean(document.querySelector("dialog[open]"))); n++) { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press("Escape"); await page.waitForTimeout(80); }
   }
   assert.deepEqual(errors, []); console.log("typing: 7 pages, the field and what it finds in sight");
+}
+if (!process.env.ONLY || process.env.ONLY === "snap") {
+  const { page, errors } = await app.open({ viewport: { width: 1440, height: 860 }, reducedMotion: "reduce" });
+  const seen = () => page.evaluate(() => { const view = document.querySelector("dialog[open]"), at = view?.getBoundingClientRect(), back = view?.querySelector("[data-frame=back]").getBoundingClientRect(); return view && { id: view.id, left: at.left, width: at.width, back: view.contains(document.elementFromPoint(back.x + back.width / 2, back.y + back.height / 2)) }; });
+  const sized = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(400); return seen(); };
+  await page.evaluate(() => document.getElementById("nav-sudoku").click()); await page.waitForSelector("#sudoku[open]");
+  assert.ok((await seen()).left > 200, "a page stands beside the tabs");
+  for (const size of [[960, 1000], [720, 860]]) assert.deepEqual(await sized(...size), { id: "sudoku", left: 0, width: size[0], back: true }, `${size}: the page covers the tabs, and its way back can be pressed`);
+  await page.keyboard.press("Escape"); await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  // The other way round: opened in a small window, and the window grows. What was written and where one writes stay.
+  await page.evaluate(() => document.getElementById("nav-bills").click()); await page.waitForSelector("#bills[open]"); await page.fill("#bills input", "Rent");
+  const large = await sized(1440, 860); assert.ok(large.id === "bills" && large.left > 200 && large.back, "there is room for the tabs again");
+  assert.equal(await page.evaluate(() => document.activeElement.value), "Rent"); await page.click("#bills [data-frame=back]"); await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  assert.deepEqual(errors, []); console.log("snap: smaller and larger with a page open, always a way back");
 }
 await app.close();

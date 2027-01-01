@@ -137,4 +137,15 @@ dialog.pulse.music [data-music=show-rest][data-on] {color:var(--a-gold)}
  .music .music-panel {left:calc(12*var(--a-px));right:calc(12*var(--a-px));bottom:calc(176*var(--a-px));width:auto}
  .music [data-music=status] {top:calc(66*var(--a-px));max-width:calc(100% - calc(32*var(--a-px)))}
 }
+/* LOW-1: see view-frame.css. The player is one line with the way through the song above it. */
+@media (min-width:600px) and (max-height:520px) {
+ .music-page {inset:calc(62*var(--a-px)) 0 0;gap:calc(14*var(--a-px))}
+ .music-moods {grid-template-columns:repeat(4,minmax(0,1fr))} .music-mood {aspect-ratio:3/2!important}
+ .music .music-bar {grid-template:"line line line" auto "now keys more" auto/minmax(0,1fr) auto minmax(0,1fr);gap:0 calc(10*var(--a-px));padding-block:calc(4*var(--a-px)) max(calc(4*var(--a-px)),env(safe-area-inset-bottom))}
+ .music[data-page=stage] .music-bar {padding-top:calc(20*var(--a-px))}
+ .music-now .music-cover {width:calc(44*var(--a-px));height:calc(44*var(--a-px))}
+ .music[data-song] .music-page {bottom:calc(92*var(--a-px))}
+ .music .music-panel {top:calc(62*var(--a-px));bottom:calc(96*var(--a-px));left:auto;width:min(calc(420*var(--a-px)),calc(100% - 24*var(--a-px)));height:fit-content;max-height:calc(100% - 166*var(--a-px));margin-top:auto;padding:calc(12*var(--a-px))}
+ .music-card {bottom:calc(104*var(--a-px))}
+}
 @media (forced-colors:active) {.music-cover,.music-mood,.music-scenes button {forced-color-adjust:none}}

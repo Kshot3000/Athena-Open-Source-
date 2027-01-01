@@ -12,8 +12,8 @@ dialog.pulse.workout .pulse-bar {grid-area:bar;position:relative;inset:auto;just
 .workout-stage canvas {position:absolute;inset:0;width:100%;height:100%}
 .workout-gold {position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:calc(8*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small)}
 .workout-gold::before {content:"";width:calc(12*var(--a-px));height:calc(12*var(--a-px));border-radius:50%;background:#ffb443}
-.workout-side {grid-area:side;align-self:center;display:grid;gap:calc(18*var(--a-px));min-width:0;padding:calc(24*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
-.workout-side section {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(16*var(--a-px));min-width:0}
+.workout-side {grid-area:side;align-self:safe center;display:grid;gap:calc(15*var(--a-px));min-width:0;padding:calc(20*var(--a-px)) calc(26*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.workout-side section {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(13*var(--a-px));min-width:0}
 
 /* What she shows now, on the first page and under way. */
 .workout-told {display:grid;gap:calc(6*var(--a-px));min-height:calc(112*var(--a-px));align-content:start}
@@ -50,7 +50,7 @@ dialog.pulse.workout .workout-acts button {padding:0 calc(8*var(--a-px))}
 .workout-side button {min-width:0}
 .workout-done {font:500 calc(44*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
 
-@media (max-width:820px),(max-aspect-ratio:1/1) {
+@media (max-width:820px) and (min-height:521px),(max-width:599px),(max-aspect-ratio:1/1) {
  .workout::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .workout[open] {grid-template:"bar" auto "stage" minmax(calc(144*var(--a-px)),1fr) "side" auto/minmax(0,1fr);gap:calc(10*var(--a-px))}
  .workout-stage {min-height:0}
@@ -67,7 +67,7 @@ dialog.pulse.workout .workout-acts button {padding:0 calc(8*var(--a-px))}
  .workout-now > :not(.workout-count,.workout-far) {grid-column:span 2}
  .workout-count {font-size:calc(84*var(--a-px));min-width:1.25em}
 }
-@media (max-width:820px) and (max-height:760px) {
+@media (max-width:820px) and (max-height:760px) and (min-height:521px),(max-width:599px) and (max-height:760px) {
  .workout[open] {gap:calc(6*var(--a-px))}
  .workout-side {padding:calc(8*var(--a-px))} .workout-minutes {gap:1px} dialog.pulse.workout .workout-minutes button {padding:0;letter-spacing:-.02em}
  .workout-gold,.workout-kinds span {display:none}
@@ -77,4 +77,21 @@ dialog.pulse.workout .workout-acts button {padding:0 calc(8*var(--a-px))}
  .workout-told {min-height:calc(66*var(--a-px))}
  .workout-told h3 {font-size:calc(21*var(--a-px))}
  .workout-told p {font-size:var(--a-type-small);line-height:1.35}
+}
+/* A window of a small laptop: the card with the longest move stays whole on the screen. */
+@media (min-width:821px) and (max-height:760px) {.workout-side {gap:calc(13*var(--a-px));padding-block:calc(14*var(--a-px))}.workout-side section {gap:calc(12*var(--a-px))}}
+/* LOW-1: see view-frame.css. What kind, which part, how long and Start, all in sight beside the figure. */
+@media (min-width:600px) and (max-height:520px) {
+ .workout[open] {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
+ .workout-stage {position:sticky;top:0;align-self:start;height:calc(100dvh - 84*var(--a-px));min-height:0}
+ .workout-side {padding:calc(10*var(--a-px)) calc(12*var(--a-px))}
+ .workout-side,.workout-side section {gap:calc(8*var(--a-px))}
+ .workout[data-at=pick] .workout-told {min-height:0}
+ .workout-told h3 {font-size:calc(22*var(--a-px))}
+ .workout-told p {font-size:var(--a-type-small);line-height:1.35}
+ .workout-moves,.workout-kinds span {display:none}
+ .workout-kinds {grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(6*var(--a-px))}
+ dialog.pulse.workout .workout-kinds button {padding:0 2px;align-content:center;text-align:center;line-height:1.15}
+ .workout-kinds b {font-size:var(--a-type-small)}
+ .workout-count {font-size:calc(84*var(--a-px))}
 }

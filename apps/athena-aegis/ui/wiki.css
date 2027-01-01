@@ -102,3 +102,11 @@
   .wiki-page header {padding-right:0}.wiki .wiki-page header button {padding-inline:calc(11*var(--a-px))}.wiki-page header h3 {padding-right:calc(40*var(--a-px))}
   .wiki-plate {float:none;display:block;width:100%;margin:calc(14*var(--a-px)) 0 calc(6*var(--a-px))}
 }
+/* LOW-1: see view-frame.css. What to look up stands beside the name. */
+@media (min-width:600px) and (max-height:520px) {
+ .wiki .pulse-bar {display:flex;flex-wrap:nowrap;margin-bottom:calc(6*var(--a-px))}
+ .wiki .pulse-form {flex:1 1 0;min-width:0;width:auto}
+ .wiki-topics {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .wiki-front {width:calc(190*var(--a-px))}
+ .wiki :is(.wiki-get,.wiki-start) {gap:calc(10*var(--a-px));padding-bottom:calc(16*var(--a-px))}
+}

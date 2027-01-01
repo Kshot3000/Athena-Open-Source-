@@ -5,7 +5,7 @@
 .qr[open] {display:grid;grid-template:auto minmax(0,1fr)/minmax(0,calc(520*var(--a-px))) minmax(0,calc(560*var(--a-px)));justify-content:center;gap:calc(18*var(--a-px)) calc(48*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom));overflow:auto}
 dialog.pulse.qr .pulse-bar {position:relative;inset:auto;grid-column:1/-1;margin-inline:min(0px,calc((1128*var(--a-px) + 2*var(--view-gap) - var(--view-w))/2))}
 
-.qr-make {align-self:center;min-width:0;display:grid;gap:calc(18*var(--a-px));margin:0;padding:calc(26*var(--a-px)) calc(28*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
+.qr-make {align-self:safe center;min-width:0;display:grid;gap:calc(18*var(--a-px));margin:0;padding:calc(26*var(--a-px)) calc(28*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
 .qr-make h3 {margin:0;font:500 calc(27*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
 .qr-kinds {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
 dialog.pulse.qr .qr-kinds button {min-height:var(--a-tap);padding:0 calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
@@ -25,7 +25,7 @@ dialog.pulse.qr .qr-kinds button[aria-pressed=true] {background:var(--a-raised);
 .qr-hint {margin:0;color:var(--a-ink-3);font-size:var(--a-type-small);line-height:1.5}
 .qr-problem {margin:0;color:var(--a-bad);line-height:1.5}
 
-.qr-show {align-self:center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center}
+.qr-show {align-self:safe center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center}
 /* White to the edge of the card: a reader needs the border as much as the dots. */
 .qr-paper {width:min(100%,calc(420*var(--a-px)),56vh);aspect-ratio:1;border-radius:var(--a-round-m);overflow:hidden;background:#fff;box-shadow:0 0 calc(70*var(--a-px)) rgb(120 200 255/.28)}
 .qr-paper svg {display:block;width:100%;height:100%}

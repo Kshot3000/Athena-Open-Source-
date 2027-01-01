@@ -7,6 +7,8 @@ dialog:is(.pulse,.world) {color:var(--a-ink);font-family:var(--a-face);font-size
 dialog.pulse,dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--a-glow),var(--a-night))}
 dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:none!important;inset:0}
 
+/* Opened beside the tabs in a window that was made smaller since: it covers them, as it would had it been opened now. */
+dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0;width:100vw;height:100dvh;z-index:30}
 /* Beside the tabs. The same width is in view-frame.mjs. */
 @media (min-width:1100px) {
  :root {--view-w:calc(100vw - var(--a-rail-w))}

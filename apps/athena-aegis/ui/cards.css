@@ -19,7 +19,7 @@ dialog.pulse.cards .gc-designs button {display:block;min-height:0;min-width:0;pa
 dialog.pulse.cards .gc-designs button[aria-pressed=true] {border-color:var(--a-gold)}
 .gc-designs canvas {display:block;width:100%;height:auto;aspect-ratio:var(--card-shape)}
 
-.gc-show {align-self:center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center;overflow:clip;overflow-clip-margin:calc(20*var(--a-px))}
+.gc-show {align-self:safe center;min-width:0;display:grid;justify-items:center;gap:calc(16*var(--a-px));text-align:center;overflow:clip;overflow-clip-margin:calc(20*var(--a-px))}
 .gc-stage {width:100%;display:grid;justify-items:center;perspective:calc(1900*var(--a-px))}
 .gc-card {position:relative;width:min(72%,62vh*var(--card-shape),calc(480*var(--a-px)));aspect-ratio:var(--card-shape);cursor:pointer;transform:rotateX(3deg) rotateY(-9deg);transition:transform .9s cubic-bezier(.3,.7,.2,1)}
 /* Open, it is 1.37 cards wide: that is the 72% above, and half of the rest the way it moves. */

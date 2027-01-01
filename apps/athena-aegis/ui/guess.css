@@ -74,3 +74,14 @@ dialog.pulse.guess .guess-key[data-mark=no] {border-color:transparent;background
  dialog.pulse.guess .guess-key {height:var(--a-tap)}
  .guess-word {font-size:calc(26*var(--a-px))}
 }
+/* LOW-1: see view-frame.css. The board has the whole height at the left, the keys stand beside it. */
+@media (min-width:600px) and (max-height:520px) {
+ .guess[open] {grid-template:"bar kinds" auto "stage words" auto "stage keys" auto "stage hint" minmax(0,1fr)/minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:calc(8*var(--a-px)) calc(24*var(--a-px))}
+ dialog.pulse.guess .pulse-bar {grid-area:bar;flex-wrap:nowrap}
+ .guess-kinds {grid-area:kinds;align-self:center;flex-wrap:nowrap}
+ .guess-stage {grid-area:stage;align-self:stretch}
+ .guess-words {grid-area:words;justify-self:center}
+ .guess-keys {grid-area:keys}
+ .guess-hint {grid-area:hint}
+ .guess-end {grid-area:keys/keys/hint/keys}
+}

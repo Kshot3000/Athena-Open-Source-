@@ -56,7 +56,7 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
 @keyframes sol-no {25% {transform:translateX(-5%)}60% {transform:translateX(4%)}}
 
 /* Above the cards that fly when a game is won. */
-.sol-side {position:relative;z-index:1;grid-area:keys;align-self:center;display:grid;gap:calc(18*var(--a-px))}
+.sol-side {position:relative;z-index:1;grid-area:keys;align-self:safe center;display:grid;gap:calc(18*var(--a-px))}
 .sol-words {min-height:calc(110*var(--a-px));display:grid;align-content:end;line-height:1.5;color:var(--a-ink)}
 .sol-rule {color:var(--a-ink-2)}
 .sol-acts {display:grid;gap:calc(8*var(--a-px))}
@@ -91,6 +91,6 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
  .sol-turns {justify-content:center;align-self:center;flex-wrap:nowrap}
  dialog.pulse.solitaire .sol-turns button {padding:0 calc(10*var(--a-px));font-size:var(--a-type-small)}
  .sol-table {min-height:0}
- .sol-side {align-self:center}
+ .sol-side {align-self:safe center}
  .sol-words {min-height:0;font-size:var(--a-type-small);line-height:1.4}
 }

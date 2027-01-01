@@ -26,7 +26,7 @@ export function createSongbookView(root, host) {
   const files = new Map(), own = []; let song = null, abc = "", kind = "all", key = 0, speed = 100, instrument = INSTRUMENTS[0], show = { verse: null, all: false, names: false, guitar: false };
   let events = [], lit = [], notes = [], wholes = 0, run = null, ticket = 0, saying = 0, busy = false, width = 0;
   const say = (text, tone = "") => { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = setTimeout(() => say(""), 9000); };
-  const small = () => root.clientWidth <= 820;
+  const small = () => root.clientWidth <= 820 || root.clientHeight <= 520;
 
   // --- The list.
   const all = () => [...own, ...SONGS];

@@ -81,3 +81,13 @@ dialog.pulse.sheet input.sht-rename {width:calc(150*var(--a-px));min-height:var(
  .sht-facts {font-size:var(--a-type-small)}
  .sht-said:empty {display:none}
 }
+/* LOW-1: see view-frame.css. The name of the file and its buttons stand beside the page's name, the cells get the rest. */
+@media (min-width:600px) and (max-height:520px) {
+ .sheet[open],.sht-work {gap:calc(6*var(--a-px))}
+ .sht-work {margin-top:calc(-50*var(--a-px))}
+ .sht-file {position:relative;z-index:3;flex-wrap:nowrap;margin-left:calc(302*var(--a-px))}
+ .sht-file h3 {flex:1 1 0;font-size:var(--a-type)}
+ dialog.pulse.sheet .sht-file button {flex:none;padding:0 calc(10*var(--a-px));font-size:var(--a-type-small)}
+ .sht-foot {flex-wrap:nowrap}
+ .sht-said:empty {display:none}
+}
