@@ -1,9 +1,9 @@
 // COOK-1: reading a recipe, what each step needs, and what is said with floury hands.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { scaleRecipe } from "../ui/recipe-scale.mjs";
-import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
+import { AFTERWARDS, kitchenLine, kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
 import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, onlyIngredients, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
@@ -217,4 +217,17 @@ test("PLAIN-RECIPE-1: a recipe her model wrote without a mark is cooked and doub
 test("a dish by its own name is a recipe to write in full, and a thing to build is not", () => {
   for (const dish of ["chicken alfredo", "pad thai", "tiramisu", "a margarita", "beef stroganoff", "ravioli", "pork chops"]) assert.ok(asksForRecipe(`how do I make ${dish}`), dish);
   for (const thing of ["a pie chart", "candles", "soap", "a bread box", "a sandwich board"]) assert.ok(!asksForRecipe(`how do I make ${thing}`), thing);
+});
+
+test("COOK-END-1: what is asked after cooking is answered from the chart, in every language", async () => {
+  const { parseQuickRequest } = await import("../ui/quick-answers.mjs"), { makeTranslator } = await import("../ui/language.mjs"), codes = ["de", "es", "fr", "it", "pt"];
+  const packs = await Promise.all(codes.map(async code => makeTranslator((await import(`../ui/lang/${code}.mjs`)).default))), known = text => packs.forEach((translate, i) => assert.ok(translate(text), `${codes[i]}: ${text}`));
+  const answers = AFTERWARDS.map(([words]) => kitchenLine(parseQuickRequest(words, new Date()), true));
+  assert.match(answers[0], /^Leftovers keep 3 to 4 days in the fridge\./); assert.match(answers[1], /165°F \(74°C\)/); assert.equal(answers[2], "", "what goes with it is hers to say");
+  for (const text of [...AFTERWARDS.flatMap(([words, hint]) => [words, hint]), answers[0], answers[1], "Nearly there", "A timer is still running.", "Every step is done.", "Enjoy your meal.", "Ask about this recipe", "That was the last step. A timer is still running."]) known(text);
+  for (const [, , sign] of AFTERWARDS) assert.ok(existsSync(new URL(`../ui/assets/olympus/app-${sign}.svg`, import.meta.url)), sign);
+  for (const name of ["cook", "served"]) assert.ok(statSync(new URL(`../ui/assets/start/${name}.webp`, import.meta.url)).size < 130_000, name);
+  // In the middle of cooking she is asked to be exact, and a list is left to her. Afterwards neither holds.
+  const recipe = { title: "Tacos", needs: ["tortillas"], steps: [{ text: "Warm them." }] }; assert.match(kitchenPrompt(recipe, 1, "how hot?"), /Do not repeat the step\.$/); assert.match(kitchenPrompt(recipe, 2, "what goes with it?"), /I have done every step\.[\s\S]*beside me\.$/);
+  assert.equal(kitchenLine({ answer: "One\n\nTwo" }), ""); assert.equal(kitchenLine({ answer: "One\n\nTwo" }, true), "One\n\nTwo");
 });
