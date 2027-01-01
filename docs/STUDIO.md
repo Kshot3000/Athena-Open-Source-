@@ -28,6 +28,9 @@ device: the local model writes, the app draws and saves.
   for cutting, music and her voice.
 - The last 12 are kept on this device until you delete them.
 
+An Excel file keeps the money sign its figures came with ($1,250.00, in totals too), shares
+are real percentages, and a column with a zip code such as 02134 in it stays a column of codes.
+
 ## Going on by talking
 
 Right after the Studio made something, the next sentence is about it

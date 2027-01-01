@@ -1091,11 +1091,14 @@ function messageNode(thread,m){
   if(key)standing.set(m,{key,node});else standing.delete(m);
   return node;
 }
+const NEWEST=6;
 /** Put these on screen in this order and touch only what is new or gone. */
 function showMessages(nodes){
   const stay=new Set(nodes);
   for(const old of [...el.messages.children])if(!stay.has(old))old.remove();
   nodes.forEach((node,at)=>{if(el.messages.children[at]!==node)el.messages.insertBefore(node,el.messages.children[at]??null);});
+  // SMOOTH-CHAT-3: a style rule that counts from the end costs the whole chat, so the older ones are marked here.
+  nodes.forEach((node,at)=>{const older=at<nodes.length-NEWEST;if(node.hasAttribute("data-older")!==older)node.toggleAttribute("data-older",older);});
 }
 function renderMessages(){
   const thread=current();
@@ -7656,7 +7659,9 @@ let motionHeld=false;
 function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
   // While she answers on a phone everything rests but her orb, which shows it.
-  document.documentElement.dataset.motion=motionHeld||document.hidden||!focused?"paused":platform==="android"&&state.busy?"resting":"running";
+  const still=motionHeld||document.hidden||!focused,root=document.documentElement;
+  root.dataset.motion=still?"paused":platform==="android"&&state.busy?"resting":"running";
+  root.toggleAttribute("data-still",still);
 }
 function openDownloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});}
 const languagePage=createLanguagePage($("language"),{

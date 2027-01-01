@@ -8,6 +8,7 @@
  * Pure logic, no DOM and no model. She says back what went in, so a name heard
  * wrongly shows at once, and "undo that" takes back the whole sentence.
  */
+import { isFirstName } from "./proper.mjs";
 import { dayWords, lifeYears, readDay, yearOf } from "./family-dates.mjs";
 import { GROUP, KIN_WORDS, START, STEPS, answerFamily, closer, groupOf } from "./family-source.mjs";
 import { kinOf, kinWords, nameOf } from "./family-tree.mjs";
@@ -60,7 +61,15 @@ export function parseFamilyTalk(content, family, lately) {
   if (!lately || !family) return null;
   const raw = flat(content); if (!raw || raw.length > 260 || /\?\s*$/.test(raw) && !/^(?:who|how|what|when|tell)/i.test(raw.replace(START, ""))) return null;
   // "And my dad Robert", after somebody else was put in.
-  const plain = raw.replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); const text = closer(plain); if (!text) return null;
+  const small = /^(?:(?:and|plus|also|then) )*(?=(?:my|our) )/i.exec(raw), named = small && new RegExp(`^(?:my|our) (?:${KIN_WORDS}) (\\p{L}+)(?:,? (?:who was |was )?born .+| too| as well| also)?[.!]*$`, "iu").exec(raw.slice(small[0].length));
+  // "And my dad peter": a first name needs no capital here.
+  const plain = (named && isFirstName(named[1]) ? `add ${raw.slice(small[0].length)}` : raw).replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); const text = closer(plain); if (!text) return null;
+  // "My mom is Anna and my dad is Peter" is two sentences.
+  const both = text.split(/(?:,? and|,) (?=(?:my|our|his|her) )/i); if (both.length > 1 && both.length < 7) {
+    // "My brother is Tom and his wife is Sara": his is the brother's.
+    for (let at = 1; at < both.length; at++) if (/^(?:his|her) /i.test(both[at])) { const before = new RegExp(`^(?:add )?my ((?:(?:${KIN_WORDS})'s )*(?:${KIN_WORDS}))\\b`, "i").exec(both[at - 1])?.[1]; if (!before) return null; both[at] = both[at].replace(/^(?:his|her) /i, `my ${before}'s `); }
+    const all = both.map(one => parseFamilyTalk(one, family, lately)), [first, ...more] = all; if (all.every(Boolean) && more.every(({ do: how }) => how === "adds") && ["adds", "me"].includes(first.do)) return { ...first, rows: all.flatMap(({ rows = [] }) => rows) };
+  }
   const { read, me } = family, last = read.person(lately.person) ? lately.person : ""; let m;
   /** One person by name or by "she": an id, null for several, undefined for nobody. */
   const who = words => { const said = flat(words).replace(/'s$/i, ""); if (/^(?:me|i|myself|my)$/i.test(said)) return me || undefined; if (HER.test(said)) { const sex = /^(?:she|her)$/i.test(said) ? "f" : /^(?:he|him|his)$/i.test(said) ? "m" : ""; const near = [...new Set([last, ...lately.recent ?? []])].filter(id => { const one = read.person(id); return one && (!sex || !one.sex || one.sex === sex); }); return near.find(id => id === last || read.person(id).sex === sex) ?? near[0]; } const kin = new RegExp(`^(?:my |our )?(${GROUP}|wife|husband|partner|spouse)$`, "i").exec(said), found = (kin ? relatives(family, me, kin[1]) : read.named(said.replace(new RegExp(`^(?:my|our) (?:(?:${KIN_WORDS}|cousin) )?(?=\\p{Lu})`, "u"), ""))).map(({ id }) => id); return found.length === 1 ? found[0] : found.length ? null : undefined; };

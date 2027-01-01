@@ -173,6 +173,7 @@ export function createRoomplanView(root, host) {
     talk(said) {
       const wish = meant(said);
       const here = room(), before = here && JSON.stringify(here), had = past.length, how = { metric: metric(), locale }, named = here && titleOf(kept.rooms, here).toLowerCase(), asked = one => ({ w: one.w ?? THINGS[one.kind].w, d: one.d ?? THINGS[one.kind].d });
+      if (!here && wish.w && !wish.kind) { if (!root.open) this.open(); const made = carry({ kind: "empty", w: wish.w, d: wish.d }); return { text: made ? `I started a room, ${long(made.w)} by ${long(made.d)}. Say what stands in it, like “add a bed and a desk”.` : roomTalkAnswer(wish, { room: null }, how) }; }
       if (!here || wish.tell || wish.size || wish.wrong) return { text: roomTalkAnswer(wish, { room: here, named }, how) };
       // Furniture that only came with the room is nobody's own yet, so it is not in the way.
       if (wish.fit && fresh) return { kind: wish.fit.kind, text: roomplanAnswer(wish, here, how).replace(" Here is the room to scale.", "") };

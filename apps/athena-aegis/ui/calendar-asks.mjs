@@ -5,6 +5,7 @@
  * January", "how many business days until the 4th", "what time is 90 minutes
  * after 2:45pm". Pure logic; what it can't pin down returns null.
  */
+import { kept, keptFor } from "./kept-pattern.mjs";
 import { MONTHS, WEEKDAYS, nthWeekday } from "./named-days.mjs";
 import { holidayOn } from "./holidays.mjs";
 import { CLOCK_WORDS, SPAN, parseClock, spanMs } from "./reminder-times.mjs";
@@ -30,7 +31,7 @@ const away = (date, now) => { const n = daysBetween(now, date); return n === 0 ?
  */
 export function looseDay(phrase, now, past = false) {
   const said = phrase.trim().toLowerCase().replace(/^on /, ""), today = midnight(now);
-  const week = new RegExp(`^(this|this coming|next|last|this past|the coming|coming) ${WEEKDAY}$`).exec(said);
+  const week = kept(`^(this|this coming|next|last|this past|the coming|coming) ${WEEKDAY}$`).exec(said);
   if (week) {
     const want = WEEKDAYS.indexOf(week[2]), ahead = (want - today.getDay() + 7) % 7;
     if (/last|past/.test(week[1])) return { date: plus(today, -((today.getDay() - want + 7) % 7 || 7)) };
@@ -51,14 +52,14 @@ export function looseDay(phrase, now, past = false) {
 
 function looseDates(ask, now) {
   const LOOSE = `((?:on )?(?:(?:this|this coming|next|last|this past|the coming|coming) ${WEEKDAY.replace("(", "(?:")}|the \\d{1,2}(?:st|nd|rd|th)(?: of (?:this|next|last|the) month)?))`;
-  const which = new RegExp(`^(?:what|which)(?:'s| is| was| will)?(?: the)? (?:date|day|weekday|day of the week)(?: of the week)? ?(is|was|will|does|did|falls)?(?: it)?(?: be)? ?(?:on |for |of )?${LOOSE}(?: be| fall(?: on)?| land(?: on)?)?$`).exec(ask)
-    ?? new RegExp(`^(when)(?:'s| is| was) ${LOOSE}$`).exec(ask) ?? new RegExp(`^(what)(?:'s| is| was) ${LOOSE}'s date$`).exec(ask);
+  const which = kept(`^(?:what|which)(?:'s| is| was| will)?(?: the)? (?:date|day|weekday|day of the week)(?: of the week)? ?(is|was|will|does|did|falls)?(?: it)?(?: be)? ?(?:on |for |of )?${LOOSE}(?: be| fall(?: on)?| land(?: on)?)?$`).exec(ask)
+    ?? kept(`^(when)(?:'s| is| was) ${LOOSE}$`).exec(ask) ?? kept(`^(what)(?:'s| is| was) ${LOOSE}'s date$`).exec(ask);
   if (which) {
     const past = /^(?:was|did)$/.test(which[1] ?? "") || / was /.test(` ${ask} `), day = looseDay(which[2], now, past);
     if (!day) return null;
     return `${dateWords(day.date)}, ${away(day.date, now)}.${day.other ? ` If you mean the ${WEEKDAYS[day.other.getDay()].replace(/^./, c => c.toUpperCase())} of the week after, that is ${dateWords(day.other)}.` : ""}`;
   }
-  const until = new RegExp(`^(?:how (?:many (days|weeks|sleeps)|long)(?: is it| are there| are left| left| to go)? (?:until|till|til|to|before)|(days) (?:until|till|til)) ${LOOSE}$`).exec(ask);
+  const until = kept(`^(?:how (?:many (days|weeks|sleeps)|long)(?: is it| are there| are left| left| to go)? (?:until|till|til|to|before)|(days) (?:until|till|til)) ${LOOSE}$`).exec(ask);
   if (until) {
     const day = looseDay(until[3], now);
     if (!day) return null;
@@ -67,7 +68,7 @@ function looseDates(ask, now) {
     const span = until[1] === "weeks" && weeks ? [count(weeks, "week"), ...(rest ? [count(rest, "day")] : [])].join(" and ") : count(left, "day");
     return `${span}. It falls on ${dateWords(day.date)}.${day.other ? ` The ${WEEKDAYS[day.other.getDay()].replace(/^./, c => c.toUpperCase())} of the week after is ${count(left + 7, "day")} away.` : ""}`;
   }
-  const since = new RegExp(`^how (?:many days|long)(?: has it been| is it| ago was)?(?: since)? ${LOOSE}$`).exec(ask);
+  const since = kept(`^how (?:many days|long)(?: has it been| is it| ago was)?(?: since)? ${LOOSE}$`).exec(ask);
   if (since && /since|ago/.test(ask)) { const day = looseDay(since[1], now, true); return day && day.date <= midnight(now) ? `${count(daysBetween(day.date, now), "day")}, since ${dateWords(day.date)}.` : null; }
   return null;
 }
@@ -77,7 +78,7 @@ function monthNamed(words, now) {
   const said = (words ?? "this month").trim();
   if (/^(?:this month|the month|the current month)$/.test(said)) return { year: now.getFullYear(), month: now.getMonth() };
   if (/^(?:next|last) month$/.test(said)) { const date = new Date(now.getFullYear(), now.getMonth() + (said[0] === "n" ? 1 : -1), 1); return { year: date.getFullYear(), month: date.getMonth() }; }
-  const m = new RegExp(`^${MONTH}(?:,? (?:of |in )?(\\d{4}|this year|next year|last year))?$`).exec(said);
+  const m = kept(`^${MONTH}(?:,? (?:of |in )?(\\d{4}|this year|next year|last year))?$`).exec(said);
   if (!m) return null;
   const month = monthOf(m[1]), year = /^\d/.test(m[2] ?? "") ? Number(m[2]) : m[2] ? now.getFullYear() + (m[2][0] === "n" ? 1 : m[2][0] === "l" ? -1 : 0) : null;
   return month < 0 || year !== null && (year < 1583 || year > 9999) ? null : { year, month, open: year === null };
@@ -85,7 +86,7 @@ function monthNamed(words, now) {
 
 function months(ask, now) {
   const today = midnight(now), year = now.getFullYear();
-  const inMonth = new RegExp(`^how many days (?:are |is )?(?:there )?(?:in|does|has) (this month|the month|next month|last month|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)(?: have| got)?(?: this year)?$`).exec(ask);
+  const inMonth = kept(`^how many days (?:are |is )?(?:there )?(?:in|does|has) (this month|the month|next month|last month|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)(?: have| got)?(?: this year)?$`).exec(ask);
   if (inMonth) {
     const named = monthNamed(inMonth[1], now);
     if (!named) return null;
@@ -113,7 +114,7 @@ function months(ask, now) {
     return `The ${NTH[q + 1]} quarter of ${year}, counting from January. It ends on ${dateWords(end)}.`;
   }
   if (/^(?:what|which) month (?:is it|is this|are we in)(?: now| right now)?$|^what(?:'s| is) the month$/.test(ask)) return `It is ${monthWords(now)}.`;
-  const edge = new RegExp(`^(?:what|which|when)(?:'s| is| was)?(?: the)? (?:date of the )?(last|first) (?:day|date) (?:of|in) (this month|the month|next month|last month|the year|this year|next year|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)$`).exec(ask);
+  const edge = kept(`^(?:what|which|when)(?:'s| is| was)?(?: the)? (?:date of the )?(last|first) (?:day|date) (?:of|in) (this month|the month|next month|last month|the year|this year|next year|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)$`).exec(ask);
   if (edge) {
     if (/year$/.test(edge[2]) && !/^[a-z]+ /.test(edge[2].replace(/^(?:the|this|next) /, ""))) { const y = year + (/^next/.test(edge[2]) ? 1 : 0); const date = edge[1] === "last" ? new Date(y, 11, 31) : new Date(y, 0, 1); return `${dateWords(date)}, ${away(date, now)}.`; }
     const named = monthNamed(edge[2], now);
@@ -128,7 +129,7 @@ function months(ask, now) {
 }
 
 function nthOfMonth(ask, now) {
-  const m = new RegExp(`^(?:what|which|when)(?:'s| is| was)?(?: the)?(?: date (?:of|is|for)(?: the)?)? ?(first|second|third|fourth|fifth|last|1st|2nd|3rd|4th|5th) ${WEEKDAY} (?:of|in) (this month|the month|next month|last month|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)$`).exec(ask);
+  const m = kept(`^(?:what|which|when)(?:'s| is| was)?(?: the)?(?: date (?:of|is|for)(?: the)?)? ?(first|second|third|fourth|fifth|last|1st|2nd|3rd|4th|5th) ${WEEKDAY} (?:of|in) (this month|the month|next month|last month|${MONTH.replace("(", "(?:")}(?:,? (?:of |in )?(?:\\d{4}|this year|next year|last year))?)$`).exec(ask);
   if (!m) return null;
   const nth = m[1] === "last" ? 0 : /^\d/.test(m[1]) ? Number(m[1][0]) : NTH.indexOf(m[1]), weekday = WEEKDAYS.indexOf(m[2]), named = monthNamed(m[3], now), today = midnight(now);
   if (!named) return null;
@@ -146,7 +147,7 @@ function workdays(ask, now, dayOf, tag) {
   const WORK = "(?:business|work|working|week)[ -]?days", us = /-US\b/i.test(tag), off = new Set();
   const works = date => date.getDay() % 6 !== 0 && !(closed(date, us) && off.add(closed(date, us)));
   const note = () => us ? `That leaves out weekends${off.size ? ` and ${[...off].join(" and ")}` : " and federal holidays"}.` : "That counts Monday to Friday and takes no public holidays out.";
-  const until = new RegExp(`^how many ${WORK}(?: are there| are left| is it| left)? (?:until|till|til|to|before|between (?:now|today) and) (.{3,40})$`).exec(ask), span = new RegExp(`^how many ${WORK} (?:are |do (?:i|we) have )?(?:(?:still )?left |there |until (?:the )?end of )*(?:in |of )?(?:this|the) (month|year)(?: still)?(?: left)?$`).exec(ask);
+  const until = kept(`^how many ${WORK}(?: are there| are left| is it| left)? (?:until|till|til|to|before|between (?:now|today) and) (.{3,40})$`).exec(ask), span = kept(`^how many ${WORK} (?:are |do (?:i|we) have )?(?:(?:still )?left |there |until (?:the )?end of )*(?:in |of )?(?:this|the) (month|year)(?: still)?(?: left)?$`).exec(ask);
   if (until || span) {
     const to = span ? new Date(now.getFullYear(), span[1] === "year" ? 12 : now.getMonth() + 1, 0) : looseDay(until[1], now)?.date ?? dayOf(until[1], now), today = midnight(now);
     if (span && to <= today) return `None after today, for today is the last day of the ${span[1]}.`;
@@ -154,7 +155,7 @@ function workdays(ask, now, dayOf, tag) {
     let n = 0; for (let date = plus(today, 1); date <= to; date = plus(date, 1)) if (works(date)) n++;
     return `${count(n, "working day")} after today, up to and including ${dateWords(to)}. ${note()}`;
   }
-  const from = new RegExp(`^(?:what(?:'s| is| will be)?(?: the)? ?(?:date|day)?(?: is| will it be)? ?(?:in )?)?(\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten) ${WORK.replace("days", "days?")}(?: (from now|from today|from|after) ?(.{3,40})?)?$`).exec(ask);
+  const from = kept(`^(?:what(?:'s| is| will be)?(?: the)? ?(?:date|day)?(?: is| will it be)? ?(?:in )?)?(\\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten) ${WORK.replace("days", "days?")}(?: (from now|from today|from|after) ?(.{3,40})?)?$`).exec(ask);
   if (!from || !/^what|from|after/.test(ask)) return null;
   const words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], n = /^\d/.test(from[1]) ? Number(from[1]) : /^an?$/.test(from[1]) ? 1 : words.indexOf(from[1]);
   const start = from[3] ? looseDay(from[3], now)?.date ?? dayOf(from[3], now) : midnight(now);
@@ -164,9 +165,12 @@ function workdays(ask, now, dayOf, tag) {
 }
 
 const length = ms => { const all = Math.round(ms / MINUTE), hours = Math.floor(all / 60), minutes = all % 60; return [...(hours ? [count(hours, "hour")] : []), ...(minutes || !hours ? [count(minutes, "minute")] : [])].join(" and "); };
+// CUE-FIRST-1: words none of these does without. With every way to say a time in them they are long.
+const TOMORROW = /^how (?:long|much time|many (?:hours|minutes)).*(?:until|till?|to|before) .*(?:to(?:morrow|night)|this (?:evening|afternoon)|in the morning)/i;
+const MOVED = /^wh.* (?:after|before|from|past|than) /i, PLUS = /^wh.* (?:plus|\+|minus|-|less) /i, ADD = /^(?:add|subtract|take) /i;
 function clocks(ask, now) {
   const CLOCK = `(${CLOCK_WORDS})`;
-  const tomorrow = new RegExp(`^how (?:long|much time|many (?:hours|minutes))(?: is (?:it|there|left)| are (?:there|left)| do i have| left)? (?:until|till|til|to|before) (?:(tomorrow|tonight|this evening|this afternoon|tomorrow morning|tomorrow evening|tomorrow night)(?: at)? ${CLOCK}|${CLOCK} (tomorrow(?: morning| evening| night| afternoon)?|tonight|this evening|this afternoon|in the morning))$`, "i").exec(ask);
+  const tomorrow = keptFor(TOMORROW, `^how (?:long|much time|many (?:hours|minutes))(?: is (?:it|there|left)| are (?:there|left)| do i have| left)? (?:until|till|til|to|before) (?:(tomorrow|tonight|this evening|this afternoon|tomorrow morning|tomorrow evening|tomorrow night)(?: at)? ${CLOCK}|${CLOCK} (tomorrow(?: morning| evening| night| afternoon)?|tonight|this evening|this afternoon|in the morning))$`).exec(ask);
   if (tomorrow) {
     const when = (tomorrow[1] ?? tomorrow[4]).toLowerCase(), clock = parseClock(tomorrow[2] ?? tomorrow[3]);
     if (!clock) return null;
@@ -178,9 +182,9 @@ function clocks(ask, now) {
     const all = Math.round((at - start) / MINUTE);
     return `${/^how many minutes/i.test(ask) ? count(all, "minute") : length(at - start)}, until ${timeWords(at)}${daysBetween(now, at) === 1 ? " tomorrow" : ""}.`;
   }
-  const moved = new RegExp(`^(?:what time|what|when)(?:'s| is| was| will it be)? (${SPAN}) (after|before|from|past|later than|earlier than) ${CLOCK}$`, "i").exec(ask)
-    ?? (found => found && [found[0], found[2], /plus|\+/.test(found[0]) ? "after" : "before", found[1]])(new RegExp(`^(?:what time|what|when)(?:'s| is| was)? ${CLOCK} (?:plus|\\+|minus|-|less) (${SPAN})$`, "i").exec(ask))
-    ?? (found => found && [found[0], found[2], /subtract|take/i.test(found[0]) ? "before" : "after", found[3]])(/^(add|subtract|take) /i.test(ask) ? new RegExp(`^(add|subtract|take) (${SPAN}) (?:to|from) ${CLOCK}$`, "i").exec(ask) : null);
+  const moved = keptFor(MOVED, `^(?:what time|what|when)(?:'s| is| was| will it be)? (${SPAN}) (after|before|from|past|later than|earlier than) ${CLOCK}$`).exec(ask)
+    ?? (found => found && [found[0], found[2], /plus|\+/.test(found[0]) ? "after" : "before", found[1]])(keptFor(PLUS, `^(?:what time|what|when)(?:'s| is| was)? ${CLOCK} (?:plus|\\+|minus|-|less) (${SPAN})$`).exec(ask))
+    ?? (found => found && [found[0], found[2], /subtract|take/i.test(found[0]) ? "before" : "after", found[3]])(keptFor(ADD, `^(add|subtract|take) (${SPAN}) (?:to|from) ${CLOCK}$`).exec(ask));
   if (!moved) return null;
   const clock = parseClock(moved[3]), ms = spanMs(moved[1]);
   if (!clock || !ms || ms > 7 * DAY) return null;

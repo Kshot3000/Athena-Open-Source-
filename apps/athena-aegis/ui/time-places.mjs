@@ -6,6 +6,7 @@
  * places has summer time. Here they come from the device's own time zone
  * data. Pure logic; a place it cannot pin down returns null and goes to Athena.
  */
+import { kept } from "./kept-pattern.mjs";
 import { titled } from "./place-zones.mjs";
 
 /** What the clock on the wall shows there, as a number that can be taken away from another. */
@@ -142,7 +143,7 @@ function difference(ask, now, place) {
     [`(?:what(?:'s| is) the |the )?(?:time|hour) difference (?:to|with|from|in|for) ${PLACE}`, 1, 0],
   ];
   for (const [words, asked, from] of forms) {
-    const m = new RegExp(`^${words}$`).exec(ask);
+    const m = kept(`^${words}$`).exec(ask);
     if (!m) continue;
     const a = place(m[asked]), b = place(from ? m[from] : "here");
     if (!a || !b || a.here && b.here) continue;
@@ -171,15 +172,15 @@ export function placeTimes(ask, now, zoneOf, mine = Intl.DateTimeFormat().resolv
   if (own) return own;
   // [clock, from, to] in the order each wording names them.
   const forms = [
-    [new RegExp(`^(?:if|when) ${IS} ${CLOCK} (?:in |at )?${PLACE},? (?:then )?${ASK} ?(?:in |at |for )?${PLACE}$`), 1, 2, 3],
-    [new RegExp(`^${ASK} ?(?:in |at )?${PLACE},? (?:if|when) ${IS} ${CLOCK} (?:in |at )?${PLACE}$`), 2, 3, 1],
-    [new RegExp(`^(?:(?:what|whats|what's)(?: time)?(?: is| would| will)?|convert|change|turn|translate) ?${CLOCK} (?:in )?${PLACE}(?: be)? (?:in|to|into|for|is what(?: time)? in) ${PLACE}$`), 1, 2, 3],
-    [new RegExp(`^${CLOCK} (?:in )?${PLACE} (?:in|to|into|is what(?: time)? in|is what time|=) ?${PLACE}$`), 1, 2, 3],
-    [new RegExp(`^${CLOCK} (?:in )?${PLACE} is what(?: time)? (?:in |for )?${PLACE}$`), 1, 2, 3],
-    [new RegExp(`^(?:what time is|what's|whats|what is) ${CLOCK} ${PLACE} (?:in |for )?(here|my time|our time|local time|my local time|for me|my time zone|my timezone)$`), 1, 2, 3],
+    [kept(`^(?:if|when) ${IS} ${CLOCK} (?:in |at )?${PLACE},? (?:then )?${ASK} ?(?:in |at |for )?${PLACE}$`), 1, 2, 3],
+    [kept(`^${ASK} ?(?:in |at )?${PLACE},? (?:if|when) ${IS} ${CLOCK} (?:in |at )?${PLACE}$`), 2, 3, 1],
+    [kept(`^(?:(?:what|whats|what's)(?: time)?(?: is| would| will)?|convert|change|turn|translate) ?${CLOCK} (?:in )?${PLACE}(?: be)? (?:in|to|into|for|is what(?: time)? in) ${PLACE}$`), 1, 2, 3],
+    [kept(`^${CLOCK} (?:in )?${PLACE} (?:in|to|into|is what(?: time)? in|is what time|=) ?${PLACE}$`), 1, 2, 3],
+    [kept(`^${CLOCK} (?:in )?${PLACE} is what(?: time)? (?:in |for )?${PLACE}$`), 1, 2, 3],
+    [kept(`^(?:what time is|what's|whats|what is) ${CLOCK} ${PLACE} (?:in |for )?(here|my time|our time|local time|my local time|for me|my time zone|my timezone)$`), 1, 2, 3],
     // WORLD-TIMES-1: "the game is at 7pm eastern, what time is that for me", "when is it 9am in London".
-    [new RegExp(`^(?:.{2,60} (?:at|by|around|is|are|from) |at )?${CLOCK} (?:in )?${PLACE}(?: time)?[,.;:]? (?:(?:so|and) )?(?:what time (?:is|would|will) (?:that|it|this)(?: be)?|what(?:'s| is) that|when is that)(?: (?:in |for |at )?${PLACE})?$`), 1, 2, 3],
-    [new RegExp(`^(?:when|what time) (?:is|will) (?:it )?(?:be )?${CLOCK} (?:in |over in )?${PLACE}(?: (?:for|in|at) (my time|here|me|us|home|our time))?$`), 1, 2, 3],
+    [kept(`^(?:.{2,60} (?:at|by|around|is|are|from) |at )?${CLOCK} (?:in )?${PLACE}(?: time)?[,.;:]? (?:(?:so|and) )?(?:what time (?:is|would|will) (?:that|it|this)(?: be)?|what(?:'s| is) that|when is that)(?: (?:in |for |at )?${PLACE})?$`), 1, 2, 3],
+    [kept(`^(?:when|what time) (?:is|will) (?:it )?(?:be )?${CLOCK} (?:in |over in )?${PLACE}(?: (?:for|in|at) (my time|here|me|us|home|our time))?$`), 1, 2, 3],
   ];
   for (const [form, clock, from, to] of forms) {
     const m = form.exec(said);

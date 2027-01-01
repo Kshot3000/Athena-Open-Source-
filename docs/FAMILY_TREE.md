@@ -7,6 +7,7 @@ Your family drawn as a tree, with photos, years and notes. Ask for it in the cha
 - "Who are my cousins?", "How is Zoe related to me?", "When was Rose Miller born?"
 - While the page is open, or right after she spoke of the tree, plain talk is enough: "My mom is Linda Cole", "She was born in 1951", "I have two brothers, Tim and Mark", "Tim's wife is Ann", "How old is Emma?", "Who's the oldest?", "Change her last name to Park", "Take Mark out", "Undo that". She says back what went in. At any other time such a sentence is ordinary talk.
 - A relative can be placed in one sentence: "my grandmother Rose, my mom's mother", "my uncle Bill on my mom's side", "Tom is married to Lisa". For a cousin she asks whose child they are.
+- Two people in one sentence are both added: "my mom is Anna and my dad is Peter", "my brother is Tom and his wife is Sara". Names need no capital letter: "add my mom anna cole to my family tree", then "and my dad peter".
 - In the app's other languages: "Abre mi árbol genealógico", "Öffne meinen Stammbaum"
 
 The page speaks all six languages. Adding somebody and asking about the family in the chat work in English only.

@@ -1,6 +1,7 @@
 // CHANCE-1: sums with days and clocks: "90 days from now", "what day of the
 // week was July 4 1976", "how many hours between 9am and 5:30pm", ages. Pure
 // logic; anything it can't pin down returns null and goes to Athena.
+import { kept, keptFor } from "./kept-pattern.mjs";
 import { nextDate } from "./named-days.mjs";
 import { looseDay } from "./calendar-asks.mjs";
 import { CLOCK_WORDS, SPAN, parseClock, spanMs } from "./reminder-times.mjs";
@@ -50,8 +51,8 @@ export function dayOf(phrase, now, past = false) {
 
 function steps(ask, now) {
   const lead = "(?:what(?:'s| is| was| will)?(?: the)? (?:date|day)(?: (?:is|was|will)(?: it)?(?: be)?)?(?: (?:it|be))?|what(?:'s| is| was)|when(?:'s| is| was)|the date)";
-  const away = new RegExp(`^(?:${lead} )?(?:in )?${STEP} ?(from now|from today|ago|from|after|before|since)?(?: (.{3,30}))?$`, "i").exec(ask);
-  const add = new RegExp(`^(add|subtract|take) ${STEP} (?:to|from) (.{3,30})$`, "i").exec(ask);
+  const away = kept(`^(?:${lead} )?(?:in )?${STEP} ?(from now|from today|ago|from|after|before|since)?(?: (.{3,30}))?$`, "i").exec(ask);
+  const add = kept(`^(add|subtract|take) ${STEP} (?:to|from) (.{3,30})$`, "i").exec(ask);
   if (add) {
     const from = dayOf(add[4], now), n = many(add[2]);
     return from ? `${dateWords(moved(from, /^add/i.test(add[1]) ? n : -n, add[3].toLowerCase()))}.` : null;
@@ -59,7 +60,7 @@ function steps(ask, now) {
   if (!away) return null;
   const [, word, unit, way = "", from] = away, how = way.toLowerCase();
   // "3 weeks" or "in 3 days" alone is not a question about a date.
-  if (!new RegExp(`^${lead} `, "i").test(ask) && !(from && /^(?:from|after|before)$/.test(how)) && !/^from (?:now|today)$/.test(how)) return null;
+  if (!kept(`^${lead} `, "i").test(ask) && !(from && /^(?:from|after|before)$/.test(how)) && !/^from (?:now|today)$/.test(how)) return null;
   const base = /^(?:from|after|before)$/.test(how) ? from && dayOf(from, now) : from ? null : /^(?:from now|from today|ago)$/.test(how) || !how && /\b(?:date|day)\b.* in /i.test(ask) ? midnight(now) : null;
   if (!base) return null;
   const date = moved(base, /^(?:ago|before)$/.test(how) ? -many(word) : many(word), unit.toLowerCase());
@@ -77,13 +78,15 @@ const length = (ms, ask) => { const all = Math.round(ms / MINUTE); if (/^how man
 const CLOCK = `(?:${CLOCK_WORDS})`;
 const minuteOf = clock => clock.hour * 60 + clock.minute;
 
+// CUE-FIRST-1: words none of these does without. With every way to say a time in them they are long.
+const LATER = /^what.*time.*(?:in |after |now$|ago$)/i, UNTIL = /^how (?:long|much time|many (?:hours|minutes)).*(?:until|till?|to|before) /i, BETWEEN = /^how (?:long|much time|many (?:hours|minutes)).* (?:and|to|until|till) /i;
 function clocks(ask, now) {
-  const later = new RegExp(`^what(?:'s| is| was| will)?(?: the)? time (?:(?:is|was|will) it(?: be)?|be|it is)? ?(?:(in|after) (${SPAN})|(${SPAN}) (from now|ago))$`, "i").exec(ask);
+  const later = keptFor(LATER, `^what(?:'s| is| was| will)?(?: the)? time (?:(?:is|was|will) it(?: be)?|be|it is)? ?(?:(in|after) (${SPAN})|(${SPAN}) (from now|ago))$`).exec(ask);
   if (later) {
     const ms = spanMs(later[2] ?? later[3]) * (/^ago$/i.test(later[4] ?? "") ? -1 : 1), at = new Date(now.getTime() + ms), days = daysBetween(now, at);
     return `${timeWords(at)}${days === 0 ? "" : days === 1 ? " tomorrow" : days === -1 ? " yesterday" : ` on ${dateWords(at)}`}.`;
   }
-  const until = new RegExp(`^how (?:long|much time|many (?:hours|minutes))(?: is (?:it|there|left)| are (?:there|left)| do i have| left)?(?: left)? (?:until|till|til|to|before) (${CLOCK})$`, "i").exec(ask);
+  const until = keptFor(UNTIL, `^how (?:long|much time|many (?:hours|minutes))(?: is (?:it|there|left)| are (?:there|left)| do i have| left)?(?: left)? (?:until|till|til|to|before) (${CLOCK})$`).exec(ask);
   if (until) {
     const clock = parseClock(until[1]);
     if (!clock) return null;
@@ -92,7 +95,7 @@ function clocks(ask, now) {
     const next = times.filter(at => at > now).sort((a, b) => a - b)[0], start = new Date(now); start.setSeconds(0, 0);
     return next ? `${length(next - start, ask)}, until ${timeWords(next)}.` : null;
   }
-  const between = new RegExp(`^how (?:long|much time|many (?:hours|minutes))(?: is it| is there| is| are there| are)?(?: (?:between|from))? (${CLOCK}) (?:and|to|until|till) (${CLOCK})$`, "i").exec(ask);
+  const between = keptFor(BETWEEN, `^how (?:long|much time|many (?:hours|minutes))(?: is it| is there| is| are there| are)?(?: (?:between|from))? (${CLOCK}) (?:and|to|until|till) (${CLOCK})$`).exec(ask);
   if (!between) return null;
   const [from, to] = [parseClock(between[1]), parseClock(between[2])];
   if (!from || !to) return null;

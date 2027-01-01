@@ -4,7 +4,7 @@
  * words, have a piece rewritten, present it and save a real file.
  */
 import { hasShape, leaveBlank, sheetShape } from "./sheet-shapes.mjs";
-import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, newPiece, onlyGiven, painted, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
+import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, moneySigns, newPiece, onlyGiven, painted, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords, videoPrompt } from "./picture-source.mjs";
 import { LOOKS_3D, SCENE_LIMITS, declined, lookIn, parseSceneRequest, plainChange, plainScene, readScene, sceneLines, sceneProblem, sceneProgress, scenePrompt, sceneTitle } from "./scene-source.mjs";
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
@@ -185,16 +185,16 @@ export function createStudio(root, host) {
     if (!busy) editable(title, work, ["title"], "Title");
     paper.append(title);
     if (piece.state !== "done") { paper.append(waiting(piece)); return paper; }
-    const { head, cells, total } = sheetCells(piece.sheet), node = make("table"), wrap = make("div", "studio-grid"), thead = make("thead"), body = make("tbody"), top = make("tr");
+    const { head, cells, total } = sheetCells(piece.sheet), signs = moneySigns(piece.sheet), money = (value, c) => typeof value === "number" && signs[c] ? `${value < 0 ? "-" : ""}${signs[c]}${shown(Math.abs(value))}` : shown(value), node = make("table"), wrap = make("div", "studio-grid"), thead = make("thead"), body = make("tbody"), top = make("tr");
     head.forEach((name, c) => { const th = make("th", "", name); th.scope = "col"; if (!busy) editable(th, piece.sheet, ["rows", 0, c], `Name of column ${c + 1}`); top.append(th); });
     thead.append(top); node.append(thead);
     cells.forEach((row, r) => { const tr = make("tr"); row.forEach((cell, c) => {
-      const td = make("td", typeof cell.value === "number" ? "studio-number" : "", shown(cell.value));
+      const td = make("td", typeof cell.value === "number" ? "studio-number" : "", money(cell.value, c));
       if (cell.formula) { td.classList.add("studio-worked"); td.title = "Worked out from the other columns"; }
       else if (!busy) { td.textContent = piece.sheet.rows[r + 1][c]; editable(td, piece.sheet, ["rows", r + 1, c], `${head[c] || `Column ${c + 1}`}, row ${r + 1}`); }
       tr.append(td); }); body.append(tr); });
     node.append(body);
-    if (total) { const foot = make("tfoot"), tr = make("tr"); total.forEach(cell => tr.append(make("td", cell.formula ? "studio-number studio-worked" : "", shown(cell.value)))); foot.append(tr); node.append(foot); }
+    if (total) { const foot = make("tfoot"), tr = make("tr"); total.forEach((cell, c) => tr.append(make("td", cell.formula ? "studio-number studio-worked" : "", money(cell.value, c)))); foot.append(tr); node.append(foot); }
     wrap.append(node); paper.append(wrap);
     if (!busy) { const row = make("div", "pulse-actions"); row.append(button("Add a row", () => { if (piece.sheet.rows.length > LIMITS.rows) return; piece.sheet.rows.push(head.map(() => "")); keep(); render(); }), button("Remove last row", () => { if (piece.sheet.rows.length > 2) { piece.sheet.rows.pop(); keep(); render(); } })); paper.append(row); }
     return paper;

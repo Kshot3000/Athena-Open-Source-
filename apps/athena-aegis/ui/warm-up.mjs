@@ -9,7 +9,7 @@
 // Readers only read: nothing is asked, stored or sent.
 
 export const PRACTICE = Object.freeze(["What should I cook for my friends tomorrow at 7?", "Tell me how the moon moves the sea, please.",
-  "I would like to paint the old chair in my garden, any ideas for a good color", "My neighbor got a new dog last week and it cost her 300 dollars"]);
+  "I would like to paint the old chair in my garden, any ideas for a good color", "My neighbor got a new dog last week and it follows her everywhere"]);
 
 const between = globalThis.requestIdleCallback ? run => requestIdleCallback(run, { timeout: 2000 }) : run => setTimeout(run, 40);
 
