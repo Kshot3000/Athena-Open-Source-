@@ -2,7 +2,7 @@
 // Drives the real page from the Ask bar: a lesson is written, answered,
 // remembered and reviewed the next day. The model's words are scripted here;
 // with ATHENA_LLM set (see view-harness.mjs) they are the real model's.
-import { openAbility } from "./open-ability.mjs";
+import { leaveView, openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
 
@@ -48,7 +48,7 @@ const option = (page, words) => page.locator(".lessons-options button", { hasTex
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const { page, errors, shot, say, lastReply, context } = await app.open(options);
   await openAbility(page, "nav-lessons"); await page.waitForSelector("#lessons[open]"); await page.waitForTimeout(2500); await shot(`${label}-welcome`);
-  await page.click("[data-lessons=close]"); await page.waitForTimeout(800);
+  await leaveView(page, "lessons"); await page.waitForTimeout(800);
   let release; if (!llm) hold = new Promise(go => { release = go; });
   await say("Teach me about black holes in four steps"); await page.waitForSelector("#lessons[open]");
   assert.match(await page.textContent(".lessons-page"), /Planning your lesson|Waiting/);
@@ -60,7 +60,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.fill("[data-keep=ask]", "Will the Sun become one?"); await page.press("[data-keep=ask]", "Enter"); await page.waitForSelector("text=would keep circling it");
   await page.fill("[data-keep=ask]", "half a question"); await page.click("text=Explain it another way"); await page.waitForSelector("text=bowling ball"); assert.equal(await page.inputValue("[data-keep=ask]"), "half a question"); await shot(`${label}-asked`);
   // VIEW-NEXT-1: the same, said in the chat.
-  await page.click("[data-lessons=close]"); await say("I don't understand"); assert.match(await lastReply(), /^I'm explaining it another way/); await page.waitForSelector("#lessons[open]"); await page.waitForFunction(() => document.querySelectorAll("#lessons .lessons-extra").length === 3 && [...document.querySelectorAll("#lessons .lessons-extra")].filter(node => /bowling ball/.test(node.textContent)).length === 2);
+  await leaveView(page, "lessons"); await say("I don't understand"); assert.match(await lastReply(), /^I'm explaining it another way/); await page.waitForSelector("#lessons[open]"); await page.waitForFunction(() => document.querySelectorAll("#lessons .lessons-extra").length === 3 && [...document.querySelectorAll("#lessons .lessons-extra")].filter(node => /bowling ball/.test(node.textContent)).length === 2);
   // A wrong answer shows the right one and comes back tomorrow; trying again is only practice.
   await option(page, STEPS[0][3][1]).click(); assert.match(await page.textContent(".lessons-verdict"), /Not this time\..*comes back tomorrow/); await page.waitForTimeout(400); await shot(`${label}-wrong`);
   await page.click("text=Try again"); await option(page, STEPS[0][3][0]).click(); assert.match(await page.textContent(".lessons-verdict"), /That is right/);
@@ -83,8 +83,8 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     const stars = await page.evaluate(() => [...document.querySelectorAll(".lessons-star")].map(star => [star.dataset.state, getComputedStyle(star).backgroundColor, getComputedStyle(star).getPropertyValue("--star").trim()]));
     assert.ok(stars.some(([state]) => state === "gold")); for (const [state, card, color] of stars) { assert.equal(card, "rgba(0, 0, 0, 0)"); if (state === "gold") assert.equal(color, "#f7cf7a"); }
   }
-  await page.click("[data-lessons=close]"); await page.waitForTimeout(800);
-  await say("what should I review?"); assert.match(await lastReply(), /Nothing to review today\. The next question comes back tomorrow/); await page.click("[data-lessons=close]");
+  await leaveView(page, "lessons"); await page.waitForTimeout(800);
+  await say("what should I review?"); assert.match(await lastReply(), /Nothing to review today\. The next question comes back tomorrow/); await leaveView(page, "lessons");
   // The next day, in a new window: she brings the questions back herself.
   await page.clock.install({ time: new Date(Date.now() + 86_400_000) }); await page.reload(); await page.clock.runFor(2000);
   assert.match(await page.textContent("#athena-follow-ups"), /4 questions from your lessons/); await shot(`${label}-next-day`);
@@ -93,7 +93,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     const asked = await page.textContent(".lessons-question h4"); await option(page, STEPS.find(s => s[2] === asked)[3][0]).click(); await page.click(".lessons-verdict .lessons-gold");
   }
   assert.match(await page.textContent(".lessons-done"), /You got 4 of 4 right.*tomorrow/);
-  await page.click("text=Back to my lessons"); await page.click("[data-lessons=close]"); await page.clock.runFor(1500);
+  await page.click("text=Back to my lessons"); await leaveView(page, "lessons"); await page.clock.runFor(1500);
   assert.equal(await page.textContent("#lessons-due"), "");
   await say("continue my lesson on black holes"); assert.match(await lastReply(), /You finished “Black Holes”/);
   await page.click(".lessons-body .lessons-remove"); await page.click("text=Delete for good?"); assert.equal(await page.evaluate(() => localStorage.getItem("athena.lessons.v1")), null);
