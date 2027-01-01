@@ -119,16 +119,21 @@ export function setWords(node, words) { if (last.get(node) === words) return fal
 
 export const language = pickLanguage(savedLanguage(), globalThis.navigator?.languages ?? []);
 let translator = null;
+/** SAY-ABROAD-1: her ready answers about the weather, a sum, a list or the calendar, which are put together from many parts. */
+let answers = null;
 /** For dates and numbers. English keeps the American order it always had. */
 export const LOCALE = { en: "en-US", pt: "pt-BR" }[language] ?? language;
+/** A whole answer of her own tools in the chosen language, or as it is: for what is drawn, spoken and copied. */
+export const readyAnswer = text => answers?.(text, language, translator) ?? text;
 /** One text in the chosen language, for what is spoken or kept rather than drawn. */
-export const inLanguage = text => translator?.(text) ?? text;
+export const inLanguage = text => answers?.(text, language, translator) ?? translator?.(text) ?? text;
 /** FIND-OWN-1: the words people look for things with in this language, once they are read. */
 let found = null;
 export const ownWords = () => found;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
   try { translator = makeTranslator((await import(`./lang/${language}.mjs`)).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); } catch { return; }
+  try { answers = (await import("./answer-abroad.mjs")).answerAbroad; } catch { /* The packs still say what they can. */ }
   document.documentElement.lang = language;
   translatePage(root, translator);
   import(`./findwords/${language}.mjs`).then(words => { found = words; }, () => {});

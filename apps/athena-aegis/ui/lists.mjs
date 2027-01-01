@@ -212,7 +212,7 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
   function called(list) { return list === SHOPPING ? "your shopping list" : list === TODO ? "your to-do list" : `your ${nameOf(list)}${/\blist$/i.test(nameOf(list)) ? "" : " list"}`; }
 }
 /** "Call Sam" inside a sentence, but "I" and "DVD" as they are. */
-export const lower = text => /^(?:I\b|\p{Lu}{2}|\p{Lu}\p{L}*\p{Lu}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
+export const lower = text => globalThis.document?.documentElement?.lang === "de" /* nouns keep theirs */ || /^(?:I\b|\p{Lu}{2}|\p{Lu}\p{L}*\p{Lu}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
 
 // ---- what the owner says ----
 const LEAD = /^(?:(?:hey|hi|ok|okay|oh|um+|uh+|erm?|so|well|yeah|yes|yep|sure|alright|all right|great|perfect|cool|nice|awesome|thanks|thank you|and then|then|now|just|nvm|never ?mind|actually|wait)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) (?:you|u)|i(?:'d| would) like (?:you )?to|i want (?:you )?to|don't forget to|remember to) )?(?:please |just |also (?=add|put)|maybe )*/i;

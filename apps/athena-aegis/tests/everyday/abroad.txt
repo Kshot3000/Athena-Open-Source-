@@ -1,0 +1,273 @@
+# One English ask, then the same in es, fr, de, it, pt. Words in the owner's language stay as they are.
+= add A, B and C to my shopping list
+es añade pan, leche y huevos a la lista de la compra
+fr ajoute du pain, du lait et des œufs à ma liste de courses
+de füge Brot, Milch und Eier zur Einkaufsliste hinzu
+it aggiungi pane, latte e uova alla lista della spesa
+pt adicione pão, leite e ovos à lista de compras
+= add X to my shopping list
+es por favor, pon leche en la lista de la compra
+fr mets du lait sur la liste de courses s'il te plaît
+de kannst du bitte Milch auf den Einkaufszettel setzen
+it metti il latte nella lista della spesa per favore
+pt coloca leite na minha lista de compras
+= what's on my shopping list
+es ¿qué hay en mi lista de la compra?
+fr qu'est-ce qu'il y a sur ma liste de courses ?
+de Was steht auf meiner Einkaufsliste?
+it cosa c'è sulla lista della spesa?
+pt o que tem na minha lista de compras?
+= take X off my shopping list
+es quita la leche de la lista de la compra
+fr enlève le lait de la liste de courses
+de streich die Milch von der Einkaufsliste
+it togli il latte dalla lista della spesa
+pt tira o leite da lista de compras
+= add X to my Y list
+es añade linterna a mi lista de camping
+fr ajoute lampe à ma liste de camping
+de setz Taschenlampe auf meine Campingliste
+it aggiungi torcia alla lista del campeggio
+pt coloca lanterna na lista do acampamento
+= remember that X
+es recuerda que la llave está debajo de la maceta
+fr retiens que la clé est sous le pot
+de merk dir, dass der Schlüssel unter dem Topf liegt
+it ricorda che la chiave è sotto il vaso
+pt lembra que a chave está debaixo do vaso
+= take a note: X
+es anota: llamar al fontanero
+fr note : appeler le plombier
+de Notiere: Klempner anrufen
+it prendi nota: chiamare l'idraulico
+pt anota: ligar para o encanador
+= what's the weather tomorrow
+es ¿qué tiempo hará mañana?
+fr quel temps fera-t-il demain ?
+de Wie wird das Wetter morgen?
+it che tempo farà domani?
+pt como vai estar o tempo amanhã?
+= what's the weather
+es ¿qué tiempo hace?
+fr quel temps fait-il ?
+de wie ist das Wetter?
+it che tempo fa?
+pt como está o tempo?
+= what's the weather this weekend
+es qué tiempo hará este fin de semana
+fr la météo ce week-end
+de wie wird das Wetter am Wochenende
+it che tempo farà nel fine settimana
+pt previsão do tempo para o fim de semana
+= what's the weather tomorrow in Paris
+es qué tiempo hará mañana en París
+fr quel temps fera-t-il demain à Paris
+de wie wird morgen das Wetter in Paris
+it che tempo farà domani a Parigi
+pt como vai estar o tempo amanhã em Paris
+= will it rain today
+es ¿va a llover hoy?
+fr est-ce qu'il va pleuvoir aujourd'hui ?
+de Regnet es heute?
+it pioverà oggi?
+pt vai chover hoje?
+= will it rain tomorrow
+es lloverá mañana?
+fr va-t-il pleuvoir demain ?
+de wird es morgen regnen?
+it piove domani?
+pt chove amanhã?
+= do I need an umbrella today
+es ¿necesito paraguas hoy?
+fr ai-je besoin d'un parapluie aujourd'hui ?
+de Brauche ich heute einen Regenschirm?
+it mi serve l'ombrello oggi?
+pt preciso de guarda-chuva hoje?
+= what's the temperature tomorrow
+es qué temperatura hará mañana
+fr quelle température fera-t-il demain
+de wie warm wird es morgen
+it quanti gradi ci saranno domani
+pt qual a temperatura amanhã
+= what is 15% of 80
+es ¿cuánto es el 15 % de 80?
+fr combien font 15 pour cent de 80 ?
+de was sind 15 Prozent von 80?
+it quanto fa il 15 per cento di 80?
+pt quanto é 15 por cento de 80?
+= what is 12.5 times 4
+es cuánto es 12,5 por 4
+fr combien font 12,5 fois 4
+de wie viel ist 12,5 mal 4
+it quanto fa 12,5 per 4
+pt quanto é 12,5 vezes 4
+= what is 1200 / 4
+es cuánto es 1.200 entre 4
+fr combien font 1200 divisé par 4
+de was ist 1.200 geteilt durch 4
+it quanto fa 1.200 diviso 4
+pt quanto é 1.200 dividido por 4
+= what is the square root of 144
+es cuál es la raíz cuadrada de 144
+fr quelle est la racine carrée de 144
+de was ist die Wurzel aus 144
+it qual è la radice quadrata di 144
+pt qual é a raiz quadrada de 144
+= how many centimeters are in 5 feet
+es ¿cuántos centímetros son 5 pies?
+fr combien de centimètres font 5 pieds ?
+de wie viele Zentimeter sind 5 Fuß?
+it quanti centimetri sono 5 piedi?
+pt quantos centímetros são 5 pés?
+= how many kilometers are in 10 miles
+es 10 millas en kilómetros
+fr 10 miles en kilomètres
+de 10 Meilen in Kilometer
+it 10 miglia in chilometri
+pt 10 milhas em quilômetros
+= how much is 100 dollars in euros
+es ¿cuánto son 100 dólares en euros?
+fr combien font 100 dollars en euros ?
+de wie viel sind 100 Dollar in Euro?
+it quanto fanno 100 dollari in euro?
+pt quanto são 100 dólares em euros?
+= what time is it in Tokyo
+es ¿qué hora es en Tokio?
+fr quelle heure est-il à Tokyo ?
+de Wie spät ist es in Tokio?
+it che ore sono a Tokyo?
+pt que horas são em Tóquio?
+= what time is it
+es qué hora es
+fr il est quelle heure
+de wie viel Uhr ist es
+it che ora è
+pt que horas são agora
+= what day is it today
+es ¿qué día es hoy?
+fr quel jour sommes-nous ?
+de Welcher Tag ist heute?
+it che giorno è oggi?
+pt que dia é hoje?
+= how many days until christmas
+es ¿cuántos días faltan para Navidad?
+fr combien de jours avant Noël ?
+de wie viele Tage sind es noch bis Weihnachten?
+it quanti giorni mancano a Natale?
+pt quantos dias faltam para o Natal?
+= how many days until 4 July
+es cuántos días faltan para el 4 de julio
+fr combien de jours avant le 4 juillet
+de wie viele Tage bis zum 4. Juli
+it quanti giorni mancano al 4 luglio
+pt quantos dias faltam para 4 de julho
+= when is easter
+es cuándo es Pascua
+fr c'est quand Pâques
+de wann ist Ostern
+it quando è Pasqua
+pt quando é a Páscoa
+= flip a coin
+es lanza una moneda
+fr pile ou face
+de wirf eine Münze
+it testa o croce
+pt cara ou coroa
+= start the stopwatch
+es inicia el cronómetro
+fr lance le chronomètre
+de starte die Stoppuhr
+it avvia il cronometro
+pt inicia o cronômetro
+= play music
+es pon música
+fr mets de la musique
+de spiel Musik
+it metti un po' di musica
+pt toca música
+= stop the music
+es para la música
+fr arrête la musique
+de mach die Musik aus
+it ferma la musica
+pt pare a música
+= add X to my calendar friday at 10:00
+es pon dentista el viernes a las 10 en el calendario
+fr ajoute dentiste vendredi à 10h dans mon agenda
+de trag am Freitag um 10 Uhr Zahnarzt in den Kalender ein
+it aggiungi dentista venerdì alle 10 al calendario
+pt coloca dentista sexta às 10 no calendário
+= what's on my calendar tomorrow
+es qué tengo mañana
+fr qu'est-ce que j'ai demain
+de was steht morgen an
+it cosa ho domani
+pt o que eu tenho amanhã
+= what's on my calendar today
+es qué hay en mi calendario
+fr qu'est-ce qu'il y a dans mon agenda aujourd'hui
+de was steht heute in meinem Kalender
+it cosa c'è oggi in agenda
+pt o que tenho hoje na agenda
+= I spent 45 euros on X
+es he gastado 45 euros en gasolina
+fr j'ai dépensé 45 euros en essence
+de ich habe 45 Euro für Benzin ausgegeben
+it ho speso 45 euro per benzina
+pt gastei 45 euros em gasolina
+= how much have I spent this month
+es ¿cuánto he gastado este mes?
+fr combien ai-je dépensé ce mois-ci ?
+de wie viel habe ich diesen Monat ausgegeben?
+it quanto ho speso questo mese?
+pt quanto gastei este mês?
+= remind me every monday at 9:00 to X
+es recuérdame todos los lunes a las 9 sacar la basura
+fr rappelle-moi tous les lundis à 9h de sortir les poubelles
+de erinnere mich jeden Montag um 9 Uhr an den Müll
+it ricordami ogni lunedì alle 9 di portare fuori la spazzatura
+pt me lembra toda segunda às 9 de tirar o lixo
+= remind me every day at 20:00 to X
+es recuérdame cada día a las 20:00 tomar la pastilla
+fr rappelle-moi chaque jour à 20h de prendre mon médicament
+de erinnere mich jeden Tag um 20 Uhr daran, die Tablette zu nehmen
+it ricordami ogni giorno alle 20 di prendere la pastiglia
+pt me lembre todo dia às 20h de tomar o remédio
+= what can you do
+es ¿qué puedes hacer?
+fr que peux-tu faire ?
+de Was kannst du alles?
+it cosa sai fare?
+pt o que você pode fazer?
+= what's happening in the world
+es ¿qué pasa en el mundo?
+fr que se passe-t-il dans le monde ?
+de was ist los in der Welt?
+it cosa succede nel mondo?
+pt o que está acontecendo no mundo?
+=
+es cuéntame algo sobre el tiempo y la historia
+es qué es una lista de precios
+es cuánto tiempo hace que existe Roma
+es pon un ejemplo de metáfora en español
+es qué hora es la mejor para dormir
+es escribe un correo a mi jefe sobre el calendario
+fr quel temps employer après si
+fr comment faire une liste de mariage
+fr mets cette phrase au passé
+fr combien de temps faut-il pour aller à Lyon
+fr explique-moi la météo des océans dans l'histoire
+de was ist eine Wetterfront
+de schreib mir ein Gedicht über den Kalender
+de wie lange kocht man Eier
+de was ist ein gutes Geschenk
+de was habe ich falsch gemacht
+de erzähl mir etwas über Milch auf dem Weltmarkt
+it che cosa è la radice di una pianta
+it scrivi una lettera al mio capo
+it quanto è alto il Monte Bianco
+it cosa c'è da sapere su Roma
+pt o que é uma lista encadeada
+pt como está a sua memória
+pt escreva um poema sobre o tempo
+pt quanto tempo demora a cozinhar feijão

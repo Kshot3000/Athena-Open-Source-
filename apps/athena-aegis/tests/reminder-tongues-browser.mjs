@@ -35,9 +35,10 @@ await Promise.all(Object.entries(LANGUAGES).map(async ([locale, turns]) => {
     if (/leche$/.test(said) || /kaufen$/.test(said)) await shot(`${locale}-asks`);
   }
   await shot(locale);
-  // "Every day" can't be set in these languages yet, so her model answers, held to the truth.
+  // SAY-ABROAD-1: "every day" is set as one that repeats, never taken for one time.
   const daily = { "es-ES": "recuérdame todos los días a las 8 tomar la pastilla", "fr-FR": "rappelle-moi tous les jours à 8h de prendre mes cachets", "de-DE": "erinnere mich jeden Tag um 8 an die Tabletten", "it-IT": "ricordami ogni giorno alle 8 di prendere le pillole", "pt-BR": "me lembre todo dia às 8 de tomar o remédio" }[locale]; await say(daily);
-  await page.waitForTimeout(600); if (!asked.some(each => each.includes(daily))) failures.push(`${locale}: every day was taken for one time`);
+  const often = { "es-ES": /^Todos los días a las 8:00 te recordaré: tomar la pastilla/, "fr-FR": /^Tous les jours à 8\sh, je vous rappellerai\s: prendre mes cachets/, "de-DE": /^Jeden Tag um 8:00 Uhr erinnere ich dich: Tabletten/, "it-IT": /^Ogni giorno alle 8:00 ti ricorderò: prendere le pillole/, "pt-BR": /^Todo dia às 8:00 vou te lembrar: tomar o remédio/ }[locale];
+  await page.waitForTimeout(600); const set = (await lastReply()).trim(); if (!often.test(set) || asked.some(each => each.includes(daily))) failures.push(`${locale}: every day was not set as one that repeats: ${set}`);
   if (errors.length) failures.push(...errors);
   await page.context().close();
 }));
