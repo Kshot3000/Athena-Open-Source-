@@ -9,20 +9,11 @@
  * READ-TEXT-1: a scanned page is a picture. Where the caller hands over a
  * reader (ui/text-reader.mjs), such pages are drawn and read by it.
  */
-import { readUtf8 } from "./document-source.mjs";
+import { NOT_READ, decodeText, fileKind, otherFile, rtfText } from "./document-source.mjs";
 
 export const DOCUMENT_LIMITS = Object.freeze({ bytes: 25 * 1024 * 1024, pages: 500, chars: 2_000_000, unzipped: 30 * 1024 * 1024, ms: 60_000, scans: 60 });
-export const DOCUMENT_ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.log,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv";
-export const isDocumentPath = path => /\.(?:pdf|docx?)$/i.test(String(path ?? "").trim());
-
-const starts = (bytes, ...codes) => codes.every((code, i) => bytes[i] === code);
-/** What the file is, by its content. A name can be wrong. */
-export function documentKind(bytes) {
-  if (starts(bytes, 0x50, 0x4b)) return "zip";
-  if (starts(bytes, 0xd0, 0xcf, 0x11, 0xe0)) return "ole";
-  // Some PDFs carry a few stray bytes before their header.
-  return new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-") ? "pdf" : "text";
-}
+export const DOCUMENT_ACCEPT = ".pdf,.docx,.txt,.md,.csv,.rtf,.json,.log,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv";
+export const isDocumentPath = path => /\.(?:pdf|docx?|rtf)$/i.test(String(path ?? "").trim());
 
 // eslint-disable-next-line no-control-regex
 const tidy = text => text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u200b\ufeff]/g, "")
@@ -40,19 +31,21 @@ const tidy = text => text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\
 export async function readDocument(name, bytes, options = {}) {
   if (!bytes?.length) throw new Error("This file is empty.");
   if (bytes.length > DOCUMENT_LIMITS.bytes) throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
-  const kind = documentKind(bytes);
-  if (kind === "ole") throw new Error("This is an old .doc file, or a Word file with a password. Open it in Word, remove any password and save it as .docx.");
-  const read = kind === "pdf" ? await readPdf(bytes, options) : kind === "zip" ? await readWord(bytes)
-    : { kind: "text", total: 0, unread: [], partial: false, parts: [{ page: null, heading: "", text: tidy(plainText(bytes)) }] };
+  const kind = fileKind(bytes);
+  if (kind === "ole") throw new Error(otherFile(/\.docx?$/i.test(name) ? "" : name) || "This is an old .doc file, or a Word file with a password. Open it in Word, remove any password and save it as .docx.");
+  const read = kind === "pdf" ? await readPdf(bytes, options) : kind === "zip" ? await readWord(bytes, name) : readPlain(name, bytes, kind);
   read.parts = read.parts.filter(part => part.text);
   if (!read.parts.length) throw new Error(kind === "pdf"
     ? options.scans ? "Athena found no text she can read in this PDF, not even in its pictures." : "Athena found no readable text in this PDF. Its pages may be scanned pictures, which she cannot read here." : "There is no text in this file.");
   return { name: String(name || "Document").split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}"]/gu, "").slice(0, 120) || "Document", ...read };
 }
 
-function plainText(bytes) {
-  try { return readUtf8(bytes); }
-  catch (error) { throw error instanceof TypeError ? new Error("Athena reads PDF, Word (.docx) and plain text files. This is something else.") : error; }
+/** FILES-AS-THEY-ARE-1: text in any of the ways Windows writes it, and WordPad files without their codes. */
+function readPlain(name, bytes, kind) {
+  const text = ["text", "rtf"].includes(kind) ? decodeText(bytes) : null;
+  if (text === null) throw new Error(otherFile(name, kind) || NOT_READ);
+  const words = tidy(kind === "rtf" ? rtfText(text) : text);
+  return { kind: "text", total: 0, unread: [], partial: words.length > DOCUMENT_LIMITS.chars, parts: [{ page: null, heading: "", text: words.slice(0, DOCUMENT_LIMITS.chars) }] };
 }
 
 // ── PDF ───────────────────────────────────────────────────────
@@ -74,7 +67,7 @@ async function readPdf(bytes, { ms = DOCUMENT_LIMITS.ms, onPage, scans = null, m
   work.catch(() => {});
   try { return await Promise.race([work, late]); }
   catch (error) {
-    if (error?.name === "PasswordException") throw new Error("This PDF has a password. Save a copy without it, then choose that copy.");
+    if (error?.name === "PasswordException") throw new Error("This PDF has a password. Open it under PDF pages, type the password and save it there. Then choose that copy.");
     if (["InvalidPDFException", "FormatError", "UnknownErrorException", "MissingPDFException"].includes(error?.name)) throw new Error("This PDF is damaged and could not be opened.");
     throw error;
   } finally { clearTimeout(timer); worker.destroy(); }
@@ -260,11 +253,11 @@ export function wordParagraphs(xml) {
   return out;
 }
 
-async function readWord(bytes) {
+async function readWord(bytes, name = "") {
   let zip;
   try { zip = openZip(bytes); } catch (error) { throw error instanceof RangeError ? badZip() : error; }
   const main = "word/document.xml";
-  if (!zip.names.includes(main)) throw new Error("Athena reads PDF, Word (.docx) and plain text files. This is another kind of file.");
+  if (!zip.names.includes(main)) throw new Error(zip.names.some(one => one.startsWith("xl/")) ? otherFile(".xlsx") : zip.names.some(one => one.startsWith("ppt/")) ? otherFile(".pptx") : otherFile(/\.docx$/i.test(name) ? "" : name) || NOT_READ);
   let body;
   try { body = await zip.text(main); } catch (error) { throw error instanceof RangeError || error instanceof TypeError ? badZip() : error; }
   const parts = [];
