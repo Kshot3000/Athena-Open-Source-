@@ -6,6 +6,7 @@
 import { MOST_LETTERS, PACE, SIZES, clockText, createPrompter, linesOf, secondsFor, tidyScript, wordsIn } from "./prompter-logic.mjs";
 import { hearPrompter } from "./prompter-source.mjs";
 import { setWords } from "./language.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const MARK = .3, QUIET_AFTER = 2600, EXAMPLE = "Good evening, everybody.\n\nThank you for coming. [Smile, look around]\n\nI only have a few words, so the soup will still be hot.\n\nTonight is about the people in this room: the ones who drove for hours, the ones who cooked, and the ones who will do the dishes.\n\n[Raise your glass]\n\nTo all of you. Cheers!";
 /**
@@ -33,7 +34,7 @@ export function createPrompterView(root, host) {
   async function take(file) {
     if (!file) return; const mine = ++reading; say("Reading the file…");
     try { const text = await host.read(file); if (mine === reading && !put(text, file.name)) say("There is no text in this file."); }
-    catch (error) { if (mine === reading) say(String(error?.message ?? error)); }
+    catch (error) { if (mine === reading) say(plainTrouble(error)); }
   }
 
   /* ---- rolling ---- */

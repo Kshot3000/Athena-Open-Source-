@@ -52,7 +52,7 @@ const MEASURE = "Use the syringe or cup that came with it, never a kitchen spoon
 function forChild(kind, said, us) {
   const drug = DRUG[kind], age = ageOf(said), pounds = weightOf(said);
   if (age !== null && age < drug.young || /\bnewborn\b/.test(said)) return drug.tooYoung;
-  const notes = [`Check the label first: it has to say **${drug.label}**. Another strength is another amount.`, MEASURE, ...(kind === "acet" && pounds === null && (age === null || age < 24) ? ["Under 2 years, call the doctor or a pharmacist before the first dose."] : []), ...(kind === "ibu" ? ["Give it with some food or milk, and not when they throw up a lot or hardly drink."] : []), OTHER, help(us)];
+  const notes = [`Check the label first: it has to say **${drug.label}**. Another strength is another amount.`, MEASURE, ...(kind === "ibu" ? ["Give it with some food or milk, and not when they throw up a lot or hardly drink."] : []), OTHER, help(us)];
   const list = `\n\n${notes.map(each => `- ${each}`).join("\n")}`;
   if (pounds !== null) {
     if (pounds < (kind === "ibu" ? 12 : 6)) return `At that weight, only as their doctor says. Call them; they tell you the amount on the phone.`;
@@ -62,7 +62,9 @@ function forChild(kind, said, us) {
     return `${ask}**${ml} mL** of ${drug.name}, the liquid with ${drug.label}, ${drug.often}.${tablets ? ` Or ${tablets} of ${drug.chew}.` : ""} That is the amount for ${span(i)} pounds.${list}`;
   }
   const table = `| Weight in pounds | in kg | Liquid, ${drug.label} |\n| --- | --- | --- |\n${ROWS.map((row, i) => row[drug.at] ? `| ${span(i)} | ${kilo(i)} | ${row[drug.at]} mL |` : "").filter(Boolean).join("\n")}`;
-  return `It goes by weight, not by age. For ${drug.name}, ${drug.often}:\n\n${table}${list}`;
+  // BABY-FIRST-1: who must ask before any amount stands above the amounts, not under them.
+  const baby = age === null && /\b(?:babys?|infant|little one)\b/.test(said), first = `${baby ? `How old? ${drug.tooYoung}\n\n` : ""}${kind === "acet" && (age === null || age < 24) ? "Under 2 years, call the doctor or a pharmacist before the first dose.\n\n" : ""}`;
+  return `${first}It goes by weight, not by age. For ${drug.name}, ${drug.often}:\n\n${table}${list}`;
 }
 // nhs.uk: infant 120 mg in 5 ml, six plus 250 mg in 5 ml.
 const UK = [[3, 6, "2.5 ml"], [6, 24, "5 ml"], [24, 48, "7.5 ml"], [48, 72, "10 ml"], [72, 96, "5 ml"], [96, 120, "7.5 ml"], [120, 144, "10 ml"]];

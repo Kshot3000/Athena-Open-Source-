@@ -67,7 +67,9 @@ const room = async (options, more) => {
   const { context, page, errors, say, told } = await room({ viewport: { width: 1396, height: 889 } }), ui = key => `#cook [data-cook="${key}"]`;
   await say("cook pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); if (await page.getAttribute(ui("voice"), "aria-pressed") === "true") await page.click(ui("voice")); await page.click(ui("next"));
   const type = async (words, reply) => { await page.fill(ui("question"), words); await page.press(ui("question"), "Enter"); await page.waitForFunction(source => new RegExp(source).test(document.querySelector("#cook .cook-said").textContent), reply.source); };
-  await type("add milk to my shopping list", /^I put milk on your shopping list/); await type("how much milk do I need", /^2 cups milk\.$/); await type("we're out of eggs", /^I put eggs on your shopping list/);
+  await type("add milk to my shopping list", /^I put milk on your shopping list/); await type("how much milk do I need", /^2 cups milk\.$/); await type("we're out of butter", /^I put butter on your shopping list/);
+  // Right after a recipe with eggs: what to take instead, and not "That did not work".
+  await type("we're out of eggs", /^For 1 egg, take:\n/);
   assert.deepEqual(errors, []); await context.close();
 }
 {

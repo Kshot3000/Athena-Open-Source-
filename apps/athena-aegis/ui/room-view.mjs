@@ -12,6 +12,7 @@ import { SIZES, TROUBLE, roomAnswer, sizeById } from "./room-source.mjs";
 import { createTracker, createTurns, floorAt, lensOf, levelTurn, project, pyramid, turnOf } from "./room-track.mjs";
 import { toneOf } from "./athena-head.mjs";
 import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const SMALL = 320;        // long side of the picture the tracker reads
 const LATE = 60;          // milliseconds from the moment a frame is taken to when it can be drawn, where the device does not say
@@ -117,7 +118,7 @@ export function createRoom(root, host) {
     const view = lenses(); if (!run?.spot || !view) return; const { w, h, wide, tall, by } = view, k = Math.min(2.5, Math.max(1, 1 / by)), sheet = document.createElement("canvas"); sheet.width = Math.round(wide * k); sheet.height = Math.round(tall * k); const p = sheet.getContext("2d"); draw(window.performance.now(), 0.001);
     p.scale(k, k); p.drawImage(ui.video, (wide - w * by) / 2, (tall - h * by) / 2, w * by, h * by); p.drawImage(ui.glow, 0, 0, wide, tall); if (!ui.her.hidden) { const { box } = run; p.translate(box.foot.x, box.foot.y); p.rotate(box.lean); p.drawImage(ui.her, box.left - box.foot.x, box.top - box.foot.y, box.w, box.h); }
     root.classList.remove("flash"); void root.offsetWidth; root.classList.add("flash"); const mine = turn, data = await new Promise(done => sheet.toBlob(done, "image/png")), when = new Date(), two = n => String(n).padStart(2, "0"); let note; ui.shot.disabled = true;
-    try { const saved = await host.save(`Athena ${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())} ${two(when.getHours())}.${two(when.getMinutes())}.${two(when.getSeconds())}.png`, new Uint8Array(await data.arrayBuffer())); note = saved ? `Saved ${saved}.` : "The picture was not saved."; } catch (error) { note = `The picture could not be saved. ${String(error?.message ?? error)}`; }
+    try { const saved = await host.save(`Athena ${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())} ${two(when.getHours())}.${two(when.getMinutes())}.${two(when.getSeconds())}.png`, new Uint8Array(await data.arrayBuffer())); note = saved ? `Saved ${saved}.` : "The picture was not saved."; } catch (error) { note = `The picture could not be saved. ${plainTrouble(error)}`; }
     if (mine === turn) { say(note); mark(); }
   }
 

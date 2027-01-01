@@ -3,6 +3,7 @@
  * Assistant. What needs a yes shows its card here.
  */
 import { stateWords } from "./home.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const ON = new Set(["on", "open", "opening", "unlocked", "playing", "cleaning", "heat", "cool", "heat_cool", "auto", "home"]);
 const SIMPLE = { light: "Light", switch: "Plug", input_boolean: "Switch", fan: "Fan", media_player: "Player" };
@@ -56,7 +57,7 @@ export function createHomeView(root, host) {
     steps.append(...["Open Home Assistant and press your name at the bottom left.", "Open Security and scroll to “Long-lived access tokens”.", "Press “Create token”, name it Athena, and copy it here."].map(line => make("li", "", line)));
     const address = field("Address of your Home Assistant", "address", { value: "homeassistant.local:8123", maxLength: 300, inputMode: "url" }), token = field("Access token", "token", { type: "password", autocomplete: "new-password", maxLength: 2000 });
     const link = make("button", "jobs-main", "Link my home"), actions = make("div", "pulse-actions"); link.type = "submit"; actions.append(link); form.append(problem, actions);
-    form.addEventListener("submit", async event => { event.preventDefault(); link.disabled = true; problem.textContent = ""; try { await home().link(address.value, token.value); token.value = ""; say("Your home is linked."); } catch (error) { problem.textContent = String(error?.message ?? error).replace(/^Error: /, ""); link.disabled = false; } });
+    form.addEventListener("submit", async event => { event.preventDefault(); link.disabled = true; problem.textContent = ""; try { await home().link(address.value, token.value); token.value = ""; say("Your home is linked."); } catch (error) { problem.textContent = plainTrouble(error).replace(/^Error: /, ""); link.disabled = false; } });
     // HOME-FIRST-1: a picture and one sentence, then where to find the token beside where to put it.
     const hello = make("div", "home-hello"), art = make("img", "start-art"), pair = make("div", "home-pair"), where = make("div"); art.src = "./assets/start/home.webp"; art.alt = ""; art.decoding = "async";
     hello.append(art, make("h3", "", "Link your smart home"), make("p", "jobs-lead", "Athena works with Home Assistant, the free program that joins lights, locks, heating and more from any brand. She talks to it straight over your own network."));
@@ -121,7 +122,7 @@ export function createHomeView(root, host) {
   }
   function open() {
     if (!root.open) root.showModal(); drawn = ""; say(host.available() ? "" : "Your home can be linked in the Athena app."); render(); body.focus({ preventScroll: true });
-    if (host.available()) void home().start().catch(error => say(String(error?.message ?? error), "error"));
+    if (host.available()) void home().start().catch(error => say(plainTrouble(error), "error"));
     clearInterval(timer); timer = setInterval(() => { if (home().status.linked && !home().busy && !document.hidden) void home().look(); }, 5000);
   }
   const close = () => { if (root.open) root.close(); };

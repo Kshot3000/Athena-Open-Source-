@@ -7,6 +7,7 @@
 import { openPicture } from "./document-source.mjs";
 import { NAMES, meaning } from "./code-read.mjs";
 import { TROUBLE } from "./room-source.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const SHOWN = 1600, FRAME = 1280, REST = 160;
 
@@ -96,7 +97,7 @@ export function createCodeReader(root, ui, host, finder = createCodeFinder()) {
   async function read(getting, words) {
     clear(); const mine = turn; say(words);
     try { const got = await examine(await getting()); if (mine === turn) present(got); else got.picture.close(); }
-    catch (error) { if (mine === turn) say(error?.message || String(error), "error"); }
+    catch (error) { if (mine === turn) say(plainTrouble(error), "error"); }
   }
   const readFile = file => void read(() => file, "Looking for a code…");
   async function camera() {

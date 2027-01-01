@@ -7,6 +7,7 @@ import { openPicture } from "./document-source.mjs";
 import { INSIDE, LOOKS, MOST_PAGES, SURE, WHOLE, apart, moveCorner, scanName, scansToPdf, shiftPage } from "./scan-pages.mjs";
 import { createTextReader } from "./text-reader.mjs";
 import { TROUBLE } from "./room-source.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const KEPT = 3200, FRAME = 900, SETTLED = 900, REST = 140, THUMB = 150, LOUPE = 132, CLOSER = 2.6;
 const plain = text => Object.assign(new Error(text), { plain: true });
@@ -110,7 +111,7 @@ export function createScanView(root, host, scanner = createScanner(), read = cre
     try {
       for (const file of files) {
         if (pages.length >= MOST_PAGES) { trouble = "That is 60 pages. Save these first, then start another."; break; }
-        let picture; try { picture = await openPicture(file, window); } catch (error) { trouble = error.message; continue; }
+        let picture; try { picture = await openPicture(file, window); } catch (error) { trouble = plainTrouble(error); continue; }
         let page; try { page = await take(picture); } catch (error) { trouble = error?.plain ? error.message : "Scanning does not work on this device."; continue; } finally { picture.close(); }
         if (mine !== stay) return;
         pages.push(page); if (!page.sure) unsure.push(pages.length); if (pages.length === first + 1) { at = first; gone = null; } show("pages");

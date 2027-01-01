@@ -8,6 +8,7 @@ import { paintCode } from "./answer-type.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
 import { packAddon } from "./addons.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const STATE = { queued: "Waiting", writing: "Writing it", testing: "Trying it out", fixing: "Fixing a problem", ready: "Ready", unsure: "Has a problem", failed: "Not made", stopped: "Stopped" };
 const IDEAS = [
@@ -33,7 +34,7 @@ export function createWorkshopView(root, host) {
   const bar = root.querySelector(".pulse-bar"), narrow = root.ownerDocument.defaultView.matchMedia("(max-width:760px)");
   const shop = () => host.shop(), picked = () => shop().find(selected);
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
-  const save = async (name, bytes) => { try { const saved = await host.save(name, bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { say(String(error?.message ?? error), "error"); } };
+  const save = async (name, bytes) => { try { const saved = await host.save(name, bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { say(plainTrouble(error), "error"); } };
   const endPlay = () => { fit?.close(); box?.close(); box = fit = null; playing = ""; };
 
   function renderList() {
@@ -68,7 +69,7 @@ export function createWorkshopView(root, host) {
     }
     const send = make("button", "jobs-main", "Save the add-on"), actions = make("div", "pulse-actions"); send.type = "submit"; actions.append(send, button("Cancel", () => { sharing = false; drawn = ""; render(); }));
     form.append(make("p", "pulse-note", "This saves one file with the MIT license. Send it to a friend, or offer it for the public list as docs/ADDONS.md on the project page explains. What you typed into the app is not in it."), problem, actions);
-    form.addEventListener("submit", event => { event.preventDefault(); try { const file = packAddon(project.code, { name: values.name.value, about: values.about.value, author: values.author.value }); void save(`${/"id": "([^"]+)"/.exec(file)[1]}.html`, new TextEncoder().encode(file)); } catch (error) { problem.textContent = error.message; } });
+    form.addEventListener("submit", event => { event.preventDefault(); try { const file = packAddon(project.code, { name: values.name.value, about: values.about.value, author: values.author.value }); void save(`${/"id": "([^"]+)"/.exec(file)[1]}.html`, new TextEncoder().encode(file)); } catch (error) { problem.textContent = plainTrouble(error); } });
     return form;
   }
   const LANGUAGE = { app: "xml", python: "python", javascript: "javascript" };
@@ -224,7 +225,7 @@ export function createWorkshopView(root, host) {
   root.addEventListener("cancel", event => { if (root.dataset.big !== "true") return; event.preventDefault(); event.stopImmediatePropagation(); fill(false); }, true);
   narrow.addEventListener("change", () => { drawn = ""; render(); });
   ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });
-  ui.form.addEventListener("submit", event => { event.preventDefault(); try { begin(ui.kind.value, ui.topic.value); } catch (error) { say(String(error?.message ?? error), "error"); } });
+  ui.form.addEventListener("submit", event => { event.preventDefault(); try { begin(ui.kind.value, ui.topic.value); } catch (error) { say(plainTrouble(error), "error"); } });
   ui.close.addEventListener("click", close);
   $("back").addEventListener("click", () => select(null));
   return Object.freeze({ open, close, begin, render, typed, get isOpen() { return root.open; } });

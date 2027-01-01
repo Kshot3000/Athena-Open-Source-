@@ -6,6 +6,7 @@
 import { defineBlocks, loadBlockly, shelf } from "./coding-blocks.mjs";
 import { createBoard } from "./coding-board.mjs";
 import { DRAW_BLOCKS, PICTURES, PUZZLES, cleanProgram, countSteps, createCodingStore, fromBlocks, readBoard, runDrawing, runPuzzle, toBlocks } from "./coding-run.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const ENDS = {
   off: "The light left the path. Look at the block that shines, and try again.", short: "The light stopped before the gate. What is still missing?", stars: "The light is at the gate, but a star is still waiting.",
@@ -80,7 +81,7 @@ export function createCodingView(root, host) {
   press("close", () => root.close()); press("go", () => void go()); press("next", () => open(PUZZLES[number() + 1].id)); press("before", () => open(PUZZLES[number() - 1].id)); press("after", () => open(PUZZLES[number() + 1].id));
   press("undo", () => blocks.undo(false)); press("clear", () => replace([])); press("hear", () => void host.speak?.(t(spoken)));
   press("hint", () => { if (hinted) { replace(puzzle().way); say("Here is one way. Press Go and watch the blocks light up."); hinted = false; } else { reset(); say(puzzle().hint); hinted = true; } buttons(); });
-  press("keep", async () => { if (!result) return; try { const blob = await board.picture(); if (await host.save("drawing-with-code.png", new Uint8Array(await blob.arrayBuffer()))) say("Saved as a picture."); } catch (error) { ui.said.textContent = String(error?.message ?? error); } });
+  press("keep", async () => { if (!result) return; try { const blob = await board.picture(); if (await host.save("drawing-with-code.png", new Uint8Array(await blob.arrayBuffer()))) say("Saved as a picture."); } catch (error) { ui.said.textContent = plainTrouble(error); } });
   for (const button of tabs) button.addEventListener("click", () => { if (blocks && button.dataset.cdTab !== tab) show(button.dataset.cdTab); });
   // Escape puts down a block or closes a list first; only then does it leave the page.
   root.addEventListener("keydown", event => { if (event.key === "Escape" && blocks && (Blockly.DropDownDiv.isVisible() || Blockly.WidgetDiv.isVisible() || Blockly.KeyboardMover.mover.isMoving())) event.preventDefault(); }, true);
@@ -93,7 +94,7 @@ export function createCodingView(root, host) {
     /** @param wish {draw} the drawing sheet instead of the puzzles */
     async open(wish = {}) {
       if (!root.open) root.showModal(); if (wish.draw) tab = "draw"; board.fit(); buttons(); say("Getting the blocks ready…"); root.querySelector("h2").focus({ preventScroll: true });
-      try { Blockly = await loadBlockly(document, host.language); if (!root.open) return; board.fit(); show(tab); } catch (error) { say(String(error?.message ?? error)); }
+      try { Blockly = await loadBlockly(document, host.language); if (!root.open) return; board.fit(); show(tab); } catch (error) { say(plainTrouble(error)); }
     },
   };
 }

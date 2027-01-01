@@ -11,6 +11,7 @@ import { ITEMS, LIMITS, LIVE_WORDS, addItems, askPrompt, clock, endPrompt, laste
 import { makeFile } from "./studio-files.mjs";
 import { fileName, workMarkdown } from "./studio-source.mjs";
 import { undoBeside } from "./undo-line.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const RETRY_MS = 4000;
 const joined = pieces => { const all = new Uint8Array(pieces.reduce((sum, p) => sum + p.length, 0)); let at = 0; for (const p of pieces) { all.set(p, at); at += p.length; } return all; };
@@ -98,7 +99,7 @@ export function createMeeting(root, badge, host) {
         meeting.done = true; keep(); say(summary ? "Your notes are ready. Change any words you like." : "Her notes are ready, without a summary. Press Write notes again to have her try once more.");
         host.finished?.(meeting);
       }
-    } catch (error) { if (still()) say(`She could not finish the notes. ${String(error?.message ?? error)}`, "error"); }
+    } catch (error) { if (still()) say(`She could not finish the notes. ${plainTrouble(error)}`, "error"); }
     finally { if (mine === job) { thinking = null; delete meeting.closing; render(); } }
   }
   function write(meeting) { if (thinking || live) return; meeting.closing = true; meeting.done = false; void think(meeting); }
@@ -264,7 +265,7 @@ export function createMeeting(root, badge, host) {
   async function store(ext) {
     saving = true; renderFoot(); say("Making the file…"); const file = meetingWork(work);
     try { const saved = await host.save(fileName(file, ext), await makeFile(file, ext)); say(saved ? `Saved ${saved}.` : "Not saved."); }
-    catch (error) { say(`The file could not be saved. ${String(error?.message ?? error)}`, "error"); }
+    catch (error) { say(`The file could not be saved. ${plainTrouble(error)}`, "error"); }
     saving = false; renderFoot();
   }
   async function copy() { const file = meetingWork(work); try { await host.copy(workMarkdown({ ...file, pieces: file.pieces.slice(0, -1) })); say("Copied the notes."); } catch { say("Copying did not work here.", "error"); } }
@@ -275,7 +276,7 @@ export function createMeeting(root, badge, host) {
     try {
       const reply = await ask(askPrompt(meeting, words), still); if (reply === null) return null;
       box.parts = readAnswer(reply, meeting);
-    } catch (error) { box.parts = [`She could not answer. ${String(error?.message ?? error)}`]; }
+    } catch (error) { box.parts = [`She could not answer. ${plainTrouble(error)}`]; }
     if (work === meeting) drawNotes();
     return box.parts.map(part => typeof part === "string" ? part : ` (${clock(meeting.lines[part.line].t)})`).join("");
   }

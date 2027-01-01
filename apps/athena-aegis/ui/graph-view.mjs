@@ -15,6 +15,7 @@ import { INKS, createPlane } from "./graph-scene.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 await readMath();
 
@@ -217,7 +218,7 @@ export function createGraphs(root, host) {
     try {
       const now = stage(), from = now === "deep" ? deep?.still() : now === "solid" ? space?.still() : (plane.setPanels({ left: 40, right: 40, top: 40, bottom: 40 }), plane.still()); if (!from) return; const sheet = make("canvas"); sheet.width = from.width; sheet.height = from.height; const pen = sheet.getContext("2d"), light = pen.createRadialGradient(sheet.width / 2, sheet.height * 0.45, 0, sheet.width / 2, sheet.height * 0.45, Math.max(sheet.width, sheet.height) * 0.6); light.addColorStop(0, "#0c2148"); light.addColorStop(1, "#050b18"); pen.fillStyle = light; pen.fillRect(0, 0, sheet.width, sheet.height); pen.drawImage(from, 0, 0); if (now === "flat") panels();
       const blob = await new Promise(done => sheet.toBlob(done, "image/png")), name = `${(thing?.name ?? "").replace(/\//g, "÷").replace(/[<>:"\\|?*\p{C}]/gu, " ").replace(/\s+/g, " ").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 60) || "Graph"}.png`; if (await host.save(name, new Uint8Array(await blob.arrayBuffer()))) tell("Saved as a picture.");
-    } catch (error) { tell(String(error?.message ?? error)); }
+    } catch (error) { tell(plainTrouble(error)); }
   }
   /** Open on a request from parseGraphRequest; returns the words that stay in the
    *  conversation. */

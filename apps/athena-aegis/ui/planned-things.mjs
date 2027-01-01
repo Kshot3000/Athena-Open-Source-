@@ -4,6 +4,7 @@
 // The first line that fits wins. A sad or solemn day gets no picture, and what
 // no line knows gets none either: nothing is better than a wrong one.
 import { SHELVES, aisleOf } from "./list-aisles.mjs";
+import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
@@ -146,6 +147,8 @@ export function dressFood(node, least = 3) {
     const found = lines.map(item => { const words = item.textContent; return words.length < 110 ? foodThing(words) : ""; });
     if (found.filter(Boolean).length < lines.length * .6) continue;
     list.dataset.things = "true"; lines.forEach((item, at) => showThing(item, "", found[at]));
+    // DISH-3D-1: what a recipe makes stands beside its name.
+    const name = node.querySelector("h1,h2,h3,h4"); if (name && node.querySelector("ol") && name.compareDocumentPosition(list) & 4) showThing(name, "", dishThing(name.textContent));
   }
 }
 export function dressAnswer(node, source) {

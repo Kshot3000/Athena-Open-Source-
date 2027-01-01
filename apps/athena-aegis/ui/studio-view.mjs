@@ -13,6 +13,7 @@ import { seatForm } from "./start-page.mjs";
 import { WIKI, guessed, isFactual, subjectOf, withoutGuesses } from "./topic-source.mjs";
 import { WHOLE, drawWords, readMarks, sourceLine } from "./studio-text.mjs";
 import { undoBeside } from "./undo-line.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const USUAL_SHARES = "These are the usual shares of US households. Click any figure to make it yours.";
@@ -274,7 +275,7 @@ export function createStudio(root, host) {
     if (work.pieces.length > 1 && !busy) row.append(button("Remove this one", () => takeOut(work.pieces, at)));
     parts.push(make("h3", "", "What it is built from"), list, lookRow, shapeRow, sizeRow, row);
     if (done) {
-      const save = (label, ext) => { const b = button(label, () => void store(ext)); b.disabled = busy || saving; return b; }, open = button("Open in Blender", () => { say("Opening Blender…"); void host.scenes.open(piece.id, event => say(sceneProgress(event))).then(() => say("Blender is opening with a copy of this scene. Save your own version there."), error => say(String(error?.message ?? error), "error")); }); open.disabled = busy;
+      const save = (label, ext) => { const b = button(label, () => void store(ext)); b.disabled = busy || saving; return b; }, open = button("Open in Blender", () => { say("Opening Blender…"); void host.scenes.open(piece.id, event => say(sceneProgress(event))).then(() => say("Blender is opening with a copy of this scene. Save your own version there."), error => say(plainTrouble(error), "error")); }); open.disabled = busy;
       parts.push(make("h3", "", "Go on with it"), wrapped("pulse-actions", open, save("Save the Blender file", "blend"), save("Save the 3D model", "glb")));
     }
     parts.push(make("p", "pulse-note", `${piece.seconds ? `Built in Blender on this device in ${tookWords(piece.seconds)}. ` : ""}Each line is one thing: name, what it is, size, place, color and finish. You can change any of them. She builds from simple shapes, so people and detailed animals are beyond her.`));
@@ -358,8 +359,8 @@ export function createStudio(root, host) {
       if (work.kind === "slides") out.push(button("Present", () => { showing = true; at = 0; render(); root.focus(); }));
       const save = button(saving ? "Saving…" : `Save as ${film ? "a video" : kind.file}`, () => void store(film ? "webm" : kind.ext), "studio-gold"); save.disabled = !done || busy || saving || painted(work.kind) && current().state !== "done"; out.push(save);
       if (!painted(work.kind)) { const more = button("Copy text", () => { void Promise.resolve(host.copy(workMarkdown(work))).then(() => say("Copied."), () => say("Copying did not work here.", "error")); }); more.disabled = !done; out.push(more); }
-      if (work.kind === "document" && host.writer) { const go = button("Go on in Writer", () => void makeFile(work, kind.ext).then(bytes => host.writer(work.title, bytes)).catch(error => say(`The file could not be made. ${String(error?.message ?? error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
-      if (work.kind === "sheet" && host.sheet) { const go = button("Go on in Spreadsheets", () => void makeFile(work, kind.ext).then(bytes => host.sheet(work.title, bytes)).catch(error => say(`The file could not be made. ${String(error?.message ?? error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
+      if (work.kind === "document" && host.writer) { const go = button("Go on in Writer", () => void makeFile(work, kind.ext).then(bytes => host.writer(work.title, bytes)).catch(error => say(`The file could not be made. ${plainTrouble(error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
+      if (work.kind === "sheet" && host.sheet) { const go = button("Go on in Spreadsheets", () => void makeFile(work, kind.ext).then(bytes => host.sheet(work.title, bytes)).catch(error => say(`The file could not be made. ${plainTrouble(error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
       if (host.edit && host.pictures.offered() && (film || work.kind === "video")) { const go = button("Cut it, add music", () => host.edit({ id: current().id, scene: work.kind === "scene", name: work.title.slice(0, 60) })); go.disabled = busy || current().state !== "done"; out.push(go); }
       const drop = button("Delete", () => { if (drop.dataset.sure) { const gone = idsOf(work); works = works.filter(w => w !== work); work = null; keep(); letGo(gone); say("Deleted."); render(); } else { drop.dataset.sure = "1"; drop.textContent = "Delete for good?"; setTimeout(() => { if (drop.isConnected) { delete drop.dataset.sure; drop.textContent = "Delete"; } }, 4000); } }); drop.disabled = busy; out.push(drop);
     }
@@ -389,7 +390,7 @@ export function createStudio(root, host) {
   async function working(mine, act) {
     busy = true; render();
     try { await act(); }
-    catch (error) { if (mine === job) say(/cancel/i.test(String(error)) ? painted(work?.kind) ? "Stopped." : "Stopped. Press Keep writing to go on." : String(error?.message ?? error), "error"); }
+    catch (error) { if (mine === job) say(/cancel/i.test(String(error)) ? painted(work?.kind) ? "Stopped." : "Stopped. Press Keep writing to go on." : plainTrouble(error), "error"); }
     if (mine !== job) return;
     busy = false; for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting";
     keep(); render();
@@ -542,7 +543,7 @@ export function createStudio(root, host) {
   async function store(ext) {
     saving = true; renderFoot(); say("Making the file…");
     try { const saved = await host.save(fileName(work, ext), await (work.kind === "scene" ? host.scenes.read(current().id, ext) : makeFile(painted(work.kind) ? { ...work, pieces: [current()] } : work, ext, host.pictures.read))); say(saved ? `Saved ${saved}.` : "Not saved."); }
-    catch (error) { say(`The file could not be saved. ${String(error?.message ?? error)}`, "error"); }
+    catch (error) { say(`The file could not be saved. ${plainTrouble(error)}`, "error"); }
     saving = false; renderFoot();
   }
 

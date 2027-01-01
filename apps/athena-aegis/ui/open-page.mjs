@@ -2,6 +2,7 @@
 // look at the whole address. An answer can come from a stranger's text, so a
 // link never opens by itself and never without saying where it leads.
 
+import { plainTrouble } from "./trouble.mjs";
 const LONGEST = 2000;
 // The second half of a double click, or a held Enter key, must not answer a
 // question nobody has read yet.
@@ -25,7 +26,7 @@ export function createPageOpener({ dialog, open, copy, canOpen, now = () => perf
     if (now() - shown < READ_FIRST) return;
     part("open").disabled = true;
     try { await open(address); dialog.close(); }
-    catch (error) { say(String(error?.message ?? error)); }
+    catch (error) { say(plainTrouble(error)); }
     part("open").disabled = false;
   });
   // `from`: the paper behind a headline, whose link leads through Google News.

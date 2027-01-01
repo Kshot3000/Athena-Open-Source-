@@ -161,8 +161,8 @@ test("the Memory dialog offers memory-only for the named chat and saving resumes
   assert.deepEqual(ids(disk), ["new", "old"], "the rest saved immediately");
   assert.ok(state.threads.some(t => t.id === "huge"), "the chat stays in this session");
   assert.equal(elements["unsavable-chat-memory-only"].hidden, true);
-  assert.match(elements["unsavable-chat-hint"].textContent, /memory only/);
-  assert.ok(notices.some(m => /memory only/.test(m)));
+  assert.match(elements["unsavable-chat-hint"].textContent, /(?:isn|aren).t saved and (?:is|are) gone when Athena closes/);
+  assert.ok(notices.some(m => /(?:isn|aren).t saved and (?:is|are) gone when Athena closes/.test(m)));
   // The shipped dialog really carries the control and its listener.
   assert.ok(html.includes('id="unsavable-chat-hint"'));
   assert.ok(html.includes('id="unsavable-chat-memory-only"'));

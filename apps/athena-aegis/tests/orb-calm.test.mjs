@@ -98,9 +98,9 @@ test("asleep, the line says how to wake her and never the app's inner words", ()
   assert.equal(asleep({ state: "not_installed", description: NOT_RUNNING }).detail, "Ask something and she wakes up.");
   assert.equal(asleep({ state: "disconnected" }).detail, "Ask something and she wakes up.");
   assert.equal(asleep({ state: "not_installed", description: NOT_RUNNING }, false).detail, "Her brain isn't loaded.", "a model server the owner runs is not woken from here");
-  // A reason of its own is news, and stays.
+  // A reason of its own is news, and is told in everyday words (TROUBLE-PLAIN-1).
   const phone = "Qwen is not running. Last Hexagon attempt - no device. Keep Athena open and start Qwen again; details in System readiness.";
-  assert.equal(asleep({ state: "not_installed", description: phone }).detail, phone);
+  assert.equal(asleep({ state: "not_installed", description: phone }).detail, "Her brain could not start on this phone. Keep Athena open and try again. If it keeps failing, pick a smaller brain under Models.");
   for (const state of ["not_installed", "disconnected"]) assert.equal(asleep({ state, description: NOT_RUNNING }).label, "Asleep");
   assert.match(read("app.js"), /loading:modelLoading\(\)\|\|openingUp\(\),wakes:canWake\(\),/);
   for (const lang of ["es", "fr", "de", "it", "pt"]) assert.match(read(`lang/${lang}.mjs`), /"Ask something and she wakes up\.": "[^"]+",/);

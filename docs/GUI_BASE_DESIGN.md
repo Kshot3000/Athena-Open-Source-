@@ -1135,6 +1135,16 @@ in tools are the blue of `--a-line`, not the old teal.
 A switch (SWITCH-3D-1) is the same ball in a short groove: silver at the start when it is off, gold at the end with
 light behind it (`--a-lane`) when it is on. Where the switch is one element, `--a-off` and `--a-on` paint it whole.
 
+## Her work in the chat, and what a file is (STEP-3D-1, CLAY-3D-1)
+
+- Each step of her work has the 3D piece of what it uses, in a round blue setting: a magnifier for a search, the globe of wires for a page she reads, clouds for the weather. `stepSign(label)` in `ui/signs.mjs` reads it from the step's own words, so a saved chat has it too and nothing new is stored. A new tool needs a line there.
+- While a step runs, one gold light goes round its setting. It stands still with motion off. A step that waits for a yes has a gold rim, a step that did not work a pale piece; the word beside it always says it as well.
+- In Find a file is shown by its kind (`fileThing` in `ui/pc-work.mjs`), not by a picture of a chat.
+- What is approved, and a file that is read, stands in a well (`--a-well`), like anything in a field.
+- Every page and every window has its 3D thing before its name (TITLE-3D-1). `signTitle` in `ui/view-frame.mjs` sets it by the id of the dialog (`titleSign` in `ui/signs.mjs`), `view-frame.css` shows it. A page whose id is the name of its sign needs nothing; any other needs a line in `WINDOWS`. `view-frame.test.mjs` fails for a page without one.
+- Each topic of the law has a thing from another page (`THINGS` in `ui/law-view.mjs`, LAW-3D-1): a door for renting, a gavel for small claims.
+- Coding blocks are thick pieces with a light on their upper edge. One SVG filter does it (`#cd-clay` in `index.html`), whatever shape and color Blockly draws.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a
@@ -1442,6 +1452,16 @@ file, with the size it is wanted in, not an `<img>` drawn on a canvas. What the
 graphics card has to learn is asked for with `compileAsync` before the first
 picture (three.js), or comes one effect after the other (Cesium in World).
 
+### When something goes wrong (TROUBLE-PLAIN-1)
+
+Whoever shows an error writes `plainTrouble(error)` from `ui/trouble.mjs`, never `error.message`. It turns what the
+program, the system or the network says into what it means for the person and what to do next: "Runtime lock unavailable"
+is "Something in Athena got stuck. Close her and open her again." What is plain already stays as it is. The state
+(`state.model.description`, `state.turnError`) keeps the exact words, because other code looks at them and System
+readiness shows them. A new message in the Rust code is either plain from the start or gets a line in that table, and the
+table's sentences stand in the five languages. `tests/trouble.test.mjs` reads the Rust files for messages with words such
+as runtime, artifact or lock; `tests/trouble-browser.mjs` opens every page while nothing on the device works.
+
 ## A low, wide window (LOW-1)
 
 A phone held sideways (about 780 by 360) and a PC with its text at 150 to 200 %
@@ -1588,3 +1608,9 @@ in `ui/access.css`. So a page with a light surface needs one of two things:
 Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
+
+## The finished dish (DISH-3D-1)
+
+- A recipe shows what it makes: beside its name in the chat, on its sheet in Cooking, before its name in the bar, and large on the last page. `dishThing(title)` in `ui/dish-things.mjs` picks it from the words, in six languages; what a dish is stands before what is in it, so chicken soup is a soup.
+- A dish no line knows has none. It never gets a picture of something else.
+- The pictures are made by `release/abilities/dishes.py` and packed to `ui/assets/dishes`.

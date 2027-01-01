@@ -49,7 +49,11 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
     let seed = 7;
     for (let side = 0; side < 2; side++) {
       const data = buffer.getChannelData(side);
-      for (let i = 0; i < length; i++) data[i] = ((seed = seed * 48271 % 2147483647) / 1073741823.5 - 1) * (1 - i / length) ** 3.2;
+      // How loud it still is, worked out a thousandth of a second at a time: for each of 192,000 samples it held the first sound up by a tenth of a second on a slow phone.
+      for (let i = 0, loud = 1; i < length; i++) {
+        if (i % 48 === 0) loud = (1 - i / length) ** 3.2;
+        data[i] = ((seed = seed * 48271 % 2147483647) / 1073741823.5 - 1) * loud;
+      }
     }
     hall.buffer = buffer;
     return hall;

@@ -8,6 +8,7 @@
  *
  * OFFLINE-2: World, Last 30 days and Maps judge and say it the same way.
  */
+import { plainTrouble } from "./trouble.mjs";
 const NO_ANSWER = /^(.+) did not answer\. Check the internet connection\.$/, NO_NAME = /could not resolve that host/, STAY = /^Athena is set to stay offline\./;
 
 /** A feed asked again within seconds is refused here, on the device: that says nothing about the connection. */
@@ -24,22 +25,22 @@ export function noInternet(reasons, connected = true) {
 export const cutOff = (reasons, connected = true) => reasons.length && reasons.every(text => STAY.test(text)) ? "stay" : noInternet(reasons, connected) ? "none" : "";
 
 /** A reason in words the owner can use. */
-export const plainReason = text => NO_NAME.test(text) ? "I can't reach the internet right now." : text;
+export const plainReason = text => NO_NAME.test(text) ? "I can't reach the internet right now." : plainTrouble(text);
 /* WITHOUT-1: one lost connection, told in one way, whatever tool it happened to and whatever its own part called it. */
 const LOST = /could not resolve that host|did not answer\b|fetch failed or timed out|could not be reached|did not arrive\b|connection dropped/i, linked = () => globalThis.navigator?.onLine !== false;
 /** What a page says when something from the internet did not come. `site` is the one the owner named. */
 export function lossWords(error, site = "", connected = linked()) {
-  const text = String(error?.message ?? error).replace(/^Error: /, ""); if (!LOST.test(text)) return text;
+  const text = String(error?.message ?? error).replace(/^Error: /, ""); if (!LOST.test(text)) return plainTrouble(text);
   if (!connected) return "I can't reach the internet right now. Check the connection, then try again.";
   if (NO_NAME.test(text)) return site ? `I can't find ${site}. Check the address, or the internet connection.` : "I can't reach the internet right now. Check the connection, then try again.";
   return /fetch failed or timed out/i.test(text) ? `${site || "That site"} did not answer. Check the internet connection, or try again in a minute.` : text;
 }
 /** The same in the chat, for something that was asked. */
-export const notGot = (error, connected = linked()) => { const text = String(error?.message ?? error); return NO_NAME.test(text) || !connected && LOST.test(text) ? "I can't reach the internet right now. Ask me again when the connection is back." : `I couldn't get that. ${text}`; };
+export const notGot = (error, connected = linked()) => { const text = String(error?.message ?? error); return NO_NAME.test(text) || !connected && LOST.test(text) ? "I can't reach the internet right now. Ask me again when the connection is back." : `I couldn't get that. ${plainTrouble(text)}`; };
 /** What she says over the globe ends with the sources that did not come. With no connection that is one plain sentence. */
 export const cutShort = (text, connected = linked()) => connected ? text : text.replace(/(^| )I could not reach (?!your |the internet).+$/, (_, gap) => gap ? " There is no internet right now, so I have no weather or news for it." : "I can't reach the internet right now, so there is nothing new to show here.");
 /** The same, for a card beside others that did load: the connection works. */
-export const besideOthers = text => NO_NAME.test(text) ? "This source can't be reached right now." : text.replace(NO_ANSWER, "$1 is not answering right now.");
+export const besideOthers = text => NO_NAME.test(text) ? "This source can't be reached right now." : plainTrouble(text).replace(NO_ANSWER, "$1 is not answering right now.");
 
 /**
  * Why there is nothing at all, or null when something loaded, something is

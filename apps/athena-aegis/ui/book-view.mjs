@@ -9,6 +9,7 @@ import { SIZES, howFar } from "./book-shelf.mjs";
 import { inLanguage, LOCALE } from "./language.mjs";
 import { drawCover } from "./library-covers.mjs";
 import { GROUPS, KINDS, findBooks, languagesOf, readyToFind } from "./library-catalog.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const AT_ONCE = 2600;      // letters she is given at a time: about three minutes
 const hex = bytes => [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -65,7 +66,7 @@ export function createBooks(root, host) {
     const mine = ++turn; stage("find"); ui.title.textContent = inLanguage("Library"); ui.title.translate = true;
     if (wanted.query !== undefined) ui.query.value = asking = wanted.query; if (wanted.kind !== undefined) kind = wanted.kind;
     if (!all) {
-      say("Opening the library…"); try { all = await host.library.all(); } catch (error) { if (mine === turn) say(String(error?.message ?? error), "error"); return; }
+      say("Opening the library…"); try { all = await host.library.all(); } catch (error) { if (mine === turn) say(plainTrouble(error), "error"); return; }
       if (mine !== turn) return; say("");
       const own = String(LOCALE ?? "en").slice(0, 2), names = new Intl.DisplayNames([LOCALE ?? "en"], { type: "language" }), codes = languagesOf(all); tongue ??= codes.includes(own) ? own : "";
       const called = code => { try { return names.of(code); } catch { return code; } };
@@ -128,7 +129,7 @@ export function createBooks(root, host) {
       if (file.size > BOOK_BYTES) throw new Error("This book is over 150 MB, too large to keep here.");
       say("Opening the book…"); const key = await keepFile(await file.arrayBuffer(), file.name);
       if (mine === turn) await open({ id: key });
-    } catch (error) { if (mine === turn) { drawShelf(); say(String(error?.message ?? error), "error"); } }
+    } catch (error) { if (mine === turn) { drawShelf(); say(plainTrouble(error), "error"); } }
   }
 
   // ---- Reading ----
@@ -191,7 +192,7 @@ export function createBooks(root, host) {
       book = next; id = wanted; recent = { title: item.title, id }; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size); light(shelf.light);
       const begun = item.read && !fresh && item.done < .995; if (!await go(begun ? Math.min(item.part, book.sizes.length - 1) : book.start, { line: begun ? item.line : 0 })) return false;
       ui.paper.focus({ preventScroll: true }); return true;
-    } catch (error) { if (mine === turn) { drawShelf(); say(String(error?.message ?? error), "error"); } return false; }
+    } catch (error) { if (mine === turn) { drawShelf(); say(plainTrouble(error), "error"); } return false; }
   }
   function size(to) { const held = lines.length ? lineInSight() : 0; shelf.size = to; root.style.setProperty("--book-size", to); const at = SIZES.indexOf(to); ui.smaller.disabled = at <= 0; ui.larger.disabled = at >= SIZES.length - 1; if (lines.length) show(held); }
 

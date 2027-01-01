@@ -623,32 +623,42 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 /* APP-AGENT-1: Athena's working steps and shared folders. Gold marks
    structure, water cyan marks work in progress; the Aegis red stays
    reserved for a denial. */
-.agent-steps{margin:0 0 var(--a-gap-2);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);padding:var(--a-gap-2) var(--a-gap-3);font-size:var(--a-type-small)}
-.agent-steps summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--a-gap-2);width:fit-content;max-width:100%;cursor:pointer;color:var(--a-ink-3)}
+/* STEP-3D-1: each step has the 3D piece of what it uses (stepSign in signs.mjs). While it runs, a light goes round it. */
+.agent-steps{margin:0 0 var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);padding:var(--a-gap-3);font-size:var(--a-type-small)}
+.agent-steps summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-1) var(--a-gap-2);width:fit-content;max-width:100%;cursor:pointer;color:var(--a-ink-3)}
 .agent-steps summary::before{content:"▸"}
 .agent-steps[open] summary::before{content:"▾"}
 .agent-steps summary:focus-visible{outline:2px solid var(--a-light);outline-offset:2px;border-radius:var(--a-round-s)}
 .agent-steps summary small{font-size:inherit}
-/* What she did, by name. The dots between belong to nobody's text. */
-.agent-step-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agent-step-name~.agent-step-name::before{content:"·";margin-right:var(--a-gap-2)}
+/* What she did, by name, each behind its piece. */
+.agent-step-name{max-width:calc(100% - 1.8em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-step-name::before{content:"";display:inline-block;vertical-align:middle;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);margin-inline-end:var(--a-gap-2);background:var(--icon) center/contain no-repeat}
+.agent-step-name~.agent-step-name{margin-inline-start:var(--a-gap-2)}
 .agent-step-not{color:var(--a-ink-2)}
 .agent-step-not[data-state=denied]{color:var(--a-bad)}
-.agent-steps ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--a-gap-2)}
-.agent-steps summary+ol{margin-top:var(--a-gap-2)}
-.agent-step{display:grid;grid-template-columns:1fr auto;gap:2px var(--a-gap-3);align-items:center;padding-left:var(--a-gap-3);position:relative}
-.agent-step::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--a-gold)}
-.agent-step[data-state=running]::before,.agent-step[data-state=ask]::before{background:var(--a-light);box-shadow:0 0 0 3px #91e7fc26}
-.agent-step[data-state=denied]::before{background:#b91c1c}
-.agent-step[data-state=failed]::before,.agent-step[data-state=refused]::before,.agent-step[data-state=declined]::before{background:#6b7c8f}
+.agent-steps ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--a-gap-3)}
+.agent-steps summary+ol{margin-top:var(--a-gap-3)}
+.agent-step{display:grid;grid-template-columns:auto 1fr auto;gap:2px var(--a-gap-3);align-items:center}
+.agent-step-thing{position:relative;display:grid;place-items:center;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid #7fb4e840;border-radius:50%;background:linear-gradient(155deg,#1d4688,#102c60 45%,#081a3e)}
+.agent-step-thing .oly-sign{width:78%;height:78%}
+.agent-step:not([data-state=ask]):has(.agent-step-note) .agent-step-thing{grid-row:1/3}
+.agent-step[data-state=done] .agent-step-thing{border-color:#e9bd6273}
+.agent-step[data-state=ask] .agent-step-thing{border-color:var(--a-gold);box-shadow:0 0 0 3px #eec96f26}
+.agent-step[data-state=denied] .agent-step-thing{border-color:#e0564f}
+.agent-step:is([data-state=failed],[data-state=refused],[data-state=declined],[data-state=skipped]) .agent-step-thing .oly-sign{opacity:.5}
+.agent-step[data-state=running] .agent-step-thing{border-color:#7fb4e826}
+.agent-step[data-state=running] .agent-step-thing::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(#0000 35%,var(--a-gold) 82%,#fff3cf 98%,#0000);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));animation:oracle-orbit 1.5s linear infinite}
 .agent-step-label{color:var(--a-ink);overflow-wrap:anywhere}
 .agent-step-state{color:var(--a-ink-3);font-size:inherit;white-space:nowrap}
-.agent-step[data-state=ask] .agent-step-state{color:var(--a-light)}
+.agent-step[data-state=ask] .agent-step-state{color:var(--a-gold)}
+.agent-step[data-state=running] .agent-step-state{color:var(--a-light)}
 .agent-step[data-state=denied] .agent-step-state{color:var(--a-bad)}
-.agent-step-note{grid-column:1/-1;color:var(--a-ink-3);font-size:inherit;overflow-wrap:anywhere}
+.agent-step-note{grid-column:2/-1;color:var(--a-ink-3);font-size:inherit;overflow-wrap:anywhere}
+/* On a phone the word stands under the step, so the step keeps its line. */
+@media (max-width:600px){.agent-step-state{grid-column:2/-1}.agent-step:not([data-state=ask]):has(.agent-step-note) .agent-step-thing{grid-row:1/4}.agent-step:not(:has(.agent-step-note)) .agent-step-thing,.agent-step[data-state=ask] .agent-step-thing{grid-row:1/3}}
 .agent-step-ask{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
 .agent-allow{border-color:#eec96f99;color:#f8f2e7}
-.agent-step-preview{grid-column:1/-1;max-height:220px;overflow:auto;margin:4px 0 0;padding:8px 10px;border:1px solid #eec96f2e;border-radius:8px;background:#050d18;color:#d1dce7;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-step-preview{grid-column:1/-1;max-height:220px;overflow:auto;margin:4px 0 0;padding:8px 10px;border:1px solid #eec96f2e;border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .shared-folders{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-1) var(--a-gap-2);margin:6px 4px 0;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .shared-chip{border:1px solid var(--a-line);border-radius:var(--a-pill);padding:1px var(--a-gap-3);color:var(--a-ink-2);background:var(--a-slate)}
 .shared-stop{width:auto;padding:0 var(--a-gap-2);font-size:inherit}
@@ -773,6 +783,8 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 .web-source strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
 .web-source span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.recalled,.web-sources)>span{font-size:var(--a-type-small);color:var(--a-ink-3)}
+.web-sources-head{display:flex;align-items:center;gap:var(--a-gap-2)}
+.web-sources-head::before{content:"";flex:none;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);background:url(./assets/signs/language.webp) center/contain no-repeat}
 :is(.recalled button,.web-source):is(:hover,:focus-visible){background:var(--a-raised);border-color:var(--a-line-strong)}
 
 /* ATHENA-ALIVE-2: her stage reacts to the ONE real presence state
