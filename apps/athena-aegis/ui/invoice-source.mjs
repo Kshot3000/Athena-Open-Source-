@@ -7,6 +7,7 @@ import { DAYS, LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
 import { isFirstName, isSomebody, properName } from "./proper.mjs";
+import { saidFigures } from "./reminder-times.mjs";
 import { numberOf } from "./track-words.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
@@ -37,16 +38,17 @@ const TONGUES = [
 ];
 
 // ── What stands in a sentence ────────────────────────────────
-const WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", SPOKEN = `(?:(?:${WORDS}|an?) hundred(?:(?: and)? (?:${WORDS})(?:[ -](?:${WORDS}))?)?|(?:${WORDS})(?:[ -](?:${WORDS}))?)`;
+const WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", SPOKEN = `(?:(?:${WORDS}|an?) hundred(?:(?: and)? (?:${WORDS})(?:[ -](?:${WORDS}))?)?|(?:${WORDS.slice(WORDS.indexOf("twenty"))})[ -](?:one|two|three|four|five|six|seven|eight|nine)|(?:${WORDS})(?! (?:${WORDS})\\b))`;
 const FIGURE = `(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,4})?|${SPOKEN})`;
 const CASH = `(?:[$€£] ?${FIGURE}|${FIGURE} ?(?:dollars?|bucks|euros?|quid|[€£$]|pounds?(?! of\\b)))`, BARE = `(?:${CASH}|${FIGURE})`;
-const PER = "(?: each| apiece| a piece| ?/ ?(?:hour|hr|h|day|week|month|night|visit|yard|room|window|person|piece|each|bag)| per (?:\\w+)| an hour| a (?:day|week|month|night|visit|session|lesson|yard|room|window|person|head))", UNIT = "hours?|hrs?|days?|weeks?|months?|nights?";
+const PER = "(?: each| apiece| a piece| ?/ ?(?:hour|hr|h|day|week|month|night|visit|yard|room|window|person|piece|each|bag|mile|mi|ft|sq ft)| per (?:square |sq\\.? |cubic |linear )?(?:\\w+)| an (?:hour|item|acre|ounce|order)| a (?:square |cubic |linear )?(?:day|week|month|year|night|visit|session|lesson|class|yard|foot|inch|mile|room|window|door|wall|person|head|guest|plate|table|seat|child|kid|dog|cat|car|load|trip|tree|bag|box|bottle|pound|gallon|dozen|page|photo|print|cake|pair|set|unit|job|meter|metre|kilometer|kilo|walk|ride|haircut|cut|service|delivery|wash|stop|shift|game|song|event|shoot|cord|bale|acre)(?: each| apiece)?)", UNIT = "hours?|hrs?|days?|weeks?|months?|nights?";
 const FORMS = [
   ["count", new RegExp(`^(?<many>half an|${FIGURE}|an?) (?<what>.+?) (?<how>at|@|for) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
   ["count", new RegExp(`^(?<cash>${CASH})(?<per>${PER}) (?:for|x|times) (?<many>half an|${FIGURE}|an?) (?<what>.+)$`, "i")],
   ["sum", new RegExp(`^(?<cash>${CASH}) (?:for|of) (?<what>.+)$`, "i")],
-  ["count", new RegExp(`^(?<name>\\D+?)(?:,| for|:)? (?<many>half an|${FIGURE}|an?) (?<what>${UNIT}) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
+  ["count", new RegExp(`^(?<name>\\D+?|\\D*\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \\d{1,2}(?:st|nd|rd|th)?(?=,))(?:,| for|:)? (?<many>half an|${FIGURE}|an?) (?<what>${UNIT}) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "i")],
   ["count", new RegExp(`^(?<name>\\D+?)(?:,|:) (?<many>${FIGURE}) (?<what>\\p{L}+s) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})?$`, "iu")],
+  ["count", new RegExp(`^(?<name>\\D+?) (?<many>${FIGURE}) (?<what>\\p{L}+s) (?<how>at|@) (?<cash>${BARE})(?<per>${PER})$`, "iu")],
   // "Lawn mowing 3 times at 45" is three of them, and "3 times for $135" is the price of all.
   ["times", new RegExp(`^(?<name>\\D+?),? (?:(?<many>${FIGURE}) (?:times|x)|(?<twice>twice)),? (?:(?:at|@) (?<cash>${BARE})(?:${PER})?|(?:for |costs? )?(?<dear>${BARE})(?:${PER}))$`, "i")],
   ["sum", new RegExp(`^(?<cash>\\d[\\d.,]*) for (?<what>\\D+)$`, "i")],
@@ -89,6 +91,45 @@ export function readWork(said) {
 }
 /** "Two dollars and fifty cents" is $2.50. */
 const COINS = new RegExp(`(${FIGURE}) (dollars?|bucks|euros?|pounds?)(?: and)? (${FIGURE}) (?:cents?|pence)`, "gi");
+const DOZENS = { a: 12, "half a": 6, two: 24, three: 36, four: 48, five: 60, six: 72 }, OFTEN = { once: 1, twice: 2 };
+/**
+ * SAID-RIGHT-1: a price for the wrong amount is worse than none. "An hour and a half", "a dozen", "90 minutes at 80 an hour", "50 cents
+ * each", "45 a week for 4 weeks" and "5 hours a day for 3 days" are put the way the forms below read them: how many, of what, at what.
+ */
+function countedOut(text) {
+  const num = said => Number(String(said).replace(/[^\d.]/g, "")), tell = value => String(Math.round(value * 1e4) / 1e4), many = said => /^\d/.test(said) ? num(said) : numberOf(said);
+  const N = String.raw`(\d[\d,]*(?:\.\d+)?)`, C = String.raw`([$€£]?\d[\d,]*(?:\.\d+)?(?: (?:dollars?|bucks|euros?|pounds?)\b)?)`, EACH = "(?:an?|per|each|every)", FEW = "two|three|four|five|six|seven|eight|nine|ten|twelve";
+  let said = saidFigures(text); const put = (form, to) => { said = said.replace(new RegExp(form, "giu"), to); };
+  put(String.raw`([$€£]) ?${N} ?k\b`, (_, sign, figure) => `${sign}${tell(num(figure) * 1000)}`); put(String.raw`(?<![\p{L}\d$€£.])${N} ?k (?=(?:for|dollars|bucks)\b)`, (_, figure) => `$${tell(num(figure) * 1000)} `);
+  put(String.raw`\b(?:a|one) (?:dollar|buck) (fifty|ten|twenty[- ]five|twenty|thirty|forty|sixty|seventy[- ]five|seventy|eighty|ninety|\d\d)\b`, (_, part) => `$1.${String(many(part)).padStart(2, "0")}`);
+  put(String.raw`(?<=(?:at|for|@|x) )${N} ?(?:cents?|¢)(?= (?:each|apiece|an?|per)\b|$)`, (_, figure) => `$${(num(figure) / 100).toFixed(2)}`);
+  // How long: "an hour and a half", "half a day", "2 hours and 30 minutes", "90 minutes at 80 an hour".
+  put(String.raw`\b(?:an|a|one|1) (hour|day|week|month) and a half\b`, "1.5 $1s"); put(String.raw`\b(?:an|a|one|1) (hour|day|week|month) and (?:a|one) quarter\b`, "1.25 $1s");
+  put(String.raw`\b(?:(?:a )?half an? |(?<!(?:${FEW}|\d) )(?:a )?half )(hour|day|week|month)\b(?! (?:rate|off|lessons?|sessions?|visits?|class))`, "0.5 $1s");
+  put(String.raw`\b${N} hours?,? (?:and )?${N} (?:minutes?|mins?)\b`, (_, hours, minutes) => `${tell(num(hours) + num(minutes) / 60)} hours`);
+  put(String.raw`\b${N} (?:minutes?|mins?)( (?:of )?[^\d]*?)?(?= (?:at|@) ${C}(?: an| per|/| ?/ ?) ?(?:hour|hr)\b)`, (_, figure, rest = "") => `${tell(num(figure) / 60)} hours${rest}`);
+  // "4 dozen tamales at 18 a dozen": the price is for the dozen.
+  put(String.raw`\b(?:${N}|(an?|half an?|${FEW})) dozen (?:of )?(\p{L}[\p{L} ]{1,40}?),? (?:at|for) ${C} (?:an?|per|each|the) dozen\b`, (_, figure, word, what, cash) => `${figure ?? (/^half/i.test(word) ? .5 : many(word))} ${what} by the dozen at ${cash} each`);
+  // "2 hours monday and 3 hours tuesday at 50 an hour": the price belongs to both.
+  put(String.raw`\b(?:${N}|(${FEW})) hours( (?!at\b)[\p{L}][\p{L} ]{1,40}?)?,? (?:and|plus) (?:${N}|(${FEW})) hours( (?!at\b)[\p{L}][\p{L} ]{1,40}?)? (?:at|for) ${C} (an|per) hour\b`, (_, a, one, first = "", b, two, next = "", cash, per) => `${a ?? many(one)} hours${first} at ${cash} ${per} hour and ${b ?? many(two)} hours${next} at ${cash} ${per} hour`);
+  put(String.raw`\b(?:${N}|(half a|a|two|three|four|five|six)) dozen (?:of )?(?=\p{L})`, (_, figure, word = "") => `${figure ? tell(num(figure) * 12) : DOZENS[word.toLowerCase()]} `);
+  // So many a day, for so many days.
+  put(String.raw`\b${N} (hours?|visits?|walks?|days?|times) ${EACH} (?:day|week|month|visit) for ${N} (?:days|weeks|months|visits)\b`, (_, one, what, times) => `${tell(num(one) * num(times))} ${what}`);
+  put(String.raw`\b(once|twice) ${EACH} (?:day|week|month) for (?:${N}|(${FEW})) (?:days|weeks|months)\b`, (_, often, figure, word) => `${tell(OFTEN[often.toLowerCase()] * many(figure ?? word))} times`);
+  put(String.raw`\b${N} days( of [\p{L} ]+?)?,? (?:at |for |with )?${N} hours ${EACH} day,?`, (_, days, what = "", hours) => `${tell(num(days) * num(hours))} hours${what}`);
+  put(String.raw`\b${N} (\p{L}+s) for ${N} (days|hours|weeks|nights) (?=(?:at|@) ${C} (?:an?|per) (?:day|hour|week|night) (?:each|apiece|per person)\b)`, (_, heads, who, long, unit) => `${who}, ${tell(num(heads) * num(long))} ${unit} `);
+  // The price first: "45 a week for 4 weeks", "$20 x 8", "two 40 dollar cakes", "3 rooms, 400 total".
+  put(String.raw`,? ?(?:at |for )?${C} ${EACH} (\p{L}+?)(?:,| for|, for| x| times)? ${N} (\2(?:e?s)?)\b`, (_, cash, unit, figure, units) => `, ${figure} ${units} at ${cash} each`);
+  put(String.raw`(?<=[ :])([$€£]\d[\d,]*(?:\.\d+)?) ?(?:x|times) ?${N}(?=$|,| and | plus )`, (_, cash, figure) => `${figure} items at ${cash} each`);
+  put(String.raw`\b${N} ?(?:x|times) ?([$€£]\d[\d,]*(?:\.\d+)?)`, (_, figure, cash) => `${figure} items at ${cash} each`);
+  put(String.raw`\b(\d+ (?!items)\p{L}[\p{L} ]{1,40}?) x ${C}(?=$|,| and | plus | each)`, (_, what, cash) => `${what} at ${cash}`);
+  put(String.raw`\b(${FEW}|\d{1,3}) (?:([$€£]\d[\d,]*(?:\.\d+)?)|${N}[- ](?:dollar|euro|pound)) (\p{L}+ )?(\p{L}+s)\b`, (_, figure, cash, bare, kind = "", what) => `${many(figure)} ${kind}${what} at ${cash ?? `$${bare}`} each`);
+  put(String.raw`\b((?:\d+|${FEW}) (?!hours|days|weeks|months)\p{L}[\p{L} ]{1,40}?)(?<! (?:at|for|x|and|plus|of)),? ${C} (each|apiece)\b`, (_, what, cash, each) => `${what} at ${cash} ${each}`);
+  put(String.raw`(?<=[ :])((?:\p{L}+ ){0,4}\d+ \p{L}+(?: \p{L}+){0,3}?),?(?: for)? [$]?${N}(?: dollars| bucks)? (?:total|in total|altogether|in all|flat)$`, (_, what, figure) => `$${figure} for ${what.replace(/^.* for /i, "")}`);
+  put(String.raw` for ${N} for (?=\p{L}+ing\b.*\d)`, (_, figure) => ` for $${figure} for `);
+  put(String.raw` with (?:an? )?(?:([$€£]\d[\d,]*(?:\.\d+)?)|${N} dollars?) (tip|fee|delivery(?: fee| charge)?|setup fee|travel fee|trip charge)\b`, (_, cash, bare, what) => ` and ${cash ?? `$${bare}`} for ${what}`);
+  return said.replace(/^, /, "").replace(/([:,]) ?, /g, "$1 ").replace(/ for, /g, " for ");
+}
 const signIn = said => /€|\beuros?\b/i.test(said) ? "€" : /£|\bquid\b|\bpounds\b(?! of)/i.test(said) ? "£" : /\$|\bdollars?\b|\bbucks\b/i.test(said) ? "$" : "";
 const nameOf = said => { const name = said.trim().replace(/^(?:my|our) (?:client|customer|neighbou?r|friend|landlord|tenant|student) (?=\S)/i, "").replace(/[,:]$/, ""); return !name || PEOPLE.test(name) || /^(?:him|her|them|someone|somebody|me|myself|us|an?)$/i.test(name) ? "" : capital(properName(name)).slice(0, LIMITS.line); };
 const WHERE = new RegExp(`^(?<to>[^\\d$€£:]{1,60}?)(?:(?: for|,|:) | (?=(?:at |of )?${CASH})| (?=\\d))(?<work>.+)$`, "i"), BEGINS = new RegExp(`^(?:(?:an? )?${CASH}|(?:half an|${FIGURE}|an?) \\S+ .*\\b(?:at|for|@) )`, "i");
@@ -113,6 +154,9 @@ function readPlain(rest) {
   return /\d/.test(said) || said.split(" ").length > 6 ? { work: said } : { to: said };
 }
 
+/** "Minus the 100 deposit", "with a 100 dollar deposit already paid": paid before, so it comes off. */
+const BEFOREHAND = /,?(?: and| but)?(?: (?:minus|less)(?: an?| the| his| her| their)? [$€£]?(\d[\d,]*(?:\.\d{1,2})?)(?: dollars?| bucks)? (?:deposit|down payment)| (?:with|minus|less)? ?(?:an?|the) [$€£]?(\d[\d,]*(?:\.\d{1,2})?)(?: dollars?| bucks)? (?:deposit|down payment) (?:already |that was |was )*paid)(?: already)?(?=$|[,.])/i;
+const CHEAPER = /,?(?: and| with| minus| less| but| after)* (?:an? )?[$€£]?(\d[\d,]*(?:\.\d{1,2})?) ?(?:(%|percent)|dollars?|bucks|euros?|pounds?)? (?:discount|off)(?: for (?:cash|paying early|being a good customer))?(?=$|[,.]| with | and )/i;
 /** "With 8 percent tax" and "due in 14 days" are no work that was done. */
 const TAXED = /,?(?: and| with| plus| including| at| add(?:ing)?)* (?:an? )?(\d{1,2}(?:\.\d{1,3})?) ?(?:%|percent) (?:of )?((?:(?:sales|state|city|local) )?tax|vat|gst|hst|pst)(?: (?:on it|on top|added))?(?=$|[,.]| and | due | for )/i, DUE = /,?(?: and| that is| that's| which is)* due (?:in |within )?(\d{1,2}) days(?=$|[,.]| and | with | for )/i;
 /**
@@ -121,13 +165,37 @@ const TAXED = /,?(?: and| with| plus| including| at| add(?:ing)?)* (?:an? )?(\d{
  * @returns { action: "make", kind, to?, lines?, sign?, send? } | { action: "paid", number? , to? } | { action: "show", open } | { action: "page" } | null
  */
 export function parseInvoiceRequest(content, here = {}) {
+  const wish = readFull(content, here); if (wish?.action !== "make" || !wish.lines?.some(line => line.each) || wish.over) return wish;
+  // SAID-RIGHT-1: a number that found no place is named, so that nobody sends a sum that leaves it out.
+  const figures = text => countedOut(String(text)).match(/\d[\d,]*(?:\.\d+)?/g)?.map(one => Number(one.replaceAll(",", ""))) ?? [];
+  const placed = [...wish.lines.flatMap(({ what, many, each }) => [...figures(what), Number(many), Math.abs(Number(each))]), ...figures(wish.to ?? ""), Number(wish.tax), wish.days], over = figures(content).filter(one => { const at = placed.indexOf(one); if (at >= 0) placed.splice(at, 1); return at < 0 && one !== 1; });
+  return over.length ? { ...wish, over } : wish;
+}
+/** What the lines come to, or 0 when one has no price. */
+const wholeOf = wish => wish?.action === "make" && wish.lines?.length && wish.lines.every(line => line.each) ? wish.lines.reduce((sum, { many, each }) => sum + Number(many || 1) * Number(each), 0) : 0;
+/** "Half up front", "half now and half when done": how it is paid, and no part of the sum. */
+const SHARED_OUT = /,? (?:with |and )?((?:half|a third|50 ?%|50 percent|30 ?%|25 ?%) (?:up ?front|now|down|in advance|at the start|today|before (?:we|i) start)(?:,?(?: and)? (?:(?:the )?(?:other )?(?:half|rest|balance|remainder)) (?:when (?:it's |it is )?(?:done|finished|complete)|on completion|at the end|after|later|on delivery|when finished))?)(?=[.! ]*$)/i;
+function readFull(content, here) {
+  const text = String(content ?? ""), shared = text.length < 400 ? SHARED_OUT.exec(text) : null;
+  if (shared) { const wish = readFull(text.replace(shared[0], ""), here); if (wish?.action === "make" && wholeOf(wish) > 0) return { ...wish, aside: shared[1] }; }
+  const given = text.length < 400 ? BEFOREHAND.exec(text) : null;
+  if (given) {
+    const wish = parseInvoiceRequest(text.replace(given[0], ""), here), paid = Number((given[1] ?? given[2]).replaceAll(",", "")), whole = wholeOf(wish);
+    if (whole > paid) return { ...wish, lines: [...wish.lines, { what: "Deposit, paid", many: "", each: `-${paid}` }] };
+  }
+  const off = text.length < 400 ? CHEAPER.exec(text) : null;
+  if (off) {
+    // "100 minus a 10 dollar discount", "300 with 10 percent off": a line of its own that takes it off.
+    const wish = parseInvoiceRequest(text.replace(off[0], ""), here), whole = wholeOf(wish);
+    const less = off[2] ? whole * Number(off[1]) / 100 : Number(off[1].replace(/[^\d.]/g, "")); if (whole && less > 0 && less < whole) return { ...wish, lines: [...wish.lines, { what: off[2] ? `Discount, ${off[1]}%` : "Discount", many: "", each: `-${Math.round(less * 100) / 100}` }] };
+  }
   const raw = String(content ?? ""), tax = raw.length < 400 ? TAXED.exec(raw) : null, due = raw.length < 400 ? DUE.exec(raw) : null, days = due ? Number(due[1]) : NaN; if (!tax && !due) return readInvoice(content, here);
   let rest = raw; if (tax) rest = rest.replace(tax[0], ""); if (due) rest = rest.replace(due[0], ""); const wish = readInvoice(rest, here);
   // An invoice knows 0, 7, 14, 30 and 60 days: of any other number the price must not become part of it.
   return wish?.action !== "make" ? readInvoice(content, here) : { ...wish, ...(tax && { tax: tax[1], ...(!/^tax$/i.test(tax[2]) && { taxName: /^(?:vat|gst|hst|pst)$/i.test(tax[2]) ? tax[2].toUpperCase() : capital(tax[2].toLowerCase()) }) }), ...(due && { days }) };
 }
 function readInvoice(content, { here = false, book = null, lately = false, about = "" } = {}) {
-  const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").replace(COINS, (all, whole, coin, part) => `${/^e/i.test(coin) ? "€" : /^p/i.test(coin) ? "£" : "$"}${numberOf(whole)}.${String(numberOf(part)).padStart(2, "0")}`).trim(); if (!raw || raw.length > 400) return null;
+  const raw = String(content ?? "").replace(/[’‘]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").replace(/^.{0,400}$/s, countedOut).replace(COINS, (all, whole, coin, part) => `${/^e/i.test(coin) ? "€" : /^p/i.test(coin) ? "£" : "$"}${numberOf(whole)}.${String(numberOf(part)).padStart(2, "0")}`).trim(); if (!raw || raw.length > 400) return null;
   // "An invoice for john for 200" and "for mike 250" end in the price.
   const said = raw.replace(START, "").replace(END, "").replace(/^(?:an? |another )?(?=(?:new|blank|empty) (?:invoice|estimate)\b|(?:invoice|estimate) (?:for|to) (?!me\b|us\b|how\b|what\b).{2,80}[$€£]\d)/i, "make a ").replace(/ for an? (?:new )?(?:customer|client)$/i, "").replace(/ for (\d[\d,]*(?:\.\d\d)?)$/i, (all, sum) => ` for $${sum}`).replace(/ (\p{L}+) (\d{2,}(?:\.\d\d)?)$/u, (all, name, sum) => isFirstName(name) ? ` ${name} for $${sum}` : all); if (PAGE.test(said)) return { action: "page" };
   if (book?.begun || lately && book?.taken.size) { const wish = invoiceTalk(said, { book, lately, about, readWork, signIn, hasCash: text => HAS_CASH.test(text), more: /^\s*(?:and|also|then)\b/i.test(raw) }); if (wish) return { action: "talk", ...wish }; }
@@ -171,12 +239,12 @@ export function answerInvoice(wish, invoices, { locale = "en-US", today = invoic
     if (hits.length) return { text: "More than one of those is unpaid. Press the one that was paid.", way: "all" };
     return { text: wish.number ? `There is no unpaid invoice ${wish.number}.` : `There is no unpaid invoice for ${wish.to}.`, way: "all" };
   }
-  const { kind, to = "", lines = [], sign, tax, taxName, days } = wish, near = days === undefined ? days : [...DAYS].sort((a, b) => Math.abs(a - days) - Math.abs(b - days))[0], last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
+  const { kind, to = "", lines = [], sign, tax, taxName, days, over = [] } = wish, near = days === undefined ? days : [...DAYS].sort((a, b) => Math.abs(a - days) - Math.abs(b - days))[0], last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
   const made = invoices.act(() => invoices.start({ kind, to, lines, ...(money && { money }), ...(tax && { tax }), ...(taxName && { taxName }), ...(near !== undefined && { days: near }) })); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
   const sum = hasPrice(made);
   if (wish.paid) { const done = sum && invoices.act(() => invoices.change({ paid: today }, made.id)); return { text: done ? `Here it is${made.to ? ` for ${made.to}` : ""}, ${moneyText(sumsOf(made).total, made.money, locale)}. It is an invoice that says it was paid today, so it works as a receipt. Check it, then save it as a PDF.` : "Here is a new invoice. Fill it in and press Mark as paid. Then it says so, and works as a receipt.", way: "write", made, about: made.id }; }
   const text = `${opened(made)}${near === days ? "" : ` It is due within ${near} days, the nearest to ${days} that an invoice here can have.`}${tax && !sum ? ` The tax on it is ${tax}%.` : ""}`;
-  return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made, about: made.id };
+  return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum && over.length ? `I did not know where the ${over[0]} you said belongs, so look at the sum before you save it.` : sum && wish.aside ? `That is all of it. To have “${wish.aside}” on the paper, say “add a note: ${wish.aside}”.` : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made, about: made.id };
 
   /** "Here is the invoice for Sarah, $120.00 in all." */
   function opened(made) {

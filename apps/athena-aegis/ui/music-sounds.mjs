@@ -8,10 +8,10 @@ import { RATE } from "./music-mixer.mjs";
 
 export const ENDLESS = "Goes on until you stop it";
 export const SOUNDS = Object.freeze([
-  { id: "rain", sound: true, name: "Rain", line: "Steady, with drops close by", scene: "nebula" },
-  { id: "waves", sound: true, name: "Sea waves", line: "Slow, rolling in and out", scene: "aegean" },
-  { id: "white", sound: true, name: "White noise", line: "Even, covers other sounds", scene: "halo" },
-  { id: "brown", sound: true, name: "Brown noise", line: "Deep, like a fan", scene: "constellation" },
+  { id: "rain", sound: true, name: "Rain", line: "Steady, with drops close by", scene: "nebula", art: "weather/rain" },
+  { id: "waves", sound: true, name: "Sea waves", line: "Slow, rolling in and out", scene: "aegean", art: "music/wave" },
+  { id: "white", sound: true, name: "White noise", line: "Even, covers other sounds", scene: "halo", art: "music/phones" },
+  { id: "brown", sound: true, name: "Brown noise", line: "Deep, like a fan", scene: "constellation", art: "music/fan" },
 ].map(Object.freeze));
 
 /** A row of numbers from -1 to 1 that can be repeated. */

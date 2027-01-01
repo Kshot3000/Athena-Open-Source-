@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { headPose, owlPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
 import { ORB, grainPixels } from "../ui/light-orb.mjs";
 import { HORIZON } from "../ui/olympus.mjs";
-import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, createViewPace, frameDue, heroFrameRate, paceViews, viewFrameRate } from "../ui/pace.mjs";
+import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createGlow, createPace, createViewPace, frameDue, heroFrameRate, paceViews, viewFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -148,6 +148,20 @@ test("her head turns toward what she uses, within what a neck can do", () => {
   assert.ok(shut > 0 && shut < 480, "she blinks, and mostly has her eyes open");
 });
 
+test("her owl turns its head now and then, holds still between, blinks, and sleeps when she does", () => {
+  let turns = 0, shut = 0, last = owlPose({ seconds: 0 }).yaw, looked = 0;
+  for (let seconds = 0; seconds < 180; seconds += .05, looked++) {
+    const { yaw, roll, lids } = owlPose({ seconds });
+    assert.ok(Math.abs(yaw) <= .42 && Math.abs(roll) <= .13 && lids >= 0 && lids <= 1, "further than its painting can turn");
+    turns += yaw !== last; last = yaw; shut += lids > .5;
+  }
+  assert.ok(turns > 8 && turns < 45, `${turns} turns in three minutes: alive, never restless`);
+  assert.ok(shut > 0 && shut < looked * .08, "it blinks, and mostly has its eyes open");
+  assert.ok(owlPose({ seconds: 9, toward: { x: 1, y: 0 } }).yaw > 0 && owlPose({ seconds: 9, toward: { x: -1, y: 0 } }).yaw < 0, "it looks where the owner points");
+  assert.deepEqual(owlPose({ seconds: 9, asleep: true, toward: { x: 1, y: 0 } }), { yaw: 0, roll: 0, lids: 1 });
+  const listening = owlPose({ seconds: 9, listening: true }); assert.ok(listening.yaw === 0 && listening.roll > .1, "it leans its head while she listens");
+});
+
 test("speech adds a small nod without moving the eye target", () => {
   const quiet = headPose({ seconds: .5 }), speaking = headPose({ seconds: .5, voice: 1 });
   assert.ok(Math.abs(speaking.pitch - quiet.pitch) <= .036);
@@ -227,4 +241,21 @@ test("a phone draws one orb of light and nothing else", () => {
   assert.equal(grain.length, 64 * 64 * 4);
   assert.ok(Math.max(...grain) === 255 && Math.min(...grain) === 0, "its clouds use the whole range");
   assert.match(read("../ui/olympus.css"), new RegExp(`calc\\(${HORIZON * 100}vh`), "the orb hangs over the temple's roof");
+});
+
+// REST-2: between two pictures a page rests, as her main screen does.
+test("a page asks the screen for a picture only when one is due, and a page that only glows asks seldom", async () => {
+  const was = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame]; let asks = 0, pictures = 0, voice = 0;
+  // A screen with 60 refreshes a second.
+  globalThis.requestAnimationFrame = loop => { asks++; const at = performance.now(), next = Math.ceil((at + .1) / (1000 / 60)) * (1000 / 60); return setTimeout(() => loop(next), next - at); }; globalThis.cancelAnimationFrame = clearTimeout;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  try {
+    paceViews(() => ({ fps: 30, busy: false })); const pace = createViewPace(), loop = now => { pace.next(loop); if (pace.due(now)) pictures++; };
+    pace.next(loop); await wait(1000); pace.stop();
+    assert.ok(pictures >= 20 && pictures <= 32, `${pictures} pictures in a second`); assert.ok(asks <= pictures * 1.5, `${asks} asks for ${pictures} pictures`);
+    asks = 0; await wait(120); assert.equal(asks, 0, "stopped, it asks for nothing");
+    const set = [], root = { open: true, style: { setProperty: (name, value) => set.push(value) } }, glow = createGlow(root, { motion: () => true, voice: () => voice });
+    glow(); glow(); await wait(700); assert.equal(set.length, 0); assert.ok(asks <= 1, `${asks} asks while she is silent`);
+    voice = .5; await wait(500); assert.deepEqual(set, ["0.50"]); voice = 0; await wait(300); assert.deepEqual(set, ["0.50", "0.00"]); root.open = false; await wait(250);
+  } finally { [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = was; paceViews(() => ({ fps: TOP_FPS, busy: false })); }
 });

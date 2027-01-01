@@ -86,19 +86,19 @@
 :root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
 :root[data-contrast=more] ::highlight(read-along),:root[data-contrast=more] ::highlight(read-along-book) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}
 :root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
-:root[data-contrast=more] body button:not(.oly-orb,.oly-touch,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
+:root[data-contrast=more] body button:not(.oly-orb,.oly-touch,.menu-backdrop,.music-mood,.music-scenes *,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
 /* A page's main button is gold without an edge; on black it needs one, and a yellow one says that it is the main one. */
 :root[data-contrast=more] body dialog:is(.pulse,.world) button:is([class*=-gold],[type=submit],.cook-next,.room-go,.workout-start,.jobs-main):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}
 /* A button that shows a color keeps it, or the chosen color could not be seen. */
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) {background:#ffe08a!important;color:#000!important}
-:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]):not(.access-dialog *):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) :is(span,small,strong,b,time):not(:where(.studio-slide *)) {color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-current=page],[aria-selected=true],[aria-checked=true]):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) {background:#ffe08a!important;color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-current=page],[aria-selected=true],[aria-checked=true]):not(.access-dialog *):not(:where([style*="--swatch"],[style*="--ink"],[style*=background],[data-ink])) :is(span,small,strong,b,time):not(:where(.studio-slide *)) {color:#000!important}
 /* Ask, once there is something to ask. */
 :root[data-contrast=more] body .oly-ask #send-button:not(:disabled) {background:#ffe08a!important;color:#000!important}
 :root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}
 :root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
 /* A plate with round corners round her words; what the owner said has its own bubble. */
-:root[data-contrast=more] body .message {border-radius:calc(14*var(--a-px));box-shadow:0 0 0 calc(12*var(--a-px)) #040a13}:root[data-contrast=more] body .message-user {background:none;box-shadow:none}
+:root[data-contrast=more] body .message {border-radius:calc(14*var(--a-px));box-shadow:0 0 0 calc(12*var(--a-px)) #040a13}:root[data-contrast=more] body :is(.message-user,.sent-soon) {background:none;box-shadow:none}
 :root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}
 :root[data-contrast=more] body ::placeholder {color:#e6e6e6;opacity:1}
 /* ANYWHERE-1, ANYWHERE-LOOK-1: the keys come first, drawn as keys that go down
@@ -149,3 +149,4 @@
 @media (max-width:600px) {.quick-looks {grid-template-columns:minmax(0,1fr)} .quick-looks>li+li {margin-top:var(--a-gap-4)} .quick-look {min-height:0}}
 @media (prefers-reduced-motion:reduce) {.quick-keys kbd {transition:none}}
 :root[data-motion=paused] .quick-keys kbd {transition:none}
+:root[data-contrast=more] body :is(.sidebar,.oly-ask) {background:#040a13;border-color:#fff}

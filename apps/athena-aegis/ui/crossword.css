@@ -1,6 +1,6 @@
 /* CROSSWORD-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .crossword {background:var(--a-night)}
-.crossword::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1733,#030a1700 45%,#030a17d9),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.32;transition:opacity 1.6s ease-out}
+.crossword::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55;transition:opacity 1.6s ease-out}
 .crossword[open] {isolation:isolate}
 .crossword[data-done]::before {opacity:.95}
 .crossword :is(h2,.cw-board):focus {outline:none}
@@ -13,8 +13,8 @@ html:lang(en) .cw-tongue {display:none}
 dialog.pulse.crossword .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-self:stretch}
 .cw-kinds {grid-area:kinds;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2)}
 dialog.pulse.crossword .cw-kinds button {min-height:var(--a-tap);padding:0 calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.2 var(--a-face)}
-dialog.pulse.crossword .cw-kinds button:hover {background:var(--a-card)}
-dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+dialog.pulse.crossword .cw-kinds button:hover {background:var(--a-glass)}
+dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 
 /* CROSS-OWN-1: a subject or one's own words, in the place of the board. */
 .crossword[open][data-forming] {grid-template:"bar" auto "kinds" auto "own" minmax(0,1fr)/minmax(0,1fr)}
@@ -67,7 +67,7 @@ dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22
 .cw-narrow {display:none}
 /* The clue being solved, between the way back and the way on. */
 .cw-now {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(8*var(--a-px));align-items:stretch}
-dialog.pulse.crossword .cw-now button {padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-card);color:var(--a-ink)}
+dialog.pulse.crossword .cw-now button {padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-glass);color:var(--a-ink)}
 dialog.pulse.crossword .cw-now button:hover {border-color:var(--a-line-strong)}
 dialog.pulse.crossword .cw-turn {width:var(--a-tap);display:grid;place-items:center}
 .cw-turn svg {width:calc(20*var(--a-px));height:calc(20*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -81,7 +81,7 @@ dialog.pulse.crossword .cw-now .cw-all {min-height:calc(74*var(--a-px));padding:
 .cw-lists h3:first-child {margin-top:0}
 dialog.pulse.crossword .cw-line {width:100%;min-height:calc(38*var(--a-px));display:grid;grid-template-columns:calc(26*var(--a-px)) minmax(0,1fr);gap:calc(6*var(--a-px));align-items:center;padding:calc(5*var(--a-px)) calc(8*var(--a-px));border:1px solid transparent;border-radius:var(--a-round-s);background:none;color:var(--a-ink);text-align:left;white-space:normal;font:400 var(--a-type)/1.35 var(--a-face)}
 .cw-line b {color:var(--a-light);font-weight:600}
-dialog.pulse.crossword .cw-line:hover {background:var(--a-card)}
+dialog.pulse.crossword .cw-line:hover {background:var(--a-glass)}
 dialog.pulse.crossword .cw-line[data-full] {color:var(--a-ink-3)}
 dialog.pulse.crossword .cw-line[aria-current] {border-color:var(--a-light);background:var(--a-raised);color:var(--a-ink)}
 .cw-tools {display:grid;grid-template-columns:repeat(2,1fr);gap:calc(8*var(--a-px))}
@@ -137,4 +137,9 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  dialog.pulse.crossword .cw-key {height:var(--a-tap)}
  dialog.pulse.crossword .cw-now .cw-all {min-height:calc(54*var(--a-px));padding-block:calc(4*var(--a-px))}
  .cw-clue {font-size:var(--a-type);line-height:1.2}
+}
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .cw-tools {display:flex;gap:calc(5*var(--a-px))}
+ dialog.pulse.crossword .cw-tools button {flex:1 1 0;min-width:min-content;padding-inline:calc(3*var(--a-px))}
 }

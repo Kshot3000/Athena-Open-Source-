@@ -5,9 +5,11 @@
  * so how far along a list is can be seen without counting.
  */
 import { createRowDrag } from "./drag-rows.mjs";
+import { foodThing } from "./food-things.mjs";
 import { inLanguage } from "./language.mjs";
-import { AISLES } from "./list-aisles.mjs";
+import { AISLES, SHELVES } from "./list-aisles.mjs";
 import { pastedLines, splitItems } from "./list-words.mjs";
+import { showThing, todoThing } from "./planned-things.mjs";
 import { FIRST, LAST, LIST_REFUSED, SHOPPING, TODO, refusal } from "./lists.mjs";
 
 const STAR = "M12 1.6c.8 6.3 2.300 7.900 10.400 10.400-8.100 2.500-9.600 4.100-10.400 10.400-.8-6.300-2.300-7.900-10.400-10.400 8.100-2.500 9.600-4.100 10.400-10.400z";
@@ -45,7 +47,7 @@ export function createListsView(root, host) {
   const own = node => { node.translate = false; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const star = () => { const svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", STAR); svg.append(path); return svg; };
-  let list = SHOPPING, writing = null, settling = 0, timer = 0, saying = 0, open = "";
+  let pictured = false, list = SHOPPING, writing = null, settling = 0, timer = 0, saying = 0, open = "";
 
   function say(text, { undo = false, tone = "" } = {}) {
     clearTimeout(saying); ui.said.textContent = text; ui.status.dataset.tone = tone; ui.undo.hidden = !undo || !text;
@@ -77,15 +79,13 @@ export function createListsView(root, host) {
     const row = make("li", "lists-item"), box = button("", () => cross(item, row, box), "lists-star"), words = make("div", "lists-words");
     box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!item.done)); box.append(star(), own(make("span", "sr-only", item.text)));
     if (writing === item.id) words.append(field("Change it", item.text, text => { if (text && refused([text])) { render(); return; } if (text && book().edit(item.id, text)) kept(); render(); }, 160));
-    else { const edit = own(button(item.text, () => write(item.id), "lists-text")); edit.title = ""; words.append(edit); }
+    else { const edit = own(button(item.text, () => write(item.id), "lists-text")); edit.title = ""; words.append(edit); const show = list === SHOPPING ? foodThing(item.text, false) || `./assets/shelves/${SHELVES[book().aisle(item)] ?? "other"}.webp` : pictured ? todoThing(item.text) || "none" : ""; showThing(words, "", show); }
     const off = button("×", () => { const next = row.nextElementSibling ?? row.previousElementSibling, at = next?.dataset.item; book().remove([item.id]); say("Taken off.", { undo: true }); kept(); focusOn(at); }, "lists-off"); off.setAttribute("aria-label", "Take it off");
     row.dataset.item = item.id; if (item.done) row.dataset.done = "true"; row.append(box, words);
     if (shelf) { const where = make("span", "lists-shelf", shelf); where.setAttribute("aria-hidden", "true"); row.append(where); }
     if (!item.done) { const grip = button("", () => {}, "lists-grip"); grip.setAttribute("aria-label", "Move it with the up and down keys"); row.append(grip); }
     row.append(off); return row;
   }
-  /** SHELVES-3D-1: the small 3D thing that stands for each shelf, in the order of AISLES (ui/assets/shelves). */
-  const THINGS = ["produce", "bakery", "meat", "dairy", "cupboard", "frozen", "snacks", "drinks", "household", "health", "baby"];
   const shelfName = aisle => AISLES[aisle]?.name ?? (aisle === FIRST ? "First" : aisle === LAST ? "Last" : "Other things");
   /** LISTS-6: put where the owner wants it. A new shelf is kept for next time. */
   function moved(id, spot) {
@@ -126,7 +126,7 @@ export function createListsView(root, host) {
   function refused(texts) { const why = refusal(texts, host.screen); if (why) say(LIST_REFUSED[why], { tone: "error" }); return !!why; }
 
   function drawSheet() {
-    const all = book().things(list), left = book().walk(list, all.filter(i => !i.done)), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), mine = book().names().find(l => l.id === list).own;
+    const all = book().things(list); pictured = list !== SHOPPING && all.some(item => todoThing(item.text)); const left = book().walk(list, all.filter(i => !i.done)), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), mine = book().names().find(l => l.id === list).own;
     if (writing === "name") ui.name.replaceChildren(field("Name of this list", book().nameOf(list), text => { if (text && !refused([text]) && book().rename(list, text)) kept(); render(); }, 40));
     else { ui.name.textContent = book().nameOf(list); ui.name.translate = !mine; }
     ui.count.textContent = !all.length ? "" : !left.length ? "All done" : `${done.length} of ${all.length} done`;
@@ -134,7 +134,7 @@ export function createListsView(root, host) {
     // Shelves help once there is something to walk past.
     const aisle = i => book().aisle(i), shelves = list === SHOPPING && left.length > 4 && left.filter(i => aisle(i) !== -1).length > left.length / 2;
     const groups = list === SHOPPING ? [...left.reduce((map, i) => map.set(aisle(i), [...(map.get(aisle(i)) ?? []), i]), new Map())] : [[null, left]]; ui.open.toggleAttribute("data-shelves", shelves);
-    ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = shelves ? shelfName(aisle) : ""; if (aisle !== null) ul.dataset.aisle = aisle; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) { ul.setAttribute("aria-label", shelf); ul.dataset.thing = THINGS[aisle] ?? "other"; } return ul; }));
+    ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = shelves ? shelfName(aisle) : ""; if (aisle !== null) ul.dataset.aisle = aisle; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) { ul.setAttribute("aria-label", shelf); ul.dataset.thing = SHELVES[aisle] ?? "other"; } return ul; }));
     ui.none.hidden = left.length > 0; ui.none.textContent = left.length ? "" : done.length ? "Everything here is done." : list === SHOPPING ? "Nothing to buy. Write it above, or tell her “we're out of milk”." : list === TODO ? "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”." : "Nothing here yet. Write the first thing above.";
     // A new list: a picture while it is empty, and things many people need, one press each, until it has a few.
     const have = new Set(all.map(i => i.text.toLowerCase())), ideas = all.length < NEW ? (LIST_IDEAS[list] ?? []).map(inLanguage).filter(text => !have.has(text.toLowerCase())) : [];

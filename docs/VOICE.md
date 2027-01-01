@@ -631,6 +631,24 @@ when the nearest breath is too early); one without a breath is said whole.
 After "No." the passages of a real answer are 3, 39, 46 and 102 letters, and
 the estimated pause is 0.4 s instead of 2.8 s.
 
+## She is heard sooner (SOONER-HEARD-1, 2027-01-01)
+
+Measured on a PC: her first word stood there after 1.0 to 2.4 seconds, and she was
+heard 2 to 4 seconds later. All of the first passage is made before it sounds, and
+the rules above counted letters, not sound: "About 238,855 miles (384,400
+kilometers)" has 44 letters and takes 8 seconds to say. Three changes in
+`ui/speech-stream.mjs`:
+
+- `spokenLength` counts a figure by how long it is to the ear: seven letters a
+  digit, twenty for a year. Every length the plan compares is that one.
+- A first passage takes a second sentence along only up to 50 letters, not 80. The
+  breath inside one long first sentence is still looked for up to 80.
+- More places for a breath: before "mostly", "called", "located in" and words like
+  "producing a gas". A list ("flour, baking powder and warm milk") still has none.
+
+How long making takes is measured with `voice_speed`, an ignored test at the end of
+`src-tauri/src/speech_out.rs`; the command stands above it.
+
 The same count is used for an answer that is read when it is already whole
 (Listen, Replay): `paced` cuts it the same way, so the first words come as
 soon and the rest follows without a gap.

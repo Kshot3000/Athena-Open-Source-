@@ -4,7 +4,7 @@
  */
 import { LEAGUES } from "./now-ask.mjs";
 import { dayTitle, untilWords } from "./now-feeds.mjs";
-import { badgeLook, teamBadge } from "./now-draw.mjs";
+import { badgeLook, groundOf, teamBadge } from "./now-draw.mjs";
 
 const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 export const leagueLabel = id => LEAGUES.find(league => league.id === id)?.label ?? "";
@@ -22,7 +22,7 @@ export function gameWhen(g, dated = false) {
 /** One game, large: both teams in their colours, and between them the score or the time. */
 export function matchup(g, mixed) {
   const out = make("div", "now-match"), middle = make("div", "now-versus"), [away, home] = g.sides, until = untilWords(g), played = scored(g, away) && scored(g, home);
-  out.style.setProperty("--away", badgeLook(away.color, away.trim).glow); out.style.setProperty("--home", badgeLook(home.color, home.trim).glow); if (g.live) out.dataset.live = "";
+  out.style.setProperty("--away", badgeLook(away.color, away.trim).glow); out.style.setProperty("--home", badgeLook(home.color, home.trim).glow); if (g.live) out.dataset.live = ""; if (groundOf(g.league)) out.dataset.ground = groundOf(g.league);
   const team = s => { const side = make("div", "now-team"); if (g.done && s.won) side.dataset.won = ""; side.append(teamBadge(s, true), named(s), make("small", "", s.record)); return side; };
   const over = g.live ? "Live" : g.done ? "Last game" : g.off ? g.detail : "Next game";
   middle.append(make("small", "now-kicker", mixed ? `${over} · ${leagueLabel(g.league)}` : over));

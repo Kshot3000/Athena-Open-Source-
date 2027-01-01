@@ -3,6 +3,11 @@
 // words decide, in the six languages of the app. Pure, no DOM.
 // The first line that fits wins. A sad or solemn day gets no picture, and what
 // no line knows gets none either: nothing is better than a wrong one.
+import { SHELVES, aisleOf } from "./list-aisles.mjs";
+import { foodThing } from "./food-things.mjs";
+export { foodThing };
+// Read behind the start as well (things-later.mjs): how letters look in an answer.
+export { dressLetters } from "./mail-answer.mjs";
 const plan = name => `plan/${name}`;
 const THINGS = [
   // Nothing cheerful beside these. Faith is the owner's own matter: she draws nothing for it.
@@ -21,7 +26,7 @@ const THINGS = [
   ["shelves/remind-call", "call|ring (?:mom|mum|dad|up|back|the)|phone (?:mom|mum|dad|call|the|back)|telephone|facetime|zoom call|phone call|call back|anrufen|telefonieren|anruf|llamar|llamada|appeler|appel|telephoner|chiamare|telefonare|ligar para|telefonar"],
   ["toys/airplane", "flights?|fly to|airport|boarding|plane|flug\\w*|fliegen|flughafen|vuelo|aeropuerto|vol (?:a|pour|de|vers)|aeroport|avion|volo|aereo|aeroporto|voo|aviao"],
   ["toys/train", "train (?:to|from|at|station|ticket|leaves)|the train|subway|zug (?:nach|um)|bahnhof|tren|gare|treno|stazione|trem"],
-  ["toys/car", "car|oil change|mechanic|tires?|car wash|gas station|driving (?:lesson|test)|dmv|(?:das|ins|dem) auto|auto (?:waschen|repair|shop)|au garage|reifen\\w*|werkstatt|tuv|coche|taller|voiture|macchina|gommista|carro|oficina"],
+  [plan("car"), "car|oil change|mechanic|tires?|car wash|gas station|driving (?:lesson|test)|dmv|(?:das|ins|dem) auto|auto (?:waschen|repair|shop)|au garage|reifen\\w*|werkstatt|tuv|coche|taller|voiture|macchina|gommista|carro|oficina"],
   [plan("suitcase"), "pack(?:ing)?(?! (?:\\w+ )?(?:lunch|lunches))|suitcase|vacation|holidays?|trip|travel|hotel|passport|visa (?:appointment|application)|urlaub\\w*|reise\\w*|koffer|reisepass|vacaciones|viaje|maleta|pasaporte|vacances|voyage|valise|passeport|vacanz[ae]|viaggio|valigia|passaporto|ferias|viagem|mala"],
   [plan("toast"), "drinks|happy hour|wine|cocktails?|champagne|beers?|aperitif|aperitivo|apero|umtrunk|copas|degustazione|vinho"],
   ["shelves/remind-break", "coffee|tea|(?:take a|lunch|screen) break|break time|kaffee\\w*|(?:tee|kuchen) trinken|pause|cafe|descanso|(?:un|du) the|pausa|intervalo"],
@@ -54,16 +59,102 @@ const THINGS = [
   ["toys/house", "house|apartment|realtor|open house|moving|landlord|wohnung\\w*|umzug|haus|piso|mudanza|casa|appartement|demenagement|maison|appartamento|trasloco|apartamento|mudanca"],
   ["toys/laptop", "computer|laptop|back ?up|update|password"],
 ];
-let lines = null; // Made when the first entry is drawn, not when the app starts.
-const made = () => lines ??= THINGS.map(([thing, words]) => [thing, new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, "u")]);
+// What is paid for by the month, before the lines above: "car insurance" and "water" mean something else here.
+const PAID = [
+  ["near/phone", "(?:cell|mobile|smart)? ?phones?|phone bill|verizon|t-?mobile|at ?& ?t|mint mobile|cricket|vodafone|o2|handy\\w*|mobilfunk|telefon\\w*|telefonos?|movil|celular|portable|forfait mobile|telephone|cellulare|telefono"],
+  [plan("router"), "internet\\w*|wi-?fi|broadband|fib(?:er|re)|dsl|xfinity|comcast|spectrum|starlink|cox|wlan|glasfaser|fibra|box internet"],
+  ["house/tvon", "netflix|hulu|disney ?(?:\\+|plus)?|hbo(?: max)?|paramount ?(?:\\+|plus)?|peacock|apple tv ?\\+?|prime video|youtube(?: premium| tv)?|cable(?: tv)?|tv|television|streaming|dazn|crunchyroll|rundfunk\\w*|gez|fernseh\\w*|televisi\\w*|canone rai"],
+  ["music/phones", "spotify|apple music|amazon music|tidal|deezer|pandora|audible|siriusxm|music|musik|musica|musique"],
+  [plan("pad"), "x ?box(?: game pass)?|game pass|playstation(?: plus)?|ps ?(?:plus|n|5)|nintendo(?: switch)?(?: online)?|steam|games?|gaming|spiele|juegos|jeux|giochi|jogos"],
+  ["weather/cloud", "i ?cloud|dropbox|google (?:one|drive)|one ?drive|cloud(?: storage)?|backup|nube|nuage|nuvem"],
+  ["house/power", "electric(?:ity|al)?(?: bill)?|power|energy|utilit(?:y|ies)|solar|strom\\w*|energie|electricidad|luz|electricite|edf|elettricita|enel|luce|eletricidade|energia"],
+  [plan("flame"), "gas|natural gas|propane|heating|heat|heating oil|gas\\w*|heizung\\w*|heizol|calefaccion|chauffage|gaz|riscaldamento|aquecimento"],
+  [plan("tap"), "waters?|sewer|sewage|water bill|wasser\\w*|abwasser|agua|alcantarillado|eau|acqua|esgoto"],
+  ["now/heart", "health ?insurance|health|medicare|dental insurance|doctor|hospital|krankenkasse|krankenversicherung|seguro (?:medico|de salud)|mutuelle|assurance (?:maladie|sante)|assicurazione sanitaria|plano de saude"],
+  [plan("car"), "car (?:insurance|payment|loan|lease)|auto (?:insurance|loan)|car|vehicle|leasing|kfz\\w*|auto|autoversicherung|autokredit|coche|carro|voiture|macchina|parking|garage|parkplatz|stellplatz|aparcamiento"],
+  ["toys/dog", "pet insurance|dog\\w*|pets?|hunde\\w*"],
+  ["now/shield", "insurance|home warranty|security|alarm|vpn|\\w*versicherung\\w*|seguros?|assurances?|assicurazion\\w*"],
+  [plan("cap"), "student loans?|tuition|school|college|university|bafog|lessons?|duolingo|schule|studium|escuela|universidad|ecole|scuola|escola|faculdade"],
+  [plan("broom"), "clean(?:ing|ers?)|house ?cleaner|maid|putz\\w*|limpieza|menage|pulizie|limpeza"],
+  ["toys/house", "rent|mortgage|hoa|landlord|lease|house|apartment|condo|property tax|home loan|miete|hypothek|baufinanzierung|grundsteuer|nebenkosten|alquiler|hipoteca|renta|loyer|prets? immobilier|affitto|mutuo|condominio|aluguel|aluguer"],
+  [plan("card"), "credit cards?|visa|master ?card|amex|american express|discover|capital one|chase|citi|card|kreditkarte|tarjeta\\w*|carte(?: bancaire| de credit)?|carta di credito|cartao(?: de credito)?"],
+  ["now/paper", "news ?papers?|magazines?|new york times|nyt|washington post|zeitung\\w*|periodico|journal|giornale|jornal|patreon|substack"],
+  ["near/box", "(?:amazon )?prime|amazon|costco|walmart ?\\+?|storage(?: unit)?|lager\\w*|trastero"],
+  ["now/heart", "donations?|charity|red cross|spende\\w*|donacion|donazione|doacao"],
+  ["now/chip", "chat ?gpt|claude|copilot|microsoft 365|office 365|adobe(?: \\w+)*|software|apps?|canva|notion"],
+  ["toys/leaf", "lawn(?: care)?|gardener|landscap\\w*"],
+  ["track/money", "loans?|debt|savings?|taxes|tax|irs|installments?|kredit|darlehen|steuer\\w*|sparen|prestamo|impuestos|pret|credit|impots|prestito|tasse|emprestimo|impostos"],
+];
+// What she is asked to remember. The first lines go before the ones of a day, the last ones after them.
+const TOLD = [
+  ["shelves/memory-name", "(?:my|the owner'?s) (?:full |first |last |middle )?name|(?:call|calls) me|i am called|i'?m called|nickname|ich heisse|mein name|nenn mich|me llamo|mi nombre|je m'?appelle|mon nom|mi chiamo|il mio nome|me chamo|meu nome"],
+  ["shelves/memory-answers", "answers?|repl(?:y|ies)|explain\\w*|(?:talk|speak|write) to me|antwort\\w*|respuestas?|responde|reponses?|rispost[ae]|respostas?"],
+  [plan("router"), "wi-?fi|wlan|router|internet"],
+  ["shelves/lock-shield", "passwords?|pin|code|combination|passwort|contrasena|mot de passe|senha"],
+];
+const ALSO = [
+  ["track/medicine", "allerg\\w*|alerg\\w*|intoleran\\w*|blood type|blutgruppe"],
+  ["near/phone", "(?:phone|cell|mobile) number|number is|telefonnummer|numero"],
+  ["signs/language", "learning|lerne|aprendiendo|apprends|imparando|aprendendo"],
+  ["shelves/memory-place", "(?:is|are|keep|kept|put|left|parked) (?:\\w+ ){0,4}(?:in|on|under|behind|at|by|next to)|liegt|liegen|esta en|estan en|guardo|(?:est|sont) (?:dans|sous|sur)|si trova|fica"],
+  ["toys/shape_heart", "favou?rite|i (?:really )?(?:love|like|prefer|enjoy)|liebling\\w*|ich (?:liebe|mag)|favorit[oa]s?|me gusta|me encanta|prefere\\w*|j'?aime|mi piace|adoro|gosto"],
+  ["signs/family", "sisters?|brothers?|mom|mum|mother|dad|father|parents|son|daughter|wife|husband|kids?|children|grand\\w+|aunt|uncle|cousins?|nieces?|nephews?|friends?|schwester|bruder|mutter|vater|sohn|tochter|frau|mann|kinder|oma|opa|herman[oa]s?|madre|padre|hij[oa]s?|soeur|frere|mere|pere|fils|fille|sorella|fratello|figli[oa]?|irma|irmao|mae|pai|filh[oa]s?"],
+  [plan("car"), "(?:i|we) drive (?:an?|the|my)|license plate|kennzeichen"],
+  ["toys/house", "moved? to|lives? (?:in|on|at|near)|address|wohn[et]\\w*|adresse|vivo en|habite|vivo a|moro em"],
+];
+const formed = new Map(); // Made when the first entry is drawn, not when the app starts.
+const made = list => formed.get(list) ?? formed.set(list, list.map(([thing, words]) => [thing, new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, "u")])).get(list);
 const plain = words => String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/g, "ss").replace(/[’‘]/g, "'").toLowerCase();
 
+const first = (words, ...lists) => { const text = plain(words).slice(0, 200); for (const list of text ? lists : []) { const line = made(list).find(([, form]) => form.test(text)); if (line) return line[0] && `./assets/${line[0]}.webp`; } return ""; };
+
 /** The picture of what is planned, as the page finds it, or "". */
-export function thingFor(words) {
-  const text = plain(words).slice(0, 200), line = text && made().find(([, form]) => form.test(text));
-  return line?.[0] ? `./assets/${line[0]}.webp` : "";
-}
-/** Lays the picture on an entry of a list: its rule reads --thing, and data-thing says there is one. */
-export function showThing(node, words) { const thing = thingFor(words); if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", `url("${thing}")`); } return Boolean(thing); }
+// Somebody of the family, when nothing else is told: "Grandma visits".
+const FAMILY = [["signs/family", "sisters?|brothers?|mom|mum|mother|dad|father|parents|daughter|wife|husband|kids?|children|grand\\w+|aunt|uncle|cousins?|nieces?|nephews?|family|schwester|bruder|mutter|vater|tochter|kinder|oma|opa|familie|herman[oa]s?|abuel[oa]s?|hij[oa]s?|familia|soeur|frere|famille|sorella|fratello|nonn[oa]|famiglia|irmao|filh[oa]s?"]];
+export const thingFor = words => first(words, THINGS, FAMILY);
+/** The picture of what is paid for. A name that says nothing is an envelope. */
+export const paidThing = words => first(words, PAID, THINGS) || "./assets/shelves/bill-open.webp";
+// SPENT-3D-1: what money went to, or what was done for exercise, as it was written down in Keep track.
+const SPENT = [
+  [plan("plate"), "eating out|eat out|dining(?: out)?|take ?-?(?:out|away)|fast food|restaurants?"],
+  ["map/fuel", "gas|gas station|fuel|petrol|diesel|charging|tanken|benzin|gasolina|essence|benzina|combustivel"], ["map/parking", "parking|parkplatz|parken|estacionamiento|parcheggio|estacionamento"],
+  ["map/bus", "bus|metro|subway|tolls?|transit|fahrkarte|autobus|onibus"], [plan("car"), "uber|lyft|taxi|cab|bolt"], ["toys/shoe", "shoes?|sneakers|boots|sandals|schuhe|zapatos|chaussures|scarpe|sapatos"],
+  ["toys/pants", "pants|jeans|shorts|trousers|socks|hose|pantalon(?:es|i)?"], ["toys/jacket", "clothes|clothing|shirts?|t-?shirts?|jackets?|coats?|dress(?:es)?|sweaters?|hoodie|hats?|kleidung|ropa|vetements|vestiti|roupas?"],
+  ["toys/flower", "flowers|bouquet|blumen|flores|fleurs|fiori"], [plan("wash"), "laundromat|dry cleaning|laundry"], ["toys/ball", "toys?|lego|spielzeug|juguetes|jouets|giocattoli|brinquedos"],
+];
+export const spentThing = words => made(THINGS)[0][1].test(plain(words)) ? "" : first(words, SPENT, PAID) || foodThing(words, false) || first(words, THINGS) || "./assets/map/bag.webp";
+const MOVED = [["map/bike", "bik\\w*|cycl\\w*|rad\\w*|bici\\w*|velo"], ["toys/shoe", "r[ua]n\\w*|walk\\w*|jog\\w*|steps|hik\\w*|stairs|treadmill|elliptical"]];
+export const movedThing = words => first(words, MOVED) || "./assets/track/exercise.webp";
+/** The picture of each sort money goes to (bySort in track.mjs). */
+export const sortThing = name => `./assets/${{ Food: plan("plate"), "Getting around": plan("car"), "Home and bills": "toys/house", Health: "now/heart", "Fun and gifts": plan("ticket"), Clothes: "toys/jacket" }[name] ?? "map/bag"}.webp`;
+/** The picture of something to do, in a list that is not for the shop. */
+export const todoThing = words => first(words, THINGS) || foodThing(words, false);
+/** The picture of a note in her memory. What no line knows, and what is sad, is a sheet of paper. */
+export const toldThing = words => first(words, TOLD, THINGS, ALSO) || "./assets/near/paper.webp";
+/** Lays a picture on an entry of a list: its rule reads --thing, and data-thing says there is one. "none" keeps its place free. */
+export function showThing(node, words, thing = thingFor(words)) { if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", thing === "none" ? thing : `url("${thing}")`); } return Boolean(thing); }
 /** Every picture a line names, for the test that looks whether each is there. */
-export const plannedThings = () => [...new Set(THINGS.map(([thing]) => thing).filter(Boolean))];
+export const plannedThings = () => [...new Set([...THINGS, ...PAID, ...TOLD, ...ALSO, ...SPENT, ...MOVED].map(([thing]) => thing).filter(Boolean))];
+
+// ANSWER-THINGS-1: what stands in a list of an answer about the owner's own day shows what it is about.
+const OF_ANSWER = { calendar: thingFor, reminder: thingFor, routine: thingFor, memory: words => first(words, TOLD, THINGS, ALSO), bills: paidThing, shop: words => { const shelf = aisleOf(words), food = foodThing(words); return food || (shelf < 0 ? first(words, THINGS) : `./assets/shelves/${SHELVES[shelf]}.webp`); } };
+// FOOD-3D-1: what goes into a dish, in whatever she writes: a list most of whose lines name a food, one thing a line.
+const COOKS = new Set(["", "exact", "cook"]);
+export function dressFood(node, least = 3) {
+  for (const list of node.querySelectorAll("ul:not(.md-tasks,[data-things])")) {
+    const lines = [...list.children]; if (lines.length < least || list.querySelector("ul,ol,p,pre")) continue;
+    const found = lines.map(item => { const words = item.textContent; return words.length < 110 ? foodThing(words) : ""; });
+    if (found.filter(Boolean).length < lines.length * .6) continue;
+    list.dataset.things = "true"; lines.forEach((item, at) => showThing(item, "", found[at]));
+  }
+}
+export function dressAnswer(node, source) {
+  if (COOKS.has(source ?? "")) return dressFood(node);
+  const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;
+  for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {
+    // "Friday, 3 pm to 4 pm: Dentist" is about what stands behind the time.
+    const found = [...list.children].map(item => { const words = item.textContent; return [item, of(words.slice(words.indexOf(": ") + 1))]; });
+    if (!found.some(([, thing]) => thing)) continue;
+    list.dataset.things = "true"; for (const [item, thing] of found) showThing(item, "", thing);
+  }
+}

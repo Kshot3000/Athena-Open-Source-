@@ -11,8 +11,8 @@ Athena is a **free, open-source AI assistant for Windows and Android**. She is l
 
 Get the latest release: **[Athena 0.1.7 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)**. This is an **early test build**, not a finished product.
 
-- **Windows:** download `Athena-0.1.7-windows-x64-setup.exe` from that page.
-- **Android:** download `Athena-0.1.7-android.apk` from that page.
+- **Windows:** download `Athena-0.1.7-windows-x64-setup.exe` from that page. Needs Windows 10 or 11, 64-bit; 8 GB of memory or more; about 6 GB of free space. A graphics card with 6 GB of its own memory makes her quick; without one she still works, but longer answers take a while.
+- **Android:** download `Athena-0.1.7-android.apk` from that page. Needs an Android phone with a 64-bit ARM processor. 8 GB of memory or more is best; with less than 5 GB she starts with a smaller brain. About 5 GB of free space.
 - **Site:** [https://athenaaegissystems.com](https://athenaaegissystems.com)
 
 The first start needs the internet so Athena can download her brain, voice, and hearing. After that, she thinks on your PC or phone. What you write stays on the device. If she looks something up, those search words go to that service; **Privacy** in the app can keep her offline.
@@ -44,12 +44,20 @@ These are screens of the app itself, as the source is now; release 0.1.7 looks d
 <td width="50%" valign="top"><img src="docs/pictures/room-planner.webp" alt="The Room planner: a furnished living room seen from above in the evening, with the lamp lit"><br><b>Room planner.</b> Try the sofa before you move it.</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/pictures/maps.webp" alt="The Maps view: downtown Chicago from above at night in royal blue, with lit windows, golden main roads and the names of places"><br><b>Maps.</b> Save your city once, then find your way with no internet. Map data: © OpenStreetMap contributors.</td>
+<td width="50%" valign="top"><img src="docs/pictures/shopping-list.webp" alt="A shopping list with a small 3D picture beside each thing, from an avocado to dog food"><br><b>Lists.</b> Say what you need. She sorts it by the shelves of the shop.</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="docs/pictures/night-sky.webp" alt="The Night sky view: Orion, Taurus and Gemini over dark hills, with lines and names"><br><b>Night sky.</b> What is up tonight where you are, with every star in its place.</td>
 <td width="50%" valign="top"><img src="docs/pictures/law-letters.webp" alt="Law: eight letters to pick from, each a sheet of paper with a small 3D thing in front of it"><br><b>Law.</b> Clear letters for deposits, wages and refunds. She explains the law, and she is not a lawyer.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/beat-maker.webp" alt="The Beat maker: eight rows of glass pads in a case with gold edges, some lit in blue, gold and violet"><br><b>Beat maker.</b> Press pads until it grooves, and save it as a sound file.</td>
 <td width="50%" valign="top"><img src="docs/pictures/kids-corner.webp" alt="Kids' corner: a green toy frog on a puddle of green paint, and blue and yellow paint that make green"><br><b>Kids' corner.</b> Letters, numbers, shapes and colors with toys, read aloud.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/music.webp" alt="The Music page: four painted covers with a harp, a grand piano, a guitar and a keyboard in space, and a small 3D thing for every piece"><br><b>Music.</b> She composes for the mood you pick, on recordings of real instruments.</td>
+<td width="50%" valign="top"><img src="docs/pictures/music-visuals.webp" alt="Canon in D playing: lines of blue and gold light folded into a great flower"><br><b>And you can watch it.</b> Every picture is drawn by the sound itself.</td>
 </tr>
 </table>
 

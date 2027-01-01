@@ -4,10 +4,11 @@
  * ESPN's forecast, how the lines moved, and what a bet would pay. It shows
  * prices and never places a bet: no account, no link to a bookmaker.
  */
+import { createGlow } from "./pace.mjs";
 import { LEAGUES } from "./now-ask.mjs";
 import { byDay, comingFirst, stamp } from "./now-feeds.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
-import { badgeLook, lineChart, teamBadge } from "./now-draw.mjs";
+import { badgeLook, lineChart, nowThing, teamBadge } from "./now-draw.mjs";
 import { planNow } from "./now-view.mjs";
 import { cutOff, plainReason, reachWords } from "./now-reach.mjs";
 import { ago } from "./world-feeds.mjs";
@@ -38,7 +39,7 @@ export function createSports(root, host) {
   const own = (tag, className, text) => { const node = make(tag, className, text); node.translate = false; return node; };
   const ui = Object.fromEntries(["form", "input", "leagues", "tabs", "views", "format", "stage", "list", "detail", "consent", "agree", "line", "status", "refresh", "again", "brief", "close"].map(name => [name, $(name)]));
   const look = createOddsLookups({ feed: host.feed });
-  let kept = load(), league = "", tab = "games", board = null, chosen = "", run = 0, seen = 0, turn = 0, timer = 0, frame = 0, talking = false, pending = null, pick = "", page = null, runner = "", span = "1w", spoken = "", every = false;
+  let kept = load(), league = "", tab = "games", board = null, chosen = "", run = 0, seen = 0, turn = 0, timer = 0, talking = false, pending = null, pick = "", page = null, runner = "", span = "1w", spoken = "", every = false;
   const courses = new Map();
 
   function load() { try { return admitSports(JSON.parse(host.storage()?.getItem(SPORTS_KEY))); } catch { return admitSports(null); } }
@@ -217,16 +218,18 @@ export function createSports(root, host) {
       const row = make("li"), node = button("", () => { runner = item.name; paintPage(); }, "odds-runner"), bar = make("span", "odds-reach"), fill = make("i"), week = item.week ? Math.round(item.week * 1000) / 10 : 0, look = badgeLook(item.color, item.trim);
       fill.style.width = `${Math.max(0.6, item.chance / most * 100)}%`; if (item.color) fill.style.setProperty("--team", look.glow); bar.setAttribute("aria-hidden", "true"); bar.append(fill); node.setAttribute("aria-pressed", String(item.name === runner));
       const change = own("small", "now-delta", week ? signed(week) : "0"); change.dataset.way = week > 0 ? "up" : week < 0 ? "down" : "flat"; change.title = "Points in a week";
-      node.append(own("strong", "", item.name), bar, own("b", "", finePercent(item.chance)), change); row.append(node); list.append(row);
+      const who = own("strong", "", item.name), crest = make("i", "odds-crest"); crest.setAttribute("aria-hidden", "true"); crest.style.setProperty("--fill", look.fill); crest.style.setProperty("--edge", look.edge); who.prepend(crest);
+      node.append(who, bar, own("b", "", finePercent(item.chance)), change); row.append(node); list.append(row);
     }
     const out = make("div", "odds-page"), race = card(`Who wins ${TITLES[league]}?`, "Polymarket", ...(title.early ? [make("p", "odds-cost", "Hardly anyone has traded here yet, so these prices say little so far.")] : []), list, ...(all.length > 10 ? [button(every ? "Show fewer" : `Show all ${all.length}`, () => { every = !every; paintPage(); }, "now-more")] : []), make("small", "now-note", `What people pay for a share that is worth $1 if the team wins. ${compact(title.volume)} traded. The arrow is the change in a week, in points.`));
+    race.querySelector("header").classList.add("odds-cup");
     const history = historyCard(`${runner}, over time`, all.find(item => item.name === runner)?.token); out.append(race, ...(history ? [history] : [])); return out;
   }
   function drawTable({ value }) {
     const out = make("div", "odds-page odds-tables");
     for (const group of value.groups) {
       const table = make("table", "odds-table"), head = make("tr"), body = make("tbody"), top = make("thead"); head.append(make("th", "", "Team"), ...value.columns.map(name => make("th", "", name))); top.append(head);
-      group.rows.forEach((row, i) => { const line = make("tr"), who = make("th"), name = make("span", "odds-who"); who.scope = "row"; if (league !== "ncaaf") name.append(make("small", "", String(i + 1))); name.append(teamBadge(row), named(row)); who.append(name); if (row.note) who.title = row.note; if (kept.teams.some(t => t.league === league && t.id === row.team)) line.dataset.mine = ""; line.append(who, ...row.cells.map(cell => own("td", "", cell))); body.append(line); });
+      group.rows.forEach((row, i) => { const line = make("tr"), who = make("th"), name = make("span", "odds-who"); who.scope = "row"; if (league !== "ncaaf") { const place = make("small", "", String(i + 1)); if (i < 3) place.dataset.place = String(i + 1); name.append(place); } name.append(teamBadge(row), named(row)); who.append(name); if (row.note) who.title = row.note; if (kept.teams.some(t => t.league === league && t.id === row.team)) line.dataset.mine = ""; line.append(who, ...row.cells.map(cell => own("td", "", cell))); body.append(line); });
       table.append(top, body); const box = make("div", "odds-scroll"); box.append(table); out.append(card(group.name, "ESPN", box));
     }
     return out;
@@ -303,7 +306,7 @@ export function createSports(root, host) {
   // --- Athena
   function stopTalking() { turn++; if (talking) { talking = false; host.hush(); } ui.brief.textContent = "Read it to me"; }
   async function brief() { if (talking) return stopTalking(); const text = spoken || ui.line.textContent; if (!text) return; const at = ++turn; talking = true; ui.brief.textContent = "Stop"; await host.speak(spokenOdds(text)); if (at === turn) stopTalking(); }
-  function loop() { frame = 0; if (!root.open || !host.motion()) return; root.style.setProperty("--now-voice", host.voiceLevel().toFixed(2)); frame = requestAnimationFrame(loop); }
+  const glow = createGlow(root, { motion: host.motion, voice: host.voiceLevel });
   const wordsOf = next => next.name ?? [next.team, next.against].filter(Boolean).join(" ");
   function ask(next, options = {}) {
     const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() });
@@ -312,16 +315,16 @@ export function createSports(root, host) {
     if (gate.ask && !options.approved) { pending = { next, options }; ui.consent.hidden = false; say("Shall I look this up?"); ui.agree.focus(); return "asked"; }
     void show(next, options); return "searching";
   }
-  function open(next = { kind: "open" }, options = {}) { if (!root.open) root.showModal(); if (!frame && host.motion()) frame = requestAnimationFrame(loop); return ask(next, options); }
+  function open(next = { kind: "open" }, options = {}) { if (!root.open) root.showModal(); glow(); return ask(next, options); }
   function close() { if (root.open) root.close(); }
 
-  ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(({ id, label }) => { const node = button(label, () => { const same = tab === "title" && look.hasTitle(id) || tab === "table" && TABLES.includes(id) ? { kind: tab } : tab === "news" ? { kind: "open", tab: "news" } : { kind: "open" }; league = id; ask({ ...same, league: id }); }); node.dataset.league = id; return node; }));
+  ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(({ id, label }) => { const node = button(label, () => { const same = tab === "title" && look.hasTitle(id) || tab === "table" && TABLES.includes(id) ? { kind: tab } : tab === "news" ? { kind: "open", tab: "news" } : { kind: "open" }; league = id; ask({ ...same, league: id }); }); node.dataset.league = id; if (id) node.prepend(nowThing(id)); return node; }));
   ui.tabs.replaceChildren(...TABS.map(([id, label]) => { const node = button(label, () => ask({ kind: id === "news" || id === "games" ? "open" : id, league, ...(id === "news" ? { tab: "news" } : {}) })); node.dataset.tab = id; return node; }));
   ui.format.replaceChildren(...FORMATS.map(([id, label]) => { const node = button(label, () => { kept.format = id; keep(); rails(); drawList(); drawDetail(); }); node.dataset.format = id; return node; }));
   ui.form.addEventListener("submit", event => { event.preventDefault(); const next = parseOddsQuery(ui.input.value); if (next) { ui.input.blur(); ask(next); } });
   ui.agree.addEventListener("click", () => { const held = pending; pending = null; if (held) void show(held.next, held.options); });
   ui.brief.addEventListener("click", () => void brief()); for (const node of [ui.refresh, ui.again]) node.addEventListener("click", () => void refresh()); ui.close.addEventListener("click", close);
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } else if (chosen && !wide() && tab === "games") { event.preventDefault(); chosen = ""; seen++; drawList(); drawDetail(); } });
-  root.addEventListener("close", () => { stopTalking(); host.hush(); run++; clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });
+  root.addEventListener("close", () => { stopTalking(); host.hush(); run++; clearInterval(timer); pending = null; });
   return Object.freeze({ open, close, forget() { kept = admitSports(null); }, get isOpen() { return root.open; } });
 }

@@ -160,19 +160,19 @@ function arranged(id, { bpm, first, second, bed }) {
   const home = chords.at(-1), at = 4 + whole * 2; [0, 7, 12, 12 + home.third, 19, 24].forEach((step, n) => hands.put(at + n * 0.16, 5, home.root + step, 0.36 - n * 0.02, bed, -0.3 + n * 0.1)); hands.bow(at, 4, home.root < 48 ? home.root : home.root - 12, 0.36); return hands.done();
 }
 
-/** What the start page offers. `scene` is the picture a piece begins with. */
+/** What the start page offers. `scene` is the visual a piece begins with, `art` its picture in a list. */
 export const PIECES = Object.freeze([
-  { id: "sea", own: true, name: "Calm sea", line: "Harp, flute and cello", scene: "aegean", words: /\b(?:calm\w*|relax\w*|sooth\w*|soft\w*|peaceful|gentle|slow|quiet|chill|nice|sea|ocean|beach|dinner|yoga|meditat\w*|spa|zen|massage|bath|lyre|harp)\b/ },
-  { id: "night", own: true, name: "Night over Olympus", line: "Piano, cello and a few high strings", scene: "constellation", words: /\b(?:night|sleep\w*|asleep|nap|bed|bedtime|dark|evening|dreamy|sad|moody|stars?)\b/ },
-  { id: "morning", own: true, name: "Morning light", line: "Guitar, flute and xylophone", scene: "halo", words: /\b(?:morning|happy|party|clean\w*|cook\w*|bright|cheerful|upbeat|sunny|light|wake|breakfast|workout|exercis\w*|gym)\b/ },
-  { id: "focus", own: true, name: "Deep focus", line: "A steady piano over long tones", scene: "nebula", words: /\b(?:focus|study\w*|work(?:ing)?|homework|concentrat\w*|read\w*|writing|coding|thinking)\b/ },
-  { id: "prelude", name: "Prelude in C", by: "Johann Sebastian Bach", line: "Piano", scene: "constellation", play: prelude, words: /\bprelude\b|\bbach\b/ },
-  { id: "canon", name: "Canon in D", by: "Johann Pachelbel", line: "Flute, piano, guitar, harp and cello", scene: "laurel", play: canon, words: /\bcanon in d\b/ },
-  { id: "elise", name: "Für Elise", by: "Ludwig van Beethoven", line: "Piano, the famous first part", scene: "shield", play: elise, words: /$^/ },
-  { id: "lullaby", name: "Lullaby", by: "Johannes Brahms", line: "Piano, then cello and harp", scene: "aegean", play: () => arranged("lullaby", { bpm: 76, first: "piano", second: "cello", bed: "harp" }), words: /$^/ },
-  { id: "greensleeves", name: "Greensleeves", by: "English folk tune", line: "Piano, then flute and cello", scene: "laurel", play: () => arranged("greensleeves", { bpm: 84, first: "piano", second: "flute", bed: "harp" }), words: /$^/ },
-  { id: "ode", name: "Ode to Joy", by: "Ludwig van Beethoven", line: "Cello, then everyone", scene: "halo", play: () => arranged("ode", { bpm: 96, first: "cello", second: "flute", bed: "guitar" }), words: /$^/ },
-  { id: "grace", name: "Amazing Grace", by: "American folk tune", line: "Flute, then cello and harp", scene: "nebula", play: () => arranged("grace", { bpm: 72, first: "flute", second: "cello", bed: "harp" }), words: /$^/ },
+  { id: "sea", own: true, name: "Calm sea", line: "Harp, flute and cello", scene: "aegean", art: "music/cover-sea", words: /\b(?:calm\w*|relax\w*|sooth\w*|soft\w*|peaceful|gentle|slow|quiet|chill|nice|sea|ocean|beach|dinner|yoga|meditat\w*|spa|zen|massage|bath|lyre|harp)\b/ },
+  { id: "night", own: true, name: "Night over Olympus", line: "Piano, cello and a few high strings", scene: "constellation", art: "music/cover-night", words: /\b(?:night|sleep\w*|asleep|nap|bed|bedtime|dark|evening|dreamy|sad|moody|stars?)\b/ },
+  { id: "morning", own: true, name: "Morning light", line: "Guitar, flute and xylophone", scene: "halo", art: "music/cover-morning", words: /\b(?:morning|happy|party|clean\w*|cook\w*|bright|cheerful|upbeat|sunny|light|wake|breakfast|workout|exercis\w*|gym)\b/ },
+  { id: "focus", own: true, name: "Deep focus", line: "A steady piano over long tones", scene: "nebula", art: "music/cover-focus", words: /\b(?:focus|study\w*|work(?:ing)?|homework|concentrat\w*|read\w*|writing|coding|thinking)\b/ },
+  { id: "prelude", name: "Prelude in C", by: "Johann Sebastian Bach", line: "Piano", scene: "constellation", art: "music/piano", play: prelude, words: /\bprelude\b|\bbach\b/ },
+  { id: "canon", name: "Canon in D", by: "Johann Pachelbel", line: "Flute, piano, guitar, harp and cello", scene: "laurel", art: "toys/violin", play: canon, words: /\bcanon in d\b/ },
+  { id: "elise", name: "Für Elise", by: "Ludwig van Beethoven", line: "Piano, the famous first part", scene: "shield", art: "music/rose", play: elise, words: /$^/ },
+  { id: "lullaby", name: "Lullaby", by: "Johannes Brahms", line: "Piano, then cello and harp", scene: "aegean", art: "track/sleep", play: () => arranged("lullaby", { bpm: 76, first: "piano", second: "cello", bed: "harp" }), words: /$^/ },
+  { id: "greensleeves", name: "Greensleeves", by: "English folk tune", line: "Piano, then flute and cello", scene: "laurel", art: "music/harp", play: () => arranged("greensleeves", { bpm: 84, first: "piano", second: "flute", bed: "harp" }), words: /$^/ },
+  { id: "ode", name: "Ode to Joy", by: "Ludwig van Beethoven", line: "Cello, then everyone", scene: "halo", art: "music/trumpet", play: () => arranged("ode", { bpm: 96, first: "cello", second: "flute", bed: "guitar" }), words: /$^/ },
+  { id: "grace", name: "Amazing Grace", by: "American folk tune", line: "Flute, then cello and harp", scene: "nebula", art: "music/flute", play: () => arranged("grace", { bpm: 72, first: "flute", second: "cello", bed: "harp" }), words: /$^/ },
 ].map(Object.freeze));
 export const pieceById = id => PIECES.find(p => p.id === id) ?? SOUNDS.find(s => s.id === id) ?? null;
 /** The notes of a piece, or which sound to make. A mood is a new one for every seed. */

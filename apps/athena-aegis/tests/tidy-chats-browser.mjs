@@ -28,7 +28,7 @@ try {
   await page.keyboard.press("Enter"); assert.deepEqual(await rows(page), ["Bread at home", "A trip to Rome", "My landlord letter"]); assert.equal((await kept(page)).length, 3);
 
   // This chat, by asking.
-  await page.fill("#prompt", "rename this chat to Sunday bread"); await page.press("#prompt", "Enter"); assert.equal((await rows(page))[0], "Sunday bread"); assert.match(await hint(page), /now called “Sunday bread”/);
+  await page.fill("#prompt", "rename this chat to Sunday bread"); await page.press("#prompt", "Enter"); await page.waitForSelector("#composer:not([data-sent])"); assert.equal((await rows(page))[0], "Sunday bread"); assert.match(await hint(page), /now called “Sunday bread”/);
   await page.fill("#prompt", "delete this chat"); await page.press("#prompt", "Enter"); await page.waitForSelector(".thread-gone");
   assert.deepEqual(await rows(page), ["A trip to Rome", "My landlord letter"]); assert.equal(await page.locator("#messages .message").count(), 0);
   await page.click(".thread-undo"); assert.equal((await rows(page))[0], "Sunday bread"); assert.match(await page.textContent("#messages"), /About bread at home/, "back where it was, and open");

@@ -1,6 +1,6 @@
 /* TUNER-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .tuner {background:var(--a-night)}
-.tuner::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#030a1759,#030a1700 45%,#030a17e6),url("./assets/olympus/olympus-night.webp") 50% 72%/cover no-repeat;opacity:.3}
+.tuner::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 .tuner h2:focus {outline:none}
 .tuner [hidden] {display:none!important}
 .tuner :is(p,h3) {margin:0}
@@ -35,7 +35,7 @@ dialog.pulse.tuner .tuner-strings button[data-done] {background:url("./assets/pl
 .tuner-kinds,.tuner-ways {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 dialog.pulse.tuner :is(.tuner-kinds,.tuner-ways) button {padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);white-space:nowrap}
 dialog.pulse.tuner .tuner-ways button {background:none;color:var(--a-ink-2);font-size:var(--a-type-small)}
-dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink)}
+dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit);color:var(--a-ink)}
 .tuner-care {color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}
 
 @media (max-width:820px) and (min-height:521px),(max-width:599px),(max-aspect-ratio:1/1) {

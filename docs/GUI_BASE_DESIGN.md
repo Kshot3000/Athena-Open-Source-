@@ -457,6 +457,32 @@ shopping list"). Above the words with a mouse, below them on a phone.
 
 Proof: `tests/ask-part-browser.mjs`.
 
+## A press is answered in the next picture (SEEN-AT-ONCE-1, PIECES-1)
+
+- What is sent from the Ask box stands in the chat in the very next picture
+  (`seenAtOnce` in app.js, class `sent-soon`), and only then do her fifty
+  readers look at it, 0.3 to 1.4 seconds on a slow phone. The real message
+  takes its place. "Stop" and everything said while she talks go out at once.
+- Work longer than a few hundredths of a second goes through `ui/pieces.mjs`:
+  write it as a `function*` that yields where it may rest, run it with
+  `inSteps`, and with `atOnce` where nobody waits. What is likely to be asked
+  for next can be made ahead that way, like the next hard Sudoku.
+- A canvas never draws itself onto itself many times: each time copies the
+  whole of it. Draw from one copy, as the lake on the wall calendar does.
+- Measure with the browser's processor slowed four times; a press that holds
+  the page for more than about 0.3 seconds there is worth mending.
+- A new reader that looks at every question also belongs in the `warmUp` list
+  in app.js. Otherwise the first message of the day pays for its patterns.
+
+## The smallest phones (TINY-1)
+
+On a screen of 340 points or less the unit `--a-u` is 15 instead of 16, so
+everything but what is pressed is a sixteenth smaller. A page that still has a
+word too long gets its own few lines at the end of its stylesheet, marked
+TINY-1. Check: `LOCALE=de SIZE=320x568 KIND=phone node
+tests/press-through-browser.mjs <folder> nav-<page>`. All pages were pressed
+through this way in six languages.
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in
@@ -951,6 +977,16 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   sleet, snow, storm. They stand in the days and large beside the temperature. The words always say the same.
 - Everything else in Right now has its thing too (NOW-3D-1, `now_*`, `nowThing` in now-draw.mjs): a ball for each sport, a coin,
   an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
+- Music shows what it plays (MUSIC-3D-1, songs.py): a cover for each mood, a thing on enamel for each piece (`.music-cover[data-thing]`), a record for a song without a cover.
+  The moving visuals are royal blue and gold (MUSIC.md).
+- A bill shows what it is for (PAID-3D-1): `paidThing(name)` in planned-things.mjs, five `plan_*` pieces more (router, card, flame, tap, pad) and a car. The same
+  thing stands beside what costs the most, on the ideas, and in the field while the name is written. A name that says nothing is an envelope.
+- A note in her memory shows what it is about (TOLD-3D-1, `toldThing` in planned-things.mjs). Sad notes, faith and what no line knows are a plain sheet of paper.
+- A brain is a crystal cluster in a gold setting (BRAIN-3D-1, `brainThing` in packs.mjs): the bigger it is, the more crystals, and an uncensored one is red. Every download has its thing (`packThing`); on the first start the things wait in the dark and light up as they arrive.
+- An answer about the owner's own day (calendar, reminders, lists, bills, her memory) shows its list on one enamel card, each line with its thing (ANSWER-THINGS-1, `dressAnswer` in planned-things.mjs). Where no line of a list is known, it stays a plain list.
+- Letters in an answer are one enamel card with the seal of who wrote, and a letter she shows is a sheet of paper (MAIL-CHAT-1, `dressLetters` in mail-answer.mjs).
+  The text in the page stays word for word what she said. A subject made to look like the end of her line never passes for her summary.
+- In the Calendar's week nothing stands over an entry: what is earlier or later is told in the column of the hours, and a long entry keeps its name in sight while the day is scrolled.
 - A connection is her orb and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
 - Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six
@@ -965,6 +1001,12 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   stopwatch has two knobs, and a timer that is done is a bell that swings three times. In QR codes each kind is a thing (CODE-3D-1, `code_*`), the code a lit screen.
 - A photo that is only looked at hangs on a blue wall (GALLERY-3D-1, photos.css): the carved frame of Studio as the canvas's own border, `make_lamp` above it by CSS anchors,
   the others as small framed pictures, its name on an enamel plate. Cropping, hiding, cutting out and reading take the frame away, because places on the photo are counted from its edge.
+- A kind of place in Maps has its thing (MAP-3D-1, `placeThing(kind)` in map-source.mjs, `map_*` in pieces.py to assets/map): on the tiles, in the list, and large on the card. The city itself is
+  royal blue with golden roads, lit windows and dark roofs (MAP-GLOW-1, `mapStyle`); a name of a place is never translated.
+- What goes into a dish or a basket is shown as itself (FOOD-3D-1, food-things.mjs, `release/abilities/food.py` to assets/food, 91 pieces): `foodThing(words)` knows it in six languages, the longest words win
+  ("chicken broth" is a pot), what has no piece is shown by its shelf. In recipes in the chat while she writes them (`dressFood`), in Cooking and on the shopping list. What money went to in Keep track (`spentThing`, `sortThing`)
+  and what is left on a to-do list (`todoThing`) have theirs too (SPENT-3D-1). What stands in app.js from the start
+  asks for them through `withThings` (things-later.mjs): they are read behind the home screen, because the start has a budget (later.test.mjs).
 - An entry of the Calendar and a reminder have the thing they are about beside them (PLANNED-3D-1, planned-things.mjs, `plan_*` to assets/plan): `thingFor(words)` reads the words in
   six languages, the first line that fits wins. A funeral, an illness and matters of faith get none, nor does what no line knows: no picture is better than a wrong one. In the week
   a name comes before its picture: where both do not fit, the picture goes.
@@ -1046,6 +1088,39 @@ Markets, Sports, Email, Law, Lessons, Connections and diagrams the small round p
 is `assets/orb-small.webp`. It has its own rim of light, so it gets no gold ring, and it glows as
 loud as she speaks. Her face stands only large: at home and behind a single answer in Right now.
 `panels.test.mjs` fails when a small face comes back.
+
+## The orb answers a hand (ORB-TOUCH-1)
+
+A mouse or finger near the glass draws the gold and the water toward it and turns them round it, and a press
+sends one wave out from there. It fades in and out within half a second. With no hand near, every picture of the
+orb is exactly what it was. Who asks for less motion gets none of it. It is light only: a press on the orb still
+starts Talk, and nothing else moves. `hand` and `poke` in `ui/olympus.mjs`, the water in `ui/light-orb.mjs`.
+
+## Her owl (OWL-ALIVE-1)
+
+The owl on her shoulder holds still, then turns its head in one go to something else. It looks where the mouse
+points, blinks, leans its head while she listens, looks at her now and then while she speaks, and closes its eyes
+when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
+`ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
+
+## What things are made of (GILT-1, RAIL-3D-1)
+
+`ui/design.css` holds five materials, and no page writes its own: `--a-gilt` (gold metal, the one main action),
+`--a-glass` (blue glass, everything else that is pressed), `--a-lit` (lit glass, what is chosen), `--a-slate`
+(cards and windows) and `--a-well` (what is written into). Each ends in the plain color it stands for. Words
+keep 4.5 to 1 on the lightest place of each; `view-frame.test.mjs` measures it. High contrast stays flat and black.
+
+The menu and the list behind + show the same small 3D pieces as the tools (`assets/signs`), her name is gold, and
+the Ask bar has an edge of gold and light that turns blue while it is written into.
+
+## The halls (HALLS-3D-1)
+
+Behind the page of a tool stands a hall of Olympus, one for each tab: an archive of scrolls (Files), a terrace over
+the sea (World), a workshop (Create), a library (Learn), a hall of games (Play) and a terrace in the first light
+(My day). They are made by `release/abilities/halls.py` and stand still. The night lies over them in blue, most of
+all in the middle, so words keep their contrast. `hallOf` in `ui/view-frame.mjs` gives a page the hall of the tab its
+card is in; `--hall-back` in `view-frame.css` is the finished ground. Views that are a picture themselves (chess,
+sky, human body and others), Settings and high contrast have none. When a game is won its hall lights up.
 
 ## It is a chat (words)
 
@@ -1290,6 +1365,29 @@ through `pace.next(loop)` and `pace.stop()` from `pace.mjs`, never
 the focus, a press, the wheel or a key wakes them at once. Under a page that
 covers it the home screen's stars stand still (`data-covered`). A page that draws
 by itself remembers what it drew last, and leaves the same picture standing.
+
+A page that only stands open costs next to nothing (REST-2, 2027-01-01). Right now,
+Sports, Markets and Betting odds asked for a picture sixty times a second to glow
+with her voice, also while she was silent: `createGlow(root, {motion, voice, paint})`
+in `pace.mjs` asks five times a second until she speaks or `paint` has something to
+move. Music draws only while its stage is open. `pace.next` rests until shortly
+before the next picture is due, and after two minutes without a mouse, finger or key
+the 3D pages draw 30 pictures a second, as the home screen does. What people look at
+from across the room (workout, metronome, tuner, rep counter, Living water) says
+`createViewPace(undefined, { watched: true })` and never draws seldom. On a phone the
+orb waits while a window hides it whole. Work in a second on the phone window in the
+container, before and after: Right now 45 and 5 milliseconds, Markets 65 and 5 to 26,
+Sports 24 and 2, Music 21 and 2, What Athena remembers over the home screen 336 and 2.
+
+Questions about her own app are answered by the app (FIRST-STEPS-1, 2027-01-01), because
+her model has never seen her screens: 57 of 89 questions a new owner asks went to it. The
+answers stand in `own-howto.mjs`. Whoever moves, renames or removes something on a screen
+changes them too. An answer that names a key, a mouse or the left side needs its own words
+in `PHONE` there. Words that mean her only at the start of a chat ("is it free") stand in
+`FRESH`, or carry `FIRST` in the list. Every page is found by its name through
+`parseToolAsk`, from the names on the screen: a new page needs nothing, except a line in
+`MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
+something else first ("where is the universe").
 
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had

@@ -6,6 +6,7 @@
  * source's name and time on it. A card that fails says why and is never
  * filled in. Nothing here waits for the model.
  */
+import { createGlow } from "./pace.mjs";
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { NOW_PLACE_KEY, admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
   placeLabel, placeTime, priceText, priceWords, skyFor, skyAlone, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
@@ -189,7 +190,7 @@ export function createNow(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "input", "topics", "leagues", "grid", "consent", "agree", "status", "line", "brief", "refresh", "close"].map(name => [name, $(name)]));
   const look = createLookups({ feed: host.feed, zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone });
-  let request = { kind: "topic", topic: "all" }, plan = null, cards = [], run = 0, turn = 0, talking = false, timer = 0, frame = 0, pending = null, place = null, painters = [], gap = null, columns = [];
+  let request = { kind: "topic", topic: "all" }, plan = null, cards = [], run = 0, turn = 0, talking = false, timer = 0, pending = null, place = null, painters = [], gap = null, columns = [];
 
   function loadPlace() { try { return admitNowPlace(JSON.parse(host.storage()?.getItem(NOW_PLACE_KEY))); } catch { return null; } }
   function keepPlace(found) { place = found; try { host.storage()?.setItem(NOW_PLACE_KEY, JSON.stringify(found)); } catch { /* It lasts until the app closes. */ } }
@@ -381,8 +382,7 @@ export function createNow(root, host) {
   }
 
   function paintSkies(ms) { for (const painter of painters) painter(ms); }
-  function loop(ms) { frame = 0; if (!root.open || !host.motion()) return; paintSkies(ms); root.style.setProperty("--now-voice", host.voiceLevel().toFixed(2)); frame = requestAnimationFrame(loop); }
-  const wake = () => { if (!frame && root.open && host.motion()) frame = requestAnimationFrame(loop); };
+  const wake = createGlow(root, { motion: host.motion, voice: host.voiceLevel, paint(ms) { paintSkies(ms); return painters.length > 0; } });
 
   function renderRails() {
     for (const node of ui.topics.children) { const on = node.dataset.topic === plan?.topic; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest", inline: "center" }); }
@@ -515,7 +515,7 @@ export function createNow(root, host) {
   globalThis.addEventListener("online", () => { if (root.open && gap) void refresh(true); });
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } });
-  root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });
+  root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); pending = null; });
   $("sources").textContent = `Athena will ask ${SOURCES} from this device. Your question, or the city for the weather, goes to the source that answers it. No account or key is used.`;
   return Object.freeze({ open, close, canAnswer, answer, forgetPlace() { place = null; }, get isOpen() { return root.open; } });
 }

@@ -12,7 +12,7 @@
 .lessons .pulse-side>p {margin:4px calc(18*var(--a-px)) calc(16*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf}
 .lessons .pulse-side>p:empty,.lessons [hidden] {display:none!important}
 .lessons .pulse-story {padding-left:calc(12*var(--a-px))}.lessons .pulse-story::before {content:none}
-.lessons :is(.lessons-gold,[data-lessons=due]) {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
+.lessons :is(.lessons-gold,[data-lessons=due]) {background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 .lessons [data-lessons=browse] {display:none}
 .lessons-status {grid-column:2;margin:0;font-size:var(--a-type-small);line-height:1.45;text-align:center;color:#cfe0ea}
 .lessons-status:not(:empty) {padding:4px 0 calc(10*var(--a-px))}
@@ -95,7 +95,7 @@ dialog.pulse.lessons button.lessons-star {min-height:0;border:0;background:none;
  .lessons [data-lessons=browse] {display:block;padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
  .lessons-status,.lessons-top,.lessons-body,.lessons-start {grid-column:1}
  .lessons .pulse-side {display:none}
- .lessons[data-browse] .pulse-side {display:flex;position:absolute;inset:calc(124*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));margin:0;max-height:none;z-index:4;background:var(--a-panel)}
+ .lessons[data-browse] .pulse-side {display:flex;position:absolute;inset:calc(124*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));margin:0;max-height:none;z-index:4;background:var(--a-slate)}
  /* The words come first: the title is one row, and the stars a low band under it. */
  .lessons-head {flex-flow:row nowrap;gap:calc(10*var(--a-px));min-height:calc(44*var(--a-px));padding-inline:4px}.lessons-head h3 {flex:1;min-width:0;font-size:var(--a-type-lead)}
  dialog.pulse.lessons .lessons-head button {padding:0 calc(12*var(--a-px))}
@@ -126,7 +126,7 @@ dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));back
 .lessons-page h4 .md-math,.lessons-words .md-math {white-space:normal}
 .lessons-page :is(.md-math-wide,.katex-display) {display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0}
 .lessons-code {margin:0 0 calc(16*var(--a-px))}.lessons-code .md-code-bar>:first-child {margin-right:auto}
-.lessons-phrase {display:flex;align-items:center;gap:calc(14*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));margin-bottom:calc(8*var(--a-px));border-radius:var(--a-round-m);border:1px solid var(--a-line);background:var(--a-panel)}
+.lessons-phrase {display:flex;align-items:center;gap:calc(14*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));margin-bottom:calc(8*var(--a-px));border-radius:var(--a-round-m);border:1px solid var(--a-line);background:var(--a-slate)}
 .lessons-page .lessons-phrase p {margin:0;display:grid;gap:2px;line-height:1.4}
 .lessons-phrase strong {font-weight:600;color:#fff}.lessons-phrase em {font-size:var(--a-type-small);color:#f7dda4}.lessons-phrase span {font-size:var(--a-type);color:var(--a-ink-2)}
 .lessons .lessons-hear {flex:none;width:var(--a-tap);padding:0;display:grid;place-items:center;border-radius:50%}.lessons-hear .start-glyph {margin:0}
@@ -163,7 +163,7 @@ dialog.pulse.lessons button.lessons-up {display:inline-flex;align-items:center;g
 .lessons-known {margin-top:calc(24*var(--a-px))}.lessons-page .lessons-known p {margin:0 0 calc(8*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
 .lessons-levels {display:grid;grid-template-columns:repeat(3,auto);gap:4px;padding:4px;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:#04101e99}
 dialog.pulse.lessons .lessons-levels button {min-width:0;padding:calc(8*var(--a-px)) calc(6*var(--a-px));border-color:transparent;background:none;font-weight:400;color:var(--a-ink-2);text-wrap:balance}
-dialog.pulse.lessons .lessons-levels button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:#fff;font-weight:600}
+dialog.pulse.lessons .lessons-levels button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:#fff;font-weight:600}
 .lessons-row {list-style:none;margin:calc(26*var(--a-px)) 0 0;padding:0;--dot:calc(32*var(--a-px));--in:calc(14*var(--a-px))}
 .lessons-row li {position:relative}
 /* The line from one lesson to the next, gold where the way is done. It stops at the circles. */
@@ -171,7 +171,7 @@ dialog.pulse.lessons .lessons-levels button[aria-pressed=true] {background:var(-
 .lessons-row li:has(>[data-state=done]):not(:last-child)::after {background:var(--a-gold)}
 dialog.pulse.lessons .lessons-row button {display:flex;align-items:center;gap:calc(16*var(--a-px));width:100%;min-height:calc(56*var(--a-px));padding:calc(8*var(--a-px)) var(--in);border-color:transparent;background:none;text-align:left;font-weight:400}
 dialog.pulse.lessons .lessons-row button:not([data-state=next]):hover {border-color:transparent;background:#9cc8ff14}
-dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-line-strong);background:var(--a-card);color:#fff;font-weight:600}
+dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-line-strong);background:var(--a-glass);color:#fff;font-weight:600}
 .lessons-row b {flex:none;box-sizing:border-box;width:var(--dot);height:var(--dot);display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);background:var(--a-deep);font-size:var(--a-type-small);font-weight:500;color:var(--a-ink-2)}
 .lessons-row [data-state=done] b {background:var(--a-gold);border-color:var(--a-gold)}
 .lessons-row [data-state=done] b::before {content:"";width:calc(6*var(--a-px));height:calc(12*var(--a-px));border:solid var(--a-gold-ink);border-width:0 2px 2px 0;transform:translateY(-12%) rotate(45deg)}

@@ -21,7 +21,7 @@ import { under } from "./skies.mjs";
 import { createPhoneSky, stillOf } from "./phone-sky.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
-import { STATUE, createStatue, gestureOf, goddessFrame, headPose, statuePose } from "./statue.mjs";
+import { STATUE, createStatue, gestureOf, goddessFrame, headPose, owlPose, statuePose } from "./statue.mjs";
 import { advanceSpeech, attentionOf, toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createTalkWords } from "./talk-words.mjs";
@@ -157,6 +157,16 @@ export function createOlympus(root, host) {
   const land = () => { Object.assign(spot, goal); Object.assign(speed, { x: 0, y: 0, across: 0 }); pale = 0; arrive(true); };
 
   // ── Olympus behind it ───────────────────────────────────────
+  // ORB-TOUCH-1: where a mouse or finger is on the orb, in its own measure (its edge is 1), and the last press with its age.
+  const hand = [0, 0, 0], poke = [0, 0, -1]; let near = null;
+  function feel(event, press = false) {
+    const box = middle.getBoundingClientRect(), half = spot.across / 2; if (!half || !running()) { near = null; return; }
+    const x = (event.clientX - box.left - spot.x) / half, y = (box.top + spot.y - event.clientY) / half, off = Math.hypot(x, y);
+    near = off < 1.5 && !event.target?.closest?.("dialog") ? { x, y, much: Math.min(1, (1.5 - off) * 2) } : null;
+    if (!near) return;
+    if (hand[2] < .02) { hand[0] = x; hand[1] = y; }   // it comes in where the hand is, not from where it left
+    if (press && off < 1.05) { poke[0] = x; poke[1] = y; poke[2] = 0; }
+  }
   const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
   let night = null, painted = false;
   // WORLD-WAKES-1: how far the orb's light has run out over the world, in seconds, and when it was looked at last.
@@ -584,6 +594,9 @@ export function createOlympus(root, host) {
   function say(message) {
     clearTimeout(statusTimer);
     status.textContent = message;
+    // Over the field she is asked in, never on it. While Find is open that field rests, and Find's own buttons stay free.
+    const field = message && document.getElementById("composer")?.getBoundingClientRect();
+    if (field?.width) { status.style.left = `${field.left + field.width / 2}px`; status.style.bottom = `${Math.max(0, root.clientHeight - (panel.hidden ? field.top - 10 : field.bottom))}px`; }
     if (message) statusTimer = setTimeout(() => { status.textContent = ""; }, 6000);
   }
 
@@ -825,7 +838,7 @@ export function createOlympus(root, host) {
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
     // Its light takes the slow measure of a voice. Only the waves inside move with each sound.
-    core?.draw({ ...look, size, sharpness: coarse, large: graphics === "ultra", phone: simple, seconds, heat, sound: hum, stir: sound, level });
+    core?.draw({ ...look, size, sharpness: coarse, large: graphics === "ultra", phone: simple, seconds, heat, hand, poke, sound: hum, stir: sound, level });
     // Olympus rests while there are words to read, and on the light setting.
     const awake = view === "home" || view === "voice";
     moon = night ? placeMoon() : null;
@@ -864,7 +877,7 @@ export function createOlympus(root, host) {
   });
   address.addEventListener("click", () => host.touch());
   // Where her head and eyes are, on their way to where they are going.
-  const face = headPose({}), glance = { until: 0, x: 0, y: 0 }, arms = [0, 0];
+  const face = headPose({}), owl = owlPose({}), glance = { until: 0, x: 0, y: 0 }, arms = [0, 0];
   let said = "", feels = 0, tone = 0;   // how the words she is saying feel, read again only when they change
   marble.hidden = true;
   painting.hidden = true;
@@ -882,7 +895,7 @@ export function createOlympus(root, host) {
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px`;
     statue.draw({ width, height, tall, middle: { x: width / 2, y: waist }, star: { x: width / 2, y: waist - tall * .235 }, fade, seconds, look, energy: aura,
-      form: running() ? form : 1, face, arms, tone, speech, zoom, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
+      form: running() ? form : 1, face, owl, arms, tone, speech, zoom, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
       pose: statuePose({ seconds, turn: -.06 + face.yaw * .23, lift: 0 }), light: { x: -.7 + .2 * Math.sin(seconds * .21), y: .5 } });
   }
   const formHer = () => createStatue(marble, painting, { stars: 90000 }).then(made => {
@@ -918,6 +931,10 @@ export function createOlympus(root, host) {
     for (const way of ["yaw", "pitch", "roll"]) face[way] += (next[way] - face[way]) * share;
     for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;
     face.lids = mood.asleep ? 1 : mood.state === "error" || mood.light !== undefined ? 0 : next.lids;   // asleep, her eyes are closed
+    // Her owl turns its head in one go, as owls do.
+    const eyeing = owlPose({ seconds, toward: now < glance.until ? glance : null, listening: mood.state === "listening", speaking: mood.state === "speaking", asleep: Boolean(mood.asleep) });
+    for (const way of ["yaw", "roll"]) owl[way] += (eyeing[way] - owl[way]) * (1 - Math.exp(-elapsed / 95));
+    owl.lids = eyeing.lids;
     const words = host.saying?.() ?? "";
     if (words !== said) { said = words; feels = toneOf(words); }
     tone += ((state === "speaking" ? feels : 0) - tone) * share;
@@ -960,6 +977,8 @@ export function createOlympus(root, host) {
     for (const each of dialogs) if (each.open) { covers = each; break; }
     return covers;
   };
+  // The orb itself fills the middle of its place; the glow around it is nothing behind a darkened screen.
+  const hides = one => { const all = one.getBoundingClientRect(), orb = core_.getBoundingClientRect(), x = orb.width / 5, y = orb.height / 5; return orb.top + y >= all.top && orb.bottom - y <= all.bottom && orb.left + x >= all.left && orb.right - x <= all.right; };
   const again = () => { nap = 0; frame = requestAnimationFrame(step); };
   /** The next step comes in `ms`; a short wait is no rest. */
   const rest = ms => { if (ms > 20) { frame = -1; nap = setTimeout(again, ms); } else again(); };
@@ -980,7 +999,8 @@ export function createOlympus(root, host) {
     // A full-screen view needs the graphics chip; this screen waits under it.
     const under = Boolean(covered?.matches(".pulse,.world"));
     if (under !== (root.dataset.covered === "true")) root.dataset.covered = String(under);
-    if (under) { rest(COVERED); return; }
+    // On a phone her orb is all that moves, and most windows hide it whole.
+    if (under || simple && covered && covered.dataset.scene !== "on" && !flying() && hides(covered)) { floated = last = now; rest(COVERED); return; }
     // Between two pictures the orb still goes its way. Held to the few pictures
     // of a busy PC it flew into a chat in jerks (seen on the PC, 2026-12-23).
     if (!pace.due(now, fps, busy)) { if (flying()) { float(now); place(); } else floated = now; again(); return; }
@@ -1012,6 +1032,8 @@ export function createOlympus(root, host) {
     if (hourNow && hour !== hourNow) hour = Math.abs(hour.moon - hourNow.moon) + Math.abs(hour.stars - hourNow.stars) + Math.abs(hour.low[0] - hourNow.low[0]) + Math.abs((hour.aurora ?? 0) - hourNow.aurora) + Math.abs((hour.river ?? 0) - hourNow.river) < .002 ? hourNow : easeSky(hour, hourNow, 1 - Math.exp(-elapsed / HOURS));
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!simple) lookAbout(now, elapsed);
+    for (const [i, want] of [near?.x ?? hand[0], near?.y ?? hand[1], near?.much ?? 0].entries()) hand[i] += (want - hand[i]) * (1 - Math.exp(-elapsed / (i < 2 ? 130 : near ? 260 : 620)));
+    if (poke[2] >= 0) poke[2] = poke[2] > 2.6 ? -1 : poke[2] + elapsed / 1000;
     for (const axis of ["x", "y"]) gaze[axis] += (aim[axis] - gaze[axis]) * (1 - Math.exp(-elapsed / 420));
     draw();
     // A picture asked for inside a screen refresh still belongs to that refresh, so the rest ends just at the next due one.
@@ -1086,6 +1108,11 @@ export function createOlympus(root, host) {
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
   for (const name of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(name, () => { stirred = performance.now(); }, { passive: true });
+  // A finger is there only while it touches, a mouse as long as it is in the window.
+  root.addEventListener("pointermove", event => feel(event), { passive: true });
+  root.addEventListener("pointerdown", event => feel(event, true), { passive: true });
+  for (const name of ["pointerup", "pointercancel"]) addEventListener(name, event => { if (event.pointerType !== "mouse") near = null; }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { near = null; });
   if (!simple) root.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse") return;
     lookAt(event.clientX, event.clientY, 2500);

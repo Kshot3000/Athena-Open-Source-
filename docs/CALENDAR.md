@@ -20,6 +20,8 @@ The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4
 
 Some questions could mean something else: "What's on Friday?", "When is the dentist?". Those are answered from the calendar only when it holds something that fits. Otherwise they go to her model like any other question.
 
+Counting (COUNT-UP-2, `ui/kept-figures.mjs`): "how many hours am I busy this week" (two things at one hour count once), "what comes after the dentist", "how long between the dentist and lunch with Maria", "what's my busiest day", "which days are free this week", "how many team meetings are there in January".
+
 ## Putting something on it
 
 Said the way people say it (CAL-TALK-2, `ui/calendar-add.mjs`; PC_TEST 4.195):
@@ -28,6 +30,8 @@ Said the way people say it (CAL-TALK-2, `ui/calendar-add.mjs`; PC_TEST 4.195):
 - **Told in passing.** "I'm having dinner with Sam at 7", "My flight is on Friday at 6am", "The plumber is coming Thursday at 9", "Mia has soccer practice at 5". This needs a known kind of thing and an hour. A funeral, a treatment or a day in court is never taken for an entry.
 - **Whole days.** "Vacation January 5 to 9", "We're out of town Friday to Monday", "I'm off on Friday".
 - **Time kept free.** "Block off Friday afternoon", "Block an hour tomorrow at 2 for email".
+
+Hours and lengths in any words (SAID-RIGHT-1, `whenSaid` in `ui/reminder-times.mjs`, `lengthLast` and `daysLong` in `ui/calendar-source.mjs`): "at quarter to 10", "from half past 12 to quarter to 2", "a two hour meeting tomorrow at 9", "a 3 day conference starting January 12", "from the 10th to the 14th", "two weeks from Monday", "at 1430". A year stays a year: "a calendar for 2027" has no hour in it.
 
 Her answer always says what she wrote down. A meal without an hour gets its usual one, and she says which hour she took: "at 1" changes it. If the day is missing she asks for it, and "Friday at 4" is enough. "Book the dentist for Monday at 9" is only written down, and she says that booking it is still up to the owner.
 
@@ -112,3 +116,16 @@ With more than six entries over several days, each day is named once with its en
 dentist at 3". A bare hour is between seven in the morning and six in the
 evening. A meeting "at 9:30 today", said at ten, has begun: it is not written
 down for half past nine at night.
+
+## As it is in real life (TIMES-REAL-2, 2027-01-01)
+
+Entries are read by `ui/times-real.mjs` and talk about them by `ui/calendar-real.mjs`, both before the older readers.
+
+- **Putting it on**: "i work monday to friday 9 to 5, add it to my calendar", "im out of town next thursday through sunday, put it on my calendar", "add a flight on friday at 6:40am landing at 9:15", "add movie night friday at 7 and brunch sunday at 11", "book the 22nd for the plumber between 8 and 12".
+- **One day of something that comes back**: "yoga is on tuesday next week" moves that one day, "no yoga in february" takes that month out, "yoga ends in march" gives it an end. This only answers to a name that is on the calendar.
+- **Putting it right**: "actually its the 15th", "it's at 3 not 2", "can we do it at 1 instead", "change it to the 12th same time", "its in room 12", "make it one day longer", "add one more day", "make it until march 12".
+- **Asking**: "what days is yoga", "when do we get back", "how long is the trip", "what time do i work friday", "when is my next day off", "whats my first free evening this week", "do i have any conflicts this week", "show me march on my calendar". A day off can only be told when work is on the calendar, and she says so when it isn't.
+- "Open my calendar to june" opens the page on that date.
+- "From 12 to 2" is two hours in the afternoon. Bare hours before 8 are taken as afternoon or evening.
+
+Tests: `tests/times-real.test.mjs`, and `tests/times-real-browser.mjs` for the pages on a PC and a phone.

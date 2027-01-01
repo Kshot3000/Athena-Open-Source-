@@ -24,6 +24,7 @@ import { bigSteps } from "./big-steps.mjs";
 import { dayByDay } from "./day-by-day.mjs";
 import { plainTrouble } from "./plain-trouble.mjs";
 import { badDay } from "./bad-day.mjs";
+import { grief } from "./grief.mjs";
 import { hardPlaces } from "./hard-places.mjs";
 import { goodDays } from "./good-days.mjs";
 import { signHidden, smallMatters } from "./small-matters.mjs";
@@ -55,6 +56,6 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? badDay(text, earlier)
     ?? smallMatters(text, earlier)
     ?? goodDays(text, earlier)
-    ?? hardPlaces(text, earlier, { tag })
+    ?? hardPlaces(text, earlier, { tag }) ?? grief(text, earlier, { tag })
     ?? carriedFacts(text, earlier, { small, tag });
 }

@@ -3,6 +3,7 @@
 // many. It changes nothing by itself: the app hands in what a press does.
 import { MEMORY_LIMITS } from "./athena-memory.mjs";
 import { whenFull, whenShort } from "./chat-days.mjs";
+import { withThings } from "./things-later.mjs";
 
 /** So many notes stand in the window before "Show all". */
 export const FIRST_NOTES = 6;
@@ -95,7 +96,7 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
   function row(note, looked) {
     if (writing?.id === note.id) return writingRow(note);
     const [li, box, text, when, button] = ["li", "div", "span", "time", "button"].map(tag => document.createElement(tag)), edit = document.createElement("button"), acts = document.createElement("div");
-    li.dataset.note = note.id; acts.className = "memory-acts";
+    li.dataset.note = note.id; withThings(things => things.showThing(li, "", things.toldThing(note.text))); acts.className = "memory-acts";
     edit.type = "button"; edit.textContent = "Change"; edit.setAttribute("aria-label", "Change: " + note.text);
     edit.addEventListener("click", () => {
       writing = { id: note.id, text: note.text.replace(/\.$/, ""), wrong: "" }; draw();

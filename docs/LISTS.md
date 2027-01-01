@@ -30,6 +30,7 @@ After an answer about a list, the next sentence can be short.
 - After the shopping list the thing alone is enough: "cheese", "eggs, bread and ham", "apples too".
 - "It" and "that" are what she just named: "Is the milk on there?", then "Take it off". "Make that 3", "I meant oat milk", "Cross it off", "Move it to my to-do list".
 - "Is butter on my list?" gets "No, butter is not on your shopping list. Shall I put it there?" Say yes, or press **Put it there**.
+- More and less are counted (SAID-RIGHT-1, `countChange` in `ui/list-talk.mjs`): "add 3 more apples" beside 6 apples makes 9, "take 2 off the eggs", "double the pears", "one more box of crackers", "only half a dozen". A thing without a number, such as "bananas", gets none made up for it.
 - When two things fit ("Remove milk", with oat milk and almond milk), each of them is a button under her question.
 - Right under a packing list she wrote, "add sunscreen" or "you forgot sunscreen" keeps the whole list with that on it, and nothing lands on the shopping list (LIST-PACK-1). "Make it a list" keeps what she wrote as it is.
 - "Make a list" asks for its name. Then say the things one after another, and "that's all" at the end.
@@ -39,6 +40,8 @@ After an answer about a list, the next sentence can be short.
 - A list emptied by mistake comes back with **Put it back**.
 
 These sentences are in English for now. The screen is in every language of the menus.
+
+"How many eggs do I need", "am I done packing", "how many things do I have left to buy" and "what percent of my packing list is done" are counted from the list (COUNT-UP-2, `ui/kept-figures.mjs`). "Make a packing list with socks, passport and charger" makes the list with those three on it.
 
 ## On the screen
 
@@ -88,6 +91,22 @@ On this device, and on any you connect, under `athena.lists.v1`, one set for eac
 
 A list said whole is written down as it was said: "make a to do list: call the bank, mow the lawn" (LIST-GIVEN-1). With a packing list, "I packed the towels" ticks them off and "what do I still need to pack" reads the rest (LIST-PACKED-1). Several things on one line of a packing list become one line each.
 
+
+## As people live with them (LIST-REAL-1, 2027-01-01)
+
+`ui/list-real.mjs` is asked before the older readers. It answers to what stands on a list, or to a sentence that says "list" itself.
+
+- **Two things are two things**: "add call the bank and mow the lawn to my to do list". "Wash and fold the laundry" and "pick up mom and take her home" stay one. "Put milk and call mom on my list" goes to both lists.
+- **Done and not**: "i paid the water bill yesterday", "the passport thing is done", "actually its not done yet", "i dont need to fix the fence anymore", "i got everything except the milk", "i found the ham but couldnt find the chips", "keep only the milk", "take off the first two", "delete everything thats done".
+- **First things first**: "make booking flights the top priority", "add buy stamps, its urgent", "whats the most important thing on my to do list". "Move book flights to tomorrow" sets a reminder, as a list has no days.
+- **In the shop**: "i'm at the store, what do i need", "what do i need from the hardware store", "anything from the dairy section".
+- **Only told**: "the kids want cookies", "my wife says we need eggs", "the milk went bad" and "i need to buy new running shoes" get "Shall I put ... on your shopping list?". Nothing is written down without a yes.
+- **Filled line by line**: after "make a list called bucket list", each line is a thing for it, also "see the northern lights" and "call the vet". "Done" ends it.
+- **Gifts, guests and films**: "whats Mia getting", "Bob cant come", "how many people are coming", "pick one for me".
+- "Add stuff for a salad" asks her model what it needs, and the app puts that on the list.
+- She knows no prices, so "what will my groceries cost" says that.
+
+Tests: `tests/list-real.test.mjs`, and `tests/list-real-browser.mjs` for the page on a PC and a phone.
 
 ## Checking it
 

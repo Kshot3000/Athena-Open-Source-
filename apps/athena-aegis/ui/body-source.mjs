@@ -3,6 +3,8 @@
  * prepared by Human Atlas; the short descriptions are written for Athena.
  * Nothing here asks the model or goes online.
  */
+import { atOnce } from "./pieces.mjs";
+
 export const CREDIT = "BodyParts3D, © The Database Center for Life Science, CC BY 4.0, as prepared by Human Atlas. Made smaller for Athena.";
 export const SCOPE = "One adult man, drawn for learning. It is not for finding out what is wrong with anyone.";
 
@@ -55,26 +57,28 @@ const LAY = Object.freeze(Object.fromEntries(Object.entries(PLAIN).filter(([k]) 
 const fold = text => String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 const sideless = name => name.replace(/\b(?:left|right) /g, "");
 
-/** Read the two files into typed arrays the graphics card can take. */
-export function readBody(book, bytes) {
+/** Read the two files into typed arrays the graphics card can take: half a second on a phone, so it rests in between (pieces.mjs). */
+export const readBody = (book, bytes) => atOnce(readingBody(book, bytes));
+export function* readingBody(book, bytes) {
   const n = book.vertices, t = book.triangles * 3, at = (start, i, size) => bytes[start + i] | bytes[start + size + i] << 8;
   if (bytes.length !== n * 6 + t * 2) throw new Error("The body file is not whole.");
   const positions = new Float32Array(n * 3), part = new Uint16Array(n), indices = new Uint32Array(t), normals = new Float32Array(n * 3);
   const parts = []; let v = 0, f = 0;
-  book.parts.forEach(([name, layer, corners, faces, ...low], id) => {
+  for (const [id, [name, layer, corners, faces, ...low]] of book.parts.entries()) {
     const from = [Infinity, Infinity, Infinity], to = [-Infinity, -Infinity, -Infinity], now = [0, 0, 0];
     for (let i = v; i < v + corners; i++) { part[i] = id; for (let k = 0; k < 3; k++) { const z = at(n * 2 * k, i, n); now[k] += z >>> 1 ^ -(z & 1); const p = (now[k] + low[k]) * book.grid; positions[i * 3 + k] = p; if (p < from[k]) from[k] = p; if (p > to[k]) to[k] = p; } }
     let next = 0; for (let i = f; i < f + faces * 3; i++) { const back = at(n * 6, i, t); indices[i] = v + next - back; if (!back) next++; }
     parts.push(Object.freeze({ id, name: name[0].toUpperCase() + name.slice(1), key: fold(name), layer: book.layers[layer], start: f, count: faces * 3, from, to, middle: from.map((a, k) => (a + to[k]) / 2) }));
-    v += corners; f += faces * 3;
-  });
+    v += corners; f += faces * 3; yield;
+  }
   for (let i = 0; i < t; i += 3) {
+    if (i % 24000 === 0) yield;
     const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3], p = positions;
     const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2];
     const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx;
     for (const o of [a, b, c]) { normals[o] += x; normals[o + 1] += y; normals[o + 2] += z; }
   }
-  const small = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const o = i * 3, size = Math.hypot(normals[o], normals[o + 1], normals[o + 2]) || 1; for (let k = 0; k < 3; k++) small[i * 4 + k] = Math.round(normals[o + k] / size * 127); }
+  const small = new Int8Array(n * 4); for (let i = 0; i < n; i++) { if (i % 16000 === 0) yield; const o = i * 3, size = Math.hypot(normals[o], normals[o + 1], normals[o + 2]) || 1; for (let k = 0; k < 3; k++) small[i * 4 + k] = Math.round(normals[o + k] / size * 127); }
   // Two pieces called "right anterior segmental artery" lie beside the liver, 20 cm under the lung the source counts them to.
   const strays = new Set(parts.filter(({ key, to }) => key === "right anterior segmental artery" && to[1] < 1.2).map(({ id }) => id)), CHEST = /lung|pulmonary|respirat|thorax|upper lobar/;
   const wholes = book.wholes.map(([name, runs]) => { const items = [], chest = CHEST.test(name); for (let i = 0; i < runs.length; i += 2) for (let k = 0; k < runs[i + 1]; k++) if (!chest || !strays.has(runs[i] + k)) items.push(runs[i] + k); return { name: fold(name), items }; });

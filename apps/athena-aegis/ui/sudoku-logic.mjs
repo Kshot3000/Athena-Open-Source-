@@ -7,6 +7,7 @@
  * Squares are 0 to 80, from the top left, line by line. Houses are 0 to 26:
  * nine rows, nine columns, nine boxes. A set of numbers is a bit mask.
  */
+import { atOnce } from "./pieces.mjs";
 import { SEEDS } from "./sudoku-seeds.mjs";
 
 export const LEVELS = Object.freeze(["easy", "medium", "hard", "expert"]);
@@ -142,12 +143,14 @@ function fullBoard(random) {
   fill(openNumbers(values)); return values;
 }
 /** One try at a puzzle: numbers are taken from a full board, two that face each other at a time, while the steps of the level still solve it. */
-export function tryPuzzle(level, random = Math.random) {
+export const tryPuzzle = (level, random) => atOnce(trying(level, random));
+function* trying(level, random = Math.random) {
   const { steps, given } = NEEDS[level], full = fullBoard(random), start = [...full]; let left = 81;
   for (const at of shuffled(Array.from({ length: 41 }, (_, each) => each), random)) {
     const pair = at === 40 ? [40] : [at, 80 - at]; if (left - pair.length < given) continue;
     for (const each of pair) start[each] = 0;
     if (solve(start, steps)) left -= pair.length; else for (const each of pair) start[each] = full[each];
+    yield;
   }
   return steps > 1 && solve(start, steps - 1) ? null : { start, full };
 }
@@ -165,7 +168,9 @@ export function reshaped(start, random = Math.random) {
  * A new puzzle. About one try in five is hard, which takes a moment nobody notices. Only one in two hundred is of the
  * last level, too long a wait on a phone, so those come from patterns found beforehand with tryPuzzle, each reshaped.
  */
-export function makePuzzle(level, random = Math.random) {
+export const makePuzzle = (level, random) => atOnce(makingPuzzle(level, random));
+/** The same with a rest after every step, to have one ready before it is asked for. */
+export function* makingPuzzle(level, random = Math.random) {
   if (level === "expert") { const start = reshaped([...SEEDS[Math.floor(random() * SEEDS.length)]].map(each => Number(each) || 0), random); return { start, full: solve(start) }; }
-  for (;;) { const made = tryPuzzle(level, random); if (made) return made; }
+  for (;;) { const made = yield* trying(level, random); if (made) return made; }
 }

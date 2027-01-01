@@ -24,7 +24,7 @@ dialog.pulse.track button.track-kind[aria-current] {background:var(--a-raised);f
 dialog.pulse.track button.track-quiet {color:var(--a-ink-2);font-size:var(--a-type-small);padding-inline:calc(10*var(--a-px))}
 dialog.pulse.track .pulse-form {order:0;flex:none;max-width:none;margin:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px)) 0}
 .track ::placeholder {color:var(--a-ink-3);opacity:1}
-.track textarea {flex:1;min-width:0;width:100%;box-sizing:border-box;resize:vertical;border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.55 var(--a-face);padding:calc(10*var(--a-px)) calc(12*var(--a-px))}
+.track textarea {flex:1;min-width:0;width:100%;box-sizing:border-box;resize:vertical;border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:var(--a-type)/1.55 var(--a-face);padding:calc(10*var(--a-px)) calc(12*var(--a-px))}
 dialog.pulse.track[data-kind=journal] .pulse-form {flex-direction:column;align-items:flex-end;gap:calc(8*var(--a-px));height:auto;border:0;background:none;padding:0;border-radius:0;box-shadow:none}
 .track-care {flex:0 1 auto;overflow:auto;margin:calc(6*var(--a-px)) calc(12*var(--a-px)) calc(6*var(--a-px)) 0;padding:calc(12*var(--a-px)) calc(16*var(--a-px));border-left:3px solid var(--a-bad);border-radius:var(--a-round-s);background:var(--a-raised);white-space:pre-line;line-height:1.5;color:var(--a-ink)}
 /* What to do about a dangerous reading is read whole: the list gives way first. */
@@ -41,11 +41,15 @@ dialog.pulse.track[data-kind=journal] .pulse-form {flex-direction:column;align-i
 .track-item {display:flex;align-items:center;gap:calc(6*var(--a-px));border-radius:var(--a-round-s)}
 .track-item:is(:hover,:focus-within) {background:#9cc8ff0d}
 dialog.pulse.track button.track-text {flex:1;min-width:0;padding:calc(10*var(--a-px)) calc(4*var(--a-px));text-align:left;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line;cursor:text}
+/* SPENT-3D-1: what the money went to, as itself (planned-things.mjs). */
+.track-item[data-thing]::before {content:"";flex:none;width:calc(32*var(--a-px));height:calc(32*var(--a-px));margin-left:calc(2*var(--a-px));background:var(--thing) center/contain no-repeat}
+.track-budgets span[data-thing] {display:flex;align-items:center;gap:calc(9*var(--a-px))}
+.track-budgets span[data-thing]::before {content:"";flex:none;width:calc(30*var(--a-px));height:calc(30*var(--a-px));margin-block:calc(-3*var(--a-px));background:var(--thing) center/contain no-repeat}
 .track-item time {flex:none;font-size:var(--a-type-small);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
 dialog.pulse.track button.track-off {flex:none;width:var(--a-tap);height:var(--a-tap);min-height:0;padding:0;color:var(--a-ink-3);font-size:calc(22*var(--a-px));line-height:1}
 dialog.pulse.track button.track-off:hover {color:var(--a-ink)}
 .track-write {display:flex;flex:1;flex-direction:column;align-items:flex-end;gap:calc(6*var(--a-px));margin:calc(4*var(--a-px)) 0}
-.track-write input {width:100%;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(12*var(--a-px))}
+.track-write input {width:100%;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-well);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(12*var(--a-px))}
 /* TRACK-FIRST-1: nothing written down yet. A picture, and how to say it to her. */
 .track-art {display:block;height:min(24vh,calc(200*var(--a-px)));width:auto;max-width:80%;margin:calc(16*var(--a-px)) auto calc(6*var(--a-px));object-fit:contain}
 .track-none {margin:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(18*var(--a-px)) 0;line-height:1.55;color:var(--a-ink-2);text-align:center;text-wrap:balance}
@@ -54,7 +58,7 @@ dialog.pulse.track button.track-off:hover {color:var(--a-ink)}
 .track-look {position:relative;align-self:start;max-height:100%;overflow:auto;padding:calc(18*var(--a-px)) calc(22*var(--a-px)) calc(22*var(--a-px))}
 .track-span {display:flex;gap:calc(4*var(--a-px))}
 dialog.pulse.track .track-span button {border-width:0;background:none;font-weight:400;color:var(--a-ink-2);font-size:var(--a-type-small);padding-inline:calc(12*var(--a-px))}
-dialog.pulse.track .track-span button[aria-pressed=true] {background:var(--a-raised);color:var(--a-ink);font-weight:600}
+dialog.pulse.track .track-span button[aria-pressed=true] {background:var(--a-lit);color:var(--a-ink);font-weight:600}
 .track-sum {margin:calc(10*var(--a-px)) 0 calc(12*var(--a-px));color:var(--a-ink-2)}
 .track-sum strong {display:block;font:500 calc(30*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
 .track-chart {position:relative}
@@ -71,6 +75,9 @@ dialog.pulse.track .track-span button[aria-pressed=true] {background:var(--a-rai
 .track-tip strong {display:block;color:var(--a-ink)}
 .track-sorts {list-style:none;margin:calc(18*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(10*var(--a-px))}
 .track-sorts li {display:grid;grid-template-columns:1fr auto;gap:calc(4*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
+.track-sorts li[data-thing] {grid-template-columns:calc(36*var(--a-px)) 1fr auto;align-items:center}
+.track-sorts li[data-thing]::before {content:"";grid-row:1/3;width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--thing) center/contain no-repeat}
+.track-sorts li[data-thing] i {grid-column:2/-1}
 .track-sorts i {grid-column:1/-1;height:calc(10*var(--a-px));border-radius:var(--a-pill);background:linear-gradient(#3d9be8,#d2f3ff 30%,#56b9f6 56%,#1c62c4)}
 .track-value {color:var(--a-ink);font-variant-numeric:tabular-nums}
 
@@ -91,7 +98,7 @@ dialog.pulse.track .track-budgets>.track-quiet {margin-left:calc(-10*var(--a-px)
 .track-budgets form {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px)) calc(12*var(--a-px));margin-top:calc(8*var(--a-px))}
 .track-budgets label {display:grid;gap:calc(4*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
 .track-budgets label:first-child {grid-column:1/-1}
-.track-budgets :is(input,select) {width:100%;min-width:0;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-night);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(12*var(--a-px))}
+.track-budgets :is(input,select) {width:100%;min-width:0;box-sizing:border-box;min-height:var(--a-tap);border-radius:var(--a-round-s);border:1px solid var(--a-line-strong);background:var(--a-well);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);padding:calc(6*var(--a-px)) calc(12*var(--a-px))}
 .track-budgets form p {grid-column:1/-1;display:flex;justify-content:flex-end;gap:calc(8*var(--a-px));margin:0}
 
 .track-status {position:absolute;left:calc(var(--view-gap) + 268*var(--a-px));bottom:max(calc(24*var(--a-px)),env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:calc(6*var(--a-px));margin:0;max-width:calc(560*var(--a-px));padding:calc(4*var(--a-px)) calc(6*var(--a-px)) calc(4*var(--a-px)) calc(20*var(--a-px));min-height:var(--a-tap);border-radius:calc(24*var(--a-px));background:var(--a-raised);box-shadow:0 0 0 1px var(--a-line),var(--a-shade);color:var(--a-ink)}
@@ -102,7 +109,7 @@ dialog.pulse.track .track-status button {border-width:0;border-radius:var(--a-pi
 
 @media (min-width:1041px) {dialog.pulse.track .pulse-bar {top:0}}
 /* A window of a laptop: the list gets the room, so an entry stands on one line. */
-@media (max-width:1600px) {.track[open]:not([data-wide]) {grid-template-columns:calc(268*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(366*var(--a-px)))}}
+@media (max-width:1600px) {.track[open]:not([data-wide]) {grid-template-columns:calc(268*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(326*var(--a-px)))}}
 /* Narrow: what was written down first, how the days went below it, and the page scrolls. */
 @media (max-width:1180px) {
  .track[open]:not([data-wide]),.track[data-wide] {grid-template:repeat(3,max-content)/calc(234*var(--a-px)) minmax(0,1fr);align-content:start;overflow:auto}
@@ -122,8 +129,11 @@ dialog.pulse.track .track-status button {border-width:0;border-radius:var(--a-pi
  .track-day {grid-template-columns:calc(80*var(--a-px)) minmax(0,1fr)}
  .track-day h4 {padding-top:calc(8*var(--a-px))}
  .track-item {display:grid;grid-template-columns:minmax(0,1fr) auto}
- dialog.pulse.track .track-item button.track-text {grid-area:1/1;padding-block:calc(7*var(--a-px)) calc(28*var(--a-px))}
- .track-item time {grid-area:1/1;align-self:end;padding:0 0 calc(6*var(--a-px)) calc(4*var(--a-px));pointer-events:none}
+ .track-item[data-thing] {grid-template-columns:calc(28*var(--a-px)) minmax(0,1fr) auto;gap:calc(5*var(--a-px))}
+ .track-item[data-thing]::before {grid-area:1/1;width:calc(30*var(--a-px));height:calc(30*var(--a-px));margin-left:calc(-2*var(--a-px))}
+ .track-item[data-thing] .track-off {margin-left:calc(-10*var(--a-px))}
+ dialog.pulse.track .track-item button.track-text {grid-area:1/-3;padding-block:calc(7*var(--a-px)) calc(28*var(--a-px))}
+ .track-item time {grid-area:1/-3;align-self:end;padding:0 0 calc(6*var(--a-px)) calc(4*var(--a-px));pointer-events:none}
  .track-item .track-write {grid-column:1/-1}
  .track-status {left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - calc(24*var(--a-px)))}
 }

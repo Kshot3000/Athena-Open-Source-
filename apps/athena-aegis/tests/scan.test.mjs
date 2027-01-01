@@ -7,10 +7,15 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { INSIDE, LOOKS, WHOLE, apart, cleanPaper, closeIn, goodCorners, moveCorner, paperOf, scanName, scansToPdf, sheetShape, shiftPage } from "../ui/scan-pages.mjs";
 import { parseScanRequest, scanAnswer } from "../ui/scan-source.mjs";
+import { blockFont, placeWords } from "../ui/scan-words.mjs";
+import { unseen } from "../ui/pdf-hide.mjs";
+import * as pdfjs from "../ui/vendor/pdfjs/pdf.min.mjs";
 import { openForWriting } from "../ui/pdf-pages.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { routeOf } from "./everyday/route.mjs";
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL("../ui/vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href;
 
 /** Where the corners of a sheet land in the photo of a camera that looks at it from the side. */
 function seen(wide, high, { tilt = 0, turn = 0, spin = 0, far = 3, lens = .8, width = 4000, height = 3000 } = {}) {
@@ -73,6 +78,28 @@ test("several pages become one PDF, each on its paper", async () => {
   const bytes = new Uint8Array(Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64"));
   const file = await openForWriting(await scansToPdf([{ bytes, width: 1500, height: 2121 }, { bytes, width: 2200, height: 1700 }, { bytes, width: 500, height: 1500 }])), sizes = file.getPages().map(page => { const { width, height } = page.getSize(); return [Math.round(width), Math.round(height)]; });
   assert.deepEqual(sizes, [[595, 842], [792, 612], [281, 842]]); await assert.rejects(scansToPdf([]), /no pages/); assert.equal(scanName(new Date(2026, 0, 5)), "Scan 2026-01-05.pdf");
+});
+
+/** A line as the text reader tells it on a sheet of 1500 by 2121: each letter a hundredth of the sheet wide. */
+function readLine(text, x, y, lean = 0, tall = .02) {
+  const shape = 1500 / 2121, cos = Math.cos(lean), sin = Math.sin(lean), at = (u, v) => [x + u * cos - v / shape * sin, y + u * sin * shape + v * cos], signs = [...text], wide = signs.length * .01;
+  return { text, sure: 1, spots: signs.map((sign, n) => [sign, (n + .5) / signs.length]), corners: [at(0, 0), at(wide, 0), at(wide, tall), at(0, tall)] };
+}
+test("the words that were read lie unseen over their writing, in every alphabet the reader knows", async () => {
+  const bytes = new Uint8Array(Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64")), sheet = { bytes, width: 1500, height: 2121 };
+  const rows = ["Olive House", "Żółć naïve – 12,50 €", "a line that leans a little", "one that leans a lot"], lines = [readLine(rows[0], .1, .1, 0, .03), readLine(rows[1], .1, .2), readLine(rows[2], .1, .3, .01), readLine(rows[3], .1, .4, .1), readLine("Total", .1, .6), readLine("$9.50", .7, .6)];
+  const made = await scansToPdf([{ ...sheet, lines }, { ...sheet, lines: [] }, sheet, { ...sheet, lines: [readLine("upside down", .9, .9, Math.PI)] }]), loading = pdfjs.getDocument({ data: made.slice(), verbosity: 0, useWasm: false, disableFontFace: true }), file = await loading.promise;
+  const words = async number => { const page = await file.getPage(number); return { items: (await page.getTextContent()).items, hidden: unseen(await page.getOperatorList(), pdfjs.OPS) }; }, text = ({ items }) => items.map(({ str, hasEOL }) => str + (hasEOL ? "\n" : "")).join("");
+  const first = await words(1); assert.deepEqual(text(first).split("\n").slice(0, 3), rows.slice(0, 3)); assert.match(text(first).replace(/\s+/g, " "), /one that leans a lot Total \$9\.50$/); assert.equal(first.hidden, 1, "not one letter is painted");
+  const house = first.items.find(({ str }) => str.startsWith("Olive")); assert.ok(Math.abs(house.transform[4] - 59.5) < 3 && Math.abs(house.transform[5] - 841.89 * (.9 - .03 * .77)) < 1, String(house.transform)); const price = first.items.find(({ str }) => str.includes("9.50")); assert.ok(Math.abs(price.transform[4] - 595.28 * .7) < 4 && Math.abs(price.width - 595.28 * .05) < 5, `${price.transform[4]}, ${price.width}`);
+  assert.deepEqual([text(await words(2)), text(await words(3)), (await words(2)).hidden], ["", "", 0]); const last = await words(4); assert.equal(text(last).trim(), "upside down"); assert.ok(last.items[0].transform[0] < 0); await loading.destroy();
+  // A scan without words is the file it always was.
+  assert.equal(Buffer.from(await scansToPdf([{ ...sheet, lines: [] }])).includes("AthenaWords"), false);
+});
+test("a space that wide letters hide is still a space, and the unseen font is sound", () => {
+  const spots = [["w", .1], ["i", .2], ["l", .25], ["l", .3], [" ", .34], ["w", .4], ["e", .5]], [row] = placeWords([{ spots, corners: [[0, 0], [.2, 0], [.2, .05], [0, .05]] }], 1000, 1000); assert.deepEqual(row.words.map(({ text }) => text), ["will", "we"]); assert.ok(row.words[1].from - row.words[0].to > 1); assert.ok(row.words[0].from >= 0 && row.words[1].to <= 200);
+  assert.deepEqual(placeWords([{ spots: [], corners: WHOLE }, { spots: [["a", .5]], corners: [[0, 0], [0, 0], [0, 0], [0, 0]] }], 100, 100), []);
+  const font = blockFont(), view = new DataView(font.buffer); let sum = 0; for (let at = 0; at < font.length; at += 4) sum = (sum + view.getUint32(at)) >>> 0; assert.equal(sum, 0xB1B0AFBA, "its checksum"); assert.equal(font.length % 4, 0);
 });
 
 test("plain words open the scanner, and other scans go where they went", () => {

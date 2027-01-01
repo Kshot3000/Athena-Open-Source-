@@ -35,7 +35,7 @@ export const noAmount = text => flat(text).replace(AMOUNT, "").replace(/ ?\([^)]
 export const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
 
 // One thing, though it has an "and" in it.
-const PAIRS = /\b(?:mac(?:aroni)?|half|salt|fish|oil|peanut butter|bread|pork|beans|rice|ham|cookies|sweet|surf|black|head|bed|washer|bacon|cheese|biscuits|chicken|spaghetti) and (?:cheese|half|pepper|chips|vinegar|jelly|butter pickles?|beans|cream|sour|turf|decker|shoulders|breakfast|dryer|egg (?:roll|sandwich|muffin)s?|onion (?:crisps|chips)|gravy|waffles|dumplings|meatballs)\b/gi;
+const PAIRS = /\bben and jerry'?s\b|\b(?:mac(?:aroni)?|half|salt|fish|oil|peanut butter|bread|pork|beans|rice|ham|cookies|sweet|surf|black|head|bed|washer|bacon|cheese|biscuits|chicken|spaghetti) and (?:cheese|half|pepper|chips|vinegar|jelly|butter pickles?|beans|cream|sour|turf|decker|shoulders|breakfast|dryer|egg (?:roll|sandwich|muffin)s?|onion (?:crisps|chips)|gravy|waffles|dumplings|meatballs)\b/gi;
 
 // "Two and a half pounds of chicken" is one thing to buy.
 const HALF = / and (?:a (?:half|quarter|third)|one half|three quarters)(?= \p{L})/giu;
@@ -61,7 +61,7 @@ export function splitItems(text, shop = false) {
 export const pastedLines = text => String(text ?? "").split(/\r?\n/).map(line => flat(line.replace(/^\s*(?:[-*•◦‣·–—]\s*)?(?:\[[ xX✓]?\]|[☐☑☒✓✔□])?\s*(?:\d{1,2}[.)]\s+)?/u, ""))).filter((line, at, all) => /[\p{L}\p{N}]/u.test(line) && !(line.endsWith(":") && all.length > 1));
 
 /** How a thing stands on its list: "some milk" is "milk", "to call mom" is "call mom". */
-export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack|\p{L}+ of)\b)) (?=\S)/iu : /^to (?=\S)/i, ""); return plain || flat(text); };
+export const tidyItem = (text, shop = false) => { const plain = flat(text).replace(/^["“'](.+)["”']$/, "$1").replace(shop ? /^(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten) more (?=\S)/i : /(?!)/, "$1 ").replace(shop ? /^(?:some(?: more)?|any|more|the|(?:an?|another)(?! (?:dozen|couple|few|pair|half|lot|pack|\p{L}+ of)\b)) (?=\S)/iu : /^to (?=\S)/i, ""); return plain || flat(text); };
 export const capital = text => text.replace(/^\p{Ll}/u, letter => letter.toUpperCase());
 /** "milk, eggs and bread" */
 export const inWords = names => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;

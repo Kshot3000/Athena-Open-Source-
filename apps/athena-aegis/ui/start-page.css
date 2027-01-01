@@ -6,7 +6,7 @@
 .start-words {margin:calc(12*var(--a-px)) 0 0;max-width:calc(620*var(--a-px));font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink-2);text-wrap:balance}
 /* The screen's own form, larger while it stands here. */
 .start-ask {width:min(calc(760*var(--a-px)),100%);margin-top:calc(26*var(--a-px))}
-dialog.pulse .start-ask .pulse-form {display:flex;flex:none;width:100%;max-width:none;margin:0;gap:calc(8*var(--a-px));padding:calc(7*var(--a-px));box-sizing:border-box;border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel)}
+dialog.pulse .start-ask .pulse-form {display:flex;flex:none;width:100%;max-width:none;margin:0;gap:calc(8*var(--a-px));padding:calc(7*var(--a-px));box-sizing:border-box;border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-slate)}
 dialog.pulse .start-ask .pulse-form:focus-within {border-color:var(--a-light)}
 dialog.pulse .start-ask .pulse-form input {flex:1 1 0;width:auto;min-width:0;max-width:none;height:auto;min-height:calc(48*var(--a-px));border:0!important;outline:0!important;background:none;font-size:var(--a-type-lead);padding-inline:calc(14*var(--a-px))}
 dialog.pulse .start-ask .pulse-form :is(button,select) {flex:none;min-height:calc(48*var(--a-px))}
@@ -32,7 +32,7 @@ dialog.pulse button.start-kind:hover {background:var(--a-raised);border-color:va
 .start>.pulse-actions {justify-content:center;margin-top:calc(20*var(--a-px))}
 dialog.pulse .start>.pulse-note {max-width:calc(760*var(--a-px));margin-top:calc(18*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
 /* What will happen: small stars on a line. */
-.start-steps {counter-reset:step;list-style:none;display:flex;justify-content:center;margin:calc(30*var(--a-px)) 0 0;padding:0;width:min(calc(980*var(--a-px)),100%);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3)}
+.start-steps {counter-reset:step;list-style:none;display:flex;justify-content:center;margin:calc(30*var(--a-px)) 0 0;padding:0;width:min(calc(980*var(--a-px)),100%);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
 .start-steps li {position:relative;flex:1 1 0;padding:calc(20*var(--a-px)) calc(10*var(--a-px)) 0;text-wrap:balance}
 .start-steps li::before {content:"";position:absolute;top:calc(2*var(--a-px));left:50%;width:calc(9*var(--a-px));height:calc(9*var(--a-px));margin-left:calc(-4.5*var(--a-px));border-radius:50%;background:var(--a-light);box-shadow:0 0 calc(12*var(--a-px)) #8fe0ffa0}
 .start-steps li:last-child::before {background:var(--a-gold);box-shadow:0 0 calc(12*var(--a-px)) #f1cc74a0}

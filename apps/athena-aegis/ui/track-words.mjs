@@ -80,6 +80,7 @@ export function withoutDay(text, now) {
 // ---- a stretch of time to look back on ----
 const COUNT = `\\d{1,3}|couple(?: of)?|few|${ONES.join("|")}`;
 const PERIOD = `(?:today|yesterday|last night|(?:this|last) (?:week|weekend|month|year)|(?:(?:in|over|during|for|from) )?(?:the |my )?(?:last|past) (?:(?:${COUNT}) )?(?:days?|weeks?|months?|years?)|(?:on |last )(?:${WEEKDAYS.join("|")})|(?:in |since )${MONTH}|on ${MONTH} \\d{1,2}(?:st|nd|rd|th)?|(?:of )?all time|ever|so far|in total|altogether|(?:up )?(?:to|until) now)`;
+export { PERIOD };
 export const weekStart = now => dayStart(now, -((now.getDay() + 6) % 7));
 /** {from, to, words} for "this week". The week begins on Monday, and she says so. */
 export function periodOf(said, now) {

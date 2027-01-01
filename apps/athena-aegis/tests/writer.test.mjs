@@ -77,3 +77,8 @@ test("a Word file becomes a PDF by printing it", () => {
   assert.match(writerAnswer({ out: true }), /press Print/); assert.match(writerAnswer({ out: true }, { phone: true }), /can't make a PDF on the phone/);
   assert.deepEqual(parseWriterRequest("turn a pdf into word"), { pdf: true });
 });
+
+test("DESK-3D-1: in a wide window a pen and an inkwell lie beside the page, and the page's own paper stays white", () => {
+  const css = read("writer.css"); for (const thing of ["fountain", "quill"]) { assert.match(css, new RegExp(`min-width:1300px[^@]*assets/desk/${thing}\\.webp`)); assert.ok(readFileSync(new URL(`assets/desk/${thing}.webp`, ui)).length < 24_000); }
+  assert.match(css, /\.wr-stage \.docx-page \{background:#fff/);
+});

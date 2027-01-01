@@ -5,6 +5,7 @@
  * it is open, what she hears is about the cooking and nothing else.
  */
 import { dressSign } from "./signs.mjs";
+import { withThings } from "./things-later.mjs";
 import { safeInside } from "./cooking-times.mjs";
 import { amountOf, clock, cookWords, dishSaid, fromRecipe, isForHer, resized, timerName } from "./cook.mjs";
 import { asksForSize } from "./recipe-scale.mjs";
@@ -158,7 +159,7 @@ export function createCookView(root, host) {
   // ── The screen ──────────────────────────────────────────────
   function need(words, i) {
     const row = make("li"), box = button("", () => { if (got.has(i)) got.delete(i); else { got.add(i); host.tick?.(); } box.setAttribute("aria-checked", String(got.has(i))); keepIt(); }, "cook-need");
-    box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(got.has(i))); box.append(star(), own(make("span", "", words))); row.append(box); return row;
+    box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(got.has(i))); const name = own(make("span", "", words)); withThings(things => things.showThing(name, "", things.foodThing(words))); box.append(star(), name); row.append(box); return row;
   }
   /**
    * COOK-END-1: the last page. It wishes a good meal when there is one: with the cake still in the oven the pot stays on
@@ -187,7 +188,7 @@ export function createCookView(root, host) {
     ui.unsaid.hidden = !!at || !recipe.unsaid; ui.missing.textContent = ui.unsaid.hidden ? "" : `Not in any step: ${recipe.unsaid.join(", ")}.`;
     ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? recipe.serves === 1 ? "For 1 person" : `For ${recipe.serves} people` : "";
     ui.step.textContent = each ? each.text : at ? "" : "Get these ready"; waiting = undefined; ui.step.translate = !each; ui.step.dataset.long = !each ? "" : each.text.length > 150 ? "very" : each.text.length > 80 ? "yes" : "";
-    ui.uses.hidden = !each?.uses.length; ui.uses.replaceChildren(...(each?.uses ?? []).map(words => own(make("li", "", words))));
+    ui.uses.hidden = !each?.uses.length; ui.uses.replaceChildren(...(each?.uses ?? []).map(words => { const use = own(make("li", "", words)); withThings(things => things.showThing(use, "", things.foodThing(words))); return use; }));
     ui.needs.hidden = !!at; if (!at) ui.needs.replaceChildren(...recipe.needs.map(need));
     ui.times.replaceChildren(...(each?.times ?? []).map(time => { const name = timerName(each, recipe.needs, time.label, recipe.title), node = button(`Start timer, ${brief(time.ms)}`, () => { start(time.ms, name); ui.step.focus({ preventScroll: true }); }, "cook-start"); node.dataset.name = name; return node; }));
     ui.back.textContent = at ? "Back" : "Another dish"; ui.next.textContent = !at ? resume ? `Back to step ${resume}` : "Start cooking" : at === last() ? "Last step done" : at > last() ? "Close" : "Next step";

@@ -4,6 +4,9 @@
 // function takes `now`. Anything this file is not sure about returns null and
 // goes to Athena as usual.
 
+import { homeTalk } from "./home-talks.mjs";
+import { asideSaid } from "./passing.mjs";
+import { planetAnswer } from "./planet-answers.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
 import { sharedSum } from "./shared-costs.mjs";
@@ -37,14 +40,32 @@ export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
+export { nodSaid } from "./passing.mjs";
+export { withTopic } from "./it-is.mjs";
+export { planetFacts } from "./planet-answers.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 export { comeBack, olderQuestions } from "./come-back.mjs";
 export { madeAsk, madeReply } from "./made-before.mjs";
+export { logFigures } from "./log-figures.mjs";
+export { keptFigures } from "./kept-figures.mjs";
+export { answerRealBill, parseRealBill } from "./bills-real.mjs";
+export { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
+export { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs";
+export { listApart, listReal, listWords } from "./list-real.mjs";
+export { calendarReal } from "./calendar-real.mjs";
+export { plainWhen, timesReal } from "./times-real.mjs";
+export { timerReal } from "./timer-real.mjs";
+export { kitchenReal } from "./kitchen-real.mjs";
+export { trackReal } from "./track-real.mjs";
+export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
+export { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { eatingTrouble } from "./eating-trouble.mjs";
-import { heavyNext, heavyWords } from "./heavy-words.mjs";
+import { griefNext } from "./grief.mjs";
+import { hardNext } from "./hard-places.mjs";
+import { heavyNext, heavyWords, talkOn } from "./heavy-words.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
 import { toldTogether } from "./told-together.mjs";
 import { afterFall, elderAnswer } from "./elder-care.mjs";
@@ -212,7 +233,8 @@ const FIGURE = "[$€£]?(\\d[\\d,]*(?:\\.\\d+)?)", SPOKEN = [
 const inSigns = ask => { const bare = ask.replace(ASKS, ""), found = SPOKEN.find(([words]) => words.test(bare)); return found ? `what is ${bare.replace(...found)}` : ask; };
 
 function sums(asked) {
-  const ask = inSigns(asked), bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
+  // "How do I split 950 with my roommate" has two who pay.
+  const ask = inSigns(asked.replace(/^how (?:do|should|can|would|could) (?:i|we) (?=(?:split|divide) )/i, "").replace(/^((?:split|divide) .*\d.*?) with (?:my |a |an |the )?(?:(?:best |only |other )?(?:roommate|flatmate|housemate|friend|partner|wife|husband|spouse|girlfriend|boyfriend|brother|sister|mom|dad|co-?worker|neighbou?r|fianc[eé]e?)|him|her|someone|one other person)(?: evenly| equally)?(?=[?.! ]*$)/i, "$1 between 2 people")), bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
   // "45 minus 10%", "45 + 8% tax".
   const change = new RegExp(`^${NUMBER} ?(\\+|plus|-|minus|less) ?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (?:of )?(?:sales )?(?:tax|tip|off|discount))?$`, "i").exec(bare);
   if (change) {
@@ -347,6 +369,10 @@ function sumState(text, named = false) {
 /** The last thing asked that wasn't only "another one" or "roll again". */
 export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(words) && !isOnceMore(words)) ?? "";
 
+/** What comes after a heavy line (what-next.mjs, grief.mjs), before any tool reads it. Null when the line is dangerous by itself. */
+export function heavyAfter(text, earlier = []) {
+  const next = talkOn(text, earlier) ?? hardNext(text, earlier) ?? griefNext(text, earlier); return next && parseQuickRequest(text, new Date(), earlier.at(-1) ?? "", earlier)?.answer === next ? next : null;
+}
 /** Two plain clock times are answered further down, by dateSum, in the unit that was asked for. */
 const hoursWorked = (text, now) => { const answer = timeWork(text); return answer && !dateSum(tidy(text), now) ? answer : null; };
 /** "How much is that at 18 an hour", right after the hours were worked out. */
@@ -365,7 +391,11 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
-  const own = readAlone(...arguments); if (own || arguments.length < 2 || !earlier.length) return own;
+  const own = readAlone(...arguments), aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
+  if (own || arguments.length < 2) return own;
+  // HOME-TALKS-1: the second and third line of an everyday talk.
+  const home = homeTalk(text, earlier, question => readAlone(question, now, "", [], known)?.answer ?? ""); if (home) return { answer: home, source: "" };
+  if (!earlier.length) return own;
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith ? one.answer : ""; });
   return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
@@ -387,7 +417,7 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const grown = (text, asks) => { const both = sent ? together(text, asks) : "", read = text => plainDanger(text) ?? danger(text) ?? crisisAnswer(text), said = both && read(both); return said && said !== read(both.slice(0, both.lastIndexOf(" and "))) ? said : null; };
   const whole = sent ? inOne(text, asks) : text, safe = (sent ? heavyNext(text, asks) ?? feverAge(text, asks) ?? feverWhen(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? heavyWords(text, sent ? asks : []);
+  const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? (sent ? talkOn(text, asks) ?? hardNext(text, asks) ?? griefNext(text, asks) : null) ?? heavyWords(text, sent ? asks : []);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };
@@ -415,6 +445,8 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? partyCarried(text, earlier) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
+  // PLANETS-TOLD-1: how far the moon is, how big Mars is, and "does it have rings" after that.
+  const planet = planetAnswer(text, asks, now); if (planet) return { answer: planet, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };

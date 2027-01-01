@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { BRAINS, LITE_MODEL_ID, OWN_MODEL_ID } from "../ui/model-catalog.mjs";
 import { GROWN_UP, brainRows, fitText, pcLine, stillToCome } from "../ui/models-page.mjs";
-import { readPack } from "../ui/packs.mjs";
+import { brainThing, packThing, readPack } from "../ui/packs.mjs";
 import { readPc } from "../ui/first-run.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 
@@ -91,4 +91,13 @@ test("everything the page says is there in all her languages", async () => {
 test("the brain she uses stays on the list where no download is known", () => {
   const { mine, more, other } = brainRows({ model: { id: "qwen3.5-4b", state: "off" } });
   assert.deepEqual([mine.map(r => [r.id, r.active, r.state]), more, other], [[["qwen3.5-4b", true, "off"]], [], []]);
+});
+
+test("a brain is a crystal cluster that grows with its size, and every download has its picture", async () => {
+  const of = (name, more = {}) => brainThing({ name, ...more }).replace(/^\.\/assets\/brain\/|\.webp$/g, "");
+  for (const [name, want] of Object.entries({ "Qwen3.5 0.8B": "1", "Qwen3.5 2B": "2", "Qwen3.5 4B": "3", "Qwen3.5 9B": "4", "Gemma 4 12B": "5", "gpt-oss 20B": "5", "Muse Glimmer 1.5 30B": "6", "Qwen4 35B-A3B": "6", "gemma-3n-E4B-it": "3", "Mistral 7B uncensored": "free4", "Some model": "3" })) assert.equal(of(name), want, name);
+  assert.equal(of("Some model", { bytes: 17e9 }), "6", "no size in the name: the file tells");
+  assert.equal(of("x", { id: OWN_MODEL_ID }), "own");
+  const { packs: list } = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import.meta.url), "utf8"));
+  for (const pack of list) { const thing = packThing({ ...pack, total: 1e9 }); assert.notEqual(thing, "./assets/near/box.webp", `${pack.kind} has a picture of its own`); await readFile(new URL(`../ui/${thing.slice(2)}`, import.meta.url)); }
 });

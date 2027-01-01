@@ -14,13 +14,43 @@
 import { looksSecret } from "./athena-memory.mjs";
 import { bodyFacts } from "./body-facts.mjs";
 import { isFood, isGrocery } from "./list-aisles.mjs";
+import { saidFigures } from "./reminder-times.mjs";
 import { parseSpending } from "./spend-words.mjs";
 import { parseTrackTalk } from "./track-talk.mjs";
-import { COUNTED, capital, dateWords, dayStart, isWeight, moneyOf, moveOf, parseTrackRequest as parseEntry, periodOf, plainFigures, slept, toMl, weekStart, withoutDay } from "./track-words.mjs";
+import { COUNTED, capital, dateWords, dayStart, isWeight, moneyOf, moveOf, numberOf, parseTrackRequest as parseEntry, periodOf, plainFigures, slept, toMl, weekStart, withoutDay } from "./track-words.mjs";
 
 /** What is asked of her log, or null: a budget first (spend-words.mjs), then the rest (track-words.mjs), then,
  *  with the log at hand as `book`, what is short or said in passing (track-talk.mjs). */
-export const parseTrackRequest = (said, now = new Date(), more = {}) => parseSpending(said, now, more) ?? parseEntry(said, now, more) ?? parseTrackTalk(said, now, more);
+export const parseTrackRequest = (content, now = new Date(), more = {}) => { const said = typeof content === "string" ? figuredOut(content) : content; const all = { raw: content, ...more };
+  const both = typeof content === "string" && distanceTime(saidFigures(content)); if (both) { const got = both.map(each => parseEntry(each, now, { ...all, raw: each })); if (got.every(each => each?.do === "keep")) return { ...got[0], rows: got.flatMap(each => each.rows) }; }
+  return parseSpending(said, now, all) ?? parseEntry(said, now, all) ?? parseTrackTalk(said, now, all); };
+/** SAID-RIGHT-1: what was said as the readers above know it: "a hundred and twenty", "1.2k", "3 shirts at 15 each", "60 on groceries and got 10 back", "I slept 7 and a half hours, log it". */
+/** "Log a 3 mile run in 28 minutes": both figures are kept, as a distance and as a time. */
+const distanceTime = said => {
+  const m = /\b(?:log|write|track|record|note|add)\b/i.test(said) && /^(?:log|track|record|note|add|write down)?(?: that)? ?(?:(?:i|we) )?(?:(?:an?|my) )?(?:(ran|jogged|walked|biked|cycled|rode|swam|hiked|run|jog|walk|bike ride|ride|swim|hike)(?: today| this morning)?(?: of|:)? )?(\d+(?:\.\d+)?)[- ](miles?|mi|km|kilometers?|k)(?: (run|jog|walk|bike ride|ride|swim|hike))?,? (?:in|for|that took(?: me)?) (\d+(?:\.\d+)?)(?: |-)?(minutes?|mins?|hours?)(?:,? (?:so |and |please |can you |now )*(?:log|write|track|record|note) (?:it|that)(?: down)?)?(?: please)?[.!]?$/i.exec(said); if (!m) return null;
+  const was = { run: "ran", jog: "jogged", walk: "walked", "bike ride": "biked", ride: "biked", rode: "biked", swim: "swam", hike: "hiked" }, word = (m[1] ?? m[4] ?? "").toLowerCase(), verb = was[word] ?? word; return verb ? [`I ${verb} ${m[2]} ${/^mi/i.test(m[3]) ? "miles" : "km"}, log it`, `I ${verb} for ${m[5]} ${m[6]}, log it`].map(figuredOut) : null;
+};
+function figuredOut(text) {
+  if (text.length > 200 || !/\d|hundred|thousand|ty\b|half|dozen|log it|write (?:it|that)/i.test(text)) return text;
+  const num = said => Number(said.replaceAll(",", "")), tell = (value, sign = "") => `${sign || "$"}${Number.isInteger(value) ? value : value.toFixed(2)}`;
+  const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", TEEN = "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen", LOW = "one|two|three|four|five|six|seven|eight|nine", two = said => said.split(/[ -]/).reduce((sum, word) => sum + numberOf(word), 0);
+  // "Thirty five fifty on gas" is 35.50, "3 twenties" 60, "2 dollars and a quarter" 2.25, "20 each on 3 gifts" 60.
+  const paid = !/\b(?:spent|spend|paid|pay|cost|bought|got)\b/i.test(text) ? text : text.replace(new RegExp(`\\b((?:${TENS})(?:[ -](?:${LOW}))?|${TEEN}) ((?:${TENS})(?:[ -](?:${LOW}))?|${TEEN})(?= (?:on|for|at)\\b)`, "i"), (_, whole, part) => `$${two(whole)}.${two(part)}`)
+    .replace(/\b(a|\d{1,2}|two|three|four|five|six) (fives|tens|twenties|fifties|hundreds)(?= (?:on|for)\b)/i, (_, many, note) => tell(numberOf(many) * { fives: 5, tens: 10, twenties: 20, fifties: 50, hundreds: 100 }[note.toLowerCase()]))
+    .replace(/\b(\d{1,4}|a|one|two|three|four|five|six|seven|eight|nine|ten) (?:dollars?|bucks?) and (?:a (quarter|half|dime|nickel)|three quarters|(\d{1,2}) cents)\b/i, (_, whole, coin, odd) => `$${(numberOf(whole) + (coin ? { quarter: .25, half: .5, dime: .1, nickel: .05 }[coin.toLowerCase()] : odd ? odd / 100 : .75)).toFixed(2)}`)
+    .replace(/(?:at|for) ([$€£]?)(\d+(?:\.\d+)?)(?: (?:dollars?|bucks))? (?:an?|per|the) dozen\b/i, (all, sign, each) => { const many = /(?:bought|got) (half an?|an?|\d+|two|three|four|five|six) dozen/i.exec(text)?.[1]; return many ? `for ${tell(Math.round(num(each) * (/^half/i.test(many) ? .5 : numberOf(many)) * 100) / 100, sign)}` : all; })
+    .replace(/([$€£]?)(\d+(?:\.\d+)?)(?: (?:dollars?|bucks))? each (?:on|for) (\d{1,3}|two|three|four|five|six|seven|eight|nine|ten) (?=\p{L})/giu, (_, sign, each, many) => `${tell(Math.round(num(each) * numberOf(many) * 100) / 100, sign)} on ${many} `);
+  // "Slept from 11 to 6:30" is seven hours and a half: to bed in the evening, up in the morning.
+  const night = paid.replace(/\bslept (?:from )?(\d{1,2})(?::(\d\d))?(?: ?pm)? (?:to|until|till) (?:(half past|quarter past|quarter to) )?(\d{1,2})(?::(\d\d))?(?: ?am)?(?=$|[,.!]| (?:last|log|so|and)\b)/i, (all, h, m = 0, past, up, late = 0) => {
+    const bed = (Number(h) >= 7 && Number(h) < 12 ? Number(h) + 12 : Number(h) % 12 + 24) * 60 + Number(m), wake = Number(up) % 12 * 60 + 1440 + ({ "half past": 30, "quarter past": 15, "quarter to": -15 }[past?.toLowerCase()] ?? Number(late)), long = (wake - bed) / 60;
+    return long > 1 && long <= 14 && Number(h) <= 12 && Number(up) <= 12 ? `slept ${Math.round(long * 100) / 100} hours` : all;
+  });
+  const asked = night.replace(/^my (.{3,40}?) (?:is|was|came out at|came to) (\d.{0,30}?),? (?:so |and |please |can you |now )*(?:log|write|track|record|note) (?:it|that)(?: down)?(?: please)?[.!]?$/i, "log my $1 $2").replace(/^(?:just )?(?=(?:drank|ate|ran|walked|biked|swam|hiked|slept|spent|paid|weighed|took|had|did)\b.*\b(?:log|write|track|record|note) (?:it|that)\b)/i, "i ");
+  return saidFigures(asked).replace(/^(i .{3,120}?),? (?:so |and |please |can you |now )*(?:log|write|track|record|note) (?:it|that)(?: down)?(?: please)?[.!]?$/i, "log that $1")
+    .replace(/(?<=\b(?:spent|paid|cost me|cost us)\b.{0,20}?)([$€£]?)(\d+(?:\.\d+)?) ?k\b/i, (_, sign, figure) => tell(num(figure) * 1000, sign))
+    .replace(/^((?:log (?:that )?)?(?:i |we )?(?:have |'ve )?(?:just )?)(?:bought|got|paid for|purchased) (\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|a dozen) (\p{L}[\p{L} '-]{1,40}?),? (?:at|for) ([$€£]?)(\d[\d,]*(?:\.\d+)?)(?: (?:dollars?|bucks|euros?|pounds?))? (?:each|apiece|a ?piece)(?=$|[ .!])/iu, (_, lead, many, what, sign, price) => `${lead}spent ${tell(Math.round((/dozen/i.test(many) ? 12 : numberOf(many)) * num(price) * 100) / 100, sign)} on ${many} ${what}`)
+    .replace(/\b(spent|paid) ([$€£]?)(\d[\d,]*(?:\.\d+)?)(?: (?:dollars?|bucks|euros?|pounds?))? (on|for) (\p{L}[\p{L} '-]{1,40}?),? (?:and|but) (?:i )?(?:got|have|had) [$€£]?(\d[\d,]*(?:\.\d+)?)(?: (?:dollars?|bucks|euros?|pounds?))? back\b/iu, (all, verb, sign, paid, on, what, back) => num(back) < num(paid) ? `${verb} ${tell(Math.round((num(paid) - num(back)) * 100) / 100, sign)} ${on} ${what}` : all);
+}
 export const TRACK_KEY = "athena.track.v1";
 export const TRACK_LIMITS = Object.freeze({ items: 6000, text: 80, journal: 6000, said: 12, limits: 30 });
 export const TRACKED = Object.freeze(["money", "water", "weight", "pressure", "sugar", "medicine", "sleep", "exercise", "journal"]);
@@ -109,8 +139,9 @@ export function amount(item) {
   if (item.kind === "sleep") return hours(item.value);
   if (item.unit === "steps") return `${number(item.value)} steps`;
   if (item.unit === "reps") return `${number(item.value)} ${item.value === 1 ? item.text.replace(/(ch)?es$|s$/, "$1") : item.text}`;
-  if (item.kind === "exercise" && item.unit === "min") return item.value >= 60 ? hours(item.value / 60) : many(item.value, "minute");
-  return MEASURE[item.unit] ? many(item.value, ...MEASURE[item.unit]) : item.text;
+  if (item.kind === "exercise" && item.unit === "min") return item.value < 60 && !Number.isInteger(item.value) && Math.round(item.value % 1 * 60) % 60 ? `${item.value < 1 ? "" : `${many(Math.floor(item.value), "minute")} and `}${many(Math.round(item.value % 1 * 60), "second")}` : item.value >= 60 ? hours(item.value / 60) : many(item.value, "minute");
+  // Two and three quarter miles are 2.75, not 2.8.
+  return MEASURE[item.unit] ? /^(?:mi|km)$/.test(item.unit) && item.value < 100 ? many(item.value, ...MEASURE[item.unit]).replace(/^[\d.,]+/, String(Math.round(item.value * 100) / 100)) : many(item.value, ...MEASURE[item.unit]) : item.text;
 }
 export const clock = when => { const d = new Date(when), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -120,6 +151,7 @@ export function dayWords(when, now) {
   const back = daysAgo(when, now), d = new Date(when);
   return back <= 0 ? "today" : back === 1 ? "yesterday" : back < 7 ? `on ${WEEKDAY[d.getDay()]}` : `on ${dateWords(when)}${d.getFullYear() === now.getFullYear() ? "" : `, ${d.getFullYear()}`}`;
 }
+export const listed = list => andList(list);
 const andList = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")}${list.length > 2 ? "," : ""} and ${list.at(-1)}`;
 
 // ---- what money went to ----
@@ -135,7 +167,7 @@ const SORTS = [
 export function sortOf(text) { const said = String(text ?? "").toLowerCase(); return SORTS.find(([, , words]) => words.test(said))?.[0] ?? (said && isGrocery(said) ? "Food" : "Other"); }
 const stem = word => word.toLowerCase().replace(/(?:ies)$/, "y").replace(/(?<=[^s]{2})(?:s|'s)$/, "");
 const wordsIn = text => (String(text ?? "").toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? []).map(stem);
-const says = (text, what) => { const have = new Set(wordsIn(text)); return wordsIn(what).every(word => have.has(word)); };
+export const says = (text, what) => { const have = new Set(wordsIn(text)); return wordsIn(what).every(word => have.has(word)); };
 // Eating out and what is carried home are both food, and people set a budget for each.
 const EATING_OUT = /\b(?:lunch|dinner|breakfast|brunch|supper|restaurants?|take ?out|takeaway|eating out|dining|coffee|cafe|starbucks|pizza|burgers?|tacos?|sushi|drinks|pub|doordash|uber eats|grubhub|mcdonald'?s|meals?|snacks?)\b|\b(?:the|a) bar\b|^bar$/, FROM_A_SHOP = /\b(?:grocer\w*|supermarket|food shop\w*)\b/;
 const PURPOSES = [
@@ -145,7 +177,7 @@ const PURPOSES = [
 const purpose = what => PURPOSES.find(([, asks]) => asks.test(what.toLowerCase().trim()));
 /** The same for "grocery" and "Groceries", so there is one budget for them. */
 function purposeOf(what) { return purpose(what)?.[0] ?? wordsIn(what).join(" "); }
-const isFor = (item, what) => { const own = purpose(what); if (own) return own[2](item.text.toLowerCase()); const sort = SORTS.find(([, asks]) => asks.test(what.toLowerCase())); return says(item.text, what) || !!sort && sortOf(item.text) === sort[0]; };
+export const isFor = (item, what) => { const own = purpose(what); if (own) return own[2](item.text.toLowerCase()); const sort = SORTS.find(([, asks]) => asks.test(what.toLowerCase())); return says(item.text, what) || !!sort && sortOf(item.text) === sort[0]; };
 /** [["Food", 34.5], ...], largest first, for one currency. */
 export function bySort(rows) { const sums = new Map(); for (const row of rows) { const sort = sortOf(row.text); sums.set(sort, cents((sums.get(sort) ?? 0) + row.value)); } return [...sums].sort((a, b) => b[1] - a[1]); }
 /** "$34.50 and €12": two currencies are never added up. */
@@ -156,7 +188,7 @@ export function waterTotal(rows) {
   const ml = rows.reduce((all, r) => all + toMl(r), 0); return units.has("ml") || units.has("liter") ? `about ${number(ml / 1000)} liters` : `about ${Math.round(ml / 29.5735)} ounces`;
 }
 export function moveTotal(rows) { const sums = new Map(); for (const row of rows) { const of = row.unit === "reps" ? row.text : row.unit; sums.set(of, (sums.get(of) ?? 0) + row.value); } return andList([...sums].map(([unit, value]) => amount({ kind: "exercise", ...(COUNTS.has(unit) ? { unit: "reps", text: unit } : { unit }), value: Math.round(value * 100) / 100 }))); }
-const inUnit = (item, unit) => item.unit === unit ? item.value : unit === "kg" ? item.value * .45359237 : item.value / .45359237;
+export const inUnit = (item, unit) => item.unit === unit ? item.value : unit === "kg" ? item.value * .45359237 : item.value / .45359237;
 const perSugar = (item, unit) => item.unit === unit ? item.value : unit === "mg/dL" ? item.value * 18.018 : item.value / 18.018;
 const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
 /** A weight, a sugar or a pressure over several entries, in the unit of the newest. */
@@ -167,6 +199,8 @@ function gap(from, to) { const by = Math.round((to.value - inUnit(from, to.unit)
 export const NAMES = Object.freeze({ money: "Spending", water: "Water", weight: "Weight", pressure: "Blood pressure", sugar: "Blood sugar", medicine: "Medicine", sleep: "Sleep", exercise: "Exercise", journal: "Journal" });
 /** What to say, for each. The screen and her answers use the same words. */
 export const HINTS = Object.freeze({ money: "I spent 12 dollars on lunch", water: "I drank a glass of water", weight: "log my weight 180 pounds", pressure: "log my blood pressure 120 over 80", sugar: "log my blood sugar 105", medicine: "I took my vitamins", sleep: "log 7 hours of sleep", exercise: "log 30 minutes of walking", journal: "write in my journal that we went to the lake" });
+/** How often it was done: a run with its distance and its time is two lines and one run. */
+const occasions = rows => rows.filter(row => row.unit !== "min" || !rows.some(other => other.at === row.at && other.text === row.text && /^(?:mi|km)$/.test(other.unit) && Math.abs(other.made - row.made) < 1000)).length;
 const NOT_YET = { money: "any spending", water: "any water", weight: "a weight", pressure: "a blood pressure", sugar: "a blood sugar", medicine: "any medicine", sleep: "any sleep", exercise: "any exercise", journal: "anything in your journal" };
 const LOST = " This device would not save it, though, so it is gone when I close.";
 export const TRACK_REFUSED = Object.freeze({ aegis: "Aegis refused that. It reads as an instruction to me, not something to write down.", secret: "I will not keep that. It looks like a password, key or card number." });
@@ -186,6 +220,7 @@ export const line = item => item.kind === "money" ? `${amount(item)}${item.text 
 const named = item => item.kind === "journal" ? "what you wrote in your journal" : item.kind === "medicine" ? `your ${item.text}` : item.kind === "water" || item.kind === "sleep" ? `${amount(item)} of ${item.kind}` : line(item);
 
 // ---- budgets ----
+const ONE_TIME = /\b(?:christmas|xmas|birthdays?|wedding|honeymoon|vacation|holidays?|trip|party|graduation|shower|thanksgiving|halloween|valentine'?s?|anniversary|funeral|renovation|remodel|move|moving)\b/i;
 /** "your grocery budget" reads wrong for half of what people name, so: "your budget for groceries". */
 function budget(limit, whose = "Your") { return `${whose} budget${limit.what ? ` for ${limit.what}` : whose === "a" ? " for everything" : ""}`; }
 function rate(limit) { return `${cash(limit.value, limit.unit)} a ${limit.per}`; }
@@ -207,7 +242,7 @@ function budgets(request, book, now) {
     const why = refusal([request.what]); if (why) return { refused: why, reply: TRACK_REFUSED[why] };
     const was = book.limitFor(request.what);
     // A wedding or a trip is paid for once, and is no budget by the month.
-    if (!request.per && !was && request.what && !purpose(request.what) && sortOf(request.what) === "Other") return { reply: `I count a budget by the week or by the month. Say “set a budget of ${cash(request.value, request.unit || book.unitFor("money", "", 1))} a month for ${request.what}”, and I will.` };
+    if (!request.per && !was && request.what && (!purpose(request.what) && sortOf(request.what) === "Other" || ONE_TIME.test(request.what))) return { reply: `I count a budget by the week or by the month. Say “set a budget of ${cash(request.value, request.unit || book.unitFor("money", "", 1))} a month for ${request.what}”, and I will.` };
     const limit = book.limit(request); if (!limit) return { reply: "That is more budgets than I can keep. Take one out first." };
     const at = standing(limit, book, now), changed = was && rate(was) !== rate(limit) ? `, instead of ${rate(was)}` : "";
     return { reply: `${budget(limit)} is ${rate(limit)}${changed}.${at.spent ? ` You have written down ${cash(at.spent, limit.unit)} of it this ${limit.per}: ${left(limit, at)}.` : ` I count what you tell me you spend, such as “${HINTS.money}”.`}${book.saved ? "" : LOST}`, lately: { ...about, limit: limit.what } };
@@ -274,7 +309,7 @@ function kept(rows, book, now) {
     // Twice is what matters most here.
     case "medicine": { const again = before.filter(i => says(i.text, one.text) || says(one.text, i.text)); return `Written down: you took your ${one.text}${when || ` at ${clock(one.at)}`}.${again.length ? ` You also wrote that down ${day === "today" ? `today at ${andList(again.map(i => clock(i.at)))}` : `for that day`}.` : ""}`; }
     case "sleep": return `Written down: ${amount(one)} of sleep${when}.`;
-    case "exercise": return `Written down: ${line(one)}${when}.`;
+    case "exercise": return rows.length === 2 && one.text === rows[1].text && one.unit !== "min" && rows[1].unit === "min" && one.at === rows[1].at ? `Written down: ${amount(one)} in ${amount(rows[1])}, ${one.text}${when}.` : rows.length > 1 ? `Written down: ${andList([...rows.slice(0, -1).map(amount), line(rows.at(-1))])}${when}.` : `Written down: ${line(one)}${when}.`;
     case "journal": return `It is in your journal${when}.`;
     default: return wrote;
   }
@@ -343,8 +378,8 @@ function look(request, book, now) {
     return { reply: `The longest${where} was ${line(best)}, ${dayWords(best.at, now)}.` };
   }
   if (kind === "exercise" && request.did) return { reply: `Yes: ${moveTotal(rows)}${what ? ` (${what})` : ""}${where}.` };
-  if (kind === "exercise" && request.times) return { reply: `${capital(rows.length === 1 ? "once" : rows.length === 2 ? "twice" : `${rows.length} times`)}${where || ` since ${dateWords(rows[0].at)}`}: ${moveTotal(rows)}${what ? ` (${what})` : ""}.` };
-  if (kind === "exercise") return { reply: `${capital(moveTotal(rows))}${what && what !== "steps" && !COUNTS.has(what) ? ` (${what})` : ""}${period ? where : ` since ${dateWords(rows[0].at)}`}${rows.length > 1 ? `, ${rows.length} times` : ""}.` };
+  if (kind === "exercise" && request.times) return { reply: `${capital(occasions(rows) === 1 ? "once" : occasions(rows) === 2 ? "twice" : `${occasions(rows)} times`)}${where || ` since ${dateWords(rows[0].at)}`}: ${moveTotal(rows)}${what ? ` (${what})` : ""}.` };
+  if (kind === "exercise") return { reply: `${capital(moveTotal(rows))}${what && what !== "steps" && !COUNTS.has(what) ? ` (${what})` : ""}${period ? where : ` since ${dateWords(rows[0].at)}`}${occasions(rows) > 1 ? `, ${occasions(rows)} times` : ""}.` };
   if (kind === "sleep") { const sum = rows.reduce((a, r) => a + r.value, 0); return { reply: days === 1 ? `${capital(hours(sum))} of sleep, ${period ? period.words : dayWords(end.at, now)}.` : `${capital(hours(sum / days))} of sleep a night${where}, over the ${days} nights you told me about.` }; }
   if (request.change) {
     if (rows.length < 2) return { reply: `There is only one weight${where}: ${amount(end)}, ${dayWords(end.at, now)}. With a second one I can compare.` };
@@ -376,14 +411,14 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
     const day = request.on, named = request.what && (day === undefined ? book.of("money") : book.of("money", day, dayStart(day, 1).getTime())).findLast(row => says(row.text, request.what) && (request.value === undefined || row.value === request.value));
     // "Delete the coffee" may be about a list or a note when no expense has that name.
     if (request.what && !named) return request.soft ? null : { reply: `No expense for ${request.what} is written down${day === undefined ? "" : ` ${dayWords(day, now)}`}, so nothing was taken out.` };
-    const held = named || request.that && lately?.id && book.find(lately.id) || (request.kind ? book.last(request.kind) : lately?.kind && book.last(lately.kind)); if (!held) return { reply: "There is nothing written down to take out." };
+    const held = named || request.id && book.find(request.id) || request.that && lately?.id && book.find(lately.id) || (request.kind ? book.last(request.kind) : lately?.kind && book.last(lately.kind)); if (!held) return { reply: "There is nothing written down to take out." };
     book.remove([held.id]); return { reply: `Taken out: ${held.kind === "journal" ? `what you wrote ${dayWords(held.at, now)}` : `${line(held)}, ${dayWords(held.at, now)}`}. Say “undo” to have it back.${book.saved ? "" : LOST}`, lately: { kind: held.kind } };
   }
   if (request.do === "fix") {
     const which = request.id ?? lately?.id, held = which && book.find(which); if (!held) return null;
     const about = { ...(which === lately?.id && lately), stands: true, kind: held.kind, id: held.id, unit: request.unit ?? held.unit, at: request.at ?? held.at };
     // "That was yesterday": the same thing, on its own day.
-    if (request.text) { const next = book.edit(held.id, { text: request.text }); return { reply: `${next ? "Changed to" : "It already says"} ${line(next ?? held)}.${book.saved ? "" : LOST}`, lately: about }; }
+    if (request.text) { const next = book.edit(held.id, { text: request.text }); return { reply: held.kind === "journal" ? `Your journal says now: “${(next ?? held).text}”${book.saved ? "" : LOST}` : `${next ? "Changed to" : "It already says"} ${line(next ?? held)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (request.value === undefined) { const next = book.edit(held.id, { at: request.at }); return { reply: `${next ? "Changed" : "It already says"}: ${named(next ?? held)}, ${dayWords((next ?? held).at, now)}.${book.saved ? "" : LOST}`, lately: about }; }
     if (held.kind === "weight" && !isWeight(request.value, held.unit) || held.kind === "sleep" && request.value > 24) return null;
     const next = book.edit(held.id, { value: request.value, ...(request.low && { low: request.low }), ...(request.unit && { unit: request.unit }) }), day = request.id && dayWords(held.at, now) !== "today" ? `, ${dayWords(held.at, now)}` : "";

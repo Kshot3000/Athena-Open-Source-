@@ -63,7 +63,9 @@ export const MAX_CHUNK_CHARS = 180;
 // Coalescing cap for the FIRST chunk only, so first audio still
 // starts fast. A single sentence longer than this is kept whole
 // (up to MAX_CHUNK_CHARS) rather than cut mid-thought.
-export const FIRST_CHUNK_CHARS = 80;
+export const FIRST_CHUNK_CHARS = 50;
+// A sentence still being written: how far into it a breath may come. Waiting for its end takes longer.
+const FIRST_BREATH = 80;
 
 const TRANSITIONS = Object.freeze({
   idle: Object.freeze({ start: "speaking" }),
@@ -219,6 +221,10 @@ const SAY_A_LETTER = 0.065;                 // seconds she takes to say a letter
 const MAKE_A_PASSAGE = [0.35, 0.02];        // seconds to make a passage: a start, and each letter
 const AFTER_SHORT = 60;                     // how far she looks for a breath when there is no time at all
 const BREATH_LATEST = 120;                  // and how far at most, when there is none that soon
+// SOONER-HEARD-1: a figure is short to read and long to say. "238,855" has 7 letters and is said as 58.
+const FIGURE = /\d+(?:[,.]\d+)*/g, aYear = /^1[1-9]\d\d$|^20\d\d$/;
+/** How many letters it is to the ear. */
+export const spokenLength = text => { let more = 0; for (const [figure] of text.matchAll(FIGURE)) more += (aYear.test(figure) ? 20 : figure.replace(/\D/g, "").length * 7) - figure.length; return text.length + Math.max(more, 0); };
 const said = letters => letters * SAY_A_LETTER;
 const made = letters => MAKE_A_PASSAGE[0] + letters * MAKE_A_PASSAGE[1];
 /** How long a passage may be so that it is ready after `lead` seconds of speech. */
@@ -243,13 +249,13 @@ function paced(sentences, { first = FIRST_CHUNK_CHARS, lead = 0 } = {}) {
   while (queue.length) {
     const cap = first && !chunks.length ? first : roomFor(lead);
     let { text, begins } = queue.shift();
-    if (text.length > cap) {
+    if (spokenLength(text) > cap) {
       const cut = breathFor(text, cap, begins), [head, ...tail] = cut ? [text.slice(0, cut), text.slice(cut).trim()] : splitLong(text);
       queue.unshift(...tail.map(text => ({ text, begins: false })));
       text = head;
-    } else while (queue.length && text.length + 1 + queue[0].text.length <= cap) text += " " + queue.shift().text;
+    } else while (queue.length && spokenLength(text) + 1 + spokenLength(queue[0].text) <= cap) text += " " + queue.shift().text;
     chunks.push(text);
-    lead = leadAfter(lead, text.length);
+    lead = leadAfter(lead, spokenLength(text));
   }
   return chunks;
 }
@@ -332,7 +338,7 @@ const FULL_ENOUGH = 90;    // shorter ones wait for company while she has more t
 // sentence that begins with one ("If your dog ate chocolate, call…"). The comma
 // in "a flat, safe place" or in "fever, body aches and a cough" is not.
 // Never before a figure: "March 3, 1809" and "1, 2 or 3" are said in one go.
-const BREATH = /[;:](?= \D)| [—–](?= )|,(?= (?:and|but|or|so|yet|nor|because|since|although|though|while|whereas|when|whenever|where|which|who|whose|if|unless|until|once|as|then|with|without|after|before|not|especially|including|such|like|for example|for instance|you|it|they|we|he|she|this|that|these|those|there) )/g;
+const BREATH = /[;:](?= \D)| [—–](?= )|,(?= (?:and|but|or|so|yet|nor|because|since|although|though|while|whereas|when|whenever|where|which|who|whose|if|unless|until|once|as|then|with|without|after|before|not|especially|including|such|like|for example|for instance|you|it|they|we|he|she|this|that|these|those|there|mostly|often|usually|mainly|sometimes|even|known|called|named|located|made of|based|thanks|depending|compared|[a-z]{3,}ing (?:the|an?|us|it|them|him|her|its|their|our|your|my|about|around|from|to|in|on|with|for|at|into|through|by|up|down|out|over|along|as|that|how|what|each|every|all|more|some)) )/g;
 const OPENER = /^(?:If|When|Whenever|While|Although|Though|Because|Since|As|After|Before|Once|Unless|Until|To|For|In|On|At|With|Without|By|During|From|Whether|Even|Like|Unlike|Given|Based|According|Instead|Despite)\b[^,;:]*,(?= \D)/;
 const BREATH_TAIL = 20;    // ", too." is not worth a breath
 const BREATH_OPEN = 12;    // letters written after it, in a sentence that is not finished
@@ -359,7 +365,7 @@ export function createGrowingPlan() {
   const goesOn = sentences => planned.every((sentence, i) => sentence === sentences[i])
     && (!part || (sentences[planned.length] ?? "").startsWith(part));
   const rest = sentence => sentence.slice(part.length).trim();
-  const add = texts => { for (const text of texts) { chunks.push(Object.freeze({ index: chunks.length, text, final: false })); lead = leadAfter(lead, text.length); } };
+  const add = texts => { for (const text of texts) { chunks.push(Object.freeze({ index: chunks.length, text, final: false })); lead = leadAfter(lead, spokenLength(text)); } };
   return Object.freeze({
     plan,
     /**
@@ -384,7 +390,7 @@ export function createGrowingPlan() {
       for (const [at, sentence] of sentences.slice(planned.length).entries()) {
         const words = part && !at ? rest(sentence) : sentence;
         if (STILL_MARKUP.test(words)) break;
-        if (text && text.length + 1 + words.length > cap) { full = true; break; }
+        if (text && spokenLength(text) + 1 + spokenLength(words) > cap) { full = true; break; }
         text += (text ? " " : "") + words; taken++;
         // The end of a sentence she has begun is said on its own: it is needed soon.
         if (part) { full = true; break; }
@@ -392,10 +398,10 @@ export function createGrowingPlan() {
       // Her first words, or she has fallen silent because the writing is slow:
       // the first part of a sentence will do, where there is a place to take a breath.
       // The same for a whole sentence that could not be made into sound in time (FIRST-GAP-1).
-      const late = taken === 1 && text.length > cap;
+      const late = taken === 1 && spokenLength(text) > cap;
       if (late || !taken && (waiting || !chunks.length)) {
         const whole = all[planned.length] ?? "", from = whole.length - whole.slice(part.length).trimStart().length;
-        const cut = late ? breathFor(whole.slice(from), cap, !part) : breath(whole.slice(from), chunks.length ? FULL_ENOUGH : cap, planned.length === all.length - 1, !part);
+        const cut = late ? breathFor(whole.slice(from), cap, !part) : breath(whole.slice(from), chunks.length ? FULL_ENOUGH : FIRST_BREATH, planned.length === all.length - 1, !part);
         if (cut) { part = whole.slice(0, from + cut); add([whole.slice(from, from + cut)]); return 1; }
       }
       if (!taken || !full && (chunks.length ? ahead > 0 && text.length < FULL_ENOUGH : text.length < FIRST_WORDS)) return 0;

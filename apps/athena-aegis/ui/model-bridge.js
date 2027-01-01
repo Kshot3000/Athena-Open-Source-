@@ -615,9 +615,9 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
 // for quick replies and have both read their instructions ahead of time.
 // Returns who gives quick replies ("off" when the app cannot say), and
 // whether the reading was finished: a message sent meanwhile stops it.
-export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
+export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, messages = [{ role: "user", content: "Hello." }] } = {}) {
   if (!nativeAvailable()) return { quick: "off", read: true };
-  const request = validateRequest(mode, [{ role: "user", content: "Hello." }], reasoning, continuity);
+  const request = validateRequest(mode, messages, reasoning, continuity);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;

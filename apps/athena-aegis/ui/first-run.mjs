@@ -5,7 +5,7 @@
 // it advises comes from file sizes against memory. Nothing here is measured
 // on the owner's device, and the words say so.
 import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain, isUncensored } from "./model-catalog.mjs";
-import { createEta, packReady, percent, progressText, sizeText } from "./packs.mjs";
+import { createEta, packReady, packThing, percent, progressText, sizeText } from "./packs.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
 const size = value => Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -152,6 +152,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
       const eyes = !pack.starter && !running ? eyesOf(packs, pack) : null;
       const total = pack.total + (eyes && !packReady(eyes) ? eyes.total : 0), done = pack.done + (eyes && !packReady(eyes) ? eyes.done : 0);
       const line = make(pack.starter || running ? "div" : "label", undefined, "first-pack");
+      line.style.setProperty("--thing", `url("${packThing(pack)}")`);
       line.dataset.state = packReady(pack) ? "ready" : running === pack.id ? "loading" : "waiting";
       if (!pack.starter && !running) {
         const box = make("input");

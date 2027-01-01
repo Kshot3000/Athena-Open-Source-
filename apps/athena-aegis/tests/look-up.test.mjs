@@ -35,13 +35,13 @@ test("asked for in plain words, the look-up is read with its search words", () =
 });
 
 test("on a phone the app also searches what changes", () => {
-  for (const said of ["who is the current president of France", "what's the latest version of Python", "is the new Dune movie out yet", "when does Costco close today", "who won the election this year", "how much does a PS5 cost", "find reviews of the Roborock S8", "what are the best board games of 2026", "best movies this year"]) {
+  for (const said of ["who is the current president of France", "what's the latest version of Python", "is the new Dune movie out yet", "when does Costco close today", "who won the election this year", "how much does a PS5 cost", "find reviews of the Roborock S8", "what are the best board games of 2026", "best movies this year", "yellowstone winter hours", "what are the holiday hours of the library"]) {
     assert.equal(lookUpAsk(said), null, said);
     assert.equal(lookUpAsk(said, { fresh: true })?.kind, "record", said);
   }
   // NOW-WORDS-1: no brain can know this year's winner, so on a PC it is searched too.
   for (const fresh of [false, true]) assert.equal(lookUpAsk("who won the Super Bowl this year", { fresh })?.kind, "record");
-  for (const said of ["who was the first president", "is my mom out today", "when does my shift start", "when do babies start teething?".replace("start", "get"), "write a story about a king", "how much does my car cost", "my dog died yesterday", "what's the best laptop for college", "what were the best days of my 2026", "what is the current time in this document"])
+  for (const said of ["who was the first president", "is my mom out today", "when does my shift start", "when do babies start teething?".replace("start", "get"), "write a story about a king", "how much does my car cost", "my dog died yesterday", "what's the best laptop for college", "what were the best days of my 2026", "how many hours are in a week", "my store hours", "the last 24 hours", "working long summer hours makes me tired", "what is the current time in this document"])
     assert.equal(lookUpAsk(said, { fresh: true }), null, said);
 });
 

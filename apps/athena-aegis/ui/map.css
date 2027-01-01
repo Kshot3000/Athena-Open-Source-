@@ -11,7 +11,7 @@
 .streets[data-stage=get] :is(.streets-canvas,.streets-moves,.streets-credit) {visibility:hidden}
 .streets[data-stage=map]::before {content:"";position:absolute;inset:0 0 auto;height:calc(130*var(--a-px));z-index:1;pointer-events:none;background:linear-gradient(#040a14e6,#040a14a6 45%,#040a1400)}
 .streets .pulse-form input,.streets .pulse-bar>button {background-color:#071829f2}
-.streets-status {position:absolute;left:50%;top:calc(78*var(--a-px));transform:translateX(-50%);z-index:2;margin:0;max-width:min(calc(560*var(--a-px)),86vw);padding:calc(8*var(--a-px)) calc(18*var(--a-px));border-radius:calc(14*var(--a-px));background:#071321d6;font-size:var(--a-type-small);line-height:1.5;text-align:center;color:#dce8f0;font-variant-numeric:tabular-nums}
+.streets-status {position:absolute;left:50%;width:max-content;box-sizing:border-box;top:calc(78*var(--a-px));transform:translateX(-50%);z-index:2;margin:0;max-width:min(calc(560*var(--a-px)),86vw);padding:calc(8*var(--a-px)) calc(18*var(--a-px));border-radius:calc(14*var(--a-px));background:#071321d6;font-size:var(--a-type-small);line-height:1.5;text-align:center;color:#dce8f0;font-variant-numeric:tabular-nums}
 .streets-status:empty {display:none}
 .streets-status[data-tone=error] {color:#ffd7a0}
 /* No map yet: a first page like the other tools have (start-page.css), with the sizes and the download under the field */
@@ -26,16 +26,22 @@
 .streets-sizes :is(strong,small) {display:block}
 .streets-sizes small {margin-top:2px;font-size:var(--a-type-small);font-weight:400;color:#a9c0cf}
 .streets .streets-sizes [aria-pressed=true] {border-color:#f0d9a6;background:#f0d9a61f}
-.streets .streets-gold {min-width:calc(210*var(--a-px));min-height:calc(52*var(--a-px));font-size:var(--a-type);background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
+.streets .streets-gold {min-width:calc(210*var(--a-px));min-height:calc(52*var(--a-px));font-size:var(--a-type);background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 .streets button:disabled {opacity:.45}
-.streets .pulse-side {max-height:calc(100dvh - calc(130*var(--a-px)));width:calc(320*var(--a-px));z-index:1}
+.streets .pulse-side {max-height:calc(100dvh - calc(130*var(--a-px)));width:calc(344*var(--a-px));z-index:1}
 /* MAP-2: what is around here, and the way from one place to another. */
-.streets-kinds {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px));padding:calc(14*var(--a-px)) calc(14*var(--a-px)) calc(4*var(--a-px))}
-.streets .streets-kinds button {min-height:calc(34*var(--a-px));padding:calc(5*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small);font-weight:400;border-radius:calc(17*var(--a-px))}
+/* MAP-3D-1: a thing for each kind of place (placeThing in map-source.mjs). */
+.streets-kinds {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px));padding:calc(14*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px))}
+dialog.pulse.streets .streets-kinds button {flex:1 1 calc(66*var(--a-px));display:grid;justify-items:center;gap:calc(3*var(--a-px));min-width:min-content;min-height:calc(66*var(--a-px));padding:calc(7*var(--a-px)) calc(3*var(--a-px)) calc(6*var(--a-px));font-size:var(--a-type-small);line-height:1.2;font-weight:400;border-radius:calc(12*var(--a-px));border-color:#e9bd6240;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+dialog.pulse.streets .streets-kinds button:hover {border-color:#f0d9a6}
+/* Longer words than the English ones: three in a row, so that none is left alone. */
+:root:not(:lang(en)) dialog.pulse.streets .streets-kinds button {flex-basis:calc(88*var(--a-px))}
+.streets-kinds button::before,.streets-modes button::before {content:"";width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--thing) center/contain no-repeat}
+.streets-modes button::before {display:block;margin:0 auto calc(2*var(--a-px))}
 .streets-way {display:flex;flex-direction:column;min-height:0;flex:1;padding-bottom:calc(12*var(--a-px))}
 .streets-ends {display:grid;grid-template-columns:1fr calc(40*var(--a-px));gap:calc(4*var(--a-px)) calc(8*var(--a-px));padding:0 calc(14*var(--a-px))}
 .streets-ends label {grid-column:1;font-size:var(--a-type-small);color:#a9c0cf;margin-top:calc(4*var(--a-px))}
-.streets-ends input {grid-column:1;min-width:0;min-height:calc(40*var(--a-px));padding:0 calc(12*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #5d86a066;background:#06131fcc;color:#f4f8fb;font:inherit;font-size:var(--a-type-small)}
+.streets-ends input {grid-column:1;min-width:0;min-height:calc(40*var(--a-px));padding:0 calc(12*var(--a-px));border-radius:calc(10*var(--a-px));border:1px solid #5d86a066;background:var(--a-well);color:#f4f8fb;font:inherit;font-size:var(--a-type-small)}
 .streets-ends input:focus-visible {outline:2px solid #9fe9ff;outline-offset:1px}
 .streets .streets-ends [data-map=swap] {grid-column:2;grid-row:2/5;align-self:center;width:calc(40*var(--a-px));min-height:calc(40*var(--a-px));padding:0;display:grid;place-items:center}
 .streets-ends svg {width:calc(20*var(--a-px));height:calc(20*var(--a-px))}
@@ -71,11 +77,12 @@
 .streets-head {display:flex;align-items:center;justify-content:space-between;padding:calc(10*var(--a-px)) calc(12*var(--a-px)) 4px calc(18*var(--a-px));min-height:calc(44*var(--a-px))}
 .streets-head h3 {margin:0;font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
 .streets .streets-head button {padding:calc(6*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small);min-height:calc(36*var(--a-px))}
-.streets .pulse-story {padding-left:calc(14*var(--a-px))}.streets .pulse-story::before {content:none}
-.streets .pulse-story[data-mark] {padding-left:calc(46*var(--a-px))}
-.streets .pulse-story[data-mark]::before {content:attr(data-mark);left:calc(10*var(--a-px));top:calc(11*var(--a-px));width:calc(26*var(--a-px));height:calc(26*var(--a-px));border-radius:50%;background:#0e2438;border:1px solid #f0d9a6;color:#f6e8c8;display:grid;place-items:center;font-size:var(--a-type-small)}
+.streets .pulse-story {padding-left:calc(62*var(--a-px))}.streets .pulse-story::before {content:"";left:calc(12*var(--a-px));top:50%;translate:0 -50%;width:calc(38*var(--a-px));height:calc(38*var(--a-px));border:0;border-radius:0;background:var(--thing) center/contain no-repeat}
+.streets .pulse-story[data-mark]::after {content:attr(data-mark);position:absolute;left:calc(35*var(--a-px));top:calc(50% + 2*var(--a-px));width:calc(20*var(--a-px));height:calc(20*var(--a-px));border-radius:50%;background:#0e2438;border:1px solid #f0d9a6;color:#f6e8c8;display:grid;place-items:center;font-size:var(--a-type-small)}
 .streets .map-gone {margin:0 0 calc(8*var(--a-px)) calc(14*var(--a-px));min-height:calc(32*var(--a-px));padding:4px calc(12*var(--a-px));font-size:var(--a-type-small);font-weight:400}
 .streets-card {left:50%;bottom:max(calc(26*var(--a-px)),env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(420*var(--a-px)),calc(var(--view-w) - calc(28*var(--a-px))));padding:calc(16*var(--a-px)) calc(20*var(--a-px));z-index:1}
+.streets-card::before {content:"";position:absolute;right:calc(16*var(--a-px));top:calc(14*var(--a-px));width:calc(76*var(--a-px));height:calc(76*var(--a-px));background:var(--thing) center/contain no-repeat;pointer-events:none}
+.streets-card :is(h3,p) {padding-right:calc(88*var(--a-px))!important}
 .streets-card h3 {margin:0;font:500 calc(22*var(--a-px))/1.25 "Cinzel",Georgia,serif;color:#f6e8c8;overflow-wrap:anywhere}
 .streets-card p {margin:4px 0 0;font-size:var(--a-type-small);color:#cfe0ea}.streets-card p:empty {display:none}.streets-card small {font-size:var(--a-type-small);color:#a9c0cf;font-variant-numeric:tabular-nums}
 .streets-card .pulse-tools {margin-top:calc(12*var(--a-px))}

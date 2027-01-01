@@ -1,8 +1,9 @@
 // VIEW-FRAME-1: every full-screen view has the same frame.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
-import { BESIDE, NARROW, PICTURES, beside, frameViews, topView } from "../ui/view-frame.mjs";
+import { BESIDE, NARROW, PICTURES, beside, frameViews, hallOf, topView } from "../ui/view-frame.mjs";
+import { GROUPS } from "../ui/groups.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
 const html = read("index.html"), css = read("view-frame.css");
@@ -32,7 +33,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   const words = { textContent: "" }, heard = { click: [], close: [] }, went = [];
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => words, addEventListener: (name, run) => heard[name]?.push(run) };
   const bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {} };
-  const view = { id: "privacy", dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
+  const view = { id: "privacy", ownerDocument: { querySelector: () => null }, dataset: {}, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
     querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back, addEventListener: (name, run) => heard[name]?.push(run) };
   const page = { defaultView: { matchMedia: () => ({ matches: true }) }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
   let from = "settings";
@@ -65,7 +66,7 @@ test("a button for the way out of something inside a view belongs to the frame, 
 // of two classes. Six tools had written their main action as gold and showed it plain. The frame names them.
 test("the main action of each state is the gold button, and the bar's button gives way to it", () => {
   const lines = css.split("\n"), gold = lines.find(line => line.startsWith("dialog.pulse:not(.jobs[data-picked=true],.mail) .pulse-form button[type=submit]"));
-  assert.match(gold, /\{[^}]*background:var\(--a-gold\)[^}]*color:var\(--a-gold-ink\)/);
+  assert.match(gold, /\{[^}]*background:var\(--a-gilt\)[^}]*color:var\(--a-gold-ink\)/);
   const named = [".room-go", ".meeting-gold", ".streets-gold", ".lessons-gold", "[data-studio=tools] .studio-gold", ".now-gold", ".translate-start:not([aria-pressed=true])", ".wiki-gold[data-pack]"];
   for (const name of named) assert.ok(gold.includes(name), `${name} is in the frame's gold list`);
   assert.ok(gold.includes("dialog.pulse:is(.jobs,.mail,.calendar) button.jobs-main"), "a calendar panel's Add it");
@@ -73,12 +74,12 @@ test("the main action of each state is the gold button, and the bar's button giv
   const used = html + ["room-view", "meeting-view", "map-view", "lessons-view", "studio-view", "now-view", "translate-view", "wiki-view", "calendar-view"].map(name => read(`${name}.mjs`)).join("\n");
   for (const word of ["room-go", "meeting-gold", "streets-gold", "lessons-gold", "studio-gold", "now-gold", "translate-start", "wiki-gold", 'data-studio="tools"', "jobs-main"]) assert.ok(used.includes(word), word);
   // Where a state has its own main action, the button beside the field is plain. One gold button for each state.
-  const plain = lines.find(line => line.includes(".pulse-form button[type=submit] {background:var(--a-card)"));
+  const plain = lines.find(line => line.includes(".pulse-form button[type=submit] {background:var(--a-glass)"));
   assert.ok(lines.indexOf(plain) > lines.indexOf(gold), "the later rule wins");
   for (const state of [".jobs[data-picked=true]", ".lessons:not([data-page=welcome])", ".studio:not([data-kind=none])", ".calendar[data-panel]", ".now", ".meeting"]) assert.ok(plain.includes(state), state);
   assert.match(read("lessons-view.mjs"), /"review" : lesson \? "lesson" : place\.page; root\.dataset\.page = page/); assert.match(read("studio-view.mjs"), /root\.dataset\.kind = work\?\.kind \?\? "none"/); assert.match(read("calendar-view.mjs"), /root\.dataset\.panel = "true"/);
   // No view file tries again with a rule the frame outweighs without saying so here.
-  for (const [file, rule] of [["now.css", ".now .now-gold"], ["lessons.css", ".lessons .lessons-gold"], ["wiki.css", ".wiki .wiki-gold"]]) if (read(file).includes(`${rule} {background:var(--a-gold)`)) assert.ok(gold.includes(rule.split(" ")[1]) || gold.includes("data-wiki=get"), `${rule} needs the frame`);
+  for (const [file, rule] of [["now.css", ".now .now-gold"], ["lessons.css", ".lessons .lessons-gold"], ["wiki.css", ".wiki .wiki-gold"]]) if (read(file).includes(`${rule} {background:var(--a-gilt)`)) assert.ok(gold.includes(rule.split(" ")[1]) || gold.includes("data-wiki=get"), `${rule} needs the frame`);
 });
 
 // Labels are translated, so a rule that picks a button by the words of its label holds in English only: the round
@@ -129,4 +130,34 @@ test("on a phone the card of a picture view ends where its buttons begin, and no
 test("the late word of a closing never reaches a page that is open again", () => {
   const code = readFileSync(new URL("../ui/view-frame.mjs", import.meta.url), "utf8");
   assert.match(code, /addEventListener\("close", event => \{ if \(event\.target\.open && views\.includes\(event\.target\)\) event\.stopImmediatePropagation\(\); \}, \{ capture: true \}\)/);
+});
+
+// GILT-1: gold metal, blue glass, lit glass, slate and the well are one set of materials for the whole app.
+test("words stay readable on the lightest place of every material, and each ends in its plain color", () => {
+  const sheet = read("design.css"), one = name => new RegExp(`--a-${name}:([^;]+);`).exec(sheet)[1];
+  const light = hex => { const [r, g, b] = hex.slice(1).match(/../g).map(part => parseInt(part, 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const ratio = (a, b) => { const [low, high] = [light(a), light(b)].sort((x, y) => x - y); return (high + .05) / (low + .05); };
+  for (const [name, ink, least] of [["gilt", "gold-ink", 7], ["glass", "ink", 7], ["glass", "ink-3", 4.5], ["lit", "ink", 4.5], ["slate", "ink", 7], ["slate", "ink-3", 4.5], ["well", "ink-3", 4.5]]) {
+    const made = one(name); assert.match(made, /^linear-gradient\(.+\) #[0-9a-f]{6}$/, `${name} ends in a plain color`);
+    for (const stop of made.match(/#[0-9a-f]{6}/g)) assert.ok(ratio(stop, one(ink)) >= least, `${ink} on ${stop} of ${name}: ${ratio(stop, one(ink)).toFixed(2)}`);
+  }
+});
+
+test("the menu shows the same 3D pieces as the tools behind it", () => {
+  const page = read("index.html"), tabs = [...page.matchAll(/class="oly-tab"[^>]*>\s*<span class="([^"]+)" style="--icon:url\(\.\/([^)]+)\)/g)];
+  assert.equal(tabs.length, 10);
+  for (const [, kind, file] of tabs) { assert.equal(kind, "oly-glyph oly-sign"); assert.match(file, /^assets\/signs\//); assert.ok(statSync(new URL(`../ui/${file}`, import.meta.url)).size > 500, file); }
+});
+
+// HALLS-3D-1
+test("each tab of tools has its own hall behind its pages, and a picture view none", () => {
+  const sheet = read("view-frame.css"), view = (id, card) => ({ id, ownerDocument: { querySelector: wanted => wanted === `.ability[aria-controls="${id}"]` && card ? { id: card } : null } });
+  for (const { id, abilities } of GROUPS.filter(group => group.id !== "settings")) {
+    assert.ok(sheet.includes(`[data-hall=${id}] {--hall:url("./assets/halls/${id}.webp")}`), id);
+    const { size } = statSync(new URL(`../ui/assets/halls/${id}.webp`, import.meta.url)); assert.ok(size > 20_000 && size < 120_000, `${id}: ${size}`);
+    assert.equal(hallOf(view("some-view", abilities[0])), id);
+  }
+  assert.equal(hallOf(view("chess", "nav-chess")), "", "the board fills the view by itself");
+  assert.equal(hallOf(view("privacy", "nav-privacy")), ""); assert.equal(hallOf(view("unknown")), "");
+  assert.match(sheet, /data-contrast=more\] dialog\.pulse\[data-hall\]::before \{opacity:0\}/, "nothing behind the words in high contrast");
 });

@@ -37,6 +37,10 @@ Sums are worked out in whole coins, not with rounding numbers, and tax is taken 
 
 Asked in any chat: "When did Maria last pay me?", "Who is my best customer?", "What's my income for December?", "What was my first invoice?", "What's my oldest unpaid invoice?", "When did I last invoice John?", "What's the total of my unpaid invoices?".
 
+Hours, dozens and weeks are counted out (SAID-RIGHT-1, `countedOut` in `ui/invoice-source.mjs`): "90 minutes at 80 an hour" is $120, "4 dozen tamales at 18 a dozen" $72, "5 hours a day for 3 days at 20 an hour" $300. Two kinds of hours at one price get a line each. "Half up front" is no part of the sum, and she says how to put it on the paper. A number that found no place on the invoice is named, so that you look before you save it. Right after an invoice, "take 20 off" and "add 2 candles at 7.50 each" need no dollar sign.
+
+"Who owes me the most", "how many open invoices do I have", "how much has Bob been billed" and "how much have I been paid this month" are counted in `ui/kept-figures.mjs` (COUNT-UP-2). Different currencies are never added together.
+
 ## Limits
 
 - She does not send it and takes no payments. Save the PDF and send that.

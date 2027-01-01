@@ -10,14 +10,17 @@
 // - Every statement passes the Aegis input screen and the credential
 //   check, here and again natively (src-tauri/src/persona.rs).
 // - No words are stored again. The chats are the only copy, so turning
-//   off "Keep conversations" removes these too. When the owner says
+//   off "Keep my chats" removes these too. When the owner says
 //   "forget ...", the chats that mention it are put aside by id and never
 //   looked at for this again.
 // - Found by meaning only. Without the sentence model this stays quiet.
 
 import { looksSecret } from "./athena-memory.mjs";
+import { privateLine } from "./athena-brief.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { stems } from "./list-words.mjs";
+import { selfNamed } from "./proper.mjs";
+import { namesIn } from "./told-life.mjs";
 
 export const EARLIER_LIMITS = Object.freeze({
   /** Higher than for notes: nobody asked her to keep these. */
@@ -35,20 +38,48 @@ export const EARLIER_LIMITS = Object.freeze({
 export const EARLIER_RESERVE_TOKENS = 70;
 
 const utf8 = new TextEncoder();
-const FIRST_PERSON = /(?:^|[^\p{L}])(?:i|i'm|i've|i'd|i'll|my|mine|we|we're|we've|we'll|our|ours)(?![\p{L}'])/iu;
-const REQUEST = /^(?:(?:hey|hi|hello|ok|okay|so|and|also|now|then|please|athena)[,:]?\s+)*(?:can|could|would|will|please|help|tell|show|write|make|give|find|explain|open|play|draw|list|search|look|check|read|fix|change|add|set|remind|remember|forget|stop|start|run|translate|summari[sz]e|compare|suggest|recommend|let's|what|what's|who|who's|when|where|which|why|how|is|are|am|do|does|did|should|i want you|i need you|i'd like you|i would like you)(?![\p{L}'])/iu;
+const FIRST_PERSON = /(?:^|[^\p{L}])(?:i|i'm|im|i've|ive|i'd|i'll|my|mine|we|we're|we've|weve|we'll|our|ours)(?![\p{L}'])/iu;
+const REQUEST = /^(?:(?:hey|hi|hello|ok|okay|so|and|also|now|then|please|athena)[,:]?\s+)*(?:can|could|would|will|please|help|tell|show|write|make|give|find|explain|open|play|draw|list|search|look|check|read|fix|change|add|set|remind|remember|forget|stop|start|run|translate|summari[sz]e|compare|suggest|recommend|let's|what|what's|whats|who|who's|whos|when|when's|whens|where|where's|wheres|how's|hows|which|why|how|is|are|am|do|does|did|should|i want you|i need you|i'd like you|i would like you)(?![\p{L}'])/iu;
+
+/**
+ * QUIET-CHATS-1: one "I hate mushrooms" or "my car broke down" took the whole chat out of her memory, with the son's
+ * name and the job in it, because the rule was made for the home screen, which anyone can read. Here:
+ * - a chat with a secret, a surprise, an affair, violence or a very dark day stays out as a whole, because the lines
+ *   around it ("her name is Sandra") give it away;
+ * - in any other chat only the sore line itself stays out ("my mom has dementia"), and what goes on from it ("she
+ *   forgets my name").
+ */
+const SECRET = /\b(?:suicid\w*|self[- ]harm|overdose|(?:want|wanted|going) to die|kill myself|hurt(?:ing)? myself|worthless|hopeless|abus(?:e|ed|es|ive|ing|er)|hits? me|hitting me|rap(?:e|ed|ist)|affair|cheat(?:s|ed|ing)? (?:on|with)|divorc\w*|break(?:ing)? up|broke up|sleeping with|sex\w*|naked|nudes?|i'?m (?:gay|trans|bi|lesbian|queer)|coming out|miscarr\w*|abortion|hiv|std|erectile|birth control|drunk|addict\w*|rehab|relaps\w*|bankrupt\w*|evict\w*|arrested|jail|prison|(?:private|intimate) (?:pics?|pictures?|photos?|videos?)|strangers? online|shooter|too many pills|(?:see|no) (?:the |a |any )?point (?:in|of|any ?more)|(?:want|wanna|like) to disappear|threat\w* to (?:post|share|send|leak|hurt|kill)|blackmail\w*|sextort\w*|extort\w*)\b|\b(?:dont|don't|do not|doesnt|doesn't|never) (?:\w+ ){0,3}(?:want|let|tell) (?:\w+ ){0,4}(?:to )?(?:know|find out|tell|see)|\b(?:dont|don't|do not|never) tell\b|\bbetween (?:us|you and me)\b|\bsecret(?:ly)?\b(?! santa)|\bsurprise\b|\bengagement ring\b|\bpropos(?:e|ing) to\b/i;
+const KIN = String.raw`(?:wife|husband|girlfriend|boyfriend|partner|mom|mum|dad|son|daughter|sister|brother|kids?|grand\w+|friend|boss|fianc\w+|her|him)`;
+const PRESENT = new RegExp(String.raw`\b(?:gifts?|presents?) (?:\w+ ){0,4}(?:for|to) (?:my |our )?${KIN}\b|\b(?:get|getting|got|buy|buying|bought|ordered) (?:my |our )?${KIN} (?:an?|some|something|the)\b|\b(?:get|getting|got|buy|buying|bought|ordered) (?:an?|some|something|the) (?:\w+ ){0,4}for (?:my |our )?${KIN}\b`, "i");
+// Words that are sore in one sentence and plain in the next: "I hate mushrooms", "my car broke down", "drinking more water".
+const PLAIN = /\bhates?\b(?! (?:my(?:self)?|me|him|her|them|living|life|being|you|this|it|everyone|everything)\b)|\bbroke(?= (?:down|my|his|her|the|a)\b)|\bdrinking(?= (?:more |enough )?(?:water|tea|coffee|milk|juice)\b)|\bperiod(?= of\b)|\bget (?=(?:my|our) \w+ (?:from|to|off|up|out|ready|there|home)\b)/gi;
+const SORE = /\b(?:chemo\w*|radiation|hospice|tumou?r|biopsy|oncolog\w*|stroke|heart attack|seizures?|psychiatr\w*|antidepress\w*|bipolar|schizo\w*|death|bleeding|debts?|sad|lonely|depress\w*|grief)\b/i;
+/** "He starts on monday", said right after such a line, belongs to it. */
+const GOES_ON = /^(?:and |but |so )?(?:he|she|they|it|his|her|their|that|this|the doctors?)\b/i;
+// Read after every answer, so each message is looked through once.
+const looked = new WeakMap();
+function look(message) {
+  const text = String(message.content ?? ""), had = looked.get(message); if (had?.text === text) return had;
+  const start = text.slice(0, 600), now = { text, secret: SECRET.test(start) || PRESENT.test(start), sore: quietLine(text.slice(0, 1500)), names: text.length < 600 ? namesIn(text) : [] };
+  looked.set(message, now); return now;
+}
+/** A chat that is never looked at again. */
+export const quietChat = thread => thread.messages.some(m => m.care || m.role === "user" && look(m).secret);
+/** A line that stays where it was said. */
+export const quietLine = text => { const said = String(text ?? "").replace(PLAIN, ""); return SORE.test(said) || privateLine(said); };
 
 const flatten = text => String(text ?? "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
 
 /** One message as statements of at most 200 characters. Sentences that
  *  follow each other stay together, so "My sister is Maya. She flies on
  *  the 14th." is one memory and "she" keeps its meaning. */
-export function statementsIn(message) {
+export function statementsIn(message, names = null) {
   const raw = String(message ?? "");
   if (raw.length > EARLIER_LIMITS.messageChars || raw.includes("```")) return [];
   const out = [];
   let open = "";
-  const close = () => { if (open.length >= 12 && FIRST_PERSON.test(open)) out.push(open); open = ""; };
+  const close = () => { if (open.length >= 12 && (FIRST_PERSON.test(open) || names?.size && open.toLowerCase().split(/[^\p{L}]+/u).some(word => names.has(word))) || selfNamed(open) || /^(?:call me|my name) /i.test(open)) out.push(open); open = ""; };
   for (const part of raw.split(/(?<=[.!?])\s+|\n+/)) {
     const sentence = flatten(part);
     if (!sentence) continue;
@@ -62,10 +93,17 @@ export function statementsIn(message) {
 
 /** Every statement in the owner's chats, newest first, each text once. */
 export function earlierStatements(threads, screen = () => [], { aside = new Set() } = {}) {
-  const all = [];
-  for (const thread of threads) if (!aside.has(thread.id)) for (const message of thread.messages) {
-    if (message.role !== "user" || message.mode === "aegis") continue;
-    for (const text of statementsIn(message.content)) all.push({ text, ts: new Date(message.ts), threadId: thread.id, title: thread.title, message });
+  // "Mateo has a concert friday" is about the son who was named before.
+  const all = [], names = new Set(), open = threads.filter(thread => !aside.has(thread.id) && !quietChat(thread));
+  for (const thread of open) for (const message of thread.messages) if (message.role === "user" && message.mode !== "aegis") for (const name of look(message).names) names.add(name.replace(/s$/, "")).add(name).add(`${name}s`);
+  for (const thread of open) {
+    let sore = false;
+    for (const [at, message] of thread.messages.entries()) {
+      // What was written down in the health diary is asked for there.
+      if (message.role !== "user" || message.mode === "aegis" || thread.messages[at + 1]?.source === "track") continue;
+      sore = look(message).sore || sore && GOES_ON.test(flatten(message.content)); if (sore) continue;
+      for (const text of statementsIn(message.content, names)) all.push({ text, ts: new Date(message.ts), threadId: thread.id, title: thread.title, message });
+    }
   }
   all.sort((a, b) => b.ts - a.ts);
   const seen = new Set(), out = [];

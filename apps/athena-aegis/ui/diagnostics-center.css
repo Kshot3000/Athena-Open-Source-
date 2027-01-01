@@ -10,7 +10,7 @@
 .diagnostics-answer:is([data-state=busy],:not([data-state])) i::before{content:none}
 @keyframes readiness-turn{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.diagnostics-answer i{animation:none!important}}
-.diagnostics-list{margin:var(--a-gap-3) 0 0;padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);list-style:none}
+.diagnostics-list{margin:var(--a-gap-3) 0 0;padding:0;border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-slate);list-style:none}
 .diagnostics-list:empty{display:none}
 .diagnostic-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);padding:calc(var(--a-u)*.6) var(--a-gap-4)}
 .diagnostic-item+.diagnostic-item{border-top:1px solid var(--a-line)}

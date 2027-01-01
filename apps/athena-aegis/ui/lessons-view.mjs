@@ -12,6 +12,7 @@ import { parseMarkdown, renderBlocks, renderMarkdown } from "./markdown.mjs";
 import { createTeacher } from "./lessons-teacher.mjs";
 import { seatForm } from "./start-page.mjs";
 import { NARROW } from "./view-frame.mjs";
+import { language } from "./language.mjs";
 
 const NOTE = "Written by the model on this device, from what it knows. It can be wrong, so check anything that matters.";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -27,6 +28,9 @@ export function createLessons(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries([...root.querySelectorAll("[data-lessons]")].map(node => [node.dataset.lessons, node])), bar = root.querySelector(".pulse-bar");
   const extras = new WeakMap(), orders = new WeakMap(), practice = new WeakSet();
+  // LESSON-NAMES-1: the lessons of a course in the chosen language. What she asks her model for stays as it was.
+  let names = null; if (language !== "en") import(`./lang/lessons/${language}.mjs`).then(read => { names = read.default; render(true); }, () => {});
+  const nameOf = (course, i) => subjectOf(course.id) && names?.[course.id]?.split("|")[i] || course.lessons[i];
   const courses = loadCourses(host.storage()), own = () => Object.values(courses).map(kept => kept.own).filter(Boolean), courseOf = id => courseById(id, own());
   // Where the owner is when no lesson is open: the library, one subject, or one course.
   let place = { page: "welcome" }, voices = null;
@@ -136,9 +140,9 @@ export function createLessons(root, host) {
     if (!course.phrases) page.append(known);
     page.append(row);
     const list = make("ol", "lessons-row");
-    course.lessons.forEach((name, i) => {
+    course.lessons.forEach((_, i) => {
       const item = make("li"), node = button("", () => enterLesson(course, i)), had = lessonAt(course, i), state = kept?.done.includes(i) ? "done" : i === next ? "next" : "later";
-      node.dataset.state = state; node.append(make("b", "", state === "done" ? "" : String(i + 1)), make("span", "", had?.title && had.steps.length ? had.title : name), make("small", "", state === "done" ? "Done" : had ? "Begun" : state === "next" ? "Next" : "")); item.append(node); list.append(item);
+      node.dataset.state = state; node.append(make("b", "", state === "done" ? "" : String(i + 1)), make("span", "", had?.title && had.steps.length ? had.title : nameOf(course, i)), make("small", "", state === "done" ? "Done" : had ? "Begun" : state === "next" ? "Next" : "")); item.append(node); list.append(item);
     });
     page.append(list);
     if (kept) page.append(button(confirming ? "Delete it and its lessons?" : "Remove this course", () => { if (!confirming) { confirming = true; render(true); setTimeout(() => { if (confirming) { confirming = false; render(true); } }, 4000); return; } confirming = false; delete courses[course.id]; for (const each of teacher.lessons.filter(one => one.course?.id === course.id)) teacher.remove(each); teacher.keep(); goTo({ page: "welcome" }); }, "lessons-remove"));

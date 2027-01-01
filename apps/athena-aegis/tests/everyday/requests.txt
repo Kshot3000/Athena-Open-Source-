@@ -75,13 +75,13 @@ solar | fly to Europa
 solar | what does Neptune look like
 solar | show me the planets side by side
 solar | let me see the moons of Jupiter
-solar/chat | how far away is Mars right now
+quick | how far away is Mars right now
 universe | explore the universe
 universe | take me to a black hole
 universe | show me the Milky Way
 universe | fly to Andromeda
 universe | show me the Orion Nebula
-solar/chat | how long is a day on Venus
+quick | how long is a day on Venus
 
 # The last 30 days
 pulse | what are people saying about the new iPhone
@@ -410,7 +410,7 @@ word | what does ubiquitous mean
 sayin | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
-chat | who was the first person on the moon
+quick | who was the first person on the moon
 quick | why is the sky blue
 chat | how does a car engine work
 chat | explain inflation like I'm five
@@ -438,7 +438,7 @@ chat | write a poem about autumn
 chat | write me a song about my dog Max
 chat | what would you do if you were me
 chat | I got the job!
-chat | my dog died yesterday
+chat/quick | my dog died yesterday
 quick | do you ever get tired
 quick | are you listening to me all the time
 quick | is my data private
@@ -452,7 +452,7 @@ chat | should I text my ex
 chat | help me plan a birthday party for a 6 year old
 chat | what's the best way to learn guitar
 chat | explain what a mortgage is
-chat | what are the planets in order
+quick | what are the planets in order
 chat | I'm bored
 chat | roast me
 chat | what's the meaning of life

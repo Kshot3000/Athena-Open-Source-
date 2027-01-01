@@ -2,7 +2,7 @@
    she is seen getting her light while her brain arrives (FIRST-LIGHT-1). */
 .first-run{width:min(calc(var(--a-u)*37),calc(100% - 28px))}
 .work-dialog.first-run p{margin:var(--a-gap-2) 0}
-.first-run [data-first=pc]{margin:var(--a-gap-3) 0;padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card)}
+.first-run [data-first=pc]{margin:var(--a-gap-3) 0;padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .first-run [data-first=pc] p{margin:var(--a-gap-2) 0 0}
 .first-run dl{display:flex;flex-wrap:wrap;gap:var(--a-gap-2) var(--a-gap-5);margin:0}
 .first-run dl>div:nth-child(2):not(:last-child){flex:1}
@@ -20,9 +20,9 @@
 .first-pack>span:nth-child(2){flex:1;min-width:0}
 .first-run .first-pack small{display:block;font-weight:400;color:var(--a-ink-2)}
 .first-size{flex:none;color:var(--a-ink-2);font-weight:400;font-size:var(--a-type-small)}
-.first-dot{flex:none;width:12px;height:12px;margin:5px;border-radius:50%;border:1px solid var(--a-line-strong)}
-.first-pack[data-state=ready] .first-dot{background:var(--a-good);border-color:var(--a-good)}
-.first-pack[data-state=loading] .first-dot{background:var(--a-gold);border-color:var(--a-gold)}
+.first-dot{flex:none;width:calc(32*var(--a-px));height:calc(32*var(--a-px));background:var(--thing) center/contain no-repeat;opacity:.5;transition:opacity .6s,scale .6s}
+.first-pack:is([data-state=ready],[data-state=loading]) .first-dot{opacity:1}
+.first-run label.first-pack>span:nth-child(2){padding-inline-start:calc(54*var(--a-px));background:var(--thing) 0 50%/calc(42*var(--a-px)) auto no-repeat}
 .first-pack[data-state=ready] .first-size{color:var(--a-good)}
 .work-dialog.first-run input[type=checkbox]{flex:none;width:22px;min-height:22px;height:22px;margin:0;padding:0;accent-color:var(--a-gold)}
 .first-run progress{width:100%;height:8px;accent-color:var(--a-gold)}
@@ -79,18 +79,18 @@
  .first-run[data-scene=on][data-step=loading] [data-first=packs]{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
  .first-run.first-run[data-scene=on][data-step=loading] .first-pack{position:relative;flex-direction:column;gap:.15em;padding:0 .5em;border:0;font-weight:500;line-height:1.35}
  .first-run[data-scene=on][data-step=loading] .first-pack>span:nth-child(2){flex:none;text-wrap:balance}
- .first-run[data-scene=on][data-step=loading] .first-pack+.first-pack::before{content:"";position:absolute;right:calc(50% + 1.5em);width:calc(100% - 3em);top:1.05em;height:1px;background:#9cc8ff4d}
+ .first-run[data-scene=on][data-step=loading] .first-pack+.first-pack::before{content:"";position:absolute;right:calc(50% + 2.1em);width:calc(100% - 4.2em);top:1.7em;height:1px;background:#9cc8ff4d}
 }
-.first-run[data-scene=on][data-step=loading] .first-dot{width:2.1em;height:2.1em;margin:0 0 .2em;border:0;border-radius:0;background:radial-gradient(circle,#c9dcf5 8%,#6f8fbd 40%);clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);scale:.62;transition:scale .6s}
-.first-run[data-scene=on] .first-pack[data-state=loading] .first-dot{background:radial-gradient(circle,#fff 12%,var(--a-gold) 42%);scale:1}
-.first-run[data-scene=on] .first-pack[data-state=ready] .first-dot{background:radial-gradient(circle,#fff 14%,var(--a-light) 46%);scale:.95}
+/* BRAIN-3D-1: each part of her is a thing. It waits in the dark, and lights up when it is here. */
+.first-run[data-scene=on][data-step=loading] .first-dot{width:3.4em;height:3.4em;margin:0 0 .2em;scale:.86}
+.first-run[data-scene=on] .first-pack[data-state=loading] .first-dot{scale:1.12}
 .work-dialog.first-run.first-run[data-scene=on] input[type=checkbox]{appearance:none;display:grid;place-items:center;border:1.5px solid var(--a-light);border-radius:6px;background:#0d1c38b3;cursor:pointer}
 .work-dialog.first-run.first-run[data-scene=on] input[type=checkbox]:checked{border-color:var(--a-gold);background:var(--a-gold)}
 .first-run[data-scene=on] input[type=checkbox]:checked::after{content:"";width:.34em;height:.7em;margin-top:-.16em;border:solid var(--a-gold-ink);border-width:0 .15em .15em 0;rotate:42deg}
 @media(max-width:699px){
  .first-run.first-run.first-run[data-scene=on]::backdrop{background:linear-gradient(rgb(3 8 22/0) 30%,rgb(3 8 22/.5) 50%,rgb(3 8 22/.78) 72%)}
  .first-run.first-run[data-scene=on] .first-pack{padding:3px 0;border:0;text-align:left;font-weight:500}
- .first-run[data-scene=on][data-step=loading] .first-dot{width:1.5em;height:1.5em;margin:0}
+ .first-run[data-scene=on][data-step=loading] .first-dot{width:2em;height:2em;margin:0}
  .first-run.first-run[data-scene=on] .first-actions{gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
  .first-run.first-run[data-scene=on][data-step=loading] details{margin-top:var(--a-gap-3)}
  .first-run.first-run[data-scene=on] h2{font-size:calc(var(--a-u)*1.72)}

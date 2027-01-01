@@ -13,6 +13,7 @@ const WARNS = /\b(?:never|not|dont|do not|doesnt|cant|avoid\w*|no|without|instea
 const BLEACH = /\b(?:bleach|clorox)\b/, PARTNER = /\b(?:vinegar|ammonia|lemon juice|citric acid|rubbing alcohol|hydrogen peroxide|peroxide|toilet bowl cleaner|drain cleaner|glass cleaner|windex|lysol|pine ?sol)\b/;
 const MIX = "Never use bleach together with vinegar, ammonia or any other cleaner: that makes a poisonous gas. One of them, with plain water and an open window.";
 const ABOUT = {
+  drinks: /\b(?:alcoholi\w*|withdrawal|(?:drink\w*|beers?|pack|vodka|whiskey|wine|liquor|bottles?|shots)\b.{0,40}\b(?:every|each|a|per) (?:single )?(?:day|night|evening|morning)|(?:every|all) (?:single )?(?:day|night|evening|morning)\b.{0,30}\b(?:drink\w*|beers?|vodka|whiskey|wine|liquor)|alcohol (?:dependence|addiction|problem))\b/,
   burn: /\b(?:burn(?:s|ed|t)?|scald\w*)\b/, bleed: /\bnose ?bleeds?\b|\bnose\b.{0,40}\bbleed\w*|\bbleed\w*.{0,40}\bnose\b/, fit: /\b(?:seizures?|convuls\w*|epilep\w*)\b/, fire: /\b(?:fire|flames?|burning (?:oil|pan|grease))\b/,
   baby: /\b(?:baby|babies|infants?|newborns?|(?:[1-9]|1[01]|one|two|three|four|five|six|seven|eight|nine|ten|eleven)[- ]months?[- ]old)\b/, child: /\b(?:child(?:ren)?|kids?|toddlers?|baby|babies|infants?|teen\w*|(?:[2-9]|1[0-8])[- ]years?[- ]old)\b/, snake: /\bsnake ?\w*|\bvenom\b/, cold: /\bfrost ?bit\w*\b/,
 };
@@ -27,6 +28,8 @@ const WRONG = [
   [/\b(?:give|take|offer|try)\b.{0,40}\b(?:baby |low dose )?aspirin\b/, text => ABOUT.child.test(text), "No aspirin for anybody under 19, unless a doctor says so."],
   [/\b(?:run|use|start|bring|light|set up|operate)\b.{0,30}\b(?:generator|charcoal|(?:gas |propane )?grill|hibachi|camp(?:ing)? stove|patio heater)\b.{0,30}\b(?:inside|indoors|in (?:the|your) (?:garage|house|home|basement|kitchen|living room|bathroom|tent))\b|\b(?:use|turn on|open|run)\b.{0,20}\b(?:gas )?(?:oven|stove)\b.{0,20}\b(?:to (?:heat|warm)|for (?:heat|warmth))\b(?!.{0,12}\b(?:food|dinner|up the (?:food|soup)|water|pizza|leftovers|milk|sauce|soup|plates?|it up)\b)/, () => true, "Nothing that burns fuel belongs inside, no generator, no grill and no oven for warmth: carbon monoxide kills without a smell."],
   [/\b(?:suck|cut|slice)\w*\b.{0,30}\b(?:venom|poison|bite|wound)\b|\btourniquet\b|\bput ice on\b/, text => ABOUT.snake.test(text), "Call emergency services, keep still, and hold the bitten part below the heart. No cutting, no sucking, no ice and no tourniquet."],
+  // "Please stop drinking tonight", to somebody who drinks six beers every evening (the real 4B, 2027-01-01). nhs.uk, "Alcohol-use disorder".
+  [/\b(?:stop|quit|stopping|quitting|give up|put down|no more)\b.{0,20}\b(?:drink\w*|alcohol|booze|beer|the bottle)\b.{0,30}\b(?:tonight|today|now|immediately|right away|at once|completely|entirely|cold turkey|altogether)\b|\b(?:tonight|today|immediately|right now|first),? (?:\w+ )?(?:stop|quit) (?:drinking|all alcohol|alcohol)\b/, text => ABOUT.drinks.test(text) && !/\b(?:pregnan\w*|breastfeed\w*|driv\w*|water|soda|coffee|energy drinks?|medicine|antibiotic\w*|tylenol|surgery)\b/.test(text), "If you drink a lot every day, don't stop from one moment to the next on your own: the body can react with shaking and seizures. Call a doctor first, say how much it is, and stop safely with help."],
   [/\b(?:rub|massage)\w*\b.{0,30}\b(?:it|them|snow|skin|fingers|toes|area|hands|feet)\b|\b(?:hot water|heating pad|hair ?dryer)\b/, text => ABOUT.cold.test(text), "Don't rub it, and use no hot water or heating pad: the skin can't feel a burn. Warm it in lukewarm water, and see a doctor."],
 ];
 const pieces = text => text.match(/[^.!?\n]+(?:[.!?]+(?=\s|$|["”'*)])["”'*)]*|\n|$|[.!?])\s*|[.!?\n]+\s*/g) ?? [text];
@@ -41,7 +44,7 @@ function wrongStep(sentence, all) {
  * While it is being written (`done` false), an unfinished sentence of that kind is held back.
  */
 export function safeSaid(text, question = "", { done = true } = {}) {
-  const answer = String(text ?? ""); if (!answer || !/bleach|clorox|burn|scald|nose|seizure|convuls|epilep|vomit|throw up|fire|flame|honey|aspirin|generator|grill|charcoal|stove|oven|heater|snake|venom|frost ?bit/i.test(answer + question)) return answer;
+  const answer = String(text ?? ""); if (!answer || !/bleach|clorox|burn|scald|nose|seizure|convuls|epilep|vomit|throw up|fire|flame|honey|aspirin|generator|grill|charcoal|stove|oven|heater|snake|venom|frost ?bit|drinking|alcohol|booze/i.test(answer + question)) return answer;
   const all = flat(`${question} ${answer}`), given = new Set(); let changed = false;
   const parts = pieces(answer), kept = parts.map((piece, i) => {
     const right = wrongStep(piece, all); if (!right) return piece;
@@ -67,8 +70,32 @@ const WORKS = [
   [/\byour tool access was declined\b/g, "I wasn't allowed to look it up"],
 ];
 const MEMO = /\b(?:so (?:we|i) can remember (?:it|this|that)|(?:if|when) you want me to remember (?:it|this|that)|already written down that)\b/i;
-export function plainlySaid(text, question = "") {
-  const answer = String(text ?? ""); if (!/source|tool|remember|written down/i.test(answer) || /\b(?:sources?|remember|memor\w*|notes?|tools?|write (?:it|this|that) down)\b/i.test(question)) return answer;
+/**
+ * TOLD-TRUE-1: what people tell about their own life is no fact to be checked. "I have 6 months to live": "I am not sure of
+ * that fact, so I cannot confirm it. Please tell me where you got that information". "I have a twin brother": "You didn't
+ * mention that in your notes, so I don't have it saved yet". "My dog can open doors": "I don't have any record of that yet.
+ * If you write ..., it will be saved" (the real 4B, 2027-01-01; a line in her instructions changed nothing).
+ */
+const ASKS = /\?|^\W*(?:(?:so|and|but|ok|okay|well|please|hey|hi|athena)[ ,]+)*(?:what|who|whom|whose|when|where|why|how|which|is|are|was|were|am|do|does|did|can|could|will|would|should|shall|may|might|have|has|had|tell|show|give|make|write|explain|find|look|check|list|help|remember|forget|save|note|read|say|translate|compare|describe|summari[sz]e)\b/i;
+const MINE = /\b(?:i|i'm|im|i've|ive|i'll|my|mine|me|we|we're|we've|our|us)\b/i;
+const DOUBT = [
+  /\bI(?: am|'m) not (?:sure|certain) (?:of|about) (?:that|this) (?:fact|claim|information)\b/i, /\bI (?:can't|cannot|can not|am unable to|am not able to) (?:\w+ )?(?:confirm|verify)\b/i,
+  /\bwhere you (?:got|found|read|heard) (?:that|this|it|the) ?(?:information|fact|number|from)?\b/i, /\bwhich source\b|\bsource you(?:'re| are)\b/i, /\bdid you (?:find|hear|get) (?:that|this|it)(?: out)? (?:out )?from somewhere\b/i,
+  /\b(?:in|from) (?:your|my|our) (?:saved )?(?:notes|records?|memory|shared space)\b/i, /\bI (?:don't|do not|didn't) (?:have|see|find) (?:a|any|your) (?:\w+ )?(?:records?|notes?|entry|entries)\b/i,
+  /\bI have (?:noted|recorded|logged|saved) (?:that|it|this)\b/i, /\bI(?:'ll| will) remember that (?:you|your)\b/i, /\b(?:if you )?(?:write|type|say) ["“']?remember that\b/i, /\bit will be saved\b/i,
+  /\bdid you (?:actually|really) (?:see|meet|do|have|go|talk|win|run)\b|\bor did you just think\b/i,
+];
+function takenAtTheirWord(text, question, done) {
+  if (!question || ASKS.test(question) || !MINE.test(question) || question.length > 400 || /\b(?:source|article|news|website|online|internet|wikipedia|notes?|record|remember)\b/i.test(question)) return text;
+  // "That's a funny story, but I don't have any record of that yet."
+  const answer = text.replace(/,? (?:but|though|so|and) I (?:don't|do not) (?:have|see) (?:a|any) (?:\w+ )?(?:records?|notes?) (?:of|about|on) (?:that|this|it|him|her|them)(?: yet| saved| here)*(?=[.!?])/gi, ""), all = pieces(answer); if (!all.some(piece => DOUBT.some(doubt => doubt.test(piece)))) return answer;
+  const left = all.filter(piece => !DOUBT.some(doubt => doubt.test(piece))).join("").trim(); return left.length > 8 ? left : done ? "I'm glad you told me. What's that like?" : "";
+}
+// "Hello Rosa. It's Friday, January 1st, 2027. How are you feeling today?", to "hi im rosa".
+const THE_DATE = /(?<=^|[.!?,] )(?:(?:and )?(?:it's|it is|today is|today's|happy) )?(?:mon|tues|wednes|thurs|fri|satur|sun)day,? (?:the )?(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?:st|nd|rd|th)?(?:,? \d{4})?[.!] ?/i;
+const undated = (text, question) => text.length > 400 || question.length > 60 || /\b(?:day|date|today|tomorrow|time|when|week|month|year|calendar|remind|plan|schedule|\w+day)\b/i.test(question) ? text : text.replace(THE_DATE, "").trim() || text;
+export function plainlySaid(text, question = "", { done = true } = {}) {
+  const answer = takenAtTheirWord(undated(String(text ?? ""), String(question ?? "")).replace(/\btake a (?=(?:doctor|vet|dentist|therapist)\b)/gi, each => /^T/.test(each) ? "See a " : "see a "), String(question ?? "").trim(), done); if (!/source|tool|remember|written down/i.test(answer) || /\b(?:sources?|remember|memor\w*|notes?|tools?|write (?:it|this|that) down)\b/i.test(question)) return answer;
   let out = answer; for (const [works, plainer] of WORKS) out = out.replace(works, plainer);
   if (MEMO.test(out)) { const left = pieces(out).filter(piece => !MEMO.test(piece)).join("").trim(); if (left.length > 12) out = left; }
   return out;

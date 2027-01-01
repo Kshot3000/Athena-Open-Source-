@@ -138,7 +138,7 @@ mod engine {
     pub struct Engine { tts: OfflineTts, lexicon: Lexicon, american: bool }
     static ENGINE: OnceLock<Mutex<Option<Engine>>> = OnceLock::new();
 
-    fn load(dir: &std::path::Path, american: bool) -> Result<Engine, String> {
+    fn load(dir: &std::path::Path, american: bool, threads: i32) -> Result<Engine, String> {
         let missing = missing_files(dir);
         if !missing.is_empty() { return Err(format!("Voice files not installed: {}", missing.join(", "))); }
         let lexicon = lexicon_of(dir, american)?;
@@ -149,13 +149,30 @@ mod engine {
                     model: path("model.onnx"), voices: path("voices.bin"), tokens: path("tokens.txt"),
                     ..Default::default()
                 },
-                num_threads: 4,
+                num_threads: threads,
                 ..Default::default()
             },
             ..Default::default()
         };
         let tts = OfflineTts::create(&config).ok_or("The voice model could not be loaded")?;
         Ok(Engine { tts, lexicon, american })
+    }
+
+    /// VOICE-THREADS-1: as many cores as help her.
+    fn threads() -> i32 { 4 }
+
+    /// How long a passage takes with so many threads, in seconds, and how long it is to hear.
+    #[cfg(test)]
+    pub fn timed(dir: &std::path::Path, threads: i32, texts: &[&str]) -> Result<Vec<(f32, f32)>, String> {
+        let engine = load(dir, false, threads)?;
+        let make = |text: &str| {
+            let config = GenerationConfig { sid: SPEAKERS[0].sid, speed: speed_for(None), phoneme_codepoints: Some(vec![engine.lexicon.phonemize(text).chars().map(|c| c as i32).collect()]), ..Default::default() };
+            let began = std::time::Instant::now();
+            let audio = engine.tts.generate_with_config(text, &config, None::<fn(&[f32], f32) -> bool>).ok_or("no audio")?;
+            Ok::<_, String>((began.elapsed().as_secs_f32(), audio.samples().len() as f32 / audio.sample_rate() as f32))
+        };
+        make("Yes.")?;
+        texts.iter().map(|text| { let all = [make(text)?, make(text)?, make(text)?]; Ok(all.into_iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap()) }).collect()
     }
 
     pub fn synthesize(dir: &std::path::Path, text: &str, pace: Option<f32>, who: &Speaker) -> Result<Vec<u8>, String> { say(dir, text, None, pace, who) }
@@ -173,7 +190,7 @@ mod engine {
     pub fn say(dir: &std::path::Path, text: &str, sounds: Option<String>, pace: Option<f32>, who: &Speaker) -> Result<Vec<u8>, String> {
         let cell = ENGINE.get_or_init(|| Mutex::new(None));
         let mut guard = cell.lock().map_err(|_| "Voice engine lock unavailable".to_string())?;
-        if guard.is_none() { *guard = Some(load(dir, who.american)?); }
+        if guard.is_none() { *guard = Some(load(dir, who.american, threads())?); }
         let engine = guard.as_mut().expect("engine just loaded");
         if sounds.is_none() && engine.american != who.american {
             engine.lexicon = lexicon_of(dir, who.american)?;
@@ -366,5 +383,30 @@ mod tests {
     fn missing_voice_files_are_named() {
         let dir = std::env::temp_dir().join("athena-voice-missing-test");
         assert_eq!(missing_files(&dir), VOICE_FILES.to_vec());
+    }
+}
+
+/// `ATHENA_VOICE_DIR=... cargo test --release --features neural-voice voice_speed -- --ignored --nocapture`
+#[cfg(all(test, feature = "neural-voice"))]
+mod speed {
+    #[test]
+    #[ignore = "needs the voice files and a quiet computer"]
+    fn voice_speed() {
+        let dir = std::path::PathBuf::from(std::env::var("ATHENA_VOICE_DIR").expect("ATHENA_VOICE_DIR"));
+        let texts = ["Winter is a good time for quiet hobbies.", "You can tell him that math is a big part of life, and that one grade matters less than he thinks today.",
+            "Bread rises because yeast eats the sugars in the dough and makes a gas, which gets trapped in little pockets and pushes the dough up until the heat of the oven sets it for good."];
+        let cores = std::thread::available_parallelism().map_or(4, |n| n.get() as i32);
+        println!("{cores} cores");
+        for text in ["Yes.", "Winter's a great time for cozy hobbies.", "Bread rises because yeast eats the sugars,", "What is it from, and is it still wet?", "First:", "Hold on.", "So she left."] {
+            let wav = super::synthesize_for_test(&dir, text).unwrap();
+            let samples: Vec<i16> = wav[44..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+            let loud = |x: &i16| x.unsigned_abs() > 300;
+            let (first, last) = (samples.iter().position(loud).unwrap(), samples.iter().rposition(loud).unwrap());
+            println!("{text:?}: silent {:.2} s before, {:.2} s after, {:.2} s in all", first as f32 / 24000.0, (samples.len() - last) as f32 / 24000.0, samples.len() as f32 / 24000.0);
+        }
+        for threads in [1, 2, 3, 4, 6, 8, 10, 12, 16].into_iter().filter(|n| *n <= cores && std::env::var("ATHENA_SILENCE").is_err()) {
+            let times = super::engine::timed(&dir, threads, &texts).unwrap();
+            println!("{threads:>2} threads: {}", times.iter().zip(texts).map(|((made, heard), text)| format!("{} letters {made:.2} s for {heard:.1} s", text.len())).collect::<Vec<_>>().join(", "));
+        }
     }
 }

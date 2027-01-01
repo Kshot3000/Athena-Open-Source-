@@ -32,13 +32,15 @@ export function makeTranslator(pack, when = () => null) {
   const exact = new Map(), forms = [];
   for (const [from, to] of Object.entries(pack)) {
     if (!from.includes("{}")) { exact.set(from, to); continue; }
-    const parts = from.split("{}").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    // "{} of {}" is for "3 of 24". It must not catch every sentence with an "of" in it.
-    const fixed = from.replaceAll("{}", "").length, gap = fixed < 6 ? "(.{1,24}?)" : "(.{1,240}?)";
-    forms.push([new RegExp(`^${parts.join(gap)}$`, "u"), to, fixed, from.split("{}")]);
+    const words = from.split("{}"), fixed = from.length - 2 * (words.length - 1);
+    forms.push({ words, to, fixed, form: null });
   }
+  // Made when a text first looks like it, so that 1,700 patterns cost the start nothing.
+  const pattern = each => each.form ??= new RegExp(`^${each.words.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    // "{} of {}" is for "3 of 24". It must not catch every sentence with an "of" in it.
+    .join(each.fixed < 6 ? "(.{1,24}?)" : "(.{1,240}?)")}$`, "u");
   // The most particular form wins.
-  forms.sort((a, b) => b[2] - a[2]);
+  forms.sort((a, b) => b.fixed - a.fixed);
   // Comparing plain words first keeps hundreds of forms cheap on every text drawn.
   const could = (text, words) => {
     if (!text.startsWith(words[0]) || !text.endsWith(words.at(-1))) return false;
@@ -46,11 +48,11 @@ export function makeTranslator(pack, when = () => null) {
     return words.every(word => { const found = text.indexOf(word, at); at = found + word.length; return found >= 0; });
   };
   const filled = text => {
-    for (const [form, to, , words] of forms) {
-      if (!could(text, words)) continue;
-      const found = form.exec(text);
+    for (const each of forms) {
+      if (!could(text, each.words)) continue;
+      const found = pattern(each).exec(text);
       // A gap may hold a known text itself, such as the name of a planet.
-      if (found) { let next = 1; return to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? when(words) ?? words; }); }
+      if (found) { let next = 1; return each.to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? when(words) ?? words; }); }
     }
     return null;
   };
@@ -99,15 +101,27 @@ export function translatePage(root, translate, { missing } = {}) {
     const walk = document.createTreeWalker(top, 5 /* elements and text */);
     while (walk.nextNode()) walk.currentNode.nodeType === 3 ? text(walk.currentNode) : attributes(walk.currentNode);
   };
-  all(root);
+  // LATER-WORDS-1: the pages that are still closed, nearly everything in index.html, wait until nobody is waiting for them, or until they open.
+  const later = new Set(root.querySelectorAll("dialog:not([open])"));
+  const catchUp = page => { if (later.delete(page)) all(page); };
+  const visit = node => {
+    if (node.nodeType === 3) return text(node);
+    if (node.nodeType !== 1 || later.has(node)) return;
+    attributes(node); for (let child = node.firstChild; child; child = child.nextSibling) visit(child);
+  };
+  visit(root);
+  const idle = globalThis.requestIdleCallback ?? (run => setTimeout(run, 60));
+  const rest = () => { const end = performance.now() + 6; for (const page of later) { catchUp(page); if (performance.now() > end) break; } if (later.size) idle(rest); };
+  if (later.size) setTimeout(() => idle(rest), 1500);
   // Runs before the next frame is painted, so English never flashes by.
   new MutationObserver(changes => {
     for (const change of changes) {
       if (change.type === "characterData") text(change.target);
+      else if (change.attributeName === "open") catchUp(change.target);
       else if (change.type === "attributes") attributes(change.target, [change.attributeName]);
       else change.addedNodes.forEach(all);
     }
-  }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
+  }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: later.size ? [...ATTRIBUTES, "open"] : ATTRIBUTES });
 }
 
 /**
@@ -119,6 +133,8 @@ export function setWords(node, words) { if (last.get(node) === words) return fal
 
 export const language = pickLanguage(savedLanguage(), globalThis.navigator?.languages ?? []);
 let translator = null;
+/** Asked for while the rest of the app is still being read, so that nothing waits for it. */
+const coming = language === "en" ? null : [import(`./lang/${language}.mjs`), import("./answer-abroad.mjs")]; coming?.forEach(each => each.catch(() => {}));
 /** SAY-ABROAD-1: her ready answers about the weather, a sum, a list or the calendar, which are put together from many parts. */
 let answers = null;
 /** For dates and numbers. English keeps the American order it always had. */
@@ -128,15 +144,16 @@ export const readyAnswer = text => answers?.(text, language, translator) ?? text
 /** One text in the chosen language, for what is spoken or kept rather than drawn. */
 export const inLanguage = text => answers?.(text, language, translator) ?? translator?.(text) ?? text;
 /** FIND-OWN-1: the words people look for things with in this language, once they are read. */
-let found = null;
+let found = null, asked = null;
 export const ownWords = () => found;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
-  try { translator = makeTranslator((await import(`./lang/${language}.mjs`)).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); } catch { return; }
-  try { answers = (await import("./answer-abroad.mjs")).answerAbroad; } catch { /* The packs still say what they can. */ }
+  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); } catch { return; }
+  try { answers = (await coming[1]).answerAbroad; } catch { /* The packs still say what they can. */ }
   document.documentElement.lang = language;
   translatePage(root, translator);
   import(`./findwords/${language}.mjs`).then(words => { found = words; }, () => {});
+  import("./open-abroad.mjs").then(read => { asked = read.openAbroad; }, () => {});
 }
 
 const OPEN = {
@@ -149,11 +166,15 @@ const OPEN = {
  */
 export function openByName(content, tools, translate = inLanguage, code = language) {
   if (code === "en" || !OPEN[code]) return null;
-  const plain = text => text.toLowerCase().normalize("NFC").replace(/[.!?¡¿«»“”„"]/gu, "").replace(/\s+/g, " ").trim();
   const said = new RegExp(`^(?:athena,? )?(?:${OPEN[code]}) (.{2,40})$`, "u").exec(plain(content));
-  if (!said) return null;
-  const name = said[1].replace(/^(?:el|la|los|las|le|les|l['’]|die|der|das|den|dem|il|lo|gli|i|o|a|os|as) ?(?=\p{L}{3})/u, "");
-  return tools.find(tool => [tool.name, tool.also].some(called => called && [name, said[1]].includes(plain(translate(called) ?? called))))?.target ?? null;
+  const exact = said && named(said[1], tools, translate); if (exact) return exact;
+  // OPEN-ABROAD-1: the many other ways people ask for a page, once that reader is here.
+  return asked?.(content, code, tools.flatMap(tool => tool.target ? [tool.name, tool.also].filter(Boolean).map(called => [translate(called) ?? called, tool.target]) : []), found ?? {}) ?? null;
+}
+const plain = text => text.toLowerCase().normalize("NFC").replace(/[.!?¡¿«»“”„"]/gu, "").replace(/\s+/g, " ").trim();
+function named(words, tools, translate) {
+  const name = words.replace(/^(?:el|la|los|las|le|les|l['’]|die|der|das|den|dem|il|lo|gli|i|o|a|os|as) ?(?=\p{L}{3})/u, "");
+  return tools.find(tool => [tool.name, tool.also].some(called => called && [name, words].includes(plain(translate(called) ?? called))))?.target ?? null;
 }
 
 // Short words that are common in one of these languages and rare in the others.

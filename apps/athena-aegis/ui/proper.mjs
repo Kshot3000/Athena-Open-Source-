@@ -23,3 +23,11 @@ export function isSomebody(text) {
   const said = String(text ?? "").trim(); if (!said || said.split(" ").length > 5 || /\d/.test(said)) return false;
   return isFirstName(said.split(/[ ']/)[0]) || TITLE.test(said) || KIN.test(said) || /^\p{Lu}[\p{L}'.&-]*(?: (?:\p{Lu}|and |of |& ))?/u.test(said) && !/^\p{Lu}+$/u.test(said) || /\b(?:inc|llc|ltd|corp|co|company|church|school|family|gmbh)\.?$/i.test(said) || /^the \p{L}{3,}s$/iu.test(said) && !THINGS.test(said);
 }
+
+// Words of every day that are names as well: "im rich" and "im frank with you" name nobody.
+const A_STATE = /^(?:rich|frank|hope|faith|grace|joy|free|will|may|april|june|august|summer|autumn|dawn|sunny|chase|hunter|baker|mason|carter|young|angel|happy|merry|sandy|rusty|dusty|misty|stormy|early|art|bill|mark|pat|rob|drew|skip|guy|christian|german|israel|chance|major|king|prince|royal|blue|red|gray|bailey|jordan|austin|dallas|paris|london|chelsea|brooklyn|florence|savannah|virginia|georgia|carolina|china|america|ireland|india|asia|kenya)$/i;
+/** The name in "hi, im rosa" or "I'm Tom", or "". */
+export function selfNamed(text) {
+  const word = /^(?:(?:hi|hello|hey|good (?:morning|evening|afternoon))(?: there| athena)?[,.!]* )?(?:i[\u2019']?m|i am|it[\u2019']?s me,?|this is) ([\p{L}][\p{L}'-]{1,19})[.! ]*$/iu.exec(String(text ?? "").trim())?.[1] ?? "";
+  return isFirstName(word) && !A_STATE.test(word) ? word[0].toUpperCase() + word.slice(1) : "";
+}

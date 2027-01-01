@@ -8,6 +8,7 @@
  * about, which is what "it" means. Pure: every function takes `now`.
  */
 import { dayName, glue, hasDay, leftover, readWhen, sameDay, split, timeWords, within } from "./calendar-source.mjs";
+import { whenSaid } from "./reminder-times.mjs";
 import { about, named, onlyHour, spanIn } from "./calendar-talk.mjs";
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -87,7 +88,8 @@ function goesTo(text, now) {
 }
 /** The same entry, later or earlier, longer or shorter. */
 export function changedTime(event, change) {
-  const { shift, length, more, until } = change, days = shift?.days ?? 0, move = date => (days ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, date.getHours(), date.getMinutes()) : new Date(+date + (shift?.ms ?? 0)));
+  const { shift, length, more, until, firstDay, lastDay } = change; if (lastDay) { const end = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() + 1); const start = firstDay ?? event.start; return event.allDay && end > start ? { start, end, allDay: true } : null; }
+  const days = shift?.days ?? 0, move = date => (days ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, date.getHours(), date.getMinutes()) : new Date(+date + (shift?.ms ?? 0)));
   if (shift) return event.allDay && !days ? null : { start: move(event.start), end: move(event.end), allDay: event.allDay };
   if (event.allDay && (more || until)) return null;
   if (until !== undefined) { const end = new Date(event.start.getFullYear(), event.start.getMonth(), event.start.getDate(), 0, until), late = end <= event.start ? new Date(+end + (until < 720 ? 12 * HOUR : DAY)) : end; return late > event.start && late - event.start <= DAY ? { start: event.start, end: late, allDay: false } : null; }
@@ -107,7 +109,7 @@ export function parseChangeAsk(content, now = new Date(), events = [], just = nu
   // CAL-CANT-1: "I can't make my 3pm" asks for another time, or for it to go.
   const cant = CANT.exec(flat(content).replace(/[?.!\s]+$/, ""));
   if (cant) { const moved = parseChangeAsk(`reschedule ${cant[1]}`, now, events, just); return moved?.do === "ask" ? { ...moved, cant: true } : null; }
-  const whole = glue(flat(content).replace(/\b(to|at|until|till|from) (\d{1,2})[ -]?o'?clock\b/gi, "$1 $2")), { ask, bare } = hourFirst(whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, "")); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
+  const whole = glue((/\bat \d{1,2} to \d/i.test(content) ? flat(content) : whenSaid(flat(content), now)).replace(/\b(to|at|until|till|from) (\d{1,2})[ -]?o'?clock\b/gi, "$1 $2")), { ask, bare } = hourFirst(whole.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(TAIL, "")); if (!ask || ask.length > 120 || /[;?]/.test(ask) || NOT.test(ask)) return null;
   let m;
   // Told who moved it: "the dentist" is the appointment when that is on the calendar.
   if ((m = THEY.exec(ask))) {

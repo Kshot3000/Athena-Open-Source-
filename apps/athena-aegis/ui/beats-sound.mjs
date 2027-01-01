@@ -8,6 +8,7 @@
  * while the beat goes on playing.
  */
 import { BARS, STEPS, barTime, soundsAt, stepTime } from "./beats-logic.mjs";
+import { breath } from "./pieces.mjs";
 
 const LOUD = { kick: .95, snare: .6, clap: .55, hat: .26, cymbal: .3, wood: .32 }, LONG = { kick: .9, snare: .5, clap: .45, hat: .16, cymbal: .7, wood: .25 };
 const KIT = {
@@ -32,9 +33,11 @@ async function drum(Tone, kit, id, rate) {
   for (let i = 0; i < data.length; i++) data[i] *= LOUD[id] / (top || 1) * Math.min(1, (data.length - i) / fade); context.dispose(); return sound;
 }
 const kits = new Map();
+/** One after the other with a breath between, so the page can draw the beat meanwhile. */
+async function allDrums(Tone, kit, rate) { const made = {}; for (const id of Object.keys(LOUD)) { await breath(); made[id] = await drum(Tone, kit, id, rate); } return made; }
 /** The six drums of a kit, worked out once. */
 export function drumsOf(Tone, kit, rate = 44100) {
-  const key = `${kit} ${rate}`; if (!kits.has(key)) kits.set(key, Promise.all(Object.keys(LOUD).map(async id => [id, await drum(Tone, kit, id, rate)])).then(Object.fromEntries).catch(error => { kits.delete(key); throw error; })); return kits.get(key);
+  const key = `${kit} ${rate}`; if (!kits.has(key)) kits.set(key, allDrums(Tone, kit, rate).catch(error => { kits.delete(key); throw error; })); return kits.get(key);
 }
 
 const FULL = .6, VOICES = {

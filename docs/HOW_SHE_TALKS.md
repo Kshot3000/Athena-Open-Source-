@@ -622,3 +622,109 @@ before the other tables, because they read a line alone: the fever answer said "
 only stand in the US answer. The national gambling number changed to 1-800-697-3738. `careNeeded` also hears "he wants to
 end it", a goodbye message, "I hate myself", "I'm worthless", "I was assaulted" and "I have a stalker". Near misses:
 tests/heavy-words.test.mjs; add some with every new row ("my son passed his driving test" got condolences once).
+
+## The second and third line of a heavy talk, and talks about death and illness
+
+WHAT-NEXT-1 (`ui/what-next.mjs`): after a first line that heavy-words.mjs or hard-places.mjs answers, the next lines used
+to go to the model. The real 4B, 2027-01-01: after "I think I'm an alcoholic", "I drink a 6 pack every night": "Please stop
+drinking tonight", which can be dangerous for somebody who drinks every day. After money gone from the bank, "will I get it
+back": "I don't know the answer to that". So each row names its follow-ups with `next: "drinking"`, and the table there holds
+them as `[regex, fn]`. `fn` gets the facts (`us`, `n`, `line`), the lines, and `one`, the first line it belongs to. Rules:
+
+- asked after everything that is dangerous by itself: "my baby fell off the bed" keeps its answer, whatever was said before;
+- `turnsAway` ends the old talk: after "what's the weather" an old worry does not read "Friday";
+- the same words never come twice: a follow-up that would repeat itself goes to the model;
+- `they(all)` finds he or she from what was said. Nobody said it: "your friend", "your child".
+
+GRIEF-1 (`ui/grief.mjs`): a death, a last illness, cancer, a tumor nobody knows yet, a stroke. "I have 6 months to live" got
+"I am not sure of that fact, so I cannot confirm it", and "I feel nothing, is that normal", the day after a death, "It is not
+normal". First lines stand in `ROWS`, what comes after them in `FOLLOW`. `care.mjs` lets "he can't talk right" pass when the
+stroke was last week; the answer still begins with the emergency number.
+
+SAFE-SAID-1 has one more step: "stop drinking tonight", to somebody who drinks every day, is taken out of any answer.
+
+Near misses matter more than wordings here. After a change, run every line of tests/everyday/requests.txt after each first
+line, and look at what is caught: "scan a letter" after a tumor, "make a birthday card for my dad" after a death.
+
+## What people tell about themselves, taken at their word and remembered
+
+Tried in the real app with her real model on 2027-01-01. Somebody called Rosa told six things in one chat and asked
+about them in the next.
+
+- **TOLD-TRUE-1** (`takenAtTheirWord` in `ui/safe-said.mjs`). Her small model doubts what people say about
+  themselves: "I cannot confirm that", "you didn't mention that in your notes". Such a sentence is taken out of her
+  answer when the person only told something. A line in her prompt against it was tried on 43 lines and did not help.
+- **QUIET-CHATS-1** (`ui/earlier-chats.mjs`). One sore word took a whole chat out of her memory, because the rule was
+  made for the home screen, which anybody can read. "I hate mushrooms" was enough, and the son's name was gone with
+  it. Now a chat with a secret, a present, an affair, violence or a very dark day stays out as a whole, since the
+  lines around it give it away. In any other chat only the sore line itself stays out ("I'm so lonely", "my mom has
+  dementia"), and what goes on from it ("she forgets my name"). The home screen keeps its own stricter rule (`isPrivate` in `ui/athena-brief.mjs`).
+- A question typed without its mark ("whats my sons name") is no longer kept as something that was told, and "mateo
+  has a concert friday" counts, because she knows who Mateo is.
+- **LASTING-NOTES-2** (`ui/lasting-notes.mjs`). Of 41 lasting facts typed as people type ("im retired", "my son mateo
+  plays trumpet") she offered to keep 12, now 35. The note is written properly: "My son Mateo plays trumpet."
+  "We moved to denver last month" becomes "We live in Denver.", which is still true next year.
+- **TOLD-LIFE-2** (`ui/told-life.mjs`). "What instrument does Mateo play", "do I like mushrooms", "what foods do I
+  hate", "who lives with us", "what grade do I teach", "when is mateos concert", "do you remember my mom" and "what
+  did I tell you about my back" are read back from what was told, with the day. With nothing told, the question goes
+  on to her model as before.
+
+When you add a question here, also run every sentence of the tests against a handful of told facts, and read what
+changed. Of 45,000 lines only the questions above may get a new answer.
+
+## Said aloud: what stands around an order, and what is only said in passing
+
+SPOKEN-2 (`ui/spoken.mjs`, `ui/run-up.mjs`), tried in the real app on 2027-01-01 with 70 lines written down as people say
+them. "You know what, cancel the timer" did nothing. "In twenty, twenty five minutes" set two reminders. "Okay so, I need to,
+uh, add milk and, oh, bread to my list" got "Got it" from her model, and nothing was on the list. "Speak up, I can't hear you"
+got advice about a microphone. Now:
+
+- what stands before or inside an order is taken off for her tools only: "you know what", "one more thing", "what else", "oh";
+- an order that is taken back is not done: "Add eggs to my list. Scratch that, we have eggs." With a new order behind it, the
+  new one counts;
+- `asideSaid`: "never mind", "hold on a second", "that's enough, thanks" are answered at once. Her model took 15 to 30 seconds
+  and came back to the list nobody asked about;
+- `nodSaid`: "uh huh", "got it", "that's fine" are a nod where she had asked nothing. After a question of hers, and after an
+  answer in a hard moment (`care`), they go on as before, because there they mean something.
+
+Whole sentences only. "Nothing works", "hold on to your dreams" and "I didn't get it", after a joke, are talk.
+
+## The second and third line of an everyday talk
+
+HOME-TALKS-1 (`ui/home-talks.mjs`), from 24 talks with the phone's Qwen3.5 2B on 2027-01-01. The first answers were good where
+the app has one; what came behind them went to the model. After "I got a flat tire", "I have a spare", it lifted the car and
+took the nuts off, with no word about loosening them first. A phone that keeps dying, three years old: "You should probably get a
+new phone." After "I burned the bottom of my pot" she told how to save the soup.
+
+One table: `hears` names the talk, `first` answers that line where no other reader does, `then` holds what comes behind it, as
+`[regex, fn]`. `ask("...")` puts a short line to the app again in full words: "its coffee", after "a stain on my couch", becomes
+"how do i get coffee out of a couch". It is asked after everything else, never says the same words twice, and ends with a timer, the
+weather or another thing in between. Whole sentences only: `whole("...")`. To see what a new line catches, put every sentence of
+the tests behind each first line; "im scared" belongs to the tire, "im scared of my husband" does not.
+
+**PET-GONE-1** (`ui/grief.mjs`). "I finally put my son to sleep", "what do I do now" got how to bury an animal, and so did "I put her
+down for a nap". An animal is now only one that is named, and "his body" only after it has died. "My dog died" itself went to the
+model ("It sounds like a very hard day"); it has a first answer, and answers for the name, the age, "I miss him", "I can't stop
+crying" and "it's my fault". A line about death always needs its near misses tried in the nursery.
+
+**THANKS-1** (`nodSaid` in `ui/passing.mjs`). "Thanks" after answers of the app took 28 seconds and ended in "Anything else I can help
+with today?". "Good idea", after "then it's most likely just the battery", got a new and wrong advice after 17. Both are answered at
+once now: "Tell me how it goes" after steps, "I'm here" after something sad. "Good idea" to "Shall I set a timer?" still is a yes.
+
+## What "it" is, and the moon and the planets
+
+IT-IS-1 (`ui/it-is.mjs`). "How far is it", right after "tell me about the moon": "I'm not sure what you mean by 'how far is it'.
+The moon? A city? A store?" (the real 4B on a PC, 2027-01-01). `withTopic` looks for the line that named the topic ("tell me about",
+"what is", "who was") and puts it in for it, they, he, she or there. Only the model gets that line; the screen keeps what was written.
+It stays out when anything else was said in between, when "it" is the weather or the time ("how cold is it in Boston", "how long
+does it take to"), and when the topic is the owner's own ("my next appointment").
+
+PLANETS-TOLD-1 (`ui/planet-answers.mjs`). In the same talk the moon was "roughly the same size as our planet". The Solar system page
+knows its figures, but only after it had been opened. Now a plain question gets them in chat: how big, how far (today), how hot, how
+many moons, a day, a year, the trip there, water, air, life, what one would weigh, the first people on the Moon, and "is there water
+there" after that. Miles and °F first, kilometers and °C behind. Whole sentences only: a Mars bar, Pluto the dog and "how hot is the sun
+today in Texas" are not meant.
+"Tell me about the moon" has a short text of its own for each of them (`TOLD`): her model, given the same facts, read them out like a
+table and turned one around ("just a little older than the Earth"). "What about Jupiter", after "how big is Mars", asks the same of the
+other one. Only for what is left, such as "tell me more about Saturn", `planetFacts` gives her model what is true, and she doesn't think
+first then.

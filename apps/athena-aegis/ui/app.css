@@ -471,7 +471,7 @@ body.mode-athena .workspace-body.has-messages .hero{position:sticky;top:0;z-inde
 .document-dialog {max-height:88dvh;overflow:auto;}
 .document-dialog label {display:block;margin:12px 0 5px;font-weight:600;}
 .document-dialog textarea,.document-dialog input {display:block;max-width:100%;font:inherit;color:inherit;}
-.document-dialog textarea,.document-dialog input[type=number],.document-dialog pre {background:#0c131f;color:#e2e9f1;border:1px solid #657182;border-radius:5px;padding:6px;}
+.document-dialog textarea,.document-dialog input[type=number],.document-dialog pre {background:var(--a-well);color:#e2e9f1;border:1px solid #657182;border-radius:5px;padding:6px;}
 .document-dialog textarea {width:100%;}
 .document-dialog #transcript-question {width:100%;box-sizing:border-box;min-height:44px;background:#0c131f;color:#e2e9f1;border:1px solid #657182;border-radius:5px;padding:6px;margin-bottom:8px;}
 .document-dialog pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:18vh;overflow:auto;}
@@ -650,12 +650,12 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .agent-allow{border-color:#eec96f99;color:#f8f2e7}
 .agent-step-preview{grid-column:1/-1;max-height:220px;overflow:auto;margin:4px 0 0;padding:8px 10px;border:1px solid #eec96f2e;border-radius:8px;background:#050d18;color:#d1dce7;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .shared-folders{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-1) var(--a-gap-2);margin:6px 4px 0;font-size:var(--a-type-small);color:var(--a-ink-3)}
-.shared-chip{border:1px solid var(--a-line);border-radius:var(--a-pill);padding:1px var(--a-gap-3);color:var(--a-ink-2);background:var(--a-card)}
+.shared-chip{border:1px solid var(--a-line);border-radius:var(--a-pill);padding:1px var(--a-gap-3);color:var(--a-ink-2);background:var(--a-slate)}
 .shared-stop{width:auto;padding:0 var(--a-gap-2);font-size:inherit}
 @media (max-width:600px){.agent-step-ask .message-action{flex:1}}
 /* JARVIS-WATCH-CHAT-1: a recording's timeline under the answer. Bars are
    how much was said, gold is a time she gave, cyan a line she read. */
-.recording{margin:var(--a-gap-3) 0 var(--a-gap-1);padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
+.recording{margin:var(--a-gap-3) 0 var(--a-gap-1);padding:var(--a-gap-3) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
 .recording-head{display:flex;justify-content:space-between;gap:var(--a-gap-3);align-items:baseline}
 .recording-head strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
 .recording-head span{color:var(--a-ink-3);font-variant-numeric:tabular-nums}
@@ -764,12 +764,12 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 .olympus .memory-proposal .memory-proposal-keep{border-color:#f1cc7499;color:var(--a-gold)}
 /* ATHENA-MEANING-1: what she looked back at for this answer. */
 .recalled{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
-.recalled button{display:block;width:100%;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-2);background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer;overflow-wrap:anywhere}
+.recalled button{display:block;width:100%;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-2);background:var(--a-glass);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer;overflow-wrap:anywhere}
 .recalled button small{font-size:inherit;color:var(--a-ink-3)}
 /* WEB-SOURCES-1: the pages an answer came from. A name that is too long ends in dots; the site is always whole. */
 .web-sources{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
 .web-sources-row{display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
-.web-source{display:grid;align-content:center;max-width:min(100%,calc(var(--a-u)*19));min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3);background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer}
+.web-source{display:grid;align-content:center;max-width:min(100%,calc(var(--a-u)*19));min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3);background:var(--a-glass);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer}
 .web-source strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
 .web-source span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.recalled,.web-sources)>span{font-size:var(--a-type-small);color:var(--a-ink-3)}
@@ -840,7 +840,7 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 .share-code-value{display:block;margin:12px 0;font:600 clamp(21px,6.4vw,32px)/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#eec96f;white-space:nowrap;user-select:all}
 .share-code button.runtime-action{margin-top:12px}
 .share-join:not([hidden]){display:grid;gap:8px}
-.share-join input{min-width:0;min-height:44px;padding:8px 12px;border:1px solid #eec96f55;border-radius:8px;background:#060d18;color:#f3f6fa;font-family:inherit;font-size:16px}
+.share-join input{min-width:0;min-height:44px;padding:8px 12px;border:1px solid #eec96f55;border-radius:8px;background:var(--a-well);color:#f3f6fa;font-family:inherit;font-size:16px}
 .share-join small{color:#9fb4c9}
 #share-code-input{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
 .memory-dialog .memory-subhead{font-size:12px}
@@ -904,7 +904,7 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
   .shared-folders{max-height:10dvh;overflow-y:auto}
 }
 /* DOCS-READ-1: the attached document, and the passages under an answer. */
-.attached-document{display:flex;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2);padding:var(--a-gap-1) var(--a-gap-1) var(--a-gap-1) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
+.attached-document{display:flex;align-items:center;gap:var(--a-gap-2) var(--a-gap-3);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2);padding:var(--a-gap-1) var(--a-gap-1) var(--a-gap-1) var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .attached-document strong{flex:0 1 auto;min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink);font-weight:600}
 .attached-document span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .attached-document button{flex:none;margin-left:auto;border:0}
@@ -939,7 +939,7 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 /* The same small room around the picture on all sides; the words below keep theirs. */
 .message-photo{display:block;max-width:min(calc(var(--a-u)*20),calc(100% + 2*(var(--a-gap-4) - var(--a-gap-2))));max-height:calc(var(--a-u)*16);margin:0 calc(var(--a-gap-2) - var(--a-gap-4)) var(--a-gap-2);border-radius:var(--a-round-m)}
 .doc-sources{margin:12px 0 4px}
-.doc-source{border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);font-size:var(--a-type-small)}
+.doc-source{border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);font-size:var(--a-type-small)}
 .doc-source summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;min-height:44px;padding:8px 16px;cursor:pointer}
 .doc-source summary::before{content:"";width:6px;height:6px;margin:0 3px 0 1px;border:solid var(--a-ink-3);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .16s ease-out}
 .doc-source[open] summary::before{transform:translateY(-2px) rotate(45deg)}

@@ -150,7 +150,7 @@ export function steadOf(said, kind, { title = "" } = {}) {
   // "Change john to jon" is about a name here. Everything else that is changed "to" something has its own reader.
   if (!m && !(kind === "calendar" && title.toLowerCase().includes(to.was.toLowerCase()) || ["cards", "invoice"].includes(kind) && isFirstName(to.was))) return "";
   const tidy = part => part?.replace(/^(?:(?:it|that)(?:'s| is| was| should be) |the |a |an )+/i, "").trim() ?? "", now = tidy(got.now), was = tidy(got.was), bare = now.replace(/^(?:for|with|to|at|on) /i, "");
-  if (!now || /^(?:i|you|thanks?|thank you|never ?mind|problem|way|idea|need|one|more)\b/i.test(now) || was && /^(?:sure|now|today|yet|really|that|this|it|me|you|here|there|so|as|very|too|much|many|all|even|only|for|to|in|going|an?)\b|^\S+(?:ing|ed)$/i.test(was)) return "";
+  if (!now || /^(?:i|you|thanks?|thank you|never ?mind|problem|way|idea|need|one|more)\b/i.test(now) || was && /^(?:done|finished|ready|right|true|over|sure|now|today|yet|really|that|this|it|me|you|here|there|so|as|very|too|much|many|all|even|only|for|to|in|going|an?)\b|^\S+(?:ing|ed)$/i.test(was)) return "";
   // "My package says delivered but it's not here" puts nothing right: both sides are short names of things.
   if (!isName(now) || was.split(" ").length > 4) return "";
   const clock = TIMED.exec(now)?.[1];
