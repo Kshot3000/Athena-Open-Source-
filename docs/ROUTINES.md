@@ -38,6 +38,10 @@ In Spanish, French, German, Italian and Portuguese the window shows these times 
 
 The rules for what repeats are in `ui/routine-rules.mjs`. Proofs: `tests/routine-rules.test.mjs`, `tests/remind-offer.test.mjs`, `tests/repeats-browser.mjs`. Not seen on a real PC (PC_TEST 4.200 and 4.202).
 
+### Days left out, and an end (TIMES-REAL-1, 2027-01-01)
+
+"Every weekday except fridays", "at 8pm except on sundays" and "every morning except on weekends" leave those days out. "For the next 5 days", "every day this week" and "every morning next week" end by themselves. "Every month on the second tuesday" and "a monthly reminder for the 5th" are read as well. "Every other monday" starts on the coming Monday.
+
 ## Asking, listing, ending
 
 She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. "Remind me to take my antibiotic twice a day for 10 days" and "every day at 8 until sunday" end by themselves after the last day. Right after she took one on, "only till sunday" gives it a last day and "cancel that" drops it. They are also under **Memory**, and each is an orb in the Constellation.

@@ -78,9 +78,9 @@ export function gapOf(times) {
 const gapWords = gap => gap === 60 ? "every hour" : gap % 60 ? `every ${gap} minutes` : `every ${gap / 60} hours`;
 /** "every weekday at 7:30 am", "every 2 hours from 9:00 am to 9:00 pm" */
 export function whenWords(routine) {
-  const { days, every, times, until, made } = routine, gap = gapOf(times), one = until && made && until === dayKey(new Date(made)) && gap, on = dayWords({ ...routine, from: routine.from ?? null });
+  const { days, every, times, until, made } = routine, gap = gapOf(times), one = until && made && until === dayKey(new Date(made)), on = dayWords({ ...routine, from: routine.from ?? null });
   const end = one ? " today" : until ? ` until ${new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(dayFrom(until))}` : "";
-  if (!gap) return `${on} at ${join(times.map(clock))}${end}`;
+  if (!gap) return one ? `today at ${join(times.map(clock))}` : `${on} at ${join(times.map(clock))}${end}`;
   const span = times[0] + 1440 - times.at(-1) === gap ? `${gapWords(gap)}, day and night` : `${gapWords(gap)} from ${clock(times[0])} to ${clock(times.at(-1))}`;
   return `${!every && same(days, ALL) ? "" : `${on}, `}${span}${end}`;
 }
