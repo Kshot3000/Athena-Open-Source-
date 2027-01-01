@@ -399,6 +399,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md :is(h3,h4).md-heading{font-size:calc(var(--a-u)*1.4)}
 /* Her capitals are for a few words; a whole sentence in them would shout. */
 .olympus .message-content.md .md-heading.md-long{font:600 calc(var(--a-u)*1.22)/1.4 var(--a-face);letter-spacing:0}
+.olympus .message-content.md .md-label{margin-bottom:.35em}
 .olympus .message-content.md .md-heading strong{color:inherit;font-weight:600}
 .olympus .message-content.md .md-heading:first-child{margin-top:.2em}
 .olympus .message-content.md li::marker{color:var(--a-light)}
