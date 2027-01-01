@@ -13,7 +13,11 @@ import { seatForm } from "./start-page.mjs";
 import { WHOLE, drawWords, readMarks } from "./studio-text.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
+const USUAL_SHARES = "These are the usual shares of US households. Click any figure to make it yours.";
 const LAYOUT_NAMES = { points: "Points", steps: "Steps", compare: "Two sides", table: "Table", idea: "One idea" };
+
+/** Is this still the budget with the usual shares, and not one her model wrote anew? */
+const plannedHere = work => { const rows = work.kind === "sheet" && work.pieces[0]?.sheet?.rows, plan = rows && givenSheet(work.brief); return !!plan?.usual && plan.rows.every(([name]) => rows.some(row => row[0] === name)); };
 
 export function createStudio(root, host) {
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -22,7 +26,7 @@ export function createStudio(root, host) {
   const sources = new Map();
   let works = loadWorks(host.storage()), work = null, at = 0, job = 0, busy = false, status = "", showing = false, talk = 0, talking = false, saving = false, large = false;
   /** Prices the model made up were taken out of the sheet. */
-  let leftBlank = false;
+  let leftBlank = false, usual = false;
 
   const keep = () => { if (!saveWorks(works, host.storage())) say("This device would not keep your work. Save it as a file before closing.", "error"); };
   function say(text, kind = "") { status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
@@ -328,7 +332,7 @@ export function createStudio(root, host) {
       about.addEventListener("keydown", e => e.stopPropagation());
       form.className = "studio-change studio-add"; form.append(about, go); form.addEventListener("submit", e => { e.preventDefault(); if (about.value.trim()) void add(about.value.trim()); }); parts.push(form);
     }
-    parts.push(make("p", "pulse-note", work.source ? `Written by Athena from ${work.source}. Check it before you share it.` : "Written by the model on this device, from what it knows. It can be wrong, so check facts before you share it."));
+    parts.push(make("p", "pulse-note", work.source ? `Written by Athena from ${work.source}. Check it before you share it.` : plannedHere(work) ? "From the yearly US survey of household spending, released in October 2026 (Bureau of Labor Statistics). Only a start: your own bills count." : "Written by the model on this device, from what it knows. It can be wrong, so check facts before you share it."));
     ui.side.replaceChildren(...parts);
   }
   function renderFoot() {
@@ -384,9 +388,9 @@ export function createStudio(root, host) {
       const made = await paint({ words: piece.from ? piece.change : piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine, film); if (!made) return;
       delete piece.from; delete piece.scene; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     } else if (work.kind === "sheet") {
-      const before = had ? pieceText(piece) : ""; piece.state = "writing"; leftBlank = false; render();
+      const before = had ? pieceText(piece) : ""; piece.state = "writing"; leftBlank = usual = false; render();
       const given = had || change || sources.get(work.id) ? null : givenSheet(work.brief);
-      if (given) { work.title = given.title; Object.assign(piece, { state: "done", sheet: { rows: given.rows, formulas: given.formulas } }); return; }
+      if (given) { work.title = given.title; Object.assign(piece, { state: "done", sheet: { rows: given.rows, formulas: given.formulas } }); usual = !!given.usual; return; }
       for (let go = 0; go < 2; go++) {
         const reply = await ask(sheetPrompt({ brief: work.brief, change, before, source: material(work.brief) }), mine); if (reply === null) return;
         const shape = had || change || material(work.brief) ? null : sheetShape(work.brief), read = readSheet(shape?.formula ? `${reply}\nFormula: ${shape.formula}` : reply); if (!read || !go && !hasShape(read, shape)) continue;
@@ -462,7 +466,7 @@ export function createStudio(root, host) {
         keep(); render();
       }
       const failed = work.pieces.filter(p => p.state === "failed").length;
-      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : painted(work.kind) ? "Done." : work.kind === "sheet" ? leftBlank ? "Done. I left the prices for you to fill in. Click any cell to change it." : "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
+      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : painted(work.kind) ? "Done." : work.kind === "sheet" ? usual ? USUAL_SHARES : leftBlank ? "Done. I left the prices for you to fill in. Click any cell to change it." : "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
       if (work.kind === "slides") at = 0;
     });
     return started.pieces.every(p => p.state === "done");
@@ -621,5 +625,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, take, extend, move, repaint, file, revise, change, undo, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, take, extend, move, repaint, file, revise, change, undo, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get usual() { return usual; }, get work() { return work; }, get status() { return status; } });
 }

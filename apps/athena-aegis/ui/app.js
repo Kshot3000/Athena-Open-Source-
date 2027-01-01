@@ -196,7 +196,7 @@ import { createInvoices } from "./invoice-store.mjs";
 import { answerInvoice, parseInvoiceRequest } from "./invoice-source.mjs";
 import { createFlash } from "./flash-store.mjs";
 import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
-import { readySet } from "./flash-ready.mjs";
+import { readyName } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
 import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
@@ -5115,7 +5115,7 @@ function handleStudioRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?solid?`I built “${work.title}” in Blender. It is in the Studio, where you can change it, film it, save it, or open it in Blender.`:film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
+    message.content=done?solid?`I built “${work.title}” in Blender. It is in the Studio, where you can change it, film it, save it, or open it in Blender.`:film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.${studio.usual?" I shared your money out the way US households usually do. Tell me what you really pay, such as “make the rent 1400”.":""}`
       :art?`Your ${solid?"3D scene is not built":film?"video is not made":"picture is not painted"}. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
@@ -5553,7 +5553,9 @@ const invoiceView=pageLater(()=>import("./invoice-view.mjs"),({createInvoiceView
 $("nav-invoice").addEventListener("click",()=>{closeMenu();invoiceView.open();});
 // FLASH-CARDS-1: cards to learn from, and the day each one comes back. Her model writes them when asked to.
 const flash=createFlash({storage:deviceStorage()});
-const flashView=pageLater(()=>import("./flash-view.mjs"),({createFlashView})=>createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said),stop:stopAside,
+/** READ-FIRST-1: what Wikipedia says about a subject, before her model writes about it. Not on the web in a child's profile, and only where the owner lets her search without asking. */
+const topicSource=(...asked)=>import("./topic-source.mjs").then(({createTopicSource})=>createTopicSource({invoke:nativeInvoke,allowed:url=>!childHere&&nativeAvailable()&&gateToolCall("web-fetch",{url},state.toolPermissions).decision==="allow",fetchText:jobHost.fetchText})(...asked));
+const flashView=pageLater(()=>import("./flash-view.mjs"),({createFlashView})=>createFlashView($("flash"),{flash,own:language,now:()=>new Date(),translate:inLanguage,tone:name=>tones.play(name),ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside,about:topicSource,
   speaks:()=>nativeAvailable()?nativeInvoke("athena_languages").then(can=>can?.speaks):null,say:sayInTongue,hush:stopLanguage}),{forget:()=>flash.forget()});
 /** FLASH-TALK-1: what her last answer about flash cards was about. */
 const flashLately=new WeakMap();
@@ -6606,7 +6608,7 @@ async function sendMessage(options={}){
   const flashWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument&&!screenInput(content).length?parseFlashRequest(content,language,flashHere)??parseFlashRequest(said,language,flashHere):null;
   if(flashWish){const ft=current();if(ft){
     const material=flashWish.action==="from"?briefMaterial("this",3500):null,text=flashWish.action==="text"?flashWish.text.slice(0,3500):material?.pick("the main facts"),source=text?{name:material?.name??"",title:flashWish.title??(material.name==="your chat"?"":material.name.replace(/\.[a-z0-9]{2,5}$/i,"")),text}:null;
-    const told=answerFlash(flashWish,flash,{listed:listedNames,words:inLanguage,from:source?.name??"",name:flashWish.ready?inLanguage(readySet(flashWish.ready,language).name):""});
+    const told=answerFlash(flashWish,flash,{listed:listedNames,words:inLanguage,from:source?.name??"",name:flashWish.ready?inLanguage(readyName(flashWish.ready,language)):""});
     answerLocally(ft,content,told.text,"flash",options);flashLately.set(ft.messages.at(-1),told.lately??{});
     if(told.open)flashView.open(told.open,source);else flashView.refresh();return;}}
   // FAMILY-TALK-1: "my mom is Linda Cole" and "she was born in 1950" are about the tree while it is open, or right after she spoke of it.

@@ -2145,3 +2145,9 @@ quick | any good action movies
 quick | can you recommend a movie
 chat | whats the best movie youve ever seen
 chat | good movies about the civil war
+flash | quiz me on european capitals
+flash | test me on the us presidents
+flash | help me learn the state capitals
+studio | make a packing list spreadsheet for a camping trip
+studio | make a volcano powerpoint for school
+studio | i make 4000 a month, make me a budget
