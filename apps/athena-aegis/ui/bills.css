@@ -98,7 +98,6 @@ dialog.pulse.bills .bl-bar {--bl-high:0;height:calc(176*var(--a-px));min-width:0
 .bl-most i {grid-column:2/-1;height:calc(9*var(--a-px));width:max(9px,calc(var(--bl-long)*100%));border-radius:9px;background:linear-gradient(#2f7fd0,#bfeaff 30%,#4aa8ee 56%,#174f9f)}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .bills::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .bills[open] {grid-template:"bar" max-content "month" max-content "side" max-content/minmax(0,1fr);align-content:start;gap:calc(8*var(--a-px))}
  .bl-form {grid-column:1;align-self:start;gap:calc(11*var(--a-px))}
  .bl-form h3 {font-size:calc(27*var(--a-px))}

@@ -534,7 +534,7 @@ lesson | continue my lesson on black holes
 lesson | show my lessons
 quick | teach me a joke
 quick | teach me something new
-chat | how do I teach my dog to sit
+quick | how do I teach my dog to sit
 memory | delete everything you know about me
 memory | forget everything you know about me
 
@@ -1591,7 +1591,7 @@ solitaire | let's play cards
 solitaire | deal me a game of solitaire please
 solitaire | i want to play a card game
 solitaire | play solitaire three cards at a time
-chat | how do you play solitaire
+quick | how do you play solitaire
 chat | what card games can two people play
 tuner | tune my guitar
 tuner | my ukulele sounds out of tune

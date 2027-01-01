@@ -39,8 +39,8 @@ export function createSolitaireView(root, host) {
   }
   function measure() {
     const wide = ui.table.clientWidth, high = ui.table.clientHeight; if (!wide || !high) return false;
-    const gap = Math.max(4, Math.min(wide * .014, 18)), w = Math.floor(Math.min((wide - gap * 6) / 7, high / 3.5 / TALL, Math.max(156, high * .15))), h = Math.round(w * TALL), left = (wide - w * 7 - gap * 6) / 2, open = Math.max(28, h * .27);
-    size = { wide, high, w, h, step: w + gap, left, open, shut: Math.max(7, h * .1), second: h + Math.max(12, h * .13) };
+    const gap = Math.max(4, Math.min(wide * .014, 18)), w = Math.floor(Math.min((wide - gap * 6) / 7, high / 3.5 / TALL, Math.max(156, high * .15))), h = Math.round(w * TALL), left = (wide - w * 7 - gap * 6) / 2, tall = Math.max(1, Math.min(1.7, high / h / 3.6)), open = Math.max(28, h * .27 * tall);   // a tall phone has room to lay them further apart
+    size = { wide, high, w, h, step: w + gap, left, open, shut: Math.max(7, h * .1 * tall), second: h + Math.max(12, h * .13 * tall) };
     ui.table.style.setProperty("--w", `${w}px`); ui.table.style.setProperty("--h", `${h}px`); ui.table.style.setProperty("--sign", `${Math.min(open * .72, w * .42)}px`); return true;
   }
   const column = place => size.left + place * size.step;

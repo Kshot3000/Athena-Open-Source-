@@ -10,13 +10,9 @@ dialog.pulse.songbook .pulse-bar {grid-area:bar;position:relative;inset:auto}
 .sb-kinds,.sb-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 dialog.pulse.songbook :is(.sb-kinds,.sb-chips) button {padding:0 calc(14*var(--a-px));border-radius:var(--a-pill);font-size:var(--a-type-small);white-space:nowrap}
 .sb-list {position:relative;overflow:auto;overscroll-behavior:contain;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
-dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;padding:calc(9*var(--a-px)) calc(16*var(--a-px));border:0;border-radius:0;background:none;text-align:left;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
-/* A small sheet before each name: five lines, a few notes. */
-.sb-list button::before {content:"";flex:none;width:calc(22*var(--a-px));height:calc(28*var(--a-px));border-radius:calc(2*var(--a-px));background:
- radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 24% 28%/5px 4px no-repeat,radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 62% 17%/5px 4px no-repeat,
- radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 36% 72%/5px 4px no-repeat,radial-gradient(ellipse 2.3px 1.8px,#2a1a0c 92%,#0000) 78% 82%/5px 4px no-repeat,
- repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 20%/78% 10px no-repeat,repeating-linear-gradient(#0000 0 2px,#7a5f3c99 2px 2.6px) center 82%/78% 10px no-repeat,linear-gradient(150deg,#fff8e6,#dccba3)}
-.sb-list button[aria-current]::before {outline:2px solid var(--a-gold);outline-offset:1px}
+dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;min-height:calc(56*var(--a-px));padding:calc(6*var(--a-px)) calc(14*var(--a-px));border:0;border-radius:0;background:none;text-align:left;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
+/* SONG-3D-1: each song has its own thing before its name (ui/tune-things.mjs). */
+.sb-list button::before {content:"";flex:none;width:calc(44*var(--a-px));height:calc(44*var(--a-px));background:var(--thing) center/contain no-repeat}
 dialog.pulse.songbook .sb-list button:hover {background:var(--a-glass)}
 dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-lit);color:var(--a-gold)}
 .sb-list ul {list-style:none;padding:0}
@@ -24,6 +20,7 @@ dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-lit);col
 .sb-sheet {grid-area:sheet;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:calc(12*var(--a-px));min-height:0;min-width:0}
 .sb-head {grid-area:1/1;display:grid;gap:calc(4*var(--a-px));margin:calc(36*var(--a-px)) calc(40*var(--a-px)) 0;text-align:center;justify-items:center}
 .sb-head h3 {font:600 calc(30*var(--a-px))/1.2 var(--a-face-title);color:#3a2110;text-wrap:balance}
+.sb-head h3[style]::before {content:"";display:inline-block;width:1.5em;height:1.5em;margin:-.3em .35em -.3em 0;vertical-align:middle;background:var(--thing) center/contain no-repeat}
 .sb-head p {color:#634d30;font-size:var(--a-type-small);line-height:1.4;max-width:62em;text-wrap:balance}
 dialog.pulse.songbook .sb-back {display:none}
 .sb-scroll {grid-area:2/1;position:relative;margin:0 calc(34*var(--a-px)) calc(var(--lip)*.72);overflow:auto;overscroll-behavior:contain;color:#24160b;scrollbar-gutter:stable;-webkit-mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,black 14px,black calc(100% - 26px),transparent)}

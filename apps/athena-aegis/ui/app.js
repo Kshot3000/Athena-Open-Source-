@@ -40,7 +40,7 @@ import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { approvalAnswer, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
-import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { createGrowingPlan, learnPace, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
@@ -175,7 +175,7 @@ import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { tellMeeting } from "./meeting-told.mjs";
 import { createMeeting } from "./meeting-view.mjs";
-import { packSound, parseTranslateRequest } from "./translate-source.mjs";
+import { namedIn, packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords, within } from "./calendar-source.mjs";
 import { about as aboutEvents, aboutReply, edgeReply, hourReply, nextAbout, nextOfAll, lastTimeReply, parseCalendarAsk, parseLastTime, slotsReply, startsAt } from "./calendar-talk.mjs";
 import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryAsk } from "./calendar-add.mjs";
@@ -255,7 +255,6 @@ import { parseWriterRequest, writerAnswer, writerNext } from "./writer-source.mj
 import { parsePasswordRequest, passwordAnswer } from "./password-source.mjs";
 import { parseWordRequest, wordAnswer } from "./words-ask.mjs";
 import { parseTextWork } from "./text-work.mjs";
-import { foreignWord, parseSayInRequest, sayingAloud, sayingIn, translatesText, withSayIn } from "./say-in.mjs";
 import { createBook } from "./words-book.mjs";
 import { createWordSounds } from "./words-sound.mjs";
 import { formsOf, moreAnswer, wordAloud } from "./words-more.mjs";
@@ -279,7 +278,7 @@ import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { fittingMeals, tableRules, withNoteDiet } from "./note-diet.mjs";
 import {longAgo,withLongAgo} from "./long-ago.mjs";
-import {justTells,plainReply} from "./plain-reply.mjs";
+import {justTells,plainReply,withoutNote} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
 import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
@@ -465,7 +464,7 @@ const saidInTongue=new Map();
 const hearWords=audio=>tongues.hear(audio,packSound);
 /** VOICE-ASKS-1: the answer that is read at another speed this once: { of, rate }. */
 let onceAt=null;
-const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(command,words)=>{
+const player=()=>neuralPlayer??=createNeuralPlayer({learn:learnPace,invoke:(command,words)=>{
   const pace=onceAt?.of===state.speechMessage?onceAt.rate:PACES[paceAt(state.voice.rate)],lang=saidInTongue.get(words.text);
   return lang?nativeInvoke("athena_speak_in",{text:words.text,lang,pace,...inVoice()}):tongues.speak(command,{...words,pace,...inVoice()});
 }});
@@ -688,9 +687,11 @@ const infoBriefly = message => { info(message); const line = hintNow; setTimeout
 // Her checked answers (first aid, crises, sums and the rest) are 45 files. They are read as soon as
 // the home screen stands there, and no question goes on without them: `sendMessage` waits.
 const answers = { here: null, coming: null };
-const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
+const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => { answers.here = read; if (current()?.messages.some(m => m.source === "sayin" || !m.source && m.role === "assistant" && /^\*\*[^*\n]+\*\*$/.test(m.content))) renderMessages(); return read; }).catch(error => { answers.coming = null; throw error; });
 // MEALS-1: with "my wife hates mushrooms" in her notes, three dishes from a table are the wrong answer.
 const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRequest(...asked) ?? null; return own?.meal && answers.here.foodNoted(state.memory.map(n => String(n?.text ?? ""))) ? null : own; };
+// SAY-LATER-1: a hundred phrases in twelve languages wait until the home screen is there.
+const foreignWord = said => answers.here?.foreignWord(said) ?? null, parseSayInRequest = (...asked) => answers.here?.parseSayInRequest(...asked) ?? null, translatesText = said => answers.here?.translatesText(said) ?? false, sayingAloud = (...asked) => answers.here.sayingAloud(...asked), sayingIn = (...asked) => answers.here?.sayingIn(...asked) ?? null, withSayIn = (messages, ...asked) => answers.here?.withSayIn(messages, ...asked) ?? messages;
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
 const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
@@ -1040,7 +1041,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source));
+  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
@@ -2588,6 +2589,7 @@ let voiceAsked=null,afterSpeech=null;
 const translatorTongue=last=>{const named=last?.source==="translate"&&/ for (.+) and (.+?)\. /.exec(last.content)?.slice(1).find(name=>name!=="English");return named?[`how do you say hello in ${named}`]:[];};
 const askedUpTo=(messages,at=messages.length)=>messages.slice(Math.max(0,at-24),at).filter(m=>m.role==="user"&&typeof m.content==="string").map(m=>m.content).slice(-8).reverse();
 let tongueVoices=null,tonguesAsked=0;
+const tongueHere=()=>{const last=current()?.messages.at(-1);return {speaks:tongueVoices??[],last:last&&!["translate","sayin"].includes(last.source)?last.content:"",shown:!!current()?.photo};};
 /** The languages she can say aloud here. Asked again now and then while there are none: her voice may still be on its way. */
 function learnTongues(){
   if(!nativeAvailable()||tongueVoices?.length||Date.now()-tonguesAsked<20_000)return null;
@@ -3398,7 +3400,7 @@ const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),
   ...(childHere?[]:book.events()).filter(e=>/\S (?:birthday|anniversary)$/i.test(e.title)).map(e=>({text:e.title,ts:0,date:new Date(e.start)}))];
-const withSayInNote=(messages,question,before)=>withSayIn(messages,question,askedUpTo(before));
+const withSayInNote=(messages,question,before)=>withSayIn(messages,question,[...translatorTongue(before.at(-1)),...askedUpTo(before)]);
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const weatherAsked=t=>weatherLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>plainView(asTyped(inAsked(m.content)))));
@@ -6861,18 +6863,29 @@ async function sendMessage(options={}){
   // WHAT-NEXT-1: "what do I have to do now", the day after a death, is no question about the to-do list.
   const after=said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?answers.here?.heavyAfter(said,askedEarlier(current())):null;
   if(after){handleQuickRequest({answer:after,source:"",urgent:true},content,current(),options);return;}
+  // TONGUE-REAL-1: "how do I tell him his car is in my way", "and please?", "say it more politely": words in another language, and nothing else.
+  const earlierAsks=[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])],tongueFree=!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&(!current()?.photo||!!current().photo.message);
+  const wordsWanted=tongueFree&&!translatesText(content)?answers.here?.wordsAsked(content,earlierAsks)??null:null;
   // SAY-ALOUD-1: "read this to me: ..." is read as it stands, and nobody answers it.
-  const aloud=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?parseSayAloud(content):"";
+  const aloud=!wordsWanted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?parseSayAloud(content):"";
   if(aloud){const at=current();if(at){
     answerLocally(at,content,aloud,undefined,{...options,silent:true});const m=at.messages.at(-1);
     // Word for word, also where one of her own lines has a translation.
     if(m.content!==aloud){m.content=aloud;persistConversations();renderAll();}
     if(!mustBeQuiet())startSpeechStream(m);return;
   }}
+  // "My neighbor only speaks Spanish", "I need a translator", "which languages do you speak", "translate my shopping list to Spanish".
+  let tongueTalk=tongueFree&&!wordsWanted&&!translatesText(content)&&language==="en"?answers.here?.tongueTalk(content,earlierAsks,tongueHere()):null,tongueText="";
+  if(tongueTalk&&current()){
+    const at=current();if(tongueTalk.pair){await handleTranslateRequest({pair:namedIn(tongueTalk.pair.join(" "))},content,at,options);return;}
+    if(tongueTalk.reply){await learnTongues();answerLocally(at,content,answers.here.tongueTalk(content,earlierAsks,tongueHere())?.reply??tongueTalk.reply,"",options);return;}
+    if(tongueTalk.list){const list=lists.find(tongueTalk.list),{reply,ask}=answers.here.listIn(tongueTalk,list?lists.open(list).map(item=>item.text):null);if(reply){answerLocally(at,content,reply,"",options);return;}tongueText=ask;said="";}
+    if(tongueTalk.rewrite){tongueText=tongueTalk.rewrite;said="";}
+  }
   // TRANSLATE-CHAT-1: "translate this to Spanish: remind me tomorrow at 9". Nothing below may read the text as said to her.
-  const toTranslate=!about&&!reshape&&!options.replaceTail&&!options.restoreOnFailure&&(!current()?.photo||!!current().photo.message)&&translatesText(content);
+  const toTranslate=!about&&!reshape&&!options.replaceTail&&!options.restoreOnFailure&&(!current()?.photo||!!current().photo.message)&&(!!wordsWanted||!!tongueText||translatesText(content));
   if(toTranslate){
-    const at=current(),knows=parseSayInRequest(righted||content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
+    const at=current(),knows=tongueText?parseSayInRequest(tongueText):wordsWanted?parseSayInRequest(content,earlierAsks)??parseSayInRequest(righted||content,earlierAsks):parseSayInRequest(righted||content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
     said="";
   }
   // LETTER-REAL-1: "my name is Dana", "change grandma to nana", "less formal", about the letter she wrote in this chat; "how do I link my email".
@@ -7368,7 +7381,7 @@ async function sendMessage(options={}){
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
   // SAY-IN-1: "how do you say thank you in Japanese", "and in French?", "what is danke in English".
-  const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])]):null;
+  const sayIn=!task&&!seeing&&!about&&!options.replaceTail&&!options.restoreOnFailure?parseSayInRequest(said,earlierAsks):null;
   if(sayIn){const it=current();if(it){await learnTongues();handleQuickRequest({answer:sayIn.answer,source:"sayin"},content,it,options);return;}}
   // FAR-NEXT-1: "and to Detroit?", "how long by plane" about the way she just measured.
   const farAsk=pageNext&&!task&&!seeing&&current()?.messages.at(-1)?.role==="assistant"?(()=>{const [q,a]=current().messages.slice(-2),way=farLately.get(a)??(a?.source==="exact"&&howFar(q.content)?{...wayIn(q.content),flying:/\b(?:fly|flight|plane)/i.test(q.content)}:null);return way?farNext(said,way)??farNext(content,way):null;})():null;
@@ -7582,7 +7595,7 @@ async function sendMessage(options={}){
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
   // PLANETS-TOLD-1: what is true of the moon goes along when she tells about it.
   const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner says: "+question+"\nTell it in your own words, as if you simply knew it.";
-  if(about)forModel=forPicked(question,about.text,about);
+  if(about)forModel=forPicked(question,about.text,about);else if(tongueText)forModel=tongueText;
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.
   const recipeWanted=!!toCook||!task&&!about&&!toList&&!toWord&&!attached&&asksForRecipe(question);
@@ -7595,8 +7608,8 @@ async function sendMessage(options={}){
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS+Math.ceil(wordsFor(photo.words,wordsRoom).length/3):0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   // TRANSLATE-CHAT-1: what stands behind "translate this to Spanish:" is a text, so no tool, no search and no note is made of it.
-  const translates=!task&&!about&&!photo&&!reshape&&translatesText(content);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),translates?"":question),question),question,baseMessages),question),question),question),photo,wordsRoom);
+  const translates=!task&&!about&&!photo&&!reshape&&(!!wordsWanted||!!tongueText||translatesText(content));
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto((translates?told=>told:withHelp)(withWayHint(withSumHint(withSayInNote(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),translates?"":question),question),tongueText||question,baseMessages),question),question),question),photo,wordsRoom);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
   const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&!translates&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
@@ -7645,7 +7658,7 @@ async function sendMessage(options={}){
   // NAME-ONCE-1: and the owner's name, or somebody from the notes, brought up again and again.
   // PLAIN-REPLY-1: the phone's small brain asks the wrong thing of somebody who only tells something.
   const tells=platform==="android"&&language==="en"&&mode==="athena"&&!photo&&!attached&&!lookUp&&!way&&!toList&&!reshape&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")&&(longAgo(content)||plan.messages.at(-1)?.content===content&&justTells(content,ownLines));
-  const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
+  const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(given,done)=>{const text=withoutNote(given);return tells?plainReply(text,content,heardBefore,{done}):text;};
   const smoothed=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
   // PRACTICE-TALK-1: after her words about an answer comes the next question of the interview.
   const smooth=state.progress.smooth=smoothed&&language==="en"&&answers.here?(text,done=true)=>answers.here.thenNext(answers.here.safeSaid(answers.here.plainlySaid(smoothed(text,done),ownAsk||content,{done}),ownAsk||content,{done}),content,baseMessages,{done}):smoothed;
@@ -8973,7 +8986,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

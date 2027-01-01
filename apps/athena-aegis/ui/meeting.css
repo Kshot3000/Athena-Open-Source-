@@ -163,3 +163,12 @@ dialog.meeting .meeting-more {display:none}
  .meeting .meeting-notes {padding-top:calc(34*var(--a-px))}
 }
 @media (max-width:380px) {dialog.pulse.meeting .pulse-bar h2 {font-size:calc(17*var(--a-px))}}
+/* Before a meeting there is nothing to ask about: only the title, and the way to earlier ones. */
+.meeting:has(>.meeting-welcome:not([hidden])) .pulse-form {display:none}
+@media (max-width:760px) {.meeting:not([data-browse]):has([data-meeting=none]:not([hidden])):has(>.meeting-welcome:not([hidden])) [data-meeting=browse] {display:none}}
+/* On a phone the title gives up its picture, so the way to earlier notes stands beside it and her notes get that row. */
+@media (max-width:760px) and (orientation:portrait) {
+ dialog.pulse.meeting:has([data-meeting=none][hidden]) .pulse-bar h2::before {display:none}
+ dialog.pulse.meeting:has([data-meeting=none][hidden]) .pulse-bar {column-gap:calc(8*var(--a-px))}
+ dialog.pulse.meeting:has([data-meeting=none][hidden]) .pulse-bar h2 {font-size:calc(19*var(--a-px));margin-inline-end:auto}
+}

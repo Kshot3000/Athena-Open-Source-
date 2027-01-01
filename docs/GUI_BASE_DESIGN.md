@@ -1663,6 +1663,14 @@ name in that rule. A button that shows a color keeps it.
 - They are made by `release/abilities/sounds.py` into `ui/assets/sounds/<id>.webp`. The name is the id in
   `tuner-source.mjs` or `beats-logic.mjs`, so a new instrument or style needs a picture there (a test checks it).
 
+## Halls on a phone, numbers in beads (HALLS-TALL-1, BEAD-1)
+
+- A window taller than it is wide (`max-aspect-ratio: 4/5`) gets a hall made for it: `ui/assets/halls/<tab>-tall.webp`, from
+  `release/abilities/halls.py <folder> --tall`. It is narrow, high and open above. The wide picture, cut to a phone, put
+  a grey beam right behind the headline. A page sets no `background-size` of its own on `--hall-back`.
+- A number that counts steps stands in an enamel bead (`--a-bead`) with a golden rim: the steps of a first page, a
+  numbered list in an answer, the points in Law. The last step of a first page is a golden ball.
+
 ## Nothing came (NONE-3D-1, HELLO-1)
 
 - A page that has nothing to show is never one grey line. It has a picture and the reason under it, in the middle.
@@ -1692,3 +1700,9 @@ calendar and Spinning wheel, and the choices in Language, use the same silver an
 - A recipe shows what it makes: beside its name in the chat, on its sheet in Cooking, before its name in the bar, and large on the last page. `dishThing(title)` in `ui/dish-things.mjs` picks it from the words, in six languages; what a dish is stands before what is in it, so chicken soup is a soup.
 - A dish no line knows has none. It never gets a picture of something else.
 - The pictures are made by `release/abilities/dishes.py` and packed to `ui/assets/dishes`.
+
+## A thing for every song (SONG-3D-1)
+
+- In Sheet music each song has its own small thing before its name and before the title of its sheet: `tuneThing(song)` in `ui/tune-things.mjs`, pieces from `release/abilities/tunes.py` in `ui/assets/tunes`, and pieces the app has already. The songs everyone knows share their picture with no other.
+- Solitaire lays its cards further apart when the table is much taller than wide (a phone), up to 1.7 times.
+- Meeting notes: nothing to ask with before there is a meeting. On an upright phone its title gives up its picture once there are earlier notes, so the way to them stands beside it.

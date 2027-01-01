@@ -66,7 +66,6 @@ dialog.pulse.wheel .wh-take {display:grid;grid-template-columns:minmax(0,1fr) au
 .wh-gone li::before {content:counter(wh) ". ";color:var(--a-light)}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .wheel::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .wheel[open] {grid-template:"bar" auto "stage" auto "side" auto/minmax(0,1fr);align-content:start;gap:calc(12*var(--a-px))}
  .wh-main {min-height:auto;grid-template-rows:min(calc(100vw - 2*var(--view-gap)),50vh) auto auto}
  .wh-side {justify-self:center;width:min(100%,calc(560*var(--a-px)))}

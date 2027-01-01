@@ -144,12 +144,12 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
  .w-offline strong{white-space:normal;line-height:1.25;text-wrap:balance}.w-offline::before{display:none}
  /* The row is full on a phone; what it goes on to say is still read out. */
  .w-offline span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- /* One line for name and buttons, one for the Ask field, whatever they are called: long words go onto a second line inside their button. */
- .w-bar{display:grid;grid-template-columns:auto minmax(min-content,1fr) auto auto;padding:calc(10*var(--a-px)) calc(12*var(--a-px));gap:calc(8*var(--a-px))}
+ .w-bar{flex-wrap:wrap;padding:calc(10*var(--a-px)) calc(12*var(--a-px));gap:calc(8*var(--a-px))}
  .w-bar h1{margin-right:auto;font-size:var(--a-type-lead)}
- .w-bar .w-close{grid-area:1/1}.w-bar h1{grid-area:1/2;white-space:nowrap}.world .w-bar>button:not(.w-close){white-space:normal;line-height:1.15;padding-inline:calc(11*var(--a-px))}
- .w-ask{grid-area:2/1/auto/-1;min-width:0;contain:inline-size}.w-ask input{width:100%}
- .w-tabs{top:calc(122*var(--a-px));left:calc(12*var(--a-px))}.w-panel{top:calc(170*var(--a-px));left:calc(12*var(--a-px))}
+ .w-ask{order:9;flex:1 0 100%}.w-ask input{width:100%}
+ /* The voice stands beside Layers and Events: in the bar it went under the title, and the search field under those two. */
+ .world .w-bar [data-w=mute]{position:absolute;right:calc(12*var(--a-px));top:calc(118*var(--a-px))}
+ .w-tabs{top:calc(118*var(--a-px));left:calc(12*var(--a-px))}.w-panel{top:calc(170*var(--a-px));left:calc(12*var(--a-px))}
  .w-layers{width:min(calc(320*var(--a-px)),calc(100% - calc(24*var(--a-px))))}
  .w-card{top:calc(170*var(--a-px));right:calc(12*var(--a-px));left:calc(12*var(--a-px));width:auto;max-height:30%}
  .world[data-briefing=true] .w-card{display:none}
@@ -214,4 +214,3 @@ dialog.world .w-labels .w-label{background:var(--a-slate);border:1px solid var(-
  .w-athena strong:not(:empty)+p{clear:left}
  .w-steer button{flex:1}
 }
-@media(max-width:389px){dialog.world.world .w-bar{column-gap:calc(6*var(--a-px))}dialog.world.world .w-bar h1{font-size:var(--a-type)}.world.world .w-bar>button:not(.w-close){padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}}

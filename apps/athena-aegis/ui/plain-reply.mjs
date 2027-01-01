@@ -64,3 +64,8 @@ export function plainReply(text, said, hers = [], { done = true } = {}) {
   const lately = before.length > 1 && before.slice(-2).every(answer => /\?$/.test(answer));
   return next && mood !== "plain" && !lately && out.split(/\s+/).length < 26 ? `${out} ${next}` : out;
 }
+
+// NOTE-UNSAID-1: the note beside a question says how to answer. Her 4B once began with it: "Two or three plain sentences as
+// a good friend would: Start small ..." (a real PC, 2027-01-01). Only such a line at the very start goes.
+const NOTE = /^\s*(?:answer (?:this|only this)(?: line)?(?: alone)?,? )?(?:in )?(?:two|three|four) (?:or|to) (?:three|four|five) (?:\w+,? ){0,3}sentences,? (?:as|like|the way) (?:a|an) (?:\w+ ){1,4}would\s*[:.]\s*/i;
+export const withoutNote = text => String(text ?? "").replace(NOTE, "");

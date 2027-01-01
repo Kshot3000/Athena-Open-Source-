@@ -196,3 +196,10 @@ test("FORM-3D-1: each part of a form that has a piece names a picture that is th
   for (const [tag] of pieces) { const path = /style="--thing:url\((\.\/assets\/[\w/-]+\.webp)\)"/.exec(tag)?.[1]; assert.ok(path, tag); assert.ok(existsSync(new URL(`../ui/${path}`, import.meta.url)), path); }
   for (const page of ["bills", "beats", "crossword", "flash", "habits", "instruments", "near", "prompter", "roomplan", "scores", "wallcal", "wheel", "family", "dialogs"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${page}.css`, import.meta.url), "utf8"), /#0a1c3a(d9)?[;}]|#0b1831[;}]/, page);
 });
+
+test("HALLS-TALL-1: every hall is there for a PC and for a phone, and no page sizes it by itself", () => {
+  const ui = new URL("../ui/", import.meta.url), frame = readFileSync(new URL("view-frame.css", ui), "utf8"), halls = [...new Set([...frame.matchAll(/assets\/halls\/([\w-]+)\.webp/g)].map(([, name]) => name))];
+  assert.equal(halls.length, 12); assert.equal(halls.filter(name => name.endsWith("-tall")).length, 6);
+  for (const name of halls) assert.ok(existsSync(new URL(`assets/halls/${name}.webp`, ui)), name);
+  for (const name of readdirSync(ui).filter(name => name.endsWith(".css"))) assert.doesNotMatch(readFileSync(new URL(name, ui), "utf8"), /background-size:auto,auto 118%/, name);
+});

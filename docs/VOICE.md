@@ -249,6 +249,7 @@ should boil corn" is "how long should I boil corn").
 - BARE-ORDER-1: "I just got home. Open the globe, please. Thanks!" is "open the globe". 250 to 370 of 383 orders were lost that way. Before an
   order only where somebody is and what they do may go, and behind it only thanks and "can you"; "write a card that says thank you" stays.
 - A-LINE-SAID-1 (`bareLines`): the small words of speaking in any line of a talk, "yeah, well, it was an accident", and fear or a call for help
+- HEARD-FIGURES-1 (`heardFigures` in `ui/reminder-times.mjs`, called at the end of `plainOrder`): numbers said as words reach every tool as figures, "cancel my three pm", "Hulu seven point nine nine a month", "March third", "one twenty over eighty". A small number with no measure behind it ("one of these", "two teams"), a title and anything in quotes stay as said, and so do the chat and what her model reads. FIGURES-HEARD-1 does the same for the quick answers, after the sentence as said found nothing, or before it when a weight, an age or a distance is in it: "how much Tylenol for a forty pound kid" has a general answer and a better one. A tool needs no number words of its own. BODY-NUMBERS-1 (`ui/body-numbers.mjs`): what a pulse, an oxygen reading, a temperature, a blood pressure or a blood sugar means, sources on top.
   beside a sentence: "I cut myself last night, I don't know what to do". About 100 of 516 sentences for `care` and the danger answers found
   no help with such words around them. Tried only after the line as it was said found nothing.
 - `tests/bare-question.test.mjs` says every quick question of `tests/everyday/requests.txt` in five of these ways.
@@ -650,6 +651,28 @@ at a breath (the rules of the section above, looked for a little further on
 when the nearest breath is too early); one without a breath is said whole.
 After "No." the passages of a real answer are 3, 39, 46 and 102 letters, and
 the estimated pause is 0.4 s instead of 2.8 s.
+
+## Her own computer sets the pace (OWN-PACE-1, 2027-01-01)
+
+The two estimates above come from good PCs at rest. Where making a passage takes twice as long
+(an older PC, or one that is busy), 383 real answers in a simulation had 128 silences of more
+than 0.8 seconds and 40 of more than 1.5. Now 49 and 14; on a good PC 6 became 3. The first
+sound comes as soon as before.
+
+- The player (`ui/neural-voice.mjs`) says of each passage how long it took to make and how long
+  it sounds, and `learnPace` in `ui/speech-stream.mjs` corrects both estimates with it, and so
+  also for the speed she speaks at. A slow passage counts at once, a quick one bit by bit.
+  Nothing is stored: each start begins with the estimates.
+- "Got it." is over before anything after it can be made. Where the next sentence has an early
+  breath, its first part comes along: "Got it. If it's an apartment,".
+- A long list without any other place for a breath is broken at a comma, but only where she would
+  otherwise be silent for two seconds, and never inside brackets.
+
+STUCK-MARK-1: a sentence with a sign in it that might still turn out to be markup waits for the
+end of the answer. That was true of every `~`, `#`, `<`, `_` and `[`: after "about ~20 minutes",
+"C#" or "Dear [your name]" she fell silent until the last word was written. Now only what the next
+words can really change waits: an open link, an open pair, the head of a table whose line of dashes
+is not there yet. (She used to read such a head, notice the table, and begin again from the start.)
 
 ## She is heard sooner (SOONER-HEARD-1, 2027-01-01)
 

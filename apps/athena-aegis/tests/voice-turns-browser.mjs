@@ -185,15 +185,15 @@ try {
   assert.ok(parts.some(part => part.text.endsWith(",")), `Fallen silent, she goes on with the next part of a sentence: ${parts.map(part => part.text).join(" | ")}`);
 
   // 12. FIRST-GAP-1: an answer that begins with "No." With a voice that takes as long as a real one
-  // (14 ms to make a letter, 65 ms to say it), what follows is short enough to be ready soon:
+  // (14 ms to make a letter, 65 ms to say it), the first part of the next sentence comes along (OWN-PACE-1):
   // she is not silent for seconds after her first word.
   await fresh(); await page.evaluate(() => { Object.assign(globalThis.rig, { letter: 14, tone: .065 }); }); await type("should I paint over damp plaster", PLASTER);
   r = await readWhole(PLASTER, (await rig()).heard.length, "An answer that begins with one word is read whole");
   await page.evaluate(() => { Object.assign(globalThis.rig, { letter: 0, tone: .011 }); });
   asked = r.log.findLast(e => e.kind === "asked").at; parts = r.log.filter(e => e.kind === "sound" && e.at > asked);
-  assert.deepEqual(parts.slice(0, 2).map(part => part.text), ["No.", "Paint over damp plaster peels within weeks,"]);
+  assert.deepEqual(parts.slice(0, 2).map(part => part.text), ["No. Paint over damp plaster peels within weeks,", "because the water behind it has nowhere to go and pushes the paint off the wall."]);
   const silent = parts[1].at - parts[0].at - parts[0].text.length * 65;
-  assert.ok(silent < 1000, `After "No." she goes on within a second: ${Math.round(silent)} ms of silence`); console.log(`After "No.": ${Math.round(silent)} ms until her next words`);
+  assert.ok(silent < 600, `After "No. …" she goes on within a second: ${Math.round(silent)} ms of silence`); console.log(`After "No. …": ${Math.round(silent)} ms until her next words`);
 
   // 13. VOICE-ASKS-1: "wait" and "go on" while she is still writing. She writes on, stays quiet, and
   // reads the rest once it is all there, from the sentence she was in.

@@ -63,7 +63,6 @@ dialog.pulse.roomplan .rp-kinds button:focus-visible {outline:2px solid var(--a-
 @media (prefers-reduced-motion:reduce) {.rp-kinds img {transition:none}}
 
 @media (max-width:820px),(max-aspect-ratio:1/1) {
- .roomplan::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .roomplan[open] {grid-template:"bar" auto "main" auto "side" auto "acts" auto/minmax(0,1fr);align-content:start;overflow:auto}
  .roomplan[data-state=new] {align-content:stretch}
  .rp-setup {grid-area:main/main/acts/main;overflow:visible}

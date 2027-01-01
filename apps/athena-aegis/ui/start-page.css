@@ -33,10 +33,11 @@ dialog.pulse button.start-kind:hover {background:var(--a-raised);border-color:va
 dialog.pulse .start>.pulse-note {max-width:calc(760*var(--a-px));margin-top:calc(18*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
 /* What will happen: small stars on a line. */
 .start-steps {counter-reset:step;list-style:none;display:flex;justify-content:center;margin:calc(30*var(--a-px)) 0 0;padding:0;width:min(calc(980*var(--a-px)),100%);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
-.start-steps li {position:relative;flex:1 1 0;padding:calc(20*var(--a-px)) calc(10*var(--a-px)) 0;text-wrap:balance}
-.start-steps li::before {content:"";position:absolute;top:calc(2*var(--a-px));left:50%;width:calc(9*var(--a-px));height:calc(9*var(--a-px));margin-left:calc(-4.5*var(--a-px));border-radius:50%;background:var(--a-light);box-shadow:0 0 calc(12*var(--a-px)) #8fe0ffa0}
-.start-steps li:last-child::before {background:var(--a-gold);box-shadow:0 0 calc(12*var(--a-px)) #f1cc74a0}
-.start-steps li+li::after {content:"";position:absolute;top:calc(6*var(--a-px));right:calc(50% + 12*var(--a-px));left:calc(-50% + 12*var(--a-px));height:1px;background:linear-gradient(90deg,var(--a-line-strong),var(--a-line))}
+.start-steps li {counter-increment:step;position:relative;flex:1 1 0;padding:calc(40*var(--a-px)) calc(10*var(--a-px)) 0;text-wrap:balance}
+/* BEAD-1: each step has its number in an enamel bead, the last one in a golden ball. */
+.start-steps li::before {content:counter(step);position:absolute;top:0;left:50%;display:grid;place-items:center;box-sizing:border-box;width:calc(30*var(--a-px));height:calc(30*var(--a-px));margin-left:calc(-15*var(--a-px));border:1.5px solid var(--a-gold);border-radius:50%;background:var(--a-bead);color:#fff;font:600 calc(15*var(--a-px))/1 var(--a-face);filter:drop-shadow(0 3px 5px #0009)}
+.start-steps li:nth-last-child(1 of :not([hidden]))::before {background:var(--a-ball);color:var(--a-gold-ink)}
+.start-steps li+li::after {content:"";position:absolute;top:calc(14*var(--a-px));right:calc(50% + 20*var(--a-px));left:calc(-50% + 20*var(--a-px));height:2px;background:linear-gradient(90deg,#f0c77899,#a9772c66)}
 .start:has([data-many="5"],[data-many="6"]) .start-art {height:min(25vh,calc(300*var(--a-px)))}
 @media (max-height:800px) {.start .start-art {height:min(22vh,calc(220*var(--a-px)))}}
 @media (max-height:640px) {.start .start-art,.start-steps {display:none}}
@@ -47,7 +48,7 @@ dialog.pulse .start>.pulse-note {max-width:calc(760*var(--a-px));margin-top:calc
  .start .start-art {height:calc(170*var(--a-px))}
  .start h3 {font-size:calc(27*var(--a-px))}.start-words {font-size:var(--a-type)}
  .start-ideas,.start-ideas[data-many="2"] {grid-template-columns:minmax(0,1fr)}
- .start-steps {flex-direction:column;gap:calc(10*var(--a-px));width:fit-content;max-width:100%;text-align:start}.start-steps li {padding:0 0 0 calc(24*var(--a-px))}.start-steps li::before {left:calc(6*var(--a-px));top:calc(5*var(--a-px));margin:0}.start-steps li+li::after {display:none}
+ .start-steps {flex-direction:column;gap:calc(10*var(--a-px));width:fit-content;max-width:100%;text-align:start}.start-steps li {display:grid;align-items:center;min-height:calc(28*var(--a-px));padding:0 0 0 calc(40*var(--a-px))}.start-steps li::before {left:0;top:50%;translate:0 -50%;width:calc(28*var(--a-px));height:calc(28*var(--a-px));margin:0}.start-steps li+li::after {display:none}
 }
 dialog.pulse .start-ask>p[role=status] {position:static;width:auto;max-width:none;margin:calc(12*var(--a-px)) 0 0;padding:0;border:0;background:none;box-shadow:none;text-align:center;font-size:var(--a-type-body,1rem);line-height:1.5}
 dialog.pulse .start-ask>p[role=status]:empty {display:none}

@@ -34,7 +34,6 @@
 .olympus[data-view=group]:is([data-group=files],[data-group=world],[data-group=create],[data-group=learn],[data-group=play],[data-group=day])>.oly-hall{opacity:1}
 @media (min-width:1121px){.olympus>.oly-hall{-webkit-mask:linear-gradient(90deg,#000 calc(100% - var(--a-u)*27),transparent calc(100% - var(--a-u)*18));mask:linear-gradient(90deg,#000 calc(100% - var(--a-u)*27),transparent calc(100% - var(--a-u)*18))}}
 /* Nearer on a phone, so that its beam is above the heading and not behind it. */
-@media (max-width:820px){.olympus>.oly-hall{bottom:0;top:-34vh}}
 :root[data-contrast=more] .olympus>.oly-hall{display:none}
 /* On a phone the words cover the whole picture, so it steps back further. */
 @media (max-width:820px),(max-width:1000px) and (max-height:520px) and (pointer:coarse){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.2}}
@@ -444,8 +443,8 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md>ol:not(.md-tasks){padding-left:2.45em;list-style:none}
 .olympus .message-content.md>ol:not(.md-tasks)>li{position:relative;margin:0;padding-bottom:.75em}
 .olympus .message-content.md>ol:not(.md-tasks)>li:last-child{padding-bottom:0}
-.olympus .message-content.md>ol:not(.md-tasks)>li::before{content:counter(list-item);position:absolute;right:calc(100% + .7em);top:.825em;translate:0 -50%;box-sizing:border-box;min-width:1.95em;height:1.95em;padding:0 .4em;border-radius:1em;white-space:nowrap;width:max-content;background:var(--a-raised);color:var(--a-light);font-size:.86em;font-weight:600;line-height:1.95em;text-align:center;font-variant-numeric:tabular-nums}
-.olympus .message-content.md>ol:not(.md-tasks)>li:not(:last-child)::after{content:"";position:absolute;left:-1.55em;top:1.85em;bottom:-.02em;width:1px;background:linear-gradient(#8fe0ff73,#8fe0ff26)}
+.olympus .message-content.md>ol:not(.md-tasks)>li::before{content:counter(list-item);position:absolute;right:calc(100% + .7em);top:.825em;translate:0 -50%;box-sizing:border-box;min-width:1.95em;height:1.95em;padding:0 .4em;border-radius:1em;white-space:nowrap;width:max-content;background:var(--a-bead);border:1px solid #f0c778b3;color:#fff;font-size:.86em;font-weight:600;line-height:1.8em;text-align:center;font-variant-numeric:tabular-nums}
+.olympus .message-content.md>ol:not(.md-tasks)>li:not(:last-child)::after{content:"";position:absolute;left:-1.55em;top:1.85em;bottom:-.02em;width:1px;background:linear-gradient(#f0c77899,#a9772c4d)}
 .olympus .message-content.md :is(th,td){font-size:var(--a-type);padding:.55em .9em}
 .olympus .message-content.md th{color:var(--a-ink-2);font-weight:600}
 
@@ -471,7 +470,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .letter-seal::before{content:attr(data-letter);font:600 1em/1 var(--a-face-title);color:#fff;text-shadow:0 -1px 1px #0009,0 1px 1px #ffffff40}
 .letter-seal[data-color="1"]{background-image:url("./assets/mail/seal1.webp")}.letter-seal[data-color="2"]{background-image:url("./assets/mail/seal2.webp")}.letter-seal[data-color="3"]{background-image:url("./assets/mail/seal3.webp")}.letter-seal[data-color="4"]{background-image:url("./assets/mail/seal4.webp")}.letter-seal[data-color="5"]{background-image:url("./assets/mail/seal5.webp")}
 .letter-list [data-unread]>.letter-seal::after{content:"";position:absolute;right:-.1em;top:-.1em;width:.6em;height:.6em;border:2px solid #14356c;border-radius:50%;background:var(--a-gold)}
-.olympus .letter-mark{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre}
+.olympus :is(.letter-mark,.money-mark){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre}
 .olympus .message-content.md .letter-row>strong{grid-area:1/2;min-width:0;overflow-wrap:anywhere;font-weight:600;color:var(--a-ink)}
 .letter-row>time{grid-area:1/3;font-size:var(--a-type-small);color:var(--a-ink-3);white-space:nowrap}
 .letter-row>.letter-subject{grid-area:2/2/auto/4;min-width:0;overflow-wrap:anywhere;font-size:.94em;line-height:1.45;color:var(--a-ink-2)}
@@ -492,6 +491,22 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .letter-sheet ::highlight(read-along){background-color:#ffce6b;color:#1d150c}
 :root[data-contrast=more] .olympus .message-content.md :is(.letter-sheet,.letter-list){--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;border:1px solid #fff;background:#06101d;color:#fff}
 :root[data-contrast=more] body button.letter-open{background:none!important}
+/* MONEY-CHAT-1: bills, spending, budgets and invoices in her answers (money-answer.mjs): what it is for, when, and the amount at the right. */
+.olympus .message-content.md>ul.money-list:not(.md-tasks){width:100%;max-width:34em;box-sizing:border-box;margin:.5em 0 .9em;padding:.25em .95em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6)}
+.olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1em;align-items:baseline;align-content:center;min-height:2.3em;margin:0;padding:.6em 0;color:var(--a-ink)}
+.olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row[data-thing]{padding-left:3.2em}
+.money-row+.money-row{border-top:1px solid #8fb7ff2e}
+.olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row::before{content:none}
+.olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row[data-thing]::before{content:"";left:0;top:50%;width:2.4em;height:2.4em;background:var(--thing) center/contain no-repeat;clip-path:none}
+.money-row>.money-name{grid-area:1/1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.money-row>.money-name::first-letter{text-transform:uppercase}
+.money-row>.money-price{grid-area:1/2;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.money-row>.money-when{grid-area:2/1/auto/3;min-width:0;overflow-wrap:anywhere;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-2)}
+.money-row>.money-when::first-letter{text-transform:uppercase}
+.money-row[data-bar]::after{content:"";grid-area:3/1/auto/3;height:.42em;margin-top:.45em;border-radius:var(--a-pill);background:linear-gradient(90deg,#b98a35,#f6d98d) 0 0/calc(var(--part)*100%) 100% no-repeat,var(--a-groove)}
+.money-row[data-late]:not([data-bar])>.money-when,.money-row[data-late][data-bar]>.money-price{color:var(--a-bad)}
+.money-row[data-late][data-bar]::after{background:linear-gradient(90deg,#c9553f,var(--a-bad))}
+:root[data-contrast=more] .olympus .message-content.md>ul.money-list:not(.md-tasks){--a-ink:#fff;--a-ink-2:#fff;border:1px solid #fff;background:#06101d}
 /* A rule is a thread of light with a star on it. */
 .olympus .md hr{position:relative;overflow:visible;height:1px;margin:1.9em 0;border:0;background:linear-gradient(90deg,transparent,var(--a-line-strong) 46%,transparent 47% 53%,var(--a-line-strong) 54%,transparent)}
 .olympus .md hr::after{content:"";position:absolute;left:50%;top:50%;width:1.1em;height:1.1em;translate:-50% -50%;background:radial-gradient(circle,#fff 12%,var(--a-light) 46%,#5fb4ee);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%)}
