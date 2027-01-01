@@ -44,6 +44,7 @@ import { handsOn } from "./hands-on.mjs";
 import { filmPicks } from "./film-picks.mjs";
 import { acheAnswer, dangerSign } from "./aches.mjs";
 import { carriedAnswer } from "./carried.mjs";
+import { herLife } from "./her-life.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
 import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
@@ -333,6 +334,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // CARRIED-1: "should I still go to my mom's birthday", after "I think I have the flu".
   const carriedOn = carriedAnswer(text, earlier);
   if (carriedOn) return { answer: carriedOn, source: "" };
+  // HER-LIFE-1: "do you ever get lonely" gets the truth, and no story of waiting at the kitchen table.
+  const life = herLife(text, earlier);
+  if (life) return { answer: life, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
   // "N how many weeks is that", after "how many days until march 1".

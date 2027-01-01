@@ -311,6 +311,7 @@ import { createSearchGate, pageClosed, webSearchUrl } from "./search-service.mjs
 import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, claimReaders, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
+import { aboutTheText, askWhatAbout } from "./write-about.mjs";
 import { asksForText, storyInParts, tellInParts, withWriteHint } from "./write-it.mjs";
 import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
@@ -6473,6 +6474,10 @@ async function sendMessage(options={}){
     const at=current(),knows=parseSayInRequest(righted||content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
     said="";
   }
+  // WRITE-ABOUT-1: "the heater is broken", right after she asked what the text to the landlord should say, and "since monday" after that.
+  const writing=language==="en"&&!state.editing&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document?aboutTheText(content,options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages):null;
+  if(writing?.reply&&!options.replaceTail){const at=current();if(at){answerLocally(at,content,writing.reply,"",options);return;}}
+  if(writing?.order){options={...options,shown:options.shown??content};content=spelled=typed=writing.order;said="";}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
     if(ct&&button&&!button.disabled){openNamed(button,line=>answerLocally(ct,content,line??"That is open.","access",options));return;}
@@ -6790,6 +6795,9 @@ async function sendMessage(options={}){
   // Without a linked account she still writes one here in the chat.
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
+  // WRITE-ABOUT-1: "write a text to my landlord" says nothing yet about what is in it.
+  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said):"";
+  if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
