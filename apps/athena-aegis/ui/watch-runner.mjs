@@ -34,6 +34,8 @@ export function createWatchRunner(host, watches = []) {
   return Object.freeze({
     watches,
     get looking() { return looking; },
+    /** Why no page is looked at just now, or "". */
+    off(watch) { return allowed(watch.address) ? "" : NO_WEB; },
     /** The page as it is now, to choose from. Nothing is kept yet. */
     async see(address) {
       if (!allowed(address)) throw new Error(NO_WEB);

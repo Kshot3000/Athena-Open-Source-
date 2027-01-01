@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EVERY, GIVE_UP, WATCH_LIMITS, amount, compare, decodeWatches, dueWatch, encodeWatches, inStock, linesOf, look, makeWatch, newsWords, pageAddress, parseWatchRequest, pricesOn, waitsFor, watchProblem } from "../ui/watch-source.mjs";
+import { EVERY, GIVE_UP, WATCH_LIMITS, amount, compare, decodeWatches, dueWatch, encodeWatches, inStock, linesOf, look, makeWatch, newsWords, pageAddress, parseWatchRequest, pathOf, pricesOn, waitsFor, watchProblem } from "../ui/watch-source.mjs";
 import { createWatchRunner } from "../ui/watch-runner.mjs";
 
 const NOW = new Date("2026-12-25T12:00:00Z"), later = hours => new Date(NOW.getTime() + hours * 3_600_000), made = { id: "w1", now: NOW };
@@ -51,6 +51,24 @@ test("a price is followed at its own place on the page", () => {
   assert.equal(look(watch, page(text("$48.00")), later(18)), null, "it is below already");
   look(watch, page(text("$70.00")), later(24)); assert.ok(look(watch, page(text("$49.00")), later(30)), "up and down again is news again");
   assert.equal(look(watch, page("This pan is gone"), later(36)), null); assert.match(watch.reason, /can't find the price/);
+});
+
+test("the prices she read are kept as a line, and an older watch joins up what it can", () => {
+  const shop = price => page("Pan", { offer: { price, currency: "USD" } }), watch = makeWatch(shop(89), { kind: "price", below: 60 }, made);
+  for (const [i, price] of [89, 94, 94, 79].entries()) look(watch, shop(price), later(6 * (i + 1)));
+  assert.deepEqual(pathOf(watch).map(step => [step.said, step.at]), [["$89.00", later(0).toISOString()], ["$94.00", later(12).toISOString()], ["$79.00", later(24).toISOString()]]);
+  assert.deepEqual(decodeWatches(encodeWatches([watch])).watches[0], watch);
+  for (let i = 0; i < 200; i++) look(watch, shop(70 + i % 2), later(30 + i)); assert.equal(watch.path.length, WATCH_LIMITS.path); assert.notEqual(watch.path[0].at, watch.created, "the oldest goes first"); assert.equal(watch.path.at(-1).value, 71); assert.equal(decodeWatches(encodeWatches([watch])).watches.length, 1);
+  // What 0.1.7 kept: drops only, and no line.
+  const old = (price, drops) => { const kept = makeWatch(shop(price), { kind: "price" }, made); delete kept.path; kept.looked = later(99).toISOString(); kept.events = drops.map(([was, is], i) => ({ at: later(10 * (i + 1)).toISOString(), was, is, added: [], removed: [] })).reverse(); return decodeWatches(encodeWatches([kept])).watches[0]; };
+  const line = kept => pathOf(kept).map(step => step.said).join(" ");
+  assert.equal(line(old(69, [["$89.00", "$79.00"], ["$79.00", "$69.00"]])), "$89.00 $79.00 $69.00");
+  assert.equal(line(old(69, [["$89.00", "$79.00"], ["$85.00", "$69.00"]])), "$69.00", "nobody saw when it went up to 85");
+  assert.equal(line(old(75, [["$89.00", "$69.00"]])), "$75.00"); assert.equal(line(old(89, [])), "$89.00");
+  const grown = old(69, [["$89.00", "$69.00"]]); look(grown, shop(72), later(120)); assert.equal(line(grown), "$89.00 $69.00 $72.00");
+  // A line that can't be read costs the line, never the page.
+  for (const path of ["x", [{ at: "never", value: 1, said: "$1" }], [null]]) { const [kept] = decodeWatches(encodeWatches([{ ...watch, path }])).watches; assert.ok(kept && !kept.path); assert.ok(pathOf(kept).length); }
+  assert.deepEqual(pathOf(makeWatch(page("Pan"), { kind: "any" }, made)), []);
 });
 
 test("what the shop says about itself goes before the words on the page", () => {
