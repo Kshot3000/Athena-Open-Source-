@@ -5,7 +5,7 @@ work themselves out. Everything happens on the device, with no account.
 
 ## Try it
 
-- "Open an Excel file", or drop an `.xlsx` on the window, or attach it with the "+".
+- "Open an Excel file", or drop an `.xlsx` on the window. Added with the "+" it stays in the chat to be asked about ([DOCUMENTS.md](DOCUMENTS.md)), with **Open in Spreadsheets** beside it.
 - "Make a blank spreadsheet", "make a sheet to split our trip costs", "open a time sheet".
 - **Explore, Files, Spreadsheets**. Three ready sheets: monthly budget, shared costs, hours and pay.
 - A sheet made in the Studio has **Go on in Spreadsheets**.
