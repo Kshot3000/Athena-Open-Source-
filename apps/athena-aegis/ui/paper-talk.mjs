@@ -6,7 +6,7 @@
  */
 import { parseCutRequest } from "./cut-source.mjs";
 import { parseFaceRequest } from "./face-source.mjs";
-import { parseFixRequest } from "./fix-source.mjs";
+import { parseFixRequest, withoutTail } from "./fix-source.mjs";
 
 const COURTESY = /^(?:(?:hey|ok|okay|so|now|please|then|and|also|athena|no(?=,)|wait|great|perfect|nice)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i want|i'd like|i need|let's) (?:you )?(?:to )?|please )*/i;
 export const tidy = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(COURTESY, "").replace(/(?:[,\s]+(?:please|thanks|thank you|athena|for me|now|too|as well|instead))*[.?!\s]*$/i, "").trim();
@@ -75,9 +75,34 @@ export function collageNext(content, { backs = [], gap = 2, round = 2, words = "
 }
 const id = (word, backs) => word ? backs.find(each => each === word) ?? backs.find(each => new RegExp(`^(?:${BACK[each] ?? each})$`).test(word)) ?? null : null;
 
-/** What is said of the photo on the page. @returns {{fix: object} | {cut: string} | {hide: object} | {press: "save"|"undo"|"over"|"next"|"before"} | null} */
-export function photoNext(content, { region = "", many = false } = {}) {
-  const text = tidy(content).toLowerCase(); if (!text || text.length > 120) return null;
+const ON_IT = "(?:the |my |your |those )?(words?|text|writing|captions?|titles?|messages?|letters|lettering|date|time ?stamp|date ?stamp)", TO_IT = `(?:${ON_IT}|it|them|that)`, OFF = "(?: (?:off|from|on)(?: (?:it|this|(?:the|my) (?:photo|picture)))?)?";
+/**
+ * PHOTO-WORDS-1: what is said of the words on the photo. "Make it bigger" is
+ * about them while there are some, because the photo itself can't be larger.
+ * @param words whether there are words on the photo in sight
+ */
+export function wordsNext(content, words = false) {
+  const said = tidy(content), [rest, more] = withoutTail(said), on = form => new RegExp(`^${form}$`, "i"); let m;
+  // "Make the text bigger" is about her own letters, as long as nothing was written on the photo.
+  if (!words && /\b(?:text|writing|letters|lettering|messages?)\b/i.test(said) && !/\b(?:photo|picture)\b/i.test(said)) return null;
+  const dated = word => /date|stamp/i.test(word) ? "date" : "text";
+  // "Remove the date from my photo" is about the file, as long as nothing was written on it.
+  const file = !words && /photo|picture/i.test(said);
+  if (!file) if (m = on(`(?:remove|delete|take (?:off|away|out)|get rid of|clear|erase|drop) ${ON_IT}${OFF}`).exec(said) ?? on(`take ${ON_IT} (?:off|away|out)(?: (?:of )?(?:it|this|(?:the|my) (?:photo|picture)))?`).exec(said) ?? on("no (words|text|date)").exec(said)) return { off: dated(m[1]) };
+  if (m = on(`(?:change|set|correct) ${ON_IT} to ["“]?(.+?)["”]?`).exec(said)) { const ink = withoutTail(`x in ${m[2]}`)[1]; if (ink.ink) return { ink: ink.ink }; return /^today(?:'s date)?$/i.test(m[2]) ? { today: true } : dated(m[1]) === "date" ? { day: m[2] } : { text: m[2] }; }
+  if (m = on(`(?:make|change|turn|set) (?:the )?colou?r of ${TO_IT} (?:to )?([a-z]+)`).exec(said)) { const { ink } = withoutTail(`x in ${m[2]}`)[1]; if (ink && (m[1] || words)) return { ink }; }
+  if (m = on(`(?:(?:it|${ON_IT}) should (?:say|read)|make (?:it|${ON_IT}) say|write:?) ["“](.+?)["”]`).exec(said) ?? on(`(?:it|${ON_IT}) should (?:say|read):? (.+)`).exec(said)) return { text: m.at(-1) };
+  if (m = on(`(?:make )?${TO_IT} (?:a (?:bit|little) |a lot |much |even |still )?(bigger|larger|smaller)|(bigger|larger|smaller) (?:words|text|letters|writing)`).exec(said)) return m[1] || m[3] || words ? { size: /small/i.test(m[2] ?? m[3]) ? "smaller" : "bigger" } : null;
+  if (words && /^(?:at|in|on|to) /i.test(said)) { const [left, where] = withoutTail(`it ${said}`); if (left === "it") return where; }
+  // "Turn it to the left" turns the photo.
+  if (Object.keys(more).length && (m = on(`(?:(?:move|put|place|set|drag|shift|have|show|write|(make|change|turn)) )?${TO_IT}`).exec(rest)) && !(m[1] && more.at)) return m[2] || words ? more : null;
+  if (m = on(`(?:make|turn|change|color|colour) ${TO_IT} ([a-z]+)`).exec(said)) { const { ink } = withoutTail(`x in ${m[2]}`)[1]; if (ink && (m[1] || words)) return { ink }; }
+  return null;
+}
+/** What is said of the photo on the page. @param words whether there are words on it  @returns {{fix: object} | {cut: string} | {hide: object} | {press: "save"|"undo"|"over"|"next"|"before"} | null} */
+export function photoNext(content, { region = "", many = false, words = false } = {}) {
+  const text = tidy(content).toLowerCase(); if (!text || text.length > 160) return null;
+  const about = wordsNext(content, words); if (about) return { fix: { words: about } };
   if (SAVE.test(text)) return { press: "save" }; if (UNDO.test(text)) return { press: "undo" }; if (/^(?:start over|start again|begin again|the original(?: again| back)?|back to the original|reset(?: it)?)$/.test(text)) return { press: "over" };
   if (many && /^(?:the )?next(?: (?:one|photo|picture))?$/.test(text)) return { press: "next" }; if (many && /^(?:the )?(?:previous|last|one before)(?: (?:one|photo|picture))?$/.test(text)) return { press: "before" };
   if (/^(?:(?:even|still|a (?:bit|little)|much) )*(?:brighter|lighter|too dark)(?: (?:still|a (?:bit|little)))?$/.test(text)) return { fix: { light: 20 } }; if (/^(?:(?:even|still|a (?:bit|little)|much) )*(?:darker|too (?:bright|light))$/.test(text)) return { fix: { light: -20 } };
@@ -89,6 +114,7 @@ export function photoNext(content, { region = "", many = false } = {}) {
 export function photoSaid(fix) {
   if (fix.passport) return `It has the passport shape now, ${fix.passport}. Put the face in the middle, and check what your office asks for.`; if (fix.clean) return "What you save here has no place, date or camera in it."; if (fix.lean) return "Move Straighten until it stands straight.";
   if (fix.under) return `It is ${fix.under < 1e6 ? `under ${Math.round(fix.under / 1e3)} KB` : `under ${fix.under / 1e6} MB`} when you save it.`; if (fix.size) return "It has that size when you save it."; if (fix.type) return `It is saved as a ${fix.type === "png" ? "PNG" : "JPEG"}.`;
-  if (fix.shape) return fix.shape === "1:1" ? "It is square now. Move the frame to where you want it." : `It is cut to ${fix.shape} now. Move the frame to where you want it.`; if (fix.crop) return "Drag the corners to keep only a part.";
+  if (fix.words) { const { off, at, size, ink } = fix.words, text = fix.words.day ?? fix.words.text; return off ? off === "date" ? "The date is off." : "The words are off." : text ? `It says “${text}” now. Drag it where you want it.` : text === "" ? "Write your words beside the photo, and they appear on it." : at ? "Moved." : size ? `The words are ${/small/.test(size) ? "smaller" : "bigger"} now.` : ink ? `The words are ${ink} now.` : "Done."; }
+  if (fix.shape === "round") return "It is round now. Move the circle to where you want it."; if (fix.shape) return fix.shape === "1:1" ? "It is square now. Move the frame to where you want it." : `It is cut to ${fix.shape} now. Move the frame to where you want it.`; if (fix.crop) return "Drag the corners to keep only a part.";
   return fix.turn ? "Turned." : fix.mirror ? "Mirrored." : fix.light > 0 ? "It is brighter now." : fix.light < 0 ? "It is darker now." : fix.gray ? "It is black and white now." : fix.gray === false ? "It has its colors back." : "Done.";
 }
