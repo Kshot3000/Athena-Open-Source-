@@ -22,7 +22,6 @@ dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before) {borde
 .cook-step[data-long=yes] {font-size:calc(38*var(--a-px));line-height:1.34}
 .cook-step[data-long=very] {font-size:calc(31*var(--a-px));line-height:1.42}
 .cook:is([data-page=ready],[data-page=end]) .cook-step {font:500 calc(38*var(--a-px))/1.2 var(--a-face-title);letter-spacing:.01em}
-.cook[data-page=end] .cook-step {text-align:center}
 .cook-uses {list-style:none;margin:calc(26*var(--a-px)) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:calc(10*var(--a-px))}
 .cook-uses li {padding:calc(9*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-pill);background:#f1cc7414;box-shadow:inset 0 0 0 1px #f1cc7440;color:#f7e3b5;font-size:calc(20*var(--a-px));line-height:1.35}
 .cook-times {margin-top:calc(26*var(--a-px));display:flex;flex-wrap:wrap;gap:calc(12*var(--a-px))}
@@ -31,6 +30,14 @@ dialog.pulse.cook button.cook-start {min-height:calc(56*var(--a-px));padding-inl
 .cook-said:empty {display:none}
 .cook-said:is([data-tone=wait],[data-tone=quiet]) {color:var(--a-ink-3);font-size:var(--a-type-lead)}
 .cook-said[data-tone=error] {color:var(--a-bad);font-size:var(--a-type-lead)}
+
+/* COOK-END-1. The last page: what was made, and what people ask then. */
+.cook[data-page=end] .cook-stage {align-items:center;text-align:center}
+.cook[data-page=end] .cook-said {max-width:calc(680*var(--a-px));font-size:calc(20*var(--a-px));text-wrap:pretty}
+.cook-art {flex:none;transition:height var(--a-calm)}
+dialog.pulse.cook .start-ideas[data-many="1"] {grid-template-columns:minmax(0,calc(290*var(--a-px)));justify-content:center}
+/* Her answer needs the room more than the picture does. */
+.cook[data-page=end]:has(.cook-said:not(:empty)) .cook-art {height:min(20vh,calc(170*var(--a-px)))}
 
 /* What to have ready */
 .cook-needs {list-style:none;margin:calc(18*var(--a-px)) 0 0 calc(-12*var(--a-px));padding:0;columns:calc(330*var(--a-px)) 2;column-gap:calc(28*var(--a-px))}
@@ -91,8 +98,15 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
  :root[data-motion=running] .cook .cook-new {animation:cook-in var(--a-calm)}
 }
 @keyframes cook-in {from {opacity:0;transform:translateX(calc(18*var(--a-px)))}}
+@media (max-height:640px) {.cook-art {display:none}}
 @media (max-width:760px) {
  .cook-step {font-size:calc(31*var(--a-px))} .cook-step[data-long=yes] {font-size:calc(27*var(--a-px))} .cook-step[data-long=very] {font-size:calc(23*var(--a-px))}
+ .cook[data-page=end] .cook-step {font-size:calc(30*var(--a-px))}
+ .cook[data-page=end] .cook-said {font-size:var(--a-type-lead)}
+ /* One line each, so that all three and an answer fit. */
+ .cook [data-cook=asks] {gap:calc(8*var(--a-px))} .cook [data-cook=asks] small {display:none}
+ dialog.pulse.cook [data-cook=asks] .start-idea {align-items:center;min-height:var(--a-tap);padding-block:calc(10*var(--a-px))}
+ .cook-art {height:calc(190*var(--a-px))} .cook[data-page=end]:has(.cook-said:not(:empty)) .cook-art {height:calc(96*var(--a-px))}
  .cook-go {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(8*var(--a-px)) calc(12*var(--a-px))}
  .cook-go ol {grid-column:1/-1;grid-row:1}
  dialog.pulse.cook button.cook-star {width:calc(28*var(--a-px))}

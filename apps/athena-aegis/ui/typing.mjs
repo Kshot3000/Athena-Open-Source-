@@ -1,6 +1,7 @@
 // TYPED-1: people type "wats the weather tmrw" and "remnd me in 20 min". The
 // app's own shortcuts read this tidier version; the chat, the notes and the
 // model keep the owner's own words.
+import { asSaid } from "./spoken.mjs";
 
 const WORDS = new Map(Object.entries({
   whats: "what's", wats: "what's", wat: "what", wut: "what", wht: "what", whos: "who's", hows: "how's", wheres: "where's", whens: "when's", whys: "why's", thats: "that's", theres: "there's", heres: "here's",
@@ -43,7 +44,7 @@ const AND = /((?<![\p{L}\p{N}])(?!(?:for|of|if|let|where|when|is|with|find|solve
 
 /** The words as they were meant. Long texts, code, addresses and quotes stay as they are. */
 export function asTyped(text) {
-  const raw = String(text ?? "");
+  const raw = asSaid(text);
   if (raw.length > 200 || /[\n\r`{}<>"“”]|:\/\/|^\//.test(raw)) return raw;
   const out = raw.replace(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu, (word, at) => {
     const near = raw.slice(Math.max(0, at - 1), at) + raw.charAt(at + word.length);

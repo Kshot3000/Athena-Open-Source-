@@ -12,6 +12,15 @@ const STAR = "M12 1.6c.8 6.3 2.3 7.9 10.4 10.4-8.1 2.5-9.6 4.1-10.4 10.4-.8-6.3-
 /** A bell nobody comes to stops after this long. The timer stays gold. */
 const RANG_STOP = /^(?:ok(?:ay)?|stop|thanks?|thank you|got it|yes|i(?:'m| am) coming|quiet|enough)\W*(?:athena)?\W*$/i;
 const RINGS = 60_000, ELSEWHERE = 9000, EVERY = 4000, SOONEST = 60_000, ROUND = 2 * Math.PI * 54;
+/**
+ * COOK-END-1: what people want to know when the cooking is done: the words on the button, what stands under them, and
+ * the sign. The first two are about leftovers, and the app knows both by itself, from the food safety chart.
+ */
+export const AFTERWARDS = Object.freeze([
+  ["How long do leftovers keep?", "Days in the fridge", "stay"],
+  ["How do I reheat leftovers?", "Hot through, and not dry", "cook"],
+  ["What goes well with it?", "She knows what you cooked", "reasoning"],
+]);
 const EAR = { listening: "Listening", hearing: "Listening", transcribing: "One moment" };
 
 /** "How do I know the chicken is done?" is answered from the chart, and never by a guess. */
@@ -22,17 +31,18 @@ export function whenDone(question, needs) {
 }
 /**
  * An exact answer of the chat for the line under the step, or "". A sum or a fact in a sentence or two is shown as it is.
- * A whole list (what to take instead of butter) is left to her, who has the recipe in front of her. First aid is shown in full.
+ * A whole list (what to take instead of butter) is left to her, who has the recipe in front of her. First aid is shown in full,
+ * and so is everything once the cooking is `over`: then there is time to read.
  * @param {{ answer: string, urgent?: boolean }|null|undefined} exact
  */
-export function kitchenLine(exact) {
+export function kitchenLine(exact, over = false) {
   const words = String(exact?.answer ?? "").replace(/\*\*|__/g, "").replace(/[ \t]+\n/g, "\n").trim();
-  return words && (exact.urgent || !words.includes("\n") && words.length <= 320) ? words : "";
+  return words && (exact.urgent || over || !words.includes("\n") && words.length <= 320) ? words : "";
 }
 /** What she is asked while they cook. */
 export function kitchenPrompt(recipe, at, question) {
-  const step = recipe.steps[at - 1], safe = safeInside([...recipe.needs, question]).map(each => `${each.food}: ${each.inside} in the middle${each.rest ? ", then 3 minutes of rest" : ""}.`).join(" ");
-  return `I am cooking "${recipe.title}" right now${recipe.serves ? `, for ${recipe.serves}` : ""}.\nIngredients:\n${recipe.needs.map(need => `- ${need}`).join("\n")}\nSteps:\n${recipe.steps.map((each, i) => `${i + 1}. ${each.text}`).join("\n")}\n${step ? `I am at step ${at}.` : at ? "I have done every step." : "I have not started yet."}${safe ? `\nSafe to eat at: ${safe}` : ""}\n\nMy question: ${question}\n\nAnswer that question in one or two short sentences, like a calm cook standing beside me. Be exact: name the amount, the setting of the stove, the minutes, or what to look for. Do not repeat the step.`;
+  const step = recipe.steps[at - 1], over = at > recipe.steps.length, safe = safeInside([...recipe.needs, question]).map(each => `${each.food}: ${each.inside} in the middle${each.rest ? ", then 3 minutes of rest" : ""}.`).join(" ");
+  return `I am cooking "${recipe.title}" right now${recipe.serves ? `, for ${recipe.serves}` : ""}.\nIngredients:\n${recipe.needs.map(need => `- ${need}`).join("\n")}\nSteps:\n${recipe.steps.map((each, i) => `${i + 1}. ${each.text}`).join("\n")}\n${step ? `I am at step ${at}.` : at ? "I have done every step." : "I have not started yet."}${safe ? `\nSafe to eat at: ${safe}` : ""}\n\nMy question: ${question}\n\nAnswer that question in one or two short sentences, like a calm cook standing beside me.${over ? "" : " Be exact: name the amount, the setting of the stove, the minutes, or what to look for. Do not repeat the step."}`;
 }
 
 /**
@@ -57,14 +67,17 @@ export function createCookView(root, host) {
   let quiet = false; const loud = spoken => aloud || spoken && !quiet;
   // KITCHEN-KNOWS-1: a look at the ingredients in the middle of cooking keeps the way back.
   let resume = 0;
+  // COOK-END-1: the last step is done and something is still in the oven.
+  let waiting;
   const last = () => recipe.steps.length, step = () => recipe?.steps[at - 1];
 
-  function say(words, tone = "") { ui.said.textContent = words; ui.said.dataset.tone = tone; }
+  /** Under a long step, the ingredients or the last page the line can lie below the edge: it is brought into sight, once it is in the owner's language. */
+  function say(words, tone = "") { ui.said.textContent = words; ui.said.dataset.tone = tone; if (words) queueMicrotask(() => ui.said.scrollIntoView({ block: "nearest" })); }
   /** Said out loud when she is reading along, shown in any case. */
   function tell(words, { spoken = false } = {}) { say(words); if (loud(spoken)) host.speak(words); }
   function read() {
     if (!recipe) return; const each = step();
-    host.speak(each ? each.text : at ? "That was the last step. Enjoy your meal." : `${recipe.title}. First, get everything ready. There are ${recipe.needs.length} things on the screen.`);
+    host.speak(each ? each.text : at ? `That was the last step. ${running() ? "A timer is still running." : "Enjoy your meal."}` : `${recipe.title}. First, get everything ready. There are ${recipe.needs.length} things on the screen.`);
   }
   function go(to, { spoken = false } = {}) {
     if (!recipe) return; const next = Math.max(0, Math.min(last() + 1, to)); if (next === at && !spoken) return;
@@ -81,6 +94,7 @@ export function createCookView(root, host) {
     const end = now() + ms, timer = { key: ++count, name, end, total: ms, rang: 0, spoken, id: ms >= SOONEST ? host.remind(`${name} timer`, new Date(end)) : null };
     timers.push(timer); tick(); return timer;
   }
+  const running = () => timers.some(each => !each.rang && each.end > now());
   const drop = timer => { if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer); host.hush(); tick(); };
   function more(timer, ms) {
     const { name, spoken } = timer; if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer);
@@ -129,7 +143,7 @@ export function createCookView(root, host) {
     }
     for (const node of ui.times.children) node.hidden = timers.some(each => each.name === node.dataset.name && !each.rang);
     ui.times.hidden = ![...ui.times.children].some(node => !node.hidden);
-    ui.timers.hidden = !timers.length; root.toggleAttribute("data-timers", timers.length > 0);
+    ui.timers.hidden = !timers.length; root.toggleAttribute("data-timers", timers.length > 0); drawEnd();
   }
 
   // ── The screen ──────────────────────────────────────────────
@@ -137,18 +151,32 @@ export function createCookView(root, host) {
     const row = make("li"), box = button("", () => { if (got.has(i)) got.delete(i); else { got.add(i); host.tick?.(); } box.setAttribute("aria-checked", String(got.has(i))); }, "cook-need");
     box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(got.has(i))); box.append(star(), own(make("span", "", words))); row.append(box); return row;
   }
+  /**
+   * COOK-END-1: the last page. It wishes a good meal when there is one: with the cake still in the oven the pot stays on
+   * the fire, and the page turns by itself when the last timer is done. Written only when that changes, four times a second.
+   */
+  function drawEnd() {
+    const end = !!recipe && at > last(), next = end ? running() : null; if (next === waiting) return; waiting = next;
+    for (const part of [ui.art, ui.after, ui.asks]) part.hidden = !end;
+    if (!end) return;
+    ui.art.src = `./assets/start/${waiting ? "cook" : "served"}.webp`; ui.step.textContent = waiting ? "Nearly there" : "Enjoy your meal.";
+    ui.after.textContent = waiting ? "A timer is still running." : "Every step is done.";
+    // Nobody has leftovers yet. What goes well with it can still be made.
+    [...ui.asks.children].forEach((node, i) => { node.hidden = waiting && i < 2; }); ui.asks.dataset.many = waiting ? "1" : "3";
+  }
   function render() {
     root.dataset.page = !recipe ? "none" : !at ? "ready" : at > last() ? "end" : "step";
     ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
     ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
     for (const part of [ui.where, ui.step]) part.hidden = !recipe;
+    ui.question.placeholder = recipe && at > last() ? "Ask about this recipe" : "Can I use oil instead?";
     if (!recipe) { for (const part of [ui.uses, ui.needs, ui.times, ui.changed, ui.unsaid]) part.hidden = true; ui.times.replaceChildren(); drawTimers(); return drawNone(); }
     const each = step();
     // An amount in the words of a step is the one it was written with: said here, beside the list, and at each step that names one.
     ui.changed.hidden = at ? !each?.dated : !recipe.from || recipe.from === recipe.serves; ui.changed.textContent = ui.changed.hidden ? "" : at ? each.uses.length ? "This step names the old amounts. The new ones are under it." : "This step names the old amounts. Say “ingredients” for the new ones." : `The steps were written for ${recipe.from}. Where one names an amount, go by this list.`;
     ui.unsaid.hidden = !!at || !recipe.unsaid; ui.missing.textContent = ui.unsaid.hidden ? "" : `Not in any step: ${recipe.unsaid.join(", ")}.`;
     ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? recipe.serves === 1 ? "For 1 person" : `For ${recipe.serves} people` : "";
-    ui.step.textContent = each ? each.text : at ? "Enjoy your meal." : "Get these ready"; ui.step.translate = !each; ui.step.dataset.long = !each ? "" : each.text.length > 150 ? "very" : each.text.length > 80 ? "yes" : "";
+    ui.step.textContent = each ? each.text : at ? "" : "Get these ready"; waiting = undefined; ui.step.translate = !each; ui.step.dataset.long = !each ? "" : each.text.length > 150 ? "very" : each.text.length > 80 ? "yes" : "";
     ui.uses.hidden = !each?.uses.length; ui.uses.replaceChildren(...(each?.uses ?? []).map(words => own(make("li", "", words))));
     ui.needs.hidden = !!at; if (!at) ui.needs.replaceChildren(...recipe.needs.map(need));
     ui.times.replaceChildren(...(each?.times ?? []).map(time => { const name = timerName(each, recipe.needs, time.label, recipe.title), node = button(`Start timer, ${brief(time.ms)}`, () => { start(time.ms, name); ui.step.focus({ preventScroll: true }); }, "cook-start"); node.dataset.name = name; return node; }));
@@ -170,7 +198,7 @@ export function createCookView(root, host) {
     // A list or a reminder is done in the chat, which also says it aloud.
     if (host.errands(question)) { const done = await host.errand(question); if (mine === asking) say(done); return; }
     if (size(question, spoken)) return;
-    const sure = recipe && (whenDone(question, recipe.needs) || fromRecipe(question, recipe, at) || kitchenLine(host.sure?.(question))); if (sure) return tell(sure, { spoken });
+    const sure = recipe && (whenDone(question, recipe.needs) || fromRecipe(question, recipe, at) || kitchenLine(host.sure?.(question), at > last())); if (sure) return tell(sure, { spoken });
     say("Thinking…", "wait");
     const answer = recipe ? await host.ask(kitchenPrompt(recipe, at, question), question).catch(() => null) : null; if (mine !== asking) return;
     tell(answer?.trim() || "I can't answer that right now. Try again in a moment.", { spoken });
@@ -243,6 +271,11 @@ export function createCookView(root, host) {
   ui.write.addEventListener("submit", event => { event.preventDefault(); const dish = ui.dish.value; ui.dish.value = ""; void write(dish); });
   // A dish to begin with: one press, and she writes it.
   ui.ideas.addEventListener("click", event => { const dish = event.target.closest(".start-idea")?.querySelector("strong").textContent; if (dish) void write(dish); });
+  for (const [words, hint, sign] of AFTERWARDS) {
+    const glyph = make("span", "start-glyph"), both = make("span"); glyph.style.setProperty("--icon", `url(./assets/olympus/app-${sign}.svg)`); both.append(make("strong", "", words), make("small", "", hint));
+    // What the app knows is asked in English, the rest with the words on the button, so she answers in the owner's language.
+    const node = button("", () => { const exact = kitchenLine(host.sure?.(words), true); if (exact) { asking++; host.leave(); host.hush(); tell(exact); } else void ask(both.firstChild.textContent); }, "start-idea"); node.append(glyph, both); ui.asks.append(node);
+  }
   ui.when.addEventListener("click", () => void ask(`When do I add the ${recipe.unsaid.join(" and the ")}?`));
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); onward(); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });

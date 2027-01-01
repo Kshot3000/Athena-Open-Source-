@@ -29,6 +29,10 @@ Press **Talk** and say:
 
 **Read aloud** reads each step as you reach it. It is on by itself when her voice is on. All of this can be typed too, in the field at the top.
 
+## When it is done
+
+After the last step comes a page of its own: a picture, "Enjoy your meal." and three things people ask then. **How long do leftovers keep?** and **How do I reheat leftovers?** are answered at once from the US food safety chart, in the language of the menus. **What goes well with it?** goes to her, with the recipe. If a timer is still running the page says "Nearly there", keeps the pot on the fire and offers only the third, and it turns by itself when the last timer is done. Typed or spoken questions work here as in every step, and a list the app knows is shown whole, because now there is time to read it (COOK-END-1).
+
 ## Timers
 
 A timer of a minute or more is also a [reminder](REMINDERS.md), so it still rings when you leave the kitchen. In the kitchen a bell rings for up to a minute, even with **Sounds** off, but not while she takes notes, translates or writes down what you say. The screen says which timer is done. Her voice says it too when she reads along, or when you asked for that timer by voice; with reading aloud off, a timer you typed or started with a button ends with the bell alone. Shorter timers run only while Athena is open. One that rings after you closed the kitchen also stands in the chat with its name.
@@ -57,6 +61,7 @@ In the chat, with the kitchen closed, "next" and "go back a step" open it at tha
 
 - `NODE_PATH=$(npm root -g) node tests/first-pages-browser.mjs` (the first pages of Cook with me, In your room, Maps, Lists, Keep track and Home, on a PC and a phone)
 
+- `NODE_PATH=$(npm root -g) node tests/cook-end-browser.mjs` (the last page, on a PC, in a low window, on two phones and in German)
 - `node --test tests/cook.test.mjs tests/cook-knows.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/cook-browser.mjs` (from a question to the last step, with timers and voice, on a laptop, a large screen and a phone)
 - `NODE_PATH=$(npm root -g) node tests/cook-knows-browser.mjs` (what the recipe answers by itself, the amounts for more people, the way back from the ingredients, and being quiet, typed and by voice)
