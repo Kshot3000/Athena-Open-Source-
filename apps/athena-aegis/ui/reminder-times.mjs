@@ -77,6 +77,45 @@ const NAMED_DAY = `(?:today|tonight|${WEEKEND}|(?:the\\s+)?day\\s+after\\s+tomor
 const WHICH = `(?:first\\s+thing\\s+)?(?:${DATE}|${NAMED_DAY})`;
 export const TIME = `(?:${REL}|${WHICH}(?:,?\\s+(?:${CLOCK}|${BARE}|noon|midday|midnight))?|(?:${CLOCK}|${BARE})(?:,?\\s+${WHICH})?)`;
 
+// BY-HAND-1: a day in figures, "dentist 1/15 at 2:30", was no day at all: the reminder came today.
+const MONTH_LIST = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const FIGURES = /(?<![\w/.:$€£%+*-])(on |by |before |until |due |for |from |since )?(\d{1,2})([/-])(\d{1,2})(?:\3(20\d{2}|\d{2}))?(?![\d/%]|[-.,:]\d| ?(?:cups?|tsp|tbsp|teaspoons?|tablespoons?|lbs?|pounds?|oz|inch(?:es)?|miles?|hours?|split|price|off)\b)/gi;
+const A_HALF = /^(?:1\/[2-9]|2\/3|3\/4|3\/8|5\/8|7\/8)$/, USED = /\b(?:take|add|use|eat|drink|pay|give|mix|pour|cut|need|size|drill|order|buy|another|only|about|and|cook|bake|read|the|a|my|our|this|that)\s$/i;
+let dayAhead = null; const dayIsFirst = () => dayAhead ??= (() => { try { const order = new Intl.DateTimeFormat(globalThis.navigator?.language || "en-US", { day: "numeric", month: "numeric" }).formatToParts(0).map(({ type }) => type); return order.indexOf("day") < order.indexOf("month"); } catch { return false; } })();
+const ENDS = /^\s*(?:$|[,.?!]|@|\d{1,2}(?::\d{2})? ?[ap]m|\d{1,2}:\d{2}|(?:at|to|and|in)\b)/i;
+/**
+ * "1/15" and "4/15/27" as "January 15" and "April 15, 2027"; halves, prices and page numbers stay.
+ * @param led only after "on", "due", "by" and the like: for a sentence that may be about anything  @param sure the sentence asks for a day
+ */
+export function datesSpelled(text, { dayFirst = dayIsFirst(), led = false, sure = false } = {}) {
+  return String(text ?? "").replace(FIGURES, (all, lead = "", first, mark, second, year, at, line) => {
+    const before = line.slice(0, at), after = line.slice(at + all.length), half = A_HALF.test(`${first}/${second}`);
+    if (!sure) {
+      if (/^ (?:an?|of)\b/i.test(after)) return all;
+      if (!lead && (led || USED.test(before) || /\d $/.test(before) && half)) return all;
+      if (!year && mark === "-" && !(/^(?:on|due) $/i.test(lead) && ENDS.test(after)) || /\b(?:scored?|scores|rated?|rating|graded?|odds)\b/i.test(before)) return all;
+      // "On 1/2" and "dentist 1/4 at 3" are days, "by 1/4" and "on 1/2 acre" are parts of something.
+      if (!year && half && (lead && !/^(?:on|due) $/i.test(lead) || !ENDS.test(after) || !lead && /^\s*(?:to|and|in)\b/i.test(after))) return all;
+    }
+    let [month, day] = [Number(first), Number(second)]; if (dayFirst && second <= 12 || month > 12) [month, day] = [day, month];
+    if (month < 1 || month > 12 || day < 1 || day > 31) return all;
+    return `${lead}${MONTH_LIST[month - 1]} ${day}${year ? `, ${year.length === 2 ? `20${year}` : year}` : ""}`;
+  });
+}
+const ASKS_A_DAY = /^(?:(?:what|which) (?:day|date|weekday)\b|(?:is|was|will) .{0,20}\d\/\d+(?:\/\d+)? (?:be |fall on )?an? (?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|weekday|weekend|holiday)\b|how (?:many (?:days|weeks|months)|long|far)\b.*\b(?:until|till?|before|between|since|from|away|to)\b|(?:days|weeks|months) (?:between|until|till?|since|from)\b|(?:what(?:'s| is) )?\d+ (?:days|weeks|months) (?:from|after|before)\b)/i;
+/** A whole sentence with its days in figures written out, for every tool that reads it. */
+export const datesHeard = said => /\d[/-]\d/.test(said) ? datesSpelled(said, ASKS_A_DAY.test(said) ? { sure: true } : { led: true }) : said;
+const MONTHS_ON = new RegExp(`\\bin\\s+(${COUNT})\\s+(months?|years?)\\b(?:\\s+from\\s+now\\b)?`, "gi");
+/** "In 3 months" and "in a year" as the day that is. */
+export function monthsOn(text, now) {
+  return String(text ?? "").replace(MONTHS_ON, (all, many, unit) => {
+    const ahead = numberOf(many) * (/^y/i.test(unit) ? 12 : 1); if (!Number.isInteger(ahead) || ahead < 1 || ahead > 12) return all;
+    // From the last day of a month to the last day a shorter one has.
+    const day = new Date(now.getFullYear(), now.getMonth() + ahead, now.getDate()); if (day.getDate() !== now.getDate()) day.setDate(0);
+    return `on ${MONTH_LIST[day.getMonth()]} ${day.getDate()}, ${day.getFullYear()}`;
+  });
+}
+
 const whole = source => new RegExp(`^${source}$`, "i");
 const MOMENT_FIND = MOMENTS.map(([said, hour, minute]) => [new RegExp(`${NOT_AFTER}\\b(?:${said})\\b`, "g"), `at ${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`]);
 const ROUGH_FIND = new RegExp(`\\b(at|in)\\s+${ROUGHLY}\\s+`, "g"), ISH_FIND = /(?<=\d|noon|midday|midnight|clock|[ap]m|[ap]\.m\.|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[\s-]?ish\b/g;

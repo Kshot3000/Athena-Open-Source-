@@ -45,7 +45,7 @@ function monthNames(locale) {
     [new RegExp(`(?<![\\p{L}\\d])(\\d{1,2})${TH}(?: (?:de |of |di |d')?(${any})\\.?)?${TO}(\\d{1,2})${TH} (?:de |of |di |d')?(${any})\\.?${END}${YEAR}`, "iu"), m => ({ month: names.get((m[2] ?? m[4]).toLowerCase()), day: m[1], toMonth: names.get(m[4].toLowerCase()), to: m[3], year: m[5] })],
     [new RegExp(`(?<![\\p{L}\\d])(\\d{1,2})${TH} (?:de |of |di |d')?(${any})\\.?${END}${YEAR}`, "iu"), m => ({ month: names.get(m[2].toLowerCase()), day: m[1], year: m[3] })],
     [/(?<![\d/.-])(20\d\d)-(\d\d)-(\d\d)(?!\d)/u, m => ({ month: Number(m[2]) - 1, day: m[3], year: m[1] })],
-    [/(?<![\d/.:])(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4})|\.)?(?![\d:])/u, m => { const order = new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric" }).formatToParts(0).map(({ type }) => type), dayFirst = order.indexOf("day") < order.indexOf("month"), [day, month] = dayFirst && Number(m[2]) <= 12 || Number(m[1]) > 12 ? [m[1], m[2]] : [m[2], m[1]]; return { month: Number(month) - 1, day, year: m[3] && (m[3].length === 2 ? `20${m[3]}` : m[3]) }; }],
+    [/(?<![\d/.:-])(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4})|\.)?(?![\d:])|^(\d{1,2})-(\d{1,2})(?:-(\d{2,4}))?(?![\d:-])/u, all => { const m = all[1] ? all : [all[0], all[4], all[5], all[6]], order = new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric" }).formatToParts(0).map(({ type }) => type), dayFirst = order.indexOf("day") < order.indexOf("month"), [day, month] = dayFirst && Number(m[2]) <= 12 || Number(m[1]) > 12 ? [m[1], m[2]] : [m[2], m[1]]; return { month: Number(month) - 1, day, year: m[3] && (m[3].length === 2 ? `20${m[3]}` : m[3]) }; }],
   ] };
   books.set(locale, made); return made;
 }

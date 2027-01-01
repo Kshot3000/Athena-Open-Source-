@@ -52,6 +52,10 @@ const OF_A_THING = /^(?!.*\b(?:every|each)\b).*\b(?:an?|the|my|our|your|his|her|
 const NOT_YET = /\b(?:every|each) (?:other |second |single )?(?:\d+ |few |couple of )?(?:minutes?|hours?|weeks?|months?|years?|quarters?)\b|\bevery (?:other|second|\d+)\b|\b(?:hourly|monthly|yearly|fortnightly)\b/i;
 const LEAD = /^(?:(?:hey|hi|ok|okay|and|also)[, ]+)*(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i;
 
+/** "Take meds 8pm daily", "every day 8am and 8pm": without its "at" the clock was lost, and she came at nine in the morning. */
+const AMPM = "\\d{1,2}(?:[:.]\\d{2})? ?[ap]\\.?m\\b\\.?", AGAIN = /\b(?:every|each|daily|weekly|monthly|(?:week|(?:mon|tues|wednes|thurs|fri|satur|sun))(?:days|ends|nights))\b/i;
+const bareClocks = text => AGAIN.test(text) ? text.replace(kept(`(?<!\\b(?:at|by|until|till?|from|to|the|my|an?|before|after|around|about|and|or|our|for|than|between|this|that|his|her|their|our) )(?<![\\d:/-])(${AMPM}(?:(?:, and |, | and | & )${AMPM})*)`, "i"), "at $1") : text;
+
 /** "Every Monday and Friday evening at 7" as days and minutes of the day. */
 function readWhen(phrase, looseClock = "") {
   const text = phrase.toLowerCase();
@@ -258,8 +262,8 @@ const SURE = /^(?:(?:make|be) sure (?:that )?(?:i|we) (?:(?:don't|do not|never) 
 export function parseRoutineCommand(content, now = new Date()) {
   const whole = String(content ?? "").trim();
   if (!whole || whole.length > 400 || /[\n\r]/.test(whole)) return null;
-  const text = flat(whole).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "")
-    .replace(SURE, "remind me to ");
+  const text = bareClocks(flat(whole).replace(/[’]/g, "'").replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "")
+    .replace(SURE, "remind me to "));
   // REMIND-BEFORE-1: "every monday an hour before my 6pm class" is at five.
   const early = everyBefore(text, now); if (early !== text) return parseRoutineCommand(early, now);
   // The forecast hour by hour, looked at once: not a new order for every hour.
