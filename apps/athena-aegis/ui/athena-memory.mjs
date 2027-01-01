@@ -2,6 +2,7 @@ import { deviceStorage } from "./device-storage.mjs";
 import { NEAR } from "./meaning.mjs";
 import { parseNoteAsk } from "./note-asks.mjs";
 import { parseNoteSay, politely } from "./note-say.mjs";
+import { isFirstName } from "./proper.mjs";
 
 // ATHENA-ALIVE-1: Athena's owner-directed memory — pure logic, no DOM.
 //
@@ -189,7 +190,13 @@ function readCommand(flat) {
 export function normaliseNote(note) {
   const flat = flatten(note).replace(/[.!]+$/, "");
   if (!flat) return "";
-  return flat[0].toUpperCase() + flat.slice(1) + ".";
+  return flat[0].toUpperCase() + named(flat.slice(1), flat[0]) + ".";
+}
+// "my wife carol was born on june 3", typed small, is read back for years: names, months and weekdays get their capitals.
+const up = word => word[0].toUpperCase() + word.slice(1), WORD_TOO = /^(?:will|mark|may|hope|chase|hunter|rose|grace|faith|joy|frank|jack|bill|rob|pat|june|april|dawn|art|grant|drew|rich|nick|summer|autumn|ruby|daisy|ivy|sue|max|ray|gene|skip|lance|miles|dean|mason|carter|angel|brook|christian|king|major|noble|sky|star|storm|van|virginia|georgia|victoria|charlotte|sydney|austin|paris|london|jordan|israel|chance|destiny|harmony|heaven|trinity|see|an|in|my|so|le|do|long|young|son)$/;
+function named(rest, first) {
+  return (first + rest).replace(/\b((?:my|our) (?:(?:older|younger|oldest|youngest|little|big|best|late|new|ex) )?(?:wife|husband|partner|girlfriend|boyfriend|son|daughter|brother|sister|mom|mother|dad|father|friend|aunt|uncle|cousin|niece|nephew|grandma|grandpa|boss|neighbor|dog|cat|baby)(?: is (?:called|named)|'s name is)?,? )(\p{Ll}{2,})(?![\p{L}'])/iu, (all, who, name) => isFirstName(name) && (!WORD_TOO.test(name) || /(?:called|named|name is),? $/.test(who)) ? who + up(name) : all)
+    .replace(/\b(january|february|april|june|july|august|september|october|november|december|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(s?)\b/g, (all, day, more) => up(day) + more).replace(/\b(march|may) (?=\d{1,2}\b)/g, up).slice(1);
 }
 
 // MEMORY-SHARE-1: the random part keeps ids apart on two of the owner's

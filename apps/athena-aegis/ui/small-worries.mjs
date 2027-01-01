@@ -121,6 +121,18 @@ const TABLE = [
 ];
 
 /** What to do, or null when it is something else. `tag`: tax days are for the US. */
+// DAY-SLEEP-1: "I can't sleep during the day", from somebody on night shifts, got "no nap, up at the usual time".
+// health.clevelandclinic.org on the night shift, cdc.gov/niosh on light and noise, read 2027-01-01.
+const NO_SLEEP = /\b(?:cant|cannot|can not|couldnt|hard to|trouble|struggl\w*|dont|never|barely|hardly|how (?:do|can) i|how to|tips)\b.{0,24}\bsleep(?:ing)?\b|\bsleep\w* (?:badly|poorly|so bad)\b|\bwide awake\b|\bkeep waking up\b/;
+const BY_DAY = /\b(?:(?:during|in|through) the day(?:time)?|daytime|after (?:my |a |the )?(?:night|late|overnight) ?shifts?|after working (?:nights|all night)|(?:work|working|on) nights|night ?shifts?|graveyard shift)\b/, NIGHTS = /\b(?:night ?shifts?|(?:work|working|on) nights|graveyard shift|overnight shifts?)\b/, NO_LONGER = /\b(?:used to|anymore|no longer|dont work|quit|stopped)\b/;
+/** How to sleep by day, for somebody who works at night. `known`: what they told before and the notes. */
+export function daySleep(text, known = [], now = new Date()) {
+  const said = plain(text); if (!said || said.length > 160 || !NO_SLEEP.test(said) || /\b(?:baby|newborn|toddler|kid|kids|son|daughter|dog|cat|husband|wife|he|she|nap)\b/.test(said)) return null;
+  const nights = known.map(k => plain(typeof k === "string" ? k : k?.text)).some(line => NIGHTS.test(line) && !NO_LONGER.test(line)), hour = now.getHours();
+  if (!NIGHTS.test(said) && !(BY_DAY.test(said) ? nights : nights && hour >= 6 && hour < 18 && /\bsleep(?:ing)?$|\bawake$/.test(said))) return null;
+  return `Working nights, you ask your body to sleep when everything says day. So take the day away from it:\n${steps("**Dark.** Blackout curtains, or foil on the window and a sleep mask. It should be dark enough that you can't read.", "**Cool and quiet.** Earplugs or a fan, the phone on *Do not disturb*, and a note on the door for whoever delivers.", "**Straight to bed after the shift.** No errands first, no news, no screen for the last hour. Something light to eat, a warm shower, always in the same order.", "**Coffee only in the first half of the night**, none in the last four hours of the shift. Less bright light toward the end too, if the work allows it.", "**In pieces is fine.** Five hours in the morning and two before work make seven as well. A nap of 20 or 30 minutes before the shift helps on its own.")}\n\nTell everybody at home your hours, like office hours: nobody would call you at 3 in the morning. So tired that driving home scares you? Sleep 15 minutes in the car before you start it, or let somebody fetch you.\n\nStill not enough after two or three weeks of this? Then see a doctor, there's help for just this.\n\nWhat wakes you, mostly: the light, the noise, or your own head?`;
+}
+
 export function smallWorry(text, now = new Date(), tag = globalThis.navigator?.language ?? "en-US") {
   const said = plain(text); if (!said || said.length > 200 || /\b(?:essay|poem|story about|song about|lyrics|slides|presentation|joke|remind me|translate|in (?:spanish|french|german)|add .{0,40}\blist|science project)\b/.test(said)) return null;
   const hit = TABLE.find(([sounds, not]) => sounds.test(said) && !not.test(said));

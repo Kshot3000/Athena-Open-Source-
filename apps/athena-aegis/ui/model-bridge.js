@@ -550,6 +550,20 @@ export async function setReminderNoticesEnabled(enabled) {
 }
 
 /**
+ * FREE-START-2: the answer of a page that is gone is cancelled at the start (FREE-START-1), but a slow device needs
+ * up to a minute to let go of it, and every message until then was turned away. In the first minute and a half she waits.
+ */
+const pageSince = Date.now();
+export async function afterOldPage(ask, { since = pageSince, now = Date.now, wait = 2000, within = 90_000 } = {}) {
+  for (;;) {
+    try { return await ask(); }
+    catch (error) {
+      if (!/Finish or cancel the current generation first/i.test(String(error?.message ?? error)) || now() - since > within) throw error;
+      await new Promise(done => setTimeout(done, wait));
+    }
+  }
+}
+/**
  * ATHENA-NOTICE-1: replace the native schedule of reminder notifications.
  * An empty list cancels every pending notice. Returns the native
  * outcome — how many notices are actually scheduled and whether the
@@ -585,7 +599,7 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
     if (event) onEvent(event);
   };
   try {
-    return readableReply(await nativeCall("qwen_chat_stream", { request, onEvent: channel }));
+    return readableReply(await afterOldPage(() => nativeCall("qwen_chat_stream", { request, onEvent: channel })));
   } catch (error) {
     // An app build that predates the streaming command still answers,
     // just all at once.
