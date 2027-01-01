@@ -3,13 +3,16 @@
  * the task she is on, and the card when a step needs the owner. The layout
  * is jobs.css.
  */
-import { CONNECT_LIMITS, STARTERS, mayAlways, onlyReads, readAdded, unfilled } from "./connections.mjs";
+import { CONNECT_LIMITS, STARTERS, handOf, mayAlways, onlyReads, readAdded, unfilled } from "./connections.mjs";
 import { connectionReply } from "./connection-runner.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
+import { dressSign } from "./signs.mjs";
 
 const STATE = { running: "Working", asking: "Needs you", stopped: "Stopped", done: "Finished" };
 const STARTER_ICONS = { Folder: "folders", Notion: "document", Linear: "list", GitHub: "workshop", "Home Assistant": "home" };
+/** The sign of a program she knows by name; any other gets the plain one. */
+export const linkSign = name => { const word = String(name).toLowerCase(); return [[/notion/, "document"], [/linear|jira|trello|asana|task|todo/, "list"], [/git/, "workshop"], [/home|hue/, "home"], [/mail|outlook/, "mail"], [/calendar/, "calendar"], [/folder|drive|dropbox|file/, "folders"], [/map/, "map"], [/music|spotify/, "sounds"], [/photo/, "photos"]].find(([like]) => like.test(word))?.[1] ?? "links"; };
 const RULES = [["go", "Goes ahead"], ["ask", "Asks you first"], ["off", "Off"]];
 
 export function createConnectionsView(root, host) {
@@ -17,6 +20,7 @@ export function createConnectionsView(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "topic", "status", "list", "body", "close"].map(name => [name, $(name)]));
+  const seen = new Map();
   let selected = null, drawn = "", draft = null, asked = "";
   const runner = () => host.runner(), say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const input = (value, act, more = {}) => { const node = make("input"); Object.assign(node, { value, autocomplete: "off", spellcheck: false, ...more }); node.addEventListener("input", () => act(node.value)); return node; };
@@ -28,7 +32,7 @@ export function createConnectionsView(root, host) {
       const row = make("li"), pick = button("", () => select(each.id), "jobs-pick"), words = make("span"), state = runner().stateOf(each.id), busy = runner().current?.connection === each.id;
       pick.dataset.state = busy ? "running" : state.state === "ready" ? "done" : "plan"; pick.style.setProperty("--done", state.state === "ready" ? 1 : 0); pick.setAttribute("aria-pressed", String(each.id === selected));
       words.append(make("strong", "", each.name), make("small", "", busy ? STATE[runner().current.state] : state.state === "ready" ? `${state.tools.length} ${state.tools.length === 1 ? "tool" : "tools"}` : state.state === "opening" ? "Opening" : state.state === "sign-in" ? "Sign in needed" : state.state === "problem" ? "Could not be reached" : each.kind === "program" ? "Program on this device" : "Web address"));
-      pick.append(make("i", "jobs-dial"), words); row.append(pick); return row;
+      pick.append(dressSign(make("i", "link-sign"), linkSign(each.name)), words); pick.dataset.link = busy ? runner().current.state : state.state; row.append(pick); return row;
     }));
   }
 
@@ -80,6 +84,12 @@ export function createConnectionsView(root, host) {
   }
 
   // ── One connection ──
+  /** WIRE-3D-1: her, a cord, and the other program. The plug is in when they are joined, and light runs along while she works. */
+  function renderWire(connection, state, busy) {
+    const wire = make("div", "link-wire"), joined = state.state === "ready"; wire.setAttribute("aria-hidden", "true"); wire.dataset.joined = String(joined); wire.dataset.busy = String(!!busy); wire.toggleAttribute("data-fresh", joined && seen.get(connection.id) === false); seen.set(connection.id, joined);
+    wire.append(make("i", "link-her"), make("i", "link-cord"), make("i", "link-plug"), make("i", "link-socket"), make("i", "link-cord"), dressSign(make("i", "link-there"), linkSign(connection.name))); return wire;
+  }
+  const hand = tool => { const node = make("i", "link-hand"), name = handOf(tool); if (name === "bin" || name === "send") { node.setAttribute("aria-hidden", "true"); node.style.setProperty("--icon", `url(./assets/link/${name}.webp)`); return node; } return dressSign(node, name); };
   function renderCard(task) {
     const card = task.card, box = make("section", "sites-card"), actions = make("div", "pulse-actions"), reply = what => runner().answer(what);
     box.dataset.kind = card.kind; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-label", card.title);
@@ -111,11 +121,11 @@ export function createConnectionsView(root, host) {
     pick.setAttribute("aria-label", `${tool.title}: what she may do`);
     for (const [value, label] of RULES) { if (value === "go" && !onlyReads(tool) && !mayAlways(tool)) continue; const option = make("option", "", label); option.value = value; option.selected = value === rule; pick.append(option); }
     pick.addEventListener("change", () => runner().choose(connection.id, tool.name, pick.value === "go" ? onlyReads(tool) ? null : "always" : pick.value));
-    row.append(words, pick); return row;
+    row.append(hand(tool), words, pick); return row;
   }
   function renderConnection(connection) {
     const box = make("section", "jobs-sheet"), state = runner().stateOf(connection.id), busy = runner().current, actions = make("div", "pulse-actions");
-    box.append(make("h3", "", connection.name), make("p", "sites-address links-place", connection.place));
+    box.append(renderWire(connection, state, busy?.connection === connection.id && busy.state === "running"), make("h3", "", connection.name), make("p", "sites-address links-place", connection.place));
     if (state.notice) box.append(make("p", "jobs-flag", state.notice));
     if (["opening", "signing-in"].includes(state.state)) box.append(make("p", "jobs-lead", state.state === "opening" ? "Opening it. The first time can take a minute." : "Finish signing in in your browser, then come back here."));
     if (["problem", "sign-in"].includes(state.state)) box.append(make("p", "jobs-problem", state.problem));
