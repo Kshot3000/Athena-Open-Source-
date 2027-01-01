@@ -8497,6 +8497,8 @@ export default {
   "Parent": "Padre o madre",
   "Partner": "Pareja",
   "Brother or sister": "Hermano o hermana",
+  "Closest family": "Familia más cercana",
+  "The {} closest are listed. Search for anybody else.": "Aquí están los {} más cercanos. Busca a cualquier otra persona.",
   "Put in the middle": "Poner en el centro",
   "Born": "Nacimiento",
   "Died": "Fallecimiento",
