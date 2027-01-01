@@ -12,6 +12,11 @@ dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music
  :root {--view-w:calc(100vw - var(--a-rail-w))}
  dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0 0 0 var(--a-rail-w);width:auto;height:auto;z-index:30}
 }
+/* WIDE-1: on a very wide window a board and its buttons stay side by side in the middle, and the way back stays in its corner. */
+@media (min-width:1700px) {
+ dialog.pulse:is(.solitaire,.sudoku,.crossword,.tuner,.met,.wheel)[open] {--spare:max(0px,calc((var(--view-w) - 1360*var(--a-px))/2));padding-inline:calc(var(--view-gap) + var(--spare))}
+ dialog.pulse:is(.solitaire,.sudoku,.crossword,.tuner,.met,.wheel)>.pulse-bar {margin-inline:calc(-1*var(--spare))}
+}
 @media (prefers-reduced-motion:no-preference) {
  :root[data-motion=running] dialog:is(.pulse,.world)[open] {animation:view-rise var(--a-calm)}
 }

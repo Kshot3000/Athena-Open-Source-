@@ -572,7 +572,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 /* Settings: every choice on one page, one to a row, in two or three columns where there is room. */
 .oly-settings{columns:3 calc(var(--a-u)*23);column-gap:var(--a-gap-5);margin-top:var(--a-gap-4)}
 .oly-set{break-inside:avoid;padding-bottom:var(--a-gap-5)}
-@media (max-width:820px){.oly-settings{display:grid}.oly-set:nth-child(3){order:1}}
+@media (max-width:820px){.oly-settings{display:grid}.oly-set:nth-child(4){order:1}}
 .oly-set:not(:has(.ability:not([hidden],.oly-away))){display:none}
 .oly-set .oly-sub{margin:0 0 var(--a-gap-2) var(--a-gap-1)!important;color:var(--a-ink-2);font-size:var(--a-type)}
 .oly-set .oly-abilities{display:block;margin:0;border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);overflow:hidden}

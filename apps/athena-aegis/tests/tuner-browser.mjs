@@ -58,7 +58,7 @@ try {
     await press("#tuner [data-tuner=strings] button:nth-child(5)"); assert.equal(await text("advice"), "This is how it should sound"); assert.equal(await text("note"), "B"); await inside("her string"); await page.waitForTimeout(300); await shot(`${size}-sound`); await until("advice", "Play the B string");
     await press("#tuner [data-tuner=strings] button:nth-child(5)"); await until("advice", "All in tune. Check the first string once more: turning one can move the others.");
     await press(part("listen")); assert.equal(await open(), 0, "the microphone is closed"); assert.equal(await text("listen"), "Start listening"); await press(part("listen")); await page.waitForFunction(() => window.room.open === 1);
-    await press(part("close")); await page.waitForSelector("#tuner", { state: "hidden" }); assert.equal(await open(), 0, "closed with the page"); assert.match(await lastReply(), /^Play one string at a time/);
+    await press(part("close")); await page.waitForSelector("#tuner", { state: "hidden" }); await page.waitForFunction(() => window.room.open === 0, null, { timeout: 3000 }); assert.equal(await open(), 0, "closed with the page"); assert.match(await lastReply(), /^Play one string at a time/);
 
     if (size === "pc") {
       await say("tune my cello"); await until("advice", "Play one string"); await play("cello", 43, -8); await until("advice", "Tighten a little"); assert.equal(await text("note"), "G"); await press(part("close"));
@@ -66,7 +66,7 @@ try {
       // No microphone, one that is not allowed, and one that is switched off.
       await page.evaluate(() => { window.room.refuse = "NotAllowedError"; }); await say("tune my violin"); await page.waitForFunction(() => /^I may not use the microphone\..*by ear\.$/.test(document.querySelector("#tuner [data-tuner=advice]").textContent)); await inside("not allowed"); await shot("pc-refused"); await press("#tuner [data-tuner=strings] button:nth-child(3)"); await until("note", "A"); await press(part("close"));
       await page.evaluate(() => { window.room.refuse = "NotFoundError"; }); await say("tune my violin"); await until("advice", "No microphone was found. You can still press a string and tune by ear."); await press(part("close"));
-      await page.evaluate(() => { window.room.refuse = ""; window.room.dead = true; }); await say("tune my violin"); await page.waitForTimeout(3500); await until("advice", "Nothing comes from the microphone. Is it switched off?"); await press(part("close")); await page.waitForSelector("#tuner", { state: "hidden" }); assert.equal(await open(), 0);
+      await page.evaluate(() => { window.room.refuse = ""; window.room.dead = true; }); await say("tune my violin"); await page.waitForTimeout(3500); await until("advice", "Nothing comes from the microphone. Is it switched off?"); await press(part("close")); await page.waitForSelector("#tuner", { state: "hidden" }); await page.waitForFunction(() => window.room.open === 0, null, { timeout: 3000 }); assert.equal(await open(), 0);
     }
     if (size === "phone") { await say("open the tuner"); await page.waitForSelector("#tuner[open]"); assert.equal(await open(), 0, "only looking"); await press(part("close")); }
     assert.deepEqual(errors, []); await context.close(); console.log(`${size}: passes`);
