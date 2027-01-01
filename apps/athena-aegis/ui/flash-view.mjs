@@ -65,7 +65,7 @@ export function createFlashView(root, host) {
     card = queue.shift() ?? null; const now = shown(); if (!now) return card ? next(still) : finish();
     turned = false; ui.card.dataset.still = "true"; ui.card.dataset.turned = "false"; face(ui.front, now.one.front); face(ui.answer, now.one.back); ui.answer.setAttribute("aria-hidden", "true"); ui.front.removeAttribute("aria-hidden"); ui.front.lang = now.set.lang || "";
     void ui.card.offsetWidth; ui.card.dataset.still = String(still); ui.grades.hidden = true; ui.turn.hidden = false; ui.hear.hidden = !now.set.lang || !voices.includes(now.set.lang);
-    const left = queue.length + 1; ui.left.textContent = `${left} ${plural(left, "card", "cards")} left`; ui.bar.max = done + left; ui.bar.value = done; ui.card.focus({ preventScroll: true });
+    const left = queue.length + 1; root.dataset.pile = String(Math.min(2, left - 1)); ui.left.textContent = `${left} ${plural(left, "card", "cards")} left`; ui.bar.max = done + left; ui.bar.value = done; ui.card.focus({ preventScroll: true });
   }
   function turn() {
     const now = shown(); if (!now) return; turned = !turned; ui.card.dataset.still = "false"; ui.card.dataset.turned = String(turned); ui.front.toggleAttribute("aria-hidden", turned); if (turned) ui.front.setAttribute("aria-hidden", "true"); if (turned) ui.answer.removeAttribute("aria-hidden"); else ui.answer.setAttribute("aria-hidden", "true");

@@ -6,7 +6,7 @@
 import { LARGEST, MOST, createScores, isYou } from "./scores-game.mjs";
 import { goalText, reachedText } from "./scores-source.mjs";
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], CROWN = "M3.500 8l4.200 3.600L12 5l4.300 6.600L20.500 8l-1.600 10H5.100z";
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], MEDALS = ["first", "second", "third"];
 
 /** @param host.scores from createScores()  @param host.tone(name) a soft sound  @param host.translate(text)  @param host.listed(names) "Anna and Ben" */
 export function createScoresView(root, host) {
@@ -41,6 +41,8 @@ export function createScoresView(root, host) {
 
   /* ---- the game ---- */
   const say = (text = goalText(scores)) => { if (ui.said.textContent !== text) ui.said.textContent = text; }, clear = () => { typed = ""; minus = false; };
+  /** 0 for who won; players with as many points share a place. */
+  const placeOf = (who, order) => order.findIndex(one => scores.total(one) === scores.total(who));
   function draw() {
     const { players, done, marks } = scores, showing = !setting && players.length > 0; ui.setup.hidden = showing; ui.game.hidden = !showing; root.toggleAttribute("data-setting", !showing);
     for (const button of rules) button.setAttribute("aria-pressed", String((button.dataset.scLow === "true") === low)); ui.start.textContent = marks.length ? "Back to the game" : "Start"; if (!showing) return;
@@ -48,7 +50,8 @@ export function createScoresView(root, host) {
     ui.board.replaceChildren(...order.map(who => {
       const { name, wins } = players[who], total = scores.total(who), card = make("button", "sc-player"), label = make("span", "sc-name"), called = make("b", "", name), sum = make("strong", "sc-total", String(total).replace("-", "−")), last = make("span", "sc-last"); card.type = "button"; card.dataset.who = who;
       called.translate = sum.translate = last.translate = false; label.append(called);
-      if (best.includes(who)) { card.dataset.best = ""; const crown = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path"); crown.setAttribute("viewBox", "0 0 24 24"); crown.setAttribute("aria-hidden", "true"); path.setAttribute("d", CROWN); crown.append(path); label.prepend(crown); }
+      if (best.includes(who)) card.dataset.best = ""; const medal = MEDALS[done ? placeOf(who, order) : best.includes(who) ? 0 : 3];
+      if (medal) { const coin = make("img", "sc-medal"); coin.src = `./assets/play/${medal}.webp`; coin.alt = ""; coin.width = coin.height = 160; label.prepend(coin); }
       last.textContent = marks.filter(([player]) => player === who).slice(-4).map(([, points]) => points < 0 ? `−${-points}` : `+${points}`).join("  "); const foot = make("span", "sc-foot"); foot.append(last); if (wins) foot.append(make("span", "sc-wins", wins === 1 ? "1 game won" : `${wins} games won`));
       if (who === changed) card.dataset.changed = ""; card.disabled = done; card.setAttribute("aria-pressed", String(!done && who === chosen)); card.setAttribute("aria-label", `${name}: ${total}`); card.append(label, sum, foot); return card;
     })); changed = -1;
