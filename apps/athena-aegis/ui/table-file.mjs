@@ -4,6 +4,7 @@
  * (table-ask.mjs) and not over the few rows her model has room for.
  */
 import { otherFile } from "./document-source.mjs";
+import { looksLikeStatement, statementRows } from "./statement-read.mjs";
 import { MOST_BYTES, decodeText, oldOffice, parseRows, sheetKind } from "./sheet-logic.mjs";
 import { askTable, byMonths, fold, readTable, tableFacts } from "./table-ask.mjs";
 
@@ -33,10 +34,16 @@ export async function readTableFile(name, bytes, how, open = async what => (awai
   return { name: String(name || "Table").split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}"]/gu, "").slice(0, 120) || "Table", kind: "sheet", total: 0, unread: [], partial, parts, sheets, lines: Math.max(1, sheets.reduce((sum, { rows }) => sum + rows.length, 0) - 1), excel: kind === "book", cut };
 }
 
+/** A statement as a PDF: its lines are kept beside its text as a table, with whether the sums stand in it too. */
+export function withStatement(doc, how = {}) {
+  if (!looksLikeStatement(doc)) return doc; const got = statementRows(doc, { dayFirst: dayFirst(how) }); return got ? Object.assign(doc, { sheets: [{ name: "", rows: got.rows }], sure: got.sure }) : doc;
+}
+const dayFirst = how => !/^en(?:-(?:US|CA|PH))?$/i.test(how.region ?? "en-US");
+
 const held = new WeakMap();
 /** The tables in this file. Sheets with the same headings, such as one for each month, are one table that knows its sheets. */
 export function tablesOf(doc, how = {}) {
-  if (held.has(doc)) return held.get(doc); const options = { dayFirst: !/^en(?:-(?:US|CA|PH))?$/i.test(how.region ?? "en-US"), currency: how.currency ?? "USD" }, groups = new Map();
+  if (held.has(doc)) return held.get(doc); const options = { dayFirst: dayFirst(how), currency: how.currency ?? "USD" }, groups = new Map();
   for (const { name, rows: all } of doc.sheets ?? []) { const rows = all.filter(row => row.some(cell => String(cell ?? "").trim())); const long = byMonths(rows, { year: Number(/\b(20\d\d)\b/.exec(`${name} ${doc.name}`)?.[1]) || undefined }), table = readTable(long ?? rows, options); if (!table) continue; if (long) table.months = long.sure ? "year" : "month"; const key = table.columns.map(({ known }) => known).join("|"); groups.has(key) ? groups.get(key).push({ name, rows: long ?? rows, table }) : groups.set(key, [{ name, rows: long ?? rows, table }]); }
   const tables = [...groups.values()].map(list => {
     if (list.length === 1) return { name: list[0].name, table: list[0].table };
@@ -57,6 +64,11 @@ export function askFile(content, doc, { how = {}, now = new Date(), money, latel
   let none = null;
   for (const { table, at, name, sheets } of order) {
     const where = tables.length > 1 && !sheets && name ? `the sheet “${name}”` : doc.name, got = askTable(asked, table, { now, money, name: where, lately: !lately?.table || lately.table.at === at ? lately : null }); if (!got) continue;
+    // A statement says more than its lines do, so what these do not know is asked of her model.
+    if (doc.kind !== "sheet") {
+      if (got.none || got.about) return null; const said = got.text.replace(/\b(\d[\d,]* )row(s?)\b/g, "$1line$2"), gap = /\n/.test(said) ? "\n\n" : " ", first = !doc.warned; if (doc.sure || !/[$€£]/.test(said)) return { text: said, wish: got.wish }; doc.warned = true;
+      return { text: `${said}${gap}${first ? `I read ${plural(table.rows.length, "payment")} in this PDF, and their sum is not printed in it, so check it against the total there.` : `I counted the ${plural(table.rows.length, "payment")} I could read.`}`, wish: got.wish };
+    }
     const text = tables.length > 1 && !got.text.includes(`“${name}”`) && !got.none && !sheets ? `${got.text}${/\n/.test(got.text) ? "\n\n" : " "}This is from the sheet “${name}”.` : got.text, out = { text, wish: got.wish && { ...got.wish, table: { at } } };
     if (got.about && order.length > 1) return { text: `${doc.name} has ${plural(doc.sheets.length, "sheet")}. ${tables.map(each => aboutShort(each)).join(" ")} Ask me for a total, the biggest ones, one month or one name in it.`, wish: null };
     if (!got.none) return out; none ??= out;

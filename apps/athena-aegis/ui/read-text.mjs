@@ -22,6 +22,24 @@ export function findSize(width, height, side = FIND_SIDE) {
   return { width: step(width), height: step(height) };
 }
 
+/**
+ * ASK-PAPER-1: a screenshot of a whole chat is far longer than it is wide, and
+ * made small as one picture nobody could read it. So it is looked at piece by
+ * piece. The pieces lie over each other, and each keeps the lines whose middle
+ * falls in its own stretch (`from` to `to`, along the long side): a line on the
+ * seam is whole in one of them and is read once.
+ */
+export const LONG = 2.2;
+export function pieces(width, height, side = FIND_SIDE) {
+  const long = Math.max(width, height), short = Math.min(width, height), tall = height >= width;
+  if (long <= side || long < short * LONG) return [{ x: 0, y: 0, width, height, from: -Infinity, to: Infinity }];
+  const most = Math.max(short * 1.4, side * .75), over = Math.round(most * .12), count = Math.max(2, Math.ceil((long - over) / (most - over))), step = (long - over) / count;
+  return Array.from({ length: count }, (_, i) => {
+    const start = Math.round(i * step), size = Math.min(long - start, Math.ceil(step + over)), edge = at => at <= 0 ? -Infinity : at >= count ? Infinity : at * step + over / 2;
+    return { ...tall ? { x: 0, y: start, width, height: size } : { x: start, y: 0, width: size, height }, from: edge(i), to: edge(i + 1) };
+  });
+}
+
 /** RGBA to what the finding model takes: blue, green, red, one after another. */
 export function findInput(rgba, width, height) {
   const size = width * height, out = new Float32Array(size * 3), mean = [0.485, 0.456, 0.406], spread = [0.229, 0.224, 0.225];

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { plain } from "../ui/book-source.mjs";
 import { KINDS, createCatalog, findBooks, languagesOf, readCatalog, readyToFind } from "../ui/library-catalog.mjs";
-import { libraryAnswer, parseLibraryRequest } from "../ui/library-source.mjs";
+import { libraryAnswer, mayNameBook, parseLibraryRequest, readFamous } from "../ui/library-source.mjs";
 import { FAMOUS } from "../ui/library-famous.mjs";
 import { parseBookRequest } from "../ui/book-source.mjs";
 import { whereTo } from "../ui/where-to.mjs";
@@ -13,6 +13,12 @@ import { createShelf, readShelf } from "../ui/book-shelf.mjs";
 
 const at = name => readFileSync(new URL(`../ui/vendor/library/${name}.txt.gz`, import.meta.url)), read = name => gunzipSync(at(name)).toString();
 const ALL = readCatalog(read("books"), read("textbooks")), first = wanted => findBooks(ALL, { language: "en", ...wanted })[0];
+
+test("the names of the known books are read when one is asked for, not at the start", async () => {
+  for (const ask of ["Read Dracula", "please read me Pride and Prejudice", "Can you open the book Moby Dick?", "read The Time Machine aloud"]) assert.equal(mayNameBook(ask), true, ask);
+  for (const ask of ["hello", "what is the weather", "remind me to call Mom at 5"]) assert.equal(mayNameBook(ask), false, ask);
+  await readFamous(); assert.equal(mayNameBook("Read Dracula"), false, "once is enough"); assert.equal(parseLibraryRequest("Read Dracula").id, "g345");
+});
 
 test("the list is whole: books of every kind, fiction and nonfiction", () => {
   assert.ok(ALL.length > 75000, String(ALL.length)); assert.equal(new Set(ALL.map(book => book.id)).size, ALL.length); assert.ok(ALL.every(book => /^[gt]\d{1,8}$/.test(book.id) && book.title && !/[\t\n]/.test(book.title)));

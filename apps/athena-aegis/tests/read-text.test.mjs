@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { cornersOf, cutLine, direct, findBoxes, findInput, findSize, flipped, layOut, onItsSide, readLetters, tightest } from "../ui/read-text.mjs";
-import { createTextReader, doubtful, lineAt, placesIn } from "../ui/text-reader.mjs";
+import { cornersOf, cutLine, direct, findBoxes, findInput, findSize, flipped, layOut, onItsSide, readLetters, pieces, tightest } from "../ui/read-text.mjs";
+import { createTextReader, doubtful, lineAt, placesIn, readScale } from "../ui/text-reader.mjs";
 import { parseTextRequest, textAnswer } from "../ui/text-source.mjs";
 import { describeDocument, documentForModel, documentSource, pickPassages } from "../ui/document-passages.mjs";
 
@@ -99,4 +99,22 @@ test("every file is the pinned one, with its licence, and the worker has no way 
   const worker = read("text-worker.mjs"); assert.ok(worker.indexOf("has no network access") < worker.indexOf("import(")); for (const way of ["XMLHttpRequest", "WebSocket", "EventSource", "WebTransport"]) assert.ok(worker.includes(`"${way}"`));
   for (const name of ["read-text.mjs", "text-reader.mjs", "text-source.mjs", "text-worker.mjs"]) assert.doesNotMatch(read(name), /https?:|localStorage/, name);
   assert.match(read("app.js"), /closedToChild[\s\S]{0,1600}parseTextRequest/, "Photos is closed in a child's profile, and so is this");
+});
+
+// ASK-PAPER-1
+test("a very long picture is looked at in pieces, and every line belongs to one of them", () => {
+  assert.equal(pieces(1500, 1900).length, 1); assert.equal(pieces(4000, 3000).length, 1); assert.equal(pieces(300, 900).length, 1, "small ones are seen whole");
+  for (const [w, h] of [[1080, 11000], [9000, 1000], [640, 16000]]) {
+    const tall = h > w, long = Math.max(w, h), all = pieces(w, h);
+    for (const { x, y, width, height } of all) { assert.ok(x >= 0 && y >= 0 && x + width <= w + 1 && y + height <= h + 1); assert.ok(Math.max(width, height) <= Math.max(1600, Math.min(w, h) * 1.45), "no piece is made much smaller"); }
+    for (let at = 0; at < long; at += 7) {
+      const mine = all.filter(({ from, to }) => at >= from && at < to); assert.equal(mine.length, 1, `${at} is read once`);
+      const start = tall ? mine[0].y : mine[0].x, size = tall ? mine[0].height : mine[0].width;
+      assert.ok(at - 40 >= start || start === 0, "whole at its start"); assert.ok(at + 40 <= start + size || start + size >= long, "whole at its end");
+    }
+  }
+});
+test("the reader is given enough points of a long screenshot, and no more than a phone can hold", () => {
+  assert.equal(readScale(1080, 11000), 1); assert.equal(readScale(1500, 1900), 1); assert.equal(readScale(4000, 3000), .8);
+  for (const [w, h] of [[12000, 9000], [1440, 30000], [16000, 4000]]) { const s = readScale(w, h); assert.ok(w * h * s * s <= 31e6 && Math.max(w, h) * s <= 16001, `${w} x ${h}`); }
 });

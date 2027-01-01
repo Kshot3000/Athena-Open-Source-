@@ -25,6 +25,9 @@ export function createTextReader(make = () => new Worker(new URL("./text-worker.
   };
 }
 
+/** How much of a photo's size the reader is given: 3200 points on the long side, and a long, narrow one 1600 across its short side. */
+export const readScale = (width, height) => Math.min(1, Math.max(3200 / Math.max(width, height), Math.min(1600 / Math.min(width, height), 16000 / Math.max(width, height), Math.sqrt(3e7 / (width * height)))));
+
 /** Where each line stands in the text, so that a line pressed on the photo can be marked there. */
 export function placesIn(text, lines) {
   let from = 0;

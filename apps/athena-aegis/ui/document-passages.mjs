@@ -8,13 +8,16 @@
  */
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
+/** The words papers use for everyday ones (ui/everyday-words.mjs). Read with the first paper, not at the start of the app. */
+let paperWords = () => () => false;
+export const readyWords = () => import("./everyday-words.mjs").then(words => { ({ paperWords } = words); }, () => {});
 
 const size = text => new TextEncoder().encode(text).length;
 const PASSAGE = 700;
 const STOP = new Set(("a an and are as at be been but by can could did do does for from get give had has have he her his how i if in into is it its me my of on or our " +
   "please say says she should so tell than that the their them then there these they this those to too us was we were what when where which who whom why will with would you your " +
   "about any document file pdf page paper much many").split(" "));
-const OVERVIEW = /\b(?:summar\w*|overview|recap|key points?|main points?|highlights|gist|tl;?dr|explain (?:this|it)|what(?:'s| is| does) (?:this|it|the (?:document|file|pdf|letter|paper))(?: (?:about|say|mean))?\s*\??$)/i;
+const OVERVIEW = /\b(?:summar\w*|overview|recap|key points?|main points?|highlights|gist|tl;?dr|explain (?:this|it)|table of contents|what (?:are|is in) (?:the |its )?(?:chapters|sections|titles|headings|topics)|what(?:'s| is| does) (?:this|it|the (?:document|file|pdf|letter|paper))(?: (?:about|say|mean))?\s*\??$)/i;
 const KINDS = [
   [/\b(?:how much|cost|price|pay|owe|fee|total|amount|rent|bill|balance|salary|deposit)\b/i, /[$€£¥]\s?\d|\b\d[\d,]*\.\d\d\b|\b(?:total|amount due|balance)\b/i],
   [/\b(?:when|date|deadline|due|expires?|start|end|how long|until)\b/i, /\b(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d\d-\d\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,4}|\d+ (?:days?|weeks?|months?|years?))\b/i],
@@ -63,12 +66,16 @@ function cutLine(line) {
   return held ? [...out, held] : out;
 }
 
+/** The title a passage begins with: "7. Animals" stands for everything under it. */
+const titleOf = ({ heading, text }) => { const [line] = text.split("\n", 1); return `${heading} ${line.length < 90 && line.length < text.length && !/[.!?;,]$/.test(line) ? line : ""}`; };
 function rank(passages, question, before) {
   const words = passages.map(p => documentWords(`${p.heading} ${p.text}`)), count = passages.length;
   const mean = words.reduce((sum, list) => sum + list.length, 0) / count || 1, seenIn = new Map();
   for (const list of words) for (const word of new Set(list)) seenIn.set(word, (seenIn.get(word) ?? 0) + 1);
   const weights = new Map(documentWords(before).map(word => [word, .35]));
   for (const word of documentWords(question)) weights.set(word, 1);
+  // ASK-PAPER-1: a dog is an "animal" in a lease. Such a word counts less than the owner's own.
+  const means = paperWords(question), titles = passages.map(passage => new Set(documentWords(titleOf(passage)))); for (const word of seenIn.keys()) if (!weights.has(word) && means(word)) weights.set(word, .55);
   const pages = new Set([...question.matchAll(/\bpages?\s+(\d{1,4})(?:\s*(?:-|–|to|and)\s*(\d{1,4}))?/gi)].flatMap(([, a, b]) => {
     const from = Number(a), to = Math.min(Number(b ?? a), from + 20);
     return Array.from({ length: Math.max(1, to - from + 1) }, (_, i) => from + i);
@@ -79,7 +86,7 @@ function rank(passages, question, before) {
     const times = new Map();
     for (const word of words[i]) if (weights.has(word)) times.set(word, (times.get(word) ?? 0) + 1);
     for (const [word, n] of times)
-      score += weights.get(word) * Math.log(1 + (count - seenIn.get(word) + .5) / (seenIn.get(word) + .5)) * n * 2.2 / (n + 1.2 * (.25 + .75 * words[i].length / mean));
+      score += weights.get(word) * (titles[i].has(word) ? 2 : 1) * Math.log(1 + (count - seenIn.get(word) + .5) / (seenIn.get(word) + .5)) * n * 2.2 / (n + 1.2 * (.25 + .75 * words[i].length / mean));
     const matched = score > 0;
     for (const [, sign] of kinds) if (sign.test(passage.text)) score += matched ? 1 : .4;
     if (pages.has(passage.page)) score += 100;
@@ -103,19 +110,49 @@ export const placeOf = ({ page, heading }) => page ? `page ${page}` : heading ? 
 const block = passage => `${placeOf(passage) && (passage.page || !passage.text.startsWith(passage.heading)) ? `[${placeOf(passage)}] ` : ""}${passage.text}`;
 const safe = text => !screenInput(text).length && !looksSecret(text);
 
+const PART = "(?:section|chapter|article|clause|paragraph|part|rule|item|step|kapitel|abschnitt|chapitre|capitulo|capitolo|artikel)", NTH = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
+/** "The last page", "page 12", "chapter 3": what the owner points at comes first, whatever the words in it. */
+function pointedAt(all, doc, asked) {
+  const end = doc.total || all.at(-1)?.page || 0, pages = new Set(); let hit;
+  for (const [, a, b] of asked.matchAll(/\bpages?\s+(\d{1,4})(?:\s*(?:-|–|to|and|through)\s*(\d{1,4}))?/gi)) for (let page = +a; page <= Math.min(+(b ?? a), +a + 20); page++) pages.add(page);
+  if (end && (hit = /\b(?:the |its )?(first|second|third|fourth|fifth|last|final)(?: (\d{1,2}|two|three|four|five))? pages?\b/i.exec(asked))) { const word = hit[1].toLowerCase(), many = hit[2] ? +hit[2] || { two: 2, three: 3, four: 4, five: 5 }[hit[2].toLowerCase()] : 1, from = /last|final/.test(word) ? end - many + 1 : NTH[word]; for (let page = Math.max(1, from); page < from + many; page++) pages.add(page); }
+  if (pages.size) return all.filter(({ page }) => pages.has(page));
+  if (hit = new RegExp(`\\b${PART} (\\d{1,3}(?:\\.\\d{1,2})*)\\b`, "i").exec(asked)) {
+    const nr = hit[1].replace(/\./g, "\\."), opens = new RegExp(`^(?:${PART}\\s+)?${nr}(?:[.:)]|\\s|$)`, "i"), other = new RegExp(`^(?:${PART}\\s+)?\\d{1,3}(?:\\.\\d{1,2})*(?:[.:)]|\\s+\\p{Lu})`, "iu"), from = all.findIndex(({ heading, text }) => opens.test(heading) || text.split("\n").some(line => opens.test(line.trim()) && line.length < 120 && (/^\D/.test(line) || /^[\d.]+[.:)]?\s+\p{Lu}/u.test(line.trim())))); if (from < 0) return [];
+    const list = [all[from]]; for (let at = from + 1; at < all.length && at < from + 14; at++) { const line = all[at].heading || all[at].text.split("\n", 1)[0].trim(); if (line.length < 120 && other.test(line) && !opens.test(line) && !line.startsWith(hit[1])) break; list.push(all[at]); } return list;
+  }
+  return [];
+}
+/** The titles in a long paper with their pages, so that an overview knows all of it. */
+export function outlineOf(doc) {
+  const seen = new Set(), out = []; for (const { page, heading, text } of doc.parts) { const lines = text.split("\n").map(line => line.trim()); for (const [at, line] of [heading, ...lines].entries()) { if (!line || line.length > 80 || line.length < 4 || /[.!?;,]$|\d[.,]\d\d\b|\||^[-•*]/.test(line) || at && lines[at - 2] && !/^\d+(?:\.\d+)*[.)]? |^(?:chapter|section|article|part) /i.test(line)) continue; const words = line.split(/\s+/), big = words.filter(word => /^\p{Lu}/u.test(word)).length; if (!/^(?:\d+(?:\.\d+)*[.)]? |chapter |section |article |part )/i.test(line) && !(at === 0 || words.length <= 8 && /^\p{Lu}/u.test(line) && (big >= words.length / 3 || lines[at]?.length > 60))) continue; const key = line.toLowerCase(); if (seen.has(key)) continue; seen.add(key); out.push(page ? `${line} (page ${page})` : line); } }
+  return out;
+}
+/** Turn by turn from what matches by its words and what matches by its meaning, the best of each first. */
+function together(ranked, all, near) {
+  const close = near ? all.map(passage => ({ passage, score: near(passage.text) })).filter(each => each.score >= NEAR_PAPER).sort((a, b) => b.score - a.score).slice(0, 4).map(each => each.passage) : []; if (!close.length) return ranked;
+  return [...new Set(Array.from({ length: Math.max(ranked.length, close.length) }, (_, at) => [ranked[at], close[at]]).flat().filter(Boolean))];
+}
+/** Less than this and a passage is not about the question, whatever is closest. */
+const NEAR_PAPER = .25;
+/** Whether a question is answered from parts of this document, because it is too long to be read whole. */
+export const readInParts = (doc, budget = 9000) => (doc.passages ??= splitDocument(doc)).reduce((sum, p) => sum + size(block(p)) + 2, 0) > budget;
 /**
  * The passages for one question.
+ * @param near a passage's text gives how close its meaning is to the question, or null (meaning.mjs)
  * @returns {{text:string, passages:object[], whole:boolean, matched:boolean, held:number}}
  */
-export function pickPassages(doc, question, { budget = 9000, before = "" } = {}) {
+export function pickPassages(doc, question, { budget = 9000, before = "", near = null } = {}) {
   const all = doc.passages ??= splitDocument(doc);
   const asked = String(question ?? "");
   const fits = all.reduce((sum, p) => sum + size(block(p)) + 2, 0) <= budget;
-  const ranked = fits || OVERVIEW.test(asked) ? [] : rank(all, asked, before);
-  const order = ranked.length ? [...new Set(ranked.slice(0, 4).flatMap(p => [p, all[p.at + 1]]).concat(ranked).filter(Boolean))] : fits ? all : spread(all);
+  const pointed = fits ? [] : pointedAt(all, doc, asked), overview = !fits && !pointed.length && OVERVIEW.test(asked), titles = overview ? outlineOf(doc) : [];
+  const ranked = fits || overview ? [] : pointed.length ? pointed : together(rank(all, asked, before), all, near);
+  let outline = ""; if (titles.length > 2) { const most = Math.floor(budget / 5); for (const title of titles) { if (size(outline) + size(title) > most) { outline += "; and more"; break; } outline += `${outline ? "; " : ""}${title}`; } if (!safe(outline)) outline = ""; }
+  const order = pointed.length ? [...pointed] : ranked.length ? [...new Set(ranked.slice(0, 4).flatMap(p => [p, all[p.at + 1]]).concat(ranked).filter(Boolean))] : fits ? all : spread(all);
   // The best four come before any neighbour of theirs.
-  if (ranked.length) order.sort((a, b) => ranked.slice(0, 4).includes(b) - ranked.slice(0, 4).includes(a));
-  let room = budget, held = 0;
+  if (ranked.length && !pointed.length) order.sort((a, b) => ranked.slice(0, 4).includes(b) - ranked.slice(0, 4).includes(a));
+  let room = budget - size(outline), held = 0;
   const chosen = [];
   for (const passage of order) {
     const cost = size(block(passage)) + 2;
@@ -124,7 +161,7 @@ export function pickPassages(doc, question, { budget = 9000, before = "" } = {})
     chosen.push(passage); room -= cost;
   }
   chosen.sort((a, b) => a.at - b.at);
-  const text = chosen.map(block).join("\n\n");
+  const text = [outline && `[its titles] ${outline}`, ...chosen.map(block)].filter(Boolean).join("\n\n");
   // Passages that are each fine can still join into something that is not.
   if (text && !safe(text)) return { text: "", passages: [], whole: false, matched: false, held: held + chosen.length };
   return { text, passages: chosen, whole: fits && !held && !doc.partial && !doc.unread.length, matched: fits || ranked.length > 0, held };

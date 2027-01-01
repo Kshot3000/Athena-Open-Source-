@@ -136,7 +136,7 @@ async function run(label, options) {
   await page.waitForFunction(() => document.querySelector("#attached-document").textContent.startsWith("table.jpg"));
   assert.equal(await page.locator("#photo-dialog").isVisible(), false);
   await page.setInputFiles("#attach-photo-file", file("broken.jpg", Buffer.from("not a photo")));
-  await page.waitForFunction(() => /could not be opened/.test(document.querySelector("#composer-hint").textContent));
+  await page.waitForFunction(() => /This is not a picture/.test(document.querySelector("#composer-hint").textContent));
   assert.match(await chip.textContent(), /^table\.jpg/);
 
   // A model without the vision file says so and keeps the question.

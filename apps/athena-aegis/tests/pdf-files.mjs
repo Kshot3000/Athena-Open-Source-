@@ -16,3 +16,8 @@ export async function formPdf() {
   const made = await PDFDocument.create(), sheet = made.addPage([612, 792]), field = made.getForm().createTextField("name"); sheet.drawText("Name:", { x: 72, y: 700, size: 13 });
   field.setText("Olive Park"); field.addToPage(sheet, { x: 120, y: 690, width: 200, height: 24 }); return made.save();
 }
+/** One page for each list of lines. */
+export async function linesPdf(pages) {
+  const made = await PDFDocument.create(), words = await made.embedFont(StandardFonts.Helvetica);
+  for (const lines of pages) { const sheet = made.addPage([612, 792]); lines.forEach((line, at) => line && sheet.drawText(line, { x: 50, y: 750 - at * 14, size: 9, font: words })); } return made.save();
+}

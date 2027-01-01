@@ -64,6 +64,8 @@ export function readTable(grid, { dayFirst = false, currency = "USD" } = {}) {
       const comma = some.filter(cell => /\d,\d{1,2}(?!\d)/.test(cell)).length > some.filter(cell => /\d\.\d{1,2}(?!\d)/.test(cell)).length, value = cell => figureIn(cell, comma);
       if (some.filter(cell => value(cell) !== null).length >= some.length * .8 && !(NAMES.number.test(known) && !NAMES.money.test(known))) { const sign = some.map(cell => /[$€£¥₹]/.exec(cell)?.[0]).find(Boolean); return { name, known, column, kind: "figure", value, percent: some.every(cell => /%$/.test(cell)), money: !!sign || NAMES.money.test(known), sign: SIGN[sign] ?? "", whole: some.every(cell => !/[.,]\d{1,2}(?!\d)/.test(cell)) }; }
     }
+    // Nothing came in, and the column for it is still there.
+    else if (NAMES.out.test(known) || NAMES.in.test(known)) return { name, known, column, kind: "figure", value: () => null, percent: false, money: true, sign: "", whole: false };
     return { name, known, column, kind: "words", value: cell => String(cell ?? "").trim() };
   });
   const days = columns.filter(({ kind }) => kind === "day"), figures = columns.filter(({ kind }) => kind === "figure"); if (!figures.length && !days.length) return null;
