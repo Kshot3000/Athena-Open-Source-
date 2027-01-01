@@ -8,6 +8,7 @@ A garage sale, a lost cat, a party, a bicycle for sale, dog walking, a sign for 
 - "Make a birthday invitation for my daughter Emma, she turns 7 on Saturday at 2": the name, the age and the time go to their places.
 - "Put the words Best day ever on my photo" (with a photo in the chat, it is already there)
 - "Make a poster" shows the designs
+- "Make a red poster for a bake sale", "a yard sale flyer in blue" (LOOSE-ENDS-1): the color is on it from the start. Asked for a color there is no set for, such as purple, she makes the poster and names the six there are. Said before a design is chosen, the color waits for the design.
 
 What was said about when, where, the price and the number is put in its place. That part reads English only. The five other languages of the app open the page with their short forms: "Haz un cartel para mi venta de garaje".
 

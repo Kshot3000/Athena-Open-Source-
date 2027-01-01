@@ -54,6 +54,8 @@ const LAST = [
 ];
 const ALL = rule(`(?:(?:what|which) notes (?:do i have|have i (?:got|made|taken|saved)|are there|do you have)|(?:show|see|list)(?: me)? (?:all )?(?:of )?(?:my|your) (?:saved )?notes|do i have (?:any )?(?:saved )?notes|(?:what's|what is|what do i have|what have i got) in (?:my|your) (?:saved )?notes|what do my notes say|what (?:did|have) i (?:write|wrote|written|noted?|jot(?:ted)?) down(?: so far)?|where are my (?:saved )?notes|search (?:in |through )?my notes|(?:all )?my notes)`);
 
+const ALL_OUT = rule("(?:summari[sz]e|sum up|go through|read(?: me| out)?(?= .*(?:out loud|aloud)$)|e-?mail|mail|share|copy|export|send)(?: me| over)? (?:all )?(?:of )?my (?:saved )?notes(?: (?:to (?:me|myself|my \\p{L}+|\\p{L}+)|out|out loud|aloud|by e-?mail))*");
+
 const CHANGE = rule(`(?:change|update|edit|correct|fix|rewrite|reword|make) (?:my|the|your|that|our) ${NOTE} (?:about|on|for|with|(?:that|which) says|saying) (.{1,400}?)`);
 const INSIDE = rule(`(?:change|replace|correct) (.{1,120}?) (?:to|with|by) (.{1,200}?) in (?:my|the|your|that|our) ${NOTE} (?:about|on|for|with) ${X}`);
 const INSIDE_FIRST = rule(`in (?:my|the|your|that|our) ${NOTE} (?:about|on|for|with) ${X},? (?:change|replace|correct) (.{1,120}?) (?:to|with|by) (.{1,200}?)`);
@@ -88,6 +90,8 @@ export function parseNoteAsk(text) {
   }
   if (!/\bnotes?\b|\bmemos?\b|\bnoted?\b|\bremember\b|\bjot|\bwr(?:i|o)te down\b|\bi (?:have )?(?:write|written|saved?|put down)\b|\byou to (?:keep|save)\b/i.test(ask)) return null;
   if (ALL.test(ask)) return { action: "recall" };
+  // With a paper in the chat, "summarize my notes" is about the paper: `paper` says so.
+  if (ALL_OUT.test(ask)) return { action: "recall", paper: true };
   for (const shape of LAST) if ((m = shape.exec(ask))) return { action: "find", last: Math.max(1, NUMBER[m[1]?.toLowerCase()] ?? (Number(m[1]) || 1)) };
   for (const shape of BY_DAY) if ((m = shape.exec(ask))) return { action: "find", day: m.at(-1).toLowerCase().replace(/^(?:on|last) (?=\w+day$)/, "") };
   for (const shape of FIND) if ((m = shape.exec(ask))) return ELSEWHERE.test(m[1]) ? null : { action: "find", query: bare(m[1]) };
