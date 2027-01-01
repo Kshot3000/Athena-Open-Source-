@@ -158,8 +158,8 @@ def body():
     parts.append(line([(x, -.03, z) for x, z in ((-.17, -.65), (.17, -.65), (.17, .65), (-.17, .65))], .008, GOLD, closed=True, smooth=False)); group(parts, (0, -.385, -.02), (lean, 0, 0)); disc(.085, .06, GOLD, (0, -.56, -.72))
 
 
-def _wood(dark, pale, size):
-    m, t, b = kit._principled("wood", Roughness=.34, Coat_Weight=.45, Coat_Roughness=.15); co = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (size, 1, .55); n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 3.2; n.inputs["Detail"].default_value = 8; n.inputs["Distortion"].default_value = .5
+def _wood(dark, pale, size, lying=False):
+    m, t, b = kit._principled("wood", Roughness=.34, Coat_Weight=.45, Coat_Roughness=.15); co = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.55, 1, size) if lying else (size, 1, .55); n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 3.2; n.inputs["Detail"].default_value = 8; n.inputs["Distortion"].default_value = .5
     ramp = t.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements; e[0].position, e[0].color = .34, rgb(dark); e[1].position, e[1].color = .68, rgb(pale)
     t.links.new(co.outputs["Object"], mp.inputs[0]); t.links.new(mp.outputs[0], n.inputs["Vector"]); t.links.new(n.outputs[0], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Base Color"]); return m
 
@@ -173,6 +173,18 @@ def frets():
 def ebony():
     """A fingerboard without frets, as a violin has."""
     plate(4.3, 2.3, _wood("#0b0809", "#2b1d1c", 11), deep=.1, round_=.01)
+
+
+@piece(4.0, 900)
+def desk():
+    """The board of a music stand. The page stretches its middle and keeps its edges (border-image)."""
+    plate(3.98, 2.46, _wood("#1d0d08", "#5a2c18", 7, True), deep=.14, round_=.10, edge=.045); line([(x, -.072, z) for x, z in ((-1.91, -1.15), (1.91, -1.15), (1.91, 1.15), (-1.91, 1.15))], .007, GOLD, closed=True, smooth=False)
+
+@piece(4.0, 900)
+def lip():
+    """What the sheet stands on, with a brass clip at each end."""
+    box((3.98, .30, .15), _wood("#2a140b", "#6e3a20", 9, True), (0, 0, -.045), bevel=.03); rod(.011, (-1.95, -.155, .012), (1.95, -.155, .012), GOLD)
+    for s_ in (-1, 1): box((.11, .05, .20), GOLD, (s_ * 1.62, -.17, .03), bevel=.022); ball(.030, GOLD, (s_ * 1.62, -.20, -.02))
 
 
 # ---- Books (BOOKS-3D-1) ----
@@ -257,4 +269,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "lip": .28 / 4}.get(name, 1); front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

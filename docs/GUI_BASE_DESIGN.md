@@ -766,7 +766,7 @@ pictures look like one set.
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
 things seen straight from the front (`release/abilities/pieces.py`, packed into
-`ui/assets/play`, all twenty-two together under 400 KB):
+`ui/assets/play`, all twenty-four together under 420 KB):
 
 - Marbles lie in the dishes of an enamel board: gold in its place, blue with a white ring
   elsewhere in the word, night when it is not in the word. The ring and the brightness tell them
@@ -791,6 +791,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   paper and gold, see-through elsewhere, so they lie over any cover without blending. The
   front is a true 2 x 3; what lies behind it goes up and to the right (`BACK`). Each book
   stands on a `ledge` of its own. The light page is an open book on a PC.
+- Sheet music is paper on a music stand (PAPER-3D-1): `desk` is stretched by `border-image`,
+  which keeps its edges, and `lip` lies in front of the sheet. Ink is dark there, so a note
+  that sounds turns red with lamp light round it, never gold.
 
 ## The first minute (WELCOME-1)
 

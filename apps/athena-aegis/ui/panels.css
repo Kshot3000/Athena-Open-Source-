@@ -56,7 +56,7 @@
 .pulse .pulse-close {border-radius:50%}
 
 /* Her portrait, lit like the rest of her. */
-:is(.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #62e5ff1f,0 0 0 7px #7fe9ff66,0 0 70px #62e5ff8c}
+.music-welcome img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #62e5ff1f,0 0 0 7px #7fe9ff66,0 0 70px #62e5ff8c}
 .meeting-welcome :is(h3,p) {text-shadow:0 0 14px #030a14,0 1px 4px #030a14}
 
 /* The World view's own panes. */

@@ -61,7 +61,6 @@ dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}
 .meeting-live[data-on=off] i {background:none;border:2px solid #a9c0cf;box-shadow:none}
 .meeting-welcome {position:absolute;inset:calc(114*var(--a-px)) calc(40*var(--a-px)) calc(40*var(--a-px)) calc(272*var(--a-px));display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;gap:calc(10*var(--a-px))}
 @media (max-height:560px) {.meeting-welcome img {display:none}}
-.meeting-welcome img {width:calc(132*var(--a-px));height:calc(132*var(--a-px));border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--olympian),0 0 calc(44*var(--a-px)) #62e5ff50}
 .meeting-welcome h3 {margin:calc(12*var(--a-px)) 0 0;font:500 calc(30*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
 .meeting-welcome p {margin:0;max-width:52ch;line-height:1.55;color:#c3d5e0}
 .meeting-welcome button {margin-top:calc(14*var(--a-px));min-width:calc(220*var(--a-px))}
@@ -108,7 +107,7 @@ dialog.meeting .meeting-more {display:none}
  dialog.meeting:not([data-more]) .pulse-tools .meeting-rest {display:none}
  dialog.meeting .pulse-tools .meeting-rest {flex:1 1 calc(50% - 4*var(--a-px));order:0}
  dialog.pulse.meeting .meeting-more[aria-expanded=true] {background:var(--a-raised);border-color:var(--a-light)}
- dialog.meeting>.meeting-welcome {flex:1;min-height:0;padding:calc(8*var(--a-px)) calc(6*var(--a-px))}.meeting-welcome img {width:calc(92*var(--a-px));height:calc(92*var(--a-px))}.meeting-welcome h3 {font-size:calc(23*var(--a-px))}
+ dialog.meeting>.meeting-welcome {flex:1;min-height:0;padding:calc(8*var(--a-px)) calc(6*var(--a-px))}.meeting-welcome h3 {font-size:calc(23*var(--a-px))}
  .meeting-badge {top:calc(max(calc(10*var(--a-px)),env(safe-area-inset-top)) + calc(58*var(--a-px)))}
 }
 @media (max-width:380px) {dialog.pulse.meeting .pulse-bar h2 {font-size:calc(17*var(--a-px))}}

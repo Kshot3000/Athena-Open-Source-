@@ -5,7 +5,7 @@ import test from "node:test";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
-const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
+const used = ["ui/guess.css", "ui/solitaire.css", "ui/crossword.css", "ui/sudoku.css", "ui/kids.css", "ui/tuner.css", "ui/books.css", "ui/songbook.css", "ui/metronome.css", "ui/metronome-view.mjs", "ui/index.html", "ui/solitaire-view.mjs"].map(read).join("\n");
 
 test("every piece a game asks for is there, small, and has its scene", () => {
   const asked = [...used.matchAll(/assets\/play\/([a-z]+)\.webp/g)].map(([, name]) => name).concat("jack", "queen", "king"), scenes = read("release/abilities/pieces.py");
@@ -48,4 +48,10 @@ test("a book's picture lies over the cover just as far as it was drawn past it",
   const [top_, right_, bottom_, left_] = css.match(/\.book-cover::after \{[^}]*inset:(\S+) (\S+) (\S+) (\S+?);/).slice(1).map(v => -parseFloat(v) / 100);
   for (const [name, is, was] of [["left", left_, left / 2], ["right", right_, (wide - 2 - left) / 2], ["bottom", bottom_, bottom / 3], ["top", top_, (tall - 3 - bottom) / 3]]) assert.ok(Math.abs(is - was) < .001, `${name}: ${is}, drawn ${was}`);
   assert.match(css, /\.book-drawn::after \{background-image:url\("\.\/assets\/play\/bound\.webp"\)/);
+});
+
+test("ink on the sheet on the music stand is dark enough to read", () => {
+  const css = read("ui/songbook.css"), light = code => { const [r, g, b] = [1, 3, 5].map(at => parseInt(code.slice(at, at + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const inks = [/\.sb-scroll \{[^}]*[;{]color:(#\w{6})/, /\.sb-head h3 \{[^}]*color:(#\w{6})/, /\.sb-head p \{color:(#\w{6})/, /\.abcjs-chord \{fill:(#\w{6})/, /\.abcjs-lyric \{fill:(#\w{6})/, /\.sb-letter \{[^}]*fill:(#\w{6})/, /\.sb-now :is\(path,text\) \{fill:(#\w{6})/].map(rule => css.match(rule)[1]);
+  for (const ink of inks) assert.ok((light("#dccaa2") + .05) / (light(ink) + .05) >= 3.9 && (light("#f8f0de") + .05) / (light(ink) + .05) >= 4.5, ink);
 });
