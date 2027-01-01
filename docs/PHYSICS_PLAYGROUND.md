@@ -55,7 +55,7 @@ control works too. With "Sounds" off in Settings the knocks are silent too.
 ## How it works
 
 `ui/physics-sim.mjs` holds the piles, the cradle and the row of pendulums, and
-`ui/physics-toys.mjs` the worlds, the two-armed pendulums, the silk and the falls.
+`ui/physics-toys.mjs` the worlds, the two-armed pendulums and the silk, `ui/physics-fall.mjs` the falls.
 Neither draws anything, so the tests run them as they are. `ui/physics-scene.mjs` and
 `ui/physics-drawn.mjs` draw them with three.js. The stone, the mirror floor, the hall of
 lamps, the smooth edges and the stars come from `ui/stage-kit.mjs`, and the planet

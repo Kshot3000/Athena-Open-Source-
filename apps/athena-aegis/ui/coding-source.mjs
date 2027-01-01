@@ -24,10 +24,15 @@ const OTHERS = [
   whole("(?:abra |abrir )?(?:os )?(?:blocos de código|programar com blocos|programação (?:para crianças|com blocos|em blocos))"),
 ];
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /cod|program|block|turtle|bloques|blocs|blöcke|blocchi|blocos/iu;
+export const cuedCoding = () => [DRAW, ...ASKS, ...OTHERS].map(form => [CUE, form]);
+
 /** @returns {{draw?: true} | null} */
 export function parseCodingRequest(content) {
   let said = String(content ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim(); if (!said || said.length > 110 || /[\n;:]/.test(said)) return null;
   said = said.replace(/[?.!\s]+$/, "").replace(/^(?:(?:hey|hi|ok(?:ay)?|so|well|please|athena)[, ]+)+/i, "").replace(/^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|please |i(?:'d| would) like (?:you )?to |i want you to )/i, "").replace(/,? (?:please|now|today|athena|thanks|thank you)$/i, "").trim();
+  if (!CUE.test(said)) return null;
   if (DRAW.test(said)) return { draw: true };
   return ASKS.some(ask => ask.test(said)) || OTHERS.some(ask => ask.test(said)) ? {} : null;
 }

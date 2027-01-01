@@ -41,7 +41,8 @@ test("the start stays small: what is read before the home screen", () => {
   };
   read(`${ui}app.js`); const size = [...seen.values()].reduce((sum, each) => sum + each, 0), largest = () => [...seen].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([file, each]) => `${relative(ui, file)} ${each}`).join(", ");
   // On 2026-12-31 it was 648 files and 10.9 MB, and a phone stayed dark for four seconds. A new page belongs behind pageLater in app.js.
-  assert.ok(seen.size <= 500 && size <= 8_300_000, `${seen.size} files, ${size} characters: ${largest()}`);
+  // What only a page needs stays out of the file that reads the question: draw-ask.mjs beside draw-source.mjs.
+  assert.ok(seen.size <= 500 && size <= 8_200_000, `${seen.size} files, ${size} characters: ${largest()}`);
 });
 
 test("the looks of closed pages wait for the first picture", () => {

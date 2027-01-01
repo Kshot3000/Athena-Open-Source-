@@ -79,10 +79,15 @@ function inTongue(text, now) {
   return null;
 }
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /card|tarjeta|felicitaci|carte|karte|biglietto|cartolina|cartão/iu;
+export const cuedCards = () => [OPEN, ASK, ...TONGUES.map(({ ask }) => ask)].map(form => [CUE, form]);
+
 /** @returns {{kind?: string, name?: string, age?: number, tone?: string, polite?: boolean, from?: string, photo?: boolean} | null} */
 export function parseCardRequest(content, now = new Date()) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 300 || /\n/.test(raw)) return null;
   const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\b(he|she)s\b/gi, "$1's").replace(/\btheyre\b/gi, "they're").replace(/\s+/g, " ").replace(END, "");
+  if (!CUE.test(text)) return null;
   if (OPEN.test(text)) return {};
   const got = ASK.exec(text)?.groups; if (!got) return inTongue(text, now);
   const out = { kind: got.kind ? kindOf(got.kind) : "", name: "", age: Number(/\d+/.exec(got.kind ?? "")?.[0] ?? 0), tone: /funny|silly|humorous/i.test(got.looks) ? "funny" : /short/i.test(got.looks) ? "short" : "warm", polite: false, photo: false };

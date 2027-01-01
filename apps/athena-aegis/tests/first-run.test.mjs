@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { advise, brainMissing, memoryText, readPc, setupOrder, spaceShort } from "../ui/first-run.mjs";
+import { advise, brainMissing, memoryText, readPc, setupOrder, spaceShort, whileArriving } from "../ui/first-run.mjs";
 import { readPack } from "../ui/packs.mjs";
 
 const GIB = 1024 ** 3;
@@ -73,4 +73,21 @@ test("a phone hears about its own brains, and nothing about graphics cards", () 
   assert.match(phone(5.5, "qwen3.5-0.8b").words, /gets more facts wrong\.$/);
   assert.match(phone(11.2, "qwen3.5-0.8b").words, /standard app, which answers better/);
   assert.match(advise(null, packs().filter(p => p.id === "qwen3.5-4b"), "phone").words, /thinks on this phone/);
+});
+
+test("while her brain is on its way she says hello, says how long, and keeps the rest", async () => {
+  const now = (line, share = 0.4) => ({ running: true, share, line }), far = now("40% · 1.1 GB of 2.7 GB · about 3 minutes left");
+  assert.match(whileArriving("Hi Athena!", far).text, /^Hello! I am Athena\. My brain is still on its way here: 40% has arrived\. About 3 minutes left\. Until then/);
+  assert.match(whileArriving("who are you?", far).text, /^I am Athena, your own assistant/);
+  for (const text of ["how long until you're ready?", "when will you be ready", "are you there?", "how long will this take?", "how's the download going"]) assert.equal(whileArriving(text, far).later, false, text);
+  for (const text of ["how long does it take to boil an egg", "when are you going to help me write", "hello world in python", "who are you going to vote for", "is this free?"]) assert.equal(whileArriving(text, far).later, true, text);
+  assert.match(whileArriving("hi", now("Connecting…", 0)).text, /way here\. Until then/);
+  const { makeTranslator } = await import("../ui/language.mjs");
+  for (const code of ["de", "es", "fr", "it", "pt"]) {
+    const say = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default);
+    for (const text of ["hi", "who are you", "are you there", "write a poem"]) for (const left of ["less than a minute left", "about 1 minute left", "about 3 minutes left", "about 1 hour left", "about 2 hours left", ""]) {
+      const english = whileArriving(text, now(`40% · 1.1 GB of 2.7 GB${left && ` · ${left}`}`)).text, other = say(english);
+      assert.ok(other && !/\b(?:brain|left|here)\b/.test(other), `${code}: ${english} → ${other}`);
+    }
+  }
 });
