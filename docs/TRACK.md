@@ -41,6 +41,8 @@ The app reads these sentences itself (`ui/track-words.mjs`), so they work at onc
 - "Did I take my pills?" is answered from what she was told, and she says that she can't know more than that.
 - With a document or a new photo beside the Ask bar, "how much did we spend?" is about that.
 
+"What was my best run?" names the longest one, "What was the last thing I wrote in my journal?" the last entry, and "What's the biggest expense this month?" the largest sum.
+
 ## Budgets
 
 A budget is for a week or a month, for one thing or for everything: "Set a grocery budget of $400 a month", "I want to spend less than $100 a week on eating out", "Change my gas budget to 80", "Remove my grocery budget" (`ui/spend-words.mjs`).

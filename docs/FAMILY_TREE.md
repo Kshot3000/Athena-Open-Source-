@@ -17,6 +17,7 @@ She answers only what the tree says. Where it holds nothing, the question goes t
 ## Using it
 
 - "How many people are in my family tree" counts them. When several share a name, she says who they are, with their years.
+- In any chat: "How old is my grandmother?", "When was my dad born?", "What's my grandmother's name?", "How many kids did my great-grandfather have?", "Who in my family was born first?". She answers only from what the tree holds (`askFamily` in `ui/family-talk.mjs`).
 - Start with your own name, open a file, or look at the example, the family of Queen Victoria.
 - Press somebody to see who they are to you, and to add a parent, a partner, a son or daughter, a brother or sister.
 - A day may be whole, a month, a year or a guess: "March 12, 1932", "May 1932", "1932", "about 1932".

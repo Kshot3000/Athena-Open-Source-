@@ -215,7 +215,7 @@ export function parseInline(text) {
 const looksLikeMath = body => /[\\^_=<>{}]/.test(body) || !/[A-Za-z]{3,}|\s[A-Za-z]{2,}\s/.test(body);
 // Everything whose inside is not Markdown, taken out before bold and italic are looked for.
 const ATOM = new RegExp([
-  /(`+)([\s\S]+?)\1(?!`)/, /\\([*_`$~#])/,
+  /(`+)([\s\S]+?)\1(?!`)/, /\\([*_`$~#<>|])/,
   /\$\$([\s\S]+?)\$\$/, /\\\[([\s\S]+?)\\\]/, /\\\(([\s\S]+?)\\\)/, /\$(?=\S)([^$]+?)(?<=\S)\$(?!\d)/,
 ].map(r => r.source).join("|"), "g");
 const LINK = /!?\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\((https?:\/\/[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"[^"]*")?\)/y;

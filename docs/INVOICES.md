@@ -32,6 +32,8 @@ Sums are worked out in whole coins, not with rounding numbers, and tax is taken 
 - A discount is a line of its own with the sum taken off. It is not worked out again when another line comes later.
 - "Undo that" reaches back one step and until Athena closes, and leaves alone what was changed on the page since.
 
+Asked in any chat: "When did Maria last pay me?", "Who is my best customer?", "What's my income for December?", "What was my first invoice?", "What's my oldest unpaid invoice?", "When did I last invoice John?", "What's the total of my unpaid invoices?".
+
 ## Limits
 
 - She does not send it and takes no payments. Save the PDF and send that.
