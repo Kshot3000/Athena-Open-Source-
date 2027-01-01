@@ -12,7 +12,7 @@
  * - The last change can be taken back.
  */
 import { looksSecret } from "./athena-memory.mjs";
-import { bodyFacts } from "./body-facts.mjs";
+import { readingSaid } from "./body-numbers.mjs";
 import { isFood, isGrocery } from "./list-aisles.mjs";
 import { saidFigures } from "./reminder-times.mjs";
 import { parseSpending } from "./spend-words.mjs";
@@ -209,8 +209,8 @@ export const refusal = (texts, screen = () => []) => texts.some(text => text && 
 /** What to do now about a reading that can't wait, or "". An older one is only written down. */
 export function urgent(item, now = new Date()) {
   if (now.getTime() - item.at > 3 * 3_600_000) return "";
-  if (item.kind === "pressure" && (item.value > 180 || item.low > 120)) return bodyFacts(`my blood pressure is ${item.value} over ${item.low}`) ?? "";
-  if (item.kind === "sugar") { const mg = perSugar(item, "mg/dL"); if (mg < 70 || mg >= 250) return bodyFacts(`my blood sugar is ${number(item.value).replace(",", "")}`) ?? ""; }
+  if (item.kind === "pressure" && (item.value > 180 || item.low > 120)) return readingSaid(`my blood pressure is ${item.value} over ${item.low}`) ?? "";
+  if (item.kind === "sugar") { const mg = perSugar(item, "mg/dL"); if (mg < 70 || mg >= 250) return readingSaid(`my blood sugar is ${number(item.value).replace(",", "")}`) ?? ""; }
   return "";
 }
 /** How it reads in a list: "$12 for lunch". */
@@ -336,7 +336,7 @@ function look(request, book, now) {
     const move = moveOf(request.move ?? ""), end = (kind === "money" ? rows.filter(row => !what || isFor(row, what)) : rows.filter(row => row.text !== "steps" && (!move || move === "workout" || row.text === move))).at(-1);
     return { reply: end ? `The last one you told me about was ${dayWords(end.at, now)}: ${line(end)}.` : `You have not told me about ${move ? `a ${move}` : what} yet.` };
   }
-  if (request.fine) { const end = rows.at(-1); return end ? { reply: `Your last one, ${dayWords(end.at, now)}: ${bodyFacts(`is a blood pressure of ${end.value} over ${end.low} normal`) ?? line(end)}` } : null; }
+  if (request.fine) { const end = rows.at(-1); return end ? { reply: `Your last one, ${dayWords(end.at, now)}: ${readingSaid(`is a blood pressure of ${end.value} over ${end.low} normal`) ?? line(end)}` } : null; }
   // What was drunk a day, over the days she was told about.
   if (kind === "water" && request.pick === "mean") {
     const days = new Set(rows.map(row => dayStart(row.at).getTime())).size, units = new Set(rows.map(row => row.unit)); if (!days) return { reply: `No water is written down${said}.` };

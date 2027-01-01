@@ -1417,6 +1417,15 @@ a Mac version", "can you control my computer") stands there too, and never goes 
 The numbers are those of README.md, and `tests/own-howto.test.mjs` compares them: whoever changes what she needs, or what
 the first set-up downloads, changes both. What she can't do is said with what comes closest.
 
+NOT-WORKING-1: so does what people say when something goes wrong ("the download is stuck", "my reminder didn't go off",
+"my chat disappeared", "it froze"). The answer begins with the first thing to try, names a button as it stands on the
+page, and is checked against the pages by `tests/own-howto.test.mjs`. Words that could mean another program or the world
+("it's too bright") count only at the start of a chat (`FRESH`). Whoever changes a button these answers name changes them.
+
+KILLED-ASK-1: a question is kept as the chat's draft until its answer is there. When the app is closed or Android ends it
+in between, the question waits in the Ask box. With **Keep my chats** off nothing of it is stored
+(`tests/killed-browser.mjs`).
+
 Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
 HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
 app. What every question looks through stands ready (an index, a memory for words), it is

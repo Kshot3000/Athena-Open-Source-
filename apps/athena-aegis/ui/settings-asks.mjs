@@ -194,7 +194,7 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
       if (!kept) return "I don't keep them. Your chats go when Athena closes.";
       host.showKeep(); return "Turning that off also deletes the chats kept on this device, so I leave that to you. The switch is here in Memory.";
     }
-    case "slow": return `${host.graphics() === "light" ? "The graphics are light already." : "Say “use light graphics”, and this screen is drawn more simply."} A smaller brain answers faster. You choose it under Models in Settings.`;
+    case "slow": return `A smaller brain answers faster. You choose it under Models in Settings. ${host.graphics() === "light" ? "The graphics are light already." : "Say “use light graphics”, and this screen is drawn more simply."}`;
     case "brain": return [to === "not" ? "I am Athena." : "", brain() || "My brain is not running yet.", host.child || to === "not" ? "" : "You can choose another one under Models in Settings."].filter(Boolean).join(" ");
     case "who": return ["Kshot3000 built me. The links to GitHub and X are beside “Built by”.", brain()].filter(Boolean).join(" ");
     case "version": host.updates(); return "The Updates page is open. It shows which version you have, and “Check for updates” looks for a newer one.";
