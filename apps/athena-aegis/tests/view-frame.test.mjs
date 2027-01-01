@@ -118,3 +118,8 @@ test("on a phone the card of a picture view ends where its buttons begin, and no
   measure(); assert.deepEqual(set, [["--foot-room", "100px"]]);
   foot.offsetHeight = 0; measure(); assert.equal(set.length, 1, "a view that is closed is not measured");
 });
+
+test("the late word of a closing never reaches a page that is open again", () => {
+  const code = readFileSync(new URL("../ui/view-frame.mjs", import.meta.url), "utf8");
+  assert.match(code, /addEventListener\("close", event => \{ if \(event\.target\.open && views\.includes\(event\.target\)\) event\.stopImmediatePropagation\(\); \}, \{ capture: true \}\)/);
+});
