@@ -83,7 +83,8 @@ function moreOften(said, text, again) {
   if (!again?.text || !AND.test(flat(said))) return "";
   const at = again.times?.length === 1 ? ` at ${Math.floor(again.times[0] / 60) % 12 || 12}:${String(again.times[0] % 60).padStart(2, "0")} ${again.times[0] < 720 ? "am" : "pm"}` : "", days = MORE_DAYS.exec(text)?.[1];
   if (days) return `remind me every ${days.replace(/\b(?:every|each) /gi, "").replace(/days\b/gi, "day")}${at} to ${again.text}`;
-  const thing = MORE_THING.exec(text)?.[1]; if (!thing || NOT_THIS.test(thing)) return "";
+  // "Recycling is every other week": the thing is the recycling.
+  const thing = MORE_THING.exec(text)?.[1]?.replace(new RegExp(` (?:is|are|goes? out|comes?|(?:is|are|gets?) picked up)(?=,? ${EVERY})`, "i"), ""); if (!thing || NOT_THIS.test(thing)) return "";
   return `remind me ${A_THING.test(thing) ? "about" : "to"} ${thing}${HOUR.test(thing) ? "" : at}`;
 }
 

@@ -12,26 +12,16 @@
  * early, before "what did I make" reaches the invoices.
  */
 import { inFigures } from "./sum-words.mjs";
+import { EVERY, M, N, PER, T, between, hm, money, num, plain, upper, whole } from "./told-figures.mjs";
+import { MORE, moreFrom, moreOn } from "./told-sums-more.mjs";
 
-const M = "\\$?(\\d[\\d,]*(?:\\.\\d+)?)(?: ?(?:dollars|bucks|usd))?", N = "(\\d[\\d,]*(?:\\.\\d+)?)", T = "(\\d{1,2}(?::\\d{2})? ?(?:am|pm)?|noon|midnight)";
-const num = text => Number(String(text).replace(/,/g, "")), plain = value => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-const money = value => `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const upper = text => text.charAt(0).toUpperCase() + text.slice(1), whole = pattern => new RegExp(`^(?:${pattern})$`);
 const LEAD = /^(?:(?:ok|okay|so|well|athena|hey|now|alright|great|cool|thanks|right|hm+|um|uh|wait|oh)[, ]+)+/;
 /** Small letters, figures for number words, no end mark. */
 export const flat = text => inFigures(String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim()).toLowerCase().replace(/[?!.]+$/, "").replace(LEAD, "").replace(/,(?= )/g, "").replace(/ (?:please|then|though|exactly|altogether now)$/, "").trim();
 
-const hm = minutes => { const h = Math.floor(minutes / 60), m = minutes % 60; return [h && `${h} hour${h > 1 ? "s" : ""}`, m && `${m} minute${m > 1 ? "s" : ""}`].filter(Boolean).join(" ") || "0 minutes"; };
-/** Minutes from one clock time to the next one named. Without am or pm the later one is the next time that hour comes round. */
-function between(from, to) {
-  const read = text => { if (text === "noon") return [720, true]; if (text === "midnight") return [0, true]; const [, h, m = "0", half] = /^(\d{1,2})(?::(\d{2}))? ?(am|pm)?$/.exec(text) ?? []; if (!h || +h > 23 || +m > 59) return null; return [(half ? +h % 12 + (half === "pm" ? 12 : 0) : +h) * 60 + +m, !!half || +h > 12]; };
-  const a = read(from), b = read(to); if (!a || !b) return null;
-  const round = a[1] && b[1] ? 1440 : 720, gone = ((b[0] - a[0]) % round + round) % round; return gone || round;
-}
 const inches = (feet, more) => num(feet) * 12 + num(more || 0), TALL = "(\\d)(?: ?(?:foot|feet|ft)| ?') ?(\\d{1,2})?(?: ?(?:inches|inch|in)| ?\"|'')?";
 const WHO = "i|we|he|she|they|(?:my |our )?[a-z]+", DUE = "(?:last|this) (?:week|month|year|time|summer|winter|spring|fall|semester|quarter)|yesterday|today|now|before|in [a-z]+|in \\d{4}|a year ago|then";
 const COUNT = { couples: 2, couple: 2, pairs: 2 };
-const PER = { week: 52, month: 12, year: 1, day: 365 }, EVERY = "(day|week|month|year)";
 const HOW_LONG = whole("(?:and |so )?(?:how (?:long|much|many hours) (?:is|was|did|does|has|have) (?:that|it|this|he|she|they|i|we|[a-z]+)(?: (?:sleep|slept|nap|work|last|take|been|come to|make))?|how long)");
 const IN_ALL = /^(?:(?:and |so )?(?:how (?:much|many|long)(?: (?:hours?|time|sleep|money))?(?: (?:is|was|did|does) (?:that|it|he|she|they|i|we|the baby|this)(?: (?:sleep|make|work|get|come to))?)? )?(?:in (?:all|total)|altogether|all together|total|together|combined|overall)|what(?:'s| is| was) the total(?: (?:time|hours|amount))?|(?:the )?(?:grand )?total)$/;
 
@@ -101,10 +91,12 @@ BEGIN.push(
   [`(?:my |the |our |his |her )?([a-z]+(?: [a-z]+)?) (?:leaves|starts|departs|takes off|begins|opens)(?: at)? ${T} and (?:gets in|lands|arrives|ends|finishes|closes|gets there|is over)(?: at)? ${T}`, (m, [, what, from, to]) => { const long = between(from, to), away = /flight|plane/.test(what); return long ? [{ kind: "span", spans: [long], ends: to, away }, `That is **${hm(long)}**${away ? ", if both clocks are in the same time zone" : ""}.`] : null; }],
   [`(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:starts|begins|is)(?: at)? ${T} and (?:is|lasts|runs|takes|goes)(?: for)?(?: about)? (?:(\\d{1,2}(?:\\.5)?) hours?)?(?: ?(?:and )?(\\d{1,3}) minutes)?(?: long)?`, (m, [, what, at, h, min]) => { const [, hour, mins = "00", half = ""] = /^(\d{1,2})(?::(\d{2}))? ?(am|pm)?$/.exec(at) ?? []; if (!hour || !h && !min) return null; const end = (+hour % 12) * 60 + +mins + Math.round(num(h ?? 0) * 60) + Number(min ?? 0), flip = half && Math.floor(end / 720) % 2, clock = `${Math.floor(end / 60) % 12 || 12}:${String(end % 60).padStart(2, "0")}${half ? ` ${flip ? half === "am" ? "pm" : "am" : half}` : ""}`, answer = `It ends at **${clock}**.`; return [{ kind: "ends", answer }, answer]; }],
 );
+BEGIN.push(...MORE);
 const one = word => ({ children: "kid", kids: "kid", people: "adult" })[word] ?? word.replace(/s$/, "");
+const month = text => text.replace(/\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/g, upper);
 function compared(s) {
   const gone = s.b - s.a, share = plain(Math.abs(Math.round(gone / s.a * 1000) / 10)), much = s.bill ? money(Math.abs(gone)) : `${plain(Math.abs(Math.round(gone * 100) / 100))}${s.unit ? ` ${s.unit}` : ""}`;
-  return gone ? `**${much} ${gone > 0 ? "more" : "less"}** ${s.now} than ${s.was}, ${share}% ${gone > 0 ? "up" : "down"}.` : "No difference: it is the same.";
+  return gone ? `**${much} ${gone > 0 ? "more" : "less"}** ${month(s.now)} than ${month(s.was)}, ${share}% ${gone > 0 ? "up" : "down"}.` : "No difference: it is the same.";
 }
 function saidLeft(s) { const off = s.off.reduce((sum, [, each]) => sum + each, 0), left = s.all - off; return `**${money(Math.abs(left))}** ${left < 0 ? "short" : "left"}${s.per ? ` a ${s.per}` : ""}: ${s.off.map(([name, each]) => `${money(each)} for ${name}`).join(", ")} out of ${money(s.all)}.`; }
 function charge(cost, rate, kind) {
@@ -211,6 +203,7 @@ const years = (then, now) => { const gone = now.getFullYear() - then.getFullYear
 function from(ask, answer, now) {
   const clean = String(answer ?? "").replace(/\*/g, ""), said = flat(ask); let m;
   if (!clean) return null;
+  const more = moreFrom(clean, said); if (more) return more;
   if ((m = /^([\d,.]+) hours?(?: (\d+) minutes)?\b/.exec(clean)) && /\b(?:mon|tue|wed|thu|fri|sat|sun|lunch|work|shift)/.test(said)) return { kind: "hours", hours: num(m[1]) + Number(m[2] ?? 0) / 60, per: /\bmon[a-z]* (?:to|through|thru|-)|\b(?:5|6|4|3) days\b|\bmon\b.*\btue\b/.test(said) ? "week" : "" };
   if ((m = /is ([\d,.]+) square feet/.exec(clean))) return { kind: "area", feet: num(m[1]) };
   if ((m = /\bwhat time is it (?:now )?in ([a-z .]{3,30})$/.exec(said)) && / in /.test(clean)) return { kind: "place", place: m[1].replace(/ (?:right )?now$/, "") };
@@ -225,8 +218,8 @@ function from(ask, answer, now) {
 
 function step(s, raw, worked, now) {
   const said = flat(raw); if (!said || said.length > 170) return [null, "", false];
-  const next = s && goOn(s, said, worked); if (next) return [next[0], next[1], false];
-  for (const [pattern, make] of BEGIN) { const m = whole(pattern).exec(said), made = m && make(m, m, worked); if (made) return [made[0], made[1], true]; }
+  const next = s && (moreOn(s, said, worked, now) ?? goOn(s, said, worked)); if (next) return [next[0], next[1], false];
+  for (const [pattern, make] of BEGIN) { const m = whole(pattern).exec(said), made = m && make(m, m, worked, now); if (made) return [made[0], made[1], true]; }
   return null;
 }
 /**
@@ -237,6 +230,10 @@ function step(s, raw, worked, now) {
  */
 export function toldSum(raw, asks = [], worked = () => null, { late = false, now = new Date() } = {}) {
   const said = flat(raw); if (!said || said.length > 170 || /\n/.test(String(raw).trim())) return null;
+  // "What's 15% of 2340", "and 20%", "add those two": her last two answers.
+  if (/^(?:(?:and|now|ok|so|can you|please) )*(?:add|sum|total)(?: up)? (?:those|them|these|the)(?: two| 2| both| last two| last 2| numbers)?(?: (?:together|up))*$|^(?:so |and )?(?:what(?:'s| is)|how much is) (?:that|those|both|the two|the 2)(?: two| 2)? (?:together|combined|altogether|added up)$/.test(said)) {
+    const two = asks.slice(-2).map(([, answer]) => /(?:is|=|\*\*) ?(?:\*\*)?(\$?)(\d[\d,]*(?:\.\d+)?)(%?)(?:\*\*)?\.?(?:\s|$)/.exec(String(answer ?? "").split("\n")[0])); if (two.length === 2 && two.every(each => each && !each[3]) && two[0][1] === two[1][1] && asks.slice(-2).every(([ask, answer]) => !/\b(?:miles|pounds|feet|cups|hours|minutes|days|degrees|am|pm|19\d\d|20\d\d)\b/i.test(`${ask} ${String(answer).split("\n")[0]}`.replace(/\b(?:of|in) \S*\d\S*/g, "")))) { const show = two[0][1] ? money : plain, [a, b] = two.map(each => num(each[2])); return `${show(a)} + ${show(b)} = **${show(a + b)}**.`; }
+  }
   let s = null, idle = 0;
   for (const [ask, answer] of asks.slice(-6)) {
     const next = step(s, ask, worked, now); if (next) { s = next[0]; idle = 0; continue; }

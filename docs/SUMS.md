@@ -63,3 +63,14 @@ A sentence that begins such a talk is read after every other tool had its turn, 
 All figures are exact fractions, and answers are put back into the equation before they are shown. An equation the app can't solve exactly, such as most fifth powers, a word problem, sines and logarithms go to her model.
 
 More: [money](MONEY.md), [how much to buy](HOW_MUCH.md).
+
+**More of them** (TOLD-SUMS-2, `ui/told-sums-more.mjs`): the hour to leave work,
+so many people at so much each, two bills as a percent of the pay, two quotes,
+pills that run out, tablets for so many days, a weight now and then, an aide by
+the hour, a hotel with tax, a layover, the hour of arrival, a bag and its limit,
+food and water for a dog, a wall and its paint, the real size of a 2x4, a raise.
+An answer of another tool can be gone on with: "at 3.50 a bag" after the mulch,
+"in decimals" after a fraction, "it takes 35 minutes to get there" after an
+entry in the calendar. Limits for weight, lead paint and layovers have their
+source at the top of the file.
+

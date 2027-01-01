@@ -13,9 +13,12 @@
 export const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}. ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 export const PET = /\b(?:my|our|the) (?:\w+ )?(dogs?|cats?|puppy|puppies|kittens?|rabbit|bunny|horse|bird|hamster|guinea pig|ferret)\b(?! (?:food|bed|sitter|litter|toys?))/;
 export const KID = /\b(?:my|our|the) (?:(?!(?:dog|cat|wife|husband|mom|dad|sister|brother|friend|boss|neighbor)s?\b)\w+ ){0,4}?(kids?|child(?:ren)?|babys?|baby|infant|newborn|toddler|son|daughter|little (?:boy|girl|one)|boy|girl|grandson|granddaughter|grandkid|grandbaby|niece|nephew)\b(?! friend| in law)/;
+// "Dad fell" and "mom has a fever": nobody writes "my" in a hurry. "My 82 year old dad" is no child.
 const YEARS = "(?:\\d{1,2}|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
 export const AGED = new RegExp(`\\bmy (${YEARS}) ?(years?|yr|months?|mo|weeks?|wk|days?) ?olds?\\b`);
 export const GROWN = /\bmy (?:\w+ )?(husband|wife|mom|mum|mother|dad|father|grand(?:ma|pa|mother|father)|nana|boyfriend|girlfriend|partner|fiance|sister|brother|friend|roommate|boss|uncle|aunt|neighbor|coworker)\b/;
+const BARE = /^(?:(?:and|but|so|ok|now|help|oh no|hey|hi|also|i think) )*(mom|mum|dad|grandma|grandpa|granny|gramps|nana)(?: (?:is|has|had|fell|just|was|got|cant|wont|keeps|says|takes|took|threw|hit|feels|felt|looks|seems|hurt|broke|slipped|passed|woke|weighs|needs)|s (?:blood|sugar|temp\w*|fever|heart|head|bp|pressure))\b/;
+const grownUp = line => GROWN.exec(line) ?? /\bmy (?:1[89]|[2-9]\d|10\d) ?(?:years?|yrs?|yo) ?(?:old )?(husband|wife|mom|mum|mother|dad|father|grand(?:ma|pa|mother|father)|boyfriend|girlfriend|partner|sister|brother|friend|uncle|aunt|neighbor)\b/.exec(line) ?? BARE.exec(line);
 const AGE = new RegExp(`\\b(?:hes|shes|theyre|its|he is|she is|is|(?:he |she )?just turned|turned|only|almost|about) (?:only |just |almost |about )?(${YEARS})(?: (years?|yrs?|months?|mos?|weeks?|wks?|days?)(?! (?:along|pregnant|now|late|ago|away))(?: olds?)?)?(?! ?(?:lbs?|pounds?|kg|kilos?|percent|degrees|oclock|am|pm|of|weeks|\\w+ (?:ago|late|away|along|pregnant))\\b)\\b`);
 // Words that say that this line is about the one who is unwell, not about who is at work.
 const ILL = /\b(?:hurts?|aches?|\w+ache|pain|sore|fever|sick|ill|flu|cold|cough\w*|cramps?|surgery|operation|migraine|arthritis|threw up|throwing up|pregnant|weeks along|allerg\w*|hives|cant sleep|thinners?|warfarin|diabetic|fell|\d+ (?:years )?old)\b/;
@@ -28,13 +31,13 @@ const own = line => /^(?:(?:and|but|so|well|ok|also|now) )?(?:i|im|ive|my|me)\b/
 export function spokenOf(earlier, word = "") {
   const lines = earlier.slice(-8).map(plain).reverse(), male = /^(?:he|hes|his|him)$/.test(word), female = /^(?:she|shes|her)$/.test(word), told = [];
   for (const line of lines) {
-    const pet = PET.exec(line), aged = AGED.exec(line), kid = KID.exec(line), grown = GROWN.exec(line), who = pet?.[1] ?? kid?.[1] ?? (aged ? "child" : grown?.[1]);
+    const pet = PET.exec(line), aged = AGED.exec(line), kid = KID.exec(line), grown = kid ? null : grownUp(line), who = pet?.[1] ?? kid?.[1] ?? (aged && !(grown && grown[1]) ? "child" : grown?.[1]);
     if (!who) { if (!own(line)) told.push(line); continue; }
     if (male && SHE.test(who) || female && HE.test(who)) continue;
     // "My husband is at work" stands between a sick baby and the question: that is not who it is about.
     if (!pet && !kid && !aged && !ILL.test(line) && lines.some(each => PET.test(each) || KID.test(each) || AGED.test(each))) continue;
     told.push(line);
-    const kind = pet ? "pet" : kid || aged ? "kid" : "grown", bare = told.map(each => each.replace(/\b\d{1,3}(?:\.\d+)? ?(?:lbs?|pounds?|kgs?|kilos?|degrees|f|c)\b/g, " ").replace(/\b(?:fever|temp\w*|temperature) (?:\w+ )?(?:is|of) \d+(?:\.\d+)?/g, " "));
+    const kind = pet ? "pet" : kid || aged && !grown ? "kid" : "grown", bare = told.map(each => each.replace(/\b\d{1,3}(?:\.\d+)? ?(?:lbs?|pounds?|kgs?|kilos?|degrees|f|c)\b/g, " ").replace(/\b(?:fever|temp\w*|temperature) (?:\w+ )?(?:is|of) \d+(?:\.\d+)?/g, " "));
     const old = aged ?? bare.map(each => AGED.exec(each) ?? AGE.exec(each)).find(Boolean);
     return { kind, who: who === "children" || who === "kids" ? "kid" : who, age: old ? `${old[1]} ${unit(old[2])} old` : "", lines: told };
   }
@@ -53,9 +56,21 @@ const I_SAY = "^(?:(?:and|but|now|also) )*(?:i|im|ive|my)\\b.{0,30}\\b", FELT = 
   WISHED = /^(?:so |and )?can i (?:still )?(?:eat|have|drink)\b.{0,30}\b(?:sushi|deli|lunch ?meat|ham|hot dogs?|brie|feta|soft cheese|raw|runny|rare|tuna|salmon|lox|shrimp|oysters?|cookie dough|eggnog|wine|beer|champagne|alcohol|a drink|coffee|caffeine|espresso|energy drinks?)\b|^(?:so |and )?can i (?:dye|color|bleach) my hair\b/;
 const HIT = new RegExp(`${I_SAY}(?:bleeding|hit my head|fell|cut my\\w*|shaky|sweaty|dizzy|faint|light ?headed|confused|ate|eaten|stung|hives|swelling|swollen|tingl\\w+)\\b`), OVER = /\b(?:gone|better now|went away|is over|stopped|used to|noise|if|cabin|picture|screen|photo)\b/;
 
+// "Can my dog eat grapes", "he ate two": the question was not asked for fun.
+const TOXIC = /\b(grapes?|raisins?|currants|chocolates?|brownies?|cocoa|onions?|garlic|chives|leeks?|(?:sugar free )?gum|xylitol|macadamias?(?: nuts?)?|alcohol|beer|wine|coffee|lil(?:y|ies)|tylenol|ibuprofen|advil|aleve|aspirin)\b/, PET_ASKED = /\b(dogs?|pupp(?:y|ies)|cats?|kittens?)\b/;
+const PET_ATE = /^(?:(?:and|but|so|uh|um|oh no|ok|because|cause|well|help) )*(?:he|she|it|mine|hes|shes|my (?:dog|puppy|cat|kitten)|the (?:dog|cat|puppy|kitten)) (?:\w+ ){0,2}?(?:ate|eaten|had|swallowed|got into|got|licked|chewed)(?: (?:it|them|that|some|one|two|three|four|five|a few|a couple|like|about|only|just|maybe|almost|around|a|an|the|whole|little|small|big|tiny|bit|piece|bite|handful|bunch|lot|bar|box|bag|slice|half|all|of|\d+|pieces?|already|yesterday|today|last night|this morning|earlier|an? hour ago|now))+$/;
+// "He weighs 40 pounds", "he seems fine", "is two a lot": still about what was eaten.
+const PET_THEN = /^(?:(?:and|but|so|well|ok) )*(?:(?:he|she|it|hes|shes|its|my (?:dog|cat|puppy|kitten)|the (?:dog|cat|puppy)) ?(?:is |weighs? |weight is |about |around |only |a )*\d{1,3} ?(?:pounds?|lbs?|kilos?|kg)(?: dog| cat)?|(?:he|she|it) (?:seems|looks|acts|is acting|is) (?:\w+ )?(?:fine|ok|okay|normal)(?: (?:so far|now|though))?|(?:will|is) (?:he|she|it) (?:going to )?(?:be )?(?:ok|okay|fine|alright|sick|die)|is (?:that|it|one|two|three|a few) (?:a lot|bad|too much|dangerous|enough to (?:hurt|kill) (?:him|her|it)|ok|okay)|how much is too much|what (?:do|should) i do|should i (?:worry|be worried|call the vet|make (?:him|her) (?:throw up|vomit)))$/, PET_HAD = /\b(?:ate|eaten|swallowed|got into|chewed)\b/;
+function petAte(said, earlier) {
+  if (PET_THEN.test(said)) { const lines = earlier.slice(-4).map(plain), at = lines.findLastIndex(each => PET_ATE.test(each) || PET_HAD.test(each) && TOXIC.test(each) && PET_ASKED.test(each)), asked = at < 0 ? "" : lines.slice(Math.max(0, at - 2), at + 1).findLast(each => TOXIC.test(each) && PET_ASKED.test(each)); return asked ? `my ${/^(?:cat|kit)/.test(PET_ASKED.exec(asked)[1]) ? "cat" : "dog"} ate ${TOXIC.exec(asked)[1]}` : ""; }
+  if (!PET_ATE.test(said)) return ""; const asked = earlier.slice(-3).map(plain).findLast(each => TOXIC.test(each) && PET_ASKED.test(each)); if (!asked) return "";
+  return `my ${/^(?:cat|kit)/.test(PET_ASKED.exec(asked)[1]) ? "cat" : "dog"} ate ${TOXIC.exec(asked)[1]}`;
+}
+
 /** The line with the one it speaks of in it, or the same line. `earlier`: the owner's lines before, oldest first. */
 export function inOne(text, earlier = []) {
   const raw = String(text ?? ""), said = plain(raw);
+  const ate = earlier.length && said.length < 90 ? petAte(said, earlier) : ""; if (ate) return ate;
   if (!earlier.length || !said || said.length > 140 || PET.test(said) || KID.test(said) || AGED.test(said) || GROWN.test(said) || /\b(?:allerg\w+|cant have|cannot have)\b/.test(said)) return raw;
   const line = raw.trim().replace(/[’]/g, "'"), m = /\b(he's|she's|it's|they're|hes|shes|he|she|they|his|her|him|it)\b/i.exec(line);
   if (own(said) || /^(?:so |and )?can i\b/.test(said)) {
