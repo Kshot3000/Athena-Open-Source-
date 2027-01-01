@@ -70,7 +70,7 @@ dialog.pulse.pra .pra-acts .pra-gold {min-height:calc(54*var(--a-px))}
  .pra-under [data-pra=closer] {margin-inline:auto}
  .pra-sets {grid-template-columns:minmax(0,1fr);gap:calc(12*var(--a-px))}
  .pra-sets>section {padding:calc(14*var(--a-px)) calc(16*var(--a-px))}
- .pra-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px));padding-block:calc(14*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 14%)}
+ .pra-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;grid-template-columns:1fr 1fr;gap:calc(8*var(--a-px));padding-block:calc(14*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 calc(8*var(--a-px)))}
  .pra-acts .pra-gold {order:-1;grid-column:1/-1}
  .pra-acts>* {justify-self:stretch!important}
  dialog.pulse.pra .pra-acts button {padding:0 calc(10*var(--a-px))}
