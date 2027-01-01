@@ -4,7 +4,9 @@
  * known ones, whose names are in library-famous.mjs.
  */
 import { plain } from "./book-source.mjs";
-import { FAMOUS } from "./library-famous.mjs";
+/** Three thousand names, so they are read when one is asked for and not at the start of the app. */
+let FAMOUS = null, coming = null;
+export const readFamous = () => coming ??= import("./library-famous.mjs").then(names => { ({ FAMOUS } = names); }, () => { coming = null; });
 import { KINDS } from "./library-catalog.mjs";
 import { withoutRunUp } from "./where-to.mjs";
 
@@ -25,13 +27,16 @@ const BY_NAME = /^(?:(?:start |begin )?read(?:ing)?|download|open|start|let's re
 const NOT_THIS = /\b(?:buy|order|sell|write|writing|summar\w+|review|reviews|recommend\w*|return|borrow|my|near|nearest|closest|check ?book|note ?books?|cheapest|amazon|price)\b/i;
 const strip = words => words.replace(/^["“'‘]|["”'’]$/g, "").trim();
 
+/** Whether a book may be named here while the names were not read yet: then `readFamous` comes first. */
+export const mayNameBook = content => !FAMOUS && BY_NAME.test(withoutRunUp(String(content ?? "").trim().slice(0, 200).replace(/[.!?]+$/, "")).replace(POLITE, "").replace(ALOUD, ""));
+
 /** @returns {{action: "library"} | {action: "find", query: string, kind: string} | {action: "get", id: string, title: string, aloud: boolean} | null} */
 export function parseLibraryRequest(content) {
   let said = String(content ?? "").trim(); if (!said || said.length > 160 || /\n/.test(said)) return null;
   said = withoutRunUp(said.replace(/[.!?]+$/, "").replace(/’/g, "'")).replace(POLITE, "").replace(TAIL, "").replace(/^let us /i, "let's ").trim();
   if (LIBRARY.test(said)) return { action: "library" };
   const aloud = ALOUD.test(said) || /^(?:let's |i want to |i'd like to |start |begin )?read(?:ing)? (?:me|us) /i.test(said), name = BY_NAME.exec(said.replace(ALOUD, "")), reads = /\bread/i.test(said);
-  if (name) { const title = plain(strip(name[1])).replace(/^(?:book|novel) /, ""), id = Object.hasOwn(FAMOUS, title) ? FAMOUS[title] : null; if (id && (reads || title.includes(" "))) return { action: "get", id: `g${id[0]}`, title: id[1], aloud }; }
+  if (name) { const title = plain(strip(name[1])).replace(/^(?:book|novel) /, ""), id = FAMOUS && Object.hasOwn(FAMOUS, title) ? FAMOUS[title] : null; if (id && (reads || title.includes(" "))) return { action: "get", id: `g${id[0]}`, title: id[1], aloud }; }
   const find = (query, kind = "") => ({ action: "find", query: strip(query), kind });
   let hit = SEARCH.exec(said) ?? WITHIN.exec(said);
   if (hit) { const what = hit[1].replace(new RegExp(`^(?:${MANY.replaceAll("(?: (", "(?:(")} )?${NOUN} (?:about|on|by|called) `, "i"), "").trim(); return NOT_THIS.test(said.replace(/library/i, "").replace(/\b(?:in|from) my\b/i, "")) ? null : find(what); }

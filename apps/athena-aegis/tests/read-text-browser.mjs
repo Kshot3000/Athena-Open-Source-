@@ -58,7 +58,7 @@ try {
     await page.click("#photo-text-back"); await page.setInputFiles("#photo-files", jpeg("Table.jpg", await paper(page, []))); await page.waitForFunction(() => document.getElementById("photo-name").textContent === "Table.jpg" && !document.querySelector("canvas[data-old]")); await page.click("#photo-text-take"); await line(page, "She finds no writing"); assert.equal(await page.isVisible("#photo-text"), false);
     // The text goes to the chat as something to ask about, also where her brain cannot see.
     await page.click("#photo-text-back"); await page.setInputFiles("#photo-files", jpeg("Letter.jpg", letter)); await page.waitForFunction(() => document.getElementById("photo-name").textContent === "Letter.jpg" && !document.querySelector("canvas[data-old]")); await page.click("#photo-text-take"); await line(page, "Check names"); await page.click("#photo-text-ask");
-    await page.waitForSelector("#photo-dialog", { state: "hidden" }); await page.waitForFunction(() => /Letter\.jpg/.test(document.getElementById("attached-document").textContent)); await shot(`${size}-attached`);
+    await page.waitForSelector("#photo-dialog", { state: "hidden" }); await page.waitForFunction(() => /Letter\.txt/.test(document.getElementById("attached-document").textContent)); await shot(`${size}-attached`);
     await say("When is the water off?"); assert.match(JSON.stringify(asked.at(-1)), /turned off on Tuesday/);
     // A scanned PDF: each page is read, and she says it came from pictures.
     began = Date.now(); await page.setInputFiles("#attach-file", { name: "Scan.pdf", mimeType: "application/pdf", buffer: await scanPdf(page, [letter, receipt]) });
