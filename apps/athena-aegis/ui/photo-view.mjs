@@ -457,6 +457,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     if(hide){startHide(hide);return hide.draw?"Draw a box over what you want to hide, then save the picture.":"I hide the faces I find. Look whether I missed one, then save the picture.";}
     // PHOTO-WORDS-1: nothing can be moved or taken off where nothing was written.
     if(fix.words&&!("text" in fix.words)&&!fix.words.date&&!fix.words.today&&!fix.words.day&&!fixer.wordsOn(files[index]))return "There are no words on it yet. Say what to write, such as “write Happy Birthday on it”.";
+    if((fix.warm||fix.color<0)&&fixer.grayOn(files[index]))return "It is black and white, so it has no colors to change. Say “back to color” first.";
     startFix(fix);if(fix.better)return fixer.line;return TONED.some(key=>fix[key])&&fixer.still?"That is as far as it goes.":photoSaid(fix);
   }
   return {

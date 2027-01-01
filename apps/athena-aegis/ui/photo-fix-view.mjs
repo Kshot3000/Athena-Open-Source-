@@ -268,6 +268,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     toned: file => last?.file === file && (!!last.wish.better || Object.keys(TONES).some(key => last.wish[key])),
     /** What the line says once the day of the photo has been looked for. */
     async told() { await on?.reading; return on ? line.textContent : ""; },
+    grayOn: file => !!(on?.file === file ? on : kept.get(file))?.look.gray,
     /** Whether there are words on this photo, also after the page was left. */
     wordsOn: file => !!shownWords((on?.file === file ? on : kept.get(file))?.look.words),
     get on() { return !!on; }, get small() { return !!on && Object.keys(chosen()).length > 0; } };
