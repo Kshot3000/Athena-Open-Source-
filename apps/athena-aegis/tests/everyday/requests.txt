@@ -409,7 +409,7 @@ sayin | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
 chat | who was the first person on the moon
-chat | why is the sky blue
+quick | why is the sky blue
 chat | how does a car engine work
 chat | explain inflation like I'm five
 chat | what's the difference between a llama and an alpaca
@@ -690,7 +690,7 @@ body | can I look inside a human chest
 physics/chat | why do heavy and light things fall at the same speed
 physics | I want to play with gravity
 physics | let me throw balls at a tower on Mars
-chat | how much water should I drink
+quick | how much water should I drink
 quick | I can't sleep
 water | show me something calming to look at
 places | I wish I could be in a forest right now
@@ -2101,3 +2101,13 @@ card | make a birthday card for my sister anna who loves gardening
 card | make a get well card for uncle joe who broke his leg
 poster | my dog is lost, make a poster. he is a black poodle named rex
 poster | make a lost cat poster for whiskers, gray cat, call 555-0142
+quick | how do I know if an egg is bad
+quick | how do I clean my oven
+quick | why do my tomatoes have black spots on the bottom
+quick | how long does a cold last
+quick | when should I change my oil
+quick | how do I unclog my ears after swimming
+quick | what should I do with an old laptop
+quick | how do I get a stain out of a white shirt
+quick | what does it mean when my check engine light is on
+quick | is coffee bad for you
