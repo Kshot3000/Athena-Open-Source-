@@ -101,6 +101,6 @@ test("every answer is there in all her languages", async () => {
   assert.ok(says.size > 45, `${says.size}`);
   for (const code of ["es", "fr", "de", "it", "pt"]) {
     const inTongue = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default);
-    assert.deepEqual([...says].filter(text => { const got = inTongue(text); return got === null || /\b(?:the|my|this|your|you|is|are)\b/.test(got.replace(/[“„].*?[”“]/g, "").replace("call this chat", "")); }), [], code);
+    assert.deepEqual([...says].filter(text => { const got = inTongue(text); return got === null || /\b(?:the|my|this|your|you|is|are)\b/.test(got.replace(/[“„«].*?[”“»]/g, "").replace("call this chat", "")); }), [], code);
   }
 });
