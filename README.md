@@ -9,10 +9,10 @@ Athena is a **free, open-source AI assistant for Windows and Android**. She is l
 
 ## Download
 
-Get the latest release: **[Athena 0.1.7 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)**. This is an **early test build**, not a finished product.
+Get the latest release: **[Athena 0.1.8 for Windows and Android](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)**. This is an **early test build**, not a finished product.
 
-- **Windows:** download `Athena-0.1.7-windows-x64-setup.exe` from that page. Needs Windows 10 or 11, 64-bit; 8 GB of memory or more; about 6 GB of free space. A graphics card with 6 GB of its own memory makes her quick; without one she still works, but longer answers take a while.
-- **Android:** download `Athena-0.1.7-android.apk` from that page. Needs an Android phone with a 64-bit ARM processor. 8 GB of memory or more is best; with less than 5 GB she starts with a smaller brain. About 5 GB of free space.
+- **Windows:** download `Athena-0.1.8-windows-x64-setup.exe` from that page. Needs Windows 10 or 11, 64-bit; 8 GB of memory or more; about 6 GB of free space. A graphics card with 6 GB of its own memory makes her quick; without one she still works, but longer answers take a while.
+- **Android:** download `Athena-0.1.8-android.apk` from that page. Needs an Android phone with a 64-bit ARM processor. 8 GB of memory or more is best; with less than 5 GB she starts with a smaller brain. About 5 GB of free space.
 - **Site:** [https://athenaaegissystems.com](https://athenaaegissystems.com)
 
 The first start needs the internet so Athena can download her brain, voice, and hearing. After that, she thinks on your PC or phone. What you write stays on the device. If she looks something up, those search words go to that service; **Privacy** in the app can keep her offline.
@@ -26,7 +26,7 @@ The first start needs the internet so Athena can download her brain, voice, and 
 
 ## What she looks like
 
-These are screens of the app itself, as the source is now; release 0.1.7 looks different in places. The answers in the chat are her own, from Qwen3.5 4B, the model she downloads on a PC.
+These are screens of the app itself, as the source is now; release 0.1.8 looks different in places. The answers in the chat are her own, from Qwen3.5 4B, the model she downloads on a PC.
 
 <img src="docs/pictures/chat.webp" width="100%" alt="A chat on a PC: Athena answers how to make pizza dough with a table of ingredients, and stands beside it under the northern lights">
 
