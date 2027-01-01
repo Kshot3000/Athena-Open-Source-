@@ -27,6 +27,16 @@ export function starsOf(id, many) {
   return Array.from({ length: count }, (_, i) => ({ x: SKY.wide / 2 + Math.sin(turn + i * 1.75) * SKY.wide * .27 + (next() - .5) * SKY.wide * .22, y: step * (i + 1) + (next() - .5) * Math.min(step * .45, 40), size: 13 + next() * 9 }));
 }
 
+/** LISTS-DONE-1: the same stars lying on their side, over the temple, when everything on the list is done. */
+const NIGHT = { wide: 420, high: 210, sky: 112 };
+export function figureOf(id, many) {
+  const stars = starsOf(id, many), step = (NIGHT.wide - 76) / Math.max(1, stars.length - 1), size = Math.max(15, Math.min(36, step * .8)), low = 16 + size / 2, room = NIGHT.sky - low;
+  const across = stars.map(at => at.x), least = Math.min(...across), span = Math.max(...across) - least;
+  // Many stars lie along one slow wave. Up and down at every star would be a saw, not a constellation.
+  const high = (own, i) => stars.length < 9 ? own : .5 + Math.sin(stars[0].size + i / (stars.length - 1) * 9) * .36 + (own - .5) * .28;
+  return stars.map((at, i) => ({ x: stars.length > 1 ? 38 + i * step : NIGHT.wide / 2, y: low + high(span ? (at.x - least) / span : .5, i) * room, size }));
+}
+
 export function createListsView(root, host) {
   const document = root.ownerDocument, book = () => host.book(), motion = () => host.motion?.() ?? true;
   const ui = Object.fromEntries([...root.querySelectorAll("[data-lists]")].map(node => [node.dataset.lists, node]));
@@ -35,7 +45,7 @@ export function createListsView(root, host) {
   const own = node => { node.translate = false; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const star = () => { const svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", STAR); svg.append(path); return svg; };
-  let list = SHOPPING, writing = null, settling = 0, timer = 0, saying = 0;
+  let list = SHOPPING, writing = null, settling = 0, timer = 0, saying = 0, open = "";
 
   function say(text, { undo = false, tone = "" } = {}) {
     clearTimeout(saying); ui.said.textContent = text; ui.status.dataset.tone = tone; ui.undo.hidden = !undo || !text;
@@ -128,10 +138,25 @@ export function createListsView(root, host) {
     ui.none.hidden = left.length > 0; ui.none.textContent = left.length ? "" : done.length ? "Everything here is done." : list === SHOPPING ? "Nothing to buy. Write it above, or tell her “we're out of milk”." : list === TODO ? "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”." : "Nothing here yet. Write the first thing above.";
     // A new list: a picture while it is empty, and things many people need, one press each, until it has a few.
     const have = new Set(all.map(i => i.text.toLowerCase())), ideas = all.length < NEW ? (LIST_IDEAS[list] ?? []).map(inLanguage).filter(text => !have.has(text.toLowerCase())) : [];
-    ui.art.hidden = all.length > 0; ui.ideas.hidden = !ideas.length; ui.ideas.replaceChildren(...ideas.map(text => { const idea = own(make("button", "lists-idea", text)); idea.type = "button"; return idea; }));
+    const whole = all.length > 0 && !left.length; drawFigure(all, whole);
+    ui.art.hidden = all.length > 0; ui.ideas.hidden = whole || !ideas.length; ui.ideas.replaceChildren(...ideas.map(text => { const idea = own(make("button", "lists-idea", text)); idea.type = "button"; return idea; }));
     ui.hint.hidden = all.length > 0;
     ui.finished.hidden = !done.length; ui.tally.textContent = `Done: ${done.length}`; ui.done.replaceChildren(...done.map(row => thing(row)));
     ui.quick.placeholder = list === TODO ? "Call the plumber" : list === SHOPPING ? "Milk, eggs and bread" : "Write something to add";
+  }
+
+  /** LISTS-DONE-1: a finished list shows its own constellation, lit. It is drawn star by star only when the last thing was just done. */
+  function drawFigure(all, whole) {
+    ui.figure.toggleAttribute("hidden", !whole); ui.anew.hidden = !whole; root.toggleAttribute("data-finished", whole);
+    const now = whole && open === list && motion(); open = whole ? "" : list; ui.figure.toggleAttribute("data-now", now); if (!whole) { ui.figure.replaceChildren(); return; }
+    const part = (tag, set) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); return node; }, stars = figureOf(list, all.length);
+    ui.figure.setAttribute("viewBox", `0 0 ${NIGHT.wide} ${NIGHT.high}`); ui.figure.style.setProperty("--step", `${Math.round(1100 / stars.length)}ms`);
+    const order = (node, i) => { node.style.setProperty("--i", i); return node; };
+    const halo = part("radialGradient", { id: "lists-halo" }); halo.append(part("stop", { offset: .4, "stop-color": "#f0c86b", "stop-opacity": .5 }), part("stop", { offset: 1, "stop-color": "#f0c86b", "stop-opacity": 0 }));
+    ui.figure.replaceChildren(halo, ...stars.slice(1).map((to, i) => order(part("line", { x1: stars[i].x, y1: stars[i].y, x2: to.x, y2: to.y, pathLength: 1 }), i + 1)), ...stars.map((at, i) => {
+      const node = order(part("g", { transform: `translate(${at.x} ${at.y}) scale(${at.size / 36})` }), i), star = part("g", {});
+      star.append(part("circle", { r: 34, fill: "url(#lists-halo)" }), part("image", { href: "./assets/play/glass.webp", x: -18, y: -18, width: 36, height: 36 }), part("path", { d: STAR, transform: "translate(-11 -11) scale(.917)" })); node.append(star); return node;
+    }));
   }
 
   // ── The constellation ───────────────────────────────────────
@@ -139,6 +164,8 @@ export function createListsView(root, host) {
     // An empty list shows where its stars will be: five faint ones, waiting.
     const real = book().things(list), all = real.length ? real : Array.from({ length: 5 }, (_, at) => ({ id: `soon-${at}`, done: 0 })), stars = starsOf(list, all.length), shown = all.slice(-SKY.most), whole = all.length > 1 && all.every(i => i.done), part = (tag, set) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); return node; };
     ui.sky.toggleAttribute("data-whole", whole); ui.sky.toggleAttribute("data-soon", !real.length); ui.sky.setAttribute("viewBox", `0 0 ${SKY.wide} ${SKY.high}`);
+    // The same where there is no room for the stars at the side: a line under the name, as long as what is done.
+    ui.way.hidden = real.length < 2 || whole; ui.way.style.setProperty("--done", real.length ? real.filter(i => i.done).length / real.length : 0);
     const old = new Map([...ui.sky.querySelectorAll("[data-star]")].map(node => [node.dataset.star, node]));
     const lines = stars.slice(1).map((to, i) => { const from = stars[i], line = part("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y }); line.toggleAttribute("data-lit", !!shown[i].done && !!shown[i + 1].done); return line; });
     const marks = stars.map((at, i) => {
@@ -188,11 +215,12 @@ export function createListsView(root, host) {
   });
   ui.rename.addEventListener("click", () => write("name"));
   ui.remove.addEventListener("click", () => { book().drop(list); list = SHOPPING; writing = null; settling = 0; render(); say("The list is gone.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); });
-  ui.clear.addEventListener("click", () => { settling = 0; book().remove(book().things(list).filter(i => i.done).map(i => i.id)); say("Cleared.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); });
+  const clear = () => { settling = 0; book().remove(book().things(list).filter(i => i.done).map(i => i.id)); say("Cleared.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); };
+  ui.clear.addEventListener("click", clear); ui.anew.addEventListener("click", clear);
   ui.undo.addEventListener("click", () => { settling = 0; const back = book().undo(); if (back?.list) list = back.list; say(""); render(); ui.quick.focus({ preventScroll: true }); });
   ui.copy.addEventListener("click", () => void host.copy(book().walk(list).map(i => i.text).join("\n")).then(ok => say(ok === false ? "This device would not copy it." : "Copied.")));
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { clearTimeout(timer); settling = 0; writing = null; say(""); });
+  root.addEventListener("close", () => { clearTimeout(timer); settling = 0; writing = null; open = ""; say(""); });
 
   return {
     render,

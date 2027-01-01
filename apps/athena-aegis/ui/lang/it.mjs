@@ -2329,6 +2329,7 @@ export default {
   "Rename": "Rinomina",
   "Delete list": "Elimina lista",
   "Clear these": "Togli queste",
+  "Clear the list": "Svuota la lista",
   "All done": "Tutto fatto",
   "{} of {} done": "{} di {} fatte",
   "Done: {}": "Fatte: {}",

@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_').removeprefix('sky_').removeprefix('now_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_').removeprefix('sky_').removeprefix('now_').removeprefix('link_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -1129,7 +1129,32 @@ def now_breeze():
 
 
 
+# ---- WIRE-3D-1: the line between her and another program, packed to ui/assets/link. The page draws the cord; plug and socket lie on it and slide together.
+def _cord(): return paint("#2465dc", .3, .8, .2)
+@piece(2.0, 240)
+def link_plug():
+    """Its pins look right. The socket lies over them when it is plugged in."""
+    rod(.085, (-1.2, 0, 0), (-.5, 0, 0), _cord()); lathe([(0, -.74), (.13, -.74), (.17, -.58), (.19, -.50), (.34, -.34), (.36, -.24), (.36, .22), (.33, .27), (0, .27)], _b(), turn=(0, 90, 0))
+    [ring(.362, .030, _g(), (x, 0, 0), (0, 90, 0)) for x in (-.16, .16)]; [ring(.155, .024, _n(), (x, 0, 0), (0, 90, 0)) for x in (-.69, -.61)]; [rod(.060, (.25, 0, z), (.74, 0, z), _g(), bevel=.03) for z in (-.17, .17)]
+
+@piece(2.0, 240)
+def link_socket():
+    rod(.085, (.5, 0, 0), (1.2, 0, 0), _cord()); lathe([(0, .74), (.13, .74), (.17, .58), (.19, .50), (.38, .32), (.42, .22), (.42, -.44), (.39, -.50), (0, -.50)][::-1], _w(), turn=(0, 90, 0))
+    [ring(.422, .032, _g(), (x, 0, 0), (0, 90, 0)) for x in (-.36, .10)]; [ring(.155, .024, _n(), (x, 0, 0), (0, 90, 0)) for x in (.69, .61)]
+
+@piece(2.0, 160)
+def link_bin():
+    _turned([lathe([(0, -.90), (.46, -.90), (.50, -.86), (.62, .44), (0, .44)], _b()), *[rod(.030, (.50 * math.sin(a), -.50 * math.cos(a), -.74), (.60 * math.sin(a), -.60 * math.cos(a), .32), _w()) for a in (k * .42 for k in range(-3, 4))],
+        ring(.63, .050, _g(), (0, 0, .46), (0, 0, 0)), lathe([(.70, .52), (.70, .58), (.50, .68), (0, .72)], _b()), ring(.17, .045, _g(), (0, 0, .78), (90, 0, 0))])
+
+@piece(2.0, 160)
+def link_send():
+    """A paper plane."""
+    a, b, c = _w(), paint("#5f93ee", .3, .8, .2), paint("#a9c8f7", .3, .8, .2); tip, fold = (.84, .66), (-.24, -.20)
+    group([shape([(-.90, .10), tip, fold], .05, a, (0, -.05, 0), bevel=.02), shape([tip, (.34, -.70), (.02, -.34)], .05, c, (0, -.05, 0), bevel=.02), shape([tip, fold, (-.28, -.76), (.02, -.34)], .05, b, (0, .02, 0), bevel=.02)], (0, 0, 0), (-6, 0, 8))
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

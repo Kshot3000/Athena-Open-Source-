@@ -21,7 +21,7 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-raised);b
    comes out of a printer. The frames are one rendered picture cut at its corners (release/abilities/pieces.py, `device`). */
 .shop-device {--rim:calc(15*var(--a-px));margin-top:calc(12*var(--a-px))}
 .shop-device .shop-stage {margin-top:0}
-:is(.shop-device .shop-stage[data-size],.shop-build>.shop-code,.shop-build>.shop-shape) {border:var(--rim,calc(15*var(--a-px))) solid #0000;border-radius:calc(28*var(--a-px));outline:0;border-image:url("./assets/play/device.webp") 124/calc(var(--rim,calc(15*var(--a-px)))*2.16) stretch;background-clip:padding-box}
+:is(.shop-device .shop-stage[data-size],#addons .addon-stage,.shop-build>.shop-code,.shop-build>.shop-shape) {border:var(--rim,calc(15*var(--a-px))) solid #0000;border-radius:calc(28*var(--a-px));outline:0;border-image:url("./assets/play/device.webp") 124/calc(var(--rim,calc(15*var(--a-px)))*2.16) stretch;background-clip:padding-box}
 .shop-device:has([data-size=phone]) {--rim:calc(18*var(--a-px))}
 @container page (min-width:641px) {
  .shop-device:has([data-size=full]) {padding-bottom:calc(58*var(--a-px));position:relative}
