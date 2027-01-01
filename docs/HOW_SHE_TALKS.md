@@ -288,3 +288,17 @@ Read the answers. A count tells how long they are and how often she called a
 tool, not whether a person would like them. Look for: words of the instructions
 or the examples, a past that was made up, the same answer twice, and facts that
 the old wording got right.
+
+## Turns in a life
+
+LIFE-TURNS-1 (`ui/life-turns.mjs`): talks where the small brain said something that
+hurts, and the larger one something empty. A stepson who says "you're not my dad" (the
+2B: "if you are his dad, tell him the truth"), nursing school at 41, an old dog and "how
+do I know when it's time" (the 2B: "rehoming him"), what to bring to a neighbor's
+husband, eating at night, a week to plan around work, a birthday that was yesterday, a
+car that only clicks an hour before work, a husband who says he doesn't snore.
+
+Each answer needs the earlier line it belongs to, and a line that goes on with a talk is
+matched whole: "should I bring something" after a death, never "how do I make pancakes".
+Someone's own loss stays with her, in `first-help.mjs` and her own words. The sources are
+named at the top of the file.
