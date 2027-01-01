@@ -32,7 +32,7 @@ for (const [name, options] of SIZES) {
   // The soup still simmers.
   await reads("step", german ? "Fast fertig" : "Nearly there"); await reads("after", german ? "Ein Timer läuft noch." : "A timer is still running."); await picture("start/cook.webp"); assert.equal(await page.locator("#cook [data-cook=asks] button:visible").count(), 1, "nobody has leftovers yet"); await page.waitForTimeout(500); await shot(`${name}-1-nearly`); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []);
   // Its timer rings, and the page turns by itself.
-  await page.evaluate(() => { globalThis.skip += 1_201_000; }); await reads("step", german ? "Guten Appetit." : "Enjoy your meal."); await reads("after", german ? "Alle Schritte sind erledigt." : "Every step is done."); await picture("start/served.webp");
+  await page.evaluate(() => { globalThis.skip += 1_201_000; }); await reads("step", german ? "Guten Appetit." : "Enjoy your meal."); await reads("after", german ? "Alle Schritte sind erledigt." : "Every step is done."); await picture("dishes/soup.webp");
   await page.locator("#cook .cook-acts button:last-child").click(); await page.waitForFunction(() => !document.querySelector("#cook .cook-timer")); await page.evaluate(at => { document.querySelector(at).textContent = ""; }, ui("said")); await page.waitForTimeout(400); await shot(`${name}-2-done`);
   assert.equal(await asks.count(), 3); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []); assert.ok(await inSight("asks"), "all three can be pressed without scrolling");
   // What the app knows comes from the chart at once, the rest from her, with the recipe.

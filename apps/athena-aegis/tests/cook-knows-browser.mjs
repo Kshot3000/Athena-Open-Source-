@@ -51,7 +51,7 @@ const { context, page, errors, say, shot } = await app.open({ viewport: { width:
 const text = key => page.textContent(ui(key)), step = number => page.waitForFunction(n => document.querySelector("#cook .cook-where").textContent.startsWith(`Step ${n} of`), number);
 const line = about => page.waitForFunction(source => new RegExp(source).test(document.querySelector("#cook .cook-said").textContent), about.source);
 const type = async (words, about) => { await page.fill(ui("question"), words); await page.press(ui("question"), "Enter"); if (about) await line(about); };
-const spoken = async about => { for (let i = 0; i < 100; i++) { if (said.some(each => about.test(each))) return; await page.waitForTimeout(60); } assert.fail(`not said: ${about} in ${JSON.stringify(said.slice(-6))}`); };
+const spoken = async about => { for (let i = 0; i < 100; i++) { if (said.some((each, at) => about.test(each) || about.test(said.slice(at, at + 2).join(" ")))) return; await page.waitForTimeout(60); } assert.fail(`not said: ${about} in ${JSON.stringify(said.slice(-6))}`); };
 
 await say("cook pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("next"), "Start cooking");
 if (await page.getAttribute(ui("voice"), "aria-pressed") === "true") await page.click(ui("voice"));

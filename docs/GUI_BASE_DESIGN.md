@@ -1613,3 +1613,9 @@ in `ui/access.css`. So a page with a light surface needs one of two things:
 Dark words on a gold piece say so with their own rule and `!important`. The main
 button of a page gets a yellow edge there: a class that ends in `-gold`, or its
 name in that rule. A button that shows a color keeps it.
+
+## The finished dish (DISH-3D-1)
+
+- A recipe shows what it makes: beside its name in the chat, on its sheet in Cooking, before its name in the bar, and large on the last page. `dishThing(title)` in `ui/dish-things.mjs` picks it from the words, in six languages; what a dish is stands before what is in it, so chicken soup is a soup.
+- A dish no line knows has none. It never gets a picture of something else.
+- The pictures are made by `release/abilities/dishes.py` and packed to `ui/assets/dishes`.
