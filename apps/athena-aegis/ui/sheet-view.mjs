@@ -7,7 +7,7 @@
 import { KEEP_BYTES, LAST_COLUMN, LAST_ROW, MOST_BYTES, READY, bareName, between, columnName, createAxis, decodeText, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, toCommas, wantsCell } from "./sheet-logic.mjs";
 
 import { openDesk } from "./sheet-desk.mjs";
-import { CANT, WAYS, findWish, sortSaid, sortWish } from "./sheet-sort.mjs";
+import { CANT, TOO_LONG, WAYS, findWish, foundSaid, missSaid, sortSaid, sortWish } from "./sheet-sort.mjs";
 import { sheetTalk } from "./sheet-talk.mjs";
 
 export const SHEET_KEY = "athena.sheet.v1";
@@ -334,7 +334,7 @@ export function createSheetView(root, host) {
   async function ordered(content) {
     let wish = sortWish(content); if (!wish) return null; if (wish.turn) { if (!lastSort || lastSort.sheet !== page.sheet) return null; wish = { ...lastSort, keys: lastSort.keys.map(key => ({ ...key, down: !key.down })) }; }
     const did = await sort(wish); if (!did) return { say: "That did not work here. Nothing was changed." }; say(""); if (did.why) { opened = true; await there(); return { say: CANT[did.why] }; }
-    if (did.miss) { if (did.miss === "table") return { say: CANT.table }; const list = did.names.length > 1 ? `${did.names.slice(0, -1).join(", ")} and ${did.names.at(-1)}` : did.names[0]; return /^\W*(?:please )?order\b/i.test(content) && did.by.by ? null : (opened = true, await there(), { say: did.by.by ? `There is no column “${did.by.by}” in this sheet. It has ${list}.` : `I see no column with ${{ day: "dates", number: "numbers", words: "words" }[did.by.kind] ?? "that"} in this sheet.` }); }
+    if (did.miss) { if (did.miss === "table") return { say: CANT.table }; return /^\W*(?:please )?order\b/i.test(content) && did.by.by ? null : (opened = true, await there(), { say: missSaid(did) }); }
     if (!did.same) spoken = 1; opened = true; await there(); choose({ row: did.table.first, column: did.table.left + did.keys[0].at }); bring(did.table.head, did.table.left + did.keys[0].at); return { say: sortSaid(did) };
   }
   /** "Find the rent", "go to row 200". */
@@ -345,8 +345,8 @@ export function createSheetView(root, host) {
     if (wish.cell) { const [, letters, row] = /^([A-Z]+)(\d+)$/.exec(wish.cell), column = [...letters].reduce((sum, one) => sum * 26 + one.charCodeAt(0) - 64, 0); if (Number(row) < 1) return null; await shown(); choose(inBounds(Number(row), column)); return { say: `Here is ${wish.cell}.` }; }
     if (wish.row) { await shown(); const at = inBounds(wish.row, 1); choose(at); return { say: `Here is row ${at.row}.${await what(at.row, 0)}` }; }
     if (wish.next && !lastFind) return null; const words = wish.next ? lastFind : wish.words, got = await seek(words, wish.next ? 1 : 0, true); if (!got) return null;
-    if (!got.here.length) return got.others.length ? { say: `“${words}” is not on this sheet, but it is on ${got.others.map(({ name }) => `“${name}”`).join(" and ")}.` } : wish.sure ? { say: `I can't find “${words}” in this sheet.` } : null;
-    lastFind = words; await shown(); const [row, column] = got.here[got.at], many = got.here.length; choose({ row, column }); const there_ = (await desk.ask("line", [row])).value[column - 1] || words; return { say: `“${there_.slice(0, 80)}” is in ${columnName(column)}${row}.${await what(row, column)}${many > 1 ? ` That is ${got.at + 1} of ${many}. Say “next” for the next one.` : ""}` };
+    if (!got.here.length) return got.others.length || wish.sure ? { say: foundSaid({ words, others: got.others }) } : null;
+    lastFind = words; await shown(); const [row, column] = got.here[got.at], many = got.here.length; choose({ row, column }); const there_ = (await desk.ask("line", [row])).value[column - 1] || words; return { say: foundSaid({ text: there_, cell: `${columnName(column)}${row}`, beside: await what(row, column), nr: got.at + 1, many }) };
   }
 
   const there = async () => { if (!root.open) root.showModal(); show(); };
@@ -360,7 +360,7 @@ export function createSheetView(root, host) {
       for (let at = 0; root.dataset.busy && at < 50; at++) await new Promise(done => setTimeout(done, 100)); if (!desk) await bringBack(); if (!desk || !page) return null; settle();
       if (spoken && /^\W*(?:please )?(?:undo|(?:take|put) (?:that|it) back)(?: (?:that|it|the last (?:one|change)))?\W*$/i.test(content)) { const many = spoken; await change("undoMany", many); opened = true; await there(); return { say: "Taken back." }; }
       const talked = await ordered(content) ?? await found(content); if (talked) return talked;
-      const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null; if (all.cut && !wish.title && !wish.sure) return { say: "This sheet is too long for me to read all of it, so I would get that wrong. Add up and Average on the page take in every row." };
+      const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null; if (all.cut && !wish.title && !wish.sure) return { say: TOO_LONG };
       if (wish.chart) return { ...wish, chart: wish.chart.split("\n").slice(0, 80).join("\n") }; // A chart draws the first 60 and says so.
       opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); return { say: wish.say }; } if (!wish.steps?.length) return { say: wish.say };
       if (await change("steps", wish.steps) === null) return { say: "That did not work here. Nothing was changed." }; spoken = wish.steps.length;

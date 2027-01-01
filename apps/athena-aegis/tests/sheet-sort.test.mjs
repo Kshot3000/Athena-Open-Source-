@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createBook, loadEngine } from "../ui/sheet-engine.mjs";
 import { READY } from "../ui/sheet-logic.mjs";
-import { CANT, findWish, movedFormula, placesOf, planSort, sortSaid, sortWish, tableAt } from "../ui/sheet-sort.mjs";
+import { CANT, findWish, foundSaid, missSaid, movedFormula, placesOf, planSort, sortSaid, sortWish, tableAt } from "../ui/sheet-sort.mjs";
 
 const HOW = { language: "en", region: "en-US", zone: "UTC", currency: "USD" }, GERMAN = { language: "de", region: "de-DE", zone: "UTC", currency: "EUR" };
 await loadEngine(readFileSync(new URL("../ui/vendor/ironcalc/wasm_bg.wasm", import.meta.url)));
@@ -32,7 +32,7 @@ test("a table with formulas and a total is sorted, and every line says what it s
   for (const how of [HOW, GERMAN]) { const own = await createBook(how); own.ready(READY.budget, word => word); [["90", "80"], ["1200", "1250"], ["400", "380"]].forEach((row, r) => row.forEach((value, c) => own.write(7 + r, 2 + c, value))); const left = own.text(19, 2), total = own.text(17, 2); ask(own, "sort by planned"); assert.deepEqual([7, 8, 9].map(row => own.text(row, 1)), ["Groceries", "Electricity, water and heat", "Rent or mortgage"]); assert.deepEqual([own.content(7, 4), own.text(19, 2), own.text(17, 2), own.text(6, 1), own.text(17, 1)], ["=B7-C7", left, total, "Money going out", "Total going out"]); }
 });
 test("what can't be sorted rightly is left as it is, and says why", async () => {
-  const sums = await filled([["Day", "In", "So far"], ["3", "5", "=SUM(B$2:B2)"], ["1", "7", "=SUM(B$2:B3)"], ["2", "9", "=SUM(B$2:B4)"]]), was = sums.rows(); assert.equal(ask(sums, "sort by day"), CANT.part); assert.deepEqual(sums.rows(), was); assert.deepEqual(ask(sums, "sort by city").miss, "column");
+  const sums = await filled([["Day", "In", "So far"], ["3", "5", "=SUM(B$2:B2)"], ["1", "7", "=SUM(B$2:B3)"], ["2", "9", "=SUM(B$2:B4)"]]), was = sums.rows(); assert.equal(ask(sums, "sort by day"), CANT.part); assert.deepEqual(sums.rows(), was); assert.equal(missSaid(ask(sums, "sort by city")), "There is no column “city” in this sheet. It has Day, In and So far."); assert.equal(missSaid(ask(await filled([["Who", "Where"], ["b", "y"], ["a", "x"]]), "newest first")), "I see no column with dates in this sheet.");
   const pointed = await filled([["What", "Cost", "", "Half"], ["b", "4", "", "=B2/2"], ["a", "6", "", ""]]); assert.match(ask(pointed, "sort by what"), /A formula outside the table points to one of its rows/); assert.match(ask(pointed, "sort by what"), /^It is in that order already: by What, A to Z\.$/); assert.deepEqual(ask(await createBook(HOW), "sort it"), { miss: "table" });
 });
 test("words keep their zeros and signs, and go A to Z without regard to accents, size or the length of a number", async () => {
@@ -48,7 +48,7 @@ test("a title stays above the names, and two tables are two", () => {
   const grid = [["Party", "", "", "", ""], ["Name", "Costs", "", "Who", "Pays"], ["Cake", "12", "", "Al", "3"], ["Juice", "6", "", "Bo", "4"], ["", "", "", "", ""], ["Note", "", "", "", ""]], one = tableAt(grid, 3, 1), two = tableAt(grid, 4, 5); assert.deepEqual([one.head, one.first, one.last, one.names], [2, 3, 4, ["Name", "Costs"]]); assert.deepEqual([two.left, two.names], [4, ["Who", "Pays"]]); assert.equal(tableAt(grid, 6, 4), null); assert.equal(tableAt([["Zoe"], ["Al"]], 1, 1).named, false, "a plain list has no names on top");
 });
 test("words are found however they are written, and figures by their digits", () => {
-  const grid = [["Café Paris", "$1,200.00"], ["Lamps", "1/20/2026"]]; assert.deepEqual(placesOf(grid, "cafe"), [[1, 1]]); assert.deepEqual(placesOf(grid, "1200"), [[1, 2]]); assert.deepEqual(placesOf(grid, "amp"), [[2, 1]]); assert.deepEqual(placesOf(grid, "amp", { start: true }), []); assert.deepEqual(placesOf(grid, "lamp", { start: true }), [[2, 1]]); assert.deepEqual(placesOf(grid, " "), []);
+  const grid = [["Café Paris", "$1,200.00"], ["Lamps", "1/20/2026"]]; assert.deepEqual(placesOf(grid, "cafe"), [[1, 1]]); assert.deepEqual(placesOf(grid, "1200"), [[1, 2]]); assert.deepEqual(placesOf(grid, "amp"), [[2, 1]]); assert.deepEqual(placesOf(grid, "amp", { start: true }), []); assert.deepEqual(placesOf(grid, "lamp", { start: true }), [[2, 1]]); assert.deepEqual(placesOf(grid, " "), []); assert.equal(foundSaid({ words: "rent", others: [{ name: "May" }] }), "“rent” is not on this sheet, but it is on “May”.");
 });
 test("wishes are heard the way people say them", () => {
   const one = words => { const wish = sortWish(words); return wish && (wish.turn ? "turn" : wish.keys.map(({ by, down, kind }) => `${by || kind || "-"}${down === null ? "" : down ? "↓" : "↑"}`).join(" ")); };

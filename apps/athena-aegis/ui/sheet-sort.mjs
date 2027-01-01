@@ -183,3 +183,13 @@ export function sortSaid({ table, keys, same, elsewhere }) {
 export const CANT = Object.freeze({
   table: "There are no rows to sort here yet.", joined: "Some cells in this table are joined, so its rows can't change places. Nothing was changed.", part: "A formula here adds up some of the lines, and would add up others after sorting. Nothing was changed.", spill: "A formula here fills several cells, so the rows can't change places. Nothing was changed.",
 });
+export const TOO_LONG = "This sheet is too long for me to read all of it, so I would get that wrong. Add up and Average on the page take in every row.";
+/** No such column. @param miss from planSort */
+export function missSaid({ by, names }) {
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]; return by.by ? `There is no column “${by.by}” in this sheet. It has ${list}.` : `I see no column with ${{ day: "dates", number: "numbers", words: "words" }[by.kind] ?? "that"} in this sheet.`;
+}
+/** Where the words stand, with what stands beside them, or that they are not there. */
+export function foundSaid({ words, others = [], text, cell, beside = "", nr = 1, many = 1 }) {
+  if (!cell) return others.length ? `“${words}” is not on this sheet, but it is on ${others.map(({ name }) => `“${name}”`).join(" and ")}.` : `I can't find “${words}” in this sheet.`;
+  return `“${text.slice(0, 80)}” is in ${cell}.${beside}${many > 1 ? ` That is ${nr} of ${many}. Say “next” for the next one.` : ""}`;
+}
