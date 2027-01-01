@@ -13,7 +13,9 @@ test("Somebody who hates their body is never told about their weight", () => {
 });
 
 test("No heat and a landlord: warm tonight, in writing, then the city", () => {
-  const now = last("my landlord wont fix the heat", "its freezing in here", "what can i do"); assert.match(now, /Never the oven[^]*Write to the landlord today[^]*thermometer[^]*311[^]*Keep paying the rent/); assert.doesNotMatch(now, /gas|911/);
+  const [first, cold, now] = talk("my landlord wont fix the heat", "its freezing in here", "what can i do"); assert.match(first, /^That's not okay[^]*write it today[^]*311/); assert.match(cold, /^Then tonight comes first[^]*Never the oven/); assert.match(now, /Send that message today[^]*thermometer[^]*311[^]*Keep paying the rent/); assert.doesNotMatch(now, /Tonight/);
+  for (const text of [first, cold, now]) assert.doesNotMatch(text, /\bgas\b|911/); assert.match(last("the heat is out, my landlord says tomorrow, still no heat", "what can i do"), /\*\*Tonight:\*\*[^]*Write to the landlord today/);
+  assert.match(last("the heat is broken and my landlord is ignoring me", "we have a baby"), /With a baby, sleep/); assert.equal(last("the heater doesnt work, i told my landlord"), null); assert.equal(last("write a text to my landlord, the heat is not working"), null); assert.equal(last("its freezing in here"), null);
   assert.match(last("my landlord wont fix the heat", "can he do that"), /^No\. Nearly everywhere/); assert.match(last("the heat is out and the landlord is ignoring me", "should i stop paying rent"), /^Not yet/);
   const abroad = straightTalk("what can i do", ["my landlord wont fix the heating"], { tag: "en-GB" }); assert.match(abroad, /the housing office/); assert.doesNotMatch(abroad, /211|311/);
   assert.equal(last("my landlord fixed the heat", "what can i do"), null); assert.equal(last("what can i do"), null);
