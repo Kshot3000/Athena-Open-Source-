@@ -4,7 +4,7 @@
  * One step back is always there, also after a new game was begun.
  */
 export const SCORES_KEY = "athena.scores.v1", MOST = 10, LARGEST = 99_999;
-const NAME = 20, MARKS = 2_000, FRESH = 12 * 3_600_000;
+const NAME = 28, MARKS = 2_000, FRESH = 12 * 3_600_000;
 
 /** A name as it is shown: no spaces around it, and a capital in front. */
 export const cleanName = name => { const text = String(name ?? "").replace(/\s+/g, " ").trim().slice(0, NAME).trim(); return text && text[0].toLocaleUpperCase() + text.slice(1); };

@@ -1,4 +1,5 @@
 import { deviceStorage } from "./device-storage.mjs";
+import { dressSign } from "./signs.mjs";
 import { BUILTIN_SKILLS, MAX_CUSTOM_SKILLS, importSkill, normalizeSkill, readCustomSkills, sameSkill, skillNow } from "./skill-library.mjs";
 
 // SKILL-CHIP-1: pick a way of working and it stays on for the chat, shown beside
@@ -60,7 +61,7 @@ function read(id) {
 function card(skill) {
   const row = document.createElement("li"), use = document.createElement("button"), glyph = document.createElement("span"), title = document.createElement("strong"), line = document.createElement("small"), look = document.createElement("button"), on = isOn(skill);
   use.type = look.type = "button"; use.className = "skill-use"; look.className = "skill-look";
-  glyph.className = "oly-glyph"; glyph.setAttribute("aria-hidden", "true"); glyph.setAttribute("style", `--icon:url(./assets/olympus/${skill.sign ?? "app-skills"}.svg)`);
+  glyph.className = "oly-glyph"; dressSign(glyph, skill.sign ?? "skills");
   title.textContent = skill.name; line.textContent = on ? "On in this chat. Press to turn it off." : skill.line ?? skill.instructions.replace(/\s+/g, " ").slice(0, 120);
   if (!skill.line) { title.translate = false; line.translate = on; }
   use.setAttribute("aria-pressed", String(on));

@@ -141,7 +141,7 @@ dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));back
 .lessons-lead {display:flex;align-items:center;gap:calc(20*var(--a-px))}
 .lessons-lead>div {flex:1;min-width:0}.lessons-lead .lessons-where {margin:calc(4*var(--a-px)) 0 0}
 .lessons-sign {flex:none;box-sizing:border-box;width:calc(88*var(--a-px));height:calc(88*var(--a-px));display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);background:radial-gradient(circle at 50% 30%,var(--a-raised),var(--a-card))}
-.lessons-sign .start-glyph {width:calc(36*var(--a-px));height:calc(36*var(--a-px));margin:0}
+.lessons-sign .start-glyph {width:calc(60*var(--a-px));height:calc(60*var(--a-px));margin:0}
 .lessons-sign[data-ring] {border:calc(5*var(--a-px)) solid transparent;background:radial-gradient(circle at 50% 30%,var(--a-raised),var(--a-card)) padding-box,conic-gradient(var(--a-gold) calc(var(--done)*1turn),#9cc8ff33 0) border-box}
 dialog.pulse.lessons button.lessons-up {display:inline-flex;align-items:center;gap:calc(8*var(--a-px));min-height:var(--a-tap);margin:calc(-10*var(--a-px)) 0 calc(-6*var(--a-px)) calc(-10*var(--a-px));padding:0 calc(10*var(--a-px));border-color:transparent;background:none;font-weight:400;font-size:var(--a-type-small);color:var(--a-light);text-align:left}
 .lessons-up::before {content:"";flex:none;width:calc(7*var(--a-px));height:calc(7*var(--a-px));border:solid;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
@@ -164,7 +164,7 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
 .lessons-row span {flex:1;min-width:0;overflow-wrap:anywhere}.lessons-row small {font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3)}
 .lessons-row [data-state=next] small {color:var(--a-light)}
 @media (max-width:760px) {
- .lessons-lead {gap:calc(14*var(--a-px))}.lessons-sign {width:calc(68*var(--a-px));height:calc(68*var(--a-px))}.lessons-sign .start-glyph {width:calc(28*var(--a-px));height:calc(28*var(--a-px))}
+ .lessons-lead {gap:calc(14*var(--a-px))}.lessons-sign {width:calc(68*var(--a-px));height:calc(68*var(--a-px))}.lessons-sign .start-glyph {width:calc(46*var(--a-px));height:calc(46*var(--a-px))}
  .lessons-course .pulse-actions button {flex:1 1 auto}
  .lessons-courses strong {hyphens:auto}
  dialog.pulse.lessons .lessons-row button {min-height:calc(50*var(--a-px))}

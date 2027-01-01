@@ -3,7 +3,7 @@
  * said to it while it rolls. Whole sentences only: "what does a teleprompter cost"
  * and "write a speech" go on to her model.
  */
-import { scriptFrom, secondsFor, wordsIn } from "./prompter-logic.mjs";
+import { clockText, scriptFrom, secondsFor, wordsIn } from "./prompter-logic.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|great|perfect|thanks|please|and|then|athena)[,.! ]+)*/i, END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|now|real quick))*[.?!\s]*$/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| wanna| need| have)(?: you)?(?: to)? |help me (?:to )?|let's |let me |please )+/i;
@@ -22,6 +22,10 @@ const TONGUES = [
 ];
 /** "Teleprompter: Good evening, everybody ..." Three words are a script, fewer are a remark. */
 const GIVEN = new RegExp(`^(?:(?:open|start|use|put this on|put this in|put the following on|put on) )?${TOOL}(?: (?:with|for) (?:this|the following)(?: (?:text|script|speech))?)?\\s*(?::|\\n)\\s*([\\s\\S]+)$`, "i");
+
+/** "How long is my speech?", about the words that lie on the teleprompter. */
+export const asksHowLong = content => /^(?:how long (?:is|does|will|would) (?:my |the |this |that )?(?:speech|script|talk|toast|text on the teleprompter|teleprompter(?: text)?)(?: (?:take|be|last))?(?: to (?:say|read|give))?|how many words (?:are (?:on|in) (?:my |the )|(?:is|does) (?:my |the ))(?:speech|script|talk|toast|teleprompter)(?: have)?)$/i.test(String(content ?? "").trim().replace(START, "").replace(/\s+/g, " ").replace(END, ""));
+export const howLong = (on, pace = 130) => { const words = wordsIn(on); return `On the teleprompter: ${words === 1 ? "1 word" : `${words} words`}, about ${clockText(secondsFor(words, pace))} to say at ${pace} words a minute.`; };
 
 /** @returns {{ text?: string, last?: true, file?: true } | null} `last` is what she wrote last, or with `file` the document in the chat */
 export function parsePrompterRequest(content) {

@@ -76,7 +76,7 @@ A routine holds questions, not actions. Each one is sent the way the owner's own
 ## Limits
 
 - Every 5 minutes is the most often, and 48 times a day the most.
-- Twelve routines, five parts each. Up to four times a day at hours of their own, such as "8am, noon and 9pm".
+- Forty routines, five parts each. Up to four times a day at hours of their own, such as "8am, noon and 9pm".
 - One that comes every hour, with Athena closed, rings 14 times at most until she is opened again.
 - With no clock named, morning is 8 am, afternoon 2 pm, evening 7 pm, night 9 pm, and a day alone 9 am.
 - Not yet seen on a real Windows PC or phone.

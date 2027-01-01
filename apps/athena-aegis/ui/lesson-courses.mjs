@@ -35,7 +35,7 @@ const SUBJECTS_TABLE = [
     ["waves", "Waves, sound and light", "sums", "What a wave is|Sound|Pitch and resonance|The Doppler effect|Reflection and refraction|Lenses and mirrors|Interference|Colors of light", "optics|waves|acoustics"],
     ["relativity", "Relativity", "sums", "Why the speed of light is special|Moving clocks run slow|Moving things shrink|Energy and mass|Gravity as curved spacetime|How GPS depends on it|Gravitational waves|Black holes", "relativity|special relativity|general relativity"],
   ]],
-  ["quantum", "Quantum physics", "molecules", "nav-molecules", "Molecules", [
+  ["quantum", "Quantum physics", "atom", "nav-molecules", "Molecules", [
     ["quantum-ideas", "First ideas of quantum physics", "sums", "Why old physics was not enough|Light comes in packets|Matter behaves like waves|The double slit experiment|The uncertainty principle|The wave function|Superposition|What a measurement does", "quantum physics|quantum mechanics|quantum theory|quantum"],
     ["quantum-tools", "The mathematics of quantum physics", "sums", "Complex numbers|States as vectors|Probability amplitudes|Operators|The Schrodinger equation|A particle in a box|Tunneling|Spin", "quantum math|quantum maths|schrodinger equation"],
     ["quantum-atoms", "Atoms and particles", "sums", "The hydrogen atom|Orbitals|The exclusion principle|Bosons and fermions|The Standard Model|Quarks and gluons|The Higgs field|What is still unknown", "particle physics|atomic physics|standard model"],

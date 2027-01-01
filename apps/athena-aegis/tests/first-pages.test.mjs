@@ -1,5 +1,6 @@
 // FIRST-PAGES-2: Cook with me, In your room, Maps, Lists, Keep track and Home open on a page that
 // says what the tool is for, with a picture, instead of one field or a small panel in a corner.
+import { signUrl } from "../ui/signs.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
@@ -73,7 +74,7 @@ test("Studio, Lessons and Last 30 days offer something to begin with, in every l
     for (const [, name, line] of ideas) { known(name); known(line); }
   }
   // Lessons offers its subjects instead (COURSES-1).
-  for (const { name, icon, courses } of SUBJECTS) { known(name); assert.ok(existsSync(new URL(`../ui/assets/olympus/${icon}.svg`, import.meta.url)), icon); assert.ok(courses.length > 2, name); }
+  for (const { name, icon, courses } of SUBJECTS) { known(name); assert.ok(existsSync(new URL(`../ui/assets/signs/${/signs\/([a-z]+)/.exec(signUrl(icon))?.[1]}.webp`, import.meta.url)), icon); assert.ok(courses.length > 2, name); }
   const names = PULSE_SOURCES.map(source => source.label); known(`${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
   // A topic is looked up as it stands on the button, and a press is a press on Search beside the words on where it goes.
   for (const [, topic, name] of view("pulse").matchAll(/data-topic="([^"]+)">.*?<strong>([^<]+)</g)) assert.equal(topic, name);

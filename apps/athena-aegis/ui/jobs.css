@@ -233,6 +233,8 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
  #links[open]:not([data-picked=true]) {grid-template-rows:auto auto minmax(0,1fr)}
  #links:not([data-picked=true]) .jobs-body {display:block}
  #links:not([data-picked=true]) .jobs-side {max-height:34vh}
+ /* With no list under it, a message is a box of its own height: in percent it was cut in half. */
+ .jobs[data-any=false] .jobs-side {max-height:none!important}.jobs[data-any=false] .jobs-side>p:not(:empty) {padding-block:calc(10*var(--a-px))}
  #links[data-any=false] .jobs-side:not(:has([data-links=status]:not(:empty))) {display:none}
  #links[data-any=false][open]:not([data-picked=true]) {grid-template-rows:auto minmax(0,1fr)}
  .links-tools li {gap:calc(10*var(--a-px))}
@@ -242,10 +244,9 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .addon-head {display:flex;align-items:center;gap:calc(16*var(--a-px))}
 .addon-head>div {min-width:0}
 .start-glyph.addon-sign {width:calc(52*var(--a-px));height:calc(52*var(--a-px));margin:0;-webkit-mask:none;mask:none;display:grid;place-items:center;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(160deg,var(--a-raised),var(--a-card))}
-.addon-sign::before {content:"";width:54%;height:54%;background:var(--a-gold);-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.addon-sign::before {content:"";width:76%;height:76%;background:var(--icon) center/contain no-repeat}
 .jobs .addon-by {margin:calc(4*var(--a-px)) 0 0;font-size:var(--a-type-small);line-height:1.4;color:var(--a-light);overflow-wrap:anywhere}
 #addons .jobs-pick .start-glyph {margin:0}
-#addons .jobs-pick[aria-pressed=true] .start-glyph {background:var(--a-gold)}
 /* One thing to read or to agree to: a card in the middle. */
 .addon-sheet {max-width:calc(700*var(--a-px));box-sizing:border-box;margin-block:clamp(0px,5vh,calc(56*var(--a-px))) calc(40*var(--a-px));padding:calc(28*var(--a-px)) calc(30*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-panel)}
 .addon-sheet h3 {font-size:clamp(calc(22*var(--a-px)),2vw,calc(30*var(--a-px)))}

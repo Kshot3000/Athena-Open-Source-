@@ -8,14 +8,14 @@ Names or choices on a wheel that decides: what to eat, who goes first, whose tur
 - "Spin the wheel" uses the one that is already there
 - In the app's other languages too: "Gira la ruleta: pizza o tacos", "Dreh das Glücksrad: Kino oder Zoo"
 
-Asked like this, it spins at once, and the chat then says where it stopped. While the page is open, say "spin it again", "add Cara", "take out Ben" or "put everybody back". These words don't go into the chat.
+Asked like this, it spins at once, and the chat then says where it stopped. While the page is open, say "spin it again", "add Cara", "take out Ben" or "put everybody back". These words don't go into the chat. In the chat, "what's on the wheel", "how many names are on the wheel" and "take pizza off the wheel" are answered from what is on it.
 
 In the chat, right after the wheel: "again", "take out tacos", "add sushi", "put everybody back".
 
 ## On the page
 
 - With nothing on it yet, the wheel shows example names faintly, and three ready wheels stand beside it.
-- One entry to a line, 2 to 60 of them, up to 40 letters each. One line with commas works too. An entry written twice has two slices, so twice the chance.
+- One entry to a line, 2 to 60 of them, up to 60 letters each. One line with commas works too. An entry written twice has two slices, so twice the chance.
 - **Take off whoever was picked**: nobody comes twice, and the order is written down. For turns, prizes, or a whole class.
 - **The wheel before** brings back the last one, also after **Clear**.
 - With less motion chosen, the wheel doesn't turn and shows its pick at once.

@@ -1153,7 +1153,7 @@ def set_sounds():
 
 
 @scene
-def set_room():
+def set_hum():
     _near(); ball(.34, _bright(), (0, -.1, 1.0)); [_arcs((.60, .90), a - 52, a + 52, 0, 1.0, 0, _blue(), .095) for a in (0, 180)]
 
 
@@ -1178,6 +1178,143 @@ def set_addons():
     def knob(cx, cz, a, b): return [(cx + n * 1.22 * math.cos(math.radians(a + (b - a) * k / 16)), cz + n * 1.22 * math.sin(math.radians(a + (b - a) * k / 16))) for k in range(17)]
     out = [(-h, -h)] + knob(0, -h + .15, 217, -37)[:0] + [(-.15, -h)] + knob(0, -h + .20, 233, -53) + [(.15, -h), (h, -h), (h, -.15)] + knob(h + .20, 0, 217, 503) + [(h, .15), (h, h), (.15, h)] + knob(0, h + .20, -53, 233) + [(-.15, h), (-h, h)]
     group([shape(out, .30, _blue(), bevel=.05), ring(.25, .07, _bright(), (0, -.20, 0))], (-.10, 0, .90), (0, 0, 14), .98)
+
+
+# The rest of the signs: what a list, a permission or a first page names. Tools without one here show the thing of their card.
+def _round(half, n=3):   # a turned outline without corners
+    for _ in range(n): half = [half[0]] + [p for a, b in zip(half, half[1:]) for p in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))][1:-1] + [half[-1]]
+    return half
+def _bar(a, b, r, m): return [line([a, b], r, m, smooth=False), ball(r, m, a), ball(r, m, b)]
+
+
+@scene
+def set_read():
+    _near(); parts = []
+    for s in (-1, 1): parts += [group([plate(1.00, 1.34, _blue(), (s * .50, .06, 0), deep=.10, round_=.08), plate(.92, 1.24, _white(), (s * .47, -.05, .02), deep=.12, round_=.06)] + [plate(.58 if k < 2 else .36, .09, _blue(), (s * .47 - (.11 if k == 2 else 0), -.13, .34 - k * .28), deep=.04, round_=.045, edge=.01) for k in range(3)], (0, 0, 0), (0, 0, s * 20))]
+    group(parts + _bar((0, -.06, -.66), (0, -.06, .66), .055, _bright()), (0, 0, 1.0), (-14, 0, 0), .98)
+
+
+@scene
+def set_write():
+    _near(); group([rod(.20, (0, 0, -.42), (0, 0, .66), _blue(), bevel=.02), rod(.205, (0, 0, .62), (0, 0, .76), _bright()), rod(.20, (0, 0, .74), (0, 0, .96), paint("#ff8f7a", .5, .4, .2), bevel=.06), rod(.055, (0, 0, -.86), (0, 0, -.42), _white(), .20), rod(.008, (0, 0, -1.02), (0, 0, -.86), _deep(), .058)], (.06, 0, 1.06), (0, 40, 0), 1.06)
+
+
+@scene
+def set_search():
+    _near(); group([ring(.56, .125, _bright(), (-.20, 0, .24)), disc(.52, .06, paint("#4b93ff", .08, 1, .30), (-.20, .02, .24)), *_arcs((.34,), 110, 175, -.20, .24, -.10, _white(), .045), *_bar((.27, 0, -.25), (.78, 0, -.78), .155, _blue())], (0, 0, 1.0), (0, 0, 10))
+
+
+@scene
+def set_list():
+    _near()
+    for k, z in enumerate((1.62, 1.0, .38)): ball(.20, _bright() if k == 0 else _blue(), (-.72, 0, z)); _bar((-.28, 0, z), ((.84, .84, .50)[k], 0, z), .115, _white())
+
+
+@scene
+def set_checker():
+    _near(); p = [(-.66, 0, .02), (-.20, 0, -.46), (.72, 0, .54)]; group([line(p, .20, _bright(), smooth=False)] + [ball(.20, _bright(), q) for q in p], (0, 0, 1.0), (0, 0, 10))
+
+
+@scene
+def set_settings():
+    _near(); out = []
+    for k in range(8): a = k * 45; out += [(r * math.cos(math.radians(a + d)), r * math.sin(math.radians(a + d))) for r, d in ((.70, -15), (.96, -9), (.96, 9), (.70, 15))]
+    group([shape(out, .26, _blue(), bevel=.06), ring(.36, .10, _bright(), (0, -.16, 0)), disc(.33, .10, _deep(), (0, -.14, 0))], (0, 0, 1.0), (0, 0, 16))
+
+
+@scene
+def set_explore():
+    _near(); group([disc(.90, .22, _white(), bevel=.03), ring(.90, .13, _blue(), (0, -.02, 0)), shape([(.50, .50), (.13, -.13), (-.13, .13)], .10, _bright(), (0, -.18, 0), bevel=.02), shape([(-.50, -.50), (-.13, .13), (.13, -.13)], .10, _deep(), (0, -.18, 0), bevel=.02), ball(.09, _white(), (0, -.26, 0))], (0, 0, 1.0), (0, 0, 14))
+
+
+@scene
+def set_sky():
+    _near(); gold = _bright(); group([group([rod(.27, (-.80, 0, 0), (.30, 0, 0), _blue(), .33, bevel=.03), ring(.335, .06, gold, (.30, 0, 0), (0, 90, 0)), rod(.18, (-1.06, 0, 0), (-.80, 0, 0), gold, bevel=.02)], (.10, 0, .30), (0, -32, 0))] + [line([(0, 0, .10), (x, y, -.94)], .060, gold, smooth=False) for x, y in ((-.46, -.1), (.46, -.1), (0, .4))] + [ball(.15, gold, (0, 0, .12))], (0, 0, 1.0), (0, 0, 14))
+
+
+@scene
+def set_solar():
+    _near(); group([ball(.56, _blue(), (0, 0, 0)), ring(.93, .085, _bright(), (0, 0, 0), (0, 0, 0))], (0, 0, 1.0), (24, -18, 0), 1.0)
+
+
+@scene
+def set_world():
+    _near(); group([ball(.72, _blue(), (0, 0, 0))] + [ball(1, paint("#3fbf8a", .35, .6, .22), (.69 * math.cos(math.radians(e)) * math.sin(math.radians(a)), -.69 * math.cos(math.radians(e)) * math.cos(math.radians(a)), .69 * math.sin(math.radians(e))), (u, .07, v)) for a, e, u, v in ((-26, 22, .26, .22), (-8, -28, .18, .24), (34, 24, .28, .17), (40, -12, .14, .20))] + [*_arcs((.92,), -70, 110, 0, 0, 0, _bright(), .075), rod(.075, (.10, 0, -.90), (.10, 0, -1.10), _bright()), box((.80, .44, .11), _bright(), (.10, 0, -1.14), bevel=.05)], (-.06, 0, 1.12), (0, 0, 0), .92)
+
+
+@scene
+def set_chess():
+    _near(); g = _bright(); lathe([(0, 0), (.62, 0), (.64, .10), (.56, .20), (.42, .28), (.36, .36), (.24, .62), (.20, 1.06), (.36, 1.14), (.36, 1.22), (.20, 1.26), (0, 1.26)], _blue()); ring(.60, .055, g, (0, 0, .15), (0, 0, 0)); ring(.345, .050, g, (0, 0, 1.18), (0, 0, 0)); ball(.37, _blue(), (0, 0, 1.56))
+
+
+@scene
+def set_graphs():
+    _near(); g = _bright(); group(_bar((-.82, 0, -.80), (-.82, 0, .86), .085, _blue()) + _bar((-.82, 0, -.80), (.90, 0, -.80), .085, _blue()) + [line([(-.66 + k * .18, -.05, -.10 + .56 * math.sin(k * .80 - .6)) for k in range(9)], .10, g), ball(.15, _white(), (-.66 + 5 * .18 - .33, -.12, .47))], (0, 0, 1.0), (0, 0, 10))
+
+
+@scene
+def set_draw():
+    _near(); group([plate(1.80, 1.34, _blue(), deep=.14, round_=.16, edge=.04), plate(1.58, 1.12, _white(), (0, -.07, 0), deep=.06, round_=.09), line([(-.54, -.14, -.22), (-.30, -.14, .24), (-.06, -.14, -.18), (.20, -.14, .20), (.48, -.14, -.10)], .070, _bright())] + _bar((-.50, .04, -.66), (-.66, .10, -1.02), .065, _bright()) + _bar((.50, .04, -.66), (.66, .10, -1.02), .065, _bright()), (0, 0, 1.20), (0, 0, 14), .96)
+
+
+@scene
+def set_physics():
+    _near(); g, b = _bright(), _blue(); _bar((-.92, 0, 1.86), (.92, 0, 1.86), .085, b)
+    for k, x in enumerate((-.33, 0, .33)): line([(x, 0, 1.84), (x, 0, .62)], .026, _white(), smooth=False); ball(.20, g, (x, -.02, .56))
+    line([(.60, 0, 1.84), (1.06, 0, .78)], .026, _white(), smooth=False); ball(.20, g, (1.09, -.02, .72))
+
+
+@scene
+def set_molecules():
+    _near(); o = (0, 0, 0); h = ((-.72, 0, -.50), (.72, 0, -.50)); group([ball(.50, _blue(), o)] + [ball(.31, _white(), p) for p in h] + [line([o, p], .11, _bright(), smooth=False) for p in h], (0, 0, 1.24), (0, 0, 12), 1.05)
+
+
+@scene
+def set_atom():
+    _near(); group([ball(.27, _bright(), (0, 0, 0))] + [group([group([ring(.94, .060, _blue(), (0, 0, 0), (0, 0, 0)), ball(.14, _white(), (.94 * math.cos(math.radians(d)), .94 * math.sin(math.radians(d)), 0))], (0, 0, 0), (22, 0, 0))], (0, 0, 0), (0, t, 0)) for t, d in ((0, 215), (60, 330), (-60, 330))], (0, 0, 1.0))
+
+
+@scene
+def set_price():
+    _near(); hole = [(.15 * math.cos(math.radians(d)), .60 + .15 * math.sin(math.radians(d))) for d in range(0, 360, 15)]
+    group([shape([(-.60, -.96), (.60, -.96), (.60, .44), (.24, .96), (-.24, .96), (-.60, .44)], .20, _bright(), bevel=.07, holes=[hole]), ring(.19, .05, _blue(), (0, -.15, .60)), line([(0, -.1, .60), (.10, -.3, 1.02), (.44, -.1, 1.20), (.66, .1, .96)], .045, _white())] + _bar((-.28, -.18, .08), (.28, -.18, .08), .07, _deep()) + _bar((-.28, -.18, -.28), (.28, -.18, -.28), .07, _deep()) + _bar((-.28, -.18, -.62), (.02, -.18, -.62), .07, _deep()), (-.04, 0, .98), (0, -28, 8), .92)
+
+
+@scene
+def set_stock():
+    _near(); group([box((1.50, 1.30, 1.16), _blue(), (0, 0, 0), bevel=.08), box((.30, 1.34, 1.20), _bright(), (0, 0, 0), bevel=.03), plate(.46, .28, _white(), (.44, -.68, -.32), deep=.04, round_=.04)], (0, 0, .96), (14, 0, 32), 1.02)
+
+
+@scene
+def set_instruments():
+    _near(); group([box((2.0, .5, 1.50), _blue(), (0, .10, 0), bevel=.10)] + [box((.40, .30, 1.10), _white(), ((k - 1.5) * .435, -.20, -.14), bevel=.05) for k in range(4)] + [box((.23, .26, .64), _deep(), (x, -.36, .12), bevel=.05) for x in (-.435, 0, .435)] + _bar((-.84, -.20, .58), (.84, -.20, .58), .050, _bright()), (0, 0, 1.0), (0, 0, 12), .94)
+
+
+@scene
+def set_water():
+    _near(); half = [(0, 1.0), (.14, .70), (.38, .30), (.58, -.06), (.64, -.36), (.52, -.70), (.28, -.90), (0, -.96)]; lathe([(x, z + 1.0) for x, z in reversed(_round(half))], paint("#2f86ff", .06, 1, .34)); _arcs((.40,), 190, 258, 0, .66, -.52, _white(), .050)
+
+
+@scene
+def set_places():
+    _near(); half = [(0, -1.0), (.20, -.62), (.48, -.18), (.64, .20), (.62, .52), (.44, .80), (0, .96)]; lathe([(x, z + 1.04) for x, z in _round(half)], _bright()); ball(.26, _blue(), (0, -.52, 1.44), (1, .6, 1)); ring(.44, .045, _blue(), (0, 0, .07), (0, 0, 0))
+
+
+@scene
+def set_body():
+    _near(); half = [(0, -.90), (.30, -.62), (.62, -.28), (.86, .08), (.90, .44), (.72, .72), (.44, .80), (.18, .68), (0, .46)]; out = half + [(-x, z) for x, z in half[-2:0:-1]]
+    for _ in range(2): out = [p for k in range(len(out)) for a, b in ((out[k], out[(k + 1) % len(out)]),) for p in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))]
+    group([shape(out, .24, _blue(), bevel=.12), line([(-.66, -.27, .06), (-.30, -.27, .06), (-.12, -.27, .40), (.10, -.27, -.34), (.28, -.27, .06), (.66, -.27, .06)], .065, _bright(), smooth=False)], (0, 0, 1.0), (0, 0, 12))
+
+
+@scene
+def set_reasoning():
+    _near(); g = _bright(); ball(.66, paint("#ffc24d", .12, 1, .55), (0, 0, 1.28)); lathe([(.36, .62), (.42, .74), (.50, .86)], paint("#ffc24d", .12, 1, .45)); [ring(.33, .070, _blue(), (0, 0, z), (0, 0, 0)) for z in (.54, .40, .26)]; ball(.22, _blue(), (0, 0, .14), (1, 1, .6)); line([(-.20, -.62, 1.10), (-.10, -.66, 1.34), (0, -.67, 1.16), (.10, -.66, 1.34), (.20, -.62, 1.10)], .035, _white())
+
+
+@scene
+def set_pulse():
+    _near(); g, b = _bright(), _blue(); group([plate(1.80, 1.60, b, (0, 0, -.06), deep=.20, round_=.20, edge=.05), plate(1.60, 1.02, _white(), (0, -.10, -.24), deep=.06, round_=.10), *[line([(x, -.06, .62), (x, -.06, .98)], .085, g, smooth=False) for x in (-.46, .46)]] + [box((.24, .10, h), _bright() if k == 2 else _blue(), (-.42 + k * .42, -.17, -.66 + h / 2), bevel=.03) for k, h in enumerate((.34, .56, .78))], (0, 0, 1.0), (0, 0, 14))
 
 
 if __name__ == "__main__":

@@ -45,13 +45,14 @@ export const DRAWINGS = Object.freeze({
 
 /* ── Words in a box ──────────────────────────────────────────── */
 const CJK = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}";
-const PIECES = new RegExp(`[${CJK}]|[^\\s${CJK}]+|\\s+`, "gu");
+const PIECES = new RegExp(`[${CJK}]|(?:[^\\s${CJK}]|\\u00a0)+|\\s+`, "gu");
 /** The lines of a text at one size, or null when a word is wider than the box. */
 function linesAt(text, size, w, wide) {
   const all = [];
   for (const row of text.split("\n")) {
     let line = "";
-    for (const piece of row.match(PIECES) ?? []) {
+    // "9 PM" stays on one line.
+    for (const piece of row.replace(/(\d) (?=[ap]\.?m\b)/gi, "$1\u00a0").match(PIECES) ?? []) {
       if (/^\s/.test(piece)) { if (line) line += " "; continue; }
       if (wide(piece) * size > w) return null;
       if (line && wide(line + piece) * size > w) { all.push(line.trimEnd()); line = piece; } else line += piece;

@@ -4,6 +4,7 @@
  * The lock is native (src-tauri/src/backup.rs). This side knows what belongs
  * in a backup: the lists in privacy.mjs, minus what only fits this device.
  */
+import { dressSign } from "./signs.mjs";
 import { MEMORY_STORAGE_KEY, newId } from "./athena-memory.mjs";
 import { restoredLists } from "./lists-share.mjs";
 import { loadForgotten } from "./memory-share.mjs";
@@ -138,7 +139,7 @@ export function createBackup(root, host) {
   const way = () => ways.find(input => input.checked).value;
   function row(line, replaces) {
     const item = document.createElement("li"), sign = document.createElement("i"), name = document.createElement("span"), count = document.createElement("strong");
-    sign.className = "oly-glyph"; sign.ariaHidden = "true"; sign.style.setProperty("--icon", `url(./assets/olympus/app-${line.icon}.svg)`);
+    sign.className = "oly-glyph"; dressSign(sign, line.icon);
     name.textContent = line.label; count.textContent = line.count ? line.count.toLocaleString(LOCALE) : "";
     item.append(sign, name, count);
     if (replaces && line.replaces) { const over = document.createElement("small"); over.textContent = line.replaces; item.append(over); }

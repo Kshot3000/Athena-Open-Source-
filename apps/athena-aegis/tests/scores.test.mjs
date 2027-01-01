@@ -26,7 +26,7 @@ test("a new game sets the old one aside, not away", () => {
 });
 test("players come and go, and the others keep their points", () => {
   const scores = table(); scores.add(0, 4); scores.add(1, 5); scores.add(2, 6); assert.ok(scores.change([{ name: "Carl", from: 2 }, { name: "dora", from: -1 }, { name: "Annie", from: 0 }])); assert.deepEqual(scores.players.map(({ name }) => name), ["Carl", "Dora", "Annie"]); assert.deepEqual(all(scores), [6, 0, 4]); assert.equal(scores.change([{ name: " ", from: 0 }]), false);
-  assert.deepEqual(table(["Sam", "sam", "  Sam ", "", "x".repeat(50)]).players.map(({ name }) => name), ["Sam", "Sam 2", "Sam 3", `X${"x".repeat(19)}`]); assert.equal(table(Array(14).fill("P")).players.length, 10);
+  assert.deepEqual(table(["Sam", "sam", "  Sam ", "", "x".repeat(50)]).players.map(({ name }) => name), ["Sam", "Sam 2", "Sam 3", `X${"x".repeat(27)}`]); assert.equal(table(Array(14).fill("P")).players.length, 10);
 });
 test("kept between visits, and a broken store is no game", () => {
   const storage = store(), scores = table(["Anna", "Ben"], { storage }); scores.add(0, 3); scores.again(); scores.add(1, 8); const later = createScores({ storage }); assert.deepEqual(all(later), [0, 8]); later.undo(); assert.equal(later.undo().kind, "game"); assert.deepEqual(all(later), [3, 0]);

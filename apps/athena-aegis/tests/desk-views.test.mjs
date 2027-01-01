@@ -1,8 +1,9 @@
 // DESK-1: the first pages of the plain screens, her helpers as a picture, and
 // the parts of Workshop, Websites and Email that can be told apart without a page.
+import { signUrl } from "../ui/signs.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { curve, flowOf } from "../ui/job-stage.mjs";
 import { stepIcon } from "../ui/sites-view.mjs";
 import { stepWords } from "../ui/site-rules.mjs";
@@ -16,7 +17,7 @@ test("every first page has its picture and every idea its small sign", () => {
   for (const name of readdirSync(ui).filter(name => name.endsWith("-view.mjs"))) {
     const code = read(name); if (!code.includes("startPage(")) continue; pages++;
     const picture = /picture: "(\w+)"/.exec(code)[1], file = new URL(`assets/start/${picture}.webp`, ui); assert.ok(statSync(file).size < 80_000, `${picture} is small`);
-    for (const [, icon] of code.matchAll(/icon: "([\w-]+)"/g)) assert.ok(existsSync(new URL(`assets/olympus/app-${icon}.svg`, ui)), `${name}: ${icon}`);
+    for (const [, icon] of code.matchAll(/icon: "([\w-]+)"/g)) assert.match(signUrl(icon), /assets\/signs\//, `${name}: ${icon}`);
   }
   // The eighth is Right now with no internet (NOW-OFFLINE-1), the ninth Markets the same (MARKETS-1), the tenth Law (LAW-1), the eleventh Page watch (PAGE-WATCH-1).
   assert.equal(pages, 11);

@@ -5,6 +5,7 @@
  * COURSES-1: around the lessons stands a library: subjects, courses, and how
  * far the owner is in each.
  */
+import { dressSign } from "./signs.mjs";
 import { LIMITS, dayWords, dueNow, findLesson, finished, loadCourses, loadLessons, mark, nextDue, parseLessonRequest, resumeAt, saveLessons, shuffled } from "./lessons-source.mjs";
 import { LEVELS, SUBJECTS, COURSE_LIMITS, courseById, kindFor, matchCourse, matchSubject, nextIn, phraseOf, subjectOf } from "./lesson-courses.mjs";
 import { parseMarkdown, renderBlocks, renderMarkdown } from "./markdown.mjs";
@@ -83,7 +84,7 @@ export function createLessons(root, host) {
   }
 
   // ── The library ───────────────────────────────────────────────
-  const glyph = name => { const node = make("span", "start-glyph"); node.style.setProperty("--icon", `url(./assets/olympus/${name}.svg)`); node.setAttribute("aria-hidden", "true"); return node; };
+  const glyph = name => dressSign(make("span", "start-glyph"), name);
   const progress = course => { const kept = courses[course.id], done = kept?.done.length ?? 0; return !kept ? plural(course.lessons.length, "lesson") : done === course.lessons.length ? "Finished" : `${done} of ${plural(course.lessons.length, "lesson")}`; };
   const meter = course => { const node = make("i", "lessons-meter"); node.style.setProperty("--done", (courses[course.id]?.done.length ?? 0) / course.lessons.length); node.setAttribute("aria-hidden", "true"); return node; };
   function card(name, line, icon, act, course) {

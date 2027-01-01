@@ -15,9 +15,8 @@
 /* WATCH-LOOK-1: what she waits for as it is now, and when she looks again. */
 .watch .watch-row {flex:1}
 .watch-row small b {font-weight:600;color:var(--a-ink)}
-.watch .jobs-pick .start-glyph {margin:0;transition:background var(--a-quick)}
-.watch .jobs-pick:is([aria-pressed=true],[data-unread=true]) .start-glyph {background:var(--a-gold)}
-.watch .jobs-pick[data-state=paused] .start-glyph {background:var(--a-ink-3);opacity:.6}
+.watch .jobs-pick .start-glyph {margin:0}
+.watch .jobs-pick[data-state=paused] .start-glyph {opacity:.4}
 .jobs-pick[data-unread=true] small span {color:var(--a-gold)}
 .watch-stage {position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(20*var(--a-px)) calc(24*var(--a-px));margin-top:calc(22*var(--a-px));padding:calc(24*var(--a-px)) calc(26*var(--a-px)) calc(20*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:radial-gradient(90% 120% at 100% 0,#2a66c83d,#0000 62%),linear-gradient(165deg,var(--a-raised),var(--a-panel) 58%);box-shadow:var(--a-shade)}
 .watch-stage>:not(.watch-now,.watch-eye) {grid-column:1/-1}

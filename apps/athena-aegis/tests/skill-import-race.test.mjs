@@ -4,7 +4,7 @@ test("pending skill imports cannot apply stale instructions or overwrite owner e
  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{value:"",listeners:{},files:[],disabled:false,replaceChildren(){},append(){},setAttribute(){},addEventListener(k,fn){this.listeners[k]=fn},showModal(){this.open=true},close(){this.open=false;this.listeners.close?.()},focus(){},dispatchEvent(){}});return nodes.get(id)};
  const sent=[];const old={document:globalThis.document,Option:globalThis.Option};
  try{
- globalThis.document={getElementById:el,createElement:()=>({append(){},setAttribute(){},addEventListener(){},classList:{add(){}}}),dispatchEvent(event){sent.push(event.detail)},body:{classList:{contains:()=>false}}};
+ globalThis.document={getElementById:el,createElement:()=>({append(){},setAttribute(){},addEventListener(){},style:{setProperty(){}},classList:{add(){},toggle(){}}}),dispatchEvent(event){sent.push(event.detail)},body:{classList:{contains:()=>false}}};
  globalThis.Option=class{constructor(label,value){this.label=label;this.value=value}};
  await import("../ui/skill-dialog.js");
  el("skill-open").listeners.click();
