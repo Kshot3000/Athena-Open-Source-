@@ -13,6 +13,7 @@ The score of the game on the table: cards, dice, darts, anything with points. As
 ## How it goes
 
 - Two to ten players. The highest or the lowest score wins.
+- "Who's in last place" names the one behind, "who has the fewest points" the one with the fewest.
 - On the page: press a player, the points, **Add the points**. The turn goes on to the next player. A keyboard does the same with digits, minus, Enter and the arrows.
 - The leader has a crown. Under each name are the last four entries.
 - **Undo** takes back the last entry, an end, a change of players (somebody taken out has their points again), and also a new game: the one before comes back.

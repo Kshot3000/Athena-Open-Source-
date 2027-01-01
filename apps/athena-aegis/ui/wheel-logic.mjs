@@ -6,7 +6,7 @@
  */
 import { randomBelow } from "./chance.mjs";
 
-export const WHEEL_KEY = "athena.wheel.v1", MOST = 60, LONGEST = 40, TURNS = 5;
+export const WHEEL_KEY = "athena.wheel.v1", MOST = 60, LONGEST = 60, TURNS = 5;
 
 /** One entry as it is shown: no spaces around it, a capital in front. */
 export const cleanEntry = text => { const said = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, LONGEST).trim(); return said && said[0].toLocaleUpperCase() + said.slice(1); };

@@ -20,7 +20,7 @@ export function createScoresView(root, host) {
   /* ---- who is playing ---- */
   const rows = () => [...ui.names.children];
   function addRow(name = "", from = -1) {
-    const row = make("div", "sc-row"), input = make("input"), out = make("button", "sc-out", "×"); row.dataset.from = from; input.type = "text"; input.maxLength = 20; input.value = name; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "words"); input.enterKeyHint = "next";
+    const row = make("div", "sc-row"), input = make("input"), out = make("button", "sc-out", "×"); row.dataset.from = from; input.type = "text"; input.maxLength = 28; input.value = name; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "words"); input.enterKeyHint = "next";
     out.type = "button"; out.addEventListener("click", () => { const at = rows().indexOf(row); row.remove(); number(); (rows()[Math.min(at, rows().length - 1)]?.querySelector("input") ?? ui.more).focus(); });
     // Enter goes on to the next name; after the last one it starts the game.
     input.addEventListener("keydown", event => { if (event.key !== "Enter" || event.isComposing) return; const next = rows()[rows().indexOf(row) + 1]; if (next) { event.preventDefault(); next.querySelector("input").focus(); } });

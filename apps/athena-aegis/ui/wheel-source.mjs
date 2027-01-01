@@ -99,6 +99,16 @@ export function hearWheel(content) {
   const more = /^(?:add|put on) (.+?)$/i.exec(text); return more && !/ (?:to|on|in) (?:the|my|our) /i.test(more[1]) && more[1].split(" ").length < 12 ? { add: readList(more[1]) ?? [cleanEntry(more[1])] } : null;
 }
 
+/** "What's on the wheel?", "how many names are on the wheel?", with things on it: what she says, or null. */
+export function wheelTold(content, items, listed = names => names.join(", ")) {
+  const text = tidy(content); if (!items.length) return null;
+  if (/^how many (?:people|names|choices|things|entries|options|slices)?(?: are| is)?(?: there)? ?(?:left )?on the (?:spinning )?wheel$/i.test(text)) return items.length === 1 ? "There is one thing on the wheel." : `There are ${items.length} things on the wheel.`;
+  if (!/^(?:what|who)(?:'s| is| are|'re)?(?: all)?(?: there)?(?: left)? on the (?:spinning )?wheel$|^(?:read|tell|list|name)(?: me)? (?:what|who|everything|everyone|everybody|all the names|the names)(?:'s| is| are)? on the (?:spinning )?wheel$/i.test(text)) return null;
+  return items.length < 7 ? `On the wheel: ${listed(items)}.` : `There are ${items.length} things on the wheel:\n\n${items.map(item => `- ${item}`).join("\n")}`;
+}
+/** "Take pizza off the wheel" names the wheel itself, so it needs no word about it before. */
+export const offWheel = content => { const wish = /\bwheel\b/i.test(content) ? hearWheel(content) : null; return wish?.out ? wish : null; };
+
 /** "Change sushi to ramen", with sushi on the wheel: { items, was, now }, or null. */
 export function swapOnWheel(content, items) {
   const hit = /^(?:change|replace|swap|switch) (?:the )?(.{1,60}?) (?:to|with|for|into) (.{1,60})$/i.exec(tidy(content)), at = hit ? items.findIndex(item => item.toLowerCase() === hit[1].toLowerCase()) : -1, now = hit && cleanEntry(hit[2]);

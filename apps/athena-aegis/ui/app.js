@@ -165,6 +165,7 @@ import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
+import { tellMeeting } from "./meeting-told.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords, within } from "./calendar-source.mjs";
@@ -201,7 +202,7 @@ import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrN
 import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
 import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
-import { hearWheel, parseWheelRequest, swapOnWheel, wheelAnswer } from "./wheel-source.mjs";
+import { hearWheel, offWheel, parseWheelRequest, swapOnWheel, wheelAnswer, wheelTold } from "./wheel-source.mjs";
 import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
@@ -233,7 +234,7 @@ import { answerHabit, parseHabitRequest } from "./habits-source.mjs";
 import { bellRule, createBills } from "./bills-logic.mjs";
 import { answerBill, parseBillRequest } from "./bills-talk.mjs";
 import { billsDue, unknownBill } from "./bills-source.mjs";
-import { lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
+import { asksHowLong, howLong, lastScript, parsePrompterRequest, prompterAnswer } from "./prompter-source.mjs";
 import { parsePracticeRequest, practiceAnswer } from "./practice-source.mjs";
 import { parseProgramsRequest, programsAnswer } from "./programs-source.mjs";
 import { movieAnswer, movieNext, parseMovieRequest } from "./movie-source.mjs";
@@ -5135,6 +5136,8 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyAnswer,save:saveMadeFile,
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
+/** Which meeting her last answer was about. */
+const meetingLately=new WeakMap();
 function handleMeetingRequest(request,content,t,options={}){
   if(request.do==="none"){answerLocally(t,content,"I have no meeting notes yet. Say “take meeting notes” when one starts, and I can answer that afterwards.","meeting",options);return;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=meeting.open(request);
@@ -6542,6 +6545,7 @@ async function sendMessage(options={}){
   const collageWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCollageRequest(said,{photo:!!current()?.photo})??parseCollageRequest(content,{photo:!!current()?.photo}):null;
   if(collageWish){const ct=current();if(ct){const file=collageWish.here?photoFile(ct.photo):null;answerLocally(ct,content,collageAnswer(collageWish,{begun:collageView.count}),"collage",options);collageView.open({...collageWish,file});return;}}
   // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
+  if(!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&asksHowLong(said)){const pt=current();if(!pt||!await awake(prompterView,pt,draft))return;if(prompterView.text){answerLocally(pt,content,howLong(prompterView.text,prompterView.pace),"prompter",options);return;}}
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
   if(promptWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
@@ -6612,7 +6616,9 @@ async function sendMessage(options={}){
   if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
   const swapped=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.messages.at(-1)?.source==="wheel"?swapOnWheel(said,wheel.items):null;
   if(swapped){const wt=current(),was=[...wheel.items];wheelView.set(swapped.items);answerLocally(wt,content,`On the wheel now: ${swapped.now}, and ${swapped.was} is off.`,"wheel",options);keepStep(wt,()=>{wheelView.set(was);return "The wheel is as it was before.";});return;}
-  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(spelled)??hearWheel(typed):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
+  const onWheel=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?wheelTold(said,wheel.items,listedNames):null;
+  if(onWheel){const wt=current();if(wt){answerLocally(wt,content,onWheel,"wheel",options);return;}}
+  const wheelWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?(current()?.messages.at(-1)?.source==="wheel"?hearWheel(spelled)??hearWheel(typed):wheel.items.length?offWheel(said):null)??parseWheelRequest(content)??parseWheelRequest(said):null;
   if(wheelWish){
     const wt=current();
     if(wt){
@@ -6647,6 +6653,9 @@ async function sendMessage(options={}){
   const tunerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTunerRequest(said)??parseTunerRequest(content):null;
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
   // A document in the chat is what "it" means, unless it is a recording she put there herself.
+  // What stands in the notes of a meeting is read out of them, from the meeting that was named.
+  const meetingTold=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&!current()?.document&&!meeting.live&&meeting.any?tellMeeting(said,meeting.all,{lately:meetingLately.get(current()?.messages.at(-1))??""}):null;
+  if(meetingTold&&(meetingTold.text||state.model.state==="ready"&&!state.recapping)){const mt=current();if(mt){if(meetingTold.ask)handleMeetingRequest(meetingTold,content,mt,options);else answerLocally(mt,content,meetingTold.text,"meeting",options);if(meetingTold.id)meetingLately.set(mt.messages.at(-1),meetingTold.id);return;}}
   const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.listening};
   const recordTold=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&(!current()?.document||current().document.kind==="recording")&&!recordLast?.recordings?.length&&!meeting.live
     ?parseRecorderTalk(recordLast?.source==="recorder"&&!Object.values(recordHere.lately??{}).some(Boolean)?justRecorded(content):content,recordHere)??parseRecorderTalk(said,recordHere):null;
@@ -7783,7 +7792,7 @@ function closedToChild(content){
   const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
-  return [parseRecorderRequest,said=>parseRecorderTalk(said),parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
+  return [parseRecorderRequest,said=>parseRecorderTalk(said),said=>tellMeeting(said),parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest,parsePdfRequest,parseRepsRequest,said=>parseScanRequest(said,{photo:true}),said=>parseTextRequest(said,{photo:true}),said=>parseFixRequest(said,{photo:true}),said=>parseFaceRequest(said,{photo:true}),said=>parseCutRequest(said,{photo:true}),parseCodeRequest].some(parse=>parse(content))
     ||[parseOddsRequest,parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseFamilyRequest(content)||!!parseResumeRequest(content)||!!parseInvoiceRequest(content)||!!parseBillRequest(content)||!!parseWallcalRequest(content)||!!parseNearRequest(content)||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||parseMailRequest(content)?.loose===undefined&&!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||["picture","video","scene"].includes(parseStudioRequest(content)?.kind)||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
