@@ -828,3 +828,10 @@ HOUSE-FIRST-1 (`housePrice` in `home-talks.mjs`): which house somebody can affor
 debts, 3 percent for closing, a quarter of the savings stays. The interest (7.2 percent) stands there as a number and has to be looked at again
 in the spring of 2027, as in `first-times.mjs`. MOM-FORGETS-1, NEW-CITY-1, CAR-NOISE-1, RAISE-1: four more talks. `first` may look at the lines
 before (`before`): "he keeps forgetting things" about a son of eight is no case for a doctor.
+
+POLICE-ASKED-1 (`care.mjs`): "should I call the police" is a question and no emergency, as long as the talk is about a nuisance or something that is
+over (a dog, music, a stolen bike) and nobody said a word of danger. Without such a talk, or with one such word, it is still "call 911 now".
+
+Ten more talks: NEIGHBOR-DOG-1, DOG-CHOICE-1, FORGOT-IT-1, FIRST-DATE-1, FLYING-1, KID-PARTY-1, WET-PHONE-1, NEST-EMPTY-1, BEHIND-1, KID-PHONE-1. A row
+with `whole: true` also answers when its first line already asks one of its questions: "what should I talk about on a first date". `talk` holds only the
+lines before, `all` this one too: where the line itself can say "she", give `all` to `HIS` and `KID`.

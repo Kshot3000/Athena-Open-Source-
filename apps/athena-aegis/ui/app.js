@@ -3399,6 +3399,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // What was asked last, also after "another one" or "roll again".
 /** What "how many words is that" can be about: her last answer, or the document in the chat. */
 const textHere=t=>({last:()=>{const m=(t?.messages??[]).findLast(m=>m.role==="assistant");return m&&!m.cut?m.content:"";},document:()=>{const doc=t?.document;return doc?{text:doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n"),whole:!doc.partial&&!doc.unread.length}:null;}});
+// "What games can we play", in a talk about a birthday party, is not about her own games.
+const partyGames=said=>/\bgames?\b/i.test(said)&&askedEarlier(current()).some(line=>/\bparty\b/i.test(line));
 const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>inAsked(m.content));
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
 const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg|night ?shifts?|\bnights\b/i.test(k.text)).concat(stillSo(toldFacts(t)).filter(k=>k.text.length<160&&/night ?shifts?|\b(?:work|working) nights\b/i.test(k.text)).map(k=>({text:k.text,from:"chat"})));
@@ -6896,7 +6898,7 @@ async function sendMessage(options={}){
   if(tableIn){let told=null;try{told=tableFile.askFile(said,tableIn.document,{how:placeHere(),lately:tableLately.get(tableIn.messages.at(-1))??null});}catch(error){console.warn("table:",error);}
     if(told){answerLocally(tableIn,content,told.text,"table",options);if(told.wish)tableLately.set(tableIn.messages.at(-1),told.wish);return;}}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
-  const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!(mail.account&&/^(?:(?:hey|ok|okay|athena|please|can you|could you)[, ]+)*check (?:on )?(?:my |the )?(?:e-?mails?|mail|inbox)[.! ]*$/i.test(said))?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
+  const heard=fromVoice(content),goes=language==="en"&&!partyGames(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!(mail.account&&/^(?:(?:hey|ok|okay|athena|please|can you|could you)[, ]+)*check (?:on )?(?:my |the )?(?:e-?mails?|mail|inbox)[.! ]*$/i.test(said))?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
   // The device's own file window opens only for a press, so a voice gets the page with its buttons.
   const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
