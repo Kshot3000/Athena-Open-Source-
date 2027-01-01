@@ -18,7 +18,9 @@ const MAKE = new RegExp(`^(?!.*\\b(?:credit|debit|gift|id|sim|sd|memory|graphics
 // teacher, my son hit another kid" has no verb. One got a checklist, the other questions.
 const WRITE_TO = /^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |i (?:need|want) (?:you )?to |please |pls |help me )*(?:write|text|e-?mail|message) (?:something )?(?:to )?(?:my|our|the|his|her) (?:\w+ )?(?:landlord|land ?lady|boss|manager|supervisor|teacher|principal|school|coach|doctor|neighbou?rs?|hoa|bank|insurance|company|co-?workers?|team|professor|customer|client|contractor|landlord's office|super)\b.{8,}/i;
 const NOTE = /^(?:(?:a|an|my|the|short|quick|nice|polite|little|kind) )*(?:sorry|apology|thank ?-?you|thanks|absence|sick|excuse|get well|sympathy|condolence|good ?bye|farewell|resignation|complaint|cover|reference|invitation|birthday) (?:note|letter|e-?mail|text|message|card) (?:to|for) .{3,}/i;
-export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return (ORDER.test(said) || MAKE.test(said) || WRITE_TO.test(said) || NOTE.test(said)) && !ADVICE.test(said) || IN_CARD.test(said); };
+export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return (ORDER.test(said) || MAKE.test(said) || WRITE_TO.test(said) || NOTE.test(said)) && !ADVICE.test(said) || IN_CARD.test(said) || ORDERED.test(said); };
+// What write-about.mjs puts together, whatever the owner's own words in it are ("ask him how to reset it").
+export const ORDERED = /^Write (?:an? [^.]{3,90} from me\b[^.]{0,80}\. I want to (?:tell them|say) this: |that \w+ again, whole)/;
 const IN_CARD = /^(?:(?:hey|ok|so) )?what (?:do|should|can|could|would) (?:i|we) (?:write|put|say) (?:in|on|inside) (?:an? |my |the |our )?(?:[\w' -]{0,24} )?card\b/i;
 // Who tells a story to whom. Her dragon was called Leo, and Leo was the boy.
 const STORY = /\b(?:tell|read|write|make up|give|need|want)\b.{0,40}\bstor(?:y|ies)\b|\bbedtime story\b/i, CHILD = /\b(?:my|our|the) (?:\w+ )?(?:son|daughter|boy|girl|kid|child|grandson|granddaughter|nephew|niece|baby|toddler|little one)(?:'s)?(?:,? (?:is |he is |she is |he's |she's )?(?:called|named)|(?:'s)? name(?: is|'s)|,)\s+([A-Z][a-z]+|[a-z]{2,12})\b|\b(?:his|her) name(?: is|'s)\s+([A-Za-z]{2,12})\b/i;
@@ -227,6 +229,8 @@ export function withWriteHint(messages, question, now = new Date(), { room = ROO
   const kind = madeUp(question);
   if (kind) return [...messages.slice(0, -1), { ...last, content: last.content + madeUpHint(question, kind, room, whole) }];
   if (!asksForText(question)) return asksForAgain(question) && messages.slice(-7, -1).some(m => m.role === "assistant" && m.content.length > 200) ? [...messages.slice(0, -1), { ...last, content: last.content + REWRITE_HINT }] : messages;
-  const days = daysMeant([...messages.filter(m => m.role === "user").slice(-3).map(m => m.content), question].join(". "), now);
-  return [...messages.slice(0, -1), { ...last, content: last.content + (/a text message on a phone/.test(textKind(question)[0]) ? WRITE_HINT.replace(/ Put anything[^.]*\./, "") : WRITE_HINT).replace(/\)$/, `${textKind(question).map(line => ` ${line}.`).join("")}${days.length ? ` In it, ${days.join(", and ")}.` : ""} Work out no other date yourself.)`) }];
+  const text = /a text message on a phone/.test(textKind(question)[0]);
+  // "Since Monday, December 28, 2026" is how no one types a text. An invitation still gets its date.
+  const days = text && !/\b(?:invit\w+|party|dinner|brunch|rsvp|potluck|flyer)\b/i.test(question) ? [] : daysMeant([...messages.filter(m => m.role === "user").slice(-3).map(m => m.content), question].join(". "), now);
+  return [...messages.slice(0, -1), { ...last, content: last.content + (text ? WRITE_HINT.replace(/ Put anything[^.]*\./, "") : WRITE_HINT).replace(/\)$/, `${textKind(question).map(line => ` ${line}.`).join("")}${days.length ? ` In it, ${days.join(", and ")}.` : ""} Work out no other date yourself.)`) }];
 }

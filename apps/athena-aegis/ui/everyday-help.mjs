@@ -139,7 +139,8 @@ export function withFixTalk(messages, question) {
   const last = messages.at(-1), said = plain(question);
   if (last?.role !== "user" || typeof last.content !== "string" || !said || said.length > 140 || helpKind(question) === "fix") return messages;
   const before = messages.slice(-7, -1).filter(m => m.role === "user" && typeof m.content === "string").map(m => plain(m.content)), broke = before.findLast(line => helpKind(line) === "fix");
-  if (!broke || /^(?:thanks?|thank you|ok(?:ay)?|got it|that (?:worked|did it)|it works?|its (?:working|fixed))\b/.test(said)) return messages;
+  // "The heater is broken", as the words of a text to the landlord, is no call for repairs.
+  if (!broke || asksForText(question) || messages.slice(-9, -1).some(m => m.role === "user" && typeof m.content === "string" && asksForText(m.content)) || /^(?:thanks?|thank you|ok(?:ay)?|got it|that (?:worked|did it)|it works?|its (?:working|fixed))\b/.test(said)) return messages;
   const known = THINGS.find(([thing, fault]) => thing.test(broke) && fault.test(broke))?.[2];
   return known ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(They tell you more about it. What is known: ${known} If their line is about this, say in two or three plain sentences what it points to and the one thing to do next. Do not give the whole list again.)` }] : messages;
 }
