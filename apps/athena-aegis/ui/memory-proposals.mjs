@@ -32,6 +32,7 @@ const HEDGED = /\b(?:if|maybe|perhaps|suppose|pretend|imagine|what if|would you|
 const NOT_EATEN = /\b(?:can't|cannot|can not|doesn't|does not|don't|do not) (?:eat|drink|have)\b/i;
 // Said of today, not of the person.
 const TODAY = /\b(?:today|tonight|tomorrow|yesterday|now|this (?:morning|afternoon|evening|week|weekend|late|early)|so late|any ?more|lately|at the moment|all day|yet|anything|enough|much)\b/i;
+const TONIGHT = /\b(?:tonight|today|tomorrow|right now|this (?:morning|afternoon|evening|weekend)|for (?:\w+ )?(?:dinner|lunch|breakfast|brunch|supper|dessert))\b|^i(?: am|'m) making (?:(?:a|an|some|my|the|our) )?(?:\w+ )?(?:dinner|lunch|breakfast|supper|soup|stew|chili|pasta|spaghetti|lasagna|pizza|tacos|cookies|cake|pancakes|bread|coffee|tea|a list|progress|sense)\b/i;
 // "My son is allergic to eggs, what can I bake?" and "a cake for my son who is allergic to eggs".
 const THEN_ASKS = /^(.{6,}?)(?:[,;]\s*(?:so |and |but )?(?:what|how|can|could|which|where|should|is there|are there|do you|any)|\s+(?:so |and |but )?(?:(?:what|which) (?:\w+ )?(?:can|could|do|does|should|is|are|would)|(?:how|where) (?:can|could|do|does|should|is|are|would)|(?:can|could|should) i|is there|are there))\b.*$/i;
 const SAID_OF = /\b((?:my|our) [\p{L}' ]{2,40}?),? (?:who|that|which)(?: (is|are|has|have|can't|cannot|doesn't|does not|don't|do not)|'s) (.{3,}?)(?:[?.!]|,.*)?$/iu;
@@ -103,6 +104,8 @@ function noteFromFact(s) {
     const m = body.match(rule.re);
     if (!m) continue;
     if (rule.kind === "home" && TODAY.test(m[1])) return null;
+    // "I'm making lasagna tonight" is supper, not a project of theirs.
+    if (rule.kind === "project" && TONIGHT.test(m[1])) return null;
     if (rule.kind === "about" && /^i(?: am|'m) /i.test(m[1]) && PASSING.test(m[1].replace(/^i(?: am|'m)\s+/i, ""))) return null;
     const raw = rule.note ? rule.note(m) : m[1];
     const note = normaliseNote(raw.replace(/^i\b/, "I").replace(/^i'm\b/i, "I'm").replace(/^i'd\b/i, "I'd"));
