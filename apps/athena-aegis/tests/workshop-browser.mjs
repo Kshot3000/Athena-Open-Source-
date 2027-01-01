@@ -137,7 +137,7 @@ async function view(label, options) {
   const app = () => page.frameLocator("#workshop .workshop-frame").frameLocator("iframe");
   await app().locator("#each").waitFor(); assert.equal(await app().locator("#each").textContent(), "$38.70");
   await app().getByText("15%").click(); assert.equal(await app().locator("#each").textContent(), "$37.09");
-  await shot("app");
+  await shot("app"); assert.match(await page.evaluate(() => getComputedStyle(document.querySelector(".shop-device .shop-stage")).borderImageSource), /device\.webp/, "the app runs on a device (SHOP-3D-1)");
   if (label === "desktop") {
     await press("Phone"); await page.waitForFunction(() => document.querySelector(".shop-stage").getBoundingClientRect().width < 620); await shot("app-phone");
     await press("Make it bigger"); assert.equal(await page.locator("#workshop .pulse-bar").isVisible(), false); await press("Full width"); await page.waitForTimeout(500); await shot("app-big");
