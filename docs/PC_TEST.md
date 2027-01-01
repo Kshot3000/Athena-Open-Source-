@@ -1,5 +1,6 @@
 # The test on a real PC and phone
 | 4.454 | Person | Open the Invoice maker with one paid and one unpaid invoice, press each row, then **Mark as paid**. Open the Resume maker, write a name, try the three looks. The same on a phone ([INVOICES.md](INVOICES.md)) | The page lies in a blue leather folder with four gold corners. Each row shows its own page and a small thing: envelope, clock, seal or pencil. The seal comes onto the folder when paid. The looks show your own name. Nothing covers a word |
+| 4.456 | Person | Open the Wall calendar and turn the months forward and back; press a day. Open Posters and flyers, choose a design, move and resize two things, save it as a picture. The same on a phone ([WALL_CALENDAR.md](WALL_CALENDAR.md), [POSTERS.md](POSTERS.md)) | The calendar hangs on a gold binding and a page lifts over it without jerking. The poster hangs from a rail with two clips that cover no word. Neither binding, rail nor clips are in the saved file |
 
 Everything here has passed its tests in a Linux container, much of it with the
 real models. This list holds only what a container **cannot** prove: Windows

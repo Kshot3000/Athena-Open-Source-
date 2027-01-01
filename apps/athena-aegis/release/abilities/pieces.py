@@ -305,6 +305,31 @@ def corners():
             cap = [(0, .07), (.02, .02), (.07, 0), (.40, 0), (0, .40)]; shape([(x * (1.985 - a), z * (1.235 - b)) for a, b in (cap if x * z > 0 else cap[::-1])], .07, GOLD, (0, -.10, 0), bevel=.022); ball(.030, paint("#1f6dff", .1, 1, .45), (x * 1.865, -.15, z * 1.115), (1, .6, 1))
 
 
+# ---- WALL-3D-1: what a wall calendar and a poster hang on. ----
+@piece(1.0, 72)
+def wire():
+    """Two hoops of a wire binding and their hole, side by side as often as the page is wide. The page's edge runs through the middle of the picture."""
+    plate(.46, .17, paint("#101b33", .7, .1), (0, .05, -.27), deep=.02, round_=.04)
+    for x in (-.115, .115): line([(x, -.02, -.28), (x, -.10, -.18), (x, -.15, .04), (x, -.10, .26), (x, .02, .33), (x, .12, .26)], .050, GOLD)
+
+@piece(3.0, 420)
+def hook():
+    """The bow in the middle of the binding, on its nail."""
+    line([(-1.30, 0, -.62), (-.95, 0, -.60), (-.52, 0, -.40), (-.20, 0, .18), (0, 0, .30), (.20, 0, .18), (.52, 0, -.40), (.95, 0, -.60), (1.30, 0, -.62)], .052, GOLD)
+    disc(.25, .10, GOLD, (0, -.10, .34), bevel=.04); ball(.14, paint("#1f6dff", .1, 1, .40), (0, -.16, .34), (1, .6, 1))
+
+@piece(4.0, 900)
+def rail():
+    rod(.060, (-1.86, 0, 0), (1.86, 0, 0), GOLD)
+    for x in (-1, 1): ring(.066, .022, GOLD, (x * 1.80, 0, 0), (0, 90, 0)); ball(.10, paint("#1f6dff", .1, 1, .30), (x * 1.89, 0, 0)); ring(.060, .018, GOLD, (x * 1.85, 0, 0), (0, 90, 0))
+
+@piece(1.0, 200)
+def clip():
+    """A clip on its rail: the ring goes round the rail, the jaw holds the sheet at the very edge."""
+    ring(.155, .040, GOLD, (0, -.02, .40), (90, 0, 0)); box((.07, .07, .16), GOLD, (0, 0, .18), bevel=.02)
+    shape([(-.30, .12), (.30, .12), (.41, -.30), (-.41, -.30)], .16, GOLD, (0, 0, -.06), bevel=.045); rod(.055, (-.40, -.06, -.40), (.40, -.06, -.40), GOLD, bevel=.02); disc(.085, .06, paint("#1f6dff", .1, 1, .35), (0, -.10, -.12), bevel=.02)
+
+
 # PATH-3D-1: the path of Coding blocks, seen from 58 degrees above. One slab is one unit, its top at z = 0 and its middle in the middle of the picture.
 ABOVE = ("slab", "slabb", "slabc", "gate", "gatelit", "spark")
 def above(wide):
@@ -360,4 +385,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
