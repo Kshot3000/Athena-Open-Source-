@@ -305,6 +305,23 @@ four times as wide when it has loaded.
 To see a view as a strong graphics card draws it, run a browser proof with
 `ATHENA_SHARP=1`. Without a graphics chip the views otherwise lower their own sharpness.
 
+### How an answer looks (ANSWER-STARS-1)
+
+`olympus.css`, "An answer reads like a good page". A point in a list is a small
+star like the ones on the home screen, steps stand on discs joined by one line
+of light, a quote has a light beside it, a rule has a star on it, a table is
+glass. All of it is drawn with `::before` and `::after`, so what is marked,
+copied or read aloud is the words alone, and nothing moves. Blue light only:
+gold stays for what can be pressed or ticked.
+
+- A heading is set in her capitals up to 34 letters; a longer one (`md-long`)
+  is set like the text, because a whole sentence in capitals shouts.
+- A column of amounts ("18 €", "45%", "12 kg") stands at the right, digit under
+  digit (`md-number`, `NUMBER` in `markdown.mjs`). The first column never does,
+  and a side the answer itself asks for is kept.
+- On a phone the temple fades behind a chat: its bright columns stood under the
+  newest lines.
+
 ### What can be done with an answer
 
 Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,

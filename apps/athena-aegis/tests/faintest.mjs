@@ -1,12 +1,12 @@
 // For the browser proofs of the home screen's sky.
-/** The least contrast of any word on the home screen with what is right behind it: the sky and its own soft shadow. */
-export async function faintest(page) {
-  const words = await page.evaluate(() => {
-    const all = [...document.querySelectorAll(".oly-name,.oly-under *")].filter(n => [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && n.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && getComputedStyle(n).backgroundClip !== "text");
+/** The least contrast of any word on the home screen, or of what `which` names, with what is right behind it: the sky and its own soft shadow. */
+export async function faintest(page, which = ".oly-name,.oly-under *") {
+  const words = await page.evaluate(which => {
+    const all = [...document.querySelectorAll(which)].filter(n => [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()) && n.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && getComputedStyle(n).backgroundClip !== "text");
     const found = all.map(n => { const range = document.createRange(); range.selectNodeContents(n); const r = range.getBoundingClientRect(); return { words: n.textContent.trim().slice(0, 30), colour: getComputedStyle(n).color, x: r.x, y: r.y, w: r.width, h: r.height }; }).filter(r => r.w && r.h);
-    const sheet = new CSSStyleSheet(); sheet.replaceSync(".oly-name,.oly-under *{color:transparent!important;-webkit-text-fill-color:transparent!important}"); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    const sheet = new CSSStyleSheet(); sheet.replaceSync(`:is(${which}){color:transparent!important;-webkit-text-fill-color:transparent!important}`); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     return found;
-  });
+  }, which);
   await page.waitForTimeout(300);
   const picture = (await page.screenshot()).toString("base64");
   return page.evaluate(async ({ words, picture }) => {
