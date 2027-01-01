@@ -926,6 +926,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Practice a song is a record player (DISC-3D-1): the `vinyl` turns with the song, so it turns slower when the song is
   slower and back when the song is moved back, and the `arm` goes from its edge to its label as the song goes on. What
   turns has no light from one side in its picture (`_spun`); the light lies still over it and is drawn in CSS.
+- In Send files the phones and computers stand round the orb as things (PARCEL-3D-1, `near_*` in pieces.py, packed to
+  `ui/assets/near`), every file has the thing of its kind, and what is sent goes along the line as a parcel (`--done`
+  in near.css). It arrives with a green seal, or stays with a red one.
 
 ## The first minute (WELCOME-1)
 
