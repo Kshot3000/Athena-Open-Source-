@@ -61,7 +61,9 @@ async function round(name, options) {
   await page.click("#markets [data-range='6m']"); await page.waitForTimeout(600); assert.equal(await page.getAttribute("#markets [data-range='6m']", "aria-pressed"), "true");
   await press(page, "drawings"); await shot("2-indicators"); for (const id of ["bands", "levels", "rsi", "macd"]) await page.check(`#markets [data-look=${id}]`);
   await page.waitForTimeout(400); await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#markets [data-markets=menu]"), false); assert.ok(await page.isVisible("#markets"), "Escape closes the menu first");
-  assert.equal(await page.locator("#markets .markets-pane").count(), 2); await shot("3-everything"); await fits(page);
+  assert.equal(await page.locator("#markets .markets-pane").count(), 2);
+  const [rsi, macd, whole] = await page.evaluate(() => [...document.querySelectorAll("#markets .markets-pane"), document.querySelector("#markets .markets-chart")].map(node => { const box = node.getBoundingClientRect(); return { top: box.top, foot: box.bottom }; }));
+  assert.ok(macd.top > rsi.foot + 30 && macd.foot < whole.foot - 60, "RSI and MACD are each named in their own pane, clear of the dates"); await shot("3-everything"); await fits(page);
   // The keyboard reads the chart.
   await page.mouse.move(2, 2); await page.focus("#markets [data-markets=chart]"); const last = await text(page, "readout"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); assert.notEqual(await text(page, "readout"), last, "an arrow reads another bar"); assert.match(await text(page, "status"), /close/);
   // The owner's own price.

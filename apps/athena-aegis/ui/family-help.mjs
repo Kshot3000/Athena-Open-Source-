@@ -26,6 +26,8 @@ const CHILD_ASKS = /\bmy (?:[\w-]+ ){0,4}?(?:son|daughter|kids?|child|children|t
 export function familyKind(text) {
   // "Start a packing list" is a list of one's own (lists.mjs), "make me one" is hers to write.
   const said = plain(text); if (!said || said.length > 400 || /^(?:start|begin|set up|open)(?: up)? (?:an? |another )(?:new )?(?:\w+ )?list\b/.test(said)) return "";
+  // "A packing list spreadsheet" is a file, and the Studio makes those.
+  if (/\b(?:spread ?sheet|excel|work ?sheet|google sheets?)\b/.test(said)) return "";
   if (/\bchore (?:chart|list|schedule|wheel)\b|\bchores for (?:my |the )?(?:kids?|\d|a \d)/.test(said) && !/\b(?:app|buy|print(?:er)?|remind)\b/.test(said)) return "chores";
   if (/\b(?:work ?out|exercise (?:routine|plan)|training plan|gym (?:routine|plan))\b/.test(said) && /\b(?:whats|what|give|make|good|quick|\d+ ?(?:min|minutes?)|plan|routine|need|want)\b/.test(said) && !/\b(?:music|playlist|remind|log|injur\w*|after (?:a|my) (?:work ?out)|eat|did a)\b/.test(said)) return "workout";
   if (/\bwhat (?:should|do|to|must) (?:i |we )?(?:need to |have to )?(?:pack|bring|take)\b|\bpacking list\b/.test(said) && /\b(?:for|to|on)\b/.test(said) && !/\b(?:potluck|party|dinner|housewarming|lunch|on (?:the|a) plane|carry ?-?on|passports?)\b/.test(said)) return "pack";

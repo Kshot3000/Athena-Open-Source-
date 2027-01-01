@@ -141,19 +141,22 @@ export function createMarkets(root, host) {
     }
     ui.readout.replaceChildren(...out); ui.readout.toggleAttribute("data-lines", out.some(node => node.className === "markets-line"));
   }
+  /** RSI and MACD by name, each at the top of its own pane. */
+  function drawPanes(tops) {
+    ui.chart.querySelectorAll(".markets-pane").forEach(node => node.remove()); if (other || !shown) return;
+    tops.slice(1).forEach((top, i) => { const id = ["rsi", "macd"].filter(id => kept.look[id])[i]; if (!id) return; const tag = make("span", "markets-pane", id.toUpperCase()); tag.style.top = `${top + 4}px`; ui.chart.append(tag); });
+  }
   async function drawChart(keepView = false) {
     if (!shown) return;
     if (!chart) {
       const kit = await import("./markets-chart.mjs"); if (!shown) return;
-      chart ??= { ...kit.createMarketChart(ui.chart, { onPoint: i => { held = i; drawReadout(i); }, onPick: price => { if (picking) markAt(price); }, still: () => !host.motion() }), AVERAGES: kit.AVERAGES, PAIR: kit.PAIR };
+      chart ??= { ...kit.createMarketChart(ui.chart, { onPoint: i => { held = i; drawReadout(i); }, onPanes: drawPanes, onPick: price => { if (picking) markAt(price); }, still: () => !host.motion() }), AVERAGES: kit.AVERAGES, PAIR: kit.PAIR };
     }
     const range = rangeOf(kept.range), closes = shown.bars.map(bar => bar.close);
     shown.from = Math.max(0, startOf(shown.bars, range, shown.item)); shown.sums = { rsi: rsi(closes), macd: macd(closes) }; for (const n of [20, 50, 200]) shown.sums[n] = sma(closes, n);
     if (other) other.line = beside(shown.bars, other.bars, range.step);
     ui.chart.dataset.panes = other ? "0" : String(Number(kept.look.rsi) + Number(kept.look.macd));
     chart.draw({ bars: shown.bars, step: range.step, from: shown.from, way: direction(changeOver(shown.bars, range, shown.item)), format: priceOf(shown.item), look: kept.look, marks: kept.marks[shown.item.symbol] ?? [], label: shortSymbol(shown.item.symbol) || shown.item.name, other: other && { line: other.line, label: shortSymbol(other.item.symbol) || other.item.name } }, keepView);
-    const tops = chart.paneTops(); ui.chart.querySelectorAll(".markets-pane").forEach(node => node.remove());
-    if (!other) ["rsi", "macd"].filter(id => kept.look[id]).forEach((id, i) => { if (tops[i + 1] === undefined) return; const tag = make("span", "markets-pane", id.toUpperCase()); tag.style.top = `${tops[i + 1] + 4}px`; ui.chart.append(tag); });
     const over = changeOver(shown.bars, range, shown.item);
     ui.chart.setAttribute("aria-label", `Chart of ${shown.item.name} ${range.words}: ${changeText(over)}, now ${priceOf(shown.item)(shown.item.price)}. Left and right arrows read each bar.`);
     drawReadout();

@@ -120,9 +120,10 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  .flash .fl-ask h3 {font-size:calc(27*var(--a-px))}
  .fl-ask > div {grid-template-columns:minmax(0,1fr)}
  .fl-ready {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
- .fl-tongue {grid-column:1/-1}
- .fl-ready button.fl-idea small {display:none}
- dialog.pulse.flash .fl-ready button.fl-idea {gap:calc(9*var(--a-px));padding-inline:calc(12*var(--a-px))}
+ .fl-tongue:has([data-fl=tongue]) {grid-column:1/-1}
+ .fl-tongue:has([data-fl=facts])::after {display:none}
+ .fl-ready :is(button.fl-idea,.fl-tongue:has([data-fl=facts])) small {display:none}
+ dialog.pulse.flash .fl-ready :is(button.fl-idea,.fl-tongue:has([data-fl=facts])) {gap:calc(9*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .fl-ready > p {display:grid;grid-template-columns:1fr 1fr}
  .flash[data-any=true] .fl-ready {display:grid}
  .flash[data-any=true] .fl-ready .fl-idea {justify-content:center}

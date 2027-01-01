@@ -96,6 +96,8 @@ test("Voice recorder, Flash cards, Score keeper and Family tree open on their pi
     known(page.match(/<p class="start-words">([^<]+)<\/p>/)[1]);
   }
   for (const id of ["recorder", "family"]) { const steps = [...view(id).match(/<ol class="start-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([^<]+)<\/li>/g)]; assert.equal(steps.length, 4, id); steps.forEach(([, text]) => known(text)); }
-  const ready = [...view("flash").matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small>/g)]; assert.equal(ready.length, 3); for (const [, name, line] of ready) { known(name); known(line); }
+  const ready = [...view("flash").matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small>/g)];
+  // Three are seen at a time: "Capitals and more" in English, "US state capitals" in the other languages (TRUE-CARDS-1).
+  assert.equal(ready.length, 4); for (const [, name, line] of ready) { known(name); known(line); }
   for (const name of ["recorder", "flash", "scores", "family"]) assert.match(scenes, new RegExp(`@scene\\ndef ${name}\\(`), name);
 });

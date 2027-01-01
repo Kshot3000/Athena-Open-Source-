@@ -29,7 +29,8 @@ await Promise.all(SIZES.filter(([each]) => !only || only.includes(each)).map(asy
   if (name === "desktop") {
     assert.deepEqual(asked, [], "her model is not asked to keep anything");
     // What slips past the app is not pretended either.
-    assert.match(await tell("I spent $300 on food this month", "have not done"), /nothing has changed/); assert.equal(asked.length, 1);
+    assert.match(await tell("I spent $300 on food this month", "by the day"), /Say which day/);
+    assert.match(await tell("Please log my food costs, about $300 in all", "have not done"), /nothing has changed/); assert.equal(asked.length, 1);
     assert.equal((await stored()).filter(i => i.value === 300).length, 0);
   }
   // The screen.
