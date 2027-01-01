@@ -76,7 +76,7 @@ dialog.pulse.lessons button.lessons-star {min-height:0;border:0;background:none;
 .lessons-board {--rim:calc(34*var(--a-px));position:relative;border:var(--rim) solid #0000;border-image:url("./assets/learn/board.webp") 80 fill/var(--rim) stretch;padding:calc(18*var(--a-px)) calc(22*var(--a-px)) calc(26*var(--a-px));filter:drop-shadow(0 calc(10*var(--a-px)) calc(16*var(--a-px)) #0008)}
 .lessons-board::after {content:"";position:absolute;right:calc(10*var(--a-px));bottom:calc(-9*var(--a-px));width:calc(150*var(--a-px));aspect-ratio:330/68;background:url("./assets/learn/chalk.webp") center/contain no-repeat;pointer-events:none}
 .lessons-board .lessons-where {color:#b9cdea}.lessons-board .lessons-words {color:#f2f6ff}.lessons-board .lessons-words>:last-child {margin-bottom:0}
-.lessons-extra::before {content:"";position:absolute;left:calc(18*var(--a-px));top:calc(12*var(--a-px));box-sizing:border-box;width:calc(42*var(--a-px));height:calc(42*var(--a-px));border:1px solid var(--a-gold);border-radius:50%;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center/cover no-repeat}
+.lessons-extra::before {content:"";position:absolute;left:calc(18*var(--a-px));top:calc(12*var(--a-px));box-sizing:border-box;width:calc(42*var(--a-px));height:calc(42*var(--a-px));border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
 .lessons-diploma {display:block;height:min(25vh,calc(230*var(--a-px)));margin:0 auto calc(14*var(--a-px));background:url("./assets/learn/diploma.webp") center/contain no-repeat}
 .lessons .lessons-done {padding-top:calc(8*var(--a-px))}
 @media (max-height:620px) {.lessons-diploma {display:none}}

@@ -45,7 +45,7 @@
  /* SAID-1: her words stand in the card, above its buttons, and take the place of its own text. */
  .body .pulse-caption {display:none}
  .body .body-said:not([hidden]) {display:flex;align-items:center;gap:calc(12*var(--a-px))}
- .body .body-said img {flex:none;width:calc(44*var(--a-px));height:calc(44*var(--a-px));border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--a-line-strong)}
+ .body .body-said img {flex:none;width:calc(44*var(--a-px));height:calc(44*var(--a-px));border-radius:50%}
  .body .body-said p {margin:0;color:var(--a-ink)}
  .body .body-count {position:absolute;top:calc(16*var(--a-px));right:calc(18*var(--a-px));margin:0}
  .body .pulse-info .pulse-actions {gap:calc(6*var(--a-px))}
