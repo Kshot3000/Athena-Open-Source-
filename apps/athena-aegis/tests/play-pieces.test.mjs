@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
+import { AISLES } from "../ui/list-aisles.mjs";
 import { TUNINGS } from "../ui/tuner-source.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8"), files = readdirSync(at("ui/assets/play"));
@@ -64,6 +65,14 @@ test("a saved family tree needs no paint from the page", () => {
 test("everything that Keep track writes down has its own small 3D thing", async () => {
   const { TRACKED } = await import("../ui/track.mjs"), scenes = read("release/abilities/scenes.py"); assert.deepEqual(readdirSync(at("ui/assets/track")).sort(), TRACKED.map(kind => `${kind}.webp`).sort());
   for (const kind of TRACKED) { assert.ok(statSync(at(`ui/assets/track/${kind}.webp`)).size < 28_000, kind); assert.match(scenes, new RegExp(`def track_${kind}\\(`), kind); }
+});
+
+test("every shelf of a shopping list has a 3D thing of its own, and Reminders a bell and two more", () => {
+  const view = read("ui/lists-view.mjs"), names = view.match(/THINGS = \[([^\]]+)\]/)[1].match(/[a-z]+/g).concat("other"), css = read("ui/lists.css"), scenes = read("release/abilities/scenes.py"), there = readdirSync(at("ui/assets/shelves"));
+  assert.equal(names.length, AISLES.length + 1); assert.deepEqual(there.map(file => file.replace(".webp", "")).sort(), [...names, "remind-bell", "remind-break", "remind-call"].sort());
+  for (const name of names) { assert.ok(css.includes(`[data-thing=${name}] {--thing:url("./assets/shelves/${name}.webp")}`), name); assert.match(scenes, new RegExp(`\\ndef shelf_${name}\\(`), name); }
+  for (const name of ["bell", "break", "call"]) { assert.ok(read("ui/dialogs.css").includes(`./assets/shelves/remind-${name}.webp`), name); assert.match(scenes, new RegExp(`\\ndef remind_${name}\\(`), name); }
+  for (const file of there) assert.ok(statSync(at(`ui/assets/shelves/${file}`)).size < 15_000, file);
 });
 
 test("the figure of Workouts and the Rep counter stands on the one marble podium, whole, and the ring runs in its stone", () => {
