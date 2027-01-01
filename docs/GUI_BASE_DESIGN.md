@@ -951,6 +951,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   sleet, snow, storm. They stand in the days and large beside the temperature. The words always say the same.
 - Everything else in Right now has its thing too (NOW-3D-1, `now_*`, `nowThing` in now-draw.mjs): a ball for each sport, a coin,
   an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
+- Music shows what it plays (MUSIC-3D-1, songs.py): a cover for each mood, a thing on enamel for each piece (`.music-cover[data-thing]`), a record for a song without a cover.
+  The moving visuals are royal blue and gold (MUSIC.md).
+- A bill shows what it is for (PAID-3D-1): `paidThing(name)` in planned-things.mjs, five `plan_*` pieces more (router, card, flame, tap, pad) and a car. The same
+  thing stands beside what costs the most, on the ideas, and in the field while the name is written. A name that says nothing is an envelope.
+- A note in her memory shows what it is about (TOLD-3D-1, `toldThing` in planned-things.mjs). Sad notes, faith and what no line knows are a plain sheet of paper.
 - A connection is her orb and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
 - Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six

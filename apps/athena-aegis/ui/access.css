@@ -86,7 +86,7 @@
 :root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
 :root[data-contrast=more] ::highlight(read-along),:root[data-contrast=more] ::highlight(read-along-book) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}
 :root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
-:root[data-contrast=more] body button:not(.oly-orb,.oly-touch,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
+:root[data-contrast=more] body button:not(.oly-orb,.oly-touch,.menu-backdrop,.music-mood,.music-scenes *,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body .pulse-form button[type=submit]:not(:disabled) {background:#06101d!important}
 /* A page's main button is gold without an edge; on black it needs one, and a yellow one says that it is the main one. */
 :root[data-contrast=more] body dialog:is(.pulse,.world) button:is([class*=-gold],[type=submit],.cook-next,.room-go,.workout-start,.jobs-main):not(:disabled,[aria-pressed=true]) {border:2px solid #ffe08a!important}

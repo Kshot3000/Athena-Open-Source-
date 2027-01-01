@@ -20,7 +20,7 @@ export function songName(file) {
 export const clock = seconds => `${Math.floor(Math.max(0, seconds) / 60)}:${String(Math.floor(Math.max(0, seconds) % 60)).padStart(2, "0")}`;
 
 /** What the player needs to play one of her pieces. */
-export const songOfPiece = piece => ({ name: piece.name, by: piece.by ?? (piece.sound ? ENDLESS : "Athena"), piece: piece.id, scene: piece.scene });
+export const songOfPiece = piece => ({ name: piece.name, by: piece.by ?? (piece.sound ? ENDLESS : "Athena"), piece: piece.id, scene: piece.scene, art: piece.art });
 const freshSeed = () => (Date.now() ^ Math.floor(Math.random() * 2 ** 31)) >>> 0;
 
 /** The softest she turns the music when asked. The slider goes to silence. */

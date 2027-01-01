@@ -6,6 +6,7 @@
 import { MOST, aMonth, aYear, addUp, createBills, dateOf, dayNumber } from "./bills-logic.mjs";
 import { EVERY_WORDS, priceText, sumText } from "./bills-source.mjs";
 import { readAmount, typedAmount } from "./invoice-sums.mjs";
+import { paidThing, showThing } from "./planned-things.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", TICK = "M5 12.500l4.500 4.500L19 7.500", LOOP = "M18.500 9.500A7 7 0 0 0 6 8.500M5.500 14.500A7 7 0 0 0 18 15.500M5.500 4.800v4h4M18.500 19.200v-4h-4", BACK = 12, AHEAD = 11;
 const SIGNS = [["€", "EUR"], ["£", "GBP"], ["₹", "INR"], ["₩", "KRW"], ["₺", "TRY"]];
@@ -32,8 +33,10 @@ export function createBillsView(root, host) {
   function fill(wish = {}) {
     const old = bills.find(wish.id); form = true; editing = old?.id ?? 0; plan = { every: wish.every ?? "month", auto: wish.auto === true, early: old ? host.bell?.(old) ?? null : null, money: wish.money ?? null, day: 0 };
     plan.day = old && wish.first === old.first ? bills.current(old) : wish.first ?? 0; ui.name.value = wish.name ?? ""; ui.amount.value = wish.cents ? typedAmount(String(wish.cents / 100), locale) : ""; ui.amount.placeholder = priceText(0, plan.money ?? bills.home, locale); ui.date.value = plan.day ? typed(plan.day) : ""; ui.wrong.textContent = "";
-    show(); const next = !wish.name ? ui.name : !wish.cents ? ui.amount : ui.date; (narrow() ? root.querySelector("h2") : next).focus({ preventScroll: true });
+    show(); pictured(); const next = !wish.name ? ui.name : !wish.cents ? ui.amount : ui.date; (narrow() ? root.querySelector("h2") : next).focus({ preventScroll: true });
   }
+  /** Beside the name stands what it is for, while it is written. */
+  function pictured() { const name = ui.name.value.trim(); if (name) showThing(ui.name, "", paidThing(name)); else delete ui.name.dataset.thing; }
   function wrong(text, field) { ui.wrong.textContent = text; field.focus(); }
   function save() {
     const old = bills.find(editing), name = ui.name.value.trim(), kept = readAmount(ui.amount.value, locale), cents = Math.round(Number(kept) * 100), [year, month, day] = ui.date.value.split("-").map(Number), sign = SIGNS.find(([sign]) => ui.amount.value.includes(sign))?.[1] ?? /\b[A-Z]{3}\b/.exec(ui.amount.value)?.[0];
@@ -48,7 +51,7 @@ export function createBillsView(root, host) {
   /* ---- one month ---- */
   const when = (bill, day) => `${says(day, { weekday: "short", month: "short", day: "numeric" })} · ${words(EVERY_WORDS[bill.every])}`;
   function row(bill, day, state) {
-    const node = make("li", "bl-row"), open = make("button", "bl-open"), name = make("b", "", bill.name), line = make("small", "", when(bill, day)); node.dataset.id = bill.id; node.dataset.day = day; open.type = "button"; name.translate = line.translate = false;
+    const node = make("li", "bl-row"), open = make("button", "bl-open"), name = make("b", "", bill.name), line = make("small", "", when(bill, day)); node.dataset.id = bill.id; node.dataset.day = day; open.type = "button"; name.translate = line.translate = false; showThing(open, "", paidThing(bill.name));
     if (bill.auto || !state) { const mark = make("span", "bl-auto"); mark.append(bill.auto ? glyph(LOOP) : ""); if (bill.auto) mark.title = words("It pays itself"); node.append(mark); }
     else { const tick = make("button", "bl-tick"); tick.type = "button"; tick.append(glyph(TICK)); tick.setAttribute("aria-pressed", String(state.paid)); tick.setAttribute("aria-label", `Paid: ${bill.name}`); node.append(tick); }
     if (state) { node.toggleAttribute("data-paid", state.paid); node.toggleAttribute("data-late", state.late); node.toggleAttribute("data-lit", lit === `${bill.id} ${day}`); if (state.late) line.prepend(make("em", "", words("Late")), " · "); }
@@ -68,15 +71,17 @@ export function createBillsView(root, host) {
     const main = bills.home, months = Array.from({ length: AHEAD + 1 }, (_, at) => { const { from, to } = bills.month(at), rows = bills.between(from, to); return { from, rows, cents: rows.reduce((all, one) => all + (one.money === main ? one.cents : 0), 0) }; }), top = Math.max(1, ...months.map(({ cents }) => cents)), held = document.activeElement?.closest?.(".bl-bar")?.dataset.at;
     ui.year.replaceChildren(...months.map(({ from, rows, cents }, at) => { const button = make("button", "bl-bar"), bar = make("i"), name = make("span", "", says(from, { month: "narrow" })); button.type = "button"; button.dataset.at = at; button.style.setProperty("--bl-high", (cents / top).toFixed(3)); button.setAttribute("aria-pressed", String(at === ahead)); button.setAttribute("aria-label", `${says(from, { month: "long", year: "numeric" })}: ${rows.length ? sum(rows) : priceText(0, main, locale)}`); button.title = button.getAttribute("aria-label"); button.translate = false; button.append(bar, name); return button; }));
     if (held !== undefined) ui.year.querySelector(`[data-at="${held}"]`)?.focus({ preventScroll: true });
-    const most = [...bills.list].filter(({ money }) => money === main).sort((a, b) => aYear(b) - aYear(a)).slice(0, 5), high = most.length ? aYear(most[0]) : 1; ui.most.replaceChildren(...most.map(bill => { const item = make("li"), name = make("b", "", bill.name), cost = make("span", "", priceText(aYear(bill), bill.money, locale)), bar = make("i"); item.translate = false; bar.style.setProperty("--bl-long", (aYear(bill) / high).toFixed(3)); item.append(name, cost, bar); return item; }));
+    const most = [...bills.list].filter(({ money }) => money === main).sort((a, b) => aYear(b) - aYear(a)).slice(0, 5), high = most.length ? aYear(most[0]) : 1; ui.most.replaceChildren(...most.map(bill => { const item = make("li"), name = make("b", "", bill.name), cost = make("span", "", priceText(aYear(bill), bill.money, locale)), bar = make("i"); item.translate = false; showThing(item, "", paidThing(bill.name)); bar.style.setProperty("--bl-long", (aYear(bill) / high).toFixed(3)); item.append(name, cost, bar); return item; }));
   }
 
   function show() { if (!bills.list.length) form = true; root.dataset.page = form ? "form" : "month"; ui.form.hidden = !form; ui.main.hidden = ui.side.hidden = form; if (form) return drawForm(); drawMonth(); drawYear(); }
   const turn = by => { ahead = Math.max(-BACK, Math.min(AHEAD, ahead + by)); say(); show(); };
 
+  for (const button of ui.ideas.children) showThing(button, "", paidThing(button.textContent));
+  ui.name.addEventListener("input", pictured);
   ui.form.addEventListener("submit", event => { event.preventDefault(); save(); });
   // The words on the button are in the owner's language, and so is the bill.
-  ui.ideas.addEventListener("click", event => { const button = event.target.closest("button"); if (!button) return; ui.name.value = button.textContent.trim(); ui.wrong.textContent = ""; if (!narrow()) ui.amount.focus(); });
+  ui.ideas.addEventListener("click", event => { const button = event.target.closest("button"); if (!button) return; ui.name.value = button.textContent.trim(); pictured(); ui.wrong.textContent = ""; if (!narrow()) ui.amount.focus(); });
   ui.how.addEventListener("click", event => { const every = event.target.closest("[data-every]")?.dataset.every; if (every) { plan.every = every; drawForm(); } });
   ui.auto.addEventListener("click", () => { plan.auto = !plan.auto; drawForm(); });
   ui.bell.addEventListener("click", event => { const button = event.target.closest("[data-early]"); if (button) { plan.early = button.dataset.early === "" ? null : Number(button.dataset.early); drawForm(); } });
