@@ -51,6 +51,7 @@ const CAPTION = [
   new RegExp(`^${DO} (?:a |my own )?memes?(?: (?:with|out of|from) (?:my|this|a) (?:photo|picture|pic))?$`, "iu"),
 ];
 const SIGN = new RegExp(`^${DO} (?:a |an |the )?${NICE}(?:(?:door|yard|warning|store|shop|window|office|wall) )?(?:sign|notice)(?: ${SAYS}| for (?:the |my |our )?(?<place>[\\p{L}' -]{2,40}))?$`, "iu");
+const SAYS_SIGN = new RegExp(`^${DO} (?:an? |the |some )?${NICE}["“']?(?<says>(?:no|do not|don't|please|keep|beware of|caution:?|wash|watch|mind)(?: [\\p{L}']+){1,6}|wet (?:paint|floor)|out of order|private property|employees only|quiet please|slow down|(?:we're |sorry,? we're )?(?:open|closed)|reserved|restrooms?|exit|push|pull|welcome|lemonade stand)["”']? signs?(?: for (?:the |my |our )?[\\p{L}' -]{2,40})?$`, "iu");
 const FORMS = [
   new RegExp(`^(?:${DO} )?(?:an? |the |my |our |some )?${NICE}(?<kind>(?!${PAGE}).{2,60}?) (?:${PAGE}|signs?|notices?|ads?)(?<rest>[ ,:].*)?$`, "iu"),
   new RegExp(`^(?:${DO} )?(?:an? |the |my |our |some )?${NICE}${PAGE}(?: maker)?(?: (?:${SAYS}|(?<link>for|to (?:advertise|announce|sell|find)|about|announcing|advertising|inviting \\p{L}+ to)(?: (?:my|our|the|an?|his|her|their))? (?<what>.+)))?$`, "iu"),
@@ -104,6 +105,8 @@ export function parsePosterRequest(content, { photo = false } = {}) {
   const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\b(\p{L}{2,})s (?=(?:(?:\d{1,3}(?:st|nd|rd|th)|first|surprise) )?(?:birthday|graduation|retirement|party|baby shower|bridal shower)\b)/giu, (all, name) => isFirstName(name) && !isFirstName(`${name}s`) || /^(?:mom|dad|grandma|grandpa|son|daughter|sister|brother|wife|husband)$/i.test(name) ? `${isFirstName(name) ? properName(name) : name}'s ` : all).replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, ""), here = photo ? { here: true } : {};
   for (const form of CAPTION) { const hit = form.exec(plain); if (hit) { const says = hit.groups?.says && tidy(hit.groups.says.replace(/^["“']|["”']$/g, "")); return { design: "caption", texts: says ? { title: says } : {}, ...here }; } }
   const sign = SIGN.exec(plain); if (sign) return { design: "sign", texts: sign.groups.says ? { title: upper(tidy(sign.groups.says)) } : {}, ...here };
+  // "Make a no parking sign": the words stand before the sign.
+  const short = SAYS_SIGN.exec(plain); if (short) return { design: "sign", texts: { title: upper(tidy(short.groups.says)) }, ...here };
   if (/^(?:make|create|design|print|i need|i want)?(?: (?:me|us))?(?: ?(?:a|an|the))? ?help[- ]wanted (?:sign|poster|flyer|notice|ad)$/i.test(plain)) return { design: "sign", texts: { title: "Help wanted" }, ...here };
   // "My dog is lost, make a poster": the same wish the other way round.
   const gone = PET_GONE.exec(text); if (gone) return { ...fill("lost", `lost ${gone.groups.pet}`, `, ${[gone.groups.more, gone.groups.rest].map(part => tidy(part ?? "")).filter(Boolean).join(", ")}`), ...here };

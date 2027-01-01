@@ -55,3 +55,15 @@ test("paper and file names", () => {
   // Nothing of a card is stored or sent.
   for (const file of ["cards-view.mjs", "cards-art.mjs", "cards-words.mjs", "cards-source.mjs"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8"), /localStorage|setItem|fetch\(|https?:/, file);
 });
+
+test("good luck, and goodbye: for whom, and what the luck is for", () => {
+  const made = words => { const { kind, name = "", aim = "" } = parseCardRequest(words) ?? {}; return [kind, name, aim]; };
+  assert.deepEqual(made("make a good luck card for anna's driving test"), ["luck", "Anna", "driving test"]);
+  assert.deepEqual(made("make a good luck card for anna on her driving test"), ["luck", "Anna", "driving test"]);
+  assert.deepEqual(made("make a good luck card for my daughter's first day of school"), ["luck", "my dear daughter", "first day of school"]);
+  assert.deepEqual(made("make a card for my son because he has a big exam tomorrow"), ["luck", "my dear son", ""]);
+  for (const words of ["make a goodbye card for my coworker lisa", "make a farewell card for lisa", "make a going away card for lisa", "make a card for lisa who is leaving", "make a we'll miss you card for lisa"]) assert.deepEqual(made(words), ["goodbye", "Lisa", ""], words);
+  // A new job is good news, and a birthday stays one.
+  assert.equal(made("make a card for anna's new job")[0], "congrats"); assert.equal(made("make a card for my sister because she got a new job")[0], "congrats"); assert.equal(made("make a card for my husband's birthday")[0], "birthday");
+  assert.match(wordsFor(parseCardRequest("make a good luck card for anna's driving test"))[0], /^Good luck, Anna![^]*fingers crossed for your driving test\.$/);
+});

@@ -329,8 +329,8 @@ const plain = text => String(text).replace(/([\\`*_[\]<>#|])/g, "\\$1");
 export const plainTitle = plain;
 export function lookReply(events, span, now) {
   const found = within(events, span.from, span.to);
-  if (!found.length) return `Nothing is on your calendar ${span.label}.`;
-  const lines = [`You have ${found.length === 1 ? "one thing" : `${found.length} things`} ${span.label}:`], many = span.to - span.from > DAY + 2 * HOUR;
+  const gone = span.to <= now; if (!found.length) return `Nothing ${gone ? "was" : "is"} on your calendar ${span.label}.`;
+  const lines = [`You ${gone ? "had" : "have"} ${found.length === 1 ? "one thing" : `${found.length} things`} ${span.label}:`], many = span.to - span.from > DAY + 2 * HOUR;
   for (const e of found.slice(0, 20)) { const name = dayName(e.start < span.from ? span.from : e.start, now).replace(/^on /, ""); lines.push(`- ${many ? `${cap(name)}, ` : ""}${e.allDay ? "all day" : timeWords(e)}: **${plain(e.title)}**${e.place ? `, ${plain(e.place)}` : ""}`); }
   if (found.length > 20) lines.push(`And ${found.length - 20} more. Open the calendar to see them all.`);
   return lines.join("\n");
