@@ -22,6 +22,9 @@ device: the local model writes, the app draws and saves.
   more get columns the app knows (`ui/sheet-shapes.mjs`); she writes the rows.
 - In a spreadsheet, columns worked out from others and the totals are real
   formulas. Figures nobody gave her are left empty for you.
+  A home budget with an income ("a budget for 4,800 a month") is filled in with the
+  usual shares of US households (Bureau of Labor Statistics, 2025; `USUAL` in
+  `ui/studio-source.mjs`, look again each October), and bills you name are kept.
   **Go on in Spreadsheets** opens it to work on ([SPREADSHEETS.md](SPREADSHEETS.md)).
 - **3D scene** builds in Blender ([BLENDER.md](BLENDER.md)).
 - A finished video or 3D film goes on to **Edit videos** ([VIDEO_EDITOR.md](VIDEO_EDITOR.md))
@@ -45,7 +48,8 @@ Right after the Studio made something, the next sentence is about it
   slides are there". What needs writing goes to her model, piece by piece.
 - "Undo" takes the last change back.
 
-A cover letter is not a Studio document: she writes it in the chat, as a letter.
+A cover letter is not a Studio document: she writes it in the chat, as a letter. Work
+you did not tell her about stands there as a blank, not as a claim.
 
 ## How it works
 

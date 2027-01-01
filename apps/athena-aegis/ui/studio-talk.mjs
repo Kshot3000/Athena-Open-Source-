@@ -10,7 +10,7 @@
  * `change`, for her model with the work in front of it. No DOM, no model.
  */
 import { isGrocery } from "./list-aisles.mjs";
-import { LIMITS, cellNumber, sheetCells } from "./studio-source.mjs";
+import { COMES_IN, LIMITS, cellNumber, sheetCells } from "./studio-source.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|then|cool|great|nice|thanks|perfect|also|and|oh|athena)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:tell|show) me |let's |i (?:want|need) (?:you )?to |i'd like (?:you )?to |please )*/i;
 const tidy = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(COURTESY, "").replace(/(?:[,\s]+(?:please|thanks|thank you|athena|for me|too|as well|also))*[.?!\s]*$/i, "").trim();
@@ -43,6 +43,8 @@ function totalSays(sheet) {
   const { head, cells, total } = sheetCells(sheet), filled = head.map((_, c) => cells.some(row => typeof row[c].value === "number")), sums = total ? total.flatMap((cell, c) => c && typeof cell.value === "number" && filled[c] ? [{ name: head[c], value: cell.value }] : []) : [];
   if (!sums.length) return "There is nothing to add up yet, because no figures are filled in. Say one, such as “make the rent 1400”, or click a cell and type it.".replace("the rent", () => `${sheet.rows[1]?.[0] ? sheet.rows[1][0].toLowerCase() : "the rent"}`);
   const words = sums.length === 1 ? figure(sums[0].value) : list(sums.map(each => `${figure(each.value)} under ${each.name}`)), empty = sums.length === 1 ? cells.filter(row => row.every((cell, c) => !c || typeof cell.value !== "number")).length : 0;
+  // "What is left over is -60" is a riddle.
+  if (total[0].value === "Left over" && sums.length === 1 && sums[0].value < 0) return `That is ${figure(-sums[0].value)} more than comes in.`;
   return `${total[0].value === "Left over" ? "What is left over" : "The total"} is ${words}.${empty ? ` ${empty} ${empty === 1 ? "row has" : "rows have"} no figure yet.` : ""}`;
 }
 /** "Pets", "pets 50", "Netflix at 15 dollars", "50 for pets" as {name, value}. */
@@ -83,7 +85,7 @@ export function sheetNext(content, work) {
   const how = /^(?:how much (?:is|are|for|did (?:i|we) (?:plan|budget|spend|pay|put)(?: (?:for|on))?|do (?:i|we) (?:spend|pay)(?: (?:for|on))?)|what(?:'s| is| did (?:i|we) put (?:for|in)))(?: the| my| our)? (.{2,40})$/i.exec(text);
   if (how) { const at = called(names, how[1]); if (at >= 0) { const { cells } = sheetCells(old), told = cells[at].flatMap((cell, c) => c && cell.value !== "" ? [`${head[c]} ${typeof cell.value === "number" ? figure(cell.value) : cell.value}`] : []); return { answer: told.length ? `${names[at]}: ${told.join(", ")}.` : `${names[at]} has no figure yet. Say one, such as “make ${names[at].toLowerCase()} 200”.` }; } }
   if (is("what(?:'s| is)? (?:costs? (?:me |us )?|is )?the (?:most|biggest|highest|largest|most expensive)(?: (?:one|cost|expense|item|row|amount))?|(?:which|what)(?: (?:one|row|item))? (?:is|costs?)(?: me| us)? (?:the )?(?:most|biggest|highest|largest|most expensive)")) {
-    const c = figures(old), rows = c < 0 ? [] : old.rows.slice(1).flatMap(row => cellNumber(row[c]) === null ? [] : [[row[0], cellNumber(row[c])]]).sort((a, b) => b[1] - a[1]);
+    const c = figures(old), rows = c < 0 ? [] : old.rows.slice(1).flatMap(row => cellNumber(row[c]) === null || COMES_IN.test(row[0]) ? [] : [[row[0], cellNumber(row[c])]]).sort((a, b) => b[1] - a[1]);
     return { answer: rows.length ? `${rows[0][0]}, with ${figure(rows[0][1])}.` : "No figures are filled in yet." };
   }
   if (is("how many (?:rows|lines|items|things)(?: (?:are there|does it have|are in (?:it|there)))?")) return { answer: `${names.length}.` };

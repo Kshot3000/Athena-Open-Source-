@@ -2,8 +2,9 @@
  * FLASH-CARDS-1: the Flash cards page. The sets, one card at a time to learn,
  * the cards of a set to read and change, and a list to paste.
  */
-import { tonguesFor, readySet } from "./flash-ready.mjs";
-import { MOST, USUAL, cardsPrompt, readCards, readList } from "./flash-source.mjs";
+import { factCards } from "./flash-facts.mjs";
+import { FACTS, byHeart, readyFor, readyName, readySet, tonguesFor } from "./flash-ready.mjs";
+import { MOST, USUAL, bornOut, cardsPrompt, makesSense, readCards, readList, wantsFacts } from "./flash-source.mjs";
 import { GRADES, LIMITS, cleanCard, daysUntil, graded, loadPlanner, nextDay, practice, todays } from "./flash-store.mjs";
 
 const MORE = 10, KEYS = Object.keys(GRADES);
@@ -14,6 +15,7 @@ export const dayWords = days => days < 1 ? "again today" : days === 1 ? "tomorro
 /**
  * @param host.flash the store, `host.now()` the time, `host.own` the app's language
  * @param host.ask(prompt, said) her model's answer, or null when she is busy; `host.stop()` ends it
+ * @param host.about(topic) what an encyclopedia says about it, {title, text} or null
  * @param host.speaks() the languages she can say, `host.say(words, lang)` says them, `host.hush()` stops her
  * @param host.translate the app's language, `host.tone(name)` a small sound
  */
@@ -44,10 +46,13 @@ export function createFlashView(root, host) {
   }
   function drawReady() {
     ui.tongue.replaceChildren(make("option", "", "A language"), ...tonguesFor(host.own).map(code => { const one = make("option", "", readySet(code, host.own).name.replace(/ phrases$/, "")); one.value = code; return one; })); ui.tongue.firstElementChild.value = "";
+    // The lists are in English, so in another language only the state capitals stand here, as before.
+    const lists = host.own === "en"; ui.capitals.hidden = lists; ui.facts.closest("label").hidden = !lists;
+    ui.facts.replaceChildren(...[["", "Pick a list"], ["capitals", "US state capitals"], ...Object.entries(FACTS)].map(([id, name]) => { const one = make("option", "", name); one.value = id; return one; }));
   }
   /** A set that is ready is made once; asked for again, it is only opened. */
   function ready(id) {
-    const { name, lang, cards } = readySet(id, host.own), title = translate(name), here = flash.named(title); if (here) return begin([here.id]);
+    const { name, lang, cards } = id in FACTS ? { name: readyName(id), lang: "", cards: factCards(id) } : readySet(id, host.own), title = translate(name), here = flash.named(title); if (here) return begin([here.id]);
     const made = flash.add({ name: title, lang, cards }); if (made) begin([made.id]); else noRoom();
   }
 
@@ -107,13 +112,17 @@ export function createFlashView(root, host) {
   // ── Her model writes ──
   function stop() { settle(); if (asking) { asking = 0; host.stop?.(); } working(false); }
   function working(on) { root.dataset.busy = String(on); ui.ask.textContent = on ? "Stop" : "Write my cards"; ui.further10.textContent = on ? "Stop" : `Add ${MORE} more`; ui.topic.readOnly = on; }
+  /** Where the facts are from, said over the cards. */
+  function tellFrom(article) { ui.check.textContent = article ? `Her model wrote these from Wikipedia: ${article.title}. Read them through, and change or remove what is not right.` : "Her model wrote these and can be wrong. Read them through, and change or remove what is not right."; }
   async function write({ topic = "", count = USUAL, source = null, into = "", title = "" }) {
     const mine = asking = Date.now() + Math.random(), have = into ? flash.get(into).cards.map(one => one.front) : [], tell = words => say(words, { tone: "error" }); working(true); say("She is writing the cards. This can take a minute.");
+    // READ-FIRST-1: she reads about it before she writes about it, where she can.
+    let article = null; if (!source && wantsFacts(topic)) { article = await host.about?.(topic).catch(() => null) ?? null; if (asking !== mine) return; if (article) { source = { name: article.title, text: article.text, about: topic }; count = Math.min(count, Math.max(6, Math.floor(article.text.length / 140))); } }
     let answer = null, failed = ""; try { answer = await host.ask(cardsPrompt({ topic, count, source, have }), source ? source.text : topic); if (answer === null) failed = "She is busy, or her model is still loading. Try again in a moment."; } catch { failed = "She could not finish the cards. Try again."; }
     if (asking !== mine) return; asking = 0; working(false); if (failed) return tell(failed);
-    const cards = readCards(answer, { have, most: Math.min(MOST, into ? flash.room(into) : MOST) }); if (!cards.length || !into && cards.length < 2) return tell("That did not become cards. Say it in other words, or try again.");
-    if (into) { settle(); if (!flash.change(into, { cards: [...flash.get(into).cards, ...cards] })) return noRoom(); say(); if (open === into) { ui.check.hidden = false; drawCards(); ui.cards.children[have.length]?.scrollIntoView({ block: "nearest" }); } return; }
-    const made = flash.add({ name: title || topic.charAt(0).toUpperCase() + topic.slice(1), cards }); if (!made) return noRoom(); ui.topic.value = ""; say(); edit(made.id, { fresh: true }); ui.start.focus({ preventScroll: true });
+    const cards = readCards(answer, { have, most: Math.min(MOST, into ? flash.room(into) : MOST) }).filter(card => makesSense(card) && (!source || bornOut(card, source.text))); if (!cards.length || !into && cards.length < 2) return tell("That did not become cards. Say it in other words, or try again.");
+    if (into) { settle(); if (!flash.change(into, { cards: [...flash.get(into).cards, ...cards] })) return noRoom(); say(); if (open === into) { tellFrom(article); ui.check.hidden = false; drawCards(); ui.cards.children[have.length]?.scrollIntoView({ block: "nearest" }); } return; }
+    const made = flash.add({ name: title || topic.charAt(0).toUpperCase() + topic.slice(1), cards }); if (!made) return noRoom(); ui.topic.value = ""; say(); tellFrom(article); edit(made.id, { fresh: true }); ui.start.focus({ preventScroll: true });
   }
 
   // ── A pasted list ──
@@ -121,10 +130,12 @@ export function createFlashView(root, host) {
 
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); if (asking) { stop(); return say("Stopped."); } const topic = ui.topic.value.replace(/\s+/g, " ").trim(); if (topic.length < 2) { say("What do you want to learn?"); return ui.topic.focus(); }
+    const known = readyFor(topic, host.own); if (known && byHeart(known)) { ui.topic.value = ""; return ready(known); }
     if (flash.full) return noRoom(); void write({ topic });
   });
   ui.tongue.addEventListener("change", () => { const code = ui.tongue.value; ui.tongue.value = ""; if (code) ready(code); });
   ui.tables.addEventListener("click", () => ready("tables")); ui.capitals.addEventListener("click", () => ready("capitals"));
+  ui.facts.addEventListener("change", () => { const id = ui.facts.value; ui.facts.value = ""; if (id) ready(id); });
   ui.toPaste.addEventListener("click", () => { stop(); say(); show("paste"); ui.list.value = ""; drawList(); ui.list.focus(); });
   ui.toOwn.addEventListener("click", () => { const made = flash.add({ name: translate("My cards") }); if (!made) return noRoom(); say(); edit(made.id); addRow(); });
   const addRow = () => { if (!flash.room(open)) return noRoom(); const cards = set().cards; if (!cards.length || cards.at(-1).front.trim() || cards.at(-1).back.trim()) flash.change(open, { cards: [...cards, { front: "", back: "", plan: null }] }); drawCards(); ui.cards.lastElementChild.querySelector("textarea").focus(); };
