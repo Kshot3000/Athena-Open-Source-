@@ -29,7 +29,7 @@ const FILL = [["add team meeting to my calendar today at 3pm", /Team meeting, to
 { // The window of a PC.
   const { page, errors, shot, told, hers } = await room(PC);
   // Nothing is on it yet: a sure question gets a plain answer, a loose one is hers.
-  await told("am I busy tonight?", /^No, you are free tonight\.$/); await hers("what's on friday"); await hers("when is the dentist");
+  await hers("what's on friday"); await told("am I busy tonight?", /^No, you are free tonight\.$/); await told("what's on friday", /^Nothing is on your calendar on Friday\.$/); await told("and saturday?", /Nothing is on your calendar on Saturday\./); await hers("when is the dentist");
   for (const [words, reply] of FILL) await told(words, reply);
   await told("am I busy tonight?", /^No, you are free tonight\.$/); await told("am I busy today at 3", /^Yes\. Today at 3 pm you have Team meeting/);
   await told("when am I free this week", /You are free this week:[\s\S]*Today: until 3 pm and after 4 pm[\s\S]*Friday: until 2 pm and after 3 pm[\s\S]*Sunday: all day/); await shot("free");
@@ -39,7 +39,8 @@ const FILL = [["add team meeting to my calendar today at 3pm", /Team meeting, to
   // A question about one thing does not end the talk about it: the calendar's own follow-ups still work.
   await told("add haircut to my calendar monday at 4", /Haircut, on Monday/); await told("cancel that", /[Tt]aken off|off your calendar|[Rr]emoved/);
   // These only sound like it.
-  for (const words of ["how long is the flight to Denver", "make me a study schedule for this week", "what does a day in Rome look like"]) await hers(words);
+  await told("how long is the flight to Denver", /which town you are in/);
+  for (const words of ["make me a study schedule for this week", "what does a day in Rome look like"]) await hers(words);
   assert.deepEqual(errors, []); await page.close();
 }
 { // Her brain is not running: the calendar answers all the same.

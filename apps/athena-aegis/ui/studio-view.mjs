@@ -238,7 +238,7 @@ export function createStudio(root, host) {
     const list = field("What it is built from", piece.words ?? "", 8, { maxLength: SCENE_LIMITS.words, placeholder: work.brief, spellcheck: false, className: "studio-list" });
     const pickOne = (label, all, value) => { const box = make("select"); box.setAttribute("aria-label", label); box.disabled = busy; for (const [id, name] of Object.entries(all)) { const o = make("option", "", name); o.value = id; box.append(o); } box.value = value; const r = make("label", "studio-row", label); r.append(box); return [box, r]; };
     const lines = () => list.value.trim() ? list.value.replace(/^\s*look\s*:.*\n?/im, "").replace(/^/, `Look: ${look.value}\n`) : "";
-    const [look, lookRow] = pickOne("Light", LOOKS_3D, Object.keys(LOOKS_3D).find(id => new RegExp(`^look: ${id}`, "im").test(piece.words ?? "")) ?? "studio");
+    const [look, lookRow] = pickOne("Lighting", LOOKS_3D, Object.keys(LOOKS_3D).find(id => new RegExp(`^look: ${id}`, "im").test(piece.words ?? "")) ?? "studio");
     const [shape, shapeRow] = pickOne("Shape", SHAPES, piece.shape), [size, sizeRow] = pickOne("Size", { quick: "Quick", large: "Large, slower" }, large ? "large" : "quick");
     size.addEventListener("change", () => { large = size.value === "large"; });
     const go = film => void version({ words: lines(), shape: shape.value, film });

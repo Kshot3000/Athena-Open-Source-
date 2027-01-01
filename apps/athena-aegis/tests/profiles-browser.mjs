@@ -49,14 +49,14 @@ await Promise.all([page.waitForEvent("load"), page.click("#profiles .who-person:
 // Mia's Athena.
 for (const id of ["nav-now", "nav-world", "nav-sites", "nav-files", "nav-privacy", "nav-backup", "nav-model", "attach-document", "attach-photo"]) assert.equal(await shown(id), false, id);
 for (const id of ["nav-chess", "nav-sky", "nav-lessons", "nav-lists", "nav-profiles"]) assert.equal(await shown(id), true, id);
-assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".oly-tab[data-group]")].filter(tab => !tab.checkVisibility()).map(tab => tab.dataset.group)), ["files"], "no empty pages");
+assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".oly-tab[data-group]")].filter(tab => !tab.checkVisibility()).map(tab => tab.dataset.group)), [], "Writer and Spreadsheets keep Files for a child too");
 assert.ok(!(await page.evaluate(() => document.body.textContent)).includes("surprise"), "nobody else's notes are in the page");
 for (const text of ["what's going on in the world?", "look at my screen", "take meeting notes", "make a backup", "open wikipedia", "look up volcanoes on wikipedia", "open the map", "use Glimmer", "download a bigger brain", "draw a picture of a dragon"]) { await say(text); assert.equal(await page.evaluate(() => document.querySelector("dialog[open]")?.id ?? null), null, text); }
 assert.match(await page.evaluate(() => localStorage.getItem("profile.0123456789ab.athena.conversations.v1") ?? document.body.textContent), /grown-ups/);
 await page.evaluate(() => document.getElementById("privacy").showModal()); assert.equal(await page.evaluate(() => document.getElementById("privacy").open), false);
 const quiet = await page.evaluate(() => window.asked.filter(n => /memory_share|app_update|pack_|site_|world|now_|online/.test(n))); console.log("a child's window still asked for:", quiet.join(", ") || "nothing closed");
 await picture("child");
-await page.evaluate(() => document.getElementById("nav-chess").click()); assert.equal(await page.evaluate(() => document.getElementById("chess").open), true);
+await page.evaluate(() => document.getElementById("nav-chess").click()); await page.waitForSelector("#chess[open]");
 await page.evaluate(() => { document.getElementById("chess").close(); document.getElementById("nav-profiles").click(); });
 assert.equal(await page.isVisible(part("manage")), false); for (const name of ["pinrow", "leaverow", "mypin"]) assert.equal(await page.isVisible(part(name)), false, name);
 await page.click("#profiles .who-person:nth-child(1) button"); await page.fill("#profiles .who-pin input", "1111"); await page.keyboard.press("Enter");

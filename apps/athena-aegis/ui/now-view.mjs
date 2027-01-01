@@ -8,7 +8,7 @@
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { NOW_PLACE_KEY, admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
+  placeLabel, placeTime, priceText, priceWords, skyFor, skyAlone, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, mainGame, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
@@ -240,7 +240,7 @@ export function createNow(root, host) {
       const w = data.items[0], f = usesFahrenheit(data.place), about = card.big ? daysAsked(w, card.when) : [], ahead = dayAhead(w, card.when, card.big), bright = !!ahead || w.day, sky = skyFor((ahead ?? w).code), out = make("div", "now-weather"), scene = make("canvas", "now-sky"), top = make("div", "now-temp"), words = make("div");
       scene.setAttribute("aria-hidden", "true"); painters.push(weatherSky(scene, sky.icon, bright)); out.dataset.sky = sky.icon; out.dataset.day = String(bright);
       // Asked about a day to come, that day is the large one and now is a line below.
-      words.append(make("strong", "", ahead ? aheadLabel(w, ahead, card.when) : sky.label), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
+      words.append(make("strong", "", ahead ? aheadLabel(w, ahead, card.when) : skyAlone(w.code)), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
       top.append(make("b", "", degrees(ahead ? ahead.high : w.temp, f)), skyMark(sky.icon, bright), words);
       const hours = lineChart(w.hours.map(h => h.temp), { name: "Temperature, next 24 hours", rest: 0, format: v => degrees(v, f), label: i => `${placeTime(w.hours[i].time, w.offset, { hour: "numeric" })}${w.hours[i].rain === null ? "" : `, ${Math.round(w.hours[i].rain)}% wet`}` });
       const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true");
@@ -250,7 +250,7 @@ export function createNow(root, host) {
       w.days.slice(0, card.big ? 7 : 4).forEach((day, i) => {
         const row = make("li"), bar = make("span", "now-range"), mark = make("i"), rain = make("small", "", day.rain ? `${Math.round(day.rain)}%` : "");
         bar.setAttribute("aria-hidden", "true"); mark.style.left = `${(day.low - low) / range * 100}%`; mark.style.right = `${100 - (day.high - low) / range * 100}%`; bar.append(mark);
-        const sr = make("span", "sr-only", `${skyFor(day.code).label}${day.rain ? `, ${Math.round(day.rain)}% chance of rain or snow` : ""}`); rain.setAttribute("aria-hidden", "true");
+        const sr = make("span", "sr-only", `${skyAlone(day.code)}${day.rain ? `, ${Math.round(day.rain)}% chance of rain or snow` : ""}`); rain.setAttribute("aria-hidden", "true");
         const name = make("span", "", i ? dayShort(day.time, w.offset, LOCALE) : "Today"); name.translate = !i;
         row.append(name, skyMark(skyFor(day.code).icon), sr, rain, make("span", "now-low", degrees(day.low, f)), bar, make("span", "", degrees(day.high, f)));
         row.toggleAttribute("data-asked", !!i && about.includes(i)); days.append(row);

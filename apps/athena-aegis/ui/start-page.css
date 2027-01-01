@@ -16,7 +16,7 @@ dialog.pulse .start-ask .pulse-form button {padding-inline:calc(22*var(--a-px))}
 dialog.pulse button.start-idea {display:flex;align-items:flex-start;gap:calc(12*var(--a-px));height:auto;padding:calc(15*var(--a-px)) calc(16*var(--a-px));border-radius:var(--a-round-m);text-align:left;white-space:normal}
 dialog.pulse button.start-idea:hover {background:var(--a-raised)}
 .start-glyph {flex:none;width:calc(22*var(--a-px));height:calc(22*var(--a-px));margin-top:1px;background:var(--a-light);-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
-.start-idea strong {display:block;font-weight:600;font-size:var(--a-type);line-height:1.35;color:var(--a-ink)}
+.start-idea strong {display:block;font-weight:600;font-size:var(--a-type);line-height:1.35;color:var(--a-ink);overflow-wrap:anywhere;hyphens:auto}
 .start-idea :is(strong,small) {text-wrap:balance}
 .start-idea small {display:block;margin-top:calc(3*var(--a-px));font-size:var(--a-type-small);line-height:1.4;font-weight:400;color:var(--a-ink-3)}
 .start-idea em {display:block;margin-top:calc(6*var(--a-px));font-style:normal;font-size:var(--a-type-small);line-height:1.35;font-weight:400;color:var(--a-light)}

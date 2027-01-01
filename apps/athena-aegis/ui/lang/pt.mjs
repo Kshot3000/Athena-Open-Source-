@@ -186,7 +186,7 @@ export default {
   "Put them there": "Pôr todos lá",
   "Open it in Windows Settings": "Abrir nas Configurações do Windows",
   "Regenerate": "Gerar de novo",
-  "Ask again for a new answer to the same message": "Pedir outra resposta para a mesma mensagem",
+  "Try again: a new answer to the same message": "Tentar de novo: outra resposta para a mesma mensagem",
   "Menu": "Menu",
   "Default · Not loaded": "Padrão · Não carregado",
   "Default · Ready": "Padrão · Pronto",
@@ -10991,4 +10991,6 @@ export default {
   "Until then I can do sums, tell you the time anywhere, set reminders and open every page.": "Até lá posso fazer contas, dizer a hora em qualquer lugar, criar lembretes e abrir todas as páginas.",
   "I will answer that.": "Isso eu respondo.",
   "Leave me open, and the answer comes by itself.": "Deixe-me aberta e a resposta chega sozinha.",
+  "Clear sky": "Céu limpo",
+  "Lighting": "Iluminação",
 };

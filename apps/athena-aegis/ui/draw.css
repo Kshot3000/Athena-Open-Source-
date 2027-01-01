@@ -89,7 +89,8 @@ dialog.pulse.drawing .drawing-looks button {display:grid;gap:calc(6*var(--a-px))
  .drawing-foot {grid-template-columns:auto 1fr;inset:auto calc(8*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom))}
  .drawing-dock {grid-column:1/-1;grid-row:2;justify-items:stretch;min-width:0}
  .drawing-tools,.drawing-style {overflow-x:auto;scrollbar-width:none;justify-content:space-between}
- dialog.pulse.drawing .drawing-tools button {min-width:calc(56*var(--a-px))}
+ /* A name is never squeezed: in a language with longer ones the row goes on further. */
+ dialog.pulse.drawing .drawing-tools button {flex:1 0 auto;min-width:calc(56*var(--a-px))}
  /* On a phone the seventh tool looks in at the edge, so that the row can be seen to go on; all colours and sizes fit. */
  @media (max-width:480px) {dialog.pulse.drawing .drawing-tools button {min-width:calc(50*var(--a-px));padding-inline:calc(3*var(--a-px))}dialog.pulse.drawing .drawing-style button {width:min(calc(40*var(--a-px)),9.2vw)}}
  dialog.pulse.drawing .drawing-name {top:calc(132*var(--a-px));left:calc(8*var(--a-px))}
@@ -107,8 +108,8 @@ dialog.pulse.drawing .drawing-looks button {display:grid;gap:calc(6*var(--a-px))
  .drawing-back {grid-area:back}.drawing-zoom {grid-area:zoom}
  .drawing-foot .pulse-panel {padding:calc(2*var(--a-px)) calc(4*var(--a-px))}
  .drawing-foot .drawing-style {grid-area:style;justify-self:center;justify-content:start;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;scrollbar-width:none}
- .drawing-foot .drawing-tools {grid-area:tools;justify-self:center;justify-content:space-between;width:min(100%,calc(760*var(--a-px)));box-sizing:border-box}
- dialog.pulse.drawing .drawing-tools button {min-width:0;flex:1;padding-block:calc(5*var(--a-px)) calc(4*var(--a-px))}
+ .drawing-foot .drawing-tools {overflow-x:auto;scrollbar-width:none;grid-area:tools;justify-self:center;justify-content:space-between;width:min(100%,calc(760*var(--a-px)));box-sizing:border-box}
+ dialog.pulse.drawing .drawing-tools button {min-width:0;flex:1 0 auto;padding-block:calc(5*var(--a-px)) calc(4*var(--a-px))}
  dialog.pulse.drawing .drawing-style button {width:calc(34*var(--a-px));flex:none}
  dialog.pulse.drawing .drawing-name {top:calc(66*var(--a-px));left:calc(8*var(--a-px))}
  .drawing-shelf,.drawing-menu {top:calc(66*var(--a-px));max-height:calc(100% - 82*var(--a-px));overflow:auto;z-index:3}

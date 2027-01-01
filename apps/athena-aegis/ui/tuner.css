@@ -19,7 +19,8 @@ dialog.pulse.tuner .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 .tuner-told[data-long] p {color:var(--a-ink-2);font-weight:500;font-size:var(--a-type-lead);max-width:24em}
 .tuner-told[data-right] :is(h3,p) {color:var(--a-gold)}
 .tuner-ends {position:absolute;display:flex;justify-content:space-between;color:var(--a-ink-2);font-size:var(--a-type-small)}
-.tuner-ends span {width:0;display:flex;justify-content:center;white-space:nowrap}
+/* Each word is centred under its end of the arc. Two words take two lines there, so nothing is cut off at the edge of a phone. */
+.tuner-ends span {width:calc(72*var(--a-px));margin:0 calc(-36*var(--a-px));text-align:center;line-height:1.25}
 /* PLAY-3D-1: the strings run over a fingerboard, with frets where the instrument has them, and each has a marble that turns to gold (assets/play). */
 .tuner-wires {border-radius:0 0 calc(10*var(--a-px)) calc(10*var(--a-px));background:url("./assets/play/frets.webp") 50% 0/cover}
 .tuner[data-bowed] .tuner-wires {background-image:url("./assets/play/ebony.webp")}
