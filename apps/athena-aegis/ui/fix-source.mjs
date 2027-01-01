@@ -112,7 +112,7 @@ export function parseFixRequest(content, { photo = false, region = "" } = {}) {
 }
 /** What she says. `here` is true when the photo in the chat is opened. */
 export function fixAnswer(wish, here) {
-  if (wish.heic) return "I can't open HEIC photos yet, only JPEG, PNG and WebP.";
+  if (wish.heic) return "I can't open HEIC photos yet. Open it in your photo app, save it as JPG, and choose that one.";
   if (wish.cannot === "words") return "I can't write on a photo itself. A poster can carry it: say “make a poster”, put your photo on it, and write the words where you like.";
   if (wish.cannot === "redraw") return "I can't redraw a photo as a cartoon or a painting. I can paint a new picture from your words, such as “paint a cartoon dog on a beach”.";
   if (wish.round) return here ? "I can't cut a photo round, but sites and apps make the circle themselves. Here is your photo as a square. Move the frame to where you want it, then save it." : "I can't cut a photo round, but sites and apps make the circle themselves. Choose your photo, and I give it the square they ask for. Your own photo stays as it is.";

@@ -3,6 +3,7 @@
  * the file that is saved. Photos stay while the app runs and are never stored;
  * the days that were written are kept on this device.
  */
+import { openPicture, pictureWords } from "./document-source.mjs";
 import { pan } from "./collage-logic.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { SEASONS, SHAPE, paintSeason } from "./wallcal-art.mjs";
@@ -64,12 +65,12 @@ export function createWallcalView(root, host) {
   ui.days.addEventListener("input", () => { written(); render({ fields: false }); }); ui.days.addEventListener("blur", () => { store(); render({ fields: false }); });
 
   async function add(files) {
-    const list = [...files].slice(0, 12); if (!list.length) return; let month = shown().month, came = 0, bad = 0; root.dataset.busy = "true"; say("Opening your photos…");
+    const list = [...files].slice(0, 12); if (!list.length) return; let month = shown().month, came = 0, bad = 0, why = ""; root.dataset.busy = "true"; say("Opening your photos…");
     for (const file of list) {
-      try { let image = await view.createImageBitmap(file); const long = Math.max(image.width, image.height); if (long > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / long)), resizeHeight: Math.max(1, Math.round(image.height * side / long)), resizeQuality: "high" }); image.close(); image = small; }
-        photos.get(month)?.image.close?.(); photos.set(month, { image, width: image.width, height: image.height, turn: 0, zoom: 1, x: .5, y: .42 }); month = (month + 1) % 12; came++; } catch { bad++; }
+      try { let image = await openPicture(file, view); const long = Math.max(image.width, image.height); if (long > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / long)), resizeHeight: Math.max(1, Math.round(image.height * side / long)), resizeQuality: "high" }); image.close(); image = small; }
+        photos.get(month)?.image.close?.(); photos.set(month, { image, width: image.width, height: image.height, turn: 0, zoom: 1, x: .5, y: .42 }); month = (month + 1) % 12; came++; } catch (error) { bad++; why = pictureWords(error); }
     }
-    delete root.dataset.busy; render(); say(bad ? bad === 1 ? "One photo could not be opened. Try a JPG or a PNG." : `${bad} photos could not be opened. Try a JPG or a PNG.` : came > 1 ? "Your photos are on the pages, one for each month." : "Your photo is on this month.", bad ? "error" : "");
+    delete root.dataset.busy; render(); say(bad ? bad === 1 ? why : `${bad} photos could not be opened. Try a JPG or a PNG.` : came > 1 ? "Your photos are on the pages, one for each month." : "Your photo is on this month.", bad ? "error" : "");
   }
   ui.add.addEventListener("click", () => ui.files.click()); ui.files.addEventListener("change", () => { const files = [...ui.files.files ?? []]; ui.files.value = ""; void add(files); });
   ui.off.addEventListener("click", () => { const { month } = shown(); photos.get(month)?.image.close?.(); photos.delete(month); render(); ui.add.focus({ preventScroll: true }); });

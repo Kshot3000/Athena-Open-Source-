@@ -4,6 +4,7 @@
  * and under it on a phone. A piece is dragged, or pressed and then put down with
  * a second press; the keys do the same.
  */
+import { pictureWords } from "./document-source.mjs";
 import { createJigsaw } from "./jigsaw-game.mjs";
 import { COUNTS, KNOB, cutPieces, trace } from "./jigsaw-logic.mjs";
 import { PICTURES, openPhoto, paintPicture, readPhoto } from "./jigsaw-pictures.mjs";
@@ -182,7 +183,7 @@ export function createJigsawView(root, host) {
   async function begin({ picture: id, file }) {
     const mine = ++busy; waiting = null; let made, src = "";
     try { if (file) ({ canvas: made, src } = await readPhoto(view, file)); else made = await paintPicture(document, id); }
-    catch { if (mine === busy) { pick(true); ui.trouble.textContent = "That picture could not be opened. Try a JPG or a PNG."; } return; }
+    catch (error) { if (mine === busy) { pick(true); ui.trouble.textContent = pictureWords(error); } return; }
     if (mine !== busy || !root.open) return; clean(); picture = made; play.start({ picture: file ? "own" : id, count: count > most() ? nearestCount(count, most()) : count, tall: made.height / made.width, src }); table(); if (!play.kept) noRoom();
   }
   function clean() { drag = chosen = hint = null; carried = rims = look = false; roll = speed = finale = 0; tops = new Map(); flashes.clear(); at = null; paths = []; sprites = new Map(); say(""); }

@@ -269,7 +269,7 @@ export function createLaw(root, host) {
   }
   async function takeFile(file) {
     say(`Opening ${file.name}…`);
-    try { const got = await host.read(file); contract = { text: got, name: file.name }; if (!isContract(got)) throw new Error("There is no readable text in that file."); say(""); back = back.filter(one => one.name !== "contract"); if (here?.name === "contract") show(); else openContract(); }
+    try { const got = await host.read(file); contract = { text: got, name: file.name }; if (!isContract(got)) throw new Error("There is too little text in that file for a contract. Choose the whole contract."); say(""); back = back.filter(one => one.name !== "contract"); if (here?.name === "contract") show(); else openContract(); }
     catch (error) { say(reasonOf(error), "error"); }
   }
 
