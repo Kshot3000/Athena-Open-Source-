@@ -116,6 +116,7 @@ export function createBeatsView(root, host) {
   }
 
   for (const [id, { name }] of Object.entries(STYLES)) { const node = button(name, () => { if (begin(id)) { void start(); ui.play.focus({ preventScroll: true }); } }, { style: id }); node.translate = false; ui.styles.append(node); } ui.styles.append(button("An empty beat", () => { if (begin(null)) cells[0][0].focus({ preventScroll: true }); }, { style: "empty" }));
+  for (const node of ui.styles.children) node.style.setProperty("--thing", `url("./assets/sounds/${node.dataset.style}.webp")`);
   for (const [id, name] of Object.entries(KITS)) ui.kits.append(button(name, () => void setKit(id), { kit: id })); for (const [id, { name }] of Object.entries(MOODS)) ui.moods.append(button(name, () => change(now => { now.mood = id; }), { mood: id })); for (const { id, name } of LENGTHS) ui.lengths.append(button(name, () => { length = id; render(); }, { length: id }));
   for (const node of ui.tabs.children) node.addEventListener("click", () => { tab = node.dataset.tab; render(); }); for (const node of ui.halves.children) node.addEventListener("click", () => { half = Number(node.dataset.half); here = [here[0], here[1] % 8 + half * 8]; render(); });
   // One pull of a slider is one step back.

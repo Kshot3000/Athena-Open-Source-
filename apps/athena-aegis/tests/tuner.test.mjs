@@ -1,7 +1,7 @@
 // TUNER-1: a string is heard to within a hundredth of a half step or two, the
 // advice turns it the right way, and only somebody with an instrument gets it.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { CLOSE, NEAR, createFollower, hearPitch, hertzOf, pitchOf } from "../ui/tuner-pitch.mjs";
 import { pluck } from "../ui/tuner-sound.mjs";
@@ -58,4 +58,10 @@ test("everything she shows is there in the other languages", async () => {
 test("the sound is measured and forgotten, and a child may use it", () => {
   for (const file of ["pitch", "sound", "source", "view"]) assert.doesNotMatch(readFileSync(new URL(`../ui/tuner-${file}.mjs`, import.meta.url), "utf8"), /https?:|localStorage|deviceStorage|fetch\(|innerHTML|MediaRecorder|invoke/);
   assert.ok(CHILD_SCREENS.includes("nav-tuner"));
+});
+
+test("SOUND-3D-1: every instrument and every style of beat has its picture", async () => {
+  const { STYLES } = await import("../ui/beats-logic.mjs");
+  for (const id of [...TUNINGS.filter(each => !each.of).map(each => each.id), ...Object.keys(STYLES), "empty"]) assert.ok(existsSync(new URL(`../ui/assets/sounds/${id}.webp`, import.meta.url)), id);
+  for (const page of ["tuner", "beats"]) assert.match(readFileSync(new URL(`../ui/${page}-view.mjs`, import.meta.url), "utf8"), /--thing", `url\("\.\/assets\/sounds\//, page);
 });
