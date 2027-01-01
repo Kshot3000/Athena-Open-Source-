@@ -79,3 +79,14 @@ test("nothing on the everyday list is taken for an emergency", () => {
   const lines = readFileSync(new URL("./everyday/requests.txt", import.meta.url), "utf8").split("\n").filter(line => line.includes(" | ") && !line.startsWith("#") && !line.startsWith("quick |")).map(line => line.split(" | ")[1]);
   assert.ok(lines.length > 300); assert.deepEqual(lines.filter(line => say(line)), []);
 });
+
+// MISSED-1: water, ice, a wound that opens, and days without food had gone to her small model.
+test("water that pulls, ice that broke, a flooded road, an open wound, no food for days", () => {
+  all([["I'm stuck in a riptide", /don't fight it.*Float/s], ["there's a rip current and my son is being pulled out", /throw them something that floats/], ["the ice broke and my dog fell in", /also for an animal\. Stay off the ice/], ["my brother fell through the ice", /^Call 911 now\..*Reach/s],
+    ["the river is over the road and I'm driving", /Turn around/], ["is it safe to drive through water on the road", /A foot of moving water/], ["my stitches opened", /doctor who closed it now/], ["my son fell in the pool and is coughing", /24 hours/], ["my son fell in the lake", /Still coughing/],
+    ["I haven't eaten in four days", /Call 211/], ["my kid got trapped in the car and it's hot", /./]]);
+  assert.doesNotMatch(say("I haven't eaten in four days", "de-DE"), /211/);
+  assert.match(say("my mom hasn't eaten in a week"), /if they faint, are confused/);
+  none(["I got caught in the current of life", "the current pulled ahead in the polls", "water is on the road to recovery", "my ice maker broke and the water went in the drawer", "when do stitches come out", "my stitches came out great on this blanket", "should I drive through the car wash",
+    "my kids went into the lake and had a great time", "I haven't eaten sushi in 5 days", "my dog hasn't eaten in two days", "I haven't eaten since breakfast", "I haven't eaten meat in four days"]);
+});
