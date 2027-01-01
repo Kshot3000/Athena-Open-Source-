@@ -86,6 +86,7 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
  .translate-sides {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:calc(40*var(--a-px));inset-inline:calc(10*var(--a-px))}
  .translate-side:first-child {order:2}
  .translate[data-facing] .translate-side:last-child {transform:rotate(180deg)}
+ .translate[data-facing] .translate-side:last-child select::picker(select) {rotate:180deg}
  .translate-head {padding:calc(6*var(--a-px)) calc(8*var(--a-px)) 0}.translate-foot {padding:calc(6*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px))}.translate-log {padding:calc(10*var(--a-px)) calc(8*var(--a-px));gap:calc(8*var(--a-px));scrollbar-gutter:auto}.translate-log li {padding:calc(6*var(--a-px)) calc(4*var(--a-px)) calc(6*var(--a-px)) calc(14*var(--a-px))}
  .translate-none {gap:calc(16*var(--a-px))}
  .translate-log li {font-size:var(--a-type)}
