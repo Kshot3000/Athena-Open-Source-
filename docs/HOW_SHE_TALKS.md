@@ -161,6 +161,19 @@ people. English only, because "um" is a word in German and Portuguese. Run it
 over every sentence in the tests before changing a rule: nearly all must stay
 as they are.
 
+## What was said a few lines before
+
+CARRIED-1 (`ui/carried.mjs`) and SAME-TABLE-1 (`dietKept` in
+`ui/everyday-help.mjs`). "I think I have the flu", then "should I still go to my
+mom's birthday", got "if no fever, go" from the real 4B. "I'm making lasagna",
+then "my sister is vegetarian", got "bake it with a meat sauce". Each line alone
+is harmless, so no fact stood beside it. Now the earlier lines decide: how long
+to stay home with a flu, a stomach bug or strep, the first weeks of running, and
+a guest's diet, until the guest isn't coming or the illness is over. Sources are
+in the file. Two lessons: give each line only the part it asks about, or the
+whole plan comes back three times; and never run a list of what is out into a
+list of what is good ("she won't eat meat, beans, lentils, eggs").
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with

@@ -276,6 +276,7 @@ import { withAgain } from "./say-again.mjs";
 import { withFaith } from "./faith-note.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet, withFixTalk } from "./everyday-help.mjs";
+import { withCarried } from "./carried.mjs";
 import { followOn } from "./follow-on.mjs";
 import { stems } from "./list-words.mjs";
 import { beforeBooked, beforeDue, beforeEvent, remindersAlong } from "./before-due.mjs";
@@ -5021,7 +5022,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withEverydayHelp(messages,question):first,question),question,{child:childHere});}
+function withHelp(messages,question){const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
