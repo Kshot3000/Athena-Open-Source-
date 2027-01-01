@@ -15,7 +15,7 @@
  * - She sees no bank account and says so.
  * @returns {string | object | null} a sentence for the other readers, a request for track.mjs ({do:"told", told} holds its answer), or null
  */
-import { bodyFacts } from "./body-facts.mjs";
+import { readingSaid } from "./body-numbers.mjs";
 import { kept } from "./kept-pattern.mjs";
 import { NAMES, amount, bySort, cash, dayWords, line, listed, parseTrackRequest, readQuick, total } from "./track.mjs";
 import { COUNTS, EXERCISE, NUMBER as SPOKEN, PERIOD, capital, dateWords, dayStart, fits, moneyOf, moveOf, numberOf, periodOf, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
@@ -224,7 +224,7 @@ function readings(text, ctx) {
   let m = /^(?:my |the )?(?:blood pressure|bp)(?: reading)?(?:(?: is| was|:|,| at| of| came (?:in|out) at| read)* )(\d{2,3}) ?(?:over|\/) ?(\d{2,3})$/i.exec(rest), again = !m && since && /^(?:(?:i )?(?:took|checked|measured|did|tried) (?:it|my blood pressure|another one|another)(?: again)?(?: and)?[,:;]? ?(?:(?:it|now it) (?:was|is|'s|said) |got |it's )?|(?:now |now it's |it's |it is |it was |this time(?: it was)? |second (?:one|time|reading)(?: was)? )+|then )?(\d{2,3}) ?(?:over|\/) ?(\d{2,3})(?: now| again)?$/i.exec(rest);
   if (m || again) {
     const [value, low] = (m ?? again).slice(1).map(Number); if (!(value > low && value <= 300 && low >= 25)) return null;
-    if (ctx.uses("pressure")) return { do: "keep", rows: [{ kind: "pressure", value, low, unit: "", text: "", at: when }], ...((value >= 160 || low >= 100) && value <= 180 && low <= 120 && now - when < DAY / 2 && { note: `\n\n${bodyFacts(`my blood pressure is ${value} over ${low}`) ?? ""}` }) };
+    if (ctx.uses("pressure")) return { do: "keep", rows: [{ kind: "pressure", value, low, unit: "", text: "", at: when }], ...((value >= 160 || low >= 100) && value <= 180 && low <= 120 && now - when < DAY / 2 && { note: `\n\n${readingSaid(`my blood pressure is ${value} over ${low}`) ?? ""}` }) };
     return again && !m ? `my blood pressure is ${value} over ${low}` : null;
   }
   m = whole(money("(?:my |the )?(?:blood )?(?:sugar|glucose)(?: level)?(?: is| was|:| came (?:in|out) at| read)* NUM(?: ?(?:mg/?dl|mmol(?:/l)?))?(?: (?:before|after) (?:breakfast|lunch|dinner|eating|meals|bed))?")).exec(rest); again = !m && sweet && whole(money("(?:then |now |it was |it's |it is )*NUM(?: (?:before|after) (?:breakfast|lunch|dinner|eating|bed)| now)?")).exec(rest);
