@@ -1709,9 +1709,34 @@ const isLocalCommandText=raw=>{const text=plainOrder(asTyped(inEnglish(raw)||raw
 // Obelisk and voice transcripts — always go to Qwen as written.
 let composerSend=false;
 function sendComposerMessage(){composerSend=true;void sendMessage();}
+// SEEN-AT-ONCE-1: some fifty readers look at a question before it stands in the chat, a third of a second on a slow
+// phone. So what was sent is drawn first, and read in the turn after that picture. "Stop" never waits.
+let sentSoon=null;
+function sendSoon(){
+  if(sentSoon)return;
+  const draft=el.prompt.value,words=draft.trim();
+  if(!words||state.busy||state.pendingSend||speakingAloud()||isStop(words)||document.hidden){sendComposerMessage();return;}
+  const shown=$("olympus").dataset.view==="chat"&&el.messages.childElementCount?seenAtOnce(words):null;
+  el.form.dataset.sent=shown?"gone":"going";
+  sentSoon=()=>{
+    sentSoon=null;clearTimeout(late);
+    // What was typed since then stays in the box.
+    const rest=el.prompt.value.startsWith(draft)?el.prompt.value.slice(draft.length):"";if(rest)el.prompt.value=draft;
+    composerSend=true;const sending=sendMessage();
+    delete el.form.dataset.sent;if(rest&&!el.prompt.value){el.prompt.value=rest;syncComposerDraft();renderComposer();}
+    void sending.finally(()=>shown?.remove());
+  };
+  const late=setTimeout(()=>sentSoon?.(),120);requestAnimationFrame(()=>setTimeout(()=>sentSoon?.()));
+}
+/** The owner's words as they will stand in the chat. The next drawing of the chat puts the real ones there. */
+function seenAtOnce(words){
+  // No .message: what counts the messages of a chat must not count it.
+  const node=document.createElement("p");node.className="sent-soon";node.setAttribute("aria-hidden","true");node.textContent=words;
+  el.messages.append(node);node.scrollIntoView({block:"nearest"});return node;
+}
 function submitPrompt(){
   const edit=state.editing;
-  if(!edit){sendComposerMessage();return;}
+  if(!edit){sendSoon();return;}
   if(state.busy)return;
   const t=current();
   const plan=planEditSend(edit,t,el.prompt.value);
@@ -8737,7 +8762,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

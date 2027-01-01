@@ -4,10 +4,11 @@
  * pointer, a lens that looks inside, four journeys and a quiz. Works offline,
  * uses no model.
  */
-import { CREDIT, LAYER_NAMES, LOOKS, SCOPE, STOPS, belongsTo, bodyAnswer, bodyTour, findInBody, layName, lookById, partsOf, readBody, sizeOf } from "./body-source.mjs";
+import { CREDIT, LAYER_NAMES, LOOKS, SCOPE, STOPS, belongsTo, bodyAnswer, bodyTour, findInBody, layName, lookById, partsOf, readingBody, sizeOf } from "./body-source.mjs";
 import { createBodyScene } from "./body-scene.mjs";
 import { JOURNEYS, journeyOf, quizFor, quizOf } from "./body-paths.mjs";
 import { PICTURES } from "./body-pictures.mjs";
+import { inSteps } from "./pieces.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside } from "./view-frame.mjs";
 
@@ -16,7 +17,7 @@ const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 async function load() {
   const get = async name => { const answer = await fetch(new URL(`./vendor/body/${name}`, import.meta.url)); if (!answer.ok) throw new Error(`Missing ${name}`); return answer; };
   const [book, packed] = await Promise.all([get("body.json").then(r => r.json()), get("body.bin").then(r => r.blob())]);
-  return readBody(book, new Uint8Array(await new Response(packed.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
+  return inSteps(readingBody(book, new Uint8Array(await new Response(packed.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())));
 }
 
 export function createBody(root, host) {
