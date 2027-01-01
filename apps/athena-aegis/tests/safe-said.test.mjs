@@ -28,7 +28,7 @@ test("good answers stay letter for letter", () => {
 
 test("an unfinished wrong sentence is held back while she writes, and the app uses it", () => {
   assert.equal(safeSaid("Hm. Mix bleach with vinegar", "mold", { done: false }), "Hm."); assert.equal(safeSaid("Hm. Mix bleach with", "mold", { done: false }), "Hm. Mix bleach with");
-  assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /answers\.here\.safeSaid\(answers\.here\.plainlySaid\(smoothed\(text,done\),ownAsk\|\|content\),ownAsk\|\|content,\{done\}\)/);
+  assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /answers\.here\.safeSaid\(answers\.here\.plainlySaid\(smoothed\(text,done\),ownAsk\|\|content,\{done\}\),ownAsk\|\|content,\{done\}\)/);
 });
 
 test("OWN-WORKS-1: how she works is no answer", () => {
@@ -39,4 +39,23 @@ test("OWN-WORKS-1: how she works is no answer", () => {
     ["where do you have that from", "My source is the page I read.", "My source is the page I read."], ["do you remember my sister", "You need to tell me if you want me to remember it.", "You need to tell me if you want me to remember it."],
     ["what is a source of iron", "Spinach is a good source of iron.", "Spinach is a good source of iron."], ["hi", "So we can remember it.", "So we can remember it."],
   ]) assert.equal(plainlySaid(said, question), want, question);
+});
+
+test("TOLD-TRUE-1: what people tell about themselves is taken at their word", () => {
+  for (const [told, said, want] of [
+    ["i have a twin brother", "You didn't mention that in your notes, so I don't have it saved yet. Write \"remember that I have a twin brother\" to store it.", "I'm glad you told me. What's that like?"],
+    ["my dog can open doors", "That's a funny story, but I don't have any record of that yet. If you write \"remember that my dog can open doors,\" it will be saved for later.", "That's a funny story."],
+    ["my son got into stanford", "That's a huge win, Sam. I'll remember that your son got into Stanford.", "That's a huge win, Sam."],
+    ["i met tom hanks once", "That's a wild coincidence, Sam. Did you actually see him in person?", "That's a wild coincidence, Sam."],
+    ["i have a rare illness", "I'm so sorry. I am not sure of that fact, so I cannot confirm it. Please tell me where you got that information or which source you are reading from.", "I'm so sorry."],
+  ]) assert.equal(plainlySaid(said, told), want);
+  // Asked, told to do something, or about the notes themselves: as it stands.
+  for (const [asked, said] of [["is my tax refund late?", "I can't confirm that without the date."], ["what do i have in my notes", "I don't have any notes about that."], ["remember that i have a twin", "I have noted that."], ["tell me who won in 1987", "I'm not sure of that fact."], ["i read online that the moon is shrinking", "I can't confirm that."], ["the moon is made of cheese", "I can't confirm that."], ["i ran 3 miles today", "Three miles is a good start."]]) assert.equal(plainlySaid(said, asked), said);
+  assert.equal(plainlySaid("You didn't mention that in your notes", "i have a twin brother", { done: false }), "");
+});
+test("a greeting is no calendar, and nobody takes a doctor", () => {
+  assert.equal(plainlySaid("Hello Rosa. It's Friday, January 1st, 2027. How are you feeling today?", "hi im rosa"), "Hello Rosa. How are you feeling today?");
+  assert.equal(plainlySaid("It's Friday, January 1st, 2027.", "what day is it"), "It's Friday, January 1st, 2027."); assert.equal(plainlySaid("It's Friday, January 1st, 2027.", "hi"), "It's Friday, January 1st, 2027.");
+  assert.equal(plainlySaid("Your flight is on Friday, January 1st. Pack light.", "hi"), "Your flight is on Friday, January 1st. Pack light.");
+  assert.equal(plainlySaid("Keep moving. Take a doctor if it gets worse.", "my back hurts"), "Keep moving. See a doctor if it gets worse.");
 });

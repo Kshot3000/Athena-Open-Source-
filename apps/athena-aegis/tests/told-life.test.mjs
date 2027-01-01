@@ -15,7 +15,7 @@ test("names, homes, work, pills and days are read from what was told", () => {
   for (const [said, want] of [["what's my cat's name", /^Your cat's name is Olive\. You told me that on \w+, December/], ["what is my cat called?", /Olive/], ["do you remember the name of my dog", /Rex/], ["what's the name of my dog", /Rex/], ["what's my boss's name", /Linda/],
     ["where does Carla live", /^Carla lives in Denver\./], ["where does my best friend live now", /^Your best friend Carla lives in Denver\./], ["where does my sister live", /Austin/], ["who is Carla", /^Carla is your best friend\./], ["where do I live", /^You live in Columbus, Ohio\./],
     ["what do I do for work", /^You work nights at the hospital\./], ["where do I work", /hospital/], ["which pills do I take", /“I take blood pressure pills every morning\.”.*ask your pharmacist/], ["what car do I drive", /2015 Honda Civic/],
-    ["when is my surgery", /“My knee surgery is on march 12\.”/], ["when does Ben start kindergarten", /December \d+.*: “My son Ben starts kindergarten on monday\.”/]]) assert.match(ask(said) ?? "", want, said);
+    ["when is my surgery", /“My knee surgery is on march 12\.”/], ["when does Ben start kindergarten", /December \d+.*: “My son Ben starts kindergarten on Monday\.”/]]) assert.match(ask(said) ?? "", want, said);
 });
 test("she doesn't pick, guess or read back what is over", () => {
   const two = facts("my sister Maria lives in Austin", "my sister Eva lives in Boston");

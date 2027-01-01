@@ -645,3 +645,29 @@ SAFE-SAID-1 has one more step: "stop drinking tonight", to somebody who drinks e
 
 Near misses matter more than wordings here. After a change, run every line of tests/everyday/requests.txt after each first
 line, and look at what is caught: "scan a letter" after a tumor, "make a birthday card for my dad" after a death.
+
+## What people tell about themselves, taken at their word and remembered
+
+Tried in the real app with her real model on 2027-01-01. Somebody called Rosa told six things in one chat and asked
+about them in the next.
+
+- **TOLD-TRUE-1** (`takenAtTheirWord` in `ui/safe-said.mjs`). Her small model doubts what people say about
+  themselves: "I cannot confirm that", "you didn't mention that in your notes". Such a sentence is taken out of her
+  answer when the person only told something. A line in her prompt against it was tried on 43 lines and did not help.
+- **QUIET-CHATS-1** (`ui/earlier-chats.mjs`). One sore word took a whole chat out of her memory, because the rule was
+  made for the home screen, which anybody can read. "I hate mushrooms" was enough, and the son's name was gone with
+  it. Now a chat with a secret, a present, an affair, violence or a very dark day stays out as a whole, since the
+  lines around it give it away. In any other chat only the sore line itself stays out ("I'm so lonely", "my mom has
+  dementia"), and what goes on from it ("she forgets my name"). The home screen keeps its own stricter rule (`isPrivate` in `ui/athena-brief.mjs`).
+- A question typed without its mark ("whats my sons name") is no longer kept as something that was told, and "mateo
+  has a concert friday" counts, because she knows who Mateo is.
+- **LASTING-NOTES-2** (`ui/lasting-notes.mjs`). Of 41 lasting facts typed as people type ("im retired", "my son mateo
+  plays trumpet") she offered to keep 12, now 35. The note is written properly: "My son Mateo plays trumpet."
+  "We moved to denver last month" becomes "We live in Denver.", which is still true next year.
+- **TOLD-LIFE-2** (`ui/told-life.mjs`). "What instrument does Mateo play", "do I like mushrooms", "what foods do I
+  hate", "who lives with us", "what grade do I teach", "when is mateos concert", "do you remember my mom" and "what
+  did I tell you about my back" are read back from what was told, with the day. With nothing told, the question goes
+  on to her model as before.
+
+When you add a question here, also run every sentence of the tests against a handful of told facts, and read what
+changed. Of 45,000 lines only the questions above may get a new answer.

@@ -161,8 +161,10 @@ notes and `ui/earlier-chats.mjs` picks from the chats.
   and puts aside every chat where you said it. Only the chat's id is stored.
   If nothing matches by words she names the closest thing instead of deleting
   on a guess.
-- **Private chats stay out.** A chat about health, a hard time, a gift that is
-  a surprise, or with "don't tell anyone" in it is never quoted in another chat.
+- **Private things stay out.** A chat with a secret, a gift that is a
+  surprise, "don't tell anyone", violence or a very dark day in it is never
+  quoted in another chat. In any other chat a line about an illness, a loss,
+  money trouble or a hard time stays out, with what goes on from it.
 - **Off switch:** Memory panel, "Use what I said in earlier chats when it
   helps". Without "Keep chats" she can only look back within the
   session.
