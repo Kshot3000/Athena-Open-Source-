@@ -1798,7 +1798,8 @@ function renderAttached(){
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this chat.");});
   box.append(detail);
-  if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);}
+  if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);
+    if(sheetHere(t)){const open=document.createElement("button");open.type="button";open.className="oly-button attached-ask";open.textContent="Open in Spreadsheets";open.addEventListener("click",()=>openSheetHere(t));box.append(open);}}
   box.append(remove);
 }
 // SKILL-CHIP-1: the way of working this chat has on, held with the conversation like
@@ -1915,13 +1916,16 @@ const pdfHere=t=>{const held=!childHere&&t?pdfHeld.get(t):null;return held&&t.do
 // WRITER-1: the Word file in this chat, so that "let me edit it" opens that one.
 const wordHeld=new WeakMap();
 const wordHere=t=>{const held=t?wordHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
+// TABLE-ASK-1: an Excel or CSV file in this chat is asked about like any other, and its sums are worked out over every row (table-file.mjs).
+const sheetHeld=new WeakMap(),tableLately=new WeakMap();let tableFile=null;
+const sheetHere=t=>{const held=!childHere&&t?sheetHeld.get(t):null;return held&&t.document===held.doc&&!t.photo?held.file:null;};
+const placeHere=()=>{const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;return{language,region:navigator.language,zone,currency:homeMoney(zone)};};
+function openSheetHere(t){const file=sheetHere(t);if(file)void sheetView.take(file);return Boolean(file);}
 async function attachDocument(file){
   if(!file)return;
   if(isBook(file.name)&&!childHere){void books.take(file);return;}
   // FILES-AS-THEY-ARE-1: a photo or a song chosen here goes where a dropped one goes.
   const kind=kindOf(file);if(kind==="photo"){void attachPhotoFile(file);return;}if(kind==="song"&&!childHere){music.open();music.choose([file]);return;}
-  // An Excel file is opened to be worked on; "Ask Athena" there brings what is in it back here. Rows of a CSV can be read right away.
-  if(/\.(?:xls[xmb]?|ods|numbers)$/i.test(file.name)&&sheetKind(file.name)){void sheetView.take(file);return;}
   if(answering()||state.readingDocument){info("Wait for the current step to finish, then add the document.");return;}
   const t=current();if(!t)return;
   const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
@@ -1932,10 +1936,11 @@ async function attachDocument(file){
   renderComposer();
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
-    const scan=new AbortController(),doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
+    const table=sheetKind(file.name);if(table)tableFile??=await import("./table-file.mjs");
+    const scan=new AbortController(),doc=table?await tableFile.readTableFile(file.name,new Uint8Array(await file.arrayBuffer()),placeHere()):await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();},
       scans:createTextReader,signal:scan.signal,onScan:(page,total)=>{Object.assign(reading,{scan,page,total});renderAttached();}});
-    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});
-    info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
+    doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});if(table)sheetHeld.set(t,{file,doc});
+    info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.cut?" It is so long that I read only its first part.":"")+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
   }finally{state.readingDocument=null;renderComposer();}
@@ -5024,10 +5029,12 @@ const saveMany={
   async folder(){if(!nativeAvailable())return "Downloads";takeFileTurn();return globalThis.__TAURI__.core.invoke("made_folder");},
   add:(name,bytes)=>nativeAvailable()?globalThis.__TAURI__.core.invoke("made_folder_add",{name,data:inLetters(bytes)}):saveMadeFile(name,bytes)
 };
+/** The sums of a whole table, which her model could not work out from the rows it has room for. */
+function factsAbout(doc){try{return doc?.sheets&&tableFile?tableFile.factsOfFile(doc,{how:placeHere()}):"";}catch(error){console.warn("table:",error);return"";}}
 /** What a view should write from: {name, pick(question)}, or null for what she knows. */
 function briefMaterial(brief,budget){
   const t=current();
-  if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
+  if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}),factsAbout(t.document))};
   const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
   return last?{name:"your chat",pick:()=>last.slice(0,budget)}:null;
 }
@@ -6499,6 +6506,10 @@ async function sendMessage(options={}){
   // UNDO-1: the same for what a page just did, step by step.
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
+  // TABLE-ASK-1: a table is in this chat, and the sentence asks for a sum, a count or a name in it. Everything else goes on to the other tools.
+  const tableIn=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!current()?.photo&&tableFile&&current()?.document?.sheets?current():null;
+  if(tableIn){let told=null;try{told=tableFile.askFile(said,tableIn.document,{how:placeHere(),lately:tableLately.get(tableIn.messages.at(-1))??null});}catch(error){console.warn("table:",error);}
+    if(told){answerLocally(tableIn,content,told.text,"table",options);if(told.wish)tableLately.set(tableIn.messages.at(-1),told.wish);return;}}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
   const heard=fromVoice(content),goes=language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
@@ -6617,12 +6628,12 @@ async function sendMessage(options={}){
   if(!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&asksHowLong(said)){const pt=current();if(!pt||!await awake(prompterView,pt,draft))return;if(prompterView.text){answerLocally(pt,content,howLong(prompterView.text,prompterView.pace),"prompter",options);return;}}
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
   if(promptWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
-  const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said)??parseSheetRequest(content):null;
+  const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said,{here:!!sheetHere(current())})??parseSheetRequest(content,{here:!!sheetHere(current())}):null;
   // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
   const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
   const writerWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWriterRequest(said,writerHere())??parseWriterRequest(content,writerHere()):null;
   if(writerWish){const wt=current();if(wt){const held=writerWish.here?writerWish.pdf?pdfHere(wt):wordHere(wt):null;answerLocally(wt,content,writerAnswer(writerWish,{open:writer.busy,phone:platform==="android"}),"writer",options);if(held)void writer.take(held);else void writer.open(writerWish);return;}}
-  if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);void sheetView.open(sheetWish);return;}}
+  if(sheetWish){const et=current();if(et){answerLocally(et,content,sheetAnswer(sheetWish,{open:sheetView.busy}),"sheet",options);if(!sheetWish.here||!openSheetHere(et))void sheetView.open(sheetWish);return;}}
   const cardWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCardRequest(content)??parseCardRequest(said):null;
   if(cardWish){const gt=current();if(gt){answerLocally(gt,content,cardAnswer(cardWish),"cards",options);cardsView.open(cardWish);return;}}
   const cardNext=pageNext&&current()?.messages.at(-1)?.source==="cards"?parseCardNext(spelled,true)??parseCardNext(typed,true):null;
@@ -7182,9 +7193,9 @@ async function sendMessage(options={}){
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
   let forModel=question;
   if(attached){
-    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
+    const tableFacts=factsAbout(attached),picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-Math.ceil(tableFacts.length/2)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
     documents.push(documentSource(attached,picked,question));
-    forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
+    forModel=documentForModel(attached,picked,tableFacts)+"\n\nThe owner's question about it:\n"+question;
   }
   const listed=task||about||toList||toWord||toCook?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
