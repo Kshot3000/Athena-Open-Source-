@@ -692,6 +692,12 @@ def offline():
 
 
 @scene
+def quiet():
+    """The cloud of `offline`, whose tick says that these work without it. Here nothing came, and she waits."""
+    stage(); m = paint("#dcecff", .55, .2, .10); [ball(r_, m, (x, .1, z)) for x, z, r_ in ((-.82, .62, .44), (-.34, 1.02, .58), (.34, .96, .52), (.86, .62, .42), (0, .58, .52), (-.4, .5, .42), (.45, .5, .42))]; group([disc(.44, .12, GOLD, bevel=.03), *[ball(.072, NAVY, (x, -.09, 0)) for x in (-.21, 0, .21)]], (.30, -.62, .48))
+
+
+@scene
 def map():
     stage(eye=(0, -7.6, 4.2), look=(0, 0, .62)); p = [box((2.7, 1.9, .10), paint("#12389c", .3, .8, .04), (0, 0, .05), bevel=.04)]; random.seed(6)
     for x in range(8):

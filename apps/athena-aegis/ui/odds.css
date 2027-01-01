@@ -128,7 +128,13 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 .odds-news {display:grid}
 .odds-news li+li {border-top:1px solid #9cc8ff17}
 .odds-news p {margin-top:3px;line-height:1.45;color:var(--a-ink-2);font-weight:400}
-.odds-none {padding:calc(28*var(--a-px)) 4px;line-height:1.5;color:var(--a-ink-2)}
+/* NONE-3D-1: nothing to list, so the page is one picture and one sentence in the middle. */
+.odds-none {display:grid;justify-items:center;gap:calc(18*var(--a-px));padding:calc(28*var(--a-px)) 4px;text-align:center;text-wrap:balance;font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink)}
+.odds-none::before {content:"";width:min(100%,calc(560*var(--a-px)));height:min(28vh,calc(230*var(--a-px)));background:var(--thing,url("./assets/start/quiet.webp")) center/contain no-repeat}
+.odds-none[data-ground]::before {-webkit-mask:radial-gradient(closest-side,#000 62%,#0000);mask:radial-gradient(closest-side,#000 62%,#0000)}
+.odds-none p {max-width:calc(460*var(--a-px))}
+.sports[data-tab=games] .sports-list:has(>.odds-none) {grid-column:1/-1;max-width:none}
+.sports[data-tab=games]:has(.sports-list>.odds-none) .sports-detail {display:none}
 
 @media (max-width:1240px) {.odds-cards {columns:1}.sports-stage {grid-template-columns:calc(320*var(--a-px)) minmax(0,1fr)}}
 @media (min-width:1900px) {.sports-stage {grid-template-columns:calc(440*var(--a-px)) minmax(0,1fr)}}

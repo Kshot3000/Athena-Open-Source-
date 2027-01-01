@@ -36,6 +36,9 @@
 .now-card[data-state=loading] {min-height:calc(150*var(--a-px))}
 .now-card[data-state=loading] .now-empty {animation:pulse-wait 1.4s ease-in-out infinite;animation-play-state:var(--motion-play);width:max-content;transform-origin:left}
 .now-card[data-state=failed] .now-empty {color:#ffd7a0}
+/* NONE-3D-1: a card with nothing in it that has the page to itself. The ground of its league stands over the sentence, or the quiet cloud. */
+.now-card[data-alone][data-none]>.now-empty {display:grid;justify-items:center;gap:calc(14*var(--a-px));padding:calc(10*var(--a-px)) 0 calc(22*var(--a-px));text-align:center;text-wrap:balance;font-size:var(--a-type-lead);color:var(--a-ink)}
+.now-card[data-alone][data-none]>.now-empty::before {content:"";width:min(100%,calc(560*var(--a-px)));height:min(26vh,calc(210*var(--a-px)));background:var(--thing,url("./assets/start/quiet.webp")) center/contain no-repeat;border-radius:var(--a-round-m)}
 .now .now-more {width:100%;margin-top:calc(10*var(--a-px));background:none;border-color:#9cc8ff24;font-weight:500;color:var(--a-ink-2);position:relative}
 /* Weather */
 .now-sky {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

@@ -10,6 +10,8 @@ import { deviceStorage } from "./device-storage.mjs";
 import { dueWords } from "./due-words.mjs";
 
 export const LANGUAGE_KEY = "athena.language.v1";
+/** How each of them says hello, on the Language page (HELLO-1). */
+const HELLO = Object.freeze({ en: "Hello", es: "Hola", fr: "Bonjour", de: "Hallo", it: "Ciao", pt: "Olá" });
 /** `english` is what native code is told; it knows the same codes (persona.rs). */
 export const LANGUAGES = Object.freeze([
   { code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" },
@@ -239,7 +241,8 @@ export function createLanguagePage(root, host) {
         if (!saveLanguage(code)) { host.notify("This device would not save that choice. It lasts until the app closes."); return draw(); }
         if (pickLanguage(savedLanguage(), navigator.languages) !== before) host.restart();
       });
-      label.append(pick, name); return label;
+      const hello = document.createElement("b"); hello.ariaHidden = "true"; hello.translate = false; if (HELLO[code]) { hello.lang = code; hello.textContent = HELLO[code]; }
+      label.append(pick, name, hello); return label;
     }));
   };
   part.close.addEventListener("click", () => root.close());

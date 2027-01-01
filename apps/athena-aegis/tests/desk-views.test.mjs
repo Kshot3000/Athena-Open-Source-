@@ -18,7 +18,7 @@ test("every first page has its picture and every idea its small sign", () => {
   let pages = 0;
   for (const name of readdirSync(ui).filter(name => name.endsWith("-view.mjs"))) {
     const code = read(name); if (!code.includes("startPage(")) continue; pages++;
-    const picture = /picture: "(\w+)"/.exec(code)[1], file = new URL(`assets/start/${picture}.webp`, ui); assert.ok(statSync(file).size < 80_000, `${picture} is small`);
+    const picture = /picture: "(\w+)"/.exec(code + read("now-reach.mjs"))[1], file = new URL(`assets/start/${picture}.webp`, ui); assert.ok(statSync(file).size < 80_000, `${picture} is small`);
     for (const [, icon] of code.matchAll(/icon: "([\w-]+)"/g)) assert.match(signUrl(icon), /assets\/signs\//, `${name}: ${icon}`);
   }
   // The eighth is Right now with no internet (NOW-OFFLINE-1), the ninth Markets the same (MARKETS-1), the tenth Law (LAW-1), the eleventh Page watch (PAGE-WATCH-1).

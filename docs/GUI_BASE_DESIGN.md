@@ -1640,6 +1640,13 @@ name in that rule. A button that shows a color keeps it.
 - They are made by `release/abilities/sounds.py` into `ui/assets/sounds/<id>.webp`. The name is the id in
   `tuner-source.mjs` or `beats-logic.mjs`, so a new instrument or style needs a picture there (a test checks it).
 
+## Nothing came (NONE-3D-1, HELLO-1)
+
+- A page that has nothing to show is never one grey line. It has a picture and the reason under it, in the middle.
+- `start/quiet.webp`, the cloud with three dots: a source did not answer. `start/offline.webp`, the cloud with the tick:
+  no internet, and below it things that work without it. "No games" stands under the ground of its league (`groundOf`).
+- On the Language page each language says hello in its own words.
+
 ## Everyone at the table (PLAYER-3D-1)
 
 - In the Score keeper each player has an animal of their own from `ui/assets/toys` (`FACES` in `scores-view.mjs`). Ten
