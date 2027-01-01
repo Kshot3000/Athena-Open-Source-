@@ -173,3 +173,7 @@ dialog.meeting .meeting-more {display:none}
  dialog.pulse.meeting:has([data-meeting=none][hidden]) .pulse-bar {column-gap:calc(8*var(--a-px))}
  dialog.pulse.meeting:has([data-meeting=none][hidden]) .pulse-bar h2 {font-size:calc(19*var(--a-px));margin-inline-end:auto}
 }
+/* LAPTOP-1. On a common laptop the line of voices is lower and the buttons stand in one row: the notes get that room. */
+@media (min-width:1101px) and (max-width:1500px) and (min-height:521px) and (max-height:760px) {
+ .meeting-line {height:calc(50*var(--a-px))}.meeting .pulse-tools {gap:calc(6*var(--a-px))}dialog.pulse.meeting .pulse-tools button {padding-inline:calc(11*var(--a-px))}
+}

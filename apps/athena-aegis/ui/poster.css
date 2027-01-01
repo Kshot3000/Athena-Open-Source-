@@ -104,3 +104,8 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-acts .ps-gold {grid-column:auto}
  dialog.pulse.poster .ps-acts button {min-width:min-content;padding:0 2px;font-size:var(--a-type-small);line-height:1.15;white-space:normal}
 }
+/* LAPTOP-1. On a common laptop what is done to one thing is a row of signs with their names under them, as on a phone, and never wider than its place. */
+@media (min-width:821px) and (max-width:1500px) and (min-height:521px) {
+ .ps-one {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(6*var(--a-px));width:100%}
+ dialog.pulse.poster .ps-one button {flex-direction:column;gap:calc(3*var(--a-px));min-width:0;height:calc(58*var(--a-px));padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
+}

@@ -36,3 +36,5 @@
  .instruments-status {top:calc(58*var(--a-px))}
  .instruments-heard {top:24%;font-size:calc(38*var(--a-px))}
 }
+/* LAPTOP-1. On a common laptop the buttons stand in one row under the keys, also with "Hear it back" among them. */
+@media (min-width:1101px) and (max-width:1500px) {.instruments .pulse-foot {gap:calc(8*var(--a-px)) calc(12*var(--a-px))}.instruments .pulse-tools {gap:calc(6*var(--a-px))}dialog.pulse.instruments .pulse-foot button {padding-inline:calc(11*var(--a-px))}}

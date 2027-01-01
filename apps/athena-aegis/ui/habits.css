@@ -115,7 +115,7 @@ dialog.pulse.habits .hb-bell button {padding:0 calc(18*var(--a-px))}
  .hb-ring {width:calc(50*var(--a-px))}
  .hb-main .hb-acts button:first-child {flex:1}
 }
-@media (max-height:760px) {.hb-form .start-art {height:calc(110*var(--a-px))}}
+@media (max-height:760px) {.hb-form .start-art {height:calc(84*var(--a-px))}}
 @media (max-height:640px) {.hb-form .start-art {display:none}}
 /* LOW-1: see view-frame.css. The list and the month share the width, and neither runs under the bar. */
 @media (min-width:821px) and (max-height:520px) {
@@ -129,3 +129,5 @@ dialog.pulse.habits .hb-bell button {padding:0 calc(18*var(--a-px))}
  .hb-how {display:flex}
  dialog.pulse.habits .hb-how button {flex:1 1 0;min-width:min-content;padding-inline:calc(4*var(--a-px))}
 }
+/* LAPTOP-1. On a common laptop the whole form stands in the window. */
+@media (min-width:821px) and (max-height:760px) {.hb-form {gap:calc(10*var(--a-px))}.hb-form h3 {font-size:calc(30*var(--a-px))}.hb-form .start-words {margin-bottom:0}}

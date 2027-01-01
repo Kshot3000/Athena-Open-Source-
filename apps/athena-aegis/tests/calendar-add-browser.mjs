@@ -49,7 +49,7 @@ async function room(options, more) {
   assert.deepEqual(await page.$$eval("#calendar .cal-form input[type=date]", all => all.slice(0, 2).map(node => node.value)), ["2027-06-05", "2027-06-09"]); assert.equal(await page.inputValue("#calendar .cal-form input:not([type])", { timeout: 1000 }).catch(() => page.inputValue("#calendar .cal-form input[type=text]")), "Trip to Denver"); await shot("field");
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape"); await page.waitForFunction(() => !document.querySelector("#calendar").open);
   // These only sound like one.
-  for (const words of ["I have an interview tomorrow and I'm nervous", "I'm going to bed at 10", "breakfast at 8 is the healthiest"]) await hers(words);
+  for (const words of ["I have a meeting with my boss tomorrow and I'm nervous", "I'm going to bed at 10", "breakfast at 8 is the healthiest"]) await hers(words);
   await told("add milk", /milk on your shopping list/); assert.equal((await held()).length, 5);
   assert.deepEqual(errors, []); await page.close();
 }
