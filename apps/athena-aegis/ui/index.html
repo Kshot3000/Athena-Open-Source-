@@ -3559,10 +3559,19 @@
     <div class="photos-chips">
       <button type="button" id="photo-fix-turn">Turn</button>
       <button type="button" id="photo-fix-mirror">Mirror</button>
-      <button type="button" id="photo-gray" aria-pressed="false">Black and white</button>
     </div>
     <label class="photos-slide"><span>Straighten</span><input type="range" id="photo-lean" min="-20" max="20" step="0.5" value="0"></label>
-    <label class="photos-slide"><span>Brightness</span><input type="range" id="photo-light" min="-60" max="60" step="1" value="0"></label>
+    <div class="photos-chips" role="group" aria-label="Light and colors">
+      <button type="button" id="photo-better" aria-pressed="false">Improve</button>
+      <button type="button" id="photo-gray" aria-pressed="false">Black and white</button>
+      <button type="button" id="photo-old" aria-pressed="false">Old photo</button>
+    </div>
+    <div class="photos-tones">
+      <label class="photos-slide"><span>Brightness</span><input type="range" id="photo-light" min="-60" max="60" step="1" value="0"></label>
+      <label class="photos-slide"><span>Contrast</span><input type="range" id="photo-contrast" min="-60" max="60" step="1" value="0"></label>
+      <label class="photos-slide"><span>Color</span><input type="range" id="photo-color" min="-100" max="100" step="1" value="0"></label>
+      <label class="photos-slide"><span>Warmth</span><input type="range" id="photo-warm" min="-60" max="60" step="1" value="0"></label>
+    </div>
     <div class="photos-write">
       <input id="photo-words-text" type="text" maxlength="120" autocomplete="off" aria-label="Words on the photo" placeholder="Write on the photo">
       <button type="button" id="photo-words-date" aria-pressed="false">Date taken</button>

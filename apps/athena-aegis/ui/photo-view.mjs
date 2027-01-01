@@ -8,6 +8,9 @@ import { photoSaid } from "./paper-talk.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
 
+/** What is done with the sliders, which end somewhere. */
+const TONED=["light","contrast","color","warm"];
+
 export function photoAccess(file,permissions){
   const path=file && pickedFilePath(file);
   // A HEIC photo has no type on a PC without the right program. Opening it says what helps.
@@ -443,6 +446,8 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       if(cut?.masks.length){button("photo-cut-undo");return "Taken back.";}
       if(cut)backToPhoto();if(hider.on)leaveHide();if(!fixer.on)startFix();return fixer.undo()?"Taken back.":"There is nothing to take back yet.";
     }
+    // PHOTO-COLOR-1: "a bit less" is about the light and colors she changed last.
+    if(press==="more"||press==="less"){endCut();endText();hider.end();if(!fixer.on){draw();startFix();}return fixer.again(press==="more"?.5:-.5);}
     if(press==="over"){endCut();endText();hider.end();if(!fixer.on){draw();startFix();}button("photo-fix-again");return "It is as it was.";}
     if(behind){
       if(cut?.masks.length){[...$("photo-behind").children].find(way=>way.dataset.behind===behind)?.click();return behind==="blur"?"It is blurred behind it now.":behind==="none"?"There is nothing behind it now.":"The background is changed.";}
@@ -452,11 +457,12 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     if(hide){startHide(hide);return hide.draw?"Draw a box over what you want to hide, then save the picture.":"I hide the faces I find. Look whether I missed one, then save the picture.";}
     // PHOTO-WORDS-1: nothing can be moved or taken off where nothing was written.
     if(fix.words&&!("text" in fix.words)&&!fix.words.date&&!fix.words.today&&!fix.words.day&&!fixer.wordsOn(files[index]))return "There are no words on it yet. Say what to write, such as “write Happy Birthday on it”.";
-    startFix(fix);return photoSaid(fix);
+    startFix(fix);if(fix.better)return fixer.line;return TONED.some(key=>fix[key])&&fixer.still?"That is as far as it goes.":photoSaid(fix);
   }
   return {
     get has(){return dialog.open?!!bitmap&&!actions.hidden||!$("photo-fix").hidden||!$("photo-cut").hidden||!$("photo-hide").hidden:!!bitmap||!!rest;},
     get words(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.wordsOn(at);},
+    get toned(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.toned(at);},
     get many(){return (dialog.open||bitmap?files:rest?.files??[]).length>1;},
     /** PAPER-TALK-1: what was said about the photo. The page comes back with it when it was closed. */
     async said(wish_){

@@ -57,6 +57,25 @@ picture** as JPEG or PNG. **Under 1 MB** lowers the quality first, then the
 size, until the file fits. With a photo in the chat, "crop it" or "rotate it"
 opens that one, with all the pixels of the file it came from.
 
+**Light and colors (PHOTO-COLOR-1).** Say "fix my photo", "make my photo look
+better" or "my photo looks washed out", or press **Improve**. She measures the
+photo and moves the sliders for it: the darkest point becomes black and the
+brightest white, a dark middle comes up, a pale photo gets contrast and color, a
+slight tint mostly goes. The line says what she did, and pressing **Improve**
+again takes it off. **Brightness**, **Contrast**, **Color** and **Warmth** can be
+moved by hand, or said: "make the colors pop", "more contrast", "it's too
+yellow". **Old photo** makes it look like an old print. Then go on by talking: "a
+bit less", "warmer", "make it look old", "back to normal colors".
+
+- Improve is arithmetic on the photo's own colors, no model. With several photos,
+  **Save all** measures each one by itself.
+- It does not find faces, so a face in front of a bright window stays darker than
+  the window, and a strong tint such as from a yellow lamp needs **Warmth**.
+- Brighter bends the middle up and leaves white as it was, so a bright sky is
+  not burnt out. `tonesOf` and `betterOf` in `ui/photo-fix.mjs`.
+- `node tests/photo-color-browser.mjs` drives the page, looks into the saved
+  files and compares them with the screen. Not yet seen on Windows or a real phone.
+
 **Words, the date, and a circle (PHOTO-WORDS-1).** Say "put the date on my
 photo", "write Happy Birthday Mom on this picture", "put a timestamp on my photos"
 or "make my profile picture round", or use the field **Write on the photo** and
@@ -103,7 +122,7 @@ without place, date and camera.
   page before starts them anew.
 - Limits: JPEG, PNG, WebP, GIF, BMP and AVIF up to 40 MB. HEIC and TIFF do not open; she says what the file is and how to save it as a JPG. A picture is
   never enlarged, and never more than 40 megapixels on a PC or 24 on a phone.
-  She can't sharpen a photo or take out red eyes, and says so. Colors end up in the common sRGB range.
+  She can't sharpen a photo, color a black and white one or take out red eyes, and says so. Colors end up in the common sRGB range.
 - `made_folder` in `src-tauri/src/made_file.rs` asks for the folder and
   `made_folder_add` adds a new file to it; the page never learns the path.
 - `node tests/photo-fix-browser.mjs` drives the page and looks into the saved
