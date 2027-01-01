@@ -13,6 +13,8 @@ import { firstTimes } from "./first-times.mjs";
 import { whatNow } from "./what-now.mjs";
 import { talkOver } from "./talk-over.mjs";
 import { straightTalk } from "./straight-talk.mjs";
+import { hardNews } from "./hard-news.mjs";
+import { goodSense } from "./good-sense.mjs";
 
 /** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
@@ -26,5 +28,7 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? whatNow(text, earlier, { tag })
     ?? talkOver(text, earlier)
     ?? straightTalk(text, earlier, { tag })
+    ?? hardNews(text, earlier, { tag })
+    ?? goodSense(text, earlier, { tag })
     ?? carriedFacts(text, earlier, { small, tag });
 }

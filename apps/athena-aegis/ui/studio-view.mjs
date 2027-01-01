@@ -10,7 +10,8 @@ import { LOOKS_3D, SCENE_LIMITS, declined, lookIn, parseSceneRequest, plainChang
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
 import { seatForm } from "./start-page.mjs";
-import { WHOLE, drawWords, readMarks } from "./studio-text.mjs";
+import { WIKI, guessed, isFactual, subjectOf, withoutGuesses } from "./topic-source.mjs";
+import { WHOLE, drawWords, readMarks, sourceLine } from "./studio-text.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const USUAL_SHARES = "These are the usual shares of US households. Click any figure to make it yours.";
@@ -178,6 +179,7 @@ export function createStudio(root, host) {
       part.addEventListener("focusin", () => pick(i, false)); part.addEventListener("click", () => pick(i, false));
       paper.append(part);
     });
+    if (sourceLine(work)) paper.append(make("p", "studio-from", sourceLine(work)));
     return paper;
   }
   function table(rows, path, target, aligns = []) {
@@ -355,7 +357,8 @@ export function createStudio(root, host) {
   /** One question to the model. Waits its turn behind the chat. */
   async function ask(prompt, mine) {
     while (mine === job) {
-      const reply = await host.ask(prompt);
+      // From an article she writes with less imagination.
+      const reply = await host.ask(prompt, "off", undefined, !!fromArticle());
       if (reply !== null) return reply;
       if (!host.modelLoaded()) throw new Error("Her model is not loaded. Load it from the menu, then press Keep writing.");
       await host.wait(600);
@@ -364,6 +367,12 @@ export function createStudio(root, host) {
   }
   /** The parts of the owner's document that fit this piece. */
   const material = question => sources.get(work.id)?.(question) ?? "";
+  const fromArticle = () => work?.source?.startsWith(WIKI) && sources.has(work.id);
+  /** The app was closed in between: the article is opened again. Without internet she goes on from what she knows. */
+  async function reopen() {
+    const made = work; if (!made.source?.startsWith(WIKI) || sources.has(made.id)) return;
+    const read = await host.about?.("", made.source.slice(WIKI.length)).catch(() => null); sources.set(made.id, read?.pick ?? (() => ""));
+  }
   async function working(mine, act) {
     busy = true; render();
     try { await act(); }
@@ -400,11 +409,13 @@ export function createStudio(root, host) {
         leftBlank = JSON.stringify(sheet.rows) !== JSON.stringify(read.rows); return;
       }
     } else {
-      const prompt = piecePrompt(work, i, { change: had ? change : "", source: material(`${piece.heading} ${piece.covers}`) });
-      piece.state = "writing"; render();
+      piece.state = "writing"; render(); await reopen(); if (mine !== job) return;
+      const source = material(`${piece.heading} ${piece.covers}`), prompt = piecePrompt(work, i, { change: had ? change : "", source }), known = source && fromArticle() ? `${source} ${work.brief} ${change} ${piece.heading} ${piece.covers} ${had ? pieceText(piece) : ""}` : "";
       for (let go = 0; go < 2; go++) {
         const reply = await ask(prompt, mine); if (reply === null) return;
-        const got = read(piece, reply); if (!got) continue;
+        let got = read(piece, reply); if (!got) continue;
+        // A year or a size that the article does not give is written once more, and then left out.
+        if (known && guessed(JSON.stringify(got), known)) { if (!go) continue; got = withoutGuesses(got, known); if (!got) continue; }
         if (work.kind === "slides") got.notes ||= old.notes ?? "";
         for (const key of ["points", "line", "left", "right", "rows", "blocks", "notes"]) delete piece[key];
         Object.assign(piece, got, { state: "done" }); return;
@@ -492,7 +503,9 @@ export function createStudio(root, host) {
     if (kind !== "sheet") {
       let plan = null; work.pieces = []; say(source ? `Reading ${source} and planning…` : "Planning it…");
       await working(mine, async () => {
-        const prompt = planPrompt({ kind, brief: work.brief, count, source: material(work.brief) });
+        const read = from || !isFactual(work.brief) ? null : await host.about?.(subjectOf(work.brief)).catch(() => null) ?? null; if (mine !== job) return;
+        if (read) { sources.set(made.id, read.pick); made.source = `${WIKI}${read.title}`.slice(0, 120); say(`Reading ${made.source} and planning…`); }
+        const prompt = planPrompt({ kind, brief: work.brief, count, source: read?.plan ?? material(work.brief) });
         for (let go = 0; go < 2 && !plan; go++) { const reply = await ask(prompt, mine); if (reply === null) return; plan = readPlan(kind, reply, { count }); }
         if (!plan) throw new Error("She could not make a plan from that. Say a little more about what you want.");
         Object.assign(work, plan);

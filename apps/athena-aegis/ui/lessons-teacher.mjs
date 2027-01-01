@@ -8,13 +8,14 @@ import { createTurns } from "./model-turn.mjs";
 import { outlinePrompt, readOutline } from "./lesson-courses.mjs";
 import { phraseSteps } from "./lesson-phrases.mjs";
 import { DEFAULT_STEPS, LIMITS, againPrompt, askPrompt, checkPrompt, newStep, planPrompt, questionPrompt, readLetter, readPlan, readQuestion, readText, shuffled, stepPrompt } from "./lessons-source.mjs";
+import { WIKI, guessed, isSubject, subjectOf, withoutGuesses } from "./topic-source.mjs";
 
 const TRIES = 2, QUESTION_TRIES = 3;
 const written = step => step.state === "done" || step.state === "failed";
 
 /**
  * @param host {ask(prompt,{level}), idle(), waiting(), wait(ms), cancelAsk(), save(lessons), changed(), now(), id(), material(brief)}
- * `material` gives {name, pick(question)} when the owner means an attached document.
+ * `material` gives {name, pick(question)} when the owner means an attached document, `about(topic, title)` the encyclopedia's article.
  */
 export function createTeacher(host, kept = []) {
   let lessons = kept, writing = false, asked = 0;
@@ -26,10 +27,23 @@ export function createTeacher(host, kept = []) {
   const keep = () => host.save(lessons);
   const material = (lesson, about) => sources.get(lesson.id)?.(about) ?? "";
 
+  // READ-FIRST-1: a lesson on volcanoes is taught from the article, and only her own words are the model's.
+  const fromArticle = lesson => lesson.source.startsWith(WIKI) && !!material(lesson, lesson.title);
+  async function readFirst(lesson, item) {
+    if (lesson.source || sources.has(lesson.id) || lesson.course?.kind || !host.about || !isSubject(lesson.brief)) return "";
+    const read = await host.about(subjectOf(lesson.brief)).catch(() => null); live(item); if (!read) return "";
+    sources.set(lesson.id, read.pick); lesson.source = `${WIKI}${read.title}`.slice(0, 120); changed(); return read.plan;
+  }
+  /** The app was closed in between: the article is opened again. Without internet she goes on from what she knows. */
+  async function reopen(lesson, item) {
+    if (!lesson.source.startsWith(WIKI)) throw new Error(`The rest of this lesson needs ${lesson.source}. Attach it and ask me to teach it again.`);
+    const read = await host.about?.("", lesson.source.slice(WIKI.length)).catch(() => null); live(item); sources.set(lesson.id, read?.pick ?? (() => ""));
+  }
   async function plan(lesson, item) {
-    const prompt = planPrompt({ brief: lesson.brief, count: lesson.count, source: material(lesson, lesson.brief), course: lesson.course });
+    const outline = await readFirst(lesson, item), cool = !!outline;
+    const prompt = planPrompt({ brief: lesson.brief, count: lesson.count, source: outline || material(lesson, lesson.brief), course: lesson.course });
     for (let go = 0; go < TRIES; go++) {
-      const got = readPlan(await writer.think(item, prompt, "off"), { count: lesson.count || DEFAULT_STEPS });
+      const got = readPlan(await writer.think(item, prompt, "off", cool), { count: lesson.count || DEFAULT_STEPS });
       // A lesson of a course keeps the name it has on the course page.
       if (got) { Object.assign(lesson, got, lesson.course && !host.translated?.() && { title: lesson.brief.slice(0, LIMITS.title) }); return; }
     }
@@ -51,8 +65,13 @@ export function createTeacher(host, kept = []) {
     const step = lesson.steps[index];
     if (!step.text.length) {
       step.state = "writing"; changed();
-      const prompt = stepPrompt(lesson, index, { source: material(lesson, `${step.heading} ${step.covers}`) });
-      for (let go = 0; go < TRIES && !step.text.length; go++) step.text = readText(await writer.think(item, prompt, "off"), { rich: !!lesson.course }) ?? [];
+      const source = material(lesson, `${step.heading} ${step.covers}`), prompt = stepPrompt(lesson, index, { source }), cool = fromArticle(lesson), known = cool ? `${source} ${lesson.brief} ${step.heading} ${step.covers}` : "";
+      for (let go = 0; go < TRIES && !step.text.length; go++) {
+        let text = readText(await writer.think(item, prompt, "off", cool), { rich: !!lesson.course }) ?? [];
+        // A year or a size that the article does not give is written once more, and then left out.
+        if (known && guessed(text.join(" "), known)) text = go < TRIES - 1 ? [] : withoutGuesses(text, known) ?? [];
+        step.text = text;
+      }
       if (!step.text.length) { step.state = "failed"; return; }
     }
     step.state = "asking"; keep(); changed();
@@ -71,7 +90,7 @@ export function createTeacher(host, kept = []) {
           else {
             const index = lesson.steps.findIndex(step => !written(step));
             if (index < 0) { drop(lesson); lesson.reason = ""; changed(); continue; }
-            if (lesson.source && !sources.has(lesson.id) && !lesson.steps[index].text.length) throw new Error(`The rest of this lesson needs ${lesson.source}. Attach it and ask me to teach it again.`);
+            if (lesson.source && !sources.has(lesson.id) && !lesson.steps[index].text.length) await reopen(lesson, item);
             await writeStep(lesson, index, item);
           }
           keep();
@@ -118,7 +137,7 @@ export function createTeacher(host, kept = []) {
     /** The lesson names of a course on a subject the library does not have. */
     outline: (brief, level) => urgent(null, outlinePrompt(brief, level), readOutline, "I could not plan that course. Say a little more about what you want to learn."),
     again: (lesson, index) => urgent(lesson, againPrompt(lesson, index)),
-    answer: (lesson, index, words) => urgent(lesson, askPrompt(lesson, index, words)),
+    answer: (lesson, index, words) => urgent(lesson, askPrompt(lesson, index, words, material(lesson, `${lesson.title} ${words}`))),
     forget() { const busy = writer.asking; lessons = []; queue.length = 0; sources.clear(); if (busy) host.cancelAsk(); changed(); },
     working: lesson => queue.includes(lesson),
     get lessons() { return lessons; },

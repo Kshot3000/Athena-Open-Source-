@@ -96,3 +96,6 @@ export function blockText(block) {
   if (block.type === "code") return `${deep}\`\`\`\n${block.text}\n\`\`\``.replace(/\n/g, `\n${deep}`);
   return (block.type === "h" ? "### " : deep + sign) + marked(block).replace(/\n/g, `\n${deep}${sign && "   "}`);
 }
+
+/** WHOLE-1: a text written from a Wikipedia article says so at its end, as Wikipedia asks and as a teacher does. */
+export const sourceLine = work => { const title = /^Wikipedia: (.+)$/.exec(work?.source ?? "")?.[1]; return title && (work.kind === "slides" || work.kind === "document") ? `Source: Wikipedia, “${title}”, en.wikipedia.org/wiki/${title.replace(/ /g, "_")}` : ""; };

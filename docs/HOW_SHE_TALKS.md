@@ -349,3 +349,16 @@ name, the phone first thing in the morning, learning to cook, an interview and n
 wear. The phone's model had made a gas leak out of "it's freezing in here", because the facts
 beside the question spoke of a gas smell. So a follow-up about something broken gets its facts
 without that sentence; the first list says it, and "I smell gas" has its own answer.
+
+HARD-NEWS-1 (`ui/hard-news.mjs`): news that has to be told or has just come. A child who came
+out ("Welcome home", said the phone's model), telling a child that the dog died, laid off at
+62, fear the night before surgery, a son who moves out, friends who work for you now, a car
+that came back dented, a couple who only talks about the kids, friends at forty, passwords
+forgotten every week, a smoke alarm that chirps at 3 AM (the single chirp is a battery, three
+or four beeps in a row are not).
+
+GOOD-SENSE-1 (`ui/good-sense.mjs`): small duties of a normal week. A wallet on the street, an
+old neighbor nobody has seen for days, a trip and a sore throat, a child who wants to quit
+piano, too many yeses, a husband who lost his job and won't talk, a dog and a full-time job, a
+eulogy, a toddler who hits, an order that never came, work with a bad back, and one table for
+meat and no meat (the phone's model had offered a vegetarian salmon).
