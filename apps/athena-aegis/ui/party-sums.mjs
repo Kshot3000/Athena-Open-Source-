@@ -108,7 +108,10 @@ const AND_THIS = /^(?:(?:and )?(?:what|how) about|and) (?:the |some )?((?:\w+ ?)
 export function partyCarried(text, earlier = []) {
   const said = plain(text).replace(LEADS, ""), full = plain(text); if (!said || said.length > 70 || /\d/.test(said)) return null;
   const lines = earlier.slice(-5).map(plain), at = lines.findLast(line => PEOPLE.test(line) || US.test(line)); if (!at || !lines.some(line => COMING.test(line))) return null;
-  const who = PEOPLE.exec(at) ?? US.exec(at), kids = /\b(?:kids|children)$/.test(who[0]), plus = KIDS.exec(at);
+  const who = PEOPLE.exec(at) ?? US.exec(at);
+  // Her model: "Or you could hire a chef to do it. What kind of turkey do you have?" USDA, "Let's talk turkey".
+  if (/^(?:ive |i have |i )?(?:never (?:cooked|made|roasted|done) (?:a |one|a whole )?(?:turkey)?(?: before)?|(?:its|this is) my first (?:turkey|time(?: (?:cooking|making) (?:a )?turkey)?))$/.test(said) && [...lines, said].some(line => /\b(?:turkey|thanksgiving)\b/.test(line))) return `Then here's the good news: a turkey is mostly waiting. Four things decide it, and none of them is talent.\n\n1. **Thaw it in time,** in the refrigerator, a day for every 4 to 5 pounds. That's the mistake nearly everybody makes the first time.\n2. **Dry it with paper towels,** rub it with butter and salt, and put it breast up into the oven at 325°F (163°C).\n3. **Trust a thermometer, not the clock.** It's done at 165°F (74°C) in the thickest part of the breast and the thigh.\n4. **Let it rest 20 minutes** before you cut. In that time you make the gravy and warm the sides.\n\nFor ${of(who[1])} people about ${up(of(who[1]))} pounds are enough. Ask me how long it takes, or tell me when you want to eat and I'll count back for you.`;
+  const kids = /\b(?:kids|children)$/.test(who[0]), plus = KIDS.exec(at);
   // "8 friends are coming": and the one who cooks eats too.
   const n = of(who[1]) + (/\bfriends$/.test(who[0]) && /\b(?:coming|come|over)\b/.test(at) ? 1 : 0), people = `for ${n} ${kids ? "kids" : "people"}${plus && !kids ? ` and ${plus[1]} kids` : ""}`;
   if (THAT_ONE.test(said)) {

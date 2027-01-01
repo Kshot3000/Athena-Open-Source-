@@ -10,6 +10,7 @@ test("the number of guests stays with the next question about food", () => {
   const day = new Date(2027, 0, 1);
   for (const [earlier, ask, want] of [
     [["we're having 12 people for thanksgiving", "i never cooked a turkey"], "how big should it be", /turkey of about \*\*12 pounds/],
+    [["we're having 12 people for thanksgiving"], "i never cooked a turkey", /a day for every 4 to 5 pounds.*165°F.*For 12 people about 12 pounds/s],
     [["im having 20 people over for a bbq"], "how much meat do i need", /\*\*10 pounds\*\* of meat/],
     [["im having 20 people over for a bbq", "how much meat do i need"], "and how many buns", /\*\*25 buns/],
     [["im having 20 people over for a bbq", "and how many buns"], "what about beer", /80 bottles/],
