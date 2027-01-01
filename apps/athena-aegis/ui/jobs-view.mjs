@@ -5,7 +5,7 @@
  */
 import { JOB_LIMITS, cameBackEmpty, gapWords, gaps, jobProgress, jobStatus, ownWords, reportDocument, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
 import { CHECKER, helperName } from "./job-team.mjs";
-import { createJobStage } from "./job-stage.mjs";
+import { createJobStage, medalOf } from "./job-stage.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
 import { renderMarkdown } from "./markdown.mjs";
@@ -77,7 +77,7 @@ export function createJobsView(root, host) {
         }
         const drop = button("×", () => { rows.splice(i, 1); draw(Math.min(i, rows.length - 1)); }, "jobs-drop");
         drop.setAttribute("aria-label", `Remove question ${i + 1}`);
-        item.append(make("i", "team-orb"), fields, drop);
+        item.append(medalOf(root.ownerDocument, helperName(i)), fields, drop);
         return item;
       }));
       add.hidden = rows.length >= JOB_LIMITS.parts;
@@ -88,7 +88,7 @@ export function createJobsView(root, host) {
     const second = make("label", "jobs-check"), tick = make("input");
     tick.type = "checkbox"; tick.checked = check;
     tick.addEventListener("change", () => { check = tick.checked; });
-    second.append(tick, make("span", "", `${CHECKER} checks every answer against the pages it came from. It takes longer and catches more mistakes.`));
+    second.append(tick, medalOf(root.ownerDocument, CHECKER), make("span", "", `${CHECKER} checks every answer against the pages it came from. It takes longer and catches more mistakes.`));
     const third = make("label", "jobs-check"), dig = make("input");
     dig.type = "checkbox"; dig.checked = each.deeper; dig.dataset.jobs = "deeper";
     dig.addEventListener("change", () => { each.deeper = dig.checked; sent(); });
@@ -121,7 +121,7 @@ export function createJobsView(root, host) {
       // While they work the picture above says who is on what; here stands what is written.
       if (running && !part.text && !part.note) return;
       const item = make("li"), helper = make("p", "jobs-helper"); item.dataset.state = part.state; item.dataset.part = String(i); item.tabIndex = -1;
-      helper.append(make("i", "team-orb"), make("strong", "", helperName(i)), make("small", "", part.state === "done" ? "" : PART_WORDS[part.state]));
+      helper.append(medalOf(root.ownerDocument, helperName(i)), make("strong", "", helperName(i)), make("small", "", part.state === "done" ? "" : PART_WORDS[part.state]));
       item.append(make("h4", "", part.question), helper);
       if (part.own) item.append(make("p", "pulse-note", ownWords(part)));
       if (part.text) item.append(written(part.text));

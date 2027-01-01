@@ -50,7 +50,7 @@ dialog.pulse .jobs-top button {min-height:max(36px,calc(34*var(--a-px)));padding
 .jobs-words>* {margin:0 0 calc(10*var(--a-px))}
 .jobs-words>:last-child {margin-bottom:0}
 .jobs-parts {list-style:none;margin:calc(30*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(30*var(--a-px))}
-.jobs-helper {display:flex;align-items:baseline;gap:calc(8*var(--a-px));margin:calc(5*var(--a-px)) 0 0;font-size:var(--a-type-small);color:#8fabbd}
+.jobs-helper {display:flex;align-items:center;gap:calc(8*var(--a-px));margin:calc(5*var(--a-px)) 0 0;font-size:var(--a-type-small);color:#8fabbd}
 .jobs-helper strong {color:#f7dda4;font:500 var(--a-type)/1.3 "Cinzel",Georgia,serif}
 .jobs-helper small {font-size:var(--a-type-small);overflow-wrap:anywhere}
 .jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing],[data-state=checking],[data-state=fixing]) .jobs-helper small {color:var(--energy)}
@@ -86,7 +86,8 @@ dialog.pulse .jobs-sources button:hover {background:var(--a-card)}
 .jobs-empty {padding-top:12vh}
 
 /* TEAM-STAGE-1: a small ball of light for each of them. */
-.team-orb {position:relative;flex:none;display:block;width:calc(26*var(--a-px));height:calc(26*var(--a-px));border-radius:50%;background:radial-gradient(circle at 34% 28%,#eaf8ff,#8fd0ff 34%,#3f8fe8 72%,#1c57ae);transition:filter .5s,box-shadow .5s}
+/* MUSES-3D-1: each helper has a medal of her own (ui/job-stage.mjs, medalOf). */
+.team-orb {position:relative;flex:none;display:block;width:calc(46*var(--a-px));height:calc(46*var(--a-px));border-radius:50%;background:center/104% 104% no-repeat;transition:filter .5s,box-shadow .5s}
 .team {position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(calc(110*var(--a-px)),17cqw,calc(230*var(--a-px))) minmax(0,.95fr);align-items:center;margin-top:calc(26*var(--a-px));padding:calc(10*var(--a-px)) 0}
 .team-lines {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .team-lines path {fill:none;stroke:#9ad8ff;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:.5 9;opacity:.3;transition:opacity .6s,stroke .6s}
@@ -94,15 +95,15 @@ dialog.pulse .jobs-sources button:hover {background:var(--a-card)}
 .team-lines .lit {opacity:.75;stroke:var(--a-gold);stroke-dasharray:none;stroke-width:1.4}
 .team-lines .dim {opacity:.25;stroke:#ffb86a}
 @keyframes team-run {to {stroke-dashoffset:-9.5}}
-.team-helpers {position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(34*var(--a-px))}
+.team-helpers {position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(26*var(--a-px))}
 .team[data-many=true] .team-helpers {gap:calc(14*var(--a-px))}
 .team-helpers li {width:max-content;max-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:calc(18*var(--a-px));min-width:0;padding-left:calc(7*var(--a-px))}
 .team-helpers li>div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:calc(9*var(--a-px));min-width:0}
 .team-helpers strong,.team-judge strong {font:500 var(--a-type)/1.3 var(--a-face-title);color:var(--a-ink)}
 .team-helpers small {font-size:var(--a-type-small);line-height:1.35;color:var(--a-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .team-helpers span {grid-column:1/-1;font-size:var(--a-type-small);line-height:1.35;color:var(--a-ink-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.team-helpers .team-orb::after,.team-judge .team-orb::after {content:"";position:absolute;inset:calc(-7*var(--a-px));border-radius:50%;border:calc(2.2*var(--a-px)) solid #a9dcff30}
-.team-helpers li:is([data-state=waiting],[data-state=ready]) .team-orb {filter:saturate(.6) brightness(.72)}
+.team-helpers .team-orb::after,.team-judge .team-orb::after {content:"";position:absolute;inset:calc(-5*var(--a-px));border-radius:50%;border:calc(2.2*var(--a-px)) solid #a9dcff30}
+.team-helpers li:is([data-state=waiting],[data-state=ready]) .team-orb {filter:saturate(.7) brightness(.78)}
 .team-helpers li[data-busy=true] .team-orb {box-shadow:0 0 calc(26*var(--a-px)) #4aa8ffc0}
 .team-helpers li[data-busy=true] .team-orb::after,.team-judge[data-on=true] .team-orb::after {border-color:#a9dcff30;border-top-color:#fff;border-right-color:#cfefff;animation:team-turn 1.5s linear infinite;animation-play-state:var(--motion-play)}
 @keyframes team-turn {to {transform:rotate(1turn)}}
@@ -111,7 +112,7 @@ dialog.pulse .jobs-sources button:hover {background:var(--a-card)}
 .team-helpers li[data-state=done] .team-orb::after {border-color:#cfefff}
 .team-helpers li[data-state=failed] .team-orb {filter:grayscale(.8) brightness(.7)}.team-helpers li[data-state=failed] small {color:#ffd7a0}
 .team-judge {position:relative;justify-self:center;display:grid;justify-items:center;gap:calc(3*var(--a-px));width:calc(76*var(--a-px));text-align:center}
-.team-judge .team-orb {width:calc(34*var(--a-px));height:calc(34*var(--a-px));margin-bottom:calc(9*var(--a-px));background:radial-gradient(circle at 34% 28%,#fff6dc,#ffd98f 36%,#e0a94c 74%,#a8742a);filter:brightness(.8)}
+.team-judge .team-orb {width:calc(56*var(--a-px));height:calc(56*var(--a-px));margin-bottom:calc(8*var(--a-px));filter:brightness(.86)}
 .team-judge[data-on=true] .team-orb {filter:none;box-shadow:0 0 calc(34*var(--a-px)) #ffc45ab0}
 .team-judge :is(strong,small) {grid-column:1;text-shadow:0 0 6px var(--a-deep),0 0 6px var(--a-deep),0 0 10px var(--a-deep)}
 .team-judge small {position:absolute;top:100%;font-size:var(--a-type-small);line-height:1.35;color:var(--a-ink-3)}.team-judge[data-on=true] small {color:var(--a-gold)}
@@ -134,7 +135,8 @@ dialog.pulse .team-sheet ol button:disabled {opacity:1;color:var(--a-ink-3);curs
 .jobs-work {max-width:calc(1000*var(--a-px))}
 .jobs-report .jobs-parts {gap:calc(34*var(--a-px))}
 .jobs-parts li {scroll-margin:calc(16*var(--a-px));outline:none}
-.jobs-helper .team-orb {width:calc(13*var(--a-px));height:calc(13*var(--a-px));align-self:center}
+.jobs-helper .team-orb {width:calc(30*var(--a-px));height:calc(30*var(--a-px));align-self:center}
+.jobs-check .team-orb {width:calc(34*var(--a-px));height:calc(34*var(--a-px))}
 .jobs-rail {margin-top:calc(36*var(--a-px))}
 @container page (min-width:790px) {
  .jobs-report {display:grid;grid-template-columns:minmax(0,1fr) clamp(calc(210*var(--a-px)),29cqw,calc(290*var(--a-px)));gap:clamp(calc(24*var(--a-px)),3.6cqw,calc(48*var(--a-px)));max-width:calc(1180*var(--a-px))}
@@ -161,7 +163,7 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
  .jobs[data-picked=true] .jobs-back {display:inline-flex}
  .jobs-sheet {padding:calc(6*var(--a-px)) 2px calc(40*var(--a-px))}
  .jobs-short {padding:calc(16*var(--a-px))}
- .jobs-plan li {grid-template-columns:minmax(0,1fr) calc(44*var(--a-px));gap:calc(8*var(--a-px));padding:calc(12*var(--a-px))}.jobs-plan .team-orb {display:none}
+ .jobs-plan li {grid-template-columns:minmax(0,1fr) calc(44*var(--a-px));gap:calc(8*var(--a-px));padding:calc(12*var(--a-px))}.jobs-plan li {position:relative}.jobs-plan .team-orb {position:absolute;top:calc(10*var(--a-px));left:calc(12*var(--a-px));width:calc(36*var(--a-px));height:calc(36*var(--a-px))}.jobs-plan .jobs-question>span {display:flex;align-items:center;min-height:calc(36*var(--a-px));margin-bottom:calc(4*var(--a-px));padding-left:calc(46*var(--a-px))}
  .jobs-plan label {grid-template-columns:minmax(0,1fr);gap:2px}
 }
 
