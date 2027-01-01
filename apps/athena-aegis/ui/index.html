@@ -2113,7 +2113,7 @@
   </section>
   <section class="pdf-all" aria-label="The pages">
     <div class="pdf-tools" role="group" aria-label="PDF pages">
-      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" class="pdf-more" data-pdf="more" aria-label="More" title="More" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button><button type="button" class="pdf-rest" data-pdf="word">Change the words</button><button type="button" class="pdf-rest" data-pdf="shrink">Make smaller</button><button type="button" class="pdf-rest" data-pdf="number">Page numbers</button><button type="button" class="pdf-rest" data-pdf="protect">Lock with a password</button><button type="button" class="pdf-rest" data-pdf="over">Start over</button><button type="button" data-pdf="undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg><span>Undo</span></button>
+      <button type="button" data-pdf="add">Add files</button><button type="button" data-pdf="write">Write or sign</button><button type="button" class="pdf-more" data-pdf="more" aria-label="More" title="More" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button><button type="button" class="pdf-rest" data-pdf="word">Change the words</button><button type="button" class="pdf-rest" data-pdf="shrink">Make smaller</button><button type="button" class="pdf-rest" data-pdf="pictures">Save as pictures</button><button type="button" class="pdf-rest pdf-late" data-pdf="number">Page numbers</button><button type="button" class="pdf-rest pdf-late" data-pdf="stamp">Watermark</button><button type="button" class="pdf-rest" data-pdf="protect">Lock with a password</button><button type="button" class="pdf-rest pdf-late" data-pdf="over">Start over</button><button type="button" data-pdf="undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg><span>Undo</span></button>
     </div>
     <ol class="pdf-list" data-pdf="list" tabindex="0" aria-label="The pages, in order"></ol>
     <div class="pdf-foot"><p data-pdf="count"></p>
@@ -2156,6 +2156,23 @@
     <label class="pdf-check"><input type="checkbox" data-pdf="of"><span>Say how many pages there are, like 2 / 9</span></label>
     <label class="pdf-check"><input type="checkbox" data-pdf="skipfirst"><span>Leave the first page without a number</span></label>
     <div class="pdf-do"><button type="button" data-pdf="unmake">Cancel</button><button type="button" data-pdf="unnumber" hidden>Remove numbers</button><button type="button" class="pdf-gold" data-pdf="numbered">Put them on</button></div>
+  </section>
+  <form class="pdf-card" data-pdf="stamping" aria-label="Watermark" autocomplete="off" hidden>
+    <h3>Watermark</h3>
+    <p class="pdf-hint">Light words across every page, from corner to corner. What is on the page can still be read.</p>
+    <label class="pdf-line"><span>The words</span><input data-pdf="across" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <div class="pdf-do pdf-quick" role="group" aria-label="Often used"><button type="button">DRAFT</button><button type="button">COPY</button><button type="button">CONFIDENTIAL</button></div>
+    <div class="pdf-do"><button type="button" data-pdf="unstamp">Cancel</button><button type="button" data-pdf="nostamp" hidden>Remove watermark</button><button type="submit" class="pdf-gold" data-pdf="stamped" disabled>Put it on the pages</button></div>
+  </form>
+  <section class="pdf-card" data-pdf="shots" role="group" aria-label="Save as pictures" hidden>
+    <h3>Save as pictures</h3>
+    <p class="pdf-hint" data-pdf="which" role="status"></p>
+    <div class="pdf-sizes" role="radiogroup" aria-label="What kind of picture">
+      <label data-shot="jpg"><input type="radio" name="pdf-shot"><span><b>To look at or send (JPEG)</b><small>Small files that open everywhere</small></span></label>
+      <label data-shot="png"><input type="radio" name="pdf-shot"><span><b>To print (PNG)</b><small>As sharp as it gets, larger files</small></span></label>
+    </div>
+    <label class="pdf-check"><input type="checkbox" data-pdf="onlychosen"><span>Only the chosen pages</span></label>
+    <div class="pdf-do"><button type="button" data-pdf="unshoot">Cancel</button><button type="button" class="pdf-gold" data-pdf="shoot">Save pictures</button></div>
   </section>
   <form class="pdf-card" data-pdf="guard" aria-label="Lock with a password" autocomplete="off" hidden>
     <h3>Lock with a password</h3>

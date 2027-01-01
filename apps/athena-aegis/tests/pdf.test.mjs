@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { PDF_LIMITS, anchorOf, buildPdf, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, shiftPages, turnPages, withoutPages } from "../ui/pdf-pages.mjs";
-import { meansThatPdf, parsePdfRequest, pdfAnswer } from "../ui/pdf-source.mjs";
+import { PDF_LIMITS, acrossPage, anchorOf, buildPdf, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "../ui/pdf-pages.mjs";
+import { meansThatPdf, parsePdfRequest, pdfAnswer, pdfPagesIn } from "../ui/pdf-source.mjs";
 import { routeOf } from "./everyday/route.mjs";
 import { formPdf, leasePdf } from "./pdf-files.mjs";
 import * as pdfjs from "../ui/vendor/pdfjs/pdf.min.mjs";
@@ -122,12 +122,44 @@ test("everything she and the page say has its translation", () => {
   const page = /<dialog id="pdf"[\s\S]*?<\/dialog>/.exec(read("index.html"))[0], packs = ["de", "es", "fr", "it", "pt"].map(code => [code, read(`lang/${code}.mjs`)]);
   const texts = new Set([...page.matchAll(/(?:>|aria-label="|placeholder=")([A-Z][^<"]+)[<"]/g)].map(([, text]) => text)); for (const [, text] of read("pdf-view.mjs").matchAll(/(?:say\(|plain\(|\? |: |= )"([A-Z][^"]{8,})"/g)) texts.add(text);
   for (const [, text] of read("pdf-view.mjs").matchAll(/`((?:\$\{[^}]+\} |The |That |Page )[^`]*)`/g)) if (!/turn|px/.test(text)) texts.add(text.replace(/\$\{[^}]+\}/g, "{}"));
-  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", "guard", "number", "pictures", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
+  for (const task of ["join", "photos", "sign", "fill", "pages", "unlock", "smaller", "guard", "number", "pictures", "stamp", ""]) for (const here of [false, true]) texts.add(pdfAnswer(task, here)); assert.ok(texts.size > 60, String(texts.size));
   for (const text of texts) if (!/^(?:Athena PDF|PasswordException|Backspace)/.test(text)) for (const [code, pack] of packs) assert.ok(pack.includes(`\n  ${JSON.stringify(text)}:`), `${code}: ${text}`);
 });
 
-test("a PDF as pictures is not hers to make, and one page is asked for as often as the file", () => {
-  for (const ask of ["turn a pdf into pictures", "convert my pdf to jpg", "pdf to png", "save a page of a pdf as an image"]) assert.deepEqual(parsePdfRequest(ask), { task: "pictures" }, ask);
-  assert.match(pdfAnswer("pictures"), /^I can't/); for (const ask of ["rotate a pdf page", "delete pdf pages"]) assert.deepEqual(parsePdfRequest(ask), { task: "pages" }, ask);
+test("pages as pictures: asked for in many ways, the kind is kept, and one page is asked for as often as the file", () => {
+  for (const ask of ["turn a pdf into pictures", "convert my pdf to jpg", "save a page of a pdf as an image", "pdf to jpg", "make pictures out of a pdf", "turn each page of the pdf into a picture", "extract the images from a pdf", "save page 2 of my pdf as a picture", "convertir un pdf en images", "convierte el pdf a jpg", "ein PDF in Bilder umwandeln", "converti il pdf in jpg", "converter um pdf em imagens"]) { assert.deepEqual(parsePdfRequest(ask), { task: "pictures" }, ask); assert.equal(routeOf(ask), "pdf", ask); }
+  for (const ask of ["pdf to png", "I need this pdf as a png"]) assert.deepEqual(parsePdfRequest(ask), { task: "pictures", kind: "png" }, ask);
+  for (const ask of ["rotate a pdf page", "delete pdf pages", "my pdf is upside down", "fix a sideways pdf"]) assert.deepEqual(parsePdfRequest(ask), { task: "pages" }, ask);
   assert.deepEqual(parsePdfRequest("turn my photos into a pdf"), { task: "photos" });
+  for (const ask of ["turn it into pictures", "save this as a jpg", "make each page a picture"]) { assert.deepEqual(parsePdfRequest(ask, { here: true }), { task: "pictures" }, ask); assert.equal(parsePdfRequest(ask), null, ask); }
+  for (const ask of ["rotate it", "turn page 2", "delete the last page", "it is upside down"]) { assert.deepEqual(parsePdfRequest(ask, { here: true }), { task: "pages" }, ask); assert.equal(parsePdfRequest(ask), null, ask); }
+  for (const ask of ["turn this pdf into pictures", "turn it into pictures", "pdf to jpg"]) assert.ok(meansThatPdf(ask, "pictures"), ask); for (const ask of ["turn a pdf into pictures", "turn two pdfs into jpgs"]) assert.ok(!meansThatPdf(ask, "pictures"), ask);
+});
+
+test("a watermark is asked for with its words", () => {
+  for (const [ask, words] of [["watermark a pdf"], ["put a watermark on my pdf"], ["put a watermark on my pdf that says do not copy", "DO NOT COPY"], ["watermark my pdf with Olive Park", "Olive Park"], ["add the word draft to every page of my pdf", "DRAFT"], ["stamp confidential on my pdf", "CONFIDENTIAL"], ["write DRAFT across my pdf before I send it", "DRAFT"], ["mark my pdf as draft", "DRAFT"], ["watermark my pdf with my logo"], ["Wasserzeichen in ein PDF einfügen"], ["ajouter un filigrane à un pdf"], ["poner una marca de agua a un pdf"], ["aggiungi una filigrana al pdf"], ["adicionar uma marca d'água no pdf"]]) { assert.deepEqual(parsePdfRequest(ask), { task: "stamp", ...words && { words } }, ask); assert.equal(routeOf(ask), "pdf", ask); }
+  for (const [ask, words] of [["watermark it"], ["add a watermark saying SAMPLE", "SAMPLE"], ["put DRAFT on every page", "DRAFT"]]) { assert.deepEqual(parsePdfRequest(ask, { here: true }), { task: "stamp", ...words && { words } }, ask); assert.equal(parsePdfRequest(ask), null, ask); }
+  for (const ask of ["put milk on it", "mark it as done", "add a note to it", "write a poem on it", "make it a picture of a cat", "take a picture", "turn it off", "turn it down", "flip a coin", "move it to friday", "delete it", "print it", "make a picture of a dragon", "what does this pdf say about pictures", "summarize page 2"]) assert.equal(parsePdfRequest(ask, { here: true }), null, ask);
+  for (const ask of ["get my photos in a pdf", "what is a watermark", "remove the watermark from a pdf", "write a letter on my pdf reader"]) assert.ok(!["pictures", "stamp"].includes(parsePdfRequest(ask)?.task), ask);
+});
+
+test("the pages that were named are known", () => {
+  for (const [ask, pages] of [["rotate page 3 of my pdf", [3]], ["save pages 2 to 4 and 7 as pictures", [2, 3, 4, 7]], ["extract pages 2-4 from a pdf", [2, 3, 4]], ["remove pages 2, 4 and 6", [2, 4, 6]], ["delete the last page", [-1]], ["the first two pages", [1, 2]], ["the last 2 pages", [-2, -1]], ["turn page two", [2]], ["the second page", [2]], ["turn a page", []], ["turn 2 pages into pictures", []], ["pages 1 to 99999999", "500"]]) { const got = pdfPagesIn(ask); if (pages === "500") assert.equal(got.length, 500); else assert.deepEqual(got, pages, ask); }
+});
+
+test("a watermark lies from corner to corner behind what was written, on every page, and can be seen through", async () => {
+  for (const [width, height, long] of [[595, 842, 3.5], [842, 595, 3.5], [595, 842, 24], [595, 842, .6], [200, 2000, 8]]) {
+    const { size, tilt } = acrossPage(width, height, long), at = tilt * Math.PI / 180, w = long * size, h = 1.2 * size;
+    assert.ok(w * Math.cos(at) + h * Math.sin(at) <= width && w * Math.sin(at) + h * Math.cos(at) <= height, `${width} x ${height}, ${long}`); assert.ok(size > 4 && size <= Math.min(width, height) / 4);
+  }
+  const put = (page, text) => ({ x: 306, y: 396, w: 200, h: 60, size: 50, up: page.turn + 50 }), pages = [0, 1, 2].map(at => newPage("a", at)), some = stampPages(pages, { text: "DRAFT" }, put);
+  assert.equal(stampOf(pages), null); assert.deepEqual(stampOf(some), { text: "DRAFT" }); assert.equal(stampPages(some, { text: "DRAFT" }, put)[1], some[1], "nothing to do leaves a page as it is"); assert.equal(stampPages(some, null, put)[0].stamp, null);
+  const out = await buildPdf(markPage(some, some[0].id, [words("Olive Park")]), new Map([["a", { bytes: await leasePdf() }]])), { pages: seen } = await look(out);
+  for (const page of seen) { const item = page.items.find(each => each.str === "DRAFT"), [a, b, , , x, y] = item.transform, at = 50 * Math.PI / 180; assert.ok(Math.abs(a - 50 * Math.cos(at)) < .01 && Math.abs(b - 50 * Math.sin(at)) < .01); const rise = 30 - 60 * .21; assert.ok(Math.hypot(x + 100 * Math.cos(at) - rise * Math.sin(at) - 306, y + 100 * Math.sin(at) + rise * Math.cos(at) - 396) < .01, "its middle is the middle that was given"); }
+  const order = seen[0].items.map(item => item.str); assert.ok(order.indexOf("DRAFT") < order.indexOf("Olive Park")); assert.match(new TextDecoder("latin1").decode(await (await openForWriting(out)).save({ useObjectStreams: false })), /\/ca 0?\.3/);
+});
+
+test("a picture of a page has a name that sorts, and a size a phone can draw", () => {
+  assert.equal(pictureName("My lease.PDF", 3, 12, "jpg"), "My lease page 03.jpg"); assert.equal(pictureName("a/b?.pdf", 2, 6, "png"), "a b page 2.png"); assert.ok(pictureName("x".repeat(300), 499, 500, "jpg").length < 120);
+  assert.equal(Math.round(595 * pictureScale(595, 842, "jpg")), 1653); assert.equal(Math.round(595 * pictureScale(595, 842, "png")), 2479); assert.equal(Math.round(3370 * pictureScale(2384, 3370, "png")), 5000);
 });

@@ -1,6 +1,6 @@
 # PDF pages
 
-Combine PDFs and photos, put their pages in order, turn or remove some, write on a page, sign it, number the pages and lock the file with a password. Ask for it in the chat, by voice or by typing, or open **PDF pages** under **Files**. On the PC and on the phone.
+Combine PDFs and photos, put their pages in order, turn or remove some, write on a page, sign it, number the pages, put a watermark across them, save them as pictures and lock the file with a password. Ask for it in the chat, by voice or by typing, or open **PDF pages** under **Files**. On the PC and on the phone.
 
 - "Combine two PDFs", "Turn my photos into a PDF"
 - "Sign a PDF", "I need to sign this contract"
@@ -8,17 +8,26 @@ Combine PDFs and photos, put their pages in order, turn or remove some, write on
 - "Remove a page from my PDF", "Split a PDF"
 - "Put a password on this PDF", "Password protect a PDF"
 - "Add page numbers to my PDF"
+- "Turn this PDF into pictures", "Save page 2 of my PDF as a JPG"
+- "Put a watermark on my PDF", "Write DRAFT across every page of this PDF"
+- "Rotate page 3 of my PDF", "My PDF is upside down"
 - "Make this PDF smaller", "Get this PDF under 5 MB", "My PDF is too big to email"
 
 To change the words that are in a PDF, press **Change the words** or say "turn this PDF into Word": it opens in [Writer](WRITER.md) as a Word document.
 
 With a PDF attached in the chat, "this PDF" is that one and opens on the page by itself. Pages of another file that were not saved yet are never thrown away for it; then the page stays as it is.
 
-Press a page to choose it. With a mouse, pages can be dragged into order; **Move earlier** and **Move later** do the same with a finger or the keyboard. What is done to the chosen pages stands below them. On a phone, the tools for the whole file wait behind the three dots at the top. **Write or sign** opens one page large. What is put there can be dragged, made larger or smaller, and moved with the arrow keys.
+The pages a question names are chosen already when the page opens, so "rotate page 3" needs only **Turn**. With a PDF in the chat, "rotate it", "turn it into pictures" and "watermark it" mean that one.
+
+Press a page to choose it. With a mouse, pages can be dragged into order; **Move earlier** and **Move later** do the same with a finger or the keyboard. What is done to the chosen pages stands below them. On a phone, the tools for the whole file wait behind the three dots at the top; on a PC only the ones used less often do. **Write or sign** opens one page large. What is put there can be dragged, made larger or smaller, and moved with the arrow keys.
 
 **Make smaller** works out up to three sizes and shows what each comes to before anything is saved. A limit in the question marks the clearest size that fits, or the page says that none does.
 
 **Page numbers** go at the bottom in the middle, at the bottom right or at the top right, as "2" or "2 / 9", with or without one on the first page. They follow when pages are moved, turned, added or removed, and Undo takes them off.
+
+**Save as pictures** makes one picture of each page, or only of the chosen ones, with everything that was put on them: JPEG at 200 dots to the inch, or PNG at 300 for printing. One page goes through the save window. Several go into one folder that is chosen once, as "Lease page 01.jpg" and so on, and never replace a file that is there. On a phone they go to Downloads. **Stop** keeps what is already saved.
+
+**Watermark** puts light words such as DRAFT across every page from corner to corner. They follow when pages are turned or added, and Undo takes them off. They are not taken along into Writer.
 
 **Lock with a password** saves a copy that opens only with the password that was typed twice. Whoever has it can also print and copy. To take a password off, open the file here with it and press **Save PDF**.
 
@@ -33,6 +42,8 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - Links between pages, bookmarks and attachments of the old files are not carried over.
 - A file its maker locked against changes opens only with the maker's password. A file with an opening password is saved without one.
 - The lock is AES-256, as PDF 2.0 describes it. Acrobat Reader, Edge, Chrome, Firefox and Preview open it; a very old reader may not. It is as strong as the password.
+- A watermark is a word on the page, not protection: a PDF editor can take it out. One that was already in a file cannot be taken out here, and a logo cannot be used as one.
+- Pictures that lie inside a page are not taken out one by one: the whole page becomes the picture. A poster is drawn with at most 4,000 (JPEG) or 5,000 (PNG) dots on its long side.
 - A number is put on top of the page, so a page that already has one there shows both. Choose another place then. Numbers that are already in a file cannot be taken out.
 - Making a file smaller draws its pictures anew with fewer dots. Words stay words. Pictures in print colours (CMYK), JPEG 2000, black-and-white fax pictures and ones with a small palette are left as they are, and a file of words alone hardly shrinks. At the smallest size the small print of a scan can be hard to read.
 - Together at most 80 MB and 500 pages.
@@ -51,4 +62,5 @@ Nothing on disk. Files are read into memory, the work stays there until **Start 
 - `NODE_PATH=$(npm root -g) node tests/pdf-browser.mjs <folder>`: the real page on a PC and a phone. The files it saves can be opened with any reader.
 - `node --test tests/pdf-smaller.test.mjs` and `NODE_PATH=$(npm root -g) node tests/pdf-smaller-browser.mjs <folder>`: the same for smaller files, with a made scan whose colours are compared before and after.
 - `NODE_PATH=$(npm root -g) node tests/pdf-lock-browser.mjs <folder>`: a password and page numbers, by asking and by pressing, on a PC and a phone.
+- `NODE_PATH=$(npm root -g) node tests/pdf-pictures-browser.mjs <folder>`: pages as pictures and a watermark, by asking and by pressing, on a PC and a phone. The saved pictures are opened and measured.
 - Not yet tried on a real Windows PC or phone, and not with a pen.
