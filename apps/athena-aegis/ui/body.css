@@ -58,3 +58,10 @@
  dialog.pulse.body .pulse-info {gap:calc(8*var(--a-px));padding-top:calc(12*var(--a-px))}.body .body-count {top:calc(12*var(--a-px))}
  dialog.pulse.body .body-said p {font-size:var(--a-type-small)}
 }
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .body .pulse-tools {gap:calc(4*var(--a-px))}
+ dialog.pulse.body .pulse-tools button {padding-inline:calc(5*var(--a-px))}
+ .body-apart {padding-inline:calc(6*var(--a-px))}
+ .body-apart input {inset-inline:calc(6*var(--a-px));width:calc(100% - calc(12*var(--a-px)))}
+}

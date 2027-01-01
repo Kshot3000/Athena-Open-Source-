@@ -138,3 +138,8 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  dialog.pulse.crossword .cw-now .cw-all {min-height:calc(54*var(--a-px));padding-block:calc(4*var(--a-px))}
  .cw-clue {font-size:var(--a-type);line-height:1.2}
 }
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .cw-tools {display:flex;gap:calc(5*var(--a-px))}
+ dialog.pulse.crossword .cw-tools button {flex:1 1 0;min-width:min-content;padding-inline:calc(3*var(--a-px))}
+}

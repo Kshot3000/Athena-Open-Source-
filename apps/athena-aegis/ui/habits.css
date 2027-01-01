@@ -125,3 +125,8 @@ dialog.pulse.habits .hb-bell button {padding:0 calc(18*var(--a-px))}
  .hb-main .hb-sum {font-size:calc(21*var(--a-px))}
  .hb-one {padding:calc(12*var(--a-px)) calc(14*var(--a-px));gap:calc(8*var(--a-px));align-content:start}
 }
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .hb-how {display:flex}
+ dialog.pulse.habits .hb-how button {flex:1 1 0;min-width:min-content;padding-inline:calc(4*var(--a-px))}
+}

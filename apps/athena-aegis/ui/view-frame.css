@@ -134,6 +134,7 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.translate :is(.pulse-bar h2,.translate-tools button) {font-size:var(--a-type)}
  dialog.translate .translate-tools button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
 }
+@media (max-width:340px) {dialog.translate .translate-tools button {flex:1 0 auto;max-width:min-content;min-width:min-content;padding-inline:calc(5*var(--a-px))}}
 /* VIEW-ROOM-1: the card under a picture ends where the buttons begin (measured in view-frame.mjs), and a list opened
    with Browse or Examples has the whole height, because the picture behind it is not what is looked at then. */
 @media (max-width:760px) {
