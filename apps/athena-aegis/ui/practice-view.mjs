@@ -34,6 +34,8 @@ export function createPracticeView(root, host) {
   function draw() {
     if (!bars) return; const wide = ui.wave.clientWidth, tall = ui.wave.clientHeight, sharp = Math.min(2, view.devicePixelRatio || 1), w = Math.round(wide * sharp), h = Math.round(tall * sharp); if (!w || !h) return; if (ui.wave.width !== w || ui.wave.height !== h) { ui.wave.width = w; ui.wave.height = h; }
     const now = deck.time; if (close && !pull && sight && deck.playing && (now < sight[0] || now > sight[1] - .2) && !part) sight = [Math.max(0, Math.min(deck.length - (sight[1] - sight[0]), now - .5)), 0].map((from, nr, all) => nr ? all[0] + sight[1] - sight[0] : from);
+    // DISC-3D-1: the record turns with the song, also when it is moved by hand, and the arm goes from the edge of the record to its label.
+    if (host.motion?.() ?? true) ui.record.style.transform = `rotate(${(now * 200 % 360).toFixed(1)}deg)`; ui.arm.style.transform = `rotate(${deck.playing || now > .05 ? (11.9 + 24.3 * now / Math.max(1, deck.length)).toFixed(2) : -4}deg)`;
     const [from, to] = span(), x = at => (at - from) / (to - from) * wide, mark = pull?.part ?? part; pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, wide, tall);
     if (mark) { const glow = pen.createLinearGradient(0, 0, 0, tall); glow.addColorStop(0, "#f1cc7430"); glow.addColorStop(1, "#f1cc7412"); pen.fillStyle = glow; pen.fillRect(x(mark[0]), 0, x(mark[1]) - x(mark[0]), tall); }
     const step = wide < 600 ? 4 : 6, thick = step - 2, middle = tall / 2;
