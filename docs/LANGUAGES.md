@@ -49,7 +49,7 @@ The translations were made by an AI. No native speaker has read them yet; correc
 ## How it works
 
 - `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.
-- `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later.
+- `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later. OWN-WORDS-1: `tests/own-words.test.mjs` reads the texts of index.html and the short messages of every page from the source and names the ones no pack knows.
 - Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
 - Days and lengths of time inside an answer ("tomorrow at 9:00 am", "10 minutes left") are said by `ui/due-words.mjs`. An answer about a reminder is kept and spoken in the chosen language, not only shown in it.
 - To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.
