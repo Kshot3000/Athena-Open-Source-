@@ -8,7 +8,7 @@
 import { LENGTHS } from "./password-make.mjs";
 import { parsePasswordRequest } from "./password-source.mjs";
 import { readRest } from "./qr-source.mjs";
-import { readDetails } from "./poster-source.mjs";
+import { COLOR_NAMES, NO_COLORS, posterColor, readDetails } from "./poster-source.mjs";
 import { isFirstName, properName, properPlace } from "./proper.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|also|then|but|no|actually|great|nice|perfect|athena)[,.! ]+)*(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need)(?: you)? to |let's |please )*/i;
@@ -61,13 +61,13 @@ export function whenWith(now, said, part) {
 }
 const ROLES = { title: "title|heading|headline|name of (?:it|the event)", where: "address|place|location|venue|where", when: "date|time|day|when|hours", phone: "(?:phone|cell|telephone)(?: number)?|number", price: "price|cost", details: "details|description|text|info(?:rmation)?", name: "(?:pet'?s? |cat'?s? |dog'?s? )?name" };
 const ROLE = Object.entries(ROLES).map(([role, words]) => [role, new RegExp(`^(?:${words})$`, "i")]), roleOf = said => ROLE.find(([, form]) => form.test(said))?.[0] ?? "", ANY = Object.values(ROLES).join("|");
-const POSTER_COLORS = { yellow: "sunny", sunny: "sunny", blue: "sky", "light blue": "sky", red: "berry", pink: "berry", dark: "night", black: "night", "dark blue": "night", navy: "night", green: "leaf", white: "plain", plain: "plain" }, SHAPED = { square: "square", wide: "wide", landscape: "wide", sideways: "wide", tall: "tall", upright: "tall", portrait: "tall" };
+const SHAPED = { square: "square", wide: "wide", landscape: "wide", sideways: "wide", tall: "tall", upright: "tall", portrait: "tall" };
 /** @returns {{set: object}|{swap: [string,string]}|{size: [string, number]}|{palette}|{shape}|{save}|{print}|{undo}|{drop}|null} */
 export function parsePosterNext(content, here) {
   if (!here) return null; const text = tidy(content), full = whole(content).replace(/\.$/, ""); if (!text || full.length > 300) return null; let hit;
   if (UNDO.test(text)) return { undo: true }; if (PRINT.test(text)) return { print: true }; if ((hit = KEEP.exec(text))) return { save: /^(?:picture|image|photo|jpe?g|png)$/i.test(hit.groups.as ?? "") ? "picture" : "pdf" };
   if ((hit = new RegExp(`^(?:make|get) (?:the |my )?(${ANY}|words|letters|it)(?: (?:a (?:bit|little)|much|even))? (bigger|larger|smaller)$|^(bigger|larger|smaller)(?: (${ANY}|words|letters))?$`, "i").exec(text))) { const of = hit[1] ?? hit[4] ?? "it"; return { size: [roleOf(of) || "title", /small/i.test(hit[2] ?? hit[3]) ? 1 / 1.25 : 1.25] }; }
-  if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:poster|flyer|sign|colou?rs?|background))(?: to| into)? )?((?:light |dark )?(?:${Object.keys(POSTER_COLORS).filter(name => !name.includes(" ")).join("|")}))(?: (?:one|background))?$`, "i").exec(text))) return { palette: POSTER_COLORS[hit[1].toLowerCase()] ?? POSTER_COLORS[hit[1].toLowerCase().split(" ").at(-1)] };
+  if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:poster|flyer|sign|colou?rs?|background))(?: to| into)? )?(${COLOR_NAMES}|${NO_COLORS})(?: (?:one|background))?$`, "i").exec(text))) return { palette: posterColor(hit[1]) || "none" };
   if ((hit = new RegExp(`^(?:${PUT} (?:it|the (?:poster|flyer|sign)) (?:to )?)?(${Object.keys(SHAPED).join("|")})$`, "i").exec(text))) return { shape: SHAPED[hit[1].toLowerCase()] };
   if ((hit = new RegExp(`^(?:take out|remove|delete|drop|leave out) (?:the |my )?(${ANY})$`, "i").exec(text))) return { drop: roleOf(hit[1]) };
   if ((hit = new RegExp(`^(?:(?:add|put(?: in)?|write|${PUT}) )(?:the |my |our |an? )?(${ANY})(?: (?:to|is|as|of|says?|:)|:|,)? (.+)$`, "i").exec(full) ?? new RegExp(`^(?:the |my |our )(${ANY}) (?:is|should (?:be|say)) (.+)$`, "i").exec(full))) { const role = roleOf(hit[1]), said = bare(hit[2]); if (role === "when" && said && /^(?:time|hours|day|date)$/i.test(hit[1])) return { set: { when: upper(said) }, part: /^(?:time|hours)$/i.test(hit[1]) ? "time" : "day" };

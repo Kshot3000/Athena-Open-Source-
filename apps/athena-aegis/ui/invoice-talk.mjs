@@ -45,7 +45,7 @@ function ofPerson(said, list, about) {
  * @param raw the sentence without "please" and the like  @param readWork from invoice-source.mjs
  * @param here.book the store, here.lately she spoke of invoices last, here.about the id of the one she spoke of
  */
-export function invoiceTalk(raw, { book, lately = false, about: id = "", readWork, hasCash, signIn }) {
+export function invoiceTalk(raw, { book, lately = false, about: id = "", readWork, hasCash, signIn, more = false }) {
   const list = book.list, about = lately && list.find(one => one.id === id) || null, here = { list, about }, said = raw.replace(/^(?:(?:can|could|would|will) (?:you|we|i)(?: please)? |(?:i|we)(?:'d like| would like| want| need)(?: you)? to |let's |please |also |and |then |now )+/i, "");
   const of = text => meant(text, here), person = text => ofPerson(text, list.filter(one => one.kind === "invoice"), about).map(one => one.id), use = (wish, found) => !found ? null : found.missing ? { ...wish, do: "missing", kind: found.kind, missing: found.missing, byNumber: !!found.byNumber } : { ...wish, ids: found.ids, loose: !!found.loose };
   /** One end of the sentence may name the invoice; without that it is the one just spoken of. */
@@ -78,6 +78,8 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
 
   if (about && /^(?:so |and )?(?:(?:what(?:'s| is) )?(?:the |my )?(?:new |grand |full )?(?:total|sum|balance)|how much (?:is|does|will|would) (?:that|it|this|everything)(?: all)?(?: (?:be|come to|make|cost))?)(?: (?:now|in all|in total|altogether|so far))*$/i.test(said)) return { do: "tell", ids: [about.id] };
   if (about && /^(?:send|e-?mail|text|mail|forward) (?:(?:it|this|that|the (?:invoice|estimate|quote|bill))(?: (?:over|off))?(?: to .+)?|(?:him|her|them) (?:it|this|that|the (?:invoice|estimate|quote|bill)))$/i.test(said)) return { do: "send", ids: [about.id] };
+  // "Email my invoice to Ann", with no word about it before: the last one for Ann, or the last one there is.
+  if ((hit = /^(?:send|e-?mail|text|mail|forward) (?:me )?(?:my |the |an? )(?:last |latest |new )?(?:invoice|estimate)(?: (?:to|for) (.{2,40}))?$/i.exec(said))) { const ids = hit[1] ? person(hit[1]) : [], one = list.find(each => ids.includes(each.id)) ?? list[0]; if (one) return { do: "send", ids: [one.id] }; }
 
   // ── Paid or not ──
   if ((hit = /^(.+?) (?:has |have |just |finally |already |now )*paid(?: (?:me|us))?(?: (.+?))?(?: (?:today|now|already|in full|just now))?$/i.exec(said)) && !/^(?:i|we|you)(?:'ve)?$/i.test(hit[1])) {
@@ -142,6 +144,8 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
       : /(?: |^)(?:price|rate|cost)$/i.test((what2 ?? "").trim()) ? { each: kept(numberOf(many)), sign: "" }
       : /^(?:it|that|this)$/i.test(named) && /\d$/.test(said) && at.length === 1 && /^1?$/.test(about.lines[at[0]].many ?? "") && numberOf(many) >= 20 ? { each: kept(numberOf(many)), sign: "" } : { many: kept(numberOf(many)) }) };
   }
+  // "3 hours at 50 dollars", right after an invoice that is still empty: that is what goes on it.
+  if (about && (more || !about.lines.some(lineWritten)) && said.length < 160 && hasCash(said) && !/^(?:what|how|why|is|are|if|when|who|can|i|we|remind|log|convert|set)\b/i.test(said)) { const lines = readWork(said.replace(/^(?:it's |it is |that's )?(?:for )?/i, "")); if (lines.length && lines.every(line => line.each)) return { do: "add", ids: [about.id], lines, sign: signIn(said) }; }
   return null;
 }
 /** The lines of an invoice that hold these words. */
@@ -204,7 +208,7 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
   if (wish.do === "delete") { if (found.length > 1) return which(found); book.act(() => book.remove(one.id)); return still(`Deleted: ${called(one)}, ${cash(one)}. Say “undo that” to have it back.`); }
   // What is said of a name is about what is still to be paid, the newest first.
   if (names.size > 1 && !wish.loose) return which(found); if (!["open", "tell", "save", "send"].includes(wish.do)) one = found.find(each => !each.paid) ?? one;
-  if (wish.do === "send") return still("I can't send it from here: save it as a PDF and send that.", one);
+  if (wish.do === "send") return { text: "I can't send it from here: save it as a PDF and send that.", way: "write", about: one.id };
   if (wish.do === "tell") return still(opened(one), one);
   if (wish.do === "open") { book.pick(one.id); return { text: `${opened(one)}${found.length > 1 && !wish.loose ? ` It is the newest of ${found.length}.` : ""}`, way: "write", made: one, about: one.id }; }
   if (wish.do === "save") { book.pick(one.id); const lacks = !one.to.trim() ? "Write who it is for first." : !hasPrice(one) ? "Write what it costs first." : !(one.from.trim() || fromName) ? "Write your own name first." : ""; return { text: lacks || "Saving it as a PDF.", way: "write", made: lacks ? null : one, about: one.id, save: true }; }

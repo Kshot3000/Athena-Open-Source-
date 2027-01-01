@@ -17,7 +17,7 @@ const SALE = "(?:(?:garage|yard|rummage|tag|moving|estate|car boot|boot|jumble|s
 const JOB = "(?:baby ?sitting|dog walking|pet sitting|cat sitting|house sitting|lawn (?:mowing|care)|snow (?:removal|shovell?ing)|(?:house |window )?cleaning|(?:(?:math|piano|guitar|english|spanish|music|swim(?:ming)?|driving) )?(?:tutoring|lessons)|handyman(?: work| services)?|yard work|gardening|car wash(?:ing)?(?! fund)|moving help|painting services|computer help|tech help)(?: (?:business|services?|company|job))?";
 const EVENT = "(?:open house|concert|recital|bake off|block party|potluck|barbecue|bbq|cookout|(?:(?:car wash|spaghetti|pancake|bake|school|church|dinner|team) )?fundraiser|charity (?:run|walk|dinner)|church service|bible study|prayer (?:meeting|night)|book club|movie night|game night|trivia night|karaoke night|talent show|school play|fair|craft fair|farmers'? market|festival|workshop|class|meeting|reunion|family reunion|grand opening|tournament|car show|art show|picnic|dance|gala|vacation bible school|blood drive|food drive|toy drive)";
 const PARTY = "(?:(?:(?:[\\p{L}]+(?:'s|s')|my|our|surprise|kids'?|children's|\\d{1,2}(?:st|nd|rd|th)) )*(?:birthday(?: party)?|(?:halloween|christmas|new year'?s?(?: eve)?|holiday|pool|graduation|retirement|housewarming|costume|dance|engagement|farewell|garden|tea|easter|summer) party|baby shower|bridal shower|party))";
-const KINDS = [["sale", SALE], ["lost", `(?:lost|missing|found)(?: (?:and found|${PETS}))?`], ["forsale", "for sale"], ["help", JOB], ["party", PARTY], ["event", EVENT]].map(([design, words]) => [design, new RegExp(`^(?:my |our |the |an? )?(?<title>${words})(?![\\p{L}'-])`, "iu"), words]);
+const KINDS = [["sale", SALE], ["lost", `(?:lost|missing|found)(?: (?:and found|(?:(?:black|white|brown|gr[ae]y|orange|ginger|golden|yellow|tan|spotted|striped|tabby|calico|small|big|little)(?: and white)? ){0,2}${PETS}))?`], ["forsale", "for sale"], ["help", JOB], ["party", PARTY], ["event", EVENT]].map(([design, words]) => [design, new RegExp(`^(?:my |our |the |an? )?(?<title>${words})(?![\\p{L}'-])`, "iu"), words]);
 
 const DAY = "(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?)", MONTH = "(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\.?";
 const DATE = `(?:(?:this |next |every )?${DAY}(?:(?: and| &|,? to| through) ${DAY})?(?:,? (?:the \\d{1,2}(?:st|nd|rd|th)|${MONTH} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}))?|${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|(?:the )?\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}(?![\\p{L}])|today|tomorrow|tonight|this weekend|next weekend|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?)`;
@@ -53,6 +53,13 @@ const CAPTION = [
   new RegExp(`^(?:put|add|write|place) (?:some |a |a few )?(?:words?|text|captions?|title) ${OF_PHOTO}$`, "iu"),
   new RegExp(`^${DO} (?:a |my own )?memes?(?: (?:with|out of|from) (?:my|this|a) (?:photo|picture|pic))?$`, "iu"),
 ];
+/** The six palettes by the names people use. */
+const POSTER_COLORS = { yellow: "sunny", gold: "sunny", golden: "sunny", sunny: "sunny", orange: "sunny", blue: "sky", "light blue": "sky", "sky blue": "sky", red: "berry", pink: "berry", "dark red": "berry", dark: "night", black: "night", "dark blue": "night", navy: "night", "navy blue": "night", green: "leaf", "dark green": "leaf", "light green": "leaf", white: "plain", plain: "plain", "black and white": "plain" };
+export const COLOR_NAMES = Object.keys(POSTER_COLORS).sort((a, b) => b.length - a.length).join("|");
+export const posterColor = name => POSTER_COLORS[String(name ?? "").toLowerCase()] ?? "";
+export const NO_COLORS = "(?:light |dark )?(?:purple|violet|brown|gr[ae]y|silver|turquoise|teal|lilac|beige)";
+const ANY_COLOR = `${COLOR_NAMES}|${NO_COLORS}`;
+const COLORED = new RegExp(`^(.*?\\b(?:an?|the|my|our|some) ${NICE})(${ANY_COLOR}) (${NICE}(?:${PAGE}|(?:warning |yard |door )?signs?)\\b.*)$`, "iu"), IN_COLOR = new RegExp(`^(.*\\b(?:${PAGE}|signs?)\\b.*?),? (?:in|and make it|make it|with a) (${ANY_COLOR})(?: colou?rs?| background)?[.!?]*$`, "iu");
 const SIGN = new RegExp(`^${DO} (?:a |an |the )?${NICE}(?:(?:door|yard|warning|store|shop|window|office|wall) )?(?:sign|notice)(?: ${SAYS}| for (?:the |my |our )?(?<place>[\\p{L}' -]{2,40}))?$`, "iu");
 const SAYS_SIGN = new RegExp(`^${DO} (?:an? |the |some )?${NICE}["“']?(?<says>(?:no|do not|don't|please|keep|beware of|caution:?|wash|watch|mind)(?: [\\p{L}']+){1,6}|wet (?:paint|floor)|out of order|private property|employees only|quiet please|slow down|(?:we're |sorry,? we're )?(?:open|closed)|reserved|restrooms?|exit|push|pull|welcome|lemonade stand)["”']? signs?(?: for (?:the |my |our )?[\\p{L}' -]{2,40})?$`, "iu");
 const FORMS = [
@@ -104,6 +111,11 @@ function fill(design, title, after) {
 /** @param photo whether a photo is attached to the chat
  *  @returns {{design?: string, texts?: object, here?: true} | null} an empty wish opens the page */
 export function parsePosterRequest(content, { photo = false } = {}) {
+  // "Make a red poster for a bake sale", "a yard sale flyer in blue": the color is no word for the poster. "A black cat poster" has no color named for the poster itself.
+  const said = String(content ?? ""), hit = said.length > 400 ? null : COLORED.exec(said) ?? IN_COLOR.exec(said), palette = hit && (posterColor(hit[2]) || "none");
+  const wish = palette ? readPoster(hit.length > 3 ? hit[1] + hit[3] : hit[1], { photo }) : null; return wish ? { ...wish, ...(palette === "none" ? { otherColor: true } : { palette }) } : readPoster(content, { photo });
+}
+function readPoster(content, { photo = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 400 || /\n/.test(raw)) return null;
   const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\b(\p{L}{2,})s (?=(?:(?:\d{1,3}(?:st|nd|rd|th)|first|surprise) )?(?:birthday|graduation|retirement|party|baby shower|bridal shower)\b)/giu, (all, name) => isFirstName(name) && !isFirstName(`${name}s`) || /^(?:mom|dad|grandma|grandpa|son|daughter|sister|brother|wife|husband)$/i.test(name) ? `${isFirstName(name) ? properName(name) : name}'s ` : all).replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, ""), here = photo ? { here: true } : {};
   for (const form of CAPTION) { const hit = form.exec(plain); if (hit) { const says = hit.groups?.says && tidy(hit.groups.says.replace(/^["“']|["”']$/g, "")); return { design: "caption", texts: says ? { title: says } : {}, ...here }; } }
@@ -137,8 +149,10 @@ export function parsePosterRequest(content, { photo = false } = {}) {
 }
 
 /** @param begun whether a poster lies there already, for "open the posters" */
-export function posterAnswer({ design, texts = {}, here } = {}, { begun = false } = {}) {
+export function posterAnswer(wish = {}, more) { const said = openedWith(wish, more); return wish.otherColor ? `${said}\n\nA poster can be yellow, blue, red, green, dark or white.` : said; }
+function openedWith({ design, texts = {}, here } = {}, { begun = false } = {}) {
   if (!design) return begun ? "Here is the poster you began." : here ? "Choose a design. Your photo goes on it." : "Choose a design, and we make it yours. It stays on this device.";
   if (design === "caption") return here ? "Your photo is there. Write on it, and move the words where you want them." : "Choose your photo, and we put your words on it. It stays on this device.";
+  if (design === "sign" && texts.title) return "Here it is. Change what you like, and save it to print.";
   return Object.keys(texts).some(role => role !== "title") ? "Here it is, with what you told me. Check it, fill in the rest, and save it to print or send." : "Here is a design for it. Write what is missing, and save it to print or send.";
 }
