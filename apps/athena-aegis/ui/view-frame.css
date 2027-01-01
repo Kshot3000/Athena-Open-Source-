@@ -25,9 +25,9 @@ dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0;width:100vw;height
 @keyframes view-rise {from {opacity:0;transform:translateY(12px)}}
 /* HALLS-3D-1: behind a page stands the hall of its tab, dim and still. The middle, where the words are, is darker than the sides.
    A page that shows it stronger or weaker says so in its own ::before, with var(--hall-back). */
-[data-hall=files] {--hall:url("./assets/halls/files.webp")}[data-hall=world] {--hall:url("./assets/halls/world.webp")}[data-hall=create] {--hall:url("./assets/halls/create.webp")}
-[data-hall=learn] {--hall:url("./assets/halls/learn.webp")}[data-hall=play] {--hall:url("./assets/halls/play.webp")}[data-hall=day] {--hall:url("./assets/halls/day.webp")}
-[data-hall] {--hall-back:radial-gradient(ellipse 50% 60% at 50% 46%,color-mix(in srgb,var(--a-night) 88%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--a-deep) 62%,transparent),color-mix(in srgb,var(--a-deep) 48%,transparent)),var(--hall) 50% 62%/cover no-repeat}
+:is([data-hall=files],.olympus[data-group=files]) {--hall:url("./assets/halls/files.webp")}:is([data-hall=world],.olympus[data-group=world]) {--hall:url("./assets/halls/world.webp")}:is([data-hall=create],.olympus[data-group=create]) {--hall:url("./assets/halls/create.webp")}
+:is([data-hall=learn],.olympus[data-group=learn]) {--hall:url("./assets/halls/learn.webp")}:is([data-hall=play],.olympus[data-group=play]) {--hall:url("./assets/halls/play.webp")}:is([data-hall=day],.olympus[data-group=day]) {--hall:url("./assets/halls/day.webp")}
+:is([data-hall],.olympus[data-group]) {--hall-back:radial-gradient(ellipse 50% 60% at 50% 46%,color-mix(in srgb,var(--a-night) 88%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--a-deep) 62%,transparent),color-mix(in srgb,var(--a-deep) 48%,transparent)),var(--hall) 50% 62%/cover no-repeat}
 :where(dialog.pulse[data-hall])::before,dialog.pulse[data-hall]:is(.jobs,.studio,.lessons,.meeting,.now,.music)::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 :root[data-contrast=more] dialog.pulse[data-hall]::before {opacity:0}
 /* FLIGHT-1 (flight.mjs): the light that grows out of the star that was pressed, and falls back into it. */
@@ -214,3 +214,26 @@ dialog.pulse .said-undo {flex:none;min-height:var(--a-tap);padding:0 var(--a-gap
 dialog.pulse .said-undo[hidden] {display:none}
 .sc-gone {display:flex;align-items:center;justify-content:center;gap:var(--a-gap-2);margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
 .sc-gone:not(:has([data-sc=gone]:not(:empty))) {display:none}
+
+/* HANDLES-1: what is moved, ticked or filled is the same thing in every tool: a golden ball in a groove, a golden tick, a bar that
+   fills with gold. A page only says how wide. “--full” is how far a slider is; where a page does not say it, the ball tells by where it is. */
+@property --gone {syntax:"<percentage>";inherits:true;initial-value:0%}
+:where(dialog:is(.pulse,.world)) input[type=range] {--ball:calc(22*var(--a-px));appearance:none;-webkit-appearance:none;height:var(--a-tap);margin:0;background:none;cursor:pointer}
+input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-runnable-track {height:calc(8*var(--a-px));border-radius:var(--a-pill);box-shadow:0 1px 0 var(--a-line);
+ background:linear-gradient(90deg,color-mix(in srgb,var(--a-light) 46%,var(--a-deep)),var(--a-light)) 0 0/var(--full,var(--gone)) 100% no-repeat,var(--a-groove)}
+input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-thumb {-webkit-appearance:none;width:var(--ball);height:var(--ball);margin-top:calc((8*var(--a-px) - var(--ball))/2);border:0;border-radius:50%;background:var(--a-ball);box-shadow:0 2px 6px color-mix(in srgb,var(--a-night) 80%,transparent);transition:scale var(--a-quick)}
+@media (hover:hover) {input[type=range]:where(dialog:is(.pulse,.world) *):enabled:hover::-webkit-slider-thumb {scale:1.12}}
+@supports (animation-timeline:--ball-at) {
+ input[type=range]:where(dialog:is(.pulse,.world) *) {overflow:hidden;timeline-scope:--ball-at;animation:ball-gone linear both!important;animation-timeline:--ball-at!important;animation-range:entry 100% exit 0%!important} /* not a movement: where the ball is, also with motion off */
+ input[type=range]:where(dialog:is(.pulse,.world) *)::-webkit-slider-thumb {view-timeline:--ball-at inline}
+}
+@keyframes ball-gone {from {--gone:100%}to {--gone:0%}}
+:where(dialog.pulse) input:is([type=checkbox],[type=radio]) {appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;display:grid;place-items:center;width:calc(24*var(--a-px));height:calc(24*var(--a-px));margin:0;border:1px solid var(--a-line-strong);border-radius:calc(7*var(--a-px));background:var(--a-well);cursor:pointer}
+:where(dialog.pulse) input[type=radio] {border-radius:50%}
+:where(dialog.pulse) input:is([type=checkbox],[type=radio]):checked {background:var(--a-gilt);border-color:var(--a-gold)}
+:where(dialog.pulse) input[type=checkbox]:checked::before {content:"";width:28%;height:55%;margin-top:-12%;border:solid var(--a-gold-ink);border-width:0 calc(2.5*var(--a-px)) calc(2.5*var(--a-px)) 0;rotate:42deg}
+:where(dialog.pulse) input[type=radio]:checked::before {content:"";width:38%;height:38%;border-radius:50%;background:var(--a-gold-ink)}
+:where(dialog:is(.pulse,.world)) input:is([type=range],[type=checkbox],[type=radio]):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+:where(progress) {appearance:none;-webkit-appearance:none;height:calc(8*var(--a-px));border:0;border-radius:var(--a-pill);overflow:hidden;background:var(--a-groove)}
+progress::-webkit-progress-bar {background:none}
+progress::-webkit-progress-value {border-radius:var(--a-pill);background:var(--a-gilt);transition:inline-size .3s ease-out}

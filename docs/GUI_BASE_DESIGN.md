@@ -1120,7 +1120,20 @@ the sea (World), a workshop (Create), a library (Learn), a hall of games (Play) 
 (My day). They are made by `release/abilities/halls.py` and stand still. The night lies over them in blue, most of
 all in the middle, so words keep their contrast. `hallOf` in `ui/view-frame.mjs` gives a page the hall of the tab its
 card is in; `--hall-back` in `view-frame.css` is the finished ground. Views that are a picture themselves (chess,
-sky, human body and others), Settings and high contrast have none. When a game is won its hall lights up.
+sky, human body and others), Settings and high contrast have none. When a game is won its hall lights up. The tab itself stands in the same hall (`.oly-hall` in `olympus.css`),
+so opening a tool goes deeper into one place; the hall ends where she and the orb stand.
+
+## What is moved, ticked, filled or chosen (HANDLES-1, CHOSEN-1)
+
+A slider is a golden ball (`--a-ball`) in a groove (`--a-groove`), with light behind it as far as it has gone; a tick
+and a radio dot are gold (`--a-gilt`); a progress bar fills with gold. They are written once, at the end of
+`view-frame.css`. A page says only how wide, and never `accent-color` or a ball of its own. How far a slider is comes
+from `--full` where the page sets it, otherwise from the place of the ball itself. What is chosen in a row of buttons or
+a list is lit glass (`--a-lit`) with a light edge, everywhere; gold stays for the one thing to press. Lines and fills
+in tools are the blue of `--a-line`, not the old teal.
+
+A switch (SWITCH-3D-1) is the same ball in a short groove: silver at the start when it is off, gold at the end with
+light behind it (`--a-lane`) when it is on. Where the switch is one element, `--a-off` and `--a-on` paint it whole.
 
 ## It is a chat (words)
 
@@ -1388,6 +1401,17 @@ in `PHONE` there. Words that mean her only at the start of a chat ("is it free")
 `parseToolAsk`, from the names on the screen: a new page needs nothing, except a line in
 `MEANS` when its name does not say what it is, or in `WORLDLY` when the word means
 something else first ("where is the universe").
+
+Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
+HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
+app. What every question looks through stands ready (an index, a memory for words), it is
+not searched anew each time. Find's list is only built when Find opens. No stylesheet may
+look at the `style` of an ancestor, and nothing that changes with a question (`data-state`,
+`data-motion`) may end in a plain `li`, `p`, `span` or `b`: the whole chat is styled again
+each time. Give the element a class, or pass a variable down. The rules for high contrast
+name every kind of text, so they stand in `contrast.css`, which `access.mjs` puts on only
+when it is wanted; new rules of that kind go there. A line under the Ask bar about one
+moment leaves by itself (`MOMENT` in app.js), any other leaves with the next answer.
 
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had

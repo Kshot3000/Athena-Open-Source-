@@ -20,6 +20,14 @@
  --a-lit:linear-gradient(165deg,#275ab2,#1a4288 48%,#112f68) #17305c;
  --a-slate:linear-gradient(168deg,#153064,#0d2047 44%,#0a1a3a) #0d1c38;
  --a-well:linear-gradient(180deg,#06122d,#0a1d44) #081838;                /* what is written into */
+ /* HANDLES-1: the golden ball of a slider, the groove it rolls in and the light it leaves behind; the same groove fills with gold as a download goes on. */
+ --a-ball:radial-gradient(circle at 36% 28%,#fff 0 9%,#ffe7ab 22%,#f2bb4c 52%,#a8690f 92%) #f2bb4c;
+ --a-groove:linear-gradient(180deg,#030a1c,#14295a) #0a1a3c;
+ /* SWITCH-3D-1: the same ball in a short groove. Off it is silver at the start; on it is gold at the end, with light behind it. */
+ --a-silver:radial-gradient(circle at 36% 28%,#fff 0 9%,#e2ebf9 24%,#a5b8d8 56%,#56688c 94%) #a5b8d8;
+ --a-lane:linear-gradient(180deg,#14439a,#2f7ae8) #1f5bc0;
+ --a-off:radial-gradient(circle at calc(calc(var(--a-u)*.76) - var(--a-u)*.13) calc(50% - var(--a-u)*.17),#fff calc(var(--a-u)*.05),#fff0 calc(var(--a-u)*.3)),radial-gradient(circle at calc(var(--a-u)*.76) 50%,#dfe8f7,#a5b8d8 calc(var(--a-u)*.34),#64779c calc(var(--a-u)*.53),#0206104d calc(var(--a-u)*.56),#0206 calc(var(--a-u)*.6),#0200 calc(var(--a-u)*.72)),var(--a-groove);
+ --a-on:radial-gradient(circle at calc(calc(100% - var(--a-u)*.76) - var(--a-u)*.13) calc(50% - var(--a-u)*.17),#fff calc(var(--a-u)*.05),#fff0 calc(var(--a-u)*.3)),radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,#ffe09a,#f2bb4c calc(var(--a-u)*.34),#b0741a calc(var(--a-u)*.53),#0206104d calc(var(--a-u)*.56),#0206 calc(var(--a-u)*.6),#0200 calc(var(--a-u)*.72)),var(--a-lane);
  --a-round-s:calc(var(--a-u)*.6);--a-round-m:calc(var(--a-u)*.95);--a-round-l:calc(var(--a-u)*1.25);--a-pill:999px;
  --a-shade:0 .8em 2.6em #02061080;
  --a-tap:max(44px,calc(var(--a-u)*2.6));                             /* the smallest thing to press */

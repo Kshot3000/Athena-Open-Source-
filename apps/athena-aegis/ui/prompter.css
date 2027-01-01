@@ -44,9 +44,7 @@ dialog.pulse.prm[data-page=roll] {inset:0;width:100vw;height:100dvh;max-width:no
 .prm-bar>* {pointer-events:auto}
 .prm-told {pointer-events:none}
 .prm-far {justify-self:center;width:min(100%,calc(1100*var(--a-px)));display:flex;align-items:center;gap:calc(16*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type);font-variant-numeric:tabular-nums;white-space:nowrap}
-.prm-far input {appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:var(--a-tap);margin:0;background:none;cursor:pointer;--rail:linear-gradient(90deg,var(--a-light) var(--full,0%),#ffffff38 var(--full,0%))}
-.prm-far input::-webkit-slider-runnable-track {height:calc(5*var(--a-px));border-radius:9px;background:var(--rail)}
-.prm-far input::-webkit-slider-thumb {-webkit-appearance:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));margin-top:calc(-7.5*var(--a-px));border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
+.prm-far input {flex:1;min-width:0;height:var(--a-tap);margin:0}
 .prm-told {text-align:center;color:var(--a-ink);font-size:var(--a-type-lead)}
 .prm-told:empty {display:none}
 .prm-tools {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(10*var(--a-px)) calc(14*var(--a-px))}

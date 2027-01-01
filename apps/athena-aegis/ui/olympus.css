@@ -29,6 +29,13 @@
 /* Behind the words it steps back twice as far as beside them, round her and the orb. */
 @media (min-width:1121px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night,.olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{-webkit-mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17));mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17))}}
 @media (max-width:1120px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.28}}
+/* HALLS-3D-1: a tab of tools stands in its own hall, the one its pages open in (view-frame.css). It ends where she and the orb stand, in the night of Olympus. */
+.olympus>.oly-hall{position:absolute;inset:0 0 0 var(--a-rail-w);z-index:0;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(color-mix(in srgb,var(--a-night) 24%,transparent) 60%,color-mix(in srgb,var(--a-night) 78%,transparent)),var(--hall-back)}
+.olympus[data-view=group]:is([data-group=files],[data-group=world],[data-group=create],[data-group=learn],[data-group=play],[data-group=day])>.oly-hall{opacity:1}
+@media (min-width:1121px){.olympus>.oly-hall{-webkit-mask:linear-gradient(90deg,#000 calc(100% - var(--a-u)*27),transparent calc(100% - var(--a-u)*18));mask:linear-gradient(90deg,#000 calc(100% - var(--a-u)*27),transparent calc(100% - var(--a-u)*18))}}
+/* Nearer on a phone, so that its beam is above the heading and not behind it. */
+@media (max-width:820px){.olympus>.oly-hall{bottom:0;top:-34vh}}
+:root[data-contrast=more] .olympus>.oly-hall{display:none}
 /* On a phone the words cover the whole picture, so it steps back further. */
 @media (max-width:820px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.2}}
 
@@ -75,11 +82,11 @@
 .sidebar .thread{display:block;width:100%;min-height:calc(var(--a-u)*2.35);padding:0 var(--a-gap-3);border:0;border-radius:var(--a-round-s);background:none;box-shadow:none;color:var(--a-ink-2);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:none}
 .sidebar .thread>span:first-child{display:none}
 .sidebar .thread:hover{background:#ffffff0d;color:var(--a-ink)}
-.sidebar .thread.selected{background:#ffffff14;color:#fff}
+.sidebar .thread.selected{background:var(--a-glass);color:#fff}
 .sidebar .thread-row{display:flex;align-items:center;border-radius:var(--a-round-s)}
 .sidebar .thread-row[hidden]{display:none}
 .sidebar .thread-row .thread{flex:1;min-width:0}
-.sidebar .thread-row:has(.selected){background:#ffffff14}
+.sidebar .thread-row:has(.selected){background:var(--a-glass);box-shadow:inset 0 0 0 1px var(--a-line)}
 .sidebar .thread-row .thread.selected{background:none}
 :is(.thread-delete,.thread-more-ways){flex:none;width:36px;min-height:36px;padding:0;border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink-3);font:400 calc(var(--a-u)*1.25)/1 var(--a-face);cursor:pointer}
 .thread-delete:hover,.thread-delete:focus-visible{background:#ffffff14;color:var(--a-bad)}
@@ -94,8 +101,8 @@
 @media(hover:hover){.sidebar .thread-more-ways{position:absolute;right:0;opacity:0}.sidebar .thread-row:is(:hover,:focus-within,:has([aria-expanded=true])) .thread{padding-right:38px}.sidebar .thread-row:is(:hover,:focus-within,:has([aria-expanded=true])) .thread-more-ways{opacity:1}.sidebar .thread-row:is(:hover,:focus-within,:has([aria-expanded=true])) .thread-pin{opacity:0}}
 @media(hover:none){.thread-pin{right:44px}}
 .thread-gone{display:flex;align-items:center;justify-content:space-between;gap:var(--a-gap-2);min-height:calc(var(--a-u)*2.35);padding:0 var(--a-gap-3);color:var(--a-ink-3);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face)}
-.thread-undo,.oly-keep button{min-height:32px;padding:0 var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:none;color:var(--a-light);font:500 var(--a-type-small)/1.2 var(--a-face);cursor:pointer}
-.thread-undo:hover,.oly-keep button:hover{background:#ffffff14;color:#fff}
+.thread-undo,.oly-keep button{min-height:32px;padding:0 var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-glass);color:var(--a-light);font:500 var(--a-type-small)/1.2 var(--a-face);cursor:pointer}
+.thread-undo:hover,.oly-keep button:hover{background:var(--a-lit);color:#fff}
 .oly-keep{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:var(--a-gap-2) 0 var(--a-gap-3) var(--a-gap-3)}
 .oly-keep button{padding:0 9px}
 .oly-keep[hidden]{display:none}
@@ -128,7 +135,7 @@
 #search-dialog .search-result .chat-words b{margin-right:.5em;font-weight:500;color:var(--a-ink-3)}
 #search-dialog .search-result .chat-words span{font-size:inherit;color:inherit}
 #search-dialog .search-result mark{background:none;color:var(--a-gold);font-weight:600}
-#search-dialog .search-result[aria-current=true]{background:#ffffff0b}
+#search-dialog .search-result[aria-current=true]{background:var(--a-lit)}
 #search-dialog .search-result[aria-current=true] strong{color:var(--a-gold)}
 #search-dialog .search-results[data-more=below]{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2),transparent);mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2),transparent)}
 /* With a mouse the cross to delete a chat takes the place of its time while the row is pointed at; a finger has no pointing, so there it always stands beside the row. */
@@ -165,9 +172,9 @@
 .oly-companion{position:absolute;inset:auto 0 calc(2.2*var(--a-u));display:flex;justify-content:center;gap:var(--a-gap-2)}
 .oly-companion button{display:grid;place-items:center;pointer-events:auto;cursor:pointer;
   width:max(40px,calc(2.6*var(--a-u)));aspect-ratio:1;min-height:40px;padding:0;
-  color:var(--a-ink);background:#061829e6;border-radius:50%;border:1px solid #88beec70}
+  color:var(--a-ink);background:#061229e6;border-radius:50%;border:1px solid #88beec70}
 .oly-companion button[aria-pressed=true]{color:var(--a-gold);border-color:#e6b66c85}
-.oly-companion button:is(:hover,:focus-visible){color:white;background:#103354;outline:2px solid var(--a-light);outline-offset:2px}
+.oly-companion button:is(:hover,:focus-visible){color:white;background:#102854;outline:2px solid var(--a-light);outline-offset:2px}
 .oly-companion svg{width:55%;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
 #oly-address path{display:none}
 #oly-address[data-action=talk] .talk,#oly-address[data-action=write] .write,
@@ -368,7 +375,7 @@
 .ask-part .act-sign{color:var(--a-light)}
 @media(pointer:coarse){.ask-part button{min-height:var(--a-tap)}}
 #attached-part q{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);quotes:none}
-.message-content ::selection{background:#3f7fd66b;color:#fff}
+.message-content{--pick:#3f7fd66b;--pick-ink:#fff}
 /* The other answers to the same question: "2 of 3" between two arrows. */
 .message-takes{display:inline-flex;align-items:center;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face);font-variant-numeric:tabular-nums;white-space:nowrap}
 .olympus .message-takes .message-action{min-width:max(30px,calc(var(--a-u)*1.9));padding:0;justify-content:center}
@@ -548,14 +555,14 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* One thing large at the top of Explore. */
 .oly-first{position:relative;display:grid;align-content:end;gap:var(--a-gap-1);min-height:calc(var(--a-u)*16);margin-top:var(--a-gap-5);padding:var(--a-gap-5);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:#040a1c;overflow:hidden;isolation:isolate}
 .oly-first[hidden]{display:none}
-.oly-first>img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:70% 50%;mask-image:linear-gradient(90deg,transparent 4%,#000 52%);animation:oly-in calc(var(--a-calm)*2)}
+.oly-first>img{position:absolute;inset:0 0 0 auto;z-index:-1;width:72%;height:100%;object-fit:cover;object-position:60% 50%;mask-image:linear-gradient(90deg,transparent,#000 46%);animation:oly-in calc(var(--a-calm)*2)}
 .oly-first h3{font:500 calc(var(--a-u)*2.3)/1.15 var(--a-face-title);letter-spacing:.02em;color:#fff}
 .oly-first p{max-width:min(24em,32%);color:var(--a-ink-2);font-size:var(--a-type-lead)}
 .oly-first>div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4);margin-top:var(--a-gap-3)}
 .oly-first-try{min-height:var(--a-tap);padding:0;border:0;background:none;color:var(--a-light);font:500 var(--a-type)/1.3 var(--a-face);text-align:left;cursor:pointer}
 .oly-first-try:hover{color:#fff}
 @media(min-width:1900px){.oly-first{min-height:calc(var(--a-u)*20)}}
-@media(max-width:820px){.oly-first{min-height:calc(var(--a-u)*20)}.oly-first p{max-width:24em}.oly-first>img{height:68%;object-position:78% 50%;mask-image:linear-gradient(#000 38%,transparent)}}
+@media(max-width:820px){.oly-first{min-height:calc(var(--a-u)*23.5);padding:var(--a-gap-4)}.oly-first h3{font-size:calc(var(--a-u)*1.9)}.oly-first p{max-width:24em}.oly-first>img{width:100%;height:58%;object-position:66% 50%;mask-image:linear-gradient(#000 64%,transparent)}}
 .oly-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*15)),1fr));gap:var(--a-gap-4);margin-top:var(--a-gap-4)}
 @media(min-width:1900px){.oly-abilities{grid-template-columns:repeat(auto-fill,minmax(calc(var(--a-u)*17),1fr))}}
 .oly-away{display:none!important}
@@ -636,9 +643,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* What a row does: it opens something, it goes to the next choice, or it is a switch. */
 .oly-set .ability::after{content:"";flex:none;width:.5em;height:.5em;border:solid var(--a-ink-3);border-width:2px 2px 0 0;rotate:45deg;margin-inline:.1em .3em}
 .oly-set :is(#drawer-graphics,#voice-pace)::after{width:.62em;height:1em;border:0;rotate:none;margin-inline:0 .2em;background:var(--a-ink-3);clip-path:polygon(50% 0,100% 38%,0 38%,0 62%,100% 62%,50% 100%,0 62%,0 38%)}
-.oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;
- background:radial-gradient(circle at calc(var(--a-u)*.76) 50%,var(--a-ink-2) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-panel);transition:background var(--a-quick)}
-.oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-gold);background:radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,var(--a-gold-ink) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-gold)}
+.oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;background:var(--a-off);transition:border-color var(--a-quick)}
+.oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-light);background:var(--a-on)}
 .oly-part>header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4)}
 @media (max-width:820px){.oly-part>header h2{font-size:clamp(1.3rem,7vw,1.8rem);overflow-wrap:anywhere}}
 .oly-part>header h2:focus{outline:none!important}
@@ -738,7 +744,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 @media (max-width:600px){.oly-row>.oly-kind{display:none}}
 .oly-look img{width:100%;height:100%;object-fit:cover}
 .oly-row:is(:hover,:focus-visible,[aria-pressed=true]) .oly-look{border-color:#e9bd6299}
-.oly-row:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffffff12}
+.oly-row:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--a-lit)}
 /* Inside the line, which is cut at its edge. */
 #oly-matches .oly-row:focus-visible{outline-offset:-3px}
 .oly-copy{flex:1;display:grid;min-width:0;line-height:1.35}
@@ -782,7 +788,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-scene h2{font:500 26px/1.2 "Cinzel",Georgia,serif;letter-spacing:.04em}
 .oly-scene header small{flex:1;padding-top:.3em}
 .oly-scene small,.oly-scene dt{color:var(--soft);font-size:14px}
-.oly-scene .scene-big{font-size:clamp(64px,min(9vw,14.5vh),140px);line-height:1.02;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 60px #62e5ff59,0 2px 20px #020811}
+.oly-scene .scene-big{font-size:clamp(64px,min(9vw,14.5vh),140px);line-height:1.02;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 60px #9cc8ff59,0 2px 20px #020811}
 .oly-scene .scene-under{font-size:clamp(19px,1.7vw,25px)}
 .oly-scene .scene-big[data-word]{font-size:clamp(44px,min(5vw,9vh),84px)}
 .scene-under:empty{display:none}
@@ -798,10 +804,10 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .scene-facts dd{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
 .oly-scene .now-chart{height:clamp(80px,18vh,190px);margin-top:18px}
 .oly-scene .now-stroke{stroke-width:2}
-.oly-scene .now-wash{fill:#62e5ff0d}
+.oly-scene .now-wash{fill:#9cc8ff0d}
 .scene-ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--soft);font-size:14px}
 .scene-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0 0;padding:4px 0;list-style:none}
-.scene-days li{display:grid;justify-items:center;gap:3px;padding:10px 2px 7px;border-radius:18px;border:1px solid #62e5ff2e;background:linear-gradient(170deg,#1a3a5570,#07142266);box-shadow:inset 0 1px 0 #ffffff1f,0 14px 34px #02081180;animation:oly-tile 5.5s ease-in-out calc(var(--i)*-.8s) infinite alternate}
+.scene-days li{display:grid;justify-items:center;gap:3px;padding:10px 2px 7px;border-radius:18px;border:1px solid #9cc8ff2e;background:linear-gradient(170deg,#162e5970,#07102266);box-shadow:inset 0 1px 0 #ffffff1f,0 14px 34px #02081180;animation:oly-tile 5.5s ease-in-out calc(var(--i)*-.8s) infinite alternate}
 @keyframes oly-tile{from{translate:0 -3px}to{translate:0 4px}}
 .scene-days li[data-asked]{border-color:#f0cd79a8;background:linear-gradient(170deg,#4a3a1c70,#1a142266)}
 .scene-days .now-mark{width:44px;height:44px}
@@ -885,9 +891,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 
 /* PHONE-ORB-1: a phone keeps the orb over a still picture of Olympus and
    nothing else, and nothing on it blurs what is behind it. */
-[data-simple=true] .olympus::before{background:linear-gradient(#050b1400 80%,#050b14b3 97%),url("./assets/olympus/phone-night.webp") 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat,var(--a-night)}
+[data-simple=true] .olympus::before{background:linear-gradient(#050c2000 80%,#050c20b3 97%),url("./assets/olympus/phone-night.webp") 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat,var(--a-night)}
 /* PHONE-SKY-1 (phone-sky.mjs): the sky of the hour, or the one he picked, comes up over the night. */
-[data-simple=true] .olympus::after{background:linear-gradient(#050b1400 80%,#050b14b3 97%),var(--phone-sky,none) 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat;opacity:0;transition:opacity .8s}
+[data-simple=true] .olympus::after{background:linear-gradient(#050c2000 80%,#050c20b3 97%),var(--phone-sky,none) 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat;opacity:0;transition:opacity .8s}
 [data-simple=true] .olympus[data-sky]::after{opacity:1}
 [data-simple=true] .olympus[data-sky]:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.32}
 [data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}

@@ -29,6 +29,8 @@ const SAYS_SO = /\b(\p{L}[\p{L}'’]+)(?:, ?| (?=no|sorry|wait))(?:no,? |sorry,?
 
 const LINK = new RegExp(`^(?:${ONCE}|that|this|many|much|call|say|with|from|about|get|buy|put|find|make|need|have|call|make|like|or|because|so|then|than|if)$`, "i");
 
+// Built once, not for every sentence (REST-KEEPS-1).
+const UMS = new RegExp(`(\\S+), ${FILLER},? (?=(.*))`, "gi"), UM = new RegExp(`(^|[\\s,.])${FILLER}(?![\\w'’-])[,.]*(?=\\s|$|[?!])`, "gi"), TWICE = new RegExp(`(?<![\\p{L}'’]|\\d )(${ONCE})(?:,|\\.\\.\\.|…)? \\1(?![\\p{L}'’])`, "giu");
 const STARTS = /^(?!and\b)(?:the|a|an|my|i|can|could|to|in|on|for|at|what|what's|how|set|play|open|add|show|tell|remind) /i;
 /** The same wish without the ums, the restarts and the first try. Anything that is not such a sentence stays as it is. */
 export function asSaid(text) {
@@ -38,8 +40,8 @@ export function asSaid(text) {
   const sure = /\b(?:the|for|to|my|me|is|it|what|set|add|please|you|call|remind|an|and|of|on|at|minutes?|hours?)\b/i.test(raw) && !/\b(?:mean|word|spell)\b|\bum+[.!?]?$/i.test(raw);
   let out = raw
     // ", um," goes with both its commas, except between two things of a list: "milk, um, eggs and bread".
-    .replace(new RegExp(`(\\S+), ${FILLER},? (?=(.*))`, "gi"), (all, word, rest) => !LINK.test(word) && /,| and /.test(rest) ? `${word}, ` : `${word} `)
-    .replace(new RegExp(`(^|[\\s,.])${FILLER}(?![\\w'’-])[,.]*(?=\\s|$|[?!])`, "gi"), (all, before, at) => /,/.test(all) || sure ? before === "." ? "." : at || before ? " " : "" : all)
+    .replace(UMS, (all, word, rest) => !LINK.test(word) && /,| and /.test(rest) ? `${word}, ` : `${word} `)
+    .replace(UM, (all, before, at) => /,/.test(all) || sure ? before === "." ? "." : at || before ? " " : "" : all)
     .replace(/,? (?:you know|i mean|like|kind of|sort of|let's see|let me see|let me think|i don't know|i dunno|what else|what was it|what(?:'s| is) it called|how do you say(?: it)?),(?= )/gi, "")
     // "Milk and eggs and, oh, bread".
     .replace(/(?:,| and,?) (?:oh|oh yeah|oh right|oh and|and oh),? (?=\S)/gi, (all, at, whole) => /\b(?:list|to buy|need|get|add|put|pick up)\b/i.test(whole) ? / and,? oh|oh and/i.test(all) || /and, oh/i.test(all) ? " and " : ", " : all);
@@ -47,7 +49,7 @@ export function asSaid(text) {
   if (out !== raw) out = out.replace(/\s+,/g, ",").replace(/ ?,(?= ?[?!.]|$)/g, "").replace(/\s+/g, " ").replace(/ (?=[?!.,])/g, "").trim();
   // "Set a, set a timer", "on my, on my calendar", "what's, what's the weather", "the the".
   out = out.replace(/(?<![\p{L}'’])((?:[\p{L}'’]+ ){1,4}?[\p{L}'’]+)(,|\.\.\.|…)? (\1)(?![\p{L}'’])/giu, (all, once, mark, again) => /^(\S+)(?: \1)+$/i.test(once) || /^\p{Lu}/u.test(again) && !/^I\b/.test(again) || !mark && !(STARTS.test(once)) ? all : once)
-    .replace(new RegExp(`(?<![\\p{L}'’]|\\d )(${ONCE})(?:,|\\.\\.\\.|…)? \\1(?![\\p{L}'’])`, "giu"), "$1");
+    .replace(TWICE, "$1");
   out = out.replace(SUMS, "$2").replace(LENGTHS, "$2").replace(NUMBERS, (all, a, unitA, b, unitB) => `${b}${unitB ?? unitA ?? ""}`).replace(DAYS, "$2").replace(KINS, "$2").replace(SAYS_SO, "$2");
   // "In twenty, twenty five minutes" was two reminders.
   out = out.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a hundred|one hundred)(?:,|\.\.\.|…)? (?=\1[ -](?:and )?\w+)/gi, "");

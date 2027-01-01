@@ -11,10 +11,10 @@
 .physics .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
 .physics-readout {flex-basis:100%;margin:0;min-height:1.9em;display:flex;justify-content:center;font-size:var(--a-type);color:#ffe2a8;font-variant-numeric:tabular-nums}
 .physics-readout span:empty {display:none}
-.physics-readout span {padding:calc(3*var(--a-px)) calc(14*var(--a-px));border-radius:99px;background:#050c18d9}
+.physics-readout span {padding:calc(3*var(--a-px)) calc(14*var(--a-px));border-radius:99px;background:#06102ad9}
 .physics .pulse-tools[hidden],.physics button[hidden] {display:none}
-.physics .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
-.physics .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
+.physics .pulse-tools button {background:#0b1831e0;white-space:nowrap}
+.physics .pulse-tools button[aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit)}
 /* The bar stays readable over a bright world. */
 .physics::after {content:"";position:absolute;inset:0 0 auto;height:calc(150*var(--a-px));background:linear-gradient(#02050be0,#02050b8a 45%,#02050b00);pointer-events:none;z-index:0}
 .physics :is(.pulse-bar,.physics-status,.pulse-labels) {z-index:1}
@@ -32,7 +32,7 @@ dialog.pulse.physics .physics-toys button {grid-template-columns:auto 1fr;min-wi
 dialog.pulse.physics .physics-worlds button {grid-template-columns:auto 1fr auto;min-width:calc(176*var(--a-px))}
 dialog.pulse.physics :is(.physics-toys,.physics-worlds) button:hover {background:var(--a-glass)}
 dialog.pulse.physics :is(.physics-toys,.physics-worlds) button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light)}
-.physics-face {width:calc(46*var(--a-px));height:calc(46*var(--a-px));border-radius:calc(10*var(--a-px));background:#04101e url(./assets/physics/list.webp) var(--face,0) 0/900% 100%}
+.physics-face {width:calc(46*var(--a-px));height:calc(46*var(--a-px));border-radius:calc(10*var(--a-px));background:#061232 url(./assets/physics/list.webp) var(--face,0) 0/900% 100%}
 .physics-worlds small {font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3);font-variant-numeric:tabular-nums}
 .physics-world {width:calc(32*var(--a-px));height:calc(32*var(--a-px));border-radius:50%;background:radial-gradient(circle at 32% 30%,#0000 38%,#01040bcc 84%),var(--world) 34% 50%/240% 120% #0b1830;box-shadow:inset 0 0 0 1px #ffffff1f}
 .physics-world[data-id=space] {background:radial-gradient(circle at 30% 34%,#dcecff 0 3%,#0000 6%),radial-gradient(circle at 66% 28%,#bcd6ff 0 2%,#0000 5%),radial-gradient(circle at 58% 70%,#ffe5b8 0 3%,#0000 6%),radial-gradient(circle at 24% 66%,#bcd6ff 0 2%,#0000 4%),#050b18}

@@ -310,7 +310,7 @@ cook | can you walk me through making lasagna
 cook | cook this with me
 cook | then cook it with me
 cook | lets cook chicken soup together
-chat | what should i cook tonight
+quick | what should i cook tonight
 chat | how do i cook rice
 list | Athena, can you please put eggs, bread and mac and cheese on the shopping list?
 list | add batteries to the list
@@ -418,7 +418,7 @@ chat | what's the difference between a llama and an alpaca
 chat | help me decide between a dog and a cat
 workout | give me a workout for my back
 quick | how do I get a red wine stain out of carpet
-chat | what should I watch tonight
+quick | what should I watch tonight
 quick | I can't sleep, any tips
 chat | write a haiku about winter
 chat | write a python function that reverses a string
@@ -684,7 +684,7 @@ pc | clean up my downloads folder
 pc | find my resume
 
 # Near today's abilities, but wanting an answer or a different one
-chat | my knee hurts when I run
+quick | my knee hurts when I run
 chat | how many bones does a baby have
 body/chat | which muscle is the strongest in the body
 body/chat | how does the heart pump blood
@@ -942,7 +942,7 @@ chat | my wifi isnt working what do i do
 chat | im bored
 chat | i had a fight with my husband
 chat | whats a good gift for my mom shes 70 and likes gardening
-chat | what should we have for dinner
+quick | what should we have for dinner
 card | make a birthday card for my dad
 chat | my dog ate chocolate
 howto | whats my wifi password

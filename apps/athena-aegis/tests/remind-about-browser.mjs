@@ -18,7 +18,7 @@ await page.waitForTimeout(400);
 const told = async (said, reply) => { const before = asked.length; await say(said); await page.waitForTimeout(500); assert.match(await lastReply(), reply, said); assert.equal(asked.length, before, `${said}: her model is not asked`); };
 await told("dinner is at 6, remind me at 5", /^I will remind you today at 5:00 pm: dinner is at 6\./);
 assert.equal(sent.at(-1).at(-1).text, "dinner is at 6"); await shot("dinner");
-await told("pizza is in the oven. remind me in 15 minutes", /^I will remind you .*: pizza is in the oven\./);
+await told("pizza is in the oven. remind me in 15 minutes", /^Your pizza timer is set: 15 minutes/);
 await told("I have a dentist appointment at 2pm, remind me at 1", /today at 1:00 pm: dentist appointment at 2pm\./);
 await told("my flight is at 7am tomorrow, remind me at 5", /tomorrow at 5:00 am: my flight is at 7am tomorrow\./);
 await told("dinner is at 6, remind me at 5 to set the table", /today at 5:00 pm: set the table \(dinner is at 6\)\./);
@@ -26,7 +26,7 @@ await told("dinner is at 6, remind me at 5 to set the table", /today at 5:00 pm:
 { const before = asked.length; await say("lunch is at 12, remind me at 11"); await page.waitForTimeout(500);
   assert.match(await page.textContent("#composer-hint"), /already passed/); assert.equal(await page.inputValue("#prompt"), "lunch is at 12, remind me at 11"); assert.equal(asked.length, before); }
 // What she holds now, in her own list.
-await told("what are my reminders", /I hold 5 reminders[\s\S]*pizza is in the oven[\s\S]*dentist appointment at 2pm[\s\S]*dinner is at 6[\s\S]*tomorrow at 5:00 am: my flight/);
+await told("what are my reminders", /I hold 5 reminders[\s\S]*pizza timer[\s\S]*dentist appointment at 2pm[\s\S]*dinner is at 6[\s\S]*tomorrow at 5:00 am: my flight/);
 // REFUSED-LINE-1: the line about the hour that had passed belonged to those words, and is gone now.
 assert.equal(await page.textContent("#composer-hint"), ""); await shot("list");
 // A sentence that only runs on is hers to answer, as before.

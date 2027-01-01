@@ -102,6 +102,7 @@ import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, search
 import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
+import { mountAgreement } from "./agreement.mjs";
 import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
 import { createFirstScene } from "./first-scene.mjs";
 import { checkPc } from "./model-bridge.js";
@@ -666,11 +667,14 @@ const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null,stay={hidden:false,resting:false,quiet:false,gone:null,wake(){},up(){},tell(){}};
 // What the line under the Ask bar says now, as it was written here. In another
 // language the page shows its translation, so the line itself cannot be asked.
-let hintNow = "";
+// HINT-OLD-1: a line about one moment ("Wait for the current step to finish.") leaves once it
+// could be read, and the answer to the next question takes an older line away. What tells of
+// something that still goes on ("Listening…", "Saving is paused") stays.
+let hintNow = "", hintAt = 0, askedAt = 0;
+const MOMENT = /^(?:A file window is already open|Wait for |Send or clear |Queued message cancelled|Stopped\. |She is still (?:answering|writing)|She is (?:writing down|taking notes)|Finish (?:that|or cancel)|The (?:microphone is in use|translator is using)|That (?:chat is no longer|file has moved|is as many)|There is nothing in this chat|I could not find an app|This (?:tool|control) is unavailable|This device did not allow copying|This file was moved|I can take PDF|Microphone off|Okay\.|Athena (?:no longer has|can now read)|Load her brain first\. Your message|.+ is (?:no longer part of this chat|off\. She answers as usual again)\.)/;
 const info = message => {
-  hintNow = message; $("composer-hint").textContent = message; syncOlympus();
-  // True only while that window is open, and nothing says when it closed.
-  if (/A file window is already open/.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000);
+  hintNow = message; hintAt = Date.now(); $("composer-hint").textContent = message; syncOlympus();
+  if (MOMENT.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000 + message.length * 50);
 };
 watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
@@ -682,7 +686,8 @@ const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow =
 // the home screen stands there, and no question goes on without them: `sendMessage` waits.
 const answers = { here: null, coming: null };
 const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
-const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
+// MEALS-1: with "my wife hates mushrooms" in her notes, three dishes from a table are the wrong answer.
+const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRequest(...asked) ?? null; return own?.meal && answers.here.foodNoted(state.memory.map(n => String(n?.text ?? ""))) ? null : own; };
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
 const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
@@ -1140,6 +1145,7 @@ function showMessages(nodes){
   nodes.forEach((node,at)=>{const older=at<nodes.length-NEWEST;if(node.hasAttribute("data-older")!==older)node.toggleAttribute("data-older",older);});
 }
 function renderMessages(){
+  if(hintNow&&hintAt<askedAt&&!talking()&&current()?.messages.at(-1)?.ts>=askedAt)info("");
   const thread=current();
   if(!thread){el.messages.replaceChildren();return;}
   if(!thread.messages.length&&!state.progress&&!el.messages.childElementCount&&!spare){
@@ -2077,8 +2083,10 @@ function renderPersona(){
   renderComposer();
 }
 let firstRun=null;
+// AGREEMENT-1: asked once, before anything else. A child's grown-up has agreed. The browser proofs (webdriver) are no person.
+const agreement=mountAgreement($("agreement"),{needed:!childHere&&!navigator.webdriver});
 const aboutView=pageLater(()=>import("./about-view.mjs"),({createAboutView})=>createAboutView(el.dialog,{phone:platform==="android",model:()=>state.model,starting:()=>Boolean(state.startingModel),
-  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click()}),{draw(){}});
+  version:async()=>(await getUpdateCapability()).current_version,ready:()=>$("nav-diagnostics").click(),agreement:()=>agreement.open()}),{draw(){}});
 function renderStatus(){
   firstRun?.woke();
   renderGreeting();
@@ -3289,13 +3297,25 @@ const noteShown=new WeakMap();
 // NOTE-SAY-1: she has just asked whether all the notes may go, so "yes" is the answer to that.
 const notesAsked=new WeakSet();
 const justShown=t=>noteShown.get(t?.messages.at(-1))??justKept(t);
+// NOTES-REAL-1: what her last answer about notes left open: a note being written line by line, an offer to change one, the notes of a list.
+const notesLeft=new WeakMap();
+function notesHere(){
+  const last=current()?.messages.at(-1),hers=last?.role==="assistant"&&last.source==="memory"?last:null,left=notesLeft.get(last),one=justShown(current()),text=hers?.content??"";
+  const ids=left?.ids??(one?[one]:state.memory.filter(n=>text.includes(n.text.replace(/\.$/,""))).sort((a,b)=>text.indexOf(a.text.replace(/\.$/,""))-text.indexOf(b.text.replace(/\.$/,""))).map(n=>n.id));
+  return {notes:state.memory,seen:hers||one?{...left,ids,kept:!!justKept(current())||noteBefore.has(last)}:null,findings:screenInput,fresh:!current()?.messages.length};
+}
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply,kept,shown,asks;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
+  let reply,kept,shown,asks,left;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
   if(command.action==="undo"){
     const was=noteBefore.get(t.messages.at(-1)),now=new Set(was.notes),gone=state.memory.filter(n=>!now.has(n)),back=was.notes.filter(n=>!state.memory.includes(n)),quoted=list=>list.length>3?`${list.length} notes`:list.map(n=>`“${n.text.replace(/\.$/,"")}”`).join(" and ");
     state.memory=notesBack(was.notes,state.memory);setAside(was.aside);
     reply=back.length&&gone.length?`It says again: ${quoted(back)}.`:back.length?`I have it back: ${quoted(back)}.`:`Taken out again: ${quoted(gone)}.`;
+  }else if(command.action==="real"){
+    // NOTES-REAL-1: worked out in notes-real.mjs.
+    if(command.refused)return rejectLocalCommand(command.refused,t,options);
+    reply=command.reply;shown=command.shown;left=command.seen;if(command.notes)state.memory=command.notes;if(command.draft)options={...options,keepDraft:command.draft};
+    for(const text of command.gone??[])forgetInChats(chatsMentioning(state.threads,text));if(command.gone)left={gone:command.gone,ids:[]};
   }else if(command.action==="find"){
     const found=findNotes(state.memory,command,{score,said:state.statements});
     reply=found.reply;shown=found.only;
@@ -3320,6 +3340,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
       if(!plan.ok)return rejectLocalCommand(plan,t,options);
       state.memory=plan.notes;reply=plan.reply;
       if(plan.reason==="stored")kept=plan.notes.at(-1).id;
+      if(command.started&&kept){reply=command.started;left={open:kept};}
     }
   }else if(command.action==="forget_notes"){
     const plan=planForgetNotes(state.memory,command.sure);state.memory=plan.notes;reply=plan.reply;asks=plan.ask;
@@ -3344,7 +3365,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);if(kept)noteKept.set(message,kept);if(before.notes!==state.memory&&(before.notes.length!==state.memory.length||before.notes.some((n,i)=>n!==state.memory[i])))noteBefore.set(message,before);if(shown)noteShown.set(message,shown);if(asks)notesAsked.add(message);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);if(before.notes!==state.memory&&(before.notes.length!==state.memory.length||before.notes.some((n,i)=>n!==state.memory[i])))noteBefore.set(message,before);if(shown)noteShown.set(message,shown);if(left)notesLeft.set(message,left);if(asks)notesAsked.add(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -6670,6 +6691,9 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  // A question from the key over other programs, or said aloud, waits in the message box.
+  if(agreement.waiting()){agreement.open();return;}
+  askedAt=Date.now();
   if(!answers.here&&!await haveAnswers(draft))return;
   if(refusedLine){if(hintNow===refusedLine)info("");refusedLine="";}
   readTalk();bell.stop();if(justRung.length){justRung.splice(0);clocks.draw();}
@@ -6710,6 +6734,10 @@ async function sendMessage(options={}){
   if(stead)said=spelled=typed=stead;
   // NOTE-BACK-1: "undo that", right after she kept, changed or forgot a note.
   if(inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&NOTE_BACK.test(said)){handleMemoryCommand({action:"undo"},content,current(),options);return;}
+  // NOTES-REAL-1: "start a note called packing tips" and its lines, "they changed it, its 5522 now", "I finished it, take it off", right after a note was read.
+  const noteReal=language!=="en"||childHere||state.editing||options.replaceTail||options.restoreOnFailure||current()?.about||reminderLately()?.open?null:answers.here?.notesReal(said,{...notesHere(),journal:()=>!!answers.here.trackReal(said,logHere(content))});
+  if(typeof noteReal==="string")said=spelled=typed=noteReal;
+  else if(noteReal&&current()){handleMemoryCommand(noteReal,content,current(),options);return;}
   // UNDO-1: the same for what a page just did, step by step.
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
@@ -7179,6 +7207,10 @@ async function sendMessage(options={}){
   if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}
+  // NOTES-REAL-1: "when does Maya fly", "what did the mechanic say", "what have I written down since Christmas", "put my gift ideas on a list".
+  const noteAsk=plainAsk&&!childHere&&language==="en"&&!current()?.document&&!current()?.photo?answers.here?.notesAsked(said,{...notesHere(),told:()=>parseToldAsk(said,()=>toldFacts(current()),new Date())}):null;
+  if(noteAsk?.turn){await sendInParts([noteAsk.turn],options);return;}
+  if(noteAsk){handleMemoryCommand(noteAsk,content,current(),options);return;}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
@@ -8774,6 +8806,7 @@ async function autoLoadModel(){
   const starting=nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server"?startModel():null;
   opening=false;renderStatus();
   await starting;
+  await agreement.done;
   // The set-up window opens by itself on the very first launch, and while her brain is missing.
   // Her brain can take a while to load and the home screen says "You can ask already": the welcome
   // stays away once a question is typed, waiting or sent, and while another window is open.
@@ -8866,7 +8899,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
@@ -8875,5 +8908,5 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said)
 ])).then(readFamous),1500);

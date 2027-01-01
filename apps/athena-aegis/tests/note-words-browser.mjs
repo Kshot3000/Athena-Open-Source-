@@ -26,12 +26,12 @@ for (const size of [DESKTOP, PHONE]) {
   { const before = asked.length; await say("my filter size is 20x25"); await page.waitForTimeout(700); assert.equal(asked.length, before + 1); assert.equal(await lastReply(), "Good to know."); }
   await told("remember that", /^I will remember that: “My filter size is 20x25”\.$/);
   // Nothing to keep: the words stay in the box with a line under it, and nothing joins the chat.
-  { const before = asked.length; await say("take a note"); await page.waitForTimeout(500);
-    assert.match(await page.textContent("#composer-hint"), /Tell me what to keep/); assert.equal(await page.inputValue("#prompt"), "take a note"); assert.equal(asked.length, before); }
+  // NOTES-REAL-1: she asks for the words, and "never mind" keeps nothing.
+  await told("take a note", /^What should I write down\?$/); await told("never mind", /^All right, no note then\.$/);
   await page.fill("#prompt", "");
-  // "Forget it" at any other moment is ordinary talk.
+  // "Forget it" at any other moment is ordinary talk and forgets nothing.
   await told("what notes do you have", /^I hold 2 notes/);
-  { const before = asked.length; await say("forget it"); await page.waitForTimeout(700); assert.equal(asked.length, before + 1, "this one goes to her model"); }
+  await told("forget it", /^All right\./);
   assert.deepEqual(await held(), ["Buy stamps.", "My filter size is 20x25."]);
   await shot(size === DESKTOP ? "desktop-end" : "phone-end");
   assert.deepEqual(errors, []);

@@ -104,6 +104,7 @@
 <link rel="stylesheet" href="./lessons.css" data-page disabled>
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./first-run.css">
+<link rel="stylesheet" href="./agreement.css">
 <link rel="stylesheet" href="./tour.css">
 <link rel="stylesheet" href="./drop.css">
 <link rel="stylesheet" href="./privacy.css" data-page disabled>
@@ -118,12 +119,14 @@
 <link rel="stylesheet" href="./dialogs.css">
 <link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./access.css">
+<link rel="stylesheet" href="./contrast.css" media="not all">
 <link rel="stylesheet" href="./print.css" media="print">
 </head>
 <body class="mode-athena">
 <a href="#prompt" class="skip-link">Skip to Ask Athena</a>
 <main id="olympus" class="olympus" data-view="home" aria-labelledby="oly-title">
   <canvas id="oly-night" class="oly-night" aria-hidden="true" hidden></canvas>
+  <div class="oly-hall" aria-hidden="true"></div>
   <header class="oly-header">
     <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
     <h1 id="oly-title" tabindex="-1">Athena</h1>
@@ -1748,6 +1751,13 @@
     <div><dt>Chats</dt><dd id="about-chat-storage">They go when Athena closes</dd></div>
   </dl>
   <div class="about-guard"><span class="oly-glyph oly-sign" style="--icon:url(./assets/signs/privacy.webp)" aria-hidden="true"></span><div><strong>Aegis guards her</strong><p>He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the chat.</p></div></div>
+  <button type="button" data-about="agreement">User agreement</button>
+</dialog>
+<dialog id="agreement" class="about-dialog agree" aria-labelledby="agree-title">
+  <div class="dialog-head"><h2 id="agree-title" tabindex="-1" autofocus>User agreement</h2><button type="button" data-agree="close" aria-label="Close the user agreement" hidden>×</button></div>
+  <ul data-agree="short"></ul>
+  <div data-agree="whole" tabindex="0" role="region" aria-label="The whole agreement" translate="no" lang="en"></div>
+  <div data-agree="ask"><p>By pressing “I agree” you accept the user agreement above and confirm that you are 18 or older.<small>If you do not agree, close Athena and uninstall her.</small></p><button type="button" data-agree="read">Read the whole agreement</button><button type="button" class="primary" data-agree="yes">I agree</button></div>
 </dialog>
 <dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading" closedby="any">
   <div class="dialog-head"><h2 id="update-heading">Updates</h2><button type="button" id="update-close" aria-label="Close updates">×</button></div>
