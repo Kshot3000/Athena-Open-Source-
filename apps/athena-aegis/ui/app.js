@@ -3293,13 +3293,25 @@ const noteShown=new WeakMap();
 // NOTE-SAY-1: she has just asked whether all the notes may go, so "yes" is the answer to that.
 const notesAsked=new WeakSet();
 const justShown=t=>noteShown.get(t?.messages.at(-1))??justKept(t);
+// NOTES-REAL-1: what her last answer about notes left open: a note being written line by line, an offer to change one, the notes of a list.
+const notesLeft=new WeakMap();
+function notesHere(){
+  const last=current()?.messages.at(-1),hers=last?.role==="assistant"&&last.source==="memory"?last:null,left=notesLeft.get(last),one=justShown(current()),text=hers?.content??"";
+  const ids=left?.ids??(one?[one]:state.memory.filter(n=>text.includes(n.text.replace(/\.$/,""))).sort((a,b)=>text.indexOf(a.text.replace(/\.$/,""))-text.indexOf(b.text.replace(/\.$/,""))).map(n=>n.id));
+  return {notes:state.memory,seen:hers||one?{...left,ids,kept:!!justKept(current())||noteBefore.has(last)}:null,findings:screenInput,fresh:!current()?.messages.length};
+}
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply,kept,shown,asks;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
+  let reply,kept,shown,asks,left;const before={notes:state.memory,aside:[...state.earlier?.aside??[]]};
   if(command.action==="undo"){
     const was=noteBefore.get(t.messages.at(-1)),now=new Set(was.notes),gone=state.memory.filter(n=>!now.has(n)),back=was.notes.filter(n=>!state.memory.includes(n)),quoted=list=>list.length>3?`${list.length} notes`:list.map(n=>`“${n.text.replace(/\.$/,"")}”`).join(" and ");
     state.memory=notesBack(was.notes,state.memory);setAside(was.aside);
     reply=back.length&&gone.length?`It says again: ${quoted(back)}.`:back.length?`I have it back: ${quoted(back)}.`:`Taken out again: ${quoted(gone)}.`;
+  }else if(command.action==="real"){
+    // NOTES-REAL-1: worked out in notes-real.mjs.
+    if(command.refused)return rejectLocalCommand(command.refused,t,options);
+    reply=command.reply;shown=command.shown;left=command.seen;if(command.notes)state.memory=command.notes;if(command.draft)options={...options,keepDraft:command.draft};
+    for(const text of command.gone??[])forgetInChats(chatsMentioning(state.threads,text));if(command.gone)left={gone:command.gone,ids:[]};
   }else if(command.action==="find"){
     const found=findNotes(state.memory,command,{score,said:state.statements});
     reply=found.reply;shown=found.only;
@@ -3324,6 +3336,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
       if(!plan.ok)return rejectLocalCommand(plan,t,options);
       state.memory=plan.notes;reply=plan.reply;
       if(plan.reason==="stored")kept=plan.notes.at(-1).id;
+      if(command.started&&kept){reply=command.started;left={open:kept};}
     }
   }else if(command.action==="forget_notes"){
     const plan=planForgetNotes(state.memory,command.sure);state.memory=plan.notes;reply=plan.reply;asks=plan.ask;
@@ -3348,7 +3361,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);if(kept)noteKept.set(message,kept);if(before.notes!==state.memory&&(before.notes.length!==state.memory.length||before.notes.some((n,i)=>n!==state.memory[i])))noteBefore.set(message,before);if(shown)noteShown.set(message,shown);if(asks)notesAsked.add(message);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);if(before.notes!==state.memory&&(before.notes.length!==state.memory.length||before.notes.some((n,i)=>n!==state.memory[i])))noteBefore.set(message,before);if(shown)noteShown.set(message,shown);if(left)notesLeft.set(message,left);if(asks)notesAsked.add(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -6716,6 +6729,10 @@ async function sendMessage(options={}){
   if(stead)said=spelled=typed=stead;
   // NOTE-BACK-1: "undo that", right after she kept, changed or forgot a note.
   if(inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&NOTE_BACK.test(said)){handleMemoryCommand({action:"undo"},content,current(),options);return;}
+  // NOTES-REAL-1: "start a note called packing tips" and its lines, "they changed it, its 5522 now", "I finished it, take it off", right after a note was read.
+  const noteReal=language!=="en"||childHere||state.editing||options.replaceTail||options.restoreOnFailure||current()?.about||reminderLately()?.open?null:answers.here?.notesReal(said,{...notesHere(),journal:()=>!!answers.here.trackReal(said,logHere(content))});
+  if(typeof noteReal==="string")said=spelled=typed=noteReal;
+  else if(noteReal&&current()){handleMemoryCommand(noteReal,content,current(),options);return;}
   // UNDO-1: the same for what a page just did, step by step.
   const backStep=inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&NOTE_BACK.test(said)?stepBack.get(current()?.messages.at(-1)):null;
   if(backStep){await takeStepBack(backStep,content,current(),options);return;}
@@ -7185,6 +7202,10 @@ async function sendMessage(options={}){
   if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}
+  // NOTES-REAL-1: "when does Maya fly", "what did the mechanic say", "what have I written down since Christmas", "put my gift ideas on a list".
+  const noteAsk=plainAsk&&!childHere&&language==="en"&&!current()?.document&&!current()?.photo?answers.here?.notesAsked(said,{...notesHere(),told:()=>parseToldAsk(said,()=>toldFacts(current()),new Date())}):null;
+  if(noteAsk?.turn){await sendInParts([noteAsk.turn],options);return;}
+  if(noteAsk){handleMemoryCommand(noteAsk,content,current(),options);return;}
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
@@ -8873,7 +8894,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
