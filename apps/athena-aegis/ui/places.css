@@ -6,7 +6,7 @@
 .places [data-places=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .places [data-places=canvas]:active {cursor:grabbing}
 .places[data-scene=off] :is([data-places=canvas],.places-pad) {display:none}
-.places .pulse-panel {background:var(--a-panel)}
+.places .pulse-panel {background:var(--a-slate)}
 .places .pulse-side {overflow:auto}
 .places .pulse-list {flex:none;overflow:visible}
 /* PLACES-FACES-1: each place as you first see it. Made by release/places_pictures.mjs. */

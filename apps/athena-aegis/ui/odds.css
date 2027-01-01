@@ -46,7 +46,7 @@ dialog.pulse.sports .odds-game[data-large] {padding:0 0 calc(14*var(--a-px));ove
 .odds-acts button[aria-pressed=true] {color:var(--a-gold)!important}
 .sports .odds-back {display:none;justify-self:start}
 .odds-cards {columns:2;column-gap:calc(14*var(--a-px))}
-.odds-card {break-inside:avoid;display:inline-grid;width:100%;grid-template-columns:minmax(0,1fr);gap:calc(12*var(--a-px));margin-bottom:calc(14*var(--a-px));padding:calc(14*var(--a-px)) calc(16*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
+.odds-card {break-inside:avoid;display:inline-grid;width:100%;grid-template-columns:minmax(0,1fr);gap:calc(12*var(--a-px));margin-bottom:calc(14*var(--a-px));padding:calc(14*var(--a-px)) calc(16*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .odds-card>header {display:flex;justify-content:space-between;align-items:baseline;gap:calc(12*var(--a-px))}
 .odds-card h3 {font-size:var(--a-type);line-height:1.3;font-weight:700;color:#f3e3c0}
 .odds-card :is(header small,.now-note,.odds-view small) {font-size:var(--a-type-small);color:#a9c0cf}
@@ -76,7 +76,7 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 .sports .odds-cell[aria-pressed=true]:not(:disabled) {border-color:var(--a-gold)}
 
 .odds-form {display:grid;grid-template-columns:minmax(0,1fr) calc(110*var(--a-px));gap:calc(8*var(--a-px))}
-.odds-form :is(select,input) {min-width:0;min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-night);color:var(--a-ink);color-scheme:dark;font:inherit}
+.odds-form :is(select,input) {min-width:0;min-height:var(--a-tap);padding:0 calc(12*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);color-scheme:dark;font:inherit}
 .odds-pays {display:grid;gap:calc(10*var(--a-px));line-height:1.5}
 .sports .odds-pays .now-facts {margin:0!important}
 .odds-pays dd {font-variant-numeric:tabular-nums}
@@ -113,7 +113,7 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 .odds-cup small {margin-left:auto}
 .odds-race {display:grid;gap:calc(4*var(--a-px))}
 .sports .odds-runner {width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) calc(76*var(--a-px)) calc(56*var(--a-px));align-items:center;gap:calc(12*var(--a-px));padding:0 calc(12*var(--a-px));text-align:left;background:none;border-color:transparent}
-.sports .odds-runner:hover {background:var(--a-card)}
+.sports .odds-runner:hover {background:var(--a-glass)}
 .odds-runner strong {font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .odds-runner b {text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .odds-reach {height:calc(12*var(--a-px));border-radius:calc(6*var(--a-px));background:#62e5ff14;overflow:hidden}

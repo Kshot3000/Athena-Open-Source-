@@ -19,8 +19,8 @@ dialog.pulse.law .law-name {margin:0;font:600 calc(27*var(--a-px))/1.3 var(--a-f
 .law-name::first-letter {text-transform:uppercase}
 .law-cite,.law-note,.law-wait {font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3)}
 .law-lead {font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink-2)}
-.law-stands {padding:calc(10*var(--a-px)) calc(14*var(--a-px));border-left:3px solid var(--a-gold);color:var(--a-ink);background:var(--a-card);border-radius:0 var(--a-round-s) var(--a-round-s) 0}
-.law-card {background:var(--a-panel);border:1px solid var(--a-line);border-radius:var(--a-round-m);padding:calc(18*var(--a-px)) calc(20*var(--a-px));display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px))}
+.law-stands {padding:calc(10*var(--a-px)) calc(14*var(--a-px));border-left:3px solid var(--a-gold);color:var(--a-ink);background:var(--a-slate);border-radius:0 var(--a-round-s) var(--a-round-s) 0}
+.law-card {background:var(--a-slate);border:1px solid var(--a-line);border-radius:var(--a-round-m);padding:calc(18*var(--a-px)) calc(20*var(--a-px));display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px))}
 dialog.pulse.law .law-card h3,dialog.pulse.law .law-more h3 {margin:0;font:600 var(--a-type-lead)/1.35 var(--a-face);color:var(--a-ink)}
 .law-card :is(ul,ol),.law-points {margin:0;padding-left:1.3em;display:grid;gap:calc(7*var(--a-px))}
 .law-points ::marker {color:var(--a-light)}
@@ -50,7 +50,7 @@ dialog.pulse.law button.law-mark {display:inline-grid;place-items:center;min-wid
 .law-opinion summary::before {content:"›";color:var(--a-light);transition:transform var(--a-quick)}
 .law-opinion[open] summary::before {transform:rotate(90deg)}
 .law-opinion summary small {font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-3)}
-.law-key input,.law-fields :is(input,textarea) {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(12*var(--a-px));background:var(--a-panel);border:1px solid var(--a-line);border-radius:var(--a-round-s);color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face)}
+.law-key input,.law-fields :is(input,textarea) {box-sizing:border-box;width:100%;min-height:var(--a-tap);padding:calc(10*var(--a-px)) calc(12*var(--a-px));background:var(--a-well);border:1px solid var(--a-line);border-radius:var(--a-round-s);color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face)}
 .law-paper {box-sizing:border-box;width:100%;resize:vertical;font:400 var(--a-type)/1.6 var(--law-serif)}
 .law :is(input,textarea)::placeholder {color:var(--a-ink-3)}
 .law .pulse-form input {text-overflow:ellipsis}

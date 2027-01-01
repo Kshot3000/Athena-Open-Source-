@@ -60,6 +60,16 @@ export function pictured({ fnArray, argsArray }, OPS, area) {
   return Math.min(1, sum / area);
 }
 
+/** How many of the page's letters are laid there unseen, as a share: a scanner's words under its picture, which it may have misread. */
+export function unseen({ fnArray, argsArray }, OPS) {
+  const kept = []; let mode = 0, all = 0, hidden = 0;
+  fnArray.forEach((fn, at) => {
+    if (fn === OPS.save || fn === OPS.paintFormXObjectBegin) kept.push(mode); else if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd) mode = kept.pop() ?? mode; else if (fn === OPS.setTextRenderingMode) mode = argsArray[at][0];
+    else if (fn === OPS.showText || fn === OPS.showSpacedText || fn === OPS.nextLineShowText || fn === OPS.nextLineSetSpacingShowText) { const many = (argsArray[at] ?? []).flat().filter(glyph => glyph?.unicode?.trim()).length; all += many; if (mode === 3) hidden += many; }
+  });
+  return all ? hidden / all : 0;
+}
+
 /** So few words of its own that the page may be a scan: none, or "Scanned with ..." under it. */
 export const fewWords = text => [...bare(text)].length < 250;
 /** Can the reader of pictures know these letters? It reads the Latin ones. */

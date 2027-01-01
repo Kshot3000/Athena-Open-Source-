@@ -37,7 +37,7 @@ dialog.pulse.solar button.solar-when:not(.w) {min-height:calc(34*var(--a-px));pa
 dialog.pulse.solar .solar-scales button {min-height:calc(44*var(--a-px));padding:0 calc(20*var(--a-px));border-radius:0;margin-left:-1px;background:#0a1a36d9;color:var(--a-ink-2)}
 dialog.pulse.solar .solar-scales button:first-child {border-radius:calc(22*var(--a-px)) 0 0 calc(22*var(--a-px));margin-left:0}
 dialog.pulse.solar .solar-scales button:last-child {border-radius:0 calc(22*var(--a-px)) calc(22*var(--a-px)) 0}
-dialog.pulse.solar .solar-scales button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink);position:relative;z-index:1}
+dialog.pulse.solar .solar-scales button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink);position:relative;z-index:1}
 dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
 .solar-far {flex-basis:100%;margin:0;text-align:center;font:500 calc(25*var(--a-px))/1.2 var(--a-face-title);letter-spacing:.04em;color:#eaf4ff;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #020812,0 0 calc(18*var(--a-px)) #020812}
 .solar-dot {flex:none;width:calc(24*var(--a-px));height:calc(24*var(--a-px));margin-inline:calc(7*var(--a-px));border-radius:50%;background:radial-gradient(circle,#fff,var(--one) 34%,#0000 70%)}
@@ -60,7 +60,7 @@ dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
  .solar .solar-row,dialog.solar .solar-row {min-height:calc(48*var(--a-px));padding:0 calc(10*var(--a-px)) 0 calc(4*var(--a-px));border-radius:calc(24*var(--a-px));border-color:transparent;box-shadow:none;background:none;justify-content:flex-start;gap:calc(8*var(--a-px))}
  .solar .solar-row strong {display:block;white-space:nowrap;color:var(--a-ink-2);font-weight:500;text-shadow:0 1px 4px #020812,0 0 10px #020812}
  dialog.solar .solar-row:hover {background:#ffffff0d}
- dialog.solar .solar-row[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light)}
+ dialog.solar .solar-row[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light)}
  .solar .solar-row[aria-pressed=true] strong {color:var(--a-ink)}
  .solar .solar-row small {display:none}
  /* Seen from afar the words need no card. */
@@ -72,7 +72,7 @@ dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
  dialog.pulse.solar:not([data-scale=planets]) .pulse-info[data-brief] p:not(.pulse-note) {max-width:calc(720*var(--a-px));margin-inline:auto}
  .solar li[data-of]:not([data-shown]) {display:none}
  .solar .solar-row[data-moon] {padding-left:calc(20*var(--a-px));min-height:calc(40*var(--a-px))}
- .solar .pulse-side .pulse-head {position:fixed;top:calc(76*var(--a-px));left:calc(100vw - var(--view-w)/2);transform:translateX(-50%);max-width:calc(420*var(--a-px));width:max-content;padding:calc(8*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel);z-index:3}
+ .solar .pulse-side .pulse-head {position:fixed;top:calc(76*var(--a-px));left:calc(100vw - var(--view-w)/2);transform:translateX(-50%);max-width:calc(420*var(--a-px));width:max-content;padding:calc(8*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);z-index:3}
  .solar:not([data-lost]) .pulse-side .pulse-head {clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0;border:0}
 }
 @media (min-width:761px) and (max-height:800px) {

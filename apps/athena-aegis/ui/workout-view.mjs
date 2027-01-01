@@ -18,7 +18,7 @@ const mix = (a, b, t) => a + (b - a) * t, TURN = .7;
 export function createWorkoutView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-workout]")].map(node => [node.dataset.workout, node])), c = ui.canvas.getContext("2d");
   let kind = KINDS[0], minutes = usualMinutes(kind.id), parts = [], plan = planFor(kind.id, minutes), run = null, aloud = true, shown = null, picked = false;
-  let frame = 0, last = 0, clock = 0, view = null, joints = null, from = null, turned = 9, lock = null;
+  let last = 0, clock = 0, view = null, joints = null, from = null, turned = 9, lock = null;
   const button = (words, act) => { const node = document.createElement("button"); node.type = "button"; node.textContent = words; node.addEventListener("click", act); return node; };
 
   ui.kinds.replaceChildren(...KINDS.map(each => { const node = button("", () => choose(each.id)), name = document.createElement("b"), about = document.createElement("span"); name.textContent = each.name; about.textContent = each.about; node.append(name, about); node.dataset.kind = each.id; return node; }));
@@ -94,7 +94,7 @@ export function createWorkoutView(root, host) {
   }
 
   // ---- the picture ----
-  const pace = createViewPace();
+  const pace = createViewPace(undefined, { watched: true });
   function measure() {
     const wide = ui.canvas.clientWidth, tall = ui.canvas.clientHeight, sharp = Math.min(2, window.devicePixelRatio || 1) * pace.sharpness, w = Math.round(wide * sharp), h = Math.round(tall * sharp);
     if (ui.canvas.width !== w || ui.canvas.height !== h) { ui.canvas.width = w; ui.canvas.height = h; } return { wide, tall, sharp };
@@ -116,7 +116,7 @@ export function createWorkoutView(root, host) {
     const seen = { ...view, front: !!shown.front }; if (shown.chair) drawChair(c, seen, t); drawFigure(c, joints, seen, { uses: shown.uses, kneel: shown.kneel });
   }
   function loop(now) {
-    if (!root.open) return; frame = window.requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(1, (now - last) / 1000 || 0); last = now;
+    if (!root.open) return; pace.next(loop); if (!pace.due(now)) return; const gone = Math.min(1, (now - last) / 1000 || 0); last = now;
     if (!run?.paused) { clock += gone; turned += gone; }
     if (run && !run.paused) { run.at += gone; run.done += gone; follow(); }
     // On the first page each move is shown for a while, until somebody picks one.
@@ -127,7 +127,7 @@ export function createWorkoutView(root, host) {
   /** @param wish {kind, minutes, parts, look} from parseWorkoutRequest: it starts at once, unless somebody only wants to look. */
   function open(wish = null, { spoken = true } = {}) {
     stop(); if (wish) choose(wish.kind, wish.minutes, wish.parts ?? []); else { picked = false; prepare(); } page("pick");
-    if (!root.open) { root.showModal(); from = joints = view = null; ui.start.focus({ preventScroll: true }); } window.cancelAnimationFrame(frame); last = window.performance.now(); frame = window.requestAnimationFrame(loop);
+    if (!root.open) { root.showModal(); from = joints = view = null; ui.start.focus({ preventScroll: true }); } pace.stop(); last = window.performance.now(); pace.next(loop);
     if (wish && !wish.look) begin({ spoken });
   }
   ui.start.addEventListener("click", () => begin()); ui.pause.addEventListener("click", () => pause()); ui.skip.addEventListener("click", () => jump(1)); ui.back.addEventListener("click", () => jump(-1)); ui.stop.addEventListener("click", leave); ui.again.addEventListener("click", leave);
@@ -139,7 +139,7 @@ export function createWorkoutView(root, host) {
     if (key === " " && !event.target.closest("button")) pause(); else if (key === "ArrowRight") jump(1); else if (key === "ArrowLeft") jump(-1); else return; event.preventDefault(); event.stopPropagation();
   });
   root.addEventListener("cancel", event => { if (run) { event.preventDefault(); leave(); } });
-  root.addEventListener("close", () => { window.cancelAnimationFrame(frame); stop(); host.hush(); });
+  root.addEventListener("close", () => { pace.stop(); stop(); host.hush(); });
   // Nobody works out in front of a hidden window, and the screen may go dark again after it.
   document.addEventListener("visibilitychange", () => { if (document.hidden && run && !run.paused) pause(true); });
   prepare();

@@ -147,11 +147,12 @@ export function cleanPaper(data, width, height, gray = false) {
 }
 
 // ── One PDF ──────────────────────────────────────────────────
-/** @param sheets [{bytes (JPEG), width, height}], in order */
+/** @param sheets [{bytes (JPEG), width, height, lines?}], in order. `lines` are what the text reader found: they are laid unseen over the picture */
 export async function scansToPdf(sheets) {
   if (!sheets.length) throw new Error("There are no pages to save.");
-  const { PDFDocument } = await pdfLibrary(), made = await PDFDocument.create();
-  for (const { bytes, width, height } of sheets) { const size = paperOf(width / height); made.addPage([size.width, size.height]).drawImage(await made.embedJpg(bytes), { x: 0, y: 0, width: size.width, height: size.height }); }
+  const lib = await pdfLibrary(), made = await lib.PDFDocument.create(), pages = [];
+  for (const { bytes, width, height, lines } of sheets) { const size = paperOf(width / height), page = made.addPage([size.width, size.height]); page.drawImage(await made.embedJpg(bytes), { x: 0, y: 0, width: size.width, height: size.height }); pages.push({ page, lines }); }
+  if (sheets.some(({ lines }) => lines?.length)) (await import("./scan-words.mjs")).addWords(lib, made, pages);
   made.setProducer("Athena"); made.setCreator("Athena"); return made.save();
 }
 /** "Scan 2026-12-24.pdf", by the owner's own calendar. */

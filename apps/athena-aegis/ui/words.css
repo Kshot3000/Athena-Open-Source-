@@ -14,7 +14,7 @@ dialog.pulse.words .pulse-bar {position:relative;inset:auto;z-index:5}
 
 /* Words that begin like what is typed, under the box. */
 .word-form {position:relative}
-.word-begins {position:absolute;z-index:6;top:calc(100% + 6px);left:0;right:0;margin:0;padding:calc(6*var(--a-px));list-style:none;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:var(--a-panel);box-shadow:var(--a-shade);text-align:left}
+.word-begins {position:absolute;z-index:6;top:calc(100% + 6px);left:0;right:0;margin:0;padding:calc(6*var(--a-px));list-style:none;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:var(--a-slate);box-shadow:var(--a-shade);text-align:left}
 dialog.pulse.words .word-begins button {display:block;width:100%;min-height:var(--a-tap);padding:0 calc(14*var(--a-px));border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink);font-weight:400;text-align:left}
 dialog.pulse.words .word-begins button:is(:hover,:focus-visible) {background:var(--a-raised)}
 

@@ -38,7 +38,7 @@ dialog.pulse.near .ns-device {position:absolute;left:calc(var(--x)*100%);top:cal
 .ns-ring {position:absolute;inset:0}
 .ns-ring .ns-device,.ns-ring[data-many=true] {pointer-events:auto}
 .ns-around:has([data-many=true])::before,.ns-around:has([data-many=true])::after,.ns-around:has([data-many=true]) .ns-me {display:none}
-.ns-ring[data-many=true] {display:flex;flex-wrap:wrap;place-content:safe center;gap:calc(6*var(--a-px));overflow:auto;background:var(--a-panel);border:1px solid var(--a-line);border-radius:var(--a-round-l)}
+.ns-ring[data-many=true] {display:flex;flex-wrap:wrap;place-content:safe center;gap:calc(6*var(--a-px));overflow:auto;background:var(--a-slate);border:1px solid var(--a-line);border-radius:var(--a-round-l)}
 dialog.pulse.near .ns-ring[data-many=true] .ns-device {position:static;translate:none}
 .ns-hint {display:grid;justify-items:center;gap:calc(10*var(--a-px));min-height:calc(104*var(--a-px));align-content:start}
 .ns-list {width:min(100%,calc(460*var(--a-px)));display:grid;gap:calc(6*var(--a-px));list-style:none;text-align:start}

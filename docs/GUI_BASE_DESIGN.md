@@ -1103,6 +1103,16 @@ points, blinks, leans its head while she listens, looks at her now and then whil
 when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
 `ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
 
+## What things are made of (GILT-1, RAIL-3D-1)
+
+`ui/design.css` holds five materials, and no page writes its own: `--a-gilt` (gold metal, the one main action),
+`--a-glass` (blue glass, everything else that is pressed), `--a-lit` (lit glass, what is chosen), `--a-slate`
+(cards and windows) and `--a-well` (what is written into). Each ends in the plain color it stands for. Words
+keep 4.5 to 1 on the lightest place of each; `view-frame.test.mjs` measures it. High contrast stays flat and black.
+
+The menu and the list behind + show the same small 3D pieces as the tools (`assets/signs`), her name is gold, and
+the Ask bar has an edge of gold and light that turns blue while it is written into.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a
@@ -1346,6 +1356,19 @@ through `pace.next(loop)` and `pace.stop()` from `pace.mjs`, never
 the focus, a press, the wheel or a key wakes them at once. Under a page that
 covers it the home screen's stars stand still (`data-covered`). A page that draws
 by itself remembers what it drew last, and leaves the same picture standing.
+
+A page that only stands open costs next to nothing (REST-2, 2027-01-01). Right now,
+Sports, Markets and Betting odds asked for a picture sixty times a second to glow
+with her voice, also while she was silent: `createGlow(root, {motion, voice, paint})`
+in `pace.mjs` asks five times a second until she speaks or `paint` has something to
+move. Music draws only while its stage is open. `pace.next` rests until shortly
+before the next picture is due, and after two minutes without a mouse, finger or key
+the 3D pages draw 30 pictures a second, as the home screen does. What people look at
+from across the room (workout, metronome, tuner, rep counter, Living water) says
+`createViewPace(undefined, { watched: true })` and never draws seldom. On a phone the
+orb waits while a window hides it whole. Work in a second on the phone window in the
+container, before and after: Right now 45 and 5 milliseconds, Markets 65 and 5 to 26,
+Sports 24 and 2, Music 21 and 2, What Athena remembers over the home screen 336 and 2.
 
 A page asked for again while it is open is closed and opened in one go, and the
 browser tells about the closing afterwards (LATE-CLOSE-1). A metronome that had

@@ -15,8 +15,8 @@ const SPAN = 50, HALF = 62 * Math.PI / 180, LOOK = 50, ALONE = 120_000, DEAF = 5
  * @param host.quiet() stops everything else that listens or speaks  @param host.changed() the microphone opened or closed
  */
 export function createTunerView(root, host) {
-  const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-tuner]")].map(node => [node.dataset.tuner, node])), c = ui.canvas.getContext("2d"), pace = createViewPace();
-  let tuning = TUNINGS[0], follow = createFollower(tuning.strings), ear = null, turn = 0, speaker = null, sounding = null, deaf = 0, heard = null, lastHeard = 0, looked = 0, frame = 0, last = 0, lock = null, told = "";
+  const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-tuner]")].map(node => [node.dataset.tuner, node])), c = ui.canvas.getContext("2d"), pace = createViewPace(undefined, { watched: true });
+  let tuning = TUNINGS[0], follow = createFollower(tuning.strings), ear = null, turn = 0, speaker = null, sounding = null, deaf = 0, heard = null, lastHeard = 0, looked = 0, last = 0, lock = null, told = "";
   let at = 0, glow = 0, swing = []; const done = new Set();
   const button = (words, act) => { const node = document.createElement("button"); node.type = "button"; node.textContent = words; node.addEventListener("click", act); return node; };
   const letter = pitch => letterOf(pitch, tuning.flats), now = () => window.performance.now();
@@ -134,18 +134,18 @@ export function createTunerView(root, host) {
     const bone = c.createLinearGradient(0, from - 1, 0, from + 8); bone.addColorStop(0, "#fffaf0"); bone.addColorStop(.6, "#d9cdb8"); bone.addColorStop(1, "#8f8370"); c.fillStyle = bone; c.fillRect(ui.wires.offsetLeft, from - 1, ui.wires.offsetWidth, 9);
   }
   function loop() {
-    if (!root.open) return; frame = window.requestAnimationFrame(loop); const time = now(); listen(time); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone, time);
+    if (!root.open) return; pace.next(loop); const time = now(); listen(time); if (!pace.due(time)) return; const gone = Math.min(.2, (time - last) / 1000 || 0); last = time; draw(gone, time);
   }
 
   /** @param wish {tuning, look} from parseTunerRequest: it listens at once, unless somebody only wants to look. */
   function open(wish = null) {
     stop(); if (wish || !root.open) choose(wish?.tuning ?? tuning.id);
-    if (!root.open) { root.showModal(); at = glow = 0; ui.listen.focus({ preventScroll: true }); } window.cancelAnimationFrame(frame); last = now(); frame = window.requestAnimationFrame(loop);
+    if (!root.open) { root.showModal(); at = glow = 0; ui.listen.focus({ preventScroll: true }); } pace.stop(); last = now(); pace.next(loop);
     if (wish && !wish.look) void start();
   }
   ui.listen.addEventListener("click", () => { if (ear) stop(); else void start(); });
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { window.cancelAnimationFrame(frame); hush(); stop(); void speaker?.close().catch(() => {}); speaker = null; });
+  root.addEventListener("close", () => { pace.stop(); hush(); stop(); void speaker?.close().catch(() => {}); speaker = null; });
   // Nobody tunes in front of a hidden window, so the microphone does not stay open behind one.
   document.addEventListener("visibilitychange", () => { if (document.hidden && root.open) { hush(); stop(); } });
   window.addEventListener("pagehide", () => { if (ear) stop(); });
