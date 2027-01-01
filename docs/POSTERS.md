@@ -15,6 +15,8 @@ Say the rest in the chat (PAGE-NEXT-1, `ui/page-next.mjs`): "add the address 12 
 
 "A poster of a dragon" is still a picture she paints, and "a flyer about volcanoes for school" a text she writes in the Studio.
 
+An address needs no "at": "make a yard sale flyer for Saturday at 8, 12 oak street" has the time and "12 Oak Street" on it.
+
 ## On the page
 
 - Nine designs. Words nobody has written yet are shown faintly, as the name of what belongs there. They are not saved or printed.

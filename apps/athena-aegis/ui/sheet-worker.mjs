@@ -5,7 +5,7 @@
  * and high they are, and what can be undone.
  */
 import { createBook } from "./sheet-engine.mjs";
-import { LAST_COLUMN, LAST_ROW, READY, parseRows, sumPlan, toTabs } from "./sheet-logic.mjs";
+import { LAST_COLUMN, LAST_ROW, READY, asWritten, parseRows, sumPlan, toTabs } from "./sheet-logic.mjs";
 
 let book = null, held = null;
 const number = (row, column) => row > 0 && column > 0 && !!book.text(row, column) && book.kind(row, column) === "number";
@@ -30,7 +30,7 @@ const DO = {
   facts(area) { const real = within(area), small = (real.bottom - real.top + 1) * (real.right - real.left + 1) <= 20_000, one = area.top === area.bottom && area.left === area.right; return { ...(!one && book.facts(area)), copy: small ? book.copy(real).csv : null }; },
   hold(area, cut) { held = { ...book.copy(within(area)), cut }; return held.csv; },
   /** What was copied here comes with its formulas and looks; words from elsewhere are rows of a table. */
-  paste(row, column, text) { const same = held && held.csv.replace(/\r/g, "").trimEnd() === text.replace(/\r/g, "").trimEnd(), got = same ? book.putCopy(row, column, held, held.cut) : book.paste(row, column, toTabs(parseRows(text, "\t"))); if (same && held.cut) held = null; return got; },
+  paste(row, column, text) { const same = held && held.csv.replace(/\r/g, "").trimEnd() === text.replace(/\r/g, "").trimEnd(), got = same ? book.putCopy(row, column, held, held.cut) : book.paste(row, column, toTabs(parseRows(text, "\t").map(row => row.map(cell => asWritten(cell))))); if (same && held.cut) held = null; return got; },
   /** The longest words of each column, for the page to measure. */
   longest(columns) { const used = book.used(); return (columns ?? Array.from({ length: Math.min(60, used.columns) }, (_, at) => at + 1)).map(column => ({ column, cells: Array.from({ length: Math.min(400, used.rows) }, (_, at) => book.text(at + 1, column) && { text: book.text(at + 1, column), style: book.style(at + 1, column) }).filter(Boolean).sort((a, b) => b.text.length - a.text.length).slice(0, 12) })); },
 };

@@ -9,7 +9,7 @@
 import { createSound } from "./instrument-sound.mjs";
 import { INSTRUMENTS, instrumentById } from "./instrument-source.mjs";
 import { SONGS } from "./songbook-list.mjs";
-import { KINDS, barsInLine, barsOf, fieldOf, hasParts, letterOf, liftInto, reline, searchSongs, shape, songById, songOfDay, splitTunes, versesOf, wholesPerSecond } from "./songbook-source.mjs";
+import { KINDS, barsInLine, barsOf, fieldOf, hasParts, letterOf, liftInto, musicSize, reline, searchSongs, shape, songById, songOfDay, splitTunes, versesOf, wholesPerSecond } from "./songbook-source.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { PAPERS } from "./cards-art.mjs";
 
@@ -124,10 +124,12 @@ export function createSongbookView(root, host) {
       fit(program, room, shape(abc, wants()), across, 1, { oneSvgPerLine: true, paddingtop: 0, paddingbottom: 4, format: { vocalfont: "Times New Roman 13", gchordfont: "Times New Roman 13 bold" } });
       const pages = [], fresh = () => { const canvas = document.createElement("canvas"); canvas.width = PAGE; canvas.height = tall; const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, PAGE, tall); c.fillStyle = "#111"; pages.push(canvas); return c; }; let c = fresh(), y = EDGE;
       c.textAlign = "center"; c.font = "600 54px 'Times New Roman', serif"; c.fillText(song.title, PAGE / 2, y + 40, PAGE - EDGE * 2); y += 84; c.font = "26px 'Times New Roman', serif"; for (const line of broken(c, creditOf(abc), PAGE - EDGE * 2)) { c.fillText(line, PAGE / 2, y + 22); y += 34; } y += 34;
+      // A song that runs a few bars onto another page is drawn a little smaller instead.
+      const k = musicSize([...room.querySelectorAll("svg")].map(svg => svg.getBoundingClientRect().height * scale).filter(Boolean), { top: y, edge: EDGE, tall });
       for (const svg of room.querySelectorAll("svg")) {
         const { width: wide, height: high } = svg.getBoundingClientRect(); if (!high) continue; svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("width", wide * scale); svg.setAttribute("height", high * scale); svg.setAttribute("style", "color:#111");
         const picture = new view.Image(); picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new view.XMLSerializer().serializeToString(svg))}`; await picture.decode();
-        if (y + high * scale > tall - EDGE && y > EDGE) { c = fresh(); y = EDGE; } c.drawImage(picture, EDGE, y, wide * scale, high * scale); y += high * scale + 14;
+        if (y + high * scale * k > tall - EDGE && y > EDGE) { c = fresh(); y = EDGE; } c.drawImage(picture, EDGE + (PAGE - EDGE * 2) * (1 - k) / 2, y, wide * scale * k, high * scale * k); y += high * scale * k + 14 * k;
       }
       const { PDFDocument } = await pdfLibrary(), made = await PDFDocument.create(); for (const canvas of pages) { const blob = await new Promise(done => canvas.toBlob(done, "image/png")); made.addPage([w, h]).drawImage(await made.embedPng(new Uint8Array(await blob.arrayBuffer())), { x: 0, y: 0, width: w, height: h }); canvas.width = canvas.height = 0; }
       made.setTitle(song.title); made.setProducer("Athena"); made.setCreator("Athena"); return made.save();

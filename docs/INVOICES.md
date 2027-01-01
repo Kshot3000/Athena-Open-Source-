@@ -25,6 +25,7 @@ Sums are worked out in whole coins, not with rounding numbers, and tax is taken 
 
 - A name counts only when an invoice is made out to it. "It", "he" and a bare "add 8% tax" count only right after she spoke of an invoice, or while its page is open.
 - A question never marks anything. When two invoices could be meant, she asks which, and deletes nothing.
+- Several jobs in one sentence are several lines: "mowing the lawn 45 dollars, trimming the hedges 30 and hauling away the old fence 120.50" comes to $195.50 (INVOICE-EACH-1).
 - "Bob paid me $50" on an invoice of $120 leaves it unpaid and says so: part payments are not kept.
 - An invoice that is marked as paid is not changed by a sentence. Mark it as unpaid first.
 - A discount is a line of its own with the sum taken off. It is not worked out again when another line comes later.
