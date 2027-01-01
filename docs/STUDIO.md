@@ -20,7 +20,10 @@ device: the local model writes, the app draws and saves.
   one press, and makes an Excel sheet of its longest table. Bold, links, boxes to
   tick, line breaks and lists inside lists are kept, on the page and in the file.
 - Click any words to change them. **Rewrite it** takes an instruction for one
-  slide or section. Slides have four looks and five layouts.
+  slide or section. Slides have four looks and five layouts. Three of
+  the looks stand in a place of their own (SLIDES-3D-1): a marble colonnade by
+  night, by day and by the sea, drawn by `release/abilities/slides.py` into
+  `ui/assets/slides`. The PowerPoint file holds the same pictures.
 - **Present** fills the window. **Athena presents** reads the speaker's words
   in her own voice and moves on by herself.
 - Packing lists, shopping lists, budgets, workouts, chores, meal plans and a few

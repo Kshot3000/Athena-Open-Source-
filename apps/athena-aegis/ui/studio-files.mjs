@@ -10,8 +10,14 @@ import { runsOf, sourceLine } from "./studio-text.mjs";
 
 export const ready = work => work.pieces.filter(piece => piece.state === "done");
 
+/** The picture a slide stands in, as PowerPoint takes it. Without it the slide has the plain color of its theme. */
+async function readPlace(name) {
+  const answer = await fetch(new URL(`./assets/slides/${name}.jpg`, import.meta.url)), bytes = new Uint8Array(await answer.arrayBuffer()); if (!answer.ok) return "";
+  let all = ""; for (let i = 0; i < bytes.length; i += 32768) all += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return `image/jpeg;base64,${btoa(all)}`;
+}
 /** `picture(id)` gives the bytes of a picture that sits on a slide. */
-export async function makePptx(work, picture) {
+export async function makePptx(work, picture, place = readPlace) {
   const { default: Pptx } = await import("./vendor/studio/pptx.min.js");
   const deck = new Pptx(), done = ready(work), clean = { ...work, pieces: done };
   deck.defineLayout({ name: "WIDE", width: PAGE.w, height: PAGE.h }); deck.layout = "WIDE";
@@ -19,8 +25,10 @@ export async function makePptx(work, picture) {
   deck.theme = { headFontFace: FONTS.head, bodyFontFace: FONTS.body };
   const pictures = new Map();
   for (const { picture: id } of done) if (id && picture && !pictures.has(id)) { const bytes = await picture(id).catch(() => null); if (bytes) pictures.set(id, bytes); }
-  const draw = ({ bg, boxes }, notes) => {
-    const slide = deck.addSlide(); slide.background = { color: bg };
+  const slides = [titleSlide(clean), ...done.map((_, i) => pieceSlide(clean, i))], places = new Map();
+  for (const name of new Set(slides.map(slide => slide.place).filter(Boolean))) places.set(name, await place(name).catch(() => ""));
+  const draw = ({ bg, place, boxes }, notes) => {
+    const slide = deck.addSlide(), behind = places.get(place); slide.background = behind ? { data: behind, path: "place.jpg" } : { color: bg };
     for (const b of boxes) {
       const place = { x: b.x, y: b.y, w: b.w, h: b.h };
       if (b.t === "image") {
@@ -31,12 +39,11 @@ export async function makePptx(work, picture) {
         slide.addImage({ data: pngUrl(bytes), x: b.x, y: b.y, w, h, altText: "Picture painted by Athena", sizing: { type: "crop", x: (w - b.w) / 2, y: (h - b.h) / 2, w: b.w, h: b.h } });
       } else if (b.t === "text") { if (b.text) slide.addText(b.text, { ...place, fontFace: FONTS[b.font], fontSize: b.size, color: b.color, bold: !!b.bold, align: b.align, valign: b.valign, margin: 0, fit: "shrink", lineSpacingMultiple: b.font === "head" ? .95 : 1 }); }
       else slide.addShape(b.t === "oval" ? "ellipse" : b.radius ? "roundRect" : "rect", { ...place, ...(b.radius ? { rectRadius: b.radius } : {}),
-        fill: b.fill ? { color: b.fill } : { type: "none" }, line: b.line ? { color: b.line, width: b.width, transparency: b.alpha ?? 0 } : { type: "none" } });
+        fill: b.fill ? { color: b.fill, transparency: b.see ?? 0 } : { type: "none" }, line: b.line ? { color: b.line, width: b.width, transparency: b.alpha ?? 0 } : { type: "none" } });
     }
     if (notes) slide.addNotes(notes);
   };
-  draw(titleSlide(clean), "");
-  done.forEach((piece, i) => draw(pieceSlide(clean, i), piece.notes));
+  slides.forEach((slide, i) => draw(slide, i ? done[i - 1].notes : ""));
   return deck.write({ outputType: "uint8array" });
 }
 
