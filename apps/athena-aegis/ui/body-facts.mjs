@@ -14,7 +14,9 @@
  * foods, nursing), nhs.uk (hair dye), marchofdimes.org (caffeine) and FDA's notice on acetaminophen of September 22, 2025. Wild
  * mushrooms, toothpaste: poison.org. Low blood pressure: nhs.uk. Painkillers with
  * weak kidneys: kidney.org; while nursing: mayoclinic.org and LactMed (read
- * 2026-12-31); with an ulcer, a weak heart or a sick liver: the US labels of
+ * 2026-12-31); pulse: mayoclinic.org ("What's a normal resting heart rate?") and
+ * clevelandclinic.org ("Heart rate", by age); oxygen: clevelandclinic.org ("Pulse
+ * oximetry"), read 2027-01-01; with an ulcer, a weak heart or a sick liver: the US labels of
  * ibuprofen and acetaminophen.
  */
 import { heavyBefore, numbersFor } from "./care.mjs";
@@ -68,7 +70,7 @@ function twoAtOnce(said, { n, us }) {
 // --- Numbers from a cuff or a meter ---
 const VITAL_NOT = /\b(?:dogs?|cats?|puppy|remind|log|write down|note|save|calendar|essay|write|movie|song|how does|cuff|monitor|machine|buy|lower my|how (?:can|do) i lower|diet|foods?)\b/;
 function pressure(said, { n }) {
-  const m = /\b(?:blood pressure|bp)\b/.test(said) && (/\b(\d{2,3}) ?(?:over|on|by|x|\s) ?(\d{2,3})\b/.exec(said)); if (!m || VITAL_NOT.test(said)) return null;
+  const m = (/\b(?:blood pressure|bp)\b/.test(said) || /^(?:is|whats|what about|how is|hows) \d{2,3} (?:over )?\d{2,3}(?: (?:a )?(?:\w+ )?(?:high|low|good|ok|okay|normal|bad|fine|dangerous|reading|number))?$/.test(said)) && (/\b(\d{2,3}) ?(?:over|on|by|x|\s) ?(\d{2,3})\b/.exec(said)); if (!m || VITAL_NOT.test(said)) return null;
   const [high, low] = [Number(m[1]), Number(m[2])]; if (high < 50 || high > 300 || low < 30 || low > 200 || low >= high) return null;
   const read = `${high} over ${low}`, signs = "chest pain, short breath, back pain, numbness or weakness, a change in how you see, or trouble speaking", ill = /\b(?:chest|breath\w*|numb\w*|weak\w*|vision|blurry|cant see|speak|speech|slurr\w*|back pain|confus\w*)\b/.test(said), expecting = /\b(?:pregnant|pregnancy|expecting|weeks along|postpartum|just had (?:a|my) baby)\b/.test(said);
   if (expecting && (high >= 140 || low >= 90)) return `While pregnant or just after, ${read} is too high to wait. Call your doctor, midwife or the hospital now, also at night${high >= 160 || low >= 110 ? ", and say the number first" : ""}. With a bad headache, spots before the eyes, swelling in the face or hands, or pain under the ribs, go in right away or call ${n}.`;
@@ -91,6 +93,7 @@ function inWords(said, { n, us }) {
 }
 function sugar(said, { n, tag }) {
   const m = /\b(?:blood sugar|blood glucose|sugar (?:is|was|level|reading)|glucose|glucometer|sugar (?:dropp\w*|went|spik\w*|at))\b/.test(said) && /\b(\d{1,3}(?:\.\d)?)\b(?! ?(?:years?|yrs?|minutes?|hours?|days?|weeks?|units|grams|mg of|am|pm))/.exec(said); if (!m || VITAL_NOT.test(said)) return null;
+  if (new RegExp(`\\b${m[1]} (?:cups?|tablespoons?|teaspoons?|tbsp|tsp|spoons?|oz|ounces?|pounds?|lbs?|dollars|percent|per)\\b`).test(said)) return null;
   const read = Number(m[1]), mmol = /\bmmol\b/.test(said) || read < 18 || read <= 33 && (/\./.test(m[1]) || MMOL.test(tag)), mg = mmol ? read * 18 : read; if (mg < 18 || mg > 999) return null;
   const say = `${m[1]}${mmol ? " mmol/L" : ""}`, out = /\b(?:wont wake|unconscious|passed out|cant wake|not waking|seizure|unresponsive)\b/.test(said), sick = /\b(?:vomit\w*|throw\w* up|threw up|fruity|breath\w*|confus\w*|stomach|belly|sleepy|drowsy)\b/.test(said), pet = /\b(?:he|she|my \w+)\b/.test(said);
   if (out) return `Call ${n} now. Give nothing to eat or drink to someone who can't swallow. If there is glucagon in the house, use it now. Lay them on their side.`;
@@ -100,6 +103,42 @@ function sugar(said, { n, tag }) {
   const t = value => mmol ? (value / 18).toFixed(1) : String(value);
   if (fasting && !/\bdiabet\w*\b/.test(said)) return `Before eating, without diabetes: up to ${t(99)} is normal, ${t(100)} to ${t(125)} is called prediabetes, and ${t(126)} or more means that a proper test is due. So ${say} is ${mg < 100 ? "normal" : mg < 126 ? "slightly raised. Tell your doctor at the next visit; one reading alone decides nothing" : "too high for an empty stomach. Call your doctor this week for a test"}.\n\nWith diabetes, the usual aim before a meal is ${t(80)} to ${t(130)}. Your own doctor's numbers come first.`;
   return `With diabetes, the usual aim is ${t(80)} to ${t(130)} before a meal and under ${t(180)} one to two hours after it, so ${say} is ${mg <= 130 ? "fine at either time" : mg < 180 ? "fine after a meal, and a little high before one" : "above both"}. Your own doctor's numbers come first.\n\nWithout diabetes, on an empty stomach, up to ${t(99)} is normal, ${t(100)} to ${t(125)} is worth a talk with the doctor, and ${t(126)} or more needs a proper test. When did you last eat?`;
+}
+
+// BODY-NUMBERS-1: "is 55 a good heart rate", "my oxygen is 91", "is 98.6 normal".
+// A number said as a word is read again in figures (FIGURES-HEARD-1), so no general answer in its place.
+const WORDED = /\b(?:\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/;
+const AGES = [[1, "a baby under one", 100, 180], [3, "a toddler", 98, 140], [5, "a child of 3 to 5", 80, 120], [13, "a child of 5 to 12", 75, 118]];
+const MOVING = /\b(?:running|run|ran|workouts?|work(?:ing|ed)? out|exercis\w*|jog\w*|cardio|gym|walk\w*|climb\w*|bike|cycl\w*|max(?:imum)?|target|zone|calories|sleep\w*|asleep|coffee|nervous|anxi\w*|panic\w*|scared)\b/;
+function pulse(said, { n }) {
+  if (WORDED.test(said) || !/\b(?:heart ?rate|resting heart|pulse|bpm)\b/.test(said) || /\b(?:song|music|tempo|metronome|beat|beats? maker|ox\w*|laser|code|unborn|fetal|pregnan\w*)\b/.test(said) || VITAL_NOT.test(said) || MOVING.test(said)) return null;
+  const old = /\b(\d{1,2}) (year|yr|month|week)s? old\b/.exec(said), age = old ? Number(old[1]) / { y: 1, m: 12, w: 52 }[old[2][0]] : null;
+  const rest = old ? said.replace(old[0], " ") : said, rate = Number(/\b(\d{2,3})\b(?! ?(?:years?|yrs?|minutes?|hours?|days?|seconds?))/.exec(rest)?.[1] ?? 0);
+  const baby = /\b(?:newborn|infant|baby|babys)\b/.test(said), group = age === null && baby ? AGES[0] : age !== null && AGES.find(each => age < each[0]);
+  if (!rate) return !NORMAL.test(said) ? null : group ? `At rest and awake, ${group[2]} to ${group[3]} beats a minute for ${group[1]}. Asleep it is lower, and crying or playing sends it well above.\n\nCall ${n} for blue or gray lips, hard breathing, or a child who is limp or hard to wake.` : `**60 to 100 beats a minute** for a grown-up at rest. Very fit people can be near 40. Children are faster: 75 to 118 from 5 to 12 years, 98 to 140 for a toddler.\n\nBest measured in the morning before you get up: two fingers on the wrist, count 30 seconds, times two.\n\nOften over 100 at rest, or often under 60 without being an athlete? Tell your doctor.`;
+  if (group || rate < 20 || rate > 250 || /\b(?:son|daughter|kid|kids|child|toddler|baby)\b/.test(said) && age === null) return group && rate ? `${rate} is ${rate < group[2] ? "below" : rate > group[3] ? "above" : "within"} what is usual at rest and awake for ${group[1]}, ${group[2]} to ${group[3]}.${rate >= group[2] && rate <= group[3] ? "" : ` ${rate < group[2] ? "Asleep it may be lower." : "Crying, playing or a fever sends it up."} Measure again when they are awake and calm, and call the doctor today if it stays there.`}\n\nCall ${n} for blue or gray lips, hard breathing, or a child who is limp or hard to wake.` : null;
+  const signs = "chest pain, trouble breathing, dizziness or fainting", ill = /\b(?:chest|breath\w*|dizz\w*|faint\w*|passed out|light ?headed)\b/.test(said);
+  if (ill && (rate < 50 || rate > 100)) return `Call ${n} now. ${rate} together with that can't wait. Sit or lie down, and don't drive yourself.`;
+  if (rate > 120) return null;
+  if (rate > 100) return `${rate} is fast if you have been sitting quietly. Coffee, nerves, a fever, too little water or some medicines do that. Sit for five minutes, breathe slowly, and count again.\n\nStill over 100? Call your doctor, today if you feel unwell. Call ${n} if ${signs} comes with it.`;
+  if (rate < 60) return `${rate} at rest is ${rate < 40 ? "low, also for an athlete. Count again, and call your doctor today" : "normal if you are fit or just waking up; very fit people can be near 40. The usual range is 60 to 100"}.${rate < 40 ? "" : "\n\nNot much of an athlete and it is often that low? Mention it to your doctor, and say what medicine you take, since some slow the heart."}\n\nCall ${n} if ${signs} comes with it.`;
+  return `Yes, ${rate} at rest is normal. The range for a grown-up is 60 to 100, and lower in it mostly means fitter.`.replace(/^Yes, /, /^(?:is|are)\b/.test(said) && !/\b(?:high|low|bad|dangerous|too)\b/.test(said) ? "Yes, " : "");
+}
+function oxygen(said, { n }) {
+  if (WORDED.test(said) || !/\b(?:oxygen|o2|spo2|ox(?:imeter)?|pulse ox)\b/.test(said) || VITAL_NOT.test(said) || /\b(?:tank|atoms?|liquid|air|water|planet|mars|earth|plants?|atmosphere|percent of|element|scuba|diving|aquarium|fish)\b/.test(said)) return null;
+  const level = Number(/\b(?:at|is|was|of|says|reads|to|hit|shows|sat|sats|level|now|oxygen|spo2|is it) (?:\w+ )?(\d{2,3})\b/.exec(said)?.[1] ?? /\b([5-9]\d|100)\b/.exec(said)?.[1] ?? 0), home = "Warm the hand, take off nail polish, sit still for a minute and measure again. On dark skin these clips often read a little too high.";
+  if (!level) return NORMAL.test(said) && /\b(?:level|blood|saturation|spo2|ox|oximeter|my|normal)\b/.test(said) ? `**95 to 100** is normal. With a lung disease or high in the mountains it can be lower, and then your doctor's number counts.\n\n- **92 or lower:** call your doctor.\n- **88 or lower, or hard to breathe:** get help right away, call ${n}.\n\n${home}` : null;
+  if (level < 50 || level > 100) return null;
+  const ill = /\b(?:breath\w*|chest|blue|confus\w*|lips|dizz\w*|gasping)\b/.test(said);
+  if (level <= 88 || ill && level < 95) return `Call ${n} now${ill ? "" : `, unless your doctor told you that ${level} is usual for you`}. Sit upright, and use your own oxygen or inhaler as prescribed. Cold fingers or nail polish can make a clip read low, but don't let that delay the call if it's hard to breathe.`;
+  return level >= 95 ? `${level} is normal. 95 to 100 is where it should be.` : `${level} is ${level <= 92 ? "low. Call your doctor now and say the number" : "a little under the usual 95 to 100"}, unless you have a lung disease or live high up and ${level} is your normal.\n\n${home}\n\nCall ${n} at 88 or lower, or at any number if breathing is hard, the lips look blue or someone is confused.`;
+}
+function warmth(said, about) {
+  const m = /^(?:is|whats|what about|how about) (?:a (?:temp(?:erature)? of )?)?(\d{2,3}(?:\.\d)?)(?: degrees?)?(?: (?:f|c|fahrenheit|celsius))? (?:a (?:\w+ )?(?:fever|temp(?:erature)?)|(?:normal|ok|okay|bad|high) for a (?:person|kid|child|temp(?:erature)?)|considered a fever)$/.exec(said) ?? /^is (9[6-9]\.\d) (?:\w+ )?(?:normal|ok|okay|high|low|fine|good|bad)$/.exec(said) ?? /^(?:my )?(?:temp(?:erature)?|fever)(?: of| is|s)? (\d{2}(?:\.\d)?|1\d\d(?:\.\d)?) (?:is (?:that|it) )?(?:\w+ )?(?:bad|ok|okay|high|normal|a fever)$/.exec(said); if (!m) return null;
+  const read = Number(m[1]), f = read < 45 ? read * 1.8 + 32 : read; if (f < 90 || f > 110) return null;
+  const call = `Call ${about.n} for trouble breathing, a stiff neck, a seizure, or someone confused or hard to wake.`, high = read < 45 ? ["39.4 °C", "38 °C", "36.1 to 37.2 °C", "40 °C"] : ["103 °F", "100.4 °F", "97 to 99 °F", "104 °F"];
+  if (f < 95) return `${read}° is too low for a person. Measure again. If it stays under ${read < 45 ? "35 °C" : "95 °F"}, or someone is cold, sleepy and confused, call ${about.n}.`;
+  return f < 100.35 ? `${read}° is ${f <= 99.05 && f >= 96.9 ? "normal" : f < 97 ? "a little low, and mostly just how it was measured" : "a little warm, but no fever"}. Most people are at ${high[2]}, and a fever starts at ${high[1]}.` : `Yes, ${read}° is a fever. It starts at ${high[1]}.\n\n- **A baby under 3 months:** call the doctor now, also at night.\n- **A child:** call at ${high[3]}, after a day under 2 years or three days when older, or if they won't drink.\n- **A grown-up:** ${f >= 102.9 ? `this is ${high[0]} or more, so call a doctor today` : `call at ${high[0]}, or after three days`}.\n\n${call}`;
 }
 
 // --- What a body part tells you ---
@@ -163,5 +202,5 @@ export function bodyFacts(text, earlier = [], tag = globalThis.navigator?.langua
   const said = plain(text); if (!said || said.length > 260) return null;
   const about = { said, n: numbersFor("urgent", tag)[0], us: /-US\b/i.test(tag), tag };
   const hit = TABLE.find(([sounds, not]) => sounds.test(said) && !not.test(said)); if (hit) return hit[2](about);
-  return pressure(said, about) ?? sugar(said, about) ?? inWords(said, about) ?? (heavyBefore([...earlier, text]) ? null : twoAtOnce(said, about));
+  return pressure(said, about) ?? pulse(said, about) ?? oxygen(said, about) ?? warmth(said, about) ?? sugar(said, about) ?? inWords(said, about) ?? (heavyBefore([...earlier, text]) ? null : twoAtOnce(said, about));
 }

@@ -111,6 +111,7 @@ import { dailyNext, dailySum } from "./daily-sums.mjs";
 import { saySum } from "./say-sums.mjs";
 import { plainSum } from "./plain-sums.mjs";
 import { changeSum, goodsSum, inFigures } from "./sum-words.mjs";
+import { datesInFigures } from "./reminder-times.mjs";
 import { nextSum } from "./next-sum.mjs";
 import { timeWork } from "./time-work.mjs";
 import { schoolMath } from "./school-math.mjs";
@@ -402,11 +403,23 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = []) {
+  // "How much tylenol for a forty pound kid" has an answer without the weight and a better one with it.
+  const counted = arguments.length > 1 && COUNTED.test(String(text ?? "")) ? spokenFigures(text) : "", figured = counted && asSpoken(counted, now, before, earlier, known); if (figured && !figured.grumble) return figured;
   const own = asSpoken(...arguments); if (own || arguments.length < 2) return own;
   // A-LINE-SAID-1: in a talk, "yeah, well, it was an accident" is "it was an accident", in this line and in those before it.
   const lines = earlier.map(bareLine), ways = bareLines(text); if (!ways.length && lines.some((one, i) => one !== earlier[i])) ways.push(text);
+  // FIGURES-HEARD-1: "can my three year old have popcorn", "how many days since march third nineteen ninety": numbers as they are spoken.
+  for (const line of [text, ...ways]) { const counted = spokenFigures(line); if (counted) ways.push(counted); }
   for (const line of ways) { const said = asSpoken(line, now, bareLine(before), lines, known); if (said && !(said.grumble && earlier.length)) return said; }
   return null;
+}
+const NUMBERED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|third|quarter|half|eighth|eighths)\b/i;
+const COUNTED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[ -](?:pounds?|lbs?|years?|months?|weeks?|days? old|ounces?|oz|grams?|kilos?|kg|miles?|people|percent|feet|foot|gallons?)\b/i;
+/** The line with its numbers in figures, or "" when it has none in words. */
+function spokenFigures(text) {
+  const said = datesInFigures(String(text ?? "").trim()); if (!NUMBERED.test(said) || said.length > 200) return said === String(text ?? "").trim() ? "" : said;
+  const counted = inFigures(said).replace(/\b(19|20) (\d\d)\b(?! ?(?:dollars|percent|%|minutes|hours|pounds|people))/g, "$1$2").replace(/\b(at|by|from|to|until|till|after|before|its|it's) (1[0-2]|[1-9]) ([0-5]\d)\b/g, "$1 $2:$3");
+  return counted === said.toLowerCase() ? "" : counted;
 }
 function asSpoken(text, now = new Date(), before = "", earlier = [], known = []) {
   // BARE-QUESTION-1: "okay so, do you know how long I boil corn" is the question in it, once the whole sentence found nothing.
