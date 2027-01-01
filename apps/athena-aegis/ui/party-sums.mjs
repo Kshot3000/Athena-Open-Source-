@@ -98,6 +98,12 @@ export function partySum(text) {
   return `About **${glasses} drinks**. ${told}. For example ${up(glasses / 2 / 5)} bottles of wine and ${up(glasses / 2)} beers.\n\n${tail}`;
 }
 
+/** MEALS-1: "how much meat for 5 people", right after "tacos sound good": the meat of the tacos. Null when no dish was named. */
+export function meatForDish(text, earlier = []) {
+  const said = plain(text), ask = /^((?:(?:and|so|ok|okay) )*how (?:much|many pounds of) (?:ground )?(?:meat|beef)(?: (?:do|should|would) (?:i|we) (?:need|buy|get))?) (for (?:about )?\w+(?: people)?)$/.exec(said); if (!ask) return null;
+  const dish = earlier.slice(-3).map(plain).reverse().map(line => /\b(tacos|burgers|chili|meatballs|meatloaf|lasagna|sloppy joes)\b/.exec(line)?.[1]).find(Boolean);
+  return dish ? partySum(`${ask[1]} for ${dish} ${ask[2]}`) : null;
+}
 /**
  * PARTY-CARRY-1: "we're having 12 people for Thanksgiving", "I never cooked a turkey", "how big should it be". The number
  * stood two lines before, and her model guessed ("an extra pound for every person if they are big eaters").
