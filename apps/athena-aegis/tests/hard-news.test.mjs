@@ -7,7 +7,7 @@ const talk = (...lines) => lines.map((line, at) => hardNews(line, lines.slice(Ma
 
 test("A child who came out: love first, questions later", () => {
   const say = last("my son came out to me", "i want to say the right thing", "what do i say"); assert.match(say, /^The best part is short: "I love you\. Thank you for telling me[^]*his news[^]*PFLAG/); assert.match(last("my daughter told me shes gay", "how should i react"), /her news/); assert.match(last("my kid is trans", "what do i say"), /They probably practiced[^]*unless they say so/);
-  assert.match(last("my son came out to me"), /^Then he trusts you/); assert.equal(last("my brother is gay"), null); assert.equal(last("my son came out of his room", "what do i say"), null); assert.equal(last("my son came out to me", "he wants to hurt himself", "what do i do"), null);
+  assert.match(last("my son came out to me"), /^Then he trusts you/); assert.match(last("my son came out to me", "what do i say", "his grandma will be mad"), /He decides who hears it[^]*Do you want grandma to know/); assert.equal(last("his grandma will be mad"), null); assert.equal(last("my brother is gay"), null); assert.equal(last("my son came out of his room", "what do i say"), null); assert.equal(last("my son came out to me", "he wants to hurt himself", "what do i do"), null);
 });
 
 test("Laid off at 62: this week first, and only with an age", () => {
