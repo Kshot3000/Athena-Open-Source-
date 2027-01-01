@@ -1020,6 +1020,15 @@ On screen a talk with her in writing is a "chat", never a "conversation" or a
 conversation. `"New conversation"` in the code is the mark of a chat without a
 name, not a text for the screen.
 
+## One word for one thing (SAME-WORDS-1)
+
+What does the same is called the same in every tool: **Save picture**, **Save as
+PDF**, **Save as Word**, **Save as Excel**, **Start over** (what is there goes,
+Undo brings it back), **Undo**, **Done**, **Cancel**, **Delete**. Only PDF pages
+say **Save PDF**, because a PDF is what was opened. A sentence that names a button
+uses the button's own word, in every language. `tests/button-words.test.mjs`
+knows the names that are no longer used.
+
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
 - The window behind the magnifier beside "Recent chats" (Ctrl+F) has the calm

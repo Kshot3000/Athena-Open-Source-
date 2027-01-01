@@ -19,7 +19,7 @@ Then in the chat, right after it: "start on Monday", "only January", "print it" 
 - **Days from my calendar and family** are the whole days of the Calendar, birthdays Athena was told, and birthdays of the living in the family tree. It is there only when she knows some.
 - **Holidays** are the federal ones of the United States and a few days everybody knows. The switch is there only on a device set to the United States.
 
-**Save as PDF** makes one page for each month, Letter or A4 by the country. **Save as picture** saves the page that is shown.
+**Save as PDF** makes one page for each month, Letter or A4 by the country. **Save picture** saves the page that is shown.
 
 ## What is kept
 
