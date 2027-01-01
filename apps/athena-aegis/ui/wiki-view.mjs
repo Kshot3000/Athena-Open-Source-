@@ -9,7 +9,9 @@ import { WIKI_DATE, WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_FULL_DATE, WIKI_PACK, ar
 
 // Each has a picture in assets/topics (release/topic_pictures.mjs draws them).
 const START = [["Black hole", "black-hole"], ["Ancient Egypt", "ancient-egypt"], ["Octopus", "octopus"], ["Leonardo da Vinci", "leonardo-da-vinci"], ["Volcano", "volcano"], ["Northern lights", "northern-lights"], ["Samurai", "samurai"], ["Chocolate", "chocolate"]];
-/** A big first letter is two lines high, so only a longer opening gets one. */
+/** PAGE-3D-1: the letter that stands on the plate of a word, or nothing where a word begins with a number or a sign. */
+const capitalOf = words => words.match(/^\s*[("“‘']?(\p{L})/u)?.[1].toLocaleUpperCase() ?? "";
+/** A big first letter is three lines high, so only a longer opening gets one. */
 const LONG_OPENING = 170;
 const number = n => n.toLocaleString("en-US");
 
@@ -24,7 +26,7 @@ export function createWiki(root, host) {
     root.dataset.stage = !ready ? "get" : article ? "read" : "start"; ui.back.hidden = !article; ui.form.hidden = !ready;
     // With nothing found there is no list to show, and the page has the room.
     root.toggleAttribute("data-found", ready && hits.length > 0); ui.browse.hidden = !hits.length; if (!hits.length) root.removeAttribute("data-browse"); if (root.open && ready && !article) topics();
-    ui.list.replaceChildren(...hits.map(hit => { const row = make("li"), pick = button("", () => void read(hit.id)); pick.className = "pulse-story"; pick.setAttribute("aria-pressed", String(hit.id === article?.id)); pick.append(make("strong", "", hit.title), make("small", "", snippetText(hit.snippet))); row.append(pick); return row; }));
+    ui.list.replaceChildren(...hits.map(hit => { const row = make("li"), pick = button("", () => void read(hit.id)); pick.className = "pulse-story"; pick.setAttribute("aria-pressed", String(hit.id === article?.id)); const letter = make("i", "wiki-letter", capitalOf(hit.title)); letter.setAttribute("aria-hidden", "true"); pick.append(letter, make("strong", "", hit.title), make("small", "", snippetText(hit.snippet))); row.append(pick); return row; }));
     ui.count.textContent = ready ? `${number(articles)} articles, on this device` : "";
     ui.size.textContent = host.native() || !looked ? "" : "Wikipedia with no internet needs the installed Athena app.";
     // One place shows the work: the page the owner is on.
@@ -69,6 +71,11 @@ export function createWiki(root, host) {
   function show(next) {
     hush(); article = next; ui.title.textContent = next.title; const parts = articleParts(next.text), heads = [];
     ui.words.replaceChildren(...parts.map(part => { const node = make(part.kind === "heading" ? "h4" : "p", part.kind === "item" ? "wiki-item" : part === parts[0] && part.text.length >= LONG_OPENING ? "wiki-opening" : "", part.text); if (part.kind === "heading") heads.push(node); return node; }));
+    // The opening's first letter stands on a plate of gold and enamel. The words themselves stay whole.
+    const opening = ui.words.firstElementChild, capital = opening?.classList.contains("wiki-opening") && /^\p{L}/u.test(opening.textContent) ? [...opening.textContent][0] : "";
+    if (capital) opening.replaceChildren(make("span", "wiki-capital", capital), opening.textContent.slice(capital.length));
+    const drawn = START.find(([words]) => words.toLowerCase() === next.title.toLowerCase());
+    if (drawn) { const plate = make("img", "wiki-plate"); plate.src = `assets/topics/${drawn[1]}.webp`; plate.alt = ""; plate.width = 480; plate.height = 300; plate.decoding = "async"; ui.words.prepend(plate); }
     ui.parts.replaceChildren(...heads.slice(0, 12).map(node => button(node.textContent, () => node.scrollIntoView({ behavior: host.motion() ? "smooth" : "auto", block: "start" })))); ui.parts.hidden = heads.length < 2; ui.parts.scrollLeft = 0;
     ui.source.textContent = next.full ? `English Wikipedia, ${WIKI_FULL_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.` : `Simple English Wikipedia, ${WIKI_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.`; draw(); ui.paper.scrollTop = 0;
   }
