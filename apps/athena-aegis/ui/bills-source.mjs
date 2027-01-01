@@ -87,8 +87,10 @@ const SUM = [new RegExp(`^(?:how much|what)(?:'s| is| are| do| does| am i| i)?(?
 const LIST = new RegExp(`^(?:what|which) (?:${MINE}(${BILLS})(?: do i (?:have|pay(?: for)?)| am i paying(?: for)?| i have)|(?:are|is) (?:my |all my |our )(${BILLS}))$`, "i");
 /** "When is rent due", before it is written down: what a household pays by the month. "When is my library book due" is no bill. */
 const HOUSEHOLD_DUE = /^when(?:'s| is| are| do i (?:have|need) to pay| do i pay) (?:my |the |our )?(rent|mortgage|(?:electric(?:ity)?|power|water|gas|internet|wi-?fi|phone|cable|credit card|trash|sewer)(?: bill)?|(?:car|home|health|life|renters?'?|pet) insurance|(?:car|student) (?:loan|payment)|netflix|hulu|spotify|disney plus)(?: payment)?(?: due)?(?: again| next)?$/i;
-const WHEN = [/^when(?:'s| is| are| do(?:es)?) (?:my |the |our |i have to pay (?:my |the )?|i need to pay (?:my |the )?)?(.+?)(?: bill| payment| subscription)?(?: next)?(?: due| renew| come out| up)?(?: next| again)?$/i], COST = [new RegExp(`^how much(?:'s| is| are| do(?:es)?)(?: i pay for)? (?:my |the |our )?(.+?)(?: bill| subscription)?(?: cost(?: me)?)?(?: ${EACH} (?:month|year|week)| monthly| yearly)?$`, "i"), new RegExp(`^what do(?:es)? (?:my |the |our )?(.+?)(?: bill| subscription)? cost(?: me)?(?: ${EACH} (?:month|year|week))?$`, "i")];
+const WHEN = [/^when(?:'s| is| are| do(?:es)?) (?:my |the |our |i have to pay (?:my |the )?|i need to pay (?:my |the )?)?(.+?)(?: bill| payment| subscription)?(?: next)?(?: due| renew| come out| up)?(?: next| again)?$/i], COST = [new RegExp(`^how much do (?:i|we) pay(?: (?:${EACH} (?:month|year|week)|monthly|yearly))? for (?:my |the |our )?(.+?)(?: bill| subscription)?(?: (?:${EACH} (?:month|year|week)|monthly|yearly))?$`, "i"), new RegExp(`^how much(?:'s| is| are| do(?:es)?)(?: i pay for)? (?:my |the |our )?(.+?)(?: bill| subscription)?(?: cost(?: me)?)?(?: ${EACH} (?:month|year|week)| monthly| yearly)?$`, "i"), new RegExp(`^what do(?:es)? (?:my |the |our )?(.+?)(?: bill| subscription)? cost(?: me)?(?: ${EACH} (?:month|year|week))?$`, "i")];
 const DID = [/^(?:did|have) (?:i|we) (?:already )?(?:pay|paid|payed) (?:for )?(?:my |the |our )?(.+?)(?: yet| already| this month)*$/i, /^(?:is|are) (?:my |the |our )?(.+?) paid(?: yet| already)?$/i];
+/** What a household pays by the month: "rent is 1200 on the 1st" is a bill, also with no "every month" in it. */
+const HOUSEHOLD = /^(?:rent|mortgage|electric(?:ity)?|power|water|gas|heating|internet|wi-?fi|phone|cell ?phone|cable|trash|garbage|sewer|hoa|day ?care|(?:car|home|health|life|renters?'?|pet|dental) insurance|(?:car|student|home) (?:loan|payment)|insurance|credit card)(?: bill| payment)?$/i;
 const PAIDS = [/^(?:i|we)(?:'ve| have)? (?:just |already |finally )*(?:paid|payed|settled) (?:off )?(?:my |the |our )?(.+?)(?: today| this morning| just now| already)?$/i, /^(?:mark|check|tick)(?: off)? (?:my |the )?(.+?)(?: off)?(?: as)? paid$/i, /^(?:my |the |our )?(.+?)(?: is|'s| are|:|,) (?:now |already )?paid$/i];
 const NOTS = [/^(?:i|we)(?: actually)? (?:did not|didn't|have not|haven't)(?: actually| really)? (?:pay|paid) (?:my |the |our )?(.+?)(?: after all| yet)?$/i, /^(?:mark|set) (?:my |the )?(.+?) (?:as )?(?:not paid|unpaid)$/i];
 const GONE = [new RegExp(`^(?:remove|delete|drop|take|get rid of|stop tracking) (?:my |the )?(.+?) (?:from|off|out of) (?:my |the )?(?:list of )?${BILLS}(?: list| tracker)?$`, "i"), new RegExp(`^(?:remove|delete|drop|get rid of|stop tracking) (?:my |the )?(.+?) ${THING}$`, "i"), new RegExp(`^(?:remove|delete|drop|get rid of|stop tracking) (?:my |the )?${THING} (?:for |called |named )?(.+)$`, "i"), /^(?:i|we)(?:'ve| have)? (?:just |finally )?cancell?ed (?:my |the |our )?(.+)$/i];
@@ -120,7 +122,7 @@ export function parseBillRequest(content, bills = null, now = new Date()) {
       const [known] = meant(told.name, list);
       if (known && (told.every ?? known.every) === known.every && told.first === null && /\b(?:is|costs?|pay)\b/i.test(plain) && (told.every || /\bbill\b/i.test(plain))) return { do: "price", ids: [known.id], cents: told.cents, money: told.money };
       if (known && told.first !== null) return { do: "add", ...told, name: known.name };
-      if (!known && (told.first !== null && (told.every !== null || MOVES.test(plain) && ["day", "last"].includes(told.kind)) || list.length && told.every !== null)) return { do: "add", ...told };
+      if (!known && (told.first !== null && (told.every !== null || (MOVES.test(plain) || HOUSEHOLD.test(told.name) || KNOWN.test(told.name)) && ["day", "last"].includes(told.kind)) || list.length && told.every !== null)) return { do: "add", ...told };
     }
   }
   if (!list.length) return null;
@@ -130,7 +132,10 @@ export function parseBillRequest(content, bills = null, now = new Date()) {
   const did = about(DID, "did"); if (did) return did;
   const not = about(NOTS, "not"); if (not) return not;
   if (!/\?\s*$/.test(raw)) { const paid = about(PAIDS, "paid"); if (paid) return paid; }
-  return about(COST, "cost");
+  const cost = about(COST, "cost"); if (cost) return cost;
+  // Asked or told about the rent, and the rent is not among the bills: she says so, and how to put it there.
+  for (const forms of [DID, PAIDS]) { const hit = first(forms, plain); if (hit && HOUSEHOLD.test(hit[1])) return { do: "none", name: nameOf(hit[1]), household: true }; }
+  return null;
 }
 
 /** What she says to "when is rent due" when no bill, reminder, event or note of the owner's knows, or "". Her model named a day. */
@@ -176,6 +181,7 @@ export function answerBill(wish, bills, { words = text => text, listed = names =
     const all = some(rows.map(bill => `${bill.name}, ${cost(bill)}, ${often(bill)}`)), top = rows.slice(0, 3).map(bill => `${bill.name} (${price(aMonth(bill), bill.money)})`);
     return { open: false, text: `${wish.subs ? "Your subscriptions come to" : "Your bills come to"} ${month} a month, ${year} a year. ${wish.list || rows.length < 4 ? `They are: ${all}.` : `The largest, counted by the month: ${listed(top)}.`}` };
   }
+  if (wish.do === "none" && wish.household) return { open: false, text: `${wish.name} is not in your bills yet. Say the price and the day, such as “${wish.name.toLowerCase()} 50 dollars on the 1st”, and I keep it there.` };
   if (wish.do === "none") return { open: false, text: `I have no bill written down with this name: ${wish.name}.` };
   if (wish.do === "due" && wish.span === "next") { const [next] = bills.between(today, today + 400, { late: true }).filter(({ paid }) => !paid); return next ? answerBill({ do: "when", ids: [next.bill.id] }, bills, { words, listed, locale }) : { open: true, text: "Here are your bills." }; }
   if (wish.do === "due") {

@@ -129,6 +129,10 @@ monday" means another Monday a week later. Two sisters, or a job that ended, go
 to her model. This works without the file for meaning; before, other chats were
 not looked at where that file was missing.
 
+Names typed small count too ("my wife's name is sarah"), but "my sister will be
+late" names nobody. "What is Emma allergic to" reads the sentence back as it was
+said, and never one about somebody else. Tests: `tests/asked-back.test.mjs`.
+
 ### What she offers to keep (LASTING-NOTES-1)
 
 Of fifty everyday lines that stay true she offered to keep seventeen.

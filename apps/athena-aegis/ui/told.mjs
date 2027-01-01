@@ -10,6 +10,7 @@ import { identityName, planRemember } from "./athena-memory.mjs";
 import { MONTHS } from "./named-days.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { capital, flat, stems } from "./list-words.mjs";
+import { isFirstName } from "./proper.mjs";
 import { asksDeal, dealReply } from "./told-deals.mjs";
 import { lifeAsked, lifeReply } from "./told-life.mjs";
 
@@ -256,6 +257,8 @@ function factReply(ask, facts, now) {
   if (!hit || !exact.length && hits.length > 1) return null;
   // Only what is short enough to be the thing itself, and what no rule of hers reads otherwise.
   if (hit.value.split(" ").length > 8) return null;
+  // "My son is sick" is no answer to "who is my son".
+  if (/^who\b/i.test(ask) && !/^\p{Lu}/u.test(hit.value) && !isFirstName(hit.value.split(" ")[0]) && !/^(?:an?|the|my|our|called|named) /i.test(hit.value)) return null;
   return { answer: `${capital(hit.thing.replace(/^(?:my|our) /i, "your "))} ${hit.verb} ${hit.value.replace(/\bmy\b/gi, "your")}. You told me that ${saidOn(hit.ts, now)}.`, from: hit.from };
 }
 
