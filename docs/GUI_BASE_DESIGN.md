@@ -904,6 +904,10 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   a balance on gold. `medalOf(document, name)` in `ui/job-stage.mjs` makes one; a page sets only its size.
 - What is made for a wall hangs (WALL-3D-1): a calendar on a wire binding (`wire`, `hook`) whose pages turn, a poster
   on a rail with clips (`rail`, `clip`). What holds a sheet covers only its edge and is never saved with it.
+- Notes of a meeting lie on a clipboard (NOTES-3D-1): walnut (`desk`), a cream sheet, a gold clip (`jaw`) at its
+  upper edge. A stamp, a tick, a question mark and a pin (`meet_*`) stand before decisions, things to do, open
+  questions and key points. An open microphone is a microphone with a green light. What was said hangs on a gold
+  thread, a gold bead where it was marked.
 
 ## The first minute (WELCOME-1)
 

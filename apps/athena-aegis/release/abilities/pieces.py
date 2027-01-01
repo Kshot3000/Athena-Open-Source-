@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); home_ = Path(home).parent / "muses" if file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); home_ = Path(home).parent / "muses" if file.stem in MUSES else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -329,6 +329,16 @@ def clip():
     """A clip on its rail: the ring goes round the rail, the jaw holds the sheet at the very edge."""
     ring(.155, .040, GOLD, (0, -.02, .40), (90, 0, 0)); box((.07, .07, .16), GOLD, (0, 0, .18), bevel=.02)
     shape([(-.30, .12), (.30, .12), (.41, -.30), (-.41, -.30)], .16, GOLD, (0, 0, -.06), bevel=.045); rod(.055, (-.40, -.06, -.40), (.40, -.06, -.40), GOLD, bevel=.02); disc(.085, .06, paint("#1f6dff", .1, 1, .35), (0, -.10, -.12), bevel=.02)
+
+
+# ---- NOTES-3D-1: what holds the sheet of Meeting notes on its board. ----
+@piece(3.0, 420)
+def jaw():
+    """The clip of a clipboard. The sheet goes in under its lower edge; the picture's lower third lies over the sheet."""
+    shape([(-.52, .36), (-.44, .46), (.44, .46), (.52, .36), (.56, .06), (-.56, .06)], .10, GOLD, (0, -.02, 0), bevel=.035, holes=()); ring(.115, .034, GOLD, (0, -.10, .28)); disc(.10, .06, paint("#1f6dff", .1, 1, .35), (0, -.09, .28), bevel=.02)
+    shape([(-1.28, .10), (-1.22, .16), (1.22, .16), (1.28, .10), (1.34, -.24), (1.28, -.30), (-1.28, -.30), (-1.34, -.24)], .14, GOLD, (0, -.08, -.02), bevel=.05)
+    rod(.055, (-1.26, -.17, -.27), (1.26, -.17, -.27), GOLD, bevel=.02)
+    for x in (-1, 1): disc(.055, .04, paint("#1f6dff", .1, 1, .35), (x * 1.08, -.16, -.06), bevel=.015)
 
 
 # ---- MUSES-3D-1: what each helper on a long job carries, on a medal of her own. Packed to ui/assets/muses. They are seen as small as 24 px: one thick form each. ----
