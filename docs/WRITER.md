@@ -20,6 +20,8 @@ happens on the device, with no account and without Word.
 - **Ask Athena** changes the chosen words, or the paragraph the cursor is in: fix mistakes, shorter,
   friendlier, more formal, or in your own words. Her wording is shown first and goes into the
   page only after **Use this**. Undo brings your words back.
+- **Find** (Ctrl+F, or Ctrl+H to replace) looks for words in the text, tables, notes, headers and footers, marks
+  them on the pages and goes from one to the next. **Replace** changes the one in sight, **Replace all** the others.
 - **Save as Word**, and on a PC **Print**.
 - On a phone the words have their normal size and wrap at its edge, for reading and for writing. **−**
   and **+** change how large they are. **Show the page** shows it as it is on paper, **Large words** goes
@@ -54,6 +56,23 @@ with Dana", "delete the last paragraph", "how many words", "call it Party plan",
 "undo that", "print it", "save it". What is to be written is taken as it was typed,
 after "write" and a colon. "Write a poem about the sea" is for her, in the chat.
 
+## Finding and replacing (WRITER-FIND-1)
+
+By talking: "find the word deposit", "where does it say pets", "is there anything about parking in it", "how
+many times does it say landlord", then "next" and "the one before"; "go to page 3", "go to the end"; "change every
+Tom to Dana", "take out the word very". She reads the sentence and says on which page it is. "Find my keys" and
+whatever else is not in the document goes on to her other tools. In a new chat, "find a word in a word file".
+
+- Large and small letters are the same, and so are the curly quotes, long dashes and fixed spaces Word writes.
+  Accents count ("schon" is not "schön"), unless the word is nowhere with the accents as typed.
+- New words keep the look of the old ones: "Tenant" becomes "Renter", "TENANT" "RENTER".
+- **Replace all** changes whole words first. Words that only have it inside ("Ann" in "Annual") stay, she names
+  one, and a second press changes them too. By talking, only whole words are changed. One undo takes all of it back.
+- At most 2,000 places at once. In a document of 45 pages, 1,800 took 4 seconds in the test container.
+- Not found: words Word fills in by itself, such as page numbers and a table of contents, and words struck out
+  with "track changes".
+- The marks are only on the screen. They are not in the saved file and not on paper.
+
 ## What it does not do
 
 - `.docx` and PDF only, up to 25 MB. No `.doc`, `.odt`, `.rtf` or files with a password. The page says how to
@@ -80,6 +99,7 @@ screen; the document knows nothing of it, and the browser test compares the size
 - `ui/writer-source.mjs`: when it is asked for, and what she says.
 - `ui/writer-logic.mjs`: files, sizes, the ready pages, what she is asked about chosen words.
 - `ui/writer-phone.mjs`: large words on a phone.
+- `ui/writer-find.mjs`: where words stand, what takes their place, and how it is asked for.
 - `ui/writer-view.mjs`, `ui/writer.css`: the page.
 - `ui/pdf-layout.mjs`: from places on a page to paragraphs, lists and tables. `ui/pdf-word.mjs`: reads
   the PDF with PDF.js and writes the Word file with the Studio's docx library.

@@ -15,6 +15,7 @@ const FILE = "(?:(?:ms |microsoft )?word (?:file|document|doc)|docx(?: file)?|do
 const ASKS = [
   [`(?:open|edit|change|view|look at|load|import|work on|show me|see) ${ONE}${FILE}s?(?: (?:in|with) (?:you|athena))?`, "file"],
   [`(?:open|edit|change|view|save|use|write|make) ${ONE}${FILE}s? without (?:word|microsoft|office|microsoft office|microsoft word)`, "file"],
+  [`(?:find(?: and replace)?|search for|look for|replace|change) (?:an? |some |the |certain )?(?:words?|names?|text|something) (?:in|inside) ${ONE}${FILE}s?`, "find"],
   [`(?:(?:make|create|start|begin|open|give|get|write)(?: (?:me|us))? )?(?:a |an |the )?(?:new |blank |empty |plain |fresh )+(?:${FILE}|document|text document|page to write(?: on)?)`, "fresh"],
   [`(?:make|create|start|begin)(?: (?:me|us))? (?:a |an )?${FILE}`, "fresh"],
   ["(?:open|start) (?:a |the |your )?(?:word processor|text editor|writer|writing page)", "file"],
@@ -45,7 +46,7 @@ const PDF_TONGUES = [
 ];
 /**
  * @param here whether a Word file is in this chat  @param pdf whether a PDF is, "new" when nothing was said since it came
- * @returns {{fresh?: true, letter?: true, here?: true, pdf?: true} | null} an empty one opens the page
+ * @returns {{fresh?: true, letter?: true, here?: true, pdf?: true, find?: true} | null} an empty one opens the page
  */
 export function parseWriterRequest(content, { here = false, pdf = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /\n/.test(raw)) return null; const text = raw.replace(START, "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
@@ -53,13 +54,14 @@ export function parseWriterRequest(content, { here = false, pdf = false } = {}) 
   if (pdf === "new" && THIS_TO_WORD.test(plain)) return { pdf: true, here: true };
   if (TO_PDF.some(form => form.test(plain))) return here && !/\b(?:an?|another|one of my|some) (?:\w+ )?(?:word|docx?)/i.test(text) ? { out: true, here: true } : { out: true };
   if (TO_WORD.some(form => form.test(plain)) || PDF_TONGUES.some(form => form.test(text))) return pdf && !/\b(?:an?|another|some|one of my|un|ein|eine|um) (?:\w+ )?pdf/i.test(text) ? { pdf: true, here: true } : { pdf: true };
-  const to = ASKS.find(([form]) => form.test(plain))?.[1] ?? (TONGUES.some(form => form.test(text)) ? "file" : null); return !to ? null : to === "file" ? here ? { here: true } : {} : { [to]: true };
+  const to = ASKS.find(([form]) => form.test(plain))?.[1] ?? (TONGUES.some(form => form.test(text)) ? "file" : null); return !to ? null : to === "find" ? { find: true, ...here && { here: true } } : to === "file" ? here ? { here: true } : {} : { [to]: true };
 }
 /** @param open whether a document is already there */
-export function writerAnswer({ fresh, letter, here, pdf, out } = {}, { open = false, phone = false } = {}) {
+export function writerAnswer({ fresh, letter, here, pdf, out, find } = {}, { open = false, phone = false } = {}) {
   if (out && phone) return "I can't make a PDF on the phone. In Athena on a PC, open the Word file here and press Print: there you save it as a PDF.";
   if (out) return here ? "Here it is. Press Print, and in the window that opens choose to save it as a PDF." : "Choose your Word file. Then press Print, and in the window that opens choose to save it as a PDF.";
   if (pdf) return here ? "I'm making a Word document of your PDF. You can change it here and save it as Word. The PDF itself stays as it is." : "Choose the PDF, and I make a Word document of it that you can change. The PDF itself stays as it is.";
+  if (find) return open || here ? "Here it is. Type the word at the top, and below it what should stand there instead." : "Choose your Word file. Then type the word, and beside it what should stand there instead.";
   if (here) return "Here it is, to change as you like. Your own file stays as it is until you save over it.";
   if (letter) return "Here is a letter to fill in. Write over the parts in brackets. It saves as a Word file.";
   if (fresh) return open ? "Here is an empty page. What you had open is under Open another." : "Here is an empty page. It saves as a Word file."; return open ? "Here is what you had open. Open another takes a different file." : "Choose your Word file, and you can change it here. It stays on this device.";
@@ -80,7 +82,9 @@ export function writerNext(content) {
   if (m = /^(?:make|add|put(?: in)?|insert|write|start) (?:an? |the )?(?:(bullet(?:ed)?|numbered|to-?do|check) )?(?:list|bullet points?|bullets)(?: (?:of|with|for|saying))?[: ]+(.{3,500})$/is.exec(typed.replace(/[.\s]+$/, ""))) { if (/^(?:called|named|about|the \S+$|things|everything|what|where|who|how)\b/i.test(m[2]) || !/[,;\n]| and /i.test(m[2])) return null; return { do: "list", of: /^num/i.test(m[1] ?? "") ? "ordered" : "bullet", text: bare(m[2]) }; }
   if (m = /^(?:write|type|put|add|insert)(?: in| down)?(?: (?:at the (?:end|bottom)|below(?: that)?|underneath|after that|next))?(?: (?:the|a|another) (?:words?|text|line|sentence|paragraph|note))?(?: (?:that says|saying))?(?:: ?|, ?| (?=["“]))(.{1,1100})$/is.exec(typed)) return { do: "write", text: bare(m[1]) };
   if (m = /^(?:write|type|put|add|insert)(?: in)? (?:the|a|another) (?:words?|text|line|sentence|paragraph)(?: (?:that says|saying))? (?!(?:about|for|on|of|to|with|from|in)\b)(.{2,1100})$/is.exec(typed)) return { do: "write", text: bare(m[1]) }; if (m = /^(?:write|type) ((?:dear|hi|hello|thank you|thanks|to whom|i |we |my |our |best regards|sincerely|love,|yours).{0,1000})$/is.exec(typed)) if (!/^.{0,60}\b(?:an?|the) (?:letter|e-?mail|message|note|poem|story|song|speech|toast|review|essay|text)\b/i.test(m[1])) return { do: "write", text: bare(m[1]) };
-  if (m = /^(?:replace|change|swap) (?:the (?:words?|name|date) )?["“']?(.{1,80}?)["”']? (?:with|to|for|by) ["“']?(.{1,120}?)["”']?(?: everywhere)?$/i.exec(plain)) if (!/^(?:it|this|that|everything|the (?:font|size|color|colour|text|title|language).*)$/i.test(m[1])) return { do: "replace", of: m[1], text: m[2] };
+  // WRITER-FIND-1: "change every Tom to Dana", "take out the word very".
+  if (m = /^(?:find and )?(?:replace|change|swap)(?: out)? (?:(?:all|every|each)(?: (?:of )?the)? (?:(?:instances?|occurrences?|mentions?) of |words? )?|all (?:the )?)?(?:the (?:words?|name|date) )?["“']?(.{1,80}?)["”']? (?:with|to|for|by) (?:the (?:words?|name) )?["“']?(.{1,120}?)["”']?(?: (?:everywhere|throughout|in (?:the|this|my) (?:whole |entire )?(?:document|letter|file|text|page|contract|lease)))*$/i.exec(plain)) if (!/^(?:it|this|that|everything|the (?:font|size|color|colour|text|title|language).*)$/i.test(m[1])) return { do: "replace", of: m[1], text: m[2] };
+  if (m = /^(?:delete|remove|take out|erase|cut(?: out)?|get rid of) (?:(?:every|each|all(?: (?:of )?the)?) )?(?:(?:the )?(?:words?|name|phrase) ["“']?(.{1,80}?)["”']?|["“](.{1,80}?)["”])(?: (?:everywhere|throughout|in (?:the|this|my) (?:whole |entire )?(?:document|letter|file|text|page|contract|lease)))*$/i.exec(plain)) return { do: "replace", of: m[1] ?? m[2], text: "" };
   const PART = "(?:it|this|that|everything|all(?: of it)?|the (?:whole (?:thing|text|document)|text|words|title|heading|first line|last (?:line|paragraph)|letters))", part = words => /title|heading|first/.test(words) ? "title" : /last/.test(words) ? "last" : /every|all|whole|text|words|letters/.test(words) ? "all" : "it";
   if (m = new RegExp(`^(?:make|turn|put) (${PART}) (?:in |into )?(bold|italics?|underlined?)$|^(bold|italici[sz]e|underline) (${PART})$`).exec(text)) return { do: "mark", to: TITLED[m[2]] ?? (/^ital/.test(m[3] ?? "") ? "italic" : m[3]), of: part(m[1] ?? m[4]) }; if (m = new RegExp(`^(?:make|turn) (${PART}) (?:(?:a (?:bit|little)|much|even) )?(bigger|larger|smaller)$`).exec(text)) return { do: m[2] === "smaller" ? "smaller" : "larger", of: part(m[1]) };
   if (m = new RegExp(`^(center|centre|right-?align|left-?align) (${PART})$|^(?:put|move|align) (${PART}) (?:in the |to the |on the |at the )?(middle|center|centre|right|left)$`).exec(text)) { const to = m[1] ?? m[4]; return { do: "align", to: /^(?:cent|mid)/.test(to) ? "center" : /^right/.test(to) ? "right" : "left", of: part(m[2] ?? m[3]) }; }

@@ -7,6 +7,8 @@ import { phonePage } from "../ui/writer-phone.mjs";
 import { bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom, isLocked, isZip, nextZoom, pictureSize, starter, stylesOf, writerKind, ZOOMS } from "../ui/writer-logic.mjs";
 import { parseWriterRequest, writerAnswer } from "../ui/writer-source.mjs";
 import { readDocument } from "../ui/document-text.mjs";
+import { changeFor, findWish, findWords, foundSaid, lineAround, placeAfter, putAs, rangesOf, waysToSay, wordAround } from "../ui/writer-find.mjs";
+import { writerNext } from "../ui/writer-source.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 const ui = new URL("../ui/", import.meta.url), read = path => readFileSync(new URL(path, ui), "utf8");
@@ -40,7 +42,7 @@ test("the styles have names a person knows, and the file's own ones come after",
   assert.deepEqual(stylesOf(list), [{ id: "N", label: "Plain text", own: false }, { id: "H1", label: "Heading", own: false }, { id: "Clause", label: "Clause", own: true }]);
 });
 test("the words to change: the chosen ones, or the whole paragraph, never over two", () => {
-  const paragraph = { blockId: "a", acceptedText: "Pets are not allowed. ", spans: [{ start: 0, length: 22, acceptedStart: 0 }] }, range = (from, to, other = "a") => ({ anchor: { blockId: "a", offset: from }, head: { blockId: other, offset: to } });
+  const paragraph = { blockId: "a", acceptedText: "Pets are not allowed. ", acceptedSpans: [{ start: 0, length: 22, acceptedStart: 0 }] }, range = (from, to, other = "a") => ({ anchor: { blockId: "a", offset: from }, head: { blockId: other, offset: to } });
   assert.deepEqual(chosenWords(range(3, 3), paragraph), { blockId: "a", start: 0, length: 21, text: "Pets are not allowed.", whole: true }); assert.deepEqual(chosenWords(range(9, 4), paragraph), { blockId: "a", start: 5, length: 3, text: "are", whole: false });
   assert.equal(chosenWords(range(0, 3, "b"), paragraph), null); assert.equal(chosenWords(null, paragraph), null); assert.equal(chosenWords(range(1, 40), paragraph), null, "a place that is no text");
 });
@@ -81,4 +83,34 @@ test("a Word file becomes a PDF by printing it", () => {
 test("DESK-3D-1: in a wide window a pen and an inkwell lie beside the page, and the page's own paper stays white", () => {
   const css = read("writer.css"); for (const thing of ["fountain", "quill"]) { assert.match(css, new RegExp(`min-width:1300px[^@]*assets/desk/${thing}\\.webp`)); assert.ok(readFileSync(new URL(`assets/desk/${thing}.webp`, ui)).length < 24_000); }
   assert.match(css, /\.wr-stage \.docx-page \{background:#fff/);
+});
+
+const pages = (...texts) => texts.map((text, at) => ({ blockId: `/word/document.xml#${at}`, text, acceptedText: text, acceptedSpans: [{ start: 0, length: text.length, acceptedStart: 0 }] })), texts = ({ hits }) => hits.map(({ text }) => text);
+test("WRITER-FIND-1: a word is found however Word has written it, from the top", () => {
+  const paper = pages("Tom doesn\u2019t pay. TOM said \u201cno\u201d.", "Tomorrow, Tom\u00a0Hill \u2013 maybe.", "Stra\u00dfe");
+  assert.deepEqual(texts(findWords(paper, " tom ")), ["Tom", "TOM", "Tom", "Tom"]); assert.deepEqual(findWords(paper, "tom").hits.map(({ inside }) => inside), [false, false, true, false]); assert.equal(findWords(paper, "tom", { whole: true }).hits.length, 3);
+  for (const [said, found] of [["doesn't", "doesn\u2019t"], ['"no"', "\u201cno\u201d"], ["tom hill - maybe", "Tom\u00a0Hill \u2013 maybe"], ["strasse", "Stra\u00dfe"]]) assert.deepEqual(texts(findWords(paper, said)), [found], said);
+  assert.deepEqual(findWords(paper, "  ").hits, []); assert.deepEqual(findWords(paper, "Dana").hits, []);
+  // An accent is a letter of its own, unless nothing else is there.
+  const other = pages("Das ist sch\u00f6n, und schon da.", "Zo\u00eb"); assert.deepEqual(texts(findWords(other, "schon")), ["schon"]); const near = findWords(other, "Zoe"); assert.deepEqual([texts(near), near.loose], [["Zo\u00eb"], true]); assert.equal(findWords(pages("\u6211\u5011\u79df\u623f"), "\u79df").hits[0].inside, false);
+  const { hits } = findWords(paper, "tom"); assert.equal(placeAfter(hits), 0); assert.equal(placeAfter(hits, { block: 0, start: 1 }), 1); assert.equal(placeAfter(hits, { block: 2, start: 0 }), 0, "after the last one comes the first"); assert.equal(placeAfter([]), -1); assert.equal(wordAround(hits[2]), "Tomorrow");
+  // Letters struck out with "track changes" are not read, and the mark has a piece on each side of them.
+  const struck = { blockId: "a", text: "agreXXment", acceptedText: "agrement", acceptedSpans: [{ start: 0, length: 4, acceptedStart: 0 }, { start: 6, length: 4, acceptedStart: 4 }] }; assert.deepEqual(rangesOf(findWords([struck], "agrement").hits[0]), [{ blockId: "a", start: 0, length: 4 }, { blockId: "a", start: 6, length: 4 }]);
+});
+test("WRITER-FIND-1: new words are written as the old ones were, and a word taken out leaves one space", () => {
+  for (const [was, put, sought, want] of [["Tenant", "renter", "tenant", "Renter"], ["TENANT", "renter", "tenant", "RENTER"], ["tenant", "renter", "tenant", "renter"], ["USA", "America", "USA", "America"], ["Lease", "lease", "Lease", "lease"], ["Tom", "", "tom", ""], ["I", "we", "i", "We"]]) assert.equal(putAs(was, put, sought), want, `${was} ${put}`);
+  const out = (text, word) => { const change = changeFor(findWords(pages(text), word).hits[0], ""); assert.equal(text.slice(change.start, change.start + change.length), change.expectedText); return text.slice(0, change.start) + text.slice(change.start + change.length); };
+  assert.equal(out("It is very late.", "very"), "It is late."); assert.equal(out("It is late, very.", "very"), "It is late,."); assert.equal(out("Very late.", "very"), "late."); assert.equal(out("Annual", "ann"), "ual"); assert.equal(changeFor(findWords(pages("a very b"), "very").hits[0], "so").length, 4);
+});
+test("WRITER-FIND-1: asked for by talking, and what is not about the document goes on to the others", () => {
+  for (const [said, want] of [["find deposit", { words: "deposit", sure: false }], ["Can you find \u201csecurity deposit\u201d in it?", { words: "security deposit", sure: true }], ["where does it say pets", { words: "pets", sure: true }], ["what does it say about pets?", { words: "pets", sure: true }], ["where's the part about paying late", { words: "paying late", sure: true }], ["is Tom in it", { words: "Tom", sure: true }], ["how many times does it say landlord", { words: "landlord", sure: true, count: true }], ["how often do cats sleep", { words: "cats sleep", sure: false, count: true }], ["next", { step: 1 }], ["the one before", { step: -1 }], ["go to page 3", { go: 3 }], ["go to the end", { go: "end" }], ["take me to the top", { go: "top" }]]) assert.deepEqual(findWish(said), want, said);
+  for (const said of ["find my keys", "find me a good recipe", "find it", "where is my car", "is it raining", "does he like me", "write a poem about the sea", "", null]) assert.equal(findWish(said), null, String(said));
+  for (const [said, of, text] of [["change every Tom to Dana", "Tom", "Dana"], ["replace all Tom with Dana", "Tom", "Dana"], ["change all instances of tenant to renter in the whole document", "tenant", "renter"], ["find and replace Tom with Dana", "Tom", "Dana"], ["take out the word very", "very", ""]]) assert.deepEqual(writerNext(said), { do: "replace", of, text }, said);
+  assert.deepEqual(writerNext("delete the last paragraph"), { do: "drop" }); assert.equal(writerNext("change my alarm to 7"), null); for (const said of ["find a word in my word document", "find and replace words in a word file"]) assert.deepEqual(parseWriterRequest(said), { find: true }, said);
+  assert.deepEqual(waysToSay("pets"), ["pets", "pet"]); assert.deepEqual(waysToSay("parties"), ["parties", "party"]); assert.deepEqual(waysToSay("boss"), ["boss"]);
+});
+test("WRITER-FIND-1: she reads the sentence it stands in, and which of how many it is", () => {
+  const paper = pages("Rule 1. The rent is $1,200. Mr. Hill keeps the deposit for one month. Pets are fine."), [hit] = findWords(paper, "deposit").hits; assert.equal(lineAround(hit), "Mr. Hill keeps the deposit for one month.");
+  const long = lineAround(findWords(pages(`${"word ".repeat(80)}deposit ${"more ".repeat(80)}`), "deposit").hits[0]); assert.ok(long.length < 190); assert.match(long, /^\u2026 word.* deposit .*more \u2026$/);
+  assert.equal(foundSaid({ words: "deposit", line: "The deposit is due.", page: 3, nr: 1, many: 4 }), "On page 3: \u201cThe deposit is due.\u201d That is 1 of 4. Say \u201cnext\u201d for the next one."); assert.equal(foundSaid({ words: "rent", line: "Rent", many: 1, count: true }), "\u201crent\u201d is in it once. It says: \u201cRent\u201d."); assert.equal(foundSaid({ words: "cats" }), "I can't find \u201ccats\u201d in the document.");
 });
