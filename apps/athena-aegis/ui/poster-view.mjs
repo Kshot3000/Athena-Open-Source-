@@ -170,6 +170,7 @@ export function createPosterView(root, host) {
 
   /** PAGE-NEXT-1: what was said about this poster in the chat. @returns her words, "" for something it does not hold, or null when there is none */
   async function change2(wish) {
+    if (!poster && wish.undo && before.length) { await api.open(); undo(); if (poster) show("work"); return "Taken back."; }
     if (!poster) return null; const at = role => poster.things.find(thing => thing.role === role && "text" in thing); let told = "", do_ = null;
     if (wish.set) {
       const { more, ...said } = wish.set; if (wish.part) said.when = whenWith(at("when")?.text, said.when, wish.part); const fit = fitting(poster.design, said); if (more) fit.details = [fit.details ?? (writtenOn(poster).details || ""), more].filter(Boolean).join("\n"); if (!Object.keys(fit).every(at)) return "This design has no place for that. Press “Words” on the page to add it.";
@@ -186,7 +187,8 @@ export function createPosterView(root, host) {
     else if (wish.palette) { do_ = () => { poster.palette = wish.palette; }; told = `The colors are ${translate(PALETTES[wish.palette].name)} now.`; }
     else if (wish.shape) { do_ = () => { poster = reshape(poster, wish.shape, { paper }); for (const thing of poster.things) settle(thing); }; told = `Its shape now: ${translate(SHAPES[wish.shape].name)}.`; }
     else if (wish.drop) { const thing = at(wish.drop); if (!thing?.text.trim()) return "That is not on it."; do_ = () => { thing.text = ""; delete poster.rest[wish.drop]; }; told = "It is off the poster."; }
-    else if (wish.undo) { if (!before.length) return ""; await api.open(); undo(); return "Taken back."; }
+    else if (wish.over) { await api.open(); ui.clear.click(); return "The poster is gone. Pick one to begin with, or tell me what it is for."; }
+    else if (wish.undo) { if (!before.length) return ""; await api.open(); undo(); if (poster) show("work"); return "Taken back."; }
     else if (wish.save || wish.print) { await api.open(); (wish.save === "picture" ? ui.saveImage : ui.save).click(); return wish.print ? "I'm making a page of it. Open the file to print it." : "Saving it."; }
     await api.open(); change("", do_); return told;
   }

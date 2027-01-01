@@ -103,6 +103,8 @@ function readRest(rest) {
 function readPlain(rest) {
   if (!rest || FILE.test(rest)) return {};
   const said = /^(?: (?:for|to)|[:,]| (?=[$€£\d])| (?=of ))\s*(.+)$/i.exec(rest)?.[1].replace(/^of /i, "").replace(/^for /i, ""); if (!said) return null;
+  // "For john for mowing for $200": a name people have comes first.
+  const first = /^(\p{L}[\p{L}'-]+(?: \p{L}[\p{L}'-]+)?) for (.+)$/iu.exec(said); if (first && isSomebody(first[1])) return { to: first[1], work: first[2] };
   if (BEGINS.test(said) || WORK.test(said)) return { work: said };
   const parts = WHERE.exec(said)?.groups; if (parts && /^an? /i.test(parts.to)) return { work: said }; if (parts) return { to: parts.to, work: parts.work.replace(/^(?:at|of|for) /i, "") };
   return /\d/.test(said) || said.split(" ").length > 6 ? { work: said } : { to: said };

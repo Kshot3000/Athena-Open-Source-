@@ -180,5 +180,5 @@ export function createMetronomeView(root, host) {
   root.addEventListener("close", () => { window.cancelAnimationFrame(frame); stop(); taps.clear(); void speaker?.close().catch(() => {}); speaker = volume = null; buffers = new Map(); });
   document.addEventListener("visibilitychange", () => { if (!running) return; if (document.hidden && !host.behind()) stop(); else feed(); });
   show();
-  return Object.freeze({ open, hear, asked, takesStop: text => running && hearMetronome(text)?.do === "stop", get isOpen() { return root.open; }, get running() { return running; } });
+  return Object.freeze({ open, hear, asked, takesStop: text => running && hearMetronome(text)?.do === "stop", get isOpen() { return root.open; }, get running() { return running; }, get bpm() { return plan.bpm; } });
 }

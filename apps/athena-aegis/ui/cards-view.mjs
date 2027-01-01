@@ -121,6 +121,14 @@ export function createCardsView(root, host) {
   }
   const api = {
     change, get isOpen() { return root.open; },
+    /** UNDO-1: the card as it is, and as it was. */
+    get now() { return card ? JSON.stringify(card) : ""; },
+    /** START-OVER-1: an empty card of the same kind. @returns what puts the old one back, or null when there is none */
+    again() {
+      if (!card) return null; const was = api.now, picture = photo; photo = null; begin({ kind: card.kind }); api.open();
+      return () => { photo?.close?.(); photo = picture; return api.back(was); };
+    },
+    back(was) { const next = JSON.parse(was), inside = ["words", "from"].some(part => next[part] !== card?.[part]); card = next; api.open(); if (inside) turn(true); return "Your card is as it was before."; },
     /** @param wish what parseCardRequest found: a new card. With nothing, the card that was begun goes on. */
     open(wish = {}) {
       if (!card || wish.kind) begin(wish);
