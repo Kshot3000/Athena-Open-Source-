@@ -1513,6 +1513,20 @@ tabs, the page covers them (SNAP-1, `data-beside` in `view-frame.css`), and when
 it is made wider, an open page goes beside them (`view-frame.mjs`). Proof:
 `ONLY=snap tests/low-window-browser.mjs`.
 
+### The smallest usual phone (SMALL-PHONE-1)
+
+Most Android phones are 360 points wide, not 390, and German, French and Portuguese words are longer than English ones.
+What fits at 390 in English may lie over its neighbour there: the Calendar's Add line covered **Today** and the arrows,
+and World's **Layers** lay on its Ask field. So:
+
+- A bar above something that stands at a fixed height is a grid with one line for the name and the buttons and one for
+  the field. Long words go onto a second line inside their button (`calendar.css`, `world.css`).
+- A page's name wraps beside its sign (`view-frame.css`).
+- Names in small cards take `hyphens:auto`. Three or more timers show the name above the time (`clocks.css`).
+
+`tests/small-phone-browser.mjs` opens every page at 360 x 740 (`LANGS=de,fr`), and fails when a button lies under
+something or a page is too wide.
+
 ### The chat and the tabs of a phone held sideways (SIDEWAYS-1)
 
 The tabs took a third of such a screen and the chat was a slit 200 px high. Now

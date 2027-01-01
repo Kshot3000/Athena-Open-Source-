@@ -18,7 +18,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await tell("put soccer game on my calendar saturday at 10", /Soccer game, on Saturday from 10 am/); await tell("n every saturday after that", /Soccer game, every Saturday from 10 am to 11 am\. The first one is on Saturday\./);
   await tell("when is my soccer practice appointment", /every Tuesday[^]*The next one is today/); await tell("whats on my calendar next week", /Tuesday[^]*Soccer practice[^]*Saturday[^]*Soccer game/); await shot(`${label}-next-week`);
   // Only next Tuesday, from the chat.
-  await say("skip soccer practice next tuesday"); await page.waitForSelector("#calendar[open] .cal-card"); await wait(200); await shot(`${label}-which`); assert.deepEqual(await tooWide(page, "#calendar .cal-panel"), []); await press("Only this one"); await wait(300);
+  await tell("skip soccer practice next tuesday", /Soccer practice is off your calendar on Tuesday/); await say("open my calendar"); await page.waitForSelector("#calendar[open]"); for (let steps = label === "phone" ? 7 : 1; steps--;) await week("next"); await wait(900); await shot(`${label}-skipped`);
   assert.deepEqual((await kept())[0].skip, ["2026-12-29"]); assert.equal(await shown("Soccer practice"), 0); await week("prev"); if (label === "phone") { await week("prev"); await page.locator("#calendar .cal-day").nth(1).click(); }
   // The form: another hour for all of them, then once a month.
   await page.locator("#calendar .cal-event", { hasText: "Soccer practice" }).first().click(); assert.match(await page.textContent("#calendar .cal-panel"), /Every Tuesday until May 31, 2027/); await shot(`${label}-one`); await press("Change"); await wait(150);

@@ -40,7 +40,12 @@ async function sized(page, name, out) {
 /** LOOK_OUT=<file>: on every picture a proof takes, buttons that lie under something, words that run out of their button or are cut off, and letters under 11 px. */
 async function looked(page, name) {
   try {
-    const found = await page.evaluate(() => {
+    for (const line of await faults(page)) appendFileSync(process.env.LOOK_OUT, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
+  } catch (error) { console.error("look:", String(error).slice(0, 200)); }
+}
+/** The same list for a proof that checks it itself. */
+export async function faults(page) {
+    return page.evaluate(() => {
       const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, out = [], called = node => `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}.${[...node.classList].join(".")} "${(node.getAttribute("aria-label") || node.textContent).trim().replace(/\s+/g, " ").slice(0, 50)}"`;
       const held = node => { const box = node.getBoundingClientRect(), at = [box.left + box.width / 2, box.top + box.height / 2]; for (let up = node.parentElement; up; up = up.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(up).overflow)) { const room = up.getBoundingClientRect(); if (at[0] < room.left || at[0] > room.right || at[1] < room.top || at[1] > room.bottom) return null; } return at[0] > 0 && at[1] > 0 && at[0] < innerWidth && at[1] < innerHeight ? at : null; };
       for (const node of root.querySelectorAll("button,a[href],input,select,textarea,summary,[role=button]")) {
@@ -69,8 +74,6 @@ async function looked(page, name) {
       }
       return [...new Set(out)].slice(0, 12);
     });
-    for (const line of found) appendFileSync(process.env.LOOK_OUT, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
-  } catch (error) { console.error("look:", String(error).slice(0, 200)); }
 }
 /** LOOK_CONTRAST=<file>: on every picture, the page in high contrast for a moment. Words that stand out from what really lies
  *  behind them by less than 4.5 (3 for large ones) are written down, and a picture is kept as <name>-contrast. */

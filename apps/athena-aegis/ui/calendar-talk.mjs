@@ -251,6 +251,7 @@ export function aboutReply(found, request, now) {
   // One that repeats is one thing: its next day stands for it.
   const each = found.filter((e, i) => found.findIndex(o => o.source === "own" ? o.id === e.id : o.title === e.title && o.calendar === e.calendar) === i), e = each[0], words = plainTitle(eventWords({ ...e, one: true }, now)), title = plainTitle(e.title);
   if (tell === "where") return e.place ? `At ${plainTitle(e.place)}: ${title}, ${dayName(e.start, now)}${e.allDay ? "" : ` from ${timeWords(e)}`}.` : `No place is noted for ${words}.`;
+  if (tell === "until" && e.end <= now) return `That is over: ${words}.`;
   if (tell === "until") return e.start <= now ? `${title} has started. It goes until ${clockWords(e.end)}.` : `${e.allDay ? count(Math.round((dayStart(e.start) - dayStart(now)) / DAY), "day") : cap(request.days && e.start - now > DAY ? count(Math.round((dayStart(e.start) - dayStart(now)) / DAY), "day") : spanWords(e.start - now))} until ${words}.`;
   if (tell === "long") return e.allDay ? `${title} is all day${e.end - e.start > DAY + 2 * HOUR ? `, ${count(Math.round((e.end - e.start) / DAY), "day")}` : ""}, from ${dayName(e.start, now).replace(/^on /, "")} on.` : `On your calendar it takes ${spanWords(e.end - e.start)}: ${words}.`;
   if (tell === "end") return e.allDay ? `${words}.` : `At ${clockWords(e.end)}: ${words}.`;

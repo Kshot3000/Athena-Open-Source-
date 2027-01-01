@@ -241,7 +241,7 @@
 .skill-dialog .skill-list .skill-use,.skill-dialog .skill-list .skill-use:hover{border-color:transparent}
 .skill-dialog #skill-choose .skill-new{width:100%;margin-top:var(--a-gap-3);border:1px dashed var(--a-line-strong)}
 :is(.skill-use,.skill-new) .oly-glyph{grid-row:1/3;align-self:center;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*2.7)}
-:is(.skill-use,.skill-new) strong{align-self:end;overflow-wrap:anywhere}
+:is(.skill-use,.skill-new) strong{align-self:end;hyphens:auto;overflow-wrap:anywhere}
 .skill-dialog :is(.skill-use,.skill-new) small{color:var(--a-ink-2);line-height:1.45;text-wrap:balance;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .skill-use[aria-pressed=true] small{color:var(--a-gold)}
 .skill-dialog .skill-list .skill-look{display:grid;place-items:center;align-self:stretch;width:var(--a-tap);padding:0;border-color:transparent;border-radius:var(--a-round-m)}

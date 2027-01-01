@@ -140,7 +140,7 @@ export function createHands({ badge, confirm, button }, host) {
     if (!beam.hidden) beam.style.transform = `translate3d(${a.x}px,${a.y}px,0) rotate(${Math.atan2(b.y - a.y, b.x - a.x)}rad) scaleX(${Math.hypot(b.x - a.x, b.y - a.y) / 100})`;
   }
 
-  function ask() { if (run) return; if (!confirm.open) confirm.showModal(); }
+  function ask() { if (run) return; if (!confirm.open) { confirm.showModal(); confirm.scrollTop = 0; } }
   button.addEventListener("click", () => { host.closeMenu(); if (run) stop("Hand control is off. The camera is off."); else ask(); });
   part("stop").addEventListener("click", () => stop("Hand control is off. The camera is off."));
   confirm.querySelector("[data-hands=cancel]").addEventListener("click", () => confirm.close());
