@@ -69,6 +69,10 @@ pub struct StreamGate {
     pub enough: bool,
     left_out: bool,
     hold: Option<usize>,
+    /// SAME-AGAIN-1: her answer before this one, while this one still reads
+    /// the same, and whether it turned out to be that answer once more.
+    last: Option<String>,
+    pub again: bool,
     /// APP-AGENT-1: streamed tool-call fragments, by index.
     tool_calls: Vec<(String, String, String)>,
 }
@@ -90,6 +94,15 @@ pub enum Finished {
 
 const TOOL_OPEN: &str = "<tool_call>";
 const TOOL_CLOSE: &str = "</tool_call>";
+
+/// SAME-AGAIN-1: this many characters in a row just like the answer before are no
+/// chance. A whole answer counts from `AGAIN_WHOLE` on: a short one may well be right twice.
+const AGAIN: usize = 120;
+const AGAIN_WHOLE: usize = 60;
+/// Asks that rightly begin with the same words: to say it again, or to work on the text.
+const ON_THE_TEXT: [&str; 46] = ["again", "repeat", "once more", "same", "rewrite", "reword", "rephrase", "shorter", "longer", "shorten", "add", "change", "make it", "make that",
+    "fix", "correct", "replace", "remove", "without", "instead", "include", "translate", "continue", "go on", "finish", "edit", "format", "version", "list", "table",
+    "nochmal", "noch mal", "noch einmal", "wiederhol", "kürzer", "länger", "otra vez", "de nuevo", "repite", "encore", "répète", "ancora", "ripeti", "de novo", "repita", "mais uma vez"];
 
 const OPEN: [&str; 2] = ["<thinking>", "<think>"];
 const CLOSE: [&str; 2] = ["</thinking>", "</think>"];
@@ -281,6 +294,40 @@ impl StreamGate {
         self.question = own;
     }
 
+    /// SAME-AGAIN-1: seen on a real PC after a long rest: a second question got
+    /// the answer to the first once more, word for word. So while an answer
+    /// reads like the one before, nothing of it is shown, and after `AGAIN`
+    /// characters the caller stops and asks anew.
+    pub fn not_again(&mut self, messages: &[Value]) {
+        let words = |m: &Value| m["content"].as_str().map(|text| text.trim().to_owned()).filter(|text| !text.is_empty());
+        let Some(asked) = messages.iter().rposition(|m| m["role"] == "user") else { return };
+        let Some(before) = messages[..asked].iter().rposition(|m| m["role"] == "user") else { return };
+        let (Some(new), Some(old)) = (words(&messages[asked]), words(&messages[before])) else { return };
+        let own = new.rfind("\n\n(").map_or(new.as_str(), |at| &new[..at]).to_lowercase();
+        let old = old.rfind("\n\n(").map_or(old.as_str(), |at| &old[..at]).to_lowercase();
+        let spaced = format!(" {}", own.replace(|c: char| !c.is_alphanumeric(), " "));
+        if own == old || ON_THE_TEXT.iter().any(|ask| spaced.contains(&format!(" {ask}"))) { return; }
+        self.last = messages[before..asked].iter().rev().filter(|m| m["role"] == "assistant").find_map(words)
+            .filter(|text| text.chars().count() >= AGAIN_WHOLE);
+    }
+
+    /// Called after `tidy`, which sets `hold` anew each time.
+    pub fn watch_again(&mut self, done: bool) {
+        let Some(last) = self.last.as_deref() else { return };
+        if self.has_tool_call() || self.released > 0 { self.last = None; return; }
+        let Some(offset) = self.answer_offset().map(|at| at.min(self.content.len())) else { return };
+        let answer = self.content[offset..].trim();
+        let same = answer.chars().zip(last.chars()).take_while(|(a, b)| a == b).count();
+        if same >= AGAIN || (done && answer == last) {
+            self.again = true;
+            self.hold = Some(offset);
+        } else if same < answer.chars().count() {
+            self.last = None;
+        } else {
+            self.hold = Some(offset);
+        }
+    }
+
     /// OWN-WORDS-2: sentences about her instructions go, and an answer that
     /// starts over ends, both before anyone sees or hears them. `done` says
     /// that nothing more will come, so the last sentence counts as finished.
@@ -372,6 +419,7 @@ impl StreamGate {
             self.content.push_str(text);
             self.stop_reciting(text.len());
             self.tidy(false);
+            self.watch_again(false);
         }
         if let Some(calls) = delta["tool_calls"].as_array() {
             for call in calls {
@@ -1003,6 +1051,52 @@ mod tests {
         gate.asked("can you cite your sources for that");
         gate.push_chunk(&chunk("I will not cite a source that I did not open. Source: General knowledge.")).unwrap();
         assert_eq!(gate.finish().unwrap(), "I will not cite a source that I did not open. Source: General knowledge.");
+    }
+
+    const BASIL: &str = "Basil likes a bright window and soil that stays a little damp. Pinch the tips every week, so that it grows bushy, and turn the pot now and then. Water it in the morning.";
+
+    fn after(first: &str, answer: &str, second: &str) -> StreamGate {
+        let mut gate = StreamGate::new();
+        gate.not_again(&[json!({"role":"system","content":"You are Athena."}), json!({"role":"user","content":first}),
+            json!({"role":"assistant","content":answer}), json!({"role":"user","content":second})]);
+        gate
+    }
+
+    #[test]
+    fn the_answer_before_is_not_given_once_more() {
+        for step in [1, 4, 30] {
+            // Word for word the old one: nothing of it is shown, and the caller is told early.
+            let mut gate = after("How do I keep basil alive?", BASIL, "And how often do I repot it?");
+            let (mut shown, mut read) = (String::new(), 0);
+            let all: Vec<char> = BASIL.chars().collect();
+            for piece in all.chunks(step) {
+                read += piece.len();
+                for event in gate.push_chunk(&chunk(&piece.iter().collect::<String>())).unwrap() { if let GateEvent::Delta(text) = event { shown += &text; } }
+                if gate.again { break; }
+            }
+            assert!(gate.again && shown.is_empty() && read < AGAIN + 30, "{step}: {read} {shown}");
+            // An answer that only begins alike comes whole.
+            let other = "Basil likes a bright window, but a new pot only once a year, in spring, when the roots show at the bottom of the old one. Take one size larger.";
+            let (gate, shown, _, done) = stream_into(after("How do I keep basil alive?", BASIL, "And how often do I repot it?"), other, step);
+            assert!(!gate.again && done.is_ok() && !shown.is_empty() && other.starts_with(&shown), "{shown}");
+        }
+        // A whole answer of middling length is known at its end; a short one may be right twice.
+        for (answer, again) in [("The shop on the corner opens at nine and closes at six, every day.", true), ("Yes, that is fine.", false)] {
+            let mut gate = after("When does it open?", answer, "And when does it close?");
+            gate.push_chunk(&chunk(answer)).unwrap();
+            gate.tidy(true);
+            gate.watch_again(true);
+            assert_eq!(gate.again, again, "{answer}");
+        }
+    }
+
+    #[test]
+    fn who_asks_for_it_again_gets_it_again() {
+        for (first, second) in [("How do I keep basil alive?", "Say that again please"), ("How do I keep basil alive?", "how do I keep basil alive?"),
+            ("Write a note about basil", "Make it shorter"), ("Write a note about basil", "Add a line about the sun"), ("Wie halte ich Basilikum?", "Noch einmal bitte")] {
+            let (gate, shown, _, done) = stream_into(after(first, BASIL, second), BASIL, 4);
+            assert!(!gate.again && done.is_ok() && BASIL.starts_with(&shown) && !shown.is_empty(), "{second}: {shown}");
+        }
     }
 
     #[test]

@@ -29,6 +29,28 @@ async function heard(page, name) {
     for (const line of found) appendFileSync(process.env.AXE_OUT ?? "/tmp/axe.txt", `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
   } catch (error) { console.error("axe:", String(error).slice(0, 200)); }
 }
+/** LOOK_OUT=<file>: on every picture a proof takes, buttons that lie under something, words that run out of their button or are cut off, and letters under 11 px. */
+async function looked(page, name) {
+  try {
+    const found = await page.evaluate(() => {
+      const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, out = [], called = node => `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}.${[...node.classList].join(".")} "${(node.getAttribute("aria-label") || node.textContent).trim().replace(/\s+/g, " ").slice(0, 50)}"`;
+      const held = node => { const box = node.getBoundingClientRect(), at = [box.left + box.width / 2, box.top + box.height / 2]; for (let up = node.parentElement; up; up = up.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(up).overflow)) { const room = up.getBoundingClientRect(); if (at[0] < room.left || at[0] > room.right || at[1] < room.top || at[1] > room.bottom) return null; } return at[0] > 0 && at[1] > 0 && at[0] < innerWidth && at[1] < innerHeight ? at : null; };
+      for (const node of root.querySelectorAll("button,a[href],input,select,textarea,summary,[role=button]")) {
+        if (!node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || node.closest("[inert],.sr-only,svg")) continue;
+        const at = held(node); if (!at || node.matches("input[type=file],input[type=range]")) continue; const top = document.elementFromPoint(...at);
+        if (top && !node.contains(top) && !top.contains(node) && !node.labels?.[0]?.contains(top) && getComputedStyle(node).pointerEvents !== "none" && !node.disabled) out.push(`under: ${called(node)} lies under ${called(top)}`);
+      }
+      for (const node of root.querySelectorAll("*")) {
+        const words = [...node.childNodes].filter(each => each.nodeType === 3 && each.data.trim()); if (!words.length || node.closest("svg,.sr-only,option,script,style") || !node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || !held(node)) continue;
+        const look = getComputedStyle(node), box = node.getBoundingClientRect(); if (box.width < 5) continue; if (parseFloat(look.fontSize) < 11) out.push(`small: ${parseFloat(look.fontSize).toFixed(1)} px ${called(node)}`);
+        if (/hidden|clip/.test(look.overflowX) && node.scrollWidth > node.clientWidth + 2) out.push(`cut: ${called(node)}`);
+        const button = node.closest("button,a"), edge = button?.getBoundingClientRect(); if (edge) for (const word of words) { const range = document.createRange(); range.selectNodeContents(word); const is = range.getBoundingClientRect(); if (look.textOverflow !== "ellipsis" && (is.right > edge.right + 2 || is.left < edge.left - 2 || is.bottom > edge.bottom + 4)) out.push(`out: ${called(node)}`); }
+      }
+      return [...new Set(out)].slice(0, 12);
+    });
+    for (const line of found) appendFileSync(process.env.LOOK_OUT, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
+  } catch (error) { console.error("look:", String(error).slice(0, 200)); }
+}
 /** One non-thinking answer with the app's own system prompt and limits. */
 export async function realAnswer(messages, max = 768, edit = false) {
   const reply = await fetch(`${llm}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: edit ? editor : system }, ...messages], max_tokens: max, temperature: edit ? .2 : .65, chat_template_kwargs: { enable_thinking: false } }) });
@@ -76,7 +98,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
     await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
-    return { context, page, errors, calls, shot: async name => { await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); },
+    return { context, page, errors, calls, shot: async name => { await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await looked(page, name); },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
   };
