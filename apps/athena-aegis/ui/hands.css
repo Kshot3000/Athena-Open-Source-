@@ -35,6 +35,8 @@
 .hands-confirm{width:min(620px,calc(100vw - 28px))}
 .hands-moves{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
 .hands-moves li{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:14px;align-content:center;font-size:14px;line-height:1.45;color:var(--a-ink-2)}
+.hands-confirm .hands-moves>li{padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+.hands-confirm .hands-moves{gap:var(--a-gap-2)}
 .hands-moves img{grid-row:1/3}
 .hands-moves strong{align-self:end;font-size:var(--a-type);color:var(--a-ink)}
 .hands-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}

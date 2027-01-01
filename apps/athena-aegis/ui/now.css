@@ -60,7 +60,16 @@
 .now-days {margin-top:calc(14*var(--a-px))!important}
 .now-days li {display:grid;grid-template-columns:calc(44*var(--a-px)) calc(28*var(--a-px)) calc(34*var(--a-px)) calc(34*var(--a-px)) minmax(calc(40*var(--a-px)),1fr) calc(34*var(--a-px));gap:calc(8*var(--a-px));align-items:center;min-height:calc(34*var(--a-px));font-size:var(--a-type-small);color:#fff;font-variant-numeric:tabular-nums}
 .now-days li[data-asked] {color:var(--a-gold,#f0cd79);font-weight:600}
-.now-air .now-days li {grid-template-columns:calc(52*var(--a-px)) calc(44*var(--a-px)) minmax(0,1fr)}
+.now-air .now-days li {grid-template-columns:calc(48*var(--a-px)) calc(36*var(--a-px)) minmax(calc(50*var(--a-px)),1fr) minmax(0,1.5fr);min-height:calc(40*var(--a-px));line-height:1.3}
+/* AIR-SCALE-1: the steps of the scale in the colors everyone knows from air reports, and a golden ball where it stands. */
+.now-air {--tone-0:#3fbf86;--tone-1:#f0c94d;--tone-2:#f2934a;--tone-3:#e5565a;--tone-4:#a468dc;--tone-5:#a33a5e}
+.now-air [data-tone="0"] {--tone:var(--tone-0)}.now-air [data-tone="1"] {--tone:var(--tone-1)}.now-air [data-tone="2"] {--tone:var(--tone-2)}.now-air [data-tone="3"] {--tone:var(--tone-3)}.now-air [data-tone="4"] {--tone:var(--tone-4)}.now-air [data-tone="5"] {--tone:var(--tone-5)}
+.now-scale {position:relative;display:flex;gap:3px;margin:calc(16*var(--a-px)) 0 calc(14*var(--a-px))}
+.now-scale span {flex:1;height:calc(10*var(--a-px));background:var(--tone);opacity:.42}
+.now-scale span[data-here] {opacity:1}
+.now-scale span:first-child {border-radius:99px 0 0 99px}.now-scale span:nth-last-child(2) {border-radius:0 99px 99px 0}
+.now-scale i {position:absolute;top:50%;left:calc(var(--at)*100%);width:calc(24*var(--a-px));height:calc(24*var(--a-px));translate:-50% -50%;border-radius:50%;background:var(--a-ball);box-shadow:0 0 0 2px #071431,0 3px 8px #000a}
+.now-air .now-days i {height:calc(8*var(--a-px));border-radius:99px;background:linear-gradient(90deg,var(--tone) calc(var(--at)*100%),transparent 0),var(--a-groove)}
 .now-air .now-days b {font-weight:600;color:#fff}
 .now-air .now-temp b.now-word {font-size:calc(42*var(--a-px));line-height:1.2}
 .now-said {margin:calc(12*var(--a-px)) 0 0;font-size:var(--a-type);line-height:1.45;color:var(--a-ink);text-wrap:pretty}
@@ -112,7 +121,7 @@
 .now-tip small {font-size:var(--a-type-small);color:#a9c0cf}
 /* Prices */
 .now-prices li+li,.now-stories li+li {border-top:1px solid #9cc8ff17}
-.now .now-price {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(calc(40*var(--a-px)),.8fr) minmax(calc(76*var(--a-px)),max-content) calc(78*var(--a-px));gap:calc(12*var(--a-px));align-items:center;width:100%;min-height:calc(52*var(--a-px));padding:calc(6*var(--a-px)) 4px;border:0;border-radius:calc(8*var(--a-px));background:none;text-align:left;color:#fff;font-size:var(--a-type)}
+.now .now-price {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(calc(40*var(--a-px)),.8fr) minmax(calc(76*var(--a-px)),max-content) calc(78*var(--a-px));gap:calc(12*var(--a-px));align-items:center;width:100%;min-height:calc(52*var(--a-px));padding:calc(6*var(--a-px)) calc(10*var(--a-px));border:0;border-radius:calc(8*var(--a-px));background:none;text-align:left;color:#fff;font-size:var(--a-type)}
 .now button.now-price:hover {background:#9cc8ff12}
 .now-name {display:grid;min-width:0}
 .now-name strong {font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -208,7 +217,7 @@
  .now-versus .now-score span {font-size:calc(36*var(--a-px))}
 }
 /* Headlines */
-.now .now-story {display:block;width:100%;min-height:calc(52*var(--a-px));text-align:left;border:0;border-radius:calc(8*var(--a-px));background:none;padding:calc(10*var(--a-px)) 4px;font-weight:400}
+.now .now-story {display:block;width:100%;min-height:calc(52*var(--a-px));text-align:left;border:0;border-radius:calc(8*var(--a-px));background:none;padding:calc(10*var(--a-px)) calc(12*var(--a-px));font-weight:400}
 .now .now-story:hover {background:#9cc8ff12}
 .now-story strong {display:block;font-size:var(--a-type);line-height:1.4;font-weight:600;color:#fff;overflow-wrap:anywhere}
 .now-story small {display:block;margin-top:3px;font-size:var(--a-type-small);color:#a9c0cf}
@@ -239,11 +248,8 @@
  [data-big] .now-price .now-wash {fill:#9cc8ff1a}
  [data-big] .now-price .now-chart[data-way] .now-wash {fill:color-mix(in srgb,var(--way) 13%,transparent)}
 }
-/* Behind a single answer there is room for her. */
-.now[data-layout]:not([data-layout=all])::after {content:"";z-index:0;position:absolute;right:0;bottom:0;width:min(34vw,calc(560*var(--a-px)));height:74%;pointer-events:none;opacity:.42;background:url(./assets/goddess/athena-hologram-bust.webp) 50% 0/auto 100% no-repeat;-webkit-mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent);mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent)}
 /* NOW-OFFLINE-1: nothing came back, and one page says so. */
 .now[data-gap] .now-grid {grid-template-columns:minmax(0,1fr);align-content:safe center}
-.now[data-gap]::after {display:none}
 .now .start .start-words {margin-top:calc(12*var(--a-px))}
 .now .start .start-art {height:min(24vh,calc(220*var(--a-px)))}
 @media (max-width:760px) {.now .start .start-art {height:calc(104*var(--a-px))}.now .start {padding-bottom:calc(8*var(--a-px))}.now .start-ideas {gap:calc(9*var(--a-px));margin-top:calc(18*var(--a-px))}.now .start-idea.start-idea {padding:calc(11*var(--a-px)) calc(14*var(--a-px))}}
