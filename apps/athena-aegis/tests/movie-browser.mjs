@@ -16,6 +16,7 @@ const film = (name, source, seconds, sound) => { const path = join(work, name); 
 const files = new Map(), clip = (id, path, name, seconds, sound) => { files.set(id, path); return { id, name, seconds, width: 640, height: 360, sound }; };
 const beach = clip("c1", film("beach.mp4", "gradients=c0=0x2a66c8:c1=0xffd27a:c2=0x8fd8ff:nb_colors=3:speed=0.02", 8, 330), "Beach with the family.mp4", 8, true), dog = clip("c2", film("dog.mp4", "testsrc2", 5), "The dog.MOV", 5, false);
 const calls = [], sounds = [], saves = []; let ready = true, picks = [], fail = "", gate = null, made = 0;
+const SPIN = { 0: "", 90: "transpose=1,", 180: "hflip,vflip,", 270: "transpose=2," };
 const wavLong = bytes => (bytes.length - 44) / (bytes.readUInt32LE(28));
 /** Her voice: half a second for every word. */
 const spoken = text => { const long = Math.round(24000 * .5 * text.split(/\s+/).length), out = Buffer.alloc(44 + long * 2); out.write("RIFF"); out.writeUInt32LE(36 + long * 2, 4); out.write("WAVEfmt ", 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(24000, 24); out.writeUInt32LE(48000, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write("data", 36); out.writeUInt32LE(long * 2, 40); return out; };
@@ -25,10 +26,10 @@ const app = await launch(folder, { native: async (command, args) => {
   if (command === "movie_pick") { calls.push([command, args]); return picks.shift() ?? { clips: [], refused: [] }; }
   if (command === "movie_made") { calls.push([command, args]); return { ...dog, id: "c2", name: args.name }; }
   if (command === "movie_sound") { const bytes = Buffer.from(args.base64, "base64"); sounds.push(bytes); const id = `s${sounds.length}`; return { id, name: "", seconds: wavLong(bytes), width: 0, height: 0, sound: true }; }
-  if (command === "movie_frame") return [...run("-ss", String(args.at), "-i", files.get(args.id), "-frames:v", "1", "-vf", "scale=480:-2", "-f", "image2pipe", "-c:v", "mjpeg", "-")];
+  if (command === "movie_frame") return [...run("-ss", String(args.at), "-i", files.get(args.id), "-frames:v", "1", "-vf", `${SPIN[args.turn]}scale=480:-2`, "-f", "image2pipe", "-c:v", "mjpeg", "-")];
   if (command === "make_movie") {
-    calls.push([command, args]); if (gate) await gate; if (fail) { const said = fail; fail = ""; throw new Error(said); } const { clips, sound_only } = args.request, id = `00000000-0000-4000-8000-${String(++made).padStart(12, "0")}`, out = join(work, `${id}.${sound_only ? "mp3" : "mp4"}`), long = clips.reduce((a, c) => a + c.to - c.from, 0);
-    if (sound_only) run("-f", "lavfi", "-i", `sine=d=${long}`, out); else run(...clips.flatMap(c => ["-ss", String(c.from), "-t", String(c.to - c.from), "-i", files.get(c.id)]), "-filter_complex", `${clips.map((_, i) => `[${i}:v]`).join("")}concat=n=${clips.length}:v=1:a=0`, "-c:v", "libvpx-vp9", "-deadline", "realtime", out);
+    calls.push([command, args]); if (gate) await gate; if (fail) { const said = fail; fail = ""; throw new Error(said); } const { clips, sound_only } = args.request, id = `00000000-0000-4000-8000-${String(++made).padStart(12, "0")}`, out = join(work, `${id}.${sound_only ? "mp3" : "mp4"}`), long = clips.reduce((a, c) => a + (c.to - c.from) / c.speed, 0);
+    if (sound_only) run("-f", "lavfi", "-i", `sine=d=${long}`, out); else run(...clips.flatMap(c => ["-ss", String(c.from), "-t", String(c.to - c.from), "-i", files.get(c.id)]), "-filter_complex", `${clips.map((c, i) => `[${i}:v]${SPIN[c.turn]}setpts=PTS/${c.speed},fps=30,scale=640:360,setsar=1[c${i}];`).join("")}${clips.map((_, i) => `[c${i}]`).join("")}concat=n=${clips.length}:v=1:a=0`, "-c:v", "libvpx-vp9", "-deadline", "realtime", out);
     files.set(id, out); return { id, kind: sound_only ? "mp3" : "mp4", seconds: long, bytes: readFileSync(out).length, took: 3, shown: true };
   }
   if (command === "read_movie") return [...readFileSync(files.get(args.id))]; if (command === "save_movie") { saves.push(args); return args.name; } if (command === "stop_movie") { fail = "cancelled"; return null; } if (command === "clear_movie") { calls.push([command]); return null; }
@@ -82,6 +83,18 @@ async function go([size, options]) {
 }
 try {
   for (const one of SIZES) if (!only || only.includes(one[0])) await go(one);
+  // MOVIE-TURN-1: said before there is a video, done as soon as it is chosen, and gone on with in the chat.
+  if (!only || only.includes("turn")) {
+    const { page, errors, shot, say, lastReply, context } = await app.open(DESKTOP, { init }), on = name => `#movie [data-mov=${name}]`, words = name => page.textContent(on(name)), shut = async () => { await page.locator(on("close")).click(); await page.waitForTimeout(500); }; await page.keyboard.press("Escape");
+    picks = [{ clips: [beach], refused: [] }]; await say("my video is sideways"); await page.waitForSelector("#movie[open]"); await page.locator(on("open")).click(); await page.waitForSelector(on("work")); await page.waitForFunction(() => /^I turned it a quarter to the right/.test(document.querySelector("#movie [data-mov=said]").textContent)); assert.equal(await page.inputValue(on("shape")), "tall");
+    await page.waitForFunction(() => [...document.querySelectorAll("#movie .mov-clip img,#movie .mov-end img")].every(i => i.naturalHeight > i.naturalWidth), null, { timeout: 8000 }).catch(() => assert.fail("the pictures are turned too"));
+    await page.selectOption(on("speed"), "2"); assert.equal(await words("total"), "0:04.0"); await page.selectOption(on("limit"), "20"); await page.waitForTimeout(400); await shot("turn-page"); await shut();
+    for (const [ask, reply] of [["turn it again", /^I turned it a quarter to the right/], ["slow it down", /^It plays at its normal speed and is 0:08\.0 long/], ["make it three times slower", /^It plays at 0\.33× speed now/], ["undo that", /^Taken back/], ["cut out 0:02 to 0:04", /^That part is out\. The video is 0:06\.0 long now/], ["it's still too big", /^The finished file stays under 10 MB/], ["make my video under 7 mb", /^The finished file stays under 7 MB/]]) { await say(ask); await page.waitForTimeout(500); assert.match(await lastReply(), reply, ask); await shut(); }
+    await say("turn a video into a gif"); await page.waitForTimeout(500); assert.match(await lastReply(), /^That I can't do[^]*get Kdenlive/); assert.equal(await page.evaluate(() => document.querySelector("#movie").open), false, "no page for what she can't do");
+    await say("make it"); await page.waitForFunction(() => /^Done: /.test(document.querySelector("#movie [data-mov=said]").textContent)); const { request } = calls.filter(([c]) => c === "make_movie").at(-1)[1];
+    assert.deepEqual([request.limit, request.shape, request.clips.map(c => [c.from, c.to, c.turn, c.speed])], [7, "wide", [[0, 2, 180, 1], [4, 8, 180, 1]]]); assert.equal(await page.evaluate(() => document.querySelector("#movie [data-mov=limit]").selectedOptions[0].textContent), "Under 7 MB"); await page.waitForTimeout(500); await shot("turn-done");
+    assert.deepEqual(errors, []); await context.close(); console.log("turn: passes");
+  }
   // A phone has no FFmpeg: she says so, and the card stays away.
   if (!only || only.includes("phone")) { const { page, say, lastReply, errors } = await app.open(PHONE); await page.keyboard.press("Escape"); await say("trim my video"); await page.waitForTimeout(700); assert.match(await lastReply(), /on a Windows PC/); assert.equal(await page.evaluate(() => document.querySelector("#movie").open || !document.querySelector("#nav-movie").hidden), false); assert.deepEqual(errors, []); console.log("phone: passes"); }
   console.log(`Edit videos: passes, pictures in ${folder}`);

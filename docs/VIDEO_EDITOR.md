@@ -3,7 +3,8 @@
 "Trim my video", "join two videos together", "add music to my video", **Edit
 videos** in Create, or **Cut it, add music** on a video or 3D film in the Studio.
 The owner chooses videos, sets where each begins and ends, puts them in order,
-and adds a song, a piece Athena plays, or words she speaks. The result is saved
+and adds a song, a piece Athena plays, or words she speaks. Each clip can be turned and
+made slower or faster, and the file can be kept under a size. The result is saved
 as an MP4, or only its sound as an MP3. The files chosen are never changed.
 What is finished stands right under the clips, above everything else, until
 something is changed.
@@ -31,8 +32,29 @@ Downloads, 169 MB, about 300 MB more once unpacked.
 
 "Cut the first 10 seconds", "keep only the first 30 seconds", "start at 0:12", "mute
 it", "add music", "make the music quieter", "say: welcome to our home", "make it
-tall", "how long is it", "undo that", "save it". Slower, faster, a GIF, subtitles and
-effects are not there, and she says so.
+tall", "how long is it", "undo that", "save it". A GIF, subtitles, titles and
+effects are not there. She says so and names Kdenlive, which has them.
+
+## Turned, slower, faster, smaller (MOVIE-TURN-1)
+
+"My video is sideways", "slow it down", "make it twice as fast", "put my video in
+slow motion", "make a timelapse from my video", "this video is too big to email",
+"make it under 10 MB", "cut out 0:10 to 0:20", "cut the first 5 seconds and turn it".
+
+- What is asked before there is a video is kept, and happens when one is chosen.
+  "My video" is the one on the page, when there is one.
+- **Turn it** is a quarter to the right. The two pictures of the clip turn too. The
+  first clip takes the shape of the video along, unless a shape was chosen.
+- Speed goes from a tenth to twenty times. Voices keep their pitch. Slow motion
+  uses every picture the phone took; nothing is invented between them, so a
+  video filmed at 30 pictures a second moves in small steps.
+- A size is a promise. `weight` in `movie.rs` works out what each second may
+  weigh, and makes the picture smaller before it gets blocky. The finished file is
+  then weighed. If it is too heavy it is made again, up to five times, and if it
+  never fits, no file is given. What cannot fit is refused before the work begins,
+  with the length that would fit. MB here is a million bytes.
+- "Smaller" without a number means under 20 MB, which the large mail services
+  take. Asked again, it goes to the next smaller size.
 
 ## Rules
 
@@ -59,6 +81,8 @@ before October 2028.**
 - `cargo test movie` with `ATHENA_FFMPEG=<folder with ffmpeg and ffprobe>` cuts,
   joins and mixes real files, stops, and refuses a disguised playlist.
   `ATHENA_FFMPEG_PACK=<folder with the Windows zip>` checks the unpacking.
-- `node --test tests/movie.test.mjs`; `node tests/movie-browser.mjs` for the page.
+  The turned picture, the pitch and the weight of pure noise are checked there too.
+- `node --test tests/movie.test.mjs`; `node tests/movie-browser.mjs` for the page
+  (`ONLY=turn` for the sentences above).
 - Not yet tried on a real Windows PC: `h264_mf`, the file and save windows, and a
-  video straight from an iPhone. Row 4.324 of [PC_TEST.md](PC_TEST.md).
+  video straight from an iPhone. Rows 4.324 and 4.426 of [PC_TEST.md](PC_TEST.md).

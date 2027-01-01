@@ -17,7 +17,15 @@ export function readMoment(text) {
   const hit = /^\s*(?:(?:(\d{1,2}):)?(\d{1,3}):)?(\d{1,5}(?:[.,]\d{1,3})?)\s*$/.exec(String(text ?? ""));
   return hit ? Number(hit[1] ?? 0) * 3600 + Number(hit[2] ?? 0) * 60 + Number(hit[3].replace(",", ".")) : null;
 }
-export const newCut = clip => ({ ...clip, from: 0, to: clip.seconds, keep: clip.sound });
+export const newCut = clip => ({ ...clip, from: 0, to: clip.seconds, keep: clip.sound, turn: 0, speed: 1 });
+/** MOVIE-TURN-1: how fast a clip may run, and what the list on the page offers. */
+export const SPEEDS = Object.freeze({ .25: "Quarter speed", .5: "Half speed", 1: "Normal speed", 1.5: "1.5× speed", 2: "2× speed", 4: "4× speed", 8: "8× speed" });
+export const SLOWEST = .1, FASTEST = 20;
+export const paced = (cut, speed) => ({ ...cut, speed: Math.round(Math.max(SLOWEST, Math.min(FASTEST, speed)) * 100) / 100 });
+/** A quarter to the right is 90. */
+export const turned = (cut, by = 90) => ({ ...cut, turn: ((cut.turn ?? 0) + by + 720) % 360 });
+/** Megabytes the finished file may have. */
+export const LIMITS = Object.freeze([10, 20, 50, 100]), LARGEST = 4000;
 /** The clip with one end moved; the other end stays where it is. */
 export function moved(cut, end, at) {
   const to = Math.round(Math.max(0, Math.min(cut.seconds, at)) * 100) / 100;
@@ -25,13 +33,20 @@ export function moved(cut, end, at) {
 }
 /** Two clips out of one, for cutting out what is between them. */
 export function split(cut, at) { return at - cut.from < MOVIE.least || cut.to - at < MOVIE.least ? null : [{ ...cut, to: at }, { ...cut, from: at }]; }
-export const lengthOf = cuts => cuts.reduce((sum, c) => sum + c.to - c.from, 0);
+/** The clip without what lies between two moments: one clip, two, or none. */
+export function without(cut, from, to) { return [{ ...cut, to: Math.min(cut.to, from) }, { ...cut, from: Math.max(cut.from, to) }].filter(c => c.to - c.from >= MOVIE.least); }
+/** How long one clip is in the finished video. */
+export const longOf = cut => (cut.to - cut.from) / (cut.speed || 1);
+export const lengthOf = cuts => cuts.reduce((sum, c) => sum + longOf(c), 0);
 /** The shape most of the first clip already has. */
-export const shapeOf = clip => !clip ? "wide" : clip.width > clip.height * 1.15 ? "wide" : clip.height > clip.width * 1.15 ? "tall" : "square";
+export function shapeOf(clip) {
+  if (!clip) return "wide"; const [w, h] = (clip.turn ?? 0) % 180 ? [clip.height, clip.width] : [clip.width, clip.height];
+  return w > h * 1.15 ? "wide" : h > w * 1.15 ? "tall" : "square";
+}
 
-export function movieRequest({ cuts, shape, large, soft, music, voice }, soundOnly = false) {
+export function movieRequest({ cuts, shape, large, soft, music, voice, limit = 0 }, soundOnly = false) {
   const under = (u, volume) => u ? { id: u.id, volume, at: u.at ?? 0 } : null;
-  return { clips: cuts.map(c => ({ id: c.id, from: c.from, to: c.to, sound: c.keep && c.sound })), shape, large, soft, music: under(music, music ? music.volume / 100 : 0), voice: under(voice, 1.15), sound_only: soundOnly };
+  return { clips: cuts.map(c => ({ id: c.id, from: c.from, to: c.to, sound: c.keep && c.sound, turn: c.turn ?? 0, speed: c.speed ?? 1 })), shape, large, soft, music: under(music, music ? music.volume / 100 : 0), voice: under(voice, 1.15), sound_only: soundOnly, limit: limit || null };
 }
 
 /** Her words in pieces her voice can say at once, cut where a sentence ends. */
