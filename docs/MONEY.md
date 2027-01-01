@@ -70,3 +70,19 @@ It is arithmetic, not advice: "is 6.5% a good rate" and "should I refinance" go 
 `dailyNext` follows with the next sentence: "and for 25 people", "at 24 percent", "what if I pay 200", "what if I go to bed at 10". It goes through the last few questions to find the one that stands, and puts the new figure in. `thenSaid` in `ui/before-due.mjs` takes the hour out of her answer for "remind me then" and "set an alarm for then".
 
 To add a wording: one line in `tests/everyday/daily-sums.txt`, which must all be answered, and one in `tests/daily-sums.test.mjs` with the right figure. What must not be taken for a sum is in the same test.
+
+## The small sums
+
+"How many quarters in 20 dollars", "how long to pay off 3000 at 150 a month", "half a cup in ml",
+"70 inches in feet" (5 feet 10 inches), "how much does it cost to run a 1500 watt heater for 8 hours",
+"next prime after 100", "max heart rate at 40", "how many pages a day for 300 pages in 2 weeks":
+`ui/small-sums.mjs`. The next sentence changes one piece: "what about 200 a month", "at 18%", "how many
+dimes". Days are in `stillAsked` in `ui/calendar-asks.mjs`: "how many Mondays in March", "when was Christmas
+this year", "how long until June", "how many days old am I if born June 5 1990".
+
+- "2 dozen roses at 3 dollars each" is 24 times $3. She says what it is if $3 is the price of a dozen.
+- Power is counted at 19 cents a kilowatt hour, what homes in the US paid in October 2026 (EIA, Electric
+  Power Monthly, table 5.6.A: 18.64), unless a price is said. Look at it once a year.
+- What only looks like a sum goes on to Athena: "how many quarters in a football game".
+
+Tests: `tests/small-sums.test.mjs`.
