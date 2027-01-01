@@ -68,6 +68,16 @@ class FullDownload(unittest.TestCase):
         self.assertIn('step != "--add-files"', (APP / "src-tauri/src/packs.rs").read_text(encoding="utf-8"))
         self.assertTrue(re.search(r'"installerHooks": "windows-installer\.nsh"', (APP / "release/build_easy_installer.py").read_text(encoding="utf-8")))
 
+    def test_the_setup_has_her_pictures_and_words(self):
+        """SETUP-LOOK-1: NSIS takes plain bitmaps of these sizes, and its texts are set before Tauri sets up its pages."""
+        made = (APP / "release/build_easy_installer.py").read_text(encoding="utf-8")
+        for key, name, size in (("sidebarImage", "installer-side.bmp", (164, 314)), ("headerImage", "installer-head.bmp", (150, 57))):
+            self.assertIn(f'"{key}": "icons/{name}"', made)
+            file = (APP / "src-tauri/icons" / name).read_bytes()
+            self.assertEqual((file[:2], int.from_bytes(file[18:22], "little"), int.from_bytes(file[22:26], "little"), file[28]), (b"BM", *size, 24))
+        for name in ("WELCOMEPAGE_TITLE", "WELCOMEPAGE_TEXT", "FINISHPAGE_TITLE", "FINISHPAGE_TEXT", "FINISHPAGE_RUN_TEXT"):
+            self.assertRegex(HOOKS, rf'(?m)^!define MUI_{name} "[^"]+"$')
+
     @unittest.skipUnless(importlib.util.find_spec("pycdlib"), "pycdlib is only needed to build the image")
     def test_the_image_holds_what_was_put_in(self):
         import io
