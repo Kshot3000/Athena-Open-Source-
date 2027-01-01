@@ -15,6 +15,9 @@ work themselves out. Everything happens on the device, with no account.
 
 - Typing, copying to and from other programs, filling down, bold, italic, money, percent and colors.
 - **Add up** and **Average** find the numbers above or beside the cell.
+- **Sort** puts the rows of the table around the chosen cell in order, by any of its columns:
+  *Oldest first*, *Largest first* or *A to Z*, whatever the column holds.
+- **Find** (Ctrl+F) goes from place to place where words or a number stand.
 - Rows, columns and sheets can be added and removed. Every step can be undone.
 - A formula with no answer says why in plain words.
 - On a PC the keys are those of Excel (arrows, F2, Ctrl+C, Ctrl+Z, Ctrl+Home). On a phone,
@@ -39,9 +42,27 @@ After a sheet was opened by asking, the next sentence is about it: "put rent 120
 the total", "make a chart of it", "undo that". Sums under a table grow with it, and
 one "undo" takes back all that one sentence did. `ui/sheet-talk.mjs`, no model.
 
+## Sorting and finding (SHEET-SORT-1)
+
+Whole rows change places, with their colors and number formats, in one step that
+**Undo** takes back. A title, the names of the columns and a total at the foot stay
+where they are; *The top row stays on top* changes that by hand. Days go by the
+calendar, also where a file wrote them as words ("13/02/2026"). Empty cells come last.
+A formula keeps the cells it used, so every row shows what it showed before.
+
+Nothing is changed, and the page says why, where cells are joined or a formula adds
+up only some of the lines. A formula outside the table that points to one of its rows
+stays as it is, as in Excel, and the page says to check it.
+
+By talking: "sort it by date, newest first", "sort by shop and then by amount", "the other
+way around", "find the pharmacy", "next one", "go to row 200". She reads up to 20,000
+rows or 200,000 cells; for a longer sheet she says so instead of adding up a part of it.
+
+Sorting 20,000 rows takes about 3 seconds in the container.
+
 ## What it does not do
 
-- No sorting, filters or charts yet.
+- No filters. A chart is made by asking, not on the page.
 - Charts, pictures, pivot tables and comments in a file are not shown, and a file saved here
   does not have them. The page says so when such a file is opened.
 - `.xlsx`, `.csv` and `.tsv` up to 10 MB. No `.xls`, `.xlsm`, `.ods` or files with a password.
@@ -58,9 +79,11 @@ Rust built to WebAssembly: 2.8 MB in `ui/vendor/ironcalc`, loaded when the page 
 | `ui/sheet-view.mjs`, `ui/sheet.css` | The page. Draws only the cells in sight |
 | `ui/sheet-worker.mjs` | One worker for each workbook. The app's rules let WebAssembly run in a worker only, and a fault there cannot stop the app |
 | `ui/sheet-engine.mjs` | The engine in plain calls |
+| `ui/sheet-sort.mjs` | Tables, their order, finding words, and how both are asked for |
 | `ui/sheet-repair.mjs` | Adds the style parts some programs leave out, which stop the engine |
 | `ui/sheet-logic.mjs` | Pure helpers and the ready sheets |
 | `ui/sheet-source.mjs` | The words that open the page |
 
-Checks: `node --test tests/sheet.test.mjs`, and
-`NODE_PATH=$(npm root -g) node tests/sheet-browser.mjs` (PC, a smaller window, two phones, German).
+Checks: `node --test tests/sheet.test.mjs tests/sheet-sort.test.mjs`, and with
+`NODE_PATH=$(npm root -g)`: `node tests/sheet-browser.mjs` (PC, a smaller window, two phones, German)
+and `node tests/sheet-sort-browser.mjs`.
