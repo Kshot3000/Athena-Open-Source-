@@ -46,6 +46,8 @@ Press a star to cross something off, press the words to change them, and press Ã
 
 A list with nothing on it shows a picture and a few things many people need (milk, eggs, bread; call the dentist), each added with one press, in your language. They stay under the list until it holds four things. Faint stars show where the constellation will grow.
 
+When the last thing is done, the list shows its own constellation, lit, over the temple, with **Clear the list** under it. The stars come one by one only at that moment; a list that was finished before shows them at once, and so does a device that asks for less motion. On a phone and in a narrow window, where the stars at the side have no room, a line under the name grows with what is done (LISTS-DONE-1).
+
 ## In your own order
 
 Drag a thing up or down, or onto the name of another list. On a phone, take it by the six dots. With the keyboard, go to the dots and press the up and down keys, or hold Alt and press them anywhere in the row. Esc puts back what you are dragging, and **Undo** puts back what you moved.

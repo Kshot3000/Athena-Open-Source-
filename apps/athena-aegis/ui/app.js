@@ -3314,6 +3314,11 @@ const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
 const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg|night ?shifts?|\bnights\b/i.test(k.text)).concat(stillSo(toldFacts(t)).filter(k=>k.text.length<160&&/night ?shifts?|\b(?:work|working) nights\b/i.test(k.text)).map(k=>({text:k.text,from:"chat"})));
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
+// TOLD-SUMS-1: what was asked in this chat, each with what the app itself answered. Her model's figures are not built on.
+const toldPairs=t=>(t?.messages??[]).slice(-16).flatMap((m,i,all)=>m.role==="user"&&typeof m.content==="string"?[[inAsked(m.content),all[i+1]?.role==="assistant"&&all[i+1].source?all[i+1].content:""]]:[]);
+const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.toldSum(said,toldPairs(current()),ask=>parseQuickRequest(ask,now)?.answer??null,{late,now})??(late?answers.here?.loneSum(said):null);return answer?{answer}:null;};
+// What the calendar or a bill already took is not told a second time.
+const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),
@@ -5164,7 +5169,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
+function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const practiced=answers.here?.withPractice(messages,question)??messages,told=practiced===messages?answers.here?.withToldNow(messages,question,state.memory)??messages:practiced;if(told!==messages)return told;const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -6875,6 +6880,15 @@ async function sendMessage(options={}){
     else if(follows.say||follows.reply)sayReminder(answerReminder(content,follows.say??follows.reply,reminderLately(ft),ft,options));
     else handleReminderCommand(follows,content,ft,options);
     return;}}
+  // TOLD-SUMS-1: "what did I make", right after "I sold 14 candles at $18 each", and not the paid invoices.
+  const sumTold=about||task||filled||offered||follows||language!=="en"||!current()?.messages.length||current()?.document||current()?.photo||state.editing||options.replaceTail||options.restoreOnFailure?null:toldSum(said);
+  if(sumTold){handleQuickRequest(sumTold,content,current(),options);return;}
+  // TOLD-DATES-1: "how many days until the midterm", "remind me a week before", "yes" to the calendar, about days told in this chat.
+  const dateTold=about||task||filled||offered||follows||childHere||language!=="en"||!current()?.messages.length||current()?.document||current()?.photo||state.editing||options.replaceTail||options.restoreOnFailure?null:toldDate(said);
+  if(dateTold?.parts){if(dateTold.parts.length>1){await sendInParts(dateTold.parts,options);return;}said=dateTold.parts[0];}
+  else if(dateTold?.remind){handleReminderCommand({action:"set",...dateTold.remind,reason:null},content,current(),options);return;}
+  else if(dateTold){handleQuickRequest(dateTold,content,current(),options);return;}
+  const foundDay=!about&&!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&answers.here?.foundNow(said,current()?.messages.at(-1)?.content);if(foundDay)said=foundDay;
   const quickLast=about||task||filled||offered||follows||!inWords||state.editing||options.replaceTail||options.restoreOnFailure?null:quickHere(),quickOn=quickLast&&quickNext(said,quickLast,answeredHere);
   if(quickOn?.answer){const qt=current();if(qt){wholeAsk={said:content,ask:quickLast.ask,wants:quickOn.wants};handleQuickRequest(quickOn,content,qt,options);return;}}
   if(quickOn)said=quickOn;
@@ -6948,7 +6962,8 @@ async function sendMessage(options={}){
     if(about&&rt.messages.at(-1)?.role==="assistant")calendarAbout.set(rt.messages.at(-1),about);
     return;
   }
-  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
+  // An add-on of that name is meant before a timer that lacks its time ("open the focus timer").
+  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!parseAddonRequest(said,addons.installed)?(opensTimer(said)&&openReminders().some(r=>isKind(r,"timer"))?null:leftOpen(said))??inTongue?.open??null:null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately(),book:track}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
@@ -6962,7 +6977,7 @@ async function sendMessage(options={}){
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:sendsLetter(said,current()?.messages))??parseMailRequest(said,mailLately()):null;
   if(mailRequest&&(mail.account||!mailRequest.loose&&!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   // WRITE-ABOUT-1: "write a text to my landlord" says nothing yet about what is in it.
-  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said):"";
+  const asksBack=plainAsk&&language==="en"&&!about?askWhatAbout(said,askedEarlier(current()).length>0):"";
   if(asksBack){const ct=current();if(ct){answerLocally(ct,content,asksBack,"",options);return;}}
   const signed=!plainAsk||childHere?"":signsLetter(content,current()?.messages);
   if(signed){answerLocally(current(),content,signed,"",options);return;}
@@ -7056,7 +7071,10 @@ async function sendMessage(options={}){
   // FAR-NEXT-1: "and to Detroit?", "how long by plane" about the way she just measured.
   const farAsk=pageNext&&!task&&!seeing&&current()?.messages.at(-1)?.role==="assistant"?(()=>{const [q,a]=current().messages.slice(-2),way=farLately.get(a)??(a?.source==="exact"&&howFar(q.content)?{...wayIn(q.content),flying:/\b(?:fly|flight|plane)/i.test(q.content)}:null);return way?farNext(said,way)??farNext(content,way):null;})():null;
   if(farAsk){const ft=current();answerLocally(ft,content,farAsk.answer,"exact",options);farLately.set(ft.messages.at(-1),farAsk.way);return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse()):null;
+  // PRACTICE-TALK-1: "ask me a question like they would", before a job interview.
+  const rehearsal=language==="en"&&!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answers.here?.practiceTurn(said,current()?.messages??[]):null;
+  if(rehearsal){handleQuickRequest({answer:rehearsal,source:""},content,current(),options);return;}
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse())??(language==="en"&&!current()?.document?toldSum(said,true)??(childHere?null:toldDate(said,true)):null):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(childHere&&quickRequest?.young)quickRequest.answer=quickRequest.young;
   if(childHere&&quickRequest?.ache)quickRequest.answer="**Tell your mom, your dad or another grown-up that it hurts.** Read this with them.\n\n"+quickRequest.answer;
@@ -7285,8 +7303,9 @@ async function sendMessage(options={}){
   if(platform==="android"&&!task&&!about&&!photo&&!attached)plan.messages=withFixTalk(plan.messages,question);
   // "Make that shorter" is work on her own words: one line says so, and there is nothing to think over.
   const asTold=plan.messages;if(!task&&!about&&!photo&&!attached&&!reshape&&!translates&&!toList&&!lookUp&&!way)plan.messages=withAgain(plan.messages,question);
+  const practices=language==="en"&&!task&&!about&&platform!=="android"&&!!answers.here?.answersPractice(content,baseMessages);
   const reworks=platform!=="android"&&plan.messages!==asTold;
-  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks||reworks,{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
+  const reasoning=reshape||translates?"off":options.reasoning??thinkingFor(talks||reworks||practices||!!answers.here?.toldNow(content)&&platform!=="android",{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
@@ -7304,7 +7323,7 @@ async function sendMessage(options={}){
   if(about){userMessage.about=about;delete t.about;}
   const correctsNote=/^(?:no|nope|actually|wait|sorry|oops|i mean(?:t)?|correction)\b/i.test(content)?justKept(t):undefined;
   const changedNote=translates||mode!=="athena"||screenInput(content).length?null:outdatedNote(content,state.memory);
-  const proposal=translates?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
+  const proposal=translates?null:proposeMemory(answers.here?.toldNow(content)??content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
   if(proposal) userMessage.memoryProposal={...proposal,...(correctsNote?{old:correctsNote}:{}),state:"open"};
   t.messages.push(userMessage);
   t.draft="";
@@ -7317,7 +7336,9 @@ async function sendMessage(options={}){
   // PLAIN-REPLY-1: the phone's small brain asks the wrong thing of somebody who only tells something.
   const tells=platform==="android"&&language==="en"&&mode==="athena"&&!photo&&!attached&&!lookUp&&!way&&!toList&&!reshape&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")&&(longAgo(content)||plan.messages.at(-1)?.content===content&&justTells(content,ownLines));
   const heardBefore=tells?baseMessages.filter(m=>m.role==="assistant").slice(-3).map(m=>m.content):null,toldReply=(text,done)=>tells?plainReply(text,content,heardBefore,{done}):text;
-  const smooth=state.progress.smooth=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
+  const smoothed=!task&&!about&&!recipeAsked&&!translates&&!rewrites&&!asksForText(question)?(text,done=true)=>namesOnce(toldReply(lately?notAgain(text,lately,{done}):text,done),state.memory,baseMessages,question,{done}):null;
+  // PRACTICE-TALK-1: after her words about an answer comes the next question of the interview.
+  const smooth=state.progress.smooth=smoothed&&language==="en"&&answers.here?(text,done=true)=>answers.here.thenNext(smoothed(text,done),content,baseMessages,{done}):smoothed;
   const boxes=state.progress.boxes=!task&&!about&&!translates&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;

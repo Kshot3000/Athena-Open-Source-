@@ -34,6 +34,7 @@ const CROWD = [
   [/\b(?:ground beef|ground chuck|hamburger(?: meat)?|(?:hamburger|burger) (?:meat|patties)|burgers?|hamburgers)\b/, /\b(?:meatloaf|meat loaf|lasagna|spaghetti|hot ?dogs?|sloppy)\b/, n => `**${range(half(up(n * 1.25) / 4), half(up(n * 1.25) / 3))} pounds** of ground beef. That makes ${one(up(n * 1.25), "burger")}, one each and some for seconds, of a quarter to a third of a pound raw. Cook them to 160°F (71°C) in the middle.`],
   [/\bpulled pork\b|\bpork (?:shoulder|butt)\b/, null, n => `**${up(n * 2 / 3)} pounds** of boneless pork shoulder, weighed raw, or ${up(n)} pounds with the bone in. It loses about half while it cooks, which leaves a third of a pound each.`],
   [/\bbrisket\b/, null, n => `**${range(half(n * 2 / 3), up(n))} pounds** of brisket, weighed raw. It loses about half while it cooks, which leaves a third to half a pound each. With other meat or many sides, ${up(n / 2)} pounds is enough.`],
+  [/^how much (?:\w+ )?meat\b/, /\b(?:taco|lunch|deli|sandwich|ground|hamburger|burger)\b/, n => `**${up(n / 2)} pounds** of meat in all, weighed raw and without bones: half a pound each. With bones, like ribs or drumsticks, count closer to a pound. With burgers and hot dogs and many sides, a third less is enough.`],
   [/\b(?:ribs|spareribs)\b/, null, n => `**${up(n)} pounds** of ribs, a pound each, bones included. That is about half a rack of baby back ribs each.`],
   [/\bwings?\b/, null, n => `**${up(n) * 6} wing pieces** if there is other food, or ${up(n) * 12} if wings are the meal. That is 6 or 12 each, at about 10 pieces to a pound: ${up(n * .6)} or ${up(n * 1.2)} pounds.`],
   [/\bchicken\b/, /\b(?:salad|nuggets|soup|stock|broth|ground|noodle)\b/, n => `**${up(n / 2)} pounds** of boneless chicken, or ${range(up(n * .75), up(n))} pounds with the bone in. That is half a pound each, or three quarters to a pound with bones, weighed raw. Cook it to 165°F (74°C).`],
@@ -93,6 +94,38 @@ export function partySum(text) {
   if (/^(?:champagne|prosecco)$/.test(drink)) return `For one toast **${up(all / 6)} bottle${up(all / 6) > 1 ? "s" : ""}**, 6 glasses from each. To drink it all evening, about ${up(glasses / 5)}.\n\n${tail}`;
   if (/^beers?$/.test(drink)) return `About **${glasses} bottles or cans** if beer is all there is, or ${up(glasses / 2)} if there is wine as well. ${told}.\n\n${tail}`;
   return `About **${glasses} drinks**. ${told}. For example ${up(glasses / 2 / 5)} bottles of wine and ${up(glasses / 2)} beers.\n\n${tail}`;
+}
+
+/**
+ * PARTY-CARRY-1: "we're having 12 people for Thanksgiving", "I never cooked a turkey", "how big should it be". The number
+ * stood two lines before, and her model guessed ("an extra pound for every person if they are big eaters").
+ */
+const COMING = /\b(?:party|dinner|lunch|brunch|breakfast|supper|thanksgiving|christmas|easter|birthday|wedding|shower|cookout|barbecue|bbq|potluck|picnic|reunion|super ?bowl|game night|coming|come over|over (?:for|tonight|tomorrow|on)|having|hosting|guests?|cook(?:ing)? for|feed(?:ing)?|order(?:ing)? for)\b/;
+const US = new RegExp(`\\b(?:we are|were|well be|therell be|there are|there will be|its) (?:about |around )?${COUNT}(?: of us)?(?= (?:for|tonight|tomorrow|on|at)\\b|$)`);
+const LEADS = /^(?:(?:so|and|but|ok|okay|then|well|hey|athena) )*/;
+const THAT_ONE = /^(?:how (?:much|many|big|large)(?: of (?:it|that|them|those))?|what size)(?: (?:should|do|does|would|must) (?:i|we|it|they|that) (?:order|get|buy|need|make|cook|be|have|want|prepare))?(?: to (?:order|get|buy|make|cook))?$/;
+const AND_THIS = /^(?:(?:and )?(?:what|how) about|and) (?:the |some )?((?:\w+ ?){1,3})$/;
+export function partyCarried(text, earlier = []) {
+  const said = plain(text).replace(LEADS, ""), full = plain(text); if (!said || said.length > 70 || /\d/.test(said)) return null;
+  const lines = earlier.slice(-5).map(plain), at = lines.findLast(line => PEOPLE.test(line) || US.test(line)); if (!at || !lines.some(line => COMING.test(line))) return null;
+  const who = PEOPLE.exec(at) ?? US.exec(at);
+  // Her model: "Or you could hire a chef to do it. What kind of turkey do you have?" USDA, "Let's talk turkey".
+  if (/^(?:ive |i have |i )?(?:never (?:cooked|made|roasted|done) (?:a |one|a whole )?(?:turkey)?(?: before)?|(?:its|this is) my first (?:turkey|time(?: (?:cooking|making) (?:a )?turkey)?))$/.test(said) && [...lines, said].some(line => /\b(?:turkey|thanksgiving)\b/.test(line))) return `Then here's the good news: a turkey is mostly waiting. Four things decide it, and none of them is talent.\n\n1. **Thaw it in time,** in the refrigerator, a day for every 4 to 5 pounds. That's the mistake nearly everybody makes the first time.\n2. **Dry it with paper towels,** rub it with butter and salt, and put it breast up into the oven at 325°F (163°C).\n3. **Trust a thermometer, not the clock.** It's done at 165°F (74°C) in the thickest part of the breast and the thigh.\n4. **Let it rest 20 minutes** before you cut. In that time you make the gravy and warm the sides.\n\nFor ${of(who[1])} people about ${up(of(who[1]))} pounds are enough. Ask me how long it takes, or tell me when you want to eat and I'll count back for you.`;
+  const kids = /\b(?:kids|children)$/.test(who[0]), plus = KIDS.exec(at);
+  // "8 friends are coming": and the one who cooks eats too.
+  const n = of(who[1]) + (/\bfriends$/.test(who[0]) && /\b(?:coming|come|over)\b/.test(at) ? 1 : 0), people = `for ${n} ${kids ? "kids" : "people"}${plus && !kids ? ` and ${plus[1]} kids` : ""}`;
+  if (THAT_ONE.test(said)) {
+    const size = /^(?:how (?:big|large)|what size)/.test(said);
+    for (const line of [...lines].reverse()) for (const word of line.match(/[a-z]+/g) ?? []) {
+      if (size && !/^(?:turkey|ham|cake)$/.test(word)) continue;
+      const answer = /^(?:people|party|water|ice|drinks?)$/.test(word) ? null : partySum(`how ${size ? "big" : "much"} ${word} ${people}`); if (answer) return answer;
+    }
+    return null;
+  }
+  const what = AND_THIS.exec(full)?.[1] ?? /^how (?:much|many|big(?: an?)?) ((?:\w+ ){0,2}?\w+)(?: (?:should|do|does|would) (?:i|we|it) (?:order|get|buy|need|make|cook|have|be))?$/.exec(said)?.[1]; if (!what || /\b(?:table|maker|shop|machine|mugs?)\b/.test(what) || /\beggs?\b/.test(what) && !lines.some(line => /\b(?:breakfast|brunch)\b/.test(line))) return null;
+  // "How much pasta", "and sauce".
+  if (/^(?:pasta |tomato |spaghetti )?sauce$/.test(what) && lines.some(line => /\b(?:pasta|spaghetti|noodles|penne)\b/.test(line))) return `For ${n} ${kids ? "children" : "people"} about **${one(up(n / 4), "jar")}** of 24 ounces. One jar goes with a pound of dry pasta, and a pound feeds about 4.`;
+  return partySum(`how much ${what.trim()} ${people}`);
 }
 
 const EVE = "**Christmas Eve** hours, most of them shorter: Walmart closes at 6 PM, Target at 8 PM, Costco, Home Depot and IKEA at 5 PM. Pharmacies such as Walgreens and gas stations stay open longer.";

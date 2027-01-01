@@ -120,7 +120,8 @@ function aboutReminders(text, { open, lately, just, routine }, now) {
     return `remind me ${m[4] ? label.replace(/ at .*$/, ` ${m[4]}`) : label} to ${m[5]}`;
   }
   // "And remind me the day before too": the reminder itself is the thing it comes before, at its own hour.
-  if ((m = BEFORE_IT.exec(text))) {
+  // "Start studying (chem midterm, Thursday, January 14)": there the day before is the exam's, and told-dates.mjs knows it.
+  if (!/\((?:[^()]{2,80}, )?(?:sun|mon|tues|wednes|thurs|fri|satur)day, [^()]+\)$/i.test(just.text) && (m = BEFORE_IT.exec(text))) {
     const days = m[2] ? 1 : 0, by = days ? 0 : spanMs(/^half an hour$/i.test(m[1]) ? "30 minutes" : m[1]), at = days ? new Date(due.getFullYear(), due.getMonth(), due.getDate() - 1, /night|evening/i.test(m[2]) ? 19 : due.getHours(), /night|evening/i.test(m[2]) ? 0 : due.getMinutes()) : new Date(+due - by);
     if (!days && !by) return null;
     const when = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(due).replace(/\u202f/g, " ");

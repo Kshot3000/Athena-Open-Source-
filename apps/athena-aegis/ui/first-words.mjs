@@ -35,6 +35,10 @@ const TABLE = [
   [tells(`my (${KID}) wants to (?:quit|drop out of|leave) (?:college|school|university)`), ({ s }) => `That knocks the wind out of you for a moment. Did ${s} say why, or only that ${s} ${s === "they" ? "want" : "wants"} out?`],
   [tells(`my (${KID}) is (?:going (?:off )?to college|moving out|leaving for college).{0,20}`), ({ s, v }) => `Proud and sad in the same breath, I'd guess. When ${v ? "does" : "do"} ${s} leave?`],
   [tells(`my (${KID}) wont (?:get off|put down|stop playing (?:with|on)) (?:his|her|their|the) (?:phone|tablet|ipad|computer|xbox|games?)`), ({ h }) => `You and nearly every parent right now. What have you tried, and what's on ${h} screen most of the time?`],
+  [tells(`my (${KID}) (?:wants to|is going to|is thinking about|decided to) (?:join(?:ing)?|enlist(?:ing)?(?: in)?|go(?:ing)? into) the (?:army|navy|marines|air force|military|coast guard|national guard)`), ({ s, v }) => `Proud and scared at the same time, I'd guess. How old ${v ? "is" : "are"} ${s}, and what ${v ? "does" : "do"} ${s} hope to find there?`],
+  [tells(`my (${LOVE}) wants (?:to have )?(?:a (?:second|third|fourth)|another) (?:kid|baby|child)(?: (?:but|and) i (?:dont|do not|am not sure|im not sure))?`), ({ all }) => / i (?:dont|do not|am|im)/.test(all) ? "That's one of the big ones, because there's no half a child. Have you two talked about it, or does it end in a fight each time?" : "That's a big wish. And you, honestly?"],
+  [tells("we (?:just |finally )*(?:bought|closed on|got the keys to) (?:our|a) (?:first |new )*(?:house|home|place|condo)"), () => "Congratulations, that's huge! Do you have the keys already, and is it in good shape or does it need love?"],
+  [tells("(?:we|i) (?:might|may|have to|are going to|need to) (?:be )?mov(?:e|ing) to (?:another|a different|a new) (?:state|city|town|country)(?: for (?:work|a job|my job|his job|her job))?"), () => "That's a lot of life in boxes. How does everybody at home feel about it?"],
   // --- Love ---
   [tells(`my (${LOVE}) forgot (?:our anniversary|my birthday)`), ({ s }) => `Ouch. Did ${s} notice by now, or are you still waiting to see when it clicks?`],
   [tells(`my (${LOVE}) (?:lost (?:his|her|their) job|got (?:laid off|fired))`), ({ s, v }) => `That hits both of you. How ${v ? "is" : "are"} ${s} taking it, and how are you?`],
@@ -82,6 +86,11 @@ const TABLE = [
   [tells("i cant stop (?:checking|looking at|scrolling on|using) my phone"), () => "It's built to do that to you, so it's not just weak will. When is it worst: in bed, at work, or whenever it's quiet?"],
   [tells("i want to (?:start running|start jogging|run a 5k|get in shape|start working out)"), () => "Good idea! Starting slowly is the whole trick. Have you done anything like it lately, or is it from zero?"],
   [tells("i want to (?:go|become|turn) (vegan|vegetarian)"), ({ m }) => `Nice. Is it for the animals, your health, or are you just curious? And what do you eat most days now?`],
+  [tells("i (?:want|would like) to (?:learn|play|learn to play) (?:the )?(guitar|piano|ukulele|violin|drums)"), ({ m }) => `Lovely! Is there a song in your head already, and do you have ${m[1] === "drums" ? "drums" : m[1] === "ukulele" ? "a ukulele" : "a " + m[1]} at home?`],
+  [tells("(?:ive been|i have been|im|i am|i feel) (?:feeling |so |always |just )*(?:tired|exhausted)(?: (?:all|most of) the time| every day| constantly)"), () => "That wears you down. Since when, and how do you sleep?"],
+  [tells("i (?:cant|cannot) stop (?:buying|ordering|shopping)(?: (?:stuff|things|clothes|shoes))?(?: online)?"), () => "Those shops are built for exactly that, so it isn't just you. When does it happen mostly: at night, when you're bored, or after a bad day?"],
+  [tells(`my (${FRIEND}) (?:is|are) moving (?:away|(?:to|out of) .{3,20})`), ({ s }) => `Oh, that one hurts. How often do you two see each other now, and when does ${s} leave?`.replace("does they", "do they")],
+  [tells(`my (${FRIEND}) wants (?:me )?to (?:start|open) a (?:business|company|shop|store|restaurant) (?:with me|together)`), () => "Flattering, and a big thing too. What's the idea, and what does your stomach say?"],
   [tells("i want to write a (book|novel)"), () => "I like that. Is there already a story that follows you around, or is it the wish so far?"],
   [tells("i want to start a garden"), () => "Lovely! Do you have a yard, a balcony or a windowsill, and how much sun does it get?"],
   [tells("i want to lose (?:weight|\\d+ pounds|some weight)"), () => "Okay, without torture. What would you change first if you're honest: what's on the plate, the snacks at night, or moving more?"],
@@ -124,6 +133,7 @@ const OPENS = [
   [/^(?:(?:Yes|No|Maybe|Not yet)(?:\.|,)(?: (?:but|and not first\.))? ?|Nobody is\. )/, ""],
   [/^(With the good part|In the first minute|Early, by phone|Alone, not|Short, true|Not in the car)/, (_, way) => `When you say it: ${way[0].toLowerCase()}${way.slice(1)}`],
   [/^Not with willpower\./, "Don't count on willpower."], [/^Not with new recipes/, "I'd begin like this: not with new recipes"], [/^By giving one/, "How do you get out of it? By giving one"], [/^By letting/, "How can you help? By letting"],
+  [/^That you're scared/, "When you two talk, say that you're scared"], [/^With (more walking|a song you love)/, "Start with $1"], [/^With a fixed day/, "You stay close with a fixed day"], [/^Congratulations! Before/, "Before"],
   [/^(Quite a lot|More than you think)/, (_, much) => `You can do ${much.toLowerCase()}`], [/^Something small/, "I'd write something small"], [/^one person, alone/i, "Somebody should say it: one person, alone"],
 ];
 export function secondWords(text, earlier, advise) {

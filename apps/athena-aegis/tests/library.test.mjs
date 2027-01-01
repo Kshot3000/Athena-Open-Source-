@@ -66,3 +66,8 @@ test("the list is read and made ready in pieces, with the same books and the sam
 test("names without accents are read the short way, to the same words", () => {
   for (const [said, is] of [["The Cat's Cradle & Co.", "cats cradle and co"], ["A  B--C", "b c"], ["Les Misérables: L’été", "les miserables lete"], ["", ""], [null, ""]]) assert.equal(plain(said), is);
 });
+
+test("the library in town is not the one with the books", () => {
+  for (const ask of ["what's the wifi at the library", "what are the hours at the library", "when is story time at the library", "is there parking at the library"]) assert.equal(parseLibraryRequest(ask), null, ask);
+  assert.equal(parseLibraryRequest("find books about dogs in the library")?.query, "dogs"); assert.equal(parseLibraryRequest("dracula in your library")?.query, "dracula");
+});

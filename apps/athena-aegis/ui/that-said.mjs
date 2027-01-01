@@ -109,6 +109,10 @@ export function thatSaid(text, before = [], answer = "") {
   if (/: your alarm\b/.test(answer) && (hit = /^(?:set )?(?:another|one more|a second)(?: one| alarm)? (?:at|for) (\d{1,2}(?::\d{2})?(?: ?[ap]\.?m\.?)?|noon|midnight)$/i.exec(said))) return { say: `set an alarm for ${hit[1]}` };
   // "I parked on level 3", "where did I park", "remember that".
   if (/^(?:remember|keep|save|note|write down|don't forget) (?:that|this|it)(?: down)?$/i.test(said) && NO_NEWS.test(last) && !/^I will remember/.test(answer)) { const told = flat(before.at(-2)).replace(LEAD, ""); return told.split(" ").length > 2 && told.length < 140 && !NO_NEWS.test(told) && !/\?$/.test(told) ? { say: `remember that ${told}` } : null; }
+  // "Remind me every day at 8 to take my pill", and at eight: "I took it".
+  if (/^(?:(?:yes|ok|okay|yep),? )?(?:i )?(?:just |already )?(?:took|have taken|had|'ve taken) (?:it|them|that|those|one|mine)(?: (?:now|just now|already|today|this morning|tonight))*$/i.test(said) && !/^Written down/.test(answer)) { const mine = recent(each => /\b(?:take|took|taken|have|had) (my (?:[a-z]+ ){0,3}?(?:pills?|meds|medicines?|medications?|vitamins?|tablets?|antibiotics?|insulin|inhaler|iron|melatonin|supplements?|drops))\b/i.exec(each))?.[1].toLowerCase(); return mine ? { say: `i took ${mine}` } : null; }
+  // "Move groceries to tomorrow", from a to-do list, which holds no days: a reminder does.
+  if ((hit = /^(?:move|push|put|do) (.{2,40}?) (?:to|off (?:to|until|till)|until|till) (tomorrow(?: morning| night| evening)?|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/i.exec(said)) && /\bto-do list\b/.test(answer) && answer.toLowerCase().includes(`“${hit[1].replace(/^(?:the|my) /i, "").toLowerCase()}”`)) return { say: `remind me ${hit[2]} about ${hit[1].toLowerCase()}` };
   if (TOOK.test(said)) { const mine = recent(each => MEDS.exec(each))?.[1].toLowerCase(); return mine ? { say: /^(?:did|have)/i.test(said) ? `did i take ${mine} today` : `when did i last take ${mine}` } : null; }
   if (FINE.test(said)) return (hit = PRESSURE.exec(last)) ? { say: `is a blood pressure of ${hit[1]} over ${hit[2]} normal` } : null;
   if (LAST_TIME.test(said)) { const which = before.slice(-3).reverse().map(each => flat(each).replace(LEAD, "")).find(each => PRESSURE.test(each) || SUGAR.test(each) || WEIGH.test(each) && /weigh/i.test(each)); return which ? { say: `show me my ${PRESSURE.test(which) ? "blood pressure" : SUGAR.test(which) ? "blood sugar" : "weight"}` } : null; }
@@ -131,7 +135,10 @@ export function thatSaid(text, before = [], answer = "") {
     if (told && !MOVED.test(told) && !TURNS.test(told)) for (const [form, title] of PLAN) { const got = form.exec(rest); if (!got) continue; const hour = PLAN_HOUR.exec(extra)?.[0] ?? PLAN_HOUR.exec(told)?.[0] ?? ""; return { say: `add ${title(got)} to my calendar ${PLAN_DAY.exec(extra)?.[0] ?? day}${hour ? ` ${hour}` : ""}` }; }
   }
   if ((hit = DAY_BEFORE.exec(said))) {
-    const day = recent(each => /^remind me\b/i.test(each) ? null : DATE.exec(each) ?? /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i.exec(each)); return day ? { say: `${hit[1]} before ${day[1] ?? day[0]}` } : null;
+    const day = recent(each => /^remind me\b/i.test(each) ? null : DATE.exec(each) ?? /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\b/i.exec(each));
+    // Of two things told at once, told-dates.mjs knows which one is meant.
+    if (day && (day.input.match(new RegExp(DATE.source, "gi"))?.length > 1 || /Shall I put (?:it|them) on your calendar\?$/.test(answer))) return null;
+    return day ? { say: `${hit[1]} before ${day[1] ?? day[0]}` } : null;
   }
   if ((hit = ERRAND.exec(said)) && !DUTY.test(last) && !OWE.test(last) && !/^(?:before|when|if)\b/i.test(hit[1] ?? "") && (!hit[1] || /\d|noon|day|tomorrow|tonight|morning|evening|week|month|\bin\b/i.test(hit[1]))) {
     const noted = NOTED.test(last), news = last.replace(NOTED, "").replace(/^(?:to|that) /i, ""); if (news.split(" ").length > 2 && news.length < 100 && !NO_NEWS.test(news)) return { say: `remind me ${hit[1] ? `${hit[1]} ` : ""}${noted && /^(?:note|take|make|write|remember).{0,14} to /i.test(last) ? "to" : "that"} ${news}` };

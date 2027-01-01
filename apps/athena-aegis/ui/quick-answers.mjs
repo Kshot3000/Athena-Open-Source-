@@ -14,7 +14,7 @@ import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
 import { bodyFacts } from "./body-facts.mjs";
-import { feverAge, emergencyAnswer } from "./emergencies.mjs";
+import { feverAge, feverWhen, emergencyAnswer } from "./emergencies.mjs";
 import { mishapAnswer } from "./mishaps.mjs";
 import { crisisAnswer } from "./crises.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
@@ -35,9 +35,14 @@ import { plainDanger } from "./plain-danger.mjs";
 // FIRST-WORDS-1: read here, used by app.js on the phone when no tool and no other reader took the line.
 export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
+export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
+export { toldNow, withToldNow } from "./did-tell.mjs";
+export { foundNow, toldDate } from "./told-dates.mjs";
+export { loneSum, toldSum } from "./told-sums.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { medicineWheel } from "./medicine-wheel.mjs";
 import { petSick } from "./pet-sick.mjs";
+import { petSwallowed } from "./pet-swallowed.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
 import { dinnerAnswer, dinnerLines } from "./dinner-talk.mjs";
@@ -60,7 +65,7 @@ import { oddMorning } from "./close-home.mjs";
 import { herLife } from "./her-life.mjs";
 import { mealsWithoutEggs, withoutEggs } from "./without-eggs.mjs";
 import { allergyFood, allergyKept, allergyMeals, allergyNet } from "./allergy-meals.mjs";
-import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
+import { partyCarried, partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextLoanSum } from "./loan-sums.mjs";
 import { dailyNext, dailySum } from "./daily-sums.mjs";
@@ -227,7 +232,10 @@ function sums(asked) {
   if (shared) return sums(`split ${shared[2]} between ${shared[3]} people with ${shared[1]}% tip`);
   const root = new RegExp(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
   if (root) return number(root[1]) < 0 ? null : answer(Math.sqrt(number(root[1])), `The square root of ${root[1]}`);
-  return reckoned(ask, bare)?.answer ?? null;
+  // "87 plus 92 plus 78 divided by 3" goes by the rules, and whoever adds as many numbers as they divide by wants the average.
+  const told = reckoned(ask, bare)?.answer ?? null, row = told && /\b(?:plus|divided)\b|\+/.test(asked) && /^([\d.,]+(?: ?(?:\+|plus) ?[\d.,]+)+) ?(?:\/|÷|divided by|over) ?(\d+)$/i.exec(bare);
+  const each = row ? row[1].split(/ ?(?:\+|plus) ?/i).map(number) : []; if (each.length < 2 || each.length !== Number(row[2])) return told;
+  const all = each.reduce((sum, one) => sum + one, 0); return `${told} If you want the average, add first and then divide: ${Number(all.toFixed(2)).toLocaleString("en-US")} ÷ ${each.length} is ${Number((all / each.length).toFixed(2)).toLocaleString("en-US")}.`;
 }
 /** Figures and signs only, as { answer, value, sign }. "$64 times 3" keeps its dollars. */
 function reckoned(ask, bare = inSigns(ask).replace(ASKS, "").replace(/ ?=$/, "")) {
@@ -361,9 +369,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const danger = text => safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
   // "My daughter hit her head", "she threw up": what the two say together, when neither says it alone.
   const grown = (text, asks) => { const both = sent ? together(text, asks) : "", read = text => plainDanger(text) ?? danger(text) ?? crisisAnswer(text), said = both && read(both); return said && said !== read(both.slice(0, both.lastIndexOf(" and "))) ? said : null; };
-  const whole = sent ? inOne(text, asks) : text, safe = (sent ? feverAge(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
+  const whole = sent ? inOne(text, asks) : text, safe = (sent ? feverAge(text, asks) ?? feverWhen(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = (sent ? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSick(text, asks) : afterBirth(text) ?? medicineWheel(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before);
+  const dose = (sent ? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };
@@ -389,7 +397,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask) ?? sameAsk(other.ask, now)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
-  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? partyCarried(text, earlier) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);

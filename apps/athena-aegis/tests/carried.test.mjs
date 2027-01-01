@@ -19,8 +19,8 @@ test("somebody ill who asks whether to go is told how long to stay home", () => 
     ["I have a cold", "what should I watch"], ["I'm cold", "should I go inside"], ["he has a cold beer", "can I come"], ["my dog has diarrhea", "can I go out"]]) assert.equal(kind(...lines), "", lines.join(" / "));
 });
 test("a first run is a minute long, not a few miles", () => {
-  for (const lines of [["I want to start running"], ["I want to start running", "I'm 45 and pretty out of shape"], ["I want to start running", "how often"], ["I want to start running", "what shoes"]]) assert.equal(kind(...lines), "running", lines.join(" / "));
-  for (const lines of [["how do I start running the server"], ["I want to start running a business", "how often should I post"], ["I want to start running", "what's the weather tomorrow"], ["I want to start running", "tell me a joke"]]) assert.equal(kind(...lines), "", lines.join(" / "));
+  for (const lines of [["I want to start running", "I'm 45 and pretty out of shape"], ["I want to start running", "how often"], ["I want to start running", "what shoes"]]) assert.equal(kind(...lines), "running", lines.join(" / "));
+  for (const lines of [["I want to start running"], ["how do I start running the server"], ["I want to start running a business", "how often should I post"], ["I want to start running", "what's the weather tomorrow"], ["I want to start running", "tell me a joke"]]) assert.equal(kind(...lines), "", lines.join(" / "));
 });
 test("a guest's diet stays with the dish named in another line", () => {
   const diet = (...lines) => /no beef, pork/.test(sent(withDiet, ...lines)), plan = ["I'm making lasagna tonight", "my sister is coming over, she's vegetarian"];

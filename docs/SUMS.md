@@ -49,6 +49,17 @@ The text is read exactly as it was typed. "Put these in order: breakfast, lunch,
 - "Slope between (1, 2) and (3, 6)", also distance, midpoint and the equation of the line. "Cube root of 27"
 - Grades: "what's my GPA with A, B+, A-, C" (credits can be added: "A (4 credits)"), "what grade do I need on the final". If a figure is missing she asks for it
 
+**Told over several sentences** (TOLD-SUMS-1, `ui/told-sums.mjs`)
+
+- "Rent is 650 and I split it with 2 roommates", then "plus 84 for internet". "Dinner was $86 and we split it 4 ways", then "what about 5 people"
+- "Marcus works Monday to Friday 9 to 5:30 with half an hour lunch, how many hours is that", "at 17 an hour what does he get", "what about after 22% tax", "how much is that a year"
+- "I sold 14 candles at 18 dollars", "and 9 yesterday", "they cost me 7 each". "What's my markup if I buy at 12 and sell at 30", "and the margin"
+- "The baby slept from 7:40 to 10:15", "and then from 11 to 2:30", "how much in total"
+- "I need to be at the airport by 4 and it takes an hour to get there" answers when to leave, and "remind me then" sets it
+- "87 plus 92 plus 78 divided by 3" goes by the rules, 205, and the average is given beside it
+
+A sentence that begins such a talk is read after every other tool had its turn, one that goes on with it before them. No model is asked, and nothing is kept after the chat. Tests: `told-sums.test.mjs`, in the page `told-browser.mjs`.
+
 All figures are exact fractions, and answers are put back into the equation before they are shown. An equation the app can't solve exactly, such as most fifth powers, a word problem, sines and logarithms go to her model.
 
 More: [money](MONEY.md), [how much to buy](HOW_MUCH.md).

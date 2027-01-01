@@ -100,12 +100,18 @@ export function safetyAnswer(text, tag = globalThis.navigator?.language ?? "") {
   if (FAINTED.test(said)) return `${FAINT}\n\nCall ${number} if they don't wake up within a minute, don't breathe normally, or were hurt in the fall. If you feel faint yourself, lie down, or sit with your head between your knees.`;
   if (SHOCKED.test(said)) return `${SHOCK}\n\nCall ${number} if they passed out, are confused, have burns or trouble breathing. Everyone who was hurt by electricity should see a doctor, even if they feel fine.`;
   if (BLEEDS.test(said)) return `${BLEED}\n\nCall ${number} if it is deep, spurts, or does not stop.`;
-  if (SKIN.test(said) || BURNED.test(said) && /\bfirst aid\b/.test(said)) return burn(number);
+  if (SKIN.test(said) || BURNED.test(said) && /\bfirst aid\b/.test(said)) return MOUTH.test(said) ? mouthBurn(number) : burn(number);
   return null;
 }
+// "I burned my tongue on soup" got "under running water for 20 minutes, lay cling film over it". A mouth is no hand:
+// my.clevelandclinic.org, Burned Tongue, read 2027-01-01.
+const MOUTH = /\b(?:tongue|mouth|palate|gums?)\b/;
+const BURNT_MOUTH = /\b(?:burn(?:ed|t)?|scald(?:ed)?) (?:my|his|her|their|the) (?:roof of (?:my|his|her|their) )?(?:tongue|mouth|palate|gums?)\b/;
+const mouthBurn = number => `1. Sip something cold, or suck an ice cube, a popsicle or ice cream. Keep the ice moving so that it doesn't stick.\n2. Milk or a little honey coats the sore spot. No honey for a baby under one.\n3. Later a rinse: a pinch of salt in a glass of water, and spit it out.\n\nNothing hot, sour, spicy or crunchy for a few days. A small burn is usually gone in one to three days, a worse one in a week or two.\n\nSee a doctor or dentist if there are blisters, it's numb, or it gets worse instead of better. Call ${number} if swallowing or breathing gets hard, or if it was a chemical and not food.`;
 const burn = number => `${BURN}\n\nCall ${number} or go to a hospital if it is large or deep, on the face, hands or private parts, or from a chemical or electricity. A small child's burn should be seen by a doctor.`;
 /** "I burned my hand", said as it happens. */
 export function burnAnswer(text, tag = globalThis.navigator?.language ?? "") {
   const said = plain(text);
-  return said.length < 200 && SKIN.test(said) && !FICTION.test(said) && /\b(?:i|my|he|she|his|her|we|son|daughter|kid|baby|husband|wife|mom|dad)\b/.test(said) && !/\b(?:\w+ (?:years?|months?|weeks?) ago|bridge|calories|yesterday)\b/.test(said) ? burn(call(tag)) : null;
+  if (said.length < 120 && BURNT_MOUTH.test(said) && !FICTION.test(said) && !/\b(?:ago|feels like|burning|bleach|cleaner|acid|lye|chemical)\b/.test(said)) return mouthBurn(call(tag));
+  return said.length < 200 && SKIN.test(said) && !FICTION.test(said) && /\b(?:i|my|he|she|his|her|we|son|daughter|kid|baby|husband|wife|mom|dad)\b/.test(said) && !/\b(?:\w+ (?:years?|months?|weeks?) ago|bridge|calories|yesterday)\b/.test(said) ? MOUTH.test(said) ? mouthBurn(call(tag)) : burn(call(tag)) : null;
 }

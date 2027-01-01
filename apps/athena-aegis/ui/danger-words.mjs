@@ -43,10 +43,21 @@ function meant(word) {
   return seen.get(word);
 }
 
+// "My baby's temperature is 100.8" got the advice for adults: with the apostrophe gone nobody saw a baby in "babys".
+// So what belongs to a person is said the way the ears know it: "my baby has a temperature of 100.8".
+const OWNED = [
+  [/\b(his|her|their|my|your)( (?:temperature|temp|fever)) (?:is|was|reads|says|went up to|has gone up to|hit|reached|spiked to|got up to|now|at)(?: now| at| up to| about)* (?=\d)/gi, (all, who, what) => `${{ his: "he has", her: "she has", their: "the kid has", my: "i have", your: "you have" }[who.toLowerCase()]} a${what} of `],
+  [/(?<=\p{L})['’]s (temperature|temp|fever) (?:is|was|reads|says|went up to|has gone up to|hit|reached|spiked to|got up to|now|at)(?: now| at| up to| about)* (?=\d)/giu, " has a $1 of "],
+  [/\b((?:my|the|our|his|her) (?:\d+ (?:year|month|week) old |little |older |younger )?(?:son|daughter|kid|child|baby|toddler|boy|girl|newborn|infant|grandson|granddaughter|niece|nephew|husband|wife|mom|dad))(?:['’]s| is)(?: at| running| up to| now at)? (10[0-7]\.\d)(?= ?(?:f|fahrenheit|degrees)?(?:$|[,.?!]| (?:and|what|should|when|do|is|now|but)))/gi, "$1 has a temperature of $2"],
+  [/(?<=\p{L})['’]s breathing (?:is|has gotten|got|sounds|looks|seems)(?: so| very| really| too)? (?=(?:fast|hard|heavy|heavily|funny|weird|shallow|quick)\b)/giu, " is breathing "],
+  [/(?<=\p{L})['’]s head hit /giu, " hit his head on "],
+  [/\b(?:has|have|got)(?: got)? (?:an? )?(?:suddenly )?(?:droopy|drooping|sagging) (face|mouth|smile|cheek)\b/gi, "$1 is drooping"],
+  [/(?<=\p{L})['’]s diaper (?:has|had|is full of|had some|has some)(?: some| a little)? blood(?: in it| on it)?/giu, " has blood in the poop"],
+];
 /** The words as they were meant, for ears that listen for danger. Long texts stay as they are. */
 export function mendDanger(text) {
   const raw = String(text ?? ""); if (raw.length > 600) return raw;
-  return raw.replace(/\p{L}+/gu, word => { const lower = word.toLowerCase(), right = meant(lower); return right === lower ? word : right; })
+  return OWNED.reduce((said, [shape, as]) => said.replace(shape, as), raw).replace(/\p{L}+/gu, word => { const lower = word.toLowerCase(), right = meant(lower); return right === lower ? word : right; })
     .replace(/(?<=\p{L}{2}) n (?=\p{L}{2})/giu, " and ").replace(/\bto (?=(?:many|much) (?:\w+ ){0,2}(?:pills?|tablets?|tylenol|meds|medicine|ibuprofen|advil|aspirin|xanax|benadryl|insulin|melatonin)\b)/gi, "too ")
     .replace(/\b((?:can|won|isn|don|doesn)['’]?t|cannot|not|stopped|hardly|barely|hard to|trouble|trying to) breath\b/gi, "$1 breathe").replace(/\bbraking (?=in(?:to|side)?\b)/gi, "breaking ").replace(/\b((?:wanna|want to|going to|gonna)) dye(?=$|[.!?]| (?:and|but|i|im)\b)/gi, "$1 die").replace(/\bfood (?:poisoned|poison)\b/gi, "food poisoning").replace(/\bchest pane\b/gi, "chest pain");
 }

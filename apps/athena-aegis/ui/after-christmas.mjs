@@ -102,6 +102,8 @@ const TABLE = [
 ];
 
 function side(said) {
+  // "What can I make with chicken, rice and broccoli" has a kitchen in mind, not a side dish.
+  if (/\bcan i (?:make|cook)\b/.test(said) && !/\bsides?\b|\bgo(?:es)? with\b/.test(said) && / and /.test(said.split(" with ").at(-1))) return null;
   if (!SIDE_ASK.test(said) || /\b(?:wine|drink|dress|shoes|shirt|wear|color|effects?|side by side|gravy|sauce for|earrings|pants|curtains|leftover)\b/.test(said)) return null;
   const hit = SIDES.find(([dish]) => dish.test(said.split(/\bwith\b|\bfor\b/).at(-1)) || dish.test(said)); if (!hit) return null;
   if (/\b(?:allerg\w*|vegan|vegetarian|gluten|keto|low carb|dairy|diabet\w*|healthy|kids? hate|\d+ people|recipe for)\b/.test(said)) return null;

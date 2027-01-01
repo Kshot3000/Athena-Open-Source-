@@ -278,6 +278,14 @@ pregnant. "My dog got into my purse", "he ate my ibuprofen" got no warning at
 all. Every answer was there, but its reader saw one line, and people tell such
 things over three.
 
+POSSESSIVE-1, 2027-01-01. "My baby's temperature is 100.8" got the advice for
+adults, because "baby's" was not read as a baby. `OWNED` in
+`ui/danger-words.mjs` says it the way the readers of danger know it: "my baby
+has a temperature of 100.8", also for breathing, a head that hit the floor and
+a face that droops. A name alone ("Leo's temperature is 101.3") has no age, so
+she asks for it and gives the line for each. Limits as of the American Academy
+of Pediatrics.
+
 - `ui/in-parts.mjs` gives a line the one it speaks of back: "my 5 week old baby
   has a fever". `careNeeded` and the readers of danger in `quick-answers.mjs`
   read that version first. The chat and her model keep what was typed.
@@ -464,3 +472,32 @@ and "I missed my flight" are only told too, but happen right now, so the help co
 - **DAY-SLEEP-1** (`daySleep` in `ui/small-worries.mjs`): sleep by day, for somebody who told her that they work
   nights.
 - **THAT-DAY-1** (`weekdayOfThat` in `ui/quick-next.mjs`): the weekday of the one date in her last answer.
+- **DID-TELL-1** (`ui/did-tell.mjs`): "did I tell you my husband's birthday is March 14?" is news, or something she
+  knows. A line beside it says which, and what is new is offered to be kept like any other fact.
+
+## Practicing for an interview
+
+PRACTICE-TALK-1 (`ui/practice-talk.mjs`, both models): "ask me a question like they would", "can we practice", in a
+talk about a job interview. Her model gave the owner's own answer back instead of asking. Now the app asks one of
+seven questions that nearly every interview has (the seventh, an angry customer, only for work with people). Her
+model gets the question beside the answer and says what is good in it and the one thing that would make it stronger;
+the app takes her own questions out of that and puts the next one under it. "I don't know what to say" gets an answer
+to build on, "next" goes on, "that's enough" ends it. Nothing is kept: the state is what stands in the chat.
+
+IN-POTS-1 (`ui/in-pots.mjs`): a pot for a tomato, what else grows in one, and the month by the average last frost
+where the owner lives (49 states with a town or two each, and twenty more towns; a bare "chicago" after the question is
+enough). Her model had Minnesota start its seeds outside in January.
+
+BIG-STEPS-1 (`ui/big-steps.mjs`): two job offers, a first run, an instrument at 60, always tired, a move the children
+don't want, a business with a friend, somebody who wants to join up, shopping that won't stop, a friend who moves
+away, a first house, one more child. Her models gave the choice back ("only Sam can decide") or took a wrong end of it.
+On the phone each has a first line of its own (`ui/first-words.mjs`), and the reply to it brings the advice. "I sleep
+8 hours" is no bad night any more (`ui/close-home.mjs`). What is said next goes on with it: "6000 more a year
+and 40 minutes longer each way" is worked out (her model said 375 dollars an hour, it is 19), and "he is 17 and already
+signed something" gets what the law and the GI Rights Hotline say, only when the owner is worried.
+
+PARTY-CARRY-1 (`partyCarried` in `ui/party-sums.mjs`): "we're having 12 people", and two lines later "how big should it
+be", "and how many buns", "what about beer". PET-SWALLOWED-1 (`ui/pet-swallowed.mjs`): after "my dog ate a sock", the
+questions "when should I worry" and "he seems fine" stay with the vet; her model sent the dog back to the couch.
+DAY-BY-DAY-1 (`ui/day-by-day.mjs`): a call to the IRS, a hamster for a child, a visit after a birth. A burned tongue has
+steps of its own (`ui/first-aid.mjs`), and a neighbor's party at 2 AM gets an answer for tonight.

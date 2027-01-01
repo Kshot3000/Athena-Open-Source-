@@ -34,7 +34,7 @@ test("only the level nobody picked is changed", () => {
   forgetReasoningPick(storage);
   assert.deepEqual([reasoningPicked(storage), loadReasoningSettings(storage, "bundled").level], [false, "low"]);
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(app, /options\.reasoning\?\?thinkingFor\(talks\|\|reworks,\{level:state\.reasoning\.level,picked:reasoningPicked\(deviceStorage\(\)\)\}\)/);
+  assert.match(app, /options\.reasoning\?\?thinkingFor\(talks\|\|reworks\|\|practices\|\|!!answers\.here\?\.toldNow\(content\)&&platform!=="android",\{level:state\.reasoning\.level,picked:reasoningPicked\(deviceStorage\(\)\)\}\)/);
   assert.match(app, /step===0&&talks&&answer\.tool_call[^]{0,200}talk:true/);
 });
 
