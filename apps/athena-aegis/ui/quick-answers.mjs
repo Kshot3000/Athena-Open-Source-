@@ -5,7 +5,7 @@
 // goes to Athena as usual.
 
 import { homeTalk } from "./home-talks.mjs";
-import { asideSaid } from "./spoken.mjs";
+import { asideSaid } from "./passing.mjs";
 import { longAgo } from "./long-ago.mjs";
 import { splitBill } from "./bill-split.mjs";
 import { sharedSum } from "./shared-costs.mjs";
@@ -39,6 +39,7 @@ export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
+export { nodSaid } from "./passing.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";

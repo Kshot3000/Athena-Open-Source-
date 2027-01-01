@@ -1,7 +1,8 @@
 // SPOKEN-2: what people say aloud around an order, and what they only say in passing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { asSaid, asideSaid, nodSaid } from "../ui/spoken.mjs";
+import { asSaid } from "../ui/spoken.mjs";
+import { asideSaid, nodSaid } from "../ui/passing.mjs";
 import { asTyped } from "../ui/typing.mjs";
 import { plainOrder } from "../ui/run-up.mjs";
 import { parseAppRequest } from "../ui/app-asks.mjs";

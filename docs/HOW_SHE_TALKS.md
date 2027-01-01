@@ -707,6 +707,6 @@ down for a nap". An animal is now only one that is named, and "his body" only af
 model ("It sounds like a very hard day"); it has a first answer, and answers for the name, the age, "I miss him", "I can't stop
 crying" and "it's my fault". A line about death always needs its near misses tried in the nursery.
 
-**THANKS-1** (`nodSaid` in `ui/spoken.mjs`). "Thanks" after answers of the app took 28 seconds and ended in "Anything else I can help
+**THANKS-1** (`nodSaid` in `ui/passing.mjs`). "Thanks" after answers of the app took 28 seconds and ended in "Anything else I can help
 with today?". "Good idea", after "then it's most likely just the battery", got a new and wrong advice after 17. Both are answered at
 once now: "Tell me how it goes" after steps, "I'm here" after something sad. "Good idea" to "Shall I set a timer?" still is a yes.
