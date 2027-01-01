@@ -457,6 +457,15 @@ shopping list"). Above the words with a mouse, below them on a phone.
 
 Proof: `tests/ask-part-browser.mjs`.
 
+## The smallest phones (TINY-1)
+
+On a screen of 340 points or less the unit `--a-u` is 15 instead of 16, so
+everything but what is pressed is a sixteenth smaller. A page that still has a
+word too long gets its own few lines at the end of its stylesheet, marked
+TINY-1. Check: `LOCALE=de SIZE=320x568 KIND=phone node
+tests/press-through-browser.mjs <folder> nav-<page>`. All pages were pressed
+through this way in six languages.
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in

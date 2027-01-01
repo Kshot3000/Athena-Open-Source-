@@ -78,7 +78,7 @@ dialog.pulse.beats .bt-styles button {min-height:calc(54*var(--a-px));padding:ca
  .beats::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .beats[open] {grid-template:"bar" auto "main" auto "side" auto "acts" auto/minmax(0,1fr);align-content:start;overflow:auto;scroll-padding-bottom:calc(140*var(--a-px))}
  .beats[data-state=new] {align-content:stretch}
- .bt-setup {grid-area:main/main/acts/main;overflow:visible}
+ .bt-setup {grid-area:main/main/acts/main;overflow:visible;align-content:safe center}
  .bt-styles {grid-template-columns:1fr 1fr}
  .bt-main {grid-template-rows:auto auto auto auto;min-height:auto}
  .bt-top {height:calc(40*var(--a-px))}
@@ -107,4 +107,11 @@ dialog.pulse.beats .bt-styles button {min-height:calc(54*var(--a-px));padding:ca
 @media (min-width:821px) and (max-height:520px) {
  .bt-main {grid-template-rows:auto auto auto;align-content:start;overflow:auto}
  .bt-side {gap:calc(10*var(--a-px))}
+}
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .bt-setup .start-art {width:calc(176*var(--a-px))}
+ .bt-main {grid-template-columns:minmax(0,1fr)}
+.bt-under {flex-wrap:wrap}
+ dialog.pulse.beats .bt-tools button {padding-inline:calc(7*var(--a-px));font-size:var(--a-type-small)}
 }

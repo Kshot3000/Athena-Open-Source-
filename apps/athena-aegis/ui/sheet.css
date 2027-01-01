@@ -91,3 +91,8 @@ dialog.pulse.sheet input.sht-rename {width:calc(150*var(--a-px));min-height:var(
  .sht-foot {flex-wrap:nowrap}
  .sht-said:empty {display:none}
 }
+/* A low, narrow window has one row for everything: the file's own name stands there instead of the page's. */
+@media (min-width:600px) and (max-width:860px) and (max-height:520px) {
+ .sheet[data-page=work] h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sheet[data-page=work] .sht-file {margin-left:calc(58*var(--a-px))}
+}

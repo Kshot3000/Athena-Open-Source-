@@ -28,7 +28,7 @@ dialog.pulse.writer .wr-tools select {flex:none;max-width:calc(190*var(--a-px));
 .wr-tools option {background:#0f2143;color:#eaf4ff}
 dialog.pulse.writer .wr-inks button {width:var(--a-tap);height:var(--a-tap);min-width:0;min-height:0;padding:0;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 48%,#fff 50%);border:2px solid var(--a-line-strong)}
 
-.wr-asking {flex:none;padding:calc(12*var(--a-px)) calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--a-gold) 40%,transparent);border-radius:var(--a-round-s);background:var(--a-panel);display:grid;gap:calc(10*var(--a-px))}
+.wr-asking {flex:none;padding:calc(12*var(--a-px)) calc(14*var(--a-px));border:1px solid color-mix(in srgb,var(--a-gold) 40%,transparent);border-radius:var(--a-round-s);background:var(--a-panel);display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px))}
 .wr-quoted {color:var(--a-ink-2);overflow-wrap:anywhere}
 .wr-ways {display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px))}
 .wr-ways button,.wr-asking>button,.wr-offer button {padding:0 calc(14*var(--a-px))}

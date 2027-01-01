@@ -168,3 +168,8 @@ dialog.pulse.drawing .drawing-style [data-ink]::before {background:radial-gradie
  .drawing .drawing-start {top:calc(50% + 56*var(--a-px))}
  .drawing .pulse-bar:not(:has(input:focus))~.drawing-start {display:none}
 }
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ dialog.pulse.drawing .drawing-shelf>header button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
+ dialog.pulse.drawing .drawing-name {padding-inline:calc(10*var(--a-px));font-size:var(--a-type-small)}
+}

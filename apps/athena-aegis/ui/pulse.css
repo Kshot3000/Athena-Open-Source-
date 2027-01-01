@@ -26,7 +26,7 @@
  background:linear-gradient(180deg,#0d2036f0,#06111ef0);border:1px solid color-mix(in srgb,var(--source) 45%,transparent);border-left:calc(3*var(--a-px)) solid var(--source);border-radius:calc(8*var(--a-px));pointer-events:auto;cursor:pointer}
 #pulse .pulse-labels b:hover {border-color:var(--source)}
 #pulse .pulse-labels i {position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,color-mix(in srgb,var(--source) 60%,transparent),color-mix(in srgb,var(--source) 22%,transparent));pointer-events:none}
-#pulse .pulse-labels em {position:absolute;left:0;top:0;font-style:normal;font-size:calc(12*var(--a-px));font-weight:600;letter-spacing:.05em;white-space:nowrap;color:#9fdcec;text-shadow:0 0 calc(6*var(--a-px)) #02060d,0 1px 2px #02060d}
+#pulse .pulse-labels em {position:absolute;left:0;top:0;font-style:normal;font-size:max(12px,calc(12*var(--a-px)));font-weight:600;letter-spacing:.05em;white-space:nowrap;color:#9fdcec;text-shadow:0 0 calc(6*var(--a-px)) #02060d,0 1px 2px #02060d}
 #pulse .pulse-labels em[data-today] {color:#f7dda4}
 .pulse-panel {
  position:absolute;background:var(--a-panel);border:1px solid #62e5ff2e;border-radius:calc(18*var(--a-px));
@@ -90,14 +90,14 @@ dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-t
 .pulse-day:hover::before {opacity:1}
 /* The day and its count stand above the bar the eye is at, and above one the pointer is on. */
 .pulse-day:is([data-here],:hover,:focus-visible)::after {content:attr(data-tip);position:absolute;left:50%;bottom:calc(11px + var(--n)*calc(51*var(--a-px)));transform:translateX(-50%);
- padding:calc(2*var(--a-px)) calc(7*var(--a-px));border-radius:calc(6*var(--a-px));background:#06111ef0;border:1px solid #62e5ff40;color:#dce8f0;font-weight:600;font-size:calc(12*var(--a-px));line-height:1.3;white-space:nowrap;pointer-events:none;z-index:1}
+ padding:calc(2*var(--a-px)) calc(7*var(--a-px));border-radius:calc(6*var(--a-px));background:#06111ef0;border:1px solid #62e5ff40;color:#dce8f0;font-weight:600;font-size:max(12px,calc(12*var(--a-px)));line-height:1.3;white-space:nowrap;pointer-events:none;z-index:1}
 .pulse-day[data-here]::after {border-color:#c5a66b99;color:#f7dda4}
 .pulse-day:is(:hover,:focus-visible)::after {z-index:2}
 .pulse-days:hover .pulse-day[data-here]:not(:hover)::after {display:none}
 .pulse-day:nth-child(-n+2)::after {left:0;transform:none}
 .pulse-day:nth-last-child(-n+2)::after {left:auto;right:0;transform:none}
 /* The line keeps its place when it has nothing to say, so the tunnel never jumps for it. */
-#pulse .pulse-hint {grid-column:1/-1;margin:0;min-height:1.3em;font-size:calc(12*var(--a-px));line-height:1.3;color:#9db4c4;text-shadow:0 1px 3px #02060d}
+#pulse .pulse-hint {grid-column:1/-1;margin:0;min-height:1.3em;font-size:max(12px,calc(12*var(--a-px)));line-height:1.3;color:#9db4c4;text-shadow:0 1px 3px #02060d}
 #pulse .pulse-hint[hidden] {display:block;visibility:hidden}
 .pulse-day[data-here]::before {background:linear-gradient(180deg,#f7dda4,#c5a66b80);opacity:1}
 .pulse-tools {display:flex;gap:calc(8*var(--a-px))}

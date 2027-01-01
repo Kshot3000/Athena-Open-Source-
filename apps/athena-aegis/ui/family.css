@@ -136,3 +136,8 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
   :root[data-motion=running] .family .fam-stage .fam-open .fam-lit {animation:fam-trace .48s ease-out}
   @keyframes fam-trace {from{stroke-dasharray:1 1100}to{stroke-dasharray:1100 0}}
 }
+/* TINY-1: the smallest phones, 320 points wide. */
+@media (max-width:340px) {
+ .family[data-mode=tree] .pulse-bar h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .fam-zoom {margin-left:auto}
+}
