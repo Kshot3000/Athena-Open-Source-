@@ -111,6 +111,12 @@ dialog.pulse.track .track-status button {border-width:0;border-radius:var(--a-pi
 /* A window of a laptop: the list gets the room, so an entry stands on one line. */
 @media (max-width:1600px) {.track[open]:not([data-wide]) {grid-template-columns:calc(268*var(--a-px)) minmax(0,calc(560*var(--a-px))) minmax(0,calc(326*var(--a-px)))}}
 /* Narrow: what was written down first, how the days went below it, and the page scrolls. */
+/* A large screen: the cards stand in the middle of the hall, not in its corner. */
+@media (min-width:1900px) {
+ .track[open]:not([data-wide]) {grid-template-columns:minmax(0,1fr) calc(268*var(--a-px)) minmax(0,calc(600*var(--a-px))) minmax(0,calc(480*var(--a-px))) minmax(0,1fr)}
+ .track[data-wide] {grid-template-columns:minmax(0,1fr) calc(268*var(--a-px)) minmax(0,calc(860*var(--a-px))) minmax(0,1fr)}
+ .track-side {grid-area:2/2} .track-sheet {grid-area:2/3} .track-look {grid-area:2/4}
+}
 @media (max-width:1180px) {
  .track[open]:not([data-wide]),.track[data-wide] {grid-template:repeat(3,max-content)/calc(234*var(--a-px)) minmax(0,1fr);align-content:start;overflow:auto}
  /* Room to scroll the last button clear of the note with Undo. */
