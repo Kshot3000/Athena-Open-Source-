@@ -8,7 +8,7 @@ import { pixelsFor } from "./light.mjs";
 import { createSprings } from "./molecule-springs.mjs";
 import { createViewPace } from "./pace.mjs";
 import { ribbons, skinOf } from "./protein-shape.mjs";
-import { finishing, hall, mirror, starfield } from "./stage-kit.mjs";
+import { dais, finishing, hall, mirror, starfield } from "./stage-kit.mjs";
 
 const EMPTY = Object.freeze([]), WIDE = 128;
 /** Which way a double bond opens: in the plane of its neighbours. */
@@ -79,14 +79,14 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 60), body = new T.Group(); scene.background = new T.Color("#030812");
   const lamps = await hall(T, renderer, { warm: 0.9, cool: 1.25 }); scene.environment = lamps; scene.environmentIntensity = 0.85;
-  const key = new T.DirectionalLight("#fff0d8", 2.1), rim = new T.DirectionalLight("#6fd8ff", 2.0), low = new T.DirectionalLight("#4a78ff", 0.7); key.position.set(3, 5, 4); rim.position.set(-4, 2, -5); low.position.set(-3, -2, 3);
+  const key = new T.DirectionalLight("#fff0d8", 2.1), rim = new T.DirectionalLight("#7fb4ff", 2.0), low = new T.DirectionalLight("#4a78ff", 0.7); key.position.set(3, 5, 4); rim.position.set(-4, 2, -5); low.position.set(-3, -2, 3);
   if (!phone) { key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 1, far: 14 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = 5; renderer.shadowMap.enabled = true; }
   scene.add(new T.AmbientLight("#86aede", 0.22), key, rim, low, body);
 
   // --- Where it floats: a deep blue glow, a few stars and a floor like still water.
   const pixel = { value: 1 }, stars = starfield(T, { phone, many: phone ? 260 : 700, far: 40, seed: 23, pixel });
   const dusk = new T.Mesh(new T.SphereGeometry(30, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uWarm: { value: 0 } }, vertexShader: "varying vec3 vWay; void main(){ vWay=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.0); }",
-    fragmentShader: `varying vec3 vWay; uniform float uWarm; void main(){ vec3 d=normalize(vWay); float up=d.y, far=1.0-smoothstep(-0.25,1.25,length(vec2(d.x*0.8,(up-0.02)*1.5))); vec3 c=mix(vec3(0.0025,0.007,0.017),vec3(0.012,0.055,0.115),pow(far,1.6)*step(0.0,-d.z)); c*=mix(0.55,1.0,smoothstep(-0.35,0.05,up)); c*=1.0+uWarm*0.5; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/600.0; gl_FragColor=vec4(max(c,0.0),1.0);
+    fragmentShader: `varying vec3 vWay; uniform float uWarm; void main(){ vec3 d=normalize(vWay); float up=d.y, far=1.0-smoothstep(-0.25,1.25,length(vec2(d.x*0.8,(up-0.02)*1.5))); vec3 c=mix(vec3(0.0025,0.007,0.017),vec3(0.014,0.042,0.170),pow(far,1.6)*step(0.0,-d.z)); c*=mix(0.55,1.0,smoothstep(-0.35,0.05,up)); c*=1.0+uWarm*0.5; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/600.0; gl_FragColor=vec4(max(c,0.0),1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` })); dusk.renderOrder = -5; dusk.frustumCulled = false; scene.add(dusk, stars);
@@ -96,12 +96,12 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
     fragmentShader: `varying vec2 vFlat; varying vec3 vEye; uniform sampler2D uMirror; uniform vec2 uScreen; uniform float uShine;
       void main(){ float away=length(vFlat), graze=pow(1.0-clamp(vEye.y,0.0,1.0),3.0), soft=1.6+away*1.3; vec2 at=gl_FragCoord.xy/uScreen; at.x=1.0-at.x; vec2 d=(1.5+away*3.0)/uScreen; vec3 seen=vec3(0.0);
         if(uShine>0.0) seen=(textureLod(uMirror,at,soft).rgb*2.0+textureLod(uMirror,at+d*vec2(1.7,0.6),soft).rgb+textureLod(uMirror,at-d*vec2(1.7,0.6),soft).rgb+textureLod(uMirror,at+d*vec2(-0.6,1.7),soft).rgb+textureLod(uMirror,at-d*vec2(-0.6,1.7),soft).rgb)/6.0;
-        float line=smoothstep(fwidth(away)*1.2+0.0035,0.0015,abs(away-0.86)), pool=exp(-away*away*1.5); vec3 c=vec3(0.0015,0.005,0.012)+vec3(0.006,0.034,0.062)*pool+seen*mix(0.30,0.75,graze)+vec3(0.80,0.52,0.20)*line*0.30;
+        float line=smoothstep(fwidth(away)*1.2+0.0035,0.0015,abs(away-0.86)), pool=exp(-away*away*1.5); vec3 c=vec3(0.0015,0.005,0.012)+vec3(0.010,0.030,0.110)*pool+seen*mix(0.30,0.75,graze)+vec3(0.80,0.52,0.20)*line*0.30;
         gl_FragColor=vec4(c,smoothstep(2.6,0.9,away)*0.94);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
-  const floor = new T.Mesh(new T.CircleGeometry(2.6, 96), still); floor.rotation.x = -Math.PI / 2; scene.add(floor); left.push(floor);
+  const floor = new T.Mesh(new T.CircleGeometry(2.6, 96), still); floor.rotation.x = -Math.PI / 2; const rim_ = dais(T, { at: 0.86 }); floor.add(rim_); scene.add(floor); left.push(floor);
   const finish = finishing(T, { renderer, scene, camera, phone, glow: [0.16, 0.55, 1.25], close: { reach: 0.13, strength: 0.88, tint: [0.012, 0.03, 0.07] } });
 
   // --- What every part of a shape shares.
@@ -305,6 +305,6 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
     get arrived() { return arrive >= 1; }, get dressed() { return Boolean(parts?.skin); }, get shape() { return shape; },
     /** For the proofs: the end of every movement, at once. */
     settle(yaw = 0, pitch = 0) { arrive = 1; ball = wantBall(); if (parts?.skin && want === "charge") { skin = 1; parts.skin.visible = true; veil.value = 1; } glow.forEach((_, i) => { glow[i] = lightOf(i); }); brush(); if (yaw || pitch) swing(yaw, pitch); layout(); seen = null; const was = motion; motion = () => false; draw(0, 1); motion = was; },
-    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); clear(); if (helper) helper.terminate(); tag.remove(); glass?.dispose(); finish.dispose(); lamps.dispose(); for (const thing of [stars, dusk, floor]) { thing.geometry.dispose(); thing.material.dispose(); } for (const thing of [square, rod, ballStuff, rodStuff, skinStuff]) thing.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); clear(); if (helper) helper.terminate(); tag.remove(); glass?.dispose(); rim_.letGo(); finish.dispose(); lamps.dispose(); for (const thing of [stars, dusk, floor]) { thing.geometry.dispose(); thing.material.dispose(); } for (const thing of [square, rod, ballStuff, rodStuff, skinStuff]) thing.dispose(); renderer.dispose(); },
   });
 }
