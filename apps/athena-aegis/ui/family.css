@@ -30,8 +30,22 @@ dialog.pulse.family .fam-gold {padding:0 calc(22*var(--a-px))}
 .fam-stage .fam-card {fill:url(#fam-enamel)!important}
 .fam-stage .fam-face {fill:url(#fam-marble)!important}
 .fam-stage .fam-letters {fill:#fff!important;paint-order:stroke;stroke:#0a2358;stroke-width:3px}
-.fam-zoom {position:absolute;right:calc(12*var(--a-px));bottom:calc(12*var(--a-px));display:flex;gap:calc(8*var(--a-px))}
+/* TREE-LOOK-1: the size is changed from the bar, so no button lies over somebody. */
+.fam-zoom {display:flex;gap:calc(8*var(--a-px))}
+.family[data-mode=start] .fam-zoom {display:none}
 dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*var(--a-px))}
+/* Far away only the name is there, large. Farther still, a face. */
+.fam-stage .link {stroke-width:2.5px!important;stroke-linejoin:round;stroke-linecap:round}
+[data-far=names] .fam-stage :is(.fam-first,.fam-last,.fam-years),[data-far=faces] .fam-stage :is(.fam-first,.fam-last,.fam-years) {display:none!important}
+[data-far=names] .fam-stage .fam-large {display:block!important}
+[data-far=names] .fam-stage .link {stroke-width:4px!important}
+[data-far=faces] .fam-stage .link {stroke-width:8px!important}
+[data-far=faces] .fam-stage .fam-pic {transform:translate(var(--x),0) scale(var(--large)) translate(calc(-1*var(--x)),calc(-1*var(--y)))}
+[data-far=faces] .fam-stage .fam-open .fam-lit {stroke-width:8px!important}
+/* Who belongs closest to the one who was pressed. */
+.fam-stage .fam-close .fam-lit {stroke:#f1cc74b0!important;stroke-width:1.5px!important}
+[data-far=names] .fam-stage .fam-close .fam-lit {stroke-width:3px!important}
+[data-far=faces] .fam-stage .fam-close .fam-lit {stroke-width:6px!important}
 .fam-more {position:absolute;left:calc(16*var(--a-px));top:calc(12*var(--a-px));right:calc(16*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4;pointer-events:none}
 
 /* Beside it. */
@@ -46,12 +60,17 @@ dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*v
 .fam-example {display:grid;gap:calc(14*var(--a-px));color:var(--a-ink-2)}
 .fam-found {list-style:none;padding:0;display:grid;gap:calc(6*var(--a-px))}
 .fam-found:empty {display:none}
-.fam-found button {display:flex;justify-content:space-between;align-items:baseline;gap:calc(10*var(--a-px));width:100%;padding:calc(8*var(--a-px)) calc(12*var(--a-px));text-align:left;line-height:1.35}
-.fam-found b {font-weight:500;overflow-wrap:anywhere}
-.fam-found span {color:var(--a-ink-2);font-size:var(--a-type-small);text-align:right}
+dialog.pulse.family .fam-found button {display:grid;grid-template:"face name years" auto "face kin years" auto/auto minmax(0,1fr) auto;align-content:center;align-items:baseline;column-gap:calc(12*var(--a-px));width:100%;min-height:calc(56*var(--a-px));padding:calc(7*var(--a-px)) calc(12*var(--a-px)) calc(7*var(--a-px)) calc(8*var(--a-px));text-align:left;line-height:1.3;font-weight:400}
+.fam-found .fam-face-box {grid-area:face;align-self:center;width:calc(38*var(--a-px));height:calc(38*var(--a-px));border-width:1.5px;font-size:calc(14*var(--a-px));box-sizing:border-box}
+.fam-found b {grid-area:name;font-weight:500;overflow-wrap:anywhere}
+.fam-found button:not(:has(.fam-kin-word:not(:empty))) b {grid-row:1/-1}
+.fam-found .fam-kin-word {grid-area:kin;color:var(--a-gold);font-size:var(--a-type-small)}
+.fam-found .fam-kin-years {grid-area:years;align-self:center;color:var(--a-ink-2);font-size:var(--a-type-small);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fam-close-box {display:grid;gap:calc(8*var(--a-px))}
+.fam-close-box p {color:var(--a-ink-2)}
 .fam-who {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(14*var(--a-px))}
 .fam-who p {color:var(--a-gold)}
-.fam-face-box {display:grid;place-items:center;width:calc(64*var(--a-px));height:calc(64*var(--a-px));overflow:hidden;border:2px solid #e9bd62;border-radius:50%;background:radial-gradient(circle at 34% 26%,#a9d2ff,#4f8fe8 16%,#1d55b4 52%,#0a2358 76%);color:#fff;font:500 calc(23*var(--a-px))/1 var(--a-face)}
+.fam-face-box {display:grid;place-items:center;width:calc(64*var(--a-px));height:calc(64*var(--a-px));overflow:hidden;border:2px solid #e9bd62;border-radius:50%;background:radial-gradient(circle at 34% 26%,#a9d2ff,#4f8fe8 14%,#1d55b4 42%,#0a2358 76%);color:#fff;font:500 calc(23*var(--a-px))/1 var(--a-face)}
 .fam-face-box img {width:100%;height:100%;object-fit:cover}
 dialog.pulse.family .fam-shut {width:var(--a-tap);padding:0;align-self:start;font-size:calc(20*var(--a-px))}
 .fam-facts {display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(6*var(--a-px)) calc(16*var(--a-px))}
@@ -94,9 +113,21 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
  .fam-first form {grid-template-columns:1fr 1fr}
  .fam-first .start-steps {display:none}
  .fam-first form button {grid-column:1/-1}
- .fam-zoom {right:calc(8*var(--a-px));bottom:calc(8*var(--a-px))}
+ .family[data-mode=form] .fam-zoom {display:none}
+ /* Those who are in sight in the tree need no list under it, and the closest stand in one line. */
+ .fam-found[data-all=true] {display:none}
+ .fam-close-box .fam-found {display:flex;gap:calc(8*var(--a-px));overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(-14*var(--a-px));padding-inline:calc(14*var(--a-px));scroll-padding-inline:calc(14*var(--a-px))}
+ .fam-close-box li {flex:none}
+ dialog.pulse.family .fam-close-box button {width:auto;max-width:calc(230*var(--a-px));min-height:calc(52*var(--a-px));padding-right:calc(16*var(--a-px))}
+ .fam-close-box .fam-kin-years {display:none}
+ .fam-close-box b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
 @media (max-width:430px) {
+ /* A phone's bar has room for a sign, not for the words. */
+ dialog.pulse.family .pulse-bar {gap:calc(8*var(--a-px));flex-wrap:nowrap}
+ dialog.pulse.family .fam-zoom button {padding:0;width:var(--a-tap)}
+ .fam-zoom [data-fam=all] span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .fam-zoom [data-fam=all]::before {content:"";display:block;width:calc(18*var(--a-px));height:calc(18*var(--a-px));margin:auto;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5V2h4.5M11.5 2H16v4.5M16 11.5V16h-4.5M6.5 16H2v-4.5'/%3E%3C/svg%3E") center/contain no-repeat}
  .fam-or button {flex:1 1 100%}
 }
 

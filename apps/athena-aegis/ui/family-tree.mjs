@@ -86,6 +86,11 @@ export function kinWords(kin, sex) {
   const degree = Math.min(up, down) - 1, removed = Math.abs(up - down), nth = NTH[degree], times = removed === 1 ? " once removed" : TIMES[removed]; if (nth === undefined || times === undefined) return "Distant cousin"; return degree === 1 ? `Cousin${times}` : `${nth}cousin${times}`;
 }
 
+/** TREE-LOOK-1: who belongs closest to somebody: parents, partners, children, then brothers and sisters. Empty places are nobody. */
+export const closestOf = (read, id) => [...new Set([...read.parentsOf(id), ...read.partnersOf(id), ...read.childrenOf(id), ...read.siblingsOf(id)])].filter(other => nameOf(read.person(other)));
+/** Everybody with a name, the closest to `id` first, and at the end those no line leads to. */
+export const closestFirst = (read, id) => [...new Set([...read.person(id) ? read.reach(id) : [], ...read.people.keys()])].filter(other => nameOf(read.person(other)));
+
 /** The tree on this device. `storage` may be null: then it lasts as long as the window. */
 export function createFamily({ storage = null, random = () => Math.random().toString(36).slice(2, 8) } = {}) {
   let tree = EMPTY, kept = true, unread = false; const back = [];

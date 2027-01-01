@@ -3148,6 +3148,7 @@
 <dialog id="family" class="pulse family" aria-labelledby="family-title" data-mode="start">
   <header class="pulse-bar">
     <h2 id="family-title" tabindex="-1">Family tree</h2>
+    <div class="fam-zoom" role="group" aria-label="Size"><button type="button" data-fam="smaller" aria-label="Smaller">−</button><button type="button" data-fam="larger" aria-label="Larger">+</button><button type="button" data-fam="all"><span>See all</span></button></div>
     <button type="button" class="pulse-close" data-fam="close" aria-label="Close Family tree">×</button>
   </header>
   <div class="fam-start" data-fam="start" tabindex="0" role="region" aria-label="Start your tree">
@@ -3168,22 +3169,23 @@
   <div class="fam-stage-box" data-fam="stage" hidden>
     <svg data-fam="chart" tabindex="0" role="group" aria-label="The tree. The arrows move it, plus and minus change its size, Tab goes from person to person." translate="no"></svg>
     <p class="fam-more" data-fam="more"></p>
-    <div class="fam-zoom" role="group" aria-label="Size"><button type="button" data-fam="smaller" aria-label="Smaller">−</button><button type="button" data-fam="larger" aria-label="Larger">+</button><button type="button" data-fam="all">See all</button></div>
   </div>
   <div class="fam-side">
     <section class="fam-pane" data-fam="tree" tabindex="0" aria-label="Your tree" hidden>
       <h3 data-fam="size"></h3>
       <div class="fam-example" data-fam="example" hidden><p>An example with real people. Press somebody to see who they were.</p><button type="button" class="fam-gold" data-fam="own" data-up>Back to my own tree</button></div>
       <form data-fam="seek" role="search" autocomplete="off"><input type="search" data-fam="search" maxlength="80" placeholder="Find somebody" aria-label="Find somebody" enterkeyhint="search" spellcheck="false"></form>
-      <ul class="fam-found" data-fam="found"></ul>
-      <p data-fam="none" hidden>Nobody in the tree has that name.</p>
       <p data-fam="hint">Press somebody to see more, or to add their family.</p>
+      <ul class="fam-found" data-fam="found"></ul>
+      <p data-fam="rest" hidden></p>
+      <p data-fam="none" hidden>Nobody in the tree has that name.</p>
       <div class="fam-tools" data-fam="mine"><button type="button" data-fam="undo">Undo</button><button type="button" data-fam="keepOpen">Save</button><button type="button" data-fam="open2">Open a file</button><button type="button" data-fam="fresh">New tree</button></div>
     </section>
     <section class="fam-pane" data-fam="person" tabindex="0" aria-labelledby="fam-name" hidden>
       <div class="fam-who"><span class="fam-face-box" data-fam="face" aria-hidden="true" translate="no"></span><div><h3 id="fam-name" data-fam="name" tabindex="-1" translate="no"></h3><p data-fam="kin"></p></div><button type="button" class="fam-shut" data-fam="shut" aria-label="Back to the whole tree">×</button></div>
       <dl class="fam-facts" data-fam="facts"></dl>
       <p class="fam-note" data-fam="note" translate="no" hidden></p>
+      <div class="fam-close-box" data-fam="kinBox"><p id="fam-close">Closest family</p><ul class="fam-found" data-fam="kinList" aria-labelledby="fam-close"></ul></div>
       <div class="fam-adds" data-fam="adds" role="group" aria-labelledby="fam-add"><p id="fam-add">Add</p><button type="button" data-fam="addParent">Parent</button><button type="button" data-fam="addPartner">Partner</button><button type="button" data-fam="addChild">Son or daughter</button><button type="button" data-fam="addSibling">Brother or sister</button></div>
       <div class="fam-tools"><button type="button" data-fam="change">Change</button><button type="button" data-fam="middle">Put in the middle</button></div>
     </section>

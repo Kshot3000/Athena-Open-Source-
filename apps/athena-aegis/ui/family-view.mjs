@@ -4,15 +4,15 @@
  * leaves the device unless the owner saves it.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
-import { dayWords, readDay, yearsBetween } from "./family-dates.mjs";
+import { dayWords, lifeYears, readDay, yearsBetween } from "./family-dates.mjs";
 import { EXAMPLE } from "./family-example.mjs";
 import { gedcomText } from "./family-file.mjs";
-import { PAPER, NIGHT, createFamilyChart, readGedcom } from "./family-chart.mjs";
-import { MOST_PEOPLE, createFamily, gedcomOf, kinOf, kinWords, nameOf, treeOfModel } from "./family-tree.mjs";
+import { PAPER, NIGHT, createFamilyChart, initials, readGedcom } from "./family-chart.mjs";
+import { MOST_PEOPLE, closestFirst, closestOf, createFamily, gedcomOf, kinOf, kinWords, nameOf, treeOfModel } from "./family-tree.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { PAPERS } from "./cards-art.mjs";
 
-const FACE = 120, MOST_FILE = 20_000_000, FOUND = 40;
+const FACE = 120, MOST_FILE = 20_000_000, FOUND = 40, LISTED = 120;
 const TITLES = { parent: "Add a parent of {}", partner: "Add a partner of {}", child: "Add a child of {}", sibling: "Add a brother or sister of {}" }, UNKNOWN = "Not known yet", BOXES = [["first", "first"], ["last", "last"], ["maiden", "maiden"], ["place", "place"], ["note", "noteText"]];
 
 /**
@@ -33,27 +33,37 @@ export function createFamilyView(root, host) {
   async function draw({ glide = true } = {}) {
     if (!showing.size || !root.open) return; if (!person(centre)) centre = showing.me; if (picked && !person(picked)) picked = "";
     try { if (!await chart.draw(showing.tree, centre, { glide, words: { unknown: host.translate(UNKNOWN) } })) return; } catch { return say("The tree could not be drawn.", "error"); }
-    const seen = chart.people; ui.more.textContent = seen.size < showing.size ? `${named([...seen].map(person))} of ${named()} people are shown. Put somebody else in the middle to see their side.` : ""; chart.light(picked);
+    const seen = chart.people; ui.more.textContent = seen.size < showing.size ? `${named([...seen].map(person))} of ${named()} people are shown. Put somebody else in the middle to see their side.` : ""; light();
   }
+  const light = () => chart.light(mode === "start" ? "" : picked, picked ? closestOf(read(), picked) : []);
   function show(next = mode) {
     mode = !showing.size ? "start" : next === "start" ? "tree" : next; if ((mode === "person" || mode === "form" && adding === null) && !person(picked)) mode = "tree"; root.dataset.mode = mode; const shown = showing === example;
     for (const part of ["start", "tree", "person", "form", "keep", "sure"]) ui[part].hidden = part !== mode; ui.stage.hidden = mode === "start"; ui.example.hidden = !shown || mode !== "tree"; ui.mine.hidden = shown; ui.undo.disabled = !showing.canUndo;
     if (mode === "tree") { ui.size.textContent = shown ? "The family of Queen Victoria" : size(); find(); }
-    if (mode === "person") describe(person(picked)); chart.light(mode === "start" ? "" : picked);
+    if (mode === "person") describe(person(picked)); light();
   }
   function press(id) { if (mode === "form") return; if (!id) { picked = ""; show("tree"); return; } picked = id; show("person"); view.requestAnimationFrame(() => { chart.resized(); chart.near(id); }); }
   const put = (tag, text, attributes = {}) => { const node = document.createElement(tag); node.textContent = text; for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); return node; };
-  function face(node, one) { node.replaceChildren(); if (one?.photo) { const image = document.createElement("img"); image.src = one.photo; image.alt = ""; node.append(image); } else node.textContent = [one?.first, one?.last].map(part => [...(part ?? "")][0] ?? "").join("").toUpperCase() || "?"; }
+  function face(node, one) { node.replaceChildren(); if (one?.photo) { const image = document.createElement("img"); image.src = one.photo; image.alt = ""; node.append(image); } else node.textContent = one && initials(one) || "?"; }
   function describe(one) {
     face(ui.face, one); ui.name.textContent = called(one); ui.kin.textContent = showing === example && one.id === showing.me ? "" : kin(one); ui.kin.hidden = !ui.kin.textContent; const lines = [], age = yearsBetween(one.born, one.died);
     if (one.maiden) lines.push(["Born as", one.maiden]); if (one.born) lines.push(["Born", dayWords(one.born, host.locale)]); if (one.place) lines.push(["Place of birth", one.place]); if (one.gone) lines.push(["Died", dayWords(one.died, host.locale) || "?"]); if (age !== null) lines.push(["Age", String(age)]);
     ui.facts.replaceChildren(...lines.flatMap(([word, told]) => [put("dt", word), put("dd", told, { translate: "no" })])); ui.note.textContent = one.note ?? ""; ui.note.hidden = !one.note;
     const own = showing !== example; ui.adds.hidden = ui.change.hidden = !own; ui.addParent.hidden = !!family.refuses("parent", one.id) && own; ui.middle.hidden = one.id === centre; ui.person.scrollTop = 0;
+    const close = closestOf(read(), one.id); ui.kinBox.hidden = !close.length; ui.kinBox.scrollLeft = 0; ui.kinList.replaceChildren(...close.map(id => row(person(id), kinWords(kinOf(read(), one.id, id), person(id).sex))));
   }
+  /** One of the family as a row: the face, the name, who they are, and their years. A press goes to them in the tree. */
+  function row(one, who) {
+    const item = document.createElement("li"), button = put("button", "", { type: "button" }), mark = put("span", "", { class: "fam-face-box", "aria-hidden": "true", translate: "no" }); face(mark, one);
+    button.append(mark, put("b", called(one), { translate: "no" }), put("span", who, { class: "fam-kin-word" }), put("span", lifeYears(one), { class: "fam-kin-years", translate: "no" })); button.addEventListener("click", () => goTo(one.id)); item.append(button); return item;
+  }
+  function goTo(id) { const drawn = chart.people.has(id); ui.search.value = ""; if (!drawn) { centre = id; void draw(); } press(id); if (drawn) chart.middle(id); ui.name.focus({ preventScroll: true }); }
+  /** Those the words fit, and without words everybody, the closest first. */
   function find() {
-    const words = ui.search.value.trim(), found = words ? showing.tree.people.filter(one => { const own = `${nameOf(one)} ${one.maiden ?? ""}`.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); return words.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/).every(word => own.includes(word)); }).slice(0, FOUND) : [];
-    ui.found.replaceChildren(...found.map(one => { const item = document.createElement("li"), button = put("button", "", { type: "button" }); button.append(put("b", called(one), { translate: "no" }), put("span", kin(one) || "")); button.addEventListener("click", () => { if (!chart.people.has(one.id)) { centre = one.id; void draw(); } ui.search.value = ""; press(one.id); if (chart.people.has(one.id)) chart.middle(one.id); }); item.append(button); return item; }));
-    ui.none.hidden = !words || found.length > 0; ui.hint.hidden = !!words;
+    const words = ui.search.value.trim(), plain = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), all = words ? [] : closestFirst(read(), showing.me);
+    const found = words ? showing.tree.people.filter(one => { const own = plain(`${nameOf(one)} ${one.maiden ?? ""}`); return plain(words).split(/\s+/).every(word => own.includes(word)); }).slice(0, FOUND) : all.slice(0, LISTED).map(person);
+    ui.found.replaceChildren(...found.map(one => row(one, showing === example && one.id === showing.me ? "" : kin(one)))); ui.found.dataset.all = String(!words);
+    ui.none.hidden = !words || found.length > 0; ui.hint.hidden = !!words; ui.rest.hidden = all.length <= LISTED; ui.rest.textContent = ui.rest.hidden ? "" : `The ${LISTED} closest are listed. Search for anybody else.`;
   }
 
   /* Writing somebody down. */
@@ -132,7 +142,7 @@ export function createFamilyView(root, host) {
   for (const [name, relation] of [["addParent", "parent"], ["addPartner", "partner"], ["addChild", "child"], ["addSibling", "sibling"]]) on(name, () => { if (family.refuses(relation, picked) === "full") say(`I can hold ${MOST_PEOPLE} people, and your tree has that many.`, "error"); else write(relation); });
   on("change", () => write(null)); on("middle", () => { centre = picked; show("person"); void draw(); }); on("shut", () => press("")); on("cancel", () => { adding = null; say(""); show("person"); }); ui.form.addEventListener("submit", done); on("away", drop);
   on("isMe", () => { family.iAm(picked); settled(); show("person"); void draw(); }); on("photo", () => pick(ui.photoFile)); ui.photoFile.addEventListener("change", () => { const [file] = ui.photoFile.files; if (file) void takePhoto(file); }); on("noPhoto", () => { photo = ""; face(ui.formFace, { first: ui.first.value, last: ui.last.value }); ui.photoWords.textContent = "Photo"; ui.noPhoto.hidden = true; });
-  ui.died.addEventListener("input", () => { if (ui.died.value.trim()) ui.gone.checked = true; }); ui.search.addEventListener("input", find); ui.seek.addEventListener("submit", event => { event.preventDefault(); ui.found.querySelector("button")?.click(); });
+  ui.died.addEventListener("input", () => { if (ui.died.value.trim()) ui.gone.checked = true; }); ui.search.addEventListener("input", find); ui.seek.addEventListener("submit", event => { event.preventDefault(); if (ui.search.value.trim()) ui.found.querySelector("button")?.click(); });
   on("larger", () => chart.zoom(1.25, undefined, undefined, true)); on("smaller", () => chart.zoom(.8, undefined, undefined, true)); on("all", () => chart.whole()); on("close", () => root.close());
   root.addEventListener("cancel", event => { if (event.target !== root || !["form", "sure", "keep", "person"].includes(mode)) return; event.preventDefault(); if (mode === "form") ui.cancel.click(); else if (mode === "sure") ui.no.click(); else press(""); });
   root.addEventListener("close", () => { chart.clear(); picked = ""; adding = null; waiting = null; say(""); }); if (view.ResizeObserver) new view.ResizeObserver(() => { if (root.open) chart.resized(); }).observe(ui.stage);
