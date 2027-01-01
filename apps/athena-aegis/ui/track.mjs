@@ -364,6 +364,7 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
   if (request.do === "ask") { const got = look(request, book, now); return got && { ...got, lately: { kind: request.kind, asked: request } }; }
   if (request.do === "day") return { reply: dayOf(request.period, book, now) };
   if (request.do === "open") return { reply: request.kind === "journal" ? "Your journal is open." : `${NAMES[request.kind]} is open.${book.of(request.kind).length ? "" : ` Say “${HINTS[request.kind]}”, or write it there.`}`, open: request.kind };
+  if (request.do === "far") return { reply: ["run", "walk", "bike ride", "swim", "hike"].includes(request.what) ? "How far was it, or how long did it take? Say “3 miles” or “30 minutes”, and I will write it down." : "How long was it? Say “30 minutes”, and I will write it down.", lately: { kind: "exercise", wants: request.what } };
   if (request.do === "when") return { reply: "I write things down by the day. Say which day it was, such as “yesterday” or “on December 3”, and I will." };
   if (request.do === "undo") { const back = book.canUndo && book.undo(); return back ? { reply: `${back.words}${book.saved ? "" : LOST}`, lately: { kind: back.kind, ...(back.id && { id: back.id, stands: true }) } } : null; }
   if (request.do === "drop") {

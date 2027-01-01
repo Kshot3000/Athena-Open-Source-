@@ -21,7 +21,7 @@ const SOFT = "(?:please|maybe|possibly|perhaps|quickly|kindly|just|also|real qui
 const POLITE = [
   `(?:i(?:'m| am| was)? (?:just )?(?:wondering|hoping|thinking)|i wonder) (?:if |that |whether )?(?:maybe )?you (?:could|can|would|might|may)(?: be able to| ${SOFT})*`,
   `(?:do|don't) you (?:think|suppose) (?:that )?you (?:could|can|might|would)(?: be able to| ${SOFT})*`,
-  `${CAN} ${SOFT}(?: ${SOFT})*`, `(?:are|would|will) you (?:be )?able to(?: ${SOFT})*`, `(?:would it be|is it) (?:at all )?possible for you to(?: ${SOFT})*`, "(?:is there )?(?:any|a) (?:way|chance) (?:that )?you(?: could| can| might)?",
+  `${CAN} ${SOFT}(?: ${SOFT})*`, `${CAN} (?:(?:just |maybe )?like|kind of|sort of|sorta|kinda)(?: just)?,?`, `(?:are|would|will) you (?:be )?able to(?: ${SOFT})*`, `(?:would it be|is it) (?:at all )?possible for you to(?: ${SOFT})*`, "(?:is there )?(?:any|a) (?:way|chance) (?:that )?you(?: could| can| might)?",
   `(?:${CAN} )?(?:please )?do me a (?:big |huge |quick |small )?favou?r(?: and|,| please)?`, `(?:${CAN} )?(?:please )?go (?:ahead|on) and`,
   `(?:i|we)(?:'d| would)? (?:really |just )?(?:want|need|like|love)(?: for)? you to(?: ${SOFT})*`, `i(?:'d| would) (?:appreciate|love) it if you (?:could|would)(?: ${SOFT})*`,
   // Whoever asks whether something may be done, "is it okay to give my cat milk", wants an answer. Only where something is made is it an order.

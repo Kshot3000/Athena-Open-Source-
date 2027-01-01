@@ -63,6 +63,8 @@ function readRest(rest, kind, joins) {
   const items = readList(said, joins); return items && (items.length > MOST ? { limits: true } : { items });
 }
 
+// "Spin the wheel for dinner: pizza, tacos or sushi": dinner is what it is for, and no choice.
+const MEAL = "(?:dinner|lunch|breakfast|brunch|supper|dessert|snacks?)", OCCASION = new RegExp(`^((?:.{1,30} )?wheel) for (?:(?:our|my|the|a) )?(?:(?:tonight's |today's |tomorrow's |family )?${MEAL}|(?:movie|game|date|family|girls|guys) night|takeout|the weekend)(?: tonight| today| tomorrow)?(?:[,:;-]+| with| between| from| among) (?!${MEAL}\\b)(?=\\S.*(?:,| or | and ))`, "i");
 /**
  * @param last whether the wheel was the last thing talked about, so "spin again" means it
  * @returns {{ spin?, look?, items?, ready?, add?, limits? } | null} `look` opens the page and doesn't spin.
@@ -74,7 +76,7 @@ export function parseWheelRequest(content, { last = false } = {}) {
   const added = ADD.exec(text); if (added) { const items = readList(added[1]) ?? (added[1].split(" ").length < 6 && !NO_CHOICE.test(added[1]) ? [cleanEntry(added[1])] : null); return safe(items && { add: items }); }
   const put = PUT.exec(text); if (put) { const got = readRest(put[1], ""); return safe(got && { spin: true, ...got }); }
   const let_ = LET.exec(text); if (let_) { const got = readRest(let_[1], ""); return safe(got && { spin: true, ...got }); }
-  const hit = ASK.exec(text.replace(ABOUT, "$1 with "));
+  const hit = ASK.exec(text.replace(OCCASION, "$1 with ").replace(ABOUT, "$1 with "));
   if (hit) {
     const [, verb = "", wheel, again, link = "", rest] = hit, named = /^wheel$/i.test(wheel) ? "" : wheel, got = readRest(rest, named); if (!got) return null;
     const full = got.items || got.ready || got.limits, spins = /^(?:spin|turn|roll)$/i.test(verb);
