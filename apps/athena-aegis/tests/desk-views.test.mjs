@@ -1,6 +1,8 @@
 // DESK-1: the first pages of the plain screens, her helpers as a picture, and
 // the parts of Workshop, Websites and Email that can be told apart without a page.
-import { signUrl } from "../ui/signs.mjs";
+import { signUrl, stepSign } from "../ui/signs.mjs";
+import { describeAgentStep } from "../ui/agent-tools.mjs";
+import { VIEWS } from "../ui/view-tool.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -50,4 +52,14 @@ test("letters stand under their day, and a sender keeps one sign", () => {
   assert.deepEqual([at(23, 1), at(22, 23), at(18, 9), at(12, 9), 0, at(24, 1)].map(when => dayWords(when, now)), ["Today", "Yesterday", "This week", "Earlier", "Earlier", "Today"]);
   assert.deepEqual(signOf({ name: "Zoë", address: "zoe@example.org" }), signOf({ name: "zoë K.", address: "Zoe@Example.org" })); assert.equal(signOf({ name: "“Élan”", address: "a@b.org" }).letter, "É"); assert.equal(signOf(undefined).letter, "U"); assert.ok(signOf({ name: "", address: "x@y.org" }).color < 6);
   for (const machine of ["no-reply@shop.example", "noreply@a.org", "notifications@x.org", "do-not-reply@y.org"]) assert.equal(noAnswer(machine), true, machine); for (const person of ["nora@a.org", "reply@a.org", ""]) assert.equal(noAnswer(person), false, person);
+});
+
+test("STEP-3D-1: every step of her work in the chat has the 3D piece of what it uses", () => {
+  const sign = (name, args) => stepSign(describeAgentStep(name, args));
+  for (const [name, args, is] of [["web_fetch", { url: "https://html.duckduckgo.com/html/?q=bears" }, "search"], ["web_fetch", { url: "https://www.nps.gov/yell/hours.htm" }, "web"], ["get_weather", { place: "Oslo" }, "weather"], ["wikipedia", { question: "who was Plato" }, "wiki"],
+    ["show_on_globe", { what: "Lisbon" }, "world"], ["list_folder", { path: "." }, "folders"], ["read_file", { path: "notes.txt" }, "read"], ["search_files", { path: ".", query: "rent" }, "search"], ["find_files", { description: "my resume" }, "search"],
+    ["write_file", { path: "list.txt" }, "write"], ["watch_recording", { path: "." }, "motion"], ["open_on_pc", { what: "Calculator" }, "pc"]]) assert.equal(sign(name, args), is, name);
+  for (const view of Object.keys(VIEWS)) assert.notEqual(sign("show_view", { view }), "pc", view);
+  // What no rule knows, and a step of an old chat without words, still has one, and each is a real picture.
+  for (const label of ["An unreadable tool request", undefined, "Search the web", "Read the page a.example", "Weather for Oslo", "Open Music", "Open Graphs on “x^2”"]) assert.match(signUrl(stepSign(label)), /assets\/signs\/[a-z]+\.webp/, String(label));
 });

@@ -1135,6 +1135,16 @@ in tools are the blue of `--a-line`, not the old teal.
 A switch (SWITCH-3D-1) is the same ball in a short groove: silver at the start when it is off, gold at the end with
 light behind it (`--a-lane`) when it is on. Where the switch is one element, `--a-off` and `--a-on` paint it whole.
 
+## Her work in the chat, and what a file is (STEP-3D-1, CLAY-3D-1)
+
+- Each step of her work has the 3D piece of what it uses, in a round blue setting: a magnifier for a search, the globe of wires for a page she reads, clouds for the weather. `stepSign(label)` in `ui/signs.mjs` reads it from the step's own words, so a saved chat has it too and nothing new is stored. A new tool needs a line there.
+- While a step runs, one gold light goes round its setting. It stands still with motion off. A step that waits for a yes has a gold rim, a step that did not work a pale piece; the word beside it always says it as well.
+- In Find a file is shown by its kind (`fileThing` in `ui/pc-work.mjs`), not by a picture of a chat.
+- What is approved, and a file that is read, stands in a well (`--a-well`), like anything in a field.
+- Every page and every window has its 3D thing before its name (TITLE-3D-1). `signTitle` in `ui/view-frame.mjs` sets it by the id of the dialog (`titleSign` in `ui/signs.mjs`), `view-frame.css` shows it. A page whose id is the name of its sign needs nothing; any other needs a line in `WINDOWS`. `view-frame.test.mjs` fails for a page without one.
+- Each topic of the law has a thing from another page (`THINGS` in `ui/law-view.mjs`, LAW-3D-1): a door for renting, a gavel for small claims.
+- Coding blocks are thick pieces with a light on their upper edge. One SVG filter does it (`#cd-clay` in `index.html`), whatever shape and color Blockly draws.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a

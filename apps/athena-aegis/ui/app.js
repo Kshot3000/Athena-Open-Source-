@@ -97,6 +97,7 @@ import { openPicture, otherFile } from "./document-source.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
+import { dressSign, signUrl, stepSign } from "./signs.mjs";
 import { describeDocument, documentBudget, nameEnds, documentCard, documentForModel, documentSource, pickPassages, readInParts, readyWords } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, fileThing, findReply, folderChoice, foundCard, parsePcRequest, pcCall, phoneFiles, planPcStep, SHOWN, whereReply } from "./pc-work.mjs";
@@ -1288,7 +1289,7 @@ function renderSteps(steps,finished){
     // What she did, by name. A step that did not work says so here too.
     const sum=document.createElement("summary"),said=stepWords(steps);
     for(const {label,state:how,went} of said.shown){
-      const one=document.createElement("span");one.className="agent-step-name";one.textContent=label;sum.append(one);
+      const one=document.createElement("span");one.className="agent-step-name";one.textContent=label;one.style.setProperty("--icon",signUrl(stepSign(label)));sum.append(one);
       if(!went){const not=document.createElement("small");not.className="agent-step-not";not.dataset.state=how;not.textContent=STEP_STATES[how]||how;sum.append(not);}
     }
     if(said.more){const rest=document.createElement("small");rest.textContent=`and ${said.more} more`;sum.append(rest);}
@@ -1297,9 +1298,10 @@ function renderSteps(steps,finished){
   const list=document.createElement("ol");
   for(const step of steps){
     const li=document.createElement("li");li.className="agent-step";li.dataset.state=step.state;
+    const thing=document.createElement("span");thing.className="agent-step-thing";thing.append(dressSign(document.createElement("i"),stepSign(step.label)));
     const label=document.createElement("span");label.className="agent-step-label";label.textContent=step.label;
     const badge=document.createElement("small");badge.className="agent-step-state";badge.textContent=STEP_STATES[step.state]||step.state;
-    li.append(label,badge);
+    li.append(thing,label,badge);
     if(step.summary&&step.state!=="ask"){const note=document.createElement("small");note.className="agent-step-note";note.textContent=step.summary;li.append(note);}
     if(step.state==="ask"&&state.approval?.step===step){
       // TOOLS-11: the full thing being approved (complete write

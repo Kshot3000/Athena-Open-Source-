@@ -22,3 +22,16 @@ export function signUrl(name) {
 export function dressSign(node, name) {
   const icon = signUrl(name); node.classList.toggle("oly-sign", icon.includes("/signs/")); node.style.setProperty("--icon", icon); node.setAttribute("aria-hidden", "true"); return node;
 }
+
+/**
+ * STEP-3D-1: the thing beside a step of her work in the chat, read from the step's own words
+ * (describeAgentStep in agent-tools.mjs), so that the steps of a saved chat have one too.
+ */
+const STEPS = [["search", /^(?:Search |Find )/], ["web", /^Read the page /], ["wiki", /\bin Wikipedia$/], ["weather", /^Weather for /], ["world", /^Show on the globe/],
+  ["motion", /^Go through /], ["write", /^Create /], ["read", /^Read /], ["folders", /^(?:Look in|Move|Tidy|Undo|Put) /], ["sky", /^Open Night sky/], ["solar", /^Open Solar system/], ["places", /^Open Real places/],
+  ["body", /^Open Human body/], ["water", /^Open Living water/], ["physics", /^Open Physics/], ["room", /^Open In your room/], ["molecules", /^Open Molecules/], ["graphs", /^Open Graphs/], ["chess", /^Open Chess/],
+  ["music", /^Open Music/], ["pulse", /^Open Last 30 days/], ["pc", /^Open /]];
+export const stepSign = label => STEPS.find(([, words]) => words.test(String(label ?? "")))?.[0] ?? "jobs";
+/** TITLE-3D-1: the thing beside the name of a page or a window, by its id. */
+const WINDOWS = Object.freeze({ whiteboard: "draw", "body-view": "body", music: "sounds", "photo-dialog": "photos", "search-dialog": "chats", "memory-dialog": "memory", "about-dialog": "about", agreement: "license", "license-dialog": "license", "update-dialog": "updates", "document-dialog": "read", "skill-dialog": "skills", "stay-ask": "stay", "pc-dialog": "pc", "mic-confirm": "motion", "hands-confirm": "hands", "diagnostics-dialog": "readiness", "manual-dialog": "read", "open-page": "language" });
+export function titleSign(id) { const name = WINDOWS[id] ?? id; return SIGNS.has(name) ? signUrl(name) : ""; }
