@@ -20,24 +20,27 @@ dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-r
 .cw-board {--cell:min(100cqw/var(--cols,9),100cqh/var(--rows,9),calc(74*var(--a-px)));touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .cw-row {display:grid;grid-template-columns:repeat(var(--cols,9),var(--cell))}
 .cw-gap {height:var(--cell)}
-.cw-cell {position:relative;box-sizing:border-box;height:calc(var(--cell) - 2px);margin:1px;display:grid;place-items:center;border:1px solid #7fb4e88c;border-radius:calc(var(--cell)*.14);background:linear-gradient(160deg,#17396cf2,#0b2148f2);color:var(--a-ink);cursor:pointer}
+/* PLAY-3D-1: a square waits as a well, a letter lies in it as a tile, and a solved board is gold (assets/play, drawn by release/abilities/pieces.py). */
+.cw-cell {--tint:#0000;position:relative;box-sizing:border-box;height:calc(var(--cell) - 2px);margin:1px;display:grid;place-items:center;border-radius:calc(var(--cell)*.17);background:linear-gradient(var(--tint),var(--tint)),url("./assets/play/well.webp") center/100% 100%;color:#fff;cursor:pointer}
+.cw-cell:has(b:not(:empty)) {background-image:linear-gradient(var(--tint),var(--tint)),url("./assets/play/tile.webp")}
 .cw-cell b {font:650 calc(var(--cell)*.52)/1 var(--a-face);transform:translateY(12%)}
-.cw-cell small {position:absolute;left:9%;top:7%;color:#b6cbe0;font:500 max(12px,calc(var(--cell)*.24))/.8 var(--a-face)}
+.cw-cell small {position:absolute;left:10%;top:9%;color:#b6cbe0;font:500 max(12px,calc(var(--cell)*.24))/.8 var(--a-face)}
 .cw-cell small::before {content:attr(data-number)}
-.crossword .cw-cell[data-word] {background:linear-gradient(160deg,#2d62a6,#1d4684);border-color:#9fd0ff}
+.crossword .cw-cell[data-word] {--tint:rgb(70 150 255/.34)}
+.crossword .cw-cell[data-word]:has(b:not(:empty)) {--tint:#0000;background-image:linear-gradient(var(--tint),var(--tint)),url("./assets/play/lit.webp")}
 /* An outline, because phones draw no shadows here (light.css). */
-.crossword .cw-cell[data-chosen] {background:#3a7cc9;outline:max(2px,calc(3*var(--a-px))) solid var(--a-gold);outline-offset:-1px;z-index:1}
+.crossword .cw-cell[data-chosen] {--tint:rgb(90 170 255/.55);outline:max(2px,calc(3*var(--a-px))) solid var(--a-gold);outline-offset:-1px;z-index:1}
 .crossword .cw-cell[data-shown] b {color:var(--a-gold)}
 /* Not right: another colour and a line through it. */
 .crossword .cw-cell[data-wrong] b {color:var(--a-bad);text-decoration:line-through;text-decoration-thickness:.09em}
-.crossword[data-done] .cw-cell {border-color:#f1cc74b0;cursor:default}
-.crossword[data-done] .cw-cell b {color:#ffe3a3}
+.crossword[data-done] .cw-cell {background:url("./assets/play/brass.webp") center/100% 100%!important;outline:0!important;cursor:default}
+.crossword[data-done] .cw-cell :is(b,small) {color:#231500}
 @media (prefers-reduced-motion:no-preference) {
  .cw-cell[data-new] b {animation:cw-land .22s ease-out}
  .crossword[data-done] .cw-cell {animation:cw-light .7s ease-out calc(var(--far,0)*.06s) backwards}
 }
 @keyframes cw-land {0% {transform:translateY(12%) scale(1.6);opacity:.2}}
-@keyframes cw-light {0% {border-color:var(--a-light)}35% {background:rgb(241 204 116/.6)}}
+@keyframes cw-light {0% {opacity:.25;transform:scale(.86)}45% {opacity:1;transform:scale(1.07)}}
 
 .cw-side {grid-area:side;min-height:0;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);gap:calc(12*var(--a-px))}
 :is(.cw-now,.cw-end) {grid-row:1}
