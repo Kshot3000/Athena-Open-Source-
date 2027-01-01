@@ -224,6 +224,7 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
 export const marked = one => one.to ? `Invoice ${one.number} for ${one.to} is marked as paid.` : `Invoice ${one.number} is marked as paid.`;
 /** Who has not paid, the oldest first: "They are: Sarah Lee, $120.00, late; Tom, €20.00." */
 export function they(open, { book, cash, called, words }) {
-  const rows = [...open].reverse().map(one => `${called(one)}, ${cash(one)}${book.isLate(one) ? `, ${words("late")}` : ""}`), shown = []; for (const row of rows) if (shown.join("; ").length + row.length < 200) shown.push(row); else break;
-  return shown.length < rows.length ? `The oldest are: ${shown.join("; ")}.` : `They are: ${shown.join("; ")}.`;
+  const MOST = 25, rows = [...open].reverse().map(one => `${called(one)}, ${cash(one)}${book.isLate(one) ? `, ${words("late")}` : ""}`);
+  if (rows.length < 5) return `They are: ${rows.join("; ")}.`;
+  return `${rows.length > MOST ? `The oldest ${MOST}:` : ""}\n\n${rows.slice(0, MOST).map(row => `- ${row}`).join("\n")}`;
 }

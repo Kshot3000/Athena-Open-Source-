@@ -13,7 +13,7 @@ export const BILLS_KEY = "athena.bills.v1", MOST = 60, NAME = 40, HIGHEST = 100_
 export const EVERY = Object.freeze({ week: { weeks: 1, year: 52 }, fortnight: { weeks: 2, year: 26 }, month: { months: 1, year: 12 }, quarter: { months: 3, year: 4 }, half: { months: 6, year: 2 }, year: { months: 12, year: 1 } });
 const PAID_KEPT = 400;
 
-export const cleanName = name => { const text = [...String(name ?? "").replace(/\s+/g, " ").trim()].slice(0, NAME).join("").trim(); return text && text[0].toLocaleUpperCase() + text.slice(1); };
+export const cleanName = name => { const text = [...String(name ?? "").replace(/\s+/g, " ").trim()].slice(0, NAME).join("").trim(); return text && (/^i\p{Lu}/u.test(text) ? text : text[0].toLocaleUpperCase() + text.slice(1)); };
 const isDay = day => Number.isInteger(day) && day > 0 && day < 100_000, isCents = cents => Number.isInteger(cents) && cents > 0 && cents <= HIGHEST, isMoney = value => { try { return /^[A-Z]{3}$/.test(value) && !!new Intl.NumberFormat("en", { style: "currency", currency: value }); } catch { return false; } };
 
 /** The day of one of its turns, counted from its first. The 31st is the last day of a shorter month, and the 31st again after it. */

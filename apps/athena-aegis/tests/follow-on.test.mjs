@@ -47,7 +47,7 @@ test("another reminder measured from the one just set", () => {
     ["and remind me the day before too", "call the dentist (Sunday, January 3 at 10:05 AM)", new Date(2027, 0, 2, 10, 5)],
   ]) { const got = due(said); assert.equal(got.text, text, said); assert.equal(+new Date(got.due), +when, said); }
   assert.match(followOn("remind me the day before too", set(row("f", "pay", 60)), now).say, /has gone by already/);
-  each(set(dentist), [["remind me to call her tomorrow at 9", null], ["remind me an hour later to", null], ["turn it off", "cancel it"], ["what's next", "when is my next reminder"], ["what day is that", { say: "Sunday 3 January at 10:05 am: call the dentist." }]]);
+  each(set(dentist), [["remind me to call her tomorrow at 9", null], ["remind me an hour later to", null], ["turn it off", "cancel it"], ["what's next", "when is my next reminder"], ["what day is that", { say: "Sunday, January 3 at 10:05 am: call the dentist." }]]);
 });
 
 test("without an answer about it before, such words are left alone", () => {

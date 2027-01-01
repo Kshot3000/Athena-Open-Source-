@@ -19,7 +19,7 @@ for (const [name, options] of [["pc", { viewport: { width: 1396, height: 889 } }
   await told("at 3", /tomorrow at 2:00 pm: interview \(Thursday, December 24 at 3:00 PM\)/); await shot(`${name}-set`);
   await told("remind me the day before the dentist", /^What day is the dentist\?$/); await told("never mind", /All right, no reminder\./);
   await told("dentist january 8 at 9am put it on my calendar", /on your calendar: Dentist/);
-  await told("remind me an hour before the dentist to brush my teeth", /Friday 8 January at 8:00 am: brush my teeth \(Dentist, Friday, January 8 at 9:00 AM\)/);
+  await told("remind me an hour before the dentist to brush my teeth", /Friday, January 8 at 8:00 am: brush my teeth \(Dentist, Friday, January 8 at 9:00 AM\)/);
   await told("push the dentist back an hour", /from 10 am to 11 am/);
   await told("remind me every monday an hour before my 6pm class", /Every Monday at 5:00 pm/i);
   await told("remind me a day before and an hour before my exam on january 20 at 10am", /January at 9:00 am: exam/);
