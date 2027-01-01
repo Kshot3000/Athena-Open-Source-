@@ -1075,6 +1075,14 @@ just said "Here is your beat" was stopped by it. `frameViews` keeps that late wo
 from every page that is open again, so a page's own "close" listener may trust
 that it is closed.
 
+Her readers practise once after the start (`warm-up.mjs`), and a reader that needs
+a second for its first sentence on a slow phone is felt by somebody who begins to
+type (SMOOTH-CHAT-2). A long reader hands out its parts, and each practises alone.
+A reader full of patterns for something rare first looks for a word that none of
+them does without (CUE-FIRST-1), so most days its patterns are never built.
+`tests/cue-first.test.mjs` makes thousands of sentences from the patterns and fails
+when the first look loses one. Safety readers have no such look.
+
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees
 yet is made when it is looked at, and long work over many things goes in pieces of
 9 milliseconds with a breath between them (`inPieces` in `library-catalog.mjs`).

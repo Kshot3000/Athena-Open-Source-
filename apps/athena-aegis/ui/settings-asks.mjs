@@ -16,48 +16,53 @@ const tidy = text => String(text ?? "").trim().replace(/[’]/g, "'").replace(/\
 /** "turn off X", "X off", "disable X", "no more X" */
 const ON = "(?:(?:turn|switch|put) on|enable|activate|start|use|unmute)", OFF = "(?:(?:turn|switch) off|disable|deactivate|stop|mute|silence|no more|get rid of)", THE = "(?:(?:all )?(?:the|your|my|those|these) |all )?";
 const flip = names => [whole(`${ON} ${THE}(?:${names})|(?:turn|switch|put) ${THE}(?:${names}) (?:back )?on|${THE}(?:${names}) on`), whole(`${OFF} ${THE}(?:${names})|(?:turn|switch|put) ${THE}(?:${names}) off|${THE}(?:${names}) off`)];
+// CUE-FIRST-1: before each pattern stands the word it cannot do without. Building all of these patterns took a
+// phone half a second at every start, for sentences that had nothing to do with them.
 const SWITCHES = [
-  ["sounds", ...flip("(?:(?:app|button|click|interface|ui) )?(?:sounds|sound effects?|clicks|clicking sounds?|beeps|beeping|chimes)")],
-  ["contrast", ...flip("(?:the )?high(?:er)? contrast(?: mode)?")],
-  ["captions", ...flip("captions|subtitles")],
-  ["quick", ...flip("(?:quick|fast) (?:replies|answers)")],
-  ["wake", ...flip("(?:the )?(?:wake ?word|hey athena|hands[- ]?free(?: (?:mode|listening|talking))?|listening for (?:your|her) name)")],
-  ["notices", ...flip("(?:(?:reminder|reminders|windows|desktop) )?(?:notifications?|notices|pop-?ups)")],
-  ["aloud", ...flip("(?:your )?(?:voice|speech|reading (?:your answers |answers |everything )?(?:out loud|aloud))")],
+  ["sounds", /sound|click|beep|chime/i, ...flip("(?:(?:app|button|click|interface|ui) )?(?:sounds|sound effects?|clicks|clicking sounds?|beeps|beeping|chimes)")],
+  ["contrast", /contrast/i, ...flip("(?:the )?high(?:er)? contrast(?: mode)?")],
+  ["captions", /caption|subtitle/i, ...flip("captions|subtitles")],
+  ["quick", /quick|fast/i, ...flip("(?:quick|fast) (?:replies|answers)")],
+  ["wake", /wake|athena|hands|listening/i, ...flip("(?:the )?(?:wake ?word|hey athena|hands[- ]?free(?: (?:mode|listening|talking))?|listening for (?:your|her) name)")],
+  ["notices", /noti|pop-?up/i, ...flip("(?:(?:reminder|reminders|windows|desktop) )?(?:notifications?|notices|pop-?ups)")],
+  ["aloud", /voice|speech|reading/i, ...flip("(?:your )?(?:voice|speech|reading (?:your answers |answers |everything )?(?:out loud|aloud))")],
 ];
 const PICTURE = word => `(?:use |set |switch to |turn on |give me )?(?:the )?(?:${word}) graphics(?: (?:mode|quality|settings?))?|(?:turn|set|switch|change|put) (?:the |your )?graphics(?: quality)? (?:to|on) (?:${word})`;
 const SWAP = "(?:use|switch (?:back )?to|change (?:back )?to|go (?:back )?to|run|load) (?:an?|the|your)?(?: ?muse(?= glimmer))?";
 const SAID = [
-  ["aloud", true, "(?:always )?(?:read|say|speak)(?: me)? (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)(?: to me)?(?: (?:out loud|aloud))?|(?:talk|speak) to me(?: (?:out loud|aloud))|(?:answer|reply)(?: me)? (?:out loud|aloud|with your voice)|(?:(?:you can )?(?:start )?(?:talk|speak|talking|speaking)|start reading)(?: to me)?(?: (?:out loud|aloud))? again|unmute yourself|(?:turn|switch) your voice back on"],
-  ["aloud", false, "(?:stop|don't|do not|quit) (?:reading|read|speaking|speak|saying|say)(?: me)?(?:(?: (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)| everything)(?: to me)?(?: (?:out loud|aloud))?| (?:out loud|aloud))|mute yourself|(?:stay|be|keep) (?:silent|quiet)|stop talking(?: to me)?|(?:don't|do not) talk(?: to me)?|hush(?: now)?|shush|shut up|quiet|silence"],
-  ["wake", true, "(?:listen|wait) for (?:your name|hey athena|the wake word)|wake up when i (?:say|call) your name"],
-  ["wake", false, "(?:stop|don't) listen(?:ing)? (?:for your name|for the wake word|all the time)"],
-  ["keep", true, "(?:keep|save|store|remember) (?:all )?(?:my|our|the|these) (?:chats|conversations|chat history)(?: (?:after|when) (?:closing|(?:i|you) close(?: you| the app| athena)?)| on this (?:device|pc|computer))?"],
-  ["keep", false, "(?:don't|do not|stop) (?:keep|keeping|save|saving|store|storing|remember|remembering) (?:all )?(?:my|our|the|these|any) (?:chats|conversations|chat history)"],
-  ["think", "high", "(?:always )?think (?:longer|harder|more|deeper|more (?:carefully|deeply))(?: (?:before|when) (?:you )?answer(?:ing)?| about (?:your|the) answers?)?|take (?:more|your) time(?: (?:before|when) (?:you )?answer(?:ing)?| to think)"],
-  ["think", "low", "(?:think|answer|reply) (?:less|shorter|faster|quicker|more quickly)|(?:don't|do not|stop) think(?:ing)? (?:so|that) (?:long|much|hard)|(?:stop|don't) overthink(?:ing)?"],
-  ["think", "off", "(?:turn|switch) off (?:the |your )?(?:thinking|reasoning)|(?:turn|switch) (?:the |your )?(?:thinking|reasoning) off|(?:don't|stop) think(?:ing)?(?: before (?:you )?answer(?:ing)?)?"],
-  ["think", "default", "think (?:normally|as usual|like before|as before)|(?:turn|switch) (?:the |your )?(?:thinking|reasoning) (?:back )?on|(?:turn|switch) on (?:the |your )?(?:thinking|reasoning)|(?:set )?(?:the |your )?thinking (?:to |on )?automatic"],
-  ["graphics", "light", `${PICTURE("light|lighter|low|lower|lowest|less|fewer|simple|simpler|minimal|minimum|basic")}|(?:turn|bring) (?:down (?:the |your )?graphics|(?:the |your )?graphics down)|(?:lower|reduce) (?:the |your )?graphics(?: quality)?`],
-  ["graphics", "ultra", `${PICTURE("ultra|best|high|higher|highest|full|max|maximum|better|more")}|(?:turn|bring|crank) (?:up (?:the |your )?graphics|(?:the |your )?graphics up)|(?:raise|increase|max out) (?:the |your )?graphics(?: quality)?`],
-  ["graphics", "auto", PICTURE("automatic|auto|normal|default")],
-  ["slow", "", "(?:the app|this app|athena|the (?:screen|picture|animation|window)) (?:is|feels|runs|gets) (?:(?:really|so|too|very|a bit|kind of|pretty) )*(?:slow|laggy|lagging|choppy|sluggish|stuttering|jerky|slowly)|make (?:yourself|the app|this app|athena|everything) (?:run )?(?:faster|smoother|quicker)|why (?:are you|is athena|is the app|is this app) (?:so|this) (?:slow|laggy|choppy|sluggish)"],
-  ["pace", -1, "(?:talk|speak|read) (?:(?:a )?(?:bit|little|lot|much) )?(?:slower|more slowly|slowly)|(?:you (?:talk|speak|read|are (?:talking|speaking|reading))|you're (?:talking|speaking|reading)) (?:way )?too (?:fast|quick|quickly)|slow down your (?:voice|speech)|(?:slower|slow) voice"],
-  ["pace", 1, "(?:talk|speak|read) (?:(?:a )?(?:bit|little|lot|much) )?(?:faster|quicker|more quickly)|(?:you (?:talk|speak|read|are (?:talking|speaking|reading))|you're (?:talking|speaking|reading)) (?:way )?too (?:slow|slowly)|speed up your (?:voice|speech)|(?:faster|fast) voice"],
-  ["pace", 0, "(?:talk|speak|read) (?:at (?:a |your )?normal speed|normally|at your usual speed)|normal (?:speaking|talking|reading|voice) speed|(?:reset|normal) (?:your )?(?:speaking |talking |voice )?speed"],
-  ["volume", 1, "(?:talk|speak|be) (?:(?:a )?(?:bit|little|lot|much) )?louder|speak up|(?:you're|you are) too quiet|i can't hear you(?: (?:well|very well|so well))?"],
-  ["volume", -1, "(?:talk|speak|be) (?:(?:a )?(?:bit|little|lot|much) )?(?:quieter|softer|more quietly|more softly|less loud)|lower your voice|(?:you're|you are) too loud"],
-  ["voice", "", "(?:change|pick|choose|switch) (?:your|her|the) voice|(?:use|try|get|give me|switch to|have|pick|choose|change to) (?:an?|some) (?:other|different|new|male|female|man's|woman's|deeper|better)(?: \\p{L}+)? voice|another voice|do you have (?:any )?(?:an)?(?:other|different|more) voices?|(?:can you )?sound (?:different|like a (?:man|woman|robot|child))"],
-  ["who", "", "who (?:made|built|created|developed|programmed|designed|coded|invented) (?:you|athena|this app|this program|this)|who(?:'s| is| are) your (?:maker|creator|developer|designer|author|programmer|inventor|builder)s?|who is behind (?:you|athena|this app)|(?:what|which) (?:company|person) (?:made|built|created) (?:you|athena|this app)"],
-  ["brain", "", "(?:what|which) (?:(?:ai|language|local|llm) )?(?:model|brain|llm|ai)(?: (?:are you(?: (?:using|running(?: on)?|based on|on))?|do you (?:use|run on|have|think with)|is (?:this|that|running|loaded)|powers you|runs you))|what are you (?:running|based) on|what(?:'s| is) your (?:model|brain|llm)"],
-  ["brain", "not", "are you (?:really )?(?:chat ?gpt|gpt|gemini|claude|copilot|siri|alexa|grok|deepseek|openai|made by (?:openai|google|anthropic|microsoft|apple))"],
-  ["version", "", "(?:what|which) version(?: of (?:athena|you|this app))? (?:are you|is this|do i have|am i (?:on|using|running)|is (?:installed|running))|what(?:'s| is) (?:your|the) version(?: number)?|are you (?:up to date|the (?:latest|newest) version|outdated)|do i have the (?:latest|newest) version"],
-  ["models", "big", `${SWAP} ?(?:(?:big|bigger|biggest|better|smarter|smartest|strong|stronger) (?:brain|model)|(?:muse )?glimmer(?: brain| model)?)`],
-  ["models", "small", `${SWAP} ?(?:(?:small|smaller|smallest|fast|faster|fastest|quick|quicker|normal|default|standard|usual) (?:brain|model)|qwen(?: brain| model)?)`],
-  ["models", "free", `(?:${SWAP}|(?:download|install|get|add|try|show me|find|do you have|are there)(?: me)?(?: an?| any| the| your)?) ?uncensored (?:qwen |versions? of (?:your|the) )?(?:ai )?(?:model|brain|version|one|llm)s?|(?:be|become|go) uncensored`],
-  ["models", "", `${SWAP} ?(?:(?:other|new|different) )?(?:brain|model)|(?:change|swap|switch|pick|choose|select|download|get|install|add|use|try) (?:(?:your|her|the|an?|another|some) )?(?:(?:other|new|different|more) )?(?:(?:ai|language|local) )?(?:brain|model|llm)s?|(?:what|which) (?:(?:other|more|ai|local|language) )*(?:model|brain|llm)s(?: (?:can (?:you|i|we) (?:use|run|choose|pick|download|get|have|switch to)|do you (?:have|support|offer)|(?:are|is) (?:there|available|on (?:my|this) (?:pc|computer))))|(?:show|open|see|list)(?: me)? (?:(?:the|your|my|all) )*(?:(?:ai|local) )?(?:models|brains)|(?:which|what)(?:'s| is)?(?: the)? (?:(?:best|right) )?(?:ai )?(?:model|brain) (?:(?:is |should i use |fits |suits |runs |works )?(?:the )?(?:best )?)(?:for |on )?(?:my|this) (?:pc|computer|laptop|machine)(?: best)?`],
-  ["rename", "", "(?:rename|retitle) (?:this|the|my) (?:chat|conversation)|give (?:this|the) (?:chat|conversation) (?:a|another) (?:(?:new|better|different) )?(?:name|title)"],
-].map(([set, to, words]) => ({ set, to, form: whole(words) }));
+  ["aloud", true, /read|aloud|loud|answer|replies|messages|(?:talk|speak)|unmute|voice/i, "(?:always )?(?:read|say|speak)(?: me)? (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)(?: to me)?(?: (?:out loud|aloud))?|(?:talk|speak) to me(?: (?:out loud|aloud))|(?:answer|reply)(?: me)? (?:out loud|aloud|with your voice)|(?:(?:you can )?(?:start )?(?:talk|speak|talking|speaking)|start reading)(?: to me)?(?: (?:out loud|aloud))? again|unmute yourself|(?:turn|switch) your voice back on"],
+  ["aloud", false, /stop|don't|do not|quit|mute|silen|quiet|hush|shush|shut/i, "(?:stop|don't|do not|quit) (?:reading|read|speaking|speak|saying|say)(?: me)?(?:(?: (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)| everything)(?: to me)?(?: (?:out loud|aloud))?| (?:out loud|aloud))|mute yourself|(?:stay|be|keep) (?:silent|quiet)|stop talking(?: to me)?|(?:don't|do not) talk(?: to me)?|hush(?: now)?|shush|shut up|quiet|silence"],
+  ["wake", true, /listen|wait|wake/i, "(?:listen|wait) for (?:your name|hey athena|the wake word)|wake up when i (?:say|call) your name"],
+  ["wake", false, /stop|don't/i, "(?:stop|don't) listen(?:ing)? (?:for your name|for the wake word|all the time)"],
+  ["keep", true, /chat|conversation/i, "(?:keep|save|store|remember) (?:all )?(?:my|our|the|these) (?:chats|conversations|chat history)(?: (?:after|when) (?:closing|(?:i|you) close(?: you| the app| athena)?)| on this (?:device|pc|computer))?"],
+  ["keep", false, /chat|conversation/i, "(?:don't|do not|stop) (?:keep|keeping|save|saving|store|storing|remember|remembering) (?:all )?(?:my|our|the|these|any) (?:chats|conversations|chat history)"],
+  ["think", "high", /think|take .*time/i, "(?:always )?think (?:longer|harder|more|deeper|more (?:carefully|deeply))(?: (?:before|when) (?:you )?answer(?:ing)?| about (?:your|the) answers?)?|take (?:more|your) time(?: (?:before|when) (?:you )?answer(?:ing)?| to think)"],
+  ["think", "low", /think|answer|reply/i, "(?:think|answer|reply) (?:less|shorter|faster|quicker|more quickly)|(?:don't|do not|stop) think(?:ing)? (?:so|that) (?:long|much|hard)|(?:stop|don't) overthink(?:ing)?"],
+  ["think", "off", /think|reason/i, "(?:turn|switch) off (?:the |your )?(?:thinking|reasoning)|(?:turn|switch) (?:the |your )?(?:thinking|reasoning) off|(?:don't|stop) think(?:ing)?(?: before (?:you )?answer(?:ing)?)?"],
+  ["think", "default", /think|reason/i, "think (?:normally|as usual|like before|as before)|(?:turn|switch) (?:the |your )?(?:thinking|reasoning) (?:back )?on|(?:turn|switch) on (?:the |your )?(?:thinking|reasoning)|(?:set )?(?:the |your )?thinking (?:to |on )?automatic"],
+  ["graphics", "light", /graphics/i, `${PICTURE("light|lighter|low|lower|lowest|less|fewer|simple|simpler|minimal|minimum|basic")}|(?:turn|bring) (?:down (?:the |your )?graphics|(?:the |your )?graphics down)|(?:lower|reduce) (?:the |your )?graphics(?: quality)?`],
+  ["graphics", "ultra", /graphics/i, `${PICTURE("ultra|best|high|higher|highest|full|max|maximum|better|more")}|(?:turn|bring|crank) (?:up (?:the |your )?graphics|(?:the |your )?graphics up)|(?:raise|increase|max out) (?:the |your )?graphics(?: quality)?`],
+  ["graphics", "auto", /graphics/i, PICTURE("automatic|auto|normal|default")],
+  ["slow", "", /slow|lag|chop|sluggish|stutter|jerk|faster|smoother|quicker/i, "(?:the app|this app|athena|the (?:screen|picture|animation|window)) (?:is|feels|runs|gets) (?:(?:really|so|too|very|a bit|kind of|pretty) )*(?:slow|laggy|lagging|choppy|sluggish|stuttering|jerky|slowly)|make (?:yourself|the app|this app|athena|everything) (?:run )?(?:faster|smoother|quicker)|why (?:are you|is athena|is the app|is this app) (?:so|this) (?:slow|laggy|choppy|sluggish)"],
+  ["pace", -1, /slow|fast|quick/i, "(?:talk|speak|read) (?:(?:a )?(?:bit|little|lot|much) )?(?:slower|more slowly|slowly)|(?:you (?:talk|speak|read|are (?:talking|speaking|reading))|you're (?:talking|speaking|reading)) (?:way )?too (?:fast|quick|quickly)|slow down your (?:voice|speech)|(?:slower|slow) voice"],
+  ["pace", 1, /fast|quick|slow|speed/i, "(?:talk|speak|read) (?:(?:a )?(?:bit|little|lot|much) )?(?:faster|quicker|more quickly)|(?:you (?:talk|speak|read|are (?:talking|speaking|reading))|you're (?:talking|speaking|reading)) (?:way )?too (?:slow|slowly)|speed up your (?:voice|speech)|(?:faster|fast) voice"],
+  ["pace", 0, /normal|usual|speed/i, "(?:talk|speak|read) (?:at (?:a |your )?normal speed|normally|at your usual speed)|normal (?:speaking|talking|reading|voice) speed|(?:reset|normal) (?:your )?(?:speaking |talking |voice )?speed"],
+  ["volume", 1, /loud|speak up|quiet|hear you/i, "(?:talk|speak|be) (?:(?:a )?(?:bit|little|lot|much) )?louder|speak up|(?:you're|you are) too quiet|i can't hear you(?: (?:well|very well|so well))?"],
+  ["volume", -1, /quiet|soft|loud|lower/i, "(?:talk|speak|be) (?:(?:a )?(?:bit|little|lot|much) )?(?:quieter|softer|more quietly|more softly|less loud)|lower your voice|(?:you're|you are) too loud"],
+  ["voice", "", /voice|sound/i, "(?:change|pick|choose|switch) (?:your|her|the) voice|(?:use|try|get|give me|switch to|have|pick|choose|change to) (?:an?|some) (?:other|different|new|male|female|man's|woman's|deeper|better)(?: \\p{L}+)? voice|another voice|do you have (?:any )?(?:an)?(?:other|different|more) voices?|(?:can you )?sound (?:different|like a (?:man|woman|robot|child))"],
+  ["who", "", /made|make|built|build|creat|develop|program|design|cod|invent|author|behind/i, "who (?:made|built|created|developed|programmed|designed|coded|invented) (?:you|athena|this app|this program|this)|who(?:'s| is| are) your (?:maker|creator|developer|designer|author|programmer|inventor|builder)s?|who is behind (?:you|athena|this app)|(?:what|which) (?:company|person) (?:made|built|created) (?:you|athena|this app)"],
+  ["brain", "", /model|brain|llm|ai\b|running|based/i, "(?:what|which) (?:(?:ai|language|local|llm) )?(?:model|brain|llm|ai)(?: (?:are you(?: (?:using|running(?: on)?|based on|on))?|do you (?:use|run on|have|think with)|is (?:this|that|running|loaded)|powers you|runs you))|what are you (?:running|based) on|what(?:'s| is) your (?:model|brain|llm)"],
+  ["brain", "not", /are you/i, "are you (?:really )?(?:chat ?gpt|gpt|gemini|claude|copilot|siri|alexa|grok|deepseek|openai|made by (?:openai|google|anthropic|microsoft|apple))"],
+  ["version", "", /version|up to date|outdated/i, "(?:what|which) version(?: of (?:athena|you|this app))? (?:are you|is this|do i have|am i (?:on|using|running)|is (?:installed|running))|what(?:'s| is) (?:your|the) version(?: number)?|are you (?:up to date|the (?:latest|newest) version|outdated)|do i have the (?:latest|newest) version"],
+  ["models", "big", /brain|model|glimmer/i, `${SWAP} ?(?:(?:big|bigger|biggest|better|smarter|smartest|strong|stronger) (?:brain|model)|(?:muse )?glimmer(?: brain| model)?)`],
+  ["models", "small", /brain|model|qwen/i, `${SWAP} ?(?:(?:small|smaller|smallest|fast|faster|fastest|quick|quicker|normal|default|standard|usual) (?:brain|model)|qwen(?: brain| model)?)`],
+  ["models", "free", /uncensored/i, `(?:${SWAP}|(?:download|install|get|add|try|show me|find|do you have|are there)(?: me)?(?: an?| any| the| your)?) ?uncensored (?:qwen |versions? of (?:your|the) )?(?:ai )?(?:model|brain|version|one|llm)s?|(?:be|become|go) uncensored`],
+  ["models", "", /model|brain|llm/i, `${SWAP} ?(?:(?:other|new|different) )?(?:brain|model)|(?:change|swap|switch|pick|choose|select|download|get|install|add|use|try) (?:(?:your|her|the|an?|another|some) )?(?:(?:other|new|different|more) )?(?:(?:ai|language|local) )?(?:brain|model|llm)s?|(?:what|which) (?:(?:other|more|ai|local|language) )*(?:model|brain|llm)s(?: (?:can (?:you|i|we) (?:use|run|choose|pick|download|get|have|switch to)|do you (?:have|support|offer)|(?:are|is) (?:there|available|on (?:my|this) (?:pc|computer))))|(?:show|open|see|list)(?: me)? (?:(?:the|your|my|all) )*(?:(?:ai|local) )?(?:models|brains)|(?:which|what)(?:'s| is)?(?: the)? (?:(?:best|right) )?(?:ai )?(?:model|brain) (?:(?:is |should i use |fits |suits |runs |works )?(?:the )?(?:best )?)(?:for |on )?(?:my|this) (?:pc|computer|laptop|machine)(?: best)?`],
+  ["rename", "", /title|name/i, "(?:rename|retitle) (?:this|the|my) (?:chat|conversation)|give (?:this|the) (?:chat|conversation) (?:a|another) (?:(?:new|better|different) )?(?:name|title)"],
+].map(([set, to, cue, words]) => ({ set, to, cue, form: whole(words) }));
+
+/** Each pattern with the word it waits for, for the test that no sentence is lost. */
+export const cued = () => [...SWITCHES.flatMap(([, cue, on, off]) => [[cue, on], [cue, off]]), ...SAID.map(({ cue, form }) => [cue, form])];
 
 /** "Switch to Gemma", "use ChatGPT", "delete gpt-oss": a brain by its name. */
 const NAMED = whole("(?:use|switch(?: back)? to|change(?: back)? to|go(?: back)? to|swap to|run|load|try|think with) (.{2,40}?)(?: instead)?"), GONE = whole("(?:delete|remove|uninstall) (.{2,40}?)(?: from (?:my|this) (?:pc|computer))?");
@@ -104,10 +109,10 @@ export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "
 export function parseSettingAsk(content, added = []) {
   const text = tidy(content);
   if (text.length < 4 || text.length > 100) return null;
-  for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
+  for (const [set, cue, on, off] of SWITCHES) { if (!cue.test(text)) continue; if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
   const voice = parseVoiceAsk(text); if (voice) return voice;
   const sky = parseSkyAsk(text); if (sky) return sky;
-  for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
+  for (const { set, to, cue, form } of SAID) if (cue.test(text) && form.test(text)) return { set, to };
   const brain = brainAsk(text, added);
   if (brain) return brain;
   const tongue = TONGUE.exec(text);

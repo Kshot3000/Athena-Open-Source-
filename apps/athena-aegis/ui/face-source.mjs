@@ -43,10 +43,15 @@ const TONGUES = [
   /^(?:desfoque|desfocar|borre|borrar|esconda|esconder|cubra|cobrir|pixelize) (?:os rostos|o rosto|as caras|a cara) (?:da|na|da minha|na minha|de uma|em uma|desta|nesta|dessa|nessa) (?:foto|imagem)$/i,
 ];
 
+// CUE-FIRST-1: none of these patterns does without one of these words, and building them takes time.
+const CUE = /phot|pic|image|selfie|portrait|snapshot|screenshot|faces?\b|foto|imagen|bild|immagin|imagem/iu;
+export const cuedFaces = () => [...ASKS.map(([form]) => form), ...TONGUES].map(form => [CUE, form]);
+
 /** @param photo whether a photo is attached to the chat  @returns {{how: "blur"|"squares"|"smiley", draw?: true} | null} */
 export function parseFaceRequest(content, { photo = false } = {}) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 160) return null;
   const text = raw.replace(START, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").replace(END, ""), plain = text.replace(WISH, "");
+  if (!photo && !CUE.test(text)) return null;
   for (const [form, wish] of [...ASKS, ...(photo && !LOOSE.test(plain) ? SHORT : [])]) { const hit = form.exec(plain); if (hit) return wish(hit); }
   return TONGUES.some(form => form.test(text)) ? { how: /pixel/i.test(text) ? "squares" : "blur" } : null;
 }

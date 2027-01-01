@@ -37,8 +37,12 @@ const NAMES = { outside: "(?:real|normal|usual|outside|live)(?: one)?|like outsi
 const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "iu");
 const ANY = whole(`(?:change|pick|choose|switch|show me|what are) (?:the |your |my |another |a different )?(?:home )?(?:${PLACE}|skies|backgrounds)${WHERE}?|(?:use|give me|get) (?:another|a different|a new) ${PLACE}${WHERE}?`);
 const EACH = Object.entries(NAMES).map(([id, name]) => [id, whole(`(?:change|set|switch|turn|make) (?:the |your |my )?${PLACE}${WHERE}?(?: back)? (?:to |into |look like )?(?:an? |the )?(?:${name})(?: sky)?|(?:show|put|use|have|set|give me|i want)(?: me)? (?:an? |the )?(?:${name})(?: sky)?${WHERE}|(?:use|switch to|change to|go back to) (?:an? |the )?(?:${name}) (?:background|backdrop|wallpaper)`)]);
+// CUE-FIRST-1: none of them does without one of these, and building them takes time.
+const SKY_CUE = /sky|skies|background|backdrop|wallpaper|behind|home (?:screen|page)|main (?:screen|page)/i;
+export const cuedSkies = () => [...EACH.map(([, form]) => [SKY_CUE, form]), [SKY_CUE, ANY]];
 /** "Change the sky", "put the northern lights behind you": { set: "sky", to }, or null. "Show me the Milky Way" is Night sky's. */
 export function parseSkyAsk(text) {
+  if (!SKY_CUE.test(text)) return null;
   for (const [id, form] of EACH) if (form.test(text)) return { set: "sky", to: id };
   return ANY.test(text) ? { set: "sky", to: "" } : null;
 }
