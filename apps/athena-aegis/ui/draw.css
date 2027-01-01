@@ -97,3 +97,22 @@ dialog.pulse.drawing .drawing-looks button {display:grid;gap:calc(6*var(--a-px))
  .drawing-ideas {grid-template-columns:repeat(2,1fr)}.drawing-ready {grid-template-columns:repeat(3,1fr)}.drawing-start>div {gap:calc(8*var(--a-px))}
  dialog.pulse.drawing .drawing-start button {padding:calc(4*var(--a-px));align-content:center}dialog.pulse.drawing .drawing-ideas button {font-size:calc(21*var(--a-px))}
 }
+/* LOW-1: see view-frame.css. Steps, colours and zoom share one line over the tools, and at first only
+   what to ask her for is offered: the ready-made boards need more height than there is. */
+@media (min-width:600px) and (max-height:520px) {
+ .drawing-foot {grid-template:"back style zoom" auto "tools tools tools" auto/auto minmax(0,1fr) auto;align-items:center;gap:calc(6*var(--a-px));inset-inline:calc(8*var(--a-px))}
+ .drawing-dock {display:contents}
+ .drawing-back {grid-area:back}.drawing-zoom {grid-area:zoom}
+ .drawing-foot .pulse-panel {padding:calc(2*var(--a-px)) calc(4*var(--a-px))}
+ .drawing-foot .drawing-style {grid-area:style;justify-self:center;justify-content:start;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;scrollbar-width:none}
+ .drawing-foot .drawing-tools {grid-area:tools;justify-self:center;justify-content:space-between;width:min(100%,calc(760*var(--a-px)));box-sizing:border-box}
+ dialog.pulse.drawing .drawing-tools button {min-width:0;flex:1;padding-block:calc(5*var(--a-px)) calc(4*var(--a-px))}
+ dialog.pulse.drawing .drawing-style button {width:calc(34*var(--a-px));flex:none}
+ dialog.pulse.drawing .drawing-name {top:calc(66*var(--a-px));left:calc(8*var(--a-px))}
+ .drawing-shelf,.drawing-menu {top:calc(66*var(--a-px));max-height:calc(100% - 82*var(--a-px));overflow:auto;z-index:3}
+ .drawing .drawing-start>p,.drawing .drawing-ready,.drawing-start canvas {display:none}
+ .drawing .drawing-start {top:calc(50% - 20*var(--a-px));width:min(calc(620*var(--a-px)),100vw - 24px)}
+ dialog.pulse .drawing-start h3 {font-size:calc(28*var(--a-px));margin-bottom:calc(8*var(--a-px))}
+ .drawing .drawing-ideas {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--a-px))}
+ dialog.pulse.drawing .drawing-ideas button {min-height:var(--a-tap);align-content:center;padding:calc(3*var(--a-px));font-size:calc(20*var(--a-px))}
+}
