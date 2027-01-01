@@ -6,6 +6,7 @@ import { dressSign } from "./signs.mjs";
 import { abilitySigns, addonAddress, addonSign, newer, wantsMore } from "./addons.mjs";
 import { createSandbox, keepInSight } from "./workshop-sandbox.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export function createAddonsView(root, host) {
   const $ = name => root.querySelector(`[data-addons="${name}"]`);
@@ -18,7 +19,7 @@ export function createAddonsView(root, host) {
   const by = ({ kind, author }) => `${kind === "skill" ? "Skill" : "Screen"} by ${author}`;
   /** Its sign, its name and who made it, side by side. */
   function head(addon, title) { const node = make("header", "addon-head"), words = make("div"); words.append(make("h3", "", title), make("p", "addon-by", by(addon))); node.append(sign(addonSign(addon), "addon-sign"), words); return node; }
-  const wrong = error => say(String(error?.message ?? error).replace(/^Error: /, ""), "error");
+  const wrong = error => say(plainTrouble(error).replace(/^Error: /, ""), "error");
   const endRun = () => { session?.close(); fit?.close(); box?.close(); session = box = fit = null; };
 
   function renderList() {
@@ -40,7 +41,7 @@ export function createAddonsView(root, host) {
     if (from !== "Athena's list") box.append(make("p", "jobs-flag", "Nobody has reviewed this one for Athena's list. The closed box holds either way."));
     box.append(make("h4", "links-heading", "What it can do"), abilities(addon));
     if (addon.kind === "skill") box.append(make("h4", "links-heading", "Its instructions"), make("pre", "links-command", addon.source));
-    actions.append(button(old ? "Update it" : "Add it", () => { try { const made = all().add(offer); offer = null; say(`${made.name} is ${old ? "updated" : "added"}.`); select(made.id); } catch (error) { problem.textContent = error.message; } }, "jobs-main"), button("Not now", () => { offer = null; select(old?.id ?? null); }));
+    actions.append(button(old ? "Update it" : "Add it", () => { try { const made = all().add(offer); offer = null; say(`${made.name} is ${old ? "updated" : "added"}.`); select(made.id); } catch (error) { problem.textContent = plainTrouble(error); } }, "jobs-main"), button("Not now", () => { offer = null; select(old?.id ?? null); }));
     box.append(problem, actions, make("p", "links-place", old ? `Version ${addon.version}, you have ${old.version}. License ${addon.license}. From ${from}` : `Version ${addon.version}. License ${addon.license}. From ${from}`)); return box;
   }
   function renderOne(addon) {

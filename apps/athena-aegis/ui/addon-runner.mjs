@@ -6,8 +6,9 @@
 import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { ADDON_LIMITS, CATALOG, addonAddress, newer, readAddon, readCatalog, sha256 } from "./addons.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
-const words = error => String(error?.message ?? error).replace(/^(?:Error: )+/, "");
+const words = error => plainTrouble(error).replace(/^(?:Error: )+/, "");
 const STOPPED = Symbol("stopped");
 
 /** @param host {ask, cancelAsk, idle, waiting, wait, fetch(url) -> text, bundled(file) -> text, save(addons), changed(), reserved() -> names} */

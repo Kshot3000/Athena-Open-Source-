@@ -166,7 +166,8 @@ import { parseDrawRequest } from "./draw-ask.mjs";
 import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
-import { olympusState, plainRefusal } from "./olympus-state.mjs";
+import { olympusState } from "./olympus-state.mjs";
+import { plainTrouble } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
@@ -182,7 +183,7 @@ import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } fro
 import { createCalendarBook } from "./calendar-book.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, packedToo, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
 import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, onlyIngredients, recipeSays, soundAmounts } from "./cook.mjs";
-import { createCookView } from "./cook-view.mjs";
+import { createCookView, kitchenLine } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
 import { hideSecret, parseQrRequest, qrAnswer } from "./qr-source.mjs";
@@ -672,14 +673,15 @@ let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={list
 // something that still goes on ("Listening…", "Saving is paused") stays.
 let hintNow = "", hintAt = 0, askedAt = 0;
 const MOMENT = /^(?:A file window is already open|Wait for |Send or clear |Queued message cancelled|Stopped\. |She is still (?:answering|writing)|She is (?:writing down|taking notes)|Finish (?:that|or cancel)|The (?:microphone is in use|translator is using)|That (?:chat is no longer|file has moved|is as many)|There is nothing in this chat|I could not find an app|This (?:tool|control) is unavailable|This device did not allow copying|This file was moved|I can take PDF|Microphone off|Okay\.|Athena (?:no longer has|can now read)|Load her brain first\. Your message|.+ is (?:no longer part of this chat|off\. She answers as usual again)\.)/;
-const info = message => {
+const info = said => {
+  const message = plainTrouble(said); // TROUBLE-PLAIN-1
   hintNow = message; hintAt = Date.now(); $("composer-hint").textContent = message; syncOlympus();
   if (MOMENT.test(message)) setTimeout(() => { if (hintNow === message) info(""); }, 6000 + message.length * 50);
 };
 watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
-const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
+const infoBriefly = message => { info(message); const line = hintNow; setTimeout(() => { if (hintNow === line) info(""); }, 8000); };
 // `awake` is for an ask whose answer needs a page itself (`pageLater`); it is false when the owner
 // wrote something else or went to another chat meanwhile.
 // Her checked answers (first aid, crises, sums and the rest) are 45 files. They are read as soon as
@@ -1357,7 +1359,7 @@ function renderShared(){
   }
   const stop=document.createElement("button");stop.type="button";stop.className="clear-button shared-stop";stop.textContent="Stop sharing";
   stop.disabled=state.busy;
-  stop.addEventListener("click",async()=>{try{state.shared=await unshareFolders();state.writeShared=[];state.pcFolders=[];info("Athena no longer has any shared folders.");}catch(error){info(String(error));}renderShared();});
+  stop.addEventListener("click",async()=>{try{state.shared=await unshareFolders();state.writeShared=[];state.pcFolders=[];info("Athena no longer has any shared folders.");}catch(error){info(plainTrouble(error));}renderShared();});
   box.append(stop);
 }
 // LINK-OPEN-1: every address in the app opens through this one window.
@@ -1948,7 +1950,7 @@ async function attachPhotoFile(file){
       if(current()!==t)return;
       mine.refusal=attachPhoto(photo);
       if(!mine.refusal&&needsWords(photo.width,photo.height)){mine.reads=true;info("This picture is very long, so she reads its writing first.");await readWriting(photo,file);if(current()===t&&t.photo===photo)info("Ask anything about this photo. It stays on your own devices.");}
-    }catch(error){mine.refusal=error?.message||String(error);}
+    }catch(error){mine.refusal=plainTrouble(error);}
     finally{if(photoComing===mine)photoComing=null;}
     if(mine.refusal)info(mine.refusal);
   })();
@@ -1975,7 +1977,7 @@ async function lookAtScreen(onlyWindow=false){
     info(refusal||(look.covered?"She looked once. This Windows cannot leave Athena's own window out, so move it aside if it covers something."
       :"She looked once. The picture stays on your own devices."));
     return !refusal;
-  }catch(error){info(error?.message||String(error));return false;}
+  }catch(error){info(plainTrouble(error));return false;}
   finally{looking=false;}
 }
 const pdfHeld=new WeakMap();
@@ -2012,7 +2014,7 @@ async function attachDocument(file){
     doc.since=t.messages.length;t.document=doc;delete t.photo;if(held)held.doc=doc;if(/\.docx$/i.test(file.name))wordHeld.set(t,{file,doc});if(table)sheetHeld.set(t,{file,doc});learnPaper(doc);
     info(`Ask anything about ${doc.name}. It stays on your own devices.`+(doc.cut?" It is so long that I read only its first part.":"")+(doc.scanned?.length?" Its scanned pages were read from pictures, so check names and amounts that matter.":"")+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
-    info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
+    info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(plainTrouble(error))+(t.document?` ${t.document.name} is still attached.`:""));
   }finally{state.readingDocument=null;renderComposer();}
   if(current()===t)el.prompt.focus();
 }
@@ -2274,7 +2276,7 @@ async function startWake(announce=false){
     void tongues.warm().catch(()=>{});warmVoice();
     if(announce)info(platform==="android"?"Say “Athena” any time this app is open. Your voice never leaves this device."
       :"Say “Athena” any time, even from another window. Your voice never leaves this device.");
-  }catch(error){state.wakeReady=false;info(String(error?.message??error));}
+  }catch(error){state.wakeReady=false;info(plainTrouble(error));}
   renderVoiceIn();
 }
 function failHearing(message){
@@ -2775,7 +2777,7 @@ function toHerVoice(content,over=false){
   if(music.player.playing||platform!=="android"&&!onPc())return false;
   if(platform==="android"){goOn();infoBriefly(PHONE_VOLUME);return true;}
   goOn();
-  void pcVolume({by:16*ask.to}).then(volumeReply,error=>String(error?.message??error)).then(infoBriefly);
+  void pcVolume({by:16*ask.to}).then(volumeReply,error=>plainTrouble(error)).then(infoBriefly);
   return true;
 }
 /** The same words in a quiet moment: a setting, as "speak slower" is. */
@@ -2910,7 +2912,7 @@ async function runModelActionFromUi(action,targetId){
   const running=runModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action,targetId});
   if(action==="select"){state.startingModel=true;state.preparedFor="";clearTimeout(state.poll);renderStatus();}
   try{plan=await running;}
-  catch(error){const notice=String(error?.message||error);info(notice);return notice;}
+  catch(error){const notice=plainTrouble(error);info(notice);return notice;}
   finally{if(action==="select"){state.startingModel=false;renderStatus();void refreshStatus(true);}}
   if(!plan.ok){info(plan.reason);renderModels();return plan.reason;}
   if(plan.action==="select"&&plan.result) state.model=plan.result;
@@ -2942,7 +2944,7 @@ function readBrains(){
 }
 /** The registry the gates read, with the owner's own file in it once they picked one. */
 async function readPcModels(read=listPcModels){
-  try{state.pcModels=await read();}catch(error){if(read!==listPcModels)info(String(error?.message||error));else state.pcModels=[];}
+  try{state.pcModels=await read();}catch(error){if(read!==listPcModels)info(plainTrouble(error));else state.pcModels=[];}
   state.registry=platform==="android"?withPhoneChoices(state.registry,state.pcModels):withOwnModel(state.registry,state.pcModels);
   renderModels();
 }
@@ -2959,7 +2961,7 @@ async function getHubBrain(hit,quant,known){
   void getBrain({id,name:hit.name},[id,`vision-${id}`].filter(id=>packDesk.find(id)));
 }
 async function dropHubBrain(id){
-  try{await removeHubModel(id);if(freshBrain===id)freshBrain=null;}catch(error){info(String(error?.message||error));}
+  try{await removeHubModel(id);if(freshBrain===id)freshBrain=null;}catch(error){info(plainTrouble(error));}
   await Promise.all([packDesk.refresh(),readPcModels()]);
 }
 function mountModelsPage(){
@@ -4170,7 +4172,7 @@ async function handleSiteRead(wish,content,t,options={}){
   try{
     got=await readSite(wish,{site:readSiteMap,page:readSitePage,permissions:()=>state.toolPermissions,wait:ms=>new Promise(done=>setTimeout(done,ms)),
       progress:count=>{reading.page=count;renderAttached();}},stop);
-  }catch(error){got={pages:[],more:0,reason:String(error?.message??error)};}
+  }catch(error){got={pages:[],more:0,reason:plainTrouble(error)};}
   finally{state.readingDocument=null;renderComposer();}
   // Never into the middle of an answer or an edit. A chat deleted meanwhile keeps nothing.
   while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
@@ -4642,7 +4644,7 @@ async function handleThisPc(request,content,t,options={}){
   try{
     if(request.do==="volume")return say(volumeReply(await pcVolume(request)));
     return say(stateReply(request.about,await pcState()));
-  }catch(error){return say(String(error?.message??error));}
+  }catch(error){return say(plainTrouble(error));}
 }
 // PC-HOWTO-1: how something is done in Windows, and the page of Windows Settings
 // that belongs to it, one press away. A child's profile gets the steps only.
@@ -4650,7 +4652,7 @@ const settingsFor=new WeakMap();
 /** The answers about her brain that lead to the Models page, and which one to download. */
 const modelsFor=new WeakMap();
 /** What went wrong, or nothing. */
-const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?.message??error));
+const openSettings=page=>openSettingsPage(page).then(()=>"",error=>plainTrouble(error));
 async function handleSettingsPage(page,content,t,options={}){
   answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${(await readAnswers()).PAGES[page]}*.`),"pc",options);
 }
@@ -4724,7 +4726,7 @@ async function handlePageRequest({name,address,known},content,said,t,options={})
   }
   if(!known||!onPc()){answerLocally(t,content,"Look at the address, then press Open.","access",options);openPage(address);return;}
   let reply=`${name} is open in your browser.`;
-  try{await openWebPage(address);}catch(error){reply=String(error?.message??error);}
+  try{await openWebPage(address);}catch(error){reply=plainTrouble(error);}
   answerLocally(t,content,reply,"access",options);
 }
 async function handlePcRequest(request,content,t,keepDraft=""){
@@ -4790,7 +4792,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
       if(t.messages.at(-1)===userMessage)t.messages.pop();
       giveBack(t,content);info("Stopped. Nothing was moved or opened.");
     }
-  }catch(error){show();reply=String(error?.message??error);}
+  }catch(error){show();reply=plainTrouble(error);}
   finally{
     stopProgress();if(state.approval)resolveApproval(false);
     setActivity("");state.busy=false;syncHeroMotion();syncMotion();
@@ -4814,7 +4816,7 @@ async function openFound(file,folder=false){
     const step=await planPcStep(agentInvoke,"open_on_pc",{what});
     if(folder?step.kind!=="folder":step.kind!=="file"||step.name!==file.name){info("That file has moved. Ask me to find it again.");return;}
     info(doneText(await agentInvoke("pc_open",{ticket:step.ticket})));
-  }catch(error){info(String(error?.message??error));}
+  }catch(error){info(plainTrouble(error));}
 }
 // The same requests from a small panel, for anyone who would rather press.
 const pcDialog=$("pc-dialog");
@@ -4843,7 +4845,7 @@ $("pc-tidy").addEventListener("submit",event=>{event.preventDefault();const pick
 $("pc-undo").addEventListener("click",()=>startPc({action:"undo"},"Undo that tidy"));
 for(const [id,pick] of [["pc-allow",false],["pc-pick",true]])$(id).addEventListener("click",async()=>{
   try{state.pcFolders=await allowPcFolders(pick);state.shared=await sharedFolders();renderShared();renderPcDialog();}
-  catch(error){$("pc-access").textContent=String(error?.message??error);}
+  catch(error){$("pc-access").textContent=plainTrouble(error);}
 });
 // MOLECULE-1: "show me caffeine" opens it in 3D and she points out its
 // parts. The shapes ship with the app, so there is no network and no model.
@@ -5041,7 +5043,7 @@ const privacy=createPrivacy($("privacy"),{
     // Notes and lists first, so a connected device forgets them too.
     forgetKept.notes();forgetKept.lists();
     try{if(nativeAvailable()){if(onPc())await stay.turn(false).catch(()=>{});await forgetNative();await music.songs.forget();await bookFiles.tidy().catch(()=>{});await workFiles.erase(who.active.id).catch(()=>{});await recordings.sounds.erase(who.active.id).catch(()=>{});if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
-    catch(error){return String(error?.message??error);}
+    catch(error){return plainTrouble(error);}
     location.reload();return "";
   },
 });
@@ -5413,7 +5415,7 @@ async function handleWikiRequest(request,content,t,options={}){
 const whiteboard=pageLater(()=>import("./draw-view.mjs"),({createDrawing})=>createDrawing($("whiteboard"),{
   storage:deviceStorage,random:Math.random,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   modelReady:()=>state.model.state==="ready",ask:askAside,stopAsking:stopAside,save:saveMadeFile,draft:draftFromView,
-  look(canvas){try{return attachPhoto(photoFrom(canvas,"Whiteboard"));}catch(error){return error.message;}},
+  look(canvas){try{return attachPhoto(photoFrom(canvas,"Whiteboard"));}catch(error){return plainTrouble(error);}},
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 }));
 $("nav-draw").addEventListener("click",()=>{closeMenu();void whiteboard.open();});
@@ -5599,7 +5601,9 @@ kitchen=createCookView($("cook"),{
     const t=current();if(state.busy||state.pendingSend||state.editing)return "She is busy with something else. Try again in a moment.";
     const typed=el.prompt.value,count=t.messages.length;el.prompt.value=text;
     await sendMessage({keepDraft:typed});
-    return t.messages.length>count&&t.messages.at(-1).source?t.messages.at(-1).content:"That did not work. Try it in the chat.";
+    const last=t.messages.length>count?t.messages.at(-1):null;
+    // What she knows by herself ("we're out of eggs" right after a recipe: what to take instead) bears no source, and is an answer all the same.
+    return last?.source||last&&(lookedUp.has(last)||appSaid.has(last))?kitchenLine({answer:last.content,urgent:true}):"That did not work. Try it in the chat.";
   },
   remind(text,due){
     const plan=planReminder(state.reminders,{text,due},{findings:screenInput(text),now:new Date(),whenClosed:""});if(!plan.ok)return null;
@@ -5864,7 +5868,7 @@ async function handleRecorderTalk(wish,content,t,options={}){
   // What is deleted stands beside no chat any more.
   if(told.gone)for(const each of state.threads)if(told.gone.includes(each.document?.of)){delete each.document;renderComposer();}
   if(told.save){
-    let words;try{words=savedWords(told.save,await recorder.save(told.save.id,told.save.kind));}catch(error){words=String(error?.message??error)||"The file could not be made.";}
+    let words;try{words=savedWords(told.save,await recorder.save(told.save.id,told.save.kind));}catch(error){words=plainTrouble(error)||"The file could not be made.";}
     if(t.messages.includes(message)){message.content=inLanguage(words);persistConversations();renderAll();if((state.voice.autoSpeak||talking())&&!mustBeQuiet()&&current()===t)startSpeechStream(message);}
   }
   return true;
@@ -6047,7 +6051,7 @@ function handleCalendarRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void calendarReply(request,message).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 /** REMIND-DONE-1: her reminders in one stretch of time, those that repeat too. */
 function dayRows(span,now){
@@ -6194,7 +6198,7 @@ function handleMailRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 async function mailReply(request,message,{just=null,answer=null,title=""}={}){
   const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();},about=(heads,at=null)=>mailAbout.set(message,{heads,at,account:mail.account.id});
@@ -6244,7 +6248,7 @@ async function mailReply(request,message,{just=null,answer=null,title=""}={}){
     const lines=[],few=shown.slice(0,MAIL_LIMITS.sum),rest=shown.length-few.length;about(few);
     for(const [i,head] of few.entries()){
       show(`${lines.join("\n")}\n\nReading ${i+1} of ${few.length}.`.trim());
-      lines.push(`${few.length>1?`${i+1}.`:"-"} ${headLine(head,now)}: ${await mail.letterOf(head).then(letter=>mail.sumUp(letter,head)).catch(error=>`(not read: ${String(error?.message??error)})`)}`);
+      lines.push(`${few.length>1?`${i+1}.`:"-"} ${headLine(head,now)}: ${await mail.letterOf(head).then(letter=>mail.sumUp(letter,head)).catch(error=>`(not read: ${plainTrouble(error)})`)}`);
     }
     return `${lines.join("\n")}${rest?`\n\nThere ${rest===1?"is one more":`are ${got.more?"many":rest} more`}${span||request.these?"":" unread"}.`:""}`;
   }
@@ -6406,7 +6410,7 @@ function wakeAgain(){
   void startModel().then(()=>{if(!again&&state.model.state==="ready")infoBriefly("She is awake again.");});
   return true;
 }
-const failTurn=message=>{state.turnError=message;info(plainRefusal(message)+" Your draft is ready to edit or send again.");};
+const failTurn=message=>{state.turnError=message;info(plainTrouble(message)+" Your draft is ready to edit or send again.");};
 /** "Wake her up" was pressed. A question she never answered goes out with it. */
 function wakeHer(){
   if(firstRun?.needed()){void firstRun.open();return;}
@@ -6480,7 +6484,7 @@ async function restartForPhotos(){
   if(state.model.state!=="ready")return;
   if(answering()||jobThinking||state.recapping){info("Her photo file is ready. She can look at photos the next time you open Athena.");return;}
   info("Her photo file is ready. She is starting again so she can use it.");
-  try{await stopQwen();state.model={...state.model,state:"not_installed"};}catch(error){info(String(error));return;}
+  try{await stopQwen();state.model={...state.model,state:"not_installed"};}catch(error){info(plainTrouble(error));return;}
   await startModel();
 }
 // Explicit owner shortcuts only (ported from PR #176). Opening a dialog
@@ -6835,7 +6839,7 @@ async function sendMessage(options={}){
     try{
       const file=codeRequest.from==="screen"&&onPc()?await pictureOfScreen():!codeRequest.from&&ct.photo?wholePhoto(ct.photo):null;
       if(file)got=await qrView.examine(file);
-    }catch(error){problem=error?.message||String(error);}
+    }catch(error){problem=plainTrouble(error);}
     finally{readingCode=false;}
     if(current()!==ct||el.prompt.value!==draft){got?.picture.close();return;}
     // Nothing the code holds goes into the chat: it may be a password, or a stranger's words.
@@ -7548,7 +7552,7 @@ async function sendMessage(options={}){
   catch(error){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
     if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
-    info(String(error)+" Your draft is ready to edit.");return;
+    info(plainTrouble(error)+" Your draft is ready to edit.");return;
   }
   stopSpeech();
   const id=++state.requestSeq;
@@ -7855,7 +7859,7 @@ async function sendMessage(options={}){
       state.aegisBlock=Date.now();state.aegisReason=message;
       if(state.voice.autoSpeak) playClip("aegisBlocked");
     }else if(!state.agentCancelled&&!lostTurn) state.turnError=message;
-    info(lostTurn?"Her brain stopped in the middle of that. One moment.":plainRefusal(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
+    info(lostTurn?"Her brain stopped in the middle of that. One moment.":plainTrouble(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
     if(/Qwen did not respond|not started|could not start/i.test(message)){
       state.model={...state.model,state:"error",description:message};
     }
@@ -7926,7 +7930,7 @@ async function cancelAnswer(){
   dropEarly(early);   // quiet at once, not when the model has ended
   if(state.approval)resolveApproval(false);
   try{info("Stopping…");await cancelQwen();}
-  catch(error){info(String(error));}
+  catch(error){info(plainTrouble(error));}
   finally{el.cancel.disabled=false;}
 }
 // Stops the answer under way and waits, up to 10 seconds, until it has ended.
@@ -8077,7 +8081,7 @@ async function sayVoice(){
   if(mine!==paceAsked||talkingNow()||state.voiceIn!=="off"||mustBeQuiet())return;
   // German she cannot say yet, so there the line is English.
   const line="Hello, I am Athena. This is how I sound when I read to you.";
-  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${String(error?.message??error)}`);});
+  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${plainTrouble(error)}`);});
 }
 const voicesPage=createVoicesPage($("voices"),{current:()=>state.voice.who,choose(who){setVoice(who);if(!talkingNow())neuralPlayer?.stop();void sayVoice();},hush(){paceAsked++;if(!talkingNow())neuralPlayer?.stop();}});
 $("nav-voices").addEventListener("click",()=>{closeMenu();voicesPage.open();});
@@ -8379,7 +8383,7 @@ const photos=mountPhotos({save:saveMadeFile,saveMany,copy:copyText,speak:speakIn
   // Under the photo's own name it would be taken for the photo again.
   askText:(words,name)=>void attachDocument(new File([words],name.replace(/\.[a-z0-9]{2,5}$/i,"")+".txt",{type:"text/plain"})),permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,canDrop:()=>!childHere,phone:platform==="android",
-  canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
+  canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return plainTrouble(error);}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
@@ -8690,7 +8694,7 @@ async function handleStayRequest(request,content,t,options={}){
   const started=["on","blocked"].includes(stay.login);let pair="";
   try{
     if(request.do==="stay")await stay.turn(true);else if(request.do==="leave")await stay.turn(false);else pair=await stay.startWith(request.do==="login");
-  }catch(error){return say(String(error?.message??error));}
+  }catch(error){return say(plainTrouble(error));}
   if(request.do==="login"&&stay.login==="blocked"){say("Windows has me switched off in its own list of startup apps. I opened that list: switch me on there.");void openSettings("startup");return;}
   say({stay:"Done. Close my window whenever you like. I stay by the clock at the bottom right, and one click on my icon opens me again.",
     leave:started?"Done. When you close my window, I close too, and I no longer start with Windows.":"Done. When you close my window, I close too.",
@@ -8823,7 +8827,7 @@ $("share-folder").addEventListener("click",async()=>{
     const before=state.shared.length;
     state.shared=await shareFolder();
     if(state.shared.length>before)info(`Athena can now read ${state.shared.at(-1).name}. She asks before anything beyond reading, and Aegis hides credential files.`);
-  }catch(error){info(String(error));}
+  }catch(error){info(plainTrouble(error));}
   renderShared();
 });
 $("share-folder-writing").addEventListener("click",async()=>{
@@ -8832,7 +8836,7 @@ $("share-folder-writing").addEventListener("click",async()=>{
     const before=state.writeShared.length;
     state.writeShared=await shareFolderForWriting();
     if(state.writeShared.length>before)info(`Athena may now create new text files in ${state.writeShared.at(-1).name}. You approve the full content of every file first, and she can never overwrite or delete.`);
-  }catch(error){info(String(error));}
+  }catch(error){info(plainTrouble(error));}
   renderShared();
 });
 void loadRegistry();
@@ -8867,7 +8871,7 @@ if(packApi.available){
       if(!await packDesk.run(...packsFor(request.pack,knownPacks).map(pack=>pack.id))){info(`${shortTitle(request.pack)} stopped before it was done. It is in Settings under Models.`);return;}
       if(brain){freshBrain=request.pack.model??request.pack.id;renderModels();}
       info(brain?`${shortTitle(request.pack)} is here. Say “switch to ${shortTitle(request.pack)}” to use it.`:`${shortTitle(request.pack)} is here.`);
-    })().catch(error=>info(String(error?.message??error)));
+    })().catch(error=>info(plainTrouble(error)));
   };
   // FIRST-RUN-1: the window that takes a new PC or phone to a first answer. Setting up is for grown-ups.
   if(!childHere){

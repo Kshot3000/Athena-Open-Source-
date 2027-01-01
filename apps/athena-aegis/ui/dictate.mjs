@@ -10,6 +10,7 @@
  */
 import { joined, written } from "./dictate-text.mjs";
 import { keyWords, readQuick } from "./quick-ask.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export const DICTATE_KEY = "athena.dictate.v1";
 /** In this order; the first one no other program has is hers. */
@@ -82,7 +83,7 @@ export function createDictation(host) {
       if (back) await takeBack(mine);
       const text = back ? joined(words, all()) : words;
       if (text && mine === turn) await type(text, mine);
-    }).catch(error => { if (mine === turn) fail(String(error?.message ?? error)); });
+    }).catch(error => { if (mine === turn) fail(plainTrouble(error)); });
   }
   async function takeBack(mine) {
     const piece = pieces.at(-1); if (!piece) return;

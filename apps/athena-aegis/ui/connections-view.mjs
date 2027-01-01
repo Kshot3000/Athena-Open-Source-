@@ -8,6 +8,7 @@ import { connectionReply } from "./connection-runner.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { dressSign } from "./signs.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const STATE = { running: "Working", asking: "Needs you", stopped: "Stopped", done: "Finished" };
 const STARTER_ICONS = { Folder: "folders", Notion: "document", Linear: "list", GitHub: "workshop", "Home Assistant": "home" };
@@ -71,7 +72,7 @@ export function createConnectionsView(root, host) {
         const made = await runner().add(wanted.command !== undefined ? { name: wanted.name.trim(), command: wanted.command, args: [...wanted.args, ...(wanted.extra ? [wanted.extra] : [])], env: wanted.env } : { name: wanted.name.trim(), url: wanted.url, headers: wanted.headers });
         draft.shift(); say(`${made.name} is added.`);
         if (draft.length) use(draft); else { draft = null; select(made.id); void runner().look(made.id); }
-      } catch (error) { problem.textContent = String(error?.message ?? error); add.disabled = false; }
+      } catch (error) { problem.textContent = plainTrouble(error); add.disabled = false; }
     }, "jobs-main");
     actions.append(add, button(draft.length > 1 ? "Skip this one" : "Cancel", () => { draft.shift(); if (draft.length) use(draft); else { draft = null; select(null); } }));
     if (draft.length > 1) box.append(make("p", "pulse-note", `${draft.length - 1} more to look at after this one.`));
@@ -139,7 +140,7 @@ export function createConnectionsView(root, host) {
     if (state.state === "sign-in") actions.append(button("Sign in", () => runner().signIn(connection.id), "jobs-main"));
     if (["closed", "problem"].includes(state.state)) actions.append(button(state.state === "closed" ? "Open it" : "Try again", () => runner().look(connection.id), "jobs-main"));
     if (connection.signed_in) actions.append(button("Sign out", () => runner().signOut(connection.id)));
-    const remove = button("Remove", async () => { if (remove.dataset.sure) { try { await runner().remove(connection.id); say(`${connection.name} is removed, with its keys.`); select(null); } catch (error) { say(String(error?.message ?? error), "error"); } } else { remove.dataset.sure = "yes"; remove.textContent = "Remove it and its keys?"; } });
+    const remove = button("Remove", async () => { if (remove.dataset.sure) { try { await runner().remove(connection.id); say(`${connection.name} is removed, with its keys.`); select(null); } catch (error) { say(plainTrouble(error), "error"); } } else { remove.dataset.sure = "yes"; remove.textContent = "Remove it and its keys?"; } });
     if (busy?.connection !== connection.id) actions.append(remove);
     if (state.tools.length) { const list = make("ul", "links-tools"); list.append(...state.tools.map(tool => renderTool(connection, tool))); box.append(make("h4", "links-heading", "What it can do"), list, make("p", "pulse-note", "Tools that only look something up go ahead. Sending and deleting always ask.")); }
     box.append(actions);
@@ -164,7 +165,7 @@ export function createConnectionsView(root, host) {
     if (!root.open) root.showModal();
     say(host.available() ? "" : "Connections work in the Athena app.");
     if (draft && !id) { drawn = ""; render(); } else select(id ?? runner().current?.connection ?? selected);
-    if (host.available()) runner().refresh().catch(error => say(String(error?.message ?? error), "error"));
+    if (host.available()) runner().refresh().catch(error => say(plainTrouble(error), "error"));
     if (selected) ui.body.focus({ preventScroll: true }); else ui.topic.focus();
   }
   const close = () => { if (root.open) root.close(); };

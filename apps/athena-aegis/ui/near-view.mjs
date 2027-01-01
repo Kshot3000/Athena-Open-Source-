@@ -5,6 +5,7 @@
  * it closes everything that was open.
  */
 import { qrCode, qrPath } from "./qr-code.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 /** Bytes in one piece handed over; divisible by three, so the pieces of base64 have no padding inside. */
 export const PIECE = 3 * 256 * 1024;
@@ -37,7 +38,7 @@ const DEVICES = new Set(["phone", "pc"]);
 export function createNearView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-ns]")].map(node => [node.dataset.ns, node])), words = host.translate ?? (text => text);
   let files = [], devices = [], stage = "near", to = null, asked = null, waiting = null, alone = 0, visit = 0, reading = 0, heard = false, sending = false;
-  const say = (text = "", tone = "") => { ui.said.textContent = text; ui.said.dataset.tone = tone; }, failed = error => say(words(String(error?.message ?? error)), "error");
+  const say = (text = "", tone = "") => { ui.said.textContent = text; ui.said.dataset.tone = tone; }, failed = error => say(words(plainTrouble(error)), "error");
   const fill = (text, name) => words(text.replace("{}", name)), many = (count, one, more) => words(count === 1 ? one : more.replace("{}", count));
   const make = (tag, set = {}, ...inside) => { const node = Object.assign(document.createElement(tag), set); node.append(...inside); return node; };
 
@@ -100,7 +101,7 @@ export function createNearView(root, host) {
           do { const bytes = new Uint8Array(await file.slice(from, from + PIECE).arrayBuffer()); if (visit !== mine) return; from += bytes.length; let text = ""; for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768));
             id = await host.invoke("near_add", { id, name: file.name, data: view.btoa(text), last: from >= file.size || !bytes.length }); if (file.size > PIECE * 8) say(`${words("Getting it ready…")} ${Math.round(from / file.size * 100)}%`); } while (from < file.size);
           say("");
-        } catch (error) { bad = words(String(error?.message ?? error)); }
+        } catch (error) { bad = words(plainTrouble(error)); }
         if (visit !== mine) return; files = await host.invoke("near_files"); render();
       }
     } finally { reading--; if (visit === mine) render(); }

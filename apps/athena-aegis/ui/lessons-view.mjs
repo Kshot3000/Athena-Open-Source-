@@ -13,6 +13,7 @@ import { createTeacher } from "./lessons-teacher.mjs";
 import { seatForm } from "./start-page.mjs";
 import { NARROW } from "./view-frame.mjs";
 import { language } from "./language.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const NOTE = "Written by the model on this device, from what it knows. It can be wrong, so check anything that matters.";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -164,7 +165,7 @@ export function createLessons(root, host) {
       const got = await teacher.outline(brief, "new"), course = { id: `own-${host.model.id()}`.slice(0, 60), brief, lang: "", code: "", tongue: "", ...kindFor(brief), ...got };
       for (const old of Object.entries(courses).filter(([, kept]) => kept.own).sort((a, b) => a[1].last.localeCompare(b[1].last)).slice(0, Math.max(0, own().length - COURSE_LIMITS.own + 1))) delete courses[old[0]];
       keepCourse(course); teacher.keep(); mine.course = course;
-    } catch (error) { mine.problem = String(error?.message ?? error); }
+    } catch (error) { mine.problem = plainTrouble(error); }
     if (place === mine) render(true);
   }
 
@@ -293,7 +294,7 @@ export function createLessons(root, host) {
   }
   async function more(target, title, act) {
     const extra = { title }, list = extras.get(target) ?? []; extras.set(target, [...list, extra].slice(-4)); render(true);
-    try { extra.text = await act(); } catch (error) { extra.problem = String(error?.message ?? error); }
+    try { extra.text = await act(); } catch (error) { extra.problem = plainTrouble(error); }
     render(true); ui.body.querySelector(".lessons-extra:last-of-type")?.scrollIntoView({ block: "nearest", behavior: host.motion() ? "smooth" : "auto" });
   }
   function advance() {

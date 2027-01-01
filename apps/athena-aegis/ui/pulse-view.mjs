@@ -16,6 +16,7 @@ import { beside } from "./view-frame.mjs";
 import { WITHOUT, cutOff } from "./now-reach.mjs";
 import { ideaCards } from "./start-page.mjs";
 import { planPulse } from "./pulse-plan.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export { planPulse };
 
@@ -38,7 +39,7 @@ export async function collectPulse(topic, { feed, onUpdate = () => {}, stale = (
       if (found.to > today) today = found.to;
     } catch (error) {
       status.state = "failed";
-      status.reason = String(error?.message ?? error).slice(0, 200);
+      status.reason = plainTrouble(error).slice(0, 200);
     }
     if (!stale()) onUpdate({ statuses, items, withheld, today });
   }));

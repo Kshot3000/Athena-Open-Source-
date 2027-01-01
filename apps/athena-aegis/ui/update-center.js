@@ -11,6 +11,7 @@ import {
   saveCheckState,
   setAutoUpdate,
 } from "./update-schedule.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 // AUTO-UPDATE-2: checks run on launch and then daily when this copy can
 // update itself; see update-schedule.mjs for the rule. INSTALL-1: with the
@@ -77,8 +78,8 @@ export function lookedWords(at,now=Date.now(),locale=globalThis.document?.docume
   return `Last looked on ${new Date(at).toLocaleDateString(locale,{day:"numeric",month:"long"})}.`;
 }
 function show(message){status.textContent=message;}
-const said=error=>String(error?.message??error);
-const unreached=error=>/signed release feed|release page did not answer/.test(said(error));
+const said=error=>plainTrouble(error);
+const unreached=error=>/signed release feed|release page did not answer/.test(String(error?.message??error));
 function capabilityMessage(){
   if(coming)return "Version "+coming+" is downloading. You can go on using Athena.";
   if(!capabilities?.enabled)return capabilities?.message??"Updates cannot be checked right now.";

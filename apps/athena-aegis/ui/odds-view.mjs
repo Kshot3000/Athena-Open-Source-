@@ -16,11 +16,12 @@ import { FORMATS, breakEven, decimal, finePercent, oddsText, payout, percent, si
 import { TABLES, TITLES, agreeWords, oddsWords, picksOf, sameTeam, settledWords, titleWords, viewsOf } from "./odds-feeds.mjs";
 import { MAIN, createOddsLookups } from "./odds-lookups.mjs";
 import { parseOddsQuery } from "./odds-ask.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export const SPORTS_KEY = "athena.sports.v1";
 const REFRESH = 60_000, TABS = [["games", "Games"], ["title", "Who wins it all"], ["table", "Standings"], ["news", "News"]];
 const HELP = "Prices, not advice. Athena never places a bet. If betting stops being fun, free help is there day and night: 1-800-MY-RESET in the US.";
-const reasonOf = error => String(error?.message ?? error).slice(0, 220);
+const reasonOf = error => plainTrouble(error).slice(0, 220);
 /** Two chances rounded together, so that they never read 74% and 27%. */
 const pairOf = view => ({ away: percent(view.away), home: percent(view.draw === undefined && Math.abs(view.away + view.home - 1) < 0.02 ? 1 - Math.round(view.away * 100) / 100 || view.home : view.home) });
 const money = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);

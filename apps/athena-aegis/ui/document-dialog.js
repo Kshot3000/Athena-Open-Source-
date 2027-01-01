@@ -2,6 +2,7 @@ import { readUtf8, fileBudget, makeExcerpt, addToDraft } from "./document-source
 import { inspectLocalData, dataFormatForName } from "./data-inspector.mjs";
 import { LOCALE } from "./language.mjs";
 import { parseTranscript, openTranscript, findMoments, keyLines, formatTimestamp } from "./transcript-watch.mjs";
+import { plainTrouble } from "./trouble.mjs";
 const byId = id => document.getElementById(id);
 const dialog = byId("document-dialog");
 const input = byId("document-file");
@@ -60,7 +61,7 @@ function showReviewed(content, words) {
     if(prompt.disabled)throw new Error("Wait for the current reply before editing the chat draft.");
     addToDraft(prompt.value,content); insert.disabled=false;
   }
-  catch(error){status.textContent += " " + error.message;}
+  catch(error){status.textContent += " " + plainTrouble(error);}
   layout();
 }
 
@@ -109,17 +110,17 @@ function refresh() {
       if(prompt.disabled)throw new Error("Wait for the current reply before editing the chat draft.");
       addToDraft(prompt.value,source.excerpt); insert.disabled=false;
     }
-    catch(error){status.textContent += " " + error.message;}
+    catch(error){status.textContent += " " + plainTrouble(error);}
   } catch (error) {
     preview.textContent = "";
     restart.disabled=!text.value.trim()||first.value==="1";
     previous.disabled=passageHistory.length===0;
-    status.textContent = error.message;
+    status.textContent = plainTrouble(error);
     insert.disabled = true;
     if (error.tooLongLine && Number.isSafeInteger(first.valueAsNumber) && first.valueAsNumber < error.total) {
       nextLine = first.valueAsNumber + 1;
       next.disabled = false;
-      status.textContent = error.message + " Next skips to line " + nextLine + ".";
+      status.textContent = plainTrouble(error) + " Next skips to line " + nextLine + ".";
     }
   }
 }
@@ -159,7 +160,7 @@ input.addEventListener("change",async () => {
   } catch (error) {
     if (token !== version || !dialog.open) return;
     reading=false; input.value=""; wanted=true; refresh();
-    const failure = "Import failed. Previous source is unchanged. " + (error instanceof TypeError ? "Choose plain UTF-8 text." : error.message);
+    const failure = "Import failed. Previous source is unchanged. " + (error instanceof TypeError ? "Choose plain UTF-8 text." : plainTrouble(error));
     status.textContent = status.textContent ? status.textContent + " " + failure : failure;
   }
 });
@@ -173,7 +174,7 @@ inspectButton.addEventListener("click", () => {
   } catch (error) {
     inspection = null; wanted = true;
     preview.textContent = "";
-    status.textContent = error.message;
+    status.textContent = plainTrouble(error);
     insert.disabled = true; layout();
   }
 });
@@ -192,7 +193,7 @@ insert.addEventListener("click", () => {
     prompt.dispatchEvent(new Event("input",{bubbles:true}));
     dialog.close(); prompt.focus();
   } catch (error) {
-    const message = error.message;
+    const message = plainTrouble(error);
     if (inspection !== null) {
       // Keep the reviewed report on screen: refresh() would silently swap
       // the preview (and a retry's payload) back to the excerpt.
