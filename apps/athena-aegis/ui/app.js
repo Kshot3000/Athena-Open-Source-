@@ -27,8 +27,7 @@ import { drawPermissions } from "./permission-rows.mjs";
 import { activeModelIdFor, catalogView, bestBrain, isUncensored, withOwnModel, withPhoneChoices, BIG_MODEL_ID, BRAINS, OWN_MODEL_ID, OWN_MODEL_NAME, LITE_MODEL_ID, PC_MODEL_IDS, PRODUCT_MODEL_ID } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
-import { createWorld } from "./world-view.mjs";
-import { parseWorldRequest } from "./world-brief.mjs";
+import { parseWorldRequest, sourcesAllowed } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { SAYINGS, dayWords } from "./find-things.mjs";
 import { orbsOf } from "./light-trails.mjs";
@@ -116,14 +115,12 @@ import { plainOrder } from "./run-up.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { parseAppRequest, parsePageRequest, videoSearch } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
-import { parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
+import { SKY_PLACE_KEY, keptSkyPlace, parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { parseSkyTalk } from "./sky-words.mjs";
-import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { followTeam, gameLast, parseNowRequest, weatherLast } from "./now-ask.mjs";
 import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
-import { NOW_PLACE_KEY, createNow } from "./now-view.mjs";
-import { admitNowPlace } from "./now-feeds.mjs";
+import { NOW_PLACE_KEY, admitNowPlace } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
 import { parseLawRequest } from "./law-source.mjs";
 import { sceneOf } from "./answer-scene.mjs";
@@ -148,7 +145,6 @@ import { parseGraphRequest } from "./graph-things.mjs";
 import { readMath } from "./graph-source.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
 import { chessTalk } from "./chess-source.mjs";
-import { createChess } from "./chess-view.mjs";
 import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
@@ -159,7 +155,6 @@ import { parseWaterRequest } from "./water-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parsePlayRequest } from "./instrument-source.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
-import { createWiki } from "./wiki-view.mjs";
 import { parseDrawRequest } from "./draw-ask.mjs";
 import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
@@ -177,7 +172,6 @@ import { completeEntry, entryBefore, isPronoun, lacksHour, madeWith, parseEntryA
 import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
 import { changeSteps, changedTime, completeChange, parseChangeAsk, toClear } from "./calendar-change.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
-import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, packedToo, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
 import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, onlyIngredients, recipeSays, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
@@ -486,6 +480,10 @@ function saveEarlier(){
   if(!state.historyProblem)state.earlier.aside=new Set([...state.earlier.aside].filter(id=>state.threads.some(t=>t.id===id)));
   if(!saveEarlierSettings(state.earlier))info("This device would not save that choice. It lasts until the app closes.");
 }
+// FAST-START-1: the code of a page is read when the page is first needed (later.mjs), not while the
+// home screen is still dark.
+const pageTrouble = () => info("This page could not be opened. Close Athena and open her again.");
+const pageLater = (load, make, asleep) => later(load, make, asleep, pageTrouble);
 // ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
 // going on in the world, and speaks only through her own Kokoro voice.
 /** Where the owner is, as far as she knows: the place kept for the weather, else (`guess`) the city of the device's time zone. */
@@ -495,7 +493,7 @@ function homeTown(){
   // A zone the app has no city for comes back as Athens.
   return kept??(city.name==="Athens"&&zone!=="Europe/Athens"?null:{...city,guess:true});
 }
-const world = createWorld($("world"), {
+const world=pageLater(()=>import("./world-view.mjs"),({createWorld})=>createWorld($("world"), {
   page: url => openPage(url),
   invoke: (name, args) => nativeAvailable()
     ? globalThis.__TAURI__.core.invoke(name, args)
@@ -559,7 +557,7 @@ const world = createWorld($("world"), {
     worldReply = null;
     persistConversations(); renderAll(); scrollToLatest();
   },
-});
+}),{talking:false,allowed:()=>sourcesAllowed(state.toolPermissions["web-fetch"],deviceStorage)});
 let worldReply = null, worldAsking = false, worldSaying = "";
 $("nav-world").addEventListener("click", () => { closeMenu(); void world.open(); });
 const hero = $("hero");
@@ -657,11 +655,8 @@ watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
 const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
-// FAST-START-1: the code of a page is read when the page is first needed (later.mjs), not while the
-// home screen is still dark. `awake` is for an ask whose answer needs the page itself; it is false
-// when the owner wrote something else or went to another chat meanwhile.
-const pageTrouble = () => info("This page could not be opened. Close Athena and open her again.");
-const pageLater = (load, make, asleep) => later(load, make, asleep, pageTrouble);
+// `awake` is for an ask whose answer needs a page itself (`pageLater`); it is false when the owner
+// wrote something else or went to another chat meanwhile.
 // Her checked answers (first aid, crises, sums and the rest) are 45 files. They are read as soon as
 // the home screen stands there, and no question goes on without them: `sendMessage` waits.
 const answers = { here: null, coming: null };
@@ -1953,6 +1948,7 @@ function cancelQueuedAsk(){
   state.pendingSend=false;
   info("Queued message cancelled. Choose Ask when your draft is ready.");
 }
+let tallFrom=0;
 function renderComposer(){
   if(state.pendingSend&&!queuedDraftMatches())cancelQueuedAsk();
   // APP-LOAD-FAST-1: Ask works while she loads (the message waits).
@@ -1969,6 +1965,7 @@ function renderComposer(){
   el.cancel.hidden=!state.busy&&!state.pendingSend;
   el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
   el.clear.disabled=!el.prompt.value;
+  if(el.prompt.value.length<tallFrom&&!el.prompt.value.includes("\n")){tallFrom=0;delete $("composer").dataset.tall;}
   $("document-open").disabled=state.busy;
   renderAttached();renderSkill();renderPart();
   $("skill-open").disabled=state.busy;
@@ -3503,7 +3500,8 @@ function startTaughtTask(task){
   queueMicrotask(()=>document.querySelector("#olympus .oly-close-card")?.click());
   return"";
 }
-function handleWorldRequest(request,content,t,draft=""){
+async function handleWorldRequest(request,content,t,draft=""){
+  if(!await awake(world,t))return;
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
   const message={role:"assistant",content:request.action==="open"?"World view is open.":request.action==="command"?"I'm showing you in World view.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
@@ -4153,7 +4151,7 @@ function handleSiteRequest(request,content,t,options={}){
 }
 // SKY-APP-1: "what's in the sky tonight" opens the sky and she talks
 // through it. Everything is worked out here, with no network and no model.
-const sky=createSky($("sky"),{
+const sky=pageLater(()=>import("./sky-view.mjs"),({createSky})=>createSky($("sky"),{
   phone:platform==="android"||mobileLayout.matches,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
@@ -4161,11 +4159,12 @@ const sky=createSky($("sky"),{
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,
-});
+}),{home:()=>keptSkyPlace(deviceStorage),forgetPlace(){}});
 $("nav-sky").addEventListener("click",()=>{closeMenu();sky.open();});
 // What her last words about the sky were about, for "what about tomorrow at 10".
 const skyAbout=new WeakMap();
-function handleSkyRequest(request,content,t,options={}){
+async function handleSkyRequest(request,content,t,options={}){
+  if(!await awake(sky,t))return;
   const now=new Date(),reply=sky.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"sky"});
   skyAbout.set(t.messages.at(-1),request);
@@ -4175,7 +4174,7 @@ function handleSkyRequest(request,content,t,options={}){
 }
 // LIVE-NOW-1: weather, scores, prices and headlines come straight from
 // their sources, so the answer never waits for the model.
-const rightNow=createNow($("now"),{
+const rightNow=pageLater(()=>import("./now-view.mjs"),({createNow})=>createNow($("now"),{
   native:nativeAvailable,
   permission:()=>state.toolPermissions["web-fetch"],
   feed:nowFeed,storage:deviceStorage,
@@ -4187,7 +4186,7 @@ const rightNow=createNow($("now"),{
   page:(url,from)=>openPage(url,from),draft:draftFromView,
   deeper:topic=>pulse.open(topic),elsewhere:id=>$(id).click(),
   chart:request=>markets.open(request),
-});
+}),{forgetPlace(){}});
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
 // MARKETS-1: a chart to work with. The measures are sums of the app, never of the model.
 const markets=pageLater(()=>import("./markets-view.mjs"),({createMarkets})=>createMarkets($("markets"),{
@@ -4258,8 +4257,9 @@ async function answerAsScene(request,message){
   syncOlympus();
   if(newest&&(state.voice.autoSpeak||talking()))void speakInView(got.spoken);
 }
-function handleNowRequest(request,content,t,options={}){
+async function handleNowRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
+  if(!await awake(rightNow,t))return true;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"now"};
   const outcome=rightNow.canAnswer(request)?"scene":rightNow.open(request,{done:answer=>{
     message.content=answer;message.ts=new Date();
@@ -4656,19 +4656,20 @@ const agentRun=(command,args)=>command==="tool_web_fetch"?webFetch(args):command
   :wakeHers(args).then(()=>openViewForHer(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()}));
 /** The page she is about to open herself, read first: she answers from what it says. */
-const wakeHers=async({view})=>void await ({solar_system:solar,real_place:places,human_body:anatomy,living_water:water,physics,in_your_room:room,molecule:molecules,graph:graphs,last_30_days:pulse})[view]?.ready();
+const wakeHers=async({view})=>void await ({night_sky:sky,chess,solar_system:solar,real_place:places,human_body:anatomy,living_water:water,physics,in_your_room:room,molecule:molecules,graph:graphs,last_30_days:pulse})[view]?.ready();
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
-const chess=createChess($("chess"),{
+const chess=pageLater(()=>import("./chess-view.mjs"),({createChess})=>createChess($("chess"),{
   phone:platform==="android"||mobileLayout.matches,storage:deviceStorage(),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,tone:name=>tones.play(name),
-});
+}),{forgetPuzzles(){}});
 $("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
-function handleChessRequest(request,content,t,options={}){
+async function handleChessRequest(request,content,t,options={}){
+  if(!await awake(chess,t))return;
   const now=new Date(),reply=chess.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"chess"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -5117,12 +5118,12 @@ function handleMeetingRequest(request,content,t,options={}){
   if(request.ask)void got.then(words=>{message.content=words??"I was stopped before I could answer.";message.ts=new Date();persistConversations();renderAll();});
 }
 // OFFLINE-1: Wikipedia on this device. It downloads only from its own button.
-const wiki=createWiki($("wiki"),{
+const wiki=pageLater(()=>import("./wiki-view.mjs"),({createWiki})=>createWiki($("wiki"),{
   native:nativeAvailable,invoke:(command,args)=>globalThis.__TAURI__.core.invoke(command,args),channel:()=>new globalThis.__TAURI__.core.Channel(),
   packs:createPacks(),random:Math.random,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   ask(title){el.prompt.value=`About ${title}: `;el.prompt.focus();},
-});
+}));
 $("nav-wiki").addEventListener("click",()=>{closeMenu();void wiki.open();});
 async function handleWikiRequest(request,content,t,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
@@ -5251,8 +5252,8 @@ const book=createCalendarBook({storage:deviceStorage,now:()=>new Date(),id:()=>c
   along(event,to){const got=remindersAlong(state.reminders,event,to,new Date());if(!got)return "";state.reminders=got.reminders;void persistReminders();return got.say;},
   changed(){calendar.render();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
 let calendarSettle=0;
-const calendar=createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
-  answered(done){const waiting=calendarWaiting;calendarWaiting=null;if(waiting)finishLater(waiting,done??"I left your calendar as it was.");}});
+const calendar=pageLater(()=>import("./calendar-view.mjs"),({createCalendarView})=>createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
+  answered(done){const waiting=calendarWaiting;calendarWaiting=null;if(waiting)finishLater(waiting,done??"I left your calendar as it was.");}}),{tick(){}});
 $("nav-calendar").addEventListener("click",()=>{closeMenu();calendar.open();});
 function agendaToday(now){
   const found=book.events(dayStart(now),dayStart(now,1)).filter(e=>e.allDay||e.end>now),shown=found.slice(0,4).map(e=>e.allDay?e.title:`${e.title} at ${clockWords(e.start)}`);
@@ -6339,12 +6340,12 @@ async function viewNext(asked,t,options,draft){
   const press=pressNext(content,last.source);if(press)return pressHere(press,last.source,held,tell);
   if(!held)return false;
   if(last.source==="body"){const now=bodyNext(content,held,STOPS);if(now?.open){await handleBodyRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,held);}
-  if(last.source==="world"){const now=worldNext(content,held);if(now?.command){handleWorldRequest({action:"command",text:now.command,place:now.place},content,t,options.keepDraft);return true;}return now?.ask??false;}
+  if(last.source==="world"){const now=worldNext(content,held);if(now?.command){await handleWorldRequest({action:"command",text:now.command,place:now.place},content,t,options.keepDraft);return true;}return now?.ask??false;}
   if(last.source==="books"){const wish=booksNext(content,held),title=wish&&books.asked({...wish,id:held.id});return !!title&&tell(wish.pick&&!wish.aloud?`I'm opening “${title}”.`:wish.aloud?`Here is “${title}”. I'll read it to you.`:`Here is “${title}”.`,{read:true,id:wish.pick?undefined:held.id});}
   if(last.source==="solar"){const now=solarNext(content,held);if(now?.open){await handleSolarRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{body:now.body});}
   if(last.source==="molecule"){const now=moleculeNext(content,held);if(now?.open){await handleMoleculeRequest(now.open,content,t,options);return true;}return !!now&&tell(now.answer,{id:now.id});}
   if(last.source==="graph"){const now=graphNext(content,held);if(now?.open){await handleGraphRequest(now.open,content,t,options);return true;}if(now?.zoom){if(!graphs.isOpen)graphs.open(held);graphs.range(now.zoom);return tell(now.zoom<1?"It shows more now.":"It is closer now.",held);}return !!now&&tell(now.answer,held);}
-  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?handleNowRequest(now.now,content,t,options):await handleMarketsRequest(now.markets,content,t,options));}
+  if(last.source==="now"&&!childHere){const now=priceNext(content,held);return !!now&&(now.now?await handleNowRequest(now.now,content,t,options):await handleMarketsRequest(now.markets,content,t,options));}
   if(last.source==="markets"&&!childHere){const now=marketsNext(content,held);return !!now&&await handleMarketsRequest(now,asked,t,options);}
   return false;
 }
@@ -6674,7 +6675,7 @@ async function sendMessage(options={}){
   if(musicStop){const ut=current();if(ut){handleMusicRequest(musicStop,content,ut,options);return;}}
   // "Undo that" and "make it easier" right after chess are about the board.
   const chessSaid=about||task||state.editing||options.replaceTail||options.restoreOnFailure||current()?.messages.at(-1)?.source!=="chess"?null:chessTalk(said,chess.playing.game,chess.playing.level);
-  if(chessSaid){handleChessRequest(chessSaid,content,current(),options);return;}
+  if(chessSaid){await handleChessRequest(chessSaid,content,current(),options);return;}
   const watchAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:stopwatchAsk(said);
   if(watchAsk){const wt=current();if(wt)handleStopwatch(watchAsk,content,wt,options);return;}
   // Before one-time reminders, which would only say that they can't repeat.
@@ -6864,7 +6865,7 @@ async function sendMessage(options={}){
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
-  if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
+  if(worldRequest){const wt=current();if(wt)await handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(said)?.brief)?parseJobRequest(said):null;
   if(jobRequest&&!parsePulseRequest(said)){const jt=current();if(jt&&jobRequest.action==="start"&&!await awake(jobsView,jt,draft))return;if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
@@ -6881,11 +6882,11 @@ async function sendMessage(options={}){
   if(pulseTopic){const pt=current();if(pt&&await handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyBefore=skyAbout.get(current()?.messages.at(-1));
   const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyTalk(said,{last:skyBefore})??parseSkyAsk(asked,{last:skyBefore?.ask?null:skyBefore}):null;
-  if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
+  if(skyRequest){const st=current();if(st){await handleSkyRequest(skyRequest,content,st,options);return;}}
   const marketsRequest=!task&&!seeing&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMarketsRequest(asked):null;
   if(marketsRequest){const mt=current();if(mt&&await handleMarketsRequest(marketsRequest,content,mt,options))return;}
   const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!dressingFor(content,current()?.messages.filter(m=>m.role==="user").map(m=>m.content))?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current())))??followWeather(said,weatherAsked(current()))??(childHere?null:followTeam(said,gameAsked(current()))):null;
-  if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
+  if(nowRequest){const nt=current();if(nt&&await handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){await handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicTalk(said,{playing:Boolean(music.player.song),on:music.player.playing||music.player.loading,last:current()?.messages.at(-1)?.source==="music"})??parseMusicRequest(asked,{playing:Boolean(music.player.song),piece:music.player.song?.piece})??music.find(asked)??parseMusicKind(asked):null;
@@ -6903,7 +6904,7 @@ async function sendMessage(options={}){
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessAsk(asked):null;
-  if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
+  if(chessRequest){const ct=current();if(ct){await handleChessRequest(chessRequest,content,ct,options);return;}}
   // PAST-ASKS-1: what was asked before, from the chats on this device.
   const pastAsk=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePastAsk(said):null;
   if(pastAsk!==null){const pt=current();if(pt){answerLocally(pt,content,pastReply(pastAsk,state.threads,{now:new Date(),current:pt.id,kept:state.keepConversations,private:m=>!!m.care||parsePastAsk(m.content)!==null||!!careNeeded(m.content)||screenInput(m.content).length>0}),undefined,options);return;}}
@@ -7606,6 +7607,24 @@ el.jumpLatest.addEventListener("click",()=>{
   el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
 window.addEventListener("resize",()=>{keepRoom();updateLatestControl();});
+// TYPING-1: who stands at the end of the chat stays there when the phone's keyboard opens, or the Ask
+// box grows; the last lines went behind them. Who reads further up keeps the line that is read.
+const chatRoom={width:0,height:0};
+new ResizeObserver(()=>{
+  const {clientWidth:width,clientHeight:height,scrollHeight,scrollTop}=el.workspace;
+  if(!height)return;
+  // The empty room under a short answer (keepRoom) is not its end.
+  const under=scrollHeight-spare-scrollTop,ended=width===chatRoom.width&&under>height&&under<=chatRoom.height+32;
+  Object.assign(chatRoom,{width,height});
+  if(ended){el.workspace.scrollTop+=under-height;updateLatestControl();}
+}).observe(el.workspace);
+// On a phone a question of more than one line gets the whole width of the Ask box, and the buttons stand
+// below it: between them a line held three words.
+new ResizeObserver(()=>{
+  const box=$("composer");
+  if(!el.prompt.value||"tall" in box.dataset||el.prompt.clientHeight<box.querySelector("summary").offsetHeight*1.3)return;
+  box.dataset.tall="";tallFrom=el.prompt.value.length;
+}).observe(el.prompt);
 document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
@@ -8337,7 +8356,7 @@ if(packApi.available){
 mountModelsPage();
 // FAST-START-1: a finger or a mouse that rests on a page's button has its code read
 // before the press is done, so the page is there with it.
-readSoon(document,{about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
+readSoon(document,{world,sky,now:rightNow,chess,wiki,calendar,about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
   molecules,graphs,solar,places,body:anatomy,water,physics,play:instruments,room,draw:whiteboard,translate:translator,lists:listsView,track:trackView,qr:qrView,collage:collageView,
   poster:posterView,near:nearView,wallcal:wallcalView,roomplan:roomplanView,habits:habitsView,bills:billsView,beats:beatsView,practice:practiceView,programs:programsView,
   movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,

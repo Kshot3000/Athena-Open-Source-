@@ -12,6 +12,13 @@ import { MAP_OF } from "./map-source.mjs";
 import { townInState } from "./world-cities.mjs";
 import { countryCalled, countryNamed, spokenCountry } from "./world-places.mjs";
 
+export const CONSENT_KEY = "athena.world.sources.v6";
+/** Whether World may ask its live sources: the permission for the web says so, or its own button did. */
+export function sourcesAllowed(permission, storage) {
+  if (permission === "deny") return false;
+  try { return permission === "allow" || storage()?.getItem(CONSENT_KEY) === "allowed"; } catch { return permission === "allow"; }
+}
+
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[\s?.!]+$/, "").replace(/\s+/g, " ");
 const LEAD = "(?:(?:hey |ok |okay )?athena[, ]+)?(?:please )?(?:can you |could you |would you |will you )?(?:please )?";
 const WORLD = "(?:the )?(?:world|globe|planet|earth)";
