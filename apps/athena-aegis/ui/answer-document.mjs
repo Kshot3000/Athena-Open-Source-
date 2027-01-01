@@ -63,12 +63,14 @@ export function titleFrom(ask) {
 // Words that begin a request of their own, and words that only add to the one before.
 const OF_ITS_OWN = /^(?:(?:please|pls|can you|could you|hey|ok|okay|so|now|athena)[, ]+)*(?:what|whats|who|how|why|where|when|which|is|are|do|does|did|should|can|could|tell|explain|write|make|give|show|find|list|compare|plan|create|draft|describe|suggest|recommend|teach|help|i (?:need|want|would|wanna)|i'd|was|wer|wie|warum|wo|wann|erklär|schreib|qué|cómo|quién|cuál|por|escribe|que|quoi|comment|pourquoi|qui|écris|che|cosa|come|perché|chi|scrivi|como|quem|qual|escreva)\b/iu;
 const LOOKS_BACK = /\b(?:it|its|that|this|them|these|those|instead|same|shorter|longer|cheaper|simpler|again|above)\b/i;
+// "Take out the last sentence" works on the letter before it, and is no name for the letter.
+const EDITS = /^(?:(?:please|ok|okay|and|now|but|actually)[, ]+)*(?:take out|cut|drop|delete|leave out|remove|replace|swap|sign|mention|say|don'?t make|my name is|start it|end it|put (?:the|today|my|a|in)|make it|less|more)\b/i;
 const ADDS = /^(?:\d+ ?(?:%|[$€£]|people|persons?|adults?|kids|children|guests|of us|days?|weeks?|hours?|minutes?|dollars|bucks|euros?|servings?|pounds?|or|to|[,.]|$)|(?:and|but|or|also|plus|for|with|without|no|not|yes|yeah|yep|only|just|more|less|add|remove|change|und|aber|oder|für|mit|ohne|nur|y|pero|para|con|sin|solo|et|mais|pour|avec|sans|e|ma|per|senza|mas|com|sem)\b)/iu;
 const asked = text => { const last = String(text ?? "").trim().split(/\n+/).at(-1) ?? ""; return last.includes("?") && !CLOSING.test(plain(last)); };
 /** Does this message say by itself what the answer is about? `before` is what she had said last. */
 function saysWhat(text, before) {
   const flat = text.replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
-  if (flat.split(" ").length < 3 || LOOKS_BACK.test(flat)) return false;
+  if (flat.split(" ").length < 3 || LOOKS_BACK.test(flat) || EDITS.test(flat)) return false;
   return OF_ITS_OWN.test(flat) || !asked(before) && !ADDS.test(flat);
 }
 /** The name for the answer at `at`, as a file, a page or the subject of an email. "4 people, cheap" after "plan dinners for the week" is about the dinners. */

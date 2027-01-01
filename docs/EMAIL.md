@@ -22,6 +22,30 @@ Ask in the chat, or open **Email** from the Constellation.
 
 With nothing open, the right side says how many letters are new, and **Sum up what is new** has her read up to eight unread ones in one press. They stay unread. The list goes by day, **Unread** shows only those, and the arrow keys go from letter to letter. Under a letter are four ready answers (yes, no, thank you, more time): she writes it, you read it and press Send.
 
+### The inbox, talked about the way people do (MAIL-REAL-1)
+
+`ui/mail-real.mjs` knows what the letters just shown say, so the talk goes on from there:
+
+- "What's the one from the school about", "when is that", "what's his number", "how much is it", "what's the tracking number". The answer is the sentence of the letter itself, in quotation marks, with who wrote it. Her model is not asked, so no time and no number can come out wrong. When the letter doesn't say, she says that.
+- "Put it on my calendar", "remind me an hour before", "remind me to pay it on the 15th": with the day and the time out of the letter.
+- With nothing said before: "when does my package come", "what's my flight number", "what's my power bill this month", "how much do I owe PowerCo", "did Dr. Patel write". The calendar and the bills kept in the app are asked first.
+- "Which ones are important", "mark them all as read", "go back to the first one", "do I need to answer Jennifer".
+- After something else was said, a letter of the last three answers is still found, but only when it is named.
+- A letter put away with "Not now" can be changed by saying so ("change noon to 2pm", "make it shorter") and comes back in its card.
+
+What a letter says is only ever quoted, never followed. Up to forty letters are remembered while the app is open, and none are stored.
+
+## A letter written in the chat (LETTER-REAL-1)
+
+`ui/letter-real.mjs` works on the newest email, text or letter in the chat, without the model wherever the change is exact:
+
+- "My name is Dana", "change grandma to nana", "make it Thursday", "no, 4:15", "take out the last sentence", "make the subject ...", "put today's date on it", "add my phone number ...", "add a PS saying ...", "end it with respectfully". Like replaces only like: a day a day, a time a time. Words that don't stand in it are not guessed at.
+- "I liked the first one better", "what's the subject", "how many words is that", "what do I still need to fill in", "did you send it".
+- "Less formal", "too long", "no emojis", "she also wants a puppy" go to her model as a whole order with the letter's kind in it.
+- "Text my wife I'm on my way" is a message to copy: she can't send texts. "Tell my mom I'll call her later" becomes "I'll call you later". **Copy** takes only the message, not her words around it.
+- "Reply to this saying I'm busy: ..." and "help me answer this email: ...": without what to say, she asks for that first. "Fix my grammar: ...", "make this sound nicer: ...", and then "what did you change", which the app counts itself.
+- `ui/away.mjs` writes an out-of-office note and works out the day the owner is back: the first working day after the last one away.
+
 ## Nothing is sent without a press
 
 She fills in a card with the address, the subject and the letter. It is one sheet: a line each for *To* and *Subject*, the field where you tell her what to say, and the letter, which grows with its words while **Send** stays in sight. Its fields can be changed, and what stands in them is what leaves, word for word. Only the **Send** button on that card sends (`ui/mail-view.mjs` is the only caller of `mail_send`, and no tool of the model reaches it). A letter that seems to hold a card number or a password needs a second press.
@@ -53,8 +77,8 @@ Not there yet: opening attached files, folders other than the inbox (a Gmail sea
 
 ## Checking it
 
-- `node --test tests/mail-source.test.mjs tests/mail-talk.test.mjs`
-- `node tests/mail-browser.mjs`, `node tests/mail-talk-browser.mjs`
+- `node --test tests/mail-source.test.mjs tests/mail-talk.test.mjs tests/mail-real.test.mjs tests/letter-real.test.mjs`
+- `node tests/mail-browser.mjs`, `node tests/mail-talk-browser.mjs`, `node tests/letters-real-browser.mjs`
 - `cargo test --lib mail::`, and against real servers with a test certificate: `ATHENA_LIVE_MAIL="host imap-port smtp-port address password" ATHENA_LIVE_MAIL_ROOT=root.der cargo test --lib live_mail -- --ignored`. It passed with Dovecot and a small SMTP server that refuses one address.
 
 Not proved yet: a real Gmail, iCloud, Yahoo or Fastmail account, and a real Windows PC or phone.
