@@ -41,7 +41,7 @@ dialog.pulse.wallcal .wc-acts button {padding:0 calc(10*var(--a-px));white-space
 .wc-said {grid-column:1/-1;min-height:1.4em;color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.4}
 .wc-said[data-tone=error] {color:#ffb4a8}
 .wc-said:empty {min-height:0}
-@media (max-width:820px),(max-aspect-ratio:1/1) {
+@media (max-width:820px) and (min-height:521px),(max-width:599px),(max-aspect-ratio:1/1) {
  .wallcal::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .wallcal[open] {grid-template:"bar" auto "main" auto "side" auto "acts" auto/minmax(0,1fr);align-content:start}
  .wc-main,.wc-side {min-height:auto}
@@ -50,4 +50,10 @@ dialog.pulse.wallcal .wc-acts button {padding:0 calc(10*var(--a-px));white-space
  .wallcal[data-look=squares] .wc-stage {height:min(calc((100vw - 2*var(--view-gap))*.78),58vh)}
  .wc-side {overflow:visible;justify-self:center;width:min(100%,calc(560*var(--a-px)))}
  .wc-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(560*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 14%)}
+}
+/* LOW-1: see view-frame.css. The sheet, its month under it, and everything to set beside them. */
+@media (min-width:600px) and (max-height:520px) {
+ .wallcal[open] {grid-template-columns:minmax(0,1fr) minmax(0,calc(340*var(--a-px)));gap:calc(8*var(--a-px)) calc(20*var(--a-px))}
+ .wc-main {gap:calc(4*var(--a-px))}
+ .wc-side {align-content:start}
 }

@@ -198,3 +198,12 @@ dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-t
  #pulse .pulse-caption img {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}
  #pulse .pulse-caption p {font-size:var(--a-type-small)}
 }
+/* LOW-1: see view-frame.css. The topics scroll under the bar and never behind it. */
+@media (min-width:600px) and (max-height:520px) {#pulse[data-state=empty] .pulse-foot {max-height:calc(100dvh - 82*var(--a-px));overflow:auto}}
+@media (min-width:600px) and (max-width:760px) and (max-height:520px) {
+ #pulse .pulse-bar {flex-wrap:nowrap}#pulse .pulse-form {order:0;flex:1 1 0}#pulse .pulse-bar h2 {flex:none}
+ #pulse[data-state=empty] {--under:calc(66*var(--a-px));--stage:0px}
+ #pulse[data-state=empty] .pulse-side {overflow:auto}
+ #pulse[data-state=empty] .pulse-start {overflow:visible;flex:none}
+ #pulse .pulse-start .start-ideas {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

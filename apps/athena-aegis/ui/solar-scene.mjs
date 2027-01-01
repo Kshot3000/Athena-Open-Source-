@@ -179,7 +179,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
   const pace = createViewPace(() => resize());
   function loop(now) {
     if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
-    const told = tick(gone); if (told) { if (Math.abs(told.date - date) > (phone ? 20000 : 0)) { dirty = true; date = told.date; spinDate = told.spin; } }
+    const told = tick(gone); if (told) { if (Math.abs(told.date - date) > (phone ? 20000 : 1000)) { dirty = true; date = told.date; spinDate = told.spin; } }
     if (outside) {
       if (moving) { time.value += dt; deep.time.value += dt; } if (deep.step(gone, moving)) dirty = true; if (moving && !phone) dirty = true; if (phone && !deep.flying && !fingers.size && deep.focus === "black-hole" && moving) dirty = true;
       if (dirty) { dirty = false; deep.draw(voice()); finish.render(); deep.names(); } if (after && !deep.flying) after(); return;

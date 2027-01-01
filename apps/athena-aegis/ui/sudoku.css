@@ -75,7 +75,7 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
 .sudoku-title {font:500 calc(34*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold)}
 .sudoku-end button {margin-top:calc(8*var(--a-px));padding:0 calc(20*var(--a-px))}
 
-@media (max-width:820px),(max-aspect-ratio:1/1) {
+@media (max-width:820px),(max-aspect-ratio:1/1),(max-height:520px) {
  .sudoku::before {background-size:auto,auto 118%;background-position:0 0,50% 0}
  .sudoku[data-done] .sudoku-stage {align-items:start}
  .sudoku[open] {grid-template:"bar" auto "levels" auto "stage" minmax(0,1fr) "keys" auto/minmax(0,1fr);gap:calc(10*var(--a-px))}
@@ -96,9 +96,16 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
  .sudoku-levels {gap:calc(6*var(--a-px))}
  dialog.pulse.sudoku .sudoku-levels button {padding:0 calc(10*var(--a-px));font-size:var(--a-type-small)}
 }
-@media (max-width:820px) and (max-height:760px) {
+@media (max-width:820px) and (max-height:760px),(max-height:520px) {
  .sudoku[open] {gap:calc(6*var(--a-px))}
  dialog.pulse.sudoku :is(.sudoku-key,.sudoku-acts [data-sudoku=clear],.sudoku-acts button) {height:var(--a-tap)}
  .sudoku-acts svg {display:none}
  .sudoku-words {min-height:calc(48*var(--a-px));line-height:1.35}
+}
+/* LOW-1: see view-frame.css. The board has the left side to itself. */
+@media (min-width:600px) and (max-height:520px) {
+ .sudoku[open] {grid-template:"bar levels" auto "stage keys" minmax(0,1fr)/minmax(0,1fr) minmax(0,calc(360*var(--a-px)));gap:calc(8*var(--a-px)) calc(20*var(--a-px))}
+ .sudoku-levels {flex-wrap:nowrap;align-self:center}
+ .sudoku-stage {min-height:0}
+ .sudoku-side {align-self:center}
 }
