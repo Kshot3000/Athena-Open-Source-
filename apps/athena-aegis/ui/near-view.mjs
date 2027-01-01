@@ -25,7 +25,7 @@ const PAGE = { from: "Files for you from", press: "Press a file to save it on th
 /** What a file is, by the end of its name: only for the small sign beside it. */
 export function fileKind(name) {
   const end = /\.([a-z0-9]{1,5})$/i.exec(name)?.[1].toLowerCase() ?? "";
-  return /^(?:jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|raw|dng)$/.test(end) ? "picture" : /^(?:mp4|mov|mkv|avi|webm|m4v|3gp)$/.test(end) ? "film" : /^(?:mp3|wav|m4a|flac|ogg|opus|aac)$/.test(end) ? "sound" : /^(?:zip|7z|rar|tar|gz)$/.test(end) ? "box" : "paper";
+  return /^(?:jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|raw|dng)$/.test(end) ? "picture" : /^(?:mp4|mov|mkv|avi|webm|m4v|3gp)$/.test(end) ? "film" : /^(?:mp3|wav|m4a|flac|ogg|opus|aac)$/.test(end) ? "sound" : /^(?:zip|7z|rar|tar|gz)$/.test(end) ? "box" : end === "pdf" ? "pdf" : "paper";
 }
 /** PARCEL-3D-1: the things in assets/near (release/abilities/pieces.py, `near_*`). */
 const DEVICES = new Set(["phone", "pc"]);

@@ -634,6 +634,9 @@ def _sheet_(m): return [shape([(-.62, -.84), (.62, -.84), (.62, .48), (.28, .84)
 def near_paper(): _turned(_sheet_(_w()) + [box((w, .05, .11), _b(), ((w - .86) / 2, -.07, z), bevel=.02) for w, z in ((.50, .46), (.86, .18), (.86, -.10), (.86, -.38), (.56, -.62))])
 
 @piece(2.0, 120)
+def near_pdf(): _turned(_sheet_(_w()) + [box((w, .05, .11), paint("#9fb4d8", .4, .6, .15), ((w - .86) / 2, -.07, z), bevel=.02) for w, z in ((.50, .46), (.86, .18), (.86, -.04))] + [plate(1.42, .56, paint("#d3242f", .2, 1, .16), (0, -.10, -.48), deep=.12, round_=.06, edge=.02)])
+
+@piece(2.0, 120)
 def near_picture(): _turned(_wall(1.74, 1.40) + _sky(1.46, 1.12))
 
 @piece(2.0, 120)

@@ -110,7 +110,7 @@ test("the first page of Room planner shows each kind of room, and no picture is 
 });
 test("PARCEL-3D-1: Send files shows each device, each kind of file and the parcel in 3D", () => {
   const view = read("ui/near-view.mjs"), page = read("ui/index.html"), pieces = read("release/abilities/pieces.py"), there = readdirSync(at("ui/assets/near")).map(file => file.replace(".webp", ""));
-  const kinds = [...view.match(/export function fileKind[\s\S]+?\n\}/)[0].matchAll(/[?:] "([a-z]+)"/g)].map(([, kind]) => kind); assert.equal(kinds.length, 5);
+  const kinds = [...view.match(/export function fileKind[\s\S]+?\n\}/)[0].matchAll(/[?:] "([a-z]+)"/g)].map(([, kind]) => kind); assert.equal(kinds.length, 6);
   assert.deepEqual([...new Set([...kinds, "phone", "pc", "tablet", "good", "none", "drop"])].sort(), there.sort());
   for (const name of there) { assert.match(pieces, new RegExp(`\\ndef near_${name}\\(`), name); assert.ok(statSync(at(`ui/assets/near/${name}.webp`)).size < 14_000, name); }
   for (const name of ["drop", "box"]) assert.ok(page.includes(`./assets/near/${name}.webp`), name);
@@ -142,4 +142,10 @@ test("REEL-3D-1: in Edit videos the clips lie on a film between two reels, which
   for (const of of ["music", "voice", "shape"]) { assert.ok(movie.includes(`data-of="${of}"`), of); const [, file] = css.match(new RegExp(`\\[data-of=${of}\\] \\{--thing:url\\("\\./([^"]+)"`)); assert.ok(statSync(at(`ui/${file}`)).size > 0, file); }
   assert.match(view, /ui\.bar\.value = event\.done; wind\(event\.done\);/); assert.match(view, /turning \? .*: "0deg"/, "nothing turns when motion is off");
   assert.match(css, /prefers-reduced-motion:reduce\) \{\.mov\[data-film=video\] \.mov-done\[data-fresh\]::before/);
+});
+test("FILES-3D-1: every kind of file she finds on the PC has its thing", async () => {
+  const css = read("ui/work-tools.css"), work = read("ui/pc-work.mjs"), page = read("ui/index.html"), { fileSign } = await import("../ui/pc-work.mjs");
+  const kinds = new Set([...["a.jpg", "a.pdf", "a.xlsx", "a.pptx", "a.mp4", "a.mp3", "a.zip", "a.exe"].map(name => fileSign(name).family), ...work.match(/const GLYPHS = \{.+\}/)[0].matchAll(/: "([a-z]+)"/g).map(([, kind]) => kind), ...page.matchAll(/class="pc-glyph" data-family="([a-z]+)"/g).map(([, kind]) => kind), "folder", "app"]);
+  assert.equal(kinds.size, 11); assert.equal(fileSign("a.txt").family, "other");
+  for (const kind of kinds) { const file = css.match(new RegExp(`\\[data-family=${kind}\\] \\{--thing:url\\("\\./([^"]+)"`))?.[1]; assert.ok(file || kind === "other", kind); if (file) assert.ok(statSync(at(`ui/${file}`)).size < 14_000, file); }
 });

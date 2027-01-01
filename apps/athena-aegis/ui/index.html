@@ -3480,12 +3480,12 @@
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>
   <p class="pc-lead">Ask in the chat, or start here. She moves or opens nothing before you say yes.</p>
-  <form id="pc-find" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-find-text">Find a file</label>
+  <form id="pc-find" class="pc-job"><span class="pc-glyph" data-family="find" aria-hidden="true"></span><label class="pc-name" for="pc-find-text">Find a file</label>
     <div class="pc-row"><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off" autofocus><button type="submit" class="primary">Find</button></div>
     <div class="pc-chips" role="group" aria-label="Files to look for"><button type="button" data-find="photos from this week">Photos from this week</button><button type="button" data-find="pdfs from last month">PDFs from last month</button></div></form>
-  <form id="pc-open" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><label class="pc-name" for="pc-open-text">Open an app or file</label>
+  <form id="pc-open" class="pc-job"><span class="pc-glyph" data-family="app" aria-hidden="true"></span><label class="pc-name" for="pc-open-text">Open an app or file</label>
     <div class="pc-row"><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
-  <form id="pc-tidy" class="pc-job"><span class="pc-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><h3 class="pc-name">Tidy a folder</h3>
+  <form id="pc-tidy" class="pc-job"><span class="pc-glyph" data-family="folder" aria-hidden="true"></span><h3 class="pc-name">Tidy a folder</h3>
     <fieldset class="pc-chips"><legend class="sr-only">Tidy a folder</legend><div id="pc-tidy-folders"></div></fieldset>
     <div class="pc-row"><fieldset class="pc-how"><legend class="sr-only">Sort by</legend><label><input type="radio" name="pc-how" value="type" checked><span>By type</span></label><label><input type="radio" name="pc-how" value="month"><span>By month</span></label></fieldset><button type="submit">See the plan</button></div>
     <p class="pc-small">She never deletes a file, and a tidy can be undone. <button type="button" id="pc-undo">Undo the last tidy</button></p></form>
