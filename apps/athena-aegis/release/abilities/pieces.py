@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / own if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix('house_').removeprefix('near_').removeprefix('mail_').removeprefix('learn_').removeprefix('make_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -890,6 +890,49 @@ def learn_diploma():
     group(parts, (0, 0, .03), (-6, 0, 12), .98)
 
 
+# ---- STAGE-3D-1: what Studio makes is shown as such: a picture in a carved frame, a film between curtains. And a small thing for each kind of work. ----
+@piece(4.0, 900)
+def make_frame():
+    """The page stretches its sides and keeps its corners (border-image), so the ornament is in the corners alone. The middle is open."""
+    def bar(out, into, deep, y, m, bevel):
+        w, h = 1.985 - out, 1.235 - out; q = into - out
+        for s_ in (-1, 1):
+            shape([(-w, s_ * h), (w, s_ * h), (w - q, s_ * (h - q)), (-w + q, s_ * (h - q))][::s_], deep, m, (0, y, 0), bevel=bevel); shape([(s_ * w, -h), (s_ * w, h), (s_ * (w - q), h - q), (s_ * (w - q), -h + q)][::s_], deep, m, (0, y, 0), bevel=bevel)
+    old = paint("#e0a94a", .34, .5, .16, .8); bar(0, .12, .20, 0, old, .035); bar(.115, .26, .12, .02, paint("#9a6a22", .42, .3, .10, .7), .03); bar(.25, .30, .18, 0, old, .02); bar(.295, .37, .08, .04, paint("#10265a", .5, .4, .10), .006)
+    for x in (-1, 1):
+        for z in (-1, 1):
+            parts = [ball(.075, paint("#1f6dff", .1, 1, .35), (0, -.09, 0), (1, .6, 1)), ring(.085, .022, old, (0, -.08, 0))]
+            for a, long in ((0, .46), (90, .46), (-28, .30), (118, .30), (45, .22)):
+                parts.append(group([ball(1, old, (long / 2 + .05, 0, 0), (long / 2, .055, .060))], (0, -.06, 0), (0, -a, 0)))
+            group(parts, (x * 1.80, -.10, z * 1.05)).scale = (-x, 1, -z)
+
+@piece(1.0, 260)
+def make_curtain():
+    """The left one, held by a cord; the page turns it round for the right side. 2.4 times as high as wide."""
+    red = paint("#a3173a", .62, .12, .10); nx, nz = 150, 120; v, f = [], []; tie = -.36
+    def wide(z):
+        if z > tie: q = (z - tie) / (1.22 - tie); return .36 + .60 * (1 - (1 - q) ** 2.2)
+        q = (tie - z) / (tie + 1.22); return .36 + .22 * math.sin(min(1, q * 1.3) * math.pi / 2)
+    for j in range(nz + 1):
+        z = 1.22 - 2.44 * j / nz; w = wide(z); deep = .045 + .05 * (1 - (w - .36) / .60)
+        for i in range(nx + 1): u = i / nx; fold = math.sin(u * math.pi * 11 + .5 * math.sin(z * 2.1)); v.append((-.52 + w * u + .012 * math.sin(z * 5 + u * 7), -deep * (fold + .25 * math.sin(u * math.pi * 23)), z))
+    for j in range(nz):
+        for i in range(nx): a = j * (nx + 1) + i; f.append((a, a + 1, a + nx + 2, a + nx + 1))
+    me = bpy.data.meshes.new("curtain"); me.from_pydata(v, [], f); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); kit._put(bpy.data.objects.new("curtain", me), red)
+    for k in (-1, 1): line([(-.52 + .40 * t, -.16 - .02 * math.sin(t * math.pi), tie + k * .020 + .05 * (1 - t) ** 2) for t in (0, .25, .5, .75, 1)], .024, GOLD)
+    group([ball(.046, GOLD, (0, 0, 0)), lathe([(.018, -.02), (.040, -.06), (.052, -.24), (.058, -.26), (0, -.26)], GOLD)], (-.20, -.20, tie - .03))
+    line([(-.52 + (wide(-1.20)) * t, -.12, -1.195) for t in (0, .33, .66, 1)], .020, GOLD)
+
+@piece(2.0, 120)
+def make_slides(): _turned([plate(1.80, 1.16, _g(), (0, 0, .16), deep=.16, round_=.08, edge=.04), plate(1.62, .98, _b(), (0, -.08, .16), deep=.06, round_=.05, edge=.02), box((.80, .05, .13), _w(), (-.28, -.13, .42), bevel=.02), rod(.05, (0, .05, -.42), (0, .05, -.90), _g(), bevel=.02)] + [box((w, .05, .30 + .17 * k), _w() if k < 2 else _g(), (.10 + .24 * k, -.13, -.14 + .085 * k), bevel=.02) for k, w in enumerate((.16, .16, .16))])
+
+@piece(2.0, 120)
+def make_sheet(): _turned([plate(1.66, 1.66, _w(), deep=.16, round_=.10, edge=.05), box((1.50, .06, .34), _b(), (0, -.08, .56), bevel=.02)] + [box((.42, .06, .25), _g() if (r_, c) in ((2, 2), (1, 2)) else paint("#8fb4f2", .3, .6, .2), (-.52 + .52 * c, -.08, .20 - .34 * r_), bevel=.02) for r_ in range(3) for c in range(3)])
+
+@piece(2.0, 120)
+def make_scene(): group([box((1.02, 1.02, 1.02), _b(), (0, 0, 0), bevel=.10)] + [line([(s_ * .52, -.53, -.46), (s_ * .52, -.53, .46)], .035, _g()) for s_ in (-1, 1)] + [line([(-.46, -.53, s_ * .52), (.46, -.53, s_ * .52)], .035, _g()) for s_ in (-1, 1)] + [ball(.26, _g(), (0, -.56, 0), (1, .55, 1))], (0, 0, 0), (-24, 0, 34))
+
+
 def _bind(path):
     """The cloth becomes shade and light without a color; the pages and the gold stay as they are."""
     import numpy as np
@@ -909,4 +952,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
