@@ -82,6 +82,7 @@ export function createMovieView(root, host) {
   const save = () => made && during("save", "", async mine => { const name = await host.call("save_movie", { id: made.id, kind: made.kind, name: movieName(cuts, made.kind) }); if (mine()) say(name ? `${words("Saved")}: ${name}` : "Not saved."); });
   function stop() { if (busy !== "make") return; void host.call("stop_movie").catch(() => {}); }
   /** Everything of this film leaves the page and the device; the owner's files stay where they are. */
+  let askedOver = -Infinity;
   function clear() { job++; busy = ""; cuts = []; at = 0; music = voice = null; chosen = false; ui.words.value = ""; dropFilm(); pictures.clear(); say(""); if (host.offered()) { nr++; const mine = nr; const again = left => host.call("clear_movie").catch(() => { if (left && mine === nr) view.setTimeout(() => again(left - 1), 600); }); void again(3); } render(); }
 
   for (const [id, name] of Object.entries(SHAPES)) { const o = make("option", "", name); o.value = id; ui.shape.append(o); }
@@ -99,7 +100,11 @@ export function createMovieView(root, host) {
   ui.song.addEventListener("click", () => void pickSong()); ui.piece.addEventListener("change", () => { const id = ui.piece.value; ui.piece.value = ""; if (id) void pickPiece(id); }); ui.nosong.addEventListener("click", () => { music = null; changed(); }); ui.loud.addEventListener("input", () => { music.volume = Number(ui.loud.value); changed(); });
   ui.speak.addEventListener("click", () => void speak()); ui.words.maxLength = MOVIE.words; ui.words.addEventListener("keydown", event => event.stopPropagation()); ui.novoice.addEventListener("click", () => { voice = null; changed(); }); ui.voiceat.addEventListener("input", () => { voice.at = Number(ui.voiceat.value); changed(); });
   ui.shape.addEventListener("change", () => { shape = ui.shape.value; chosen = true; changed(); }); ui.size.addEventListener("change", changed); ui.soft.addEventListener("change", changed);
-  ui.make.addEventListener("click", () => { if (busy === "make") stop(); else void build(false); }); ui.only.addEventListener("click", () => void build(true)); ui.save.addEventListener("click", () => void save()); ui.again.addEventListener("click", clear); ui.close.addEventListener("click", () => root.close());
+  ui.make.addEventListener("click", () => { if (busy === "make") stop(); else void build(false); }); ui.only.addEventListener("click", () => void build(true)); ui.save.addEventListener("click", () => void save()); ui.again.addEventListener("click", () => {
+    // A film with its cuts and her voice is a lot to lose to one slip, so that takes a second press.
+    const time = view.performance.now(); if (cuts.length && time - askedOver > 6000) { askedOver = time; say("Press Start over once more to take everything out."); return; }
+    askedOver = -Infinity; clear();
+  }); ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { ui.film.pause(); });
 
   return {

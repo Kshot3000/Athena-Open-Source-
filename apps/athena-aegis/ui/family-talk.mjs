@@ -76,7 +76,7 @@ export function parseFamilyTalk(content, family, lately) {
   const day = said => said === undefined ? "" : readDay(said.replace(/[,.; ]+$/, ""), "en-US");
 
   if (lately.pending?.sides) { const said = SIDE.exec(text)?.[1], ids = lately.pending.sides.ids, hit = said && ids.filter(id => read.named(said).some(one => one.id === id) || new RegExp(`^(?:${{ f: "mom|mother|mum|maternal|mama", m: "dad|father|paternal|papa" }[read.person(id).sex] ?? "(?!)"})$`, "i").test(said)); if (hit?.length === 1) return { do: "adds", rows: lately.pending.rows.map(row => ({ ...row, side: hit[0] })) }; }
-  if (lately.pending?.rows && !family.size) { m = ME.exec(text); const names = namesIn(m ? m.groups.names : text); if (names?.length === 1) return { do: "me", name: names[0], born: day(m?.groups.born) ?? "", rows: lately.pending.rows }; }
+  if (lately.pending?.rows && !family.size) { m = ME.exec(text); const names = namesIn(m ? m.groups.names : text); if (names?.length === 1 && (m || !/^(?:delete|remove|cancel|undo|stop|clear|erase|start|open|close|show|help|never|skip|forget|add|put|make|play|what|who|why|nothing|nobody|no|yes)\b/i.test(text))) return { do: "me", name: names[0], born: day(m?.groups.born) ?? "", rows: lately.pending.rows }; }
   // Nobody is in the tree before the owner is, so what was said so far waits with her question.
   if (lately.pending?.rows && !family.size) {
     const rows = lately.pending.rows, gone = OUT.exec(text)?.groups.who.toLowerCase();

@@ -19,6 +19,11 @@ const bare = text => text.trim().replace(/^["“'](.+)["”']$/s, "$1").trim(), 
 const PUT = "(?:change|make|set|switch|update|turn|edit|fix)", TO = "(?: to| into| so it says| say| says| as|:)+", KEEP = /^(?:save|download|export|keep)(?: (?:it|that|this|the (?:card|poster|flyer|sign)))?(?: (?:as (?:an? )?)?(?<as>pdf|picture|image|photo|jpe?g|png|file))?$/i, PRINT = /^print(?: (?:it|that|this|the (?:card|poster|flyer|sign)))?(?: out)?$/i;
 const UNDO = /^(?:undo(?: (?:that|it|this))?|(?:take|put|change|bring) (?:that|it) back)$/i;
 
+const THIS_PAGE = "(?:it|this|that|everything|it all|(?:the|this|my) (?:whole )?(?:card|poster|flyer|sign|wheel|beat|room|plan|room plan|floor plan|resume|r[ée]sum[ée]|cv|document|page|invoice|receipt|board|whiteboard|drawing))";
+const START_OVER = new RegExp(`^(?:(?:no|ok|okay|actually|well|let's|let us|can we|i want to|i'd like to)[, ]+)*(?:(?:start|begin)(?: (?:it|this|all))? (?:all )?(?:over|again|fresh|anew|from scratch|from the (?:beginning|start))(?: again)?|(?:clear|empty|erase|wipe|reset|delete|trash|throw away|throw out|get rid of) ${THIS_PAGE}(?: (?:out|off|all|completely))?|(?:clear|empty|wipe) (?:out )?${THIS_PAGE}|throw (?:it|this|that|everything|it all) (?:away|out))$`, "i");
+/** START-OVER-1: "start over", "clear it" and "delete the card", said of the page she just opened or changed. */
+export const startsOver = content => START_OVER.test(tidy(content));
+
 // ---- a greeting card ----
 const CARD_COLORS = { blue: "stars", "dark blue": "winter", "light blue": "balloons", pink: "flowers", white: "flowers", red: "hearts", purple: "cake", orange: "sea", gold: "fireworks", black: "stars" };
 const CARD_ART = [["cake", /\b(?:birthday )?cakes?\b/i], ["balloons", /\bballoons?\b/i], ["flowers", /\b(?:flowers?|roses?)\b/i], ["fireworks", /\bfireworks?\b/i], ["hearts", /\bhearts?\b/i], ["winter", /\b(?:winter|snow|snowy)\b/i], ["sea", /\b(?:sea|ocean|beach|sunset)\b/i], ["stars", /\b(?:stars?|moon|night sky)\b/i]];

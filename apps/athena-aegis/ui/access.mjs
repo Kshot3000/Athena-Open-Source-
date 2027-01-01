@@ -117,6 +117,8 @@ export function createAccess(root, host) {
       change({ [request.action]: request.on });
       return request.action === "captions" ? (request.on ? "Captions are on. My words appear at the bottom whenever I speak." : "Captions are off.") : request.on ? "High contrast is on." : settings.contrast || !strong.matches ? "High contrast is off." : "Your device itself asks for high contrast, so it stays on.";
     },
+    /** UNDO-1: as it was before. */
+    back(was) { const now = settings; change(was); return now.text !== was.text ? `The text is at ${was.text}% again.` : now.captions !== was.captions ? `Captions are ${was.captions ? "on" : "off"} again.` : `High contrast is ${was.contrast ? "on" : "off"} again.`; },
     get settings() { return settings; },
   });
 }
