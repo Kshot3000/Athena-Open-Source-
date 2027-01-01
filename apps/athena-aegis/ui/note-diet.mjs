@@ -50,6 +50,18 @@ export function withNoteDiet(messages, question, notes = []) {
   const last = messages.at(-1); if (last?.role !== "user" || typeof last.content !== "string") return messages;
   const told = messages.slice(0, -1).filter(m => m.role === "user" && typeof m.content === "string").map(m => m.content.split("\n\n(")[0]), rules = [...new Set(tableRules(question, notes, told))];
   if (!rules.length) return messages;
-  const all = plain(rules.join(" . ")), fish = /\beats? (?:fish|seafood|salmon|tuna)\b|\bpescatarian\b/.test(all), means = /\bvegan\b/.test(all) ? " Vegan means no meat, no chicken, no fish, no eggs, no milk, no butter and no cheese." : /\b(?:vegetarian|pescatarian)\b/.test(all) ? ` That means no meat, no chicken, no ham and no bacon${fish ? ", but fish is fine" : ", and no fish"}.` : "";
-  return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(What the owner told you about who eats: ${rules.join(". ")}.${rules.length > 1 ? " Where two differ, the later one counts." : ""}${means} Name only food that fits this, and don't explain it.)` }];
+  const { veg, vegan, fish } = kinds(rules);
+  // What is out, said one by one, came back as a line of its own: "Roasted chicken with potatoes, not this one".
+  const means = vegan ? " Build every dish on vegetables, beans, lentils, grains, nuts or tofu, with nothing from an animal in it." : veg ? ` Build every dish on vegetables, beans, eggs, cheese, pasta${fish ? ", or fish" : ""}, and nothing else from an animal.` : "";
+  return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(What the owner told you about who eats: ${rules.join(". ")}.${rules.length > 1 ? " Where two differ, the later one counts." : ""}${means} Name only food that fits, and never a dish that doesn't.)` }];
+}
+const kinds = rules => { const all = plain(rules.join(" . ")); return { vegan: /\b(?<!not )vegan\b/.test(all), veg: /\b(?:vegetarian|pescatarian|vegan)\b/.test(all), fish: /\beats? (?:fish|seafood|salmon|tuna)\b|\bpescatarian\b/.test(all) }; };
+const MEAT = /\b(?:chicken|beef|steaks?|pork|ham|bacon|sausages?|turkey|lamb|veal|meatballs?|meatloaf|prosciutto|pepperoni|salami|chorizo|ribs|duck)\b/i, SEA = /\b(?:fish|salmon|tuna|shrimp|cod|tilapia|seafood|prawns?|crab|lobster|anchov\w*|sardines?)\b/i, STAND_IN = /\b(?:vegetarian|vegan|veggie|veg|plant[- ]based|meatless|meat[- ]free|mock|soy|tofu|seitan|tempeh|without|instead of|no) (?:\w+ )?$|-$/i, INSTEAD = /^(?:-| )(?:free|less|style|flavou?red)/i;
+/** Her list of meals without a line that doesn't fit the table, where at least two others are left. */
+export function fittingMeals(answer, rules) {
+  const { veg, fish } = kinds(rules); if (!veg) return answer;
+  const out = (line, words) => [...line.matchAll(new RegExp(words.source, "gi"))].some(m => !STAND_IN.test(line.slice(0, m.index)) && !INSTEAD.test(line.slice(m.index + m[0].length)));
+  const lines = String(answer ?? "").split("\n"), item = line => /^\s*(?:[-*•]|\d+[.)])\s/.test(line), bad = line => item(line) && (out(line, MEAT) || !fish && out(line, SEA));
+  const items = lines.filter(item), wrong = lines.filter(bad); if (!wrong.length || items.length - wrong.length < 2) return answer;
+  let n = 0; return lines.filter(line => !bad(line)).map(line => /^\s*\d+[.)]\s/.test(line) ? line.replace(/\d+/, () => ++n) : line).join("\n");
 }

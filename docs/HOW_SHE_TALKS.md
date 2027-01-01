@@ -449,3 +449,18 @@ over. What can still do harm days later keeps its answer (a bite, a tick, a blow
 and so does everything that is asked or goes on ("it's still red").
 STUCK-1 is the other side of it (`flightRights` and `missedFlight` in `ui/trip-sums.mjs`): "my flight got cancelled"
 and "I missed my flight" are only told too, but happen right now, so the help comes without being asked for.
+
+## What she was told, used as a friend would
+
+- **KEEP-YES-1** (`keepsOffer`, `yesMeansKeep` in `ui/note-say.mjs`): her offer to keep something is a question,
+  and "yes", "keep it" or "no thanks" answers it. A bare "yes" counts only when she asked nothing else that a yes
+  would answer; "How's work going? What are their names?" is no such question.
+- **NOTE-DIET-1** (`ui/note-diet.mjs`): what the people at the table don't eat, from the notes and the chat, stands
+  beside a question about meals. Who is meant: the one who is named, "her" from the lines before, else the home.
+  A newer line counts over an older one ("Carol eats fish now").
+- **STILL-SO-1** (`stillSo` in `ui/note-truth.mjs`, the "work" part of `ui/told-life.mjs`): "I don't work at the
+  hospital anymore" takes the old line out of what she knows, and "I start at a bakery on Monday" is the new job.
+- **KNOW-ME-1** (`ui/told.mjs`): "do you remember me" gets what she does know, and says so when that is nothing.
+- **DAY-SLEEP-1** (`daySleep` in `ui/small-worries.mjs`): sleep by day, for somebody who told her that they work
+  nights.
+- **THAT-DAY-1** (`weekdayOfThat` in `ui/quick-next.mjs`): the weekday of the one date in her last answer.

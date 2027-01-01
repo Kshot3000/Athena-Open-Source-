@@ -67,7 +67,7 @@ export function promisedNote(answer) {
   if (/\b(?:if|when|once|so)\b[^.!?\n]*$/i.test(text.slice(0, m.index))) return null;
   // Nor does "write \"remember that\" and tell me the date, and I will keep it": the app's own line came twice, in the middle of it.
   if (/\b(?:tell me|say|write|type|let me know|share)\b[^.!?\n]*$/i.test(text.slice(0, m.index))) return null;
-  return { note: m[1]?.trim() ?? "", rest: (String(answer).slice(0, m.index) + String(answer).slice(m.index + m[0].length)).replace(/ {2,}/g, " ").trim().replace(/(?:^|(?<=[.!?] ))[^.!?]*\b(?:anything else|(?:can|may|could|shall|should) i (?:help|do)|like me to|want me to)\b[^.!?]*\?\s*/gi, "").trim() };
+  return { note: m[1]?.trim() ?? "", rest: (String(answer).slice(0, m.index) + String(answer).slice(m.index + m[0].length)).replace(/ {2,}/g, " ").trim().replace(/(?:^|(?<=[.!?] ))[^.!?]*\b(?:anything else|(?:can|may|could|shall|should) i (?:help|do)|like me to|want me to)\b[^.!?]*\?\s*/gi, "").replace(/(?:^|(?<=[.!?] ))[^.!?]*\b(?:remember (?:that|this|it)|saved?|(?:my|your) notes?|write it down|keep (?:that|this|it))\b[^.!?]*[.!]+\s*/gi, "").trim() };
 }
 
 // ── What is no longer so ─────────────────────────────────────

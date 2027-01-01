@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { keepsOffer, yesMeansKeep } from "../ui/note-say.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
-import { tableRules, withNoteDiet } from "../ui/note-diet.mjs";
+import { fittingMeals, tableRules, withNoteDiet } from "../ui/note-diet.mjs";
 import { promisedNote, stillSo } from "../ui/note-truth.mjs";
 import { parseToldAsk } from "../ui/told.mjs";
+import { afterOldPage } from "../ui/model-bridge.js";
 import { weekdayOfThat } from "../ui/quick-next.mjs";
 
 test("KEEP-YES-1: her offer to keep a note takes a yes or a no", () => {
@@ -38,7 +39,7 @@ test("NOTE-DIET-1: what the people at the table don't eat stands beside a questi
   assert.equal(rules("dinner ideas for just me"), "I hate mushrooms"); assert.equal(rules("what should I cook for my boss"), "My boss is vegan");
   for (const ask of ["how long does chicken keep in the fridge", "recipe for lasagna", "what does my dog eat", "what should I cook for 10 people", "what should I wear", "what food should I bring to a potluck"]) assert.equal(rules(ask), "", ask);
   const sent = withNoteDiet([{ role: "user", content: "carol eats fish now" }, { role: "user", content: "what should I cook for her" }], "what should I cook for her", notes).at(-1).content;
-  assert.match(sent, /^what should I cook for her\n\n\([^]*no chicken[^]*but fish is fine/);
+  assert.match(sent, /^what should I cook for her\n\n\([^]*or fish, and nothing else from an animal/);
 });
 test("STILL-SO-1: what is no longer so goes, and the newest word about a job counts", () => {
   const facts = (...lines) => lines.map((text, i) => ({ text, ts: new Date(2026, 11, i + 1).toISOString() })), now = new Date(2027, 0, 4);
@@ -66,4 +67,18 @@ test("a yes means the note where nothing else was asked that a yes would answer"
   const ask = "Shall I keep that? Say yes, or press Remember under your message.";
   for (const said of ["Nice. " + ask, "That explains the night sky. How's work going?", "Nice. What are their names?", "It's only January now."]) assert.ok(yesMeansKeep(said, ask), said);
   for (const said of ["Would you like a recipe?", "Nice. How about a game of chess?", "What shall it be, tea or coffee?", "Do you like it there? What do you do?"]) assert.ok(!yesMeansKeep(said, ask), said);
+});
+test("FREE-START-2: the first message waits for the answer of a page that is gone", async () => {
+  let asked = 0; const busy = () => { if (++asked < 3) throw new Error("Finish or cancel the current generation first"); return "hello"; };
+  assert.equal(await afterOldPage(busy, { wait: 1 }), "hello"); assert.equal(asked, 3);
+  asked = 0; await assert.rejects(afterOldPage(busy, { wait: 1, since: 0 }), /current generation/); assert.equal(asked, 1, "later it is a real answer that runs");
+  await assert.rejects(afterOldPage(() => { throw new Error("no model"); }, { wait: 1 }), /no model/);
+});
+test("a meal that doesn't fit leaves her list", () => {
+  const list = "- Quick salmon with lemon.\n- Pasta with white beans.\n- Roasted chicken with potatoes, not this one.\n- Chicken-free bolognese with lentils.\n\nWhich one?";
+  assert.equal(fittingMeals(list, ["My wife Carol is vegetarian", "Carol eats fish now"]), list.replace("- Roasted chicken with potatoes, not this one.\n", ""));
+  assert.equal(fittingMeals(list, ["My wife Carol is vegetarian"]), "- Pasta with white beans.\n- Chicken-free bolognese with lentils.\n\nWhich one?");
+  assert.equal(fittingMeals(list, ["I hate mushrooms"]), list); assert.equal(fittingMeals("- Roast beef.\n- Ham.", ["I am vegetarian"]), "- Roast beef.\n- Ham.");
+  assert.equal(fittingMeals("1. Beef stew\n2. Soup\n3. Veggie sausage rolls", ["I'm vegetarian"]), "1. Soup\n2. Veggie sausage rolls");
+  assert.equal(promisedNote("Remember that, and it's saved. I will remember that.")?.rest, "");
 });

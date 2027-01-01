@@ -238,7 +238,7 @@ const TELLS = /^(?:my|our) (?:wife|husband|son|daughter|partner|girlfriend|boyfr
 function knowsMe(ask, facts) {
   if (!KNOW_ME.test(ask)) return null;
   const name = /is (.+)\.$/.exec(nameReply("who am i", facts) ?? "")?.[1] ?? "", told = [];
-  for (const fact of facts) { const said = plain(String(fact.text)).replace(/[.! ]+$/, ""); if (said.length < 70 && !/[.!?]/.test(said) && !NOT_SAID.test(said) && TELLS.test(said) && !/\b(?:today|tomorrow|tonight|now|not|no longer|any ?more|hate|died|sick|scared|sad)\b|n't\b/i.test(said)) told.push(said); if (told.length === 2) break; }
+  for (const fact of facts) { const said = plain(String(fact.text)).replace(/[.! ]+$/, ""); if (said.length < 70 && !/[.!?]/.test(said) && !NOT_SAID.test(said) && TELLS.test(said) && !told.some(each => each.toLowerCase() === said.toLowerCase()) && !/\b(?:today|tomorrow|tonight|now|not|no longer|any ?more|hate|died|sick|scared|sad)\b|n't\b/i.test(said)) told.push(said); if (told.length === 2) break; }
   if (!name && !told.length) return "Not yet, this is where we begin. What should I call you? And anything you want me to keep, just say “remember that” in front of it.";
   return `Of course${name ? `, ${name}` : ""}.${told.length ? ` You told me: ${told.map(each => `“${capital(each)}.”`).join(" And: ")}` : ""} Ask “what do you know about me” and I'll show you everything I keep.`;
 }

@@ -81,7 +81,7 @@ import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
-import { namesOnce } from "./names-once.mjs";
+import { asKin, namesOnce } from "./names-once.mjs";
 import { namedNote, outdatedNote, stillSo, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
@@ -274,7 +274,7 @@ import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply }
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
-import { withNoteDiet } from "./note-diet.mjs";
+import { fittingMeals, tableRules, withNoteDiet } from "./note-diet.mjs";
 import {longAgo,withLongAgo} from "./long-ago.mjs";
 import {justTells,plainReply} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
@@ -3244,7 +3244,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 const textHere=t=>({last:()=>{const m=(t?.messages??[]).findLast(m=>m.role==="assistant");return m&&!m.cut?m.content:"";},document:()=>{const doc=t?.document;return doc?{text:doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n"),whole:!doc.partial&&!doc.unread.length}:null;}});
 const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>inAsked(m.content));
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
-const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg|night ?shifts?|\bnights\b/i.test(k.text));
+const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg|night ?shifts?|\bnights\b/i.test(k.text)).concat(stillSo(toldFacts(t)).filter(k=>k.text.length<160&&/night ?shifts?|\b(?:work|working) nights\b/i.test(k.text)).map(k=>({text:k.text,from:"chat"})));
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
@@ -7187,7 +7187,7 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(content,ownLines);
+  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines);
   const talks=chatty&&platform!=="android";
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
@@ -7381,6 +7381,8 @@ async function sendMessage(options={}){
       if(!answer||id!==state.requestSeq)return;
     }
     if(smooth&&!answer.tool_call&&answer.content)answer={...answer,content:smooth(answer.content)};
+    // NOTE-DIET-1: a meal that somebody at the table doesn't eat leaves her list.
+    const table=!task&&!about&&!answer.tool_call&&answer.content&&!translates?tableRules(question,state.memory,ownLines):[];if(table.length)answer={...answer,content:fittingMeals(answer.content,table)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});
