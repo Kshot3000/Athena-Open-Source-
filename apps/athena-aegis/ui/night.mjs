@@ -39,7 +39,9 @@ float bank(vec2 at,float wide,float speed){
 float stars(vec2 at,float cell){
  vec2 g=at/cell,i=floor(g),f=fract(g)-.5;float a=hash(i),b=hash(i+17.3);
  vec2 d=f-(vec2(a,b)-.5)*.8;float on=step(.90,hash(i+5.1));
- return on*exp(-dot(d,d)*cell*cell*1.1)*(.35+.65*b)*(.55+.45*sin(time*(.4+1.3*a)+b*40.));}
+ // FINE-SKY-1: a few are larger than the rest, and on a finer picture each keeps its size on the screen.
+ float wide=max(1.,size.y/900.)*(.9+.6*b*b*b);
+ return on*exp(-dot(d,d)*cell*cell*1.1/(wide*wide))*(.35+.65*b)*(.55+.45*sin(time*(.4+1.3*a)+b*40.));}
 // The northern lights: three curtains that hang in folds, sharp below and fading upward. y is counted down from the top.
 vec3 aurora(vec2 at){
  vec3 sum=vec3(0.);

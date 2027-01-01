@@ -153,14 +153,14 @@ test("the menu shows the same 3D pieces as the tools behind it", () => {
 // HALLS-3D-1
 test("each tab of tools has its own hall behind its pages, and a picture view none", () => {
   const sheet = read("view-frame.css"), view = (id, card) => ({ id, ownerDocument: { querySelector: wanted => wanted === `.ability[aria-controls="${id}"]` && card ? { id: card } : null } });
-  for (const { id, abilities } of GROUPS.filter(group => group.id !== "settings")) {
+  for (const { id, abilities } of GROUPS) {
     assert.ok(sheet.includes(`:is([data-hall=${id}],.olympus[data-group=${id}]) {--hall:url("./assets/halls/${id}.webp")}`), id); // the tab and its pages
     assert.ok(read("olympus.css").match(/\.olympus\[data-view=group\]:is\((.+?)\)>\.oly-hall\{opacity:1\}/)[1].includes(`[data-group=${id}]`), id);
     const { size } = statSync(new URL(`../ui/assets/halls/${id}.webp`, import.meta.url)); assert.ok(size > 20_000 && size < 120_000, `${id}: ${size}`);
     assert.equal(hallOf(view("some-view", abilities[0])), id);
   }
   assert.equal(hallOf(view("chess", "nav-chess")), "", "the board fills the view by itself");
-  assert.equal(hallOf(view("privacy", "nav-privacy")), ""); assert.equal(hallOf(view("unknown")), "");
+  assert.equal(hallOf(view("privacy", "nav-privacy")), "settings"); assert.equal(hallOf(view("unknown")), "");
   assert.match(sheet, /data-contrast=more\] dialog\.pulse\[data-hall\]::before \{opacity:0\}/, "nothing behind the words in high contrast");
 });
 
@@ -199,7 +199,7 @@ test("FORM-3D-1: each part of a form that has a piece names a picture that is th
 
 test("HALLS-TALL-1: every hall is there for a PC and for a phone, and no page sizes it by itself", () => {
   const ui = new URL("../ui/", import.meta.url), frame = readFileSync(new URL("view-frame.css", ui), "utf8"), halls = [...new Set([...frame.matchAll(/assets\/halls\/([\w-]+)\.webp/g)].map(([, name]) => name))];
-  assert.equal(halls.length, 12); assert.equal(halls.filter(name => name.endsWith("-tall")).length, 6);
+  assert.equal(halls.length, 14); assert.equal(halls.filter(name => name.endsWith("-tall")).length, 7);
   for (const name of halls) assert.ok(existsSync(new URL(`assets/halls/${name}.webp`, ui)), name);
   for (const name of readdirSync(ui).filter(name => name.endsWith(".css"))) assert.doesNotMatch(readFileSync(new URL(name, ui), "utf8"), /background-size:auto,auto 118%/, name);
 });

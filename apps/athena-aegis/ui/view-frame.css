@@ -27,6 +27,7 @@ dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0;width:100vw;height
    A page that shows it stronger or weaker says so in its own ::before, with var(--hall-back). */
 :is([data-hall=files],.olympus[data-group=files]) {--hall:url("./assets/halls/files.webp")}:is([data-hall=world],.olympus[data-group=world]) {--hall:url("./assets/halls/world.webp")}:is([data-hall=create],.olympus[data-group=create]) {--hall:url("./assets/halls/create.webp")}
 :is([data-hall=learn],.olympus[data-group=learn]) {--hall:url("./assets/halls/learn.webp")}:is([data-hall=play],.olympus[data-group=play]) {--hall:url("./assets/halls/play.webp")}:is([data-hall=day],.olympus[data-group=day]) {--hall:url("./assets/halls/day.webp")}
+:is([data-hall=settings],.olympus[data-group=settings]) {--hall:url("./assets/halls/settings.webp")}
 /* HALLS-TALL-1: held upright, a window gets a hall made for it: narrow, high and open above. */
 @media (max-aspect-ratio:4/5) {
  :is([data-hall=files],.olympus[data-group=files]) {--hall:url("./assets/halls/files-tall.webp");--hall-at:50% 100%;--hall-dim:54%;--hall-dark:38%}
@@ -35,9 +36,10 @@ dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0;width:100vw;height
  :is([data-hall=learn],.olympus[data-group=learn]) {--hall:url("./assets/halls/learn-tall.webp");--hall-at:50% 100%;--hall-dim:54%;--hall-dark:38%}
  :is([data-hall=play],.olympus[data-group=play]) {--hall:url("./assets/halls/play-tall.webp");--hall-at:50% 100%;--hall-dim:54%;--hall-dark:38%}
  :is([data-hall=day],.olympus[data-group=day]) {--hall:url("./assets/halls/day-tall.webp");--hall-at:50% 100%;--hall-dim:54%;--hall-dark:38%}
+ :is([data-hall=settings],.olympus[data-group=settings]) {--hall:url("./assets/halls/settings-tall.webp");--hall-at:50% 100%;--hall-dim:54%;--hall-dark:38%}
 }
 :is([data-hall],.olympus[data-group]) {--hall-back:radial-gradient(ellipse 50% 60% at 50% 46%,color-mix(in srgb,var(--a-night) 88%,transparent),transparent),linear-gradient(color-mix(in srgb,var(--a-deep) var(--hall-dim,62%),transparent),color-mix(in srgb,var(--a-deep) var(--hall-dark,48%),transparent)),var(--hall) var(--hall-at,50% 62%)/cover no-repeat}
-:where(dialog.pulse[data-hall])::before,dialog.pulse[data-hall]:is(.jobs,.studio,.lessons,.meeting,.now,.music)::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
+:where(dialog.pulse[data-hall])::before,dialog.pulse[data-hall]:is(.jobs,.studio,.lessons,.meeting,.now,.music,.privacy)::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hall-back);opacity:.55}
 :root[data-contrast=more] dialog.pulse[data-hall]::before {opacity:0}
 /* FLIGHT-1 (flight.mjs): the light that grows out of the star that was pressed, and falls back into it. */
 .flight {position:fixed;inset:0 0 0 var(--a-rail-w);z-index:31;overflow:hidden;pointer-events:none;contain:strict}
