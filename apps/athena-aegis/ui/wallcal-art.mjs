@@ -75,7 +75,10 @@ function cottage(c, look) {
 /** The lake shows the picture above it upside down, a little darker, broken by the wind. */
 function lake(c, look, roll) {
   const { canvas } = c, by = canvas.width / W; c.save(); c.beginPath(); c.rect(0, SHORE, W, H - SHORE); c.clip(); const strip = 4, top = SHORE;
-  for (let y = 0; y < 230; y += strip) { const from = top - 4 - y * 1.55, sway = Math.sin(y * .5) * (1 + y / 40) + (roll() - .5) * y / 26; if (from < 6) break; c.drawImage(canvas, 0, Math.max(0, (from - strip * 1.55) * by), canvas.width, Math.max(1, strip * 1.55 * by), sway - 8, top + y, W + 16, strip + .8); }
+  // Drawn from a copy: a canvas that draws itself is copied whole for every strip, two and a half seconds for one sheet on a phone.
+  const above = canvas.ownerDocument.createElement("canvas"); above.width = canvas.width; above.height = Math.ceil(top * by); above.getContext("2d").drawImage(canvas, 0, 0);
+  for (let y = 0; y < 230; y += strip) { const from = top - 4 - y * 1.55, sway = Math.sin(y * .5) * (1 + y / 40) + (roll() - .5) * y / 26; if (from < 6) break; c.drawImage(above, 0, Math.max(0, (from - strip * 1.55) * by), canvas.width, Math.max(1, strip * 1.55 * by), sway - 8, top + y, W + 16, strip + .8); }
+  above.width = above.height = 0;
   c.fillStyle = down(c, SHORE, 880, [faint(mixed(look.sky[0], "#0a2038", .35), .16), faint(mixed(look.sky[0], "#0a2038", .45), .52)]); c.fillRect(0, SHORE, W, H - SHORE);
   const [x, , , color] = look.light; for (let nr = 0; nr < 120; nr++) { const y = SHORE + 6 + roll() * 170, near = (y - SHORE) / 170, far = 22 + near * 110; c.fillStyle = faint(color, .12 + roll() * .4 * (1 - near * .5)); c.fillRect(x + (roll() + roll() - 1) * far, y, 10 + roll() * 34 * (.4 + near), 1.4 + near * 1.8); }
   if (look.snow) { c.fillStyle = "rgb(245 250 255/.3)"; c.fillRect(0, SHORE, W, H - SHORE); } c.fillStyle = "rgb(255 255 255/.32)"; c.fillRect(0, SHORE - 1, W, 2.4); c.restore();

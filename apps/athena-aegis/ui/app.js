@@ -208,7 +208,6 @@ import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs
 import { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, offWheel, parseWheelRequest, swapOnWheel, wheelAnswer, wheelTold } from "./wheel-source.mjs";
-import { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
 import { parseTunerRequest, tunerAnswer } from "./tuner-source.mjs";
 import { parseRecorderRequest, recorderAnswer } from "./recorder-source.mjs";
@@ -226,7 +225,6 @@ import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, mayNameBook, parseLibraryRequest, readFamous } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
 import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
-import { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs";
 import { createFamily } from "./family-tree.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
@@ -269,8 +267,7 @@ import { parseScanRequest, scanAnswer } from "./scan-source.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, peopleNamed as mailPeople } from "./mail-source.mjs";
 import { CANNOT_WORDS, addressInNotes, inSpan, lettersFrom, lettersWords, parseMailRequest, sendsLetter, signsLetter, sinceText, spanOf, whichShown } from "./mail-talk.mjs";
 import { createMailView } from "./mail-view.mjs";
-import { parseLessonRequest } from "./lessons-source.mjs";
-import { createLessons } from "./lessons-view.mjs";
+import { dueNow, loadLessons, parseLessonRequest } from "./lessons-source.mjs";
 import { HINT_TOKENS, keepsDrawing, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
@@ -687,6 +684,8 @@ const answers = { here: null, coming: null };
 const readAnswers = () => answers.coming ??= Promise.all([import("./quick-answers.mjs"), readMath()]).then(([read]) => answers.here = read).catch(error => { answers.coming = null; throw error; });
 const parseQuickRequest = (...asked) => answers.here?.parseQuickRequest(...asked) ?? null;
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
+const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
+const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
 const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
@@ -1710,9 +1709,36 @@ const isLocalCommandText=raw=>{const text=plainOrder(asTyped(inEnglish(raw)||raw
 // Obelisk and voice transcripts — always go to Qwen as written.
 let composerSend=false;
 function sendComposerMessage(){composerSend=true;void sendMessage();}
+// SEEN-AT-ONCE-1: some fifty readers look at a question before it stands in the chat, a third of a second on a slow
+// phone. So what was sent is drawn first, and read in the turn after that picture. "Stop" never waits.
+let sentSoon=null;
+// "Pin this chat" is done and never stands in it.
+const ABOUT_CHAT=/^\W*(?:please )?(?:re-?name|call|pin|unpin|un-?pin|delete|remove|erase)\b.{0,80}\b(?:chat|conversation)\b/i;
+function sendSoon(){
+  if(sentSoon)return;
+  const draft=el.prompt.value,words=draft.trim();
+  if(!words||state.busy||state.pendingSend||speakingAloud()||isStop(words)||ABOUT_CHAT.test(words)||document.hidden){sendComposerMessage();return;}
+  const shown=$("olympus").dataset.view==="chat"&&el.messages.childElementCount?seenAtOnce(words):null;
+  el.form.dataset.sent=shown?"gone":"going";
+  sentSoon=()=>{
+    sentSoon=null;clearTimeout(late);
+    // What was typed since then stays in the box.
+    const rest=el.prompt.value.startsWith(draft)?el.prompt.value.slice(draft.length):"";if(rest)el.prompt.value=draft;
+    composerSend=true;const sending=sendMessage();
+    delete el.form.dataset.sent;if(rest&&!el.prompt.value){el.prompt.value=rest;syncComposerDraft();renderComposer();}
+    void sending.finally(()=>shown?.remove());
+  };
+  const late=setTimeout(()=>sentSoon?.(),120);requestAnimationFrame(()=>setTimeout(()=>sentSoon?.()));
+}
+/** The owner's words as they will stand in the chat. The next drawing of the chat puts the real ones there. */
+function seenAtOnce(words){
+  // No .message and not the last child (its `order` puts it below): what counts or ends the chat must not see it.
+  const node=document.createElement("p");node.className="sent-soon";node.setAttribute("aria-hidden","true");node.textContent=words;
+  el.messages.insertBefore(node,el.messages.lastElementChild);node.scrollIntoView({block:"nearest"});return node;
+}
 function submitPrompt(){
   const edit=state.editing;
-  if(!edit){sendComposerMessage();return;}
+  if(!edit){sendSoon();return;}
   if(state.busy)return;
   const t=current();
   const plan=planEditSend(edit,t,el.prompt.value);
@@ -5363,7 +5389,9 @@ async function handleMapRequest(request,content,t,options={}){
 }
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
-const lessons=createLessons($("lessons"),{
+// What is due for review is told on the home screen, so it is read from what is kept while the page was never opened.
+let keptLessons=null;
+const lessons=pageLater(()=>import("./lessons-view.mjs"),({createLessons})=>createLessons($("lessons"),{
   storage:deviceStorage,now:()=>new Date(),screen:words=>screenInput(words).length>0,
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
@@ -5372,12 +5400,13 @@ const lessons=createLessons($("lessons"),{
   has:id=>!!$(id)&&!$(id).hidden,elsewhere:id=>$(id).click(),copy:copyText,run:runBlock,downloads:()=>openDownloads(),
   languages:()=>nativeAvailable()?nativeInvoke("athena_languages"):null,sayIn:sayInTongue,
   model:{translated:()=>language!=="en",idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial,about:(topic,title)=>readWholeFirst(topic,title)},
-});
+}),{due:()=>dueNow(keptLessons??=loadLessons(),new Date()).length,asked:()=>"",forget(){keptLessons=null;}});
 $("nav-lessons").addEventListener("click",()=>{closeMenu();lessons.open();});
 /** An attached document, or her last answer when the owner says "this". */
 function lessonMaterial(brief){return briefMaterial(brief,Math.min(3500,documentBudget(historyTokenBudget(state.model.context_tokens),brief)));}
-function handleLessonRequest(request,content,t,options={}){
+async function handleLessonRequest(request,content,t,options={}){
   if(screenInput(content).length||request.pointing&&!lessonMaterial(request.brief))return false;
+  if(!await awake(lessons,t))return true;
   const reply=lessons.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"lesson"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -5987,6 +6016,8 @@ const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get
 const calendarBacks=new WeakMap(),calendarOpen=new WeakMap(),calendarBack=said=>{const back=calendarBacks.get(current()?.messages.at(-1));return back&&asksBack(said,back.kind)?{do:"back",back}:null;};
 /** The answer to what she asked: when, which one, or whether to take them off. */
 const calendarAnswer=said=>{const open=calendarOpen.get(current()?.messages.at(-1));return open?(open.pick||open.move||open.clear?completeChange:completeEntry)(open,said,new Date()):null;};
+/** TIMES-REAL-2: "yoga is on tuesday this week", "actually it's next friday", "when is my next day off". */
+const calendarReal=said=>language==="en"?answers.here?.calendarReal(said,new Date(),book.events(),book.own,calendarLately())??null:null;
 /** REMIND-BEFORE-1: "remind me an hour before the dentist", by the calendar or by the hour that was said. */
 const beforeNamed=said=>beforeThing(said,childHere?[]:book.events(),new Date(),childHere?null:calendarLately(),{taken:isLocalCommandText});
 async function changeCalendar(ready,message){
@@ -5997,8 +6028,9 @@ async function changeCalendar(ready,message){
 const firstOf=(event,now)=>event.every?` The first one is ${dayName(event.start,now)}.`:"";
 async function calendarReply(request,message){
   const now=new Date(),clashes=ready=>ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:"",wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
-  if(request.do==="open"){calendar.open();return "Your calendar is open.";}
+  if(request.do==="open"){calendar.open(request.day);return "Your calendar is open.";}
   if(request.do==="none")return "All right, your calendar stays as it was.";
+  if(request.do==="told"){if(request.event?.source==="own")calendarAbout.set(message,request.event.id);return request.say;}
   if(request.do==="back"){
     const {kind,event,rows,notes,many}=request.back,was=book.own;book.takeBack(rows);
     if(notes.gone.length||notes.came.length){state.reminders=restored(state.reminders,notes).filter(r=>Date.parse(r.due)>now).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due));void persistReminders();}
@@ -6070,9 +6102,9 @@ async function calendarReply(request,message){
   if(request.do==="move"&&!when)return event.allDay?`${event.title} is there all day. Say “at 3” to give it an hour.`:"That would leave no time for it.";
   if(request.do==="move"&&+when.start===+event.start&&+when.end===+event.end&&when.allDay===event.allDay){if(event.source==="own")calendarAbout.set(message,event.id);return `That is how it is on your calendar: ${eventWords(event,now)}.`;}
   // CAL-TALK-3: her own calendar changes at once, and one press takes it back. A linked one, and one day of a row, wait for the card.
-  if(event.source==="own"&&(!event.one||named)){
-    const off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when,...words,...(event.one?{all:true}:{})});if(ready.refused)return ready.refused;
-    const lately=current()?.messages??[],again=off&&request.event===event&&!request.with&&calendarBacks.get(lately[lately.indexOf(message)-2])?.kind==="add";await changeCalendar(ready,message);if(!off)calendarAbout.set(message,event.id);
+  if(event.source==="own"&&(!event.one||named||request.single)){
+    const off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when,...words,...(event.one&&!request.single?{all:true}:{})});if(ready.refused)return ready.refused;
+    const lately=current()?.messages??[],again=off&&request.event===event&&!request.with&&calendarBacks.get(lately[lately.indexOf(message)-2])?.kind==="add";await changeCalendar(ready,message);if(!off)calendarAbout.set(message,request.single?ready.to.id:event.id);
     return off?`It is off your calendar${again?" again":""}: ${eventWords(event,now)}.${ready.also}${request.with&&madeWith(event.title)?" I only took it off here. Cancelling it with them is still up to you.":""}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${named?"":ready.also+clashes(ready)}${request.invited?` I only wrote it down. Telling ${request.invited} is still up to you.`:""}`;
   }
   if(request.do==="drop")return wait({kind:"drop",event,all:!!request.all},event.every?request.all?"Should I remove all of them? They stay until you press All of them.":"It repeats. Should I remove only this one, or all of them? Nothing is gone until you press one.":"Should I remove this? It stays until you press Remove it.");
@@ -6955,14 +6987,20 @@ async function sendMessage(options={}){
   // EXACT-ANSWERS-1: letters counted, words counted, a list put in order. Read as it was typed, since every letter counts.
   const textWork=!about&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo?parseTextWork(content,textHere(current())):null;
   if(textWork){const xt=current();if(xt)handleQuickRequest(textWork,content,xt,options);return;}
+  // TIMES-REAL-1: "remind me this friday at 2", "every weekday at 7 except fridays", "add movie night friday at 7 and brunch sunday at 11", in the words the readers below know.
+  const realTime=!about&&!toTranslate&&!taskCommand&&!childHere&&language==="en"&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!reminderLately()?.open?answers.here?.timesReal(said,new Date()):null;
+  if(realTime?.parts){await sendInParts(realTime.parts,options);return;}
+  if(realTime)said=realTime;
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
-  const parts=!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
+  const parts=realTime?null:!about&&!toTranslate&&!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(plainOrder(asSaid(content)),new Date())??briefingApart(plainOrder(content),new Date(),briefingHere()):null;
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
   // TIMER-ASK-1: "10 minutes", right after she asked how long.
   const offered=about||task||state.editing||options.replaceTail||options.restoreOnFailure||!takesOffer(said)?null:offerUnder(current());if(offered)said=offered;
-  const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,answerInTongue(content,openAsk.code??language,openAsk.kind)||said);
+  const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open;let filled=openAsk&&completeOpen(openAsk,answerInTongue(content,openAsk.code??language,openAsk.kind)||said);
+  // "This friday at 2" and "later tonight", right after she asked when.
+  if(openAsk&&!filled&&language==="en"){const plain=answers.here?.plainWhen(said,new Date());filled=plain&&completeOpen(openAsk,plain);}
   if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind!=="repeat"?openAsk.kind:openAsk.look?"routine":"reminder"}.`,null,rt,options));return;}
   if(filled)said=filled;
   // FOLLOW-ON-1: "and 5 minutes for the sauce", "cancel both", "remind me an hour after that": the whole order, from what her last answer was about.
@@ -7066,7 +7104,7 @@ async function sendMessage(options={}){
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
   // "What do I have to do next", in the middle of a recipe or a repair she explains, is about that.
   const outOfTheBlue=ask=>ask?.any&&current()?.messages.at(-1)?.role==="assistant"&&!current().messages.at(-1).source?null:ask;
-  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:calendarAnswer(said)??parseLastTime(said,book.events)??outOfTheBlue(parseCalendarAsk(said,new Date(),book.events()))??parseChangeAsk(said,new Date(),book.events(),calendarLately())??parseEntryAsk(said,new Date()))??parseCalendarRequest(said,new Date()):null;
+  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:calendarAnswer(said)??calendarReal(said)??parseLastTime(said,book.events)??outOfTheBlue(parseCalendarAsk(said,new Date(),book.events()))??parseChangeAsk(said,new Date(),book.events(),calendarLately())??parseEntryAsk(said,new Date()))??parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
@@ -7188,7 +7226,7 @@ async function sendMessage(options={}){
   const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
   if(playRequest){const ft=current();if(ft){await handlePlayRequest(playRequest,content,ft,options);return;}}
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
-  if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
+  if(lessonRequest){const et=current();if(et&&await handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){await handleSolarRequest(solarRequest,content,lt,options);return;}}
@@ -8745,7 +8783,7 @@ if(nativeAvailable())void cancelQwen().catch(()=>{});
 mountModelsPage();
 // FAST-START-1: a finger or a mouse that rests on a page's button has its code read
 // before the press is done, so the page is there with it.
-readSoon(document,{world,sky,now:rightNow,chess,wiki,calendar,about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
+readSoon(document,{lessons,world,sky,now:rightNow,chess,wiki,calendar,about:aboutView,pulse,jobs:jobsView,watch:watchView,sites:sitesView,workshop:workshopView,links:linksView,home:homeView,addons:addonsView,markets,sports,
   molecules,graphs,solar,places,body:anatomy,water,physics,play:instruments,room,draw:whiteboard,translate:translator,lists:listsView,track:trackView,qr:qrView,collage:collageView,
   poster:posterView,near:nearView,wallcal:wallcalView,roomplan:roomplanView,habits:habitsView,bills:billsView,beats:beatsView,practice:practiceView,programs:programsView,
   movie:movieView,sheet:sheetView,writer,cards:cardsView,songbook:songbookView,password:passwordView,words:wordsView,guess:guessView,sudoku:sudokuView,crossword:crosswordView,
@@ -8757,7 +8795,7 @@ void dressPages(document);
 (globalThis.requestIdleCallback??(run=>setTimeout(run,200)))(()=>void readAnswers().catch(()=>{}),{timeout:1500});
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.madeAsk(said),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,said=>parseTrackRequest(said,new Date(),{book:track}),plainWish,lookUpAsk,said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

@@ -24,9 +24,21 @@ const CAL = "(?:my |the |our )?(?:calendar|schedule|agenda|diary)", THING = "(?:
 // "After lunch" and "before dinner" are parts of a day here, not a clock to ring at.
 const FROM = { breakfast: 9, lunch: 13, school: 15.5, work: 17.5, dinner: 19.5, supper: 19.5 }, UNTIL = { breakfast: 8, lunch: 12, school: 8, work: 9, dinner: 18, supper: 18 };
 const OPEN = new RegExp(`\\b(after|past|from|before|until|till) (${CLOCK_WORDS}|breakfast|lunch|school|work|dinner|supper)(?: (?:onwards?|or later|on))?(?=$|[ ,])`, "i");
+const ONE_CLOCK = "(\\d{1,2}(?::[0-5]\\d)?(?: ?[ap]\\.?m\\b\\.?)?|noon|midnight)", TWO_CLOCKS = new RegExp(`\\b(?:from|between) ${ONE_CLOCK} ?(?:to|and|until|till|-) ?${ONE_CLOCK}(?=$|[ ,])`, "i");
+/** TIMES-REAL-1: "friday from 12 to 2". "12 to 2" alone was read as twelve minutes to two. */
+function clockSpan(words, m, now) {
+  const rest = flat(`${words.slice(0, m.index)} ${words.slice(m.index + m[0].length)}`).replace(/^(?:on|for)$/i, ""), day = rest ? readSpan(rest, now) : { from: dayStart(now), to: dayStart(now, 1) };
+  if (!day || rest && leftover(rest, now) || day.point || day.to - dayStart(day.from) > DAY + 2 * HOUR) return null;
+  const [a, b] = [m[1], m[2]].map(said => parseClock(said)); if (!a || !b) return null;
+  const late = day.from.getHours() >= 12, hour = clock => clock.hour + clock.minute / 60, bare = clock => !clock.explicit && clock.hour >= 1 && clock.hour <= 11;
+  let from = hour(a), to = hour(b); if (bare(a) && (late || from < 8 || !bare(b) && to > 12 && from < 7)) from += 12; if (bare(b)) while (to <= from) to += 12; if (to <= from) to += 24; if (to > 24 || from >= 24) return null;
+  const start = dayStart(day.from), at = clock => new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, Math.round(clock * 60));
+  return { from: at(from), to: at(to), label: `${dayName(start, now)} from ${clockWords(at(from))} to ${clockWords(at(to))}` };
+}
 /** "After 3", "tomorrow before lunch": { from, to, label }, or null when other words are left. */
 export function openSpan(text, now) {
-  const words = flat(text), m = OPEN.exec(words); if (!m) return null;
+  const words = flat(text), both = TWO_CLOCKS.exec(words); if (both) return clockSpan(words, both, now);
+  const m = OPEN.exec(words); if (!m) return null;
   const rest = flat(`${words.slice(0, m.index)} ${words.slice(m.index + m[0].length)}`).replace(/^(?:on|for)$/i, ""), day = rest ? readSpan(rest, now) : { from: dayStart(now), to: dayStart(now, 1) };
   if (!day || rest && leftover(rest, now) || day.point || day.to - dayStart(day.from) > DAY + 2 * HOUR) return null;
   const late = /^(?:after|past|from)$/i.test(m[1]), named = (late ? FROM : UNTIL)[m[2].toLowerCase()], clock = named === undefined ? parseClock(m[2]) : null;

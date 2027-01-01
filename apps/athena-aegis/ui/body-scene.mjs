@@ -9,7 +9,8 @@
  */
 import { pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
-import { grainOf } from "./body-paths.mjs";
+import { grainingOf } from "./body-paths.mjs";
+import { inSteps } from "./pieces.mjs";
 import { finishing } from "./stage-kit.mjs";
 const WIDE = 64, TALL = 40; // room for 2560 pieces
 const COLOURS = { skin: "#7fd8ee", muscles: "#8e4238", bones: "#e9dcc0", arteries: "#d8382f", veins: "#3f74c4", nerves: "#eac25c", heart: "#9c3b36", airways: "#9fd0d6", digestion: "#d79a72", kidneys: "#9c4438", glands: "#dcae5a", senses: "#f0eee6", reproduction: "#cf9a84" };
@@ -165,7 +166,7 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
   const renderer = new T.WebGLRenderer({ canvas, antialias: phone, powerPreference: "high-performance" }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8; renderer.setClearColor("#03070e", 1);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.02, 20), size = WIDE * TALL;
   if (body.parts.length > size) throw new Error("Too many pieces.");
-  const state = new Uint8Array(size * 4), tints = new Uint8Array(size * 4).fill(255), places = new Float32Array(size * 4), grains = new Float32Array(size * 4), ends = new Float32Array(size * 4), grain = grainOf(body), lays = body.parts.map(layOf);
+  const state = new Uint8Array(size * 4), tints = new Uint8Array(size * 4).fill(255), places = new Float32Array(size * 4), grains = new Float32Array(size * 4), ends = new Float32Array(size * 4), grain = await inSteps(grainingOf(body)), lays = body.parts.map(layOf);
   for (const p of body.parts) { const g = grain[p.id]; tints.set(colourOf(p), p.id * 4); places.set(p.middle, p.id * 4); grains.set([...g.axis, stuffOf(p)], p.id * 4); ends.set([g.low, g.high, Math.max(0, Math.min(1, (g.drawn - 1.7) / 0.9)), lays[p.id]], p.id * 4); }
   const table = (data, type) => { const t = type ? new T.DataTexture(data, WIDE, TALL, undefined, type) : new T.DataTexture(data, WIDE, TALL); t.needsUpdate = true; return t; };
   const stateMap = table(state), sunDepth = phone ? null : new T.DepthTexture(2048, 2048), sunRoom = phone ? null : new T.WebGLRenderTarget(2048, 2048, { depthTexture: sunDepth }), blank = table(new Uint8Array(size * 4).fill(255));
@@ -175,7 +176,11 @@ export async function createBodyScene(canvas, body, { phone, onPick, onHover = (
   const cast = new T.ShaderMaterial({ vertexShader: CAST_V, fragmentShader: CAST_F, uniforms: { ...shared, uGhost: { value: 0 }, uSkip: { value: new T.Vector2() } }, side: 2 });
   const position = new T.BufferAttribute(body.positions, 3), normal = new T.BufferAttribute(body.normals, 4, true), part = new T.BufferAttribute(body.part, 1), index = new T.BufferAttribute(body.indices, 1);
   // One mesh for each layer, on shared buffers, so hidden layers cost nothing.
-  const meshes = body.layers.flatMap(layer => { const own = body.parts.filter(p => p.layer === layer); if (!own.length) return []; const shape = new T.BufferGeometry(); shape.setAttribute("position", position); shape.setAttribute("normal", normal); shape.setAttribute("part", part); shape.setIndex(index); shape.setDrawRange(own[0].start, own.at(-1).start + own.at(-1).count - own[0].start); return [[solid, 0], [glass, 1]].map(([look, channel]) => { const mesh = new T.Mesh(shape, look); mesh.frustumCulled = false; mesh.renderOrder = channel; scene.add(mesh); return { mesh, own, channel }; }); });
+  // three.js looks at every corner of each layer for the ball around it. It is the same ball for all, and known from the parts.
+  const low = [0, 1, 2].map(k => Math.min(...body.parts.map(p => p.from[k]))), high = [0, 1, 2].map(k => Math.max(...body.parts.map(p => p.to[k])));
+  const any = new T.PlaneGeometry(1, 1); any.computeBoundingSphere(); const ball = any.boundingSphere;
+  ball.center.set(...low.map((a, k) => (a + high[k]) / 2)); ball.radius = Math.hypot(...low.map((a, k) => high[k] - a)) / 2;
+  const meshes = body.layers.flatMap(layer => { const own = body.parts.filter(p => p.layer === layer); if (!own.length) return []; const shape = new T.BufferGeometry(); shape.boundingSphere = ball; shape.setAttribute("position", position); shape.setAttribute("normal", normal); shape.setAttribute("part", part); shape.setIndex(index); shape.setDrawRange(own[0].start, own.at(-1).start + own.at(-1).count - own[0].start); return [[solid, 0], [glass, 1]].map(([look, channel]) => { const mesh = new T.Mesh(shape, look); mesh.frustumCulled = false; mesh.renderOrder = channel; scene.add(mesh); return { mesh, own, channel }; }); });
   const flat = (material, order, shape) => { const mesh = new T.Mesh(shape, material); mesh.frustumCulled = false; mesh.renderOrder = order; scene.add(mesh); return mesh; };
   const night = flat(new T.ShaderMaterial({ vertexShader: NIGHT_V, fragmentShader: NIGHT_F, depthTest: false, depthWrite: false, uniforms: { uHalo: { value: new T.Vector2() }, uWide: { value: 1 } } }), -10, new T.PlaneGeometry(2, 2));
   const floor = flat(new T.ShaderMaterial({ vertexShader: FLOOR_V, fragmentShader: FLOOR_F, transparent: true, depthWrite: false, uniforms: { uOn: { value: 0 }, uSun: shared.uSun, uShade: shared.uShade, uShaded: shared.uShaded, uShadeSize: shared.uShadeSize } }), -5, new T.CircleGeometry(1.2, 64)); floor.rotation.x = -Math.PI / 2;

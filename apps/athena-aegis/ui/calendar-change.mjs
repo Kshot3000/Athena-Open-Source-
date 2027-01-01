@@ -88,7 +88,8 @@ function goesTo(text, now) {
 }
 /** The same entry, later or earlier, longer or shorter. */
 export function changedTime(event, change) {
-  const { shift, length, more, until } = change, days = shift?.days ?? 0, move = date => (days ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, date.getHours(), date.getMinutes()) : new Date(+date + (shift?.ms ?? 0)));
+  const { shift, length, more, until, firstDay, lastDay } = change; if (lastDay) { const end = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() + 1); const start = firstDay ?? event.start; return event.allDay && end > start ? { start, end, allDay: true } : null; }
+  const days = shift?.days ?? 0, move = date => (days ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, date.getHours(), date.getMinutes()) : new Date(+date + (shift?.ms ?? 0)));
   if (shift) return event.allDay && !days ? null : { start: move(event.start), end: move(event.end), allDay: event.allDay };
   if (event.allDay && (more || until)) return null;
   if (until !== undefined) { const end = new Date(event.start.getFullYear(), event.start.getMonth(), event.start.getDate(), 0, until), late = end <= event.start ? new Date(+end + (until < 720 ? 12 * HOUR : DAY)) : end; return late > event.start && late - event.start <= DAY ? { start: event.start, end: late, allDay: false } : null; }

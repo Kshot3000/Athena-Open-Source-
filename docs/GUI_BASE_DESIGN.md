@@ -457,6 +457,23 @@ shopping list"). Above the words with a mouse, below them on a phone.
 
 Proof: `tests/ask-part-browser.mjs`.
 
+## A press is answered in the next picture (SEEN-AT-ONCE-1, PIECES-1)
+
+- What is sent from the Ask box stands in the chat in the very next picture
+  (`seenAtOnce` in app.js, class `sent-soon`), and only then do her fifty
+  readers look at it, 0.3 to 1.4 seconds on a slow phone. The real message
+  takes its place. "Stop" and everything said while she talks go out at once.
+- Work longer than a few hundredths of a second goes through `ui/pieces.mjs`:
+  write it as a `function*` that yields where it may rest, run it with
+  `inSteps`, and with `atOnce` where nobody waits. What is likely to be asked
+  for next can be made ahead that way, like the next hard Sudoku.
+- A canvas never draws itself onto itself many times: each time copies the
+  whole of it. Draw from one copy, as the lake on the wall calendar does.
+- Measure with the browser's processor slowed four times; a press that holds
+  the page for more than about 0.3 seconds there is worth mending.
+- A new reader that looks at every question also belongs in the `warmUp` list
+  in app.js. Otherwise the first message of the day pays for its patterns.
+
 ## The smallest phones (TINY-1)
 
 On a screen of 340 points or less the unit `--a-u` is 15 instead of 16, so
@@ -1071,6 +1088,20 @@ Markets, Sports, Email, Law, Lessons, Connections and diagrams the small round p
 is `assets/orb-small.webp`. It has its own rim of light, so it gets no gold ring, and it glows as
 loud as she speaks. Her face stands only large: at home and behind a single answer in Right now.
 `panels.test.mjs` fails when a small face comes back.
+
+## The orb answers a hand (ORB-TOUCH-1)
+
+A mouse or finger near the glass draws the gold and the water toward it and turns them round it, and a press
+sends one wave out from there. It fades in and out within half a second. With no hand near, every picture of the
+orb is exactly what it was. Who asks for less motion gets none of it. It is light only: a press on the orb still
+starts Talk, and nothing else moves. `hand` and `poke` in `ui/olympus.mjs`, the water in `ui/light-orb.mjs`.
+
+## Her owl (OWL-ALIVE-1)
+
+The owl on her shoulder holds still, then turns its head in one go to something else. It looks where the mouse
+points, blinks, leans its head while she listens, looks at her now and then while she speaks, and closes its eyes
+when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
+`ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
 
 ## It is a chat (words)
 

@@ -24,7 +24,7 @@ dialog.pulse.writer .wr-tools button[aria-expanded=true] {border-color:var(--a-l
 dialog.pulse.writer .wr-tools [data-wr=ask] {color:var(--a-gold);border-color:color-mix(in srgb,var(--a-gold) 55%,transparent)}
 .wr-size {display:flex;align-items:center;gap:calc(4*var(--a-px));flex:none}
 .wr-size output {min-width:calc(30*var(--a-px));text-align:center;color:var(--a-ink)}
-dialog.pulse.writer .wr-tools select {flex:none;max-width:calc(190*var(--a-px));min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
+dialog.pulse.writer .wr-tools select {flex:none;max-width:calc(158*var(--a-px));min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-panel);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
 .wr-tools option {background:#0f2143;color:#eaf4ff}
 dialog.pulse.writer .wr-inks button {width:var(--a-tap);height:var(--a-tap);min-width:0;min-height:0;padding:0;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 48%,#fff 50%);border:2px solid var(--a-line-strong)}
 
@@ -41,7 +41,14 @@ dialog.pulse.writer .wr-ways input {flex:1;min-width:0;box-sizing:border-box;min
 .wr-offer div {display:flex;gap:calc(8*var(--a-px))}
 
 /* The desk the paper lies on. The paper is white, as it will be printed. */
-.wr-stage {flex:1;min-height:0;position:relative;overflow:auto;font-size:var(--a-u);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0a1730;overscroll-behavior:contain}
+.wr-stage {flex:1;min-height:0;position:relative;overflow:auto;font-size:var(--a-u);border:0;border-radius:calc(14*var(--a-px));background:#14397a url("./assets/play/folder.webp") 0 0/100% 100% no-repeat;overscroll-behavior:contain}
+/* DESK-3D-1: a wide window has room beside the page, and there lie a pen and an inkwell. They stay where they are while the page goes by. */
+@media (min-width:1300px) {
+ .wr-stage {background:url("./assets/desk/fountain.webp") right calc(26*var(--a-px)) bottom calc(44*var(--a-px))/auto calc(262*var(--a-px)) no-repeat,url("./assets/desk/quill.webp") left calc(26*var(--a-px)) bottom calc(44*var(--a-px))/calc(124*var(--a-px)) auto no-repeat,#14397a url("./assets/play/folder.webp") 0 0/100% 100% no-repeat}
+}
+@media (min-width:1700px) {
+ .wr-stage {background:url("./assets/desk/fountain.webp") right calc(78*var(--a-px)) bottom calc(70*var(--a-px))/auto calc(340*var(--a-px)) no-repeat,url("./assets/desk/quill.webp") left calc(78*var(--a-px)) bottom calc(70*var(--a-px))/calc(160*var(--a-px)) auto no-repeat,#14397a url("./assets/play/folder.webp") 0 0/100% 100% no-repeat}
+}
 .wr-sheet {margin:calc(16*var(--a-px)) auto;color:#000;--doc-page-bg-rendered:#fff}
 .wr-stage .docx-page {background:#fff;box-shadow:0 2px 18px #0009}
 .wr-stage .docx-pages {outline:none}
