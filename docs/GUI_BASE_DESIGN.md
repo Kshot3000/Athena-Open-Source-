@@ -866,7 +866,7 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   recipe card in a `desk` frame (COOK-CARD-1); ink on paper needs its own colors, so the card
   sets `--a-ink` and the others itself.
 - In Law, what is written (a law, an opinion, a contract, a letter) is ink on paper (`law-sheet`),
-  and what she says herself is on blue enamel with her face (`law-hers`), so the two are never
+  and what she says herself is on blue enamel with her orb (`law-hers`), so the two are never
   taken for each other (LAW-LOOK-1). A field cannot mark words, so the same letter lies under it
   (`law-under`) with the missing facts in gold: both need the same font, line height and padding.
 - Keep track has a thing for each of its nine kinds (TRACK-3D-1): `track_*` in
@@ -935,7 +935,7 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - An open email is a sheet of paper with a stamp, and a new one lies on the leather writing pad (MAIL-3D-1, `mail_*` in
   pieces.py, packed to `ui/assets/mail`). Who wrote is a wax seal with their first letter; one address keeps one color,
   in the list and on the letter. What Athena says of a letter never stands on the paper: it is on her own blue plate
-  with her face, above it. The paper sets its own ink, and turns dark with white words in high contrast.
+  with her orb, above it. The paper sets its own ink, and turns dark with white words in high contrast.
 - A step of a lesson is written on a board (BOARD-3D-1, `learn_*` in pieces.py, packed to `ui/assets/learn`): slate in a
   walnut frame with gold corners (border-image), an example in a chalk line. Only the lesson itself stands there; what
   she answers or explains again comes under it on her plate. A, B and C are glass balls, gold for the right answer and
@@ -951,7 +951,7 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   sleet, snow, storm. They stand in the days and large beside the temperature. The words always say the same.
 - Everything else in Right now has its thing too (NOW-3D-1, `now_*`, `nowThing` in now-draw.mjs): a ball for each sport, a coin,
   an arrow up or down beside a price, one for each news subject. A new league or subject needs a line there.
-- A connection is her face and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
+- A connection is her orb and the other program on one cord (WIRE-3D-1, `link_*` to assets/link, `.link-wire` in jobs.css): the plug is out until they
   are joined, slides in once, and light runs along the cord only while she works. What a tool does is one picture (`handOf` in connections.mjs).
 - Kids' corner is a toy box (TOYS-3D-1, release/abilities/toys.py to assets/toys, `toyOf` in kids-view.mjs): one toy for every letter word of the six
   languages, for what is counted, for each shape and a puddle for each paint. A new word in kids-words.mjs needs its toy. Only the Draw page keeps lines, because the child draws them.
@@ -1040,6 +1040,12 @@ cards, they stand still.
 In a chat, on a PC and on a phone, the small picture beside Athena's name is her
 orb, never her face. It stands still. The owner's own words have no picture.
 Proof: `tests/chat-orb-browser.mjs`.
+
+The same holds everywhere she speaks (SAID-ORB-1): in the picture views, World, Chess, Right now,
+Markets, Sports, Email, Law, Lessons, Connections and diagrams the small round picture beside her words
+is `assets/orb-small.webp`. It has its own rim of light, so it gets no gold ring, and it glows as
+loud as she speaks. Her face stands only large: at home and behind a single answer in Right now.
+`panels.test.mjs` fails when a small face comes back.
 
 ## It is a chat (words)
 

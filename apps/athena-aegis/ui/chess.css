@@ -7,7 +7,7 @@
 .chess .pulse-info>* {margin:0;flex:none}
 .chess [data-chess=status] {font-size:var(--a-type-lead);color:#ffe9c2}
 .chess-words {display:flex;align-items:center;gap:calc(12*var(--a-px));min-height:calc(60*var(--a-px))}
-.chess-words img {width:calc(56*var(--a-px));height:calc(56*var(--a-px));flex:none;border-radius:50%;object-fit:cover;border:1px solid #c5a66b}
+.chess-words img {width:calc(56*var(--a-px));height:calc(56*var(--a-px));flex:none;border-radius:50%}
 .chess .chess-words p {margin:0;line-height:1.4}
 .chess-facts {list-style:none;padding:0;display:grid;gap:4px;font-size:var(--a-type-small);color:#b9d0de}
 .chess .chess-moves {padding:0;list-style:none;counter-reset:n;max-height:calc(220*var(--a-px));overflow:auto;font-size:var(--a-type-small);font-variant-numeric:tabular-nums;border-block:1px solid #62e5ff26}
