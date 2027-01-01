@@ -32,7 +32,7 @@ test("First paint, first snow, money that never stays", () => {
 });
 
 test("a cat on the table gets a better place, and no bait on the table", () => {
-  for (const line of ["How can I keep my cat off the table?", "my cat keeps jumping on the counter", "how do i stop my cat from jumping on the kitchen table"]) assert.match(closeQuarters(line), /^Give them a better place, and make the table boring/, line);
+  for (const line of ["How can I keep my cat off the table?", "my cat keeps jumping on the counter", "how do i stop my cat from jumping on the kitchen table"]) assert.match(closeQuarters(line), /^Give it a better place, and make the table boring/, line);
   assert.match(closeQuarters("how do i stop him", ["my cat keeps getting on the table"]), /^Give him a better place/); assert.equal(closeQuarters("put the cat on the table of contents"), null); assert.equal(closeQuarters("how do i stop it", ["my timer is ringing"]), null);
 });
 

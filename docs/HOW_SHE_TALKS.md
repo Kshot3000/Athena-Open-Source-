@@ -393,3 +393,9 @@ CLOSE-QUARTERS-1 (`ui/close-quarters.mjs`): people who live and work close toget
 Grandma, a parent in a home and the guilt, a child and the dark, a bad review, the roommate's
 dishes, painting a room, the first snow at the wheel, saving, a copied idea, "you don't listen", a
 cat on the table, basil.
+
+OPEN-TALK-1 (`ui/open-talk.mjs`): what people find hard to bring up. A mini stroke that "is over", a
+first period and a single dad, firing somebody, a coworker who smells, a sister's wedding that costs
+too much, a card lent to a brother, a dream that comes back, a house with two small children, "he
+hides his phone", blonde from dark brown, going vegan, a teenager and the phone. "My teenager won't
+get off his phone" is no broken phone any more (`GLUED` in `ui/everyday-help.mjs`).
