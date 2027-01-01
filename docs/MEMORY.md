@@ -17,8 +17,8 @@ Her model has no tool for notes, so the app itself reads these, in English:
   down that …", "make a note: …", "save this: …", "for future reference, …",
   besides "remember that …". "Remember that." alone keeps what you said just
   before, and her answer shows the words, so you see what was kept. It never
-  keeps a question. "Take a note" with nothing after it stays in the Ask bar
-  with a line asking for the words.
+  keeps a question. "Take a note" with nothing after it asks
+  for the words.
 - **Read:** "read me my notes", "what did I ask you to remember", "what notes
   do you have", "how many notes do you have".
 - **Remove:** "delete my last note" removes the newest and names it. "Forget
@@ -79,6 +79,38 @@ a document in the chat "my notes on …" means the document unless a kept note
 fits.
 
 Proof: `tests/note-find.test.mjs`, `tests/note-find-browser.mjs`.
+
+## Notes as they are in real life (NOTES-REAL-1, 2027-01-01)
+
+`ui/notes-real.mjs` reads what the wordings above miss, in English. A note stays
+what it is, one line of up to 200 characters in Memory, and old notes read
+unchanged.
+
+- **Line by line:** "start a note called packing tips", then one line after the
+  other, and "done". When the note is full it goes on in "Packing tips, part 2".
+  "Take a note" asks "What should I write down?" and keeps the next sentence.
+- **What changed:** right after she read a note, "they changed it, its 5522 now",
+  "he came down to 420" and "she moved it to the 16th" are only told, so she asks
+  "Shall I change it to ...?" and "yes" does it. "Change it to gloves", "update
+  my note about Jake to size 10" and "remember that Jake changed to size 10" are
+  orders and are done at once. Only like goes in the place of like: a number for
+  a number, a weekday for a weekday. What is about something else ("netflix went
+  up to 17.99") never touches the note.
+- **Asking:** "when does Maya fly", "what did the mechanic say" and "how much was
+  it" are answered with the note itself. When it is not in there she says "The
+  note doesn't say" and reads what it has.
+- **By day and by topic:** "what have I written down in the last two weeks",
+  "since Christmas", "in November", then "which of those are about the car", "the
+  oldest", "show me all my ideas".
+- **Done with it:** "I finished it, take it off", "get rid of the garden one too",
+  "delete notes from November" (she names them and asks first). "Undo that" has
+  them back.
+- **Onward:** "turn that into a reminder", "put it on my calendar", "remind me a
+  week before", "put my gift ideas on a list", "say it in Spanish".
+- **Said plainly:** notes have no folders, tags, pins or locks, and she tells what
+  works in their place.
+
+Proof: `tests/notes-real.test.mjs`, `tests/notes-real-browser.mjs`.
 
 ## Asking for what you told her (TOLD-ME-1)
 

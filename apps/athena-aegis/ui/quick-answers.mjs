@@ -61,6 +61,7 @@ export { plainWhen, timesReal } from "./times-real.mjs";
 export { timerReal } from "./timer-real.mjs";
 export { kitchenReal } from "./kitchen-real.mjs";
 export { trackReal } from "./track-real.mjs";
+export { notesReal, notesAsked } from "./notes-real.mjs";
 export { opensThat, PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 export { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
