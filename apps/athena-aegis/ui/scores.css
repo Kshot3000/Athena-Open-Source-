@@ -31,7 +31,7 @@ dialog.pulse.scores .sc-player {display:grid;grid-template:"name total" minmax(0
 dialog.pulse.scores .sc-player[aria-pressed=true] {background:linear-gradient(160deg,#2d62a6,#1d4684);border-color:var(--a-light);outline:2px solid var(--a-light);outline-offset:-1px}
 .sc-name {grid-area:name;min-width:0;display:flex;align-items:center;gap:calc(8*var(--a-px));font:600 calc(21*var(--a-px))/1.2 var(--a-face);color:var(--a-ink)}
 .sc-name b {font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sc-name svg {flex:none;width:1.15em;fill:var(--a-gold)}
+.sc-medal {flex:none;width:calc(38*var(--a-px));height:auto}
 .sc-total {grid-area:total;font:600 calc(50*var(--a-px))/1 var(--a-face);font-variant-numeric:tabular-nums;color:#fff}
 .sc-player[data-best] .sc-total {color:var(--a-gold)}
 .sc-foot {grid-area:foot;min-width:0;min-height:1.3em;display:flex;flex-wrap:wrap;gap:0 calc(14*var(--a-px));font:500 var(--a-type-small)/1.3 var(--a-face);color:#b6cbe0;font-variant-numeric:tabular-nums}
@@ -56,6 +56,8 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
 .scores button:disabled:not(.sc-player) {opacity:.45}
 .sc-end {grid-column:1/-1;display:grid;justify-items:center;gap:calc(14*var(--a-px));text-align:center}
 .sc-title {font:500 calc(44*var(--a-px))/1.1 var(--a-face-title);color:var(--a-gold);overflow-wrap:anywhere}
+.sc-cup {height:min(24vh,calc(200*var(--a-px)));width:auto;margin-bottom:calc(-6*var(--a-px))}
+@media (max-height:620px) {.sc-cup {display:none}}
 .sc-end button {padding:0 calc(28*var(--a-px))}
 .scores[data-done] .sc-board {align-content:start}
 
@@ -73,8 +75,10 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  dialog.pulse.scores .sc-player {padding:calc(6*var(--a-px)) calc(14*var(--a-px))}
  .sc-total {font-size:calc(38*var(--a-px))}
  .sc-name {font-size:calc(18*var(--a-px))}
+ .sc-medal {width:calc(28*var(--a-px))}
  .scores[data-many] .sc-total {font-size:calc(26*var(--a-px))}
  .scores[data-many] .sc-name {font-size:calc(16*var(--a-px))}
+ .scores[data-many] .sc-medal {width:calc(22*var(--a-px))}
  dialog.pulse.scores .sc-key {min-height:var(--a-tap)}
  .sc-tools {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
  dialog.pulse.scores .sc-tools button {padding:0 calc(4*var(--a-px));font-size:var(--a-type-small)}
