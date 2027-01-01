@@ -123,11 +123,13 @@ export const NOTHING_TO_KEEP = Object.freeze({ ok: false, reason: "empty", reply
 const QUESTION = /\?\s*$|^(?:what|who|whom|whose|when|where|why|how|which|is|are|was|were|am|can|could|do|does|did|will|would|should|shall|may|have|has)\b/i;
 // Something asked of her ("write a poem about my cat") is not a fact to keep.
 const ASKED_OF_HER = /^(?:athena[,:]? )?(?:please |can you |could you |would you |will you |let'?s |i (?:want|need|would like|'d like) you to )*(?:write|tell|give|show|make|draw|find|open|play|search|look|explain|translate|summari[sz]e|read|create|help|plan|list|set|start|stop|turn|add|put|send|check|call|go|do|say|sing|describe|compare|calculate|convert|define|spell|teach|quiz|take|remind|run|build|fix|pick|flip|roll|count|name|suggest|recommend|generate|imagine|try|keep|save|delete|remove|forget|remember|note|thanks?|hello|hi|hey|ok|okay|yes|no|good)\b/i;
+/** The same, for words that can also begin a fact: "change food to 550" is an errand, "print shop opens at 9" is not. */
+const ASKED_OF_A_PAGE = /^(?:now |and |then |please |ok(?:ay)?,? )*(?:change|rename|sort|move|rotate|crop|blur|cut|trim|swap|shuffle|mix|undo|merge|join|split|print|copy|share|export|download|zoom|pause|skip|replace|increase|decrease|raise|lower|round|hide|resize|shrink|compress|shorten|brighten|darken|straighten|mute|record|scan|reverse) (?:(?:it|that|this|them|these|those|the|all|every|my|an?|up|down|out|in|everything|back(?= to| again|[.!]?$))\b|[\w'-]+(?: [\w'-]+)? (?:to|by|into|as|and|with|under|after|before)\b)/i;
 /** The owner's own last sentence in this chat, when it is something to keep: a statement, not a question or an errand. */
 export function noteFromChat(messages, isErrand = () => false) {
   const last = [...(messages ?? [])].reverse().find(m => m.role === "user");
   const said = flatten(last?.content).replace(/’/g, "'");
-  if (said.split(" ").length < 3 || said.length > MEMORY_LIMITS.maxNoteChars || QUESTION.test(said) || ASKED_OF_HER.test(said) || isErrand(said)) return null;
+  if (said.split(" ").length < 3 || said.length > MEMORY_LIMITS.maxNoteChars || QUESTION.test(said) || ASKED_OF_HER.test(said) || ASKED_OF_A_PAGE.test(said) || isErrand(said)) return null;
   return said;
 }
 /** Remove the newest note. `only` (an id) is the note kept a moment ago: nothing else may go. */

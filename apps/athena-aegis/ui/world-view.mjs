@@ -92,7 +92,9 @@ export function createWorld(dialog, deps) {
     if (p) mark.style.transform = `translate(${p.x}px,${p.y}px)`;
     const level = brief ? deps.voice.level() : 0;
     $("athena").style.setProperty("--voice", Math.min(1, level * 5).toFixed(3));
-    if (playing) advance(time); else if (at === null && time - lastPaint > (riding ? 0 : 1000)) { lastPaint = time; globe.setTime(Date.now()); }
+    // Somebody works in another window: a new picture each minute is enough, and a replay waits.
+    const away = !document.hasFocus();
+    if (playing) { if (away) lastPaint = time; else advance(time); } else if (at === null && time - lastPaint > (away ? 60_000 : riding ? 0 : 1000)) { lastPaint = time; globe.setTime(Date.now()); }
     if (time - looked > 500) {
       looked = time;
       const seen = crowd(globe.centre().height);

@@ -305,6 +305,23 @@ four times as wide when it has loaded.
 To see a view as a strong graphics card draws it, run a browser proof with
 `ATHENA_SHARP=1`. Without a graphics chip the views otherwise lower their own sharpness.
 
+### How an answer looks (ANSWER-STARS-1)
+
+`olympus.css`, "An answer reads like a good page". A point in a list is a small
+star like the ones on the home screen, steps stand on discs joined by one line
+of light, a quote has a light beside it, a rule has a star on it, a table is
+glass. All of it is drawn with `::before` and `::after`, so what is marked,
+copied or read aloud is the words alone, and nothing moves. Blue light only:
+gold stays for what can be pressed or ticked.
+
+- A heading is set in her capitals up to 34 letters; a longer one (`md-long`)
+  is set like the text, because a whole sentence in capitals shouts.
+- A column of amounts ("18 €", "45%", "12 kg") stands at the right, digit under
+  digit (`md-number`, `NUMBER` in `markdown.mjs`). The first column never does,
+  and a side the answer itself asks for is kept.
+- On a phone the temple fades behind a chat: its bright columns stood under the
+  newest lines.
+
 ### What can be done with an answer
 
 Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
@@ -973,6 +990,25 @@ with the next word. A new page closes or suspends its `AudioContext` when it
 closes. A page that builds something slowly looks again, when that is ready,
 whether it is still open: World went on drawing its Earth behind the home screen
 when it had been closed while loading.
+
+While somebody works in another window the home screen and the moving pages hold
+still, because `data-motion` is then `paused`. A page with a clock of its own
+has to ask `document.hasFocus()` too (OUT-OF-SIGHT-1): the planets and World
+went on for their clocks, with 103 and 81 % of a core in the test browser, which
+draws without a graphics chip. Now it is 2 and 4 %. World takes one new picture
+each minute there, and a replay waits.
+
+## A low, wide window (LOW-1)
+
+A phone held sideways (about 780 by 360) and a PC with its text at 150 to 200 %
+(920 by 510, 690 by 405) leave no room for a bar, a picture, a card and buttons
+one over the other. There, `@media (min-width:600px) and (max-height:520px)`,
+they stand side by side: the picture or the board on the left, the card or the
+keys on the right, and the way back is an arrow without words. The shared part
+is at the end of `view-frame.css`, what one page needs at the end of its own
+stylesheet under the same name. A new page with a board or a picture is looked
+at in these three sizes too: `tests/low-window-browser.mjs` opens the pages that
+had faults and fails when a button is under something or outside the window.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 

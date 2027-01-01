@@ -119,3 +119,6 @@ export function repairDiagram(source) {
   if (kind === "pie") text = text.split("\n").map(line => line.replace(/^(\s*)([^":]+?)\s*:\s*([\d.]+)\s*%?\s*$/, (_, pad, label, n) => `${pad}"${label}" : ${n}`).replace(/(:\s*[\d.]+)\s*%\s*$/, "$1")).join("\n");
   return text;
 }
+
+/** "Save it", "save the chart as a picture": said right under a drawing. */
+export const keepsDrawing = content => /^(?:(?:ok(?:ay)?|now|please|great|and|can you|could you),? )*(?:save|download|export|keep)(?: (?:it|this|that|the (?:\w+ )?(?:chart|diagram|drawing|pie|picture|flow ?chart|mind ?map|timeline)))?(?: (?:as|to) (?:an? )?(?:picture|image|photo|png)(?: file)?)?(?: for me)?(?:,? please)?[.! ]*$/i.test(String(content ?? "").trim());

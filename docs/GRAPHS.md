@@ -37,6 +37,12 @@ become points with the straight line that fits best. A trend is only told for
 things that follow one another, such as months. Up to 60 are drawn, and they
 stay on the device.
 
+### Going on by talking (CHART-TALK-1)
+
+"Add phone 60", "change food to 550", "make it a line", "make it a pie", "which is
+the highest", "save it". "Make a pie chart of rent 1200, food 500" is drawn from
+exactly these numbers; her model is not asked, so none can change on the way.
+
 ## Patterns without an end
 
 The Mandelbrot set can be entered 10^30 times deep. A graphics card counts with

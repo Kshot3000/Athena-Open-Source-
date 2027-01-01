@@ -295,7 +295,9 @@ export function parseListRequest(content, book = createLists(), last = null, now
     const list = book.find(said); if (list) return { list };
     return NOT_OURS.test(said) || /^(?:an?|that|this)$/i.test(whose ?? "") || !whose ? null : /^(?:my|our)$/i.test(whose) || start ? { fresh: capital(said) } : null;
   };
-  const shopOf = items => items.every(isGrocery);
+  // "Add a step for sugar" is about the recipe or the drawing she just made, not about the shop.
+  const A_PART = /^(?:(?:a|an|the|one|one more) )?(?:(?:new|extra|another|second|third|last) )?(?:step|slide|column|row|page|sentence|paragraph|picture|photo|title|heading|section|chapter|verse|scene|branch|question|line)s? (?:for|about|on|with|of|called|named|that|after|before|between|under)\b/i;
+  const shopOf = items => items.every(item => isGrocery(item) && !A_PART.test(item));
   /** Things for a list; without a name, what they are tells which one. */
   const put = (words, where, more = {}) => {
     if (!where) return null;

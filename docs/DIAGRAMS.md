@@ -17,6 +17,10 @@ timeline, state, entity, class and pie.
   from the diagram itself, not from the model. Without a voice she captions it.
   Mind maps, timelines and pies have no steps, so they have no walk-through.
 
+**Save picture**, under a drawing and in its full view, keeps it as a PNG with the
+colors it has on the screen. "Save it" right after a drawing or a pie does the same
+(DIAGRAM-SAVE-1).
+
 ## How it works
 
 1. `ui/diagram-source.mjs` recognises the request and adds a short layout

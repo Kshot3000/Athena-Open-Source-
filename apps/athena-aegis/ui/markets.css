@@ -172,3 +172,5 @@
 
 
 .markets-under button {flex:none;white-space:nowrap}
+/* LOW-1: see view-frame.css. One row of kinds, so the list keeps the height. */
+@media (min-width:761px) and (max-height:520px) {.markets .markets-side .now-rail {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-block:calc(7*var(--a-px))}.markets .markets-side .now-rail button {flex:none}}

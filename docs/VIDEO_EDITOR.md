@@ -27,6 +27,13 @@ Downloads, 169 MB, about 300 MB more once unpacked.
 6. On Windows the video is written as H.264 by Windows itself (`h264_mf`). Where
    Windows has none, it is VP9 in an MP4, which some older players cannot open.
 
+## Going on by talking (MOVIE-TALK-1)
+
+"Cut the first 10 seconds", "keep only the first 30 seconds", "start at 0:12", "mute
+it", "add music", "make the music quieter", "say: welcome to our home", "make it
+tall", "how long is it", "undo that", "save it". Slower, faster, a GIF, subtitles and
+effects are not there, and she says so.
+
 ## Rules
 
 - Nothing goes online except the one download.

@@ -47,6 +47,8 @@ export function createSolarSystem(root, host) {
   function tick(seconds) {
     if (scene?.outside) { const now = performance.now(); if (now - counted > 90) { counted = now; const words = farWords(scene.deep.away()), whole = scale === "universe" && !chosen && scene.deep.look.far > 6e10 ? "93 billion light years across" : ""; if ((whole || words) !== ui.far.dataset.far) { ui.far.dataset.far = whole || words; setWords(ui.far, whole || `${words} from home`); } } }
     if (root.toggleAttribute("data-outside", Boolean(scene?.outside)) && scale !== "planets") return null;
+    // Somebody works in another window: the planets wait, like every other picture.
+    if (!document.hasFocus()) return null;
     const step = RATES.find(([id]) => id === rate)[2];
     if (!step) { if (!held) date = spin = new Date(); }
     else {

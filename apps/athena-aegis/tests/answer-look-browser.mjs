@@ -52,6 +52,8 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   // Read aloud by a screen reader, a formula is MathML; on screen it is drawn once.
   assert.equal(await last.locator(".md-set math").count(), await last.locator(".md-set .katex-html[aria-hidden=true]").count());
   assert.equal(await last.locator("ol > li > ul > li").count(), 2); assert.equal(await last.locator("ol > li").count(), 2); assert.equal(await last.locator("ol > li > .md-code").count(), 1);
+  // ANSWER-STARS-1: steps carry their number on a disc, points a star; both are drawn, so the words stay the words.
+  assert.deepEqual(await last.evaluate(n => { const drawn = (at, part) => getComputedStyle(n.querySelector(at), part); return [drawn("ol > li", "::before").content, drawn("ol > li", "::after").width, drawn("ol > li:last-child", "::after").content, drawn("ol ul > li", "::before").clipPath.startsWith("polygon"), drawn("ol ul", null).listStyleType]; }), ["counter(list-item)", "1px", "none", true, "none"]);
   assert.match(await last.textContent(), /It costs \$5 and \$10\./);
   assert.equal(await last.locator(".md-code-bar > span").first().textContent(), "Python"); assert.equal(await last.locator(".md-code code b").count(), 0);
   // What no engine can read stays as it was written.

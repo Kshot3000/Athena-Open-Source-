@@ -28,6 +28,9 @@ const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 // Qwen reaches for a table whenever it compares things; without this
 // the owner got a wall of pipes and dashes.
 const TABLE_DELIM_CELL = /^\s*(:?)-+(:?)\s*$/;
+// An amount in a table: "18 €", "$1,200.50", "45%", "12 kg". "2 hours" and "8:30" are words.
+const NUMBER = /^[~≈+\-−]?\s?[$€£¥]?\s?\d[\d.,\u00a0\u202f ]*(?:\s?(?:%|°[CF]?|€|\$|£|¥|[a-zA-Zµ]{1,3}[²³]?))?$/;
+export const isAmount = text => NUMBER.test(text.trim());
 const TASK = /^\[([ xX])\](?:\s+([\s\S]*))?$/;
 export const TABLE_LIMITS = Object.freeze({ maxColumns: 12, maxRows: 200 });
 
@@ -472,7 +475,7 @@ export function renderBlocks(doc, blocks, options = {}) {
     let node;
     switch (block.type) {
       case "para": node = doc.createElement("p"); appendInline(doc, node, block.inline, options); break;
-      case "heading": node = doc.createElement("h" + Math.min(6, block.level + 2)); node.className = "md-heading"; appendInline(doc, node, block.inline, options); break;
+      case "heading": node = doc.createElement("h" + Math.min(6, block.level + 2)); node.className = plainWords(block.inline).length > 34 ? "md-heading md-long" : "md-heading"; appendInline(doc, node, block.inline, options); break;
       case "rule": node = doc.createElement("hr"); break;
       case "quote": node = doc.createElement("blockquote"); appendInline(doc, node, block.inline, options); break;
       case "list": {
@@ -510,9 +513,12 @@ export function renderBlocks(doc, blocks, options = {}) {
         node.setAttribute("aria-label", headText ? `Table: ${headText}` : "Table");
         node.tabIndex = 0;
         const table = doc.createElement("table");
+        // Prices and amounts stand under each other, the last digits in one line. The first column names the row.
+        const numbers = block.head.map((_, col) => col > 0 && !block.aligns[col] && block.rows.some(row => row[col]?.length) && block.rows.every(row => !row[col]?.length || isAmount(plainWords(row[col]))));
         const cell = (tag, spans, col) => {
           const c = doc.createElement(tag);
           if (block.aligns[col]) c.style.textAlign = block.aligns[col];
+          if (numbers[col]) c.className = "md-number";
           if (tag === "th") c.scope = "col";
           appendInline(doc, c, spans, options);
           return c;

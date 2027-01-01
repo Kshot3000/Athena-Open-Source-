@@ -147,6 +147,18 @@ the text" opens that one; "read the text" stays a question to her.
   letter took 4 to 5 seconds, loading included, and so did a scanned page. Not
   yet seen on Windows or a real phone.
 
+## Going on by talking (PAPER-TALK-1)
+
+The next sentence is about the photo that was just open, also after the page was
+closed: "make it brighter" (twice is twice as much), "back to color", "crop it to
+a square", "blur the background", "next photo", "undo that", "start over" and
+"save it". The photo stays in reach until others are chosen or Athena closes.
+Nothing is written anywhere before "save it" or **Save picture**. The rules are in
+`ui/paper-talk.mjs`; no model is asked. English only.
+
+A phone shows these changes too. Until now the rule that saves a phone from
+drawing blur and glow also hid "brighter" and "black and white" on the photo.
+
 ## What happens to the photo
 
 - The app draws it again at up to about one megapixel. That also leaves behind
