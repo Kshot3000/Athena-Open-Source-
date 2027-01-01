@@ -252,10 +252,12 @@ export function createLessons(root, host) {
   const problem = act => { const box = make("div", "lessons-problem"); box.append(make("p", "", lesson.problem), button("Try again", act)); return box; };
   function stepPage() {
     const page = make("article", "lessons-page"), now = step(), last = at === lesson.steps.length - 1;
-    page.append(make("p", "lessons-where", lesson.course ? `Lesson ${lesson.course.at + 1}, step ${at + 1} of ${lesson.steps.length}` : `Step ${at + 1} of ${lesson.steps.length}`), make("h3", "", now.heading));
-    if (now.state === "failed") { const box = make("div", "lessons-problem"); box.append(make("p", "", "I could not write this step."), button("Write it again", () => teacher.retry(lesson, now))); page.append(box); return page; }
-    if (!now.text.length) { page.append(lesson.problem ? problem(() => teacher.resume(lesson)) : wait(lesson.reason || (now.state === "writing" ? "Writing this step" : "This step is next in line"))); return page; }
-    const words = make("div", "lessons-words"); words.append(...now.text.map(said)); page.append(words);
+    // BOARD-3D-1: the step is written on the board. What Athena adds stands under it, on her own plate.
+    const board = make("section", "lessons-board"); page.append(board);
+    board.append(make("p", "lessons-where", lesson.course ? `Lesson ${lesson.course.at + 1}, step ${at + 1} of ${lesson.steps.length}` : `Step ${at + 1} of ${lesson.steps.length}`), make("h3", "", now.heading));
+    if (now.state === "failed") { const box = make("div", "lessons-problem"); box.append(make("p", "", "I could not write this step."), button("Write it again", () => teacher.retry(lesson, now))); board.append(box); return page; }
+    if (!now.text.length) { board.append(lesson.problem ? problem(() => teacher.resume(lesson)) : wait(lesson.reason || (now.state === "writing" ? "Writing this step" : "This step is next in line"))); return page; }
+    const words = make("div", "lessons-words"); words.append(...now.text.map(said)); board.append(words);
     if (lesson.course?.kind === "tongue" && voices && !canSay()) {
       const spoken = ["es", "fr", "it", "pt"].includes(lesson.course.lang), note = make("p", "pulse-note", spoken ? "I can say these aloud once my voices for other languages are on this device." : "I can write this language but not say it aloud yet, so go by the spelling."); page.append(note);
       if (spoken) { const get = make("div", "pulse-actions"); get.append(button("Open Downloads", () => { root.close(); host.downloads(); })); page.append(get); }
@@ -298,8 +300,8 @@ export function createLessons(root, host) {
     go(any);
   }
   function donePage() {
-    const page = make("article", "lessons-page lessons-done"), asked = lesson.steps.filter(s => s.check && s.due), right = asked.filter(s => s.last === "right").length, next = nextDue([lesson]);
-    page.append(make("h3", "", `You finished ${lesson.title}`));
+    const page = make("article", "lessons-page lessons-done"), diploma = make("i", "lessons-diploma"), asked = lesson.steps.filter(s => s.check && s.due), right = asked.filter(s => s.last === "right").length, next = nextDue([lesson]);
+    diploma.setAttribute("aria-hidden", "true"); page.append(diploma, make("h3", "", `You finished ${lesson.title}`));
     if (asked.length) page.append(make("p", "", `${right} of ${plural(asked.length, "question")} right.${next ? ` I will ask you again ${dayWords(next, host.now())}, so it stays with you.` : ""}`));
     const course = lesson.course && courseOf(lesson.course.id);
     if (course) {
