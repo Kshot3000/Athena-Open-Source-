@@ -66,6 +66,8 @@ const keeps = said => { const rows = parseTrackRequest(said)?.rows; return rows?
  * @returns {{ say?: string, reply?: string } | null} the whole sentence to go on with, or what she says at once
  */
 export function thatSaid(text, before = [], answer = "") {
+  // "Your note says 4412. Shall I change the gate code to 5521?", "yes".
+  const asked = /^Your note says “.+” Shall I change (.{3,60}?) to (.{1,50})\?$/s.exec(answer); if (asked && /^(?:yes|yeah|yep|sure|ok|okay|please|please do|do it|go ahead|yes please|change it|yes change it|correct)$/i.test(flat(text).replace(/,/g, ""))) return { say: `change ${asked[1].replace(/^your /, "my ")} to ${asked[2]}` };
   const said = bare(text), last = flat(before.at(-1)).replace(LEAD, ""); if (!said || said.length > 90 || !last || last.length > 200 || /\n/.test(String(before.at(-1)))) return null;
   const recent = find => { for (const each of before.slice(-12).reverse()) { const hit = find(flat(each).replace(LEAD, "")); if (hit) return hit; } return null; };
   let hit;
@@ -88,6 +90,12 @@ export function thatSaid(text, before = [], answer = "") {
   // "What did I spend this week", "average per day", "compare this week and last week".
   if ((SPENT.test(answer) || /\b(?:spend|spent|expenses?|bought|buy)\b/i.test(last)) && (hit = /^(?:(?:and |so )?(?:what(?:'s| is) )?(?:the |my )?average|how much is (?:that|it)|(?:and )?what(?:'s| is) that)(?: spending)? (?:per|a|each|every) (day|week|month)$/i.exec(said))) return { say: `how much do i spend a ${hit[1].toLowerCase()}` };
   if ((SPENT.test(answer) || /\b(?:spend|spent|expenses?|bought|buy)\b/i.test(last)) && (hit = /^compare (?:(?:this|it|that)(?: (?:week|month|year))?|last (?:week|month|year)) (?:and|to|with|against|vs) (?:this|last) (week|month|year)$/i.exec(said))) return { say: `did i spend more than last ${hit[1].toLowerCase()}` };
+  // "Change it to 20 pages", "make it weekdays only", right after a habit.
+  const habit = /^Your new habit: (.+?)\. /.exec(answer)?.[1] ?? /^Changed: (.+?)\. .*The days you did it stay\.$/s.exec(answer)?.[1];
+  if (habit && (hit = /^(change|make|set|switch|rename|call) (?:it|that)(?: to| into)? (.{2,60})$/i.exec(said))) return { say: `${/^(?:rename|call)$/i.test(hit[1]) ? "rename" : "change"} my ${habit} habit to ${hit[2]}` };
+  // A second thing for the note just kept is a note of its own, and an entry of the calendar has no room for one.
+  if (/^I will remember that: “/.test(answer) && (hit = /^(?:add|put) (?:to|on|in) (?:that|it|this|that note|the note|the same note)(?: that|:|,)? (.{4,200})$/i.exec(said))) return { say: `note that ${hit[1]}` };
+  if (/\bcalendar\b/.test(answer) && (hit = /^(?:add|put|make|write) (?:an? )?note (?:to|on|for|in) (?:it|that|this|the .{2,30}?)(?: (?:saying|that says|that|to say)|:|,)? (.{3,120})$/i.exec(said))) return { reply: `An entry in your calendar has a title, a time and a place, and no room for a note. Say “rename it to”, and put the words in the title.` };
   // After her list: what else is on it, and whether all of it is done.
   if (/\b(?:shopping|grocery|to-do) list\b|\bon your .{2,30} list\b/i.test(answer) && /^(?:what else (?:do i need|is there|is on (?:it|there|the list))|did i (?:finish|get|do|buy) (?:everything|it all|all of (?:it|them))|(?:is|was) (?:everything|that all|it all) (?:done|crossed off|on it)|am i done)$/i.test(said)) return { say: "what's left" };
   if (/\bI will remind you\b|\breminders?\b/.test(answer) && /^(?:and )?what(?:'s| is|s) (?:next|the next one|coming up(?: next)?)$/i.test(said)) return { say: "when is my next reminder" };

@@ -9,7 +9,7 @@
  * `book` first. What names a price or a purchase ("bought milk for $4") needs no such habit.
  */
 import { kept } from "./kept-pattern.mjs";
-import { COUNTS, EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
+import { COUNTS, EXERCISE, FAR, LB, LOG, NUMBER, PAID, REPS, fits, isWeight, moneyOf, moveOf, numberOf, parseTrackRequest as parseEntry, pastDay, periodOf, plain, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
 
 const rule = source => kept(source, "i"), DAY = 86_400_000;
 const W = "(.{1,60}?)", DID = "(?:(?:i|we)(?:'ve| have)? )?(?:just |also |only )*", ABOUT = "(?:only |just |about |around |like |almost |nearly |maybe )*";
@@ -123,6 +123,8 @@ function question(text, now, { uses, book }) {
 
 // ---- what was wrong ----
 function mend(text, now, { book, lately }) {
+  // "It was 125 over 82": both numbers of the blood pressure just written down.
+  if (lately?.id && lately.kind === "pressure") { const hit = /^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:(?:it|that) (?:was|is|should be)|i mean|i meant|make it|change it to) (\d{2,3}) ?(?:over|\/) ?(\d{2,3})$/i.exec(text), [value, low] = hit ? [Number(hit[1]), Number(hit[2])] : []; if (hit && value > low && value <= 300 && low >= 30) return { do: "fix", value, low }; }
   if (lately?.id) {
     // "No, that was yesterday."
     const hit = rule("^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:(?:(?:that|it|this) (?:was|happened|should be|should have been)|(?:make|change|move|put) (?:that|it|this)(?: to| on)?|i mean|i meant)(?: actually| for| from)? )(.+)$").exec(text), day = hit && withoutDay(`x ${hit[1]}`, now);
@@ -130,6 +132,8 @@ function mend(text, now, { book, lately }) {
   }
   // "It was dinner, not lunch", "that was for gas": another name for what was just written down.
   if (lately?.id && lately.kind === "money") { const named = /^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:it|that|this) (?:was|is) (?:for )?([\p{L}][\p{L}' &-]{1,40}?)(?:,? not (.{2,40}))?$/iu.exec(text); if (named && (named[2] || /\bfor \p{L}/iu.test(text)) && !/^(?:me|us|him|her|them|you|not|all|too|a lot|that|this|it|nothing|free)\b/i.test(named[1])) return { do: "fix", text: tidyWhat(named[1]) }; }
+  // "It was a walk, not a run".
+  if (lately?.id && lately.kind === "exercise") { const hit = rule(`^(?:(?:no|sorry|oops|wait|actually)[,.]? )*(?:it|that|this) was (?:a |an )?(${EXERCISE})(?:,? not (?:a |an )?(?:${EXERCISE}))?$`).exec(text) ?? rule(`^i meant (?:a |an )?(${EXERCISE})$`).exec(text), move = hit && moveOf(hit[1]); if (move) return { do: "fix", text: move }; }
   if (!COUNTS.test(text)) return null;
   const by = rule(`^(?:change|update|correct|fix|set|make) (?:the |my |that )?${W}( expense| purchase| payment)?(?: from (?:${PAID}))?(?: to| =|:)? (${PAID})$`).exec(text), was = !by && (rule(`^actually,? (?:the |my )?${W}()(?: was| were| cost(?: me| us)?) (${PAID})$`).exec(text) ?? rule(`^(?:the |my )?${W}()(?: was| were| cost(?: me| us)?)(?: actually)? (${PAID}),? (?:and )?not (${PAID})$`).exec(text) ?? (lately?.kind === "money" || / (?:actually|really)$/i.test(text) ? rule(`^(?:(?:no|sorry|oops|wait|and)[,.]? )*(?:the |my )${W}()(?: was| were| cost(?: me| us)?| came to)(?: actually| really)? (${PAID})(?:,? (?:actually|really))?$`).exec(text) : null)), hit = by || was; if (!hit) return null;
   // "Change lunch to 1" is about the calendar, and "actually lunch was 15" about the lunch just talked of.
