@@ -9,7 +9,7 @@
  * will be saved, and dragged to their place.
  */
 import { LOCALE } from "./language.mjs";
-import { TONES, WHOLE, betterLook, betterOf, betterWords, filterOf, fixedName, freshLook, halfBetter, mirroredLook, paint, paintWords, pictureOf, pulled, sameBetter, sameLook, samplesOf, shapeRatio, shapedBox, shownWords, sides, sizeOf, turnedLook, unusedName, weight, wordsAfter, wordsFont } from "./photo-fix.mjs";
+import { TONES, WHOLE, betterLook, betterOf, betterWords, filterOf, fixedName, freshLook, halfBetter, mirroredLook, paint, paintWords, pictureOf, pulled, sameBetter, sameLook, samplesOf, trimmedBox, shapeRatio, shapedBox, shownWords, sides, sizeOf, turnedLook, unusedName, weight, wordsAfter, wordsFont } from "./photo-fix.mjs";
 
 /** The longest side it is shown at while it is changed. */
 const SHOWN = 1600, HOLD = 30;
@@ -115,7 +115,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     for (let left = wish.turn ?? 0; left > 0; left--) look = turnedLook(look);
     if (wish.mirror) look = mirroredLook(look); look = toned(look, wish); if (asked(wish)) last = { file, wish };
     on.still = JSON.stringify(look) === JSON.stringify(on.look);
-    const shape = wish.shape ?? look.shape; ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); if (wish.shape) look = shaped(look, wish.shape);
+    const shape = wish.shape ?? look.shape; ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); if (wish.trim) look = { ...look, shape: "free", box: trimmedBox(look.box, wish.trim, wish.half) }; if (wish.shape) look = shaped(look, wish.shape);
     if (look.shape === "round" && !wish.type) circleKind(true);
     askedSize(wish);
     dialog.dataset.fix = "true"; layer.hidden = $("photo-fix").hidden = false; $("photo-foot").hidden = true; $("photo-fix").scrollTop = 0;

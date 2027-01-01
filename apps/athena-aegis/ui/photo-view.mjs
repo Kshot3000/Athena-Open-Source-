@@ -4,6 +4,7 @@ import { SVG_FILE, addToDraft, openPicture } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
 import { mountFaces } from "./face-view.mjs";
 import { mountFix } from "./photo-fix-view.mjs";
+import { LOCALE } from "./language.mjs";
 import { photoSaid } from "./paper-talk.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, readScale, showWriting } from "./text-reader.mjs";
 import { LOOKED_AT, boxOf, compose, createFinder, cutName, maskPicture, share, showKept, together } from "./cut-out.mjs";
@@ -446,6 +447,9 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     if(was?.cut){startCut(was.cut.behind);cut.masks=[...was.cut.masks];cut.size=was.cut.size;join();line.textContent=chooseWords;}
     const button=id=>$(id).click();
     if(press==="next"||press==="before"){const to=index+(press==="next"?1:-1);if(to<0||to>=files.length)return press==="next"?"That is the last one.":"That is the first one.";go(to);return "Here it is.";}
+    // PAPER-REAL-1: printed and sent from the new file, since a picture can do neither by itself.
+    if(press==="print"||press==="send"){doSaid({press:"save"},was);return press==="print"?"I'm saving it first. Then open the picture and print it from there.":"I'm saving it first. I can't send the picture itself: attach it in your mail or your messages.";}
+    if(press==="all"){const all=$("photo-fix-all");if(files.length<2)return "There is only one photo here. Say “save it” to keep it.";if(!fixer.on)startFix();if(all.hidden)return "Choose all the photos together first. Then I save them in one go.";all.click();return "I'm doing the same to all of them, and save them as new pictures.";}
     if(press==="save"){
       if(cut){if(!cut.masks.length)return "Tap what you want to keep first.";button("photo-cut-save");return "I'm saving it as a new picture.";}
       if(was?.at==="cut"){startCut();return "Tap what you want to keep first.";}
@@ -475,6 +479,12 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     get has(){return dialog.open?!!bitmap&&!actions.hidden||!$("photo-fix").hidden||!$("photo-cut").hidden||!$("photo-hide").hidden:!!bitmap||!!rest;},
     get words(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.wordsOn(at);},
     get toned(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.toned(at);},
+    /** PAPER-REAL-1: what the file itself says: how large it is, and the day it was taken. */
+    async facts(file=bitmap?files[index]:rest?.files[rest.index]){
+      if(!file)return null;const [{dateWords,takenOn},{weight}]=await Promise.all([import("./photo-date.mjs"),import("./photo-fix.mjs")]),taken=await takenOn(file).catch(()=>null);
+      let wide=0,high=0;if(bitmap&&file===files[index])({width:wide,height:high}=bitmap);else{const picture=await openPicture(file).catch(()=>null);if(picture){wide=picture.width;high=picture.height;picture.close?.();}}
+      return {when:taken?dateWords(taken.date,LOCALE,taken.time):"",from:taken?.from??"",wide,high,size:weight(file.size)};
+    },
     get many(){return (dialog.open||bitmap?files:rest?.files??[]).length>1;},
     /** PAPER-TALK-1: what was said about the photo. The page comes back with it when it was closed. */
     async said(wish_){

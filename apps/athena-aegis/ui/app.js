@@ -5,7 +5,7 @@ import { createNoRoom, unkept } from "./no-room.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenBlind, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
-import { PHOTO_TOKENS, needsWords, photoBlind, photoFrom, readPhoto, wholePhoto, withPhoto, wordsFor } from "./photo-ask.mjs";
+import { PHOTO_TOKENS, isWhole, needsWords, photoBlind, photoFrom, readPhoto, wholePhoto, withPhoto, wordsFor } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
@@ -2017,7 +2017,7 @@ async function attachDocument(file){
   const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
   if(verdict.decision==="deny"){info("Aegis did not open this file. Its name looks like a credential, or file reading is off in Tool permissions.");return;}
   // PDF-SMALLER-1: the file itself, for "make this PDF smaller". Also one she can't read, such as a scan.
-  const held=/\.pdf$/i.test(file.name)?{file,doc:t.document}:null;if(held)pdfHeld.set(t,held);else pdfHeld.delete(t);
+  const held=/\.pdf$/i.test(file.name)?{file,doc:t.document,since:t.messages.length}:null;if(held)pdfHeld.set(t,held);else pdfHeld.delete(t);
   const reading=state.readingDocument={thread:t,name:file.name,page:0,total:0};
   renderComposer();
   try{
@@ -6030,7 +6030,7 @@ async function handleLawRequest(request,content,t,options={}){
   return true;
 }
 // PDF-PAGES-1: files are opened, changed and signed in memory, and leave through the save window.
-const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,saveMany,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true,pages:[]});
+const pdfView=pageLater(()=>import("./pdf-view.mjs"),({createPdfView})=>createPdfView($("pdf"),{save:saveMadeFile,saveMany,word:file=>void writer.take(file),locale:LOCALE}),{takes:()=>true,pages:[],at:-1,state:{},isOpen:false});
 $("nav-pdf").addEventListener("click",()=>{closeMenu();pdfView.open();});
 // SCAN-PAPER-1: papers in front of the camera, or photos of them, become one clean PDF.
 const scanView=pageLater(()=>import("./scan-view.mjs"),({createScanView})=>createScanView($("scan"),{work:unfinished("scan","athena.scan.v1"),save:saveMadeFile,phone:platform==="android",claimCamera:()=>hands.stop(),ask:file=>{toChat();void attachDocument(file);}}),{count:0,at:-1});
@@ -6755,10 +6755,17 @@ const drawnIn=message=>[...String(message?.content??"").matchAll(/```mermaid\s*\
 const hasNext=t=>{const last=t?.messages.at(-1);return last?.role==="assistant"&&(!!drawnIn(last)||viewLately.has(last)||skyAbout.has(last)||HAS_NEXT.has(last.source));};
 /** @returns true when it was answered, a whole question for the readers after this one, or false */
 const PDF_ON={sign:"Go to the page that needs your name, then press Sign.",fill:"Press Write, Today's date or Tick, then drag it to its place."};
-async function viewNext(asked,t,options,draft,meant=asked){
+/** PAPER-REAL-1: pages that lie open a few turns back, for a sentence that can only mean them. */
+function pagesBack(said,t){
+  if(!pdfView.pages.length||!/\b(?:pages? (?:number )?\d|(?:first|second|third|fourth|fifth|last|blank|empty|every|all|next|other) (?:\w+ )?pages?|my signature|the watermark|page numbers)\b/i.test(said))return null;
+  return t?.messages.slice(-8).findLast(m=>m.role==="assistant"&&m.source==="pdf")??null;
+}
+/** The page with a photo or a PDF that lies open now, however it was opened. */
+const paperInSight=()=>$("photo-dialog").open&&photos.has?{source:"photos"}:$("pdf").open&&pdfView.pages.length?{source:"pdf"}:null;
+async function viewNext(asked,t,options,draft,meant=asked,back=null){
   // RUN-UP-1: "could you maybe make it brighter" is "make it brighter". TYPED-2: "make it prple" comes here again as it was meant.
-  const content=plainOrder(meant);
-  const last=t.messages.at(-1),held=viewLately.get(last);
+  const content=plainOrder(meant),{pagesReal,photoReal,photoFacts}=answers.here??{};
+  const last=back??t.messages.at(-1),held=viewLately.get(last);
   const tell=(words,keep,source=last.source,silent=false)=>{answerLocally(t,asked,words,source,silent?{...options,silent}:options);if(keep)viewLately.set(t.messages.at(-1),keep);return true;};
   // A page that was not read yet since she opened. Trouble with it is told, and the words stay in the field.
   const page={metronome:metronomeView,beats:beatsView,sudoku:sudokuView,graph:held?graphs:null,physics,solitaire:solitaireView,guess:guessView,crossword:crosswordView,jigsaw:jigsawView,songbook:songbookView,draw:whiteboard,prompter:prompterView,tuner:tunerView,reps:repsView,sheet:sheetView,wallcal:wallcalView,watch:watchView,pdf:pdfView,scan:scanView,collage:collageView,writer,movie:movieView}[last.source];
@@ -6768,12 +6775,20 @@ async function viewNext(asked,t,options,draft,meant=asked){
   const drawing=drawnIn(last);if(drawing&&keepsDrawing(content)){tell(DRAWING_KEPT,held);void diagrams.save(drawing);return true;}
   // PAPER-TALK-1: the photo, the pages, the scan or the collage on its page.
   if(last.source==="photos"){
-    const wish=photoNext(content,{region:navigator.language,many:photos.many,words:photos.words,toned:photos.toned});if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
+    const seen={region:navigator.language,many:photos.many,words:photos.words,toned:photos.toned};let wish=photos.many&&/\ball\b/i.test(content)?null:photoNext(content,seen);
+    if(!wish&&photos.has){const real=photoReal?.(content,seen);if(real?.say)return tell(real.say);if(real?.ask)return tell(photoFacts(real.ask,await photos.facts()??{})||"I can't tell from this photo.");
+      if(real?.all){const each=photoNext(real.all,seen);if(each?.fix&&!each.fix.cannot){const words=await photos.said({fix:{...each.fix,many:true}});if(words)return tell(`${words} Say “save all”, and the other photos get the same.`);}}
+      wish=typeof real==="string"?photoNext(real,seen):real?.fix||real?.press?real:null;}
+    wish??=photoNext(content,seen);
+    if(!wish)return false;if(wish.fix?.cannot||wish.fix?.heic)return tell(fixAnswer(wish.fix));if(photos.has){const words=await photos.said(wish);if(words)return tell(words);}
     if(wish.press){tell("There is no photo open yet. Choose one first.");$("nav-photos").click();return true;}if(wish.fix){tell(fixAnswer(wish.fix,false));photos.fix(wish.fix);}else if(wish.hide){tell(faceAnswer(wish.hide,false));photos.hide(wish.hide);}else{tell(cutAnswer(false));photos.cut(wish.cut);}return true;
   }
   if(last.source==="pdf"){
-    const count=pdfView.pages.length,wish=pagesNext(content,{count,at:count===1?0:-1});if(wish)return tell(count||wish.do==="add"?pdfView.said(wish):(pdfView.open(),"There is no PDF open yet. Choose one first."));
-    const more=count?pdfFollow(content):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures|hide)$/.test(more.task)?pdfPagesIn(content):[],on});return true;
+    // PAPER-REAL-1: the same wish in the words people really use, or something only the page itself can answer.
+    const count=pdfView.pages.length,here={count,at:count?pdfView.at:-1};let order=content,wish=pagesNext(content,here);
+    if(!wish&&count){const real=pagesReal?.(content,pdfView.state);if(real?.say)return tell(real.say);if(real?.do)return tell(await pdfView.real(real));if(real){order=real;wish=pagesNext(real,here);}}
+    if(wish)return tell(count||wish.do==="add"?pdfView.said(wish):(pdfView.open(),"There is no PDF open yet. Choose one first."));
+    const more=count?pdfFollow(order)??(order===content?null:pdfFollow(content)):null;if(!more||more.task==="join"||more.task==="photos"||more.task==="")return false;const on=more.task==="sign"||more.task==="fill";tell(on?PDF_ON[more.task]:pdfAnswer(more.task,true));pdfView.open({...more,pages:/^(?:pages|pictures|hide)$/.test(more.task)?pdfPagesIn(order):[],on});return true;
   }
   if(last.source==="scan"){const count=scanView.count,look=scanLook(content),more=scanExtra(content),wish=look?{look}:more?{do:more}:pagesNext(content,{count,at:scanView.at});return !!wish&&tell(scanView.said(wish));}
   if(last.source==="writer"){const wish=writerNext(content);return !!wish&&tell(await writer.said(wish));}
@@ -7007,7 +7022,21 @@ async function sendMessage(options={}){
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
   const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
   // A sentence such as "when does it set" comes back whole, for the readers below.
-  const nextOn=pageNext&&hasNext(current())&&!screenInput(content).length,viewed=nextOn&&(await viewNext(content,current(),options,draft,spelled)||typed!==spelled&&await viewNext(content,current(),options,draft,typed));if(viewed===true)return;if(viewed)said=viewed;
+  // The photo or the PDF in the chat may lie on its page by now: what comes next is said of that page.
+  // One that was added just now is not on the page yet: "rotate it" is about that one.
+  const paperNew=[current()?.photo??current()?.document,pdfHeld.get(current())].some(each=>each?.since===current()?.messages.length),paperOn=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!!current(),paperNext=paperOn&&!paperNew&&/^(?:pdf|photos|scan)$/.test(current().messages.at(-1)?.source??""),pagesAgo=paperOn&&!paperNext&&!paperNew?paperInSight()??pagesBack(said,current()):null;
+  const nextOn=(pageNext||paperNext)&&hasNext(current())&&!screenInput(content).length,viewed=nextOn&&(await viewNext(content,current(),options,draft,spelled)||typed!==spelled&&await viewNext(content,current(),options,draft,typed));if(viewed===true)return;if(viewed)said=viewed;
+  if(pagesAgo&&!screenInput(content).length&&await viewNext(content,current(),options,draft,spelled,pagesAgo)===true)return;
+  // PAPER-REAL-1: photos and PDFs as people ask for them, in words the readers below know.
+  const paperSaid=paperOn&&language==="en"&&!current().document?answers.here?.paperAlone(said,{photo:!!current().photo}):paperOn&&language==="en"&&pdfHere(current())?answers.here?.pdfAlone(said):null;
+  if(typeof paperSaid==="string")said=paperSaid;
+  else if(paperSaid?.say){answerLocally(current(),content,paperSaid.say,"",options);return;}
+  else if(paperSaid?.ask){
+    const at=current(),photo=at.photo;if(!photo){answerLocally(at,content,"Choose the photo, then ask me once more.","photos",options);$("nav-photos").click();return;}
+    const known=isWhole(photo),facts=known?await photos.facts(wholePhoto(photo)):null;if(current()!==at||el.prompt.value!==draft)return;
+    answerLocally(at,content,facts&&answers.here.photoFacts(paperSaid.ask,facts)||"The chat keeps only a smaller copy of this photo. Choose the photo once more, then ask me.","",options);return;
+  }
+  const paperTold=paperSaid?.told??"";if(paperTold)said=paperSaid.words;
   // PAGE-NEXT-1: "change the password to ..." about the code just made. The wifi password is dots in the chat and kept nowhere.
   const qrNext=!qrRequest&&pageNext?parseQrNext(content,qrLately.get(current()?.messages.at(-1)))??(/\b(?:pass ?(?:word|code|phrase)|pin|network|wi-?fi|name)\b/i.test(typed)?null:parseQrNext(spelled,qrLately.get(current()?.messages.at(-1)))):null,qrWish=qrRequest??qrNext;
   if(qrWish){const qt=current();if(qt){const kept=qrNext?.secret?(content.includes(qrNext.secret)?content.replaceAll(qrNext.secret,()=>"••••••"):"Change the password to ••••••"):qrWish.kind==="wifi"?hideSecret(content):content;
@@ -7199,7 +7228,7 @@ async function sendMessage(options={}){
   const lawRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLawRequest(content,{document:!!current()?.document}):null;
   if(lawRequest){const lt=current();if(lt&&await handleLawRequest(lawRequest,content,lt,options))return;}
   const pdfRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePdfRequest(said,{here:!!pdfHere(current())}):null;
-  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,file=mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,pdfAnswer(pdfRequest.task,!!file),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures|hide)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
+  if(pdfRequest){const pt=current();if(pt){const mine=meansThatPdf(said,pdfRequest.task)?pdfHere(pt):null,own=pdfRequest.task==="photos"&&pt.photo&&/\bthis (?:photo|picture|image)\b/i.test(said)?wholePhoto(pt.photo):null,file=own?pdfView.takes(own)?own:null:mine&&pdfView.takes(mine)?mine:null;answerLocally(pt,content,paperTold||(own&&file?"Your photo is a page of a PDF now. Say “save it”, or add more photos.":pdfAnswer(pdfRequest.task,!!file)),"pdf",options);pdfView.open({...pdfRequest,pages:/^(?:pages|pictures|hide)$/.test(pdfRequest.task)?pdfPagesIn(said):[],file});return;}}
   // SCAN-PAPER-1: with a photo in the chat, "scan this letter" is about that one.
   const scanRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScanRequest(said,{photo:!!current()?.photo}):null;
   if(scanRequest){const st=current();if(st){const file=scanRequest.here?wholePhoto(st.photo):null;answerLocally(st,content,scanAnswer(!!file),"scan",options);scanView.open(file);return;}}
@@ -7214,7 +7243,7 @@ async function sendMessage(options={}){
   if(faceRequest){const pt=current();if(pt){const file=pt.photo?wholePhoto(pt.photo):null;answerLocally(pt,content,faceAnswer(faceRequest,!!file),"photos",options);photos.hide(faceRequest,file);return;}}
   // PHOTO-FIX-1: "crop this picture", "make my photo smaller", "rotate it": done on the Photos page, not only promised.
   const fixRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseFixRequest(said,{photo:!!current()?.photo,next:!!current()?.photo&&!current().photo.message,region:navigator.language}):null;
-  if(fixRequest){const pt=current();if(pt){const file=pt.photo&&!fixRequest.many?wholePhoto(pt.photo):null;answerLocally(pt,content,fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic&&!fixRequest.cannot)photos.fix(fixRequest,file);return;}}
+  if(fixRequest){const pt=current();if(pt){const file=pt.photo&&!fixRequest.many?wholePhoto(pt.photo):null;answerLocally(pt,content,paperTold||fixAnswer(fixRequest,!!file),"photos",options);if(!fixRequest.heic&&!fixRequest.cannot)photos.fix(fixRequest,file);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open(parseProfileRequest(said));answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
   // EXACT-ANSWERS-1: letters counted, words counted, a list put in order. Read as it was typed, since every letter counts.

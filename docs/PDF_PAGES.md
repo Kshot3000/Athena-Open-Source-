@@ -44,6 +44,21 @@ pages 1 and 2", "how many pages", "sign it", "put a password on it", "undo that"
 "save it". A page that is not there is told. A watermark on every page is not
 something she can do, and she says so.
 
+## As people really ask (PAPER-REAL-1)
+
+`ui/paper-real.mjs` reads what people say in passing and hands on a sentence the
+older readers know, or a wish the page carries out itself: "I need to sign this
+lease", "where do I sign", "put today's date next to it", "a bit bigger", "number
+the pages, bottom right", "take out the blank page", "save just page 2", "email it
+to my landlord". A signature, date or tick is put down and waits to be dragged, as
+it always was. Nothing is saved or sent by itself. `tests/paper-real-browser.mjs`
+signs, dates, numbers and saves a lease by talking, on a PC and a phone.
+
+- A file that was added just now is the one that is meant, not the one on the page.
+- What she cannot do is said plainly: add an empty page, copy a page, take the
+  colors out, print a PDF from here.
+- English only. The sentences on the page are in all six languages.
+
 ## What is kept
 
 Nothing on disk. Files are read into memory, the work stays there until **Start over** or until Athena closes, and what is saved is always a new file. Nothing is sent anywhere. A password is gone from the page as soon as the file is saved, and Athena cannot bring it back.

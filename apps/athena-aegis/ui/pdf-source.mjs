@@ -215,6 +215,9 @@ export const pdfAnswer = (task, here = false) => here ? ({
   number: "Your PDF is on the page. Choose where the numbers stand, then save it as a new file. Yours stays as it is.",
   pictures: "Your PDF is on the page. Choose the kind of picture there and save. Each page becomes one picture.",
   stamp: "Your PDF is on the page. Check the words there and put them across the pages, then save it as a new file. Yours stays as it is.",
+  join: "Your PDF is on the page. Press Add files and choose the other one, then save them as one.",
+  sign: "Go to the page that needs your name, then press Sign.",
+  fill: "Press Write, Today's date or Tick, then drag it to its place.",
 })[task] ?? "Your PDF is open on the page. What you save there is a new file, so yours stays as it is." : ({
   pictures: "Here is the page. Choose the PDF, then the kind of picture. Each page becomes one picture.",
   stamp: "Here is the page. Choose the PDF, then the words that go lightly across every page, such as DRAFT or COPY.",
