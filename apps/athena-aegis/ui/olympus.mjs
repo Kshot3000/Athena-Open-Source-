@@ -30,7 +30,7 @@ import { rekindle } from "./kindle.mjs";
 import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
-import { planLook } from "./pc-work.mjs";
+import { fileThing, planLook } from "./pc-work.mjs";
 
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
@@ -524,10 +524,11 @@ export function createOlympus(root, host) {
 
   // FIND-3D-1: a tool shows its own picture, as its card does (release/abilities/pack.py), and everything else its sign on a small plate.
   const pictured = new Set(ORB_GROUPS.flatMap(({ abilities }) => abilities));
-  /** `name`: of a tool's button, of a setting's picture, or of a sign. */
-  function thumbOf(target, name) {
+  /** `name`: of a tool's button, of a setting's picture, or of a sign. `file`: a file's name, whose ending says what it is. */
+  function thumbOf(target, name, file) {
     const look = make("span", "oly-look"); look.setAttribute("aria-hidden", "true");
     if (pictured.has(target)) look.append(Object.assign(make("img", ""), { alt: "", loading: "lazy", decoding: "async", width: 168, height: 105, src: `./assets/abilities/small/${target.slice(4)}.webp` }));
+    else if (file) look.append(fileThing(document, file));
     else if (name?.startsWith("url(")) { const sign = make("i", name.includes("/signs/") ? "oly-sign" : "oly-glyph"); sign.style.setProperty("--icon", name); look.append(sign); }
     else look.append(dressSign(make("i", "oly-glyph"), name || "sessions"));
     return look;
@@ -538,7 +539,7 @@ export function createOlympus(root, host) {
     const lines = found.map(({ entity, said }) => {
       const row = make("li"), pick = action("", () => activate(entity.id), "oly-row");
       dress(pick, entity);
-      const mark = thumbOf(entity.ref.app?.target, entity.ref.setting?.icon ?? olympusMark(entity)), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
+      const mark = thumbOf(entity.ref.app?.target, entity.ref.setting?.icon ?? (entity.ref.kind === "folder" ? "folders" : olympusMark(entity)), /^(?:file|photo)$/.test(entity.ref.kind) && entity.name), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
       // What the owner wrote or named keeps its own words.
       if (OWN.has(entity.type)) name.translate = false;
       if (entity.type === "session") line.translate = false;
