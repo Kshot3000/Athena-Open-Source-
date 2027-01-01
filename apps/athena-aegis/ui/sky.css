@@ -95,7 +95,7 @@ dialog.pulse.sky button.solar-when:not(.w) {min-height:calc(34*var(--a-px));padd
  .sky .pulse-tools:has([data-sky=back][hidden]) [data-sky=tour] {grid-column:span 6}
  .sky .pulse-side .pulse-head {padding:calc(6*var(--a-px)) calc(16*var(--a-px));display:flex;flex-wrap:wrap;align-items:center;gap:0 calc(16*var(--a-px))}
  .sky:not([data-lost]) .pulse-head>p {display:none}
- .sky .sky-pick {margin:0 0 0 auto}.sky summary small {display:none}.sky-place[open] {flex-basis:100%}
+ .sky .sky-pick {margin:0 0 0 auto}.sky summary small {display:none}.sky-place[open] {flex-basis:100%}.sky-place[open]~.sky-pick {display:none}
  dialog.pulse.sky .pulse-tools button {padding:calc(3*var(--a-px)) 2px;font-size:var(--a-type-small);line-height:1.25;white-space:normal;text-wrap:balance}
  .sky .pulse-tools [data-sky=tour] {order:-1}
  .sky .pulse-tools [data-sky=back] {order:-2}
