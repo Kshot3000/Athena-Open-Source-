@@ -29,7 +29,7 @@ An address needs no "at": "make a yard sale flyer for Saturday at 8, 12 oak stre
 
 ## What is kept
 
-Nothing. The poster and its photos stay in memory until Athena closes, and nothing is sent. A child's profile may use the page.
+The poster that is being made, with copies of its photos, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN.md)); another poster takes its place. It stands on the Privacy page. Nothing is sent. A child's profile may use the page.
 
 ## How it works
 

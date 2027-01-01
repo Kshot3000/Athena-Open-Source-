@@ -1,7 +1,7 @@
 /**
  * COLLAGE-1: the page. Photos are read here, made no larger than the picture
- * needs, and kept only while the app runs: nothing is stored or sent. The
- * collage is one canvas. A photo is dragged to show another part of it, or onto
+ * needs. The collage that is being made stays on the device with them
+ * (KEEP-WORK-1); nothing of it is sent. The collage is one canvas. A photo is dragged to show another part of it, or onto
  * another photo to change places; the buttons and the keys do the same.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
@@ -12,12 +12,13 @@ const fresh = () => ({ shape: "square", layout: "fit-rows", gap: 2, round: 2, ba
 
 /**
  * @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
+ * @param host.work createKeptWork: where the collage stays when the app is closed
  * @param host.translate for the file's name  @param host.phone keeps the photos smaller
  */
 export function createCollageView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-clg]")].map(node => [node.dataset.clg, node])), c = ui.board.getContext("2d");
   const side = host.phone ? 1500 : 2200, long = host.phone ? 2400 : 3200;
-  let state = fresh(), chosen = -1, swapping = false, drag = null, frame = 0, saying = 0, busy = 0, saving = false, soft = null, softOf = null, before = [], lately = { kind: "", at: 0 }, drawn = "", batch = 0;
+  let state = fresh(), chosen = -1, swapping = false, drag = null, frame = 0, saying = 0, busy = 0, saving = false, soft = null, softOf = null, before = [], lately = { kind: "", at: 0 }, drawn = "", coming = [], batch = 0;
   const fingers = new Map(), photos = () => state.photos, copy = () => ({ ...state, photos: state.photos.map(photo => ({ ...photo })) });
 
   function say(text = "", tone = "") { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = setTimeout(() => say(""), 9000); }
@@ -45,7 +46,8 @@ export function createCollageView(root, host) {
     // Where the photos lie, for the proof in tests/collage-browser.mjs.
     ui.board.dataset.boxes = JSON.stringify(boxes.map(({ x, y, w, h }) => [x, y, w, h].map(part => Math.round(part / sharp))));
   }
-  const later = () => { frame ||= view.requestAnimationFrame(paint); };
+  const worth = () => photos().length || coming.length ? { ...state, photos: [...photos().map(({ image, ...photo }) => photo), ...coming] } : null, keepIt = () => host.work?.changed(worth);
+  const later = () => { keepIt(); frame ||= view.requestAnimationFrame(paint); };
 
   /* The controls. */
   function drawLayouts() {
@@ -57,7 +59,7 @@ export function createCollageView(root, host) {
     })); if (held) ui.layouts.querySelector("[aria-pressed=true]")?.focus();
   }
   function render({ fields = true } = {}) {
-    const n = photos().length; ui.start.hidden = n > 0; ui.work.hidden = !n; ui.back.hidden = n > 0 || !before.some(({ photos }) => photos.length); if (!n) { chosen = -1; swapping = false; return; }
+    keepIt(); const n = photos().length; ui.start.hidden = n > 0; ui.work.hidden = !n; ui.back.hidden = n > 0 || !before.some(({ photos }) => photos.length); if (!n) { chosen = -1; swapping = false; return; }
     if (chosen >= n) chosen = -1; if (chosen < 0) swapping = false;
     ui.one.dataset.idle = String(chosen < 0); for (const button of ui.one.querySelectorAll("button")) button.disabled = chosen < 0; ui.swap.disabled = chosen < 0 || n < 2; ui.swap.setAttribute("aria-pressed", String(swapping)); ui.undo.disabled = !before.length; ui.add.disabled = n >= MOST; ui.mix.hidden = n < 2;
     drawLayouts(); for (const button of ui.shapes.children) button.setAttribute("aria-pressed", String(button.dataset.shape === state.shape)); for (const button of ui.backs.children) button.setAttribute("aria-pressed", String(button.dataset.back === state.back));
@@ -76,13 +78,25 @@ export function createCollageView(root, host) {
   function out() { if (chosen < 0) return; change("", () => { photos().splice(chosen, 1); chosen = -1; settle(); }); say("It is out. Undo brings it back."); if (photos().length) ui.board.focus({ preventScroll: true }); else ui.choose.focus({ preventScroll: true }); }
   function undo() { const was = before.pop(); if (!was) return; state = was; lately = { kind: "", at: 0 }; chosen = -1; say(""); render(); }
 
+  async function opened(file) {
+    const image = await openPicture(file, view), longest = Math.max(image.width, image.height); if (longest <= side) return image;
+    const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / longest)), resizeHeight: Math.max(1, Math.round(image.height * side / longest)), resizeQuality: "high" }); image.close(); return small;
+  }
+  /** KEEP-WORK-1: the collage from before the app was closed, photo by photo. What is done to it meanwhile waits for them. */
+  async function restore() {
+    const plain = value => Number.isFinite(value) && value >= 0, was = host.work?.read(({ photos }) => photos.map(({ id }) => id)); if (!was || !SHAPES[was.shape] || !BACKS[was.back] || !FONTS[was.font] || !plain(was.gap) || !plain(was.round) || typeof was.words !== "string") return;
+    coming = was.photos.slice(0, MOST).filter(photo => photo.width > 0 && photo.height > 0 && photo.zoom >= 1 && [photo.turn, photo.x, photo.y].every(plain)); if (!coming.length) return;
+    const mine = state = { ...fresh(), ...was, photos: [] }, all = coming, found = []; busy++; root.dataset.busy = "true"; if (root.open) say("Opening your photos…");
+    for (const photo of all) { try { const file = await host.work.file(photo.id); if (file) found.push({ ...photo, image: await opened(file) }); } catch { /* one that cannot be read stays out */ } }
+    coming = []; if (!--busy) delete root.dataset.busy; if (state !== mine) return; state.photos = found; settle(); if (root.open) { say(""); render(); }
+  }
   /** Photos from files, read one after the other: twelve large ones at once are too much for a phone. */
   async function add(files) {
-    const list = [...files].filter(Boolean); if (!list.length) return; const mine = ++batch, room = MOST - photos().length, found = []; let bad = 0, why = ""; busy++; root.dataset.busy = "true"; say("Opening your photos…");
+    const list = [...files].filter(Boolean); if (!list.length) return; await back; const mine = `p${Date.now().toString(36)}-${++batch}`, room = MOST - photos().length, found = []; let bad = 0, why = ""; busy++; root.dataset.busy = "true"; say("Opening your photos…");
     for (const file of list.slice(0, Math.max(0, room))) {
       try {
-        let image = await openPicture(file, view); const longest = Math.max(image.width, image.height); if (longest > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / longest)), resizeHeight: Math.max(1, Math.round(image.height * side / longest)), resizeQuality: "high" }); image.close(); image = small; }
-        found.push({ id: `${mine}-${found.length}`, image, width: image.width, height: image.height, turn: 0, zoom: 1, x: .5, y: .42 });
+        const image = await opened(file), id = `${mine}-${found.length}`; void host.work?.photo(id, file);
+        found.push({ id, image, width: image.width, height: image.height, turn: 0, zoom: 1, x: .5, y: .42 });
       } catch (error) { bad++; why = pictureWords(error); }
     }
     if (!--busy) delete root.dataset.busy; const left = MOST - photos().length, came = found.slice(0, left), more = list.length > room || came.length < found.length;
@@ -154,11 +168,14 @@ export function createCollageView(root, host) {
   ui.close.addEventListener("click", () => root.close());
   // Escape first lets go of a swap that was begun.
   root.addEventListener("cancel", event => { if (swapping) { event.preventDefault(); swapping = false; say(""); render(); } });
-  root.addEventListener("close", () => { say(""); swapping = false; chosen = -1; drag = null; fingers.clear(); });
+  root.addEventListener("close", () => { say(""); swapping = false; chosen = -1; drag = null; fingers.clear(); host.work?.save(); });
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.stage);
 
+  const back = restore();
   return {
-    get isOpen() { return root.open; }, get count() { return photos().length; }, get look() { const { gap, round, words } = state; return { gap, round, words, backs: Object.keys(BACKS) }; },
+    get isOpen() { return root.open; }, get count() { return photos().length || coming.length; },
+    /** Deleted on the Privacy page. */
+    forget() { host.work?.forget(); coming = []; state = fresh(); before = []; chosen = -1; if (root.open) render(); }, get look() { const { gap, round, words } = state; return { gap, round, words, backs: Object.keys(BACKS) }; },
     /** PAPER-TALK-1: what was said about the collage. @param wishes from collageNext  @returns what she says */
     said(wishes) {
       if (!root.open) this.open(); const n = photos().length; let words = "";

@@ -1,11 +1,11 @@
 /**
  * POSTER-1: the page. Konva (ui/vendor/konva, MIT) moves, resizes and turns
  * what lies on the sheet, with a mouse or a finger; every thing is painted by
- * poster-logic.mjs, so the saved poster is the one on the screen. Posters and
- * photos stay while the app runs, and nothing of them is stored or sent.
+ * poster-logic.mjs, so the saved poster is the one on the screen. The poster
+ * that is being made stays on the device (KEEP-WORK-1); nothing of it is sent.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
-import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, colorOf, fitting, fontOf, forgetWidths, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
+import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, asPoster, colorOf, fitting, fontOf, forgetWidths, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
 import { whenWith } from "./page-next.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 
@@ -15,6 +15,7 @@ export const fileName = (title, fallback) => String(title ?? "").replace(/[<>:"/
 
 /**
  * @param host.save(name, bytes) resolves to the file's name, or null when the owner changed their mind
+ * @param host.work createKeptWork: where the poster stays when the app is closed
  * @param host.translate a text into the app's language  @param host.paper "letter" or "a4"  @param host.phone keeps pictures smaller
  */
 export function createPosterView(root, host) {
@@ -65,7 +66,9 @@ export function createPosterView(root, host) {
     // Where the things lie, for the proof in tests/poster-browser.mjs.
     ui.sheet.dataset.things = JSON.stringify(poster.things.map(({ id, role, type, x: left, y: top, w, h, turn }) => ({ id, role, type, turn, x: Math.round(x + left * scale), y: Math.round(y + top * scale), w: Math.round(w * scale), h: Math.round(h * scale) })));
   }
-  const later = () => { frame ||= view.requestAnimationFrame(draw); };
+  /** An empty design is nothing to keep: the next time begins with the choice again. */
+  const worth = () => poster && (Object.keys(writtenOn(poster)).length || poster.things.some(({ photo, added }) => photo || added)) ? poster : null, keepIt = () => host.work?.changed(worth);
+  const later = () => { keepIt(); frame ||= view.requestAnimationFrame(draw); };
   /** Long words get a larger box, which grows downwards. */
   function settle(thing) { if (thing?.type !== "words" || !thing.text.trim() || !lettered) return; const h = roomFor(thing, thing.caps ? thing.text.trim().toLocaleUpperCase() : thing.text.trim(), ruler(ruling, thing.font), poster.high * .6); if (h > thing.h) { const top = Math.min(thing.y - thing.h / 2, poster.high - h); thing.y = Math.max(0, top) + h / 2; thing.h = h; } }
 
@@ -77,7 +80,7 @@ export function createPosterView(root, host) {
     for (const area of ui.words.querySelectorAll("textarea")) { const thing = thingOf(area.dataset.of); if (area.value !== thing.text) area.value = thing.text; area.style.height = "auto"; area.style.height = `${area.scrollHeight + 2}px`; }
   }
   function render({ words = true } = {}) {
-    const on = !!poster && ui.start.hidden; ui.work.hidden = !on; ui.back.hidden = !poster; ui.clear.hidden = !poster || !Object.keys(writtenOn(poster)).length; ui.undo.disabled = !before.length; if (!on) return; if (!one()) chosen = null; const thing = one(), text = thing && "text" in thing;
+    keepIt(); const on = !!poster && ui.start.hidden; ui.work.hidden = !on; ui.back.hidden = !poster; ui.clear.hidden = !poster || !Object.keys(writtenOn(poster)).length; ui.undo.disabled = !before.length; if (!on) return; if (!one()) chosen = null; const thing = one(), text = thing && "text" in thing;
     ui.one.dataset.idle = String(!thing); for (const button of ui.one.querySelectorAll("button")) button.disabled = !thing; const still = thing?.type === "strip" || thing?.fixed && thing.type === "photo"; ui.larger.disabled = ui.smaller.disabled = ui.turn.disabled = !thing || still; ui.copy.disabled = !thing || still;
     ui.front.disabled = !thing || poster.things.at(-1) === thing;
     ui.this.hidden = !thing; ui.fonts.hidden = thing?.type !== "words"; ui.picture.hidden = thing?.type !== "photo"; ui.colors.hidden = !thing || thing.type === "photo"; ui.thisName.textContent = !thing ? "" : text ? "These words" : thing.type === "photo" ? "This photo" : "This drawing"; ui.pickWords.textContent = thing?.photo ? "Another photo" : "Choose a photo";
@@ -98,10 +101,22 @@ export function createPosterView(root, host) {
 
   /* ── Photos ────────────────────────────────────────────────── */
   const pick = () => ui.file.click();
+  async function opened(file) {
+    const side = host.phone ? 1800 : 2600; let image = await openPicture(file, view); const long = Math.max(image.width, image.height); if (long > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / long)), resizeHeight: Math.max(1, Math.round(image.height * side / long)), resizeQuality: "high" }); image.close(); image = small; }
+    return image;
+  }
+  /** KEEP-WORK-1: the poster from before the app was closed. Its words are there at once, its photos one by one. */
+  async function restore() {
+    poster = asPoster(host.work?.read(work => work.things.map(({ photo }) => photo).filter(Boolean))); const mine = poster; if (!mine) return;
+    for (const id of new Set(mine.things.map(({ photo }) => photo).filter(Boolean))) {
+      try { const file = await host.work.file(id); if (!file) throw Error("gone"); photos.set(id, await opened(file)); }
+      catch { if (poster === mine) { mine.things = mine.things.filter(thing => thing.photo !== id || !thing.added); for (const thing of mine.things) if (thing.photo === id) thing.photo = null; } }
+      if (root.open && ui.start.hidden) render(); else if (root.open) paintList();
+    }
+  }
   async function take(file, { into = null } = {}) {
     try {
-      const side = host.phone ? 1800 : 2600; let image = await openPicture(file, view); const long = Math.max(image.width, image.height); if (long > side) { const small = await view.createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(image.width * side / long)), resizeHeight: Math.max(1, Math.round(image.height * side / long)), resizeQuality: "high" }); image.close(); image = small; }
-      const id = newId(); photos.set(id, image); if (!poster) { asked = id; return paintList(); } remember();
+      const image = await opened(file), id = newId(); photos.set(id, image); void host.work?.photo(id, file); if (!poster) { asked = id; return paintList(); } remember();
       const place = into ?? (one()?.type === "photo" ? one() : poster.things.find(thing => thing.type === "photo" && !thing.photo));
       if (place) { place.photo = id; if (poster.design === "caption" && place.fixed && place.w === WIDE) { const things = poster.things; poster = reshape(poster, "square", { high: Math.round(WIDE * Math.min(1.8, Math.max(.5, image.height / image.width))) }); poster.shape = "own"; if (things.length !== poster.things.length) poster.things = things; } }
       else { const w = 460, h = Math.min(poster.high * .5, w * image.height / image.width), thing = { type: "photo", id: newId(), x: 500, y: poster.high / 2, w, h, turn: 0, photo: id, added: true }; poster.things.push(thing); chosen = thing.id; }
@@ -165,7 +180,7 @@ export function createPosterView(root, host) {
   ui.close.addEventListener("click", () => root.close());
   // Escape first lets go of what is chosen.
   root.addEventListener("cancel", event => { if (one()) { event.preventDefault(); choose(null); } });
-  root.addEventListener("close", () => { say(""); chosen = null; });
+  root.addEventListener("close", () => { say(""); chosen = null; host.work?.save(); });
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.stage);
 
   /** PAGE-NEXT-1: what was said about this poster in the chat. @returns her words, "" for something it does not hold, or null when there is none */
@@ -194,6 +209,8 @@ export function createPosterView(root, host) {
   }
   const api = {
     change: change2, get isOpen() { return root.open; }, get begun() { return !!poster; },
+    /** Deleted on the Privacy page. */
+    forget() { host.work?.forget(); poster = null; asked = null; before = []; photos.clear(); if (root.open) show("start"); },
     /** @param wish what parsePosterRequest found, and the photo of the chat as `file` */
     async open({ design, texts = {}, file = null } = {}) {
       if (!root.open) root.showModal(); say("");
@@ -203,5 +220,6 @@ export function createPosterView(root, host) {
       if (!root.open) return; if (ui.start.hidden) { for (const thing of poster.things) settle(thing); render(); } else paintList();
     },
   };
+  void restore();
   return api;
 }

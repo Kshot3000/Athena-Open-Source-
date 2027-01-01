@@ -31,7 +31,7 @@ try {
     // Another occasion brings its own front and picture, and leaves own words alone.
     await page.selectOption(at("kind"), "thanks"); assert.equal(await value("title"), "Thank you"); assert.equal(await page.getAttribute("#cards [data-design=flowers]", "aria-pressed"), "true"); assert.equal(await value("words"), "My own words for you.");
     const before = await page.evaluate(node => document.querySelector(node).toDataURL(), at("front")); await page.setInputFiles(at("file"), PHOTO); await page.waitForSelector(at("noPhoto")); await page.waitForTimeout(200); assert.notEqual(await page.evaluate(node => document.querySelector(node).toDataURL(), at("front")), before); await inside("photo"); await page.evaluate(() => { document.querySelector("#cards").scrollTop = 0; }); await shot(`${size}-photo`);
-    await page.setInputFiles(at("file"), { name: "no.png", mimeType: "image/png", buffer: Buffer.from("not a picture") }); await page.waitForFunction(node => /could not be opened/.test(document.querySelector(node).textContent), at("said")); assert.equal(await page.isVisible(at("noPhoto")), true, "the photo that was there stays");
+    await page.setInputFiles(at("file"), { name: "no.png", mimeType: "image/png", buffer: Buffer.from("not a picture") }); await page.waitForFunction(node => /is not a picture, whatever its name says/.test(document.querySelector(node).textContent), at("said")); assert.equal(await page.isVisible(at("noPhoto")), true, "the photo that was there stays");
     if (size === "pc" || size === "phone") {
       const save = async part => { const count = saved.length; await page.click(at(part)); while (saved.length === count) await page.waitForTimeout(50); await page.waitForFunction(node => /Saved/.test(document.querySelector(node).textContent), at("said")); const { name, data } = saved.at(-1); writeFileSync(join(folder, `${size}-${name}`), Buffer.from(data, "base64")); return saved.at(-1); };
       const picture = await save("save"), sheet = await save("print"); assert.equal(picture.name, "Card for Mama Rose.png"); assert.equal(sheet.name, "Card for Mama Rose.pdf");
@@ -46,7 +46,8 @@ try {
     // Closed and opened again: the card is still there. A new request is a new card.
     await page.click(at("close")); await openAbility(page, "nav-cards"); await page.waitForSelector("#cards[open]"); assert.equal(await value("words"), "My own words for you."); await page.click(at("close"));
     if (await page.isVisible("#mobile-menu")) await page.click("#mobile-menu"); await page.click('.oly-tab[data-group="chat"]'); await say("make a get well card for Tom"); await page.waitForSelector("#cards[open]"); assert.equal(await value("title"), "Get well soon"); assert.equal(await value("name"), "Tom"); assert.equal(await value("from"), ""); assert.equal(await page.isVisible(at("noPhoto")), false); assert.equal(await page.isVisible(at("own")), false);
-    assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /My own words/); assert.deepEqual(errors, []); await context.close();
+    // The card that is being made is kept (KEEP-WORK-1), the one before it is not.
+    await page.waitForTimeout(900); assert.match(await page.evaluate(() => localStorage.getItem("athena.cards.v1")), /"Tom"/); assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /My own words/); assert.deepEqual(errors, []); await context.close();
   }));
   console.log(`Greeting cards: every size passes, ${saved.length} files saved in ${folder}`);
 } finally { await app.close(); }
