@@ -283,3 +283,10 @@ test("other views judge a lost connection as Right now does", () => {
   assert.equal(cutOff([name, "The feed changed its format."]), ""); assert.equal(cutOff([soon]), ""); assert.equal(cutOff([]), ""); assert.equal(noInternet([]), false);
   assert.equal(cutOff(["Athena is set to stay offline. Turn that off in Privacy to use the internet."]), "stay");
 });
+
+test("ARENA-3D-1: every league's game stands in its own ground, and the letters on it keep their shade", async () => {
+  const { groundOf } = await import("../ui/now-draw.mjs"), css = readFileSync(new URL("../ui/now.css", import.meta.url), "utf8"), there = readdirSync(new URL("../ui/assets/arena/", import.meta.url)).map(file => file.replace(".webp", "")).sort();
+  assert.deepEqual([...new Set(LEAGUES.map(({ id }) => groundOf(id)))].sort(), there); assert.equal(groundOf("curling"), "");
+  for (const ground of there) { assert.ok(css.includes(`.now-match[data-ground=${ground}] {--arena:url("./assets/arena/${ground}.webp")}`), ground); assert.ok(readFileSync(new URL(`../ui/assets/arena/${ground}.webp`, import.meta.url)).length < 80_000, ground); }
+  assert.match(css, /\.now-match :is\(strong,b,span:not\(\.now-badge\),small\) \{text-shadow:/);
+});
