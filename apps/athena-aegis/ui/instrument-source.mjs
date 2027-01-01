@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * PLAY-1: the instruments, the tunes Athena can teach, and what the owner asks
  * for. All tunes are in the public domain. No sound, no page.
@@ -90,8 +91,8 @@ const KINDS = { piano: "piano", keyboard: "piano", "grand piano": "piano", harp:
 /** { mode: "free" | "duet" | "easy" | "teach" | "listen", instrument, tune } or null. */
 export function parsePlayRequest(content) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 140) return null;
-  const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|for me|with me)$/, ""), is = pattern => new RegExp(`^(?:${pattern})$`).test(text);
-  const named = new RegExp(`\\b(${KIND})\\b`).exec(text)?.[1], instrument = named ? KINDS[named] : "", tune = TUNES.find(t => t.words.test(text))?.id ?? "", on = `(?: on (?:the |a |my |your )?(?:${KIND}))?`;
+  const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|for me|with me)$/, ""), is = pattern => kept(`^(?:${pattern})$`).test(text);
+  const named = kept(`\\b(${KIND})\\b`).exec(text)?.[1], instrument = named ? KINDS[named] : "", tune = TUNES.find(t => t.words.test(text))?.id ?? "", on = `(?: on (?:the |a |my |your )?(?:${KIND}))?`;
   if (tune) {
     const rest = text.replace(tuneById(tune).words, "~").replace(/[,"“”]/g, "");
     if (new RegExp(`^(?:teach me|show me|help me (?:learn|play)|(?:i want|i'd like) to (?:learn|play)|let me (?:learn|play)|learn)(?: to play| how to play)?(?: the| to| how to play)? ?(?:song |tune )?~.{0,24}?${on}$|^how (?:do i|to) play ~.{0,24}?${on}$`).test(rest)) return { mode: "teach", instrument, tune };

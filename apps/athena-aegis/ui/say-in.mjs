@@ -9,6 +9,7 @@
  * question. What stands behind the colon is only to be translated, whatever
  * it says: "remind me to call the dentist" there is no reminder.
  */
+import { kept } from "./kept-pattern.mjs";
 import { MEANINGS, PHRASES } from "./lesson-phrases.mjs";
 import { FOR_A_MAN, GOOD_TO_KNOW, IN_OUR_LETTERS, MORE, MORE_MEANINGS } from "./say-in-words.mjs";
 import { LONE, goesOn, manyWays, tongueTalk as talkOf } from "./tongue-real.mjs";
@@ -139,7 +140,7 @@ function asked(text, before = []) {
 function asks(text, before, was) {
   const whole = given(text); if (whole) return !whole.to || whole.to === "english" ? null : { words: whole.words, ...tongue(whole.to), sure: true, given: true };
   const raw = String(text ?? "").trim(); if (!raw || raw.length > 320 || /\n/.test(raw)) return null;
-  const said = plain(raw).replace(START, "").replace(END, "").replace(/[\s?!.,;:]+$/, "").replace(new RegExp(`( in ${ANY}) (?:to|for) (?:my|your|a|an|the|his|her|our) [a-z]+$`), "$1");
+  const said = plain(raw).replace(START, "").replace(END, "").replace(/[\s?!.,;:]+$/, "").replace(kept(`( in ${ANY}) (?:to|for) (?:my|your|a|an|the|his|her|our) [a-z]+$`), "$1");
   if (ECHO.test(plain(raw).replace(END, "")) || ECHO.test(said) || !LONE.test(plain(raw)) && known(raw, "es")) { const last = was(0); return last && { ...last, echo: true }; }
   const again = AGAIN.exec(said);
   if (again || SOUND.test(said) && !/ to a friend$/.test(plain(raw))) {

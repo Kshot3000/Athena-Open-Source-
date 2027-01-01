@@ -1,3 +1,4 @@
+import { kept } from "./kept-pattern.mjs";
 /**
  * HANDS-1: what a hand is doing, worked out from its 21 points.
  *
@@ -88,8 +89,8 @@ export function parseHandsRequest(content) {
   if (!text || text.length > 100) return null;
   const words = text.replace(/^(?:hey |ok |okay )?(?:athena,? )?/, "").replace(/^(?:(?:can|could|would|will) you |please |i want to |i'd like to |let'?s )*/, "").replace(/ please$/, "");
   const thing = "(?:the |my )?(?:hand|gesture)(?:s| controls?| gestures?| tracking)?";
-  if (words === "/hands" || new RegExp(`^(?:turn on|switch on|start|enable|open|use) ${thing}$|^turn ${thing} on$`).test(words)
+  if (words === "/hands" || kept(`^(?:turn on|switch on|start|enable|open|use) ${thing}$|^turn ${thing} on$`).test(words)
     || /^(?:(?:can i|let me|i) )?(?:control|move|steer|drive) (?:you|this|it|things|everything|the (?:globe|world|constellation|screen)) (?:with|using) (?:my |a )?(?:bare )?hands?$/.test(words)) return { on: true };
-  if (new RegExp(`^(?:turn off|switch off|stop|disable|close|end) ${thing}$|^turn ${thing} off$|^(?:turn off|stop) (?:the |my )?(?:camera|webcam)$`).test(words)) return { on: false };
+  if (kept(`^(?:turn off|switch off|stop|disable|close|end) ${thing}$|^turn ${thing} off$|^(?:turn off|stop) (?:the |my )?(?:camera|webcam)$`).test(words)) return { on: false };
   return null;
 }

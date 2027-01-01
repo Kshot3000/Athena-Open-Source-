@@ -17,6 +17,7 @@
  * is here. Those searches pass the same checks, have to be about the job, and
  * stand in the report as her own.
  */
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { deviceStorage } from "./device-storage.mjs";
@@ -37,15 +38,15 @@ export function parseJobRequest(content) {
   const whole = String(content ?? "").trim();
   if (!whole || whole.length > 400 || /[\n\r]/.test(whole)) return null;
   const text = flat(whole).replace(/[’]/g, "'"), bare = text.replace(/[?.!\s]+$/, "");
-  if (new RegExp(`^${LEAD}(?:show|open|see|list)(?: me)? (?:my |your |the |all )*(?:reports|long jobs|jobs|background jobs)$`, "i").test(bare)) return { action: "open" };
+  if (keptForm(`^${LEAD}(?:show|open|see|list)(?: me)? (?:my |your |the |all )*(?:reports|long jobs|jobs|background jobs)$`, "i").test(bare)) return { action: "open" };
   if (/^(?:hey |ok |okay )?(?:athena,? )?(?:how(?:'s| is) (?:the|my|that|your) (?:report|research|long job|job)(?: going| coming(?: along)?| doing)?|is (?:the|my|that) (?:report|research|job) (?:ready|done|finished)(?: yet)?|what are you working on)$/i.test(bare)) return { action: "status" };
   const forms = [
     /^\/(?:job|research) (.+)$/i,
-    new RegExp(`^${LEAD}(?:do |start |run )?(?:some |a |an )?(?:deep |long |thorough |in-depth |background )*(?:research|deep dive|deep-dive)(?: project| job)?(?: (?:on|into|about))? (.+)$`, "i"),
-    new RegExp(`^${LEAD}(?:write|make|prepare|put together|create|do|get)(?: me)? (?:a |an )?(?:\\w+ )?(?:research )?report (?:on|about|into) (.+)$`, "i"),
-    new RegExp(`^${LEAD}(?:look into|investigate|dig into|find out about) (.+?)(${AFTER})$`, "i"),
-    new RegExp(`^${LEAD}(?:put|get|send|have|use|give|start|set)(?: up)? (?:a|the|your|my) (?:whole )?(?:team|helpers|agents|team of (?:agents|helpers))(?: (?:on|onto|for|to|working on|to work on|work on|on to))? (?:look into |research |investigate |find out about |the job of )?(.+)$`, "i"),
-    new RegExp(`^${LEAD}work on (.+?),? (?:in the background|on your own|while i\\b.*|overnight|tonight)$`, "i"),
+    keptForm(`^${LEAD}(?:do |start |run )?(?:some |a |an )?(?:deep |long |thorough |in-depth |background )*(?:research|deep dive|deep-dive)(?: project| job)?(?: (?:on|into|about))? (.+)$`, "i"),
+    keptForm(`^${LEAD}(?:write|make|prepare|put together|create|do|get)(?: me)? (?:a |an )?(?:\\w+ )?(?:research )?report (?:on|about|into) (.+)$`, "i"),
+    keptForm(`^${LEAD}(?:look into|investigate|dig into|find out about) (.+?)(${AFTER})$`, "i"),
+    keptForm(`^${LEAD}(?:put|get|send|have|use|give|start|set)(?: up)? (?:a|the|your|my) (?:whole )?(?:team|helpers|agents|team of (?:agents|helpers))(?: (?:on|onto|for|to|working on|to work on|work on|on to))? (?:look into |research |investigate |find out about |the job of )?(.+)$`, "i"),
+    keptForm(`^${LEAD}work on (.+?),? (?:in the background|on your own|while i\\b.*|overnight|tonight)$`, "i"),
   ];
   for (const form of forms) {
     let topic = form.exec(bare)?.[1];

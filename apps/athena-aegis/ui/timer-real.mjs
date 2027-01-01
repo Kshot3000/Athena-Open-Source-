@@ -10,6 +10,7 @@
  * what they set. Fixed rules, English, nothing stored, `now` is given.
  * @returns {string | { parts: string[] } | { drop: string[] } | { say: string, about?: object } | null}
  */
+import { kept, keptFor } from "./kept-pattern.mjs";
 import { dueLabel, isKind } from "./athena-reminders.mjs";
 import { lasted, nameOf } from "./clocks.mjs";
 import { stems } from "./list-words.mjs";
@@ -18,7 +19,7 @@ import { lengthOf, timerOrder } from "./timer-words.mjs";
 
 const MINUTE = 60_000, flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
 const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|also|oh|well|um|uh|no|yes|yeah|alright|athena)[,.! ]+)*(?:(?:can|could|would|will) you (?:please )?)?(?:please )?/i, TAIL = /(?:,? (?:please|pls|thanks|thank you|for me|now|ok|okay))*[.!?\s]*$/i;
-const whole = source => new RegExp(`^(?:${source})$`, "i");
+const whole = source => kept(`^(?:${source})$`, "i"), has = (word, source) => keptFor(word, `^(?:${source})$`);
 const LONG = `(?:${SPAN}|(?:an? )?half (?:an )?hour|an hour(?: and a half)?|\\d{1,3} ?m(?:in)?)`, CLOCK = "\\d{1,2}(?::[0-5]\\d)?(?: ?[ap]\\.?m\\.?| o'?clock)?|noon|midnight";
 const capital = text => text[0].toUpperCase() + text.slice(1), hour = date => `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, "0")} ${date.getHours() < 12 ? "am" : "pm"}`;
 const own = timer => nameOf(timer.text).replace(/^your /i, "").replace(/ ?timer$/i, "").toLowerCase();
@@ -51,17 +52,17 @@ function fullOrder(text, now) {
   if (TALK_FIRST.test(text)) return text.replace(TALK_FIRST, "");
   if ((m = WHY_LAST.exec(text))) return m[1].replace(/\b(an?|my|the) (?:(?:loud|extra|early|quick|big|really|second|new|backup|back-up) )+alarm/i, "an alarm");
   if (/^(?:set |start )?(?:an? |my )?(?:(?:loud|extra|early|really|backup) )+alarm (?:for|at) /i.test(text)) return text.replace(/^(?:set |start )?(?:an? |my )?(?:(?:loud|extra|early|really|backup) )+alarm/i, "set an alarm");
-  if ((m = whole(`alarm (?:for |at )?((?:${CLOCK})(?: .{2,50})?)`).exec(text))) return `set an alarm for ${m[1]}`;
-  if ((m = whole(`(?:set |start )?(?:a |the |my )?(?:([a-z]+) )?timer (?:that (?:goes off|ends|rings|is done|stops)|to go off|going off|ending|to end|to ring) at (${CLOCK})`).exec(text))) return `remind me about your ${m[1] ? `${m[1]} ` : ""}timer at ${m[2]}`;
+  if ((m = has(/alarm/i, `alarm (?:for |at )?((?:${CLOCK})(?: .{2,50})?)`).exec(text))) return `set an alarm for ${m[1]}`;
+  if ((m = has(/timer/i, `(?:set |start )?(?:a |the |my )?(?:([a-z]+) )?timer (?:that (?:goes off|ends|rings|is done|stops)|to go off|going off|ending|to end|to ring) at (${CLOCK})`).exec(text))) return `remind me about your ${m[1] ? `${m[1]} ` : ""}timer at ${m[2]}`;
   if (/^(?:wake me(?: up)?|set (?:an?|my) alarm) (?:at|for) (?:sun ?rise|dawn|sun ?up|first light)(?: tomorrow)?$/i.test(text)) return { say: "An alarm needs a time on the clock. Ask me “what time is sunrise tomorrow”, then say “wake me up at” with that time." };
   if (/^(?:set |start |give me |i need |run |do )?(?:an? |the |my )?(?:interval|tabata|hiit|round)s? (?:timer|training timer)\b/i.test(text) || /\btimer\b.{0,40}\b(?:\d{1,2} (?:rounds|sets|times)|seconds on\b.{0,20}\boff)\b/i.test(text)) return { say: "My timers ring one time each, so I can't count rounds. The stopwatch runs beside you and shows the seconds: say “start a stopwatch”." };
   // "Timer 25 minutes laundry", "10 min timer eggs".
-  m = whole(`(?:set |start )?(?:a )?timer,? (?:for )?(${LONG}),? ([a-z][a-z-]*(?: [a-z][a-z-]*)?)`).exec(text) ?? whole(`(?:set |start )?(?:a )?(${LONG})[ -]timer,? ([a-z][a-z-]*(?: [a-z][a-z-]*)?)`).exec(text);
+  m = has(/timer/i, `(?:set |start )?(?:a )?timer,? (?:for )?(${LONG}),? ([a-z][a-z-]*(?: [a-z][a-z-]*)?)`).exec(text) ?? has(/timer/i, `(?:set |start )?(?:a )?(${LONG})[ -]timer,? ([a-z][a-z-]*(?: [a-z][a-z-]*)?)`).exec(text);
   if (m && !/\b(?:from|until|till|now|later|today|tonight|tomorrow|please|and|or|then|at|in|on|for|to|when|if|after|before|every|long|left|more|less|each|per|my|the|is|was|with|that|instead|app|page|called|named|label\w*)\b/i.test(m[2])) { const length = sized(m[1]); if (length) return timerFor(length, m[2]); }
-  m = whole(`(?:set |start )?(?:a |the )?(?:timer for (${LONG})|(${LONG})[ -]timer) (?:called|named|labell?ed|and call it|and name it) (?:the |my )?([a-z][a-z' -]{1,30})`).exec(text);
+  m = has(/timer/i, `(?:set |start )?(?:a |the )?(?:timer for (${LONG})|(${LONG})[ -]timer) (?:called|named|labell?ed|and call it|and name it) (?:the |my )?([a-z][a-z' -]{1,30})`).exec(text);
   if (m) { const length = sized(m[1] ?? m[2]); if (length) return timerFor(length, m[3]); }
   // "A 5 minute timer, then another one for 3 minutes after that": the second rings three minutes after the first.
-  m = whole(`(?:set |start )?(?:a |an )?(?:timer (?:for )?(${LONG})|(${LONG})[ -]timer),? (?:and )?then (?:another |a second |a |one )?(?:one |timer )?(?:for |of )?(?:another )?(${LONG})(?: timer| one)?(?: (?:after that|after it|after the first(?: one)?|right after|afterwards))?`).exec(text);
+  m = has(/timer/i, `(?:set |start )?(?:a |an )?(?:timer (?:for )?(${LONG})|(${LONG})[ -]timer),? (?:and )?then (?:another |a second |a |one )?(?:one |timer )?(?:for |of )?(?:another )?(${LONG})(?: timer| one)?(?: (?:after that|after it|after the first(?: one)?|right after|afterwards))?`).exec(text);
   if (m) { const first = sized(m[1] ?? m[2]), second = sized(m[3]), sum = first && second ? minutesOf(first) + minutesOf(second) : 0; if (sum && Number.isInteger(sum) && sum < 1440) return { parts: [timerFor(first), timerFor(`${sum} minutes`, "second part")] }; }
   // "A 20 min timer and a 45 min timer": each of them is one by itself.
   if (/^(?:set|start|give me|i need|make|run)?\b.*\btimers?\b.*(?:,| and )/i.test(text) && (text.match(/\btimers?\b/gi) ?? []).length > 1) {
@@ -72,7 +73,7 @@ function fullOrder(text, now) {
   m = /^(.*\btimer\b.*?),? and (?:then )?(?:remind|tell) me (?:to |about )?(.{2,60}?) every (\d{1,2}|ten|fifteen|five|twenty) ?min(?:ute)?s?$/i.exec(text) ?? null;
   if (m) { const order = timerOrder(m[1]), length = order && /^set a timer for (.+?)(?: for the .+)?$/.exec(order)?.[1], every = minutesOf(lengthOf(m[3])), all = minutesOf(length ?? ""); if (order && every && all > every) return { parts: [order, `remind me every ${every} minutes until ${hour(new Date(+now + all * MINUTE))} to ${m[2]}`] }; }
   // "Every 10 minutes for half an hour to baste it" kept "half an hour to baste it" as the thing to do.
-  m = whole(`(remind me|tell me|alert me) (?:(?:to |about )(.{2,60}?) )?every (${LONG}|\\d{1,2} ?min) for (?:the next )?(${LONG})(?: (?:to |about )(.{2,60}))?`).exec(text);
+  m = has(/every/i, `(remind me|tell me|alert me) (?:(?:to |about )(.{2,60}?) )?every (${LONG}|\\d{1,2} ?min) for (?:the next )?(${LONG})(?: (?:to |about )(.{2,60}))?`).exec(text);
   if (m && (m[2] || m[5])) { const length = sized(m[4]), end = length && new Date(+now + minutesOf(length) * MINUTE); if (end && end.getDate() === now.getDate()) return `remind me every ${sized(m[3]) ?? m[3]} until ${hour(end)} to ${m[2] || m[5]}`; }
   return null;
 }

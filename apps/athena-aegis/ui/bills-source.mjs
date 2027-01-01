@@ -27,7 +27,7 @@ const RHYTHMS = [["fortnight", new RegExp(`\\b(?:(?:every|each) (?:other|two|2|s
 const MANY = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"], OWN = new RegExp(`\\b(?:once )?(?:every|each) (other|second|third|fourth|\\d{1,3}|${MANY.join("|")})(?:nd|rd|th)? (day|week|month|year)s?\\b`, "i");
 /** Takes how often out of a sentence: { rest, every }. "Every 2 months" and "every 10 days" are kept as said (BILLS-REAL-1). */
 export function takeRhythm(text) {
-  if (new RegExp(`\\b${EACH} day\\b`, "i").test(text)) return { rest: text, every: null, odd: true };
+  if (kept(`\\b${EACH} day\\b`, "i").test(text)) return { rest: text, every: null, odd: true };
   const two = /\b(?:bi|semi)[- ]?monthly\b/i.exec(text); if (two) return { rest: cut(text, two), every: null, odd: true }; // Every 2 months, or twice in one: she asks.
   const own = OWN.exec(text); if (own) { const said = own[1].toLowerCase(), many = { other: 2, second: 2, third: 3, fourth: 4 }[said] ?? (Number(said) || MANY.indexOf(said) + 2), every = rhythmFor(many, own[2].toLowerCase()); return every ? { rest: cut(text, own), every } : { rest: text, every: null, odd: true }; }
   for (const [every, form] of RHYTHMS) { const hit = form.exec(text); if (hit) return { rest: cut(text, hit), every }; }

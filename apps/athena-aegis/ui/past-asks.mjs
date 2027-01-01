@@ -1,3 +1,4 @@
+import { kept as keptForm } from "./kept-pattern.mjs";
 /**
  * PAST-ASKS-1: "what did I ask you yesterday?" is answered from the chats kept
  * on this device. Her model never sees other chats, and said that nothing was
@@ -15,7 +16,7 @@ export function parsePastAsk(text) {
   const count = said.replace(LEAD, ""); if (COUNTS.test(count)) return { count: true };
   const topic = TOPIC.exec(count); if (topic && !NO_TOPIC.test(topic[3]) && !topic[3].includes("?")) return { topic: topic[3], first: !!(topic[1] ?? topic[2]), ...(/^what /i.test(count) ? { sure: true } : {}) };
   if (all) return { when: (all[1] ?? "").toLowerCase(), pick: "" };
-  const done = new RegExp(`^(?:show me |tell me )?what (?:did|have) (?:we|i) (?:do|done)(?: here| together)? (${WHEN})[.?! ]*$`, "i").exec(said) ?? new RegExp(`^(?:show me |tell me )what (?:we|i) did(?: here| together)? (${WHEN})[.?! ]*$`, "i").exec(said); if (done && !/^(?:earlier|before|recently|lately)$/i.test(done[1])) return { when: done[1].toLowerCase(), pick: "" };
+  const done = keptForm(`^(?:show me |tell me )?what (?:did|have) (?:we|i) (?:do|done)(?: here| together)? (${WHEN})[.?! ]*$`, "i").exec(said) ?? keptForm(`^(?:show me |tell me )what (?:we|i) did(?: here| together)? (${WHEN})[.?! ]*$`, "i").exec(said); if (done && !/^(?:earlier|before|recently|lately)$/i.test(done[1])) return { when: done[1].toLowerCase(), pick: "" };
   const one = ONE.exec(said);
   // "What was the first thing" alone is about something else.
   if (!one || !/\b(?:i|we) (?:asked|said|wrote|typed|talked|told|sent)\b|\bmy (?:very )?(?:first|last) (?:question|message)\b/i.test(said)) return null;

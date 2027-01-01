@@ -6,6 +6,7 @@
  * Asked last, after everything else that could be meant by "stop" or "turn it
  * off", so short words are about the music only when nobody else took them.
  */
+import { kept } from "./kept-pattern.mjs";
 import { SPAN, spanMs } from "./reminder-times.mjs";
 import { tidy } from "./music-until.mjs";
 
@@ -89,7 +90,7 @@ const capital = name => name.split(" ").map((word, i) => /[A-Z]/.test(name) || i
  *  she can play, her owner's own files first. */
 export function parseMusicWanted(content) {
   const raw = tidy(content).replace(/[“”"]/g, "").replace(/ (?:now|for me|right now)$/i, ""); if (!raw || raw.length > 90 || /[\n\r]/.test(raw)) return null;
-  const said = new RegExp(`^${HEAR} (.{2,80})$`, "i").exec(raw)?.[1]; if (!said) return null; const text = said.toLowerCase();
+  const said = kept(`^${HEAR} (.{2,80})$`, "i").exec(raw)?.[1]; if (!said) return null; const text = said.toLowerCase();
   const service = new RegExp(`^(?:.*\\b(?:on|in|from|using|with|through|via) )?(?:my |the )?(${Object.keys(SERVICES).join("|")})(?: (?:playlist|music|app|songs?))?$`).exec(text)?.[1]; if (service) return { play: false, service: SERVICES[service] };
   if (/^(?:the |my |our |some )?(?:own )?(?:playlists?|mix(?:tape)?|music collection|song collection)$/.test(text)) return { play: true, mine: true };
   if (/^(?:the |a |some |my )?(?:(?:fm |am |internet |local )?radio(?: station)?)$/.test(text)) return { play: false, lacks: "the radio" }; if (/^(?:the |a |some |my )?podcasts?$/.test(text)) return { play: false, lacks: "podcasts" };

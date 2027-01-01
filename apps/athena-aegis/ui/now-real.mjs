@@ -9,6 +9,7 @@
  *
  * Pure module: it reads and words, the app looks up.
  */
+import { kept } from "./kept-pattern.mjs";
 import { priced, parseNowRequest, followTeam } from "./now-ask.mjs";
 import { LEAGUE_WORDS, TEAM_IN_TEXT, leagueNamed, teamNamed } from "./teams.mjs";
 import { comingGames, called, gameWords, headlineList, dayWords, zoned } from "./now-feeds.mjs";
@@ -18,7 +19,7 @@ import { priceNext } from "./view-next.mjs";
 const tidy = text => String(text ?? "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[“”"]/g, "").replace(/\s+/g, " ").trim().replace(/[\s?.!]+$/, "")
   .replace(/^(?:(?:and|so|ok|okay|well|hey|hi|oh|cool|nice|wow|thanks|great|athena|please)[ ,]+)+(?=\S+ \S)/, "").replace(/^(?:(?:can|could|would|will) you (?:please )?)(?=\S)/, "").replace(/(?:[ ,]+(?:please|athena|for me|then))+$/, "")
   .replace(/\b(what|who|when|where|how|that|it)'?s(?= )/g, "$1 is").replace(/\bi'?ve\b/g, "i have").trim();
-const make = source => new RegExp(`^(?:${source})$`);
+const make = source => kept(`^(?:${source})$`);
 const N = "(\\$?\\d{1,9}(?:,\\d{3})*(?:\\.\\d{1,8})?(?: ?k)?|half an?|an?|one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|a hundred|a thousand)";
 const WORD = { "half a": .5, "half an": .5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20, fifty: 50, "a hundred": 100, "a thousand": 1000 };
 const count = text => WORD[text] ?? Number(text.replace(/[$, k]/g, "")) * (/k$/.test(text) ? 1000 : 1);
@@ -161,7 +162,7 @@ function aboutPrice(text, held, near, now) {
 const amountOf = (q, price) => `$${price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: price < 1 ? 6 : 2 })}`.replace("$", q.currency === "USD" ? "$" : `${q.currency} `);
 /** "I bought 10 shares at 200, how much have I made". */
 function bought(text) {
-  const hit = new RegExp(`^(?:if )?i (?:bought|got|paid|purchased|got in|have|own)(?: (?:it|them|in|mine))?(?: ${N}(?: (?:of )?(?:shares?|stocks?|coins?|them|those|it))?(?: of (.{2,30}?))?| ([a-z& ]{2,25}?)(?: stock| shares)?)?(?: (?:at|for|when (?:it|they) (?:was|were)(?: at)?)|(?<=^(?:if )?i paid)) ${N}${DOLLARS}(?: (?:each|a share|a piece|apiece|a coin|per share))?(?: (?:last|a) (?:week|month|year)(?: ago)?)?[ ,]+(?:and )?(?:(?:how|what) .*\\b(?:made|make|up|down|lost|lose|profit|gain|worth|doing)\\b.*|(?:am|are) (?:i|we) (?:up|down|making money|losing money|ahead).*|(?:did|have) i (?:make|made|lose|lost) .*)$`).exec(text);
+  const hit = kept(`^(?:if )?i (?:bought|got|paid|purchased|got in|have|own)(?: (?:it|them|in|mine))?(?: ${N}(?: (?:of )?(?:shares?|stocks?|coins?|them|those|it))?(?: of (.{2,30}?))?| ([a-z& ]{2,25}?)(?: stock| shares)?)?(?: (?:at|for|when (?:it|they) (?:was|were)(?: at)?)|(?<=^(?:if )?i paid)) ${N}${DOLLARS}(?: (?:each|a share|a piece|apiece|a coin|per share))?(?: (?:last|a) (?:week|month|year)(?: ago)?)?[ ,]+(?:and )?(?:(?:how|what) .*\\b(?:made|make|up|down|lost|lose|profit|gain|worth|doing)\\b.*|(?:am|are) (?:i|we) (?:up|down|making money|losing money|ahead).*|(?:did|have) i (?:make|made|lose|lost) .*)$`).exec(text);
   if (!hit) return null;
   const many = hit[1] ? count(hit[1]) : 0, paid = count(hit[4]); return { many, paid: paid > 0 ? paid : 0, name: hit[2] ?? hit[3] ?? "" };
 }
@@ -186,7 +187,7 @@ function fresh(text, held, told) {
     return known ? { now: parseNowRequest(ask.replace("@", known.team)) } : { reply: "Which team is yours? Say its name and I'll look it up.", ask };
   }
   if (/^(?:how (?:is|are|did|was)|check|show me|what (?:is|are)) (?:all )?my (?:stocks?|shares|portfolio|investments|watch ?list)(?: (?:doing|do|looking|at|worth|up|down))*(?: today| now| right now| this week)*$|^are my stocks (?:up|down|up or down)(?: today)?$/.test(text)) return { markets: { kind: "list", list: "mine", told: true } };
-  const next = new RegExp(`^when (?:is|are) the next (${LEAGUE_WORDS}) (?:games?|match(?:es)?)$`).exec(text); if (next && leagueNamed(next[1])) return { now: { kind: "topic", topic: "sports", league: leagueNamed(next[1]) } };
+  const next = kept(`^when (?:is|are) the next (${LEAGUE_WORDS}) (?:games?|match(?:es)?)$`).exec(text); if (next && leagueNamed(next[1])) return { now: { kind: "topic", topic: "sports", league: leagueNamed(next[1]) } };
   if (!OWN_GAME.test(text) && !held.some(one => one.request?.kind === "team")) {
     if (/^who (?:won|is winning)(?: in)? (?:the |that |tonight's |last night's )(?:big )?(?:game|match)(?: (?:last night|yesterday|tonight|today))*$|^(?:what (?:is|was) )?(?:the )?(?:final )?score (?:of|in|for|from) (?:the|last night's|tonight's) (?:big )?(?:game|match)(?: (?:last night|yesterday|tonight|today|right now))*$|^(?:what|which) (?:channel|time) (?:is|does) (?:the |tonight's )(?:big )?(?:game|match)(?: (?:on|start|come on|begin|at))*(?: (?:tonight|today))+$/.test(text))
       return { now: { kind: "topic", topic: "sports", ...(/\b(?:last night|yesterday)\b/.test(text) ? { day: "yesterday", past: true } : /\b(?:tonight|today)\b/.test(text) ? { day: "today" } : {}) } };

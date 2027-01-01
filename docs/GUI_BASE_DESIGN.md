@@ -1455,7 +1455,9 @@ A pattern put together inside a function, `new RegExp(...)`, is forgotten by the
 browser after a minute or two of other work and then built again: the first
 question after a rest stood still for a second on a slow phone. In a reader of
 questions it is written `kept(...)`, from `kept-pattern.mjs` (REST-KEEPS-1), and a
-long one `keptFor(cue, ...)`, which builds it only when the cue is heard. Kept
+long one `keptFor(cue, ...)`, which builds it only when the cue is heard. With a g
+it is `keptAll(...)`, for replace, match and matchAll only. `kept-pattern.test.mjs`
+counts what a second question builds. Kept
 patterns cost memory, a long one up to half a megabyte, so the cue matters.
 
 A page is on screen before it works something out (LATE-WORK-1). What nobody sees

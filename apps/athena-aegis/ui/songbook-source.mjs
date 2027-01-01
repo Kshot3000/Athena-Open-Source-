@@ -3,6 +3,7 @@
  * score into what the page shows. The scores are plain text in the ABC writing
  * for music (assets/songbook). No page, no sound.
  */
+import { kept } from "./kept-pattern.mjs";
 import { SONGS } from "./songbook-list.mjs";
 
 export const KINDS = Object.freeze({ all: "All", christmas: "Christmas", hymns: "Hymns", songs: "Folk songs", children: "For children", classical: "Classical" });
@@ -36,12 +37,12 @@ export function parseSongbookRequest(content) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 160) return null;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[“”"]/g, "").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|for me|for us)$/, "");
   if (/^\/(?:sheet|songbook)$/.test(text)) return { song: "" };
-  if (new RegExp(`^(?:${ASK} |go to )?(?:the |my |your |some |a |her )*(?:${SHEET}|song ?books?)(?: page| library| tool)?$`).test(text) && !/ ?\b(?:sheets?|(?<!musical )scores?)$/.test(text)) return { song: "" };
-  for (const [kind, words] of SETS) if (new RegExp(`^(?:${ASK} )?(?:the |my |your |some |a |all )*(?:${SHEET} (?:for|of|to) (?:the |some |a )?(?:${words})|(?:${words}) ${SHEET}${kind === "hymns" ? "|hymn ?books?|hymnals?|hymns" : ""})$`).test(text)) return { song: "", kind };
+  if (kept(`^(?:${ASK} |go to )?(?:the |my |your |some |a |her )*(?:${SHEET}|song ?books?)(?: page| library| tool)?$`).test(text) && !/ ?\b(?:sheets?|(?<!musical )scores?)$/.test(text)) return { song: "" };
+  for (const [kind, words] of SETS) if (kept(`^(?:${ASK} )?(?:the |my |your |some |a |all )*(?:${SHEET} (?:for|of|to) (?:the |some |a )?(?:${words})|(?:${words}) ${SHEET}${kind === "hymns" ? "|hymn ?books?|hymnals?|hymns" : ""})$`).test(text)) return { song: "", kind };
   const guitar = /\b(?:guitar|tabs?|chords)\b/.test(text), named = [
-    [new RegExp(`^(?:${ASK} )?(?:the |some |a |any )?(${SHEET}|${PART})(?: and (?:the )?${PART})? (?:for|to|of|from) (?:the )?(.+?)(?: (?:on|for) (?:the |my )?(?:piano|guitar|organ|flute|violin|cello|choir))?$`), 2, 1],
-    [new RegExp(`^(?:${ASK} )?(?:the |some )?(.+?)(?: (?:guitar|piano))? (${SHEET}|${PART})$`), 1, 2],
-    [new RegExp(`^(${SHEET}) (.+)$`), 2, 1],
+    [kept(`^(?:${ASK} )?(?:the |some |a |any )?(${SHEET}|${PART})(?: and (?:the )?${PART})? (?:for|to|of|from) (?:the )?(.+?)(?: (?:on|for) (?:the |my )?(?:piano|guitar|organ|flute|violin|cello|choir))?$`), 2, 1],
+    [kept(`^(?:${ASK} )?(?:the |some )?(.+?)(?: (?:guitar|piano))? (${SHEET}|${PART})$`), 1, 2],
+    [kept(`^(${SHEET}) (.+)$`), 2, 1],
     [/^how (?:do|does) (?:the )?(words|lyrics|melody|tune) (?:to|of) (.+?) go$/, 2, 1],
   ];
   for (const [pattern, name, what] of named) {

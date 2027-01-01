@@ -6,6 +6,7 @@
 // them itself: newest first, in the owner's words, with the day they were
 // said. Pure logic, no DOM, and nothing is stored here. Anything it can't pin
 // down returns null and goes to her model.
+import { kept as keptForm } from "./kept-pattern.mjs";
 import { selfNamed } from "./proper.mjs";
 import { wellSpelled } from "./typing.mjs";
 import { identityName, planRemember } from "./athena-memory.mjs";
@@ -313,7 +314,7 @@ export function parseToldAsk(said, facts = [], now = new Date()) {
 const WORTH_KEEPING = new RegExp(`^${PLACE} (?:the|my|our|a|an) `, "i");
 /** A sentence that says where the car or a thing was put, as a note to offer, or null. */
 export function placeNote(sentence) {
-  const place = placeIn(sentence), said = trim(plain(sentence)).replace(new RegExp(LEAD, "i"), "");
+  const place = placeIn(sentence), said = trim(plain(sentence)).replace(keptForm(LEAD, "i"), "");
   if (!place) return null;
   return place.car && PARKED.test(said) || !place.car && WORTH_KEEPING.test(place.at) && (POCKET.test(place.name) || /^(?:i|we)(?:'ve| have)? (?:just )?(?:put|hid|stored|stashed|tucked|locked|keep) my\b/i.test(said)) ? capital(said) : null;
 }

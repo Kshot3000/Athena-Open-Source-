@@ -12,12 +12,13 @@
  * followed, and a day out of it lands in the calendar or a reminder only
  * because the owner asked for that. Fixed rules, English, nothing is stored.
  */
+import { kept } from "./kept-pattern.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { ADDRESS, flat, ownWords, whoWords } from "./mail-source.mjs";
 import { lettersFrom, whichShown } from "./mail-talk.mjs";
 import { isFirstName } from "./proper.mjs";
 
-const whole = source => new RegExp(`^(?:${source})$`, "iu"), up = text => text ? text[0].toUpperCase() + text.slice(1) : "";
+const whole = source => kept(`^(?:${source})$`, "iu"), up = text => text ? text[0].toUpperCase() + text.slice(1) : "";
 const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|but|oh|well|um|uh|alright|athena|wait|actually|then|btw|cool|great|nice|good|thanks|thank you|perfect)[,.! ]+)*(?:(?:can|could|would|will) you (?:please |just )?)?(?:please |just )*/i, END = /(?:,? (?:again|please|pls|thanks|thank you|for me|though|then|now))*[.!?\s]*$/i;
 const MAIL = "(?:e-?mails?|mails?|letters?|messages?)", BOX = "(?:(?:my |the )?(?:e-?mails?|mail|inbox|mailbox))", ONE = "(?:one|e-?mail|letter|mail|message)", IT = `(?:it|that|this|that one|this one|(?:that|this|the) ${ONE})`, SHE = "(?:he|she|they|it|that|this)", WHO = "[\\p{L}][\\p{L}'&.-]*(?: [\\p{L}][\\p{L}'&.-]*){0,3}?";
 
