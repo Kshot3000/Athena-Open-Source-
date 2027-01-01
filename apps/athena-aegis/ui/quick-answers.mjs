@@ -49,7 +49,7 @@ import { weekOfDinners } from "./week-of-dinners.mjs";
 import { cardWords } from "./card-words.mjs";
 import { giftIdeas } from "./gift-ideas.mjs";
 import { afterChristmas } from "./after-christmas.mjs";
-import { smallWorry } from "./small-worries.mjs";
+import { daySleep, smallWorry } from "./small-worries.mjs";
 import { askedOften } from "./asked-often.mjs";
 import { handsOn } from "./hands-on.mjs";
 import { filmPicks } from "./film-picks.mjs";
@@ -391,7 +391,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? missedFlight(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
+  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };

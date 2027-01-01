@@ -50,7 +50,7 @@ import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryView } from "./memory-view.mjs";
 import { noteFollow } from "./note-asks.mjs";
-import { saysYes } from "./note-say.mjs";
+import { keepsOffer, saysYes, yesMeansKeep } from "./note-say.mjs";
 import { findNotes, noteMeant, noteNews, notesWith, planNoteChange, replaceNote } from "./note-find.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { asksPcBrain, pcBrainAnswer } from "./pc-brain.mjs";
@@ -81,8 +81,8 @@ import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
-import { namesOnce } from "./names-once.mjs";
-import { namedNote, outdatedNote, promisedNote } from "./note-truth.mjs";
+import { asKin, namesOnce } from "./names-once.mjs";
+import { namedNote, outdatedNote, stillSo, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
@@ -135,7 +135,7 @@ import { remindOffer, takesOffer } from "./remind-offer.mjs";
 import { offHere, whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { plainView } from "./everyday-asks.mjs";
-import { quickNext, rightedAsk, steadOf, turnedTo } from "./quick-next.mjs";
+import { quickNext, rightedAsk, steadOf, turnedTo, weekdayOfThat } from "./quick-next.mjs";
 import { plainWish } from "./plain-wish.mjs";
 import { thatSaid } from "./that-said.mjs";
 import { boardNext, bodyNext, crosswordNext, guessNext, jigsawNext, physicsNext, pressNext, repsNext, skyNext, tunerNext, wallcalNext, watchNext, worldNext } from "./press-next.mjs";
@@ -274,6 +274,7 @@ import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply }
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { fittingMeals, tableRules, withNoteDiet } from "./note-diet.mjs";
 import {longAgo,withLongAgo} from "./long-ago.mjs";
 import {justTells,plainReply} from "./plain-reply.mjs";
 import { withAcheTalk } from "./aches.mjs";
@@ -3164,6 +3165,9 @@ async function startOver(source,t,draft){
   return null;
 }
 const noteBefore=new WeakMap(),NOTE_BACK=/^(?:(?:no|oops|wait|sorry|actually|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put|bring|get) (?:that|it|this|the note) back|never ?mind(?: that)?|scratch that|i (?:still )?need (?:that|it)(?: back)?)(?: please)?[.! ]*$/i;
+// KEEP-YES-1: the offer under the owner's last message, while her answer to it is the last one.
+const KEEP_ASK="Shall I keep that? Say yes, or press Remember under your message.";
+const offeredNote=t=>{const [asked,answer]=(t?.messages??[]).slice(-2);return asked?.role==="user"&&answer?.role==="assistant"&&asked.memoryProposal?.state==="open"?{proposal:asked.memoryProposal,asked:yesMeansKeep(answer.content,inLanguage(KEEP_ASK))}:null;};
 const justKept=t=>noteKept.get(t?.messages.at(-1));
 // NOTE-FIND-1: the one note her last answer shows. "Change it to ..." and "forget
 // that note" mean this one; a bare "forget it" does not, as she was only asked to look.
@@ -3222,7 +3226,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory),held=state.memory.length;state.memory=plan.notes;reply=plan.reply;if(held)reply+=" Say “undo that” now if you want them back.";
     if(forgetInChats(state.threads.map(t=>t.id)))reply+=" I will not bring up anything from your chats so far either.";
-  }else reply=recallReply(state.memory,{shared:share.connected(),told:toldBesides(state.memory,()=>toldFacts(t))});
+  }else reply=recallReply(state.memory,{shared:share.connected(),told:toldBesides(state.memory,()=>stillSo(toldFacts(t)))});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
@@ -3240,7 +3244,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 const textHere=t=>({last:()=>{const m=(t?.messages??[]).findLast(m=>m.role==="assistant");return m&&!m.cut?m.content:"";},document:()=>{const doc=t?.document;return doc?{text:doc.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n"),whole:!doc.partial&&!doc.unread.length}:null;}});
 const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>inAsked(m.content));
 // ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
-const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg/i.test(k.text));
+const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg|night ?shifts?|\bnights\b/i.test(k.text)).concat(stillSo(toldFacts(t)).filter(k=>k.text.length<160&&/night ?shifts?|\b(?:work|working) nights\b/i.test(k.text)).map(k=>({text:k.text,from:"chat"})));
 // TOLD-ME-1: her notes, what the owner said in this chat and in earlier ones, and the birthdays on the calendar.
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
@@ -5090,7 +5094,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question);return withFaith(withDiet(first===messages?withCarried(withEverydayHelp(messages,question),question):first,question),question,{child:childHere});}
+function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -6877,6 +6881,13 @@ async function sendMessage(options={}){
   // NOTE-FIND-1: "change it to 5544" right after one note was shown.
   const noteChange=!plainAsk?null:notesAsked.has(current()?.messages.at(-1))&&saysYes(said)?{action:"forget_notes",sure:true}:justShown(current())?noteFollow(said):null;
   if(noteChange){handleMemoryCommand(noteChange,content,current(),options);return;}
+  const thatDay=plainAsk&&language==="en"?weekdayOfThat(said,current()?.messages.findLast(m=>m.role==="assistant")?.content):null;if(thatDay){answerLocally(current(),content,thatDay,"exact",options);return;}
+  const offer=plainAsk?offeredNote(current()):null,offerSaid=offer?keepsOffer(content,offer.asked):"";
+  if(offerSaid){
+    const {proposal}=offer;
+    if(offerSaid==="no"){proposal.state="dismissed";state.declinedProposals.add(proposal.note);answerLocally(current(),content,inLanguage("All right, I won’t keep it."),"memory",options);return;}
+    handleMemoryCommand({action:"remember",note:proposal.note},content,current(),options);if(state.memory.some(n=>n.text.toLowerCase()===proposal.note.toLowerCase())){proposal.state="kept";renderAll();}return;
+  }
   const noteTold=plainAsk&&!childHere?noteNews(said,state.memory):"";if(noteTold){answerLocally(current(),content,noteTold,undefined,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(said);
   if(memoryCommand){
@@ -7176,7 +7187,7 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(content,ownLines);
+  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines);
   const talks=chatty&&platform!=="android";
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
@@ -7370,6 +7381,8 @@ async function sendMessage(options={}){
       if(!answer||id!==state.requestSeq)return;
     }
     if(smooth&&!answer.tool_call&&answer.content)answer={...answer,content:smooth(answer.content)};
+    // NOTE-DIET-1: a meal that somebody at the table doesn't eat leaves her list.
+    const table=!task&&!about&&!answer.tool_call&&answer.content&&!translates?tableRules(question,state.memory,ownLines):[];if(table.length)answer={...answer,content:fittingMeals(answer.content,table)};
     // WHOLE-RECIPE-1: a list and no steps is written once more, and only a whole one takes its place.
     if(recipeAsked&&!quick&&!task&&!answer.cut&&!state.agentCancelled&&onlyIngredients(answer.content)){
       onStreamEvent(t,id,{kind:"reset"});
@@ -7395,7 +7408,7 @@ async function sendMessage(options={}){
       const words=promise.note||(userMessage.memoryProposal?"":noteFromChat([userMessage],isLocalCommandText)??""),note=words&&normaliseNote(namedNote(words,ownLines));
       if(note&&!userMessage.memoryProposal&&note.length<=MEMORY_LIMITS.maxNoteChars&&!looksSecret(note)&&!screenInput(note).length)userMessage.memoryProposal={kind:"said",note,...(correctsNote?{old:correctsNote}:{}),state:"open"};
       // "I'll remember that" was all she said to "I have 4000 dollars in debt": then a plain word comes first.
-      answer={...answer,content:[promise.rest||inLanguage("Thank you for telling me."),inLanguage(userMessage.memoryProposal?"Press Remember under your message, and I will keep it.":"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
+      answer={...answer,content:[promise.rest||inLanguage("Thank you for telling me."),inLanguage(userMessage.memoryProposal?KEEP_ASK:"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);

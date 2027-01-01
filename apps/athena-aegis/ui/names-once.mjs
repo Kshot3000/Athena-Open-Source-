@@ -47,6 +47,13 @@ export function namesIn(notes = []) {
   return { owner, others: [...others], kins };
 }
 
+/** "Carol eats fish now" as "my wife eats fish now", for whoever reads whether this is talk about one's own people. */
+export function asKin(text, notes) {
+  const { kins } = namesIn(notes); let out = String(text ?? "");
+  for (const [name, kin] of Object.entries(kins)) out = out.replace(new RegExp(`^((?:(?:so|and|but|oh|hey|well),? )*)${escaped(name)}(?=['’ ])`, "iu"), `$1my ${kin}`);
+  return out;
+}
+
 const sentences = text => text.match(/[^.!?]+(?:[.!?]+["”')]*\s*|$)/g) ?? [];
 // A letter, a quotation or a list is no talk: a name in it belongs there.
 const WRITTEN = /["“”«»]|^\s*(?:dear|hi|hello) \p{Lu}|\n\s*(?:[-*•\d#|]|```)/iu;
