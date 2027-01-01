@@ -857,6 +857,9 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   beside the list. Reminders has a bell while nothing is set, and a thing for each of its ideas.
   What Athena remembers is kept by her owl (`memory_owl`): large while there is no note, small
   beside the first line after that.
+- The lock beside a new password grows with it (LOCK-3D-1, `lock_*`): open iron, bronze, blue enamel
+  with gold, gold. Its strength is also four marbles and a word, never the color alone. Privacy has a
+  shield, with a lock on it while she is offline.
 
 ## The first minute (WELCOME-1)
 
