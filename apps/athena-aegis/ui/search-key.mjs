@@ -10,9 +10,10 @@
 // Read 2026-12-23 at tavily.com and docs.tavily.com: a key is free and
 // begins with "tvly-".
 import { KEY_SERVICE, searchKey } from "./search-service.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const make = (tag, className = "", text = "") => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
-const plain = error => String(error?.message ?? error).replace(/^Error: /, "").slice(0, 300);
+const plain = error => plainTrouble(error).replace(/^Error: /, "").slice(0, 300);
 const whole = number => Number.isSafeInteger(number) && number >= 0;
 // The service counts for ten minutes how often it is asked for this number.
 const ASK_AGAIN = 10 * 60_000;

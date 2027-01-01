@@ -31,6 +31,7 @@ import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 import { fileThing, planLook } from "./pc-work.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
@@ -812,10 +813,10 @@ export function createOlympus(root, host) {
         page.setAttribute("aria-label", `Text of ${entity.name}`);
         tools.append(action("Add to draft", () => {
           try { host.setDraft(addToDraft(host.getDraft(), passage.excerpt)); say("Added to your draft."); }
-          catch (error) { say(error.message); }
+          catch (error) { say(plainTrouble(error)); }
         }), ask());
         if (passage.last < passage.total) tools.append(action("Next lines", () => {
-          try { show(passage.last + 1); } catch (error) { say(error.message); }
+          try { show(passage.last + 1); } catch (error) { say(plainTrouble(error)); }
         }));
         showCard(entity, `Lines ${passage.first}–${passage.last} of ${passage.total}`, page, tools);
       };
@@ -824,7 +825,7 @@ export function createOlympus(root, host) {
       if (turn !== ticket) return;
       showCard(entity, error instanceof TypeError ? "This is not a UTF-8 text file, so Athena cannot show it."
         : error.name === "NotFoundError" || error.name === "NotReadableError"
-          ? "This file was moved or changed. Choose it again to open it." : error.message);
+          ? "This file was moved or changed. Choose it again to open it." : plainTrouble(error));
     }
   }
 

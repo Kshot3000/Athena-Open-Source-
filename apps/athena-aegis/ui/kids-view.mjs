@@ -9,6 +9,7 @@ import { createPad, node, sketch, wayOf } from "./kids-pad.mjs";
 import { createKidsStars } from "./kids-source.mjs";
 import { SHAPES, cleanName, pointsOf, strokesOf, strokesOfAll } from "./kids-strokes.mjs";
 import { kidsWords, plainName } from "./kids-words.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const PAINTS = ["#ff8a80", "#ffb45c", "#ffd84d", "#7fdc8c", "#6cc4ff", "#b79bff", "#ff9ccb"], INKS = [...PAINTS, "#ffffff"];
 const THINGS = ["apple", "fish", "shape:star", "flower", "butterfly", "banana", "egg", "strawberry", "moon", "leaf"];
@@ -134,7 +135,7 @@ export function createKidsView(root, host) {
   }
   async function keep() {
     const canvas = pad.picture(); if (!canvas) return;
-    try { const blob = await new Promise(done => canvas.toBlob(done, "image/png")); if (await host.save(`${item === "free" ? "drawing" : item}.png`, new Uint8Array(await blob.arrayBuffer()))) ui.said.textContent = "Saved as a picture."; } catch (error) { ui.said.textContent = String(error?.message ?? error); }
+    try { const blob = await new Promise(done => canvas.toBlob(done, "image/png")); if (await host.save(`${item === "free" ? "drawing" : item}.png`, new Uint8Array(await blob.arrayBuffer()))) ui.said.textContent = "Saved as a picture."; } catch (error) { ui.said.textContent = plainTrouble(error); }
   }
 
   // ── The own name ────────────────────────────────────────────

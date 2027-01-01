@@ -6,6 +6,7 @@
 // on the owner's device, and the words say so.
 import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain, isUncensored } from "./model-catalog.mjs";
 import { createEta, packReady, packThing, percent, progressText, sizeText } from "./packs.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
 const size = value => Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -230,7 +231,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
         if (!packReady(result)) break;
         changed(result);
       } catch (error) {
-        trouble = String(error?.message ?? error);
+        trouble = plainTrouble(error);
         await list();
         break;
       }
@@ -264,7 +265,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
   $("pause").addEventListener("click", async () => {
     pausing = true;
     $("pause").disabled = true;
-    try { await api.pause(); } catch (error) { trouble = String(error?.message ?? error); draw(); }
+    try { await api.pause(); } catch (error) { trouble = plainTrouble(error); draw(); }
   });
   for (const id of ["later", "close"]) $(id).addEventListener("click", () => dialog.close());
   $("tour").addEventListener("click", () => { dialog.close(); tour(); });

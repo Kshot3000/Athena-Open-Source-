@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { WAKES, WITHIN_MS, brainGone, createSelfWake, wakeWords } from "../ui/self-wake.mjs";
-import { olympusState, plainRefusal } from "../ui/olympus-state.mjs";
+import { olympusState } from "../ui/olympus-state.mjs";
+import { plainTrouble } from "../ui/trouble.mjs";
 
 const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
 const reasons = [...lib.matchAll(/"(Athena's brain stopped [^"]+)"/g)].map(m => m[1]);
@@ -25,6 +26,6 @@ test("nothing else is a reason to start her", () => {
 test("a turn that failed because her brain was gone is told from one that was refused", () => {
   for (const message of ["Qwen did not respond on this device", "Error: Local model response interrupted", "Qwen has not started. Install and load the bundled model first."]) { assert.equal(brainGone(message), true); assert.ok(lib.includes(message.replace("Error: ", ""))); }
   for (const message of ["Aegis blocked this message: it looks like a credential", "Generation cancelled", "Qwen stopped responding mid-answer", undefined]) assert.equal(brainGone(message), false);
-  assert.equal(plainRefusal("Error: Qwen did not respond on this device"), "Her brain did not answer.");
+  assert.equal(plainTrouble("Error: Qwen did not respond on this device"), "Her brain did not answer.");
   assert.equal(olympusState({ model: { state: "error", description: "x" } }).label, "Her brain stopped");
 });

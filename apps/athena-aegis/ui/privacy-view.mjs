@@ -2,6 +2,7 @@
 import { dressSign } from "./signs.mjs";
 import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
 import { olympusMark } from "./olympus-entities.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const PAGE = 40;
 const BIN = `<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.8h12M8 5.8V4h4v1.8M5.6 5.8l.7 10.2h7.4l.7-10.2M8.6 8.8v4.4M11.4 8.8v4.4"/></svg>`;
@@ -91,7 +92,7 @@ export function createPrivacy(root, host) {
     ui.none.textContent = known ? `Nothing went online in the last ${online.keepDays} days.` : "The installed Athena app lists every request here.";
     ui.more.hidden = online.visits.length <= shown;
     ui.clear.replaceChildren(...(online.visits.length ? [danger("list", "Clear this list", "the list of what went online", async () => {
-      try { online = admitOnline(await host.clearOnline()); say("The list is empty."); } catch (error) { say(String(error?.message ?? error), "error"); }
+      try { online = admitOnline(await host.clearOnline()); say("The list is empty."); } catch (error) { say(plainTrouble(error), "error"); }
       draw(); ui.onlineHeading.focus();
     })] : []));
   }
@@ -105,7 +106,7 @@ export function createPrivacy(root, host) {
   /** Returns a problem in words, or "". */
   async function setOffline(offline) {
     let problem = "";
-    try { online = admitOnline(await host.stayOffline(offline)); known = true; } catch (error) { problem = String(error?.message ?? error); await refresh(); }
+    try { online = admitOnline(await host.stayOffline(offline)); known = true; } catch (error) { problem = plainTrouble(error); await refresh(); }
     host.changed(online.offline); if (root.open) draw();
     return problem;
   }

@@ -1,6 +1,7 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { dressSign } from "./signs.mjs";
 import { BUILTIN_SKILLS, MAX_CUSTOM_SKILLS, importSkill, normalizeSkill, readCustomSkills, sameSkill, skillNow } from "./skill-library.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 // SKILL-CHIP-1: pick a way of working and it stays on for the chat, shown beside
 // the Ask bar (app.js holds it there). What a skill says is one press away, and a
@@ -102,7 +103,7 @@ function stopNow() {
 function withStatus(action) {
   return () => {
     try { action(); }
-    catch (error) { status.textContent = error.message; }
+    catch (error) { status.textContent = plainTrouble(error); }
   };
 }
 for (const launcher of launchers) {
@@ -170,6 +171,6 @@ attachment.addEventListener("change", async () => {
     editing = ""; showSkill(skill);
     status.textContent = "Instructions imported. Review them before using or saving this skill.";
   } catch (error) {
-    if (version === importVersion && dialog.open) status.textContent = "Import failed. Previous instructions are unchanged. " + error.message;
+    if (version === importVersion && dialog.open) status.textContent = "Import failed. Previous instructions are unchanged. " + plainTrouble(error);
   } finally { if(version===importVersion)setImporting(false); }
 });

@@ -10,6 +10,7 @@ import { LOCALE, language } from "./language.mjs";
 import { everyWords, moveAll, ruleKind, simpleRule, untilWords } from "./calendar-repeats.mjs";
 import { parseEntryAsk } from "./calendar-add.mjs";
 import { clockWords, dayName, dayStart, eventWords, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 const HOUR_PX = 60, DAY_MIN = 1440;
 const SERVICES = Object.freeze([
@@ -278,7 +279,7 @@ export function createCalendarView(root, host) {
       for (const link of book().links) {
         const row = make("div", "cal-link"), words = make("div"); words.append(make("strong", "", link.name), make("small", "", `${link.place}. ${link.calendars.some(c => c.write) ? "She asks before each change." : "She can only read it."}`));
         const names = make("ul"); for (const c of link.calendars) { const li = own(make("li", "", c.name)); li.style.setProperty("--of", sound(c.color)); names.append(li); } if (link.calendars.length > 1) words.append(names);
-        row.append(words, button(sure === link.id ? "Yes, unlink" : "Unlink", () => { if (sure !== link.id) { sure = link.id; renderPanel(); return; } void book().unlink(link.id).then(() => say(`${link.name} is no longer linked. Nothing in it was changed.`), error => say(String(error?.message ?? error), "error")); })); box.append(row);
+        row.append(words, button(sure === link.id ? "Yes, unlink" : "Unlink", () => { if (sure !== link.id) { sure = link.id; renderPanel(); return; } void book().unlink(link.id).then(() => say(`${link.name} is no longer linked. Nothing in it was changed.`), error => say(plainTrouble(error), "error")); })); box.append(row);
       }
       box.append(make("p", "", book().links.length ? "Link another one:" : "Athena can show the calendar you already use, and add to it when you say yes. Which one is it?"));
       const grid = make("div", "cal-services"); for (const each of SERVICES) grid.append(button(each.name, () => linking(each))); box.append(grid);

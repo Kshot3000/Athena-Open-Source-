@@ -6,6 +6,7 @@
  */
 import { createEta, packReady, percent, progressText, sizeText, timeText } from "./packs.mjs";
 import { WIKI_DATE, WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_FULL_DATE, WIKI_PACK, articleParts, readArticle, readHits, snippetText } from "./wiki-source.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 // Each has a picture in assets/topics (release/topic_pictures.mjs draws them).
 const START = [["Black hole", "black-hole"], ["Ancient Egypt", "ancient-egypt"], ["Octopus", "octopus"], ["Leonardo da Vinci", "leonardo-da-vinci"], ["Volcano", "volcano"], ["Northern lights", "northern-lights"], ["Samurai", "samurai"], ["Chocolate", "chocolate"]];
@@ -53,18 +54,18 @@ export function createWiki(root, host) {
   /** Look at what is here. Resolves when the shelf's state is known. */
   async function refresh() {
     if (!host.native()) { looked = true; draw(); return; }
-    try { const state = await host.invoke("encyclopedia_state"), was = full; ready = state?.ready === true; full = state?.full === true; articles = Number.isSafeInteger(state?.articles) ? state.articles : 0; if (!ready || was !== full) { hits = []; past = []; if (!ready) article = null; } packs = (await host.packs.list()).filter(p => [WIKI_PACK, WIKI_FULL].includes(p.id)); if (state?.waiting && !busy) void prepare(); } catch (error) { say(String(error?.message ?? error), "error"); }
+    try { const state = await host.invoke("encyclopedia_state"), was = full; ready = state?.ready === true; full = state?.full === true; articles = Number.isSafeInteger(state?.articles) ? state.articles : 0; if (!ready || was !== full) { hits = []; past = []; if (!ready) article = null; } packs = (await host.packs.list()).filter(p => [WIKI_PACK, WIKI_FULL].includes(p.id)); if (state?.waiting && !busy) void prepare(); } catch (error) { say(plainTrouble(error), "error"); }
     looked = true; draw();
   }
   async function prepare() {
     busy = "prepare"; ui.meter.value = 0; draw(); step("Making Wikipedia searchable. This is needed once."); const eta = createEta();
     try { const channel = host.channel(); channel.onmessage = at => { if (at?.total > 0) { ui.meter.value = at.done / at.total; step(`Making Wikipedia searchable, once: ${percent(at.done, at.total)}%. You can go on using Athena.`, timeText(eta({ ...at, phase: "downloading" }))); } }; await host.invoke("encyclopedia_prepare", { onProgress: channel }); busy = ""; say(""); await refresh(); if (ready) { const next = wanted; wanted = null; if (next && root.open) void ask(next); } }
-    catch (error) { busy = ""; const why = String(error?.message ?? error); say(why === "Stopped." ? "" : why, "error"); draw(); }
+    catch (error) { busy = ""; const why = plainTrouble(error); say(why === "Stopped." ? "" : why, "error"); draw(); }
   }
   async function fetchPack(id) {
     if (busy) return; const eta = createEta(); busy = "download"; ui.meter.value = 0; say(""); draw(); step("Starting the download…");
     try { const pack = await host.packs.download(id, p => { ui.meter.value = p.done / p.total; step(progressText(p, eta(p))); }); busy = ""; if (packReady(pack)) await prepare(); else { say("Paused. What arrived is kept."); await refresh(); } }
-    catch (error) { busy = ""; const why = String(error?.message ?? error); await refresh(); say(why, "error"); }
+    catch (error) { busy = ""; const why = plainTrouble(error); await refresh(); say(why, "error"); }
   }
 
   function hush() { if (talking) { talking = 0; host.hush(); ui.speak.textContent = "Read aloud"; } }
@@ -80,11 +81,11 @@ export function createWiki(root, host) {
     ui.source.textContent = next.full ? `English Wikipedia, ${WIKI_FULL_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.` : `Simple English Wikipedia, ${WIKI_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.`; draw(); ui.paper.scrollTop = 0;
   }
   async function read(id, { keep = true } = {}) {
-    const mine = ++turn; try { const next = readArticle(await host.invoke("encyclopedia_article", { id })); if (mine !== turn) return; if (!next) throw new Error("That article could not be read."); if (keep && article && article.id !== next.id) past = [...past.slice(-30), article.id]; root.removeAttribute("data-browse"); show(next); say(""); } catch (error) { if (mine === turn) say(String(error?.message ?? error), "error"); }
+    const mine = ++turn; try { const next = readArticle(await host.invoke("encyclopedia_article", { id })); if (mine !== turn) return; if (!next) throw new Error("That article could not be read."); if (keep && article && article.id !== next.id) past = [...past.slice(-30), article.id]; root.removeAttribute("data-browse"); show(next); say(""); } catch (error) { if (mine === turn) say(plainTrouble(error), "error"); }
   }
   async function ask(words) {
     const about = words.trim(); if (!about) return; ui.field.value = about; if (!ready) { wanted = about; return; } const mine = ++turn; say("Looking…");
-    try { const found = readHits(await host.invoke("encyclopedia_search", { question: about })); if (mine !== turn) return; hits = found; if (!found.length) { draw(); say(`Nothing on “${about}”. Try fewer or other words.`); return; } await read(found[0].id); } catch (error) { if (mine === turn) say(String(error?.message ?? error), "error"); }
+    try { const found = readHits(await host.invoke("encyclopedia_search", { question: about })); if (mine !== turn) return; hits = found; if (!found.length) { draw(); say(`Nothing on “${about}”. Try fewer or other words.`); return; } await read(found[0].id); } catch (error) { if (mine === turn) say(plainTrouble(error), "error"); }
   }
   // Short stubs make a poor surprise, so it takes a longer one of a few.
   async function surprise() { if (!ready) return; const mine = ++turn; let best = null; for (let i = 0; i < 8; i++) { const next = readArticle(await host.invoke("encyclopedia_article", { id: Math.floor(host.random() * articles) }).catch(() => null)); if (mine !== turn) return; if (next && next.text.length > (best?.text.length ?? 0)) best = next; if (best?.text.length > 2500) break; } if (best) { if (article) past.push(article.id); hits = []; show(best); say(""); } }

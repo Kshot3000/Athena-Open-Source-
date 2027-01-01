@@ -17,6 +17,7 @@ import { ORB, createOrb } from "./light-orb.mjs";
 import { CORE_LOOKS, blendLook } from "./olympus-state.mjs";
 import { makeFile } from "./studio-files.mjs";
 import { fileName } from "./studio-source.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export function createTranslator(root, host) {
   const document = root.ownerDocument, window = document.defaultView;
@@ -33,7 +34,7 @@ export function createTranslator(root, host) {
 
   // ── One thing said ──────────────────────────────────────────
   /** In turn: hear it, translate it, say it. Newer words wait. */
-  function next(task) { const mine = job; waiting++; work = work.then(async () => { try { if (mine === job) await task(() => mine === job); } catch (error) { if (mine === job) say(String(error?.message ?? error), "error"); } finally { waiting--; if (mine === job) { doing = ""; flow = now = null; renderState(); renderFoot(); } } }); return work; }
+  function next(task) { const mine = job; waiting++; work = work.then(async () => { try { if (mine === job) await task(() => mine === job); } catch (error) { if (mine === job) say(plainTrouble(error), "error"); } finally { waiting--; if (mine === job) { doing = ""; flow = now = null; renderState(); renderFoot(); } } }); return work; }
   function heard(bytes) {
     const codes = only ? [only] : pair; if (only) { only = null; renderState(); }
     void next(async still => {
@@ -187,7 +188,7 @@ export function createTranslator(root, host) {
 
   async function store() {
     saving = true; renderFoot(); const file = talkWork(turns.filter(entry => entry.other), pair, began);
-    try { const saved = await host.save(fileName(file, "docx"), await makeFile(file, "docx")); say(saved ? `Saved ${saved}.` : "Not saved."); } catch (error) { say(`The file could not be saved. ${String(error?.message ?? error)}`, "error"); }
+    try { const saved = await host.save(fileName(file, "docx"), await makeFile(file, "docx")); say(saved ? `Saved ${saved}.` : "Not saved."); } catch (error) { say(`The file could not be saved. ${plainTrouble(error)}`, "error"); }
     saving = false; renderFoot();
   }
   async function refresh() { try { can = await host.languages(); } catch { can = { ready: false, hears: [], speaks: [], reason: "Live translation works in the Athena app." }; } if (!can.ready) say(can.reason); else if (ui.status.textContent === can.reason) say(""); renderState(); draw(); }

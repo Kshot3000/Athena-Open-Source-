@@ -17,6 +17,7 @@ import { cutOff, notGot, plainReason, reachWords, WITHOUT } from "./now-reach.mj
 import { startPage } from "./start-page.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { ago, clean } from "./world-feeds.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 export const MARKETS_KEY = "athena.markets.v1";
 const DAY = 86_400_000, REFRESH = 60_000, MOST = 20;
@@ -30,7 +31,7 @@ export const DRAWINGS = Object.freeze([
 const LOOK = { style: "candles", volume: true, averages: true, bands: false, levels: false, rsi: false, macd: false, log: false };
 // A year of candles under three averages is a tangle on a phone: there it begins with one line.
 const SMALL = { style: "line", averages: false };
-const reasonOf = error => String(error?.message ?? error).slice(0, 220);
+const reasonOf = error => plainTrouble(error).slice(0, 220);
 
 /** What is kept on this device, checked again on load. */
 export function admitMarkets(raw, phone = false) {

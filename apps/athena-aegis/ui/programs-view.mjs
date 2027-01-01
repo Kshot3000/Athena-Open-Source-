@@ -5,12 +5,13 @@
 import { dressSign } from "./signs.mjs";
 import { PROGRAMS } from "./programs-source.mjs";
 import { sizeText } from "./packs.mjs";
+import { plainTrouble } from "./trouble.mjs";
 
 /** @param host.call(command, args, seen)  @param host.offline() whether she may not go online */
 export function createProgramsView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-prg]")].map(node => [node.dataset.prg, node])), words = host.translate ?? (text => text);
   let here = new Map(), shop = false, read = false, busy = null, chosen = "", asking = 0;
-  const say = (text = "", tone = "") => { ui.said.textContent = text; ui.said.dataset.tone = tone; }, why = error => String(error?.message ?? error);
+  const say = (text = "", tone = "") => { ui.said.textContent = text; ui.said.dataset.tone = tone; }, why = error => plainTrouble(error);
   const make = (tag, name = "", text = "") => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; if (tag === "button") node.type = "button"; return node; };
   const button = (text, name, run, key) => { const node = make("button", name, text); node.dataset.do = key; node.addEventListener("click", run); return node; };
 
