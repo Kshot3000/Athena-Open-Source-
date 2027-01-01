@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { paidThing, plannedThings, thingFor, toldThing } from "../ui/planned-things.mjs";
+import { dressAnswer, paidThing, plannedThings, thingFor, toldThing } from "../ui/planned-things.mjs";
 
 const at = path => new URL(`../ui/assets/${path}`, import.meta.url), thing = words => thingFor(words).replace(/^\.\/assets\/|\.webp$/g, "");
 
@@ -22,7 +22,7 @@ test("the other languages of the app, with their accents", () => {
   for (const [words, name] of Object.entries({ "Zahnarzt": "plan/tooth", "Müll rausbringen": "link/bin", "Mama anrufen": "shelves/remind-call", "Médecin": "plan/care", "Payer le loyer": "shelves/bill-open", "Cumpleaños de Ana": "plan/cake", "Llamar a mamá": "shelves/remind-call", "Cena con Luca": "plan/plate", "Reunião": "plan/case", "Aniversário da Ana": "plan/cake" })) assert.equal(thing(words), name, words);
 });
 test("nothing stands beside a sad day, a matter of faith, or what no line knows", () => {
-  for (const words of ["Dad's funeral", "Lunch after the funeral", "Chemo", "Court hearing", "Sunday mass", "Church picnic lunch", "Beerdigung Opa", "Grandma visits", "Knee pain check", "Run the report", "Spring break", "Sam leaves for camp", "Buy a frying pan", "Panel discussion", "Thesis", "", null]) assert.equal(thingFor(words), "", String(words));
+  for (const words of ["Dad's funeral", "Lunch after the funeral", "Chemo", "Court hearing", "Sunday mass", "Church picnic lunch", "Beerdigung Opa", "Knee pain check", "Run the report", "Spring break", "Sam leaves for camp", "Buy a frying pan", "Panel discussion", "Thesis", "", null]) assert.equal(thingFor(words), "", String(words));
 });
 
 test("a bill shows what it is for, in six languages, and an unknown name is an envelope", () => {
@@ -42,4 +42,18 @@ test("a note in her memory shows what it is about, a sad one is a plain sheet", 
     "I am allergic to peanuts": "track/medicine", "The drill is in the garage": "shelves/memory-place", "My favorite color is green": "toys/shape_heart", "My sister lives in Denver": "signs/family", "Anna moved to Oslo": "toys/house", "Ich heiße Anna": "shelves/memory-name", "Mi hermana vive en Madrid": "signs/family",
     "My dad died in May": "near/paper", "I go to church on Sunday": "near/paper", "Blue is 12": "near/paper" };
   for (const [words, want] of Object.entries(WANT)) assert.equal(told(words), want, words);
+});
+
+test("somebody of the family comes last, and never beside a sad line", () => {
+  assert.equal(thingFor("Grandma visits"), "./assets/signs/family.webp"); assert.equal(thingFor("Dad's birthday"), "./assets/plan/cake.webp");
+  for (const words of ["Grandma's funeral", "Mom died a year ago", "Dad passed away"]) assert.equal(thingFor(words), "", words);
+});
+test("her answer about the owner's day shows what each line is about, other answers stay plain", () => {
+  const list = lines => ({ dataset: {}, children: lines.map(textContent => ({ textContent, dataset: {}, style: { setProperty(name, value) { this[name] = value; } } })) });
+  const dress = (source, lines) => { const ul = list(lines); dressAnswer({ querySelectorAll: () => [ul] }, source); return [ul.dataset.things, ...ul.children.map(item => item.style["--thing"]?.match(/assets\/(.+)\.webp/)[1] ?? "")]; };
+  assert.deepEqual(dress("calendar", ["3 pm to 4 pm: Dentist", "all day: Blue"]), ["true", "plan/tooth", ""]);
+  assert.deepEqual(dress("calendar", ["Today: until 3 pm and after 4 pm"]), [undefined, ""], "nothing known: the list stays as it is");
+  assert.deepEqual(dress("bills", ["Rent: $1,200.00"]).slice(0, 1), ["true"]);
+  assert.deepEqual(dress("list", ["milk", "apples"]), ["true", "shelves/dairy", "shelves/produce"]);
+  assert.deepEqual(dress("now", ["Dentist"]), [undefined, ""]); assert.deepEqual(dress(undefined, ["Dentist"]), [undefined, ""]);
 });

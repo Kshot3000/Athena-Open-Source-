@@ -3,6 +3,7 @@
 // words decide, in the six languages of the app. Pure, no DOM.
 // The first line that fits wins. A sad or solemn day gets no picture, and what
 // no line knows gets none either: nothing is better than a wrong one.
+import { SHELVES, aisleOf } from "./list-aisles.mjs";
 const plan = name => `plan/${name}`;
 const THINGS = [
   // Nothing cheerful beside these. Faith is the owner's own matter: she draws nothing for it.
@@ -104,7 +105,9 @@ const plain = words => String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "
 const first = (words, ...lists) => { const text = plain(words).slice(0, 200); for (const list of text ? lists : []) { const line = made(list).find(([, form]) => form.test(text)); if (line) return line[0] && `./assets/${line[0]}.webp`; } return ""; };
 
 /** The picture of what is planned, as the page finds it, or "". */
-export const thingFor = words => first(words, THINGS);
+// Somebody of the family, when nothing else is told: "Grandma visits".
+const FAMILY = [["signs/family", "sisters?|brothers?|mom|mum|mother|dad|father|parents|daughter|wife|husband|kids?|children|grand\\w+|aunt|uncle|cousins?|nieces?|nephews?|family|schwester|bruder|mutter|vater|tochter|kinder|oma|opa|familie|herman[oa]s?|abuel[oa]s?|hij[oa]s?|familia|soeur|frere|famille|sorella|fratello|nonn[oa]|famiglia|irmao|filh[oa]s?"]];
+export const thingFor = words => first(words, THINGS, FAMILY);
 /** The picture of what is paid for. A name that says nothing is an envelope. */
 export const paidThing = words => first(words, PAID, THINGS) || "./assets/shelves/bill-open.webp";
 /** The picture of a note in her memory. What no line knows, and what is sad, is a sheet of paper. */
@@ -113,3 +116,15 @@ export const toldThing = words => first(words, TOLD, THINGS, ALSO) || "./assets/
 export function showThing(node, words, thing = thingFor(words)) { if (thing) { node.dataset.thing = "true"; node.style.setProperty("--thing", `url("${thing}")`); } return Boolean(thing); }
 /** Every picture a line names, for the test that looks whether each is there. */
 export const plannedThings = () => [...new Set([...THINGS, ...PAID, ...TOLD, ...ALSO].map(([thing]) => thing).filter(Boolean))];
+
+// ANSWER-THINGS-1: what stands in a list of an answer about the owner's own day shows what it is about.
+const OF_ANSWER = { calendar: thingFor, reminder: thingFor, routine: thingFor, memory: words => first(words, TOLD, THINGS, ALSO), bills: paidThing, list: words => { const shelf = aisleOf(words); return shelf < 0 ? first(words, THINGS) : `./assets/shelves/${SHELVES[shelf]}.webp`; } };
+export function dressAnswer(node, source) {
+  const of = Object.hasOwn(OF_ANSWER, source ?? "") && OF_ANSWER[source]; if (!of) return;
+  for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {
+    // "Friday, 3 pm to 4 pm: Dentist" is about what stands behind the time.
+    const found = [...list.children].map(item => { const words = item.textContent; return [item, of(words.slice(words.indexOf(": ") + 1))]; });
+    if (!found.some(([, thing]) => thing)) continue;
+    list.dataset.things = "true"; for (const [item, thing] of found) showThing(item, "", thing);
+  }
+}

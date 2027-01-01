@@ -78,6 +78,14 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     assert.ok(over.inward > 10 && over.words >= 28 && over.wide > .75, JSON.stringify(over));
     await entry("Concert").hover(); await wait(100); assert.equal(await tip.count(), 0, "an entry that shows its whole name needs no second one");
     await page.mouse.move(5, 5); await wait(100); assert.equal(await tip.count(), 0);
+    // CAL-NAME-1: a long entry keeps its name in sight while the day is scrolled, and what is hidden is told beside the hours, never on an entry.
+    const kept = await page.evaluate(async () => {
+      const grid = document.querySelector("#calendar .cal-grid"), was = grid.scrollTop, node = [...document.querySelectorAll("#calendar .cal-column .cal-event")].find(node => node.textContent.includes("Concert")), at = node.offsetTop;
+      grid.style.maxHeight = "150px"; grid.scrollTop = at + 60; await new Promise(done => setTimeout(done, 250)); const hidden = grid.getBoundingClientRect().top - node.getBoundingClientRect().top, name = node.querySelector("strong").getBoundingClientRect(), time = node.querySelector("strong ~ span").getBoundingClientRect(), more = document.querySelector("#calendar [data-cal=above]").getBoundingClientRect(), columns = document.querySelector("#calendar .cal-columns").getBoundingClientRect();
+      const out = { hidden, name: name.top - grid.getBoundingClientRect().top, time: time.top - name.bottom, more: more.right - columns.left }; globalThis.wasTop = was; return out; });
+    await shot("desktop-scrolled");
+    assert.ok(kept.hidden > 20 && kept.name >= 0 && kept.time >= -1, JSON.stringify(kept)); assert.ok(kept.more <= 0, JSON.stringify(kept));
+    await page.evaluate(() => { document.querySelector("#calendar .cal-grid").style.maxHeight = ""; document.querySelector("#calendar .cal-grid").scrollTop = globalThis.wasTop; });
     await entry("Lunch with Sam").focus(); await page.keyboard.press("Tab"); await wait(100); assert.match(await tip.innerText(), /^Call the bank\n/, "the same from the keyboard");
     await page.keyboard.press("Shift+Tab"); await page.evaluate(() => document.activeElement.blur()); await wait(100); assert.equal(await tip.count(), 0);
   }
