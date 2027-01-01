@@ -24,7 +24,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); Path(home, f"{file.stem}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -289,6 +289,22 @@ def ledge():
     box((2.14, .56, .11), paint("#1b4aa6", .20, .9, .16), (0, .16, -1.557), bevel=.012); box((2.16, .012, .022), GOLD, (0, -.122, -1.523), bevel=.004); box((2.16, .012, .022), GOLD, (0, -.122, -1.600), bevel=.004); _lean((-.05, 1.5))
 
 
+# ---- DESK-3D-1: the leather folder that a finished page lies in, and the gold corners that hold the page. Both keep their edges (border-image). ----
+def _leather(color):
+    m, t, b = kit._principled("leather", Roughness=.46, Coat_Weight=.30, Coat_Roughness=.30); b.inputs["Base Color"].default_value = rgb(color); co = t.nodes.new("ShaderNodeTexCoord"); v = t.nodes.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 30; u = t.nodes.new("ShaderNodeBump"); u.inputs["Strength"].default_value = .30; u.inputs["Distance"].default_value = .02
+    t.links.new(co.outputs["Object"], v.inputs["Vector"]); t.links.new(v.outputs["Distance"], u.inputs["Height"]); t.links.new(u.outputs[0], b.inputs["Normal"]); return m
+
+@piece(4.0, 900)
+def folder():
+    plate(3.98, 2.48, _leather("#123a86"), deep=.16, round_=.13, edge=.05); line([(x, -.080, z) for x, z in ((-1.90, -1.15), (1.90, -1.15), (1.90, 1.15), (-1.90, 1.15))], .009, GOLD, closed=True, smooth=False)
+
+@piece(4.0, 900)
+def corners():
+    for x in (-1, 1):
+        for z in (-1, 1):
+            cap = [(0, .07), (.02, .02), (.07, 0), (.40, 0), (0, .40)]; shape([(x * (1.985 - a), z * (1.235 - b)) for a, b in (cap if x * z > 0 else cap[::-1])], .07, GOLD, (0, -.10, 0), bevel=.022); ball(.030, paint("#1f6dff", .1, 1, .45), (x * 1.865, -.15, z * 1.115), (1, .6, 1))
+
+
 # PATH-3D-1: the path of Coding blocks, seen from 58 degrees above. One slab is one unit, its top at z = 0 and its middle in the middle of the picture.
 ABOVE = ("slab", "slabb", "slabc", "gate", "gatelit", "spark")
 def above(wide):
@@ -344,4 +360,4 @@ def _bind(path):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[2:] or PIECES:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "lip": .28 / 4, "deck": 2.5 / 4}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third")); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)

@@ -6,7 +6,7 @@
 import { pngUrl } from "./picture-source.mjs";
 import { FONTS, PAGE, pieceSlide, titleSlide } from "./studio-layout.mjs";
 import { moneySigns, painted, sheetCells, workMarkdown } from "./studio-source.mjs";
-import { runsOf } from "./studio-text.mjs";
+import { runsOf, sourceLine } from "./studio-text.mjs";
 
 export const ready = work => work.pieces.filter(piece => piece.state === "done");
 
@@ -85,7 +85,8 @@ export async function makeDocx(work) {
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } } },
       footers: { default: new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.RIGHT, children: [new D.TextRun({ children: [D.PageNumber.CURRENT], size: 18, color: "51606C" })] })] }) },
       children: [new D.Paragraph({ heading: D.HeadingLevel.TITLE, children: [run(work.title)] }),
-        ...(work.subtitle ? [new D.Paragraph({ spacing: { after: 300 }, border: { bottom: { style: D.BorderStyle.SINGLE, size: 8, space: 10, color: "B08D3E" } }, children: [run(work.subtitle, { size: 26, color: "51606C" })] })] : []), ...body] }],
+        ...(work.subtitle ? [new D.Paragraph({ spacing: { after: 300 }, border: { bottom: { style: D.BorderStyle.SINGLE, size: 8, space: 10, color: "B08D3E" } }, children: [run(work.subtitle, { size: 26, color: "51606C" })] })] : []), ...body,
+        ...(sourceLine(work) ? [new D.Paragraph({ spacing: { before: 360 }, children: [run(sourceLine(work), { size: 19, color: "51606C" })] })] : [])] }],
   });
   return new Uint8Array(await (await D.Packer.toBlob(doc)).arrayBuffer());
 }

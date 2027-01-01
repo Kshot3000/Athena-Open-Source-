@@ -35,6 +35,12 @@ What you wrote, on this device only (`athena.resume.v1`), named on the Privacy p
 
 `ui/resume-talk.mjs` reads what is told in the chat, `ui/resume-store.mjs` keeps the words, `ui/resume-layout.mjs` plans where each one stands, and both the preview and the PDF (`ui/resume-files.mjs`, with pdf-lib) are drawn from that plan. `ui/resume-source.mjs` reads the sentences and asks her model, `ui/resume-view.mjs` and `ui/resume.css` are the page.
 
+## The page in its folder (DESK-3D-1)
+
+The finished page lies in a leather folder with gold corners, and each of the
+three looks is the top of this very resume: see
+[INVOICES.md](INVOICES.md#the-page-in-its-folder-desk-3d-1).
+
 ## Proofs
 
 - `node --test tests/resume.test.mjs tests/resume-talk.test.mjs`

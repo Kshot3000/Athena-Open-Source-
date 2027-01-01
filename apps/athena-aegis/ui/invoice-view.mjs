@@ -7,7 +7,7 @@ import { dayText, layoutInvoice, writtenTexts } from "./invoice-layout.mjs";
 import { DAYS, LIMITS, cleaned, newLine } from "./invoice-store.mjs";
 import { hasPrice, lineTotal, moneyText, readAmount, sumsOf, typedAmount } from "./invoice-sums.mjs";
 import { owedText } from "./invoice-source.mjs";
-import { faceRuler, pagePicture, paintPdf, strangeLetters } from "./paper-draw.mjs";
+import { faceRuler, pagePicture, paintPdf, smallPage, strangeLetters } from "./paper-draw.mjs";
 import { PAPERS } from "./resume-layout.mjs";
 
 /** What stands on the paper, faintly, while nothing is written. */
@@ -39,10 +39,11 @@ export function createInvoiceView(root, host) {
     const shown = empty ? { ...base, ...EXAMPLE, taxName: "", tax: "", pay: "", kind: base.kind, note: translate(EXAMPLE.note), lines: EXAMPLE.lines.map(line => ({ ...line, what: translate(line.what) })) } : base;
     const pages = layoutInvoice(shown, { paper: host.paper, measure: ruler, words: translate, locale });
     ui.paper.replaceChildren(...pages.map((ops, at) => pagePicture(document, ops, { size: PAPERS[host.paper], label: empty ? "An example of a finished page" : pages.length > 1 ? `Page ${at + 1} of ${pages.length}` : base.kind === "estimate" ? "Your estimate" : "Your invoice" })));
+    ui.seal.hidden = empty || base.kind === "estimate" || !base.paid;
     if (empty) ui.paper.append(make("p", "iv-example", "An example. Yours appears here as you write.")); ui.paper.dataset.empty = String(empty);
   }
   const later = () => { wanted ||= view.requestAnimationFrame(drawPaper); };
-  async function measure() { ruler ??= await faceRuler("sans").catch(() => null); if (ruler) later(); else say("The page could not be drawn. Close it and open it again.", { tone: "error" }); }
+  async function measure() { ruler ??= await faceRuler("sans").catch(() => null); if (ruler) { later(); drawSmall(); } else say("The page could not be drawn. Close it and open it again.", { tone: "error" }); }
 
   // ── The fields ──
   const LACKS = { to: ["Write who it is for first.", one => !one.to.trim()], price: ["Write what it costs first.", one => !hasPrice(one)], from: ["Write your own name first.", one => !one.from.trim()], number: ["One of the numbers can't be read yet.", () => !!ui.form.querySelector("[aria-invalid=true]")] };
@@ -87,6 +88,12 @@ export function createInvoiceView(root, host) {
   }
 
   // ── All of them ──
+  /** DESK-3D-1: each row shows the top of its own page. A few at a time, so that a long list is there at once. */
+  function drawSmall(rows = [...ui.list.querySelectorAll(".iv-thumb:empty")]) {
+    if (!ruler || !root.open || !rows.length) return;
+    for (const spot of rows.splice(0, 8)) { const one = invoices.list.find(each => each.id === spot.closest(".iv-row")?.dataset.ivId); if (one) spot.replaceChildren(smallPage(document, layoutInvoice(one, { paper: host.paper, measure: ruler, words: translate, locale })[0], { size: PAPERS[host.paper], part: .92, name: "iv-mini" })); }
+    if (rows.length) view.requestAnimationFrame(() => drawSmall(rows));
+  }
   function drawAll() {
     const list = invoices.list, open = invoices.unpaid, today = invoices.today; ui.owed.textContent = !list.some(one => one.kind === "invoice") ? "" : open.length ? `Still to come: ${owedText(open, locale)}` : "Every invoice is paid.";
     // A long list begins with what is still to come; what is paid stands below it.
@@ -94,11 +101,12 @@ export function createInvoiceView(root, host) {
     const drawn = one => {
       const row = make("li", "iv-row"), pick = button("", "iv-pick", () => { invoices.pick(one.id); offerMoneys(); fill(); say(); show("write"); fieldOf("to").focus({ preventScroll: true }); ui.form.scrollTop = 0; }), estimate = one.kind === "estimate", late = invoices.isLate(one);
       const state = make("span", "iv-state", estimate ? "Estimate" : one.paid ? "Paid" : late ? "Late" : "Unpaid"); state.dataset.state = estimate ? "estimate" : one.paid ? "paid" : late ? "late" : "open";
-      pick.append(one.to.trim() ? own("strong", "", one.to) : make("strong", "", "No name yet"), own("b", "", hasPrice(one) ? moneyText(sumsOf(one).total, one.money, locale) : "–"), own("span", "iv-when", [one.number.trim(), dayText(one.date, locale)].filter(Boolean).join(" · ")), state);
+      const thumb = make("span", "iv-thumb"), sign = make("img", "iv-sign"); thumb.setAttribute("aria-hidden", "true"); Object.assign(sign, { src: `./assets/shelves/bill-${state.dataset.state}.webp`, alt: "", decoding: "async", draggable: false });
+      pick.append(thumb, sign, one.to.trim() ? own("strong", "", one.to) : make("strong", "", "No name yet"), own("b", "", hasPrice(one) ? moneyText(sumsOf(one).total, one.money, locale) : "–"), own("span", "iv-when", [one.number.trim(), dayText(one.date, locale)].filter(Boolean).join(" · ")), state);
       row.append(pick); if (!estimate) { const paid = button(one.paid ? "Mark as unpaid" : "Mark as paid", "iv-quiet", () => { invoices.change({ paid: one.paid ? "" : today }, one.id); drawAll(); refresh(); later(); ui.list.querySelector(`[data-iv-id="${one.id}"] .iv-quiet`)?.focus({ preventScroll: true }); }); row.append(paid); }
       row.dataset.ivId = one.id; return row;
     };
-    ui.list.replaceChildren(...apart ? [...list.filter(one => !settled(one)).map(drawn), head("Paid"), ...list.filter(settled).map(drawn)] : list.map(drawn));
+    ui.list.replaceChildren(...apart ? [...list.filter(one => !settled(one)).map(drawn), head("Paid"), ...list.filter(settled).map(drawn)] : list.map(drawn)); drawSmall();
   }
   function show(way) { if (way === "all" && !invoices.begun) way = "write"; root.dataset.way = way; for (const one of ways) one.setAttribute("aria-pressed", String(one.dataset.ivWay === way)); if (way === "all") drawAll(); if (way === "see") later(); }
   function begin(fields = {}) { const one = invoices.start(fields); if (!one) { say("There is no room for more invoices. Delete one you no longer need.", { tone: "error" }); return false; } if (!one.from) invoices.change({ from: host.ownerName?.() ?? "" }); offerMoneys(); fill(); return true; }

@@ -850,7 +850,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - The Score keeper gives medals (`first`, `second`, `third`) by place, the same one for the
   same points, and a `cup` at the end.
 - A flash card is paper in front and blue with a gold frame behind, drawn in CSS, and lies on
-  the cards that are left (`data-pile`).
+  the cards that are left (`data-pile`). On the last page `data-went` colors a card in the hand, in
+  the counts and in the list alike (FLASH-END-1); in high contrast no card stays on light paper.
 - The Jigsaw lies on `desk` too (JIGSAW-3D-1). `well()` lets the felt and the tray into the
   wood and `side()` makes a piece thick; the sides of all that hang together are drawn before
   their pictures, or an edge would show between two joined pieces.
@@ -896,6 +897,8 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - Every button of the Room planner shows its thing (ROOM-3D-1, `release/abilities/furniture.py`, `ui/assets/furniture`),
   made from the same parts as the room in 3D: change `partsIn` and draw it again. Inside the room by day the sun
   comes through the widest window and lies on the floor, hills and sky stand outside, and corners are softer.
+- A finished page lies in a leather folder and four gold corners hold it (DESK-3D-1, `folder`, `corners`): Invoice
+  maker and Resume maker. A page to pick from is always the real one, small (`smallPage` in `ui/paper-draw.mjs`).
 
 ## The first minute (WELCOME-1)
 

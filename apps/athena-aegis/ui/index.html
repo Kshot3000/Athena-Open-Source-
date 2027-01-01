@@ -1973,6 +1973,7 @@
   </section>
   <section class="iv-see" aria-label="The finished page">
     <div class="iv-paper" data-iv="paper" tabindex="0" role="group" aria-label="The finished page"></div>
+    <img class="iv-seal" data-iv="seal" src="./assets/shelves/bill-paid.webp" alt="" decoding="async" loading="lazy" draggable="false" hidden>
     <div class="iv-acts"><button type="button" class="iv-gold" data-iv="pdf">Save as PDF</button><button type="button" data-iv="paid">Mark as paid</button></div>
     <p class="iv-said"><span data-iv="said" role="status"></span> <button type="button" data-iv="back" hidden>Undo</button></p>
   </section>
@@ -2507,8 +2508,13 @@
     <div class="fl-grades" data-fl="grades" role="group" aria-label="Did you know it?" hidden><button type="button" data-fl="again"><b>Not yet</b><small></small></button><button type="button" data-fl="hard"><b>It was hard</b><small></small></button><button type="button" data-fl="knew"><b>I knew it</b><small></small></button></div>
   </section>
   <section class="fl-end" data-fl="end" aria-label="Done for today" hidden>
-    <h3>Done for today</h3><p data-fl="result"></p><p data-fl="next"></p>
-    <div><button type="button" data-fl="further"></button><button type="button" data-fl="anyway">Practice anyway</button><button type="button" class="fl-gold" data-fl="leave">Back to my sets</button></div>
+    <div class="fl-how" tabindex="0" role="group" aria-label="How it went">
+      <div class="fl-hand" data-fl="hand" aria-hidden="true"></div>
+      <h3>Done for today</h3><p data-fl="result"></p><p data-fl="next"></p>
+      <ul class="fl-tally" data-fl="tally"></ul>
+      <div class="fl-once" data-fl="once"><h4>Read these once more</h4><ul data-fl="missed"></ul></div>
+    </div>
+    <div class="fl-on"><button type="button" data-fl="further"></button><button type="button" data-fl="anyway">Practice anyway</button><button type="button" class="fl-gold" data-fl="leave">Back to my sets</button></div>
   </section>
   <section class="fl-edit" data-fl="edit" aria-label="The cards of this set" hidden>
     <label class="fl-name"><span>Name of the set</span><input data-fl="name" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
