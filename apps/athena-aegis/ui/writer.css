@@ -111,3 +111,10 @@ dialog.pulse.writer .wr-foot>button {flex:0 1 auto;min-width:0;padding:calc(4*va
 .writer .wr-tools [data-wr=ask]::after {content:"";position:absolute;inset:auto 12% 3px;height:2px;background:linear-gradient(90deg,transparent,var(--a-gold),#fff0be);transform-origin:left;transform:scaleX(0);pointer-events:none}
 .writer .wr-tools [data-wr=ask]:is(:hover,:focus-visible,[aria-expanded=true])::after {transform:scaleX(1)}
 @media(prefers-reduced-motion:no-preference){:root[data-motion=running] .wr-tools [data-wr=ask]::after {transition:transform .32s var(--tool-settle)}}
+/* LAPTOP-1. On a common laptop the name of the file and its buttons stand beside the name of the page, and the paper gets that row. */
+@media (min-width:1101px) and (min-height:521px) and (max-height:760px) {
+ .writer[data-page=work] .wr-file {position:relative;z-index:3;align-self:flex-end;max-width:56%;margin:calc(-52*var(--a-px)) 0 calc(4*var(--a-px))}.wr-file h3 {padding-right:calc(8*var(--a-px))}
+ .wr-file button {padding:0 calc(11*var(--a-px))}.writer .wr-file .wr-gold {padding:0 calc(14*var(--a-px))}
+}
+/* Find and its way out stand in one row there too. */
+@media (min-width:1101px) and (max-width:1500px) {.wr-seek {flex-basis:calc(236*var(--a-px))}.wr-finds>button:not(:has(svg)),.wr-swap button {padding:0 calc(11*var(--a-px))}dialog.pulse.writer .wr-swap input {width:calc(190*var(--a-px))}}

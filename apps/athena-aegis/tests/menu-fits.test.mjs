@@ -41,7 +41,9 @@ test("the style sheet does each step, and the app watches the column", () => {
   const css = read("ui/olympus.css"), app = read("ui/app.js");
   assert.match(css, /\.oly-recent\{flex:1 1 148px;min-height:auto;/u, "the list shrinks before anything is cut");
   // Rows only stand closer where a mouse points; a finger keeps its full rows.
-  assert.match(css, /@media \(hover:hover\) and \(pointer:fine\)\{\.sidebar\[data-room\] \.oly-tab\{min-height:max\(34px,/u);
+  assert.match(css, /@media \(hover:hover\) and \(pointer:fine\)\{[^@]*\.sidebar\[data-room\] \.oly-tab\{min-height:max\(32px,/u);
+  // FOUR-CHATS-1: the rows stand closer before fewer than four recent chats are in sight.
+  assert.match(css, /@media \(hover:hover\) and \(pointer:fine\)\{\.sidebar:not\(\[data-room\]\) \.oly-recent \.threads\{flex-basis:calc\(var\(--a-u\)\*10\.4\)\}/u);
   assert.match(css, /\.sidebar:is\(\[data-room=low\],\[data-room=lowest\]\) :is\(\.threads,\.oly-keep\)\{display:none\}/u);
   assert.match(css, /\.sidebar:is\(\[data-room=low\],\[data-room=lowest\]\) \.oly-recent\{flex:1 0 auto\}/u, "what is left of it still pushes Find and Settings to the bottom");
   assert.match(css, /\.sidebar\[data-room=lowest\] \.oly-recent\{display:none\}/u);

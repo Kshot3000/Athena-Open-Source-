@@ -211,3 +211,5 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
 :root[data-contrast=more] .flash .fl-row textarea {border:2px solid #fff;background:#06101d;color:#fff}
 :root[data-contrast=more] .flash .fl-row textarea::placeholder {color:#fff}
 :root[data-contrast=more] .fl-seal {border:2px solid #fff;background:#06101d;color:#fff}
+/* LAPTOP-1. On a common laptop a deck is a little smaller, so that its two buttons stand in the window with it. */
+@media (min-width:821px) and (max-height:760px) {dialog.pulse.flash .fl-deck {width:min(100%,calc(158*var(--a-px)))}}

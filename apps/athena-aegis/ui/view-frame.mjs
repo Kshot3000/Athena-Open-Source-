@@ -117,7 +117,7 @@ export function frameView(view) {
   const hall = hallOf(view); if (hall) view.dataset.hall = hall;
   wayUp(view, bar, close);
   if (PICTURES.has(view.id)) { fullView(view, bar); footRoom(view); }
-  if (view.id === "world") footRoom(view);
+  if (view.id === "world" || view.id === "studio") footRoom(view);
   return true;
 }
 

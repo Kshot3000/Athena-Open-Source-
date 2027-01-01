@@ -98,3 +98,8 @@ dialog.pulse.songbook .sb-tools>button:not(.sb-gold) {padding:0 calc(16*var(--a-
  .sb-tools>select {grid-area:2/1;max-width:none}
  dialog.pulse.songbook .sb-tools>button[data-sb=save] {grid-area:2/2}
 }
+/* LAPTOP-1. On a common laptop the notes get the room: a lower head, and everything under them in two rows. */
+@media (min-width:1101px) and (min-height:521px) and (max-height:760px) {
+ .songbook[open] {gap:calc(12*var(--a-px)) calc(18*var(--a-px));grid-template-columns:calc(290*var(--a-px)) minmax(0,1fr)}.sb-head {margin:calc(26*var(--a-px)) calc(36*var(--a-px)) 0;gap:0}.sb-head h3 {font-size:calc(25*var(--a-px))}
+ .sb-sheet {gap:calc(8*var(--a-px))}.sb-tools {gap:calc(7*var(--a-px)) calc(10*var(--a-px));padding:calc(8*var(--a-px)) calc(10*var(--a-px))}.sb-chips {gap:calc(6*var(--a-px))}dialog.pulse.songbook .sb-tools .sb-chips button {padding:0 calc(11*var(--a-px))}
+}

@@ -193,3 +193,7 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
  .lessons .lessons-star:nth-child(n) {--size:calc(9*var(--a-px))}.lessons-star[aria-current]::after {inset:calc(4*var(--a-px))}
  .lessons-page {padding-top:calc(6*var(--a-px))}.lessons-board {--rim:calc(22*var(--a-px));padding:calc(8*var(--a-px)) calc(18*var(--a-px)) calc(18*var(--a-px))}
 }
+/* LAPTOP-1. On a common laptop the steps stand in a low row, and the board begins in the upper third of the window. */
+@media (min-width:761px) and (min-height:521px) and (max-height:760px) {
+ .lessons:not([data-finished]) .lessons-sky {height:calc(44*var(--a-px));margin:calc(20*var(--a-px)) auto calc(46*var(--a-px))}
+}

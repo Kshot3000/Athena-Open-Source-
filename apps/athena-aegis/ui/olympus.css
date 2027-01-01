@@ -65,7 +65,9 @@
  .oly-tab:is(:hover,:focus-visible) kbd{opacity:1}}
 /* MENU-FITS-1: in a low window the menu gives up room in steps, so that Find and Settings stay on the screen (menu-fits.mjs sets data-room): the list of recent chats shrinks to one row, then the rows of the menu stand closer, then the list goes, and last its heading. Where even that is not enough, the whole menu scrolls, so the list never lies over a tab. */
 .oly-recent{flex:1 1 148px;min-height:auto;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
-@media (hover:hover) and (pointer:fine){.sidebar[data-room] .oly-tab{min-height:max(34px,calc(var(--a-u)*2.2))}.sidebar[data-room] .oly-recent-head .oly-round{height:34px}}
+/* FOUR-CHATS-1: without its first step the menu has room for four recent chats and a bit of the fifth; on a common laptop one and a half were in sight. */
+@media (hover:hover) and (pointer:fine){.sidebar:not([data-room]) .oly-recent .threads{flex-basis:calc(var(--a-u)*10.4)}
+ .sidebar[data-room]{padding-top:var(--a-gap-3)}.sidebar[data-room] .oly-rail-head{padding-bottom:var(--a-gap-2)}.sidebar[data-room] .oly-tab{min-height:max(32px,calc(var(--a-u)*2))}.sidebar[data-room] .oly-recent{margin-top:var(--a-gap-2)}.sidebar[data-room] .oly-recent-head .oly-round{height:32px}.sidebar[data-room] .oly-made{margin-top:var(--a-gap-1)}.sidebar[data-room] .oly-made button{min-height:24px}}
 .sidebar:is([data-room=low],[data-room=lowest]) :is(.threads,.oly-keep){display:none}
 .sidebar:is([data-room=low],[data-room=lowest]) .oly-recent{flex:1 0 auto}
 .sidebar[data-room=lowest] .oly-recent{display:none}
@@ -880,6 +882,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-scene footer{display:flex;align-items:center;gap:10px;margin-top:12px}
 .oly-scene footer small{flex:1}
 .olympus:not([data-live=true]) .scene-days li{animation:none}
+/* LAPTOP-1: on a common laptop the seven days and the way on stand above the Ask bar. */
+@media (min-width:821px) and (min-height:521px) and (max-height:760px){.oly-scene{padding-block:var(--a-gap-2)}.oly-scene .scene-said{margin:2px 0 6px}.oly-scene .now-chart{height:clamp(64px,13vh,100px);margin-top:8px}.scene-ends{margin-top:2px}.scene-days{margin-top:6px}.scene-days li{padding:5px 2px 3px;gap:1px}.scene-days .now-mark{width:36px;height:36px}.oly-scene footer{margin-top:4px}.scene-top{row-gap:0}.scene-facts{margin-top:2px}.oly-scene .scene-big{font-size:clamp(56px,11.5vh,84px)}}
 
 /* Narrow windows and phones, also a phone held sideways (SIDEWAYS-1, view-frame.mjs): the tabs become a drawer. */
 @media (max-width:820px),(max-width:1000px) and (max-height:520px) and (pointer:coarse){

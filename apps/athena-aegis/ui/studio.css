@@ -176,3 +176,11 @@ dialog.pulse.studio[data-show][data-beside] {inset:0;width:100vw;--view-w:100vw}
  .studio:not([data-show]) .pulse-foot .pulse-tools {flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none}
  .studio:not([data-show]) .pulse-foot .pulse-tools button {flex:none;padding-inline:calc(10*var(--a-px))}
 }
+/* LAPTOP-1. On a common laptop the cards beside the page are narrower, so that its frame has room between them and its buttons stand in one row; where they need two, the page ends above them. */
+@media (min-width:761px) and (min-height:521px) {.studio:not([data-show]) .studio-stage {bottom:max(calc(84*var(--a-px)),calc(var(--foot-room) + 20*var(--a-px)))}}
+@media (min-width:1101px) and (max-width:1500px) and (min-height:521px) {
+ dialog.pulse.studio .pulse-side {width:calc(206*var(--a-px))}dialog.pulse.studio .pulse-info {width:calc(246*var(--a-px))}
+ .studio:not([data-show]) :is(.studio-status,.studio-stage,.pulse-foot) {left:calc(242*var(--a-px));right:calc(288*var(--a-px))}
+ .studio[data-any=true] .studio-start {left:calc(242*var(--a-px))}
+ .studio:not([data-show]) .pulse-foot .pulse-tools {gap:calc(6*var(--a-px))}.studio:not([data-show]) .pulse-foot button {padding-inline:calc(12*var(--a-px))}
+}

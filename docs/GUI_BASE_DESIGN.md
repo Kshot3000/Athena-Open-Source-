@@ -1224,12 +1224,13 @@ knows the names that are no longer used.
   cut off there and the rest could only be reached by scrolling a column that
   shows no scroll bar.
 - The column gives up room in steps, and takes each only when the one before
-  is not enough: the list of recent chats shrinks to one row; then the rows of
-  the menu stand closer (34 px, only where a mouse points); then the list goes
-  and its heading with the magnifier stays (it opens every chat); and last the
-  heading goes too. At 850 x 610, the smallest window the app allows,
-  everything else is still there. A maximised window on a laptop with 768
-  lines still shows a recent chat.
+  is not enough: first the rows of the menu stand closer (32 px, only where a
+  mouse points), as soon as fewer than four recent chats would be in sight
+  (FOUR-CHATS-1: a common laptop showed one and a half); then the list of
+  recent chats shrinks to one row; then the list goes and its heading with the
+  magnifier stays (it opens every chat); and last the heading goes too. At
+  850 x 610, the smallest window the app allows, a recent chat is still
+  there; the last two steps are for larger text in such a window.
 - A list is whole rows or it is not there, never a sliver.
 - "Built by" with the owner's two accounts is never among the things given up.
 - `ui/menu-fits.mjs` measures the column and sets `data-room` on it ("close",
@@ -1544,6 +1545,22 @@ and World's **Layers** lay on its Ask field. So:
 
 `tests/small-phone-browser.mjs` opens every page at 360 x 740 (`LANGS=de,fr`), and fails when a button lies under
 something or a page is too wide.
+
+### A common laptop (LAPTOP-1)
+
+A laptop with 1366 x 768 lines, or a larger one with text at 150 %, leaves about 1280 x 680 points for the window, and the
+menu takes 248 of them. 680 pictures of the tools in use were looked at in that size. Posters and Collage had their row of
+buttons under the menu, Studio's page lay over the list beside it, and the gold button of some forms was below the edge. So:
+
+- A page is looked at there while it is used, not only as it opens: `LOOK_SIZE=1280x680` with its own proof.
+- What a page is for has the room. Of a name, a hint and a picture beside it, those step back first.
+- A row of buttons under a board is never wider than the board: signs with their names under them, as on a phone.
+- The button that finishes a form stays in sight; where the form is higher than its card, it sticks to the lower edge.
+- The name of a file and its buttons stand beside the name of the page (Writer, Spreadsheets), so the paper starts higher.
+- Rules for it are in each page's own stylesheet under LAPTOP-1, with `(max-height:760px)` or `(max-width:1500px)` and
+  `(min-height:521px)`, because a lower window has its own look (LOW-1).
+
+Proofs: `tests/laptop-browser.mjs` for pages in use, `SIZE=laptop tests/small-phone-browser.mjs` for every page as it opens.
 
 ### The chat and the tabs of a phone held sideways (SIDEWAYS-1)
 
