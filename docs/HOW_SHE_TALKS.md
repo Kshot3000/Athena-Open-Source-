@@ -149,6 +149,18 @@ hard question (`child` in `ui/family-help.mjs`).
 LINES-ALOUD-1 (`ui/voice.mjs`): the lines of a poem are said with a pause, where
 a whole stanza came out in one breath.
 
+## The way people say it aloud
+
+SPOKEN-1 (`ui/spoken.mjs`, the first step of `asTyped`). "Set a, set a timer",
+"at five, no, six", "for five minutes, actually make that ten": of 37 such lines
+17 went to her model, which sets no timer, and "tomorrow at 9, I mean 10" became
+a reminder at 9. Her shortcuts now read the sentence without the ums, the
+restart and the first try. The chat and her model keep the owner's own words.
+A bare "no" counts as a correction only between two of one kind: numbers, days,
+people. English only, because "um" is a word in German and Portuguese. Run it
+over every sentence in the tests before changing a rule: nearly all must stay
+as they are.
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
