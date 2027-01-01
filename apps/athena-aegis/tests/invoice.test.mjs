@@ -82,6 +82,14 @@ test("every word is on the paper, inside its edges, in every language and on bot
   assert.ok(!texts(layoutInvoice(cleaned({ lines: [line("Logo", "", "100")] }), { measure })).includes("Quantity"), "nothing to multiply"); const paid = texts(layoutInvoice({ ...FULL, paid: "2026-12-30" }, { measure })); assert.ok(paid.includes("Paid on December 30, 2026")); assert.ok(!paid.includes("How to pay"));
   const pages = layoutInvoice(long, { measure }); assert.ok(pages.length > 1); for (const ops of pages.slice(0, -1)) assert.ok(texts([ops]).includes("Description"), "the heads stand on every page with lines");
 });
+test("INVOICE-LOOK-1: the sum stands whole in its box, and the mark is the first letter of the name", async () => {
+  const measure = await faceRuler("sans");
+  for (const invoice of [FULL, cleaned({ ...FULL, money: "IDR", lines: [line("Roof", "99999.5", "999999999")] }), cleaned({ lines: [line("Logo", "", "100")] })]) for (const locale of ["en-US", "de"]) {
+    const ops = layoutInvoice(invoice, { measure, locale }).flat(), at = ops.findIndex(op => op.t === "text" && op.text === "Total"), box = ops.slice(0, at).findLast(op => op.t === "rect");
+    for (const op of ops.filter(op => op.t === "text" && op.y === ops[at].y)) assert.ok(op.x >= box.x && op.x + op.w <= box.x + box.w && op.y < box.y + box.h && op.y - op.size * .75 > box.y, `${op.text} ${JSON.stringify(box)}`);
+  }
+  assert.ok(texts(layoutInvoice(cleaned({ ...FULL, from: "“zoë” & Co" }), { measure })).includes("Z")); assert.ok(!texts(layoutInvoice(cleaned({ lines: [line("Logo", "", "100")] }), { measure })).some(text => text.length === 1 && /[A-Z]/.test(text)), "no name, no mark");
+});
 test("the PDF holds real text", async () => {
   const measure = await faceRuler("sans"), pages = layoutInvoice(FULL, { paper: "a4", measure }), bytes = await paintPdf(pages, { size: PAPERS.a4, title: "Invoice 1" }), { PDFDocument } = await pdfLibrary(), file = await PDFDocument.load(bytes); assert.equal(file.getPageCount(), pages.length); assert.equal(file.getTitle(), "Invoice 1");
   assert.equal(invoiceFile("Invoice", "A/7", 'Ann "B" Lee.'), "Invoice A 7, Ann B Lee"); assert.equal(invoiceFile("Rechnung", "", ""), "Rechnung");
