@@ -615,6 +615,8 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .fresh{animation:fresh-word .42s ease-out both}
 @keyframes fresh-word{from{opacity:0}}
 .progress-content>.stream-light{margin:0 .7em 0 .1em}
+/* SHARE-1: when it is known how far she is, the light is a golden ring that fills. */
+.progress-content>.stream-light[data-share]{width:1.15em;height:1.15em;margin-right:.55em;vertical-align:-.16em;background:radial-gradient(closest-side,#0a1f4a calc(100% - 4px),#0000 calc(100% - 3px)),conic-gradient(#ffe3a1,#e3ae4c calc(var(--share)*100%),#2c4f92 0);box-shadow:none}
 .thinking-words{color:var(--a-ink-2,#c3cfe0);background:linear-gradient(100deg,#9fb0cc 38%,#fff 50%,#9fb0cc 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:thinking-light 2.6s linear infinite;animation-play-state:var(--motion-play)}
 @keyframes thinking-light{to{background-position:-60% 0}}
 @media (prefers-reduced-motion:reduce){.fresh,.thinking-words{animation:none}}

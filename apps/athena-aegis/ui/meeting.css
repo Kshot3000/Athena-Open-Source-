@@ -162,7 +162,8 @@ dialog.meeting .meeting-more {display:none}
  .meeting .meeting-paper::after {top:calc(-22*var(--a-px));width:calc(150*var(--a-px))}
  .meeting .meeting-notes {padding-top:calc(34*var(--a-px))}
 }
-@media (max-width:380px) {dialog.pulse.meeting .pulse-bar h2 {font-size:calc(17*var(--a-px))}}
+/* SMALL-PHONE-1: the name and "Your meetings" keep to one line, so the notes have more than half of the screen. */
+@media (max-width:389px) {dialog.pulse.meeting .pulse-bar h2,dialog.pulse.meeting:has([data-meeting=none][hidden]) .pulse-bar h2 {font-size:calc(16*var(--a-px))}dialog.pulse.meeting .pulse-bar [data-meeting=browse] {font-size:var(--a-type-small);padding-inline:calc(9*var(--a-px))}}
 /* Before a meeting there is nothing to ask about: only the title, and the way to earlier ones. */
 .meeting:has(>.meeting-welcome:not([hidden])) .pulse-form {display:none}
 @media (max-width:760px) {.meeting:not([data-browse]):has([data-meeting=none]:not([hidden])):has(>.meeting-welcome:not([hidden])) [data-meeting=browse] {display:none}}

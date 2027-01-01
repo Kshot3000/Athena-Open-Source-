@@ -80,7 +80,7 @@ for (const code of Object.keys(TONGUES)) {
     assert.ok(told.at(-1).includes("tomorrow at 9:00 am") && told.at(-1).includes(": call Dr. Smith. Bring the card."), "the owner's own words are whole");
     assert.ok(!told.some(text => text.includes("{}")));
     // The words to say are the ones the app reads, so they stay as they are.
-    assert.ok(told.at(-1).includes("“cancel it”") && told[0].includes("“add milk and eggs to my shopping list”"), told[0]);
+    assert.match(told.at(-1), /[“„«]\s?cancel it\s?[”“»]/u); assert.match(told[0], /[“„«]\s?add milk and eggs to my shopping list\s?[”“»]/u);
   });
 }
 test("every language she writes has its own claims", () => {

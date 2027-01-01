@@ -959,6 +959,17 @@ def make_slides(): _turned([plate(1.80, 1.16, _g(), (0, 0, .16), deep=.16, round
 @piece(2.0, 120)
 def make_sheet(): _turned([plate(1.66, 1.66, _w(), deep=.16, round_=.10, edge=.05), box((1.50, .06, .34), _b(), (0, -.08, .56), bevel=.02)] + [box((.42, .06, .25), _g() if (r_, c) in ((2, 2), (1, 2)) else paint("#8fb4f2", .3, .6, .2), (-.52 + .52 * c, -.08, .20 - .34 * r_), bevel=.02) for r_ in range(3) for c in range(3)])
 
+@piece(2.06, 480)
+def aegis():
+    """SHIELD-3D-1: the shield of Aegis, round and domed, royal blue enamel in a golden rim with the letter he always had."""
+    b, night, g, pale = paint("#1442ae", .10, 1, .16), paint("#3f78e6", .2, .8, .3), paint("#ffc04d", .2, 1, .3, .8), paint("#ffe2a0", .16, 1, .35, .7)
+    dome = [lathe([(0, .30), (.18, .295), (.36, .27), (.54, .225), (.70, .165), (.765, .13), (.765, .0), (0, .0)], b, (0, 0, 0), (90, 0, 0))]
+    rays = [line([(r * math.cos(a), -h, r * math.sin(a)) for r, h in ((.30, .282), (.36, .272), (.45, .250), (.54, .227), (.62, .198), (.70, .167))], .009, night, taper=[.3, .7, 1, 1.2, 1.4, 1.6]) for a in (math.radians(k * 15 + 7.5) for k in range(24))]
+    rim = [lathe([(.74, .0), (.74, .15), (.775, .205), (.87, .215), (.965, .165), (.985, .08), (.96, .0)], g, (0, 0, 0), (90, 0, 0)), ring(.762, .020, pale, (0, -.175, 0))]
+    studs = [ball(.038, pale, (.872 * math.cos(a), -.215, .872 * math.sin(a)), (1, .7, 1)) for a in (math.radians(k * 15) for k in range(24))]
+    letter = [shape([(-.105, .47), (.105, .47), (.47, -.44), (.285, -.44), (0, .285), (-.285, -.44), (-.47, -.44)], .10, paint("#ffcb62", .17, 1, .3, .85), (0, -.305, 0), bevel=.045)]
+    group(dome + rays + rim + studs + letter, (0, 0, 0))
+
 @piece(2.3, 480)
 def make_brush():
     """The brush she paints with. Its wet tip is at the bottom left: the page puts that point on the canvas."""

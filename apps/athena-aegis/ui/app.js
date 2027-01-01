@@ -1232,6 +1232,8 @@ function tickProgress(){
   const label=document.getElementById("chat-progress-label");
   const clock=document.getElementById("chat-progress-elapsed");
   if(label)label.textContent=state.progress.waits||p.label;
+  const light=label?.previousElementSibling;
+  if(light){light.toggleAttribute("data-share",p.share!=null);light.style.setProperty("--share",p.share??0);}
   if(clock)clock.textContent=p.elapsed;
   olympus.progress(state.progress.draft?null:p.share);
 }
@@ -8432,7 +8434,7 @@ const settingsHost={
   },
   thinking:()=>({level:state.reasoning.level,name:REASONING_LABELS[state.reasoning.level]??"Automatic"}),
   graphics:()=>graphics,
-  voiceProblem:()=>voiceAvailable()?"":plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"})),
+  voiceProblem:()=>voiceAvailable()?"":saidByHer(plainTrouble(voiceSilenceReason({status:state.neuralVoice,persona:"athena"}))),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
   pace:()=>state.voice.rate,setPace,
   voiceNow:()=>state.voice.who,setVoice,voices(){voicesPage.open();},
