@@ -40,9 +40,38 @@ limits are our own rule of thumb. A supermoon is a full Moon nearer than
 362,000 km. Total eclipses of the Sun are a list to 2045, each one checked in
 the tests against astronomy-engine.
 
+## When the space station passes over you (STATION-PASS-1)
+
+"When can I see the space station", "is the ISS visible tonight", "ISS passes this week", "when does the space
+station fly over Fresno", "remind me when the space station passes over". She tells the day and the time, for how
+long, from where to where, how high and how bright, and names a better pass when the next one is short or low. Night
+sky opens with its way drawn across the stars and plays the pass twenty times as fast. The other passes stand in its
+card and open with a press. **Coming up** and the **Find** field have it too.
+
+After that: "what about tomorrow", "and the one after that", "where do I look", "how long will it be visible", "do I
+need a telescope", "remind me 15 minutes before", "I'm in Milwaukee". A reminder is set for that one pass.
+
+- A pass counts when the station stands at least 10 degrees over the horizon and reaches 15, the Sun is more than 6
+  degrees below the horizon there, and still shines on the station. Such nights come in runs of a week or two, so "not
+  in the next 10 days" is a common and true answer. North of about 62 degrees it never comes high enough.
+- The orbit comes from CelesTrak, the same file the World globe uses, at most every six hours. It is the only thing
+  Night sky fetches, and only when the station is asked for. CelesTrak is not told the place; the passes are worked
+  out on the device. A town that is not in the app's own list of cities is looked up by its name at Open-Meteo, as
+  for the weather.
+- The place is the one set in Night sky, else the one kept for the weather, else the city of the time zone. The last
+  one is said, because a few hundred kilometres change the answer.
+- Looked at 10 days ahead, because the station is pushed higher now and then. With an orbit older than three days she
+  says that the times can be off, and after two weeks she doesn't use it.
+- Checked against PyEphem with the same orbit: seven cities over ten days, 22 passes by our own count and 23 by
+  PyEphem's. The one that differs lasts a minute, right at the limit. Starts and ends were at most 15 seconds apart.
+  Never compared with the real sky.
+- Questions are understood in English only. A child's profile has no internet, so it says that a grown-up can look.
+- `ui/station-ask.mjs` reads the questions, `ui/station-pass.mjs` works out the passes and the words. Proofs:
+  `node --test tests/station-pass.test.mjs`, `NODE_PATH=$(npm root -g) node tests/station-pass-browser.mjs <folder>`.
+
 ## Nothing leaves the device
 
-There is no network request, no location permission and no model call. The
+But for the space station's orbit, there is no network request, no location permission and no model call. The
 place starts as the city your time zone is named after, and the view says so.
 That can be hundreds of kilometres off, which shifts rise and set times. Type a
 city or coordinates to fix it. It is kept in this app's local storage only.
@@ -91,7 +120,7 @@ Tests compare this with Galileo's drawings of January 1610, with NASA's list of
 lunar eclipses and with the published tilt of Saturn's rings.
 
 It knows nothing about clouds, city lights or buildings, and does not track
-satellites or comets. Star motion over centuries is ignored.
+comets or satellites other than the space station. Star motion over centuries is ignored.
 
 ## Daylight
 

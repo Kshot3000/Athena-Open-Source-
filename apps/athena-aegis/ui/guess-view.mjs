@@ -4,6 +4,7 @@
  * word. Typed on the keys of the page or of the computer.
  */
 import { GUESS_KEY, KINDS, TRIES, createGuess, known, marks, meaningOf, over, shareText, solved } from "./guess-game.mjs";
+import { winRain } from "./win.mjs";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const TELLS = { right: "in its place", near: "in the word, elsewhere", no: "not in the word" };
@@ -64,7 +65,7 @@ export function createGuessView(root, host) {
     try { how = await play.guess(held); } catch { how = "broken"; } finally { busy = false; }
     // Another word was chosen, or the page closed, while the dictionary was read.
     if (!root.open || play.kind !== kind) return;
-    if (how === "taken") { const { game } = play; typed = ""; say(""); draw(game.tries.length - 1); spoken(game); if (over(game)) ui.another.focus({ preventScroll: true }); return; }
+    if (how === "taken") { const { game } = play; typed = ""; say(""); draw(game.tries.length - 1); spoken(game); if (over(game)) ui.another.focus({ preventScroll: true }); if (solved(game)) setTimeout(() => { if (root.open && play.game === game) winRain(root, ui.board); }, 1300); return; }
     if (how === "over") return draw();
     say({ short: "Not enough letters.", again: "You tried that one already.", unknown: "That is not in my dictionary. Try another word.", broken: "The dictionary did not load. Close this page and open it again." }[how], how === "broken" ? "error" : ""); nudge();
   }

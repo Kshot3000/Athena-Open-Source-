@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -307,7 +307,7 @@ def corners():
 
 
 # ---- WALL-3D-1: what a wall calendar and a poster hang on. ----
-@piece(1.0, 72)
+@piece(1.08, 72)
 def wire():
     """Two hoops of a wire binding and their hole, side by side as often as the page is wide. The page's edge runs through the middle of the picture."""
     plate(.46, .17, paint("#101b33", .7, .1), (0, .05, -.27), deep=.02, round_=.04)
@@ -1203,6 +1203,78 @@ def draw_maple():
     for x in (-1, 1):
         for z in (-1, 1): shape([(x * a, z * b) for a, b in ((w, h), (w - .44, h), (w - .44, h - r), (w - r, h - r), (w - r, h - .44), (w, h - .44))][::-x * z], .05, _g(), (0, -.11, 0), bevel=.012)
 
+
+# WIN-3D-1: what a won game gives, and what rains when it is won.
+LEAF = [(0, 0), (.09, .09), (.115, .20), (.08, .32), (0, .43), (-.08, .32), (-.115, .20), (-.09, .09)]
+@piece(2.38, 420)
+def win_wreath():
+    """Two laurel branches bound with a blue ribbon. The prize of each game stands in the middle."""
+    g = paint("#ffc04a", .24, .7, .22, .6); b = _b()
+    for side in (-1, 1):
+        line([(side * .80 * math.sin(math.radians(k)), 0, -.80 * math.cos(math.radians(k))) for k in range(4, 152, 6)], .026, g)
+        for n, k in enumerate(range(20, 158, 13)):
+            a = math.radians(k); x, z = side * .80 * math.sin(a), -.80 * math.cos(a)
+            for lean, far in ((-46, -.05), (42, -.10)): shape(LEAF, .035, g, (x, far - n * .010, z), (90 + 9 * (1 if lean > 0 else -1), side * (90 - k + lean), side * (18 if lean > 0 else -18)), bevel=.016)
+            if n % 3 == 1: ball(.045, paint("#e23b46", .12, 1, .3), (x * 1.02, -.16 - n * .010, z * 1.02))
+        group([shape(smooth_([(0, .03), (.16, .15), (.34, .13), (.37, 0), (.30, -.12), (.14, -.10), (0, -.03)]), .09, b, bevel=.03)], (0, -.20, -.80), (0, 0 if side > 0 else 180, 0)); shape([(side * .02, -.84), (side * .12, -.80), (side * .30, -1.04), (side * .19, -1.03), (side * .14, -1.10)][::side], .06, paint("#1a55c8", .25, 1, .2), (0, -.16, 0), bevel=.02)
+    ball(.095, b, (0, -.27, -.80), (1, .7, 1.1))
+
+def smooth_(points):
+    """A closed outline, rounded."""
+    out, c = [], len(points)
+    for k in range(c):
+        p0, p1, p2, p3 = (points[(k + d) % c] for d in (-1, 0, 1, 2))
+        for s in range(6): t = s / 6; out.append(tuple(.5 * (2 * q + (r - o) * t + (2 * o - 5 * q + 4 * r - u) * t * t + (3 * q - o - 3 * r + u) * t ** 3) for o, q, r, u in zip(p0, p1, p2, p3)))
+    return out
+
+@piece(.52, 72)
+def win_leaf(): group([shape(LEAF, .05, paint("#ffc04a", .22, .8, .3, .55), bevel=.02), line([(0, -.045, .03), (0, -.05, .37)], .008, paint("#a86a12", .4, .4, .1, .4))], (0, 0, -.215), (0, 0, 0))
+
+def _curl(m): line([(.34 * math.cos(t), .26 * math.sin(t), -.62 + t * .105) for t in (k * .25 for k in range(48))], .075, m)
+@piece(1.6, 72)
+def win_blue(): _curl(paint("#4aa8ff", .2, 1, .45))
+
+@piece(1.6, 72)
+def win_coral(): _curl(paint("#ff8a70", .2, 1, .4))
+
+@piece(1.08, 72)
+def win_star():
+    shape([(r * math.sin(math.radians(k * 36)), r * math.cos(math.radians(k * 36))) for k in range(10) for r in [(.44 if k % 2 == 0 else .20)]], .14, paint("#ffd25e", .2, .9, .4, .4), bevel=.05)
+
+
+# CLOCK-3D-1: a timer in the chat is a pocket watch, the stopwatch has its two knobs. The app draws the time and the hand on the dial.
+def _dial(knobs):
+    g = _g(); disc(.80, .20, g, (0, 0, -.16), bevel=.06); disc(.68, .06, paint("#0d2a66", .2, 1, .16), (0, -.11, -.16), bevel=.02); ring(.69, .035, paint("#ffdf8f", .2, .8, .3, .5), (0, -.12, -.16))
+    for k in range(12): a = math.radians(30 * k); box((.05 if k % 3 == 0 else .03, .03, .15 if k % 3 == 0 else .08), _w() if k % 3 == 0 else paint("#8fb8ff", .4, .6, .3), (.56 * math.sin(a), -.16, -.16 + .56 * math.cos(a)), (0, 30 * k, 0), bevel=.008)
+    rod(.09, (0, 0, .60), (0, 0, .74), g); rod(.16, (0, 0, .72), (0, 0, .90), g, bevel=.04)
+    for s_ in (-1, 1) if knobs else (): a = math.radians(42 * s_); rod(.07, (.78 * math.sin(a), 0, -.16 + .78 * math.cos(a)), (.95 * math.sin(a), 0, -.16 + .95 * math.cos(a)), g); rod(.13, (.92 * math.sin(a), 0, -.16 + .92 * math.cos(a)), (1.04 * math.sin(a), 0, -.16 + 1.04 * math.cos(a)), _b() if s_ > 0 else paint("#e23b46", .15, 1, .25), bevel=.03)
+    if not knobs: ring(.13, .032, g, (0, .05, .83))
+
+@piece(2.0, 160)
+def clock_timer(): _dial(False)
+
+@piece(2.0, 160)
+def clock_watch(): _dial(True)
+
+# CODE-3D-1: what a QR code does.
+@piece(2.0, 120)
+def code_wifi():
+    """A router that sends."""
+    plate(1.66, .48, _b(), (0, 0, -.62), deep=.5, round_=.14, edge=.06); [ball(.055, paint(c, .3, .8, .9), (x, -.28, -.62)) for x, c in ((-.56, "#7dffb0"), (-.36, "#7dffb0"), (-.16, "#ffd25e"))]
+    for x in (-.62, .62): rod(.055, (x, .05, -.42), (x * 1.18, .05, .44), _w()); ball(.085, _g(), (x * 1.18, .05, .46))
+    [worm_([(r * math.sin(math.radians(a)), -.05, -.26 + r * math.cos(math.radians(a))) for a in range(-44, 45, 8)], .062, paint("#5fd6ff", .2, 1, .6)) for r in (.34, .62, .90)]; ball(.10, paint("#5fd6ff", .2, 1, .6), (0, -.05, -.20))
+def worm_(points, r, m): line(points, r, m); ball(r, m, points[0]); ball(r, m, points[-1])
+
+@piece(2.0, 120)
+def code_link():
+    """Two links of a chain."""
+    def one(at, turn, m): out = [(.34 * math.cos(math.radians(a)) + (.26 if math.cos(math.radians(a)) > 0 else -.26), 0, .34 * math.sin(math.radians(a))) for a in range(0, 360, 12)]; group([line(out, .13, m, closed=True)], at, turn, .88)
+    one((-.32, 0, -.27), (16, -42, 0), _g()); one((.32, -.02, .27), (-16, -42, 0), _b())
+
+@piece(2.0, 120)
+def code_contact():
+    """A card with somebody on it."""
+    _turned([plate(1.80, 1.24, _w(), deep=.12, round_=.14, edge=.04), plate(.66, .86, _b(), (-.46, -.07, 0), deep=.08, round_=.08, edge=.02), ball(.17, _g(), (-.46, -.14, .16), (1, .6, 1)), shape([(-.72, -.36), (-.20, -.36), (-.24, -.16), (-.36, -.06), (-.56, -.06), (-.68, -.16)], .10, _g(), (0, -.14, 0), bevel=.04)] + [box((w, .05, .10), _b() if z > .2 else paint("#9fb4d8", .4, .6, .15), (.03 + w / 2, -.09, z), bevel=.02) for w, z in ((.68, .30), (.58, .06), (.44, -.18))])
 
 def render(folder, names):
     folder = Path(folder).resolve(); folder.mkdir(parents=True, exist_ok=True)

@@ -6,6 +6,7 @@
 import { createSudoku, SUDOKU_KEY } from "./sudoku-game.mjs";
 import { HOUSES, LEVELS, PEERS, colOf, numbersIn, rowOf } from "./sudoku-logic.mjs";
 import { whereToLook, why } from "./sudoku-words.mjs";
+import { winRain } from "./win.mjs";
 
 const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
@@ -51,7 +52,7 @@ export function createSudokuView(root, host) {
   function after() {
     hint = null; asked = false; const { done, full } = play;
     if (done) { say(""); for (const [at, cell] of cells.entries()) cell.style.setProperty("--far", Math.max(Math.abs(rowOf(at) - rowOf(chosen)), Math.abs(colOf(at) - colOf(chosen)))); host.tone?.("answer"); }
-    draw(); if (done) ui.another.focus({ preventScroll: true });
+    draw(); if (done) { ui.another.focus({ preventScroll: true }); winRain(root, ui.end); }
     return { done, full };
   }
   /** A row, column or box that this square filled, with no number twice, sends a light out from it. */

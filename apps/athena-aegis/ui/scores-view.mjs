@@ -6,6 +6,7 @@
 import { LARGEST, MOST, createScores, isYou } from "./scores-game.mjs";
 import { goalText, reachedText } from "./scores-source.mjs";
 import { undoBeside } from "./undo-line.mjs";
+import { winRain } from "./win.mjs";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"], MEDALS = ["first", "second", "third"];
 
@@ -74,7 +75,7 @@ export function createScoresView(root, host) {
     changed = who; clear(); chosen = (who + 1) % scores.players.length; host.tone?.("place"); say(`${isYou(scores.players[who]) ? "You have" : `${scores.players[who].name} has`} ${scores.total(who)} now.${reachedText(scores, listed)}`); draw(); ui.board.querySelector(`[data-who="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
   }
   function undo() { const back = scores.undo(); if (!back) return; clear(); if (back.kind === "points") { chosen = back.who; changed = back.who; } chosen = Math.min(chosen, scores.players.length - 1); say(back.kind === "points" ? `Taken back. ${isYou(scores.players[back.who]) ? "Your score" : `The score of ${scores.players[back.who].name}`}: ${scores.total(back.who)}.` : back.kind === "end" ? "Taken back. The game goes on." : back.kind === "players" ? "Taken back." : "Taken back. The last game is here again."); draw(); }
-  function finish() { if (!scores.finish()) return; clear(); say(); host.tone?.("answer"); draw(); ui.replay.focus({ preventScroll: true }); }
+  function finish() { if (!scores.finish()) return; clear(); say(); host.tone?.("answer"); draw(); ui.replay.focus({ preventScroll: true }); winRain(root, ui.end); }
   function again() { scores.again(); chosen = 0; clear(); say("Everybody starts at zero. Undo brings the last game back."); draw(); }
 
   ui.more.addEventListener("click", () => { const input = addRow(); number(); input.focus(); });

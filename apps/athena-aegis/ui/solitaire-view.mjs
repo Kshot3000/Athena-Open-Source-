@@ -5,6 +5,7 @@
  */
 import { SOLITAIRE_KEY, createSolitaire, faceOf } from "./solitaire-game.mjs";
 import { HOME, PACK, PILES, RANKS, allowed, bestPlace, topOf } from "./solitaire-logic.mjs";
+import { winRain } from "./win.mjs";
 
 const SIGNS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], NAMES = { 0: "Ace", 10: "Jack", 11: "Queen", 12: "King" }, SUIT_NAMES = ["spades", "hearts", "clubs", "diamonds"];
 const TALL = 1.42, SVG = "http://www.w3.org/2000/svg";
@@ -14,6 +15,7 @@ export function createSolitaireView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-sol]")].map(node => [node.dataset.sol, node])), tabs = [...root.querySelectorAll("[data-sol-turn]")];
   let play = null, hint = null, asked = false, looking = false, finishing = 0, drag = null, dragged = false, size = null, dealing = false, focus = null;
   const slots = new Map(), at = new Map();
+  let aloft = 0;
   const still = () => globalThis.matchMedia?.("(prefers-reduced-motion:reduce)").matches;
   const drawing = id => { const svg = document.createElementNS(SVG, "svg"), use = document.createElementNS(SVG, "use"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); use.setAttribute("href", `#sol-${id}`); svg.append(use); return svg; };
 
@@ -23,6 +25,7 @@ export function createSolitaireView(root, host) {
     const node = document.createElement("div"), face = document.createElement("div"); node.className = "sol-card"; node.dataset.card = card; face.className = "sol-face"; face.translate = false; node.append(face); ui.table.append(node); return node;
   });
   const pack = document.createElement("div"); pack.className = "sol-pack"; pack.setAttribute("role", "button"); pack.append(document.createElement("span")); ui.table.append(pack);
+  const cup = document.createElement("img"); cup.className = "sol-cup"; cup.src = "./assets/play/cup.webp"; cup.alt = ""; cup.draggable = false; ui.table.append(cup);
 
   const say = (text = "") => { ui.said.textContent = text; ui.rule.hidden = !!text; };
   const flag = (node, name, on) => { if (on) node.dataset[name] = ""; else delete node.dataset[name]; };
@@ -57,12 +60,13 @@ export function createSolitaireView(root, host) {
     const [px, py] = spot("pack"), shown = Math.min(turn, table.at), fan = size.w * .34;
     for (let card = table.at; card < table.deck.length; card++) { const under = Math.min(3, table.deck.length - 1 - card); put(table.deck[card], [px + (3 - under) * .8 - 1.6, py - (3 - under) * .8], table.deck.length - card, { up: false }); }
     for (let card = 0; card < table.at; card++) { const place = Math.max(0, card - (table.at - shown)); put(table.deck[card], [column(1) + place * fan, 0], card + 1, { live: card === table.at - 1 ? { from: PACK, count: 1 } : null }); }
-    for (const [suit, count] of table.homes.entries()) for (let rank = 0; rank < count; rank++) put(suit * RANKS + rank, spot(HOME + suit), rank + 1, { live: rank === count - 1 ? { from: HOME + suit, count: 1 } : null });
+    for (const [suit, count] of table.homes.entries()) for (let rank = 0; rank < count; rank++) put(suit * RANKS + rank, spot(HOME + suit), rank + 1, { live: rank === count - 1 && !done ? { from: HOME + suit, count: 1 } : null });
     for (const [place, { down, up }] of table.piles.entries()) {
       const [x, top] = spot(place), room = size.high - top - size.h, need = down.length * size.shut + Math.max(0, up.length - 1) * size.open, tight = Math.min(1, room / Math.max(need, 1)); let y = top, level = 1;
       for (const card of down) { put(card, [x, y], level++, { up: false }); y += size.shut * tight; }
       for (const [index, card] of up.entries()) { put(card, [x, y], level++, { live: { from: place, count: up.length - index } }); y += size.open * tight; }
     }
+    if (done) wreathe();
     const left = table.deck.length - table.at; pack.style.transform = `translate(${px}px,${py}px)`; flag(pack, "empty", !left); flag(pack, "gone", !table.deck.length); pack.setAttribute("aria-label", !table.deck.length ? "The pack is used up" : left ? "Turn the pack" : "Turn the pack over"); pack.firstChild.dataset.left = left || "";
     // What a hint speaks of: the card in light, and where it goes in gold.
     const move = hint?.move, gold = move && move !== "turn" ? (move.to < PILES ? topOf(table.piles[move.to]) : table.homes[move.to - HOME] ? (move.to - HOME) * RANKS + table.homes[move.to - HOME] - 1 : -1) : -1;
@@ -74,6 +78,12 @@ export function createSolitaireView(root, host) {
     ui.keys.hidden = done; ui.end.hidden = !done; flag(root, "done", done); ui.rule.hidden = done || !!ui.said.textContent;
     if (done) { const { hints, won, moves } = play; ui.stats.textContent = [`It took ${moves} moves.`, hints === 1 ? "You used one hint." : hints ? `You used ${hints} hints.` : "You did it without a hint.", won > 1 ? `You have won ${won} games.` : ""].filter(Boolean).join(" "); }
     walkTo(focus, false);
+  }
+  /** Won: the cards lie as a wreath, open at the foot, and the cup stands in it. */
+  function wreathe() {
+    const far = Math.min(size.wide, size.high) / 2, tall = Math.min(size.h, far * .46), big = tall / size.h, mid = far - tall / 2, left = size.wide / 2, top = Math.min(size.high / 2, far * 1.12);
+    for (const [card, node] of cards.entries()) { const turn = -150 + (card + .5) / cards.length * 300, rad = turn * Math.PI / 180; node.level = node.style.zIndex = card + 1; node.style.transform = `translate(${(left + Math.sin(rad) * mid - size.w / 2).toFixed(1)}px,${(top - Math.cos(rad) * mid - size.h / 2).toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${big.toFixed(3)})`; }
+    cup.style.cssText = `left:${left}px;top:${top + far * .1}px;width:${far * .84}px`;
   }
   /** One thing on the table takes the focus; the arrows hand it on. */
   function rows() {
@@ -95,7 +105,7 @@ export function createSolitaireView(root, host) {
   /** Something was played: what a hint lit up is over. */
   function after(text = "") {
     hint = null; asked = false; looking = false; say(text); draw();
-    if (play.done) { finishing = 0; host.tone?.("answer"); fly(); ui.another.focus({ preventScroll: true }); }
+    if (play.done) { finishing = 0; host.tone?.("answer"); measure(); draw(); fly(); ui.another.focus({ preventScroll: true }); }
   }
   const go = move => { if (finishing || !play.play(move)) return false; after(play.playsItself && move !== "turn" ? "Every card is open. Press Finish and the rest goes home by itself." : ""); return true; };
   function press(node) {
@@ -164,12 +174,14 @@ export function createSolitaireView(root, host) {
     for (let row = 0; row < PILES; row++) for (let place = row; place < PILES; place++) { const { down, up } = play.table.piles[place], card = [...down, ...up][row]; if (card === undefined) continue; const to = at.get(card); cards[card].animate?.([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${to.x}px,${to.y}px)` }], { duration: 260, delay: turn++ * 22, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" }); }
     dealing = false;
   }
-  /** Won: the cards leave the homes and go up into the night. */
+  /** Won: the cards leave the homes, whirl through the night and come down as the wreath. */
   function fly() {
-    if (still()) return; for (const [card, node] of cards.entries()) {
-      const { x, y } = at.get(card), rank = card % RANKS, turn = card * 2.399, far = .45 + (card * 37 % 52) / 80, middle = [size.wide / 2 - size.w / 2, size.high * .42 - size.h / 2];
-      node.animate?.([{ transform: `translate(${x}px,${y}px)`, opacity: 1 }, { transform: `translate(${middle[0] + Math.cos(turn) * size.wide * far * .55}px,${middle[1] + Math.sin(turn) * size.high * far * .55}px) rotate(${Math.round(Math.cos(turn) * 40)}deg) scale(.7)`, opacity: 1, offset: .55 }, { transform: `translate(${middle[0] + Math.cos(turn + .5) * size.wide * far}px,${middle[1] + Math.sin(turn + .5) * size.high * far}px) rotate(${Math.round(Math.cos(turn) * 90)}deg) scale(.15)`, opacity: 0 }], { duration: 2300, delay: (RANKS - rank) * 55 + Math.floor(card / RANKS) * 20, easing: "cubic-bezier(.3,.1,.3,1)" });
+    if (still()) return; flag(root, "flying", true); clearTimeout(aloft); aloft = setTimeout(() => flag(root, "flying", false), 2350);
+    for (const [card, node] of cards.entries()) {
+      const [x, y] = spot(HOME + Math.floor(card / RANKS)), turn = card * 2.399, far = .35 + (card * 37 % 52) / 110, round = (more, size_) => `translate(${size.wide / 2 - size.w / 2 + Math.cos(turn + more) * size.wide * far}px,${size.high / 2 - size.h / 2 + Math.sin(turn + more) * size.high * far}px) rotate(${Math.round(Math.cos(turn) * 120 * (1 + more))}deg) scale(${size_})`;
+      node.animate?.([{ transform: `translate(${x}px,${y}px)` }, { transform: round(0, .8), offset: .4 }, { transform: round(.7, .6), offset: .62 }, { transform: node.style.transform }], { duration: 2100, delay: card % RANKS * 18 + Math.floor(card / RANKS) * 30, easing: "cubic-bezier(.3,.1,.3,1)", fill: "backwards" });
     }
+    setTimeout(() => { if (root.open && play?.done) winRain(root, cup); }, 2300);
   }
 
   root.addEventListener("keydown", event => {

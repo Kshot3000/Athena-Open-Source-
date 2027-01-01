@@ -61,7 +61,7 @@ test("what a photo page can't do is said for what it is", () => {
   assert.match(fixAnswer(parseFixRequest("put a logo on a photo")), /poster/); assert.match(fixAnswer(parseFixRequest("turn a photo into a cartoon")), /can't redraw/); assert.match(fixAnswer(parseFixRequest("sharpen a photo")), /can't sharpen/);
 });
 test("games and things she does not have are said, never played from memory", () => {
-  for (const [said, id] of [["play tic tac toe", "no-game"], ["let's play checkers", "no-game"], ["can i see the iss tonight", "station"], ["when is the next space station flyover", "station"], ["how many photos do i have", "count-photos"], ["convert a file", "convert"], ["open the camera", "camera"]]) assert.equal(parseOwnHowTo(said)?.id, id, said);
+  for (const [said, id] of [["play tic tac toe", "no-game"], ["let's play checkers", "no-game"], ["how many photos do i have", "count-photos"], ["convert a file", "convert"], ["open the camera", "camera"]]) assert.equal(parseOwnHowTo(said)?.id, id, said);
   for (const said of ["play chess", "play trivia", "who invented monopoly", "how do snakes move", "what is the iss", "convert 5 miles to km", "how many photos fit on a page"]) assert.doesNotMatch(parseOwnHowTo(said)?.id ?? "", /^(?:no-game|station|count-photos|convert|camera)$/, said);
 });
 test("numbers said without commas, as a voice says them", () => {

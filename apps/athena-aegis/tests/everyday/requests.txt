@@ -16,6 +16,8 @@ world | show me where the earthquakes are
 world | Take me to Paris
 world | show me Tokyo on the globe
 world | where is the space station right now
+station | when can I see the space station tonight
+station | when does the ISS fly over my house
 world | Where's Mount Everest?
 world | how windy is it over the Atlantic right now
 world | are there any wildfires burning right now

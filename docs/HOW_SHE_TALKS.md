@@ -303,6 +303,23 @@ of Pediatrics.
 - A word that fits nobody ("she", after a son) changes nothing, and somebody who
   is only mentioned ("my husband is at work") does not take the baby's place.
 
+ELDER-1, 2027-01-01 (`ui/elder-care.mjs`). "My dad's temperature is 101.5 and he
+is 82" got "mostly you can wait", and "dad fell yesterday", "he's on blood
+thinners", "he has a headache now" went to the small model one by one. Now a
+fever from 65 on is for the doctor the same day, a fall is asked about in three
+questions, a knock to the head on a blood thinner is for the emergency room, and
+a pill nobody is sure of is not given twice. Sources stand in the file. What a
+pet ate stays in the talk too ("can my dog eat grapes", "he ate two", "he weighs
+40 pounds"). Each is tried in one line and over two or three
+(`tests/elder-care.test.mjs`).
+
+THAT-SAID-2 (`ui/that-said-more.mjs`) reads sentences that lean on the one
+before: "remind me to change it every 3 months" after "I changed the furnace
+filter today", "remind me" after the day of the trash, "it's QX7P2L" after
+"what's my confirmation number". Told in passing is known in the chat and not
+kept. "When did I change the furnace filter", "who's picking her up" and "what
+was the budget" are read back from what was told (`ui/told-life.mjs`).
+
 ## Trying a change
 
 `scripts/talk-bench.mjs` sends conversations to a running llama-server, each with
