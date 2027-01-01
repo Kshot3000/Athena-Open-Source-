@@ -18,6 +18,6 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([name, opt
   assert.deepEqual(asked, [], "her model is not asked"); await shot(`${name}-2-chat`);
   assert.deepEqual(errors, []); await context.close();
 }));
-// Without anything kept, the same words stay a conversation.
-{ const { context, page, say } = await open(DESKTOP); await say("I slept 7 hours"); await page.waitForFunction(() => /From her model/.test(document.querySelector("#messages")?.textContent ?? "")); assert.equal(asked.length, 1); await context.close(); }
+// Without anything kept she asks first (TRACK-REAL-1), and keeps nothing until "yes".
+{ const { context, page, say } = await open(DESKTOP); await say("I slept 7 hours"); await page.waitForFunction(() => /Shall I write down 7 hours of sleep/.test(document.querySelector("#messages")?.textContent ?? "")); assert.ok(!await page.evaluate(() => /"sleep"/.test(localStorage.getItem("athena.track.v1") ?? ""))); await say("yes"); await page.waitForFunction(() => /"sleep"/.test(localStorage.getItem("athena.track.v1") ?? "")); assert.equal(asked.length, 0); await context.close(); }
 await close(); console.log(`TRACK-WORDS-1 proof passed. Pictures in ${out}`);
