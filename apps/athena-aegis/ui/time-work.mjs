@@ -13,7 +13,7 @@ const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|well|now|athena|please)[,.! ]+)*(?:(?
 function tidy(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
   if (!said || said.length > 300 || !/\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|half|hour|marathon)\b/.test(said)) return "";
-  const lengths = said.replace(/\bhalf an? hour\b/g, "30 minutes").replace(/\b(?:three )?quarters? of an hour\b/g, all => (/^t/.test(all) ? "45 minutes" : "15 minutes")).replace(/\b(?:an|one|1) hour and a half\b/g, "1.5 hours").replace(/\b(\w+) hours and a half\b/g, "$1 and a half hours").replace(/\b(?:an|a) (?=(?:hour|minute|second)\b)/g, (all, at, whole) => (/(?:per|times|[$€£]\d[\d.,]*|dollars|bucks) $/.test(whole.slice(0, at)) ? all : "1 "));
+  const lengths = said.replace(/\b(?:a )?half(?: an?)?[- ]hour\b/g, "30 minutes").replace(/\b(?:three )?quarters? of an hour\b/g, all => (/^t/.test(all) ? "45 minutes" : "15 minutes")).replace(/\b(?:an|one|1) hour and a half\b/g, "1.5 hours").replace(/\b(\w+) hours and a half\b/g, "$1 and a half hours").replace(/\b(?:an|a) (?=(?:hour|minute|second)\b)/g, (all, at, whole) => (/(?:per|times|[$€£]\d[\d.,]*|dollars|bucks) $/.test(whole.slice(0, at)) ? all : "1 "));
   // "5k" is a race here, not five thousand.
   return inFigures(lengths.replace(/(\d) ?k\b/g, "$1 km")).replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(?:,? (?:please|thanks|thank you|athena|for me))+$/, "").replace(/[?!.= ]+$/, "").replace(LEAD, "").trim();
 }
@@ -74,7 +74,7 @@ const RANGE = new RegExp(`(?:\\bfrom |(\\bbetween ))?${AT} ?(?:-|to|until|till|t
 function worked(said) {
   const ranges = [...said.matchAll(RANGE)].map(hit => [hit[0], hit[2], hit[3], new RegExp(`\\b(${DAY})[ ,:]*$`).exec(said.slice(0, hit.index))?.[1] ?? ""]); if (!ranges.length || ranges.length > 40 || /[$€£]\d[\d.]* ?(?:-|to) /.test(said)) return null;
   const asks = /\b(?:hours?|how long|how much time|time between|worked|working|shifts?|time ?(?:sheet|card))\b/.test(said), clear = ranges.every(each => /[:apnm]/.test(each[1]) && /[:apnm]/.test(each[2]));
-  if (!asks && !(clear && /^(?:what(?:'s| is|s) )?(?:from )?[\d:. apm]+ ?(?:-|to) ?[\d:. apm]+$/.test(said))) return null;
+  if (!asks && !(clear && /\b(?:lunch|break)\b/.test(said)) && !(clear && /^(?:what(?:'s| is|s) )?(?:from )?[\d:. apm]+ ?(?:-|to) ?[\d:. apm]+$/.test(said))) return null;
   let rest = said.replace(RANGE, " # "), pay = null, off = 0;
   rest = rest.replace(/,? ?(?:(?:at|for|making|earning|and i (?:make|earn|get)|i (?:make|earn|get)) )?([$€£])(\d+(?:\.\d+)?) ?(?:an?|per|\/|each) ?(?:hour|hr|h)\b/, (all, sign, rate) => { pay = { sign, rate: Number(rate) }; return " "; });
   const LUNCH = "(?:(?:unpaid|lunch|dinner|meal|coffee) )*(?:breaks?|lunch(?:es)?|dinner|unpaid|off)";

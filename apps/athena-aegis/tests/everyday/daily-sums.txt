@@ -1,0 +1,110 @@
+# Everyday number questions that the app answers itself (daily-sums.test.mjs).
+if i go to bed at 11 and wake up at 6:30 how long do i sleep
+how much sleep do i get if i go to bed at 10:30 and get up at 5
+i need 8 hours of sleep and have to be up at 6 when should i go to bed
+what time should i go to bed if i need to wake up at 6
+when should i go to bed to get 7 hours if i wake up at 5:30
+if i fall asleep at midnight and need 8 hours when should i wake up
+i worked from 8:30 to 5:15 with a half hour lunch how many hours
+8:30 to 5:15 minus a 30 minute lunch
+i worked 7 to 3:30 with a 30 minute break how many hours is that
+if the movie starts at 7:20 and is 2 hours 15 minutes when does it end
+the movie starts at 7 and runs 148 minutes what time is it over
+if i leave at 3 and it takes 2 hours 20 minutes when will i get there
+i have to be there at 5 and it takes 45 minutes when should i leave
+what time do i need to leave to get there by 9 if the drive is 35 minutes
+if i put it in the oven at 4:30 and it takes 1 hour 20 when is it done
+how many ounces in a pound and a half
+5 dozen eggs is how many
+how many eggs is 5 dozen
+a 2 liter bottle is how many ounces
+how many ounces in a 750 ml bottle
+it is 72 degrees what is that in celsius
+it's 30 celsius what is that in fahrenheit
+if 3 apples cost 2.40 how much are 7
+3 for 2.40 how much for 7
+if 4 tickets are 90 dollars how much for 6 tickets
+if 2 pounds cost 11 how much is 5 pounds
+my electric bill was 142 last month and 168 this month how much did it go up
+my rent went from 1200 to 1350 how much is that in percent
+how much will i pay at 24 percent interest on 3000 credit card debt
+how much interest on 5000 at 18 percent
+double a recipe that needs 2 1/2 cups flour
+the recipe calls for 2 1/2 cups of flour and i want to double it
+the recipe serves 4 and i need it for 6, it says 2 cups of rice
+12 people at 18 dollars a head
+25 kids at 12.50 each
+i owe 2400 and pay 150 a month when am i done
+if i pay 150 a month on 2400 how long will it take
+a 14 inch pizza for 15 or a 10 inch for 9 which is the better deal
+two 10 inch pizzas or one 16 inch pizza which is bigger
+how many pizzas for 15 people
+how many pizzas should i order for 20 kids
+how many hot dogs for 30 people
+how many pounds of hamburger for 20 people
+how much ground beef for burgers for 12 people
+how much pulled pork for 25 people
+how much ice for 20 people
+how long is 10000 steps
+how many miles is 8000 steps
+how many steps in a mile
+how many calories do i burn walking 2 miles
+how much gas do i need for 350 miles at 28 mpg
+i walk 3 miles in 50 minutes how fast is that
+how many gallons in a 10 by 20 pool 4 feet deep
+how much do i make if i work 32 hours at 17.50
+i have 3 classes a week for 12 weeks how many classes
+6 cans at 1.25
+4 tires at 129.99 each plus 8 percent tax
+i bought 3 shirts at 12.99 and 2 pants at 24.50 how much is that
+what's 20 percent of 85 split 3 ways
+how many times does 7 go into 100
+what is 1200 divided by 12
+365 divided by 7
+how many minutes is 2 and a half hours
+how many days is 100 hours
+if gas is 3.29 and my tank is 15 gallons how much to fill up
+how long until 5 pm
+how many hours until midnight
+how much is 3 quarters 2 dimes and a nickel
+i have 7 quarters 4 dimes 3 nickels and 12 pennies how much money is that
+how many pizzas for 10 adults and 6 kids
+how many hamburgers should i make for 15 people
+my recipe serves 8 but i only need 2 and it calls for 3/4 cup sugar
+3000 at 24 percent paying 150 a month
+i owe 3000 at 24 percent and pay 150 a month when am i done
+how much potato salad for 20 people
+how much chicken for 12 people
+how many chicken wings for 15 people
+how much turkey for 10 people
+how much ham for 15 people
+how much spaghetti for 8 people
+how much pasta for 20 people
+how much rice for 10 people
+how much taco meat for 20 people
+how much ground beef for tacos for 12 people
+how much chili for 20 people
+how much cake for 30 people
+what size cake for 25 people
+how much soda for 20 people
+how much water for 50 people
+how much beer for 20 people
+how many bottles of wine for 12 people
+how much coffee for 30 people
+how much ice cream for 20 people
+how many bags of chips for 20 people
+how many cupcakes for 25 kids
+how much brisket for 20 people
+how many ribs for 10 people
+how much steak for 6 people
+how many potatoes for 8 people
+how much salad for 15 people
+how many buns for 20 people
+how many sandwiches for 25 people
+how many eggs for 10 people
+how much coleslaw for 30 people
+how many pounds of shrimp for 12 people
+how much hamburger for 20 people
+how many pies for 20 people
+how much baked beans for 25 people
+how much corn on the cob for 12 people
