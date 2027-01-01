@@ -114,6 +114,8 @@ function spokenRun(text) {
     .replace(/\b(?:https?:\/\/(?:www\.)?|www\.)([^\s\/?#)]+)[^\s)]*?([.,;:!?]?)(?=\s|\)|$)/g, "$1$2")
     // "3 * 5 = 15" is a sum, not emphasis: its star is said as "times".
     .replace(/(\d)[ \t]*\*[ \t]*(?=\d)/g, "$1 × ")
+    // "Dial *67": a star on the keys of a telephone, not markup.
+    .replace(/(^|\s)\*(\d)(\d)(?![\d*]|[^\n*]*\*)/g, "$1star $2 $3")
     .replace(/\*(?=\S)([^*]+?)(?<=\S)\*/g, "$1")
     .replace(/(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, "$1")
     .replace(/\*/g, "")
@@ -122,7 +124,8 @@ function spokenRun(text) {
     .replace(/\)\((?=[^)]*\))/g, ") times (")
     .replace(/(?<![\w/])((?:\d+ )?[abnxyz]|\([^()]*\))\/(?=\d|\()/g, "$1 over ")
     .replace(/\s*−\s*(?=[\w(√π])/g, " minus ")
-    .replace(/^[ \t]*[#>]+[ \t]*/gm, "")
+    // "#1 dad" is number one, not a heading.
+    .replace(/^[ \t]*[#>]+(?!\d)[ \t]*/gm, "")
     .split(DEL_OPEN).join("struck through: ")
     .split(DEL_CLOSE).join("");
 }

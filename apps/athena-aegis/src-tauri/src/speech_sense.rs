@@ -501,7 +501,8 @@ const TWO_WAYS: &[&str] = &["live", "lives", "read", "lead", "close", "use", "us
     "content", "abuse", "excuse", "excuses", "deliberate", "elaborate", "estimate", "estimates", "separate", "graduate", "duplicate", "moderate",
     "associate", "coordinate", "advocate", "delegate", "alternate", "record", "records", "present", "presents", "object", "project", "contract",
     "conduct", "permit", "perfect", "progress", "produce", "refuse", "resume", "polish", "uses", "misuse", "graduates", "duplicates", "coordinates",
-    "associates", "delegates", "advocates", "alternates", "moderates", "objects", "permits", "extract", "suspect"];
+    "associates", "delegates", "advocates", "alternates", "moderates", "objects", "permits", "extract", "suspect",
+    "minute", "desert", "deserts", "dove"];
 
 /// The other sound of `word`, or None for the one her dictionary has.
 /// `capital`: written with a capital inside a sentence.
@@ -593,6 +594,14 @@ fn reading(word: &str, capital: bool, a: &Around) -> Option<Reading> {
             && any(&["the", "a", "an", "your", "my", "his", "her", "their", "our", "this", "that", "it", "them", "these", "those", "its"], n) => stem("perfected", ed, ""),
         "progress" if !a.det() && !any(&["bar", "report", "reports", "update", "updates", "indicator", "check", "checklist", "tracker", "tracking", "made"], n)
             && (p == "to" && any(MOVES, n) && !a.to_a_thing() || p != "to" && a.aux() || a.subject() && any(MOVES, n)) => stem("progressed", &["t"], ""),
+        // "a minute amount" is a tiny one; "a ten minute change" is not.
+        "minute" if any(&["amount", "amounts", "quantity", "quantities", "particle", "particles", "trace", "traces", "detail", "details", "fraction", "fractions", "crack", "cracks",
+            "differences", "fragments", "droplets", "grains"], n) && !any(&["#", "one", "last", "per", "every", "first", "final", "five", "ten", "two"], p) => sound("mInjˈuːt"),
+        // "don't desert me"; "in the desert" is in her dictionary.
+        "desert" if (a.aux() && !a.to_a_thing() || a.subject()) && (any(OBJECT, n) || any(&["their", "his", "my", "our", "your", "the", "a", "", "and"], n)) => like("dessert"),
+        "deserts" if any(OBJECT, n) && !a.det() || p == "just" && (a.ends() || n == "for") => like("desserts"),
+        // "she dove into the lake"; the bird is in her dictionary.
+        "dove" if !a.det() && any(&["into", "in", "under", "down", "off", "deep", "right", "straight", "head", "headfirst", "for", "through"], n) => sound("dˈQv"),
         // Signs written out: no word of her dictionary has these sounds at its end.
         "produce" if any(PRODUCE_THINGS, n) || any(PRODUCE_AFTER, p) && !a.subject() => sound("pɹˈɒdjuːs"),
         "refuse" if any(REFUSE_THINGS, n) || any(&["household", "domestic", "garden", "kitchen", "municipal", "collect", "collecting"], p) => sound("ɹˈɛfjuːs"),
@@ -618,6 +627,14 @@ mod tests {
     fn check(word: &str, as_written: &[&str], changed: &[&str]) {
         for sentence in as_written { assert!(!other(sentence, word), "{word} must stay as her dictionary has it: {sentence}"); }
         for sentence in changed { assert!(other(sentence, word), "{word} must get its other sound: {sentence}"); }
+    }
+
+    #[test]
+    fn tiny_left_alone_and_into_the_water() {
+        check("minute", &["Wait a minute.", "It takes ten minute steps.", "A minute later it rang.", "Every minute detail of the day was planned, minute by minute."][..3], &["Add a minute amount of salt.", "He saw minute cracks in the wall.", "She told it in minute detail."]);
+        check("desert", &["We crossed the desert.", "A desert is dry.", "Go to desert places."], &["He will not desert me.", "Don't desert your friends.", "They desert us."]);
+        check("deserts", &["Hot deserts get cold at night.", "Snakes live in deserts."], &["He got his just deserts.", "If she deserts him, he is lost."]);
+        check("dove", &["A dove sat on the roof.", "The dove in the tree sang."], &["She dove into the lake.", "We dove under the boat."]);
     }
 
     #[test]

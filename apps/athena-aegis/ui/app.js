@@ -294,6 +294,7 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
+import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
 import { groupOf } from "./groups.mjs";
@@ -2151,6 +2152,8 @@ async function takeFloorWords(text){
   ear.close();
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
+  // "That's enough" after her "Shall I go on?" ends the answer, not the conversation.
+  if(answersHer(state.speechMessage,text)){state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();return;}
   if(isStop(text))bell.stop();
   if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!workoutView.takesStop(text)&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
@@ -2222,6 +2225,8 @@ async function hearUtterance(audio){
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
   // In the kitchen "be quiet" ends her reading along and "stop" a ringing timer: the microphone stays open for "next".
+  // "That's enough" after her "Shall I go on?" ends the answer, not the conversation.
+  if(answersHer(state.speechMessage,text)){state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();return;}
   if(isStop(text))bell.stop();
   if(isStop(text)&&!stopwatchAsk(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!metronomeView.takesStop(text)&&!beatsView.takesStop(text)&&!prompterView.takesStop(text)&&!practiceView.takesStop(text)&&!workoutView.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
@@ -2462,6 +2467,15 @@ function speakNextChunk(){
   // SPEAK-EARLY-1: she has said all that is written. The next words wake this again.
   if(waits!==!!state.speechWaits){state.speechWaits=waits;renderSpeechStream();}
   if(waits)return;
+  if(!chunk&&state.speechPlan.more){
+    // SPOKEN-SHARE-1: she has asked "Shall I go on?" and keeps her place.
+    const left=state.speechPlan.more;
+    state.speechStream=speechStreamTransition(state.speechStream,"barge_in");
+    state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechLeft=left;
+    shared={of:m,at:Date.now()};held={length:current()?.messages.length,at:Date.now()};
+    renderSpeechStream();renderMessages();
+    return;
+  }
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;onceAt=null;
@@ -2545,7 +2559,8 @@ function startSpeechStream(m,growing=null,from=0){
     state.speechMessage=null;
   }
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
-  const plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
+  let plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
+  if(!growing&&!from&&!replay&&comesInParts(m))plan=sharePlan(plan)??plan;
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -2608,7 +2623,11 @@ function finishEarly(e,reply){
   if(hers){state.speechMessage=reply;if(state.speaking===e.message)state.speaking=reply;e.message=reply;renderMessages();}
   if(hers&&e.goOn&&state.speechStream==="interrupted"){startSpeechStream(reply,null,state.speechLeft);return true;}
   if(!hers||state.speechStream!=="speaking")return true;
+  const made=e.growing.plan.chunks.length;
   if(!e.growing.finish(reply.content)){stopSpeech();return false;}
+  // What is planned already may be sound by now; only what came with the end can still be held back.
+  const part=comesInParts(reply)?sharePlan(e.growing.plan,made):null;
+  if(part){e.growing.plan.chunks.splice(made,Infinity,...part.chunks.slice(made));e.growing.plan.more=part.more;}
   readOn();return true;
 }
 /** What she began to read is not the answer: stop, or with `gently` end after the words already planned. */
@@ -2633,9 +2652,27 @@ let held=null;
 // words were heard over her voice, which has stopped her already. False when
 // they are about something else, so they go the usual way.
 const NOW_HELD=120_000;
+// SPOKEN-SHARE-1: in a spoken conversation a long answer stops once, and she asks whether to go on
+// (spoken-share.mjs). `shared`: the answer she asked about, and when.
+let shared=null;
+function comesInParts(m){
+  if(!talking()||mustBeQuiet()||language!=="en")return false;
+  const messages=current()?.messages??[],at=messages.indexOf(m);
+  const asked=(at<0?messages:messages.slice(0,at)).findLast(each=>each.role==="user")?.content;
+  return !!asked&&m.mode==="athena"&&messages.slice(at<0?messages.length:at+1).length===0&&mayShare(asked,m.content);
+}
+/** "Yes" and "no" to her "Shall I go on?". */
+function answersHer(m,content){
+  if(!m||shared?.of!==m||state.speechStream!=="interrupted"||current()?.messages.at(-1)!==m||Date.now()-shared.at>NOW_HELD)return false;
+  const said=goesOn(content);
+  if(said==="on"){shared=null;info("");startSpeechStream(m,null,state.speechLeft);}
+  else if(said==="off"){shared=null;stopSpeech();state.speechLeft=0;info("");renderMessages();}
+  return !!said;
+}
 function toHerVoice(content,over=false){
   const m=state.speechMessage,reads=state.speechStream==="speaking",still=state.speechStream==="interrupted",writes=!!early?.message&&early.message===m&&state.busy;
   if(!m||!reads&&!still||topDialog(document)||!writes&&!current()?.messages.includes(m))return false;
+  if(answersHer(m,content))return true;
   const ask=parseVoiceAsk(content);
   if(!ask)return false;
   const goOn=()=>{
