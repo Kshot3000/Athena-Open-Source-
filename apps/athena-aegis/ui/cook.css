@@ -105,7 +105,7 @@ dialog.pulse.cook button.cook-star {width:calc(34*var(--a-px));min-height:var(--
 .cook-star[data-done] path {fill:#c9a65c;stroke:#c9a65c}
 dialog.pulse.cook button:is(.cook-back,.cook-next) {min-height:calc(64*var(--a-px));padding-inline:calc(30*var(--a-px));font-size:calc(21*var(--a-px));border-radius:var(--a-round-m)}
 dialog.pulse.cook button.cook-back {justify-self:start}
-dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:var(--a-gold);border-color:transparent;color:var(--a-gold-ink);font-weight:600}
+dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:var(--a-gold);border-color:var(--a-gold-edge,transparent);box-shadow:var(--a-gold-ring,none);color:var(--a-gold-ink);font-weight:600}
 @media (hover:hover) {dialog.pulse.cook button.cook-next:hover {background:#f8d98c}}
 @media (prefers-reduced-motion:no-preference) {
  :root[data-motion=running] .cook .cook-new {animation:cook-in var(--a-calm)}
@@ -151,3 +151,9 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
  .cook-timer b {font-size:calc(22*var(--a-px))}
  .cook-timer>span {font-size:var(--a-type-small)}
 }
+/* High contrast: no paper under the step, white words on the dark. */
+:root[data-contrast=more] .cook:is([data-page=ready],[data-page=step]) .cook-stage {--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;--a-light:#8ff0ff;--a-bad:#ffb3a8;--a-line-strong:#fff;border:1px solid #fff;background:#06101d;border-image:none}
+:root[data-contrast=more] .cook[data-page=step] .cook-uses li {background:#06101d;box-shadow:inset 0 0 0 1px #fff}
+:root[data-contrast=more] .cook .cook-stage:is(::before,::after) {display:none}
+:root[data-contrast=more] .cook .cook-stage .cook-need path {stroke:#8ff0ff}
+:root[data-contrast=more] dialog.pulse.cook .cook-stage :is(.cook-start,.cook-unsaid button) {border-color:#fff}

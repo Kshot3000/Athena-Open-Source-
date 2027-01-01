@@ -178,3 +178,4 @@ dialog.pulse.books .books-foot button {min-width:var(--a-tap);min-height:var(--a
  .books[data-page=light][data-stage=read] .books-paper {margin-inline:calc(-1*var(--view-gap));padding-inline:calc(var(--view-gap) + 4px);border-radius:0;scrollbar-gutter:auto}
  .books-sorts {flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:4px}
 }
+:root[data-contrast=more] .books .book-on {color:#000!important}

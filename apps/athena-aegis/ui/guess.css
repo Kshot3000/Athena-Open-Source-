@@ -85,3 +85,9 @@ dialog.pulse.guess .guess-key[data-mark=no] {border-color:transparent;background
  .guess-hint {grid-area:hint}
  .guess-end {grid-area:keys/keys/hint/keys}
 }
+/* High contrast: dark letters on gold, and the keys keep saying what is known. */
+:root[data-contrast=more] .guess .guess-orb[data-mark=right] {color:#1d1000!important}
+:root[data-contrast=more] body dialog.pulse.guess .guess-key {border-color:#fff}
+:root[data-contrast=more] body dialog.pulse.guess .guess-key[data-mark=right] {background:#ffe08a;color:#000!important}
+:root[data-contrast=more] body dialog.pulse.guess .guess-key[data-mark=near] {background:#1a4cc4}
+:root[data-contrast=more] body dialog.pulse.guess .guess-key[data-mark=no] {border-color:transparent;text-decoration:line-through}

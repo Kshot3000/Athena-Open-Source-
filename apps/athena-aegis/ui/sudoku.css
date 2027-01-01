@@ -106,3 +106,6 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
  .sudoku-stage {min-height:0}
  .sudoku-side {align-self:safe center}
 }
+/* High contrast: dark numbers on the solved board's brass, no pale veil over the chosen one. */
+:root[data-contrast=more] .sudoku[data-done] .sudoku-board .sudoku-cell b {color:#231500!important}
+:root[data-contrast=more] .sudoku:not([data-done]) .sudoku-board .sudoku-cell[data-chosen] {--tint:#0000}

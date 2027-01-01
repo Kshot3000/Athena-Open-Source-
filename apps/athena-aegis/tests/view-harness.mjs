@@ -72,6 +72,37 @@ async function looked(page, name) {
     for (const line of found) appendFileSync(process.env.LOOK_OUT, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
   } catch (error) { console.error("look:", String(error).slice(0, 200)); }
 }
+/** LOOK_CONTRAST=<file>: on every picture, the page in high contrast for a moment. Words that stand out from what really lies
+ *  behind them by less than 4.5 (3 for large ones) are written down, and a picture is kept as <name>-contrast. */
+async function strong(page, name, out) {
+  try {
+    const was = await page.evaluate(() => { const was = document.documentElement.dataset.contrast; const still = document.createElement("style"); still.id = "look-still"; still.textContent = "*,*::before,*::after{transition:none!important}"; document.head.append(still); document.documentElement.dataset.contrast = "more"; return was ?? ""; }); await page.waitForTimeout(350);
+    const picture = await page.screenshot({ path: join(out, `${name}-contrast.png`), animations: "disabled" });
+    const words = await page.evaluate(() => {
+      const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node; node = walk.nextNode();) {
+        const near = node.parentElement; if (!node.data.trim() || near.closest("svg,canvas,.sr-only,[inert],option,script,style,:disabled") || !near.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const look = getComputedStyle(near), range = document.createRange(); range.selectNodeContents(node); const box = range.getClientRects()[0]; if (!box || box.width < 6 || look.clipPath !== "none") continue;
+        const x = box.left + Math.min(box.width, 200) / 2, y = box.top + box.height / 2, top = document.elementFromPoint(x, y); if (!top || !(near.contains(top) || top.contains(near))) continue;
+        found.push({ x: box.left, y: box.top, w: Math.min(box.width, 300), h: box.height, color: look.webkitTextFillColor || look.color, large: parseFloat(look.fontSize) >= 24 || parseFloat(look.fontSize) >= 18.6 && Number(look.fontWeight) >= 700, called: `${near.tagName.toLowerCase()}.${[...near.classList].join(".")} in .${[...near.parentElement?.classList ?? []].join(".")}`, said: node.data.trim().replace(/\s+/g, " ").slice(0, 30) });
+      }
+      const hide = document.createElement("style"); hide.id = "look-hide"; hide.textContent = "*,*::before,*::after,::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}"; document.head.append(hide); return found;
+    });
+    const bare = await page.screenshot({ animations: "disabled" }); await page.evaluate(was => { document.getElementById("look-hide")?.remove(); document.getElementById("look-still")?.remove(); document.documentElement.dataset.contrast = was; }, was); void picture;
+    const sheet = await page.context().browser().newPage(), low = await sheet.evaluate(async ({ bare, words, wide }) => {
+      const image = new Image(); image.src = `data:image/png;base64,${bare}`; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height; const c = canvas.getContext("2d", { willReadFrequently: true }); c.drawImage(image, 0, 0); const scale = image.width / wide;
+      const light = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+      return words.flatMap(word => {
+        const x = Math.max(0, Math.round(word.x * scale)), y = Math.max(0, Math.round(word.y * scale)), w = Math.min(canvas.width - x, Math.round(word.w * scale)), h = Math.min(canvas.height - y, Math.round(word.h * scale)); if (w < 3 || h < 3) return [];
+        const all = c.getImageData(x, y, w, h).data, sum = [0, 0, 0]; for (let i = 0; i < all.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += all[i + k]; const behind = sum.map(v => v / (all.length / 4));
+        c.fillStyle = word.color; const probe = document.createElement("canvas").getContext("2d"); probe.fillStyle = word.color; probe.fillRect(0, 0, 1, 1); const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data; if (!a) return [];
+        const mixed = [r, g, b].map((v, k) => v * a / 255 + behind[k] * (1 - a / 255)), [one, two] = [light(mixed), light(behind)].sort((m, n) => n - m), ratio = (one + .05) / (two + .05);
+        return ratio < (word.large ? 3 : 4.5) ? [`${ratio.toFixed(1)} "${word.said}" ${word.called}`] : [];
+      });
+    }, { bare: bare.toString("base64"), words, wide: page.viewportSize().width }); await sheet.close();
+    for (const line of [...new Set(low)].slice(0, 15)) appendFileSync(process.env.LOOK_CONTRAST, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`);
+  } catch (error) { console.error("contrast:", String(error).slice(0, 200)); }
+}
 /** One non-thinking answer with the app's own system prompt and limits. */
 export async function realAnswer(messages, max = 768, edit = false) {
   const reply = await fetch(`${llm}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: edit ? editor : system }, ...messages], max_tokens: max, temperature: edit ? .2 : .65, chat_template_kwargs: { enable_thinking: false } }) });
@@ -119,7 +150,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
     await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
-    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await sized(page, name, out); return picture; },
+    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await sized(page, name, out); if (process.env.LOOK_CONTRAST) await strong(page, name, out); return picture; },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
   };
