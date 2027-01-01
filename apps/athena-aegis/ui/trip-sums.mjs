@@ -29,7 +29,7 @@ export function paceTime(text) {
 export function driveTime(text) {
   const said = plain(text), far = way(said); if (!far || said.length > 200 || !DRIVES.test(said) || /\b(?:run|walk|bike|cycl\w*|fly|flight|plane|train|bus|mpg|gallon|gas|fuel|calories|tesla|charge|ev|range|light ?years?)\b/.test(said)) return null;
   const asks = /\b(?:when (?:should|do|would|must|to|shall)|what time (?:should|do|would|must|to|shall)|how (?:long|many hours)|how much time)\b/.test(said); if (!asks) return null;
-  const metric = far.unit === "km", fast = /\b(?:at|doing|going|averag\w*) (?:about )?(\d{2,3}) ?(?:mph|miles (?:an|per|a) hour|kmh|km\/h|kph)?\b(?=.{0,20}(?:mph|hour|kmh|km\/h|kph|$))/.exec(said), own = fast && /mph|hour|kmh|km\/h|kph/.test(said) ? Number(fast[1]) : 0;
+  const metric = far.unit === "km", fast = /\b(?:at|doing|going|averag\w*) (?:about )?(\d{2,3}) ?(?:mph|miles (?:an|per|a) hour|kmh|km\/h|kph)?\b(?=.{0,20}(?:mph|hour|kmh|km\/h|kph|$))/.exec(said), own = fast && (/mph|hour|kmh|km\/h|kph/.test(said) || !/\b(?:leav\w*|left|set off|there|arrive|home) at/.test(said) && new RegExp(`at (?:about )?${fast[1]}$`).test(said) && Number(fast[1]) >= 20 && Number(fast[1]) <= 90) ? Number(fast[1]) : 0;
   // Towns, ramps and traffic take their share: the short way is slower than the long one.
   const pace = own || (metric ? far.n > 160 ? 97 : far.n > 50 ? 72 : 48 : far.n > 100 ? 60 : far.n > 30 ? 45 : 30), minutes = far.n / pace * 60; if (minutes > 60 * 30) return null;
   const stops = Math.floor((minutes - 1) / 150) * 15, name = `${far.n.toLocaleString("en-US")} ${far.unit}`;

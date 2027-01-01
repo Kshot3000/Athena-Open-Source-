@@ -32,7 +32,7 @@ sight or the one that is named.
 
 ## What is kept
 
-Nothing, unless it is saved. The pages wait in memory while Athena is open, also when the scanner is closed, and are gone after **Start over** or when Athena closes. The page has no way to the network. It is not offered in a child's profile.
+Pages that are not saved yet, on this device only ([KEEP-WORK-1](GUI_BASE_DESIGN.md)): a phone often closes Athena between two pages. Once they are saved as a PDF, or after **Start over**, nothing of them is kept. They stand on the Privacy page. Nothing is sent.
 
 ## How it works
 

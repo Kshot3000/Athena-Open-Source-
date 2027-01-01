@@ -479,7 +479,8 @@ Proof: `tests/ask-part-browser.mjs`.
   somebody makes something must bring it back: the words of it in the person's
   storage, photos as the files they came from in the window's database
   `athena-work` (`ui/kept-work.mjs`, `unfinished(tool, key)` in app.js). Posters,
-  greeting cards and collages use it.
+  greeting cards, collages, scanned pages (until they are saved) and the kitchen
+  (for twelve hours) use it.
 - The page calls `host.work.changed(() => what to keep, or null)` from the same
   place that draws, `read()` once when it is made, `photo(id, file)` for each
   photo taken in, `save()` when it closes. Null means there is nothing worth
@@ -487,7 +488,8 @@ Proof: `tests/ask-part-browser.mjs`.
 - What is read back is checked like a stranger's file. A photo that is gone
   leaves its place empty.
 - The key stands in `KEPT` in `ui/privacy.mjs`, and `forgetKept` in app.js throws
-  the photos away too. Proof: `tests/kept-work-browser.mjs`.
+  the photos away too. Proofs: `tests/kept-work-browser.mjs`,
+  `kept-scan-browser.mjs`, `kept-cook-browser.mjs`.
 
 ## Questions about her own app (OWN-HOWTO-1)
 
@@ -787,6 +789,11 @@ pictures look like one set.
     python release/abilities/scenes.py alone addons cook law ... --clear --size 1100 --spp 18 --prints prints
     python release/abilities/pack.py alone ui/assets/start
 
+Find shows the same pictures, small, in front of each tool (FIND-3D-1, `assets/abilities/small`,
+written by `pack.py` whenever the cards are packed). Chats, settings and things to say have their
+sign on a small enamel plate of the same size, so all the words stand in one column. On a phone the
+kind is not written out as well: the words get that room.
+
 ## What the games are played with (PLAY-3D-1)
 
 The games and Kids' corner look like the pictures that lead to them. Their pieces are real 3D
@@ -850,6 +857,11 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
   shelf in `list-aisles.mjs` needs a scene, a name in `THINGS` (`lists-view.mjs`) and a line in
   `lists.css`. What is ticked becomes a glass marble with a gold star, the same star as in the sky
   beside the list. Reminders has a bell while nothing is set, and a thing for each of its ideas.
+  What Athena remembers is kept by her owl (`memory_owl`): large while there is no note, small
+  beside the first line after that.
+- The lock beside a new password grows with it (LOCK-3D-1, `lock_*`): open iron, bronze, blue enamel
+  with gold, gold. Its strength is also four marbles and a word, never the color alone. Privacy has a
+  shield, with a lock on it while she is offline.
 
 ## The first minute (WELCOME-1)
 

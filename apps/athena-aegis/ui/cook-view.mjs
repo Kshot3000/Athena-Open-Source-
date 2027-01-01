@@ -69,6 +69,14 @@ export function createCookView(root, host) {
   let resume = 0;
   // COOK-END-1: the last step is done and something is still in the oven.
   let waiting;
+  /** KEEP-WORK-1: a phone closes an app that was put away while the oven is on. The recipe, the step and the timers wait for half a day. */
+  const KEEPS = 12 * 3_600_000, keepIt = () => host.work?.changed(() => recipe && (at || got.size) && at <= last() ? { when: now(), recipe, at, got: [...got], timers: timers.filter(({ id, rang }) => id && !rang) } : null);
+  function restore() {
+    const was = host.work?.read(), texts = list => Array.isArray(list) && list.every(one => typeof one === "string"), kept = was?.recipe; if (!was) return;
+    if (!(now() - was.when < KEEPS) || typeof kept?.title !== "string" || !texts(kept.needs) || !Array.isArray(kept.steps) || !kept.steps.length || !kept.steps.every(one => typeof one?.text === "string") || !(was.at >= 0 && was.at <= kept.steps.length)) return host.work.forget();
+    recipe = kept; at = Math.floor(was.at); got = new Set(Array.isArray(was.got) ? was.got : []);
+    timers = (Array.isArray(was.timers) ? was.timers : []).filter(one => one?.id && typeof one.name === "string" && one.end > now() && one.total > 0).map(one => ({ key: ++count, name: one.name, end: one.end, total: one.total, rang: 0, spoken: !!one.spoken, id: one.id }));
+  }
   const last = () => recipe.steps.length, step = () => recipe?.steps[at - 1];
 
   /** Under a long step, the ingredients or the last page the line can lie below the edge: it is brought into sight, once it is in the owner's language. */
@@ -92,10 +100,10 @@ export function createCookView(root, host) {
   // ── Timers ──────────────────────────────────────────────────
   function start(ms, name, spoken = false) {
     const end = now() + ms, timer = { key: ++count, name, end, total: ms, rang: 0, spoken, id: ms >= SOONEST ? host.remind(`${name} timer`, new Date(end)) : null };
-    timers.push(timer); tick(); return timer;
+    timers.push(timer); keepIt(); tick(); return timer;
   }
   const running = () => timers.some(each => !each.rang && each.end > now());
-  const drop = timer => { if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer); host.hush(); tick(); };
+  const drop = timer => { if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer); keepIt(); host.hush(); tick(); };
   function more(timer, ms) {
     const { name, spoken } = timer; if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer);
     const next = start(Math.max(0, timer.end - now()) + ms, name, spoken); host.hush(); return next;
@@ -148,7 +156,7 @@ export function createCookView(root, host) {
 
   // ── The screen ──────────────────────────────────────────────
   function need(words, i) {
-    const row = make("li"), box = button("", () => { if (got.has(i)) got.delete(i); else { got.add(i); host.tick?.(); } box.setAttribute("aria-checked", String(got.has(i))); }, "cook-need");
+    const row = make("li"), box = button("", () => { if (got.has(i)) got.delete(i); else { got.add(i); host.tick?.(); } box.setAttribute("aria-checked", String(got.has(i))); keepIt(); }, "cook-need");
     box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(got.has(i))); box.append(star(), own(make("span", "", words))); row.append(box); return row;
   }
   /**
@@ -165,6 +173,7 @@ export function createCookView(root, host) {
     [...ui.asks.children].forEach((node, i) => { node.hidden = waiting && i < 2; }); ui.asks.dataset.many = waiting ? "1" : "3";
   }
   function render() {
+    keepIt();
     root.dataset.page = !recipe ? "none" : !at ? "ready" : at > last() ? "end" : "step";
     ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
     ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
@@ -256,7 +265,7 @@ export function createCookView(root, host) {
 
   function another() { recipe = null; at = 0; resume = 0; asking++; host.leave(); host.hush(); say(""); render(); ui.dish.focus({ preventScroll: true }); }
   /** Eaten: the next time it asks what to cook. */
-  function done() { root.close(); recipe = null; at = 0; }
+  function done() { root.close(); recipe = null; at = 0; host.work?.forget(); }
   /** @param {object} [next] from readRecipe; without one, the recipe that was open goes on */
   function open(next) {
     const sameOne = recipe && next && recipe.title === next.title && recipe.steps.length === next.steps.length && recipe.steps[0].text === next.steps[0].text;
@@ -279,7 +288,7 @@ export function createCookView(root, host) {
   ui.when.addEventListener("click", () => void ask(`When do I add the ${recipe.unsaid.join(" and the ")}?`));
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); onward(); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });
-  root.addEventListener("close", () => { asking++; host.awake(false); host.leave(); host.hush(); });
+  root.addEventListener("close", () => { asking++; host.awake(false); host.leave(); host.hush(); host.work?.save(); });
 
   /**
    * COOK-CHAT-1: "next" and "go back a step", written in the chat after the kitchen was closed. It opens again at that
@@ -293,10 +302,11 @@ export function createCookView(root, host) {
     if (["next", "back", "to", "again", "where", "needs"].includes(order.do)) {
       const want = { next: at + 1, back: at - 1, to: order.at }[order.do] ?? at; if (want > last()) return { text: "Every step is done.", open: false };
       if (order.do === "needs") return { text: `${recipe.needs.join(", ")}.`, open: false };
-      at = Math.max(0, want); return { text: at ? `Step ${at} of ${last()}: ${step().text}` : "First get everything ready, then say “next”.", open: true };
+      at = Math.max(0, want); keepIt(); return { text: at ? `Step ${at} of ${last()}: ${step().text}` : "First get everything ready, then say “next”.", open: true };
     }
     if (order.do === "amount") { const found = amountOf(order.what, recipe.needs); return found.length ? { text: `${found.join(", and ")}.`, open: false } : null; }
     return null;
   }
-  return { open, hear, asked, takesStop, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
+  restore();
+  return { open, hear, asked, takesStop, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; host.work?.forget(); if (root.open) root.close(); } };
 }

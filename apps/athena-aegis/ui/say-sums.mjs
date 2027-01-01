@@ -43,7 +43,7 @@ const SAME = [
   [`(?:halve |(?:cut|divide|split) (?=.* in half$))${FR}( [a-z ]+?)?(?: in half)?`, (all, of, unit = "") => (unit || !/\//.test(of) ? `half of ${of}${unit}` : `1/2 of ${of}`)],
   [`divide ((?:\\d{1,3} )?\\d{1,3}/\\d{1,3}) (cups?|tablespoons?|teaspoons?|tbsp|tsp) (?:by|into) ([234])`, (all, of, unit, by) => `${["half", "a third", "a quarter"][by - 2]} of ${of} ${unit}`],
   [`divide ((?:\\d{1,3} )?\\d{1,3}/\\d{1,3}) by ${FR}`, "$1 divided by $2"],
-  [`(?:([234]) (?:x|times)|(double|twice|triple)) ((?:\\d{1,3} )?\\d{1,3}/\\d{1,3})( (?:cups?|tablespoons?|teaspoons?|tbsp|tsp))?`, (all, by, word, of, unit) => (unit && by !== "4" ? `${word ?? (by === "2" ? "double" : "triple")} ${of}${unit}` : `${by ?? (word === "triple" ? 3 : 2)} times ${of}`)],
+  [`(?:([234]) (?:x|times)|(double|twice|triple)) ((?:\\d{1,3} )?\\d{1,3}/\\d{1,3})( (?:cups?|tablespoons?|teaspoons?|tbsp|tsp))?`, (all, by, word, of, unit) => (unit && by === "4" ? all : unit ? `${word ?? (by === "2" ? "double" : "triple")} ${of}${unit}` : `${by ?? (word === "triple" ? 3 : 2)} times ${of}`)],
   // Signs and powers
   [`(?:the )?square of ${M}|square (\\d+(?:\\.\\d+)?)`, (all, a, b) => `${a ?? b} squared`],
   [`(${D}) into (${D})`, "$2 / $1"],

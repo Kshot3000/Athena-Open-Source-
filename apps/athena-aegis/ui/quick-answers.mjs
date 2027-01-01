@@ -261,6 +261,12 @@ const unitOf = name => UNITS.find(unit => unit.names.includes(name.toLowerCase()
 const TEMPERATURE = /^(?:degrees? )?(f|fahrenheit|c|celsius|centigrade)$/i;
 
 const units = ask => unitTurn(ask)?.answer ?? null;
+/** "95 minutes is about 1.583 hours" is no time anyone can use: "that is 1 hour 35 minutes". */
+function hoursToo(a, b, amount, out) {
+  if (a.kind !== "time" || !/^(?:hour|day)$/.test(b.one) || Number.isInteger(out) || out < 1) return "";
+  const small = b.one === "hour" ? [60, "minute"] : [24, "hour"], all = Math.round(out * small[0]), big = Math.floor(all / small[0]), rest = all % small[0]; if (!rest || Math.abs(all - out * small[0]) > .01) return "";
+  return `, that is ${big} ${b.one}${big === 1 ? "" : "s"} ${rest} ${small[1]}${rest === 1 ? "" : "s"}`;
+}
 /** { answer }, and for all but temperatures also what was turned into what. */
 function unitTurn(asked) {
   const ask = asked.replace(/(?<=\b|\d)(mm|cm|km|m|ft|in|yd|mi)(?:²|2\b)/gi, "sq $1").replace(/\bsq\. ?/gi, "sq ");
@@ -280,7 +286,7 @@ function unitTurn(asked) {
   if (!a || !b || a === b || a.kind !== b.kind) return null;
   const out = amount * a.size / b.size, value = out >= 100 ? Number(out.toFixed(1)) : Number(out.toPrecision(4)), exact = Math.abs(value - out) < 1e-9 * Math.abs(out);
   const words = n => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
-  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.${a.kind === "data" ? " Windows counts in steps of 1,024, so there it can look a little different." : ""}` };
+  return { value: out, unit: b, turn: { amount, from: a.many, to: b.many }, answer: `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}${hoursToo(a, b, amount, out)}.${a.kind === "data" ? " Windows counts in steps of 1,024, so there it can look a little different." : ""}` };
 }
 
 // ---- Sums in other words, and sums that go on ----------------------------------
@@ -316,6 +322,9 @@ function wageFor(text, asks) {
   const hours = worked && (/\bor ([\d.]+) hours\b/.exec(worked) ?? /^\*\*(\d+) hours?\*\*/.exec(worked)); if (!hours) return null;
   return { answer: `**$${(Number(hours[1]) * Number(rate[1])).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}** for ${hours[1]} hours at $${rate[1]} an hour, before taxes.` };
 }
+// A sum put in the words another reader knows goes through them all, once.
+let asking = false;
+function sameAsk(ask, now) { if (asking) return null; asking = true; try { return parseQuickRequest(ask, now)?.answer ?? null; } finally { asking = false; } }
 // The answers about food and an allergy that were checked beforehand.
 const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? allergyMeals(ask) ?? allergyFood(ask);
 /**
@@ -349,7 +358,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
+  const counted = other => other && (other.answer ?? sumState(other.ask, true)?.answer ?? driveTime(other.ask) ?? sameAsk(other.ask, now)), told = counted(saySum(text)) || counted(dailySum(text)) || counted(dailyNext(text, asks, partySum)) || counted(wageFor(text, asks));
   if (told) return { answer: told };
   const chord = /\bchord/i.test(text) && chordAnswer(text); if (chord) return { answer: chord, source: "" };
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? gasFor(text) ?? driveTime(text) ?? paceTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text, before) ?? homeWorkout(text) ?? packingList(text, now);

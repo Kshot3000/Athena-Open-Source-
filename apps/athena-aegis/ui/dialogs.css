@@ -183,6 +183,17 @@
 .memory-empty p{margin:var(--a-gap-1) 0 0}
 .memory-ideas{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
 .memory-dialog .memory-ideas button{font-weight:500}
+/* SHELVES-3D-1: her owl keeps the notes: large while there are none, small beside the first line after that. */
+.memory-dialog :is(#memory-list,#memory-empty){--a-ink-3:#aebfe0;border-color:#e9bd6266;background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+#memory-empty::before{content:"";display:block;height:calc(150*var(--a-px));margin-bottom:var(--a-gap-3);background:url("./assets/shelves/memory-owl.webp") center/contain no-repeat}
+.memory-dialog:has(#memory-empty[hidden]) .memory-lead{display:flex;align-items:center;gap:var(--a-gap-3)}
+.memory-dialog:has(#memory-empty[hidden]) .memory-lead::before{content:"";flex:none;width:calc(48*var(--a-px));height:calc(66*var(--a-px));background:url("./assets/shelves/memory-owl.webp") center/contain no-repeat}
+.memory-dialog .memory-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.memory-dialog .memory-ideas button{display:grid;align-content:start;gap:var(--a-gap-1);padding:var(--a-gap-2) var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-panel)}
+.memory-ideas button::before{content:"";height:calc(64*var(--a-px));background:url("./assets/shelves/memory-name.webp") center/contain no-repeat}
+.memory-ideas button:nth-child(2)::before{background-image:url("./assets/shelves/memory-answers.webp")}
+.memory-ideas button:nth-child(3)::before{background-image:url("./assets/shelves/memory-place.webp")}
+@media (max-width:600px){.memory-dialog .memory-ideas{grid-template-columns:minmax(0,1fr)}.memory-dialog .memory-ideas button{grid-template-columns:calc(52*var(--a-px)) minmax(0,1fr);gap:0 var(--a-gap-3);align-items:center;text-align:left}.memory-ideas button::before{height:calc(42*var(--a-px))}}
 .memory-dialog .memory-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a-gap-2) var(--a-gap-3);margin-top:var(--a-gap-3)}
 .memory-empty:not([hidden])~.memory-actions{display:none}
 .memory-dialog .memory-all{border-color:transparent!important;color:var(--a-ink-2)!important;font-weight:500!important}

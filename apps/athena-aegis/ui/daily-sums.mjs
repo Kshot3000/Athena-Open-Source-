@@ -7,6 +7,7 @@
  * Athena. Pure words, no DOM.
  */
 import { cashIn, cents, signOf, span } from "./money-read.mjs";
+import { SMALL_SAME, smallNext, smallSum } from "./small-sums.mjs";
 import { inFigures } from "./sum-words.mjs";
 
 const D = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)", N = `[$€£]?${D}`, num = text => Number(String(text).replaceAll(",", ""));
@@ -114,8 +115,8 @@ function others(said) {
     ?? whole(`how many calories (?:do|does|is|are|in|would|are in|is in|burned)(?: (?:a|walking|it to walk))* ${D}[ -]?(mile|km|kilometer)s?(?: (?:walk|of walking|walking))?(?: burn| use| take)?`).exec(/\bwalk/.test(said) ? said : "");
   if (m) { const miles = num(m[1]) * (m[2] === "mile" ? 1 : .6214), of = pounds => neat(Math.round(miles * pounds * .53 / 5) * 5); return miles && miles < 60 ? `About **${of(120)} to ${of(200)} calories**: ${of(120)} if you weigh 120 pounds, ${of(160)} at 160, ${of(200)} at 200. Hills and speed add to it.` : null; }
   // "3 classes a week for 12 weeks".
-  m = whole(`(?:if )?(?:i |we )?(?:have|take|do|go to|get|eat|drink|need|use|make|read)? ?${D} ([a-z]+(?: [a-z]+)?) (?:a|per|each|every) (day|week|month|year) (?:for|over|in) (\\d{1,3}|an?) (day|week|month|year)s?,? how (?:many|much)(?: [a-z]+){0,2}(?: is that| in all| total)?`).exec(said);
-  if (m) { const days = { day: 1, week: 7, month: 365.25 / 12, year: 365.25 }, long = /^a/.test(m[4]) ? 1 : num(m[4]), times = m[3] === m[5] ? long : m[3] === "month" && m[5] === "year" ? long * 12 : m[3] === "week" && m[5] === "year" ? long * 52 : long * days[m[5]] / days[m[3]], all = num(m[1]) * times; return `${upper(near(all, 0))}**${neat(all, 0)}** ${m[2]}.`; }
+  m = whole(`(?:if )?(?:i |we )?(?:have|take|do|go to|get|eat|drink|need|use|make|read)? ?${D} ([a-z]+(?: (?:of )?[a-z]+)?) (?:a|per|each|every) (day|week|month|year) (?:for|over|in) (\\d{1,3}|an?) (day|week|month|year)s?,? how (?:many|much)(?: [a-z]+){0,2}(?: is that| in all| total)?`).exec(said);
+  if (m) { const days = { day: 1, week: 7, month: 365 / 12, year: 365 }, long = /^a/.test(m[4]) ? 1 : num(m[4]), times = m[3] === m[5] ? long : m[3] === "month" && m[5] === "year" ? long * 12 : m[3] === "week" && m[5] === "year" ? long * 52 : long * days[m[5]] / days[m[3]], all = num(m[1]) * times; if (/^min(?:ute)?s?$/.test(m[2]) && / how (?:many|much) (?:hours|time)/.test(said)) return `${upper(near(all / 60, 1))}**${neat(all / 60, 1)} hours**, ${neat(all, 0)} minutes.`; return `${upper(near(all, 0))}**${neat(all, 0)}** ${m[2]}.`; }
   // "If gas is 3.29 and my tank is 15 gallons how much to fill up".
   m = whole(`(?:how much (?:to|does it cost to|will it cost to|is it to) (?:fill(?: up)?|fill it up)(?: my| a| the)?(?: car| truck| tank)? ?(?:if |when |with |at )?)?(?:if )?(?:gas|fuel|it) (?:is|costs?|at) ${N}(?: a gallon)?,? (?:and )?(?:i have a|my tank (?:is|holds|takes)|the tank (?:is|holds)|(?:for )?an?|i need) ${D}[ -]?gallons?(?: tank)?(?:,? how much (?:to|does it cost to|will it cost to|is it to)? ?(?:fill(?: (?:it|my tank|the tank|my car))?(?: up)?|a full tank))?`).exec(said);
   if (m && /\bfill|full tank\b/.test(said) && num(m[1]) < 20) return `**$${cents(num(m[1]) * num(m[2])).toFixed(2)}** for ${neat(num(m[2]))} gallons at $${num(m[1]).toFixed(2)}.`;
@@ -126,7 +127,7 @@ function others(said) {
 
 /** "The recipe serves 4, I need it for 6, it says 2 cups of rice". */
 function scaled(said) {
-  const AMOUNT = "((?:\\d{1,3} )?\\d{1,3}/\\d{1,3}|\\d+(?:\\.\\d+)?)( [a-z ]{2,40}?)", SERVES = "(?:if )?(?:the |my |a |this )?recipe (?:serves|is for|feeds|makes(?: enough)?(?: for)?) (\\d{1,3})(?: people)?,? ", WANT = "(?:and |but )?(?:i|we)(?:'m| am| only| just| need| want| have| are)*(?: to)?(?: make| cook| cooking| making)?(?: it| enough)?(?: for)? (\\d{1,3})(?: people| servings)?", SAYS = "(?:and )?(?:it|the recipe) (?:says|needs|calls for|takes|uses|has) ";
+  const AMOUNT = "((?:\\d{1,3} )?\\d{1,3}/\\d{1,3}|\\d+(?:\\.\\d+)?)( [a-z ]{2,40}?)", SERVES = "(?:if )?(?:the |my |a |this )?recipe (?:serves|is for|feeds|makes(?: enough)?(?: for)?) (\\d{1,3})(?: people)?,? ", WANT = "(?:and |but )?(?:i|we)(?:'m| am| only| just| need| want| have| are)*(?: to)?(?: make| cook| cooking| making)?(?: it| enough)?(?: for)? (\\d{1,3})(?: people| servings)?", SAYS = "(?:(?:and )?(?:it|the recipe) (?:says|needs|calls for|takes|uses|has)|how (?:much|many) (?:is|are)) ";
   let m = whole(`${SERVES}${WANT},? ${SAYS}${AMOUNT}(?:,? how much.{0,30})?`).exec(said), from, to, many, what; if (m) [, from, to, many, what] = m; else if ((m = whole(`${SERVES}${SAYS}${AMOUNT},? ${WANT}(?:,? how much.{0,30})?`).exec(said))) [, from, many, what, to] = m; else return null;
   const parts = /^(?:(\d+) )?(\d+)\/(\d+)$/.exec(many), amount = parts ? num(parts[1] ?? 0) + num(parts[2]) / num(parts[3]) : num(many), out = amount * num(to) / num(from); if (!Number.isFinite(out) || !out) return null;
   const left = out % 1, nice = [[0, ""], [.25, "1/4"], [1 / 3, "1/3"], [.5, "1/2"], [2 / 3, "2/3"], [.75, "3/4"], [1, ""]].sort((a, b) => Math.abs(a[0] - left) - Math.abs(b[0] - left))[0], close = Math.abs(nice[0] - left) < .005, full = Math.floor(out) + (nice[0] === 1 ? 1 : 0);
@@ -146,12 +147,13 @@ const SAME = [
   [`how many ${UNIT} (?:are |is )?(?:in|does) (?:an? |the )?${D}[ -]?(ml|milliliter|liter|litre|gallon|quart|pint) (?:bottle|jug|can|carton|container|jar)(?: hold)?`, (all, to, many, from) => `how many ${/^(?:ounces?|oz)$/.test(to) ? "fluid ounces" : to} in ${many} ${from === "ml" ? "ml" : `${from}s`}`],
   [`(?:if )?(?:it|it's|today|outside|the oven|the temperature)?(?:'s| is)? ?(-?\\d{1,3}(?:\\.\\d+)?)(?: degrees?)?( fahrenheit| celsius| f| c)?(?: outside| today| out)*,? (?:what(?:'s| is)|how much is) (?:that|it) (?:in )?(celsius|fahrenheit|centigrade|c|f)`, (all, many, from, to) => { const into = /^c/.test(to) ? "celsius" : "fahrenheit"; return `${many} ${into === "celsius" ? "fahrenheit" : "celsius"} to ${into}`; }],
   [`how many minutes (?:is|are|in|are in|are there in) ${D} hours?`, "$1 hours to minutes"], [`how many (ounces|oz) (?:is|are|in|are in|are there in) ${D} (?:pounds?|lbs?)(?: of [a-z]+)?`, "$2 pounds to ounces"],
+  ...SMALL_SAME,
 ].map(([words, name]) => [whole(words), name]);
 
 /** @returns {{ answer: string } | { ask: string } | null} what is asked worked out, or the same sum by the name the app knows */
 export function dailySum(text) {
-  const raw = String(text ?? "").trim(); if (!raw || /[\n\r]/.test(raw)) return null; const said = tidy(raw); if (!/\d|\bnoon|\bmidnight|\bmile\b/.test(said)) return null;
-  const answer = sleeping(said) ?? ending(said) ?? others(said) ?? scaled(said) ?? prices(said); if (answer) return { answer };
+  const raw = String(text ?? "").trim(); if (!raw || /[\n\r]/.test(raw)) return null; const said = tidy(raw); if (!/\d|\bnoon|\bmidnight|\bmile\b|\b(?:half|third|quarter) (?:of )?an? (?:cup|t[a-z]+spoon|tsp|tbsp|pint|foot|yard)|\bcount (?:down|by|to)|\bin a dollar|^how (?:many|big)|\bpi\b|^what(?:'s| is) an acre|\bof an? (?:third|quarter|half)/.test(said)) return null;
+  const answer = smallSum(said) ?? sleeping(said) ?? ending(said) ?? others(said) ?? scaled(said) ?? prices(said); if (answer) return { answer };
   for (const [words, name] of SAME) if (words.test(said)) { const ask = said.replace(words, name); return ask === said ? null : { ask }; }
   return null;
 }
@@ -178,10 +180,11 @@ function again(said, ask, led) {
 }
 /** @param asks the owner's messages before this one, oldest first. @param others another reader for a question, such as the food for a party */
 export function dailyNext(text, asks = [], others = () => null) {
-  const said = tidy(text), last = tidy(asks.at(-1) ?? ""); if (!said || said.length > 60 || !/\d|noon|midnight/.test(said) || !last) return null;
+  const said = tidy(text), last = tidy(asks.at(-1) ?? ""); if (!said || said.length > 60 || !/\d|noon|midnight|dimes|nickels|quarters|pennies|third|half|after that|next one|january|february|march|april|may|june|july|august|september|october|november|december/.test(said) || !last) return null;
   // "How many pizzas should I order", and then "it's for 15 people".
   const joined = withGuests(said, last), told = joined && others(joined); if (told) return { answer: told };
   const known = ask => dailySum(ask) ?? (others(ask) ? { answer: others(ask) } : null), LED = /^\s*(?:and|what about|how about|what if|ok|okay|so)\b/i;
+  const small = smallNext(said, asks.slice(-6).map(tidy), ask => !!smallSum(ask) || /^how many [a-z]+ (?:are |is )?(?:there )?in (?:january|february|march|april|may|june|july|august|september|october|november|december)$/.test(ask), LED.test(text)); if (small) return dailySum(small) ?? { ask: small };
   // The question as it stands after the sentences before this one: "I owe 2400 and pay 150 a month", "at 24%", and now "what if I pay 200".
   let open = ""; for (const each of asks.slice(-6)) { const words = tidy(each); if (/^(?:thanks?|thank you|ok|okay|great|wow|cool|nice|hm+|got it|perfect|good)?(?: thanks| good| so much)?$/.test(words)) continue; const next = known(words) ? words : open && (withGuests(words, open) || again(words, open, LED.test(each))); open = next && known(next) ? next : ""; }
   const ask = open && again(said, open, LED.test(text)); return ask && ask !== open ? known(ask) : null;

@@ -46,6 +46,8 @@ test("everyday words find a card, and every card has its picture", () => {
   // TOOLS-3D-1: small, and each that is a scene can be made again.
   const scenes = readFileSync(new URL("../release/abilities/scenes.py", import.meta.url), "utf8"), screens = ["body", "chess", "draw", "graphs", "map", "molecules", "music", "physics", "places", "play", "pulse", "sky", "solar", "water", "world"];
   for (const name of ORB_GROUPS.flatMap(group => group.abilities).map(id => id.slice(4))) { const { size } = statSync(new URL(`../ui/assets/abilities/${name}.webp`, import.meta.url)); assert.ok(size < (screens.includes(name) ? 50_000 : 30_000), `${name}: ${size} bytes`); assert.ok(screens.includes(name) || scenes.includes(`@scene\ndef ${name}(`), name); }
+  // FIND-3D-1: and a small one for its line in Find.
+  for (const name of ORB_GROUPS.flatMap(group => group.abilities).map(id => id.slice(4))) assert.ok(statSync(new URL(`../ui/assets/abilities/small/${name}.webp`, import.meta.url)).size < 9_000, `${name}, small: run release/abilities/pack.py again`);
   for (const id of FIRST) assert.ok(TRY[id] && existsSync(new URL(`../ui/assets/abilities/wide/${id.slice(4)}.webp`, import.meta.url)), id);
   assert.deepEqual(wordsOf("How do I make a picture?"), ["make", "picture"]);
   assert.deepEqual(wordsOf("me"), ["me"]);

@@ -955,6 +955,95 @@ def remind_call():
     for k, r in enumerate((.34, .58, .82)): line([(.42 + r * math.cos(math.radians(a)), -.1, .62 + r * math.sin(math.radians(a))) for a in range(-62, 3, 6)], .034, WARM if k < 2 else GOLD, taper=[.3] + [1] * 9 + [.3])
 
 
+# What Athena's memory shows: her owl, and a thing for each of the three ideas. Kept beside the shelves.
+@scene
+def memory_owl():
+    stage(eye=(0, -8.8, 1.9), look=(0, 0, .98)); blue = paint("#1c55c4", .16, 1, .20); deep = paint("#123a8c", .22, .9, .14); pale = paint("#cfe2ff", .35, .7, .16)
+    things = [ball(1, blue, (0, 0, .74), (.60, .52, .72)), ball(1, blue, (0, -.02, 1.42), (.56, .47, .44)), ball(1, pale, (0, -.20, .68), (.43, .36, .54))]
+    for row, (z, n) in enumerate(((.98, 3), (.82, 4), (.66, 5), (.50, 4), (.34, 3))):
+        for k in range(n):
+            a = math.radians((k - (n - 1) / 2) * 19); w = math.sqrt(max(0, 1 - ((z - .68) / .54) ** 2)); x, y = .43 * w * math.sin(a) * 1.05, -.20 - .365 * w * math.cos(a)
+            things.append(line([(x - .055, y, z + .045), (x, y - .012, z - .015), (x + .055, y, z + .045)], .016, GOLD))
+    for s in (-1, 1):
+        things += [disc(.235, .05, pale, (s * .215, -.44, 1.46), (90, 0, s * 10), bevel=.02), ring(.235, .030, GOLD, (s * .215, -.465, 1.46), (90, 0, s * 10)), ball(.155, paint("#ffb52e", .10, 1, .55), (s * .215, -.46, 1.46), (1, .45, 1)), ball(.092, NAVY, (s * .205, -.52, 1.46), (1, .4, 1)), ball(.030, paint("#ffffff", .1, 1, .9), (s * .205 - .035, -.556, 1.50))]
+        things.append(line([(s * .10, -.44, 1.66), (s * .30, -.36, 1.80), (s * .47, -.16, 1.98)], .070, GOLD, taper=[.35, 1, .25]))
+        things.append(group([ball(1, deep, (0, 0, 0), (.16, .40, .56))] + [line([(s * .13, -.22 + k * .15, .06 - k * .05), (s * .16, -.20 + k * .15, -.20 - k * .06), (s * .10, -.10 + k * .13, -.44 - k * .04)], .022, GOLD, taper=[.4, 1, .4]) for k in range(3)], (s * .56, .02, .80), (0, s * -12, 0)))
+        for k in (-1, 0, 1): things.append(line([(s * .22 + k * .07, -.36, .10), (s * .22 + k * .09, -.52, .12), (s * .22 + k * .10, -.60, .03)], .040, GOLD, taper=[.8, 1, .4]))
+    things.append(lathe([(0, 0), (.055, .05), (.085, .16), (0, .20)], GOLD, (0, -.52, 1.26), (14, 0, 0)))
+    group(things, (0, 0, .20)); group([plate(1.10, .80, paint("#14439a", .35, .7, .12), deep=.05, round_=.05), plate(1.02, .74, PEARL, (.02, 0, .0), deep=.13, round_=.03, edge=.01), plate(1.10, .80, paint("#14439a", .35, .7, .12), (0, -.09, 0), deep=.05, round_=.05)], (0, -.02, .11), (-90, 0, 6), 1.32)
+
+
+@scene
+def memory_name():
+    stage(); card = [plate(1.72, 1.16, paint("#1c55c4", .2, 1, .16), deep=.12, round_=.18, edge=.03), plate(1.56, .70, PEARL, (0, -.07, -.13), deep=.05, round_=.10), plate(.34, .09, NAVY, (0, -.07, .44), deep=.04, round_=.045), line([(-.58, -.11, -.16), (-.44, -.11, .06), (-.34, -.11, -.24), (-.20, -.11, .02), (-.08, -.11, -.20), (.06, -.11, -.04), (.20, -.11, -.18), (.56, -.11, -.10)], .034, NAVY)]
+    card += [line([(-.10, -.03, .48), (-.34, .02, .86), (-.30, .1, 1.24)], .030, GOLD), line([(.10, -.03, .48), (.34, .02, .86), (.30, .1, 1.24)], .030, GOLD)]; group(card, (0, 0, .72), (-6, 0, 12), 1.06)
+
+
+@scene
+def memory_answers():
+    stage()
+    def talk(w, h, m, s): return [plate(w, h, m, deep=.16, round_=h * .46, edge=.04), shape([(s * w * .26, -h * .36), (s * w * .44, -h * .84), (s * w * .06, -h * .44)], .12, m, bevel=.03)]
+    group(talk(1.42, .78, paint("#1c55c4", .16, 1, .2), -1) + [plate(.84 - .24 * k, .075, PEARL, (-.10 - .12 * k, -.10, .12 - .22 * k), deep=.03, round_=.037, edge=.01) for k in range(2)], (-.30, .15, 1.40), (0, 0, 8))
+    group(talk(1.16, .66, GOLD, 1) + [ball(.07, NAVY, (x, -.10, 0), (1, .5, 1)) for x in (-.26, 0, .26)], (.44, -.35, .62), (0, 0, -8))
+
+
+@scene
+def memory_place():
+    stage(); key = [ring(.40, .095, GOLD, (-.62, 0, 0)), rod(.085, (-.24, 0, 0), (1.02, 0, 0), GOLD, bevel=.02), ring(.10, .035, GOLD, (-.20, 0, 0), (0, 90, 0)), ball(.20, paint("#1f86ff", .05, 1, .35), (-.62, 0, 0), (1, .6, 1))]
+    key += [box((.13, .10, .34), GOLD, (.92, 0, -.20), bevel=.025), box((.13, .10, .25), GOLD, (.68, 0, -.16), bevel=.025)]; group(key, (-.10, 0, .98), (0, -34, 0), 1.12)
+
+
+# LOCK-3D-1: the lock beside a new password, stronger with each step, and the shield of the Privacy page. Kept beside the shelves.
+def _lock(body, arch, face, key, open_=False, studs=False, wide=1.34, thick=.115):
+    x = wide * .29; a = [(x * math.cos(math.radians(d)), 0, 1.50 + x * 1.06 * math.sin(math.radians(d))) for d in range(0, 181, 15)]
+    bow = line([(x, 0, 1.0 if not open_ else 1.42), *a, (-x, 0, 1.0)], thick, arch)
+    if open_: group([bow], (-x, 0, 0), (0, 0, 0)); bow.location.x += x; group([bow], (0, 0, .16))
+    parts = [bow, box((wide, .56, 1.06), body, (0, 0, .60), bevel=.17), disc(.30, .05, face, (0, -.29, .62), bevel=.015), ring(.30, .030, arch, (0, -.31, .62)), disc(.088, .05, key, (0, -.33, .69), bevel=.01), shape([(-.045, .04), (.045, .04), (.085, -.20), (-.085, -.20)], .04, key, (0, -.335, .62), bevel=.005)]
+    if studs: parts += [ball(.055, arch, (q * wide * .405, -.275, z), (1, .6, 1)) for q in (-1, 1) for z in (.24, .97)]
+    return parts
+
+
+IRON, STEEL = "#6d7c96", "#b9c6da"
+def _bright(): return paint("#ffc04d", .27, .9, .27, .70)   # gold that is seen flat from the front
+@scene
+def lock_weak(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint(IRON, .45, .3, .06), paint(STEEL, .3, .5, .05, 1), paint("#48566f", .4, .4, .05), NAVY, open_=True), (0, 0, 0), (0, 0, 16), .96)
+
+
+@scene
+def lock_fair(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint("#b06a35", .32, .7, .10, .5), paint(STEEL, .25, .5, .05, 1), paint("#7a431c", .4, .5, .08), NAVY), (0, 0, 0), (0, 0, 16))
+
+
+@scene
+def lock_strong(): stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); group(_lock(paint("#1c55c4", .14, 1, .22), GOLD, paint("#123a8c", .2, 1, .15), GOLD, studs=True, thick=.13), (0, 0, 0), (0, 0, 16), 1.02)
+
+
+@scene
+def lock_best():
+    stage(eye=(0, -8.6, 2.2), look=(0, 0, 1.0)); parts = _lock(_bright(), paint("#1c55c4", .14, 1, .25), paint("#1c55c4", .14, 1, .3), _bright(), studs=True, thick=.15)
+    for s in (-1, 1):   # a laurel on each side of the keyhole
+        for k in range(5): a = math.radians(-58 + k * 29); parts.append(group([ball(1, paint("#1c55c4", .2, 1, .25), (0, 0, 0), (.040, .03, .085))], (s * .44 * math.cos(a), -.30, .62 + .40 * math.sin(a)), (0, s * (20 - k * 22), 0)))
+    group(parts, (0, 0, 0), (0, 0, 16), 1.04)
+
+
+def _shield(r=1.0):
+    half = [(0, 1.0), (.30, .93), (.60, .80), (.82, .74), (.84, .40), (.82, .02), (.72, -.34), (.52, -.66), (.26, -.90), (0, -1.06)]
+    out = half + [(-x, z) for x, z in half[-2:0:-1]]
+    for _ in range(2): out = [p for k in range(len(out)) for a, b in ((out[k], out[(k + 1) % len(out)]),) for p in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))]
+    return [(x * r, z * r) for x, z in out]
+
+
+@scene
+def lock_shield():
+    stage(); mark = [(-.36, .02), (-.10, -.26), (.40, .34)]
+    group([shape(_shield(1.0), .20, _bright(), bevel=.05), shape(_shield(.86), .12, paint("#1c55c4", .12, 1, .22), (0, -.12, 0), bevel=.03), line([(x, -.24, z) for x, z in mark], .085, _bright(), smooth=False), *[ball(.085, _bright(), (x, -.24, z)) for x, z in mark]], (0, 0, 1.10), (-4, 0, 16), .98)
+
+
+@scene
+def lock_offline():
+    stage(); small = group(_lock(_bright(), GOLD, paint("#123a8c", .2, 1, .15), GOLD, thick=.13), (0, -.26, -.52), (0, 0, 0), .56)
+    group([shape(_shield(1.0), .20, _bright(), bevel=.05), shape(_shield(.86), .12, paint("#1c55c4", .12, 1, .22), (0, -.12, 0), bevel=.03), small], (0, 0, 1.10), (-4, 0, 16), .98)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:

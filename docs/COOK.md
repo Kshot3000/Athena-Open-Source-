@@ -49,7 +49,7 @@ A timer of a minute or more is also a [reminder](REMINDERS.md), so it still ring
 - With the microphone open she hears the whole kitchen. Only an order, a question about the cooking or her name counts. "Honey, did you feed the dog?" is left alone, but some family talk will still sound like a question to her.
 - A recipe you paste into the chat, or attach as a PDF or Word file, works the same way.
 
-Nothing new is kept: the recipe is the one in your chat, and the step you are at is forgotten when Athena closes. A child's profile does not have the kitchen, because it leads to a hot stove.
+The recipe you are cooking, the step you are at, what is ticked off and the running timers are kept on this device for twelve hours ([KEEP-WORK-1](GUI_BASE_DESIGN.md)), so a phone that closes Athena while the oven is on loses nothing. They go when the meal is done, and stand on the Privacy page. A child's profile does not have the kitchen, because it leads to a hot stove.
 
 ## The first page
 
