@@ -873,3 +873,10 @@ Long conversations of an ordinary day, each across several tools, lost about eve
 - **Lists:** "put that on a list" after a packing list, "add that too", "cancel the one for the kids".
 
 A reminder is never called "it": without a thing to remind of, she asks what it is. `ui/before-due.mjs` `beforeDate` knows holidays and dates: "remind me a week before Easter". Tests: `tests/ordinary-day.test.mjs`.
+
+### Steps are counted in words (STEPS-ALOUD-1)
+
+A numbered list was read as "one. Boil the water. two. Stir in the coffee." Now she says "First, Boil the water. Second, Stir in the
+coffee", up to the tenth; a step that counts itself ("Then mix it", "Step 3") gets no second count, and from eleven on the figure stays. Only
+where the app and the answer are English. The capital behind "First," says nothing: `speech_sense.rs` treats that word like the first of a
+sentence, otherwise "First, Polish the table" came out as the language.
