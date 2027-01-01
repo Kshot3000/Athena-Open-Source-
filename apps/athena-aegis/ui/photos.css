@@ -56,7 +56,7 @@ dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-
  .photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage canvas {max-height:calc(100% - var(--lamp,0px)*.2 - 2*var(--hung))}
  .photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-stage:has(canvas:not([hidden]))::after {content:"";position:absolute;position-anchor:--photo;left:anchor(center);bottom:anchor(top);translate:-50% 2px;width:min(var(--lamp),calc(anchor-size(width)*.6));aspect-ratio:3/.62;background:url("./assets/make/lamp.webp") center/100% 100% no-repeat;filter:drop-shadow(0 calc(5*var(--a-px)) calc(13*var(--a-px)) #ffd98ab0);pointer-events:none}
 }
-.photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-about {flex:0 1 auto;max-width:100%;box-sizing:border-box;padding:calc(8*var(--a-px)) calc(18*var(--a-px)) calc(9*var(--a-px));border:1px solid #e9bd6280;border-radius:var(--a-round-s);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.photos:not([data-cut],[data-hide],[data-fix],[data-text]) .photos-about {flex:0 1 auto;max-width:100%;box-sizing:border-box;padding:calc(8*var(--a-px)) calc(18*var(--a-px)) calc(9*var(--a-px));border:1px solid #e9bd6280;border-radius:var(--a-round-s);background:var(--a-royal)}
 dialog.pulse button.photos-small {border:calc(4*var(--a-px)) solid #0000;border-radius:0;border-image:url("./assets/make/frame.webp") 160/calc(7*var(--a-px)) stretch;background:#081a3e;background-clip:padding-box}
 dialog.pulse button.photos-small[aria-current] {box-shadow:none;outline:calc(2*var(--a-px)) solid var(--a-light);outline-offset:0}
 /* CUT-OUT-1: a tap on the photo lifts a thing off its background. The squares are what shows through where nothing is. */

@@ -66,7 +66,7 @@ dialog.pulse.bills .bl-tick,dialog.pulse.bills .bl-tick[aria-pressed=true] {widt
 @keyframes bl-lit {0% {transform:scale(.6)}60% {transform:scale(1.18);box-shadow:0 0 calc(40*var(--a-px)) #8fe0ff}}
 dialog.pulse.bills .bl-open {min-width:0;height:auto;min-height:calc(66*var(--a-px));padding:calc(8*var(--a-px)) calc(18*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px));border:0;background:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;gap:calc(2*var(--a-px)) calc(12*var(--a-px));text-align:start;white-space:normal}
 /* PAID-3D-1: what it is for, on blue enamel. paidThing in planned-things.mjs reads the name. */
-.bills :is(.bl-open,.bl-most li)[data-thing]::before {content:"";box-sizing:border-box;grid-row:span 2;align-self:center;width:calc(48*var(--a-px));aspect-ratio:1;border:1px solid #e9bd6266;border-radius:calc(11*var(--a-px));background:var(--thing) center/80% no-repeat,linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.bills :is(.bl-open,.bl-most li)[data-thing]::before {content:"";box-sizing:border-box;grid-row:span 2;align-self:center;width:calc(48*var(--a-px));aspect-ratio:1;border:1px solid #e9bd6266;border-radius:calc(11*var(--a-px));background:var(--thing) center/80% no-repeat,var(--a-royal)}
 .bills .bl-row[data-paid] .bl-open::before {opacity:.62}
 .bills .bl-most li[data-thing]::before {width:calc(38*var(--a-px));border-radius:calc(9*var(--a-px))}
 dialog.pulse.bills .bl-chips button[data-thing]::before {content:"";flex:none;width:calc(26*var(--a-px));aspect-ratio:1;background:var(--thing) center/contain no-repeat}
@@ -78,7 +78,7 @@ dialog.pulse.bills .bl-chips button[data-thing] {display:inline-flex;align-items
 .bl-said {min-height:1.3em;padding-inline:calc(6*var(--a-px));color:var(--a-ink-2);font-size:var(--a-type);overflow-wrap:anywhere}
 
 /* What it comes to, and the year ahead. */
-.bl-side {grid-area:side;justify-self:start;width:100%;min-height:0;overflow:auto;display:grid;align-content:safe center;align-self:center;max-height:100%;box-sizing:border-box;gap:calc(12*var(--a-px));padding:calc(22*var(--a-px)) calc(24*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e)}
+.bl-side {grid-area:side;justify-self:start;width:100%;min-height:0;overflow:auto;display:grid;align-content:safe center;align-self:center;max-height:100%;box-sizing:border-box;gap:calc(12*var(--a-px));padding:calc(22*var(--a-px)) calc(24*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:var(--a-royal)}
 .bl-stats {display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:calc(12*var(--a-px));margin-bottom:calc(16*var(--a-px))}
 .bl-stats div {display:grid;align-content:start}
 .bl-stats dd {font:600 calc(23*var(--a-px))/1.25 var(--a-face);font-variant-numeric:tabular-nums;color:#fff}

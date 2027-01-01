@@ -2,7 +2,7 @@
 .access-dialog {max-height:calc(100dvh - 24px)}
 .access-dialog h2:focus {outline:none}
 .access-dialog [hidden] {display:none!important}
-.stay-face {display:block;height:calc(150*var(--a-px));margin:0 0 var(--a-gap-4);border-radius:var(--a-round-m);background:url("./assets/shelves/stay-clock.webp") center/auto 86% no-repeat,linear-gradient(155deg,#1d4688,#102c60 32%,#081a3e);border:1px solid #e9bd6266}
+.stay-face {display:block;height:calc(150*var(--a-px));margin:0 0 var(--a-gap-4);border-radius:var(--a-round-m);background:url("./assets/shelves/stay-clock.webp") center/auto 86% no-repeat,var(--a-royal);border:1px solid #e9bd6266}
 @media (max-height:520px) {.stay-face {display:none}}
 .access-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--a-gap-4);align-items:center;min-height:calc(var(--a-u)*4);padding:var(--a-gap-2) 0}
 .access-row strong {display:block;font-size:var(--a-type);font-weight:600;color:var(--a-ink)}
