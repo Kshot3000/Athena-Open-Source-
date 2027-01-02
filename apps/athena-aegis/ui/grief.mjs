@@ -98,7 +98,7 @@ const ROWS = [
     hears: says("(?:im |i have to |we have to |i am )?wait(?:ing)? (?:.{2,20} )?for (?:my |the |his |her )?(?:\\w+ )?(?:biopsy|scan|mri|mammogram|cancer|test) results?(?: .{0,30})?"), not: /\b(?:covid|pregnan\w*|driving|school|math|dna)\b/, say: all => WAIT[0][1](all),
   },
   { // a stroke, and nobody said when
-    hears: new RegExp(`^(?:i think )?my (?:\\w+ )?${NEAR} (?:just )?had a (?:\\w+ )?stroke(?: .{2,40})?$`), not: /\b(?:luck|genius|years? ago|(?:last|\d+|two|three|a few) (?:year|years)|when i was)\b/,
+    hears: new RegExp(`^(?:i think )?(?:my (?:\\w+ )?${NEAR}|s?he) (?:just )?had a (?:\\w+ )?stroke(?: .{2,40})?$`), not: /\b(?:luck|genius|years? ago|(?:last|\d+|two|three|a few) (?:year|years)|when i was)\b/,
     say: all => { const p = they(all); return `I'm sorry, that's a shock.\n\n**If it was just now, or ${p.s} has a drooping face, a weak arm or slurred speech at this moment: call ${all.n},** and remember the time it began. Every minute counts, also if it seems to pass.\n\n${p.S} is already being treated? Then the first weeks are the time when the most can be won back. Ask the team: "When does therapy start, and what can we practice with ${p.o}?"\n\nAnd sit with ${p.o}, talk normally, hold the hand that feels something. It's frightening from the inside too.\n\nWhen was it, and what can ${p.s} do now and what not?`; },
   },
   { // what to say to somebody in mourning

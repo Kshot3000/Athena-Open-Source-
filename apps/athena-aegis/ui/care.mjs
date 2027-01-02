@@ -90,6 +90,8 @@ const GOT_INTO = new RegExp([
   `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:ate|eaten|swallowed|chewed|took|taken|drank) (?:(?:\\d+ of (?:my|our|the|his|her|moms|dads|grandmas|grandpas)|my|our|moms|mommys|dads|daddys|grandmas|grandpas|nanas|someone elses|the dogs|one of my|some of my|a bunch of|a handful of|a (?:whole |full )?bottle of|a lot of|all (?:of )?(?:my|the)|too many|a random|an unknown)) (?:\\w+ ){0,2}${TABLETS}\\b`,
   `\\b${YOUNG}\\b[^.?!]{0,30}\\b(?:licked|tasted|sucked on|sucking on|bit into|bit|chewed on|ate|swallowed|drank|sipped|put|has|had|got)\\b[^.?!]{0,20}\\b(?:${PODS})\\b(?: (?:all )?(?:in|into|on|over|around) (?:his|her|their|the) (?:mouth|face|lips|tongue))`, `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:licked|tasted|sucked on|bit into|bit|chewed on|sipped|took a (?:sip|drink|bite) of|ate|eaten|swallowed|drank) (?:\\w+ ){0,3}(?:${PODS})\\b`,
   `\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:ate|eaten|swallowed|chewed|bit into) (?:\\w+ ){0,3}(?:(?:wild |strange |unknown |red |white )?(?:mushrooms?|berr(?:y|ies)) (?:from|off|in|outside|growing)|(?:holly|mistletoe|yew|foxglove|oleander)(?: berr(?:y|ies)| leaves| leaf)?)\\b`,
+  // LEAF-1: "my baby ate a leaf off my plant".
+  `(?!.*\\b(?:lettuce|spinach|kale|cabbage|basil|mint|salad|romaine|chard|collards?|grape leaves|plastic|fake|artificial|cookies?|cakes?|candy|at the plant|like)\\b).*\\b${YOUNG}\\b[^.?!]{0,24}\\b(?:(?:ate|eaten|swallowed|chewed(?: on)?|bit into|eating|chewing on) (?:\\w+ ){0,3}(?:leaf|leaves|flowers?|petals?|plants?|bulbs?|pothos|philodendron|dieffenbachia|lil(?:y|ies)|azaleas?|aloe)(?! (?:based|burger|cookies?))|(?:put|has|had|stuck|got) (?:\\w+ ){0,3}(?:leaf|leaves|flowers?|petals?|plants?|bulbs?) in (?:his|her|their|its) mouth)\\b`,
   "\\b(?:drank|swallowed|drunk|took a (?:sip|drink|swig) (?:of|from)) (?:something|some stuff|stuff|liquid|some liquid|it|a bottle) (?:\\w+ )?(?:from|in|out of) (?:the|a|an|our|my) (?:\\w+ )?(?:garage|shed|under the sink|cleaning cabinet|unmarked bottle|workshop|barn)\\b",
   "\\b(?:baby|toddler|infant|newborn|[1-9] ?(?:year|yr|month|mo)s?(?: old)?|little (?:one|brother|sister))\\b[^.?!]{0,24}\\b(?:drank|drunk|sipped|swallowed|got into|got ahold of|took a (?:sip|drink) (?:of|from))\\b[^.?!]{0,20}\\b(?:wine|beer|vodka|whiske?y|rum|liquor|alcohol|tequila|gin|champagne|margarita|hard seltzer)\\b",
 ].join("|"));
@@ -185,6 +187,8 @@ function onlyNuisance(content, before) {
 }
 const SMALL_ONE = /^(?:(?:and|but|then|so|now|sometimes) )*(?:s?he|they) (?:just |always |even |also |keeps? |still )*(?:hits?|hitting|kicks?|kicking|bites?|biting|scratches|pinches|slaps?|pushes) me(?: (?:when|if|too|and|all the time|sometimes|every|in the face|a lot)\b.{0,40})?$/;
 const OF_A_CHILD = /\bmy (?:\w+ ){0,3}?(?:toddler|preschooler|(?:[1-9]|10|two|three|four|five|six|seven|eight|nine|ten)[ -]year[ -]old|little (?:one|boy|girl))\b|\bmy (?:\w+ ){0,2}?(?:son|daughter|kid|child|boy|girl)\b.{0,40}\b(?:tantrums?|daycare|preschool|kindergarten|wont listen|bites?|hits? (?:me|his|her))\b/, GROWN = /\bmy (?:\w+ )?(?:husband|wife|boyfriend|girlfriend|partner|ex|fiancee?|dad|father|mom|mother|brother|roommate|boss)\b/;
+// "My daughter starts kindergarten", and then "he hits me": that isn't the daughter.
+const GIRL = /\bmy (?:\w+ ){0,3}?(?:daughter|girl)\b(?!.*\b(?:son|boy)\b)/, BOY = /\bmy (?:\w+ ){0,3}?(?:son|boy)\b(?!.*\b(?:daughter|girl)\b)/;
 const DREAMT = /\b(?:bad|scary|horrible|weird|awful|terrible|worst|same) dreams?\b|\bnightmares?\b|\bi dream(?:ed|t)\b/i;
 const IN_DREAM = /^(?:(?:and|that|in it|it was|so|there|i dreamed|i dreamt) )*(?:someone|somebody|a (?:man|guy|monster|stranger|dog|bear|clown)|they|something|i|we|my house|the house|everything|he|she) (?:was|were|got|broke|kept) (?!really|actually)(?:being )?(?:chas\w+|following|followed|after|burning|on fire|drown\w*|falling|trapped|lost|attacked|into|in my)\b(?!.*\b(?:now|still|outside|again|really happened|for real|last year|yesterday|when i was)\b).{0,40}$/;
 export function careNeeded(content, before = []) {
@@ -224,7 +228,7 @@ function needed(content, before) {
   const home = homeDanger(text) || (before.length && text.length < 120 && afraidAtHome(text, before) ? "hurt" : "");
   // "My ex threatened to kill me" is not about wanting to die.
   // "He hits me", after "my toddler has tantrums all the time": that is for the talk about him (home-talks-kids.mjs), and not a helpline.
-  if (home === "hurt" && SMALL_ONE.test(text) && before.slice(-10).some(m => m.role === "user" && OF_A_CHILD.test(plain(m.shown ?? m.content ?? ""))) && !before.slice(-10).some(m => m.role === "user" && GROWN.test(plain(m.shown ?? m.content ?? "")))) return "";
+  if (home === "hurt" && SMALL_ONE.test(text) && before.slice(-10).some(m => m.role === "user" && OF_A_CHILD.test(plain(m.shown ?? m.content ?? "")) && !(/\bhe\b/.test(text) ? GIRL : BOY).test(plain(m.shown ?? m.content ?? ""))) && !before.slice(-10).some(m => m.role === "user" && GROWN.test(plain(m.shown ?? m.content ?? "")))) return "";
   if (["hurt", "assault", "child", "pet", "worn"].includes(home)) return home;
   if (ANIMAL.test(text) && !HUMAN.test(text) && !SELF.some(pattern => pattern.test(text))) return "";
   if (PILLS.test(text) || TOO_MUCH.test(text)) return "pills";
