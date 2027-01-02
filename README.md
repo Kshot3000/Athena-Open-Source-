@@ -28,7 +28,7 @@ Models and the voice download the first time you start Athena. On Windows that f
 
 These are screens of the app itself, as the source is now; the latest release looks different in places. The answers in the chat are her own, from Qwen3.5 4B, the model she downloads on a PC.
 
-<img src="docs/pictures/chat.webp" width="100%" alt="A chat on a PC: Athena answers how to make pizza dough with a table of ingredients, and stands beside it under the northern lights">
+<img src="docs/pictures/chat.webp" width="100%" alt="A chat on a PC: Athena answers how to make pizza dough with a table of ingredients, a small 3D picture beside each, and stands beside it under the northern lights">
 
 Ask about the weather, and it comes over Olympus. This was Buffalo, New York, on the evening of January 1, 2027.
 
