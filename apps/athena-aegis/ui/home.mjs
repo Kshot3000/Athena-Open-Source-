@@ -34,6 +34,8 @@ export function findThings(phrase, things, fits = () => true) {
     const open = named.length ? named : here; if (open.length > 1) return { which: open.map(thing => thing.name) };
   }
   const close = usable.filter(thing => { const words = tokens(thing.name).map(bend); return said.length >= Math.min(2, words.length) && said.every(word => words.includes(bend(word))); });
+  // "The window", "the windows": by what they are, when no name says it.
+  if (!close.length && said.length === 1 && /^(?:window|door)s?$/.test(said[0])) { const all = usable.filter(thing => thing.kind === "binary_sensor" && thing.class === bend(said[0])); return all.length < 2 || every || /s$/.test(said[0]) ? all : { which: all.map(thing => thing.name) }; }
   if (close.length > 1 && !many) return { which: close.map(thing => thing.name) };
   return close;
 }
@@ -52,7 +54,7 @@ export function parseHomeRequest(content, things = [], linked = true) {
   if (!text || text.length > 160) return null;
   if (OPEN.test(text)) return Object.freeze({ action: "open" });
   if (!linked) return /^(?:(?:turn|switch) (?:on|off) (?:the |my |all )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating|ceiling fan)(?: (?:in|on) (?:the |my )?[\w ]{2,30})?|(?:turn|switch) (?:the |my |all )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating) (?:on|off)(?: in (?:the |my )?[\w ]{2,30})?|dim the (?:[\w ]+ )?lights?|(?:dim|set|turn) (?:the |my )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating)(?: (?:up|down))? (?:to|at) \d{1,3} ?(?:%|percent|degrees?|°)?(?: ?[cf])?|(?:un)?lock (?:the |my )?(?:front|back|side) door|(?:is|did i leave) (?:the |my )?(?:front|back|side|garage) door (?:still )?(?:open|closed|shut|(?:un)?locked)|(?:are|did i leave) (?:the |my |any )?(?:[\w ]+ )?lights (?:still )?(?:on|off))$/i.test(text) ? Object.freeze({ action: "link" }) : null;
-  const make = (found, verb, value) => Array.isArray(found) ? found.length ? Object.freeze({ action: "do", verb, ...(value === undefined ? {} : { value }), ids: found.map(thing => thing.id) }) : null : Object.freeze({ action: "which", names: found.which.slice(0, 6), verb });
+  const make = (found, verb, value) => Array.isArray(found) ? found.length ? Object.freeze({ action: "do", verb, ...(value === undefined ? {} : { value }), ids: found.map(thing => thing.id) }) : null : Object.freeze({ action: "which", names: found.which.slice(0, 6), verb, ...(value === undefined ? {} : { value }) });
   const kinds = (...all) => thing => all.includes(thing.kind);
   let hit;
 
@@ -111,16 +113,20 @@ export function settled(verb, value, thing) {
     case "lock": return ["locked", "locking"].includes(state); case "unlock": return ["unlocked", "unlocking", "open"].includes(state);
     case "level": return value === 0 ? ["off", "closed"].includes(state) || near(thing.level, 0, 2) : near(thing.level, value, 3) || ["opening", "closing"].includes(state);
     case "target": return near(thing.target, value, .6); case "pause": return state !== "playing"; case "play": return ["playing", "buffering"].includes(state);
-    case "arm": return /^arm/.test(state);
+    case "arm": return /^arm/.test(state); case "mode": return state === value;
     default: return state !== "unavailable";
   }
 }
 const list = names => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 const capital = text => text.replace(/^./u, letter => letter.toUpperCase());
 const group = things => { const names = things.map(thing => thing.name); return names.length > 4 ? `${names.length} things` : list(names); };
+/** "Sofa lamp is", "Living room blinds are". */
+export const be = things => things.length > 1 || /[a-z]{2}(?<![su])s$/.test(things[0]?.name ?? "") ? "are" : "is";
+/** What has no steps in between. */
+export const noSteps = thing => thing.kind === "media_player" ? `I can't change the volume of ${thing.name}, only turn it on and off.` : `${thing.name} can only be ${thing.kind === "cover" ? "opened or closed" : "on or off"}.`;
 export function doneWords(verb, value, done, left) {
-  const be = things => things.length > 1 ? "are" : "is", what = group(done);
-  const said = !done.length ? "" : { on: `${what} ${be(done)} on.`, off: `${what} ${be(done)} off.`, open: `${what} ${be(done)} opening.`, close: `${what} ${be(done)} closing.`, lock: `${what} ${be(done)} locked.`, unlock: `${what} ${be(done)} unlocked.`, level: `${what} ${be(done)} at ${value}%.`, target: `${what} ${be(done)} set to ${value} degrees.`, color: `${what} ${be(done)} ${value}.`, run: `I ran ${what}.`, play: `${what} ${be(done)} playing.`, pause: `${what} ${be(done)} paused.`, next: `I skipped to the next one on ${what}.`, stop: `${what} stopped.`, arm: `${what} ${be(done)} arming.` }[verb] ?? "Done.";
+  const what = group(done);
+  const said = !done.length ? "" : { on: `${what} ${be(done)} on.`, off: `${what} ${be(done)} off.`, open: `${what} ${be(done)} opening.`, close: `${what} ${be(done)} closing.`, lock: `${what} ${be(done)} locked.`, unlock: `${what} ${be(done)} unlocked.`, level: `${what} ${be(done)} at ${value}%.`, target: `${what} ${be(done)} set to ${value} degrees.`, mode: `${what} ${be(done)} ${value === "off" ? "off" : "on again"}.`, color: `${what} ${be(done)} ${value}.`, run: `I ran ${what}.`, play: `${what} ${be(done)} playing.`, pause: `${what} ${be(done)} paused.`, next: `I skipped to the next one on ${what}.`, stop: `${what} stopped.`, arm: `${what} ${be(done)} arming.` }[verb] ?? "Done.";
   const missed = left.map(thing => ["unavailable", "unknown"].includes(thing.state) ? `${thing.name} is not answering.` : `I asked, but ${thing.name} still says ${stateWords(thing)}.`);
   return capital([said, ...missed.slice(0, 4), missed.length > 4 ? `${missed.length - 4} more did not follow either.` : ""].filter(Boolean).join(" "));
 }
@@ -135,14 +141,18 @@ export function stateWords(thing) {
   if (kind === "person") return state === "home" ? "home" : state === "not_home" ? "away" : state;
   return state.replaceAll("_", " ");
 }
-export function tellWords(request, things) {
-  if (request.action === "on") {
+/** "Which lights are on": all of that kind, and those that are. */
+export function onThings(request, things) {
     const noun = request.noun, place = tokens(request.room).join(" "), doors = ["door", "window"].includes(noun);
     const here = things.filter(thing => (request.state === "unlocked" || noun === "lock" ? thing.kind === "lock" : doors ? thing.kind === "binary_sensor" && (noun === "window" ? thing.class === "window" : ["door", "garage_door", "opening"].includes(thing.class)) || noun === "door" && entrance(thing) : same(thing, nounOf(noun))) && (!place || tokens(thing.room).join(" ") === place));
+  return { noun, here, yes: here.filter(thing => thing.kind === "binary_sensor" ? thing.state === "on" : request.state === "unlocked" ? thing.state === "unlocked" : request.state === "open" ? thing.state === "open" : settled("on", 0, thing)) };
+}
+export function tellWords(request, things) {
+  if (request.action === "on") {
+    const { noun, here, yes } = onThings(request, things), dead = here.filter(thing => ["unavailable", "unknown"].includes(thing.state));
     if (!here.length) return `I can't see any ${noun === "switch" ? "switches" : `${noun}s`}${request.room ? ` in ${request.room}` : ""} in Home Assistant.`;
-    const yes = here.filter(thing => thing.kind === "binary_sensor" ? thing.state === "on" : request.state === "unlocked" ? thing.state === "unlocked" : request.state === "open" ? thing.state === "open" : settled("on", 0, thing)), dead = here.filter(thing => ["unavailable", "unknown"].includes(thing.state));
-    return `${yes.length ? `${capital(list(yes.map(thing => thing.name)))} ${yes.length > 1 ? "are" : "is"} ${request.state}.` : `None of the ${here.length} ${noun === "switch" ? "switches" : `${noun}s`} is ${request.state}.`}${dead.length ? ` ${list(dead.map(thing => thing.name))} ${dead.length > 1 ? "are" : "is"} not answering.` : ""}`;
+    return `${yes.length ? `${capital(list(yes.map(thing => thing.name)))} ${be(yes)} ${request.state}.` : `None of the ${here.length} ${noun === "switch" ? "switches" : `${noun}s`} is ${request.state}.`}${dead.length ? ` ${list(dead.map(thing => thing.name))} ${be(dead)} not answering.` : ""}`;
   }
   if (["temperature", "humidity"].includes(request.about)) return things.map(thing => `${thing.name}: ${thing.kind === "climate" ? `${thing.now}${thing.unit || "°"}` : stateWords(thing)}.`).join(" ");
-  return things.map(thing => `${capital(thing.name)} is ${stateWords(thing)}.`).join(" ");
+  return things.map(thing => `${capital(thing.name)} ${be([thing])} ${stateWords(thing)}.`).join(" ");
 }

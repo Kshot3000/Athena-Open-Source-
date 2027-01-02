@@ -12,6 +12,17 @@ rooms in your own Home Assistant. Nothing is guessed: if no thing fits, the
 sentence goes to her as usual, and if several fit she asks which one. Her model
 is not used, so it is quick. A question never changes anything.
 
+**What you say next (HOME-TALK-1).** She knows what was done last, so "a little
+brighter", "make it blue", "and the bedroom too", "turn them back on" and "undo
+that" are about the same things, also after a question to her model in between.
+"It's too cold in here" is an offer, and nothing changes before the yes. "Turn
+off the TV and the lights" is done as a whole or not at all. Names that are not
+in your home she says so, instead of pretending. "In 10 minutes" and "at
+sunset" she can't do and says what can. Going back to an open door asks for the
+yes as well. Read by `ui/home-talk.mjs`, done by `ui/home-does.mjs`, both loaded
+only when a home is linked; `home.last` in `ui/home-control.mjs` holds the last
+step, never on the disk. English only.
+
 **When she waits for a yes.** Unlocking, opening a garage, gate or door,
 running a script, and cutting the power to several plugs at once. Turning an
 alarm off is never done here; that needs your code in Home Assistant. A

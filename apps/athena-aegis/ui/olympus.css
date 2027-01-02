@@ -918,6 +918,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* HOUSE-CARD-1: the home and the spinning wheel in an answer (house-answer.mjs). A thing that is on has gold words, one that is off silver ones. */
 .olympus .message-content.md>p.house-card{display:grid;gap:.6em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.45em 0 .8em}
 .olympus .message-content.md>p.house-card[data-many]{width:min(100%,34em);grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))}
+/* Three lamps beside each other leave no room for their names in half a card. */
+.olympus .message-content.md>p.house-card[data-many]:has(.house-thing+.house-thing){grid-template-columns:1fr}
 .house-row,.olympus .message-content.md>p.wheel-card{display:flex;align-items:center;gap:1.1em;box-sizing:border-box;min-width:0;padding:.7em 1.5em .7em 1em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
 .house-row[data-tone=on],.olympus .message-content.md>p.wheel-card{border-color:#e9bd6266;background:radial-gradient(9em 7em at 3em 50%,#ffd98a1f,#ffd98a00),linear-gradient(155deg,#1b3d7ce6,#0c1f45e6)}
 .house-things{display:flex;flex:none}
