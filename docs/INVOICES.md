@@ -9,7 +9,7 @@ Invoices and estimates for anyone who mows lawns, tutors, paints or repairs. Ask
 - About one that is there: "Bob paid me", "Has Bob paid?", "How much does Bob owe me?", "Open Bob's invoice", "Delete invoice 3", "Mark invoice 3 as unpaid", "Turn the estimate into an invoice", "Save it as a PDF"
 - What stands on it: "Add $30 for supplies to Bob's invoice", "Take the soil off", "Add 8% tax", "Take 10% off", "Make it 4 hours", "Make it due in 30 days", "It's for Tom, not Bob"
 - "How much have I invoiced this year?", "How much has Bob paid me?", "Which invoices are late?"
-- "Invoice for Ann, 3 hours at $50, with 8 percent tax, due in 14 days" (LOOSE-ENDS-1): tax and day go in their own fields. An invoice is due within 0, 7, 14, 30 or 60 days; asked for 20, she takes the nearest and says so.
+- "Invoice for Ann, 3 hours at $50, with 8 percent tax, due in 14 days" (LOOSE-ENDS-1): tax and day go in their own fields. An invoice is due at once or within any number of days up to a year.
 - "New invoice for Ann", then "3 hours at 50 dollars", "and 20 dollars for gas"
 - "Email my invoice to Ann" opens the one meant and says what she can't do: save it as a PDF and send that.
 - "Undo that" takes back the last thing she did
@@ -30,7 +30,7 @@ Sums are worked out in whole coins, not with rounding numbers, and tax is taken 
 - A name counts only when an invoice is made out to it. "It", "he" and a bare "add 8% tax" count only right after she spoke of an invoice, or while its page is open.
 - A question never marks anything. When two invoices could be meant, she asks which, and deletes nothing.
 - Several jobs in one sentence are several lines: "mowing the lawn 45 dollars, trimming the hedges 30 and hauling away the old fence 120.50" comes to $195.50 (INVOICE-EACH-1).
-- "Bob paid me $50" on an invoice of $120 leaves it unpaid and says so: part payments are not kept.
+- "Bob paid me $50" on an invoice of $120 is kept as a part of it (WORK-REAL-1): the page and the PDF say "Paid so far" and "Left to pay", and every sum of what is owed or earned counts it. The page has a field for it too. Invoices from an older version have no such part and stay as they were.
 - An invoice that is marked as paid is not changed by a sentence. Mark it as unpaid first.
 - A discount is a line of its own with the sum taken off. It is not worked out again when another line comes later.
 - "Undo that" reaches back one step and until Athena closes, and leaves alone what was changed on the page since.
@@ -62,7 +62,19 @@ Right after an invoice, "add 25 for gas" is a line with that price, "what's the 
 "It's from Baker Lawn Care" and "my business is called Baker Gardens" fill in whose invoice it is. "My name is Tom Baker" goes under a business that stands there already (INVOICE-FROM-1).
 
 
+## Filled in the way people talk (WORK-REAL-1)
+
+"I need to make a bill for a lady I clean for", "her name is Joan", "I was there 4 hours", "25 an hour", "and 2 more hours on Saturday", "she gave me 60 so far", "what's left", "send her a reminder". `ui/invoice-real.mjs` reads such lines over the invoice spoken of last, `ui/invoice-does.mjs` does it.
+
+- What is missing is asked for, one thing at a time: what, how much, for whom.
+- "I was there 2 days" over a line that counts hours is no "2": she asks how many hours they were.
+- "He's paying half now" offers a note for the bottom of the page. "He paid" marks it as paid, "he paid 60" keeps a part.
+- "How late is Mike" finds his invoice by the name.
+- What is told about one's own day ("I weigh 182 pounds", "I have a meeting at 3") stays off it, and so does a card number.
+
 ## Proofs
+
+- `node --test tests/work-real.test.mjs` and `tests/work-real-browser.mjs` (PC and phone)
 
 - `node --test tests/invoice.test.mjs tests/invoice-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/invoice-browser.mjs <folder>`, and the same with `tests/invoice-talk-browser.mjs`

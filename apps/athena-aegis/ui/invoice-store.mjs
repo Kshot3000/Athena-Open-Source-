@@ -7,7 +7,7 @@ import { isNumber } from "./invoice-sums.mjs";
 
 export const INVOICES_KEY = "athena.invoices.v1";
 export const LIMITS = Object.freeze({ line: 90, number: 24, block: 400, lines: 40, invoices: 300 });
-/** Days until it is to be paid, or how long an estimate holds. 0 is at once. */
+/** Days until it is to be paid, or how long an estimate holds. 0 is at once. These stand on the page; told in words it may be any number up to a year. */
 export const DAYS = Object.freeze([0, 7, 14, 30, 60]);
 
 const text = (value, most) => typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").slice(0, most) : "";
@@ -18,15 +18,20 @@ export const newLine = value => ({ what: text(value?.what, LIMITS.line), many: n
 export const dayOf = when => `${String(when.getFullYear()).padStart(4, "0")}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")}`;
 export const dayAfter = (day, days) => { const when = new Date(`${day}T12:00:00Z`); when.setUTCDate(when.getUTCDate() + days); return when.toJSON().slice(0, 10); };
 
+export const isDays = value => Number.isInteger(value) && value >= 0 && value <= 365;
+/** BILL-REAL-1: what was paid of it before the rest, each with its day: [{ on, sum }]. An invoice of an older Athena has none. */
+const gotten = value => (Array.isArray(value) ? value : []).filter(one => isDay(one?.on) && isNumber(one?.sum) && Number(one.sum) > 0).slice(0, 24).map(({ on, sum }) => ({ on, sum }));
 /** Whatever was kept, as an invoice with every field in it. */
 export const cleaned = (value, { today = dayOf(new Date()), money = "USD" } = {}) => ({
-  id: text(value?.id, 40), kind: value?.kind === "estimate" ? "estimate" : "invoice", number: text(value?.number, LIMITS.number), date: isDay(value?.date) ? value.date : today, days: DAYS.includes(value?.days) ? value.days : 14,
+  id: text(value?.id, 40), kind: value?.kind === "estimate" ? "estimate" : "invoice", number: text(value?.number, LIMITS.number), date: isDay(value?.date) ? value.date : today, days: isDays(value?.days) ? value.days : 14,
   from: text(value?.from, LIMITS.line), reach: text(value?.reach, LIMITS.block), to: text(value?.to, LIMITS.line), toReach: text(value?.toReach, LIMITS.block),
   money: isMoney(value?.money) ? value.money : money, lines: (Array.isArray(value?.lines) ? value.lines : []).slice(0, LIMITS.lines).map(newLine),
-  taxName: text(value?.taxName, 30), tax: number(value?.tax), pay: text(value?.pay, LIMITS.block), note: text(value?.note, LIMITS.block), paid: isDay(value?.paid) ? value.paid : "",
+  taxName: text(value?.taxName, 30), tax: number(value?.tax), pay: text(value?.pay, LIMITS.block), note: text(value?.note, LIMITS.block), paid: isDay(value?.paid) ? value.paid : "", got: gotten(value?.got),
 });
 /** What goes on from one invoice to the next. */
 const STAYS = ["from", "reach", "money", "taxName", "tax", "pay", "note", "days"];
+/** How one job is paid in parts is no word for the next. */
+const HALVES = /^Half .{0,60}(?:now|up front|when it is done)/i;
 export const lineWritten = line => !!(line.what.trim() || line.many || line.each);
 export const isOpen = invoice => invoice.kind === "invoice" && !invoice.paid;
 export const dueDay = invoice => dayAfter(invoice.date, invoice.days);
@@ -69,7 +74,7 @@ export function createInvoices({ storage = null, money = "USD", now = () => new 
     start(fields = {}) {
       if (this.full) return null;
       const last = all.filter(one => !blank(one)).at(-1), kind = fields.kind === "estimate" ? "estimate" : "invoice"; at = ""; tidy();
-      const one = clean({ ...Object.fromEntries(STAYS.map(field => [field, last?.[field]])), ...fields, kind, id: id(), number: nextNumber(kind), date: today(), paid: "" }); if (!one.toReach && one.to) one.toReach = this.lastTo(one.to)?.toReach ?? ""; all.push(one); at = one.id; keep(); return one;
+      const one = clean({ ...Object.fromEntries(STAYS.map(field => [field, last?.[field]])), ...fields, kind, id: id(), number: nextNumber(kind), date: today(), paid: "", got: [] }); if (fields.note === undefined) one.note = one.note.split("\n").filter(line => !HALVES.test(line)).join("\n"); if (!one.toReach && one.to) one.toReach = this.lastTo(one.to)?.toReach ?? ""; all.push(one); at = one.id; keep(); return one;
     },
     /** False when there was no room to keep it. */
     change(fields, id = at) { all = all.map(one => one.id === id ? clean({ ...one, ...fields }) : one); return keep(); },

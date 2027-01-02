@@ -27,7 +27,7 @@ export const fileName = (name, word = "Resume") => [String(name ?? "").replace(/
 export function createResumeView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-rs]")].map(node => [node.dataset.rs, node])), translate = host.translate ?? (text => text);
   const fields = [...root.querySelectorAll("[data-rs-field]")], looks = [...root.querySelectorAll("[data-rs-look]")], ways = [...root.querySelectorAll("[data-rs-way]")];
-  let ruler = null, wanted = 0, small = 0, waiting = 0, before = null, busy = false, asking = 0, kept = true, nameless = false;
+  let ruler = null, many = 0, wanted = 0, small = 0, waiting = 0, before = null, busy = false, asking = 0, kept = true, nameless = false;
   const oneEach = () => ({ jobs: [newJob()], schools: [newSchool()] }), now = () => host.resume.now, make = (tag, name, text) => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; return node; };
   const button = (text, name, act) => { const node = make("button", name, text); node.type = "button"; node.addEventListener("click", act); return node; };
 
@@ -43,7 +43,7 @@ export function createResumeView(root, host) {
   function drawPaper() {
     wanted = 0; if (!root.open || !ruler) return;
     const empty = isEmpty(now()), look = now().look, resume = settledResume(empty ? { ...sample(), look } : now()), style = LOOKS[look];
-    const pages = layoutResume(resume, { paper: host.paper, measure: ruler, words: translate });
+    const pages = layoutResume(resume, { paper: host.paper, measure: ruler, words: translate }); many = pages.length;
     const changed = ui.paper.dataset.template && ui.paper.dataset.template !== look;
     ui.paper.dataset.template = look;
     if (changed && document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches)
@@ -122,6 +122,10 @@ export function createResumeView(root, host) {
 
   return {
     get isOpen() { return root.open; }, save,
+    /** How many pages it takes as it was drawn last. */
+    get pages() { return many; },
+    /** "Word it better", pressed for the owner: under that job, or under the lines about them. */
+    better(job) { show("write"); const box = (job >= 0 ? ui.jobs.children[job] : about.closest("section"))?.querySelector(".rs-better"); box?.scrollIntoView({ block: "center" }); box?.querySelector("button")?.click(); },
     /** After something was told in the chat. */
     refresh() { if (!root.open) return; fill(); void measureFor(now().look); },
     forget() { host.resume.forget(); if (root.open) fill(); },

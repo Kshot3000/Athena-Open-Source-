@@ -4,8 +4,8 @@
  * says. Fixed rules, no model, no DOM.
  */
 import { keptAll, RegExp } from "./kept-pattern.mjs";
-import { DAYS, LIMITS } from "./invoice-store.mjs";
-import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
+import { LIMITS, isDays } from "./invoice-store.mjs";
+import { hasPrice, leftOf, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";
 import { isFirstName, isSomebody, properName } from "./proper.mjs";
 import { saidFigures } from "./reminder-times.mjs";
@@ -192,7 +192,6 @@ function readFull(content, here) {
   }
   const raw = String(content ?? ""), tax = raw.length < 400 ? TAXED.exec(raw) : null, due = raw.length < 400 ? DUE.exec(raw) : null, days = due ? Number(due[1]) : NaN; if (!tax && !due) return readInvoice(content, here);
   let rest = raw; if (tax) rest = rest.replace(tax[0], ""); if (due) rest = rest.replace(due[0], ""); const wish = readInvoice(rest, here);
-  // An invoice knows 0, 7, 14, 30 and 60 days: of any other number the price must not become part of it.
   return wish?.action !== "make" ? readInvoice(content, here) : { ...wish, ...(tax && { tax: tax[1], ...(!/^tax$/i.test(tax[2]) && { taxName: /^(?:vat|gst|hst|pst)$/i.test(tax[2]) ? tax[2].toUpperCase() : capital(tax[2].toLowerCase()) }) }), ...(due && { days }) };
 }
 function readInvoice(content, { here = false, book = null, lately = false, about = "" } = {}) {
@@ -221,16 +220,18 @@ function readInvoice(content, { here = false, book = null, lately = false, about
 /** The money of a sign that was said. A "$" stays with the owner's own dollars or pesos. */
 export const moneyFor = (sign, home) => sign === "€" ? "EUR" : sign === "£" ? "GBP" : sign === "$" ? new Intl.NumberFormat("en-US", { style: "currency", currency: home, currencyDisplay: "narrowSymbol" }).format(1).includes("$") ? home : "USD" : home;
 
-/** What the unpaid ones come to, for each money: "$450.00 and €20.00". */
-export function owedText(open, locale) {
-  const sums = new Map(); for (const one of open) sums.set(one.money, (sums.get(one.money) ?? 0n) + sumsOf(one).total);
+/** What they come to, for each money: "$450.00 and €20.00". */
+export function owedText(list, locale, of = one => sumsOf(one).total) {
+  const sums = new Map(); for (const one of list) sums.set(one.money, (sums.get(one.money) ?? 0n) + of(one));
   return [...sums].map(([money, sum]) => moneyText(sum, money, locale)).join(" + ");
 }
+/** What is still to come of them: what was paid of one already is taken off. */
+export const leftText = (open, locale) => owedText(open, locale, leftOf);
 /** Does what was asked in the store. @returns { text, way: "write" | "all", made? } */
 export function answerInvoice(wish, invoices, { locale = "en-US", today = invoices.today, words = text => text, listed, fromName = "" } = {}) {
   const cash = one => moneyText(sumsOf(one).total, one.money, locale), called = one => one.to.trim() || words(`${one.kind} ${one.number.trim()}`.trim());
-  const owed = () => { const open = invoices.unpaid; return !open.length ? "Every invoice is paid." : `${open.length === 1 ? "One invoice is" : `${open.length} invoices are`} unpaid: ${owedText(open, locale)}. ${open.length === 1 ? `It is for ${called(open[0])}${invoices.isLate(open[0]) ? ", and it is late" : ""}.` : they(open, { book: invoices, cash, called, words })}`; };
-  if (wish.action === "talk") return answerTalk(wish, invoices, { locale, words, listed, fromName, moneyFor, opened, owed: list => owedText(list, locale) });
+  const owed = () => { const open = invoices.unpaid; return !open.length ? "Every invoice is paid." : `${open.length === 1 ? "One invoice is" : `${open.length} invoices are`} unpaid: ${leftText(open, locale)}. ${open.length === 1 ? `It is for ${called(open[0])}${invoices.isLate(open[0]) ? ", and it is late" : ""}.` : they(open, { book: invoices, cash: one => moneyText(leftOf(one), one.money, locale), called, words })}`; };
+  if (wish.action === "talk") return answerTalk(wish, invoices, { locale, words, listed, fromName, moneyFor, opened, owed: (list, of) => owedText(list, locale, of), due: list => leftText(list, locale) });
   if (wish.action === "show") return { text: wish.open ? owed() : "Here are your invoices.", way: "all", about: wish.open && invoices.unpaid.length === 1 ? invoices.unpaid[0].id : "" };
   if (wish.action === "page") return { text: invoices.begun ? "Here are your invoices." : "Here is your invoice page. Fill it in and the finished page grows with it. It stays on this device.", way: invoices.begun ? "all" : "write" };
   if (wish.action === "paid") {
@@ -240,11 +241,11 @@ export function answerInvoice(wish, invoices, { locale = "en-US", today = invoic
     if (hits.length) return { text: "More than one of those is unpaid. Press the one that was paid.", way: "all" };
     return { text: wish.number ? `There is no unpaid invoice ${wish.number}.` : `There is no unpaid invoice for ${wish.to}.`, way: "all" };
   }
-  const { kind, to = "", lines = [], sign, tax, taxName, days, over = [] } = wish, near = days === undefined ? days : [...DAYS].sort((a, b) => Math.abs(a - days) - Math.abs(b - days))[0], last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
+  const { kind, to = "", lines = [], sign, tax, taxName, days, over = [] } = wish, near = isDays(days) ? days : undefined, last = invoices.list[0]?.money, home = last ?? invoices.now?.money, money = sign ? moneyFor(sign, home ?? "USD") : home;
   const made = invoices.act(() => invoices.start({ kind, to, lines, ...(money && { money }), ...(tax && { tax }), ...(taxName && { taxName }), ...(near !== undefined && { days: near }) })); if (!made) return { text: "There is no room for more invoices. Delete one you no longer need.", way: "all" };
   const sum = hasPrice(made);
   if (wish.paid) { const done = sum && invoices.act(() => invoices.change({ paid: today }, made.id)); return { text: done ? `Here it is${made.to ? ` for ${made.to}` : ""}, ${moneyText(sumsOf(made).total, made.money, locale)}. It is an invoice that says it was paid today, so it works as a receipt. Check it, then save it as a PDF.` : "Here is a new invoice. Fill it in and press Mark as paid. Then it says so, and works as a receipt.", way: "write", made, about: made.id }; }
-  const text = `${opened(made)}${near === days ? "" : ` It is due within ${near} days, the nearest to ${days} that an invoice here can have.`}${tax && !sum ? ` The tax on it is ${tax}%.` : ""}`;
+  const text = `${opened(made)}${tax && !sum ? ` The tax on it is ${tax}%.` : ""}`;
   return { text: `${text} ${wish.send ? "I can't send it from here: save it as a PDF and send that." : sum && over.length ? `I did not know where the ${over[0]} you said belongs, so look at the sum before you save it.` : sum && wish.aside ? `That is all of it. To have “${wish.aside}” on the paper, say “add a note: ${wish.aside}”.` : sum ? "Check it, then save it as a PDF." : "Fill it in and save it as a PDF."}`, way: "write", made, about: made.id };
 
   /** "Here is the invoice for Sarah, $120.00 in all." */
