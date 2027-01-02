@@ -50,7 +50,7 @@ test("in the shop", () => {
 
 test("what is only told is offered, and a yes writes it down", () => {
   for (const [said, what] of [["the kids want cookies and chips", "cookies and chips"], ["my wife says we need eggs", "eggs"], ["Sarah wants strawberries", "strawberries"], ["the milk went bad", "milk"], ["i need to get a birthday card for mom", "a birthday card for mom"], ["i need to buy new running shoes", "new running shoes"]]) { const c = chat(); assert.equal(c.say(said), `Shall I put ${what} on your shopping list?`, said); assert.deepEqual(c.on("shopping"), []); c.say("yes"); assert.ok(c.on("shopping").length, said); }
-  for (const said of ["my daughter wants a puppy", "my dog wants chicken", "i need to buy a house", "i need to get a job", "my son wants to bake a cake", "the water is turned off", "who wants juice?", "i need to buy a present for my wife", "the milk smells funny, can i still drink it"]) assert.equal(chat().say(said), "-", said);
+  for (const said of ["my daughter wants a puppy", "my husband wants green", "she wants dark blue walls", "my dog wants chicken", "i need to buy a house", "i need to get a job", "my son wants to bake a cake", "the water is turned off", "who wants juice?", "i need to buy a present for my wife", "the milk smells funny, can i still drink it"]) assert.equal(chat().say(said), "-", said);
 });
 
 test("put there the way it is said", () => {
