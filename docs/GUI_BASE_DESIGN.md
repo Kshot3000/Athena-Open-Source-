@@ -1861,3 +1861,5 @@ the first letter of its name as a mark and its sum in a box.
 **CURVE-1 (`lineChart` in `ui/now-draw.mjs`).** A large line is light: three strokes over each other (no filter), and its colour runs out toward the ground. `tone(value)` colours it along its way by what the value means (`warmth` for a temperature, the steps of the air for air quality), `data-way` makes a price green or warm, `peaks` names its highest and lowest point. In her answer it is drawn once, from its first value on; nothing moves with reduced motion. Small lines in lists stay plain.
 
 **TRACK-CHART-1.** Keep track's chart is drawn as wide as its card really is (and again when that changes), so its letters keep 13 units of `--a-px`; the highest and the lowest day, or the largest sum, say their own value.
+
+**WEATHER-SOFT-1 (`weatherSky` in `ui/now-draw.mjs`).** The flat sky on phones, in narrow windows and on Right now: each flake, drop and cloud is painted once, soft, and then only laid down, many far and small, a few near and large. Sleet is rain and snow together.

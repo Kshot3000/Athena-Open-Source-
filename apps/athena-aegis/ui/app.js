@@ -14,7 +14,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, la
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, ownWords as findingWords, readyAnswer, replyLanguage, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, inTongue, language, languageOf, openByName, ownWords as findingWords, readyAnswer, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, countKept, finishForgetting, onlineAnswer, parseForgetKind, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -121,6 +121,7 @@ import { plainOrder } from "./run-up.mjs";
 import { unknownPlace, whereTo, withoutFillers, withoutRunUp } from "./where-to.mjs";
 import { onlyEcho, putHeard } from "./misheard.mjs";
 import { parseAppRequest, parsePageRequest, videoSearch } from "./app-asks.mjs";
+import { careAbroad, tongueOf } from "./care-abroad.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { SKY_PLACE_KEY, keptSkyPlace, parseSkyAsk, placeFromZone, skyReminder } from "./sky-math.mjs";
 import { parseSkyTalk } from "./sky-words.mjs";
@@ -4604,13 +4605,16 @@ async function handlePcReal(real,content,t,options={}){
 function handleCare(kind,content,t,options={}){
   // What to do with your hands until help comes stands below it.
   const steps=kind==="urgent"?firstAidSteps(content):"";
-  const message={role:"assistant",content:careAnswer(kind,{said:content,child:childHere}).map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
+  const lines=careAnswer(kind,{said:content,child:childHere}),message={role:"assistant",content:lines.map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
   renderAll();scrollToLatest();
+  // CRY-ABROAD-1: "quiero morir", typed while the menus are English, is answered in Spanish a moment later. What is read aloud stays.
+  const tongue=careAbroad(content)?tongueOf(content,language):language;
+  if(tongue!==language&&!steps&&!state.voice.autoSpeak&&!talking())void inTongue(lines,tongue).then(said=>{message.content=said.join(" ");persistConversations();renderAll();});
 }
 /** What she said about the letter in the chat ("It has 90 words"). "Copy it" and "print it" mean the letter. */
 const asides=new WeakSet();
@@ -7049,9 +7053,10 @@ async function sendMessage(options={}){
   if(wallcalWish){const wt=current();if(wt){const file=wallcalWish.here?wholePhoto(wt.photo):null;answerLocally(wt,content,wallcalAnswer(wallcalWish,LOCALE),"wallcal",options);viewLately.set(wt.messages.at(-1),wallcalWish);wallcalView.open({...wallcalWish,file});return;}}
   // ROOM-PLAN-1: a room and its furniture. "Will a queen bed fit" is worked out from the sizes, for a room that is named with its size or kept.
   const roomWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseRoomplanRequest(content)??parseRoomplanRequest(said):null;
-  if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind??""});if(opens)roomplanView.open(wish);return;}}
-  const roomTold=language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(spelled,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))})??parseRoomTalk(typed,{region:navigator.language,lately:roomLately.get(current()?.messages.at(-1))}):null;
-  if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??""});return;}}
+  if(roomWish){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const {wish,room,opens,packed}=roomplanView.plan(roomWish);answerLocally(rt,content,roomplanAnswer(wish,room,roomplanView.how,{packed}),"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:wish.fit?.kind.replace("box","")??""});if(opens)roomplanView.open(wish);return;}}
+  // ROOM-REAL-1: with the plan open, "what's in the way" is about it too, whatever was said last.
+  const roomOn=roomplanView.isOpen?{kind:"",...roomLately.get(current()?.messages.at(-1)),on:true}:roomLately.get(current()?.messages.at(-1)),roomTold=roomOn&&language==="en"&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomTalk(spelled,{region:navigator.language,lately:roomOn})??parseRoomTalk(typed,{region:navigator.language,lately:roomOn}):null;
+  if(roomTold){const rt=current();if(rt){if(!await awake(roomplanView,rt,draft))return;const told=roomplanView.talk(roomTold);answerLocally(rt,content,told.text,"roomplan",options);roomLately.set(rt.messages.at(-1),{kind:told.kind??"",on:told.on});return;}}
   // The words go on the poster as they were typed, so `content` comes first.
   const posterWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?(meant?.say?null:parsePosterRequest(content,{photo:!!current()?.photo}))??parsePosterRequest(said,{photo:!!current()?.photo}):null;
   if(posterWish){const pt=current();if(pt){const file=posterWish.here?wholePhoto(pt.photo):null;answerLocally(pt,content,posterAnswer(posterWish,{begun:posterView.begun}),"poster",options);void posterView.open({...posterWish,file});return;}}

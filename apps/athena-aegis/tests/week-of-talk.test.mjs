@@ -57,7 +57,7 @@ test("flash cards: more of them after the first", () => {
 });
 test("room planner: where a thing is to stand, and one bed in a bedroom", () => {
   const hear = said => parseRoomTalk(said, { region: "en-US", lately: {} });
-  assert.deepEqual(hear("add a desk by the window").things, [{ kind: "desk", many: 1, near: "window" }]); assert.deepEqual(hear("put a nightstand next to the bed").things[0].near, "queen"); assert.deepEqual(hear("move the desk to the corner"), { move: true, near: "corner", kind: "desk" }); assert.deepEqual(hear("put it by the door"), { move: true, near: "door" });
+  assert.deepEqual(hear("add a desk by the window").things, [{ kind: "desk", many: 1, near: "window" }]); assert.deepEqual(hear("put a nightstand next to the bed").things[0].near, "queen"); assert.deepEqual(hear("move the desk to the corner"), { real: "move", kind: "desk", place: { corner: "any" } }); assert.deepEqual(hear("put it by the door"), { real: "move", place: { near: { hole: "door" } } });
   assert.equal(hear("add another dresser").things[0].extra, true); assert.deepEqual(hear("show me my room"), { look: "above" });
   const room = furnish(newRoom("bedroom")); const sample = new Set(room.items.map(({ id }) => id)), bed = room.items.find(({ kind }) => ["king", "queen", "full", "twin", "bunk"].includes(kind));
   assert.equal(sampleFor(room, "twin", sample), bed, "the bed that came with the room makes way"); assert.equal(sampleFor(room, "twin", new Set()), null, "one the owner put there stays"); assert.equal(sampleFor(room, "chair", sample), null); assert.equal(kindIn(room, "queen"), bed.kind);
