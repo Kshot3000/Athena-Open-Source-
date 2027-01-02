@@ -1162,6 +1162,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-look{flex:none;display:grid;place-items:center;width:calc(var(--a-u)*4);height:calc(var(--a-u)*2.5);overflow:hidden;border:1px solid #7fb4e840;border-radius:var(--a-round-s);background:var(--a-royal)}
 /* On a phone the picture or the sign says what kind it is, so the words get that room. */
 @media (max-width:600px){.oly-row>.oly-kind{display:none}}
+/* FIND-LOOK-2: what goes to her has her orb, as her words have in the chat. */
+.oly-look.oly-hers{border-color:#0000;background:url("./assets/orb-small.webp") center/auto 100% no-repeat}
 .oly-look img{width:100%;height:100%;object-fit:cover}
 .oly-row:is(:hover,:focus-visible,[aria-pressed=true]) .oly-look{border-color:#e9bd6299}
 .oly-row:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--a-lit)}
@@ -1173,8 +1175,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-copy mark{background:none;color:var(--a-gold);font-weight:600}
 /* What Enter opens, while the owner types. */
 .oly-panel:not([data-idle]) #oly-matches>li:first-child>.oly-row{background:#ffffff0b}
-.oly-to-her .oly-glyph,.oly-to-her strong{color:var(--a-gold)}
+.oly-to-her strong{color:var(--a-gold)}
 .oly-copy small,.oly-kind{color:var(--a-ink-3);font-size:var(--a-type-small)}
+.oly-empty-thing{width:5.5em;height:5.5em;background:var(--thing) center/contain no-repeat}
 .oly-empty{display:grid;gap:var(--a-gap-3);justify-items:center;padding:var(--a-gap-5) 0;text-align:center;color:var(--a-ink-2)}
 .oly-card{padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-slate);border:1px solid var(--a-line);overflow:auto;max-height:46vh}
 /* An opened thing takes the place of the list; its × brings the list back. */
