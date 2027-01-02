@@ -7,13 +7,13 @@
 import { openPicture } from "./document-source.mjs";
 import { answerPages, boxesOf, createBoxes, drawnAs } from "./pdf-form.mjs";
 import { PDF_LIMITS, PICTURES, acrossPage, buildPdf, coverPages, isBlacked, markPage, movePages, newName, newPage, numberPages, numbersOf, openForWriting, photoPdf, pictureName, pictureScale, shiftPages, stampOf, stampPages, turnPages, withoutPages } from "./pdf-pages.mjs";
-import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable, unseen } from "./pdf-hide.mjs";
+import { bare, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, pictureParts, readable, unseen } from "./pdf-hide.mjs";
 import { pagesIn } from "./paper-talk.mjs";
 import { choicesOf, firstChoice, smallerPdfs } from "./pdf-smaller.mjs";
 import { createTextReader, doubtful } from "./text-reader.mjs";
 import { getStroke } from "./vendor/board/freehand.mjs";
 
-const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600, SCAN_SIDE = 2200, SCAN_SHARE = .4, FEW = 8;
+const INK = "#0a1a52", LETTERS = '"Athena PDF",Arial,Helvetica,sans-serif', LINE = 1.2, HAND = "Caveat", MAY_CHANGE = 0x08, PHOTO_SIDE = 2600, SCAN_SIDE = 2200, SCAN_SHARE = .4, PART_SCALE = 3, PART_SIDE = 2700, PART_EDGE = 24, FEW = 8;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 let library;
@@ -99,7 +99,7 @@ export function createPdfView(root, host) {
         const bytes = new Uint8Array(await file.arrayBuffer()), isPdf = new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
         const read = await readPdf(file.name, isPdf ? bytes : await readPhoto(file)); if (mine !== round) { void read?.loading.destroy(); return; }
         if (!read) continue;
-        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [], seen: [], boxes: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
+        const id = `file${sources.size + 1}`; sources.set(id, { ...read, file, texts: [], letters: [], seen: [], shown: [], boxes: [] }); pages = settled([...pages, ...read.sheets.map((_, at) => newPage(id, at))]); added += read.sheets.length;
       } catch (error) { trouble = error?.plain ? error.message : `${file.name} could not be opened. Choose PDF, JPEG, PNG or WebP files.`; }
     }
     busy = false; if (added && before.length) past.push(before);
@@ -518,7 +518,7 @@ export function createPdfView(root, host) {
   /** The typed letters of the page, and how much of it is covered by pictures. */
   async function lettersOn(page) {
     const { letters } = sources.get(page.source), sheet = sizeOf(page), had = letters[page.index]; if (had && had.answers === page.answers) return had;
-    const { OPS } = await drawer(), fields = page.answers ? await boxesOn(page) : [], list = await sheet.getOperatorList(asFilled(page, fields)), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { answers: page.answers, typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height), hidden: unseen(list, OPS) > .5 };
+    const { OPS } = await drawer(), fields = page.answers ? await boxesOn(page) : [], list = await sheet.getOperatorList(asFilled(page, fields)), { width, height } = sheet.getViewport({ scale: 1 }); return letters[page.index] = { answers: page.answers, typed: lettersOf(list, OPS, name => { try { return sheet.commonObjs.get(name); } catch { return null; } }), share: pictured(list, OPS, width * height), parts: pictureParts(list, OPS, sheet.view), hidden: unseen(list, OPS) > .5 };
   }
   /** BLACKOUT-SCAN-1: the words in a picture of the page, read once by the text reader and then kept. */
   function seenOn(page) {
@@ -534,8 +534,37 @@ export function createPdfView(root, host) {
       void work();
     }).catch(error => { delete seen[index]; throw error; });
   }
+  const few = pages => `${[...pages].sort((a, b) => a - b).slice(0, 6).join(", ")}${pages.length > 6 ? " …" : ""}`, hardSaid = hard => `Hard to read: page ${few(hard)}. Words there can be missed, so look at it yourself.`;
+  /** The same picture on many pages, such as a firm's head, is read once: its dots => a promise of its lines. */
+  const glimpses = new Map();
+  const dotsOf = ({ data, width, height }) => { const all = new Uint32Array(data.buffer); let a = 0x811c9dc5, b = 0x1b873593; for (const dot of all) { a = Math.imul(a ^ dot, 0x01000193); b = Math.imul(b ^ dot, 0x5bd1e995) ^ b >>> 13; } return [width, height, a, b].join(" "); };
+  /** BLACKOUT-PICTURES-1: the words in the pictures of a typed page. Only those parts are read, each on white of its own. */
+  function glimpsed(page, parts) {
+    const { shown } = sources.get(page.source), { index } = page, sheet = sizeOf(page);
+    return shown[index] ??= new Promise((done, fail) => {
+      jobs.unshift(async () => {
+        const reading = [];
+        try {
+          const plain = sheet.getViewport({ scale: 1 }), onScreen = parts.map(([left, low, right, high]) => { const [ax, ay] = plain.convertToViewportPoint(left, low), [bx, by] = plain.convertToViewportPoint(right, high); return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]; });
+          const left = Math.floor(Math.min(...onScreen.map(part => part[0]))), top = Math.floor(Math.min(...onScreen.map(part => part[1]))), wide = Math.max(...onScreen.map(part => part[2])) - left, high = Math.max(...onScreen.map(part => part[3])) - top, scale = Math.min(PART_SCALE, PART_SIDE / Math.max(wide, high));
+          const view = sheet.getViewport({ scale, offsetX: -left * scale, offsetY: -top * scale }), canvas = document.createElement("canvas"); canvas.width = Math.ceil(wide * scale); canvas.height = Math.ceil(high * scale);
+          await sheet.render({ canvas, viewport: view, background: "#fff" }).promise;
+          for (const part of onScreen) {
+            if (ui.hiding.hidden) throw Error("closed");
+            const x = Math.round((part[0] - left) * scale), y = Math.round((part[1] - top) * scale), width = Math.max(1, Math.round((part[2] - part[0]) * scale)), height = Math.max(1, Math.round((part[3] - part[1]) * scale)), cut = document.createElement("canvas"); cut.width = width + 2 * PART_EDGE; cut.height = height + 2 * PART_EDGE;
+            const pen = cut.getContext("2d", { willReadFrequently: true }); pen.fillStyle = "#fff"; pen.fillRect(0, 0, cut.width, cut.height); pen.drawImage(canvas, x, y, width, height, PART_EDGE, PART_EDGE, width, height);
+            const at = [cut.width, cut.height], key = dotsOf(pen.getImageData(0, 0, ...at)); let lines = glimpses.get(key);
+            if (!lines) { const picture = await window.createImageBitmap(cut); if (ui.hiding.hidden) { picture.close(); throw Error("closed"); } reader ??= createTextReader(); lines = reader.read(picture).then(got => got.lines); glimpses.set(key, lines); lines.catch(() => glimpses.delete(key)); }
+            cut.width = cut.height = 0; reading.push(lines.then(lines => ({ letters: lettersRead(lines, (sx, sy) => view.convertToPdfPoint(sx * at[0] - PART_EDGE + x, sy * at[1] - PART_EDGE + y)), hard: doubtful(lines) })));
+          }
+          canvas.width = canvas.height = 0; Promise.all(reading).then(done, fail);
+        } catch (error) { void Promise.allSettled(reading); fail(error); }
+      });
+      void work();
+    }).catch(error => { delete shown[index]; throw error; });
+  }
   async function look() {
-    const mine = ++looking, wanted = { words: ui.gone.value.trim(), kind }, some = !!(kind || wanted.words), list = pages, found = new Map(), scans = [], hard = []; let count = 0, all = 0, blind = 0, failed = 0; places = null; ui.hide.disabled = true; ui.found.textContent = some ? "Looking…" : ""; ui.rough.textContent = "";
+    const mine = ++looking, wanted = { words: ui.gone.value.trim(), kind }, some = !!(kind || wanted.words), list = pages, found = new Map(), scans = [], pictures = [], hard = [], unread = []; let count = 0, all = 0, blind = 0, failed = 0; places = null; ui.hide.disabled = true; ui.found.textContent = some ? "Looking…" : ""; ui.rough.textContent = ui.unread.textContent = "";
     /** @param typed what the page's own letters found there already */
     const take = (page, letters, typed = []) => {
       const covers = page.marks.filter(each => each.kind === "cover"), at = findOn(letters, wanted).filter(boxes => !boxes.every(box => onOne(box, typed))), open = at.filter(boxes => !boxes.every(box => covered(box, covers)));
@@ -543,24 +572,32 @@ export function createPdfView(root, host) {
     };
     try {
       for (const page of list) {
-        const { text, notes } = await plainOf(page); if (mine !== looking) return; let scan = !bare(text), typed = [], own = false;
+        const { text, notes } = await plainOf(page); if (mine !== looking) return; let scan = !bare(text), typed = [], own = false, parts = [];
         if (notes || bare(text) && (some || fewWords(text))) {
           const on = await lettersOn(page); if (mine !== looking) return; if (some && (notes || fewWords(text) || mayHave(text, wanted))) typed = take(page, on.typed);
           // Few words on a large picture, and words that can be read but not placed: what is seen there counts.
           if (fewWords(text) && on.share >= SCAN_SHARE || bare(text) && !bare(on.typed.map(each => each.text).join(""))) scan = true;
           // SCAN-WORDS-1: the words a scanner laid under its picture can be misread, so the picture is read as well.
           else if (on.hidden && on.share >= SCAN_SHARE && (kind || readable(wanted.words))) scan = own = true;
+          parts = on.parts;
         }
-        if (scan) scans.push([page, typed, own]);
+        if (scan) scans.push([page, typed, own]); else if (some && parts.length) pictures.push([page, typed, parts]);
       }
       if (some && scans.length && wanted.words && !kind && !readable(wanted.words)) blind = scans.length;
       else if (some) for (const [at, [page, typed, own]] of scans.entries()) {
         if (failed > 1) { blind += own ? 0 : 1; continue; } ui.found.textContent = scans.length === 1 ? "Reading the scanned page…" : `Reading scanned page ${at + 1} of ${scans.length}…`;
         try { const seen = await seenOn(page); if (mine !== looking) return; take(page, seen.letters, typed); if (seen.hard) hard.push(list.indexOf(page) + 1); } catch (error) { if (mine !== looking) return; console.warn("pdf:", error); failed++; blind += own ? 0 : 1; }
       }
+      const deaf = wanted.words && !kind && !readable(wanted.words);
+      for (const [at, [page, typed, parts]] of pictures.entries()) {
+        if (deaf || failed > 1) { unread.push(list.indexOf(page) + 1); continue; } ui.found.textContent = pictures.length === 1 ? "Reading the pictures on a page…" : `Reading the pictures: ${at + 1} of ${pictures.length} pages…`;
+        try { const shown = await glimpsed(page, parts); if (mine !== looking) return; for (const { letters } of shown) take(page, letters, typed); if (shown.some(each => each.hard)) hard.push(list.indexOf(page) + 1); } catch (error) { if (mine !== looking) return; console.warn("pdf:", error); failed++; unread.push(list.indexOf(page) + 1); }
+      }
     } catch (error) { console.warn("pdf:", error); if (mine === looking) ui.found.textContent = "That could not be searched. Draw over it by hand."; return; }
     ui.blind.textContent = !blind ? "" : blind === list.length ? "I can't search here: the pages are pictures, such as a scan. Draw over the words by hand." : `I can't search ${blind} of the ${list.length} pages: they are pictures, such as a scan. Look at those yourself.`;
-    if (scans.length > blind) ui.rough.textContent = !some ? "Scanned pages are pictures. I read them here on your device first, a few seconds for each." : hard.length ? `Hard to read: page ${hard.slice(0, 6).join(", ")}${hard.length > 6 ? " …" : ""}. Words there can be missed, so look at it yourself.` : "Words in a scan can be misread or missed, handwriting above all. Look at every page before you send it.";
+    if (scans.length > blind) ui.rough.textContent = !some ? "Scanned pages are pictures. I read them here on your device first, a few seconds for each." : hard.length ? hardSaid(hard) : "Words in a scan can be misread or missed, handwriting above all. Look at every page before you send it.";
+    else if (pictures.length > unread.length) ui.rough.textContent = hard.length ? hardSaid(hard) : "Words in a picture can be misread or missed, handwriting above all. Look at every page before you send it.";
+    ui.unread.textContent = unread.length ? `I can't read the pictures on these pages: ${few(unread)}. Look at them yourself.` : "";
     if (!some || blind === list.length) { ui.found.textContent = ""; return; } ui.hide.disabled = !count; if (count) places = { found, count };
     ui.found.textContent = count === 1 ? "Found in one place." : count ? found.size === 1 ? `Found in ${count} places on one page.` : `Found in ${count} places on ${found.size} pages.` : all ? "That is covered already." : "I did not find that. Check how it is written, or draw over it by hand.";
   }
@@ -569,7 +606,7 @@ export function createPdfView(root, host) {
   /** @param asked by a sentence: "black out part of page 2" goes straight to that page */
   function openHide(asked = false) {
     if (busy || !pages.length) return; const { words = "", find = "" } = wish; wish = {}; if (asked && chosen.size && !words && !find) { byHand(); return; }
-    ui.gone.value = words; ui.found.textContent = ui.blind.textContent = ui.rough.textContent = ""; pickKind(find); card(ui.hiding, true); ui.gone.focus({ preventScroll: true }); void look();
+    ui.gone.value = words; ui.found.textContent = ui.blind.textContent = ui.rough.textContent = ui.unread.textContent = ""; pickKind(find); card(ui.hiding, true); ui.gone.focus({ preventScroll: true }); void look();
   }
   function closeHide() { clearTimeout(waiting); looking++; places = null; card(ui.hiding, false); reader?.end(); reader = null; }
   function hideFound() {
@@ -631,7 +668,7 @@ export function createPdfView(root, host) {
   let askedOver = -Infinity;
   function startOver() {
     more(false);
-    round++; kept = null; closeLess(); card(ui.numbers, false); card(ui.stamping, false); card(ui.shots, false); closeHide(); cover(false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); jobs.length = 0;
+    round++; kept = null; closeLess(); card(ui.numbers, false); card(ui.stamping, false); card(ui.shots, false); closeHide(); cover(false); closeGuard(); for (const { loading } of sources.values()) void loading.destroy().catch(() => {}); sources.clear(); images.clear(); glimpses.clear(); jobs.length = 0;
     pages = []; past = []; chosen.clear(); one = null; mark = null; zoom = 1; near = false; painted = null; boxes.clear(); strokes = []; signs = 0; ui.name.value = ""; ui.paper.width = 1; closePad(); say(""); render();
   }
 

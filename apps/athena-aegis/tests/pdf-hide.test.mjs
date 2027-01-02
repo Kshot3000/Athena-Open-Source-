@@ -1,7 +1,7 @@
 // PDF-BLACKOUT-1: words are found to the letter, and what is black is not in the file any more.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KINDS, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, readable } from "../ui/pdf-hide.mjs";
+import { KINDS, covered, fewWords, findOn, lettersOf, lettersRead, mayHave, onOne, pictured, pictureParts, readable } from "../ui/pdf-hide.mjs";
 import { buildPdf, coverPages, isBlacked, newPage, openForWriting, turnPages } from "../ui/pdf-pages.mjs";
 import { meansThatPdf, parsePdfRequest, pdfAnswer, pdfFollow } from "../ui/pdf-source.mjs";
 import { PDFDocument, PDFName, PDFRawStream, PDFStream, StandardFonts, decodePDFRawStream, degrees } from "../ui/vendor/pdf-lib/pdf-lib.min.mjs";
@@ -144,4 +144,16 @@ test("what counts as a scan, and one place is not counted twice", async () => {
   near(await share(1), .95, .01); near(await share(2), .01, .001); await loading.destroy();
   assert.ok(fewWords("Scanned with a phone")); assert.ok(!fewWords("word ".repeat(70))); assert.ok(readable("José 12-3")); assert.ok(!readable("Ольга")); assert.ok(!readable("公园"));
   const box = { x: 100, y: 100, w: 40, h: 12, up: 0 }; assert.ok(onOne({ ...box, x: 104, y: 98, w: 50 }, [box])); assert.ok(!onOne({ ...box, x: 130 }, [box])); assert.ok(!onOne(box, []));
+});
+
+test("the pictures on a typed page that may hold words are found where they stand", async () => {
+  const made = await PDFDocument.create(), picture = await made.embedJpg(JPEG), { degrees } = await import("../ui/vendor/pdf-lib/pdf-lib.min.mjs");
+  const strips = made.addPage([600, 800]); for (let at = 0; at < 10; at++) strips.drawImage(picture, { x: 100, y: 300 + at * 12, width: 200, height: 12 });
+  strips.drawImage(picture, { x: 20, y: 740, width: 80, height: 30 }); strips.drawImage(picture, { x: 400, y: 20, width: 16, height: 16 }); strips.drawImage(picture, { x: 20, y: 700, width: 560, height: 1 });
+  const turned = made.addPage([600, 800]); turned.drawImage(picture, { x: 300, y: 100, width: 200, height: 40, rotate: degrees(90) }); turned.drawImage(picture, { x: 500, y: 600, width: 300, height: 300 }); made.addPage([600, 800]);
+  const loading = pdfjs.getDocument({ data: (await made.save()).slice(), verbosity: 0, useWasm: false, disableFontFace: true }), file = await loading.promise;
+  const parts = async at => { const sheet = await file.getPage(at); return pictureParts(await sheet.getOperatorList(), pdfjs.OPS, sheet.view).map(part => part.map(Math.round)).sort((a, b) => a[0] - b[0]); };
+  // Strips are one part; an icon and a line hold no words.
+  assert.deepEqual(await parts(1), [[20, 740, 100, 770], [100, 300, 300, 420]]);
+  assert.deepEqual(await parts(2), [[260, 100, 300, 300], [500, 600, 600, 800]]); assert.deepEqual(await parts(3), []); await loading.destroy();
 });
