@@ -19,6 +19,9 @@ async function walk(page, shot, name) {
   for (let i = 0; i < 12 && await on(page); i++) {
     await settled(page);
     const id = await stop(page), { light, card, width, height, focus } = await lit(page);
+    // ORB-SHOWS-1: the three moods are shown one after the other, and only at the first stop.
+    if (id === "home") for (const mood of ["Listening", "Thinking", "Speaking"]) await page.waitForFunction(mood => document.querySelector(".tour-moods [data-on=true]")?.textContent === mood, mood);
+    else assert.equal(await page.evaluate(() => document.querySelector(".tour-moods").hidden), true, `${name} ${id}`);
     made.push(id); await shot(`${name}-${i}-${id}`);
     assert.ok(card.x >= 0 && card.y >= 0 && card.right <= width && card.bottom <= height, `${name} ${id}: her words are on the screen`);
     assert.ok(light.right > light.x + 40 && light.bottom > light.y + 40, `${name} ${id}: something is lit`);
