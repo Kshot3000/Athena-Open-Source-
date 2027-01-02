@@ -9,6 +9,7 @@ import { steady } from "./hand-source.mjs";
 import { TROUBLE } from "./room-source.mjs";
 import { drawBody, facesMe } from "./reps-body.mjs";
 import { MOVES, createCounter, moveById, readBody } from "./reps-count.mjs";
+import { restAthlete } from "./athlete.mjs";
 import { FLAT, LOW, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf } from "./workout-figure.mjs";
 import { MOVES as SHOWN } from "./workout-moves.mjs";
 
@@ -42,7 +43,7 @@ export function createRepsView(root, host) {
   function choose(id, wanted = 0) {
     if (id !== move.id && moveById(id).hold !== move.hold) goal = 0; move = moveById(id); if (wanted) goal = wanted; clock = 0;
     for (const node of ui.moves.children) node.setAttribute("aria-pressed", String(node.dataset.move === move.id)); goals(); setWords(ui.place, move.place);
-    ui.canvas.setAttribute("aria-label", `A figure of light shows the move: ${move.name}`);
+    ui.canvas.setAttribute("aria-label", `An athlete of marble shows the move: ${move.name}`);
   }
 
   // ---- the camera ----
@@ -150,7 +151,7 @@ export function createRepsView(root, host) {
   ui.voice.addEventListener("click", () => { aloud = !aloud; voice(); if (!aloud) host.hush(); });
   ui.log.addEventListener("click", () => { const kept = result && host.log(result.minutes, result.words); setWords(ui.logged, kept ? "Written down in Keep track." : "That could not be written down."); ui.logged.hidden = false; ui.log.hidden = !!kept; ui.again.focus({ preventScroll: true }); });
   root.addEventListener("cancel", event => { if (run) { event.preventDefault(); finish(); } });
-  root.addEventListener("close", () => { pace.stop(); release(); host.hush(); root.removeAttribute("data-live"); });
+  root.addEventListener("close", () => { pace.stop(); release(); host.hush(); root.removeAttribute("data-live"); restAthlete(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && run) stopped("The camera stopped because the app was hidden.", "note"); });
   window.addEventListener("pagehide", release); choose(move.id); page("pick");
   return Object.freeze({ open, get isOpen() { return root.open; }, get running() { return !!run; } });

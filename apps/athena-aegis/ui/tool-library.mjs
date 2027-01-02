@@ -142,7 +142,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Workouts",
-    "description": "Workouts and stretches of 3 to 30 minutes, led by her voice and shown by a figure of light",
+    "description": "Workouts and stretches of 3 to 30 minutes, led by her voice and shown by an athlete of marble",
     "target": "nav-workout"
   },
   {

@@ -76,3 +76,12 @@ test("her answers are there in every language", async () => {
   }
 });
 test("she finds the way", () => { for (const text of ["open my habits", "habit tracker", "start a habit of reading every day"]) assert.equal(routeOf(text), "habit", text); assert.equal(routeOf("remind me every day at 8 to read"), "routine"); });
+
+test("HABITS-SEVERAL-1: several habits at once, one Undo for all, and two things joined stay one", () => {
+  const habits = some([]), names = () => habits.list.map(({ name }) => name);
+  assert.match(ask("add a habit to drink water and read for 20 minutes", habits).text, /^Your new habits: Drink water, Read for 20 minutes\. Every day\./); habits.undo(); assert.deepEqual(names(), []);
+  ask("start new habits: reading, drinking water and stretching every weekday", habits); assert.deepEqual(names(), ["Reading", "Drinking water", "Stretching"]); assert.deepEqual(habits.list[2].days, [1, 2, 3, 4, 5]);
+  assert.match(ask("add reading and walking to my habits", habits).text, /^Your new habit: Walking\./); assert.match(ask("add habits: reading and walking", habits).text, /already/);
+  for (const text of ["start a habit of brushing and flossing", "add a habit to eat more fruit and vegetables"]) assert.equal(parseHabitRequest(text, habits, NOW).names, undefined, text);
+  for (const text of ["give me good habits for sleep and focus", "healthy habits for kids and adults", "habits of rich and famous people", "bad habits and how to break them"]) assert.equal(parseHabitRequest(text, habits, NOW), null, text);
+});

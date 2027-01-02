@@ -87,3 +87,13 @@ test("her answers are there in every language", async () => {
   }
 });
 test("she finds the way", () => { for (const text of ["open my bills", "subscription tracker", "what bills are due this week", "add netflix 15.49 a month to my bills"]) assert.equal(routeOf(text), "bill", text); assert.equal(routeOf("make an invoice"), "invoice"); assert.equal(routeOf("remind me to pay rent on the 1st of every month"), "routine"); });
+
+test("BILL-BEFORE-1: paid on the 5th, the rent of the 1st is this month's, not next month's", () => {
+  const on = (y, m, d) => new Date(y, m - 1, d, 10), made = (now, wish) => { const bills = createBills({ now: () => now }); bills.add(wish); return bills; }, say = (text, bills, now) => answerBill(parseBillRequest(text, bills, now), bills).text;
+  let now = on(2027, 1, 5), bills = made(now, { ...RENT, first: day(2027, 2, 1) });
+  assert.match(say("I paid the rent", bills, now), /for January 1\. Next on February 1\./); assert.deepEqual(bills.list[0].paid, [day(2027, 1, 1)]); assert.match(say("I paid the rent", bills, now), /already/);
+  bills.undo(); assert.equal(bills.list[0].first, day(2027, 2, 1)); assert.deepEqual(bills.list[0].paid, []);
+  bills = made(now, { ...RENT, first: day(2027, 1, 15) }); assert.match(say("I paid the rent", bills, now), /Next on February 15/);
+  // The 31st stays the 31st.
+  now = on(2027, 3, 5); bills = made(now, { ...RENT, first: day(2027, 3, 31) }); bills.markBefore(1); assert.deepEqual(bills.list[0].paid, [day(2027, 1, 31), day(2027, 2, 28)]); assert.equal(bills.current(bills.list[0]), day(2027, 3, 31));
+});

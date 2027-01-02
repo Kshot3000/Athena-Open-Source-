@@ -65,7 +65,7 @@ test("every text is there in all five other languages", async () => {
   const { makeTranslator } = await import("../ui/language.mjs");
   for (const code of ["de", "es", "fr", "it", "pt"]) {
     const say = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default);
-    for (const text of [...MOVES.flatMap(move => [move.name, move.place, move.short, `A figure of light shows the move: ${move.name}`]), ...["squat", "plank", null].flatMap(move => [0, 20].map(goal => repsAnswer({ move, goal }))), "I cannot see you yet", "I cannot see you yet.", "I see you. Begin when you like.", "Counting", "Count to", "No goal", "Your goal: 20", "Your goal: 30 seconds", "Hold for this many seconds", "Well done.", "seconds of plank", "You reached your goal.",
+    for (const text of [...MOVES.flatMap(move => [move.name, move.place, move.short, `An athlete of marble shows the move: ${move.name}`]), ...["squat", "plank", null].flatMap(move => [0, 20].map(goal => repsAnswer({ move, goal }))), "I cannot see you yet", "I cannot see you yet.", "I see you. Begin when you like.", "Counting", "Count to", "No goal", "Your goal: 20", "Your goal: 30 seconds", "Hold for this many seconds", "Well done.", "seconds of plank", "You reached your goal.",
       "Once more", "Another exercise", "Rep counter", "Rep counter · on this device", "Counting does not work on this device.", "Counting stopped working, so the camera is off.", "I saw nobody for two minutes, so the camera is off.", "The camera stopped because the app was hidden.", "The camera was disconnected."].filter(Boolean)) assert.ok(say(text), `${code}: ${text}`);
   }
 });

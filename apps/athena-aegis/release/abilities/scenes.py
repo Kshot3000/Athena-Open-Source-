@@ -1,5 +1,5 @@
 """TOOLS-3D-1: one small scene for each tool card (see kit.py). Writes <name>.png."""
-import argparse, math, sys, time
+import argparse, math, os, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit
@@ -611,44 +611,55 @@ def lessons():
 
 @scene
 def hands():
-    stage(); tips = {"thumb": [(-.16, .30), (-.44, .52), (-.66, .78), (-.82, 1.00)], "index": [(-.30, .86), (-.40, 1.20), (-.46, 1.46), (-.50, 1.70)], "middle": [(-.06, .92), (-.07, 1.32), (-.08, 1.60), (-.08, 1.86)], "ring": [(.16, .88), (.24, 1.24), (.29, 1.50), (.33, 1.74)], "small": [(.36, .76), (.52, 1.02), (.62, 1.22), (.70, 1.40)]}; w = (.02, 0, .12)
-    for name, pts in tips.items():
-        p = [w] + [(x, 0, z) for x, z in pts]; [rod(.045, a, b, ICE) for a, b in zip(p, p[1:])]; [ball(.075 if k < 3 else .095, GOLD if k < 3 else WARM, q) for k, q in enumerate(p[1:])]
-    p = [(x, 0, z) for x, z in (tips[k][0] for k in ("thumb", "index", "middle", "ring", "small"))]; [rod(.035, a, b, ICE) for a, b in zip(p[1:], p[2:])]; ball(.12, GOLD, w)
-    for k, r_ in enumerate((.35, .60, .85)): line([(.72 + r_ * math.cos(a) * .9, 0, 1.0 + r_ * math.sin(a)) for a in [math.radians(-34 + q * 6.8) for q in range(11)]], .026, LIGHT)
+    """HAND-3D-1: a real hand, MakeHuman's (CC0). Needs MAKEHUMAN=<its makehuman/data folder>."""
+    import hands as marble; marble.card()
 
 
-def body(j, at=(0, 0, 0), scale=1, hot=()):
-    """An athlete of white marble, poured as one piece. `j` names the places of the joints, x to the right, z up; `hot` are the limbs that work, in gold."""
-    P = {k: Vector(v) for k, v in j.items()}; out = []; clay = {MARBLE: [], GOLD: []}
-    def limb(a, b, r0, mid, r1, name=""):
-        n = max(5, round((P[b] - P[a]).length / .035))
-        for q in range(n + 1): u = q / n; clay[GOLD if name in hot else MARBLE].append((P[a].lerp(P[b], u), r0 + (r1 - r0) * u + (mid - (r0 + r1) / 2) * math.sin(math.pi * min(1, u * 1.15)) ** 2))
-    for s in "lr":
-        limb(s + "hip", s + "knee", .118, .115, .072, "thigh"); limb(s + "knee", s + "foot", .070, .078, .040, "shin"); limb(s + "arm", s + "elbow", .072, .066, .046, "upper"); limb(s + "elbow", s + "hand", .046, .050, .032, "fore")
-        h = P[s + "hand"] + (P[s + "hand"] - P[s + "elbow"]).normalized() * .05; clay[MARBLE] += [(h, .050)]; f = P[s + "foot"]; t_ = Vector(j.get("toe", (0, -.07, -.03))).normalized(); clay[MARBLE] += [(f + t_ * d - Vector((0, 0, .03)), .042) for d in (-.02, .03, .08, .12)]
-    limb("waist", "chest", .135, .135, .165); limb("chest", "neck", .165, .15, .055); limb("larm", "rarm", .075, .10, .075); limb("lhip", "rhip", .12, .13, .12); limb("neck", "head", .052, .055, .07)
-    for m, spots in clay.items():
-        if not spots: continue
-        me = bpy.data.metaballs.new("clay"); me.resolution = me.render_resolution = .022; me.threshold = .30; o = bpy.data.objects.new(f"clay-{len(bpy.data.objects)}", me); kit.S.collection.objects.link(o)
-        for at_, r_ in spots: e = me.elements.new(); e.co = at_; e.radius = r_ * 1.52; e.stiffness = 2
-        bpy.context.view_layer.update(); mesh = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); n = leaf(mesh, m); n.modifiers.clear(); out.append(n)
-    out.append(ball(.125, MARBLE, P["head"] + Vector((0, 0, .03)), (.86, .95, 1.14))); out.append(ring(.118, .016, GOLD, P["head"] + Vector((0, 0, .07)), (8, 0, 0))); return group(out, at, scale=scale)
+HEM = None
+def _athletes():
+    """White marble with veins, blue shorts with a gold hem, short curls with a golden band, and gold leaf on the muscles at work, as ui/athlete.mjs paints him."""
+    if "athlete" in kit._mats: return kit._mats["athlete"]
+    m, t, b = kit._principled("athlete", Roughness=.34, Coat_Weight=.3, Coat_Roughness=.2); N, L = t.nodes, t.links
+    def n(kind, **kw):
+        o = N.new("ShaderNode" + kind); [setattr(o, k, v) for k, v in kw.items()]; return o
+    def sum_(op, a, b_, clamp=False):
+        o = n("Math", operation=op, use_clamp=clamp)
+        for q, v in zip(o.inputs, (a, b_)): L.new(v, q) if hasattr(v, "node") else setattr(q, "default_value", v)
+        return o.outputs[0]
+    def step(a, b_, x): o = n("MapRange", interpolation_type="SMOOTHSTEP"); L.new(x, o.inputs[0]); o.inputs[1].default_value, o.inputs[2].default_value = a, b_; return o.outputs[0]
+    def mix(f, a, b_):
+        o = n("Mix", data_type="RGBA"); L.new(f, o.inputs[0])
+        for q, v in ((o.inputs[6], a), (o.inputs[7], b_)): L.new(v, q) if hasattr(v, "node") else setattr(q, "default_value", v)
+        return o.outputs[2]
+    rest = n("Attribute", attribute_name="rest").outputs["Vector"]; gold = n("Attribute", attribute_name="gold").outputs["Fac"]; hair = n("Attribute", attribute_name="hair").outputs["Fac"]; cut = n("SeparateXYZ"); L.new(rest, cut.inputs[0]); x, y, z = cut.outputs
+    def noise(scale, more=3): o = n("TexNoise"); o.inputs["Scale"].default_value = scale; o.inputs["Detail"].default_value = more; L.new(rest, o.inputs["Vector"]); return o.outputs[0]
+    low, high = HEM; inside = sum_("LESS_THAN", sum_("ABSOLUTE", z, 0), .27); short = sum_("MULTIPLY", sum_("MULTIPLY", step(low - .002, low + .002, y), sum_("SUBTRACT", 1, step(high - .002, high + .002, y))), inside)
+    near = sum_("MINIMUM", sum_("ABSOLUTE", sum_("SUBTRACT", y, low), 0), sum_("ABSOLUTE", sum_("SUBTRACT", y, high - .006), 0)); edge = sum_("MULTIPLY", short, sum_("SUBTRACT", 1, step(.007, .010, near)))
+    lock = n("TexVoronoi"); lock.inputs["Scale"].default_value = 46; L.new(rest, lock.inputs["Vector"]); curl = step(.2, .8, hair); band = sum_("MULTIPLY", curl, sum_("SUBTRACT", 1, step(.0085, .0105, sum_("ABSOLUTE", sum_("SUBTRACT", sum_("SUBTRACT", y, 1.686), sum_("MULTIPLY", sum_("SUBTRACT", x, .03), .25)), 0))))
+    leaf_ = sum_("MAXIMUM", sum_("MAXIMUM", step(.34, .58, sum_("ADD", gold, sum_("MULTIPLY", sum_("SUBTRACT", noise(46), .5), .16))), edge), band)
+    vein = sum_("SUBTRACT", 1, step(.0, .05, sum_("ABSOLUTE", sum_("SUBTRACT", noise(4, 6), .5), 0))); stone = mix(sum_("MULTIPLY", vein, .55), (.56, .58, .64, 1), (.24, .29, .42, 1)); stone = mix(step(.36, .86, n("Attribute", attribute_name="hollow").outputs["Fac"]), stone, (.12, .14, .22, 1)); stone = mix(sum_("MULTIPLY", curl, step(.35, .8, lock.outputs[0])), stone, (.06, .08, .15, 1)); cloth = mix(short, stone, (.012, .055, .30, 1))
+    L.new(mix(leaf_, cloth, (1, .56, .16, 1)), b.inputs["Base Color"]); L.new(leaf_, b.inputs["Metallic"]); glow = n("Mix", data_type="FLOAT"); L.new(leaf_, glow.inputs[0]); glow.inputs[2].default_value, glow.inputs[3].default_value = 0, .12; b.inputs["Emission Color"].default_value = (1, .40, .07, 1); L.new(glow.outputs[0], b.inputs["Emission Strength"])
+    bump = n("Bump"); bump.inputs["Distance"].default_value = .03; L.new(sum_("MULTIPLY", curl, sum_("SUBTRACT", 1, band)), bump.inputs["Strength"]); L.new(sum_("SUBTRACT", 1, lock.outputs[0]), bump.inputs["Height"]); L.new(bump.outputs[0], b.inputs["Normal"])
+    kit._mats["athlete"] = m; return m
 
 
-JACK = dict(waist=(0, 0, .92), chest=(0, 0, 1.18), neck=(0, 0, 1.48), head=(0, 0, 1.68), lhip=(-.10, 0, .88), rhip=(.10, 0, .88), lknee=(-.24, -.02, .49), rknee=(.24, -.02, .49), lfoot=(-.38, 0, .08), rfoot=(.38, 0, .08), larm=(-.23, 0, 1.40), rarm=(.23, 0, 1.40), lelbow=(-.42, 0, 1.64), relbow=(.42, 0, 1.64), lhand=(-.36, 0, 1.93), rhand=(.36, 0, 1.93))
-SQUAT = dict(waist=(.30, 0, .60), chest=(.12, 0, .83), neck=(-.06, 0, 1.07), head=(-.16, 0, 1.25), lhip=(.32, -.10, .55), rhip=(.32, .10, .55), lknee=(-.16, -.14, .50), rknee=(-.16, .14, .50), lfoot=(.08, -.14, .08), rfoot=(.08, .14, .08), larm=(-.04, -.20, 1.00), rarm=(-.04, .20, 1.00), lelbow=(-.34, -.18, .99), relbow=(-.34, .18, .99), lhand=(-.62, -.14, 1.02), rhand=(-.62, .14, 1.02), toe=(-.09, 0, -.03))
-LUNGE = dict(waist=(0, 0, .74), chest=(0, 0, 1.0), neck=(-.02, 0, 1.30), head=(-.03, 0, 1.50), lhip=(0, -.10, .70), rhip=(0, .10, .70), lknee=(-.42, -.12, .62), rknee=(.18, .12, .28), lfoot=(-.40, -.12, .08), rfoot=(.58, .12, .12), larm=(-.02, -.22, 1.22), rarm=(-.02, .22, 1.22), lelbow=(.10, -.36, .98), relbow=(-.10, .36, .98), lhand=(-.12, -.28, .86), rhand=(-.32, .28, 1.02), toe=(-.09, 0, -.03))
+def athlete(move, seconds, uses, at=(0, 0, 0), scale=1, turn=0):
+    """ATHLETE-1: the athlete of Workouts `seconds` into a move. At `turn` 0 he looks to the right; `uses` are the muscles in gold."""
+    import json, subprocess
+    d = json.loads(subprocess.run(["node", str(Path(__file__).with_name("athlete-pose.mjs")), move, str(seconds), uses], capture_output=True, check=True, text=True).stdout); v = lambda q: [(q[i], -q[i + 2], q[i + 1]) for i in range(0, len(q), 3)]
+    me = bpy.data.meshes.new("athlete"); me.from_pydata(v(d["spots"]), [], [tuple(d["faces"][i:i + 3]) for i in range(0, len(d["faces"]), 3)]); me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    me.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", d["rest"]); [me.attributes.new(k, "FLOAT", "POINT").data.foreach_set("value", d[k]) for k in ("gold", "hair", "hollow")]
+    globals()["HEM"] = d["hem"]; o = bpy.data.objects.new("athlete", me); kit.S.collection.objects.link(o); me.materials.append(_athletes()); return group([o], at, (0, 0, turn), scale)
 
 
 @scene
 def workout():
-    stage(); disc(1.75, .05, NAVY, (0, .1, .0), (0, 0, 0)); ring(1.75, .022, GOLD, (0, .1, .03), (0, 0, 0)); body(JACK, (0, .25, .02), 1.0, ("upper", "core")); body(SQUAT, (-1.18, -.25, .02), .88, ("thigh",)); body(LUNGE, (1.16, -.25, .02), .90, ("thigh", "shin"))
+    stage(); disc(1.75, .05, NAVY, (0, .1, .0), (0, 0, 0)); ring(1.75, .022, GOLD, (0, .1, .03), (0, 0, 0)); athlete("jacks", .42, "shoulders arms", (0, .35, .02), 1.0, -84); athlete("squat", 1.15, "legs hips", (-1.10, -.30, .02), .92, -28); athlete("lunge", 1.05, "legs", (1.14, -.30, .02), .92, -152)
 
 
 @scene
 def reps():
-    stage(); disc(.85, .05, NAVY, (-.62, .1, .0), (0, 0, 0)); ring(.85, .022, GOLD, (-.62, .1, .03), (0, 0, 0)); body(SQUAT, (-.55, .1, .02), 1.25, ("thigh",)); frame(-.62, .96, 1.9, 1.78, y=-.5); text("12", .98, GOLD, (1.18, -.1, .92), (90, 0, -12), deep=.16, bevel=.02); [ring(.10, .020, WARM if k < 2 else paint("#1f55d6"), (.88 + k * .30, -.2, .30)) for k in range(3)]
+    stage(); disc(.85, .05, NAVY, (-.62, .1, .0), (0, 0, 0)); ring(.85, .022, GOLD, (-.62, .1, .03), (0, 0, 0)); athlete("squat", 1.15, "legs hips", (-.60, .1, .02), 1.22, -34); frame(-.62, .96, 1.9, 1.78, y=-.5); text("12", .98, GOLD, (1.18, -.1, .92), (90, 0, -12), deep=.16, bevel=.02); [ring(.10, .020, WARM if k < 2 else paint("#1f55d6"), (.88 + k * .30, -.2, .30)) for k in range(3)]
 
 
 @scene
@@ -1510,6 +1521,18 @@ def set_pulse():
 
 
 @scene
+def set_hands(): import hands as marble; marble.card(.52)
+
+
+@scene
+def set_workout(): stage(); athlete("jacks", .42, "shoulders arms", (0, .1, 0), 1.0, -84)
+
+
+@scene
+def set_reps(): stage(); athlete("squat", 1.15, "legs hips", (-.05, .1, .02), 1.22, -34); frame(-.02, .96, 1.62, 1.72, y=-.5)
+
+
+@scene
 def set_crossword():
     """The same as a sign: as small as a line of words, the long one reads as a satellite. OWL, OAK, KEY, LAY."""
     stage(eye=(0, -8.3, 4.9), look=(0, 0, .96)); parts = [plate(2.02, 2.02, NAVY, (0, .09, 0), deep=.14, round_=.16)]
@@ -1523,4 +1546,5 @@ def set_crossword():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:
+        if name == "hands" and not os.environ.get("MAKEHUMAN"): print("hands stays as it is: set MAKEHUMAN, see hands.py"); continue
         t = time.time(); SCENES[name](); shoot(Path(A.folder).resolve() / f"{name}.png", A.size, A.spp); print(f"{name} {time.time() - t:.0f}s", flush=True)
