@@ -7246,7 +7246,7 @@ async function sendMessage(options={}){
       if(out&&!wheel.items.some(item=>item.toLowerCase()===out.toLowerCase()))wheelWish.missing=out;
       const wheelWas=[...wheel.items];answerLocally(wt,content,wheelAnswer(wheelWish,on),"wheel",{...options,silent:true});const m=wt.messages.at(-1);
       if(wheelWas.length&&(items||ready||add.length||out&&!wheelWish.missing))keepStep(wt,()=>{wheelView.set(wheelWas);return "The wheel is as it was before.";});
-      wheelView.open(wheelWish,{heard:text=>{m.content=inLanguage(text);persistConversations();renderAll();}});return;
+      wheelView.open(wheelWish,{heard:text=>{m.content=inLanguage(text);persistConversations();renderAll();if(current()===wt)scrollToLatest();}});return;
     }
   }
   const crosswordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCrosswordRequest(said)??parseCrosswordRequest(content):null;
