@@ -1304,3 +1304,11 @@ like tea" in the middle of a talk answers something and is left alone, and after
 What is said after it goes to her model without a long thought (`OPENS` in `just-talk.mjs`) and with one line of guidance (`withOpenNote`). "A blanket for my granddaughter":
 before "It will be soft when she is older", now "That's a lovely gift. What color yarn are you using, and does she have any favorites?" The line says to assume nothing:
 without that, "my grandpa's old Mustang" had him dead.
+
+## What burns decides what to do (BURNS-NOW-1, OUT-TIPS-1)
+
+"My car is on fire" got the advice for a burning kitchen ("only if it is one small pan"), "my shirt is on fire" and "I smell gas in my car" got none. `safe-home.mjs` has
+them now: clothes and hair, the grill, the car, a smell of fuel, exhaust inside the car, a wildfire close by, water around the car. Car and grill are no longer in `BURNS`
+of `care-home.mjs`, which is for the house. "He's on fire tonight" and "my car is burning oil" are left alone.
+
+`life-tips-out.mjs` has 20 subjects more, in the shape of `life-tips.mjs`: the car, a trip, good manners, small things at home. Lines: `tests/everyday/life-tips.txt`.

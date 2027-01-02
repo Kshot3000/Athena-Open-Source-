@@ -13,6 +13,7 @@
 import { keptAll, RegExp } from "./kept-pattern.mjs";
 import { moreTips } from "./life-tips-more.mjs";
 import { techTips } from "./life-tips-tech.mjs";
+import { outTips } from "./life-tips-out.mjs";
 
 const plain = (/** @type {string} */ text) => String(text ?? "").toLowerCase().replace(/(?<!\b(?:it|he|she|what|who|that|there|where|how|let|when|why))['’‘]s\b/g, "").replace(/['’‘]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:i have|ive got|got|just|quick) )+(?:a |one )?(?:quick |little |stupid )?question (?=\w)/, "");
 const dots = (/** @type {string[]} */ ...all) => all.map(each => `- ${each}`).join("\n"), steps = (/** @type {string[]} */ ...all) => all.map((each, at) => `${at + 1}. ${each}`).join("\n");
@@ -189,11 +190,11 @@ export const LIFE_TIPS = [
   { about: [/\b(?:grandson|granddaughter|grandkids?|grandchildren|nephew|niece)\b/, /\b(?:visit\w*|coming|here|staying|over|with)\b/, /\b(?:what|do|ideas?|activities|fun|plan)\b/], not: /\b(?:gift|present|sick|fever|eat|cook|allerg\w*)\b/,
     say: `Lucky both of you. Children remember what they were allowed to do at your place and nowhere else:\n\n${dots("**Something real:** hammer a nail in, bake with the good mixer, plant something and take it home.", "**Your stories.** The photo box on the table, and \"who is that?\" What your school was like is an adventure to them.", "**One thing that's always the same,** every visit: pancakes on Sunday morning, the same card game.", "**Once outside,** with a bag for treasures.")}\n\nLeave half of the day empty. How old, and how long is the visit?`,
     next: [[then("(?:hes|shes|theyre|he is|she is|they are) (?:about |almost |only )?(?:[1-4]|two|three|four)(?: .{2,16})?"), "Then short things, one after the other, and something with water every day: washing potatoes in the sink, watering the plants, a boat of bark. Put the medicine and the cleaners up high before they come. And a nap after lunch, for both of you."], [then("(?:hes|shes|theyre|he is|she is|they are) (?:about |almost |only )?(?:[5-9]|1[0-2]|five|six|seven|eight|nine|ten|eleven|twelve)(?: .{2,16})?"), "The best age for it. Give them a project that lasts all weekend: a birdhouse, a go-cart out of a box, a cookbook with your recipes that they write and draw. On Sunday it goes home with them, and they'll talk about it for weeks."]] },
-  ...moreTips({ dots, steps, then }), ...techTips({ dots, steps, then }),
+  ...moreTips({ dots, steps, then }), ...techTips({ dots, steps, then }), ...outTips({ dots, steps, then }),
 ];
 
 // A word of its own weight is not here, and then the line is somebody else's.
-const WORDS = new Set(`a an the my our your his her their its this that these those i im ive id ill me we were weve us you he hes she shes they theyre them him it is are am was be been being do does did dont doesnt didnt have has had havent having
+const WORDS = new Set(`isnt arent wasnt a an the my our your his her their its this that these those i im ive id ill me we were weve us you he hes she shes they theyre them him it is are am was be been being do does did dont doesnt didnt have has had havent having
 can cant could would should shouldnt will wont what whats how why when who which where there theres here and but or so if because cause than then with without for from to too of in on at by about around after before into onto over up down out off as
 always never ever every each all any some someone somebody anyone anybody everyone everybody nobody one two three four five six seven eight nine ten other another new old own same first last next only just really very so much many more most little lot lots bit kind sort pretty super totally completely
 get gets getting got go goes going gone went come comes coming make makes making made want wants wanted need needs know knows think thinking like likes say says said tell tells told ask asks let keep keeps keeping start starts started stop stops stay stays take takes taking give gives given put puts use uses try trying tried look looks looking see sees feel feels find seem seems happen happens turn turns

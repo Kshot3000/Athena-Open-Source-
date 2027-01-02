@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { bodyFacts } from "../ui/body-facts.mjs";
 import { safeHome } from "../ui/safe-home.mjs";
+import { careNeeded } from "../ui/care.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const body = (text, tag = "en-US", earlier = []) => bodyFacts(text, earlier, tag) ?? "", home = (text, tag = "en-US") => safeHome(text, tag) ?? "";
@@ -76,3 +77,15 @@ test("a small child: the shared bed, the coat in the car seat, facing forward, p
   assert.doesNotMatch(parseQuickRequest("my toddler is choking on a grape", new Date(2026, 11, 23, 12))?.answer ?? "", /^Only chopped|^Not yet/);
 });
 
+
+// BURNS-NOW-1: "my car is on fire" got the advice for a burning kitchen, "my shirt is on fire" none.
+test("what burns decides what to do", () => {
+  for (const line of ["my shirt is on fire", "my hair is on fire", "my son's sleeve caught fire", "my daughter is on fire", "I'm literally on fire"]) assert.match(home(line), /stop, drop, roll/, line);
+  for (const line of ["my grill is on fire", "the gas grill caught fire", "flames are coming out of the grill"]) assert.match(home(line), /Never water[^]*911/, line);
+  for (const line of ["my car is on fire", "my truck caught fire", "my car is in flames in the garage", "the car in front of me is on fire", "smoke is coming from under the hood"]) { assert.match(home(line), /100 feet/, line); assert.equal(careNeeded(line, []), "", line); }
+  for (const line of ["my car smells like gas", "I smell gas in my car", "it smells like gasoline in the truck"]) assert.match(home(line), /pull over as soon as it's safe, engine off/, line);
+  for (const line of ["I smell exhaust in my car", "there are exhaust fumes inside my car"]) assert.match(home(line), /carbon monoxide/, line);
+  assert.match(home("there's a wildfire near us"), /Go now/); assert.match(home("water is rising around my car"), /onto the roof/);
+  for (const line of ["he's on fire tonight", "I'm on fire today", "my car is burning oil", "my clothes smell like gas", "are there any wildfires near us", "my scalp is burning", "what are gas prices for my car"]) assert.doesNotMatch(home(line), /stop, drop|100 feet|Driving right now|Go now/, line);
+  for (const line of ["my house is on fire", "the oven is on fire", "I smell gas"]) assert.ok(careNeeded(line, []), line);
+});
