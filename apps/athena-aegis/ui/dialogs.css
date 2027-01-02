@@ -391,6 +391,16 @@ dialog.pulse .film-bar input[type=range] {--ball:calc(18*var(--a-px));flex:1 1 0
 .ghost[data-look=deck] {--wide-card:min(calc(128*var(--a-px)),15.5vw);flex-direction:row;justify-content:center;gap:0;padding-block:calc(26*var(--a-px)) calc(36*var(--a-px))}
 .ghost-card {--ghost-ink:#7f92ad;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(13*var(--a-px));flex:none;box-sizing:border-box;width:var(--wide-card);aspect-ratio:5/7;margin-inline:calc(var(--wide-card)*-.07);padding:0 calc(var(--wide-card)*.16);border-radius:calc(11*var(--a-px));background:linear-gradient(160deg,#fffdf4,#efe6cf);border:calc(1.5*var(--a-px)) solid #c99b45;box-shadow:inset 0 0 0 calc(5*var(--a-px)) #fffaf0,inset 0 0 0 calc(6*var(--a-px)) #dcb876,0 calc(8*var(--a-px)) calc(20*var(--a-px)) #020814a6;transform:translateY(calc(var(--lean)*var(--lean)*5*var(--a-px))) rotate(calc(var(--lean)*6deg))}
 .ghost-card>.ghost-line {margin:0;height:calc(7*var(--a-px))}
+.ghost[data-look=rows] {gap:calc(16*var(--a-px));padding-block:calc(8*var(--a-px))}
+:is(.ghost-row,.ghost-game) {display:grid;grid-template-columns:calc(34*var(--a-px)) minmax(0,1fr);gap:calc(8*var(--a-px)) calc(12*var(--a-px));align-items:center;width:100%}
+:is(.ghost-row,.ghost-game)>.ghost-line {margin:0;height:calc(8*var(--a-px))}
+.ghost-disc {grid-row:span 2;width:calc(34*var(--a-px));aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#5f8fd6,#20427f 62%,#14305f);opacity:.75}
+.ghost[data-look=games] {display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(250*var(--a-px)),1fr));gap:calc(14*var(--a-px));align-items:stretch}
+.ghost-game {box-sizing:border-box;padding:calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);row-gap:calc(10*var(--a-px))}
+.ghost[data-look=wave] {position:absolute;inset:0;justify-content:center}
+.ghost[data-look=wave]>svg {width:100%;height:46%}
+.ghost-swell {fill:none;stroke:#5fb4ff;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linecap:round;opacity:.5;stroke-dasharray:1;stroke-dashoffset:0}
+.ghost-swell+.ghost-swell {stroke:#f0c778;opacity:.3}
 .ghost[data-look=slide] {justify-content:end;gap:2.6cqw}
 .ghost[data-look=slide] .ghost-line {height:1.6cqw}
 .ghost[data-look=slide] .ghost-line[data-tone=head] {height:3.6cqw}
@@ -405,10 +415,26 @@ dialog.pulse .film-bar input[type=range] {--ball:calc(18*var(--a-px));flex:1 1 0
 @media (prefers-reduced-motion:no-preference) {
  .ghost-line::before {animation:ghost-write var(--turn) cubic-bezier(.3,.1,.3,1) calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
  .ghost-line::after {animation:ghost-quill var(--turn) cubic-bezier(.3,.1,.3,1) calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
+ .ghost-swell {animation:ghost-swell 6s ease-in-out infinite both;animation-play-state:var(--motion-play)}
+ .ghost-swell+.ghost-swell {animation-delay:.5s}
+ .ghost-disc {animation:ghost-land var(--turn) ease-out calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
  .ghost-cell::before {animation:ghost-write var(--turn) cubic-bezier(.3,.1,.3,1) calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
  .ghost-card {animation:ghost-land var(--turn) ease-out calc(var(--at)*.5s*3) infinite both;animation-play-state:var(--motion-play)}
  .ghost-tile {animation:ghost-land var(--turn) ease-out calc(var(--at)*.2s) infinite both;animation-play-state:var(--motion-play)}
 }
 @keyframes ghost-write {from{transform:scaleX(0)}5%,86%{transform:none;opacity:.5}95%,to{transform:none;opacity:0}}
 @keyframes ghost-quill {from{opacity:0;transform:translateX(-100%)}.4%{opacity:1;transform:translateX(-100%)}4.9%{opacity:1;transform:none}5.3%,to{opacity:0;transform:none}}
+@keyframes ghost-swell {from{stroke-dashoffset:1}45%,58%{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
 @keyframes ghost-land {from{opacity:0;scale:1.5}4%,84%{opacity:1;scale:1}92%,to{opacity:0;scale:1}}
+
+/* FIRST-LIGHT-1: until a 3D page has drawn its first picture, a light runs on its orbit round a dim globe. The engine gives the canvas its
+   width when it starts, and the light is gone with it. It waits a moment, so a quick page never shows it. */
+@property --first-turn {syntax:"<angle>";inherits:false;initial-value:0deg}
+dialog.pulse>canvas:is([data-chess],[data-body],[data-play],[data-pulse],[data-mol],[data-sky],[data-physics],[data-places],[data-solar]):not([width]),.w-globe:not(:has(canvas)) {--first:min(12vmin,calc(120*var(--a-px)));
+ background:conic-gradient(from var(--first-turn) at 50% 46%,#5fb4ff12 0 38%,#5fb4ff 74%,#f3cf7a 97%,#fff6dc 99%,#5fb4ff12) 0 0/100% 100%;
+ mask:radial-gradient(circle var(--first) at 50% 46%,#0000 90%,#000 97.5% 98.5%,#0000 100%),radial-gradient(ellipse calc(var(--first)*2.05) calc(var(--first)*.62) at 50% 46%,#0000 95.5%,#000 97% 99%,#0000 100%);
+ opacity:.8}
+.w-globe:not(:has(canvas)) {--first:min(24vmin,calc(250*var(--a-px)))}
+@media (prefers-reduced-motion:no-preference) {dialog.pulse>canvas:is([data-chess],[data-body],[data-play],[data-pulse],[data-mol],[data-sky],[data-physics],[data-places],[data-solar]):not([width]),.w-globe:not(:has(canvas)) {animation:first-turn 2.6s linear infinite,first-come .5s ease-out .35s backwards;animation-play-state:var(--motion-play),running}}
+@keyframes first-turn {to{--first-turn:1turn}}
+@keyframes first-come {from{opacity:0}}

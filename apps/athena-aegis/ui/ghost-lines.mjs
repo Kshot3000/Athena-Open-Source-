@@ -11,16 +11,16 @@ const ROWS = {
 };
 ROWS.page = ROWS.paper;
 const CARDS = 5, CARD = [[0, 74], [0, 100], [0, 58]];
-const CYCLE = { code: [8, .34], slide: [6, .5], paper: [15, .78], page: [15, .78], few: [7, .6], deck: [11, .5] };
+const CYCLE = { code: [8, .34], slide: [6, .5], paper: [15, .78], page: [15, .78], few: [7, .6], deck: [11, .5], rows: [7, .22], games: [7, .22] };
 // A small crossword of her own: column, row and letter, word after word.
 const BOARD = [["ATHENA", 4, 0, true], ["OLIVE", 0, 3], ["OWL", 0, 3, true], ["TREE", 4, 1], ["NIGHT", 4, 4]];
 const TABLE = { rows: 7, wide: [70, 46, 58, 40] };
 
 /**
- * @param {Document} document  @param {"code"|"slide"|"paper"|"page"|"few"|"table"|"board"|"deck"} look
+ * @param {Document} document  @param {"code"|"slide"|"paper"|"page"|"few"|"table"|"board"|"deck"|"rows"|"games"|"wave"} look  @param {number} [many] how many rows or games
  * @returns {HTMLElement} decoration only
  */
-export function ghostLines(document, look) {
+export function ghostLines(document, look, many = 4) {
   const all = document.createElement("div"), make = (name, at) => { const node = document.createElement("i"); node.className = name; node.style.setProperty("--at", at); return node; };
   all.className = "ghost"; all.dataset.look = look; all.setAttribute("aria-hidden", "true");
   if (CYCLE[look]) { all.style.setProperty("--turn", `${CYCLE[look][0]}s`); all.style.setProperty("--gap", `${CYCLE[look][1]}s`); }
@@ -29,6 +29,13 @@ export function ghostLines(document, look) {
     all.append(...[...taken.values()].map(([x, y, letter], at) => { const tile = make("ghost-tile", at); tile.style.gridArea = `${y + 1}/${x + 1}`; tile.dataset.letter = letter; return tile; }));
   } else if (look === "table") {
     for (let row = 0; row < TABLE.rows; row++) TABLE.wide.forEach((wide, column) => { const cell = make("ghost-cell", row * TABLE.wide.length + column); if (!row) cell.dataset.head = ""; cell.style.setProperty("--wide", `${wide - row * 7 % 19}%`); all.append(cell); });
+  } else if (look === "rows" || look === "games") {
+    // A row is a round picture with two lines beside it, a game two of those.
+    for (let at = 0; at < many; at++) { const row = make(look === "rows" ? "ghost-row" : "ghost-game", at); for (let side = 0; side < (look === "rows" ? 1 : 2); side++) { const first = make("ghost-line", at), second = make("ghost-line", at + .5); first.style.setProperty("--wide", `${[72, 58, 80, 64][(at + side) % 4]}%`); second.style.setProperty("--wide", `${[38, 46, 30, 42][(at + side) % 4]}%`); row.append(make("ghost-disc", at), first, second); } all.append(row); }
+  } else if (look === "wave") {
+    // A calm swell, not a price: nothing in it can be read as a figure.
+    const swell = lift => `M0 ${60 + lift}C100 ${20 + lift} 150 ${20 + lift} 250 ${60 + lift}S400 ${100 + lift} 500 ${60 + lift}S650 ${20 + lift} 750 ${60 + lift}S900 ${100 + lift} 1000 ${60 + lift}`;
+    all.innerHTML = `<svg viewBox="0 0 1000 150" preserveAspectRatio="none"><path class="ghost-swell" d="${swell(0)}" pathLength="1"/><path class="ghost-swell" d="${swell(26)}" pathLength="1"/></svg>`;
   } else if (look === "deck") {
     for (let at = 0; at < CARDS; at++) { const card = make("ghost-card", at); card.style.setProperty("--lean", at - (CARDS - 1) / 2); card.append(...CARD.map(([inward, wide], k) => { const line = make("ghost-line", at * CARD.length + k); line.style.setProperty("--in", inward); line.style.setProperty("--wide", `${wide}%`); return line; })); all.append(card); }
   } else {

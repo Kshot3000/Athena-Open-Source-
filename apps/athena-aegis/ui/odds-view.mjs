@@ -4,6 +4,7 @@
  * ESPN's forecast, how the lines moved, and what a bet would pay. It shows
  * prices and never places a bet: no account, no link to a bookmaker.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { createGlow } from "./pace.mjs";
 import { LEAGUES } from "./now-ask.mjs";
 import { byDay, comingFirst, stamp } from "./now-feeds.mjs";
@@ -273,9 +274,9 @@ export function createSports(root, host) {
     const still = again && gap !== null; if (!still) showGap("");
     const finish = (text, tone = "") => { if (mineRun !== run) return done("I moved on to another lookup before this one finished."); tell(text, tone); done(`${text}${tone ? "" : " These are prices, not advice."}`); if (root.open && !tone && (aloud ?? host.autoSpeak())) void host.speak(spokenOdds(text)); };
     timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);
-    root.toggleAttribute("data-chosen", false); if (!still) { ui.list.replaceChildren(make("p", "now-empty", "Checking…")); ui.detail.replaceChildren(); say("Checking the live sources…"); ui.status.textContent = "Looking it up."; }
+    root.toggleAttribute("data-chosen", false); if (!still) { ui.list.replaceChildren(make("p", "now-empty", "Checking…"), ghostLines(document, "games", 9)); ui.detail.replaceChildren(ghostLines(document, "rows", 6)); say("Checking the live sources…"); ui.status.textContent = "Looking it up."; }
     if (next.kind === "title" || next.kind === "table" || next.tab === "news") {
-      league = next.league ?? league; tab = next.kind === "open" ? "news" : next.kind; rails(); if (!still) ui.detail.replaceChildren(make("p", "now-empty", "Checking…"));
+      league = next.league ?? league; tab = next.kind === "open" ? "news" : next.kind; rails(); if (!still) ui.detail.replaceChildren(make("p", "now-empty", "Checking…"), ghostLines(document, "rows", 5));
       const load = { title: () => look.title(league), table: () => look.table(league), news: () => look.news(league ? [league] : MAIN) }[tab], draw = { title: drawTitle, table: drawTable, news: drawNews }[tab]; page = { load, draw, data: null };
       try { const data = await load(); if (mineRun !== run) return finish(""); page.data = data; showGap(""); const asked = next.team ? data.value.items.find(item => sameTeam(next.team, { full: item.name, name: item.name, nick: "" }) || item.name.toLowerCase().endsWith(next.team.toLowerCase())) : null; if (asked) { runner = asked.name; every = data.value.items.indexOf(asked) > 9; }
         paintPage(); finish(tab === "title" ? titleWords(league, data.value, asked) : tab === "table" ? tableWords(data.value) : data.value.length ? `The latest from ESPN: ${data.value.slice(0, 3).map(s => /[.!?]$/.test(s.title) ? s.title : `${s.title}.`).join(" ")}` : "No sports news came back."); }

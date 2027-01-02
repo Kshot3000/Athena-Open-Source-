@@ -34,7 +34,6 @@
 .now .now-note {display:block;margin-top:calc(10*var(--a-px));position:relative}
 .now-empty {font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-2)}
 .now-card[data-state=loading] {min-height:calc(150*var(--a-px))}
-.now-card[data-state=loading] .now-empty {animation:pulse-wait 1.4s ease-in-out infinite;animation-play-state:var(--motion-play);width:max-content;transform-origin:left}
 .now-card[data-state=failed] .now-empty {color:#ffd7a0}
 /* NONE-3D-1: a card with nothing in it that has the page to itself. The ground of its league stands over the sentence, or the quiet cloud. */
 .now-card[data-alone][data-none]>.now-empty {display:grid;justify-items:center;gap:calc(14*var(--a-px));padding:calc(10*var(--a-px)) 0 calc(22*var(--a-px));text-align:center;text-wrap:balance;font-size:var(--a-type-lead);color:var(--a-ink)}
