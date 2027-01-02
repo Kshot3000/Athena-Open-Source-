@@ -5485,18 +5485,21 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   warm:()=>tongues.warm().catch(()=>{}),transcribe:hearWords,
   quiet(){stopTalking();stopMic();ear.close();},speaking:speakingAloud,changed:()=>queueMicrotask(syncEar),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  hear:(words,one)=>language==="en"?meetingTalks()?.onPage(words,one)??null:null,order:words=>!!meetingTalks()?.byVoice(words),
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyAnswer,save:saveMadeFile,
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
-/** Which meeting her last answer was about. */
-const meetingLately=new WeakMap();
+/** MEETING-REAL-1: which meeting her last answer was about, what of it, and what "undo" and "yes" mean. */
+const meetingLately=new WeakMap();let meetingWords=null;
+const meetingTalks=()=>meetingWords??=answers.here?.meetingTalking({answerLocally,meeting,lately:meetingLately,lists,planned:at=>[0,7].some(more=>{const day=new Date(at);day.setHours(0,0,0,0);day.setDate(day.getDate()+more);return book.events(day,new Date(day.getFullYear(),day.getMonth(),day.getDate()+1)).length>0;}),letter:letter=>mail.letter(letter),linked:()=>!!mail.account,finish:finishLater,ask:(content,chat,options,request)=>handleMeetingRequest(request,content,chat,options),
+  print:platform==="android"?null:(title,text)=>{const sheet=document.createElement("div");sheet.append(renderMarkdown(document,text));requestAnimationFrame(()=>printSheet(title,sheet));}})??null;
 function handleMeetingRequest(request,content,t,options={}){
   if(request.do==="none"){answerLocally(t,content,"I have no meeting notes yet. Say “take meeting notes” when one starts, and I can answer that afterwards.","meeting",options);return;}
-  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=meeting.open(request);
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=request.ask?meeting.question(request.ask,meeting.all.find(one=>one.id===request.id)??meeting.latest):meeting.open(request);
   message.content=request.ask?"I'm looking through the meeting."
     :request.do==="start"?was?"I'm already taking notes.":got?"I'm taking notes. Press Finish when the meeting is over.":meeting.status
     :request.do==="stop"?"I've stopped listening and I'm writing up the notes.":"Here are your meetings.";
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);const meant=meeting.hearing??meeting.all.find(one=>one.id===request.id)??meeting.latest;if(meant)meetingLately.set(message,{id:meant.id,...(request.do==="start"?{just:"start"}:{})});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -7005,6 +7008,8 @@ async function sendMessage(options={}){
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&await familyTalks()?.hear(content,said,current(),options))return;
   // PASSWORD-REAL-1: made by the app and never by her model, however it is asked for, and changed or copied by saying so.
   if(freeTalk&&!workSaid&&!makeSaid&&await passwordTalks()?.hear(content,said,current(),options))return;
+  // MEETING-REAL-1: "I'm done" and "pause it" while the microphone is open for meeting notes, and "who has to do what", "rename it", "Bob did his" afterwards.
+  if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&meetingTalks()?.hear(content,said,current(),options))return;
   // BILL-REAL-1: "45 dollars", "her name is mrs. alvarez", "she paid 50 already", over an invoice, and "I need to bill a customer for mowing her lawn".
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&billTalks()?.hear(content,said,current(),options))return;
   // WORK-REAL-1: "I drove a truck for UPS for 10 years", "I know CPR", "what am I missing", over the resume, and "a resume for my daughter".
@@ -7269,8 +7274,8 @@ async function sendMessage(options={}){
   if(tunerWish){const tt=current();if(tt){answerLocally(tt,content,tunerAnswer(tunerWish),"tuner",{...options,silent:true});tunerView.open(tunerWish);return;}}
   // A document in the chat is what "it" means, unless it is a recording she put there herself.
   // What stands in the notes of a meeting is read out of them, from the meeting that was named.
-  const meetingTold=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&!current()?.document&&!meeting.live&&meeting.any?tellMeeting(said,meeting.all,{lately:meetingLately.get(current()?.messages.at(-1))??""}):null;
-  if(meetingTold&&(meetingTold.text||state.model.state==="ready"&&!state.recapping)){const mt=current();if(mt){if(meetingTold.ask)handleMeetingRequest(meetingTold,content,mt,options);else answerLocally(mt,content,meetingTold.text,"meeting",options);if(meetingTold.id)meetingLately.set(mt.messages.at(-1),meetingTold.id);return;}}
+  const meetingTold=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&!current()?.document&&!meeting.live&&meeting.any?tellMeeting(said,meeting.all,{lately:meetingLately.get(current()?.messages.at(-1))?.id??""}):null;
+  if(meetingTold&&(meetingTold.text||state.model.state==="ready"&&!state.recapping)){const mt=current();if(mt){if(meetingTold.ask)handleMeetingRequest(meetingTold,content,mt,options);else answerLocally(mt,content,meetingTold.text,"meeting",options);if(meetingTold.id)meetingLately.set(mt.messages.at(-1),{id:meetingTold.id});return;}}
   const recordLast=current()?.messages.at(-1),recordHere={all:recordings.all(),lately:recorderLately.get(recordLast)??null,live:recorder.listening};
   const recordTold=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&(!current()?.document||current().document.kind==="recording")&&!recordLast?.recordings?.length&&!meeting.live
     ?parseRecorderTalk(recordLast?.source==="recorder"&&!Object.values(recordHere.lately??{}).some(Boolean)?justRecorded(content):content,recordHere)??parseRecorderTalk(said,recordHere):null;
