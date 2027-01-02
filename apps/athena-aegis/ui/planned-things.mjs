@@ -10,6 +10,7 @@ import { dressMoney } from "./money-answer.mjs";
 import { dressSum } from "./sum-answer.mjs";
 import { dressWay } from "./way-answer.mjs";
 import { dressOffline } from "./offline-answer.mjs";
+import { dressLive } from "./live-answer.mjs";
 import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
@@ -187,6 +188,8 @@ export function dressAnswer(node, source, say, more = {}) {
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
   // OFFLINE-CARD-1: nothing came from the internet, whoever asked there.
   if (dressOffline(node, { say })) return;
+  // LIVE-CARD-1: the weather, prices, games and headlines she looked up.
+  if (dressLive(node, source, { say, day: more.day?.() ?? true })) return;
   // SCALE-CARD-1: blood pressure, pulse, oxygen, fever, sugar and the BMI stand on their scale; who to call stays below it.
   if (source === "care" || source === "exact" || !source) { const helped = dressHelp(node, source, { ...more, say }), first = node.firstElementChild; if (first && !/help-/.test(first.className) && dressScale(first, { say }) || helped) return; }
   // SUM-CARD-1: the figure of the sentence stands large, above its list as well.
