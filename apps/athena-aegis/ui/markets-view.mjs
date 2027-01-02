@@ -6,6 +6,7 @@
  * a fixed lookup (now_feeds.rs). Every measure is worked out here from those
  * prices (markets-math.mjs), never by a model, and nothing here buys or sells.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { createGlow } from "./pace.mjs";
 import { admitNow, changeText, direction, headlineSpeech, parseHeadlines, stamp } from "./now-feeds.mjs";
 import { chartRead, levels, macd, readSummary, rsi, sma } from "./markets-math.mjs";
@@ -85,7 +86,7 @@ export function createMarkets(root, host) {
   // --- The list
   async function fillList(quiet = false) {
     const mine = ++listRun, which = list;
-    if (!quiet) { ui.list.replaceChildren(make("li", "markets-wait", "Checking…")); }
+    if (!quiet) { const ghosts = make("li", "markets-ghosts"); ghosts.append(ghostLines(document, "rows", 7)); ghosts.setAttribute("aria-hidden", "true"); ui.list.replaceChildren(make("li", "markets-wait", "Checking…"), ghosts); }
     try {
       let got;
       if (which === "mine") {
@@ -157,7 +158,7 @@ export function createMarkets(root, host) {
     tops.slice(1).forEach((top, i) => { const id = ["rsi", "macd"].filter(id => kept.look[id])[i]; if (!id) return; const tag = make("span", "markets-pane", id.toUpperCase()); tag.style.top = `${top + 4}px`; ui.chart.append(tag); });
   }
   async function drawChart(keepView = false) {
-    if (!shown) return;
+    if (!shown) return; ui.chart.querySelector(".ghost")?.remove();
     if (!chart) {
       const kit = await import("./markets-chart.mjs"); if (!shown) return;
       chart ??= { ...kit.createMarketChart(ui.chart, { onPoint: i => { held = i; drawReadout(i); }, onPanes: drawPanes, onPick: price => { if (picking) markAt(price); }, still: () => !host.motion() }), AVERAGES: kit.AVERAGES, PAIR: kit.PAIR };
@@ -203,7 +204,7 @@ export function createMarkets(root, host) {
   /** Load one instrument, and one beside it when they are compared. */
   async function show(next, { quiet = false, done = () => {}, aloud = null } = {}) {
     const mine = ++run, range = rangeOf(kept.range), fresh = next.symbol !== symbol || !shown;
-    if (!quiet) { stopTalking(); ui.main.dataset.state = "loading"; say("Checking the live source…"); status("Looking it up."); }
+    if (!quiet) { stopTalking(); ui.main.dataset.state = "loading"; if (!shown && !ui.chart.querySelector(".ghost")) ui.chart.append(ghostLines(document, "wave")); say("Checking the live source…"); status("Looking it up."); }
     let name = next.symbol;
     try {
       if (!name) {
@@ -216,7 +217,7 @@ export function createMarkets(root, host) {
       drawHead(); drawTools(); await drawChart(quiet && !fresh); drawList();
       if (quiet && !read) quiet = false;
     } catch (error) {
-      if (mine !== run) return; ui.main.dataset.state = shown ? "ready" : "empty"; const reason = reasonOf(error), text = plainReason(reason);
+      if (mine !== run) return; ui.main.dataset.state = shown ? "ready" : "empty"; if (!shown) ui.chart.querySelector(".ghost")?.remove(); const reason = reasonOf(error), text = plainReason(reason);
       // A chart that is on the screen stays, with its own time on it.
       if (shown) { if (!quiet) { say(text, "error"); status(text); } } else showGap(reason);
       return done(notGot(reason));
