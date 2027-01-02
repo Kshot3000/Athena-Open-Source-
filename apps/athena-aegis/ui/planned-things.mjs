@@ -17,6 +17,8 @@ import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressTables } from "./table-things.mjs";
+import { dressSides } from "./two-sides.mjs";
+import { dressTime } from "./time-line.mjs";
 import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
@@ -195,6 +197,7 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
 const NAMING = /\bnam(?:es?|ing)\b|\bcall (?:him|her|it|them|my)\b|\bfunn(?:y|ier)\b/i;
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
+  if (!source && node.querySelector?.("ul,ol") && !node.querySelector("[class^=help-]")) { dressSides(node); dressTime(node); }
   if (node.querySelector?.(".md-table")) dressTables(node, { thing: comparedThing, show: showThing });
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
   const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");

@@ -1,0 +1,43 @@
+/**
+ * TIME-LINE-1: a list that goes by time, years of a story, the days of a trip or the hours of a day, stands on one
+ * line of light, with the time of each point in gold in front of it. Her words stay as they are; the colon
+ * after the time is only out of sight.
+ */
+import { RegExp } from "./kept-pattern.mjs";
+const MONTH = "jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch|z)?|märz|apr(?:il)?|may|mai|june?|juni|july?|juli|aug(?:ust)?|sept?(?:ember)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|janvier|février|mars|avril|juin|juillet|août|septembre|octobre|novembre|décembre|gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre|janeiro|fevereiro|março|maio|junho|julho|setembro|outubro|novembro|dezembro";
+const DAYS = "mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun", WEEK = `(?:${DAYS})(?:day)?s?|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|lunes|martes|miércoles|jueves|viernes|sábado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|segunda|terça|quarta|quinta|sexta`;
+const ERA = "(?:\\s?(?:bc|bce|ad|ce|v\\. ?chr\\.|a\\. ?c\\.|d\\. ?c\\.))?", YEAR = `(?:c(?:a|irca)?\\.? |about |around |early |mid[- ]|late )?(?:\\d{1,4}s?${ERA}|\\d{1,3},\\d{3}\\s?(?:bc|bce|v\\. ?chr\\.))`, CLOCK = "\\d{1,2}(?:[:.]\\d{2})?\\s?(?:[ap]\\.?m\\.?)?(?: uhr|h)?";
+const ONE = [`(?:${MONTH})\\.?(?: \\d{1,2}(?:st|nd|rd|th)?)?(?:,? \\d{3,4})?`, `\\d{1,2}\\.? (?:${MONTH})(?: \\d{3,4})?`, `(?:${WEEK})(?: (?:morning|afternoon|evening|night))?`, "(?:early |late |mid[- ]?)?(?:morning|noon|midday|lunch ?time|afternoon|evening|night|midnight)", "(?:the )?\\d{1,2}(?:st|nd|rd|th) century" + ERA,
+  "(?:day|week|month|year|tag|woche|monat|jahr|día|semana|mes|año|jour|semaine|mois|année|giorno|settimana|mese|anno|dia|mês|ano)s? (?:\\d{1,3}|one|two|three|four|five|six|seven)", "(?:before|after|first|next|last)(?: the)?(?: first| next)? (?:\\d{1,3} )?(?:minutes?|hours?|days?|weeks?|months?|years?)"];
+const SPAN = "(?:\\s?(?:[-–—]|to|until|bis|a|à|al)\\s?", whole = one => `(?:${one})${SPAN}(?:${one}|\\d{1,4}|today|now|present|heute))?`;
+const WHEN = new RegExp(`^(?:${[...ONE, YEAR, CLOCK].map(whole).join("|")})(?: \\([^()]{2,24}\\))?$`, "iu");
+// A bare number may be anything: a list of them goes by time only if each is a year, or has the look of a clock.
+const BARE = /^\d{1,3}$/;
+/** Whether these few words name a time: "1969", "May 1940", "Day 2", "8:00 am to 9:30 am". */
+export const isWhen = words => { const text = String(words ?? "").trim(); return !!text && text.length <= 34 && !BARE.test(text) && WHEN.test(text); };
+/** What stands in front of the colon of a point, as [time, how many letters with the colon], or null. */
+export function leadOf(words) {
+  // "8:00 am: coffee" has a colon of its own, "1914 – 1918: war" a dash.
+  const text = String(words ?? "");
+  for (const mark of text.matchAll(/\s?:(?=\s|$)|\s[-–—](?=\s)/gu)) { if (mark.index > 36) break; const time = text.slice(0, mark.index).trim(), rest = text.slice(mark.index + mark[0].length); if (isWhen(time) && !isWhen(rest.split(/:\s/u)[0])) return [time, text.length - rest.trimStart().length]; }
+  return null;
+}
+/** @param node an answer of hers in her own words */
+export function dressTime(node) {
+  for (const list of node.querySelectorAll(":scope>:is(ul,ol):not(.md-tasks,[data-things],[data-side],[class])")) {
+    const points = [...list.children]; if (points.length < 3 || points.length > 40) continue;
+    const leads = points.map(point => point.querySelector(":scope>p") ? null : leadOf(firstWords(point))); if (leads.some(lead => !lead)) continue;
+    const { ownerDocument: doc } = node; list.classList.add("time-line");
+    points.forEach((point, at) => { const when = doc.createElement("span"), what = doc.createElement("div"); when.className = "time-when"; what.className = "time-what"; split(point, leads[at][1], when); hideMark(when, doc); what.append(...point.childNodes); point.append(when, what); });
+  }
+}
+const firstWords = point => { let words = ""; for (const each of point.childNodes) { if (each.nodeType === 1 && /^(?:UL|OL|PRE|DIV)$/.test(each.tagName)) break; words += each.textContent; if (words.length > 80) break; } return words; };
+/** Moves the first `letters` letters of a point, with what they stand in, to another place. */
+function split(point, letters, to) {
+  let left = letters;
+  while (left > 0 && point.firstChild) { const first = point.firstChild, { length } = first.textContent; if (length <= left) { to.append(first); left -= length; continue; } if (first.nodeType === 3) { first.splitText(left); to.append(first); left = 0; } else { to.append(first); left = 0; } }
+}
+function hideMark(when, doc) {
+  const walker = doc.createTreeWalker(when, 4); let last = null, at; while ((at = walker.nextNode())) if (at.data.trim()) last = at;
+  const mark = last && /\s?[:–—-]\s*$/u.exec(last.data); if (!mark) return; const tail = last.splitText(mark.index), cover = doc.createElement("span"); cover.className = "money-mark"; tail.before(cover); cover.append(tail);
+}

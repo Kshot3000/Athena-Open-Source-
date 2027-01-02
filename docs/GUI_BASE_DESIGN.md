@@ -2271,6 +2271,10 @@ the first letter of its name as a mark and its sum in a box.
 
 **TABLE-THINGS-1 (`ui/table-things.mjs`).** In a table of an answer the rows have the picture of what they are about, when the app knows most of them, and amounts of one kind have a bar, all from the same start at nothing. Years, places in an order, degrees and columns of mixed units get no bar. What she wrote is never changed. In the Workshop, what went wrong stands on a card with a wrench.
 
+**TWO-SIDES-1 (`ui/two-sides.mjs`).** A list under "Pros", "What to avoid" or "Warning signs" (six languages) is a card with the mark of its side: plus, minus, tick, cross or a warning. Pros and cons, and dos and don'ts, stand beside each other when there is room. Only her own answers, never the ones about danger; the words and their order stay.
+
+**TIME-LINE-1 (`ui/time-line.mjs`).** A list of hers whose every point begins with a time (years, dates, days of a trip, hours of a day, six languages) stands on one line of light, with the time in gold in front. Three points at least; a list with one point that names no time stays a list. The colon after the time is only out of sight.
+
 ## Turning the phone (KEEP-SIGHT-1)
 
 When the width of the window changes, `keepInSight` in `ui/scroll-cues.mjs` brings the line that stood in the middle of a
