@@ -361,6 +361,24 @@ beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
   in `exact-answer.mjs` or `olympus.css` and stays under 12 KB.
 - In other languages only one coin and one die have a card so far.
 
+### What she says about words (WORD-CARD-1)
+
+`ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
+look is `term-` in `olympus.css`.
+
+- What a word means stands on a leaf of paper, as on the Dictionary page: the
+  word, its kind, numbered meanings, and the example under each one.
+- Rhymes, other words and lists of phrases are a card of words without commas
+  (`term-field`). One word as the answer is a `figure-card`.
+- A spelling is laid in letter tiles, and only when they are the letters of the
+  word. In a sounded word the strong part is gold.
+- The commas, colons and "For example:" are still in the text for copying and
+  for a screen reader (`money-mark`).
+- An English dictionary stays English in every language of the app. A new
+  sentence in `words-ask.mjs`, `words-more.mjs`, `say-in.mjs` or
+  `tongue-real.mjs` needs a form here, or it stays a plain sentence.
+- Proof: `tests/word-answer-browser.mjs`.
+
 ### What can be done with an answer
 
 Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
@@ -1872,7 +1890,7 @@ the first letter of its name as a mark and its sum in a box.
 
 **WEATHER-3D-1.** While she shows a weather answer on a window from 1121 px, Olympus itself has that weather: `weatherOver(icon)` in `ui/night.mjs` gives cloud, rain, snow, fog and far thunder, each 0 to 1, for what the source reported; `drift` lets it come and go over a few seconds. Clouds close over stars and Moon, rain and snow catch the light of the orb, snow lies on the temple, fog takes the mountains first. Thunder is a slow brightening, never a flash. A clear sky or a few clouds, a phone, a narrow window and the light setting keep the flat sky of `weatherSky`. With reduced motion it is one still picture. Words over it are measured with `tests/faintest.mjs` and stay at 4.5 or more.
 
-**CURVE-1 (`lineChart` in `ui/now-draw.mjs`).** A large line is light: three strokes over each other (no filter), and its colour runs out toward the ground. `tone(value)` colours it along its way by what the value means (`warmth` for a temperature, the steps of the air for air quality), `data-way` makes a price green or warm, `peaks` names its highest and lowest point. In her answer it is drawn once, from its first value on; nothing moves with reduced motion. Small lines in lists stay plain.
+**CURVE-1 (`lineChart` in `ui/now-draw.mjs`).** A large line is light: three strokes over each other (no filter), and its colour runs out toward the ground. `tone(value)` colours it along its way by what the value means (`warmth` for a temperature, the steps of the air for air quality), `data-way` makes a price green or warm, `peaks` names its highest and lowest point, and `soft` joins the points of a temperature with a curve that goes through each of them and never beyond its neighbours. In her answer it is drawn once, from its first value on; nothing moves with reduced motion. Small lines in lists stay plain.
 
 **TRACK-CHART-1.** Keep track's chart is drawn as wide as its card really is (and again when that changes), so its letters keep 13 units of `--a-px`; the highest and the lowest day, or the largest sum, say their own value.
 

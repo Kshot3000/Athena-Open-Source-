@@ -30,6 +30,10 @@ The one open puzzle (`athena.jigsaw.v1`) and, when it is your own, its photo mad
 - `ui/jigsaw-source.mjs`: the sentences that ask for it.
 - `ui/jigsaw-view.mjs` and `ui/jigsaw.css`: the page. One canvas, painted only when something changes.
 
+## Talking over the puzzle
+
+"Make it 24", "where does this piece go", "show me the box", "only the edges", "how many are left", "a picture of a cat" (she says which pictures she has) (GAMES-REAL-1, `ui/games-real.mjs`).
+
 ## Checking it
 
 - `node --test tests/jigsaw.test.mjs`

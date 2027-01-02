@@ -28,6 +28,8 @@ The pick is drawn before the wheel turns, from the device's secure random number
 
 The wheel, who was picked and the wheel before, on this device only (`athena.wheel.v1`), named on the Privacy page. A child's profile may use it.
 
+After a spin: "what did it land on", "take out the one that won", "is it fair" (GAMES-REAL-1). After a pick in the chat: "not Ben", "another one", "make two teams", "who got picked".
+
 ## How it works
 
 `ui/wheel-logic.mjs` holds the entries, the draw and the turn, `ui/wheel-source.mjs` reads the sentences, `ui/wheel-view.mjs` and `ui/wheel.css` are the page.

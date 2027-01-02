@@ -27,7 +27,8 @@ test("every text that stands in index.html is translated", () => {
 test("the short messages of the pages are translated, but for a few", () => {
   const missing = [];
   for (const file of readdirSync(UI).filter(name => /-view\.mjs$|^app\.js$/.test(name))) {
-    const source = read(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[\s;{}])\/\/[^\n]*/g, "$1");
+    // What a page answers to a sentence that is only ever read in English stands between two marks.
+    const source = read(file).replace(/\/\* asked in English only \*\/[\s\S]*?\/\* for every language \*\//g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[\s;{}])\/\/[^\n]*/g, "$1");
     const look = (raw, before) => {
       const text = flat(raw.replace(/\\u\{([\da-f]{1,6})\}|\\u([\da-f]{4})/gi, (_, long, short) => String.fromCodePoint(parseInt(long ?? short, 16))).replace(/\\(.)/g, "$1"));
       if (!/\p{L}{3}/u.test(text) || text.length > 400) return;

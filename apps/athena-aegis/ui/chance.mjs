@@ -33,7 +33,7 @@ const first = text => `${text[0].toUpperCase()}${text.slice(1)}`;
 
 /** "Sam, Ann and Joe" as its parts, or null when it isn't a plain list. */
 export function choices(text) {
-  const parts = String(text ?? "").trim().replace(/^(?:either|between|from|these|the following|among)\b:? ?/i, "").split(/\s*,\s*(?:and|or)\s+|\s*[,;]\s*|\s+(?:and|or|vs\.?|versus)\s+/i).map(part => part.trim()).filter(Boolean);
+  const parts = String(text ?? "").trim().replace(/^(?:(?:either|between|from|(?:these|the following|this|my|the)(?: (?:names|list|people|options|choices|ones))|these|the following|among)\b:? ?)+/i, "").split(/\s*,\s*(?:and|or)\s+|\s*[,;]\s*|\s+(?:and|or|vs\.?|versus)\s+/i).map(part => part.trim()).filter(Boolean);
   // A long part is a sentence, and that wants thought and not luck.
   return parts.length > 1 && parts.length <= MOST && parts.every(part => part.length <= 40 && part.split(" ").length <= 5 && !NOT_A_CHOICE.test(part)) ? parts.map(turned) : null;
 }
@@ -82,6 +82,7 @@ function numbers(ask, below) {
 const SUITS = ["hearts", "diamonds", "clubs", "spades"], RANKS = ["ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king"];
 const WINNER = "(?:one|any one|a (?:winner|name|person|random one|random name|random person)|someone|who (?:goes|plays|starts|is) first)";
 const COLORS = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "white", "gray", "turquoise"];
+const LUCKY = "(?: at random| randomly| for me)?";
 function picks(ask, below) {
   const any = /^(?:pick|choose|give me|name|say) (?:an?|any|a random) (?:random )?(letter|(?<=random )colou?r|day|month)(?: of the (?:alphabet|week|year|rainbow))?(?: at random)?$/i.exec(ask)?.[1].toLowerCase();
   if (any) return `${any === "letter" ? String.fromCharCode(65 + below(26)) : any === "day" ? ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][below(7)] : any === "month" ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][below(12)] : first(COLORS[below(COLORS.length)])}.`;
@@ -101,10 +102,13 @@ function picks(ask, below) {
     const mixed = shuffled(players, below), sides = Array.from({ length: many }, (_, i) => mixed.filter((_, at) => at % many === i));
     return sides.map((side, i) => `Team ${i + 1}: ${joined(side)}.`).join(" ");
   }
-  const luck = "(?: at random| randomly| for me)?";
   // "Choose between leasing and buying" wants a reason, so luck must be asked
   // for: "pick one", "pick a winner", "at random" or "who goes first".
-  const named = kept(`^(?:pick|choose|select|draw|decide)${luck} (${WINNER})${luck}((?: (?:from|of|out of|between|among))?[:,]?|,) (.+?)${luck}$`, "i").exec(ask);
+  const from = optionsIn(ask); return from ? `${first(from[below(from.length)])}. Picked at random from ${plural(from.length, "choice")}.` : null;
+}
+/** What there is to pick from in "pick one: tacos, pizza or sushi", "who goes first, me or Sam", or null. */
+export function optionsIn(ask) {
+  const luck = LUCKY, named = kept(`^(?:pick|choose|select|draw|decide)${luck} (${WINNER})${luck}((?: (?:from|of|out of|between|among))?(?: (?:an? |the |my )?(?:hat|bowl|bag|cup))?[:,]?|,) (.+?)${luck}$`, "i").exec(ask);
   // "Pick a name for my cat" and "pick a name from Greek and Roman myths" ask for ideas.
   const surely = named && (named[2] ? !/(?:name|person)$/i.test(named[1]) || /,| or /i.test(named[3]) : / or /i.test(named[3]));
   const one = (surely ? [named[0], named[3]] : null)
@@ -112,12 +116,15 @@ function picks(ask, below) {
     ?? /^(?:randomly (?:pick|choose|select)|(?:pick|choose|select) (?:at random|randomly))(?: (?:from|between|among|one of))?:? (.+)$/i.exec(ask)
     ?? /^(?:pick|choose|select)(?: (?:from|between|among))?:? (.+?) (?:at random|randomly)$/i.exec(ask)
     ?? /^who (?:(?:goes|plays|starts|should go|should start) first[:,]?|(?:goes|plays|starts)[:,]) (.+)$/i.exec(ask)
+    // "Who picks first, me or my wife", "who pays, Tom or me".
+    ?? /^who (?:should |gets to |has to |will )?(?:goes|go|plays first|play first|starts|start|picks|pick|chooses|choose|drives|drive|pays|pay|cooks|cook|cleans|clean|deals|deal|begins|begin|rolls|roll|serves|serve|sits|sit)(?: (?:first|tonight|today|next|up front|in front|the bill|the dishes))*[:,]? ((?:(?:me|you|i|us|them|him|her|my [a-z]+|\p{Lu}[\p{L}'-]+)(?:, | or |, or )?){2,10})$/u.exec(ask)
+    // "Who's doing the dishes, me, Tom or Anna", also after "we need to decide".
+    ?? /^(?:(?:we (?:need|have|want) to |help (?:me|us) |can't |let's )*(?:decide|pick|choose|figure out) )?who(?:'s|s| is| gets to| has to| will| should)? (?:do(?:es|ing)?|wash(?:es|ing)?|tak(?:e|es|ing)|clean(?:s|ing)?|cook(?:s|ing)?|driv(?:e|es|ing)|pay(?:s|ing)?|go(?:es|ing)?|get(?:s|ting)?|walk(?:s|ing)?|feed(?:s|ing)?)(?: (?:the|out|for|up|to)| (?!(?:me|i)\b)[a-z]+){0,4}(?:[,:] | (?=me[ ,]))((?:(?:me|i|you|my [a-z]+|(?!or |and )[\p{L}'-]+)(?:, or |, | or )){1,8}(?:me|you|my [a-z]+|[\p{L}'-]+))$/iu.exec(ask.replace(/(?<= me) (?=[\p{L}'-]+ or )/iu, ", "))
     // "Pick a movie: Alien, Jaws or Up" and "you choose: beach or mountains": the ones to pick from stand right there.
     ?? /^(?:pick|choose|decide on|select) (?:an?|our|my|the|tonight's|some) (?:[\p{L}'-]+ ){0,2}[\p{L}'-]+: (.+)$/iu.exec(ask)
     ?? /^(?:pick|choose|decide on|select) (?:an?|our|my|tonight's) (?:[\p{L}'-]+ ){0,2}[\p{L}'-]+, (.+(?:, .+)? or .+)$/iu.exec(ask)
     ?? /^(?:you|athena,? you) (?:choose|pick|decide)[:,] (.+ or .+)$/i.exec(ask);
-  const from = one && choices(one[1]);
-  return from ? `${first(from[below(from.length)])}. Picked at random from ${plural(from.length, "choice")}.` : null;
+  return one ? choices(one[1]) : null;
 }
 
 const ONCE_MORE = /^(?:(?:and|ok|okay)[, ]+)?(?:(?:(?:flip|toss|throw|roll|pick|choose|draw|deal|shuffle|spin|try|do|go)(?: (?:it|them|one|that|the (?:dice|die|coin)|a coin))? )?again|(?:another|one more) (?:one|roll|flip|toss|throw|pick|card|number|go))$/i;

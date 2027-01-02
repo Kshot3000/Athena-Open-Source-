@@ -81,9 +81,9 @@ export function createCrosswordView(root, host) {
     chosen = row * cols + col; const through = wordsAt(chosen); word = through.find(each => each === word) ?? through.find(each => each.down === !!down) ?? through[0]; quiet(); draw(); lines.get(word).scrollIntoView({ block: "nearest" });
   }
   /** The last letter ends it; a full board with a mistake says so. */
-  function after() {
+  function after(given = false) {
     const { done, full, game } = play; asked = false; if (done) { listing(false); for (const [at, cell] of cells.entries()) cell.style.setProperty("--far", Math.abs(Math.floor(at / game.cols) - Math.floor(chosen / game.cols)) + Math.abs(at % game.cols - chosen % game.cols)); host.tone?.("answer"); }
-    draw(); fresh = -1; if (done) { ui.another.focus({ preventScroll: true }); winRain(root, ui.end); } else if (full) say("The crossword is full, but something is not right yet. Check letters shows where.");
+    draw(); fresh = -1; if (done) { ui.another.focus({ preventScroll: true }); if (!given) winRain(root, ui.end); } else if (full) say("The crossword is full, but something is not right yet. Check letters shows where.");
   }
   function write(letter) {
     const { game } = play, at = chosen, spot = word.cells.indexOf(at), had = !!game.letters[at]; quiet();
@@ -172,6 +172,28 @@ export function createCrosswordView(root, host) {
     get about() { return play?.kind === OWN ? play.own.about : ""; },
     /** Privacy deleted the crosswords: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(CROSSWORD_KEY); },
+    /* asked in English only */
+    /** GAMES-REAL-1: what was said about the puzzle in the chat: {do, number, down, text}. @returns {string} what she says to it */
+    does({ do: what, number, down, text = "", next = false }) {
+      if (!root.open) this.open(); if (forming) return ui.told.textContent || "The crossword isn't made yet. Press Write it first.";
+      const { game, done } = play, { words, letters } = game, open = words.filter(each => !isFull(each)), named = each => `${each.number} ${each.down ? "down" : "across"}`, clue = each => `${named(each)}, ${each.cells.length} letters: ${each.clue}`, gaps = letters.filter((letter, at) => game.full[at] && !letter).length;
+      if (what === "won") return `${play.solved ? `You have solved ${play.solved === 1 ? "one crossword" : `${play.solved} crosswords`}.` : "None yet. This could be the first."}`;
+      if (done && !/^(?:read|tell)$/.test(what)) return "This one is solved. Say “another one” for the next.";
+      let meant = word; if (number) { const at = words.filter(each => each.number === number), one = down === undefined ? at : at.filter(each => each.down === down); if (!one.length) return at.length ? `There is no ${number} ${down ? "down" : "across"}, only ${named(at[0])}: ${at[0].clue}` : `There is no number ${number} in this one.`; if (one.length > 1 && what !== "read") return `Which one, ${number} across or ${number} down?`; if (one.length > 1) return one.map(clue).join("\n\n"); [meant] = one; if (!done) pick(meant); }
+      if (what === "read") { if (next && !done) { step(1); meant = word; } return clue(meant); }
+      if (what === "letter") { show(false); return `${clue(meant)}\n\nSo far: ${meant.cells.map(at => letters[at] || "_").join(" ")}`; }
+      if (what === "tell") { if (!done) show(true); return `${named(meant)} is ${meant.word}.`; }
+      if (what === "fill") {
+        const said = text.toUpperCase().replace(/[^A-Z]/g, ""); if (said.length !== meant.word.length) return `${said} has ${said.length} letters, and ${named(meant)} needs ${meant.cells.length}.`;
+        for (const [at, cell] of meant.cells.entries()) play.write(cell, said[at]); quiet(); after(); return play.done ? `That was the last one. You solved it.` : `I put ${said} in ${named(meant)}.`;
+      }
+      if (what === "check") { if (!play.begun) return "You haven't written anything yet. Say “give me a letter” and I help you start."; check(); return ui.said.textContent; }
+      if (what === "left") return open.length ? `${open.length === 1 ? "One word is" : `${open.length} of the ${words.length} words are`} still open, ${gaps} ${gaps === 1 ? "letter" : "letters"} in all.` : "No square is empty, but something is not right yet. Say “check it” and I mark it.";
+      if (what === "clear") { if (!play.begun) return "Nothing of yours is in it yet."; play.empty(); quiet(); draw(); return "All your letters are out."; }
+      if (what === "reveal") { play.reveal(); quiet(); after(true); return "That is the whole solution. Say “another one” when you want to try the next."; }
+      return null;
+    },
+    /* for every language */
     /** "Undo", said after a change or a new one of their own. @returns what she says */
     back() { if (!play) return ""; halt(); const done = play.back(); if (done) { form(false); if (root.open) { quiet(); draw(); } } return done ? "Your crossword from before is back." : "There is no other crossword to bring back."; },
     /** @param wish {kind, print}, {topic, size}, {words, out} or {own} from parseCrosswordRequest; {add} or {drop} of crosswordNext */

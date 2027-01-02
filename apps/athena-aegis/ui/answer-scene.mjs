@@ -26,7 +26,7 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
     return {
       kind, tell, sky: { icon: sky.icon, day: !!ahead || item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
       big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : skyAlone(item.code), way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
-      line: { ...curveOf(item, when), rest: 0, tone: warmth, format: v => degrees(v, f) },
+      line: { ...curveOf(item, when), rest: 0, soft: true, tone: warmth, format: v => degrees(v, f) },
       days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? dayShort(day.time, item.offset, LOCALE) : "Today", ...skyFor(day.code), label: skyAlone(day.code),
         high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "", asked: !!i && asked.includes(i) })),
     };

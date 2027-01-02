@@ -115,8 +115,11 @@
 .now-chart.now-chart[data-large]>i {background:radial-gradient(circle,#fff 30%,var(--tone-here,var(--line)) 62%);box-shadow:0 0 0 2px #0d2350,0 0 calc(7*var(--a-px)) var(--tone-here,var(--line)),0 0 calc(20*var(--a-px)) var(--tone-here,var(--line))}
 .now-peak {position:absolute;transform:translate(-50%,calc(-100% - 7*var(--a-px)));color:var(--a-ink);font-weight:600;font-size:max(13px,calc(14*var(--a-px)));line-height:1.1;white-space:nowrap;text-shadow:0 0 .2em var(--a-night),0 0 .5em var(--a-night);pointer-events:none}
 .now-peak[data-under] {transform:translate(-50%,calc(7*var(--a-px)))}
+/* At an end: clear of the name of the end below it. */
+.now-peak[data-beside=before] {transform:translate(calc(-100% - 2.1em),calc(4*var(--a-px)))}
+.now-peak[data-beside=after] {transform:translate(2.1em,calc(4*var(--a-px)))}
 /* On a phone a long number there would lie on the name of the end. */
-@media (max-width:820px){.now-peak[data-under][data-wide] {display:none}}
+@media (max-width:820px){.now-peak[data-wide] {display:none}}
 .now-chart[data-reading] .now-peak {visibility:hidden}
 .now-base {stroke:#dce8f073;stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;fill:none}
 /* Above or below yesterday's close: the arrow and the sign beside the price say it too. */
