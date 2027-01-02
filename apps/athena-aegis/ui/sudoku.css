@@ -16,7 +16,8 @@ dialog.pulse.sudoku .sudoku-levels button:hover {background:var(--a-glass)}
 dialog.pulse.sudoku .sudoku-levels button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 
 .sudoku-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(270*var(--a-px))}
-.sudoku-board {--cell:calc((min(100cqw,100cqh,calc(760*var(--a-px))) - 4px)/9);width:calc(var(--cell)*9);border:2px solid #c99543;border-radius:calc(var(--cell)*.26);overflow:hidden;background:linear-gradient(160deg,#17397c,#0b2156 55%,#0a1c48);box-shadow:0 calc(20*var(--a-px)) calc(60*var(--a-px)) #0009,0 0 calc(44*var(--a-px)) #4c9be82e;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+/* BOARD-RIM-1: see crossword.css. */
+.sudoku-board {--rim:calc(22*var(--a-px));--cell:calc((min(100cqw,100cqh,calc(800*var(--a-px))) - 2*var(--rim))/9);width:calc(var(--cell)*9);border:var(--rim) solid #0000;border-image:url("./assets/play/cloth.webp") 54/var(--rim) stretch;border-radius:calc(var(--rim)*.9);background:linear-gradient(160deg,#17397c,#0b2156 55%,#0a1c48) padding-box;box-shadow:0 calc(20*var(--a-px)) calc(60*var(--a-px)) #0009,0 0 calc(44*var(--a-px)) #4c9be82e;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sudoku-row {display:grid;grid-template-columns:repeat(9,1fr)}
 /* PLAY-3D-1: the numbers that were there are tiles, a square to fill is a well, and a solved board is gold (assets/play, drawn by release/abilities/pieces.py). */
 .sudoku-cell {--tint:#0000;--piece:url("./assets/play/well.webp");position:relative;box-sizing:border-box;height:var(--cell);display:grid;place-items:center;border:0 solid #c9954399;background:linear-gradient(var(--tint),var(--tint)) center/100% 100%,var(--piece) center/93% 93% no-repeat;color:#9be4ff;font:600 calc(var(--cell)*.54)/1 var(--a-face);cursor:pointer}
@@ -89,6 +90,8 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
  .sudoku-end {justify-items:center;text-align:center}
 }
 @media (max-width:820px) {
+ .sudoku-board {--rim:calc(9*var(--a-px))}
+ .sudoku-stage {margin-inline:calc(-.5*var(--view-gap))}
  .sudoku-levels {gap:calc(6*var(--a-px))}
  dialog.pulse.sudoku .sudoku-levels button {padding:0 calc(10*var(--a-px));font-size:var(--a-type-small)}
 }
@@ -109,3 +112,5 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
 /* High contrast: dark numbers on the solved board's brass, no pale veil over the chosen one. */
 :root[data-contrast=more] .sudoku[data-done] .sudoku-board .sudoku-cell b {color:#231500!important}
 :root[data-contrast=more] .sudoku:not([data-done]) .sudoku-board .sudoku-cell[data-chosen] {--tint:#0000}
+/* BOARD-RIM-1, LOW-1: a thin rim leaves a low window its squares. */
+@media (min-width:600px) and (max-height:520px) {.sudoku .sudoku-board {--rim:calc(9*var(--a-px))}}
