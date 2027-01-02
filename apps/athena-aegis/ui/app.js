@@ -7675,7 +7675,7 @@ async function sendMessage(options={}){
   const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const talkAsk=ownOk?parseTalkAsk(said):null;
   if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
-  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=(howAsk?.id==="name-song"&&music.player.song||howAsk?.id==="begin"&&firstRun?.needed()&&!firstRun.arriving()?.running?null:howAsk?.id==="camera"&&onPc()?null:howAsk)??(ownOk&&language==="en"?parseToolAsk(said):null);
+  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=(howAsk?.id==="name-song"&&music.player.song||howAsk?.id==="begin"&&firstRun?.needed()&&!firstRun.arriving()?.running?null:howAsk?.id==="camera"&&onPc()||howAsk?.id==="says-offline"&&/printer|\btv\b|camera|router/i.test(askedLast(current()))?null:howAsk)??(ownOk&&language==="en"?parseToolAsk(said):null);
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   // UNDO-1: nothing here knows how to take the last thing back. Her model would say "done" to it.
   if(ownOk&&inWords&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}

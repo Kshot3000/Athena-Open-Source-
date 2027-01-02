@@ -158,3 +158,8 @@ test("LOSS-1: a death is known for one, also in the lines after it", () => {
   assert.equal(sent("what do I do with his bed?", ["I had to put my dog down"]), "what do I do with his bed?");
   assert.equal(sent("I got a new job", ["my grandpa died", "hm", "ok", "thanks"]), "I got a new job");
 });
+
+test("WHY-2: how to say it, and what if they get mad, need no long thought; fear of somebody does", () => {
+  for (const talk of [["how do i bring it up without a fight"], ["she wants to move in together", "how do i tell her i'm not ready"], ["what if they get mad"], ["can you really be friends with an ex"], ["how do i ask for it back"]]) assert.ok(asksForAView(talk.at(-1), talk.slice(0, -1)), talk.join(" / "));
+  for (const talk of [["i'm scared of my husband", "what if he gets mad"], ["he threatened me", "how do i tell him"], ["i found a lump", "how do i tell my wife"], ["my landlord won't fix it", "how do i tell him"]]) assert.ok(!asksForAView(talk.at(-1), talk.slice(0, -1)), talk.join(" / "));
+});

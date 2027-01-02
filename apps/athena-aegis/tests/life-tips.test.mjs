@@ -2,10 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { withEverydayHelp } from "../ui/everyday-help.mjs";
 import { asksForIdeas } from "../ui/just-talk.mjs";
 import { LIFE_TIPS, lifeTip } from "../ui/life-tips.mjs";
 import { hangingParts } from "../ui/one-breath.mjs";
-import { parseQuickRequest } from "../ui/quick-answers.mjs";
+import { parseHowTo, parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const NOW = new Date(2027, 0, 2, 18);
 /** The answer to the last line, with the ones before it. @param {...string} lines */
@@ -65,4 +66,21 @@ test("house, money, phone and family: the one thing that can't wait comes first"
 
 test("a question for one of her tools isn't a wish for advice", () => {
   for (const line of ["what bills are overdue", "am I behind on any bills", "did I drink enough water today", "how much did I spend on groceries", "do I spend too much on food", "make me a budget", "make a monthly budget", "I quit drinking soda and I feel great", "what if they don't like me", "how long is jet lag in Spanish"]) assert.equal(lifeTip(line), "", line);
+});
+
+// TECH-TIPS-1
+test("phone, computer and Wi-Fi: one question at a time, and the danger first", () => {
+  assert.match(say("my wifi is slow", "only in the bedroom"), /walls/); assert.match(say("my wifi is slow", "only on my phone"), /Forget/); assert.match(say("the internet is down", "I restarted the router", "still nothing"), /Call your provider/);
+  assert.match(say("my phone is frozen", "it's an iPhone"), /Volume up, short/); assert.match(say("how do I block a number", "it's my ex"), /1-800-799-7233/); assert.match(say("I think I got hacked", "they got in and took over my screen"), /Call your bank/);
+  assert.match(say("my laptop is overheating"), /bulges[^]*stop charging/); assert.match(say("my tv remote is broken"), /New batteries/); assert.doesNotMatch(say("my tv remote is broken"), /backlight|faint picture/);
+  for (const line of ["my phone is hot and smoking", "my laptop is hot and it smells burnt", "I spilled water on my keyboard", "my son has a virus", "I think I caught a virus"]) assert.doesNotMatch(lifeTip(line), /Warm is normal|book under|batteries first|screams/, line);
+});
+
+test("the magnifier is for the one who wants it bigger, and the offline printer isn't her", () => {
+  assert.equal(parseHowTo("I can't hear anyone on zoom"), null); assert.equal(parseHowTo("how do I join a zoom meeting"), null); assert.match(parseHowTo("how do I zoom in on my screen").answer, /Windows/);
+});
+
+test("getting ready for a new job is no outing", () => {
+  assert.match(say("I got the job!", "start monday", "what should I do this weekend to get ready"), /Papers together/); assert.match(say("how do I prepare for my first day"), /Papers together/);
+  const hint = line => withEverydayHelp([{ role: "user", content: line }], line).at(-1).content; assert.doesNotMatch(hint("what should I do this weekend to get ready for the exam"), /yard sale/); assert.match(hint("what should we do this weekend"), /yard sale/);
 });
