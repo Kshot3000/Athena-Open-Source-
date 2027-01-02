@@ -405,6 +405,8 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function heavyAfter(text, earlier = []) {
   const next = talkOn(text, earlier) ?? hardNext(text, earlier) ?? griefNext(text, earlier); return next && parseQuickRequest(text, new Date(), earlier.at(-1) ?? "", earlier)?.answer === next ? next : null;
 }
+/** AFTER-CARE-1: "he's 20 pounds", "he seems fine" after "my dog ate chocolate" had brought the same four sentences each time. */
+export const petNext = (text, earlier = []) => homeTalk(text, earlier);
 /** Two plain clock times are answered further down, by dateSum, in the unit that was asked for. */
 const hoursWorked = (text, now) => { const answer = timeWork(text); return answer && !dateSum(tidy(text), now) ? answer : null; };
 /** "How much is that at 18 an hour", right after the hours were worked out. */
@@ -451,7 +453,7 @@ function asSpoken(text, now = new Date(), before = "", earlier = [], known = [],
   const aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
   if (own || arguments.length < 2) return own;
   // HOME-TALKS-1: the second and third line of an everyday talk.
-  const home = homeTalk(text, farther, question => { const one = readAlone(question, now, "", [], known); return one && !one.grumble ? one.answer : ""; }); if (home) return { answer: home, source: "" };
+  const home = homeTalk(text, farther, (question, ouch) => { const one = readAlone(question, now, "", [], known); return one && (ouch || !one.grumble) ? one.answer : ""; }); if (home) return { answer: home, source: "" };
   if (!earlier.length) return own;
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith && !one.grumble ? one.answer : ""; });

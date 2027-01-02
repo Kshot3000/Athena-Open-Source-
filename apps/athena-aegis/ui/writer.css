@@ -64,7 +64,8 @@ dialog.pulse.writer .wr-ways input {flex:1;min-width:0;box-sizing:border-box;min
  .wr-stage {background:url("./assets/desk/fountain.webp") right calc(78*var(--a-px)) bottom calc(70*var(--a-px))/auto calc(340*var(--a-px)) no-repeat,url("./assets/desk/quill.webp") left calc(78*var(--a-px)) bottom calc(70*var(--a-px))/calc(160*var(--a-px)) auto no-repeat,#14397a url("./assets/play/folder.webp") 0 0/100% 100% no-repeat}
 }
 .wr-sheet {margin:calc(16*var(--a-px)) auto;color:#000;--doc-page-bg-rendered:#fff}
-.wr-stage .docx-page {background:#fff;box-shadow:0 2px 18px #0009}
+/* LONG-PAPER-1: every page is drawn by the engine, so those out of sight are neither styled nor laid out. Each has its size. */
+.wr-stage .docx-page {background:#fff;box-shadow:0 2px 18px #0009;content-visibility:auto}
 .wr-stage .docx-pages {outline:none}
 /* The engine's own buttons beside a table. Ours stand above the page. */
 .wr-stage button {display:none!important}

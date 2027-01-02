@@ -8,6 +8,7 @@ import { openPicture, pictureWords } from "./document-source.mjs";
 import { KEEP_BYTES, MOST_BYTES, MOST_SWAPS, MOST_WORDS, bareName, changePrompt, checkChange, chosenWords, countWords, firstZoom, isLocked, isZip, nextZoom, pictureSize, starter, stylesOf, writerKind } from "./writer-logic.mjs";
 import { writerNext } from "./writer-talk.mjs";
 import { phonePage } from "./writer-phone.mjs";
+import { followCaret } from "./writer-follow.mjs";
 import { atTheEdge, changeFor, findWish, findWords, foundSaid, lineAround, placeAfter, putAs, rangesOf, waysToSay, wordAround } from "./writer-find.mjs";
 
 export const WRITER_KEY = "athena.writer.v1";
@@ -65,11 +66,14 @@ export function createWriterView(root, host) {
     ui.title.textContent = name; ui.zoom.textContent = `${Math.round(now.zoom * 100)}%`; const pages = editor.getTotalPages(), page = Math.min(pages, editor.getCurrentPage("viewport") || 1); ui.pages.textContent = host.translate(`Page ${page} of ${pages}`); ui.pages.hidden = !!phone; ui.count.hidden = small() && !phone; ui.asPage.hidden = !small(); ui.asPage.textContent = phone ? "Show the page" : "Large words";
     clearTimeout(counted); counted = setTimeout(() => { if (editor) ui.count.textContent = `${countWords(editor.getParagraphs().map(({ acceptedText }) => acceptedText)).toLocaleString(host.locale)} ${host.translate("words")}`; }, 250);
   }
+  /** The end of what is chosen, where there is no cursor. */
+  function caretAt() { const caret = editor?.getCaretRect(); if (caret) return caret; const chosen = view.getSelection(); if (!chosen?.focusNode || !paper?.contains(chosen.focusNode)) return null; const end = document.createRange(); end.setStart(chosen.focusNode, chosen.focusOffset); end.collapse(true); const one = end.getBoundingClientRect(); return one.height ? one : null; }
+  const follow = followCaret(ui.stage, caretAt, { view });
   const later = () => { frame ||= view.requestAnimationFrame(around); };
   /** One order to the engine. A press leaves the caret where it is. */
   function act(command) {
     if (!editor) return false; let done; try { done = editor.exec(command); } catch (error) { console.warn("writer:", error); done = { ok: false }; }
-    if (!done?.ok) say(seen()?.documentProtection || /lock|protect/i.test(done?.code ?? "") ? "This part of the document is locked by the one who made it." : "That does not work at this place."); editor.focus(); later(); return !!done?.ok;
+    if (!done?.ok) say(seen()?.documentProtection || /lock|protect/i.test(done?.code ?? "") ? "This part of the document is locked by the one who made it." : "That does not work at this place."); editor.focus(); later(); if (/^(un|re)do$/.test(command.type)) follow.bring(); return !!done?.ok;
   }
   const show = () => { ui.start.hidden = opened; ui.work.hidden = !opened; root.dataset.page = opened ? "work" : "start"; ui.goon.hidden = !editor || opened; ui.back.hidden = !before; if (editor) ui.goon.textContent = `${host.translate("Go on with")} ${name}`; if (before) ui.back.textContent = `${host.translate("Bring back")} ${before.name}`; if (opened) { fit(); later(); } };
 
@@ -97,7 +101,7 @@ export function createWriterView(root, host) {
   }
   function take(made, title, quiet = false) {
     stopAsking(); editor?.destroy(); paper?.remove(); ({ editor, sheet: paper } = made); name = title; phone = null; delete view.athenaPhonePage; changed = false; tooBig = false; panel = ""; styled = ""; hits = []; hit = -1; marked = false; chosenZoom = false; opened = !quiet; ui.stage.scrollTo(0, 0); ui.count.textContent = "";
-    editor.on("change", touched); editor.on("selectionChange", later); editor.on("error", error => console.warn("writer:", error)); editor.setHyperlinkChrome({ onPopover: ({ link: one }) => { if (one.kind === "external" && one.href && host.openPage) say(one.href.replace(/^mailto:/, "").slice(0, 120), "", { open: one.href }); } });
+    editor.on("change", () => { touched(); follow.moved(); }); editor.on("selectionChange", () => { later(); follow.moved(); }); editor.on("error", error => console.warn("writer:", error)); editor.setHyperlinkChrome({ onPopover: ({ link: one }) => { if (one.kind === "external" && one.href && host.openPage) say(one.href.replace(/^mailto:/, "").slice(0, 120), "", { open: one.href }); } });
   }
   async function begin(how) {
     const mine = ++waiting, alive = () => mine === waiting; root.dataset.busy = "true"; say("Opening…", "", { stays: true });
@@ -233,7 +237,9 @@ export function createWriterView(root, host) {
   ui.stage.addEventListener("scroll", later, { passive: true }); view.document.addEventListener("selectionchange", () => { if (root.open && panel === "asking") quote(); });
   root.addEventListener("keydown", event => { if (event.key === "Escape" && panel === "finds" && !event.isComposing) { event.preventDefault(); event.stopPropagation(); closeFind(); } });
   root.addEventListener("keydown", event => { if (!(event.ctrlKey || event.metaKey) || event.altKey || !opened) return; const key = event.key.toLowerCase(); if (key === "s") { event.preventDefault(); event.stopPropagation(); void save(); } else if (key === "p" && host.print) { event.preventDefault(); event.stopPropagation(); void print(); } else if (key === "f" || key === "h") { event.preventDefault(); event.stopPropagation(); openFind(key === "h" ? "swap" : "seekbox"); } });
-  new view.ResizeObserver(() => { if (root.open && opened) fit(); }).observe(ui.stage);
+  let tall = 0;
+  // A phone's keyboard takes half the page: the line with the cursor stays in sight.
+  new view.ResizeObserver(() => { const was = tall; tall = ui.stage.clientHeight; if (!root.open || !opened) return; const at = tall < was && paper?.contains(document.activeElement) && caretAt(), top = at && (at.top ?? at.y) - ui.stage.getBoundingClientRect().top; fit(); if (at && top >= 0 && top < was) follow.bring(); }).observe(ui.stage);
   ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { stopAsking(); panel = ""; wanted = false; if (marked) unmark(); say(); void keep(); }); view.addEventListener("pagehide", () => void keep());
 
   const writer = {

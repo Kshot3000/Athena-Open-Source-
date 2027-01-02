@@ -881,3 +881,11 @@ DOSE-NEXT-1 (`dose-next.mjs`) and FEVER-MORE-1 (`feverNext` in `emergencies.mjs`
 with the medicine, the age and the weight of the lines before. A bare number is asked about ("18 pounds, or months old?") before an amount is named, a medicine
 nobody named gets no hours, and a line with another sign in it ("and has a stiff neck") is left to the readers of dangers. The sources stand at the top of the
 file. Aloud, in a talk, the table by weight is not read out: she asks for the weight (`BY_WEIGHT` in `spoken-share.mjs`), 36 seconds instead of 137.
+
+AFTER-CARE-1 (`home-talks-ill.mjs`, rows for the same table): what comes after a burn, a cut, a bump on the head, a nosebleed, a sting, a sprain, something
+swallowed, a dog that ate chocolate, a sore throat, a cough, a cold, a headache, a toothache, a stomach bug. "It's blistering", "can I go to sleep", "is it
+strep", "for 3 weeks now" had nearly all gone to her small model, and some had got the wrong answer ("can I take ibuprofen" after a knock on the head). The
+first answers stay where they are; "should I go to the ER" gives back what the first answer said about a doctor. A row that ends in `true` goes ahead of every
+other reader: it's for lines another reader would answer without knowing what happened ("I threw up" with a migraine, "I have a fever" with a stomach bug). A
+plain first sentence in other words ("I woke up with a sore throat") gets the answer of the plain one. After a pet's poison the next lines no longer bring the
+same four sentences (`petNext`). The lines stand in `tests/everyday/after-care.txt`, the sources at the top of the file.

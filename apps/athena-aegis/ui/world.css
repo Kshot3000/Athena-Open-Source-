@@ -157,7 +157,7 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
  .world[data-card=true]:not([data-briefing=true]) .w-athena{display:none}
  .world .w-look button{padding-inline:calc(8*var(--a-px))}
  .world[data-place=true] .w-card,.w-card:has(.w-camera,[data-country]){max-height:44%}
- .w-card:has(.w-camera) ul{display:none}
+ .w-card:has(.w-camera) [data-w=card-facts]{display:none}
  /* On a ride the view matters more than the card. */
  :is(.world[data-ride=follow],.world[data-ride=cockpit]) :is(.w-card li:nth-child(n+3),.w-source,.w-url,[data-w=card-ask]){display:none}
  .w-athena{bottom:calc(152*var(--a-px));width:calc(100% - calc(24*var(--a-px)));padding:calc(12*var(--a-px));gap:calc(12*var(--a-px))}
@@ -173,7 +173,7 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
 /* WORLD-LOOK-1: what is chosen or open is lit the way it is in every other view. One thing is gold: Brief me. */
 dialog.world :is(.w-look,.w-rides,.w-time) button[aria-pressed=true],dialog.world .w-tabs button[aria-expanded=true]{background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 /* Live, or the moment that is being looked back at. */
-.w-time:has([data-w=now][hidden]) output::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;border-radius:50%;background:var(--a-light);vertical-align:.1em}
+.w-time:has([data-w=now][hidden]) [data-w=time-label]::before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.5em;border-radius:50%;background:var(--a-light);vertical-align:.1em}
 .w-time output{color:var(--a-ink)}
 .w-panel h2,.w-consent h2,.w-more h3,.w-athena strong:not(:empty){color:var(--a-ink)}
 /* A list is lines, not a box for each. */

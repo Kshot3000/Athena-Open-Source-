@@ -22,7 +22,7 @@ export function createClocks(root, host) {
     const node = document.createElement("div"), name = document.createElement("strong"), time = document.createElement("span"), hold = document.createElement("button"), end = document.createElement("button");
     // CLOCK-3D-1: the dial is a picture (release/abilities/pieces.py, `clock_*`), the time on it and the hand are drawn.
     const arc = shape("circle", { cx: 12, cy: 12, r: 4.5, class: "clock-arc", pathLength: 1 }), hand = shape("path", { d: "M12 13.5V4.2", class: "clock-hand" }), dial = document.createElement("span"); dial.className = "clock-dial"; dial.append(drawing([arc, hand, shape("circle", { cx: 12, cy: 12, r: 1.3, class: "clock-pin" })]));
-    node.className = "clock"; time.className = "clock-time"; time.setAttribute("role", "timer"); time.translate = false; hold.type = end.type = "button";
+    node.className = "clock"; name.className = "clock-name"; hold.className = end.className = "clock-key"; time.className = "clock-time"; time.setAttribute("role", "timer"); time.translate = false; hold.type = end.type = "button";
     node.append(dial, name, time, hold, end); const all = { node, name, time, hold, end, arc, hand, sign: "" };
     hold.addEventListener("click", () => { const clock = all.clock; host[clock.state === "held" ? "go" : "pause"](clock); draw(); });
     end.addEventListener("click", () => { host.stop(all.clock); draw(); if (!shown.has(key)) (root.querySelector("button") ?? host.home?.())?.focus?.(); });
