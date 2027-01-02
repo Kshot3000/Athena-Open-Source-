@@ -567,6 +567,18 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 @keyframes exact-die{from{transform:translate(-.9em,-.7em) rotate(-250deg) scale(.7)}75%{transform:rotate(6deg)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){#messages .figure-card[data-throw]::before,#messages .exact-pieces>.exact-piece{animation:none!important}}
 /* KITCHEN-CARD-1: how long food keeps and how long it cooks (kitchen-answer.mjs): the verdict large with a tick or a cross on the food, raw and cooked side by side. */
+/* SET-CARD-1: a timer, a reminder, a day in the calendar, the stopwatch (set-answer.mjs). */
+.figure-card.set-card>.figure-most::first-letter{text-transform:uppercase}
+.set-card>.set-what{min-width:0;text-wrap:pretty;font-size:1.06em;line-height:1.45;overflow-wrap:anywhere;color:var(--a-ink)}
+.set-card>.set-what::first-letter{text-transform:uppercase}
+.set-card>.set-note{min-width:0;margin-top:.5em;padding-top:.55em;border-top:1px solid #9cc8ff26;font-size:.88em;line-height:1.45;text-wrap:pretty;color:var(--a-ink-2)}
+/* As much of its rim is gold as the timer takes of an hour. */
+.set-dial{position:absolute;left:.95em;top:50%;width:4.3em;height:4.3em;translate:0 -50%;border-radius:50%;background:repeating-conic-gradient(from -1deg,#bcd6ff66 0 2deg,#0000 0 30deg) content-box,conic-gradient(#ffe2a0,#e0a63f calc(var(--part)*360deg),#16336f 0);padding:.3em;box-sizing:border-box;box-shadow:0 .2em .8em #0007}
+.set-dial::before{content:"";position:absolute;inset:.3em;border-radius:50%;background:radial-gradient(circle at 34% 26%,#2b5fb4,#0e2557 72%)}
+.set-dial::after{content:"";position:absolute;inset:.85em;background:var(--thing) center/contain no-repeat}
+.figure-card:has(>.set-dial)::before{content:none}
+.figure-card:has(>.set-dial)>.figure-most{font-size:1.7em}
+:root[data-contrast=more] .set-card>:is(.set-what,.set-note){color:#fff}
 .figure-card.kitchen-card{--kitchen-size:4.1em}
 .olympus .message-content.md>p.figure-card.kitchen-card{max-width:min(100%,37em)}
 .figure-card.kitchen-card::before{left:1em;width:var(--kitchen-size);height:var(--kitchen-size)}
