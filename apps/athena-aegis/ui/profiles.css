@@ -22,15 +22,65 @@ button.who-go:is(:hover,[data-asked]):not(:disabled) .who-face:not(.who-plus) {o
 .who-pin input {box-sizing:border-box;width:100%;min-height:var(--a-tap)}
 .who-ask .who-trouble {margin:var(--a-gap-2) 0 0;color:#ffd7a0;text-align:center}.who-trouble:empty {display:none}
 
-/* The locked window: the faces over a still Olympus, and nothing else. */
-.who-door {box-sizing:border-box;width:min(calc(var(--a-u)*46),calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:var(--a-gap-4);overflow:auto;border:0;background:none;color:var(--a-ink);font:400 var(--a-type)/1.55 var(--a-face)}
-.who-door::backdrop {background:linear-gradient(#050b18a6,#050b18e0 45%,#050b1899),url("./assets/olympus/olympus-night.webp") center bottom/cover #050b18}
-.who-door h1 {margin:0 0 var(--a-gap-5);color:var(--a-gold);font:500 var(--a-type-title)/1.2 var(--a-face-title);text-align:center}
-.who-door .who-face {width:calc(var(--a-u)*5.5);height:calc(var(--a-u)*5.5)}
+/* The locked window: the faces in the sky over a still Olympus, and nothing else. DOOR-1: the temple is whole and clear,
+   and a soft shade lies only where the words stand. */
+.who-door {box-sizing:border-box;width:min(calc(var(--a-u)*46),calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:12vh auto auto;padding:var(--a-gap-4);overflow:auto;border:0;background:none;color:var(--a-ink);font:400 var(--a-type)/1.55 var(--a-face)}
+.who-door::backdrop {background:radial-gradient(ellipse 46% 52% at 50% 38%,#050b18b3,#050b1859 62%,#050b1800),url("./assets/olympus/wide-night.webp") right bottom/cover #050b18}
+.who-door h1 {margin:0 0 var(--a-gap-5);color:var(--a-gold);font:500 calc(var(--a-type-title)*1.15)/1.2 var(--a-face-title);text-align:center;text-wrap:balance}
+.who-door .who-list {gap:var(--a-gap-3)}
+.who-door .who-list .who-person .who-go {width:calc(var(--a-u)*9.5);font-size:var(--a-type-lead)}
+.who-door .who-face {width:calc(var(--a-u)*6.5);height:calc(var(--a-u)*6.5);font-size:calc(var(--a-u)*2.7)}
+.who-door:not([data-asking]) .who-list:has(.who-person:nth-child(5)) .who-face {width:calc(var(--a-u)*4.75);height:calc(var(--a-u)*4.75);font-size:calc(var(--a-u)*2)}
+.who-door .who-list:has(.who-person:nth-child(5)) .who-person .who-go {width:calc(var(--a-u)*7.5);font-size:var(--a-type)}
 .who-door .who-name small {color:var(--a-ink-2)}
-.who-door .who-pin input {padding:.45em .9em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.4 var(--a-face)}
-.who-door .who-pin button {min-height:var(--a-tap);padding:.35em 1.4em;border:1px solid var(--a-gold);border-radius:var(--a-pill);background:var(--a-gilt);color:var(--a-gold-ink);font:600 var(--a-type)/1.25 var(--a-face);cursor:pointer}
-.who-door .who-pin :is(input,button):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+.who-door:focus {outline:none}
+.who-door .who-list .who-person button.who-go:focus-visible {outline:none}
+.who-door .who-list .who-person button.who-go:focus-visible .who-face {outline:3px solid var(--a-light);outline-offset:4px}
+/* One person was pressed: only they stay, with their PIN. */
+.who-door[data-asking] .who-person:not(:has([data-asked])) {display:none}
+.who-door[data-asking] h1 {margin-bottom:var(--a-gap-3)}
+.who-door[data-asking] .who-list .who-person button.who-go {width:auto;min-width:calc(var(--a-u)*9.5);background:none}
+.who-door[data-asking] .who-list .who-person .who-go .who-face {width:calc(var(--a-u)*6.5);height:calc(var(--a-u)*6.5);outline-color:var(--a-gold);font-size:calc(var(--a-u)*2.7)}
+.who-door[data-asking] .who-list .who-person .who-go .who-face[data-child=true] {outline-color:var(--a-light)}
+.who-door .who-ask {width:min(100%,calc(var(--a-u)*21))}
+.who-door .who-pin {gap:var(--a-gap-3);padding-top:var(--a-gap-2)}
+.who-door .who-pin label {gap:var(--a-gap-2);font-size:var(--a-type)}
+.who-door .who-pin input {height:calc(var(--a-tap) + 6px);padding:0 calc(var(--a-tap) + 4px) 0 1em;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-well);color:var(--a-ink);font:500 calc(var(--a-u)*1.3)/1.4 var(--a-face);letter-spacing:.18em}
+.who-door .who-pin button {min-height:calc(var(--a-tap) + 6px);padding:.35em 1.6em;border:1px solid var(--a-gold);border-radius:var(--a-pill);background:var(--a-gilt);color:var(--a-gold-ink);font:600 var(--a-type)/1.25 var(--a-face);cursor:pointer}
+.who-door .who-pin button:disabled {opacity:.65;cursor:default}
+.who-door .who-pin button.who-peek {width:var(--a-tap);min-height:var(--a-tap);margin:0 4px 3px calc((var(--a-tap) + var(--a-gap-3) + 4px)*-1);padding:0;border-color:transparent;background:none;color:var(--a-ink-3)}
+.who-door .who-peek svg {display:block;width:calc(var(--a-u)*1.4);margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.who-door .who-peek:is(:hover,[aria-pressed=true]) {color:var(--a-light)}
+.who-door :is(.who-pin input,.who-pin button,.who-others):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
+.who-door .who-pin button.who-peek:focus-visible {outline-offset:-5px}
+/* Its line is kept free, so a wrong PIN moves nothing. */
+.who-door[data-asking] .who-ask .who-trouble {display:block;min-height:1.55em;text-wrap:balance}
+.who-door .who-others {display:block;min-height:var(--a-tap);margin:var(--a-gap-1) auto 0;padding:.35em 1.2em;border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type)/1.25 var(--a-face);cursor:pointer}
+.who-door .who-others:hover {background:#9cc8ff14;color:var(--a-ink)}
+.who-door .who-others::before {content:"";display:inline-block;width:.45em;height:.45em;margin-right:.55em;border:solid;border-width:0 0 2px 2px;rotate:45deg;translate:0 -.1em}
+.who-door [hidden] {display:none}
+@media (max-aspect-ratio:3/4) {
+ .who-door {margin-top:max(12px,10vh);padding-inline:var(--a-gap-2)}
+ .who-door::backdrop {background:linear-gradient(#050b1880,#050b1859 60%,#050b1800 78%),url("./assets/olympus/phone-night.webp") center bottom/cover #050b18}
+ /* Many faces reach down over the temple, so it steps back. */
+ .who-door:has(.who-person:nth-child(5)):not([data-asking])::backdrop {background:linear-gradient(#050b1880,#050b18b3),url("./assets/olympus/phone-night.webp") center bottom/cover #050b18}
+}
+/* A phone's keyboard is up, or the phone lies on its side: the face stands beside the PIN. */
+@media (max-height:520px) {
+ .who-door::backdrop {background:linear-gradient(#050b18a6,#050b18a6),url("./assets/olympus/wide-night.webp") right bottom/cover #050b18}
+ .who-door {margin-top:auto;padding-block:var(--a-gap-2)}
+ .who-door h1 {margin-bottom:var(--a-gap-3);font-size:var(--a-type-title)}
+ .who-door[data-asking] h1 {margin-bottom:var(--a-gap-1);font-size:calc(var(--a-u)*1.4)}
+ .who-door[data-asking] .who-list .who-person .who-go {padding-block:var(--a-gap-2)}
+ .who-door[data-asking] .who-list .who-person .who-go .who-face {width:calc(var(--a-u)*4);height:calc(var(--a-u)*4);font-size:calc(var(--a-u)*1.8)}
+}
+@media (max-height:430px) and (min-width:600px) {
+ .who-door[data-asking] {display:grid;grid-template-columns:auto minmax(0,calc(var(--a-u)*21));justify-content:center;align-items:center;column-gap:var(--a-gap-5)}
+ .who-door[data-asking] h1 {grid-column:1/-1}
+ .who-door[data-asking] .who-list {grid-row:2/4}
+ .who-door[data-asking] .who-ask,.who-door[data-asking] .who-others {grid-column:2;margin:0}
+ .who-door[data-asking] .who-others {justify-self:start}
+}
 
 /* The steps, one open at a time. */
 .profiles [hidden] {display:none!important}
@@ -61,7 +111,10 @@ button.who-go:is(:hover,[data-asked]):not(:disabled) .who-face:not(.who-plus) {o
 @media (max-width:600px) {
  .who-list {gap:var(--a-gap-1)}
  .who-list .who-person .who-go {width:calc(var(--a-u)*6)}
- .who-door .who-list .who-person .who-go {width:calc(var(--a-u)*7.5)}
+ .who-door .who-list .who-person .who-go {width:calc(var(--a-u)*8.5)}
+ .who-door .who-list:has(.who-person:nth-child(5)) {gap:var(--a-gap-2) var(--a-gap-1)}
+ .who-door:not([data-asking]) .who-list:has(.who-person:nth-child(5)) .who-person .who-go {width:calc(var(--a-u)*6.5);padding-inline:0;font-size:var(--a-type)}
+ .who-door:not([data-asking]) .who-list:has(.who-person:nth-child(5)) .who-face {width:calc(var(--a-u)*4.75);height:calc(var(--a-u)*4.75);font-size:calc(var(--a-u)*2)}
  .profiles .who-first {grid-template-columns:minmax(0,1fr)}
 }
 @media (forced-colors:active) {.who-face {border:1px solid}[data-here] .who-face {outline-color:Highlight}}
