@@ -10,6 +10,8 @@ A beat of drums, bass, chords and a tune, made of squares. On the PC and on the 
 
 Then in the chat, right after it: "faster", "add a clap", "no bass", "undo", "stop" (VIEW-NEXT-1, `ui/view-next.mjs`).
 
+And as people say it: "more bass", "it's too busy", "I don't like it", "what style is this", "give me something to rap over" (PLAY-REAL-1, [INSTRUMENTS.md](INSTRUMENTS.md#said-as-people-say-it-play-real-1)).
+
 ## On the page
 
 - Nine styles to begin with: lo-fi, hip-hop, trap, house, disco, rock, reggaeton, funk, drum and bass. Or an empty beat. She has no others and says so when asked for one, such as jazz.

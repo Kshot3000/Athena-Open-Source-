@@ -50,7 +50,10 @@ export function createTunerView(root, host) {
   /** Sounds a string, and listens for that one alone. Pressed once more, it listens for all of them again. */
   function sound(nr) {
     if (follow.pinned === nr) { follow.pin(null); hush(); heard = null; mark(); say(); return; }
-    hush(); follow.pin(nr); heard = null; told = ""; const pitch = tuning.strings[nr]; host.quiet(); host.changed(); swing[nr] = 1;
+    hush(); follow.pin(nr); heard = null; told = ""; swing[nr] = 1; ring(tuning.strings[nr], nr);
+  }
+  function ring(pitch, nr = -1) {
+    host.quiet(); host.changed();
     try {
       speaker ??= new window.AudioContext(); if (speaker.state === "suspended") void speaker.resume();
       const tone = pluck(pitch, speaker.sampleRate), buffer = speaker.createBuffer(1, tone.length, speaker.sampleRate), node = speaker.createBufferSource(); buffer.copyToChannel(tone, 0); node.buffer = buffer; node.connect(speaker.destination);
@@ -151,5 +154,12 @@ export function createTunerView(root, host) {
   document.addEventListener("visibilitychange", () => { if (document.hidden && root.open) { hush(); stop(); } });
   window.addEventListener("pagehide", () => { if (ear) stop(); });
   choose(tuning.id); label();
-  return Object.freeze({ open, get isOpen() { return root.open; }, get listening() { return !!ear; } });
+  return Object.freeze({
+    open,
+    /** PLAY-REAL-1: "play me a low E": the note as it should sound, and that string is the one listened for. */
+    tone(pitch) { if (!root.open) return false; const nr = tuning.strings?.indexOf(pitch) ?? -1; hush(); heard = null; told = ""; if (nr >= 0) { if (follow.pinned !== nr) { follow.pin(nr); } swing[nr] = 1; } ring(pitch, nr); return true; },
+    get tuning() { return tuning.id; }, get strings() { return tuning.strings; },
+    /** What the page shows now: the note, what to do, and how many strings are right. */
+    get told() { return heard ? { note: letter(heard.target), advice: adviceFor(heard, NEAR, !tuning.strings), right: Boolean(heard.right) } : null; }, get done() { return done.size; },
+    get isOpen() { return root.open; }, get listening() { return !!ear; } });
 }
