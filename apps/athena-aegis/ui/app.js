@@ -132,7 +132,7 @@ import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { NOW_PLACE_KEY, admitNowPlace, placeLabel } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
-import { parseLawRequest } from "./law-source.mjs";
+import { parseLawRequest, topicOf } from "./law-source.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { parseOddsRequest, sumAnswer } from "./odds-ask.mjs";
 import { createTones } from "./tones.mjs";
@@ -4435,7 +4435,7 @@ $("nav-sky").addEventListener("click",()=>{closeMenu();sky.open();});
 const skyAbout=new WeakMap();
 async function handleSkyRequest(request,content,t,options={}){
   if(!await awake(sky,t))return;
-  const now=new Date(),reply=sky.open(request,{tell:true});
+  const now=new Date(),reply=sky.open(request,{tell:true})+(request.more??"");
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"sky"});
   skyAbout.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -5250,7 +5250,7 @@ const anatomy=pageLater(()=>import("./body-view.mjs"),({createBody})=>createBody
 $("nav-body").addEventListener("click",()=>{closeMenu();anatomy.open();});
 async function handleBodyRequest(request,content,t,options={}){
   if(!await awake(anatomy,t))return;
-  const now=new Date(),reply=anatomy.open(request,{tell:true});
+  const now=new Date(),reply=anatomy.open(/^\W*(?:and |so |ok(?:ay)? )?where\b/i.test(content)?{...request,where:true}:request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"body"});viewLately.set(t.messages.at(-1),request);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -6083,12 +6083,15 @@ $("nav-law").addEventListener("click",()=>{closeMenu();law.open();});
 const promptable=file=>{const t=current();return lastScript(t?.messages,t?.document?documentPlain(t.document):"",file);};
 const prompterView=pageLater(()=>import("./prompter-view.mjs"),({createPrompterView})=>createPrompterView($("prompter"),{storage:deviceStorage(),translate:inLanguage,last:()=>lastScript(current()?.messages),read:wordsOfFile,quiet(){stopTalking();stopMic();if(state.speechStream==="speaking")stopSpeech();}}),{rolling:false});
 $("nav-prompter").addEventListener("click",()=>{closeMenu();prompterView.open();});
+// LAW-TALK-1: what her last words about the law were about.
+const lawAbout=new WeakMap();
 async function handleLawRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   if(!await awake(law,t))return true;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"law"};
   if(request.do==="contract"&&t.document)Object.assign(request,{text:documentPlain(t.document),name:t.document.name});
   message.content=law.open(request,{done:answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();}});
+  lawAbout.set(message,{topic:request.topic??topicOf(request.question??"")?.id??"",question:request.question??"",note:request.note,letter:request.letter});
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -6832,7 +6835,7 @@ const workoutTalks=()=>workoutWords??=answers.here?.workoutTalking({view:workout
 const bookTalks=()=>bookWords??=answers.here?.bookTalking({books,heldOf:message=>viewLately.get(message),get voice(){return voiceAvailable();}})??null;
 // GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: the graph, the breathing and the whiteboard, talked to as people do.
 let viewWords=null;
-const viewTalks=()=>viewWords??=answers.here?.viewsTalking({answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
+const viewTalks=()=>viewWords??=answers.here?.viewsTalking({answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -7066,7 +7069,8 @@ async function sendMessage(options={}){
   // WORK-REAL-1: "I drove a truck for UPS for 10 years", "I know CPR", "what am I missing", over the resume, and "a resume for my daughter".
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid){const workTold=resumeTalks()?.hear(content,said,current(),options,draft)??null;if(workTold&&await workTold)return;}
   // GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: "make it steeper", "slower", "write hello under it", "draw a red square".
-  if(freeTalk&&!workSaid&&!makeSaid&&await viewTalks()?.hear(content,said,current(),options,draft))return;
+  // SKY-TALK-1, PLANET-TALK-1, BODY-TALK-1, LAW-TALK-1: "do I need a telescope", "can people live there", "how big is it", "what if he doesn't".
+  if(freeTalk&&!workSaid&&!makeSaid){const viewSaid=await viewTalks()?.hear(content,said,current(),options,draft);if(viewSaid===true)return;if(viewSaid)said=spelled=typed=viewSaid;}
   // GAMES-REAL-1: "you go first", "I'm stuck on 3 down", "draw three", "not Ben", over a game.
   let learnSaid=freeTalk&&!workSaid&&!makeSaid?learnTalks()?.hear(content,said,current(),options,draft)??null:null;if(learnSaid?.then)learnSaid=await learnSaid;
   if(learnSaid===true)return;if(learnSaid)said=spelled=typed=learnSaid;
