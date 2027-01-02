@@ -1324,6 +1324,17 @@ points, blinks, leans its head while she listens, looks at her now and then whil
 when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
 `ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
 
+## Her gown in the breeze (SILK-1)
+
+Her close-up shows her from the crown to the belt, and only her skirt used to sway, so there her gown hung as
+still as stone. Now a breeze that comes and goes moves the piece that hangs from her brooch, the sleeve over her
+arm and the folds across her, and light runs down those folds from the brooch. `silk` in `ui/statue.mjs` says how
+much each place of the painting moves: her skin, her owl, the brooch and the belt stay. It is a movement, never a
+blinking, and it stands still with less motion.
+
+Her gold catches the light the same way (GLINT-1): every seventeen seconds one gleam walks round the points of her
+crown and then along her belt.
+
 ## What things are made of (GILT-1, RAIL-3D-1)
 
 `ui/design.css` holds five materials, and no page writes its own: `--a-gilt` (gold metal, the one main action),
