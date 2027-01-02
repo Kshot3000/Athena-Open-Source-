@@ -7,6 +7,7 @@
  * (which medicines, dizziness and sleepiness, into the next day; a first dose
  * when nobody has to drive; ask about another time of day, dose or medicine).
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 const SLEEPY = "benadryl|diphenhydramine|nyquil|zzzquil|unisom|doxylamine|dramamine|melatonin|ambien|zolpidem|lunesta|sleeping pills?|sleep aid|xanax|alprazolam|ativan|lorazepam|valium|diazepam|klonopin|clonazepam|flexeril|cyclobenzaprine|muscle relax(?:er|ant)s?|oxycodone|oxycontin|percocet|hydrocodone|vicodin|norco|codeine|tramadol|morphine|gabapentin|trazodone|hydroxyzine|edibles?|gumm(?:y|ies)";
 const PILL = new RegExp(`\\b(?:medications?|medicines?|meds?|pills?|antibiotics?|antidepressants?|prescription|antihistamines?|painkillers?|${SLEEPY})\\b`), STRONG = new RegExp(`\\b(?:${SLEEPY})\\b`);

@@ -7,6 +7,7 @@
  * the dog seems fine; never make it throw up, never pull a string); akc.org, "Intestinal blockage in dogs" (the things,
  * the signs, bloat); petmd.com and vcahospitals.com on string and cats.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 const PET = "(?:dog|puppy|pup|cat|kitten|kitty|lab|labrador|beagle|retriever|poodle|bulldog|chihuahua)";
 const STRING = "(?:strings?|yarn|thread|needle and thread|ribbons?|tinsel|dental floss|floss|shoe ?laces?|hair ?ties?|hair ?bands?|scrunchies?|rubber ?bands?|elastic(?: bands?)?|bungee cords?|cords?|ropes?|rope toys?|fishing line)";

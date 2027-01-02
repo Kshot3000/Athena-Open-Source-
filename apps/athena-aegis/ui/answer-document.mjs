@@ -3,6 +3,7 @@
  * into the Studio word for word, where it can be changed and saved. Her model
  * is not asked: it would write another one, or say that it cannot.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LIMITS, plain, readTable } from "./studio-source.mjs";
 import { answerBlocks, documentBlocks, markedWords } from "./studio-text.mjs";
 import { capital, conversationTitle, properNames } from "./chat-title.mjs";

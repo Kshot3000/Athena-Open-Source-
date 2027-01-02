@@ -4,6 +4,7 @@
  * reading streak". Fixed rules, no model. "I read today" counts only while
  * there is such a habit, and "I walked to the store" is still just talk.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { cleanName, dayNumber } from "./habits-logic.mjs";
 import { isPast, stems } from "./list-words.mjs";
 import { DAY_LIST, namedDays } from "./named-days.mjs";

@@ -1496,7 +1496,15 @@ type (SMOOTH-CHAT-2). A long reader hands out its parts, and each practises alon
 A reader full of patterns for something rare first looks for a word that none of
 them does without (CUE-FIRST-1), so most days its patterns are never built.
 `tests/cue-first.test.mjs` makes thousands of sentences from the patterns and fails
-when the first look loses one. Safety readers have no such look.
+when the first look loses one. Safety readers have no such look written by hand.
+
+NEEDED-WORDS-1 does the same by itself for every long pattern that is put together:
+`pattern-words.mjs` works out the words a pattern can't do without, and it is only
+built for a text that has them. A file that makes patterns with `new RegExp(...)`
+begins with `import { RegExp } from "./kept-pattern.mjs"`, and nothing else changes.
+A literal `/.../` is not covered, so a pattern of more than a few hundred letters is
+better put together. `tests/needed-words.test.mjs` makes sentences from every such
+pattern and fails when one is lost, and names a file that forgot the line.
 
 A pattern put together inside a function, `new RegExp(...)`, is forgotten by the
 browser after a minute or two of other work and then built again: the first

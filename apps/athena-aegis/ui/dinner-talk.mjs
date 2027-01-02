@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * DINNER-TALK-1: "what should I cook for dinner", "I have chicken and rice", "no oven", "my son hates onions".
  *

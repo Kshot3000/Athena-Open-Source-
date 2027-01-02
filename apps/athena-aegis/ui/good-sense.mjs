@@ -10,6 +10,7 @@
  * never came: consumer.ftc.gov. Toddlers who hit: healthychildren.org. Quitting: npr.org (never on a bad day). A job
  * lost: psychologytoday.com. Dogs alone: akc.org. Eulogy: aarp.org (5 to 8 minutes).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

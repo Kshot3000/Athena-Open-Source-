@@ -13,6 +13,7 @@
  * the glass: AAA, and with no scraper KPRC Click2Houston; frozen locks: O'Reilly. Chains: HowStuffWorks. Thermostat:
  * hvac.com.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "")
   // "gravys all lumpy", "windsheild", "xmas lights".
   .replace(/\b(gravy|soup|stew|chili|butter|windshield|cake|dough|bread|ham|turkey|thermostat|tree|sauce|pie|crust|rice|frosting|icing)s (?=(?:all|too|so|is|really|still|not|iced|frozen|lumpy|leaning|dry|blank|flat|burnt|burned|raw|runny|salty|thin|thick|stuck)\b)/g, "$1 is ")

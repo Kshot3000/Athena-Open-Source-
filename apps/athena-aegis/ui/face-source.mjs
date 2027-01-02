@@ -4,6 +4,7 @@
  * a photo must be named, unless one is attached to the chat or the faces are
  * all of somebody's: "cover your face" is about something else.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|for us|on my (?:phone|pc|computer)|before (?:i|we) (?:post|share|send|upload) (?:it|them|this)(?: online| anywhere)?|so (?:nobody|no one) (?:can )?(?:see|recogni[sz]e)s? (?:them|us|me|him|her|it)))*[.?!\s]*$/i;

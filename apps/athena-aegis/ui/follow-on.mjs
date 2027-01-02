@@ -9,6 +9,7 @@
  * already, and she says back what she did. Pure logic, no DOM, no model and
  * nothing stored. Null whenever the words can stand for something else.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dueLabel, isKind } from "./athena-reminders.mjs";
 import { flat, stems } from "./list-words.mjs";
 import { notesWith } from "./note-find.mjs";

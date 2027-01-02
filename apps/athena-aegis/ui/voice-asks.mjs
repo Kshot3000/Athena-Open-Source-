@@ -4,6 +4,7 @@
  * voice the short ones were taken for a cough. Whole sentences only. What they
  * mean depends on whether she is speaking, so the app decides that. Pure words.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const LEAD = "(?:(?:hey|ok|okay|no|oh|sorry)[, ]+)*(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please |just )*";
 const TAIL = "(?:,? (?:please|now|athena|thanks|thank you|for me|then))*";
 const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "iu");

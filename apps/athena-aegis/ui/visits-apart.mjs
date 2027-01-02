@@ -5,6 +5,7 @@
  * 3", and where a clock stood first nothing was written down at all. Here each
  * gets a sentence of its own, with the day and the half of the day.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const CLOCK = "(?:\\d{1,2}(?::[0-5]\\d)? ?(?:[ap]\\.?m\\.?)?|noon)", DAY = "(?:today|tomorrow|(?:on |this |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)";
 const WHOLE = new RegExp(`^(?:(?:ok|okay|so|hey|athena|well|oh)[, ]+)*(?:(${DAY}),? )?(?:i|we)(?:'ve got| have got| have| got) (.{6,140}?)(?: (${DAY}))?$`, "i");
 const WITH = new RegExp(`^(?:an? |my |the )?(${CLOCK}) (?:(meeting|call|appointment|interview|lunch|one on one|1 on 1|zoom) )?with (.{2,40})$`, "i"), FIRST = new RegExp(`^(?:an? |my |the )(${CLOCK}) ([a-z][a-z' ]{2,40})$`, "i"), LAST = new RegExp(`^((?:an? |my |the )?[a-z][\\p{L}' .]{1,50}?) at (${CLOCK})$`, "iu");

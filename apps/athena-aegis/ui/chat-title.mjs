@@ -4,6 +4,7 @@
 // The model is not asked: it holds one conversation at a time, and naming a
 // chat would push the open one out of its memory and slow the next answer.
 // "can you please help me plan a trip to denver" becomes "Trip to Denver".
+import { RegExp } from "./kept-pattern.mjs";
 
 const LONGEST = 38;
 const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();

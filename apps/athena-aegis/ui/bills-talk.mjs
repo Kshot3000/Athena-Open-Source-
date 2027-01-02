@@ -6,6 +6,7 @@
  * Almost all of this counts only while there is a bill with the name that was
  * said, so talk stays talk. Fixed rules, no model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { datesHeard, saidFigures } from "./reminder-times.mjs";
 import { EVERY, rhythmOf, aMonth, aYear, addUp, dateOf, dayNumber, openOn } from "./bills-logic.mjs";
 import { END, KNOWN, NO_BILL, START, WISH, answerBill as answerPlain, centsOf, meant, nameOf, parseBillRequest as parsePlain, readBill, takeDue, takeRhythm, tellers } from "./bills-source.mjs";

@@ -4,6 +4,7 @@
  * the owner's in them, or files going to another device; a mail, a text to
  * somebody and "put my shopping list on my phone" go on as before.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const COURTESY = /^(?:(?:hey|hi|ok|okay|so|well|now|um|uh)[, ]+)*(?:athena[,:]? )?(?:(?:(?:how )?(?:can|could|do|would|will|should) (?:you|we|i)|how to|what's the best way to|is there a way to|let's|let us|i(?:'d like| would like| want| need) to|i want you to|help me(?: to)?) )?(?:please )?/i;
 const TAIL = /(?:,? (?:please|for me|now|today|athena|quickly|fast|wirelessly|without (?:a |any )?(?:cable|wire|cloud|internet)|over (?:the |my )?wi-?fi|por favor|bitte|per favore|s'il te plaît|s'il vous plaît))*[.?!\s]*$/iu;
 const DEVICE = "(?:(?:my|our|the|this|that|another|an|a|your|his|her|their|other|second|old|new|android|windows|work|samsung) )*(?:phones?|cell ?phones?|mobile|tablet|pc|computer|laptop|desktop|notebook|device|iphone|ipad|mac|macbook)(?: too| as well)?";

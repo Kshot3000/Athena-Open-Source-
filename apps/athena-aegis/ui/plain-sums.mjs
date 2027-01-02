@@ -5,7 +5,7 @@
  * Roman numerals. Each pattern reads the whole message from start to end, so
  * a message that says more than the sum still goes to Athena.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { cashIn, cents, signOf } from "./money-read.mjs";
 import { sharedSum } from "./shared-costs.mjs";
 

@@ -8,6 +8,7 @@
  * hour; a funeral or a treatment is never taken for an errand. Pure: every
  * function takes `now`.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { addOften, dayStart, daysLong, glue, hasDay, leftover, lengthLast, readSpan, readWhen, split } from "./calendar-source.mjs";
 import { whenSaid } from "./reminder-times.mjs";
 import { AWAY, EVENT, MEAL, VISIT } from "./calendar-nouns.mjs";

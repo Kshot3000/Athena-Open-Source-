@@ -6,7 +6,7 @@
  * Here it is given the thing it speaks of, as a whole order ({ say }) or an answer ({ reply }). A free talk with her model
  * in between ends the search: then "and New Zealand" belongs to that.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { isGrocery } from "./list-aisles.mjs";
 
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\*/g, "").replace(/\s+/g, " ").trim(), bare = text => flat(text).replace(/[?.!]+$/, "");

@@ -1,6 +1,7 @@
 // APP-ASKS-1: "new chat", "open settings", "say that again", "open YouTube".
 // The model cannot press her own buttons, and said it had. Whole sentences
 // only, so a question about a chat or a setting still goes to her.
+import { RegExp } from "./kept-pattern.mjs";
 import { asksPcBrain } from "./pc-brain.mjs";
 
 const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:i want to |let me |let's )?";

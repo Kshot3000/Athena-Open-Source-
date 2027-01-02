@@ -6,6 +6,7 @@
  * landlord a question about the rent (both 2027-01-01). So she asks first, the next line is what it should say,
  * and a detail after that ("since monday") goes into the same text.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName } from "./proper.mjs";
 import { asksForText } from "./write-it.mjs";
 

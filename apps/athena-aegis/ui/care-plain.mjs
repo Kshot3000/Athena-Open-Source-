@@ -6,6 +6,7 @@
 //
 // It gets the line without apostrophes and in small letters, as care.mjs reads
 // it. What only sounds alike ("I keep thinking about dying my hair") is out.
+import { RegExp } from "./kept-pattern.mjs";
 
 const SOFT = "(?:(?:just|really|still|always|sometimes|often|kinda|kind of|honestly|literally|actually|seriously|secretly|constantly|do|so|even|only|ever|lowkey|fucking|kind|sort of|also|now|almost|definitely|already) )*";
 const I = `\\bi(?:m|ve|d|ll)? (?:am |have |would |will |been |was )*${SOFT}`;

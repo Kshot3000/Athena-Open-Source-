@@ -4,6 +4,7 @@
  * the new text.
  */
 /** A text that is changed is read and written again in full, so it may be this long, and one that is asked about a little longer. */
+import { RegExp } from "./kept-pattern.mjs";
 export function tooLong(text, change) {
   const bytes = new TextEncoder().encode(text).length;
   return change ? text.length > 6000 || bytes > 11_000 : bytes > 8000;

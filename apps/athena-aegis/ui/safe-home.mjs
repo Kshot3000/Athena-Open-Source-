@@ -26,6 +26,7 @@
  * behind the child), and nhtsa.gov, "Car Seats and Booster Seats" (the kind for
  * each age, the Car Seat Finder, inspection by a technician).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 

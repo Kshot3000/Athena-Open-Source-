@@ -6,7 +6,7 @@
  * her into anything nor invent news. The idea comes from OpenClaw's
  * blogwatcher skill (MIT); no code of it is here.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { deviceStorage } from "./device-storage.mjs";

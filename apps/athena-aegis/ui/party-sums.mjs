@@ -4,6 +4,7 @@
  * a pound for each person (USDA, "Let's talk turkey"). Drinks: guests times hours
  * plus one, and 5 glasses in a bottle (America's Test Kitchen). Read 2026-12-23.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
 const NUMBER = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20 };
 const COUNT = `(\\d{1,3}|${Object.keys(NUMBER).join("|")})`, PEOPLE = new RegExp(`\\b${COUNT} (?:\\w+ )?(?:people|persons?|adults?|guests?|grown ?-?ups|of us|friends|family members|drinkers|kids|children)\\b`), KIDS = new RegExp(`\\b(?:and|plus|with) ${COUNT} (?:kids|children|little ones|toddlers)\\b`);

@@ -12,7 +12,7 @@
  * followed, and a day out of it lands in the calendar or a reminder only
  * because the owner asked for that. Fixed rules, English, nothing is stored.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { ADDRESS, flat, ownWords, whoWords } from "./mail-source.mjs";
 import { lettersFrom, whichShown } from "./mail-talk.mjs";

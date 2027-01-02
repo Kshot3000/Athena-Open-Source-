@@ -4,6 +4,7 @@
  * "A poster of a dragon" is a picture to paint, and "a flyer about volcanoes
  * for school" is a text to write: both stay with the Studio.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName, properName, properPlace } from "./proper.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;

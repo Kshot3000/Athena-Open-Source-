@@ -7,6 +7,7 @@
  * words. A formula keeps the cells it used, wherever their row went, so every row
  * shows after it what it showed before. No DOM, no engine.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { columnName } from "./sheet-logic.mjs";
 import { dayIn, figureIn, fold } from "./table-read.mjs";
 

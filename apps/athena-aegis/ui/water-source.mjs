@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * WATER-1: what the Living water view can do, and when it is asked for.
  * Breathing patterns are counted here, so they can be tested without a clock.

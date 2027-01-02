@@ -4,7 +4,7 @@
 // sentence she speaks has a named source and a time; no model writes it, and
 // it works before the model has loaded. The model is only used when the owner
 // asks a follow-up, and then it gets the same facts as quoted data.
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { isPlace } from "./where-to.mjs";
 import { DAY, LAYERS, ago } from "./world-feeds.mjs";
 import { HERE, parseLayerAsk, parseSafetyAsk } from "./world-asks.mjs";

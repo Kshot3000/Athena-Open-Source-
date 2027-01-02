@@ -11,6 +11,7 @@
  * - She counts and compares. She does not judge a weight or a price.
  * - The last change can be taken back.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { readingSaid } from "./body-numbers.mjs";
 import { isFood, isGrocery } from "./list-aisles.mjs";

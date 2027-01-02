@@ -4,7 +4,7 @@
  * others were gone with the chat. Only what is lasting and plainly said is taken: a passing mood, a song somebody
  * loves, a loss or a hard illness in the family and anything about faith are never offered as a note.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { isFirstName } from "./proper.mjs";
 
 // Always read with the i flag: there \p{Lu} means any letter in Chromium, but only a capital in WebKit (Linux).

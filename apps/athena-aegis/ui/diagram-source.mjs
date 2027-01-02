@@ -6,6 +6,7 @@
  * it. Repair only ever quotes or respells what is there. It never adds a
  * box, a line or a word the model did not write.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const KINDS = Object.freeze({
   mindmap: { name: "mind map", example: "mindmap\n  root((Main idea))\n    First branch\n      A detail\n    Second branch" },
   sequence: { name: "sequence diagram", example: "sequenceDiagram\n  participant A as Browser\n  participant B as Server\n  A->>B: Asks for the page\n  B-->>A: Sends it back" },

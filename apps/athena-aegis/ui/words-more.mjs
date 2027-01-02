@@ -4,6 +4,7 @@
  * of word it is, and a sentence with it. A small model does not hear words, so it
  * makes these up. What is not known here goes on to her. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { KINDS } from "./words-book.mjs";
 import { counts, saidAs } from "./words-sound.mjs";
 import { pluralOf, singleOf, stepsOf, verbOf } from "./words-forms.mjs";

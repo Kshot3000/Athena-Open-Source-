@@ -10,7 +10,7 @@
  * sources Athena reads, no model reranking, and stories may merge across
  * sources up to six items.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 
 export const WINDOW_DAYS = 30;

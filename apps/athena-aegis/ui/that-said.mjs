@@ -5,6 +5,7 @@
  * one before it. Here both become the one sentence the tool already knows.
  * What is only told is still never kept by itself: the owner says so.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { parseCalendarAsk } from "./calendar-talk.mjs";
 import { partySum } from "./party-sums.mjs";
 import { moreSaid } from "./that-said-more.mjs";

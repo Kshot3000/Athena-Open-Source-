@@ -8,7 +8,7 @@
  *
  * Read 2027-01-01. Weight: cdc.gov, "Steps for Losing Weight" and "Rethink Your Drink" (a can of soda).
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

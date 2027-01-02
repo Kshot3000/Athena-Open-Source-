@@ -2,6 +2,7 @@
  * TUNER-1: the instruments and their strings, and when tuning is asked for.
  * A string is a pitch, 69 is the A above middle C.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const kind = (id, name, strings, more) => Object.freeze({ id, name, strings: strings && Object.freeze(strings), ...more });
 export const TUNINGS = Object.freeze([
   kind("guitar", "Guitar", [40, 45, 50, 55, 59, 64]),

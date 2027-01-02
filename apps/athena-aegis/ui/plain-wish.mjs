@@ -10,6 +10,7 @@
  * reader knows, and that reader still decides. The chat keeps the owner's own
  * words. Fixed rules, whole sentences only.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isPlace } from "./where-to.mjs";
 const squeeze = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
 const LEAD = /^(?:(?:hey|hi|ok|okay|oh|so|and|well|um+|uh+|alright|all right|please|athena)[,.! ]+)*/i, TAIL = /(?:,? (?:please|thanks|thank you|athena|for me))*[.!?\s]*$/i;

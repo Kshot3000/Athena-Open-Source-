@@ -4,6 +4,7 @@
  * reminder can be set. Null when the answer names no day, or several and none
  * of them is the one something is due.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { resolveTime } from "./reminder-times.mjs";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];

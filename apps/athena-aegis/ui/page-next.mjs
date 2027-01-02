@@ -5,6 +5,7 @@
  * no DOM. Each counts only while her last answer was about that page, and what
  * is not surely about it is null, so talk goes on to her model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LENGTHS } from "./password-make.mjs";
 import { parsePasswordRequest } from "./password-source.mjs";
 import { readRest } from "./qr-source.mjs";

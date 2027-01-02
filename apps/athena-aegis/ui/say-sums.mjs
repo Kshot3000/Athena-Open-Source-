@@ -7,6 +7,7 @@
  * per gallon are worked out here. Each pattern reads the whole message, so a
  * message that says more than the sum still goes to Athena. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { cashIn, cents, signOf } from "./money-read.mjs";
 import { inFigures } from "./sum-words.mjs";
 

@@ -5,7 +5,7 @@
  * of PDF pages and Photos know, as a wish for the page, or as { say }, where
  * the honest answer is that she can't. Fixed rules, no model, no DOM.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { parseCutRequest } from "./cut-source.mjs";
 import { parseFaceRequest } from "./face-source.mjs";
 import { parseFixRequest } from "./fix-source.mjs";

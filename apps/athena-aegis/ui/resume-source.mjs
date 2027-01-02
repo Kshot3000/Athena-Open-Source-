@@ -2,6 +2,7 @@
  * RESUME-1: when a resume is to be made, what she says, and how her model is
  * asked to word a part of it better. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName } from "./proper.mjs";
 import { points } from "./resume-layout.mjs";
 import { tellsResume } from "./resume-talk.mjs";

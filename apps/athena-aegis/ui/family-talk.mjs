@@ -8,6 +8,7 @@
  * Pure logic, no DOM and no model. She says back what went in, so a name heard
  * wrongly shows at once, and "undo that" takes back the whole sentence.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName } from "./proper.mjs";
 import { dayWords, lifeYears, readDay, yearOf } from "./family-dates.mjs";
 import { GROUP, KIN_WORDS, START, STEPS, answerFamily, closer, groupOf } from "./family-source.mjs";

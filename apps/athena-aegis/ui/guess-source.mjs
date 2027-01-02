@@ -2,6 +2,7 @@
  * GUESS-WORD-1: when a word game is asked for, and what she says. Whole
  * sentences only, so "a word game for the party" still goes to her model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|with me|with you|together|now|again|for me|today|a bit|for a bit|for a while))*[.?!\s]*$/i;
 const WISH = "(?:(?:can|could|shall|will|would) (?:you|we|i) (?:please )?|(?:do you want|want|wanna|would you like|(?:i|we)(?:'d like| would like| want| wanna| feel like))(?: to)? |let's |lets |let me |let us )?";

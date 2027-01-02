@@ -6,7 +6,7 @@
  * Whole sentences only. "I spent 40 on a game that doesn't work" is somebody
  * talking to her, and stays a conversation.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { properName } from "./proper.mjs";
 import { datesSpelled } from "./reminder-times.mjs";
 

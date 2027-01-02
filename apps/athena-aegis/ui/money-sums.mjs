@@ -5,6 +5,7 @@
  * of a month's after the bills. Only the arithmetic, no advice.
  * As with a bill, every figure in the message must have found its place.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { nextDate } from "./named-days.mjs";
 import { N, cashIn, cents, plainMoney, plural, reader, signOf, span, value } from "./money-read.mjs";
 import { loanSum } from "./loan-sums.mjs";

@@ -5,6 +5,7 @@
  * 20%, what do I need for a 90". Equations are in algebra.mjs. A message with
  * a word or a figure that has no place goes on to Athena. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { algebra } from "./algebra.mjs";
 import { finalWords } from "./plain-sums.mjs";
 import { inFigures } from "./sum-words.mjs";

@@ -10,7 +10,7 @@
  * month (31 is always the last one). A routine with a rule counts from its
  * `from` day. One without a rule repeats on its `days`, as before.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { readEvery } from "./calendar-repeats.mjs";
 import { DAY_LIST, namedDays, nextDate } from "./named-days.mjs";
 import { parseClock } from "./reminder-times.mjs";

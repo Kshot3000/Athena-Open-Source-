@@ -2,6 +2,7 @@
 // asked"): what Athena believes stands in none of her prompts. It is added
 // here, behind a question that asks for it, and to no other message. A
 // question for facts ("What do Muslims believe?") gets no note either.
+import { RegExp } from "./kept-pattern.mjs";
 const LETTER = "[\\p{L}\\p{N}]", word = list => new RegExp(`(?<!${LETTER})(?:${list})(?!${LETTER})`, "iu");
 const FAITH = word("god|jesus|christ|christianity|christians?|bible|gospels?|religions?|religious|faiths?|pray|prays|praying|prayers?|heaven|hell|afterlife|life after death|after we die|when we die|holy spirit|trinity|resurrection|salvation|atheis(?:m|ts?)|islam|muslims?|allah|quran|koran|judaism|jewish|jews?|hindu(?:s|ism)?|buddhis(?:m|ts?)|sikh(?:s|ism)?"
   + "|dios|jesús|jesucristo|religión|cristianismo|cielo e infierno|dieu|jésus|christianisme|gott|christentum|religiös|gesù|cristianesimo|religione|deus|religião");

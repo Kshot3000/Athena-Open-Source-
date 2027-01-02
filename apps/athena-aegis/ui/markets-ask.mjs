@@ -5,7 +5,7 @@
  * sales" goes to her drawing tools and "is my soup too hot" to her model. A
  * price alone ("Apple stock") stays with Right now, which answers it at once.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { COINS, priced } from "./now-ask.mjs";
 import { coinSymbol, isSymbol } from "./markets-feeds.mjs";
 

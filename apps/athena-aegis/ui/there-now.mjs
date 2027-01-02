@@ -9,6 +9,7 @@
  * Pure logic from the device's own time zone data. A place it cannot pin down
  * returns null and goes to Athena.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { PEOPLE, partsOf, placeZone, titled, wideOf } from "./place-zones.mjs";
 import { nextClockChange, wall } from "./time-places.mjs";
 

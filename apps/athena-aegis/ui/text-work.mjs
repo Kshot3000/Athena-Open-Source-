@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * EXACT-ANSWERS-1: work on the owner's own words that a language model does
  * badly, because it never sees single letters: how many r's are in a word, how

@@ -3,6 +3,7 @@
  * a kind of book, or "in the library"; "read me Moby Dick" works for the best
  * known ones, whose names are in library-famous.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { plain } from "./book-source.mjs";
 /** Three thousand names, so they are read when one is asked for and not at the start of the app. */
 let FAMOUS = null, coming = null;

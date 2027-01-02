@@ -9,6 +9,7 @@
  * Fixed rules, no model, no DOM. `source` is the page her last answer was
  * about; without it nothing here answers.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { parseBodyRequest } from "./body-source.mjs";
 import { readWords } from "./crossword-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";

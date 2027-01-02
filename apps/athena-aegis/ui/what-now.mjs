@@ -10,6 +10,7 @@
  * Teeth: hrsa.gov (low-cost dental care). Babies: healthychildren.org. First meetings: rainn.org, for children missingkids.org. Towed: findlaw.com,
  * boston.gov. A teenager's friend: scarleteen.com. Speeches: mayoclinic.org. Pots: extension.umd.edu.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

@@ -9,6 +9,7 @@
  */
 
 /** Out of sight with nothing to do for this long, and her brain leaves the graphics card. */
+import { RegExp } from "./kept-pattern.mjs";
 import { plainTrouble } from "./trouble.mjs";
 export const REST_MS = 10 * 60_000;
 const LOOK_MS = 30_000;

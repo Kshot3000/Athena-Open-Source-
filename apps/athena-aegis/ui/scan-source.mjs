@@ -3,6 +3,7 @@
  * words, no DOM. Whole sentences only, and a paper must be named: a code, a PC
  * and a text in a photo are scanned elsewhere.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|for us|with (?:my|the) (?:camera|phone|webcam)|(?:on|using) my (?:phone|camera|pc|computer)))*[.?!\s]*$/i;

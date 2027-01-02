@@ -14,7 +14,7 @@
  * permission, the same approval card when the words hold something private.
  * Only the search words are made here, and only from what the owner typed.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { placesIn } from "./map-source.mjs";
 import { webSearchUrl } from "./search-service.mjs";
 

@@ -5,6 +5,7 @@
  *
  * Meat by foodsafety.gov: steaks and chops 145 °F with three minutes of rest, chicken 165 °F. The rest is how it is commonly cooked.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const recipe = (title, serves, needs, steps, after = "") => `## ${title}\nServes ${serves}\n\n**Ingredients**\n${needs.map(each => `- ${each}`).join("\n")}\n\n**Instructions**\n${steps.map((each, i) => `${i + 1}. ${each}`).join("\n")}${after && `\n\n**Notes**\n${after}`}`;
 const DISHES = [
   ["(?:(?:brown|turkey|chicken|beef|pan|homemade) )*gravy", () => recipe("Pan gravy", 4, ["2 tablespoons fat from the pan, or butter", "2 tablespoons flour", "1 cup broth", "Salt and pepper"],

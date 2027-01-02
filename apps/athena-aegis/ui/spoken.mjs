@@ -10,6 +10,7 @@
  * keep the owner's own words. English only: "um" is "at" in German and "a" in
  * Portuguese.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const FOREIGN = /(?<!\p{L})(?:mich|mir|dich|uhr|ich|ist|das|der|und|nicht|wie|was|bitte|wecke?|que|para|uma|não|você|é|com|por|café|quero|meu|minha|del|una|les|des|est|ein|eine|dieses|diese|dieser|wandle|zu|de|da|em|num|fazer)(?!\p{L})/iu;
 /** "Was" is "what" in German, and plain English beside these words. */
 const OURS = /\b(?:what|it|that|this|i|he|she|there|who|when|where|how|which) was\b|\bwas (?:it|i|that|this|the|a|an|he|she|going|there|my|your|in|at|on)\b/gi;

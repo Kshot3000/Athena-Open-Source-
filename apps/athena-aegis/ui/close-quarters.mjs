@@ -5,7 +5,7 @@
  * distance). Cats on the table: wihumane.org. Basil: rhs.org.uk (read 2026-12-31; the 4B had put a
  * bird feeder on the table for the cat, and repotted basil every two years). The dark: seattlechildrens.org. Paint: thisoldhouse.com (350 to 400 square feet a gallon, two coats).
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

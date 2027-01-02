@@ -3,6 +3,7 @@
  * for, and what she says. The answer is put together from the dictionary; a
  * word that is not in it goes on to her model. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { KINDS } from "./words-book.mjs";
 import { parseWordMore } from "./words-more.mjs";
 

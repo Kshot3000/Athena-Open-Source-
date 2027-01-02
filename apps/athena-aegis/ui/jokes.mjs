@@ -1,6 +1,7 @@
 // RELIABLE-1: a small local model tells jokes that have no point to them, gets
 // fun facts wrong, and guesses at how this app treats the owner's words. These
 // are kept ready instead. Every fact here must be true.
+import { RegExp } from "./kept-pattern.mjs";
 export const JOKES = Object.freeze([
   "Why did the owl invite her friends over? She did not want to be owl by herself.",
   "What does an owl say when she is not sure? \"To who, or to whom?\"",

@@ -6,6 +6,7 @@
  * that". What could just as well be meant as words stays words: "a period of
  * time", "the new line of shoes".
  */
+import { RegExp } from "./kept-pattern.mjs";
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 // Whole words only, in any alphabet.
 const word = source => new RegExp(`(?<![\\p{L}\\p{N}'-])(?:${source})(?![\\p{L}\\p{N}'-])`, "iu");

@@ -1,4 +1,4 @@
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 /**
  * OWN-HOWTO-1: "how do i print an answer", "where are my reminders", "why
  * can't you hear me". Her model has never seen her own screens and made the

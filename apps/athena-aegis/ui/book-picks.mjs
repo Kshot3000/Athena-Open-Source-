@@ -4,7 +4,7 @@
  * So the titles, who wrote them and what they are like stand here, and no book comes twice in a talk.
  * The one-liners are ours. Ages are for reading alone from about 7 on, below that for reading aloud.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "").replace(/^(?:(?:anyway|anyways|so|ok|okay|well|oh|hm+|um+|uh+|by the way|btw|alright|and|but|athena|hey) )+(?=\w)/, "");
 

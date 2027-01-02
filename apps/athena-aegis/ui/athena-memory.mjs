@@ -1,3 +1,4 @@
+import { RegExp } from "./kept-pattern.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { NEAR } from "./meaning.mjs";
 import { parseNoteAsk } from "./note-asks.mjs";

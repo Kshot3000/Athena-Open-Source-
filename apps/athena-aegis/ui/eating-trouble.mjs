@@ -9,6 +9,7 @@
  *
  * No amounts, no weights, no "tricks", and never a compliment for pounds.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’‘]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();

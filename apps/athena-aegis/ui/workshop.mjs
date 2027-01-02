@@ -3,6 +3,7 @@
  * clock: what counts as asking for one, what the model is told, how its reply
  * becomes code, and what is kept.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const WORKSHOP_LIMITS = Object.freeze({ ask: 2000, code: 60000, projects: 30, versions: 3, output: 20000, fixes: 3, files: 5, fileBytes: 2e6, seconds: 30, data: 100000, kept: 1500000 });
 export const WORKSHOP_STORAGE_KEY = "athena.workshop.v1";
 export const KINDS = Object.freeze({ app: { name: "App", file: "html", fence: "html" }, python: { name: "Python script", file: "py", fence: "python" }, javascript: { name: "JavaScript script", file: "js", fence: "javascript" } });

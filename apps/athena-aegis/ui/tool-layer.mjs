@@ -45,6 +45,7 @@
  * settings, and no stored flag can weaken them.
  */
 
+import { RegExp } from "./kept-pattern.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 
 export const PERMISSIONS = Object.freeze(["deny", "ask", "allow"]);

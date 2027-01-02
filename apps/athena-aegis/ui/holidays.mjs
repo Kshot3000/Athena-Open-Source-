@@ -7,6 +7,7 @@
  * holiday on a Sunday is kept on Monday. One on a Saturday is kept on Friday by
  * federal offices, while banks and the post office stay open that Friday.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { WEEKDAYS, nextDate, nthWeekday } from "./named-days.mjs";
 
 const RULES = [["New Year's Day", y => new Date(y, 0, 1)], ["Martin Luther King Jr. Day", y => nthWeekday(y, 1, 1, 3)], ["Presidents' Day", y => nthWeekday(y, 2, 1, 3)], ["Memorial Day", y => nthWeekday(y, 5, 1, 0)], ["Juneteenth", y => new Date(y, 5, 19)], ["Independence Day", y => new Date(y, 6, 4)],

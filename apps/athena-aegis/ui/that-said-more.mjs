@@ -3,6 +3,7 @@
  * a job told and "remind me to change it", the trash and "remind me", a number somebody reads out. Each gives back the
  * whole sentence ({ say }) or the answer ({ reply }), or null. What is only told is not kept: she says how to keep it.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const DAYS = "(?:mon|tues|wednes|thurs|fri|satur|sun)day", MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const MINE = /^what(?:'s| is|s| was) my ([a-z]+(?: [a-z]+){0,3}?)(?: again)?$/i, ITS = /^(?:oh,? |ok,? |so )?(?:it's|it is|its|it was) ([a-z0-9][\w-]{3,30})$/i;
 const BORN = new RegExp(`^(?:my |our )?([a-z]+)(?:'s|s') (?:birthday|b-?day) is (?:on )?(${MONTHS.join("|")}) (\\d{1,2})(?:st|nd|rd|th)?,? ((?:19|20)\\d{2})$`, "i");

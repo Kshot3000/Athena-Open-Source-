@@ -2,6 +2,7 @@
  * GRAPH-2: everything the Graphs view can show, in the order of its list, and
  * what the owner can say to see it. No drawing.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LIFE } from "./graph-life.mjs";
 import { FLOWS, SHAPES } from "./graph-space.mjs";
 import { EXAMPLES, graphAnswer, parseFormulaRequest, readFormulas } from "./graph-source.mjs";

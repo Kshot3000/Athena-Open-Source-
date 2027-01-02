@@ -2,6 +2,7 @@
  * SLOW-SONG-1: when somebody wants a song slower, higher or in parts to learn
  * it, and what may be said while the page is open ("slower", "loop this").
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { KEY, SPEED, heldSpeed } from "./practice-logic.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay),? )?(?:athena,? )?(?:(?:can|could|would|will) (?:you|we|i) )?(?:please )?(?:(?:i(?:'d| would) like|i want|i need|i'm trying|help me|let's|let us)(?: you)?(?: to)? )?/, TAIL = /,? (?:please|for me|now|right now|por favor|bitte|s'il te plaît|per favore)$/u;

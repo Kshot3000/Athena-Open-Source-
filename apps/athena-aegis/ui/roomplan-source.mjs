@@ -4,7 +4,7 @@
  * room?". Only whole sentences about a room and its furniture; decorating
  * ideas, a party in the living room and paint for its walls go on as before.
  */
-import { keptAll as keptFormAll } from "./kept-pattern.mjs";
+import { keptAll as keptFormAll, RegExp } from "./kept-pattern.mjs";
 import { extraOf, growsRoom, roomReal, roomSaid } from "./roomplan-real.mjs";
 import { FOOT, LARGEST, SMALLEST, THINGS, fitsIn, isMetric, readLength, showArea, showLength } from "./roomplan-logic.mjs";
 
