@@ -48,3 +48,9 @@ Code: `src-tauri/src/site_window.rs` and `site_page.js` (window, page script),
 `node tests/site-use-browser.mjs <folder>` with test shops and scripted replies.
 The page script also ran once in a real Linux web view window. The real 4B model answered from saved copies of real IKEA and Target pages. Not
 yet proven with this version: live shops in the installed Windows app.
+
+## In the chat
+
+An order that names no website ("order me a pizza", "find me a cheap flight to Denver", "book a table for two at Olive Garden Friday at 7") is not done and not pretended: she asks which website. "dominos", an address or "you pick" goes on from there, to the plan. On a phone she says that this works on a PC.
+
+With a plan open: "start", "also check target.com", "which one is cheaper" (not before she has looked). While she works: "how is it going", "stop". The yes on a card is only taken from the card, never from the chat: a "yes" said there could mean something else. `ui/shop-talk.mjs` reads the sentences with fixed rules, `ui/shop-does.mjs` does them. Proofs: `tests/shop-talk.test.mjs`, `tests/shop-talk-browser.mjs`. English only.

@@ -93,6 +93,14 @@ export function createCodingView(root, host) {
 
   return {
     get isOpen() { return root.open; },
+    /** LAB-TALK-1: which puzzle is open and how far somebody got. */
+    get state() { const { task, hint } = puzzle(); return { number: number() + 1, many: PUZZLES.length, done: store.done.length, task, hint, draws: draws(), said: spoken }; },
+    /** What was asked for in words, as if its button was pressed. @returns what the chat says about it: the task of the puzzle that came, "empty" when there is no picture yet, or "" */
+    does({ press: name, goto, tab: which }) {
+      if (!blocks) return ""; if (goto) { if (draws()) tab = "puzzle"; open(PUZZLES[goto - 1].id); return puzzle().task; } if (which) { if (tab !== which) show(which); return ""; }
+      if (name === "way") { hinted = true; ui.hint.click(); return ""; } if (name === "hint") hinted = false;
+      if (name === "keep" && !result) return "empty"; ui[name].click(); return "";
+    },
     forget() { store.forget(); store = createCodingStore(host.storage); if (root.open && blocks) show(tab); },
     /** @param wish {draw} the drawing sheet instead of the puzzles */
     async open(wish = {}) {

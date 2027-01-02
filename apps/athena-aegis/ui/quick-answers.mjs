@@ -103,6 +103,7 @@ export { resumeTalking } from "./resume-does.mjs";
 export { wordTalking } from "./word-tells.mjs";
 export { gamesTalking } from "./games-does.mjs";
 export { viewsTalking } from "./views-does.mjs";
+export { workshopNote } from "./shop-talk.mjs";
 export { prompterTalk, repsTalk, speechAfter, speechNote } from "./stage-talk.mjs";
 export { gameReal } from "./games-real.mjs";
 export { playTalking } from "./play-does.mjs";

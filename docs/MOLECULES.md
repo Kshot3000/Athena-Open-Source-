@@ -59,3 +59,9 @@ The view says which of these applies to the shape on screen.
 - Hydrogen and water are left out of the proteins, because the measurements rarely show them.
 - Colours are the usual ones for each element, not real colours.
 - Not medical advice: the line about each medicine only says what it is.
+
+## In the chat
+
+With a molecule open, or a moment after, the next sentence is about it: "what about aspirin", "which atoms are in it", "how heavy is it", "what are the white ones", "zoom in", "make it spin", "compare it to alcohol". The figures come from the shape itself. What a molecule does to the body is a question for her brain. Her brain may answer something in between, and the talk goes on.
+
+`ui/lab-talk.mjs` reads the sentences with fixed rules, `ui/lab-does.mjs` does them, `ui/near-talk.mjs` says whether a talk is still on a thing. Proofs: `tests/lab-talk.test.mjs`, `tests/lab-talk-browser.mjs`. English only.

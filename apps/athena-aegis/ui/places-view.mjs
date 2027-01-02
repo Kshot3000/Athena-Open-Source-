@@ -84,5 +84,7 @@ export function createPlaces(root, host) {
   addEventListener("resize", panels);
   // A scan of the owner's own is only in the drawing, so that one stays.
   restWhenClosed(root, ui.canvas, () => { if (!scene || scan) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, show, openScan, get isOpen() { return root.open; }, get chosen() { return chosen; }, get scene() { return scene; } });
+  /** LAB-TALK-1: closer, further, or a few steps one way. */
+  function does(way) { if (!scene) return; if (way === "in" || way === "out") scene.zoomBy(way === "in" ? 1.35 : 1 / 1.35); else { scene.hold(way, true); setTimeout(() => scene?.hold(way, false), 900); } mark(); }
+  return Object.freeze({ open, close, show, openScan, does, get ownScan() { return Boolean(scan); }, get isOpen() { return root.open; }, get chosen() { return chosen; }, get scene() { return scene; } });
 }
