@@ -23,6 +23,11 @@ test("what she answers at once she still answers at once when it is said the way
     const lost = asks.map(say).filter(said => !says(said)); assert.deepEqual(lost, []);
   }
 });
+// BARE-TALK-1
+test("the everyday talks hear the question that stands in what is said around it", () => {
+  for (const [said, want] of /** @type {[string, RegExp][]} */ ([["do you know how to fix a leaky faucet", /rubber ring/], ["I was wondering what I should wear to a wedding", /invitation/], ["can you tell me why my electric bill is so high", /whether it's you or the price/], ["what's the best way to ask for a raise", /three things you did/], ["do you know how I get rid of bad breath", /The tongue/]])) assert.match(says(said), want, said);
+  for (const said of ["do you know how to dance", "I don't know how to talk to her", "I don't know why I do this", "do you know what love is", "I wonder how my dad is doing"]) assert.equal(says(said), "", said);
+});
 test("only the fixed answers hear it that way: a sentence that asks for none goes to her model whole", () => {
   for (const said of ["I don't know what to do with my life", "I wonder what my boss is doing", "do you know what he said to me", "I don't know how to tell her"]) assert.equal(says(said), "", said);
 });

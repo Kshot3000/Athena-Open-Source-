@@ -969,3 +969,7 @@ nearly all now. What is new in how it is built:
 - Follow-ups about worry, loneliness, a breakup or homesickness have no fixed answer on purpose. The model does those.
 
 Lines: `tests/everyday/days.txt` and `days-first.txt`. On the way: "someone was chasing me" right after a bad dream is no danger (`care.mjs`), "he's still outside" is.
+
+BARE-TALK-1 (`quick-answers.mjs`): "do you know how to fix a leaky faucet", "I was wondering what I should wear", "what's the best way to ask for a raise" reach
+the everyday talks now. Before, only the fixed answers were asked again with the bare question in it, and about 300 talks were not. "I don't know how to talk to
+her" and "I wonder how my dad is doing" say something of their own and stay whole.
