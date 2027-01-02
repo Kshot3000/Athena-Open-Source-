@@ -143,7 +143,7 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
   /** The set, or a Julia set, as large as it fits between the panels and between the bar and the buttons. */
   const home = point => {
     const to = point ? { re: 0n, im: 0n, w: 4.4 } : { re: fixed("-0.7"), im: 0n, w: 3.7 }, wide = Math.max(1, canvas.clientWidth), across = 1 - (free.left + free.right) / wide, up = 1 - ((free.top ?? 0) + (free.bottom ?? 0)) / Math.max(1, canvas.clientHeight);
-    to.w *= Math.max(1, 0.72 / (tall() * Math.max(0.2, up)), 1 / Math.max(0.1, across)) * 0.9; to.re += fixed((free.right - free.left) / 2 / wide * to.w); return to;
+    to.w *= Math.max(1, 0.72 / (tall() * Math.max(0.2, up)), 1 / Math.max(0.1, across)) * 0.9; to.re += fixed((free.right - free.left) / 2 / wide * to.w); to.im -= fixed(((free.bottom ?? 0) - (free.top ?? 0)) / 2 / wide * to.w); return to;
   };
   const scene = Object.freeze({
     /** Everything at once: the set itself, or the Julia set of a point. Without a size yet it is seated again when the screen gets one. */
