@@ -6,6 +6,7 @@
 // on the owner's device, and the words say so.
 import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain, isUncensored } from "./model-catalog.mjs";
 import { createEta, packReady, packThing, percent, progressText, sizeText } from "./packs.mjs";
+import { askButton } from "./signs.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
@@ -282,8 +283,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
   for (const id of ["later", "close"]) $(id).addEventListener("click", () => dialog.close());
   $("tour").addEventListener("click", () => { dialog.close(); tour(); });
   $("asks").append(...FIRST_ASKS.map(text => {
-    const button = make("button", text);
-    button.type = "button";
+    const button = askButton(dialog.ownerDocument, text);
     button.addEventListener("click", () => { dialog.close(); ask(text); });
     return button;
   }));

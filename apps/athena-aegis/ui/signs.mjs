@@ -32,6 +32,12 @@ const STEPS = [["search", /^(?:Search |Find )/], ["web", /^Read the page /], ["w
   ["body", /^Open Human body/], ["water", /^Open Living water/], ["physics", /^Open Physics/], ["room", /^Open In your room/], ["molecules", /^Open Molecules/], ["graphs", /^Open Graphs/], ["chess", /^Open Chess/],
   ["music", /^Open Music/], ["pulse", /^Open Last 30 days/], ["pc", /^Open /]];
 export const stepSign = label => STEPS.find(([, words]) => words.test(String(label ?? "")))?.[0] ?? "jobs";
+/** The thing beside a first question somebody may press, read from its words. */
+const ASKED = [["explore", /^What can you do/], ["world", /world/], ["write", /write/], ["water", /tides/], ["sky", /star/], ["chess", /chess/]];
+export function askButton(document, text) {
+  const button = document.createElement("button"), name = ASKED.find(([, words]) => words.test(text))?.[0]; button.type = "button"; if (!name) { button.textContent = text; return button; }
+  const words = document.createElement("span"), thing = document.createElement("i"); words.textContent = text; thing.className = "oly-glyph"; button.className = "ask-sign"; button.append(dressSign(thing, name), words); return button;
+}
 /** TITLE-3D-1: the thing beside the name of a page or a window, by its id. */
 const WINDOWS = Object.freeze({ whiteboard: "draw", "body-view": "body", music: "sounds", "photo-dialog": "photos", "search-dialog": "chats", "memory-dialog": "memory", "about-dialog": "about", agreement: "license", "license-dialog": "license", "update-dialog": "updates", "document-dialog": "read", "skill-dialog": "skills", "stay-ask": "stay", "pc-dialog": "pc", "mic-confirm": "motion", "hands-confirm": "hands", "diagnostics-dialog": "readiness", "manual-dialog": "read", "open-page": "language" });
 export function titleSign(id) { const name = WINDOWS[id] ?? id; return SIGNS.has(name) ? signUrl(name) : ""; }

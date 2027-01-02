@@ -8984,7 +8984,7 @@ tour=createTour($("tour"),{
   roomy:()=>matchMedia(BESIDE).matches,child:childHere,phone:platform==="android",
   aloud:()=>state.voice.autoSpeak,speak:texts=>speakInView(texts.map(inLanguage).join(". ")),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  look:(x,y)=>olympus.lookAt(x,y),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
+  look:(x,y)=>olympus.lookAt(x,y),orb:state=>olympus.expect(state),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
 });
 $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
