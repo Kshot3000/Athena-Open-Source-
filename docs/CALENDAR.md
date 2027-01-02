@@ -95,6 +95,8 @@ A new one that repeats can be added to a linked calendar. Two kinds that are alr
 - `node tests/calendar-browser.mjs`
 - `cargo test --lib calendar`, and against a real CalDAV server (Radicale, for one): `ATHENA_LIVE_CALENDAR="http://127.0.0.1:5232/ name password" cargo test --lib live_calendar -- --ignored`
 
+An event in another city's time is shown in the time here. A file that names a zone ("America/New_York", or "Eastern Standard Time" as Outlook writes it) and does not explain it is read with what the device knows of that zone (ZONE-NAMES-1, `nameZones` in `ui/calendar-files.mjs`).
+
 Not proved yet: a real iCloud, Fastmail, Yahoo, Google or Outlook account, and notices on a real Windows PC or phone.
 
 ## Days gone by (CALENDAR-PAST-1, 2027-01-01)

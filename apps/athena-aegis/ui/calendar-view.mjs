@@ -144,8 +144,15 @@ export function createCalendarView(root, host) {
       const lines = Math.max(1, Math.floor((Number(block.dataset.seen) - 8) / line)); block.style.setProperty("--lines", String(lines)); block.toggleAttribute("data-one", lines === 1); block.toggleAttribute("data-long", Number(block.dataset.seen) >= 120);
       if ("long" in block.dataset) block.style.setProperty("--name", `${block.querySelector("strong").offsetHeight}px`);
       // A name that no longer fits beside its picture comes first.
-      if (/^(?:small|cut)$/.test(block.dataset.thing)) { const name = block.querySelector("strong"); block.dataset.thing = "small"; if (name.scrollWidth > name.clientWidth) block.dataset.thing = "cut"; }
+      if (/^(?:small|cut)$/.test(block.dataset.thing) && !block.dataset.kept) { const name = block.querySelector("strong"); block.dataset.thing = "small"; if (name.scrollWidth > name.clientWidth) block.dataset.thing = "cut"; }
+      else if (block.dataset.kept) { block.dataset.thing = block.dataset.kept; delete block.dataset.kept; }
     }
+    // A picture in the corner never lies under the words: in a narrow day the last line can reach it.
+    const row = document.createRange(), under = blocks.filter(block => {
+      if (!/^(?:middle|large)$/.test(block.dataset.thing) || !block.offsetParent) return false; const large = block.dataset.thing === "large", box = block.getBoundingClientRect(), side = large ? Math.min(46, box.width / 2) + 4 : 31, foot = box.bottom - (parseFloat(block.style.getPropertyValue("--under")) || 0) - (large ? 48 : 30);
+      return [...block.querySelectorAll("strong,span:not(.sr-only)")].some(part => { const at = part.getBoundingClientRect(); if (!at.height || at.left >= box.right) return false; row.selectNodeContents(part); return [...row.getClientRects()].some(({ right, bottom }) => Math.min(right, at.right) > box.right - side && Math.min(bottom, at.bottom) > foot + 3); });
+    });
+    for (const block of under) { block.dataset.kept = block.dataset.thing; block.dataset.thing = "cut"; }
   }
   document.defaultView.addEventListener("resize", () => { if (root.open) wholeLines(); });
   /** CAL-MORE-1: what lies above or below the hours in sight, by its number. Pressed, the nearest of them comes into sight. */

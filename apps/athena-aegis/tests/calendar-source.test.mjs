@@ -81,6 +81,15 @@ test("a linked calendar is read with repeats, exceptions and other time zones", 
   const day = readBatch(batch(vevent(["SUMMARY:Trip", "DTSTART;VALUE=DATE:20261224", "DTEND;VALUE=DATE:20261226"])), dayStart(NOW), dayStart(NOW, 7))[0]; assert.equal(day.allDay, true); assert.equal(day.start.getDate(), 24); assert.equal(day.end.getDate(), 26);
   assert.deepEqual(readBatch(batch("BEGIN:VEVENT\r\nnonsense"), dayStart(NOW), dayStart(NOW, 7)), []); assert.deepEqual(readBatch(batch(vevent(["SUMMARY:Off", "STATUS:CANCELLED", "DTSTART:20261224T100000Z", "DTEND:20261224T110000Z"])), dayStart(NOW), dayStart(NOW, 7)), []);
 });
+test("ZONE-NAMES-1: a zone that is only named is read as that place's time, in Windows' words and in any other", () => {
+  const at = (zone, more = []) => readBatch(batch(vevent(["SUMMARY:Call", `DTSTART;TZID=${zone}:20260701T090000`, "DURATION:PT30M", ...more])), new Date("2026-07-01T00:00:00Z"), new Date("2027-01-31T00:00:00Z")).map(e => e.start.toISOString().slice(0, 16));
+  assert.deepEqual(at("America/New_York"), ["2026-07-01T13:00"]); assert.deepEqual(at("Eastern Standard Time"), ["2026-07-01T13:00"]); assert.deepEqual(at("\"Tokyo Standard Time\""), ["2026-07-01T00:00"]);
+  assert.deepEqual(at("/example.org/20260101_1/Europe/Berlin"), ["2026-07-01T07:00"]); assert.deepEqual(at("India Standard Time"), ["2026-07-01T03:30"]);
+  // One that repeats keeps its hour there when the clocks change.
+  assert.deepEqual(at("Europe/London", ["RRULE:FREQ=MONTHLY;COUNT=5"]), ["2026-07-01T08:00", "2026-08-01T08:00", "2026-09-01T08:00", "2026-10-01T08:00", "2026-11-01T09:00"]);
+  // A name nobody knows: the time here, as before.
+  assert.deepEqual(at("Customized Time Zone"), [new Date(2026, 6, 1, 9).toISOString().slice(0, 16)]);
+});
 test("a new event and a moved one are whole files, and what else was in it stays", () => {
   const made = newFile(event("Lunch; with, Sam\nand Ann", d(24, 12), d(24, 13), { place: "Joe's" }), "uid-1", NOW), back = readBatch({ ...batch(""), items: [{ href: "/n.ics", etag: "\"1\"", ics: made }] }, dayStart(NOW), dayStart(NOW, 7))[0];
   assert.deepEqual([back.title, back.place, show(back.start), show(back.end)], ["Lunch; with, Sam and Ann", "Joe's", "12/24 12:00", "12/24 13:00"]); assert.ok(made.startsWith("BEGIN:VCALENDAR\r\n") && !/[^\r]\n/.test(made)); assert.doesNotMatch(made, /ATTENDEE|ORGANIZER/);
