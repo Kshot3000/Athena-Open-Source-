@@ -463,6 +463,11 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md :is(h1,h2,h3,h4)[data-thing]{display:flex;align-items:center;gap:.5em;margin-top:.7em}
 .olympus .message-content.md :is(h1,h2,h3,h4)[data-thing]::before{content:"";flex:none;width:3.4em;height:2.7em;margin:-.3em 0;background:var(--thing) center/contain no-repeat}
 .olympus .message-content.md .things-lead>strong:only-child{color:var(--a-gold)}
+/* NAME-TAG-1: names to choose from hang as tags, each with its ring. */
+.olympus .message-content.md>ul.name-tags:not(.md-tasks){display:flex;flex-wrap:wrap;gap:.6em .7em;margin:.55em 0 1em;padding:0}
+.olympus .message-content.md>ul.name-tags:not(.md-tasks)>li{box-sizing:border-box;max-width:100%;margin:0;padding:.5em 1.25em .55em 2.3em;border:1px solid #f1cf86;border-bottom-width:2px;border-radius:1.5em .8em .8em 1.5em;background:linear-gradient(168deg,#2a5cae,#173b7c 55%,#102c61);box-shadow:inset 0 1px #ffffff2e,0 .35em .9em #0006;font-weight:600;color:#fff;overflow-wrap:anywhere}
+.olympus .message-content.md>ul.name-tags:not(.md-tasks)>li::before{left:.8em;top:50%;width:.82em;height:.82em;box-sizing:border-box;border:.2em solid #f3cf7f;border-radius:50%;background:#071633;clip-path:none}
+:root[data-contrast=more] .olympus .message-content.md>ul.name-tags:not(.md-tasks)>li{border-color:#fff;background:#06101d}
 .olympus .message-content.md li ul:not(.md-tasks)>li::before{width:.62em;height:.62em;left:-1.3em;opacity:.75}
 .olympus .message-content.md>ol:not(.md-tasks){padding-left:2.45em;list-style:none}
 .olympus .message-content.md>ol:not(.md-tasks)>li{position:relative;margin:0;padding-bottom:.75em}
@@ -950,9 +955,10 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .olympus .message-content.md>p.done-card{display:flex;align-items:center;gap:.95em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.4em 0 .7em;padding:.6em 1.2em .6em .8em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
 .done-words{min-width:0;text-wrap:pretty}
 .done-things{display:flex;flex:none;position:relative}
+.done-things[data-done]{padding-right:.3em}
 .done-things>span{width:2.7em;height:2.7em;background:var(--thing) center/contain no-repeat}
 .done-things>span+span{margin-left:-.55em}
-.done-things[data-done]::after{content:"";position:absolute;right:-.3em;bottom:-.25em;width:1.25em;height:1.25em;border:2px solid #0e234d;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1403' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.6 4.7L19 7'/%3E%3C/svg%3E") center/70% no-repeat,var(--a-gold)}
+.done-things[data-done]::after{content:"";position:absolute;right:0;bottom:-.25em;width:1.25em;height:1.25em;border:2px solid #0e234d;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1403' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.6 4.7L19 7'/%3E%3C/svg%3E") center/70% no-repeat,var(--a-gold)}
 /* CHORD-CARD-1: a chord on the neck of a guitar and on the keys of a piano (chord-answer.mjs). */
 .olympus .message-content.md>p.chord-card{display:flex;flex-wrap:wrap;align-items:center;gap:1em 1.8em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.5em 0 .9em;padding:1em 1.4em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:var(--a-royal)}
 .chord-words{white-space:normal;flex:1 1 11em;min-width:0;line-height:1.5;text-wrap:pretty;color:var(--a-ink-2)}

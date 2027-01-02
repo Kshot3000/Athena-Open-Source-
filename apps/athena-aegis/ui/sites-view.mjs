@@ -40,7 +40,7 @@ export function createSitesView(root, host) {
       const over = task.legs.filter(leg => ["done", "stuck"].includes(leg.state)).length;
       pick.style.setProperty("--done", task.state === "done" ? 1 : (over / Math.max(1, task.legs.length)).toFixed(3));
       words.append(make("strong", "", task.task || "A website task"), make("small", "", `${STATE[task.state]}${task.legs.length ? `. ${task.legs.map(leg => leg.site).join(", ")}` : ""}`));
-      pick.append(make("i", "jobs-dial"), words); row.append(pick);
+      pick.append(make("i", "jobs-dial shop-site"), words); row.append(pick);
       return row;
     }));
   }

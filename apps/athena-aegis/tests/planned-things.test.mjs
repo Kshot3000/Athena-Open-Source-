@@ -89,3 +89,11 @@ test("DISH-3D-1: a recipe shows the dish it makes, in six languages, and a dish 
   for (const [dish, names] of Object.entries(want)) for (const name of names) assert.equal(dishThing(name), `./assets/dishes/${dish}.webp`, name);
   for (const name of ["Hummus", "Pizza dough", "Taco seasoning", "Salad dressing", "Something new", ""]) assert.equal(dishThing(name), "", name);
 });
+
+test("names to choose from hang as tags, every other list stays a list (NAME-TAG-1)", () => {
+  const tagged = (asked, lines, source) => { const on = []; const ul = { dataset: {}, classList: { add: name => on.push(name) }, querySelector: () => null, children: lines.map(textContent => ({ textContent, dataset: {}, style: { setProperty() {} }, querySelector: () => null })) };
+    dressAnswer({ dataset: {}, querySelector: () => null, querySelectorAll: look => look.startsWith("ul") ? [ul] : [], textContent: lines.join(" "), children: [] }, source, words => words, { asked: () => ({ text: asked }) }); return on.includes("name-tags"); };
+  assert.equal(tagged("give me dog name ideas", ["Rusty", "Sir Barks", "Luna"]), true); assert.equal(tagged("what should I call my boat", ["Blue Wren", "Salty", "Second Wind"]), true);
+  assert.equal(tagged("what do I need for camping", ["Tent", "Lamp", "Rope"]), false, "not asked for names"); assert.equal(tagged("give me dog name ideas", ["Rusty", "Luna"]), false, "two are no choice");
+  assert.equal(tagged("give me dog name ideas", ["Rusty: a red dog", "Luna: a pale one", "Max: any dog"]), false, "a name with its reason stays a line");
+});

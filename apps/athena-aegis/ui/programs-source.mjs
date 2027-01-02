@@ -5,12 +5,12 @@
  */
 import { RegExp } from "./kept-pattern.mjs";
 export const PROGRAMS = Object.freeze([
-  { id: "krita", name: "Krita", does: "Paint and draw, with brushes that feel real", icon: "draw", page: "https://krita.org/", license: "GPL-3.0" },
-  { id: "gimp", name: "GIMP", does: "Change photos and pictures in layers, like Photoshop", icon: "photos", page: "https://www.gimp.org/", license: "GPL-3.0" },
-  { id: "inkscape", name: "Inkscape", does: "Draw logos and signs that stay sharp at any size", icon: "poster", page: "https://inkscape.org/", license: "GPL-2.0" },
-  { id: "kdenlive", name: "Kdenlive", does: "Cut longer films with many tracks and effects", icon: "movie", page: "https://kdenlive.org/", license: "GPL-3.0" },
-  { id: "audacity", name: "Audacity", does: "Record, clean and mix sound", icon: "recorder", page: "https://www.audacityteam.org/", license: "GPL-3.0" },
-  { id: "opentoonz", name: "OpenToonz", does: "Animate drawings, frame by frame", icon: "flash", page: "https://opentoonz.github.io/e/", license: "BSD-3-Clause" },
+  { id: "krita", name: "Krita", does: "Paint and draw, with brushes that feel real", page: "https://krita.org/", license: "GPL-3.0" },
+  { id: "gimp", name: "GIMP", does: "Change photos and pictures in layers, like Photoshop", page: "https://www.gimp.org/", license: "GPL-3.0" },
+  { id: "inkscape", name: "Inkscape", does: "Draw logos and signs that stay sharp at any size", page: "https://inkscape.org/", license: "GPL-2.0" },
+  { id: "kdenlive", name: "Kdenlive", does: "Cut longer films with many tracks and effects", page: "https://kdenlive.org/", license: "GPL-3.0" },
+  { id: "audacity", name: "Audacity", does: "Record, clean and mix sound", page: "https://www.audacityteam.org/", license: "GPL-3.0" },
+  { id: "opentoonz", name: "OpenToonz", does: "Animate drawings, frame by frame", page: "https://opentoonz.github.io/e/", license: "BSD-3-Clause" },
 ].map(Object.freeze));
 
 const NAMES = "(krita|(?:the )?gimp|ink ?scape|kden ?live|audacity|open ?toonz)";

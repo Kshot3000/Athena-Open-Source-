@@ -2,7 +2,6 @@
  * PROGRAMS-1: the page Creative programs. programs.rs knows what is on this PC,
  * has Windows install one, and opens it.
  */
-import { dressSign } from "./signs.mjs";
 import { PROGRAMS } from "./programs-source.mjs";
 import { sizeText } from "./packs.mjs";
 import { plainTrouble } from "./trouble.mjs";
@@ -18,14 +17,14 @@ export function createProgramsView(root, host) {
   function render() {
     const at = document.activeElement, focus = root.contains(at) && at.closest("[data-program]") ? [at.closest("[data-program]").dataset.program, at.dataset.do] : null;
     ui.list.replaceChildren(...PROGRAMS.map(one => {
-      const row = make("li", "prg-one"), icon = make("span", "oly-glyph"), name = make("h3", "", one.name), found = here.get(one.id), working = busy?.id === one.id, acts = make("div", "prg-acts");
-      row.dataset.program = one.id; row.classList.toggle("prg-chosen", one.id === chosen); dressSign(icon, one.icon); name.translate = false;
+      const row = make("li", "prg-one"), art = Object.assign(make("img", "prg-art"), { alt: "", decoding: "sync", width: 640, height: 400, src: `./assets/programs/${one.id}.webp` }), name = make("h3", "", one.name), found = here.get(one.id), working = busy?.id === one.id, acts = make("div", "prg-acts");
+      row.dataset.program = one.id; row.classList.toggle("prg-chosen", one.id === chosen); name.translate = false;
       const note = make("p", "prg-note", !read ? "Looking on this PC…" : found?.here ? "On this PC" : "Free to use"); if (found?.here) note.dataset.here = "";
       if (working) {
-        const bar = make("progress"); bar.max = 1; if (busy.share !== null) bar.value = busy.share; bar.setAttribute("aria-label", `${one.name}: ${words(busy.text)}`); note.textContent = busy.text; delete note.dataset.here; row.append(icon, name, make("p", "", one.does), note, bar);
+        const bar = make("progress"); bar.max = 1; if (busy.share !== null) bar.value = busy.share; bar.setAttribute("aria-label", `${one.name}: ${words(busy.text)}`); note.textContent = busy.text; delete note.dataset.here; row.append(art, name, make("p", "", one.does), note, bar);
         if (!busy.last) acts.append(button("Stop", "", () => void host.call("program_stop").catch(() => {}), "stop"));
       } else {
-        row.append(icon, name, make("p", "", one.does), note);
+        row.append(art, name, make("p", "", one.does), note);
         if (found?.here) { acts.append(button("Open", "prg-gold", () => void open(one, false), "open")); if (found.file) acts.append(button("Open a file", "", () => void open(one, true), "file")); }
         else if (read) { if (shop) acts.append(button("Get it", "prg-gold", () => void get(one), "get")); acts.append(button("Its page", "", () => void page(one), "page")); }
         for (const node of acts.children) { node.disabled = !!busy; node.setAttribute("aria-label", `${words(node.textContent)}: ${one.name}`); }

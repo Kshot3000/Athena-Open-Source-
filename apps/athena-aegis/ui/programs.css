@@ -7,12 +7,13 @@ dialog.pulse.prg .pulse-bar {grid-area:bar;position:relative;inset:auto;justify-
 .prg-page {grid-area:page;justify-self:center;width:min(100%,calc(1180*var(--a-px)));display:grid;align-content:center;gap:calc(20*var(--a-px))}
 .prg-lead {color:var(--a-ink-2);font-size:var(--a-type-lead);line-height:1.4;text-align:center;text-wrap:balance}
 .prg-list {list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(330*var(--a-px))),1fr));gap:calc(16*var(--a-px))}
-.prg-one {display:grid;grid-template:"icon name" auto "icon note" auto "does does" 1fr "bar bar" auto "acts acts" auto/auto minmax(0,1fr);align-items:center;gap:calc(4*var(--a-px)) calc(14*var(--a-px));padding:calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4}
+/* PROGRAM-3D-1: on top of each program stands what it is for (assets/programs, scenes program_* in release/abilities/scenes.py). */
+.prg-one {display:grid;grid-template:"art art" auto "name note" auto "does does" 1fr "bar bar" auto "acts acts" auto/auto minmax(0,1fr);align-items:baseline;gap:calc(4*var(--a-px)) calc(14*var(--a-px));padding:0 calc(20*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);overflow:hidden;background:var(--a-slate);color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4}
 .prg-chosen {border-color:var(--a-gold)}
-.prg-one .oly-glyph {grid-area:icon;width:calc(56*var(--a-px));height:calc(56*var(--a-px))}
+.prg-art {grid-area:art;width:calc(100% + 40*var(--a-px));height:auto;aspect-ratio:5/2;min-height:calc(110*var(--a-px));max-height:max(24vh,calc(150*var(--a-px)));margin:0 calc(-20*var(--a-px)) calc(10*var(--a-px));object-fit:cover}
 .prg-one h3 {grid-area:name;font:500 calc(25*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
-.prg-one p {grid-area:does;align-self:start;margin-block:calc(10*var(--a-px))}
-.prg-one .prg-note {grid-area:note;margin:0;font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
+.prg-one p {grid-area:does;align-self:start;margin-block:calc(2*var(--a-px)) calc(12*var(--a-px))}
+.prg-one .prg-note {grid-area:note;align-self:baseline;margin:0;text-align:right;font-size:var(--a-type-small);font-variant-numeric:tabular-nums}
 .prg-note[data-here] {color:var(--a-gold)}
 .prg-acts {grid-area:acts;display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));min-height:var(--a-tap)}
 dialog.pulse.prg .prg-acts button {flex:1 1 auto;padding:0 calc(14*var(--a-px))}

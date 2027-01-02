@@ -230,7 +230,7 @@ export function createSports(root, host) {
       fill.style.width = `${Math.max(0.6, item.chance / most * 100)}%`; if (item.color) fill.style.setProperty("--team", look.glow); bar.setAttribute("aria-hidden", "true"); bar.append(fill); node.setAttribute("aria-pressed", String(item.name === runner));
       const change = own("small", "now-delta", week ? signed(week) : "0"); change.dataset.way = week > 0 ? "up" : week < 0 ? "down" : "flat"; change.title = "Points in a week";
       const who = own("strong", "", item.name), crest = make("i", "odds-crest"); crest.setAttribute("aria-hidden", "true"); crest.style.setProperty("--fill", look.fill); crest.style.setProperty("--edge", look.edge); who.prepend(crest);
-      node.append(who, bar, own("b", "", finePercent(item.chance)), change); row.append(node); list.append(row);
+      node.append(who, bar, own("b", "", finePercent(item.chance).replace("under ", "< ")), change); row.append(node); list.append(row);
     }
     const out = make("div", "odds-page"), race = card(`Who wins ${TITLES[league]}?`, "Polymarket", ...(title.early ? [make("p", "odds-cost", "Hardly anyone has traded here yet, so these prices say little so far.")] : []), list, ...(all.length > 10 ? [button(every ? "Show fewer" : `Show all ${all.length}`, () => { every = !every; paintPage(); }, "now-more")] : []), make("small", "now-note", `What people pay for a share that is worth $1 if the team wins. ${compact(title.volume)} traded. The arrow is the change in a week, in points.`));
     race.querySelector("header").classList.add("odds-cup");
