@@ -453,7 +453,7 @@ chat | help me plan a birthday party for a 6 year old
 quick | what's the best way to learn guitar
 chat | explain what a mortgage is
 quick | what are the planets in order
-chat | I'm bored
+quick | I'm bored
 chat | roast me
 chat | what's the meaning of life
 chat | how do I play chess
@@ -939,7 +939,7 @@ quick | if its 3pm here what time is it in london
 quick | if i save 100 a month how much in 10 years
 quick | the toilet is overflowing
 chat | my wifi isnt working what do i do
-chat | im bored
+quick | im bored
 quick | i had a fight with my husband
 quick | whats a good gift for my mom shes 70 and likes gardening
 quick | what should we have for dinner
