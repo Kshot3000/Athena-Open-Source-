@@ -11,6 +11,7 @@ import { dressSum } from "./sum-answer.mjs";
 import { dressWay } from "./way-answer.mjs";
 import { dressOffline } from "./offline-answer.mjs";
 import { dressLive } from "./live-answer.mjs";
+import { dressLaw } from "./law-answer.mjs";
 import { dressSmall } from "./small-answer.mjs";
 import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
@@ -204,6 +205,8 @@ function dressLook(node, source, say, more) {
   if (dressOffline(node, { say })) return;
   // LIVE-CARD-1: the weather, prices, games and headlines she looked up.
   if (dressLive(node, source, { say, day: more.day?.() ?? true })) return;
+  // LAW-CHAT-1: a case, an amendment, and the laws an answer leans on.
+  if (dressLaw(node, source)) return;
   // SCALE-CARD-1: blood pressure, pulse, oxygen, fever, sugar and the BMI stand on their scale; who to call stays below it.
   if (source === "care" || source === "exact" || !source) { const helped = dressHelp(node, source, { ...more, say }), first = node.firstElementChild; if (first && !/help-/.test(first.className) && dressScale(first, { say }) || helped) return; }
   // SUM-CARD-1: the figure of the sentence stands large, above its list as well.

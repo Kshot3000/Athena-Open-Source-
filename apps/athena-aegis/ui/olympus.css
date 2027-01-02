@@ -778,6 +778,68 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* SIGN-LINE-1: a short answer of a tool carries that tool's picture (planned-things.mjs). */
 .olympus .message-content.md>p.sign-line{position:relative;display:grid;align-content:center;box-sizing:border-box;min-height:2.6em;padding-left:3.5em}
 .sign-line::before{content:"";position:absolute;left:.1em;top:50%;width:2.6em;height:2.6em;translate:0 -50%;background:var(--thing) center/contain no-repeat}
+/* LAW-CHAT-1: what the Law page found (law-answer.mjs). A case is a volume with its year on the cover; an amendment stands on paper; each source has its number. */
+.olympus .message-content.md>p:is(.court-case,.court-contract){display:grid;grid-template-columns:4.5em minmax(0,1fr);grid-template-rows:repeat(4,auto) 1fr;column-gap:1.35em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);min-height:7.9em;margin:.5em 0 .9em;padding:1.05em 1.5em 1.1em 1.25em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6);line-height:1.5;color:var(--a-ink-2)}
+.court-case>*{grid-column:2;min-width:0}
+.court-case>.court-name{font:500 1.42em/1.25 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
+.court-case>.court-name strong{font-weight:inherit;color:inherit}
+.court-case>.court-cite{margin-top:.15em;font-size:var(--a-type-small);color:var(--a-ink-3)}
+.court-case>.court-line{margin-top:.5em;color:var(--a-ink);text-wrap:pretty}
+.court-case>.court-year{grid-area:1/1/span 5/2;align-self:start;position:relative;isolation:isolate;display:grid;place-items:center;box-sizing:border-box;width:4.9em;height:6.25em;padding-left:.72em;border-radius:.16em .34em .34em .16em;font-size:.92em;background:linear-gradient(90deg,#0a1c44 0 .2em,#3a69bb .32em,#17387a .62em,#0d2354 .72em,#2c5cb0 .86em,#1f4891 55%,#173a7c);box-shadow:inset 0 1px #8fb7ff80,inset 0 -1px #06122e,.16em .14em 0 -.02em #efe3c6,.2em .2em 0 0 #bfa877,.24em .28em 0 .02em #0a1a3e,.3em .7em 1.1em #0009;color:#ffe3a1;font-family:var(--a-face-title);font-variant-numeric:lining-nums}
+.court-case>.court-year::before{content:"";position:absolute;z-index:-1;inset:.42em .4em .42em 1.12em;border:1px solid #e9bd62b3;border-radius:.16em;box-shadow:inset 0 0 0 .16em #1c428a,inset 0 0 0 calc(.16em + 1px) #e9bd6259}
+.court-case[data-state=gone]>.court-year{filter:saturate(.45) brightness(.82)}
+.court-stands{justify-self:start;margin-top:.7em;padding:.16em .7em .2em;border:1px solid #f08a84b3;border-radius:var(--a-round-s);background:#7a1f2ccc;font-weight:600;color:#fff}
+.court-why{margin-top:.3em;color:var(--a-ink)}
+[data-state=changed]>.court-stands{padding:.1em 0 .1em .8em;border:0;border-left:3px solid var(--a-gold);border-radius:0;background:none;font-weight:400;color:var(--a-ink)}
+/* A case in plain words: five steps on one line. */
+.olympus .message-content.md>p.court-step{position:relative;box-sizing:border-box;max-width:40em;margin:0;padding:0 0 .8em 1.75em}
+.court-step>.court-label{display:block}.olympus .message-content.md .court-label strong{font-weight:600;color:var(--a-light)}
+.court-step>.court-line{display:block;color:var(--a-ink)}
+.court-step::before{content:"";position:absolute;z-index:1;left:.1em;top:.48em;box-sizing:border-box;width:.8em;height:.8em;border:2px solid var(--a-light);border-radius:50%;background:#123064}
+.court-step::after{content:"";position:absolute;left:calc(.5em - .5px);top:.8em;bottom:-.6em;width:1px;background:#8fe0ff66}
+.court-step:not(:has(+.court-step))::after{content:none}
+.olympus .message-content.md>p.court-now{display:grid;justify-items:start;max-width:38em;margin:.2em 0 .8em}
+/* An amendment, on paper. */
+.olympus .message-content.md>p.court-law{--a-ink:#1d2740;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.5em 0 .9em;padding:1.15em 1.6em 1.35em;border:1px solid #fff8e6;border-bottom:3px solid #c9b486;border-radius:6px;background:linear-gradient(155deg,#fdf7e8,#f6edda 60%,#ebdfc4);color:var(--a-ink)}
+.court-law>.court-name{display:block;margin-bottom:.45em;padding-bottom:.4em;border-bottom:1px solid #a8782b66;font:500 1.42em/1.25 var(--a-face-title);color:#16305f}
+.olympus .message-content.md .court-law>.court-name strong{font-weight:inherit;color:inherit}
+.court-law>.court-line{display:block;line-height:1.65;color:var(--a-ink);text-wrap:pretty}
+.court-law ::highlight(read-along){background-color:#ffce6b;color:#1d150c}
+/* The laws and cases an answer leans on, and the numbers that lead to them. */
+.olympus .message-content.md>p.court-sources{display:grid;box-sizing:border-box;width:min(100%,38em);margin:.7em 0 .9em;padding:.3em 1.1em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6);line-height:1.4}
+.court-source{display:grid;grid-template-columns:1.75em minmax(0,1fr);column-gap:.85em;align-items:center;padding:.6em 0 .65em}
+.court-source:not(:first-child){border-top:1px solid #8fb7ff2e}
+.court-number{grid-area:1/1/span 2/2;display:grid;place-items:center;box-sizing:border-box;height:1.85em;border:1px solid var(--a-line-strong);border-radius:.5em;background:#0a1d47;font-size:.94em;font-weight:600;font-variant-numeric:tabular-nums;color:var(--a-light)}
+.court-source>.md-link{grid-column:2;min-width:0;overflow-wrap:anywhere}
+.court-source>.court-title{grid-column:2;font-size:var(--a-type-small);color:var(--a-ink-2)}
+.court-source .court-site{white-space:nowrap}
+.olympus .message-content.md button.court-mark{display:inline-grid;place-items:center;position:relative;box-sizing:border-box;min-width:1.55em;min-height:0;width:auto;height:1.55em;margin:0 .1em;padding:0 .35em;border:1px solid var(--a-line-strong);border-radius:.45em;background:#123064;font:600 .8em/1 var(--a-face);color:var(--a-light);vertical-align:.08em;cursor:pointer}
+.olympus .message-content.md button.court-mark:hover{border-color:var(--a-light);background:#1d4688}
+.court-mark::after{content:"";position:absolute;inset:-.6em -.25em}
+.olympus .message-content.md>p.court-note{position:relative;box-sizing:border-box;max-width:38em;margin:.6em 0;padding:.2em 0 .2em 2.6em;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3)}
+.court-note::before,.court-contract::before{content:"";position:absolute;left:0;top:50%;width:1.95em;height:1.95em;translate:0 -50%;background:url("./assets/signs/law.webp") center/contain no-repeat}
+/* Cases she found. */
+.olympus .message-content.md>ul.court-list{display:grid;box-sizing:border-box;width:min(100%,38em);margin:.5em 0 .9em;padding:.3em 1.2em;list-style:none;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
+.olympus .message-content.md>.court-list>li.court-row{display:grid;grid-template-columns:3.6em minmax(0,1fr);column-gap:.7em;align-items:start;margin:0;padding:.65em 0 .7em;line-height:1.4}
+.olympus .message-content.md>.court-list>li.court-row::before{content:none}
+.court-list>.court-row+.court-row{border-top:1px solid #8fb7ff2e}
+.court-row>*{grid-column:2;min-width:0}
+.court-row>.court-year{grid-area:1/1/span 4/2;font:500 1.35em/1.15 var(--a-face-title);color:var(--a-gold)}
+.court-row>.court-cite,.court-row>.court-why{font-size:var(--a-type-small);color:var(--a-ink-3)}
+.court-row>.court-stands{margin-top:.35em;font-size:var(--a-type-small)}
+.court-row>.court-why{margin-top:.25em;color:var(--a-ink-2)}
+/* A contract she read: what she found, and what it is not. */
+.olympus .message-content.md>p.court-contract{position:relative;grid-template-rows:repeat(3,auto);min-height:0;padding-left:1.35em}
+.court-contract::before{left:1.35em;top:1.15em;width:4.1em;height:4.1em;translate:none;background-image:url("./assets/near/paper.webp")}
+.court-contract>*{grid-column:2;min-width:0}
+.court-contract>.court-most{font-size:1.2em;font-weight:600;line-height:1.35;color:var(--a-ink)}
+.court-contract>.court-line{margin-top:.35em}
+.court-contract>.court-note{margin-top:.7em;padding-top:.6em;border-top:1px solid #8fb7ff2e;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-3)}
+.court-contract>.court-note::before{content:none}
+@media (max-width:480px){.olympus .message-content.md>p:is(.court-case,.court-contract){grid-template-columns:3.9em minmax(0,1fr);column-gap:1.05em;padding:1em 1.1em 1.05em 1em}.court-case>.court-year{width:4.7em;height:6em;font-size:.83em}.court-case>.court-name,.court-law>.court-name{font-size:1.25em}.court-contract::before{left:1em;width:3.5em;height:3.5em}.olympus .message-content.md>p.court-law{padding:1em 1.15em 1.15em}.olympus .message-content.md>p.court-sources{padding-inline:.85em}}
+:root[data-contrast=more] .olympus .message-content.md>:is(p.court-case,p.court-contract,p.court-law,p.court-sources,ul.court-list){--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;border:1px solid #fff;background:#05070d;color:#fff}
+:root[data-contrast=more] :is(.court-case,.court-law,.court-row,.court-contract,.court-source,.court-step,.court-now) :is(span,strong){color:#fff}
+:root[data-contrast=more] .court-case>.court-year{background:#05070d;box-shadow:none;border:1px solid #fff;filter:none}
 /* OFFLINE-CARD-1: a plug out of its socket (offline-answer.mjs). */
 .olympus .message-content.md>p.offline-card{display:flex;align-items:center;gap:1.2em;box-sizing:border-box;width:fit-content;max-width:min(100%,34em);margin:.45em 0 .8em;padding:.85em 1.4em .85em 0;overflow:hidden;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
 .offline-wire{display:flex;flex:none;gap:.55em}
