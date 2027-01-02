@@ -143,7 +143,9 @@ export function createPulse(root, host) {
 
   function renderSources() {
     const shown = shownBySource(stories);
-    ui.sources.replaceChildren(...PULSE_SOURCES.map(source => {
+    // Where nothing was found the words above say so: only a source that did not answer is still worth a line, unless none did.
+    const over = !searching && statuses.length > 0 && !stories.length, silent = statuses.filter(s => s.state === "failed"), worth = over ? silent.length === statuses.length ? [] : silent.map(s => s.id) : PULSE_SOURCES.map(s => s.id);
+    ui.sources.replaceChildren(...PULSE_SOURCES.filter(source => worth.includes(source.id)).map(source => {
       const status = statuses.find(s => s.id === source.id), chip = make("li", "pulse-source"), count = shown[source.id] ?? 0, press = !searching && count > 0, inner = press ? make("button") : chip;
       chip.style.setProperty("--source", source.color);
       chip.dataset.state = status?.state ?? "idle";

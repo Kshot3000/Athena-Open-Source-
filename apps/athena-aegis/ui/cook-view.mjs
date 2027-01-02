@@ -182,6 +182,8 @@ export function createCookView(root, host) {
   }
   function render() {
     keepIt();
+    // Before a recipe, what she says stands right under the field it is about.
+    const under = recipe ? ui.none : ui.write.parentElement; if (under.nextElementSibling !== ui.said) under.after(ui.said);
     root.dataset.page = !recipe ? "none" : !at ? "ready" : at > last() ? "end" : "step";
     ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; root.style.setProperty("--title-sign", signFor(recipe?.title)); ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
     ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
@@ -268,7 +270,7 @@ export function createCookView(root, host) {
   }
   async function write(dish) {
     dish = dish.trim(); if (!dish || writing) return; writing = dish; say(""); render();
-    const wrong = await host.write(dish); writing = ""; if (root.open && !recipe) { render(); if (wrong) say(wrong, "error"); }
+    const wrong = await host.write(dish); writing = ""; if (root.open && !recipe) { render(); if (wrong) { if (!ui.dish.value) ui.dish.value = dish; say(wrong, "error"); } }
   }
 
   function another() { recipe = null; at = 0; resume = 0; asking++; host.leave(); host.hush(); say(""); render(); ui.dish.focus({ preventScroll: true }); }

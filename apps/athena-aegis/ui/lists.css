@@ -110,6 +110,9 @@ dialog.pulse.lists button.lists-idea:hover {background:var(--a-raised);color:var
 .lists-figure[data-now] line {animation:lists-line var(--step) calc(var(--i)*var(--step) - var(--step)) linear backwards}
 .lists-figure[data-now] g>g {animation:lists-star .6s calc(var(--i)*var(--step)) cubic-bezier(.2,1.5,.4,1) backwards}
 @keyframes lists-line {from {stroke-dashoffset:1}}
+/* IN-SIGHT-1: what was just added lights up once. */
+@media (prefers-reduced-motion:no-preference) {.lists-item[data-arrived] {animation:lists-arrived 1.4s ease-out}}
+@keyframes lists-arrived {from,30% {background-color:#9cc8ff3d}}
 @keyframes lists-star {from {transform:scale(.3);opacity:0}}
 .lists[data-finished] .lists-none {margin:0 calc(12*var(--a-px)) calc(14*var(--a-px));text-align:center;text-wrap:balance;font:500 calc(23*var(--a-px))/1.3 var(--a-face-title);color:#f7dda4}
 dialog.pulse.lists button.lists-anew {display:block;margin:0 auto calc(18*var(--a-px));padding-inline:calc(24*var(--a-px))}

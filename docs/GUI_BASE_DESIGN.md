@@ -1713,6 +1713,17 @@ moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 - The light of "Show me around" follows what it lights until that rests, and
   the view it opens is read ahead.
 
+## What was just done is in sight (IN-SIGHT-1)
+
+- What is added to a list that scrolls comes into view and lights up once
+  (`putOn` in `lists-view.mjs`, `remind-new` in Reminders). The field keeps the
+  cursor, so the next thing can be typed at once.
+- What she says about a field stands right under that field or in a place kept
+  for it, never over other words, and what was typed stays when it failed.
+- `tests/in-sight-browser.mjs` opens every page, puts something useless in its
+  first field and looks for words that lie over other words. It takes `SIZE`,
+  `CODE` (a language) and `PART`.
+
 ## A long chat stays quick (LONG-CHAT-SMOOTH-1, SMOOTH-CHAT-1)
 
 - Messages far outside the view are neither styled nor laid out
