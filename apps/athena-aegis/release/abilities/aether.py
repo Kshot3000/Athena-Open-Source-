@@ -1,7 +1,7 @@
 """AETHER-1: the sea of clouds the path of Coding blocks hangs over, seen from above by night, open in the middle.
 Real depth without Blender: a block of cloud, lit by a low warm lamp and the cool Moon, looked through from above.
 
-    python release/abilities/aether.py ui/assets/code/aether.webp      (numpy, scipy, Pillow; about 20 s)
+    python release/abilities/aether.py ui/assets/path/aether.webp      (numpy, scipy, Pillow; about 20 s)
 """
 import sys
 

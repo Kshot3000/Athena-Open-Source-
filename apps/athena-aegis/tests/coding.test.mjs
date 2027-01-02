@@ -68,3 +68,9 @@ test("Blockly is the pinned one, asks no server, and is no script of the first p
   const view = read("../ui/coding-view.mjs"); assert.match(view, /media: "\.\/vendor\/blockly\/media\/"/); assert.match(view, /sounds: false/); assert.doesNotMatch(read("../ui/index.html"), /vendor\/blockly/);
   for (const file of ["run", "source", "blocks", "board", "view"]) assert.doesNotMatch(read(`../ui/coding-${file}.mjs`), /https?:|localStorage|innerHTML|fetch\(|\beval\b/); assert.ok(CHILD_SCREENS.includes("nav-coding"));
 });
+
+test("AETHER-1: the path hangs over clouds, drawings lie on plain night", async () => {
+  const { readFileSync, statSync } = await import("node:fs"), at = path => new URL(`../${path}`, import.meta.url), css = readFileSync(at("ui/coding.css"), "utf8");
+  assert.match(css, /\.cd-board \{[^}]*assets\/path\/aether\.webp/); assert.match(css, /\.coding\[data-sheet\] \.cd-board \{background:linear-gradient/); assert.match(readFileSync(at("ui/coding-view.mjs"), "utf8"), /toggleAttribute\("data-sheet", draws\(\)\)/);
+  assert.ok(statSync(at("ui/assets/path/aether.webp")).size < 24_000);
+});
