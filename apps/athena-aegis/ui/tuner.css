@@ -64,6 +64,8 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
  .tuner-told h3 {font-size:calc(54*var(--a-px))}
  .tuner-told p {font-size:calc(17*var(--a-px))}
  .tuner-told[data-long] p {font-size:var(--a-type-small)}
+ /* SMALL-IN-USE-1: a whole sentence needs the width of the arc, and while it stands there nothing is too low or too high. */
+ .tuner:not([data-any]) .tuner-told[data-long]+.tuner-ends {visibility:hidden}
  dialog.pulse.tuner .tuner-strings button {height:var(--a-tap)}
 }
 :root[data-contrast=more] .tuner .tuner-strings button[data-done] b {color:#1d1000!important}

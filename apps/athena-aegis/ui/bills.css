@@ -121,6 +121,13 @@ dialog.pulse.bills .bl-bar {--bl-high:0;height:calc(176*var(--a-px));min-width:0
 /* LAPTOP-1. On a common laptop the whole form stands in the window, its gold button too. */
 @media (min-width:821px) and (max-height:760px) {.bl-form {gap:calc(9*var(--a-px))}.bl-form .start-words {display:none}.bl-form h3 {font-size:calc(28*var(--a-px))}.bl-form .bl-chips {flex-wrap:nowrap}dialog.pulse.bills .bl-chips button {padding:0 calc(12*var(--a-px))}.bl-form input {min-height:calc(44*var(--a-px))}}
 /* LARGE-TEXT-1, see access.mjs. */
+/* SMALL-IN-USE-1: a name keeps its words whole beside its sum. */
+@media (max-width:376px) {
+ .bl-row {grid-template-columns:calc(44*var(--a-px)) minmax(0,1fr);padding-inline-start:calc(2*var(--a-px))}
+ dialog.pulse.bills .bl-open {column-gap:calc(9*var(--a-px));padding-inline:calc(4*var(--a-px)) calc(12*var(--a-px))}
+ .bills :is(.bl-open,.bl-most li)[data-thing]::before {width:calc(42*var(--a-px))}
+ .bl-open :is(b,strong) {font-size:calc(17.5*var(--a-px))}
+}
 :root[data-words] .bl-pair input {padding-inline:calc(10*var(--a-px));font-size:calc(1.08*var(--a-type)/var(--grown))}
 :root[data-words] .bl-open :is(b,strong) {font-size:calc(19*var(--a-px)*1.08/var(--words))}
 :root[data-words=huge] .bl-pick[data-bl=how] {grid-template-columns:repeat(2,minmax(0,1fr))}

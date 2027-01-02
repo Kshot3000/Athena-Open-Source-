@@ -268,7 +268,7 @@ export function createMeeting(root, badge, host) {
   // An open view makes the rest of the page inert, so the badge moves into it.
   function place() {
     const open = [...document.querySelectorAll("dialog[open]")], over = open.at(-1);
-    badge.hidden = !live || root.open && over === root && work === live;
+    badge.hidden = !live || root.open && over === root && work === live; badge.ownerDocument.documentElement.toggleAttribute?.("data-noting", !badge.hidden);
     const parent = over ?? home; if (badge.parentElement !== parent) parent.append(badge);
     badge.dataset.over = over ? "view" : "home";
   }

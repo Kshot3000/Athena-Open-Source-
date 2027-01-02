@@ -647,6 +647,14 @@ TINY-1. Check: `LOCALE=de SIZE=320x568 KIND=phone node
 tests/press-through-browser.mjs <folder> nav-<page>`. All pages were pressed
 through this way in six languages.
 
+Small phones in use (SMALL-IN-USE-1): 360 by 640 is a common size, and a page that opens well
+can still break with real things in it. `LOOK_SIZE=360x640 LOOK_OUT=<file> LOOK_TEXT=<file>`
+with the proof of a page looks at each of its pictures in that size and writes down what is
+covered, cut off or torn. What is mended stands in `@media (max-width:376px)`. A thing that was
+placed for the larger window before the look, such as a picture that was moved, may be reported
+without being a fault. The sign of a running meeting lies over the chat, so the chat begins
+below it (`data-noting` on the root).
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in

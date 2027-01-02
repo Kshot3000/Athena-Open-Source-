@@ -127,3 +127,6 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  .scores .sc-player .sc-face {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}
  .scores[data-many] .sc-player .sc-face {width:calc(30*var(--a-px));height:calc(30*var(--a-px))}
 }
+/* SMALL-IN-USE-1: at the end the winner's three lines have their room, and of ten players only the name and the sum are shown. */
+@media (max-width:599px) and (max-height:760px) {.sc-cup {height:17vh}.scores[data-done]:not([data-many]) .sc-board {grid-auto-rows:minmax(calc(74*var(--a-px)),auto)}dialog.pulse.scores[data-done]:not([data-many]) .sc-player[data-best] {min-height:calc(90*var(--a-px))}}
+@media (max-width:376px) {.scores[data-many] :is(.sc-last,.sc-wins) {display:none}}
