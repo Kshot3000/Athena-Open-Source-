@@ -50,6 +50,8 @@ const SMALL_NAME = new RegExp(`(?<=\\b)(${KIN}) (?!named |called |and |to |in |o
 export function parseFamilyRequest(content, family = null) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 260 || /\n/.test(raw)) return null; const text = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(START, "").replace(END, ""), plain = closer(text.replace(WISH, "")).replace(SMALL_NAME, (_, kin, name) => `${kin} ${properName(name)}`);
   if (OPENS.some(form => form.test(plain)) || TONGUES.test(plain)) return { do: "open" };
+  // FAMILY-BEGIN-1: "Start my family tree, I'm Maria Baker, born 1981": opened, and the rest is said to it.
+  const begun = family?.size ? null : /^(.{8,60}?)(?:[,.:;!]| and| with me[,.]?)+ ((?:i'm|i am|my name(?:'s| is)) .{2,80})$/i.exec(plain); if (begun && OPENS.some(form => form.test(begun[1]))) return { do: "open", rest: begun[2] };
   for (const form of ADDS) { const hit = form.exec(plain); if (!hit) continue; const { chain = "", kin, kin2, of = "", name, born = "", died = "" } = hit.groups; return { do: "add", of, chain: chain.match(new RegExp(KIN, "g")) ?? [], kin: kin ?? kin2, name, born: born.replace(/[,.; ]+$/, ""), died: died.replace(/[,.; ]+$/, "") }; }
   if (family && EVERYBODY.test(plain)) return { do: "tell", ...everybody(family) };
   if (family?.size && HOW_MANY.test(plain)) return { do: "tell", text: family.size === 1 ? "There is one person in your family tree." : `There are ${family.size} people in your family tree.`, person: "" };
@@ -94,12 +96,14 @@ export function groupOf({ read, me, tree }, word) {
 
 /** Does what was asked. @returns {{text, person, open}} what she says, whom to show, and whether the page opens */
 export function answerFamily(wish, family, { locale = "en-US" } = {}) {
-  if (wish.do === "open") return { open: true, person: "", text: family.size > 1 ? "Here is your family tree." : family.size ? "Here is your family tree. Press yourself to add your parents, a partner or children." : "Here is where your family tree grows. Start with yourself, then add your parents and the others. It stays on this device." };
+  if (wish.do === "open") return { open: true, person: "", ...(family.size ? {} : { lately: { person: "", pending: { rows: [] } } }), text: family.size > 1 ? "Here is your family tree." : family.size ? "Here is your family tree. Press yourself to add your parents, a partner or children." : "Here is where your family tree grows. Start with yourself, then add your parents and the others. It stays on this device." };
   if (wish.do === "tell") return { open: !!wish.open, person: wish.person, text: wish.day ? `${wish.name} ${wish.died ? "died" : "was born"} ${/-\d\d-\d\d$/.test(wish.day) ? "on" : "in"} ${dayWords(wish.day, locale)}.` : wish.text };
   if (!family.size) return { open: true, person: "", text: "Your family tree is still empty. Start with yourself here, then I can add the others." };
   const { read, me } = family, no = (text, person = "", more = {}) => ({ open: true, person, text, ...more }); let at = me;
   if (wish.of) { const found = read.named(wish.of); if (found.length !== 1) return no(found.length ? "There is more than one person with that name in your family tree. Say the whole name." : `I found nobody called ${wish.of} in your family tree.`); at = found[0].id; }
-  const steps = [...wish.chain, wish.kin].flatMap(word => STEPS.get(word)), last = steps.pop(), walk = (ids, { relation, sex }) => [...new Set(ids.flatMap(id => ({ parent: read.parentsOf, sibling: read.siblingsOf, child: read.childrenOf, partner: read.partnersOf })[relation](id)))].filter(id => !sex || read.person(id).sex === sex);
+  const steps = [...wish.chain, wish.kin].flatMap(word => STEPS.get(word)), last = steps.pop(), went = (ids, { relation }) => [...new Set(ids.flatMap(id => ({ parent: read.parentsOf, sibling: read.siblingsOf, child: read.childrenOf, partner: read.partnersOf })[relation](id)))];
+  // "My dad" may be the one parent of whom the tree does not know a man or a woman.
+  const walk = (ids, step) => { const all = went(ids, step); if (!step.sex) return all; const sure = all.filter(id => read.person(id).sex === step.sex), open = all.filter(id => !read.person(id).sex && nameOf(read.person(id))); return sure.length || open.length !== 1 ? sure : open; };
   let ids = steps.reduce(walk, [at]); if (!ids.length) return no("Somebody between you is missing in your family tree. Add them first.", "", { missing: true });
   // A grandmother goes to the parent who has no mother yet.
   if (last.relation === "parent") { const room = ids.filter(id => !family.refuses("parent", id) && !read.parentsOf(id).some(parent => last.sex && read.person(parent).sex === last.sex && nameOf(read.person(parent)))); if (!room.length) return no("Both parents are in your family tree already.", ids[0]); ids = room; }
@@ -108,6 +112,8 @@ export function answerFamily(wish, family, { locale = "en-US" } = {}) {
   const days = {}; for (const day of ["born", "died"]) { const kept = readDay(wish[day], locale) ?? readDay(wish[day], "en-US"); if (kept === null) return no("Write a day like “March 12, 1932”, or only the year.", ids[0]); days[day] = kept; }
   const words = wish.name.split(" "), own = read.person(ids[0]), blood = last.relation === "child" || last.relation === "sibling", cut = words.findIndex((word, index) => index && /^\p{Ll}/u.test(word)), split = cut > 0 ? cut : Math.max(1, words.length - 1), first = words.slice(0, split).join(" "), surname = words.slice(split).join(" ") || (!blood ? "" : own.last || last.relation === "child" && read.partnersOf(ids[0]).map(id => read.person(id).last).find(Boolean) || "");
   const twice = read.named(`${first} ${surname}`.trim()).find(person => nameOf(person) === `${first} ${surname}`.trim()); if (twice && walk(ids, last).includes(twice.id)) return no(`${nameOf(twice)} is in your family tree already.`, twice.id);
+  // "They had three kids: Linda, ..." where Linda is there, by whatever last name.
+  const there = words.length === 1 && walk(ids, last).map(read.person).find(person => person.first?.toLowerCase() === first.toLowerCase()); if (there) return no(`${nameOf(there)} is in your family tree already.`, there.id);
   const mates = last.relation === "partner" ? read.couplesOf(ids[0]).filter(({ a, b }) => !a || !b) : [], id = family.add(last.relation, ids[0], { first, last: surname, sex: last.sex, ...days }, { pair: mates.length === 1 ? mates[0].id : "" }); if (!id) return no("That person could not be added.", ids[0]);
   if (!family.kept) return no("There is no room to keep this. It is gone when you close Athena.", id); return { open: true, person: id, added: id, text: `${nameOf(family.read.person(id))} is in your family tree now. Undo takes it back.` };
 }
