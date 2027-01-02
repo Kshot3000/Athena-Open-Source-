@@ -55,7 +55,7 @@ def sky(low, mid, top, stars=260, moon=None):
     for y in range(h):
         t = 1 - y / h; a, b, k = (low, mid, t * 2) if t < .5 else (mid, top, t * 2 - 1); d.line([(0, y), (w, y)], fill=tuple(int(p + (q - p) * k) for p, q in zip(a, b)))
     for _ in range(stars): x, y, v = n.randint(0, w), n.randint(0, int(h * .8)), n.randint(120, 255); d.ellipse([x, y, x + 1 + v // 200, y + 1 + v // 200], fill=(v, v, 255))
-    if moon: x, y, r = moon; x, y = (800 + (x - 800) // 4, 470) if TALL else (x, y); g = Image.new("RGB", (w, h)); ImageDraw.Draw(g).ellipse([x - r * 3, y - r * 3, x + r * 3, y + r * 3], fill=(70, 90, 140)); g = g.filter(ImageFilter.GaussianBlur(r * 1.4)); from PIL import ImageChops; im = ImageChops.add(im, g); ImageDraw.Draw(im).ellipse([x - r, y - r, x + r, y + r], fill=(244, 246, 255))
+    if moon: x, y, r = moon; x, y = (800 + (x - 800) // 4, 470) if TALL else (x, y); g = Image.new("RGB", (w, h)); ImageDraw.Draw(g).ellipse([x - r * 3, y - r * 3, x + r * 3, y + r * 3], fill=(70, 90, 140)); g = g.filter(ImageFilter.GaussianBlur(r * 1.4)); from PIL import ImageChops; im = ImageChops.add(im, g); ImageDraw.Draw(im).ellipse([x - r, y - r, x + r, y + r], fill=(244, 246, 255))  # moons.py hangs the real Moon here
     import os; file = f"/tmp/halls-sky-{os.getpid()}.png"; im.save(file); m = bpy.data.materials.new("sky"); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); out = t.nodes.new("ShaderNodeOutputMaterial"); e = t.nodes.new("ShaderNodeEmission"); p = t.nodes.new("ShaderNodeTexImage"); p.image = bpy.data.images.load(file, check_existing=False); t.links.new(p.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], out.inputs[0])
     o = _made(bpy.ops.mesh.primitive_plane_add, size=1); o.scale = (44, 44 if TALL else 22, 1); _put(o, None, (0, 24, 15 if TALL else 8.5), (90, 0, 0), smooth=False); o.data.materials.append(m); return o
 
@@ -265,10 +265,12 @@ def kids():
 HALLS = {f.__name__: f for f in (files, world, create, learn, play, day, settings, concert, kids)}
 if __name__ == "__main__":
     from PIL import Image
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); from moons import hang
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); small = "--draft" in sys.argv
     TALL = "--tall" in sys.argv
     for name in [a for a in sys.argv[2:] if a in HALLS] or HALLS:
         HALLS[name](); to = f"{name}-tall" if TALL else name; png = f"/tmp/hall-{to}.png"
         if TALL: nearer()
         shoot(png, *((300, 24) if small else (640, 32)) if TALL else ((640, 24) if small else (1400, 36)), 2.1 if TALL else .60)
-        Image.open(png).convert("RGB").save(out / f"{to}.webp", quality=74, method=6); print(to, (out / f"{to}.webp").stat().st_size)
+        hall = Image.open(png).convert("RGB"); moonlit = hang(hall); hall = moonlit[0] if moonlit else hall
+        hall.save(out / f"{to}.webp", quality=74, method=6); print(to, (out / f"{to}.webp").stat().st_size)

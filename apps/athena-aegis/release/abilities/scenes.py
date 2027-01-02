@@ -1556,6 +1556,100 @@ def set_crossword():
     group(parts, (0, 0, 1.0), (-18, 0, 15))
 
 
+# ---------- CARD-NIGHT-1: cards that once showed a picture of the page itself, too dark or too small to read ----------
+def grains(places, size, m):
+    """Many small grains as one thing, each a little octahedron of its own size and turn."""
+    v, f = [], []
+    for x, y, z in places:
+        r, n = size * random.uniform(.55, 1.25), len(v); a = random.uniform(0, 1.57); c, s = r * math.cos(a), r * math.sin(a)
+        v += [(x + c, y + s, z), (x - s, y + c, z), (x - c, y - s, z), (x + s, y - c, z), (x, y, z + r), (x, y, z - r)]
+        f += [(n + k, n + (k + 1) % 4, n + 4) for k in range(4)] + [(n + (k + 1) % 4, n + k, n + 5) for k in range(4)]
+    me = bpy.data.meshes.new("grains"); me.from_pydata(v, [], f); me.update(); return kit._put(bpy.data.objects.new("grains", me), m, smooth=False)
+
+
+@scene
+def card_map():
+    """A town at night from above, its windows lit, and the way to the gold pin."""
+    stage(eye=(0, -6.95, 4.05), look=(0, .05, .56)); wide, deep = 3.5, 2.5; p = [box((wide, deep, .10), paint("#0d2a78", .3, .8, .05), (0, 0, .05), bevel=.05)]
+    road = lambda a, m=paint("#ffb648", .5, 0, 1.0), r=.014: p.append(line([(x, y, .108) for x, y in a], r, m, smooth=False)); cols, rows = 9, 7; lit = [[], []]
+    X = lambda x: (x - (cols - 1) / 2) * wide / cols; Y = lambda y: (y - (rows - 1) / 2) * deep / rows
+    for x in range(1, cols): road([(X(x - .5), -deep / 2 + .03 + (2 * deep / rows if x == 7 else 0)), (X(x - .5), deep / 2 - .03)])
+    for y in range(1, rows): road([(-wide / 2 + .03, Y(y - .5)), (X(7.5 if y > 1 else 6.5), Y(y - .5))])
+    park = {(4, 3), (5, 3), (4, 2), (7, 5), (1, 1)}; water = {(8, k) for k in range(rows)} | {(7, 0), (7, 1)}
+    for x in range(cols):
+        for y in range(rows):
+            if (x, y) in water: continue
+            if (x, y) in park: p.append(box((.33, .30, .03), paint("#1f8f57", .6, .2, .10), (X(x), Y(y), .11), bevel=.012)); [p.append(ball(.045, paint("#37b36c", .6, .1, .10), (X(x) + random.uniform(-.12, .12), Y(y) + random.uniform(-.11, .11), .16))) for _ in range(4)] if (x, y) != (4, 3) else None; continue
+            for dx in (-.08, .08):
+                w, d = .135, random.uniform(.20, .28); tall = random.uniform(.10, .30) + (.42 if random.random() < .22 else 0) * (1 if y > 1 else .3); cx, cy = X(x) + dx, Y(y); m = random.choice(("#2c62d8", "#1d4fbf", "#4379e6", "#c9d6ee")); p.append(box((w, d, tall), paint(m, .3, .7, .03), (cx, cy, .10 + tall / 2), bevel=.008))
+                for k in range(int(tall / .055)):
+                    z = .135 + k * .055
+                    for j in range(3): random.random() < .62 and lit[random.random() < .25].append(((cx + (j - 1) * .036, cy - d / 2 - .001, z), 0))
+                    for j in range(4): random.random() < .55 and lit[0].append(((cx + (w / 2 + .001) * (1 if cx < 0 else -1), cy + (j - 1.5) * d / 4.6, z), 1))
+    sea = paint("#0b63e0", .10, 1, .32); p += [box((wide / cols - .02, deep - .04, .012), sea, (X(8), 0, .106), bevel=.004), box((wide / cols, 2 * deep / rows - .03, .012), sea, (X(7) + .01, Y(.5) + .005, .106), bevel=.004)]
+    p += [shape([(-.07, 0), (.07, 0), (.045, -.035), (-.045, -.035)], .05, PEARL, (X(8), Y(k), .155), bevel=.004) for k in (1.2, 4.4)] + [shape([(-.01, 0), (.055, 0), (-.01, .13)], .006, PEARL, (X(8), Y(k), .165), bevel=.002) for k in (1.2, 4.4)]
+    for m, those in zip((paint("#ffb347", .5, 0, 2.6), paint("#9fd4ff", .5, 0, 2.2)), lit):
+        v, f = [], []
+        for (x, y, z), side in those:
+            n = len(v); a, b = (0, .012) if side else (.012, 0); v += [(x - a, y - b, z - .014), (x + a, y + b, z - .014), (x + a, y + b, z + .014), (x - a, y - b, z + .014)]; f.append((n, n + 1, n + 2, n + 3))
+        me = bpy.data.meshes.new("windows"); me.from_pydata(v, [], f); me.update(); p.append(kit._put(bpy.data.objects.new("windows", me), m, smooth=False))
+    way = [(X(.5), -deep / 2 + .04), (X(.5), Y(1.5)), (X(2.5), Y(1.5)), (X(2.5), Y(2.5)), (X(3.5), Y(2.5)), (X(3.5), Y(3)), (X(4), Y(3))]; road(way, WARM, .034); pin = [lathe([(0, 0), (.06, .12), (.20, .40), (.31, .66), (.335, .80), (.30, .96), (.20, 1.08), (.08, 1.14), (0, 1.15)], GOLD, (X(4), Y(3), .14)), disc(.15, .10, NAVY, (X(4), Y(3) - .30, .94), (80, 0, 0))]
+    pin[0].modifiers.clear(); pin[0].modifiers.new("round", "SUBSURF").render_levels = 2
+    group(p + pin, (0, 0, .02), (0, 0, 13))
+
+
+@scene
+def card_places():
+    """A lighthouse that is solid on one side and still the grains of its scan on the other."""
+    import bmesh, numpy as np
+    from mathutils import noise
+    stage(eye=(0, -8.7, 2.5), look=(.10, 0, 1.06)); things = []; stone, leaf = paint("#8fa0c4", .8, .1), paint("#3cb56c", .7, .1, .04); bright = {stone: paint("#7fb4ff", .5, 0, .55), leaf: paint("#45c97c", .5, 0, .12)}
+    def rock(r, tall, at, m, seed):
+        o = ball(1, m); [setattr(v, "co", v.co * (1 + .30 * noise.noise(v.co * 1.7 + Vector((seed, 0, 0))) + .11 * noise.noise(v.co * 5 + Vector((seed, 3, 0))))) for v in o.data.vertices]; o.scale = (r, r * .8, tall); o.location = at; return o
+    things += [rock(1.25, .40, (0, .05, .10), stone, 1), rock(.55, .34, (.72, -.18, .26), stone, 5), rock(.50, .30, (-.78, -.05, .24), stone, 9), rock(1.02, .22, (-.05, .05, .36), leaf, 3)]
+    body = lambda z: .36 - .13 * z / 1.25
+    for k in range(5): a, b = k * .25, (k + 1) * .25; things.append(lathe([(body(a), .46 + a), (body(b), .46 + b)], "#2c62d8" if k % 2 else "#f2f5ff", (-.02, 0, 0)))
+    things += [lathe([(0, 1.71), (.33, 1.71), (.33, 1.76), (0, 1.76)], GOLD, (-.02, 0, 0)), ring(.32, .014, GOLD, (-.02, 0, 1.86), (0, 0, 0)), lathe([(.17, 1.76), (.17, 2.00)], paint("#ffd27a", .2, .5, 2.2), (-.02, 0, 0)), lathe([(.24, 2.00), (.20, 2.06), (.03, 2.24), (0, 2.25)], GOLD, (-.02, 0, 0)), *[rod(.011, (-.02 + .32 * math.cos(a), .32 * math.sin(a), 1.76), (-.02 + .32 * math.cos(a), .32 * math.sin(a), 1.86), GOLD) for a in (n * math.pi / 5 for n in range(10))]]
+    things += [box((.44, .34, .26), "#f2f5ff", (-.66, -.12, .62)), shape([(-.28, 0), (.28, 0), (0, .22)], .40, "#ff8a3c", (-.66, -.12, .75)), box((.07, .02, .09), paint("#ffc35c", .4, 0, 2), (-.56, -.295, .63), bevel=.002), box((.07, .02, .09), paint("#ffc35c", .4, 0, 2), (-.74, -.295, .63), bevel=.002), box((.10, .03, .20), NAVY, (-.02, -.36, .58), bevel=.004)]
+    for x, y, r in ((-1.0, .1, .12), (.52, -.34, .11), (.78, .0, .13), (.30, .42, .12), (-.34, -.42, .09)): things.append(ball(r, leaf, (x, y, .56), (1, 1, 1.3)))
+    bpy.context.view_layer.update(); look = bpy.context.evaluated_depsgraph_get(); rng = np.random.default_rng(4); cut, lean = Vector((.10, 0, 1.0)), Vector((1, 0, .28)).normalized()
+    for o in things:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(look)); me.transform(o.matrix_world); m = o.data.materials[0]; bpy.data.objects.remove(o); me.calc_loop_triangles()
+        v = np.array([tuple(q.co) for q in me.vertices]); t = np.array([tuple(q.vertices) for q in me.loop_triangles]); A, B, C = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; area = np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2; many = int(area.sum() * 5200)
+        pick = rng.choice(len(t), many, p=area / area.sum()); u, w = rng.random((2, many, 1)); over = (u + w) > 1; u, w = np.where(over, 1 - u, u), np.where(over, 1 - w, w); at = A[pick] + u * (B - A)[pick] + w * (C - A)[pick]
+        far = (at - np.array(cut)) @ np.array(lean); stay = (far > -.02) & (rng.random(many) > far * .62); at, far = at[stay], far[stay]; at += rng.normal(0, 1, at.shape) * (.004 + .075 * far[:, None] ** 2) + np.outer(far ** 2, (.16, 0, .10))
+        if len(at): grains(at.tolist(), .0115, bright.get(m, m))
+        b = bmesh.new(); b.from_mesh(me); bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=cut, plane_no=lean, clear_outer=True); b.to_mesh(me); b.free()
+        if len(me.polygons): n = bpy.data.objects.new("solid", me); kit.S.collection.objects.link(n); me.materials.clear(); me.materials.append(m)
+
+
+@scene
+def card_pulse():
+    """Thirty days as rings that lead back into the dark, and what was said on them."""
+    stage(eye=(0, -8.9, 1.27), look=(0, 0, 1.14), blur=.03)
+    for k in range(30):
+        t = k / 29; r = 1.06 - .10 * t; y = -1.2 + 8.6 * t ** 1.25; x, z = .95 * t ** 1.6, 1.14 + .42 * t ** 1.6; c = "#ffb648" if k % 7 == 0 else "#2f8dff"; ring(r, .016 if k % 7 == 0 else .0085, paint(c, .4, 0, 1.25 * (1 - .75 * t)), (x, y, z))
+    for a, d, w, h, m, n in ((158, 1, .62, .40, ICE, 2), (28, 2.2, .66, .42, PEARL, 3), (214, 3.0, .60, .38, GOLD, 2), (322, .6, .60, .38, ICE, 2), (96, 4.0, .62, .40, PEARL, 2), (265, 5.2, .60, .38, ICE, 2)):
+        t = ((d + .3) / 8.6) ** .8; x, z = .95 * t ** 1.6 + .80 * math.cos(math.radians(a)), 1.14 + .42 * t ** 1.6 + .74 * math.sin(math.radians(a)); ink = PEARL if m == ICE else NAVY
+        group([plate(w, h, m, deep=.05, round_=.07), *[plate(w * (.72 if j < n - 1 else .42), .042, ink, (-.0 if j < n - 1 else -w * .15, -.04, h * .22 - j * .10), deep=.02, round_=.02) for j in range(n)]], (x, d - .9, z), (0, 0, -math.cos(math.radians(a)) * 24))
+    ball(.20, paint("#ffd58a", .4, 0, 3), (.95, 8.0, 1.56))
+
+
+@scene
+def card_water():
+    """A bowl of light: one drop has fallen, and its rings run to the gold rim."""
+    stage(eye=(0, -7.6, 3.5), look=(0, 0, .80)); n, R = 260, 1.52; v, f = [], []
+    smooth = lambda o: o.modifiers.clear()
+    high = lambda r: .070 * math.cos(r * 21) * math.exp(-r * 1.15) * min(1, (r * 3.2) ** 2 + .15)
+    for i in range(n):
+        for j in range(160): r, a = R * i / (n - 1), j * math.pi / 80; v.append((r * math.cos(a), r * math.sin(a), .66 + high(r) + .006 * math.sin(3 * a + r * 9)))
+    for i in range(n - 1): f += [(i * 160 + j, i * 160 + (j + 1) % 160, (i + 1) * 160 + (j + 1) % 160, (i + 1) * 160 + j) for j in range(160)]
+    me = bpy.data.meshes.new("water"); me.from_pydata(v, [], f); me.update(); kit._put(bpy.data.objects.new("water", me), kit._principled("water", Base_Color=(.004, .07, .32, 1), Roughness=.04, Coat_Weight=1, Coat_Roughness=.02, Emission_Color=(.0, .11, .60, 1), Emission_Strength=.22)[0]).modifiers.clear()
+    lathe([(0, 0), (.50, 0), (.54, .05), (.50, .11), (.62, .16), (1.10, .30), (1.48, .52), (1.62, .74), (1.60, .80), (1.52, .76)], MARBLE); ring(1.59, .035, GOLD, (0, 0, .79), (0, 0, 0)); ring(.52, .028, GOLD, (0, 0, .11), (0, 0, 0))
+    drop = kit._principled("drop", Base_Color=(.35, .75, 1, 1), Roughness=.03, Coat_Weight=1, Emission_Color=(.05, .45, 1, 1), Emission_Strength=.75)[0]
+    smooth(lathe([(.165 * math.sin(a) * math.sin(a / 2) ** 1.3 * 1.25, .27 * (1 + math.cos(a))) for a in (k * math.pi / 40 for k in range(40, -1, -1))], drop, (0, 0, 1.40))); ball(.055, drop, (.02, 0, 1.16)); smooth(lathe([(.03 + .30 * math.exp(-k / 5.5) + .022 * math.exp(-(k - 22) ** 2 / 18), .64 + k * .0125) for k in range(25)] + [(.030, .952), (.016, .962), (0, .965)], drop))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("folder"); ap.add_argument("names", nargs="*"); ap.add_argument("--prints", default=str(PRINTS)); ap.add_argument("--clear", action="store_true"); ap.add_argument("--size", type=int, default=960); ap.add_argument("--spp", type=int, default=96); A = ap.parse_args(); PRINTS = Path(A.prints).resolve(); kit.CLEAR = A.clear
     for name in A.names or SCENES:
