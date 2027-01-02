@@ -6728,6 +6728,8 @@ export default {
   "Opposite": "Contrario",
   "Hear it": "Escuchar",
   "Same family": "Misma familia",
+  "a kind of": "un tipo de",
+  "same family": "misma familia",
   "Also a form of": "También una forma de",
   "is a form of this word.": "es una forma de esta palabra.",
   "One more meaning": "Un significado más",

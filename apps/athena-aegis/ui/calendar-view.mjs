@@ -128,7 +128,12 @@ export function createCalendarView(root, host) {
     ui.none.textContent = narrow.matches ? "Nothing is planned on this day." : "Nothing is planned this week.";
     // Nothing here: what comes next, in the four weeks after, is one press away.
     const after = ui.free.hidden ? null : new Date(Math.max(here, narrow.matches ? chosen : start)), next = after && book().events(after, dayStart(after, 28)).filter(e => e.start > after).sort((a, b) => a.start - b.start)[0]; ui.soon.hidden = !next;
-    if (next) { ui.soon.replaceChildren(make("span", "", "Next"), own(make("strong", "", eventWords({ ...next, one: true }, here)))); ui.soon.onclick = () => go(next.start); }
+    if (next) {
+      // NEXT-LEAF-1: the day it falls on, as a leaf of a calendar.
+      const leaf = make("i", "cal-leaf"); leaf.setAttribute("aria-hidden", "true"); leaf.dataset.month = new Intl.DateTimeFormat(document.documentElement.lang || "en", { month: "short" }).format(next.start).replace(/\.$/, ""); leaf.dataset.day = next.start.getDate();
+      ui.soon.replaceChildren(leaf, make("span", "", "Next"), own(make("strong", "", eventWords({ ...next, one: true }, here))));
+      ui.soon.onclick = () => go(next.start);
+    }
     ui.links.textContent = book().links.length ? `Linked (${book().links.length})` : "Link a calendar";
     paint();
     // The scroll bar takes room from the columns only, so the days above leave the same room free.
