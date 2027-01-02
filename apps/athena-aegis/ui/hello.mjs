@@ -72,6 +72,8 @@ export function helloSaid(text, { now = new Date(), name = "", said = [], hers =
   // "Hi" on a screen in German is answered in German.
   if (tongue !== "en") return sad || !ABROAD[tongue]?.[kind] ? "" : ABROAD[tongue][kind][1](h);
   if (sad) return WORDS.sad[kind];
+  // "Long day, or a good one?" was her hello: coming home gets no second "how was your day".
+  if (kind === "home" && /\bday\b[^?]*\?\W*$|how did .*\?\W*$/i.test(last)) return "Welcome home. Shoes off, sit down a minute, and then tell me.";
   const first = !hers.length, n = first && /^\p{L}[\p{L}' -]{0,24}$/u.test(name) ? `, ${name.split(" ")[0]}` : "", choices = WORDS[kind === "hi" && !first ? "again" : kind]({ n, h });
   const fresh = choices.filter(words => !hers.slice(-12).includes(words)), from = fresh.length ? fresh : choices;
   return from[Math.floor(now.getTime() / 60000) % from.length];

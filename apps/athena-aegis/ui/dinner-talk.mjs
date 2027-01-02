@@ -162,8 +162,48 @@ function theOne(said, earlier) {
   const at3 = { first: 0, 1: 0, one: 0, second: 1, 2: 1, two: 1, third: 2, 3: 2, three: 2 }, dish = nth ? nth === "last" ? last.at(-1) : last[at3[nth]] : bared.length > 3 ? [...shown, ...TABLES[kindOf(plain(lines[at]))]].find(([name]) => word(name) === bared) ?? (() => { const near = [...new Set(shown)].filter(([name]) => word(name).startsWith(bared) || word(name).endsWith(` ${bared}`) || bared.split(" ").length > 1 && bared.split(" ").every(each => word(name).split(" ").includes(each))); return near.length === 1 ? near[0] : null; })() : null;
   return dish ? `**${dish[0]}**, ${dish[1]} minutes. ${dish[3]}` : "";
 }
+
+// DINNER-NEXT-1: what comes after the dishes: "how long does that take", "what goes with it", "and for dessert?". Each of them had cost a
+// minute of thought on a PC without a graphics card, and two of them in a row broke the talk off, so "no oven" was forgotten.
+const SO = "(?:(?:ok|okay|and|but|so|hmm|um|oh|then|well|great|nice) )*", ITS = "(?:it|that|this|these|those|them|they)";
+const TAKES = new RegExp(`^${SO}how (?:long|much time) (?:does|do|will|would|is) ${ITS}(?: (?:take|need|going to take))?(?: (?:to (?:make|cook)|all together|in total))?$`), LEAVES = new RegExp(`^${SO}(?:can|could|should) (?:i|we) (?:just )?(?:leave|skip|drop) (?:${ITS}|(?:the )?(onions?|garlic|herbs|spices|mushrooms?|peppers?|celery|cumin|chili))(?: out)?$`);
+const BESIDE = new RegExp(`^${SO}(?:what (?:goes|would go|tastes good|fits) (?:well |good |nicely )?with ${ITS}|what (?:can|should|do|could) (?:i|we) (?:serve|make|have|eat|put) (?:with|beside|next to) ${ITS}|(?:any |what |what about |how about )?(?:a )?(?:sides?|side dish(?:es)?))$`);
+const AFTERS = new RegExp(`^${SO}(?:(?:what about|how about|what|anything|something|ideas?) )?(?:for |as )?(?:a )?dessert$|^${SO}(?:and )?(?:something|anything) sweet (?:after|afterwards|for after)$`);
+const NEXT = [TAKES, LEAVES, BESIDE], SWEETS = "what can we make for dessert";
+const sayOven = said => /^(?:(?:something|anything|one) )?(?:without|no) (?:any )?baking$|^(?:i |we )?(?:(?:have )?(?:no|without an?) oven|(?:dont|do not) have an oven)(?: here| right now)?,? (?:just|only|but) (?:i have |we have |got |theres )?(?:an? |the )?(?:stove(?: ?top)?|hot ?plate|burner|pan)$|^(?:(?:i|we) )?(?:just|only) (?:have |got )?an? (?:stove(?: ?top)?|hot ?plate)$/.test(said.replace(/^(?:(?:ok|okay|but|and|oh|well|also|um) )+/, "")) ? "no oven" : said;
+/** The lines of a meal as the table reads them: what only asks for more about it is left out, and dessert keeps what the kitchen hasn't got. */
+function laid(earlier) {
+  const all = []; for (const raw of earlier) { const line = plain(raw); if (NEXT.some(form => form.test(line))) continue; if (AFTERS.test(line)) all.push(SWEETS, ...all.filter(one => WITHOUT.test(one) && /\b(?:oven|stove|milk|dairy|eggs?)\b/.test(one))); else all.push(sayOven(line)); } return all;
+}
+const GREENS = /\b(carrots|broccoli|green beans|zucchini|spinach|cabbage|cauliflower|brussels sprouts)\b/;
+function dinnerNext(said, earlier) {
+  const kind = NEXT.findIndex(form => form.test(said)); if (kind < 0) return "";
+  const lines = laid(earlier), at = lines.findLastIndex(line => ASKS.test(line) || FIRST.test(line)); if (at < 0 || lines.length - at > 7 || eatsOtherwise(earlier.slice(-8))) return "";
+  let dishes = [], one = "";
+  for (let i = at; i < lines.length; i++) {
+    const chose = i > at && /^\*\*(.+?)\*\*/.exec(theOne(lines[i], lines.slice(0, i)))?.[1], parts = i === at ? firstLines(lines[i]) : dinnerLines(lines[i], lines.slice(0, i)), now = !chose && parts.length ? picked(parts) : null;
+    if (chose) one = chose; else if (now) { dishes = now.dishes; one = ""; } else if (i > at && !/^(?:ok|okay|yes|yeah|thanks|thank you|sounds good|nice|great|hmm|good)\b/.test(lines[i])) return "";
+  }
+  const all = Object.values(TABLES).flat(), chosen = one ? [all.find(([name]) => name === one)] : dishes; if (!chosen.length || !chosen[0]) return "";
+  if (kind === 0) {
+    if (chosen.length === 1) return `About ${chosen[0][1]} minutes, from the first cut to the table.`;
+    const quick = [...chosen].sort((a, b) => a[1] - b[1]);
+    return `${quick.map(([name, minutes], i) => `${i ? name[0].toLowerCase() + name.slice(1) : name} ${i ? "" : "takes "}${minutes} minutes`).join(", ").replace(/, (?=[^,]*$)/, " and ")}. ${quick[0][1] < quick[1][1] ? "So the first one, if you're hungry now." : "Take the one you feel like."}`;
+  }
+  if (kind === 1) return disliked(lines.at(-1)).length || LEAVES.exec(said)[1] ? "Yes, just leave them out. Taste it at the end, and add a little more salt or a squeeze of lemon if it seems flat.".replace("them", /^(?:garlic|celery|cumin|chili)$/.test(LEAVES.exec(said)[1] ?? "") ? "it" : "them") : "";
+  if (/dessert|snack|breakfast/.test(kindOf(lines[at]))) return "";
+  const green = GREENS.exec(lines.slice(at).join(" "))?.[1], filling = chosen.every(dish => /\b(?:rice|pasta|potatoes|bread)\b/.test(dish[2]));
+  return `${green ? `Your ${green}. Cut small, in a pan with a little butter and a splash of water, lid on, until ${/^(?:broccoli|zucchini|spinach|cabbage|cauliflower)$/.test(green) ? "it's" : "they're"} soft${green === "spinach" ? ", two minutes" : ", about eight minutes"}. Salt at the end.` : filling ? "Something fresh: a green salad, or cucumber with lemon and salt. That's all it needs." : "Bread or rice to fill you up, and something green beside it."}`;
+}
+
 /** Two or three dishes that fit everything they said, or "". */
 export function dinnerAnswer(question, earlier = []) {
+  const asked = plain(question), after = dinnerNext(asked, earlier); if (after) return after;
+  const table = laid(earlier), last = table.findLastIndex(line => ASKS.test(line) || FIRST.test(line));
+  if (last >= 0 && table.length - last <= 6) {
+    if (AFTERS.test(asked)) { const now = !eatsOtherwise(earlier.slice(-8)) && picked(laid([...earlier, question]).slice(table.length)); return now ? `${now.dishes.length === 3 ? "Three" : "Two"} ideas${now.want.oven ? "" : ", none of them needs the oven"}:\n${now.dishes.map(([name, minutes]) => `- **${name}**, ${minutes} minutes`).join("\n")}\n\nWhich one sounds good?` : ""; }
+    if (!eatsOtherwise(earlier.slice(-8))) { earlier = table; question = sayOven(asked); }
+  }
   const first = firstLines(plain(question));
   if (first.length) {
     const now = !eatsOtherwise(earlier.slice(-8)) && picked(first); if (!now) return "";
@@ -184,7 +224,7 @@ export function dinnerAnswer(question, earlier = []) {
   const now = picked(lines); if (!now) return "";
   const before = lines.length > 2 ? picked(lines.slice(0, -1)) : null, { want, dishes } = now, out = WITHOUT.exec(lines.at(-1))?.[1] ?? listed(disliked(lines.at(-1)));
   if (before && before.dishes.length === dishes.length && before.dishes.every(dish => dishes.includes(dish))) return out && !["time", "energy", "money"].includes(out) ? `That's fine, ${dishes.length > 1 ? `${dishes.length === 3 ? "all three" : "both"} work` : "it works"} without ${/^(?:oven|stove|microwave|pan)$/.test(out) ? `the ${out}` : out.trim()}. Which one sounds good?` : `${dishes.length > 1 ? "Those still fit" : "That one still fits"}. Which one sounds good?`;
-  const words = [want.have.length ? `with ${listed(want.have.map(one => one === "egg" ? "eggs" : one))}` : "", want.oven ? "" : "on the stove", want.out.length ? `no ${listed(want.out)}` : "", want.most < 999 ? "quick" : ""].filter(Boolean).join(", ");
+  const words = [want.have.length ? `with ${listed(want.have.map(one => one === "egg" ? "eggs" : one))}` : "", want.oven ? "" : want.kind === "dessert" ? "without the oven" : "on the stove", want.out.length ? `no ${listed(want.out)}` : "", want.most < 999 ? "quick" : ""].filter(Boolean).join(", ");
   return `${words ? `${words[0].toUpperCase()}${words.slice(1)}` : "These would fit"}:\n${dishes.map(([name, minutes, , how]) => `- **${name}**, ${minutes} minutes. ${how}`).join("\n")}\n\nWhich one sounds good?`;
 }
 /** The line beside it for her model, or "". */
