@@ -10,6 +10,7 @@ import { inLanguage } from "./language.mjs";
 import { packAddon } from "./addons.mjs";
 import { plainTrouble } from "./trouble.mjs";
 import { ghostLines } from "./ghost-lines.mjs";
+import { fileThing } from "./pc-work.mjs";
 
 const STATE = { queued: "Waiting", writing: "Writing it", testing: "Trying it out", fixing: "Fixing a problem", ready: "Ready", unsure: "Has a problem", failed: "Not made", stopped: "Stopped" };
 const IDEAS = [
@@ -28,6 +29,8 @@ export function createWorkshopView(root, host) {
   const $ = name => root.querySelector(`[data-shop="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  /** SHOP-THINGS-1: a file to press, with what it is in front of its name. */
+  const fileButton = (text, name, act, className = "") => { const node = button(text, act, `shop-file ${className}`.trim()); node.prepend(fileThing(root.ownerDocument, name)); return node; };
   // NO-SLIP-1: a lot of work goes with this one, so it takes a second press, as in Long jobs.
   const sureButton = act => { let back = 0; const node = button("Delete", () => { if (back) { clearTimeout(back); act(); return; } node.textContent = "Yes, delete it"; back = setTimeout(() => { back = 0; if (node.isConnected) node.textContent = "Delete"; }, 6000); }); return node; };
   const ui = Object.fromEntries(["form", "topic", "kind", "status", "list", "body", "close", "new"].map(name => [name, $(name)]));
@@ -44,7 +47,7 @@ export function createWorkshopView(root, host) {
       pick.dataset.state = busy ? "running" : project.state === "ready" ? "done" : "stopped"; pick.setAttribute("aria-pressed", String(project.id === selected));
       pick.style.setProperty("--done", { queued: .05, writing: .35, testing: .7, fixing: .8 }[project.state] ?? 1);
       words.append(make("strong", "", project.name), make("small", "", busy || project.state !== "ready" ? STATE[project.state] : KINDS[project.kind].name));
-      pick.append(make("i", "jobs-dial"), words); row.append(pick);
+      pick.append(make("i", `jobs-dial shop-kind${project.kind === "app" ? "" : " shop-script"}`), words); row.append(pick);
       return row;
     }));
   }
@@ -59,7 +62,7 @@ export function createWorkshopView(root, host) {
       drawn = ""; render();
     });
     row.append(input, button("Add a file for it to read", () => input.click()));
-    for (const file of project.files) { const drop = button(`${file.name} ×`, () => { project.files = project.files.filter(each => each !== file); drawn = ""; render(); }); drop.setAttribute("aria-label", `Remove ${file.name}`); row.append(drop); }
+    for (const file of project.files) { const drop = fileButton(`${file.name} ×`, file.name, () => { project.files = project.files.filter(each => each !== file); drawn = ""; render(); }); drop.setAttribute("aria-label", `Remove ${file.name}`); row.append(drop); }
     return row;
   }
   /** ADDON-1: the same app as a file other people can add. */
@@ -147,7 +150,7 @@ export function createWorkshopView(root, host) {
       if (app) { const stage = make("div", "shop-stage"); stage.dataset.size = size; const device = make("div", "shop-device"); device.append(stage); sheet.append(tools(project), device); }
       else {
         if (project.output.trim()) { const print = make("div", "shop-print"); print.append(outputBox(project.output, "What it printed")); sheet.append(make("h4", "", "What it printed"), print); }
-        if (project.made.length) { const row = make("div", "shop-files"); for (const file of project.made) row.append(button(`Save ${file.name}`, () => save(file.name, file.bytes))); sheet.append(make("h4", "", "Files it made"), row); }
+        if (project.made.length) { const row = make("div", "shop-files"); for (const file of project.made) row.append(fileButton(`Save ${file.name}`, file.name, () => save(file.name, file.bytes))); sheet.append(make("h4", "", "Files it made"), row); }
         sheet.append(fileRow(project));
       }
       const form = make("form", "sites-reply shop-change"), input = make("input"), send = make("button", app && ready ? "jobs-main" : "", "Change it"); send.type = "submit";
@@ -183,7 +186,7 @@ export function createWorkshopView(root, host) {
       // Escape inside the app: out of the big view, or out of the app and back to the page.
       if (event.is === "leave") { if (root.dataset.big === "true") { fill(false); ui.body.querySelector(".shop-big")?.focus(); } else ui.body.focus({ preventScroll: true }); return; }
       if (event.is === "data") shop().keep(project.id, event.data);
-      else if (event.is === "file") { const offer = button(`Save ${event.file.name}`, () => { offer.remove(); void save(event.file.name, event.file.bytes); }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.parentElement.after(offer); }
+      else if (event.is === "file") { const offer = fileButton(`Save ${event.file.name}`, event.file.name, () => { offer.remove(); void save(event.file.name, event.file.bytes); }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.parentElement.after(offer); }
       else if (event.is === "error" && project.state === "ready") { project.state = "unsure"; project.reason = event.text; for (const note of [ui.body.querySelector(".jobs-lead")]) note.textContent = `Something went wrong while it ran: ${event.text}`; say("Use “Try to fix it” below if it stopped working."); offerFix(project); }
     } });
     fit = keepInSight(box, stage); box.show(project.code, project.data);

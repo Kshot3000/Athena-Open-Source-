@@ -2,6 +2,7 @@
 
     python release/abilities/pack.py <folder> ui/assets/abilities           640 x 400, for the cards
     python release/abilities/pack.py <folder of --clear> ui/assets/start    the things alone, for first pages
+    python release/abilities/pack.py <folder> ui/assets/programs            what each creative program is for (PROGRAM-3D-1)
     python release/abilities/pack.py <folder of --clear> ui/assets/signs    the same as small signs for lists (SIGNS-3D-1)
 """
 import io, sys
@@ -15,7 +16,7 @@ def sign_of(im, name):
 
 source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; signs = home.name == "signs"; total = 0
 for file in sorted(source.glob("*.png")):
-    im = Image.open(file); to = home / f"{file.stem.removeprefix('card-')}.webp"; most = 78_000 if alone else 29_000
+    im = Image.open(file); to = home / f"{file.stem.removeprefix('card-').removeprefix('program-')}.webp"; most = 78_000 if alone else 29_000
     if signs: sign_of(im, file.stem.removeprefix("set-")); continue
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")

@@ -189,6 +189,7 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
  * @param say turns a sentence of the app into the owner's language
  * @param {{ asked?: () => object | null, south?: () => boolean, care?: string }} more what was asked, for an answer that names no source, which kind of help it is, and whether the owner lives south of the equator
  */
+const NAMING = /\bnam(?:es?|ing)\b|\bcall (?:him|her|it|them|my)\b|\bfunn(?:y|ier)\b/i;
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
@@ -247,6 +248,8 @@ function dressLook(node, source, say, more) {
   // SKY-CARD-1: the Sun, the Moon and the planets; teams, an order by chance and the score.
   if ((source === "chance" || source === "scores") && dressGame(node, source, { say, face: more.face })) return;
   if ((source === "sky" || source === "solar" || !source) && dressSky(node, source, { say, ...more })) return;
+  // NAME-TAG-1: names to choose from, each on a tag of its own.
+  if (!source && NAMING.test(more.asked?.()?.text ?? "")) { const [list, another] = node.querySelectorAll("ul:not(.md-tasks)"), all = [...list?.children ?? []]; if (!another && all.length > 2 && all.every(item => /^\p{Lu}[^\d:,.;]{1,27}$/u.test(item.textContent.trim()) && !item.querySelector("ul,ol,p"))) { list.classList.add("name-tags"); return; } }
   if (COOKS.has(source ?? "")) return dressFood(node);
   const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;
   for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {
