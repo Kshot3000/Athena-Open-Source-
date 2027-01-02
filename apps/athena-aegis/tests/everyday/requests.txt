@@ -1270,7 +1270,7 @@ quick | what time should a 7 year old go to bed
 quick | how do i get rid of mice
 quick | how do i unclog the toilet without a plunger
 quick | how do i boil eggs
-chat | should i pay off my credit card or save
+quick | should i pay off my credit card or save
 # WITHOUT-EGGS-1: an allergy is no place for a guess of the model's.
 quick | my son Max is allergic to eggs, what can I bake for his party?
 quick | a cake without eggs
@@ -1699,7 +1699,7 @@ quick | how much do i need to save each month to have 6000 by next christmas
 quick | 30% off 80 dollars
 quick | which is cheaper 12 rolls for 8.99 or 30 rolls for 18.99
 chat | is 6.5% a good rate on a 300000 mortgage
-chat | should i refinance my mortgage
+quick | should i refinance my mortgage
 # JIGSAW-1: a jigsaw of a photo or of one of her pictures
 jigsaw | let's do a jigsaw puzzle
 jigsaw | make a jigsaw puzzle of my photo

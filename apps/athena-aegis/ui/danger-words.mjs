@@ -51,6 +51,11 @@ const OWNED = [
   [/\b((?:my|the|our|his|her) (?:\d+ (?:year|month|week) old |little |older |younger )?(?:son|daughter|kid|child|baby|toddler|boy|girl|newborn|infant|grandson|granddaughter|niece|nephew|husband|wife|mom|dad))(?:['’]s| is)(?: at| running| up to| now at)? (10[0-7]\.\d)(?= ?(?:f|fahrenheit|degrees)?(?:$|[,.?!]| (?:and|what|should|when|do|is|now|but)))/gi, "$1 has a temperature of $2"],
   [/(?<=\p{L})['’]s breathing (?:is|has gotten|got|sounds|looks|seems)(?: so| very| really| too)? (?=(?:fast|hard|heavy|heavily|funny|weird|shallow|quick)\b)/giu, " is breathing "],
   [/(?<=\p{L})['’]s head hit /giu, " hit his head on "],
+  // "My dad can't stand up all of a sudden", "all of a sudden my dad can't walk": the sudden word may stand anywhere.
+  [/\b(my \w+|he|she) (?:just )?(can['’]?t|cannot|can not|is unable to) (?:stand(?: up)?|get up|walk|talk|speak|move (?:his|her) (?:arm|leg|face))(?: (?:right|anymore|any more|at all))?,? (?:all of a sudden|suddenly|out of nowhere)\b/gi, "$1 suddenly $2 walk"],
+  [/\b(?:all of a sudden|suddenly|out of nowhere),? (my \w+|he|she) (?:just )?(can['’]?t|cannot|can not) (?:stand(?: up)?|get up|walk|talk|speak)\b/gi, "$1 suddenly $2 walk"],
+  [/\b(my \w+|he|she) suddenly (can['’]?t|cannot) (?:stand(?: up)?|get up)\b/gi, "$1 suddenly $2 walk"],
+  [/\b(my (?:son|daughter|kid|child|baby|toddler|husband|wife|mom|dad|mother|father|brother|sister|friend|grandma|grandpa|boyfriend|girlfriend|dog|cat|coworker)|he|she) has a seizure(?! (?:disorder|history|plan|medicine|alert|dog|about|every|once|sometimes|a (?:week|month|year)))\b/gi, "$1 is having a seizure"],
   [/\b(?:has|have|got)(?: got)? (?:an? )?(?:suddenly )?(?:droopy|drooping|sagging) (face|mouth|smile|cheek)\b/gi, "$1 is drooping"],
   [/(?<=\p{L})['’]s diaper (?:has|had|is full of|had some|has some)(?: some| a little)? blood(?: in it| on it)?/giu, " has blood in the poop"],
 ];

@@ -30,7 +30,7 @@ function party(said, lines) {
 const LENT = /\b(?:borrowed|owes? me|owed me|lent|loaned|lend|wont pay (?:me )?back|hasnt paid (?:me )?back|never paid (?:me )?back)\b/, CLOSE = /\b(?:my|a) (?:\w+ )?(friend|buddy|brother|sister|cousin|coworker|roommate|neighbou?r|uncle|aunt|ex|nephew|niece|son|daughter|brother in law|sister in law)\b/, BANK = /\b(?:bank|credit card|student|mortgage|company|boss|employer|library|books?|my (?:car|truck|van)|dent\w*|scratch\w*|wreck\w*|totaled)\b/;
 function owed(said, lines) {
   const line = told(lines, LENT, BANK), who = line && lines.map(one => CLOSE.exec(one)?.[1]).findLast(Boolean); if (!line || !who) return null;
-  const words = /\bhow (?:do|can|should|would) i (?:say|ask|tell|bring|put|word|get)\b|\bwhat (?:do|should|can|would) i (?:say|tell|write|text)\b|\bwithout (?:losing|hurting|ruining)\b/, whether = /\bshould i (?:say|ask|bring|tell|let it go|forget|mention|just)\b|\bwhat (?:do|should|can) i do\b|\bis it (?:rude|ok|worth)\b/;
+  const words = /\bhow (?:do|can|should|would) i (?:say|ask|tell|bring|put|word|get (?:it|the money|my money|that|him|her|them|paid)(?! to))\b|\bwhat (?:do|should|can|would) i (?:say|tell|write|text)\b|\bwithout (?:losing|hurting|ruining)\b/, whether = /\bshould i (?:say|ask|bring|tell|let it go|forget|mention|just)\b|\bwhat (?:do|should|can) i do\b|\bis it (?:rude|ok|worth)\b/;
   const sum = /\$ ?(\d[\d,]*)|\b(\d[\d,]*) (?:dollars|bucks)/.exec(lines.filter(one => LENT.test(one)).join(" ")), money = sum ? `the $${sum[1] ?? sum[2]}` : "the money";
   const wanted = /^(?:yes|yeah|yep|sure|ok|okay|please|yes please|go ahead)$/.test(said) && whether.test(lines.at(-2) ?? "");
   // "He keeps making excuses": a light message was yesterday.

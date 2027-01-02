@@ -1,0 +1,297 @@
+# CHOICE-1: a decision, and what people say next. tests/choices.test.mjs
+should i pay off debt or save
+should i save money or pay off my credit cards first
+is it better to pay off debt or invest
+should i pay off my mortgage early
+should i pay off my house or invest the money
+is it smart to pay extra on the mortgage
+should i lease or buy a car
+is it better to lease or buy
+is leasing a car worth it
+how do i start investing
+where should i put my money to invest
+is now a good time to buy stocks
+should i buy bitcoin
+is crypto worth it
+should i get a credit card
+debit or credit card
+is it better to use credit or debit
+should i close my old credit card
+how much should i have in savings
+how much money should i have saved up
+how big should my emergency fund be
+credit union or bank
+where should i keep my savings
+should i refinance
+should i refinance my house now
+15 or 30 year mortgage
+is a 15 year mortgage better than a 30 year
+how much should i put down on a house
+do i need 20 percent down
+roth or traditional ira
+should i do roth or traditional
+should i take a loan from my 401k
+should i cash out my 401k
+should i consolidate my debt
+is debt consolidation a good idea
+should i cosign a loan for my son
+my daughter wants me to cosign on a car
+should i lend my brother money
+my friend asked to borrow money
+do i need life insurance
+term or whole life insurance
+should i pay off my student loans early
+should i take social security at 62 or wait
+when should i take social security
+should i do my own taxes or hire someone
+do i need an accountant
+do i need a will
+should i get a will or a trust
+do i need renters insurance
+is travel insurance worth it
+should i get a heat pump or a furnace
+are heat pumps worth it
+is solar worth it
+should i buy or lease solar panels
+is the extended warranty worth it
+should i get the extended warranty on a tv
+are home warranties worth it
+should i fix my car or buy a new one
+is my car worth fixing
+should i buy an electric car
+hybrid or electric
+should i trade in my car or sell it myself
+premium or regular gas
+do i need premium gas
+synthetic or regular oil
+do i need to warm up my car in the winter
+should i repair my washer or buy a new one
+should i replace my old fridge
+should i fix it or replace it
+is it cheaper to wash dishes by hand or in the dishwasher
+should i turn the heat down at night
+is it cheaper to leave the heat on all day
+gas or induction stove
+is an air fryer worth it
+is costco worth it
+should i buy in bulk
+is pet insurance worth it
+should i adopt a dog or buy one
+adopt or buy from a breeder
+should i drive or fly
+is it cheaper to fly or drive
+is college worth it
+should i go back to school
+should i get my masters
+iphone or android
+should i get a laptop or a tablet
+should i get my furnace serviced every year
+should i pay off debt or save / what would you do
+should i pay off debt or save / its 24 percent
+should i pay off debt or save / credit cards
+should i pay off debt or save / about 6%
+should i pay off debt or save / i dont have any savings
+should i pay off debt or save / my job matches 401k
+should i pay off my mortgage early / 3.2 percent
+should i pay off my mortgage early / 6.9%
+should i pay off my mortgage early / which one would you do if you were me
+should i lease or buy a car / i drive about 20,000 miles a year
+should i lease or buy a car / around 8000 miles
+should i lease or buy a car / i can spend 400 a month
+should i lease or buy a car / i keep them until they die
+how do i start investing / yes they match up to 4 percent
+how do i start investing / i dont have a 401k
+how do i start investing / whats an index fund
+how do i start investing / is it risky
+how do i start investing / i only have 50 dollars a month
+should i buy bitcoin / a guy i met online told me about it
+should i get a credit card / it would be my first
+should i get a credit card / i never pay it off
+how much should i have in savings / about 3000 a month
+how much should i have in savings / thats a lot
+should i refinance / from 7.5 to 6.25
+should i refinance / it costs 6000 and saves 180 a month
+should i refinance / i have 7 percent and they offered 5.9
+how much should i put down on a house / we have 40,000 saved
+roth or traditional ira / im 27
+should i take a loan from my 401k / to pay off credit cards
+should i take a loan from my 401k / for a house
+should i consolidate my debt / about 15000 on 4 cards
+should i cosign a loan for my son / he has no credit
+should i cosign a loan for my son / how do i say no
+should i lend my brother money / he never paid me back last time
+should i lend my brother money / what do you think
+do i need life insurance / i have a wife and two kids
+should i take social security at 62 or wait / im pretty healthy
+should i take social security at 62 or wait / im still working
+should i do my own taxes or hire someone / just a w2
+should i do my own taxes or hire someone / i drive for uber
+do i need a will / yes two kids
+is solar worth it / my roof is 18 years old
+is solar worth it / a guy came to the door
+is solar worth it / what would you do
+is the extended warranty worth it / for a tv
+is the extended warranty worth it / its for a used car
+should i fix my car or buy a new one / its the transmission
+should i fix my car or buy a new one / it has 180,000 miles
+should i fix my car or buy a new one / just the alternator
+should i buy an electric car / i live in an apartment
+should i buy an electric car / 30 miles a day
+should i trade in my car or sell it myself / i still owe 5000 on it
+premium or regular gas / it says recommended
+should i repair my washer or buy a new one / its 12 years old
+should i replace my old fridge / its like 6 years
+should i turn the heat down at night / we have a heat pump
+is an air fryer worth it / its just me
+is costco worth it / theres 5 of us
+is pet insurance worth it / shes a 1 year old lab
+should i drive or fly / its 9 hours
+should i drive or fly / 4 of us
+is college worth it / i dont know what i want to do
+is college worth it / im 42
+is college worth it / to be a nurse
+iphone or android / i have an iphone
+should i get a laptop or a tablet / mostly for school
+should i get a laptop or a tablet / just to watch netflix
+should i get a laptop or a tablet / which one
+should i pay off debt or save / i owe about 12 thousand on two cards
+should i pay off debt or save / its a car loan at 7 percent
+should i pay off debt or save / i already have 5000 saved
+should i pay off debt or save / how long will it take
+should i pay off debt or save / i feel like ill never get out
+should i pay off my mortgage early / we have 12 years left
+should i pay off my mortgage early / but what about the tax deduction
+should i pay off my mortgage early / its at 5 and a half
+should i lease or buy a car / i like having a new car every few years
+should i lease or buy a car / my credit isnt great
+should i lease or buy a car / new or used
+should i lease or buy a car / its for work
+how do i start investing / i have about 5000 to start with
+how do i start investing / where do i open an account
+how do i start investing / i dont know anything about stocks
+how do i start investing / how much should i put in
+how do i start investing / im 52 is it too late
+should i get a credit card / which one is good
+should i get a credit card / im scared ill overspend
+should i get a credit card / i already have three
+should i close my old credit card / no its free
+should i close my old credit card / will it hurt my score
+how much should i have in savings / i have nothing
+how much should i have in savings / i live paycheck to paycheck
+how much should i have in savings / i have 20000
+credit union or bank / i get hit with fees all the time
+credit union or bank / how do i switch
+should i refinance / we want to stay 10 more years
+should i refinance / its 6.8 right now
+15 or 30 year mortgage / the payment would be 2400 instead of 1800
+how much should i put down on a house / i only have 5 percent
+how much should i put down on a house / were first time buyers
+should i take a loan from my 401k / how much can i take
+should i consolidate my debt / the bank offered me 11 percent
+should i consolidate my debt / my credit is bad
+should i cosign a loan for my son / its for his first car
+should i cosign a loan for my son / hell be mad if i say no
+should i cosign a loan for my son / can i get out of it later
+should i lend my brother money / he wants 2000 dollars
+should i lend my brother money / its for rent
+should i lend my brother money / my wife says no
+do i need life insurance / i get it through work
+do i need life insurance / im 58
+should i pay off my student loans early / i owe 30000
+should i take social security at 62 or wait / im divorced
+should i take social security at 62 or wait / i turn 62 in march
+should i take social security at 62 or wait / i hate my job
+should i do my own taxes or hire someone / how much does it cost
+should i do my own taxes or hire someone / im scared of making a mistake
+do i need a will / i own a house
+do i need a will / how do i make one
+do i need renters insurance / how much is it
+do i need renters insurance / i dont own much
+is travel insurance worth it / were going to mexico
+should i get a heat pump or a furnace / it gets down to zero here
+should i get a heat pump or a furnace / our ac is 15 years old
+is solar worth it / my bill is 250 a month
+is solar worth it / we might move in a few years
+is the extended warranty worth it / i always break my phone
+is the extended warranty worth it / i already bought it
+should i fix my car or buy a new one / its a 2012 honda civic
+should i fix my car or buy a new one / the repair is 2500
+should i fix my car or buy a new one / i cant afford a new one
+should i buy an electric car / what about long trips
+should i buy an electric car / dont the batteries die
+should i trade in my car or sell it myself / how do i know what its worth
+should i replace my old fridge / its making a noise
+should i replace my old fridge / its not cooling
+is costco worth it / the nearest one is 40 minutes away
+is pet insurance worth it / hes a bulldog
+should i adopt a dog or buy one / my daughter is allergic
+should i adopt a dog or buy one / i want a puppy
+should i drive or fly / i hate flying
+should i drive or fly / with a toddler
+is college worth it / its for my son
+is college worth it / i cant afford it
+is college worth it / i like working with my hands
+iphone or android / my kids all have iphones
+iphone or android / i dont want to spend much
+should i get a laptop or a tablet / its for my grandma
+should i pay off debt or save / we just had a baby
+should i pay off debt or save / i get a tax refund in february
+should i pay off my mortgage early / i hate having debt
+should i pay off my mortgage early / i also have a car loan
+should i lease or buy a car / i only need it for two years
+should i lease or buy a car / what if i wreck it
+should i lease or buy a car / the dealer says leasing is cheaper
+how do i start investing / its for my kids
+how do i start investing / what about real estate
+how do i start investing / whats an ira
+how do i start investing / my brother says buy gold
+should i get a credit card / to build credit
+should i get a credit card / i want the points
+should i close my old credit card / it has a 95 dollar fee
+should i close my old credit card / i dont use it anymore
+how much should i have in savings / i have kids
+how much should i have in savings / i work for myself
+credit union or bank / is my money safe there
+credit union or bank / i need atms everywhere
+15 or 30 year mortgage / were 45
+how much should i put down on a house / the house is 300000
+how much should i put down on a house / my parents will help
+should i cosign a loan for my son / he just got a job
+should i cosign a loan for my son / his credit got messed up in the divorce
+should i cosign a loan for my son / its only 8000
+should i lend my brother money / he lost his job
+should i lend my brother money / he has a gambling problem
+should i lend my brother money / i dont have much myself
+do i need life insurance / is 500000 enough
+do i need life insurance / i have diabetes
+should i take social security at 62 or wait / my husband is older
+should i take social security at 62 or wait / will it run out
+should i take social security at 62 or wait / i need the money
+do i need a will / im only 30
+do i need a will / im divorced
+do i need a will / what happens if i dont have one
+is travel insurance worth it / its a cruise
+is travel insurance worth it / im 70
+is solar worth it / we live in arizona
+is solar worth it / our hoa doesnt allow it
+should i fix my car or buy a new one / the engine is knocking
+should i fix my car or buy a new one / its rusty underneath
+should i fix my car or buy a new one / its paid off
+should i fix my car or buy a new one / i dont trust it anymore
+should i buy an electric car / how much does a charger cost
+should i buy an electric car / i have solar
+should i trade in my car or sell it myself / it has hail damage
+should i turn the heat down at night / we have a newborn
+should i turn the heat down at night / how low can i go
+is an air fryer worth it / do i need a big one
+is an air fryer worth it / i already have a toaster oven
+is pet insurance worth it / the vet wants 3000 dollars
+should i adopt a dog or buy one / i work all day
+should i adopt a dog or buy one / i live in a small apartment
+should i drive or fly / its cheaper to drive right
+is college worth it / everyone says i should go
+is college worth it / i already have 40000 in loans
+iphone or android / i mostly take pictures
+should i get a laptop or a tablet / i travel a lot
+should i replace my old fridge / its from 1998
+should i replace my old fridge / the guy wants 400 to fix it
