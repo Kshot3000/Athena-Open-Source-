@@ -1558,7 +1558,7 @@ def set_crossword():
 
 # ---------- SHOP-THINGS-1: what the Workshop built, in its list ----------
 @scene
-def set_shop_app():
+def set_shopapp():
     """An app: a phone with three keys and a gold one."""
     _near(); g = _bright(); things = [plate(1.24, 2.04, _blue(), deep=.20, round_=.24, edge=.06), plate(1.02, 1.62, NAVY, (0, -.10, .04), deep=.05, round_=.10), plate(.82, .36, _white(), (0, -.15, .58), deep=.05, round_=.08)]
     for x in (-.22, .22):
@@ -1567,7 +1567,7 @@ def set_shop_app():
 
 
 @scene
-def set_shop_script():
+def set_shopscript():
     """A script: what it printed, coming out of its slot."""
     _near(); g = _bright(); saw = [(-.62, .70), (.62, .70)] + [(.62 - k * .155, -.86 - (.14 if k % 2 else 0)) for k in range(9)]
     things = [shape(saw, .05, _white(), (0, -.06, 0)), plate(1.84, .46, _blue(), (0, .04, .78), deep=.42, round_=.18, edge=.07), plate(1.44, .10, NAVY, (0, -.19, .64), deep=.05, round_=.04), ball(.07, g, (.70, -.20, .84))]
@@ -1576,7 +1576,7 @@ def set_shop_script():
 
 
 @scene
-def set_shop_report():
+def set_shopreport():
     """A finished long job: its report, with a gold seal."""
     _near(); g = _bright(); things = [plate(1.34, 1.84, _blue(), (.14, .10, .06), deep=.10, round_=.10), plate(1.34, 1.84, _white(), deep=.10, round_=.10)]
     things += [plate(w, .11, g if k == 0 else paint("#2f6fe0", .3, .6, .1), (-.48 + w / 2, -.08, .62 - k * .26), deep=.05, round_=.05) for k, w in enumerate((.66, .96, .84, .96, .44))]
