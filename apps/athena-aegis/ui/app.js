@@ -23,7 +23,7 @@ import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } 
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
 import { saidLast } from "./jokes.mjs";
-import { asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withLossNote, withTalkNote } from "./just-talk.mjs";
+import { asksForAView, asksForWords, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withLossNote, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -7808,10 +7808,11 @@ async function sendMessage(options={}){
     try{score=await meaning.ask(question);}finally{state.busy=false;}
   }
   const ownLines=baseMessages.filter(m=>m.role==="user").map(m=>m.content);
+  const sheAsked=baseMessages.filter(m=>m.role==="assistant").slice(-2).some(m=>/\?\W*$/.test(m.content));
   // TALK-STEADY-1: in the middle of plain talk no other chat is called up. "I miss him already", about a boyfriend, brought back the line
   // about the dog, and made her read everything again (34 s on a PC without a graphics card).
   // Nor by "what do I tell him", which says nothing without the lines before it.
-  const midTalk=ownLines.length>0&&!asksOwnLife(content)&&(justTalking(content,ownLines)||leansBack(content));
+  const midTalk=ownLines.length>0&&!asksOwnLife(content)&&(justTalking(content,ownLines,sheAsked)||leansBack(content));
   const recalled=state.earlier.on&&!about&&mode==="athena"?sentEarlier=steadyEarlier(midTalk?[]:pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}),sentEarlier,state.statements,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
@@ -7852,8 +7853,10 @@ async function sendMessage(options={}){
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
-  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines);
+  const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines,sheAsked);
   const talks=chatty&&platform!=="android";
+  // PLAIN-ADVICE-1: "is it rude to say no" has nothing to work out.
+  const advises=!chatty&&!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(asksForAView(content,ownLines)||asksForWords(content));
   if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
   if(!task&&!about&&!photo&&!attached)plan.messages=withAcheTalk(plan.messages,question,{small:platform==="android"});
@@ -7862,7 +7865,7 @@ async function sendMessage(options={}){
   const asTold=plan.messages;if(!task&&!about&&!photo&&!attached&&!reshape&&!translates&&!toList&&!lookUp&&!way)plan.messages=withAgain(plan.messages,question);
   const practices=language==="en"&&!task&&!about&&platform!=="android"&&!!answers.here?.answersPractice(content,baseMessages);
   const reworks=platform!=="android"&&plan.messages!==asTold;
-  const reasoning=reshape||translates||skyFacts?"off":options.reasoning??thinkingFor(talks||reworks||practices||!!answers.here?.toldNow(content)&&platform!=="android",{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
+  const reasoning=reshape||translates||skyFacts?"off":options.reasoning??thinkingFor(talks||reworks||practices||advises||!!answers.here?.toldNow(content)&&platform!=="android",{level:state.reasoning.level,picked:reasoningPicked(deviceStorage())}),notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:sentNotes=memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0),keep:sentNotes}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,reasoning,continuity);}
