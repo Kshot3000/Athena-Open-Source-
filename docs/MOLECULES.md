@@ -21,7 +21,7 @@ Then in the chat, right after it: "and caffeine", "what is it made of", "what is
 
 147 shapes ship with Athena.
 
-**130 small molecules and crystals** are in `ui/vendor/molecules/molecule-data.mjs`,
+**130 small molecules and crystals** are in `ui/vendor/molecules/`: names and facts in `molecule-data.mjs`, which every start reads, and shapes in `molecule-shapes.mjs`, which only the page reads,
 built by `scripts/build-molecules.py`.
 
 - Names and structures come from the `chemicals` package. Those written by hand

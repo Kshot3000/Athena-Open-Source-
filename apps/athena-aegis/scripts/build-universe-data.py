@@ -41,7 +41,7 @@ def save(name, at, one, two):
 
 def sky_colors():
     """B-V for bright stars that the first list leaves empty, from the night sky's own list."""
-    text = (OUT.parent / "sky/sky-data.mjs").read_text()
+    text = (OUT.parent / "sky/star-data.mjs").read_text()
     numbers = re.search(r"STARS\s*=[^\[]*\[([^\]]*)\]", text).group(1)
     return np.array([float(n) for n in numbers.split(",") if n.strip()]).reshape(-1, 4)
 

@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ELEMENTS, GROUPS, LIBRARY, angle, atomWords, chainWords, colourOf, countAtoms, distance, findMolecule, isProtein, linkWords, molecularTour, moleculeAnswer, moleculeById, namesOf, parseMoleculeRequest, partColour, sizeWords, unfoldProtein } from "../ui/molecule-source.mjs";
+import { ELEMENTS, GROUPS, LIBRARY, angle, atomWords, chainWords, colourOf, countAtoms, distance, findMolecule, giveShapes, isProtein, linkWords, molecularTour, moleculeAnswer, moleculeById, namesOf, parseMoleculeRequest, partColour, sizeWords, unfoldProtein } from "../ui/molecule-source.mjs";
+import { SHAPES } from "../ui/vendor/molecules/molecule-shapes.mjs";
 import { PICTURES } from "../ui/molecule-pictures.mjs";
 import { bondSide, outline } from "../ui/molecule-scene.mjs";
 import { createSprings } from "../ui/molecule-springs.mjs";
 import { ribbons, skinOf } from "../ui/protein-shape.mjs";
 
+giveShapes(SHAPES);
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const SMALL = LIBRARY.filter(m => !isProtein(m)), LARGE = LIBRARY.filter(isProtein);
 const open = id => { const bytes = readFileSync(new URL(`../ui/vendor/molecules/proteins/${id}.bin`, import.meta.url)); return unfoldProtein(moleculeById(id), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)); };

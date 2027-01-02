@@ -11,8 +11,8 @@
  *
  * Drawing only. It is handed a sky and reports taps. Uses three.js (MIT).
  */
-import { STARS } from "./vendor/sky/sky-data.mjs";
-import { STAR_COUNT, TARGETS, catalogueVector, closeUp, compass } from "./sky-math.mjs";
+import { STARS } from "./vendor/sky/star-data.mjs";
+import { TARGETS, catalogueVector, closeUp, compass } from "./sky-math.mjs";
 import { finishShaders, pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 import { finishing, milkyMap } from "./stage-kit.mjs";
@@ -63,7 +63,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   add(createAir(T, uniforms, { phone }), 0);
 
   // Every star to magnitude six in one draw.
-  const place = new Float32Array(STAR_COUNT * 3), tint = new Float32Array(STAR_COUNT * 3), glow = new Float32Array(STAR_COUNT * 2);
+  const STAR_COUNT = STARS.length / 4, place = new Float32Array(STAR_COUNT * 3), tint = new Float32Array(STAR_COUNT * 3), glow = new Float32Array(STAR_COUNT * 2);
   for (let i = 0; i < STAR_COUNT; i++) {
     place.set(catalogueVector(STARS[i * 4], STARS[i * 4 + 1]), i * 3); tint.set(starColor(STARS[i * 4 + 3]), i * 3);
     glow.set([STARS[i * 4 + 2], (i * 0.618034) % 1], i * 2);

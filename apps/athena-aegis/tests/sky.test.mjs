@@ -237,7 +237,7 @@ test("every story belongs to a real figure, and figures have shape", () => {
 });
 
 test("the view has no way onto the network and is reachable", () => {
-  for (const file of ["sky-math.mjs", "sky-land.mjs", "sky-glass.mjs", "sky-scene.mjs", "sky-view.mjs", "vendor/sky/astronomy.min.js", "vendor/sky/sky-data.mjs"])
+  for (const file of ["sky-math.mjs", "sky-land.mjs", "sky-glass.mjs", "sky-scene.mjs", "sky-view.mjs", "vendor/sky/astronomy.min.js", "vendor/sky/sky-data.mjs", "vendor/sky/star-data.mjs"])
     assert.doesNotMatch(read(`../ui/${file}`), /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|geolocation|invoke\(/, file);
   assert.ok(READY_TOOLS.some(tool => tool.target === "nav-sky"));
   const html = read("../ui/index.html");

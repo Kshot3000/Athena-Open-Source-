@@ -8,13 +8,12 @@
  */
 import { kept as keptForm } from "./kept-pattern.mjs";
 import * as A from "./vendor/sky/astronomy.min.js";
-import { CONSTELLATIONS, NAMED_STARS, STARS, ZONES, ZONE_ALIASES } from "./vendor/sky/sky-data.mjs";
+import { CONSTELLATIONS, NAMED_STARS, ZONES, ZONE_ALIASES } from "./vendor/sky/sky-data.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { dayFrom } from "./solar-source.mjs";
 
 const RAD = Math.PI / 180, HOUR = 3600000, DAY = 24 * HOUR;
 export const DARK = -12; // The Sun this far down leaves a properly dark sky.
-export const STAR_COUNT = STARS.length / 4;
 
 // ---- Places -------------------------------------------------------------
 const cityName = zone => zone.split("/").at(-1).replaceAll("_", " ");
@@ -98,8 +97,8 @@ export const TARGETS = Object.freeze([
     const vector = middle(c.lines), also = { UMa: ["great bear", "plough"], UMi: ["little bear"], Cru: ["southern cross"] }[code] ?? [];
     return { id: `con:${code}`, code, name: c.name, kind: "constellation", en: c.en, rank: c.rank, lines: c.lines, vector, spread: spread(c.lines, vector), names: [fold(c.name), fold(c.en), ...also] };
   }),
-  ...NAMED_STARS.map(([index, name, code]) => ({ id: `star:${index}`, name, kind: "star", code, mag: STARS[index * 4 + 2],
-    ra: STARS[index * 4], dec: STARS[index * 4 + 1], vector: catalogueVector(STARS[index * 4], STARS[index * 4 + 1]), names: [fold(name), ...(name === "Polaris" ? ["north star", "pole star"] : [])] })),
+  ...NAMED_STARS.map(([index, name, code, ra, dec, mag]) => ({ id: `star:${index}`, name, kind: "star", code, mag,
+    ra, dec, vector: catalogueVector(ra, dec), names: [fold(name), ...(name === "Polaris" ? ["north star", "pole star"] : [])] })),
 ]);
 const BY_ID = new Map(TARGETS.map(target => [target.id, target]));
 export const targetById = id => BY_ID.get(id);

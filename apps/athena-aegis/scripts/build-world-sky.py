@@ -3,7 +3,7 @@
 behind the Earth in the World view.
 
 Every star a person can see without a telescope stands where it really is,
-as bright as it looks and in its own colour (5,044 of them, ui/vendor/sky/sky-data.mjs),
+as bright as it looks and in its own colour (5,044 of them, ui/vendor/sky/star-data.mjs),
 over the band of the Milky Way as the Gaia spacecraft counted it
 (ui/vendor/sky/milky-way.webp, scripts/build-milky-way.py). Nothing is fetched.
 
@@ -38,7 +38,7 @@ BACK = {
 
 
 def stars():
-    text = (HERE / "sky/sky-data.mjs").read_text()
+    text = (HERE / "sky/star-data.mjs").read_text()
     rows = np.array([float(n) for n in re.search(r"export const STARS=\[([^\]]+)\]", text).group(1).split(",")]).reshape(-1, 4)
     ra, dec = np.radians(rows[:, 0]), np.radians(rows[:, 1])
     return np.stack([np.cos(dec) * np.cos(ra), np.cos(dec) * np.sin(ra), np.sin(dec)], 1), rows[:, 2], rows[:, 3]
