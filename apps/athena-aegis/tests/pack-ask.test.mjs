@@ -13,6 +13,7 @@ test("a download is asked for by its everyday name", () => {
   assert.equal(get("Athena, download Glimmer"), "glimmer-30b");
   assert.equal(get("Can you install the big brain, please?"), "glimmer-30b");
   assert.equal(get("download more languages"), "languages-whisper-small");
+  assert.equal(get("download sharper hearing"), "hearing-parakeet"); assert.equal(get("install better hearing"), "hearing-parakeet"); assert.equal(get("download hearing"), "hearing-whisper");
   assert.equal(get("Athena, download Wikipedia"), "wikipedia-simple");
   assert.equal(get("download your voice"), "voice-kokoro");
   for (const [text, id] of [["Download Qwen3.8 27B.", "qwen3.8-27b"], ["download qwen4", "qwen4-35b-a3b"], ["Download Glimmer 1.5 30B", "glimmer-30b"], ["please download gemma", "gemma-4-12b"], ["install Google's model", "gemma-4-12b"],

@@ -596,6 +596,17 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## Parakeet TDT 0.6B v2 (sharper hearing on a PC, BETTER-EAR-1)
+
+- Project: parakeet-tdt-0.6b-v2, by NVIDIA
+  (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2)
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Changed: turned into int8 ONNX files by the sherpa-onnx project. Athena uses
+  those files as they are.
+- Use: hearing English on a PC, when the owner gets it under Downloads. The
+  files are not in this repository or in the installer. The owner downloads
+  them from the addresses pinned in `apps/athena-aegis/src-tauri/packs.json`.
+
 ## Whisper small (other languages, TRANSLATE-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)

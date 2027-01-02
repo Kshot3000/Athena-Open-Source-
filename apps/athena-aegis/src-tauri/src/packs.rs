@@ -766,8 +766,8 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "videos", "blender", "video-editor", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
-            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.id == crate::blender::PACK && p.license == "GPL-3.0-or-later" || p.id == crate::movie::PACK && p.license == "LGPL-3.0-or-later" || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/hearing-better", "voice/languages", "meaning", "pictures", "videos", "blender", "video-editor", "wikipedia", "wikipedia-full"].contains(&p.folder.as_str()));
+            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.id == crate::speech_in::BETTER_EAR && p.license == "CC BY 4.0" && p.pc_only && !p.starter || p.id == crate::blender::PACK && p.license == "GPL-3.0-or-later" || p.id == crate::movie::PACK && p.license == "LGPL-3.0-or-later" || p.kind == "encyclopedia" && ["CC BY-SA 3.0", "CC BY-SA 4.0"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
                 assert_eq!(url.scheme(), "https");

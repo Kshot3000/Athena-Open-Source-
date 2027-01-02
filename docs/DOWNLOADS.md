@@ -11,6 +11,7 @@ local data folder, so an app update never downloads them again.
 | Qwen3.5 0.8B, only on a phone | 533 MB | `models/` |
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
+| Sharper hearing in English, PC only (Parakeet TDT 0.6B v2) | 661 MB | `voice/hearing-better/` |
 | Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
 | Other languages, for the translator (Whisper small) | 375 MB | `voice/languages/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |

@@ -84,6 +84,11 @@ const RULES = [
   [re("^our (?=.* (?:okay|ok|safe|good|bad|toxic|poisonous|healthy) (?:for|to)\\b)"), "Are "],
   [re("^recommend you (?=an? |some )"), "Recommend me "],
   [re("\\b(my (?:dog|cat|puppy|kitten|son|daughter|baby|toddler)) eats (?=(?:some |a |an |my |the |a whole |a bar of |a lot of )?(?:chocolate|grapes?|raisins?|onions?|gum|xylitol|pills?|lil(?:y|ies)|soap|detergent|batter(?:y|ies)|rat poison|mushrooms?)(?=[.?!]*$))"), "$1 ate "],
+  // BETTER-EAR-1: medicines in several words. Paxlovid must never come out as Paxil, which sounds like its beginning.
+  [re("\\bpax(?:le?|il|el|all|al)? ?(?:of it|of id|ov[ie][dt]|o vid|love it|low vid|lovid)\\b"), "Paxlovid"],
+  [re("\\bpseudo ?(?:phed|fed)\\b|\\bsudo ?(?:phed|fed)\\b|\\bsuda fed\\b"), "Sudafed"],
+  [re("\\bciti?rus cell\\b"), "Citrucel"], [re("\\brole ?aids\\b"), "Rolaids"], [re("\\bst\\.? john'?s (?:work|ward|wart)\\b"), "St. John's wort"],
+  [re("^how much a leave (?=(?:can|should|do|is)\\b)"), "How much Aleve "],
   // The first word is the one she loses most.
   [re("^lay (?=(?:solitaire|chess|checkers|sudoku|wordle|wordo|hangman|crossword|tic|a game|a round|some|the|my next)\\b)"), "Play "],
   [re("^(?:for|but|foot|full) (?=(?!.*\\b(?:is|are|was|were|has|have|do|does|did|can|will|i|i'm|he|she|they|we|you|it|it's)\\b)(?:my|a|an|the|that|this|lots)\\b.* (?:on|onto|in) (?:my|a|an|the|this)\\b)"), "Put "],
