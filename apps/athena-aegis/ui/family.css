@@ -96,7 +96,7 @@ dialog.pulse.family .fam-shut {width:var(--a-tap);padding:0;align-self:start;fon
 .fam-form details[open]>summary::before {transform:rotate(45deg)}
 .family .fam-check {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:var(--a-tap);color:var(--a-ink);font-size:var(--a-type)}
 .fam-check input {width:calc(22*var(--a-px));height:calc(22*var(--a-px))}
-dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));text-align:left;line-height:1.4}
+dialog.pulse.family .fam-way {display:grid;flex:none;height:auto;gap:calc(3*var(--a-px));padding:calc(12*var(--a-px)) calc(16*var(--a-px));text-align:left;line-height:1.4}
 .fam-way b {font-weight:600}
 .fam-way span {color:var(--a-ink-2);font-size:var(--a-type-small);font-weight:400}
 .fam-said {grid-area:said;text-align:center;color:var(--a-ink);line-height:1.4}

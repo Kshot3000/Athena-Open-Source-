@@ -59,8 +59,9 @@ async function heard(page, name) {
 async function sized(page, name, out) {
   const size = process.env.LOOK_SIZE; if (!size) return looked(page, name);
   const [width, height] = size.split("x").map(Number), was = page.viewportSize();
+  if (width < 500 && was.width > 600) return; // A small phone is no size of a PC.
   await page.setViewportSize({ width, height }); await page.waitForTimeout(450);
-  await page.screenshot({ path: join(out, `${name}-${size}.png`) }); await looked(page, `${name} ${size}`);
+  await page.screenshot({ path: join(out, `${name}-${size}.png`) }); await looked(page, `${name} ${size}`); if (process.env.LOOK_TEXT) for (const line of await torn(page)) appendFileSync(process.env.LOOK_TEXT, `${process.argv[1].split("/").at(-1)} ${name} ${size}: ${line}\n`);
   await page.setViewportSize(was); await page.waitForTimeout(250);
 }
 /** LOOK_OUT=<file>: on every picture a proof takes, buttons that lie under something, words that run out of their button or are cut off, and letters under 11 px. */

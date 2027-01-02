@@ -72,3 +72,5 @@ dialog.pulse.collage .clg-words input {box-sizing:border-box;width:100%;min-heig
 /* LARGE-TEXT-1, see access.mjs. */
 @media (max-width:760px) {:root[data-words] dialog.pulse.collage .clg-one button {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}
 @media (max-width:760px) {:root[data-words] dialog.pulse.collage .clg-acts button {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}
+/* SMALL-IN-USE-1: a longer word of another language stays inside its button. */
+@media (max-width:376px) {dialog.pulse.collage :is(.clg-acts,.clg-one) button {font-size:calc(.86*var(--a-type-small));letter-spacing:-.01em}dialog.pulse.collage .clg-acts button.clg-gold.clg-gold {font-size:calc(.86*var(--a-type-small));letter-spacing:-.01em}}

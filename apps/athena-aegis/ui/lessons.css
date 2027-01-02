@@ -212,3 +212,5 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .lessons :is(.lessons-subjects,.lessons-courses) {grid-template-columns:minmax(0,1fr)!important}
 @media (max-width:760px) {:root[data-words] .lessons[data-finished] .lessons-star span {font-size:calc(1.08*var(--a-type-small)/var(--words))}}
+/* SMALL-IN-USE-1: "Mathematics" stays one word. */
+@media (max-width:376px) {dialog.pulse button.lessons-card.lessons-card {gap:calc(6*var(--a-px));padding-inline:calc(7*var(--a-px))}}
