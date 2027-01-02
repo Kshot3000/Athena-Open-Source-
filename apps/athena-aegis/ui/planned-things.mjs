@@ -7,6 +7,7 @@ import { SHELVES, aisleOf } from "./list-aisles.mjs";
 import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
 import { dressMoney } from "./money-answer.mjs";
+import { dressSum } from "./sum-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressWords } from "./word-answer.mjs";
@@ -173,6 +174,8 @@ const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(na
 // KITCHEN-CARD-1: what is a dish of its own, or has been cooked, is shown done; everything else as it is bought.
 const AS_BOUGHT = /\/(?:roast|steak|fish|eggs)\.webp$/;
 export const kitchenThing = (words, cooked) => { if (/\bham\b/i.test(words)) return "./assets/shelves/meat.webp"; const dish = dishThing(words); return dish && (cooked || !AS_BOUGHT.test(dish)) ? dish : foodThing(words, false) || dish || foodThing(words); };
+// SUM-CARD-1: what the one figure of a sentence is for; a file of the owner's holds anything, so there the sheet stands for it.
+const sumThing = (name, source) => source === "bills" ? paidThing(name) : source === "track" ? moneyThing({ kind: "", name: name.replace(/^./u, letter => letter.toUpperCase()) }, source) : name && first(name, SPENT, PAID) || "./assets/signs/sheet.webp";
 /**
  * @param say turns a sentence of the app into the owner's language
  * @param {{ asked?: () => object | null, south?: () => boolean, care?: string }} more what was asked, for an answer that names no source, which kind of help it is, and whether the owner lives south of the equator
@@ -180,7 +183,8 @@ export const kitchenThing = (words, cooked) => { if (/\bham\b/i.test(words)) ret
 export function dressAnswer(node, source, say, more = {}) {
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
   if ((source === "care" || source === "exact" || !source) && dressHelp(node, source, { ...more, say })) return;
-  if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
+  // SUM-CARD-1: the figure of the sentence stands large, above its list as well.
+  const listed = dressMoney(node, source, { thing: moneyThing, show: showThing, say }); if ((listed || node.children?.length === 1) && dressSum(node.firstElementChild, source, { thing: sumThing, say }) || listed) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
   // CHORD-CARD-1: how a chord is played, and the chords of a key.

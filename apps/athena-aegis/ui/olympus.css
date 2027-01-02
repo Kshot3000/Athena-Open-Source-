@@ -663,6 +663,12 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .brief-step{box-sizing:border-box;min-width:0;display:grid;justify-items:center;align-content:start;gap:.35em;padding:.7em .4em .65em;border-radius:var(--a-round-m);background:radial-gradient(ellipse 70% 2.6em at 50% 2.2em,#4f9dff38,#0000),#0a1f48a6;font-size:.9em;line-height:1.3;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--a-ink)}
 .brief-step::before{content:"";width:2.9em;height:2.9em;background:var(--thing) center/contain no-repeat}
 :root[data-contrast=more] .brief-step{border:1px solid #fff;background:#06101d;color:#fff}
+/* SUM-CARD-1: the one figure of a sentence about money (sum-answer.mjs); a budget shows how much of it is gone. */
+.figure-card.sum-card[data-done]::after{content:"";position:absolute;left:4em;top:50%;width:1.35em;height:1.35em;margin-top:.75em;box-sizing:border-box;border:2px solid #0e234d;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1403' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.6 4.7L19 7'/%3E%3C/svg%3E") center/70% no-repeat,var(--a-gold)}
+.sum-bar{display:block;height:.55em;margin:.5em 0 .3em;overflow:hidden;border-radius:1em;background:#050d1fb3;box-shadow:inset 0 0 0 1px #8fb7ff40}
+.sum-bar::before{content:"";display:block;width:calc(100%*var(--part));min-width:.55em;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3f7fe8,#8fd0ff)}
+.sum-bar[data-over]::before{background:linear-gradient(90deg,#e9a23f,#ff8d6b)}
+:root[data-words=huge] .figure-card.sum-card[data-done]::after{left:3.7em;top:3.3em;margin:0}
 /* HOUSE-CARD-1: the home and the spinning wheel in an answer (house-answer.mjs). A thing that is on has gold words, one that is off silver ones. */
 .olympus .message-content.md>p.house-card{display:grid;gap:.6em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.45em 0 .8em}
 .olympus .message-content.md>p.house-card[data-many]{width:min(100%,34em);grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))}
