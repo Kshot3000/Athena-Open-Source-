@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { drawChair, drawFigure, figureAt, jointsOf, movePicture, roomOf, roundOf } from "../ui/workout-figure.mjs";
+import { drawChair, drawFigure, drawSoon, figureAt, jointsOf, movePicture, roomOf, roundOf } from "../ui/workout-figure.mjs";
 import { KINDS, MOVES, PARTS, movesFor } from "../ui/workout-moves.mjs";
 import { LONGEST, MINUTES, READY, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "../ui/workout-plan.mjs";
 import { CARE, hearWorkout, parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "../ui/workout-source.mjs";
@@ -111,4 +111,14 @@ test("MOVE-3D-1: every move has a small picture of itself, inside its button and
   const spots = [], pen = new Proxy({}, { get: (own, key) => key in own ? own[key] : (...at) => { if (key === "lineTo" || key === "moveTo") spots.push(at); }, set: (own, key, value) => { own[key] = value; return true; } });
   const document = { createElement: () => ({ setAttribute(name, value) { this[name] = value; }, getContext: () => pen }) };
   for (const move of Object.values(MOVES)) { spots.length = 0; const picture = movePicture(document, move, 50); assert.equal(picture["aria-hidden"], "true"); assert.equal(picture.width, picture.height); assert.ok(spots.length > 10, move.id); for (const [x, y] of spots) assert.ok(x > -6 && x < 56 && y > -6 && y < 56, `${move.id} at ${x}, ${y}`); }
+});
+
+test("PICTURES-AFTER-1: the page opens first and its small pictures are drawn after it, each of them once", async () => {
+  const frames = [], window = { requestAnimationFrame: act => frames.push(act), setTimeout: (act, ms = 0) => setTimeout(act, ms) };
+  let strokes = 0; const pen = new Proxy({}, { get: (own, key) => key in own ? own[key] : () => { if (key === "setTransform") strokes++; }, set: (own, key, value) => { own[key] = value; return true; } });
+  const document = { createElement: () => ({ setAttribute() {}, getContext: () => pen }) }, soon = drawSoon(window), some = Object.values(MOVES).slice(0, 5);
+  const settled = async count => { frames.splice(0).forEach(act => act()); for (let turn = 0; turn < 200 && strokes < count; turn++) await new Promise(done => setTimeout(done, 5)); await new Promise(done => setTimeout(done, 20)); };
+  for (const move of some) assert.ok(movePicture(document, move, 50, soon).width, "the picture has its place at once");
+  assert.equal(strokes, 0, "nothing is drawn before the page is there"); assert.equal(frames.length, 1); await settled(5); assert.equal(strokes, 5);
+  movePicture(document, some[0], 50, soon); assert.equal(frames.length, 1, "later ones are drawn too"); await settled(6); assert.equal(strokes, 6);
 });

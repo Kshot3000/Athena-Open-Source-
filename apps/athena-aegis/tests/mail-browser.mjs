@@ -39,7 +39,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await page.evaluate(() => document.getElementById("nav-mail").click()); await page.waitForSelector("#mail[open]"); await wait(900); await shot(`${label}-link`);
   await click("Gmail"); await page.locator("#mail .cal-form input").nth(0).fill("kay@example.org"); await page.fill("#mail input[type=password]", "nope"); await shot(`${label}-gmail`); await click("Link it"); await wait(200); assert.match(await page.textContent("#mail .jobs-problem"), /not accepted/);
   await page.fill("#mail input[type=password]", "app-pass"); await click("Link it"); await wait(500); assert.equal(await status(), "4 unread"); assert.equal(await page.locator("#mail .mail-row").count(), 5);
-  assert.deepEqual([await page.locator("#mail .mail-day").first().textContent(), await page.locator("#mail .mail-sign").first().textContent()], ["Today", "S"]);
+  assert.deepEqual([await page.locator("#mail .mail-day").first().textContent(), await page.locator("#mail .mail-sign").first().textContent()], [new Date(at(LETTERS[0].hours) * 1000).getDate() === new Date().getDate() ? "Today" : "Yesterday", "S"]);
   await click("Unread"); await page.waitForFunction(() => document.querySelectorAll("#mail .mail-row").length === 4); await click("All"); await page.waitForFunction(() => document.querySelectorAll("#mail .mail-row").length === 5);
   if (label === "desktop") {
     // What is new, in one press. The letters stay unread.

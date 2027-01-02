@@ -78,6 +78,7 @@ export const french = text => text?.replace(/(?<=\S) (?=[?!:;»%](?![\p{L}\p{N}]
 
 /** What people and models wrote stays as they wrote it. */
 const LEAVE = "[translate=no],textarea,script,style,[contenteditable=true],.message-content:not(.progress-content,[data-local]),code,pre,svg";
+const FIELD = /^(?:INPUT|TEXTAREA|DIV|SECTION|OL|UL|PRE|SVG)$/i;
 const ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "aria-roledescription", "aria-valuetext", "data-label"];
 
 export function translatePage(root, translate, { missing } = {}) {
@@ -91,7 +92,8 @@ export function translatePage(root, translate, { missing } = {}) {
     written.set(node, next); if (next !== from) node.data = next;
   };
   const attributes = (element, names = ATTRIBUTES) => {
-    if (element.closest("[translate=no]")) return;
+    // FIELD-WORDS-1: translate=no on a field or a list keeps what is written in it. Its own example and name are the app's words.
+    if ((FIELD.test(element.tagName) ? element.parentElement : element)?.closest("[translate=no]")) return;
     for (const name of names) {
       const from = element.getAttribute(name); if (!from) continue;
       const kept = written.get(element) ?? {}; if (kept[name] === from) continue;

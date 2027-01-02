@@ -95,6 +95,8 @@ async function run(label, options) {
 
   // A time in the answer opens its place; the slider reads anywhere else.
   const native = await page.evaluate(() => rig.calls.length);
+  // A time and its brackets never part at the end of a line.
+  assert.ok((await page.$$eval(".recording-said", all => all.map(node => `${node.textContent} ${getComputedStyle(node).whiteSpace}`))).every(said => /^[[(]?\d\d:\d\d:\d\d[\])]?[.,;:!?]? nowrap$/.test(said)));
   await page.locator(".recording-link").nth(2).click();
   assert.equal(await card.locator(".recording-caption").textContent(), "Said around 00:33:05");
   const slider = card.locator("input[type=range]");

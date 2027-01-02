@@ -38,6 +38,8 @@ for (const locale of ["en-US", chosen]) {
         const node = walk.currentNode, parent = node.parentElement;
         if (parent.checkVisibility() && !parent.closest("script,style,[translate=no]")) texts.push(node.data.replace(/\s+/g, " ").trim());
       }
+      // The example in a field and its name are words of the app too.
+      for (const field of root.querySelectorAll("input,textarea")) if (field.checkVisibility()) texts.push(...["placeholder", "aria-label"].map(name => (field.getAttribute(name) ?? "").replace(/\s+/g, " ").trim()));
       // A word that runs out of its button lies over the next one, or is cut off. Names that end in dots on purpose do not.
       const over = [...root.querySelectorAll("button")].filter(button => button.checkVisibility({ visibilityProperty: true, opacityProperty: true })).flatMap(button => {
         const box = button.getBoundingClientRect(); return [button, ...button.querySelectorAll("*")].filter(each => !each.closest("svg,.sr-only") && getComputedStyle(each).textOverflow !== "ellipsis" && getComputedStyle(each).overflow !== "hidden").flatMap(each => [...each.childNodes]).filter(node => {

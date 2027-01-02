@@ -5,7 +5,7 @@
  */
 import { createViewPace } from "./pace.mjs";
 import { inLanguage, setWords } from "./language.mjs";
-import { FLAT, LOW, blend, drawChair, drawFigure, drawPodium, figureAt, movePicture, roomOf, roundOf } from "./workout-figure.mjs";
+import { FLAT, LOW, blend, drawChair, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf, roundOf } from "./workout-figure.mjs";
 import { KINDS, MOVES, PARTS, kindById } from "./workout-moves.mjs";
 import { MINUTES, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "./workout-plan.mjs";
 import { hearWorkout } from "./workout-source.mjs";
@@ -23,7 +23,8 @@ export function createWorkoutView(root, host) {
   let last = 0, clock = 0, view = null, joints = null, from = null, turned = 9, lock = null;
   const button = (words, act) => { const node = document.createElement("button"); node.type = "button"; node.textContent = words; node.addEventListener("click", act); return node; };
 
-  ui.kinds.replaceChildren(...KINDS.map(each => { const node = button("", () => choose(each.id)), name = document.createElement("b"), about = document.createElement("span"); name.textContent = each.name; about.textContent = each.about; node.append(name, about, movePicture(document, MOVES[FACES[each.id]], 72)); node.dataset.kind = each.id; return node; }));
+  const soon = drawSoon(window), pictures = new Map(), picture = move => pictures.get(move) ?? pictures.set(move, movePicture(document, move, 52, soon)).get(move);
+  ui.kinds.replaceChildren(...KINDS.map(each => { const node = button("", () => choose(each.id)), name = document.createElement("b"), about = document.createElement("span"); name.textContent = each.name; about.textContent = each.about; node.append(name, about, movePicture(document, MOVES[FACES[each.id]], 72, soon)); node.dataset.kind = each.id; return node; }));
   // "Back" alone is translated as the button that goes back, so these write their own words.
   ui.parts.replaceChildren(...[{ id: "", name: "All", say: "Everything" }, ...PARTS].map(each => { const node = button("", () => { parts = each.id ? [each.id] : []; picked = false; prepare(); show(movesIn(plan)[1]); }), words = inLanguage(each.say ?? each.name); node.translate = false; node.textContent = words === each.say ? each.name : words; node.dataset.part = each.id; return node; }));
   function choose(id, asked = NaN, wanted = parts) { kind = kindById(id); minutes = minutesFor(asked, kind.id); parts = wanted.filter(part => kind.parts[part]); picked = false; prepare(); show(movesIn(plan)[1]); }
@@ -35,7 +36,7 @@ export function createWorkoutView(root, host) {
     for (const node of ui.kinds.children) node.setAttribute("aria-pressed", String(node.dataset.kind === kind.id));
     for (const node of ui.parts.children) { const { part } = node.dataset; node.hidden = !!part && !kind.parts[part]; node.setAttribute("aria-pressed", String(part ? parts.includes(part) : !parts.length)); }
     ui.minutes.replaceChildren(...choices().map(n => { const node = button(`${n} min`, () => { minutes = n; prepare(); ui.minutes.querySelector("[aria-pressed=true]")?.focus(); }); node.setAttribute("aria-pressed", String(n === minutes)); return node; }));
-    ui.moves.replaceChildren(...moves.map(move => { const node = button("", () => { picked = true; show(move); }); node.append(movePicture(document, move, 52)); node.setAttribute("aria-label", move.name); node.title = move.name; node.dataset.move = move.id; return node; }));
+    ui.moves.replaceChildren(...moves.map(move => { const node = button("", () => { picked = true; show(move); }); node.append(picture(move)); node.setAttribute("aria-label", move.name); node.title = move.name; node.dataset.move = move.id; return node; }));
     if (!moves.includes(shown)) show(moves[0]); mark();
   }
   function mark() { for (const node of ui.moves.children) node.setAttribute("aria-pressed", String(node.dataset.move === shown?.id)); }
@@ -144,6 +145,5 @@ export function createWorkoutView(root, host) {
   root.addEventListener("close", () => { pace.stop(); stop(); host.hush(); });
   // Nobody works out in front of a hidden window, and the screen may go dark again after it.
   document.addEventListener("visibilitychange", () => { if (document.hidden && run && !run.paused) pause(true); });
-  prepare();
   return Object.freeze({ open, hear, takesStop: text => !!run && hearWorkout(text) !== null, get chosen() { return { kind: kind.id, minutes, parts }; }, get isOpen() { return root.open; }, get running() { return !!run; }, /** For the proofs: some seconds go by at once. */ pass(seconds) { if (run) { run.at += seconds; run.done += seconds; follow(); } } });
 }
