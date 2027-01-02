@@ -18,7 +18,7 @@ import { asksDevices } from "./app-asks.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { AISLES, aisleOf, apart, isGrocery } from "./list-aisles.mjs";
 import { THAT, fromPaper, linesOf, readBefore, toBuy } from "./list-from-answer.mjs";
-import { capital, flat, inWords, noAmount, sameThing, several, splitItems as split, stems, tidyItem } from "./list-words.mjs";
+import { capital, flat, inWords, isPast, noAmount, sameThing, several, splitItems as split, stems, tidyItem } from "./list-words.mjs";
 import { CHORE, IT, NOT_THE_THING, answerOffer, countChange, listTalk, takesIt, thatIsAll, undoes, withAmount } from "./list-talk.mjs";
 import { NO_THING, listNext } from "./list-next.mjs";
 import { listMend } from "./list-mend.mjs";
@@ -225,10 +225,15 @@ export const lower = text => globalThis.document?.documentElement?.lang === "de"
 // ---- what the owner says ----
 const LEAD = /^(?:(?:hey|hi|ok|okay|oh|um+|uh+|erm?|so|well|yeah|yes|yep|sure|alright|all right|great|perfect|cool|nice|awesome|thanks|thank you|and then|then|now|just|nvm|never ?mind|actually|wait)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) (?:you|u)|i(?:'d| would) like (?:you )?to|i want (?:you )?to|don't forget to|remember to) )?(?:please |just |also (?=add|put)|maybe )*/i;
 const TAIL = /(?:,? (?:please|for me|thanks|thank you|now|right now|too|as well|then|again|ok|okay))+$/i;
-const NAME = String.raw`[\p{L}\p{N}][\p{L}\p{N}&'-]*(?: [\p{L}\p{N}&'-]+){0,4}?`;
+// A name does not go over "to my": in "fix the faucet in the bathroom to my to-do list" the bathroom is where the faucet is.
+const NAME = String.raw`[\p{L}\p{N}][\p{L}\p{N}&'-]*(?: (?!(?:to|on|onto|into|from|off) (?:(?:my|our) |the (?:shopping|grocer|to-do|task)))[\p{L}\p{N}&'-]+){0,4}?`;
+/** A name that is given on purpose may hold anything: "a list called things on my mind". */
+const TITLE = String.raw`[\p{L}\p{N}][\p{L}\p{N}&'-]*(?: [\p{L}\p{N}&'-]+){0,4}?`;
+// "Camping trip with the cousins", "dinner with Dana": who comes along is part of the name, not a thing on the list.
+const COMPANY = /^(?:(?:the|my|our) )?(?:cousins?|kids|children|grandkids|famil(?:y|ies)|in-laws|parents|grandparents|girls|boys|guys|friends?|team|neighbou?rs?|class|scouts|mom|mum|dad|grandma|grandpa|sister|brother|husband|wife)$/i, GOING = /\b(?:trip|travel|vacation|holiday|visit|dinner|lunch|brunch|breakfast|party|picnic|weekend|day|hike|barbecue|bbq|date|night|evening|getaway|camping)$/i;
 /** Which list: "my camping list", "the list", "our groceries", "it". Four groups. */
 const PLACE = String.raw`(?:(my|our|the|a|that|this) )?(?:(${NAME}) )?(?:check)?list|(?:my|our|the) (shopping|grocer(?:y|ies)|to-dos?|tasks)|(it|there)`;
-const rule = source => new RegExp(`^(?:${source.replaceAll("PLACE", PLACE).replaceAll("NAME", NAME)})$`, "iu");
+const rule = source => new RegExp(`^(?:${source.replaceAll("PLACE", PLACE).replaceAll("NAME", NAME).replaceAll("TITLE", TITLE)})$`, "iu");
 // Lists that are not the owner's to write on.
 const NOT_OURS = /^(?:(?:e-?)?mail(?:ing)?|wait(?:ing)?|play|set|price|wine|black|white|block|friends?|contacts?|class|short|long|full|whole|complete|entire|best ?seller|top|first|last|next|same|bulleted?|numbered|drop-?down|linked|python|email|do-not-call|a-)$/i;
 
@@ -270,7 +275,7 @@ const DROP = rule("(?:delete|remove|throw away|get rid of|trash|bin) (?:(?:my|th
 const ownThings = (name, about, items, text) => (name || /\blist for\b/i.test(text)) && items.length > (/^(?:packing|camping|travel|beach|party|moving|hospital|school|chores?|gear|supply|supplies)$/i.test(name) || /\b(?:trip|party|vacation|beach|picnic|potluck|bbq|barbecue|camping|weekend|move|shower|wedding|hospital|holiday)$/i.test(about) ? 1 : 2) && items.every(one => one.split(" ").length < 4 && !isFirstName(one.split(" ")[0]) && !NO_ITEM.test(one)) && !/^(?:top|best|word|words|vocabulary|spelling|reading|movie|song|book|recipe|meal|menu|price|contact|phone|check|pros?|workout|exercise|numbered|bulleted|bullet|sorted|long|ranked|country|name)$/i.test(name) && !/\b(?:person|people|someone|man|woman|friend|family|kids?|child(?:ren)?|dog|cat|mom|dad)$/i.test(about);
 const NO_ITEM = /\b(?:mom|mum|dad|parents|kids?|children|wife|husband|family|friends?|people|guests|everyone|me|us|him|her|them|my|pros|cons|names?|dates?|prices?|costs?|amounts?|times|sets|reps|steps|links?|examples?|ideas?|tips?|recipes?|ingredients|columns?|categories|checkboxes|boxes|bullets|numbers|definitions?|answers?|questions?|facts?|words|sentences|descriptions?|explanations?|sources?|emojis?|diabetes|allerg\w+)\b/i;
 const GIVEN = rule("(?:(?:please )?(?:start|create|make|begin|write|set up)(?: me| us)?(?: up)? )?(?:an? |another |my |our |the )?(?:new |quick |short |little )*(?:((?!(?:to (?:my|our|the)|add|put|on|for|in|from)\\b)NAME) )?(?:check)?list(?: (?:for|of) ([^,:]{2,40}?))?(:| with) ?(.+)");
-const START_CALLED = rule("(?:start|create|make|begin|set up|add|open)(?: me)?(?: up)? (?:a|an|another)(?: new| empty| blank| fresh)? (?:check)?list (?:called|named|titled) (NAME)(?:,? (?:with|and (?:add|put)(?: on it)?|containing)[: ](.+))?|(?:a )?new (?:check)?list (?:called|named|titled)?:? ?(NAME)"), START = rule("(?:(?:start|begin|set up|open)(?: me)?(?: up)? (?:an? |another )(?:new |empty |blank |fresh )?|(?:create|make|add)(?: me)? (?:an? |another )(?:new|empty|blank|fresh) |new )(?:(NAME) )?(?:check)?list(?: for (?!you\\b|me$|us$)([^,:]{2,60}?))?(?: with (.+))?"), START_OWN = /^(?:start|create|make|begin|write)(?: me)? (?:a|my|our|the)(?: new)? (shopping|grocery|to-do) list$/i;
+const START_CALLED = rule("(?:start|create|make|begin|set up|add|open)(?: me)?(?: up)? (?:a|an|another)(?: new| empty| blank| fresh)? (?:check)?list (?:called|named|titled) (TITLE)(?:,? (?:with|and (?:add|put)(?: on it)?|containing)[: ](.+))?|(?:a )?new (?:check)?list (?:called|named|titled)?:? ?(TITLE)"), START = rule("(?:(?:start|begin|set up|open)(?: me)?(?: up)? (?:an? |another )(?:new |empty |blank |fresh )?|(?:create|make|add)(?: me)? (?:an? |another )(?:new|empty|blank|fresh) |new )(?:(NAME) )?(?:check)?list(?: for (?!you\\b|me$|us$)([^,:]{2,60}?))?(?: with (.+))?"), START_OWN = /^(?:start|create|make|begin|write)(?: me)? (?:a|my|our|the)(?: new)? (shopping|grocery|to-do) list$/i;
 const FOLLOW = /^(?:(?:oh )?(?:and|also|plus)(?: also)?,? (?:add|put|we need|i need|get)|oh and|and|also|plus|add|put|throw in|chuck in)(?: also)?,? (?:some )?(.+?)(?: (?:to|on) (?:it|that|there|the list))?$/i;
 const BARE_ON = rule("(.+) (?:on|onto|to|for) (?:PLACE)"), NOT_THING = /^(?:and|also|plus|add|i|i'm|i've|you|we|he|she|they|it|there|here|no|not|never|don't|remove|delete|take|cross|check|tick|mark|scratch|strike|uncheck|get|forget|skip|cancel|change|replace|swap|move|share|send|put|count|has|have|had|any|only|got)\b/i;
 // "Do I have anything on my list" asks for the list, not for a thing called anything.
@@ -366,7 +371,11 @@ export function parseListRequest(content, book = createLists(), last = null, now
   // LIST-GIVEN-1: "make a to-do list: call the bank, mow the lawn". What is on it was said, so nothing is left for her model to make up.
   if (m = GIVEN.exec(text)) { const [, name = "", about = "", colon, said] = m, items = splitItems(said, true), own = /^(?:shopping|grocery|groceries)$/i.test(name) ? SHOPPING : /^(?:to-?do|to do|task)s?$/i.test(name) && (!about || /^(?:today|tonight|tomorrow|this (?:week|weekend|morning|afternoon)|the (?:day|week|weekend))$/i.test(about)) ? TODO : null;
     if (items.length && (colon === ":" && (own || /[,;]/.test(said) && items.length > 1 && items.every(one => one.split(" ").length < 7) && !/\b(?:each|every|include|sentences?|words|per|only|short|details?|table|bullets?|no more|at least|at most)\b/i.test(said)) || items.length > 1 && (own === SHOPPING ? shopOf(items) : own === TODO || !own && items.every(one => one.split(" ").length < 4) && (/^(?:guest|invite|invitation|chore|errand|gift)s?$/i.test(name) || items.every(one => isFirstName(one.split(" ")[0])) || colon !== ":" && ownThings(name, about, items, text))))) return own ? { do: "add", list: own, items } : { do: "start", name: about ? nameFor(`a ${name ? `${name} ` : ""}list for ${about}`) : name, items }; }
-  if (m = START_CALLED.exec(text)) return { do: "start", name: m[1] ?? m[3], items: m[2] ? splitItems(m[2], true) : [] };
+  if ((m = START_CALLED.exec(text)) && m[2] && / with $/i.test(text.slice(0, -m[2].length))) {
+    const [who, ...more] = m[2].split(/,? and (?:add|put) (?:on it:? )?/i);
+    if (COMPANY.test(who) || GOING.test(m[1]) && /^\p{Lu}[\p{L}'-]+(?: and \p{Lu}[\p{L}'-]+)?$/u.test(who) && !isGrocery(who)) return { do: "start", name: `${m[1]} with ${who}`, items: more.flatMap(each => splitItems(each, true)) };
+  }
+  if (m) return { do: "start", name: m[1] ?? m[3], items: m[2] ? splitItems(m[2], true) : [] };
   if (START_OWN.test(text)) return { do: "ready", list: book.find(START_OWN.exec(text)[1]) };
   if (m = START.exec(text)) return m[1] && NOT_OURS.test(m[1]) ? null : { do: "start", name: m[2] ? nameFor(`a ${m[1] ? `${m[1]} ` : ""}list for ${m[1] ? m[2].replace(/^(?:(?:my|our|the|a) )?(?:trip|vacation|holiday|visit) to /i, "") : m[2]}`) : m[1] ?? "", items: m[3] ? splitItems(m[3], true) : [] };
   // "Plan dinners for the week and put what I need on my shopping list."
@@ -507,6 +516,12 @@ export function parseListRequest(content, book = createLists(), last = null, now
   const said = LOOSE.exec(text)?.[1] ?? text, over = FINISHED.exec(text), bought = GOT.exec(said);
   const exact = (words, only, bare = text => text) => { const names = splitItems(words, true), ids = [names.length > 1 && /[,;]/.test(words) ? names.join(" and ") : words, ...names].map(each => (only ? [only] : lists).flatMap(list => book.open(list)).find(i => sameThing(i.text, each) || sameThing(bare(i.text), each) || i.list === SHOPPING && sameThing(noAmount(i.text), noAmount(each)))?.id); return ids[0] ? [ids[0]] : names.length && ids.slice(1).every(Boolean) ? ids.slice(1) : null; };
   const ids = over ? exact(over[1] ?? over[2]) : bought ? exact(bought[1], SHOPPING) ?? exact(bought[1], null, text => text.replace(ERRAND, "")) ?? (said !== text ? exact(said) : null) : said !== text ? exact(said) : null;
+  // LISTS-DID-1: "I fixed the faucet" is "Fix the dripping faucet in the upstairs bathroom", when there is one thing that begins so, holds every word and says no more
+  // than what it is and where. "I emailed Sam" is not yet "Email Sam about the trip".
+  if (!ids && !bought && said !== text && isPast(said.split(" ")[0])) {
+    const own = stems(said.replace(/,? (?:just now|today|yesterday|already|this (?:morning|afternoon|evening)|last night|earlier)$/i, "")), fits = own.length < 2 ? [] : lists.filter(list => list !== SHOPPING).flatMap(list => book.open(list)).filter(i => { const its = stems(i.text); const [what, where = ""] = i.text.split(/ (?=(?:in|at|on|from|near|under|behind|outside) )/i), head = stems(what); return its[0] === own[0] && own.every(each => its.includes(each)) && !/ (?:about|for|with|to|and|or|before|after|until|by|if|when) /i.test(` ${i.text} `) && (own.includes(head.at(-1)) || where && own.includes(its.at(-1))); });
+    if (fits.length === 1) return { do: "done", list: null, ids: [fits[0].id], lost: [], unsure: [] };
+  }
   // "I'm done with the lawn", with one thing about the lawn on the list just talked of.
   if (!ids && last && over) { const got = pick(over[1] ?? over[2], null); if (got.ids.length === 1 && !got.missing.length && !got.unsure.length) return { do: "done", list: last, ids: got.ids, lost: [], unsure: [] }; }
   if (ids && !/^(?:i|we) (?:need|want|have|must|should|will)\b/i.test(text)) return { do: "done", list: null, ids, lost: [], unsure: [] };

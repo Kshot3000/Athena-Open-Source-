@@ -26,6 +26,7 @@ The sentences are in English only. The page and her answers have all six languag
 
 - When the price or the day is missing, the page opens with what was said filled in and asks for the rest. Nothing is guessed.
 - "I paid the rent" marks a bill only while there is one with that name. "I paid 1200 for rent" is spending and goes to Keep track. "My rent is 1200 a month" becomes a bill only for somebody who has bills here; before that it is talk.
+- **Just written down, and paid already** (BILL-BEFORE-1): "rent is 1450 due on the 1st", said on the 5th, is next on the 1st to come. "I paid the rent" after that is this month's: she says "for January 1", and next month's stays open. Only for a bill that was never paid here and is due far off.
 - "I paid all my bills" marks what is late and what is due until the end of this month, and names each one. "Undo that" takes all of it back, as long as nothing was changed since.
 - "I paid it", "I paid them all", "the loan" and "the 5th" are about her last answer, and only when that was about bills.
 - A bill moved to another day keeps its place: a month that is paid stays paid.

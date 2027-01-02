@@ -233,3 +233,21 @@ test("LISTS-QUICK-1: what stands on which list stays right through every change,
   assert.deepEqual(book.names().map(({ id, left, done }) => [id, left, done]), [[SHOPPING, 2, 0], [TODO, 0, 0], [trip, 4, 0]]);
   const words = stems("Two bottles of milk"); words.push("x"); assert.ok(!stems("Two bottles of milk").includes("x"));
 });
+
+test("LISTS-WHERE-1: a place inside the thing is not the name of a list, and who comes along belongs to the name", () => {
+  const book = createLists(), ask = words => parseListRequest(words, book);
+  for (const [words, list, item] of [
+    ["add fix the dripping faucet in the upstairs bathroom to my to do list", TODO, "fix the dripping faucet in the upstairs bathroom"], ["add change the bulb in the hallway to the to do list", TODO, "change the bulb in the hallway"],
+    ["put the cake in the oven on my to do list", TODO, "the cake in the oven"], ["add pick up the kids on the way home to my to-do list", TODO, "pick up the kids on the way home"], ["add a lamp for the desk in my office to my shopping list", SHOPPING, "a lamp for the desk in my office"],
+  ]) { const said = ask(words); assert.equal(said?.list, list, words); assert.deepEqual(said.items, [item]); }
+  assert.deepEqual([ask("add the coat on the chair to my camping list")].map(({ fresh, items }) => [fresh, items[0]]), [["Camping", "the coat on the chair"]]);
+  for (const [words, name, items] of [["make a list called Camping trip with the cousins", "Camping trip with the cousins", []], ["make a list called dinner with Dana", "dinner with Dana", []], ["make a list called Trip with the kids and add sunscreen and hats", "Trip with the kids", ["sunscreen", "hats"]], ["make a list called camping with tent and stove", "camping", ["tent", "stove"]], ["make a list called party with balloons", "party", ["balloons"]], ["make a list called things on my mind", "things on my mind", []]]) { const said = ask(words); assert.deepEqual([said.name, said.items], [name, items], words); }
+});
+
+test("LISTS-DID-1: the faucet that was fixed is the one in the upstairs bathroom, and a story is still a story", () => {
+  const book = createLists(); book.add(TODO, ["fix the dripping faucet in the upstairs bathroom", "return the library books", "email Sam about the trip", "call mom and dad", "paint the fence"]);
+  const did = words => parseListRequest(words, book)?.ids?.map(id => book.open(TODO).find(i => i.id === id)?.text) ?? null;
+  assert.deepEqual(did("i fixed the faucet"), ["Fix the dripping faucet in the upstairs bathroom"]); assert.deepEqual(did("I finally returned the books this morning"), ["Return the library books"]);
+  for (const words of ["I emailed Sam", "I called mom", "I fixed dinner", "I painted", "I returned the library card", "I fixed the upstairs"]) assert.equal(did(words), null, words);
+  book.add(TODO, ["fix the faucet in the kitchen"]); assert.equal(did("i fixed the faucet"), null);
+});

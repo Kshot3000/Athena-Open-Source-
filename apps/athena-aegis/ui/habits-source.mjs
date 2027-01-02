@@ -17,6 +17,10 @@ const MAKE = "(?:start|begin|add|create|make|set up|build(?: up)?|form|develop|e
 const OF = "(?: (?:called|named|of|to|for|where i))?[:,]? (?:to )?";
 const NAMED = [new RegExp(`^${MAKE}(?: me)? (?:a|an|my|the|this|another) ${KIND}${OF}(.+)$`, "i"), new RegExp(`^(?:a |my |another )?new habit(?: is)?${OF}(.+)$`, "i"), /^(?:a )?habit: ?(.+)$/i,
   new RegExp(`^${MAKE} (?:my |a |an |the |new )?(.+?) (?:as )?(?:a |my )?(?:new |daily )?habit$`, "i"), /^(?:add|put) (.+?) (?:to|on|in) (?:my|the) (?:list of )?habits?(?: tracker| list)?$/i, /^(?:make|turn) (.+?) (?:into )?(?:a|my) (?:new |daily |regular )?habit$/i];
+// HABITS-SEVERAL-1: "add habits: read, walk and floss". After "a habit to" it is two only when both parts are something to do: "drink water and read for 20 minutes", never "brush and floss".
+const SEVERAL = [new RegExp(`^(?:${MAKE.replace("|give me", "")}(?: me)? )?(?:(?:some|my|these|the|new|two|three|four|five|six|a few|a couple of|\\d|daily|weekly|morning|evening) )*habits(?: (?:called|named|of|for|to|are))?[:,]? (?:to )?(.+)$`, "i"), new RegExp(`^${MAKE} (.+(?:,| and ).+?) (?:as|(?:to|on|in) (?:my|the)(?: list of)?) (?:new |daily |my )*habits(?: list| tracker)?$`, "i")];
+const TO_DO = /^(?:to )?(?:walk|run|jog|read|write|drink|eat|cook|stretch|exercise|work ?out|train|lift|swim|bike|cycle|ride|hike|dance|practi[cs]e|play|study|learn|meditate|breathe|journal|draw|paint|sing|floss|brush|clean|tidy|make|do|go|get|wake|sleep|call|text|visit|take|walk|water|feed|plan|save|track|log|pack|review|listen|spend|stop|put|check)\b/i;
+const severalOf = (text, loose) => { const parts = text.split(/,? and (?:to )?|, (?:to )?/i).map(part => part.trim()).filter(Boolean); return parts.length > 1 && (loose || parts.every(part => TO_DO.test(part) && part.includes(" "))) ? parts : null; };
 const EMPTY = new RegExp(`^(?:${MAKE}(?: me)? (?:a|an|another|some) ${KIND}|(?:add |a )?new habit|${MAKE} (?:new|good|better|healthy) habits)$`, "i");
 const PAGE = "(?:my |the |a |your )?(?:daily )?habits?(?: ?(?:tracker|list|page|log|chart))?(?: app)?";
 const OPEN = new RegExp(`^(?:(?:open|show(?: me)?|see|bring up|pull up|go to|look at|check|track|keep track of|start tracking|use|get|give me|i need|make(?: me)?|start|create)(?: me)? )?${PAGE}$`, "i");
@@ -73,8 +77,10 @@ export function parseHabitRequest(content, habits = null, now = new Date()) {
   if (OPEN.test(plain)) return { do: "open" };
   const gone = first(REMOVE, plain); if (gone !== null) { const found = meant(gone, list); return found.length ? { do: "remove", ids: found.map(({ id }) => id) } : null; }
 
-  const { rest, plan } = readPlan(plain), begin = first([BEGIN_TONGUES, ...NAMED], rest);
-  if (begin !== null && !/^(?:stop|quit|break|kick)\b/i.test(plain) && !/\b(?:break|kick|stop|bad)\b.*\bhabit/i.test(plain)) { const name = nameOf(begin); return name ? { do: "add", name, plan } : null; }
+  const { rest, plan } = readPlan(plain), many = first(SEVERAL, rest), several = many === null || /^(?:how|what|which|do|did|are|is)\b/i.test(plain) ? null : /^(?:my |new |some |these )*habits (?:of|for|to)\b/i.test(rest) ? null : severalOf(many, true)?.map(nameOf);
+  if (several?.every(Boolean)) return { do: "add", name: several[0], names: several, plan };
+  const begin = first([BEGIN_TONGUES, ...NAMED], rest);
+  if (begin !== null && !/^(?:stop|quit|break|kick)\b/i.test(plain) && !/\b(?:break|kick|stop|bad)\b.*\bhabit/i.test(plain)) { const name = nameOf(begin), two = severalOf(begin)?.map(nameOf); return two?.every(Boolean) ? { do: "add", name: two[0], names: two, plan } : name ? { do: "add", name, plan } : null; }
   if (!list.length) return null;
 
   // "Change my reading habit to 20 pages", "make reading 3 times a week": a new name or a new rhythm.
@@ -118,6 +124,10 @@ export function answerHabit(wish, habits, { words = text => text, listed = names
   const tail = text => text ? ` ${text}` : "", which = ids => ({ open: true, text: `Which one do you mean: ${all(ids)}?` });
   const left = habits.list.filter(({ id }) => habits.due(id)).map(({ id }) => id);
   if (wish.do === "add") {
+    if (wish.names) {
+      const made = habits.addAll(wish.names.map(each => ({ name: each, ...(wish.plan ?? {}) }))); if (!made.length) return { open: true, text: habits.full ? "Your page of habits is full. Delete one first." : "Those are habits of yours already." };
+      return { open: true, id: made[0].id, text: made.length === 1 ? `Your new habit: ${made[0].name}. ${planWords(made[0], words)}. Tell me when you did it, or press its circle.` : `Your new habits: ${listed(made.map(habit => habit.name))}. ${planWords(made[0], words)}. Tell me when you did one, or press its circle.` };
+    }
     const said = saysOf(wish.name).join(" "), there = habits.list.find(habit => habit.name.toLocaleLowerCase() === wish.name.toLocaleLowerCase() || said && saysOf(habit.name).join(" ") === said); if (there) return { open: true, id: there.id, text: `${there.name} is one of your habits already.${tail(sum(there.id))}` };
     if (habits.full) return { open: true, text: "Your page of habits is full. Delete one first." };
     const habit = habits.add({ name: wish.name, ...(wish.plan ?? {}) }); return { open: true, id: habit.id, text: `Your new habit: ${habit.name}. ${planWords(habit, words)}. Tell me when you did it, or press its circle.` };
