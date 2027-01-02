@@ -53,8 +53,14 @@ function thingsOf(text, metric) { const all = String(text ?? "").split(/\s*(?:,|
 const PLAN = "(?:room|floor|furniture|bedroom|kitchen|living room|bathroom|office)[- ]?(?:plan|layout|lay-out|planner|arrangement|blueprint)", MAKE = "(?:make|draw|create|design|sketch|start|do|build|show|open|give|need|i need|i want|want|get|draw up)", END = "(?: (?:with|that has|including|containing|and put in) (.+))?";
 const FORMS = [
   [new RegExp(`^(?:plan(?: out)?|lay out|arrange|re-?arrange|furnish|re-?organi[sz]e|re-?design|design|map out) (?:the (?:furniture|layout|floor plan) (?:in|of|for) |furniture (?:in|for) )?${ROOM}${END}$`, "u"), 1, 2],
-  [new RegExp(`^(?:${MAKE} )?(?:me |us )?(?:(?:a|the|my|an|new) )*${PLAN}(?: (?:of|for) ${ROOM})?${END}$`, "u"), 1, 2],
+  [new RegExp(`^(?:${MAKE} )?(?:me |us )?(?:(?:a|the|my|an|new) )*${PLAN}(?: (?:(?:of|for) )?${ROOM})?${END}$`, "u"), 1, 2],
+  [new RegExp(`^(?:${MAKE} )?(?:me |us )?${ROOM} (?:floor|furniture) ?(?:plan|layout)${END}$`, "u"), 1, 2],
   [/^(?:arrange|re-?arrange|move(?: around)?|place|lay out|plan) (?:the |my |our |some )?furniture(?: around)?$/, 0, 0],
+];
+// ROOM-SIZE-1: said with its size, a room is enough: "draw a 12 by 15 foot bedroom", "I need a layout for a 12 by 20 living room".
+const WITH_SIZE = [
+  [new RegExp(`^(?:draw|sketch|create|design|plan|lay out)(?: me| us)? ${ROOM}${END}$`, "u"), 1, 2], [new RegExp(`^(?:${MAKE} )?(?:me |us )?(?:(?:a|the|my|an|new) )*(?:plan|layout|lay-out|arrangement) (?:(?:of|for) )?${ROOM}${END}$`, "u"), 1, 2],
+  [new RegExp(`^${ROOM}[,.]?(?: and| so)?(?: please)?(?: (?:help me(?: to)?|can you|could you|how (?:do|should|can|would) i|i want to|i need to))? (?:arrange|re-?arrange|plan|lay out|furnish|set up|design) (?:it|the furniture)$`, "u"), 1, 0],
 ];
 const FIT = new RegExp(`^(?:(?:can|could|will) (?:i|we) (?:fit|get|squeeze) |(?:will|would|does|do|can|could) |(?:is there|do i have|do we have|have i got) (?:enough )?(?:room|space) for |(?:see|check|find out|tell me|know) if )?(.+?)(?: (?:be able to )?(?:fits?|go|stand)(?: in(?:to|side)?)?| in(?:to|side)?) ${ROOM}$`, "u"), ASKS_FIT = /^(?:will|would|does|do|can|could|is there|have|see|check|find|tell|know)\b/;
 const ADD = new RegExp(`^(?:add|put) (.+?) (?:to|in|into|on) (?:the|my|our) (?:${PLAN}|floor ?plan)$`, "u");
@@ -82,7 +88,7 @@ export function parseRoomplanRequest(content, { region = globalThis.navigator?.l
     if (cut > 0) { const head = tidyFit(question).slice(0, cut), tail = takeSize(tidyFit(question).slice(cut).replace(/^ in(?:to|side)? /, ""), metric), hit = FIT.exec(`${head} in ${tail.text || "room"}`.replace(/ (?:an?|my|the)$/, " room").replace(/ (?:foot|feet|ft|meters?|metres?)$/, " room")), one = hit && thingOf(hit[1].replace(/^(?:an?|my|the|our|this) (?=\d)/, ""), metric), several = hit && !(one?.many < 2) ? thingsOf(hit[1].replace(/^both /, ""), metric) : null, things = several && !several.missed.length ? several.things : one && [one]; if (things && (tail.w || /\bfits?\b|\b(?:room|space) for\b/.test(head))) return { kind: roomOf(hit[2]) ?? "empty", fit: { ...things[0], many: 1 }, ...(things.length + things[0].many > 2 && { all: things }), ...sized(tail) }; }
   }
   const { text, w, d } = takeSize(asked, metric), size = sized({ w, d });
-  for (const [form, room, list] of FORMS) {
+  for (const [form, room, list] of w ? [...FORMS, ...WITH_SIZE] : FORMS) {
     const hit = form.exec(text) ?? form.exec(text.replace(/^((?:\p{L}+ )+?)(with .+)$/u, "$1room $2")); if (!hit) continue; const with_ = list && hit[list] ? thingsOf(hit[list], metric) : null; if (list && hit[list] && !with_) return null;
     const named = room && hit[room] ? roomOf(hit[room]) : roomOf(/(?:^|\s)((?:living |bed|bath)?room|kitchen|office) (?=(?:plan|layout|arrangement))/.exec(text)?.[1]) ; return { ...(named && (named !== "empty" || w || with_ || hit[room]) && { kind: named }), ...size, ...with_ };
   }

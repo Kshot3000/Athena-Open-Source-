@@ -4,6 +4,7 @@ A garage sale, a lost cat, a party, a bicycle for sale, dog walking, a sign for 
 
 - "Make a garage sale flyer for Saturday 9 to 3 at 12 Oak Street, furniture and toys"
 - "Make a lost cat poster for Milo, last seen near Oak Park, call 555-0123"
+- Right after it, several facts in one breath: "her name is Luna, she was last seen on Oak Street on Friday, reward 100 dollars, call 555 0134", and what the pet looks like: "she is gray with white paws" (POSTER-SEVERAL-1)
 - "Make a sign that says please close the door"
 - "Make a birthday invitation for my daughter Emma, she turns 7 on Saturday at 2": the name, the age and the time go to their places.
 - "Put the words Best day ever on my photo" (with a photo in the chat, it is already there)

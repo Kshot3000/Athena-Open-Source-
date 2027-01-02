@@ -71,3 +71,10 @@ test("the first wish, in the words people begin with", () => {
   for (const words of ["write a card for my mom", "a credit card for my son", "sign for the package", "what is on my calendar in march", "i lost my cat", "send an invitation to bob", "my qr code does not scan"]) assert.equal(first(words), null, words);
   assert.match(notMade("make a business card"), /business card/); assert.equal(posterStart("make a wedding invitation").award, "wedding"); assert.equal(posterStart("make a list for the wedding"), null); assert.equal(cardStart("i need stamps"), null);
 });
+
+test("POSTER-SEVERAL-1: several facts about a lost cat in one breath, and what she looks like", () => {
+  const now = { design: "lost", texts: { title: "Lost cat" } };
+  assert.deepEqual(posterReal("her name is Luna, she was last seen on Oak Street on friday, reward 100 dollars, call 555 0134", now), { set: { name: "Luna", where: "On Oak Street on Friday", more: "Reward: $100", phone: "555 0134" } });
+  assert.deepEqual(posterReal("she is gray with white paws", now), { set: { more: "Gray with white paws" } }); assert.equal(posterReal("she is home", now), null); assert.equal(posterReal("she is gray with white paws", { design: "sale", texts: {} }), null);
+  assert.equal(posterReal("i like cats, call me later", now), null);
+});

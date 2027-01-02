@@ -47,6 +47,17 @@ const ours = text => text.replace(/\bmy\b/gi, "our").replace(/\bi\b/g, "I").repl
  * @returns a wish for the page, {say}, {words: a sentence the older reader knows}, or null
  */
 export function posterReal(content, now) {
+  const whole = onePosterWish(content, now); if (whole) return whole;
+  // What a lost pet looks like, as people say it: "she is gray with white paws", "he has a red collar".
+  const looks = now.design === "lost" ? /^(?:and )?(?:(?:s?he|it)(?:'s| is| has| has got| wears| was wearing)|(?:my|our|the) (?:cat|dog|pet|bird|kitten|puppy) (?:is|has)) (?:an? )?(.{3,90}?)[.!]*$/i.exec(flat(content))?.[1] : null;
+  if (looks && !/\b(?:sad|scared|sick|dead|gone|lost|home|back|found|hungry|fine|ok|okay)\b/i.test(looks) && /\b(?:black|white|brown|gr[ae]y|orange|ginger|golden|yellow|tan|cream|red|blue|green|spotted|striped|tabby|calico|siamese|small|big|little|tiny|large|fluffy|(?:short|long)[- ]?(?:hair|haired|fur|tail)|collar|tags?|chip(?:ped)?|paws?|tail|ears?|eyes?|years? old|months? old|limp|friendly|shy|pounds)\b/i.test(looks)) return { set: { more: upper(looks) } };
+  // POSTER-SEVERAL-1: "her name is Luna, call 555 0134": several facts in one breath, each of which she would take alone.
+  const parts = flat(content).split(/(?:[,;.]+(?: and)?|(?<!\b(?:mom|dad|cat|dog|food|drinks|games|toys|books|clothes|tools)) and) (?=(?:please )?(?:call|text|phone|reward|there(?:'s| is)|last seen|(?:s?he|it|they) (?:was|were|is|has|got)|(?:her|his|its|the|our|my) (?:name|number|phone|address|price|reward)|it (?:starts|costs)|from \d|at \d|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b)/i);
+  if (parts.length < 2 || parts.length > 5 || flat(content).length > 200) return null;
+  const all = parts.map(part => onePosterWish(part, now)); if (!all.every(wish => wish?.set && Object.keys(wish).length === 1)) return null;
+  const more = all.map(({ set }) => set.more).filter(Boolean).join("\n"); return { set: { ...Object.assign({}, ...all.map(({ set }) => set)), ...(more && { more }) } };
+}
+function onePosterWish(content, now) {
   const raw = flat(content), wish = ELSE.test(raw) ? null : readPosterTalk(content, now); if (!wish) return null; const set = wish.set ?? {};
   // "In an hour", "on my way", "by the way I like it": no place for the poster.
   if (set.where && (/^(?:(?:an?|\d+|half an) (?:hours?|minutes?|days?|weeks?|moment|second|time|stunde|phone|pc)\b|(?:her|his|my|your|the|our) (?:way|own|phone|right|left|wheel|page|list|pc|computer|downloads?)\b|this (?:pc|phone|page|computer)|purpose|true|time|now|fact|case|that|stock|us$|https?:|dollars|euros|pounds|pesos|yen|(?:mexican|canadian|us|american|australian) (?:dollars|pesos)|\d+\.)/i.test(set.where) || /^\d+ @|[.!?] \p{L}|\b(?:is|are|was|were|has|have|told|like|see|names?|cannot|can't)\b/iu.test(set.where) || set.where.split(" ").length > 8)) return null;
