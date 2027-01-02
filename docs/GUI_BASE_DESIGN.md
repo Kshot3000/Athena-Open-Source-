@@ -2087,3 +2087,7 @@ the first letter of its name as a mark and its sum in a box.
 **HAND-3D-1 (`release/abilities/hands.py`).** The four ways to steer her with the hands are hands of marble with a golden cuff: light is what you point at, gold is where fingers touch and which way to go. A new pose is a few degrees in `OPEN` or `pinch()`.
 
 **MIRROR-1 (`ui/reps-view.mjs`).** While Rep counter counts, the camera's picture is a mirror in gold foil with dark edges, and who stands in it is the marble athlete on a ring of light. While nobody is seen, a faint statue stands where somebody should. The bar at the side is a groove in gold that fills blue and turns gold where the move is deep enough.
+
+**DARKROOM-1, TASTE-1 (`ui/photo-fix-view.mjs`, `ui/photos.css`).** While a photo is changed, what can be done stands on one card. Improve, Black and white and Old photo each show this very photo in that look (`tastes()` paints them small, with the same filter as the large one), and the four sliders say by their colors what they do.
+
+**MAT-1 (`ui/pdf.css`).** A PDF page that is written on lies on a mat of blue leather with a gold line; `--mat` is its breadth, and `showPage` leaves that much room. One to three pages are shown large and in the middle.

@@ -16,6 +16,8 @@ dialog.pulse .photos-first>#photo-drop {margin-top:calc(12*var(--a-px))}
 .photos-words p {margin:0;text-align:center;text-wrap:balance;overflow-wrap:anywhere;font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink)}
 .photos-words p:empty {display:none}
 /* Something to say while a photo is shown stands on a plate, not on the photo. */
+/* Nothing is opened yet, only asked: the photo lies in its frame until somebody says yes. */
+.photos-words:has(#photo-approve:not([hidden]))::before {content:"";width:min(100%,calc(330*var(--a-px)));height:calc(190*var(--a-px));background:url("./assets/start/photos.webp") center/contain no-repeat;justify-self:center}
 .photos-stage canvas:not([hidden])~.photos-words p {padding:calc(10*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-round-m);background:var(--a-slate)}
 dialog.pulse button:is(#photo-prev,#photo-next) {position:absolute;z-index:1;top:50%;translate:0 -50%;display:grid;place-items:center;width:var(--a-tap);height:var(--a-tap);padding:0;border-radius:50%;background:color-mix(in srgb,var(--a-panel) 86%,transparent)}
 dialog.pulse button:is(#photo-prev,#photo-next):hover:not(:disabled) {background:var(--a-raised)}
@@ -77,17 +79,30 @@ dialog.pulse button.photos-small[aria-current] {box-shadow:none;outline:calc(2*v
 #photo-crop-box {position:absolute;box-sizing:border-box;border:1px solid #fff;outline:9999px solid rgb(4 10 28/.62)}
 #photo-crop-box:focus-visible {border:2px solid var(--a-light)}
 .photos-crop[data-pulled] #photo-crop-box {background:linear-gradient(90deg,transparent calc(33.33% - .5px),#ffffff80 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),#ffffff80 0 calc(66.66% + .5px),transparent 0),linear-gradient(transparent calc(33.33% - .5px),#ffffff80 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),#ffffff80 0 calc(66.66% + .5px),transparent 0)}
-#photo-crop-box i {position:absolute;width:calc(22*var(--a-px));height:calc(22*var(--a-px));max-width:50%;max-height:50%;border:0 solid #fff;pointer-events:none}
+#photo-crop-box i {position:absolute;width:calc(22*var(--a-px));height:calc(22*var(--a-px));max-width:50%;max-height:50%;border:0 solid #ffd98a;filter:drop-shadow(0 0 2px #0009);pointer-events:none}
 #photo-crop-box i:nth-child(-n+2) {top:0;border-top-width:4px}#photo-crop-box i:nth-child(n+3) {bottom:0;border-bottom-width:4px}
 #photo-crop-box i:nth-child(odd) {left:0;border-left-width:4px}#photo-crop-box i:nth-child(even) {right:0;border-right-width:4px}
-.photos[data-fix] .photos-stage canvas {border-radius:0;box-shadow:none;transition:none}
-.photos-fix {overflow:hidden auto;gap:calc(16*var(--a-px));justify-content:safe center;outline-offset:-2px}
+.photos[data-fix] .photos-stage canvas {border-radius:0;transition:none}
+.photos-fix {overflow:hidden auto;gap:calc(13*var(--a-px));justify-content:safe center;outline-offset:-2px}
+@media (min-width:761px) and (min-height:521px) and (min-aspect-ratio:1/1) {.photos .photos-fix {align-self:safe center;max-height:100%;box-sizing:border-box;padding:calc(16*var(--a-px)) calc(18*var(--a-px)) calc(18*var(--a-px));border:1px solid #e9bd6266;border-radius:var(--a-round-l);background:var(--a-royal)}}
 .photos-fix .photos-line {min-height:2.9em}
 .photos-chips {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 .photos-chips button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
 .photos-slide {display:grid;grid-template-columns:calc(96*var(--a-px)) minmax(0,1fr);align-items:center;gap:calc(12*var(--a-px));font-size:var(--a-type);color:var(--a-ink-2)}
 .photos-slide input {width:100%;height:var(--a-tap);margin:0}
 .photos-slide.photos-slide input::-webkit-slider-runnable-track {background:linear-gradient(90deg,transparent var(--from,50%),var(--a-light) 0 var(--to,50%),transparent 0),var(--a-groove)}
+/* DARKROOM-1: a slider says by its own colors what it does, and a small gold line where the middle is. */
+.photos-tones.photos-tones .photos-slide input::-webkit-slider-runnable-track {background:linear-gradient(#ffe2a0,#ffe2a0) 50%/2px 100% no-repeat,var(--tone);box-shadow:inset 0 0 0 1px #ffffff26,0 1px 3px #0006}
+.photos-tones .photos-slide:nth-child(1) {--tone:linear-gradient(90deg,#03060f,#5b6785 50%,#fff)}
+.photos-tones .photos-slide:nth-child(2) {--tone:linear-gradient(90deg,#767b88,#5d6272 50%,#10131c 50%,#10131c 66%,#8b90a0 66%,#8b90a0 83%,#fff 83%)}
+.photos-tones .photos-slide:nth-child(3) {--tone:linear-gradient(90deg,#8a8f9c,#7c6f86 30%,#d8524f 50%,#e8b23c 62%,#4fb35f 75%,#3b82e8 88%,#9a55e0)}
+.photos-tones .photos-slide:nth-child(4) {--tone:linear-gradient(90deg,#3d8bff,#cfdcf2 50%,#ff9433)}
+.photos-chips svg {flex:none;width:calc(19*var(--a-px));height:calc(19*var(--a-px));fill:none;stroke:var(--a-gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.photos-chips button:has(>svg) {display:flex;align-items:center;justify-content:center;gap:calc(8*var(--a-px))}
+/* The looks, each on this very photo. */
+.photos-tastes canvas {display:block;width:100%;height:calc(62*var(--a-px));box-sizing:border-box;object-fit:cover;border-radius:calc(9*var(--a-px));pointer-events:none}
+dialog.pulse .photos-tastes button {flex:1 1 0;min-width:0;display:grid;gap:calc(6*var(--a-px));justify-items:center;padding:calc(5*var(--a-px)) calc(5*var(--a-px)) calc(8*var(--a-px));font-size:var(--a-type-small);line-height:1.2}
+dialog.pulse .photos-tastes button[aria-pressed=true] {border-color:var(--a-gold);box-shadow:0 0 0 1px var(--a-gold),0 0 calc(16*var(--a-px)) #e9bd6240}
 /* PHOTO-COLOR-1: four sliders that belong together, so they stand closer. */
 .photos-tones {display:grid;flex:none}
 .photos-tones .photos-slide {margin-block:calc(-3*var(--a-px))}
@@ -171,6 +186,7 @@ dialog.pulse .photos-inks button[data-ink] {position:relative;flex:none;width:va
 }
 /* FIX-CARD-1: on an upright phone the tools for changing a picture are one card under it, and what is pressed at the end stands on the card. */
 @media (max-width:760px) and (orientation:portrait) {
+ .photos-tastes canvas {height:calc(44*var(--a-px))}
  .photos .photos-fix {padding:calc(10*var(--a-px)) calc(9*var(--a-px)) 0;border:1px solid var(--a-line);border-radius:var(--a-round-m) var(--a-round-m) 0 0;background:var(--a-slate)}
  .photos .photos-fix #photo-shapes {display:grid;grid-template-columns:repeat(6,auto);gap:calc(5*var(--a-px))} .photos .photos-fix #photo-shapes button {padding-inline:calc(4*var(--a-px))}
  .photos .photos-fix .photos-do {margin-inline:calc(-9*var(--a-px));padding:calc(10*var(--a-px)) calc(9*var(--a-px));border-top:1px solid var(--a-line);background:var(--a-panel)}

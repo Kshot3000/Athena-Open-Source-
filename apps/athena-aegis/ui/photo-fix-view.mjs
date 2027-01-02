@@ -66,7 +66,12 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     due = 0; if (!on) return;
     const [W, H] = sides(on.small.width, on.small.height, on.look.turn);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    paint(canvas, on.small, on.look, WHOLE); tell();
+    paint(canvas, on.small, on.look, WHOLE); tastes(); tell();
+  }
+  /** TASTE-1: each look is shown on the photo itself, small, before anybody presses it. */
+  function tastes() {
+    const { turn, mirror } = on.look, key = `${turn} ${mirror}`; if (on.tasted === key) return; on.tasted = key; const fresh = { ...freshLook(turn), mirror }, [W, H] = sides(on.small.width, on.small.height, turn), by = 240 / Math.min(W, H);
+    for (const [button, look] of [[improve, betterLook(fresh, on.best ??= numbers())], [gray, { ...fresh, gray: true }], [old, { ...fresh, old: true }]]) { const taste = button.querySelector("canvas"); taste.width = Math.round(W * by); taste.height = Math.round(H * by); paint(taste, on.small, fresh, WHOLE); taste.style.setProperty("filter", filterOf(look, `${button.id}-taste`), "important"); }
   }
   const soon = () => { due ||= requestAnimationFrame(draw); };
   /** PAPER-TALK-1: the looks before this one, so "undo that" has something to go back to. */
