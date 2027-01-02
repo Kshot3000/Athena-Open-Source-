@@ -7,6 +7,7 @@
 import { SOONER as BMI, sumReal } from "./sum-real.mjs";
 import { kept, RegExp } from "./kept-pattern.mjs";
 import { homeSooner, homeTalk } from "./home-talks.mjs";
+export { talksReady } from "./home-talks.mjs";
 import { asideSaid } from "./passing.mjs";
 import { oldDog } from "./old-dog.mjs";
 import { planetAnswer } from "./planet-answers.mjs";

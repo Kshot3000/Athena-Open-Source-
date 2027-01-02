@@ -45,7 +45,9 @@ const WRITES = "input:not([type=range],[type=checkbox],[type=radio],[type=file])
  * back to the middle when it went out of sight. A keyboard that comes up changes only the height and moves nothing.
  */
 export function keepInSight(window, { rest = 150, settle = 400 } = {}) {
-  const { document } = window; let mark = null, timer = 0, later = 0, wide = window.innerWidth, still = 0;
+  const { document } = window; let mark = null, timer = 0, later = 0, wide = 0, still = 0;
+  // Asked later: at the start this question alone would have the whole page laid out once more.
+  setTimeout(() => { wide ||= window.innerWidth; }, 1500);
   const seen = node => { const { top, bottom, height } = node.getBoundingClientRect(); return height > 0 && (top + bottom) / 2 > 40 && (top + bottom) / 2 < window.innerHeight - 24; };
   const take = box => {
     if (!box.isConnected || box.clientHeight < 120) return; if (box.scrollTop <= 4) { mark = null; return; }

@@ -11,7 +11,7 @@ export const LIMITS = Object.freeze({ line: 90, number: 24, block: 400, lines: 4
 export const DAYS = Object.freeze([0, 7, 14, 30, 60]);
 
 const text = (value, most) => typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").slice(0, most) : "";
-const number = value => isNumber(value) ? value : "";
+const number = value => isNumber(value) ? String(value) : "";
 const isDay = value => /^\d{4}-\d\d-\d\d$/.test(value ?? "") && new Date(`${value}T12:00:00Z`).toJSON()?.slice(0, 10) === value;
 const isMoney = value => { try { return /^[A-Z]{3}$/.test(value) && !!new Intl.NumberFormat("en", { style: "currency", currency: value }); } catch { return false; } };
 export const newLine = value => ({ what: text(value?.what, LIMITS.line), many: number(value?.many), each: number(value?.each) });
@@ -20,7 +20,7 @@ export const dayAfter = (day, days) => { const when = new Date(`${day}T12:00:00Z
 
 export const isDays = value => Number.isInteger(value) && value >= 0 && value <= 365;
 /** BILL-REAL-1: what was paid of it before the rest, each with its day: [{ on, sum }]. An invoice of an older Athena has none. */
-const gotten = value => (Array.isArray(value) ? value : []).filter(one => isDay(one?.on) && isNumber(one?.sum) && Number(one.sum) > 0).slice(0, 24).map(({ on, sum }) => ({ on, sum }));
+const gotten = value => (Array.isArray(value) ? value : []).filter(one => isDay(one?.on) && isNumber(one?.sum) && Number(one.sum) > 0).slice(0, 24).map(({ on, sum }) => ({ on, sum: String(sum) }));
 /** Whatever was kept, as an invoice with every field in it. */
 export const cleaned = (value, { today = dayOf(new Date()), money = "USD" } = {}) => ({
   id: text(value?.id, 40), kind: value?.kind === "estimate" ? "estimate" : "invoice", number: text(value?.number, LIMITS.number), date: isDay(value?.date) ? value.date : today, days: isDays(value?.days) ? value.days : 14,
