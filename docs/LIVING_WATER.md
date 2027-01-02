@@ -16,6 +16,19 @@ and from its own orb. It works offline and uses no language model.
   (4, 7, 8), for one, three or five minutes. A session ends on a whole breath.
 - **Sea sound** plays soft waves made on the device. It is off until you press it.
 
+### Talking while you breathe (BREATHE-TALK-1)
+
+`ui/water-talk.mjs` reads it with fixed rules, `ui/views-does.mjs` does it: "box
+breathing", "the 4 7 8 one", "in for 4, out for 8", "slower", "make it 5 minutes",
+"one more minute", "how long is this", "say every step" (to close your eyes), "turn
+on the sea", "stop", "again". Slower and faster add or take one count from every
+step, never below two or above ten. A longer time is added to the breaths that are
+left. Ten minutes is the longest.
+
+"I feel dizzy" ends it and says to breathe normally, to sit or lie down, and when to
+get help. A numb arm, a fall or a medicine is not read here: that is for her
+emergency answers. "Help me breathe" still goes to her and never opens the page.
+
 ## Safety
 
 - This is for slowing down. It is not a treatment.
