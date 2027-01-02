@@ -1004,7 +1004,7 @@ quick | does pumpkin pie need to be refrigerated
 quick | whats a good workout with no equipment 20 min
 quick | what should i pack for a weekend in the mountains with snow
 chat | my dad is 72 and wont stop driving what do i do
-chat | my kid wont sleep
+quick | my kid wont sleep
 chat | can u make a chore chart for my 3 kids 6 9 and 12
 quick | how do i ask for a raise
 quick | my kid is missing
