@@ -194,7 +194,7 @@ export const LIFE_TIPS = [
 ];
 
 // A word of its own weight is not here, and then the line is somebody else's.
-const WORDS = new Set(`isnt arent wasnt a an the my our your his her their its this that these those i im ive id ill me we were weve us you he hes she shes they theyre them him it is are am was be been being do does did dont doesnt didnt have has had havent having
+const WORDS = new Set(`shakes shaking shaky isnt arent wasnt a an the my our your his her their its this that these those i im ive id ill me we were weve us you he hes she shes they theyre them him it is are am was be been being do does did dont doesnt didnt have has had havent having
 can cant could would should shouldnt will wont what whats how why when who which where there theres here and but or so if because cause than then with without for from to too of in on at by about around after before into onto over up down out off as
 always never ever every each all any some someone somebody anyone anybody everyone everybody nobody one two three four five six seven eight nine ten other another new old own same first last next only just really very so much many more most little lot lots bit kind sort pretty super totally completely
 get gets getting got go goes going gone went come comes coming make makes making made want wants wanted need needs know knows think thinking like likes say says said tell tells told ask asks let keep keeps keeping start starts started stop stops stay stays take takes taking give gives given put puts use uses try trying tried look looks looking see sees feel feels find seem seems happen happens turn turns
