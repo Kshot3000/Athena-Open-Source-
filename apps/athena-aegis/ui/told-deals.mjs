@@ -36,13 +36,18 @@ export function dealIn(sentence) {
 /** "I lent my ladder to Steve" as a note she offers to keep, or null. */
 export function dealNote(sentence) { const deal = dealIn(sentence); return deal && !deal.back ? upper(flat(sentence).replace(LEAD, "").replace(/[\s,.!]+$/, "")) : null; }
 const sentencesOf = text => String(text ?? "").match(/[^.!?\n]+(?:\.(?=\S)[^.!?\n]+)*[.!?]*/g)?.map(each => each.trim()).filter(Boolean) ?? [];
+/** "I paid him back 10": a part of it. "Him" is whoever the debt was told of last before it. */
+const PART = [[/^i(?:'ve| have)? (?:just |already |finally )*(?:paid|gave) (.{2,30}?)(?: back)? \$?(\d[\d,]*(?:\.\d\d)?)(?: dollars| bucks)?(?: back)?(?: (?:today|yesterday|already|so far|of it))?$/i, "you"], [/^(.{2,30}?) (?:has )?(?:just |already |finally )*(?:paid|gave) me(?: back)? \$?(\d[\d,]*(?:\.\d\d)?)(?: dollars| bucks)?(?: back)?(?: (?:today|yesterday|already|so far|of it))?$/i, "me"]];
+const worth = sum => /^(?:\$ ?)?[\d,]+(?:\.\d+)?(?: ?(?:dollars|bucks))?$/i.test(flat(sum)) ? Number(flat(sum).replace(/[^\d.]/g, "")) : NaN, coins = value => `$${Number.isInteger(value) ? value.toLocaleString("en-US") : value.toFixed(2)}`;
 /** What still stands, newest first. */
 function open(facts) {
-  const settled = [], out = [];
+  const settled = [], out = [], parts = [];
   for (const fact of facts) for (const sentence of sentencesOf(fact.text).reverse()) {
+    const part = PART.map(([form, owes]) => { const m = form.exec(flat(sentence).replace(LEAD, "").replace(/[.!]+$/, "")); return m && { who: /^(?:him|her|them|he|she|they)$/i.test(m[1]) ? "" : person(m[1]), owes, value: Number(m[2].replace(/,/g, "")) }; }).find(Boolean); if (part) { parts.push(part); continue; }
     const deal = dealIn(sentence); if (!deal) continue; const who = person(deal.who), thing = deal.thing ? thingOf(deal.thing) : null;
     const meets = each => (!each.who || each.who === who) && (thing ? each.thing && (each.thing.every(word => thing.includes(word)) || thing.every(word => each.thing.includes(word))) : each.owes === deal.owes);
     if (deal.back) { settled.push({ who, thing, owes: deal.owes }); continue; } if (settled.some(meets)) continue;
+    const whole = deal.owes ? worth(deal.sum) : NaN, paid = Number.isNaN(whole) ? [] : parts.filter(each => !each.used && each.owes === deal.owes && (!each.who || each.who === who)); if (paid.length) { for (const each of paid) each.used = true; const back = paid.reduce((sum, each) => sum + each.value, 0); if (back >= whole) { settled.push({ who, thing: null, owes: deal.owes }); continue; } deal.sum = `${coins(Math.round((whole - back) * 100) / 100)} still, ${coins(whole)} less the ${coins(back)} paid back`; }
     // The same debt told twice, as a note and in the chat, counts once.
     if (!out.some(each => each.key === who && (thing ? each.words?.join() === thing.join() : each.owes === deal.owes && each.sum?.replace(/\D/g, "") === deal.sum?.replace(/\D/g, "") && each.what === deal.what))) out.push({ ...deal, key: who, words: thing, ts: fact.ts });
   }
@@ -67,6 +72,8 @@ export function dealReply(ask, facts, now, saidOn) {
   // Nobody at all, and she says so, for her model would make somebody up. By name it may stand somewhere else.
   if (!rows.length && !named && (kind === "oweMe" || kind === "iOwe")) return facts.some(fact => /\bow(?:e|es|ed|ing)\b|\bborrow|\blen[dt]\b/i.test(fact.text) && !sentencesOf(fact.text).some(dealIn)) ? null
     : kind === "oweMe" ? "Nobody, going by what you have told me. Say “remember that Dave owes me 20 dollars”, and ask me when you need it." : "Nobody, going by what you have told me. Say “remember that I owe Mike 30 dollars”, and ask me when you need it.";
+  // Told of once and paid since: her model would only know the first half.
+  if (!rows.length && named && kind !== "has" && kind !== "lent" && facts.some(fact => sentencesOf(fact.text).some(each => { const deal = dealIn(each); return deal && !deal.back && deal.owes === (kind === "oweMe" ? "me" : "you") && person(deal.who) === person(named); }))) return `Nothing any more, going by what you told me. ${kind === "oweMe" ? `${upper(yours(named))} paid you back` : `You paid ${yours(named)} back`}.`;
   if (!rows.length) return null;
   const line = row => row.thing ? `${upper(yours(row.who))} has ${yours(row.thing)}.` : row.owes === "me" ? `${upper(yours(row.who))} owes you ${row.sum}${row.what ? ` ${row.what}` : ""}.` : `You owe ${yours(row.who)} ${row.sum}${row.what ? ` ${row.what}` : ""}.`;
   return rows.length === 1 ? `${line(rows[0])} You told me that ${saidOn(rows[0].ts, now)}.` : rows.slice(0, 8).map(row => `- ${line(row)}`).join("\n");

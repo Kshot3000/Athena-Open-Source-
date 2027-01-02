@@ -26,3 +26,23 @@ A day is not one tool. A parent looks at the calendar, leaves for the dentist, p
 - "Remind me then" after when the next dose is allowed, "and the toast for 3" beside the eggs timer, "for 30 minutes" under the rain sounds, "what pace is that" after a run, "will it fit".
 
 Checks: `tests/carry-on.test.mjs`, `tests/carry-on-browser.mjs`, `tests/errand-talk.test.mjs`, `tests/errand-talk-browser.mjs`, `tests/day-talk.test.mjs`, `tests/day-talk-browser.mjs` (PC and phone), and every sentence in the test folder read in 19 situations for false catches.
+
+## Small words that lean on the answer before (LITTLE-ON-1)
+26 more talks. Two answers were wrong, 12 sentences were lost. `ui/little-on.mjs`, read last:
+
+- **The way to an appointment.** "Dentist Tuesday at 2", "remind me to leave at 1:30" was set for today. It is set for Tuesday now.
+- **A day told in passing.** "We're moving on the 1st", "remind me a week before": the day is worked out and said. A day that is past is said too.
+- **Somebody's pills.** "My mom takes 3 in the morning and 2 at night", "set that up for her" makes two routines, and only when asked.
+- **Figures.** "In words", "and weeks", "what about Easter", the difference between the two cities just asked about, "if it's 3 here, what is it there". "Add 10 percent" to a plain sum no longer turns it into dollars.
+- **Cards and lists.** "Just 5 questions" is no answer to a card. "Add it" and "what was on there again" mean the list just spoken of.
+- **"How old is yours?"** was her own question about a dog's years, and "he's 7" was lost. A cat beside it and a big dog are understood too.
+- **A bill split, and only a salad.** Her own part with the tip, and what the others share.
+- **Paint for a room.** Walls of 9 feet, one coat, what it costs, onto the shopping list.
+- **A holiday just looked up** goes on the calendar with "put it on my calendar", and "bbq at 4" goes on the same day. "It's our 10th anniversary" over a card for a wife makes it that card.
+- **"Saturday at 10", on a Saturday at eleven,** is next Saturday morning. It was ten at night.
+- **The day just asked about.** "What's my schedule tomorrow", "add gym at 7" went on today. It goes on tomorrow now, and "and lunch with Amy at 12" too.
+- **A part of a debt.** "I owe Mike 30 dollars", "I paid him back 10": 20 are left. It said 30 before, or nothing at all when he was named (`ui/told-deals.mjs`).
+- **"Add the rest to my list"** put the words "the rest" on it. Now it takes the list in the chat, without what the owner has.
+- **"In an hour", "make it two"** is two hours, and not two o'clock. "My trash goes out Tuesday night", "remind me" rings every Tuesday at 7 pm, and she says so.
+
+Checks: `tests/little-on.test.mjs`, `tests/little-on-browser.mjs`.

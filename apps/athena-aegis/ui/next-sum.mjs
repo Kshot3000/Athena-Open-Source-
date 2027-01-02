@@ -93,7 +93,7 @@ function step(state, text, base) {
   return null;
 }
 
-const THANKS = /^\W*(?:thanks?|thank you|ok|okay|wow|nice|great|cool|hmm+|got it|perfect)\W*$/i;
+const THANKS = /^\W*(?:(?:and )?in words|thanks?|thank you|ok|okay|wow|nice|great|cool|hmm+|got it|perfect)\W*$/i;
 /** The answer to a short message after a sum. `asks` are the owner's messages before it, oldest first. */
 export function nextSum(text, asks, base) {
   if (!asks.length || String(text ?? "").length > 80 || /[\n\r]/.test(String(text ?? "").trim())) return null;
