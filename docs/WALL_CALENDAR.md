@@ -14,7 +14,7 @@ Then in the chat, right after it: "start on Monday", "only January", "print it" 
 ## On the page
 
 - **Pictures** has a picture above each month, **Big squares** is a sheet on its side with room to write, **One page** is the whole year at once.
-- Without photos each month has a picture painted by the app: the same valley, lake and tree in twelve seasons, turned by half a year south of the equator. **Add photos** puts one on the month that is shown, several on the months after it. A photo is dragged to show another part of it.
+- Without photos each month has Athena's own picture: one 3D valley with a lake, a cottage and an old tree, seen in twelve seasons, turned by half a year south of the equator. **Add photos** puts one on the month that is shown, several on the months after it. A photo is dragged to show another part of it.
 - **Your days**, one to a line: "March 3 Mom's birthday", "July 10-17 Vacation", "May 5, 2027 Dentist". Without a year a day comes back every year. Pressing a day on the sheet writes its date. February 29 stands on the 28th in shorter years.
 - **Days from my calendar and family** are the whole days of the Calendar, birthdays Athena was told, and birthdays of the living in the family tree. It is there only when she knows some.
 - **Holidays** are the federal ones of the United States and a few days everybody knows. The switch is there only on a device set to the United States.
@@ -27,7 +27,7 @@ The days that were written, the look and the switches, on this device only (`ath
 
 ## How it works
 
-`ui/wallcal-source.mjs` reads the sentences, `ui/wallcal-logic.mjs` holds the days, the layout and the painting of a sheet, `ui/wallcal-art.mjs` paints the twelve pictures, `ui/wallcal-view.mjs` and `ui/wallcal.css` are the page. The screen and the file are painted by the same code. The PDF holds each page as one picture of about 280 dots to the inch (210 from a phone), so its words can't be selected.
+`ui/wallcal-source.mjs` reads the sentences, `ui/wallcal-logic.mjs` holds the days, the layout and the painting of a sheet, `ui/wallcal-art.mjs` names the twelve pictures in `ui/assets/months` (built by `release/abilities/months.py`) and their colors, `ui/wallcal-view.mjs` and `ui/wallcal.css` are the page. The screen and the file are painted by the same code. The PDF holds each page as one picture of about 280 dots to the inch (210 from a phone), so its words can't be selected.
 
 ## Proofs
 

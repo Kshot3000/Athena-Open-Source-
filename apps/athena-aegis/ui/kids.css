@@ -57,15 +57,16 @@ dialog.pulse.kids .kids-cards[data-tab=draw] .kids-card {background:var(--a-slat
 
 /* One of them: the sheet takes the room, the words stand beside it. */
 .kids-lesson {display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) calc(340*var(--a-px));gap:calc(28*var(--a-px));min-height:0}
-.kids-paper {position:relative;container-type:size;min-height:0;border:1px solid var(--a-line);border-radius:calc(28*var(--a-px));background:linear-gradient(168deg,#153064f2,#0d2047f2 44%,#0a1a3af2);overflow:hidden}
+/* CLAY-1: a slate in a blue and gold frame. */
+.kids-paper {--rim:calc(22*var(--a-px));position:relative;container-type:size;min-height:0;border:var(--rim) solid #0000;border-image:url("./assets/play/deck.webp") 44/var(--rim) stretch;background:radial-gradient(ellipse 90% 80% at 40% 20%,#1c4389,#0d2450 60%,#081836) padding-box;overflow:hidden}
 .kids-paper > svg {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none!important;user-select:none;-webkit-user-select:none}
-.kids-paper:has(> svg:focus-visible) {border-color:var(--a-light)}
+.kids-paper:has(> svg:focus-visible)::after {content:"";position:absolute;inset:0;border:2px solid var(--a-light);pointer-events:none}
 .kids-lesson[data-tab=colors] .kids-paper > svg {cursor:default}
 .kids-rule {stroke:var(--a-line-strong);stroke-width:.7;fill:none}
 .kids-rule.middle {stroke-dasharray:4 4;stroke:var(--a-line)}
-.kids-bed,.kids-ink {fill:none;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
-.kids-bed {stroke:#223a66}
-.kids-ink {stroke:var(--ink)}
+.kids-bed {fill:none;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.kids-bed.deep {stroke:#040d24}
+.kids-bed.floor {stroke:#26467f;stroke-width:11.8;transform:translate(.3px,.7px)}
 .kids-way {fill:none;stroke:#fff;stroke-width:1.6;stroke-dasharray:.1 5;stroke-linecap:round;opacity:.85}
 .kids-spot circle {fill:#fff}
 .kids-spot .kids-pulse {fill:#fff;opacity:.22}
@@ -109,8 +110,8 @@ dialog.pulse.kids .kids-sizes button {width:calc(60*var(--a-px));height:calc(54*
 .kids-side .kids-ways button {flex:1}
 .kids-side .kids-next {flex:1 0 100%!important}
 .kids button:disabled {opacity:.45}
-dialog.pulse.kids .kids-dip {width:var(--a-tap);height:var(--a-tap);padding:0;border:3px solid transparent;border-radius:50%;background:var(--paint) padding-box}
-dialog.pulse.kids .kids-dip[aria-pressed=true] {background:var(--paint) content-box;padding:4px;border-color:var(--a-ink)}
+dialog.pulse.kids .kids-dip {width:var(--a-tap);height:var(--a-tap);padding:0;border:3px solid transparent;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fffc,#fff0 42%),radial-gradient(circle at 50% 42%,#0000 46%,#02082090) padding-box,var(--paint) padding-box}
+dialog.pulse.kids .kids-dip[aria-pressed=true] {background:radial-gradient(circle at 34% 26%,#fffc,#fff0 42%) content-box,radial-gradient(circle at 50% 42%,#0000 46%,#02082090) content-box,var(--paint) content-box;padding:4px;border-color:var(--a-ink)}
 
 /* Find it: a question and four answers. */
 .kids-game {display:grid;grid-template:auto minmax(calc(270*var(--a-px)),1fr) auto auto/minmax(0,1fr);justify-items:center;gap:calc(16*var(--a-px));min-height:0;overflow:auto}

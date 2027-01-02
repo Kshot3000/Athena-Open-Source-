@@ -1,7 +1,8 @@
 // WALL-CAL-1: the words that start it, the days of a month, the owner's own days, and where all of it lies on the sheet.
 import assert from "node:assert/strict";
+import { statSync } from "node:fs";
 import test from "node:test";
-import { SEASONS } from "../ui/wallcal-art.mjs";
+import { SEASONS, pictureOf } from "../ui/wallcal-art.mjs";
 import { LOOKS, WALLCAL_KEY, firstDay, fitWords, forget, holidaysOf, isSouth, keep, knownDays, layOut, linesIn, load, marksOf, monthAt, readLine, readOwn, sizeOf, weeksOf, yearToBegin } from "../ui/wallcal-logic.mjs";
 import { parseWallcalRequest, wallcalAnswer } from "../ui/wallcal-source.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
@@ -72,4 +73,4 @@ test("only what was written or chosen is kept", () => {
   const box = new Map(), storage = { getItem: key => box.get(key) ?? null, setItem: (key, value) => box.set(key, value), removeItem: key => box.delete(key) }, fresh = load(storage);
   keep(storage, fresh); assert.equal(box.size, 0); keep(storage, { ...fresh, days: "March 3 Mom", first: 1 }); assert.equal(load(storage).days, "March 3 Mom"); assert.equal(load(storage).first, 1); assert.deepEqual(forget(storage), fresh); assert.equal(box.size, 0); box.set(WALLCAL_KEY, "{broken"); assert.deepEqual(load(storage), fresh);
 });
-test("twelve pictures, and closed to a child like the calendar and the family tree it reads", () => { assert.equal(SEASONS.length, 12); for (const { accent } of SEASONS) assert.match(accent, /^#[0-9a-f]{6}$/); assert.ok(!CHILD_SCREENS.includes("nav-wallcal")); });
+test("twelve pictures, and closed to a child like the calendar and the family tree it reads", () => { assert.equal(SEASONS.length, 12); for (const { accent } of SEASONS) assert.match(accent, /^#[0-9a-f]{6}$/); const sizes = SEASONS.map((_, season) => statSync(new URL(pictureOf(season), new URL("../ui/", import.meta.url))).size); assert.ok(sizes.every(size => size > 40_000 && size < 260_000), String(sizes)); assert.ok(sizes.reduce((a, b) => a + b) < 2_800_000); assert.ok(!CHILD_SCREENS.includes("nav-wallcal")); });

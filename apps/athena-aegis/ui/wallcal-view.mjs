@@ -6,7 +6,7 @@
 import { openPicture, pictureWords } from "./document-source.mjs";
 import { pan } from "./collage-logic.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
-import { SEASONS, SHAPE, paintSeason } from "./wallcal-art.mjs";
+import { SEASONS, openSeason, tonesOf } from "./wallcal-art.mjs";
 import { FONTS, LOOKS, PAPERS, WIDE, asPhoto, firstDay, forget, holidaysOf, isSouth, keep, knownDays, layOut, load, marksOf, monthAt, paintPage, readOwn, sizeOf, yearToBegin } from "./wallcal-logic.mjs";
 
 /**
@@ -24,19 +24,22 @@ export function createWallcalView(root, host) {
   const store = () => { keep(host.storage, kept); }, first = () => kept.first ?? firstDay(host.region);
   const pages = () => kept.look === "year" ? 1 : count, shown = () => monthAt(start, at), seasonOf = month => (month + (south ? 6 : 0)) % 12;
   const nameOf = ({ year, month }) => new Intl.DateTimeFormat(host.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(year, month, 15));
-  /** Her own picture of a month, kept for the last few that were looked at. */
-  function artOf(month, width) {
-    const key = `${month} ${width}`; if (arts.has(key)) return arts.get(key); while (arts.size >= (host.phone ? 2 : 4)) { const [old, art] = arts.entries().next().value; art.image.width = art.image.height = 0; arts.delete(old); }
-    const canvas = document.createElement("canvas"); canvas.width = Math.round(width); canvas.height = Math.round(width / SHAPE); paintSeason(canvas, seasonOf(month)); const made = asPhoto(canvas); arts.set(key, made); return made;
+  /** Her own picture of a month, held while the page is open. Until it is there, and if it cannot be opened, its colors stand in. */
+  function fetchArt(month) {
+    const season = seasonOf(month); let art = arts.get(season); if (art) return art.coming; art = asPhoto(tonesOf(document, season)); arts.set(season, art);
+    return art.coming = openSeason(document, season).then(image => { if (arts.get(season) !== art) return; Object.assign(art, asPhoto(image)); later(); }, () => {});
   }
+  function artOf(month) { void fetchArt(month); return arts.get(seasonOf(month)); }
   const marks = (year, month) => marksOf(year, month, { holidays: hasHolidays && kept.holidays ? holidaysOf(year).map(day => ({ ...day, words: words(day.words) })) : [], own: own.days, known: kept.known ? known : [] });
-  function sheet(c, width, nr) { const { year, month } = monthAt(start, nr), page = { look: kept.look, paper: host.paper, year, month, first: first() }; c.save(); c.scale(width / WIDE, width / WIDE); const made = paintPage(c, page, kept.look === "squares" ? null : photos.get(month) ?? artOf(month, Math.ceil(width * .912)), { locale: host.locale, accent: SEASONS[seasonOf(month)].accent, marks }); c.restore(); return made; }
+  function sheet(c, width, nr) { const { year, month } = monthAt(start, nr), page = { look: kept.look, paper: host.paper, year, month, first: first() }; c.save(); c.scale(width / WIDE, width / WIDE); const made = paintPage(c, page, kept.look === "squares" ? null : photos.get(month) ?? artOf(month), { locale: host.locale, accent: SEASONS[seasonOf(month)].accent, marks }); c.restore(); return made; }
 
   function paint() {
     frame = 0; if (!root.open) return; const [W, H] = sizeOf(kept.look, host.paper), wide = ui.stage.clientWidth, rise = parseFloat(view.getComputedStyle(ui.stage).paddingTop) || 0, high = ui.stage.clientHeight - rise - 8; if (!wide || high <= 0) return;
     const width = Math.floor(Math.min(wide, high * W / H)), dense = Math.min(2, view.devicePixelRatio || 1); ui.sheet.style.width = `${width}px`; ui.sheet.style.height = `${Math.round(width * H / W)}px`; ui.sheet.width = Math.round(width * dense); ui.sheet.height = Math.round(width * dense * H / W);
     for (const [name, value] of [["--sheet-w", width], ["--sheet-top", rise + Math.round((high - width * H / W) / 2)]]) ui.stage.style.setProperty(name, `${value}px`); ui.stage.dataset.more = String(at < pages() - 1);
     plan = sheet(ui.sheet.getContext("2d"), ui.sheet.width, at); const listed = kept.look === "year" ? [] : [...marks(shown().year, shown().month)].sort(([a], [b]) => a - b).map(([day, there]) => `${day}: ${there.map(({ words }) => words).join(", ")}`);
+    // The pages beside this one, so that a page turns to its picture and not to bare colors.
+    if (kept.look === "picture") for (const nr of [at + 1, at - 1]) if (nr >= 0 && nr < pages()) void fetchArt(monthAt(start, nr).month);
     ui.sheet.setAttribute("aria-label", [kept.look === "year" ? titleOf() : nameOf(shown()), ...listed].join(". "));
   }
   const later = () => { frame ||= view.requestAnimationFrame(paint); };
@@ -97,7 +100,7 @@ export function createWallcalView(root, host) {
 
   /** One sheet as the bytes of a picture, large enough for paper. */
   async function bytesOf(nr) {
-    const canvas = document.createElement("canvas"), [W, H] = sizeOf(kept.look, host.paper); canvas.width = sharp; canvas.height = Math.round(sharp * H / W); sheet(canvas.getContext("2d"), sharp, nr);
+    const canvas = document.createElement("canvas"), [W, H] = sizeOf(kept.look, host.paper), { month } = monthAt(start, nr); if (kept.look !== "squares" && !photos.has(month)) await fetchArt(month); canvas.width = sharp; canvas.height = Math.round(sharp * H / W); sheet(canvas.getContext("2d"), sharp, nr);
     const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .92)); canvas.width = canvas.height = 0; if (!blob) throw Error("no picture"); return new Uint8Array(await blob.arrayBuffer());
   }
   const fileOf = name => `${words("Calendar")} ${name}`.replace(/[<>:"/\\|?*]/g, " ");
@@ -112,7 +115,7 @@ export function createWallcalView(root, host) {
   const pictures = files => [...files ?? []].filter(file => /^image\/(?!svg)/.test(file.type));
   root.addEventListener("dragover", event => { if ([...event.dataTransfer?.types ?? []].includes("Files")) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = "copy"; } });
   root.addEventListener("drop", event => { if (![...event.dataTransfer?.types ?? []].includes("Files")) return; event.preventDefault(); event.stopPropagation(); const files = pictures(event.dataTransfer.files); if (files.length) void add(files); else say("That is not a picture.", "error"); });
-  ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { clearTimeout(writing); store(); say(""); drag = null; for (const art of arts.values()) art.image.width = art.image.height = 0; arts.clear(); });
+  ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { clearTimeout(writing); store(); say(""); drag = null; arts.clear(); });
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.stage);
   let letters = null; ui.days.placeholder = example();
 
