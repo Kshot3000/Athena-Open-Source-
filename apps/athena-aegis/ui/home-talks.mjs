@@ -731,23 +731,38 @@ const TALKS = [
   ...kidTalks({ whole, steps, dots }),
 ];
 // DETAIL-1: the small things people add. Each set goes behind the rows of the talk that its first line opens.
-TALKS.push(MAD);
-const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots }), ...livingTalks({ steps, dots }), ...selfTalks({ steps, dots }), ...boredTalks({ steps, dots }), ...metTalks({ steps, dots }), ...nearTalks({ steps, dots }), ...begunTalks({ steps, dots }), ...moneyTalks({ steps, dots }), ...choiceTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
-// EVERYDAY-TROUBLE-4: two go ahead of talks that only wait for a follow-up, and keep what those know: what to wear to work, and not to drive without sleep.
-TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early, side }) => ({ hears, not, side, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
-  first: early === "drive" ? facts => TALKS.find(talk => talk.hears === DRIVES)?.first(facts) || first(facts) : first })));
-const ADDED = [...addedTalks({ steps, dots }), ...[...begunAdds({ steps, dots }), ...nearAdds({ steps, dots }), ...choiceAdds({ steps, dots })].map(talk => ({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...ADDED.filter(({ hears }) => hears).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
-{
+/**
+ * TALKS-LATER-1: putting these together tries a few hundred lines on a thousand patterns, which stood still for a second
+ * on a slow phone just when somebody began to write. So it is done a little at a time after the start (talksReady), and
+ * all at once only when a question comes before that. Each `yield` is a place to stop.
+ */
+function* joinTalks() {
+  const how = { steps, dots }; TALKS.push(MAD);
+  const BROKEN = [...brokenTalks(how)]; yield;
+  for (const make of [dayTalks, peopleTalks, livingTalks, selfTalks, boredTalks, metTalks, nearTalks, begunTalks, moneyTalks, choiceTalks]) for (const talk of make(how)) { BROKEN.push(finish({ ...talk, adds: talk.adds.map(guarded) })); yield; }
+  TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
+  // EVERYDAY-TROUBLE-4: two go ahead of talks that only wait for a follow-up, and keep what those know: what to wear to work, and not to drive without sleep.
+  TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early, side }) => ({ hears, not, side, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
+    first: early === "drive" ? facts => TALKS.find(talk => talk.hears === DRIVES)?.first(facts) || first(facts) : first })));
+  const ADDED = [...addedTalks(how)]; yield;
+  for (const make of [begunAdds, nearAdds, choiceAdds]) for (const talk of make(how)) { ADDED.push({ ...talk, adds: talk.adds.map(guarded) }); yield; }
+  TALKS.push(...ADDED.filter(({ hears }) => hears).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
   const opens = line => TALKS.find(({ hears, not }) => hears.test(line) && !not?.test(line));
-  const sets = [...details({ steps, of }).map(([line, ...rows]) => [opens(line), ...rows]), ...BROKEN.map(({ hears, adds, next }) => [TALKS.find(talk => talk.hears === hears), adds, next, true]), ...ADDED.map(({ line, adds, next }) => [opens(line), adds, nextOf(line, next), true])];
   // Right after the talk's own lines, or with one foreign line between: three lines later it's about something else.
   const near = (talk, { before, lines }) => lines.length <= 2 || before.slice(-2).some(last => opens(last) === talk || talk.then.some(([form]) => form.test(last)));
   // A sentence that opens a talk of its own belongs there, unless it is said as the reason ("because my back hurts").
-  for (const [talk, rows, asked, close] of sets) talk.then.push(...rows.map(([form, say, stays]) => [form, facts => { if (facts.lines[0] === facts.line || close && (!near(talk, facts) || careNeeded(facts.line, facts.before.map(content => ({ role: "user", content }))))) return ""; const own = opens(facts.line); return !stays && own && own !== talk && !/^(?:its |thats )?(?:because|cause|since)\b/.test(facts.line) ? "" : say(facts); }]),
+  const join = (talk, rows, asked, close) => talk.then.push(...rows.map(([form, say, stays]) => [form, facts => { if (facts.lines[0] === facts.line || close && (!near(talk, facts) || careNeeded(facts.line, facts.before.map(content => ({ role: "user", content }))))) return ""; const own = opens(facts.line); return !stays && own && own !== talk && !/^(?:its |thats )?(?:because|cause|since)\b/.test(facts.line) ? "" : say(facts); }]),
     // "What do I do" after a line this talk didn't understand may mean something else by now.
     ...asked.map(([form, say]) => [form, facts => { const last = facts.before.at(-1) ?? "", own = opens(facts.line); return close && own && own !== talk ? "" : opens(last) === talk || talk.then.some(([known]) => known.test(last)) ? say(facts) : ""; }]));
+  for (const [line, ...rows] of details({ steps, of })) { join(opens(line), ...rows); yield; }
+  for (const { hears, adds, next } of BROKEN) join(TALKS.find(talk => talk.hears === hears), adds, next, true);
+  for (const { line, adds, next } of ADDED) { join(opens(line), adds, nextOf(line, next), true); yield; }
+  TALKS.push(...kidNet(TALKS));
 }
-TALKS.push(...kidNet(TALKS));
+let joining = joinTalks();
+const more = () => { if (joining?.next().done) joining = null; return !!joining; }, joinAll = () => { while (more()); };
+/** Puts the talks together while nobody waits. @param {(run: Function) => void} wait calls when there is time @returns {Promise<void>} */
+export const talksReady = wait => new Promise(done => { const go = () => { const began = performance.now(); while (more() && performance.now() - began < 6); if (joining) wait(go); else done(); }; wait(go); });
 const WALLS = () => `\n${steps("**Move the router:** high up, in the open, as near the middle of the home as the cable lets you. Not behind the TV, not in a cabinet.", "**Two names in the Wi-Fi list?** The one with 5 is fast but doesn't get through walls. Take the other one in that room.", "**Still weak?** A second point, mesh or an extender, and it goes halfway there, not into that room.")}\n\nIs the router far away, or are there thick walls between?`;
 const GRADE = talk => { const [o, s] = /\bdaughter\b/.test(talk) ? ["her", "she learns"] : /\b(?:son|grandson|stepson)\b/.test(talk) ? ["him", "he learns"] : ["them", "they learn"]; return `Not in the first hour, and not across the table. In the car or while you cook it's easier, nobody has to look at anybody.\n${steps(`**Ask, and then be quiet:** *"I saw the grade. How was that for you?"* Count to ten before you help.`, `**One more:** *"Which part was it where you got lost?"* Not "why didn't you study".`, `**Then one small plan,** together: 15 minutes a day with the book, and you ask the teacher what to practice first.`)}\n\nDo you feel yourself getting loud? Say *"I need five minutes"* and go out. That's no weakness, ${s} it from you. And tell ${o} once that the grade doesn't change anything between you.`; };
 const FORGET = `Mostly these:\n${dots("**The new address:** post office, bank, work, insurance, doctor, and the driver's license, most states want that within a month or sooner.", "**The first-night box:** toilet paper, chargers, medicine, sheets, a knife for the boxes, soap, coffee. It goes in your own car.", "**Pictures of the empty rooms and the meters,** in both places. They save your deposit.", "**What lives somewhere else:** dry cleaning, a key at the neighbor's, food in the back of the freezer, the box at the gym.", "**The internet.** Order it weeks ahead, it takes longest.")}\n\nDo you have kids or pets to move as well? Then there's a second list.`;
@@ -763,6 +778,7 @@ const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather
  * @param {boolean} soon only the rows marked `true`, which go ahead of every other reader (AFTER-CARE-1)
  */
 export function homeTalk(text, earlier = [], app = () => "", soon = false) {
+  if (joining) joinAll();
   const line = plain(text); if (!line || line.length > 160 || PAST.test(line) && !/\b(?:i (?:can|could|ever)|to|able to) play (?:\w+ ){0,3}songs?\b|^(?:but |and )?(?:s?he|they) (?:\w+ )?(?:wants?|asks? for|needs?) (?:me |us )?(?:\w+ ){0,3}?stor(?:y|ies)\b/.test(line)) return "";
   const starts = at => !DRAWN.test(at) && TALKS.find(({ hears, not }) => hears.test(at) && !not?.test(at)), own = starts(line);
   const give = (found, facts) => { const say = found?.(facts), told = say && typeof say !== "string" ? app(say.ask, say.ouch) || (say.or ? app(say.or, say.ouch) : "") : ""; return !say ? "" : typeof say === "string" ? say : told && say.then ? say.then(told) : told || ""; };
