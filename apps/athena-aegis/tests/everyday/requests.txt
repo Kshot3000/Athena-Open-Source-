@@ -252,7 +252,7 @@ calendar | push my 3 o'clock back an hour
 calendar | when is my 3pm
 calendar | reschedule my 9:30
 chat | Go on from where you stopped.
-chat | what do I have to do to renew a passport
+quick/chat | what do I have to do to renew a passport
 chat | who invented the calendar
 mail | any new emails?
 mail | check my email
