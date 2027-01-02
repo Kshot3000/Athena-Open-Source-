@@ -15,7 +15,7 @@ def sign_of(im, name):
 
 source, home = map(Path, sys.argv[1:3]); alone = home.name == "start"; signs = home.name == "signs"; total = 0
 for file in sorted(source.glob("*.png")):
-    im = Image.open(file); to = home / f"{file.stem}.webp"; most = 78_000 if alone else 29_000
+    im = Image.open(file); to = home / f"{file.stem.removeprefix('card-')}.webp"; most = 78_000 if alone else 29_000
     if signs: sign_of(im, file.stem.removeprefix("set-")); continue
     # The signs of Keep track are small and stand in a folder of their own.
     sign = alone and file.stem.startswith("track-")
