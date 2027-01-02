@@ -92,3 +92,16 @@ A row of buttons gets `flex: 1 0 auto` and scrolls or wraps, never `min-width: 0
 One English word with two meanings is two keys. "Clear" empties a list, so a clear sky was "Borrar todo" in Spanish. The sky is "Clear sky" where it stands alone (`skyAlone`), and the light of a 3D scene is "Lighting".
 
 The real 4B model was asked for a lesson, a quiz question, slides and a sheet in Spanish, German and French, and the app could read all of them. It makes more language mistakes than in English. Nothing here was tried yet on Windows, on a phone, or with a real microphone.
+
+## Everything easy to find (ASKS-ABROAD-1, QUOTES-1)
+
+Find and Explore look for the words of `ui/findwords/<code>.mjs`. A new page needs its everyday words there in all
+five languages: not its name again, but what somebody types who doesn't know the name ("Miete" for the bills page).
+`MEANT` says which page a word means when several have it.
+
+`ASKS` in the same files are the rows for what Athena does when asked and that has no page (timer, calculator, days
+until a date). Every ask must be one that the app itself answers in that language; `tests/find-things.test.mjs` tries
+each of them. In the browser: `node tests/find-own-browser.mjs <new folder>`.
+
+Words of a person in quotation marks are shown with `quoted()` from `ui/language.mjs`, in CSS with `--a-open` and
+`--a-close`: „German“, « French », «Spanish», “English, Italian, Portuguese”.

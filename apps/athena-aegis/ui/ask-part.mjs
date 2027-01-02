@@ -86,4 +86,4 @@ export function createAskPart(root, host) {
 }
 
 /** The words as they stand over the Ask bar: one line, in quotes. */
-export const inQuotes = words => { const line = words.replace(/\s+/g, " ").trim(); return `“${line.length > 160 ? `${line.slice(0, 159).replace(/\s+\S*$/, "")}…` : line}”`; };
+export const inQuotes = (words, quoted = said => `“${said}”`) => { const line = words.replace(/\s+/g, " ").trim(); return quoted(line.length > 160 ? `${line.slice(0, 159).replace(/\s+\S*$/, "")}…` : line); };

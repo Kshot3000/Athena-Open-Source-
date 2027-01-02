@@ -1097,7 +1097,7 @@ const ACTIONS = {
     const listens = mood.state === "listening", asked = here && !listens ? host.asked?.() ?? "" : "";
     mark($("voice"), "data-now", mood.state);
     put($("voice-does"), here ? mood.label : "");
-    put($("voice-heard"), !here ? "" : listens ? mood.detail : asked ? `“${asked}”` : "", !listens);
+    put($("voice-heard"), !here ? "" : listens ? mood.detail : asked ? host.quoted?.(asked) ?? `“${asked}”` : "", !listens);
     talkWords.follow(aloud);
     if (!aloud) put($("voice-words"), !here ? "" : listens ? hint : mood.detail);
   }

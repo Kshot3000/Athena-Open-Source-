@@ -175,6 +175,9 @@ export async function inTongue(texts, code) {
   if (code === language || code === "en") return texts.map(text => code === "en" ? text : inLanguage(text));
   try { const say = makeTranslator((await import(`./lang/${code}.mjs`)).default), all = texts.map(text => say(text)); return all.every(Boolean) ? all : texts.map(inLanguage); } catch { return texts.map(inLanguage); }
 }
+/** QUOTES-1: somebody's words in quotation marks, as this language writes them. */
+const QUOTES = { de: ["„", "“"], fr: ["«\u00a0", "\u00a0»"], es: ["«", "»"] };
+export const quoted = words => { const [open, close] = QUOTES[language] ?? ["“", "”"]; return `${open}${words}${close}`; };
 /** FIND-OWN-1: the words people look for things with in this language, once they are read. */
 let found = null, asked = null;
 export const ownWords = () => found;

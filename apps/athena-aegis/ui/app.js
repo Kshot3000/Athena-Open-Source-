@@ -15,7 +15,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, lawFeed, la
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, inTongue, language, languageOf, openByName, ownWords as findingWords, readyAnswer, replyLanguage, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, inTongue, language, languageOf, openByName, ownWords as findingWords, quoted as asQuoted, readyAnswer, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, countKept, finishForgetting, onlineAnswer, parseForgetKind, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -1913,7 +1913,7 @@ function renderPart(){
   state.partShown=shown;box.hidden=!words;box.replaceChildren();
   if(!words)return;
   const quote=document.createElement("q"),remove=document.createElement("button");
-  quote.translate=false;quote.textContent=inQuotes(words);
+  quote.translate=false;quote.textContent=inQuotes(words,asQuoted);
   remove.type="button";remove.className="oly-round";remove.textContent="×";remove.disabled=state.busy;
   remove.setAttribute("aria-label","Ask without these words");
   remove.addEventListener("click",()=>{delete current().about;renderComposer();el.prompt.focus();});
@@ -8872,7 +8872,7 @@ function askNow(words){
 }
 // TOUR-1: the way around, see tour.mjs.
 let tour=null;
-const olympus=createOlympus($("olympus"),{
+const olympus=createOlympus($("olympus"),{quoted:asQuoted,
   fresh:()=>state.lastSeenAt===null&&!tour?.taken&&!state.threads.some(t=>t.messages.length),
   tone:name=>tones.play(name),
   talkOpened:()=>scrollToLatest(),
@@ -8926,8 +8926,8 @@ const olympus=createOlympus($("olympus"),{
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
     apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden&&!$(tool.target).closest("#page-settings"))],
     settings:settingCards(),
-    // They are asked in English, the language the app itself understands them in.
-    sayings:childHere||language!=="en"?[]:SAYINGS.filter(({only})=>!only||onPc()),
+    // Each language has those that the app itself understands in it (ASKS-ABROAD-1).
+    sayings:childHere?[]:language!=="en"?(findingWords()?.ASKS??[]).map(each=>({...each,said:asQuoted(each.ask)})):SAYINGS.filter(({only})=>!only||onPc()),
     day:thread=>dayWords(thread.messages.at(-1)?.ts,new Date(),LOCALE),
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
