@@ -662,6 +662,11 @@ Between 761 and 900 points, an upright tablet, the way back is an arrow as on a 
 fails when a hint is cut off, for any `SIZE` and `CODE`. `LOOK_ONLY=phone LOOK_SIZE=800x1280` with the proof of a
 page shows it in use on a tablet.
 
+Nothing breaks, whatever is pressed (ANY-PRESS-1). `tests/any-press-browser.mjs` presses, types and uses keys at
+random on every page and names the last four steps before an error; a new page is tried with a few seeds
+(`ONLY=nav-… SEED=1 STEPS=200`). A page is handed by app.js what it calls as `host.…`; `tests/host-given.test.mjs`
+fails when a name was forgotten, because such a button does nothing (HOST-GIVEN-1).
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in

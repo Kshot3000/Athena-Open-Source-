@@ -179,7 +179,7 @@ const ASKS_POLICE = /(?:^|.{6,120} )(?:(?:so|ok|okay|but|and|then|well|athena) )
 const NUISANCE = /\b(?:bark\w*|loud|noisy|noise|music|part(?:y|ies|ying)|stomp\w*|parks?|parked|parking|driveway|fireworks|trash|fence|leaf blower|scratched|dented|keyed|hit my (?:parked )?car|packages?|stole my|stolen|graffiti|vandal\w*|egged)\b/;
 const DANGER = /\b(?:guns?|kni(?:fe|ves)|weapons?|shots?|shoot\w*|hurt|hurts|hurting|threat\w*|blood\w*|bleed\w*|break(?:ing|s)? in(?:to)?|broke(?:n)? in(?:to)?|intruder|scream\w*|scared|afraid|fear|kill\w*|drunk|follow\w*|stalk\w*|hit (?:me|him|her|us|them|my (?!parked|car)\w+)|hits|beat\w*|attack\w*|punch\w*|chok\w*|unconscious|injured|accident|missing|abus\w*|raped?|assault\w*|outside my (?:door|window|house)|in my (?:house|yard|apartment)|right now|wont leave|suicid\w*|fire)\b/;
 function onlyNuisance(content, before) {
-  const text = plain(content); if (!ASKS_POLICE.test(text)) return false;
+  const text = plain(content); if (!ASKS_POLICE.test(text.slice(-400))) return false; // The question stands at the end. In a long text the search would take seconds.
   const lines = [...before.slice(-8).filter(m => m.role === "user").map(m => plain(m.shown ?? m.content ?? "")), text];
   return lines.some(line => NUISANCE.test(line)) && !lines.some(line => DANGER.test(line)) && !before.slice(-8).some(m => m.care);
 }
