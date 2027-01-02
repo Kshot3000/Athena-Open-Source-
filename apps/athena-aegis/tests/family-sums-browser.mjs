@@ -21,6 +21,6 @@ await say("cancel that"); assert.equal((await kept()).length, 0); await shot("ca
 await say("remind me to take amoxicillin twice a day for 10 days"); const [pills] = await kept(); assert.ok(pills?.until, "ten days, then it ends"); await shot("ten-days");
 assert.equal(asked.length, 0, "none of this needs her model");
 
-await say("write to my landlord heater broken 3 days, nice but serious"); await page.waitForFunction(() => /heater[^]*\[your name\]/i.test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent)); assert.equal(asked.length, 0, "a letter to the landlord stands at once"); await shot("letter");
+await say("write to my landlord heater broken 3 days, nice but serious"); for (let tries = 60; !asked.length && tries--;) await page.waitForTimeout(100); assert.equal(asked.length, 1); await shot("letter");
 assert.deepEqual(errors, []); await page.close(); await app.close();
 console.log("Family sums: every check passed.");

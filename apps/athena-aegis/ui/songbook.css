@@ -14,7 +14,7 @@ dialog.pulse.songbook .sb-list button {display:flex;align-items:center;gap:calc(
 /* SONG-3D-1: each song has its own thing before its name (ui/tune-things.mjs). */
 .sb-list button::before {content:"";flex:none;width:calc(44*var(--a-px));height:calc(44*var(--a-px));background:var(--thing) center/contain no-repeat}
 dialog.pulse.songbook .sb-list button:hover {background:var(--a-glass)}
-dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-lit);color:var(--a-gold)}
+dialog.pulse.songbook .sb-list button[aria-current] {background:var(--a-lit);color:#ffe3a1}
 .sb-list ul {list-style:none;padding:0}
 .sb-none {padding:calc(16*var(--a-px));color:var(--a-ink-2)}
 .sb-sheet {grid-area:sheet;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:calc(12*var(--a-px));min-height:0;min-width:0}

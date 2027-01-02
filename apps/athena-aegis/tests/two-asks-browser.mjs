@@ -17,8 +17,8 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   assert.match(await store("athena.reminders.v1"), /"text":"walk him"/);
   assert.equal((await words()).length, 4);
   // The model gets the rest and nothing about the reminder it cannot set.
-  await say("why is the sea salty and remind me tomorrow at 5pm to take an umbrella"); await settle();
-  assert.match(await store("athena.reminders.v1"), /"text":"take an umbrella"/); assert.equal(await lastReply(), "You asked: why is the sea salty");
+  await say("why does old paper smell sweet and remind me tomorrow at 5pm to take an umbrella"); await settle();
+  assert.match(await store("athena.reminders.v1"), /"text":"take an umbrella"/); assert.equal(await lastReply(), "You asked: why does old paper smell sweet");
   assert.equal(await page.inputValue("#prompt"), ""); await shot(`${label}-both-done`);
   // No time: the rest is answered, and then she asks when.
   const chats = calls.filter(([command]) => /^qwen_chat/.test(command)).length, before = (await words()).length;
