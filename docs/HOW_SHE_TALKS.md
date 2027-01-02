@@ -915,7 +915,7 @@ two about danger, the baby in your arms and the divorce. Three lessons:
 - An age that was said in the first line is not asked for again (`known`).
 
 DETAIL-1 (`home-talks-details.mjs`): her first answer fits, and then people add a small thing: "my husband snores", "it's a 2009 Corolla", "she left the stove
-on". Of 129 such lines nobody had looked at before, 39 got an answer of her own, the others went to the small model, which mostly says "I'm glad you told me" and
+on". Of 175 such lines, 31 got an answer of her own, the others went to the small model, which mostly says "I'm glad you told me" and
 asks back. Now nine talks take them up: no sleep, a sore back, losing weight, a noisy car, a forgetful parent, a job interview, a child without friends, homework,
 and (new, `MAD`) a partner who is mad. Of 46 more lines written after the work, 43 were understood at once. How it is built:
 

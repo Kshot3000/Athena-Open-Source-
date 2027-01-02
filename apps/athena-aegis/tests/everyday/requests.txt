@@ -705,7 +705,7 @@ chat | who won the war of 1812
 chat/web | who is the mayor of Chicago
 chat | what's the difference between RAM and storage
 chat | write a thank you note to my teacher
-chat | my wife is mad at me what do I do
+quick/chat | my wife is mad at me what do I do
 quick | is it safe to eat raw cookie dough
 translate | translate for me and a Spanish speaker
 meeting | what did we decide in the meeting?
