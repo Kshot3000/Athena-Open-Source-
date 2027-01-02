@@ -216,6 +216,12 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  /* An example that is too long for the box ends in dots, not in half a letter. */
  dialog.pulse .pulse-form input:placeholder-shown {text-overflow:ellipsis}
 }
+/* SAID-ORB-1: where the card is tall, the orb stands large over her words instead of small beside them. */
+@media (max-width:599px) and (min-height:740px) {
+ dialog.pulse:is(.graphs,.molecules)>.pulse-caption {flex-direction:column;justify-content:safe center;gap:calc(14*var(--a-px));text-align:center}
+ dialog.pulse:is(.graphs,.molecules)>.pulse-caption img {width:calc(104*var(--a-px));height:calc(104*var(--a-px))}
+ dialog.pulse:is(.graphs,.molecules)>.pulse-caption p {flex:0 1 auto;min-height:0;font-size:var(--a-type-lead);text-wrap:pretty}
+}
 /* Names in a scene fade out before they reach the title. */
 dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)))}
 /* The list of add-ons is no box until there is something in it. */
