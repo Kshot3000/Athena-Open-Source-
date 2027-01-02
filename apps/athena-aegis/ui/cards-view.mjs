@@ -5,7 +5,7 @@
  * one by closing the page or the app; nothing of it is sent.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
-import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
+import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, openArt, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
 import { KINDS, frontOf, kindOfDay, tonesOf, wordsFor, pictureOf } from "./cards-words.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { paperFor } from "./paper-size.mjs";
@@ -34,14 +34,14 @@ export function createCardsView(root, host) {
   function choose({ tone = card.tone, turn = 0 } = {}) { const has = tonesOf(card.kind, language); card.tone = has.length && !has.includes(tone) ? has[0] : tone; card.turn = turn; card.words = texts(); }
   function begin(wish) { card = fresh(wish); choose(); if (wish?.says) { if (wish.says.length <= 40) { card.title = wish.says; card.titled = true; } else card.own = card.words = wish.says; } photo?.close?.(); photo = null; }
 
-  // The painted picture is kept without its words, so typing only paints the words.
-  function artAt(design, width) { const key = `${design} ${width}`; if (!arts.has(key)) { if (arts.size > 12) arts.delete(arts.keys().next().value); const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = Math.round(width * H / WIDE); const c = canvas.getContext("2d"); c.scale(width / WIDE, width / WIDE); paintArt(c, design, H); arts.set(key, canvas); } return arts.get(key); }
+  /** The picture of the front, or null until it is there; then the card is painted again. */
+  function artAt(design) { if (!arts.has(design)) { arts.set(design, null); openArt(document, design).then(art => { arts.set(design, art); if (root.open) later(); }, () => arts.delete(design)); } return arts.get(design); }
   function onto(canvas, paint) { const width = Math.min(1100, Math.max(300, Math.round(ui.card.clientWidth * Math.min(2, view.devicePixelRatio || 1)))); canvas.width = width; canvas.height = Math.round(width * H / WIDE); const c = canvas.getContext("2d"); c.scale(width / WIDE, width / WIDE); paint(c, width); }
   function paint() {
     wanted = 0; if (!root.open || !ready) return;
-    const front = JSON.stringify([card.design, card.title, card.name, ui.card.clientWidth, !!photo && photo.width]), inside = JSON.stringify([card.design, card.words, card.from, ui.card.clientWidth]);
-    if (painted.front !== front || painted.photo !== photo) onto(ui.front, (c, width) => paintFront(c, card.design, H, { title: card.title, name: card.name, photo, art: artAt(card.design, width) }));
-    if (painted.inside !== inside) onto(ui.inside, c => paintInside(c, card.design, H, card));
+    const art = artAt(card.design), front = JSON.stringify([card.design, !!art, card.title, card.name, ui.card.clientWidth, !!photo && photo.width]), inside = JSON.stringify([card.design, !!art, card.words, card.from, ui.card.clientWidth]);
+    if (painted.front !== front || painted.photo !== photo) onto(ui.front, c => paintFront(c, card.design, H, { title: card.title, name: card.name, photo, art }));
+    if (painted.inside !== inside) onto(ui.inside, c => paintInside(c, card.design, H, { ...card, art }));
     painted = { front, inside, photo };
     ui.front.setAttribute("aria-label", [card.title, card.name].filter(Boolean).join(", ") || DESIGNS[card.design].name); ui.inside.setAttribute("aria-label", [card.words, card.from].filter(Boolean).join("\n"));
   }
@@ -64,7 +64,10 @@ export function createCardsView(root, host) {
     }
   }
   /** The small pictures, one in each frame, so the page opens at once. */
-  function paintList() { const next = [...ui.designs.children].find(button => !button.dataset.painted); if (!next || !root.open) return; const c = next.firstChild.getContext("2d"); c.scale(.168, .168); paintArt(c, next.dataset.design, H); next.dataset.painted = "true"; view.requestAnimationFrame(paintList); }
+  async function paintList() {
+    const next = [...ui.designs.children].find(button => !button.dataset.painted); if (!next || !root.open) return; next.dataset.painted = "true"; const c = next.firstChild.getContext("2d"), { design } = next.dataset; c.scale(.168, .168);
+    paintArt(c, design, H, await openArt(document, design).catch(() => null)); view.requestAnimationFrame(() => void paintList());
+  }
 
   for (const [id, [name]] of Object.entries(KINDS)) { const option = document.createElement("option"); option.value = id; option.textContent = name; ui.kind.append(option); }
   ui.kind.addEventListener("change", () => { const was = card.words === card.own; card.kind = ui.kind.value; card.age = 0; card.design = KINDS[card.kind][2]; if (!card.titled) card.title = frontOf(card, language); if (!was) choose(); turn(false); render(); });
@@ -101,9 +104,9 @@ export function createCardsView(root, host) {
   }
   async function keep(make, done) {
     if (busy) return; busy = true; ui.save.disabled = ui.print.disabled = true;
-    try { await ready; const [name, data] = await make(); if (await host.save(name, data)) say(done); } catch { say("That could not be saved.", "error"); } finally { busy = false; ui.save.disabled = ui.print.disabled = false; }
+    try { await ready; await openArt(document, card.design).then(art => arts.set(card.design, art), () => {}); const [name, data] = await make(); if (await host.save(name, data)) say(done); } catch { say("That could not be saved.", "error"); } finally { busy = false; ui.save.disabled = ui.print.disabled = false; }
   }
-  const now = () => ({ ...card, photo });
+  const now = () => ({ ...card, photo, art: arts.get(card.design) ?? null });
   ui.save.addEventListener("click", () => keep(async () => [`${fileName(card.name, host.translate)}.png`, await bytes(...PICTURE_SIZE(H), 1, c => paintPicture(c, card.design, H, now()), "image/png")], "Saved as a picture. You can send it now."));
   ui.print.addEventListener("click", () => keep(async () => {
     const picture = await bytes(WIDE * 2, H * 2, PRINT, c => paintSheet(c, card.design, H, now()), "image/jpeg"), { PDFDocument } = await pdfLibrary(), made = await PDFDocument.create(), [width, height] = PAPERS[host.paper];

@@ -26,7 +26,7 @@ The one open puzzle (`athena.jigsaw.v1`) and, when it is your own, its photo mad
 
 - `ui/jigsaw-logic.mjs`: the grid and the cut. An edge is worked out once and belongs to both pieces beside it. `cutPieces()` must go on cutting the same for the same seed, or a kept puzzle would change its shapes.
 - `ui/jigsaw-game.mjs`: where the pieces are, joining, hints and the store, with no drawing. A place is measured from the piece's home in widths of the picture, so a puzzle fits every window.
-- `ui/jigsaw-pictures.mjs`: her pictures, most of them painted by `cards-art.mjs`, and reading a photo.
+- `ui/jigsaw-pictures.mjs`: her pictures, most of them cut from the fronts of the greeting cards, and reading a photo.
 - `ui/jigsaw-source.mjs`: the sentences that ask for it.
 - `ui/jigsaw-view.mjs` and `ui/jigsaw.css`: the page. One canvas, painted only when something changes.
 
