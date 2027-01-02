@@ -91,7 +91,8 @@ export function foodKeeps(text, now = new Date()) {
   if (said.length > 200 || OTHER.test(said) || BABY.test(said)) return null;
   const out = OUT.test(said) && !/\b(?:santa|reindeers?|elf|elves|birds?|squirrels?|deer|raccoons?|strays?|easter bunny|tooth fairy)\b/.test(said), ahead = out && AHEAD.test(said) && !HAPPENED.test(said);
   if (!ASKS.test(said) && !(out && (STOOD.test(said) || ahead))) return null;
-  const food = FOODS.find(([, words]) => words.test(said));
+  // "How do I boil eggs and how long do they keep" is no question about raw ones.
+  const food = FOODS.find(([, words]) => words.test(/\b(?:boil|boiled|boiling)\b.{0,16}\beggs?\b/.test(said) ? said.replace(/\beggs?\b/, "boiled eggs") : said));
   if (out && (food || PERISHES.test(said) || ANY_FOOD.test(said))) {
     const hours = new RegExp(`\\b${WORD} hours?\\b`).exec(said), n = hours ? amount(hours[1].replace(/^a (?=couple|few)/, "").replace(/ of$/, "")) : /\bminutes?\b|\bhalf an hour\b/.test(said) ? 0.5 : /\b(?:over ?night|all (?:night|day)|last night|yesterday|since|days?)\b/.test(said) ? 12 : null;
     // Shell eggs keep on a counter in many countries.

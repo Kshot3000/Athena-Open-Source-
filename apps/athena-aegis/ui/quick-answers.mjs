@@ -13,7 +13,8 @@ import { planetAnswer } from "./planet-answers.mjs";
 import { inMicrowave } from "./in-microwave.mjs";
 import { grumbleAnswer } from "./grumbles.mjs";
 import { houseFacts } from "./house-facts.mjs";
-import { bareLine, bareLines, bareQuestion, usualWords } from "./bare-question.mjs";
+import { inOneBreath, inTwoLines } from "./one-breath.mjs";
+import { bareLine, bareLines, bareQuestion, usualWords, withoutDay } from "./bare-question.mjs";
 import { kitchenBasics } from "./kitchen-basics.mjs";
 import { exAndSorry } from "./ex-and-sorry.mjs";
 import { quitSmoking } from "./quit-smoking.mjs";
@@ -460,7 +461,13 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = [], farther = earlier) {
-  const bare = plainHome(text); if (bare !== text) return parseQuickRequest(bare, ...[...arguments].slice(1));
+  const found = readLine(...arguments); if (arguments.length < 2 || found?.source) return found;
+  const read = (line, asks = earlier, far = farther) => readLine(line, now, asks.at(-1) ?? before, asks, known, far), both = inOneBreath(text, found, read, earlier, farther) ?? found;
+  if (both || !farther.length) return both;
+  const lines = inTwoLines(farther, line => readLine(line, now, "", [], known)); return lines === farther ? null : read(text, lines.slice(-4), lines);
+}
+function readLine(text, now = new Date(), before = "", earlier = [], known = [], farther = earlier) {
+  const bare = plainHome(text); if (bare !== text) return readLine(bare, ...[...arguments].slice(1));
   // "How much tylenol for a forty pound kid" has an answer without the weight and a better one with it.
   const counted = arguments.length > 1 && COUNTED.test(String(text ?? "")) ? spokenFigures(text) : "", figured = counted && asSpoken(counted, now, before, earlier, known, farther); if (figured && !figured.grumble) return figured;
   const own = asSpoken(...arguments); if (own || arguments.length < 2) return own;
@@ -471,6 +478,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   // USUAL-WORDS-1: "my mother kicked me out", "my sink will not drain".
   for (const line of [text, ...ways]) { const usual = usualWords(line); if (usual) ways.push(usual); }
   for (const line of ways) { const said = asSpoken(line, now, bared(before), lines, known, farther.map(bared)); if (said && !(said.grumble && earlier.length)) return said; }
+  const told = withoutDay(text), said = told && asSpoken(told, now, bared(before), lines, known, farther.map(bared)); if (said && !said.urgent && !said.source && !(said.grumble && earlier.length) && !/\b911\b|^1\. /.test(said.answer)) return said;
   return null;
 }
 const NUMBERED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|third|quarter|half|eighth|eighths)\b/i;

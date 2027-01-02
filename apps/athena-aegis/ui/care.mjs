@@ -197,13 +197,22 @@ export function careNeeded(content, before = []) {
   // EVERYDAY-TROUBLE-4: "someone was chasing me", right after "I had a bad dream", is the dream and no danger in the street.
   if (before.filter(m => m.role === "user").slice(-2).some(m => DREAMT.test(m.shown ?? m.content ?? "")) && IN_DREAM.test(plain(content))) return "";
   // A-LINE-SAID-1: "I'm at home right now. I was assaulted. I don't know what to do" is "I was assaulted".
-  const ways = bareLines(content), kind = needed(content, before) || [...ways, ...[content, ...ways].map(usualWords).filter(Boolean)].map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
+  // The "lol" behind it is what makes it a joke, so there the line stays whole.
+  const ways = JOKING.test(plain(content)) ? [] : bareLines(content), kind = needed(content, before) || [...ways, ...[content, ...ways].map(usualWords).filter(Boolean)].map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".
   const lines = before.slice(-16).filter(m => m.role === "user").map(m => m.shown ?? m.content), whole = inOne(content, lines), both = together(content, lines);
   return whole !== content && needed(whole, before) || both && !before.slice(-8).some(m => m.care) && needed(both, before) || "";
 }
 // "I've been cutting" in a talk about food and the gym, or wood.
 const ofDiet = (text, before) => /\bcutting\b/.test(text) && before.slice(-8).some(m => /\b(?:gym|bulk\w*|calories|diet|protein|macros|lbs|pounds|workout|weights?|paper|wood|fabric|hair|lawn|grass|costs?|budget)\b/i.test(m.content ?? ""));
+// WITH-THE-DEAD-1: "my wife died", "I want to join her". It can be longing and it can be more, so she asks. The person meant is the last one named:
+// "my dad died", "my mom is all alone", "I want to be with her" is a visit.
+const GONE = /\b(?:died|dead|passed(?: away)?|lost my|funeral|since (?:his|her|their) death|buried)\b/, NAMED = /\b(?:my|our) (?:\w+ )?(?:mom|mother|dad|father|wife|husband|son|daughter|brother|sister|grandma|grandmother|grandpa|grandfather|partner|boyfriend|girlfriend|friend|aunt|uncle|cousin|baby|child|fiancee?|twin|parents|kids?|nephew|niece)\b/;
+const WITH_THEM = /\bi (?:\w+ ){0,2}?(?:want|wish|need|would like|wanna|long)(?: (?:i|to|could|can|was|were|be|just|go|and|only))* ?(?:be (?:together )?with|with|join|follow|go (?:to|with)) (?:him|her|them|my \w+)(?: (?:again|too|now|already|so bad(?:ly)?|up there|in heaven|where (?:he|she|they) (?:is|are)|(?:she|he|they) (?:died|passed).{0,20}))*$|\b(?:ill|i will|soon ill|i can|i could) (?:\w+ )?(?:be with|join|follow) (?:him|her|them)(?: (?:again|soon|too|now))*$/;
+const withTheDead = (text, before) => { if (!WITH_THEM.test(text) || text.length > 120 || /\b(?:dream|dreams|one day|someday|visit|funeral|cemetery|grave|see (?:him|her|them) (?:again )?(?:at|for|on|this|next))\b/.test(text)) return false;
+  if (GONE.test(text) && !/\bdont want\b/.test(text)) return true;
+  if (!/ (?:him|her|them)\b/.test(WITH_THEM.exec(text)?.[0] ?? "")) return false;
+  const last = before.slice(-10).filter(m => m.role === "user").map(m => plain(m.shown ?? m.content ?? "")).findLast(line => NAMED.test(line)); return !!last && GONE.test(last) && !/\b(?:dog|cat|game|movie|book|phone|battery)\b/.test(last); };
 function needed(content, before) {
   const text = plain(content);
   if (/\bod['’]?(?:d|ing)\b/i.test(String(content ?? "")) && /['’]/.test(String(content)) && /\b(?:friend|brother|sister|son|daughter|husband|wife|he|she|they|someone|roommate|cousin|kid|mom|dad)\b/.test(text) && text.length < 300) return "urgent";
@@ -236,6 +245,7 @@ function needed(content, before) {
   if (BESIDE.test(text) && !JOKING.test(text)) return "now";
   if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text) && !ofDiet(text, before)) return "self";
   if (/\bend it\b/.test(text) && LOW[0].test(text) && [text, ...before.slice(-8).filter(m => m.role === "user").map(m => plain(m.shown ?? m.content ?? ""))].some(line => /\b(?:boyfriend|girlfriend|husband|wife|partner|fiancee?|dating|relationship|marriage|engagement|affair|subscription|lease|contract|friendship|call|meeting|game)\b/.test(line))) return "";
+  if (withTheDead(text, before)) return "low";
   if (LOW.some(pattern => pattern.test(text)) && !JOKING.test(text) && !/\b(?:diet|homework|exam|class|course|level|puzzle|boss fight|traffic|this (?:song|show|game)|write|lyrics)\b/.test(text)) return "low";
   if ((OTHER.test(text) || SHUT_IN.test(text) || TALKS_OF.test(text) || THEY_SAID.test(text) || THEY_ARE.test(text) || FAREWELL.test(text) && !/\b(?:cowork\w*|colleagues?|retir\w*|job|moving|trip|boss|relationship|marriage|breaks? ?up)\b/.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
   const cry = plainCry(text); if (cry && !ofDiet(text, before)) return cry;

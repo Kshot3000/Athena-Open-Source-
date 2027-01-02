@@ -1190,6 +1190,35 @@ chest, a face or an arm in the talk the old answer stays. Tests: `tests/that-mea
   don't have much in the house" picks what stands in every kitchen.
 - A grown-up of the family gets a BMI ("my dad is 6'2 and weighs 210"), a child doesn't.
 
+### The words around the point (WORDS-AROUND-1)
+
+"So I have this problem, my son is scared of dogs and I don't know what to do" had no answer, "my son is scared of dogs"
+had one. Of 60 first sentences up to 37 were lost to one harmless wording. `bareLines` in `ui/bare-question.mjs` now
+offers the line without them: lists of usual wordings in front (`LEAD_IN`) and behind (`TRAIL_ON`), and a clause made only of words
+that name nothing (`NAMES_NOTHING`). The line as it was said is always read first.
+
+- How long or since when (`TRAIL_TIME`) goes only when no body word stands in the line (`BODY`): "for three weeks" matters with a cough.
+- "I locked myself out yesterday" is read without the day (`withoutDay`), but never gets steps for right now.
+- A word that can be the point itself (gone, over, down, left) doesn't belong in `NAMES_NOTHING`.
+
+### Two things in one breath (ONE-BREATH-1)
+
+"I have a sore throat and I have white spots" is read as the two lines it holds (`ui/one-breath.mjs`). The second half
+counts only where it means something after the first that it doesn't mean alone. An age or a number of guests goes to the end of the
+plan. Steps for danger stay, with the second half in front. Orders are never parted. When the NEXT line finds nothing, the lines
+before are parted too: "how do I jump it" after "my car won't start, it's making a clicking noise". Of 240 such sentences 7 had
+an answer to the second half, now 208.
+
+Also new: somebody eats my food, my project went to somebody else (`ui/home-talks-begin.mjs`), a grown-up's birthday from
+the first idea to the text message, more memory for a slow laptop, penicillin and strep (said before it is prescribed; a rash after it:
+no next dose before the doctor or the pharmacy was asked). Tests: `tests/one-breath.test.mjs`, lines: `tests/everyday/long-talks.txt`.
+
+### A loss of long ago (LONG-GONE-1, WITH-THE-DEAD-1)
+
+"My mom died two years ago" isn't told like today's news: nobody has to sit beside them tonight (`ui/grief.mjs`, `longGone`). "I want to
+be with her" after a death makes her ask plainly (`withTheDead` in `ui/care.mjs`), and only when the one who died was the last
+person named. "I lost my job last year" and the like lose the time only up to a few weeks back, older things get no steps for now.
+
 ### A moment later, over all tools (MOMENT-TALK-1)
 
 Every tool had been gone through once. Then 130 new talks were written the way people type, without capitals or
