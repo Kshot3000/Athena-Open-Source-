@@ -69,6 +69,8 @@ export { logFigures } from "./log-figures.mjs";
 export { keptFigures } from "./kept-figures.mjs";
 export { answerRealBill, parseRealBill } from "./bills-real.mjs";
 export { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
+export { workoutTalking } from "./workout-does.mjs";
+export { workoutReal } from "./workout-real.mjs";
 export { answerFamilyTalk, askFamily, parseFamilyTalk } from "./family-talk.mjs";
 export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
