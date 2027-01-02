@@ -96,6 +96,23 @@ function keepPlace(view, document) {
   }, { capture: true });
 }
 
+/** FIELD-SEEN-1: a phone's keyboard takes nearly half the screen. The field it opened for comes into sight above it, and so
+ *  does the next one, also where a page has buttons along its bottom edge. Nothing moves when the field is in sight. */
+const FIELDS = "input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=button],[type=submit]),textarea";
+function keepField(document) {
+  const window = document.defaultView; let high = window.innerHeight;
+  const sight = () => {
+    const field = document.activeElement; if (!field?.matches?.(FIELDS) || !field.closest("dialog[open]")) return;
+    const mine = at => at === field || !!at?.matches("label") && at.contains(field);
+    const seen = () => { const box = field.getBoundingClientRect(), top = Math.max(box.top, 0), end = Math.min(box.bottom, window.innerHeight);
+      return end - top >= Math.min(box.height * .95, window.innerHeight * .4) && [.1, .5, .9].every(part => mine(document.elementFromPoint(box.left + box.width / 2, top + (end - top) * part))); };
+    for (const block of ["nearest", "center"]) if (!seen()) field.scrollIntoView({ block, behavior: "instant" });
+  };
+  const soon = () => window.requestAnimationFrame(() => window.requestAnimationFrame(sight));
+  window.addEventListener("resize", () => { const less = window.innerHeight < high - 20; high = window.innerHeight; if (less && window.innerWidth < 600) soon(); });
+  document.addEventListener("focusin", () => { if (window.innerWidth < 600 && window.innerHeight < 560) soon(); });
+}
+
 /** HALLS-3D-1: the hall of Olympus a view stands in: that of the tab its card is in, "" for a picture that fills the view
  *  by itself. view-frame.css shows it (ui/assets/halls). */
 export function hallOf(view) {
@@ -139,7 +156,7 @@ export const topView = (opened, blocked) => blocked ? null : opened.filter(view 
  *  @param flight draws the way into a view beside the tabs, and back out (flight.mjs) */
 export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "", flight = null) {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
-  let opened = [];
+  let opened = []; keepField(document);
   for (const dialog of document.querySelectorAll("dialog")) { keepPlace(dialog, document); signTitle(dialog); }
   // The browser tells about a closing late. When somebody asks for a page that is open, it is closed and
   // opened again at once, and the late word then stopped what the page had just begun: a metronome

@@ -89,8 +89,8 @@ if (!process.env.ONLY || process.env.ONLY === "typing") {
     await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(id => document.getElementById(`nav-${id}`).click(), id);
     await page.waitForSelector("dialog[open]", { timeout: 20000 }); await page.waitForTimeout(600);
     for (const height of [480, 410]) {
-      // The phone brings the field into sight when the keyboard comes.
-      await page.focus(field); await page.setViewportSize({ width: 390, height }); await page.waitForTimeout(300); await page.evaluate(() => document.activeElement.scrollIntoView({ block: "nearest" }));
+      // FIELD-SEEN-1: the app brings the field into sight when the keyboard comes.
+      await page.focus(field); await page.setViewportSize({ width: 390, height }); await page.waitForTimeout(300);
       assert.ok(await page.evaluate(() => { const at = document.activeElement.getBoundingClientRect(); return [.1, .5, .9].every(y => document.activeElement.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height * y))); }), `${id}, ${height}: the whole field is in sight`);
       // The calendar maker's two buttons stay, and its page passes under them.
       if (id !== "wallcal") assert.deepEqual(await page.evaluate(outOfReach), [], `${id}, ${height}: nothing lies over anything`);
@@ -98,7 +98,20 @@ if (!process.env.ONLY || process.env.ONLY === "typing") {
     await shot(`typing-${id}`); await page.setViewportSize({ width: 390, height: 844 });
     for (let n = 0; n < 3 && await page.evaluate(() => Boolean(document.querySelector("dialog[open]"))); n++) { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press("Escape"); await page.waitForTimeout(80); }
   }
-  assert.deepEqual(errors, []); console.log("typing: 7 pages, the field and what it finds in sight");
+  // Long forms: every field, when the keyboard comes and when its "Next" leads from one to the other.
+  let tried = 0; const behind = [], seen = () => page.evaluate(() => { const at = document.activeElement, box = at.getBoundingClientRect(), top = Math.max(box.top, 0), end = Math.min(box.bottom, innerHeight), hit = document.elementFromPoint(box.x + box.width / 2, (top + end) / 2); return end - top >= Math.min(box.height * .9, innerHeight * .4) && (at === hit || hit?.matches("label") && hit.contains(at)); });
+  for (const id of ["invoice", "resume", "cards", "qr", "backup", "home", "wheel"]) {
+    await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(id => { for (const one of document.querySelectorAll("dialog[open]")) one.close(); document.getElementById(`nav-${id}`).click(); }, id);
+    await page.waitForSelector("dialog[open]", { timeout: 20000 }); await page.waitForTimeout(600);
+    const fields = await page.locator("dialog[open] :is(input[type=text],input[type=password],input[type=number],input[type=tel],input[type=email],input[type=url],input:not([type]),textarea):visible").all(); assert.ok(fields.length, `${id} has a field`);
+    for (const [at, field] of fields.entries()) {
+      if (at % 3 === 0) await page.setViewportSize({ width: 390, height: 844 });
+      await field.evaluate(node => node.focus({ preventScroll: true })); if (at % 3 === 0) await page.setViewportSize({ width: 390, height: 480 });
+      await page.waitForTimeout(150); tried++; if (!await seen()) behind.push(`${id}, field ${at + 1}`);
+    }
+  }
+  assert.deepEqual(behind, []);
+  assert.deepEqual(errors, []); console.log(`typing: 7 pages, the field and what it finds in sight; ${tried} fields of long forms`);
 }
 if (!process.env.ONLY || process.env.ONLY === "snap") {
   const { page, errors } = await app.open({ viewport: { width: 1440, height: 860 }, reducedMotion: "reduce" });
