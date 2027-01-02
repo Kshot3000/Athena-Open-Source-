@@ -37,3 +37,30 @@ export function createScrollCues({ document, pages, below, still = () => false, 
   look();
   return { look };
 }
+
+const WRITES = "input:not([type=range],[type=checkbox],[type=radio],[type=file]),textarea,[contenteditable=true]";
+/**
+ * KEEP-SIGHT-1: a phone that is turned, or a window that gets another width, lays a page out anew, and what somebody
+ * was reading can end up far above or below. The line that stood in the middle, or the field they write in, is brought
+ * back to the middle when it went out of sight. A keyboard that comes up changes only the height and moves nothing.
+ */
+export function keepInSight(window, { rest = 150, settle = 400 } = {}) {
+  const { document } = window; let mark = null, timer = 0, later = 0, wide = window.innerWidth, still = 0;
+  const seen = node => { const { top, bottom, height } = node.getBoundingClientRect(); return height > 0 && (top + bottom) / 2 > 40 && (top + bottom) / 2 < window.innerHeight - 24; };
+  const take = box => {
+    if (!box.isConnected || box.clientHeight < 120) return; if (box.scrollTop <= 4) { mark = null; return; }
+    const { left, top, width, height } = box.getBoundingClientRect(), at = document.elementFromPoint(left + width / 2, top + height / 2);
+    // The gap between two cards says nothing: look a little above and below it, too.
+    const found = [0, 30, -30, 60, -60, 100, -100].map(by => document.elementFromPoint(left + width / 2, top + height / 2 + by)).find(node => node && node !== box && box.contains(node) && node.getBoundingClientRect().height < height * .6);
+    mark = found ?? (at && at !== box && box.contains(at) ? at : null);
+  };
+  document.addEventListener("scroll", event => {
+    const box = event.target; if (performance.now() < still || !box?.getBoundingClientRect) return;
+    clearTimeout(timer); timer = setTimeout(() => { if (window.innerWidth === wide) take(box); }, rest);
+  }, { capture: true, passive: true });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === wide) return; wide = window.innerWidth; still = performance.now() + settle; clearTimeout(timer);
+    const writes = document.activeElement, kept = mark?.contains(writes) || writes?.matches?.(WRITES) && mark ? writes : mark; if (!kept) return;
+    clearTimeout(later); later = setTimeout(() => { if (kept.isConnected && kept.checkVisibility() && !seen(kept)) kept.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }); still = performance.now() + 120; }, 120);
+  });
+}
