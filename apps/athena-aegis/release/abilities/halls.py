@@ -233,7 +233,36 @@ def concert():
     _lamp((-4.5, -7, 8), (0, 4, 2), (6, 4), 520, (.62, .76, 1)); _lamp((4.5, -7, 8), (1, 4, 2), (5, 4), 420, (.45, .66, 1)); _lamp((0, 13, 7), (0, 2, 0), (9, 3), 700, (.35, .58, 1)).visible_glossy = False
 
 
-HALLS = {f.__name__: f for f in (files, world, create, learn, play, day, settings, concert)}
+def kids():
+    """KIDS-ROOM-1: the playroom of Olympus at bedtime: a soft round rug, flags between the columns, toys along both walls, a rainbow over the clouds."""
+    import toys; kit.CLEAR = False
+    hall(rows=(0, 5.8) if TALL else (0, 2.9, 5.8, 8.7)); sky((255, 176, 150), (122, 104, 186), (22, 44, 112), 320, moon=(980, 250, 40))
+    for o in list(kit.S.collection.objects): o["hall"] = 1
+    def toy(make, at, size, turn=(0, 0, 0)):
+        was = set(kit.S.collection.objects); make(); new = [o for o in kit.S.collection.objects if o not in was]; return group(new, at, turn, size)
+    def brick(c, x, y, z=0, s=.44, turn=0): box((s, s, s), P(c), (x, y, z + s / 2), (0, 0, turn), bevel=.05); box((s * .62, .02, s * .62), paint("#fff6e6", .4, .4), (x + s * .51 * sin(turn * pi / 180), y - s * .51 * cos(turn * pi / 180), z + s / 2), (0, 0, turn), bevel=.008)
+    P = lambda c: paint(c, .3, .7, .10)
+    for k, c in enumerate(("#f2f5ff", "#3f8cff", "#ffce4a", "#ff7f73", "#7fd37f", "#b78bff", "#f2f5ff")): r = (2.45 if TALL else 3.3) - k * .40; lathe([(0, 0), (r, 0), (r, .05 + k * .006), (r - .05, .075 + k * .006), (0, .075 + k * .006)], paint(c, .95, 0, .04), (0, 2.6, 0))["hall"] = 1
+    inner, high = (2.0, 7.0) if TALL else (3.9, 4.25)
+    for y in ((1.2, 6.0) if TALL else (1.45, 4.35, 7.2)):   # flags on a string from column to column
+        for k in range(13):
+            t = (k + .5) / 13; x, z = inner * (2 * t - 1), high - 1.0 * (1 - (2 * t - 1) ** 2); c = ("#ff7f73", "#ffce4a", "#7fd37f", "#5aa9ff", "#b78bff", "#ff9ccf")[k % 6]
+            shape([(-.15, 0), (.15, 0), (0, -.36)], .02, P(c), (x, y, z), (90, 0, 0), bevel=.004)["hall"] = 1
+        line([(inner * (2 * t / 12 - 1), y, high - 1.0 * (1 - (2 * t / 12 - 1) ** 2)) for t in range(13)], .014, GOLD)["hall"] = 1
+    toy(toys.rainbow, (0, 20, 3.6) if TALL else (0, 21, 2.6), 4.2 if TALL else 5.6)["hall"] = 1
+    bpy.context.view_layer.update()
+    for o in kit.S.collection.objects:   # the clouds at its feet have light of their own, so far from every lamp
+        if o.type == "MESH" and o.parent and o.active_material and o.matrix_world.translation.y > 15 and max(o.active_material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value[:3]) > .8 and min(o.active_material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value[:3]) > .7: o.data.materials[0] = paint("#e9ddf6", .8, 0, .55)
+    if TALL: spots, ball, car = ((-1.95, .4), (1.2, 4.6)), (1.55, .7), (.75, -1.0)
+    else: spots, ball, car = ((-3.0, .2), (3.05, 4.9)), (3.15, .5), (2.3, -.7)
+    for (x, y), cs in zip(spots, (("#ff7f73", "#5aa9ff", "#ffce4a"), ("#7fd37f", "#b78bff", "#ff9ccf"))): brick(cs[0], x, y, 0, .58, 14); brick(cs[1], x + .66, y + .12, 0, .58, -10); brick(cs[2], x + .33, y + .06, .58, .58, 8)
+    toy(toys.ball_, (*ball, .62), .66); toy(toys.car, (*car, .40), .52, (0, 0, -24)); toy(toys.train, (-.7 if TALL else -2.1, 3.4 if TALL else 2.9, .74), .80, (0, 0, 14))
+    toy(toys.balloon, (-1.35, 4.4, 4.6) if TALL else (-3.0, 4.4, 3.0), .9); toy(toys.kite, (1.3, 5.0, 5.0) if TALL else (2.9, 5.0, 3.1), .9, (0, 14, 0))
+    for o in kit.S.collection.objects: o["hall"] = 1
+    _lamp((0, 1.5, 7.5 if TALL else 4.9), (0, 3, 0), (4, 4), 110, (1, .80, .58)); _lamp((-5, -6, 6), (0, 3, 1.5), (4, 4), 380, (1, .86, .76)); _lamp((5, -6, 6), (0, 3, 1.5), (4, 4), 320, (.70, .78, 1))
+
+
+HALLS = {f.__name__: f for f in (files, world, create, learn, play, day, settings, concert, kids)}
 if __name__ == "__main__":
     from PIL import Image
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); small = "--draft" in sys.argv
