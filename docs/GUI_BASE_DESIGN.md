@@ -361,6 +361,22 @@ beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
   in `exact-answer.mjs` or `olympus.css` and stays under 12 KB.
 - In other languages only one coin and one die have a card so far.
 
+### Worlds, teams and scores in an answer (SKY-CARD-1)
+
+- What she says of the Sun, the Moon or a planet has that world beside it
+  (`ui/sky-answer.mjs`, `sky-` in `olympus.css`): a figure on a `figure-card`,
+  a longer story with the world at its side, the eight planets in a row.
+- Two worlds she compares are drawn as wide as they really are to each other.
+  The larger one may run out of the picture; it is never made smaller.
+- The Moon shows as much light as her sentence says, and stands upside down
+  for an owner south of the equator.
+- An answer without a source gets a world only when `planetOf` finds that the
+  app wrote it itself. What her model writes stays as it is.
+- The pictures are made by `release/abilities/worlds.py` from the maps in
+  `ui/vendor/planets`, so no answer loads a whole map.
+- Teams, an order by chance and the score are cards too (`ui/game-answer.mjs`,
+  `game-`). Who has as many points shares the place.
+
 ### What she says about words (WORD-CARD-1)
 
 `ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
@@ -1692,6 +1708,20 @@ stands there now gets the keyboard back; is there none, the group it was in hold
 the place, so that pressing Enter once more does nothing by mistake. A tool that
 moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 
+## Typing and turning pages anywhere (TYPE-AT-ONCE-1, PAGE-KEYS-1)
+
+- Letters typed while no field has the keyboard go to the Ask bar
+  (`ui/type-at-once.mjs`), and so does Ctrl+V: right after the start, after "Back
+  to chat", on a tab. Only on the main screen with nothing open over it. The
+  space bar and Enter stay with the button that is marked.
+- PageDown, PageUp, Home, End and the arrows move the largest part in sight that
+  is longer than the window (`ui/page-keys.mjs`) when nothing around the keyboard
+  can move: a page opens with the keyboard on its title, which stands beside the
+  scrolling part. In the Ask bar the two page keys move the chat.
+- A page that uses such a key itself says `event.preventDefault()`, or the page
+  scrolls as well.
+- Proofs: `tests/type-at-once-browser.mjs`, `tests/page-keys-browser.mjs`.
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - The first download is several files and one bar (ONE-BAR-1): its total is the
@@ -1937,3 +1967,5 @@ the first letter of its name as a mark and its sum in a box.
 **BOARD-RIM-1 (`ui/crossword.css`, `ui/sudoku.css`, `ui/guess.css`).** Crossword, Sudoku and Guess the word lie on one kind of board: the marble rim of the card table (`--rim`, 22 wide on a PC, 9 on phones and in low windows) round dark blue enamel. The size of a square is worked out from what the rim leaves.
 
 **BELT-1 (`ui/solar-scene.mjs`).** Between Mars and Jupiter, and past Neptune, small bodies go round. Where the belts lie, their width, their tilt, the gaps and each stone's speed are real; the single stones stand for the million there are and are not named ones. They fade where the camera is close and in True sizes.
+
+**KIDS-ROOM-1 (`ui/kids.css`, `kids` in `release/abilities/halls.py`).** Kids' corner has a playroom of its own instead of the hall of the Learn tab, wide and upright. It is dark above, where the tabs stand, and bright where the toys are. In a lesson it goes dim, the sheet is opaque, and on a wide window the words have a card.

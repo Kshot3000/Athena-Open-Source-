@@ -51,6 +51,12 @@ moon-relief.webp holds how steep the Moon's ground is, from the heights of
 NASA's Lunar Orbiter Laser Altimeter (LRO LOLA, 128 pixels a degree, public
 domain, same bucket). Made with scripts/build-moon-relief.py.
 
+../../assets/worlds holds small round pictures (256 and 384 wide) of the sun,
+the planets and the moons for answers in the chat. They are drawn from the maps
+above with release/abilities/worlds.py: laid on a ball, lit from one side,
+uranus and neptune softened toward a paler blue, callisto and ganymede made
+brighter. They keep the terms of the maps.
+
 Changes: the package resized and converted the pictures. Parts of io, europa,
 ganymede, callisto and pluto that no spacecraft has photographed well were
 filled in there by an image model. While drawing, Athena blends uranus and

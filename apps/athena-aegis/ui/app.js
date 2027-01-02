@@ -345,6 +345,8 @@ import { READ_LIMITS, parseSiteRead, readSite, readWords, siteDocument } from ".
 import { loadWatches, newsWords, parseWatchRequest, saveWatches, siteOf } from "./watch-source.mjs";
 import { createWatchRunner } from "./watch-runner.mjs";
 import { goBack, topDialog } from "./phone-back.mjs";
+import { typeAtOnce } from "./type-at-once.mjs";
+import { pageKeys } from "./page-keys.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -1040,6 +1042,8 @@ const timeOfDay=new Intl.DateTimeFormat(language==="en"?undefined:LOCALE,{hour:"
 const standing=new WeakMap(),written=new WeakMap();   // message → its article; message → its text
 /** SAY-ABROAD-1: an answer of her tools, kept as they wrote it and given in the owner's language. */
 const herWords=m=>language==="en"||!m.source||m.role==="user"?m.content:readyAnswer(m.content);
+/** SKY-CARD-1: what was asked for this answer, and the lines before it, as planetAnswer wants them. */
+const askedFor=m=>{const all=state.threads.find(t=>t.messages.includes(m))?.messages,at=all?.indexOf(m),ask=all?.[at-1];return ask?.role==="user"&&typeof ask.content==="string"?{text:ask.content,earlier:askedUpTo(all,at-1).reverse(),at:Number.isFinite(+new Date(m.ts))?new Date(m.ts):new Date()}:null;};
 function messageText(m){
   const kept=written.get(m);
   if(kept?.content===m.content)return kept.text;
@@ -1054,7 +1058,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage));
+  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),south:()=>keptSkyPlace(deviceStorage).lat<0}));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
@@ -5878,7 +5882,7 @@ const passwordView=pageLater(()=>import("./password-view.mjs"),({createPasswordV
 $("nav-password").addEventListener("click",()=>{closeMenu();passwordView.open();});
 // DICTIONARY-1: what a word means, from a book of words on this device. A word that is not in it goes to her model.
 const wordBook=createBook(),wordSounds=createWordSounds();
-const wordsView=pageLater(()=>import("./words-view.mjs"),({createWordsView})=>createWordsView($("words"),{book:wordBook,sounds:wordSounds,forms:formsOf,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}}));
+const wordsView=pageLater(()=>import("./words-view.mjs"),({createWordsView})=>createWordsView($("words"),{book:wordBook,sounds:wordSounds,forms:formsOf,now:()=>new Date(),speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},ask(word){el.prompt.value=`What does “${word}” mean?`;el.prompt.focus();}}),{stands:null,isOpen:false});
 $("nav-words").addEventListener("click",()=>{closeMenu();void wordsView.open();});
 // GUESS-WORD-1: a hidden word and six tries. A try is looked up in the same book; a child has no way from here into it.
 const guessView=pageLater(()=>import("./guess-view.mjs"),({createGuessView})=>createGuessView($("guess"),{storage:deviceStorage(),book:wordBook,now:()=>new Date(),copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false),look:childHere?null:word=>void wordsView.open(word)}),{letters:5,word:""});
@@ -6758,10 +6762,11 @@ const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio
 // PLAY-REAL-1: the instruments, tuner, metronome, beats, practice page, recorder and songbook, talked to as people do.
 // GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
 // LEARN-REAL-1: flash cards answered aloud or typed, a lesson and the kids' corner, talked to as people do.
-let playWords=null,gameWords=null,learnWords=null;
+let playWords=null,gameWords=null,learnWords=null,wordWords=null;
 const learnTalks=()=>learnWords??=answers.here?.learnTalking({$,answerLocally,awake,flash,views:{flash:flashView,lessons,kids:kidsView}})??null;
 /** What an answer about the score left open: who is playing now, or a player she offered to add. */
 const scoreLately=new WeakMap();
+const wordTalks=()=>wordWords??=answers.here?.wordTalking({$,answerLocally,awake,book:wordBook,sounds:wordSounds,view:wordsView,child:()=>childHere})??null;
 const gamesTalks=()=>gameWords??=answers.here?.gamesTalking({$,get phone(){return platform==="android";},answerLocally,awake,viewNext,pressHere,keepStep,handleChess:async(move,content,t,options)=>{await handleChessRequest(move,content,t,options);return true;},views:{chess,sudoku:sudokuView,solitaire:solitaireView,crossword:crosswordView,guess:guessView,jigsaw:jigsawView,wheel:wheelView,wheelItems:()=>wheel.items}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
@@ -6911,7 +6916,7 @@ async function sendMessage(options={}){
   if(tableIn){let told=null;try{told=tableFile.askFile(said,tableIn.document,{how:placeHere(),lately:tableLately.get(tableIn.messages.at(-1))??null});}catch(error){console.warn("table:",error);}
     if(told){answerLocally(tableIn,content,told.text,"table",options);if(told.wish)tableLately.set(tableIn.messages.at(-1),told.wish);return;}}
   // WHERE-TO-1: "um, can you go to my calendar?" is "open my calendar" for the readers below.
-  const heard=fromVoice(content),goes=language==="en"&&!learnTalks()?.holds(content)&&!partyGames(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!(mail.account&&/^(?:(?:hey|ok|okay|athena|please|can you|could you)[, ]+)*check (?:on )?(?:my |the )?(?:e-?mails?|mail|inbox)[.! ]*$/i.test(said))?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
+  const heard=fromVoice(content),goes=language==="en"&&!learnTalks()?.holds(content)&&!wordTalks()?.holds(content)&&!partyGames(said)&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!(mail.account&&/^(?:(?:hey|ok|okay|athena|please|can you|could you)[, ]+)*check (?:on )?(?:my |the )?(?:e-?mails?|mail|inbox)[.! ]*$/i.test(said))?whereTo(said,{bare:!/\?\s*$/.test(current()?.messages.at(-1)?.content??"")&&(heard||!/^my notes\b/i.test(said)&&(/^my /i.test(said)||!current()?.messages.length&&!current()?.document&&!current()?.photo))}):null;
   if(goes?.do&&goThere(goes.do,options,heard&&/\bback\b/i.test(said)))return;
   // The device's own file window opens only for a press, so a voice gets the page with its buttons.
   const page=goes&&!childHere&&{Models:"models",...(heard?{Files:"files",Folders:"files"}:{})}[goes.name];
@@ -6979,9 +6984,12 @@ async function sendMessage(options={}){
   // GAMES-REAL-1: "you go first", "I'm stuck on 3 down", "draw three", "not Ben", over a game.
   let learnSaid=freeTalk&&!workSaid?learnTalks()?.hear(content,said,current(),options,draft)??null:null;if(learnSaid?.then)learnSaid=await learnSaid;
   if(learnSaid===true)return;if(learnSaid)said=spelled=typed=learnSaid;
-  let gameSaid=freeTalk&&!workSaid&&!learnSaid?gamesTalks()?.hear(content,said,current(),options,draft)??null:null;if(gameSaid?.then)gameSaid=await gameSaid;
+  // WORD-REAL-1: "is funner a word", "swam or swum", "a shorter one", "and goose", about words and the Dictionary.
+  let wordSaid=freeTalk&&!workSaid&&!learnSaid?wordTalks()?.hear(content,said,current(),options,draft)??null:null;if(wordSaid?.then)wordSaid=await wordSaid;
+  if(wordSaid===true)return;if(wordSaid)said=spelled=typed=wordSaid;
+  let gameSaid=freeTalk&&!workSaid&&!learnSaid&&!wordSaid?gamesTalks()?.hear(content,said,current(),options,draft)??null:null;if(gameSaid?.then)gameSaid=await gameSaid;
   if(gameSaid===true)return;if(gameSaid)said=spelled=typed=gameSaid;
-  const playSaid=freeTalk&&!workSaid&&!learnSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
+  const playSaid=freeTalk&&!workSaid&&!learnSaid&&!wordSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
   if(playSaid===true)return;if(playSaid)said=spelled=typed=playSaid;
   // MAP-REAL-1: "the second one", "is it open", "by car", "I'm at Union Station", and "yes, download it", right after Maps answered.
   const mapHeld=freeTalk&&!childHere&&!workSaid&&!gameSaid&&!playSaid?mapLately.get(current().messages.at(-1)):null;
@@ -7021,7 +7029,7 @@ async function sendMessage(options={}){
   if(letterTalk?.link&&!childHere&&current()){handleMailRequest({do:"open"},content,current(),options);return;}
   if(letterTalk?.reply&&!options.replaceTail&&current()){answerLocally(current(),content,letterTalk.reply,letterTalk.source??"",options);if(letterTalk.aside)asides.add(current().messages.at(-1));return;}
   // MUSIC-REAL-1: "turn it down, I'm on the phone", "I can't sleep, play something", "then play Hurt", "add ten more minutes".
-  const musicSaid=gameSaid||learnSaid||about||reshape||toTranslate||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open||current()?.document||current()?.photo?null:answers.here?.musicReal(said,musicHere())??(content!==said?answers.here?.musicReal(content,musicHere()):null);
+  const musicSaid=gameSaid||learnSaid||wordSaid||about||reshape||toTranslate||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open||current()?.document||current()?.photo?null:answers.here?.musicReal(said,musicHere())??(content!==said?answers.here?.musicReal(content,musicHere()):null);
   if(typeof musicSaid==="string")said=musicSaid;
   else if(musicSaid&&current()){handleMusicRequest(musicSaid,content,current(),options);return;}
   // WRITE-ABOUT-1: "the heater is broken", right after she asked what the text to the landlord should say, and "since monday" after that.
@@ -7566,7 +7574,7 @@ async function sendMessage(options={}){
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   // A child's dictionary would need another book: this one has every word, so handleWordRequest answers a child only about its forms and sounds.
-  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWordRequest(quickOn||content)??parseWordRequest(said):null;
+  const wordRequest=!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(wordSaid?null:parseWordRequest(quickOn||content))??parseWordRequest(said):null;
   if(wordRequest){const vt=current();if(vt&&await handleWordRequest(wordRequest,content,vt,options))return;
     // "What does gracias mean": no English word, and one the app knows.
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}
@@ -8160,6 +8168,8 @@ el.prompt.addEventListener("keydown",event=>{
     event.preventDefault();el.form.requestSubmit();
   }
 });
+typeAtOnce(el.prompt,{free:()=>$("oly-panel").hidden});
+pageKeys(document,{still:()=>motionHeld||matchMedia("(prefers-reduced-motion: reduce)").matches});
 el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();});
 el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
 el.cancel.addEventListener("click",async()=>{

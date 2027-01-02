@@ -19,7 +19,7 @@ const TALKS = {
   recorder: [["record my voice", /^I.m recording/, 3000], ["play it back", /./], ["save it", /./]],
   prompter: [["open the teleprompter", /^Here is the teleprompter/], ["slower", "Slower."], ["bigger text", "Put your words there first."]],
   tuner: [["tune my guitar", /^Play one string/], ["now the low E", /^Just play it/], ["it's a ukulele", /^Play one string/], ["stop", /^(?:I stopped listening|Stopped)\.$/]],
-  words: [["what does ephemeral mean", /^ephemeral/], ["give me a synonym", /^Other words for ephemeral/], ["and gregarious", /^gregarious, adjective/], ["how do you pronounce it", /^gregarious is said/]],
+  words: [["what does ephemeral mean", /^ephemeral/], ["give me a synonym", /^Other words for ephemeral/], ["and gregarious", /^Other words for gregarious/], ["how do you pronounce it", /^gregarious is said/]],
   metronome: [["start a metronome at 90", /90 beats a minute/], ["faster", /100 beats a minute/], ["3 4 time", /100 beats a minute/], ["stop it", /^(?:Stopped|The metronome isn.t running)\.$/]],
   beats: [["make a beat", /^Here is your beat/], ["make it 120", /120 beats a minute/], ["add a clap", "The clap is in."], ["stop", "Stopped."]],
   sudoku: [["let's play sudoku", /^Here is a sudoku/], ["make it harder", /^Here is a medium sudoku/], ["give me a hint", /^Look at/], ["a new one", "Here is a new one."]],
@@ -50,10 +50,11 @@ const app = await launch(process.argv[2] ?? "/tmp/follow-on", { answer: asked =>
 try {
   // Three windows at a time: with all of them at once none was there within its fifteen seconds.
   const talks = [["pc", DESKTOP], ["phone", PHONE]].filter(([size]) => !process.env.ONLY || process.env.ONLY.split(",").includes(size)).flatMap(([size, options]) => Object.entries(TALKS).filter(([name]) => (size === "pc" || ["timers", "cook", "poster", "crossword", "songbook", "greeting", "qr", "graph", "sudoku", "book"].includes(name)) && (!process.env.TALK || process.env.TALK.split(",").includes(name))).map(([name, talk]) => async () => {
-    const { context, errors, say, lastReply, shot, page } = await app.open({ ...options, timezoneId: "America/Chicago", reducedMotion: "reduce" });
+    const { context, errors, lastReply, shot, page } = await app.open({ ...options, timezoneId: "America/Chicago", reducedMotion: "reduce" });
     for (const [words, want, wait] of talk) {
       await page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
-      const count = await page.locator("#messages .message").count(); await say(words);
+      // A page may open over the chat at this very moment, and no key reaches the box behind it: the words come in as they do by voice.
+      const count = await page.locator("#messages .message").count(); await page.evaluate(words => { const prompt = document.getElementById("prompt"); prompt.value = words; prompt.dispatchEvent(new Event("input", { bubbles: true })); prompt.form.requestSubmit(); }, words);
       await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1 && !/^One moment/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), count).catch(error => { throw new Error(`${size}, ${name}: ${words}: ${error.message}`); });
       const got = (await lastReply()).trim(); if (typeof want === "string") assert.equal(got, want, words); else assert.match(got, want, words); if (wait) await page.waitForTimeout(wait);
     }

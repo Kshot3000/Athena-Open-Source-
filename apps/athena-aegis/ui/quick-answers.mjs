@@ -79,6 +79,7 @@ export { gameOrder, nowAgain, nowReal } from "./now-real.mjs";
 export { handout, studioReal, studioStart, workNote, workPaper } from "./studio-real.mjs";
 export { studioTalking } from "./studio-does.mjs";
 export { learnTalking } from "./learn-does.mjs";
+export { wordTalking } from "./word-tells.mjs";
 export { gamesTalking } from "./games-does.mjs";
 export { gameReal } from "./games-real.mjs";
 export { playTalking } from "./play-does.mjs";

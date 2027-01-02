@@ -140,8 +140,9 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
 .w-offline strong{font-weight:600;color:#f3e3bd;white-space:nowrap}
 .w-offline::before{content:"";flex:none;width:calc(8*var(--a-px));height:calc(8*var(--a-px));border-radius:50%;border:1.5px solid var(--gold)}
 @media(max-width:700px){
- .w-offline{top:calc(118*var(--a-px));left:auto;right:calc(12*var(--a-px));max-width:calc(100% - calc(194*var(--a-px)));padding:calc(4*var(--a-px)) calc(14*var(--a-px))}
- .w-offline strong{white-space:normal;line-height:1.25;text-wrap:balance}.w-offline::before{display:none}
+ /* Under that row, which the voice fills up now. The lists and the card begin below the line. */
+ .w-offline{top:calc(168*var(--a-px));min-height:calc(36*var(--a-px));max-width:calc(100% - calc(24*var(--a-px)));padding:calc(4*var(--a-px)) calc(14*var(--a-px))}
+ .world:has(>.w-offline:not([hidden])){--line-room:calc(42*var(--a-px))}
  /* The row is full on a phone; what it goes on to say is still read out. */
  .w-offline span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .w-bar{flex-wrap:wrap;padding:calc(10*var(--a-px)) calc(12*var(--a-px));gap:calc(8*var(--a-px))}
@@ -149,9 +150,9 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
  .w-ask{order:9;flex:1 0 100%}.w-ask input{width:100%}
  /* The voice stands beside Layers and Events: in the bar it went under the title, and the search field under those two. */
  .world .w-bar [data-w=mute]{position:absolute;right:calc(12*var(--a-px));top:calc(118*var(--a-px))}
- .w-tabs{top:calc(118*var(--a-px));left:calc(12*var(--a-px))}.w-panel{top:calc(170*var(--a-px));left:calc(12*var(--a-px))}
+ .w-tabs{top:calc(118*var(--a-px));left:calc(12*var(--a-px))}.w-panel{top:calc(170*var(--a-px) + var(--line-room,0px));left:calc(12*var(--a-px))}
  .w-layers{width:min(calc(320*var(--a-px)),calc(100% - calc(24*var(--a-px))))}
- .w-card{top:calc(170*var(--a-px));right:calc(12*var(--a-px));left:calc(12*var(--a-px));width:auto;max-height:30%}
+ .w-card{top:calc(170*var(--a-px) + var(--line-room,0px));right:calc(12*var(--a-px));left:calc(12*var(--a-px));width:auto;max-height:30%}
  .world[data-briefing=true] .w-card{display:none}
  /* A card says it all on a phone; her words would cover the globe. */
  .world[data-card=true]:not([data-briefing=true]) .w-athena{display:none}
@@ -191,7 +192,7 @@ dialog.world .w-labels .w-label{background:var(--a-slate);border:1px solid var(-
 .w-panel{max-height:calc(100% - var(--foot-room) - 136*var(--a-px))}
 @media(max-width:700px){
  dialog.world.world .w-bar h1{margin-right:auto}
- .w-panel{max-height:calc(100% - var(--foot-room) - 174*var(--a-px))}
+ .w-panel{max-height:calc(100% - var(--foot-room) - 174*var(--a-px) - var(--line-room,0px))}
  .w-layers,.w-events{width:auto;right:calc(12*var(--a-px));max-width:none}
  /* The timeline, then the moment shown, then the three looks, whole. */
  .w-time .w-look{order:9;flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
