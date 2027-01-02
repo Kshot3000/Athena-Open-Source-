@@ -84,7 +84,7 @@ const SVG = "http://www.w3.org/2000/svg", url = id => `url("./assets/worlds/${id
  * @returns {boolean} whether it looks different now
  */
 export function dressSky(node, source, { asked = () => null, south = () => false, say = text => text } = {}) {
-  const document = node.ownerDocument, blocks = [...node.children], [first, second] = blocks, own = source === "sky" || source === "solar"; if (!first || first.tagName !== "P") return false;
+  const document = node.ownerDocument, blocks = [...node.children ?? []], [first, second] = blocks, own = source === "sky" || source === "solar"; if (!first || first.tagName !== "P") return false;
   const make = (name, text = "", tag = "span") => { const made = document.createElement(tag); if (name) made.className = name; made.textContent = text; made.translate = false; return made; };
   const ball = (id, moon = null) => {
     const made = make("sky-world"); made.setAttribute("aria-hidden", "true"); made.dataset.world = id; made.style.setProperty("--world", url(id));
