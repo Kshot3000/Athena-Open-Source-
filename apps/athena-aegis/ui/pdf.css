@@ -197,3 +197,5 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
 }
 /* LAPTOP-1. On a common laptop Undo stands in the row of the tools, not in one of its own. */
 @media (min-width:1101px) and (max-width:1500px) {.pdf .pdf-all .pdf-tools {gap:calc(6*var(--a-px))}dialog.pulse.pdf .pdf-all .pdf-tools button {padding-inline:calc(9*var(--a-px))}}
+/* SMALL-IN-USE-1: a card and its last button fit at once. */
+@media (max-width:376px) {.pdf-card {gap:calc(10*var(--a-px))}dialog.pulse.pdf .pdf-quick button {font-size:var(--a-type-small)}}

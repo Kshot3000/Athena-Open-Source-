@@ -139,3 +139,5 @@ dialog.pulse.sheet input.sht-rename {width:calc(150*var(--a-px));min-height:var(
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .sht-head {font-size:calc(max(12px,var(--a-u)*.8)*1.15/var(--words))}
 :root[data-words] dialog.pulse.sheet input.sht-in {font-size:calc(var(--a-u)*.85*1.3/var(--words))}
+/* SMALL-IN-USE-1: which one of how many stands beside the field, not past the edge. */
+@media (max-width:376px) {dialog.pulse.sheet .sht-more[data-sht=finds] button {padding:0 calc(9*var(--a-px));font-size:var(--a-type-small)}dialog.pulse.sheet .sht-more[data-sht=finds] input {min-width:calc(96*var(--a-px));flex-basis:calc(96*var(--a-px));flex-grow:1}.sht-more[data-sht=finds] output {padding:0 calc(2*var(--a-px));font-size:var(--a-type-small)}}

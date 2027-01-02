@@ -19,7 +19,7 @@ device: the local model writes, the app draws and saves.
   asking the model again. **Save or send** under any answer does the same with
   one press, and makes an Excel sheet of its longest table. Bold, links, boxes to
   tick, line breaks and lists inside lists are kept, on the page and in the file.
-- Click any words to change them. **Rewrite it** takes an instruction for one
+- Press any words to change them. **Rewrite it** takes an instruction for one
   slide or section. Slides have four looks and five layouts. Three of
   the looks stand in a place of their own (SLIDES-3D-1): a marble colonnade by
   night, by day and by the sea, drawn by `release/abilities/slides.py` into

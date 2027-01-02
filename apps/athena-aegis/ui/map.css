@@ -135,3 +135,5 @@ dialog.pulse.streets .streets-kinds button:hover {border-color:#f0d9a6}
  .streets .streets-moves,.streets:has(.streets-card:not([hidden])) .streets-moves {bottom:max(calc(36*var(--a-px)),env(safe-area-inset-bottom));gap:calc(6*var(--a-px))}
 }
 :root[data-contrast=more] .map-pin:is(.map-end,[data-on]) span {color:#000!important}
+/* SMALL-IN-USE-1: two lines of what she says push the page down instead of lying on its heading. */
+@media (max-width:376px) {.streets-status:not(:empty)~.streets-get.start {padding-top:calc(82*var(--a-px))}}
