@@ -84,6 +84,19 @@ listed with the progress in each course on the Privacy page and deleted from the
 - On a PC without a graphics card a step and its question took about 45 seconds with
   the bundled 4B model (four cores). She writes ahead while you read.
 
+## Talking to a lesson (LEARN-REAL-1)
+
+"Next", "go back", "B", "is it the second one", "I don't know", "give me an
+example", "tell me more", "I don't get it", "why does that matter", "I already
+know this", "too easy", "skip to lesson 3", "what is this lesson about", "how much
+is left", "start over" and "can I take a break" all work while a lesson is open.
+"Next" before the question is answered asks the question first; "skip this step"
+goes past it. On the other pages a subject or a course opens by its name.
+"Go back" in a lesson is one step back, not the way out. Said anywhere: "teach me
+something in 10 minutes", "be my math tutor", "I want to learn some Italian for my
+trip". She can't judge how well you pronounce a word and says so. In English only.
+`ui/learn-lessons.mjs` reads it, `tests/learn-real-browser.mjs` is the proof.
+
 Proof: `NODE_PATH=$(npm root -g) node tests/lessons-browser.mjs <folder>` in
 `apps/athena-aegis`.
 The library: `tests/courses-browser.mjs`, run the same way.

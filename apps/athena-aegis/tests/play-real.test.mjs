@@ -89,3 +89,9 @@ test("the recorder, the practice page and the sheet music", () => {
 test("with no such page open, ordinary sentences pass by", () => {
   for (const words of ["make a note", "make a youtube video", "something for my toddler", "how do i do this", "i beat my brother at cards", "stop", "slower", "another one", "print it", "what about the beat generation", "she plays for the team", "the record was broken", "strings of lights for the porch", "can you tune in to the game", ""]) assert.equal(playReal(words, { on: "" }), null, words);
 });
+
+test("another page asked for right after the recorder is no recording", () => {
+  const near = words => playReal(words, { ...OPEN.recorder, recording: { any: false } });
+  assert.match(near("open the last one").say, /no recordings yet/);
+  for (const words of ["open the teleprompter", "open the metronome", "open my calendar"]) assert.doesNotMatch(JSON.stringify(near(words) ?? ""), /no recordings/, words);
+});
