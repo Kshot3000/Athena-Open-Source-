@@ -18,6 +18,10 @@ dialog.pulse.tuner .pulse-bar {grid-area:bar;position:relative;inset:auto;justif
 .tuner-told[data-long] h3 {display:none}
 .tuner-told[data-long] p {color:var(--a-ink-2);font-weight:500;font-size:var(--a-type-lead);max-width:24em}
 .tuner-told[data-right] :is(h3,p) {color:var(--a-gold)}
+/* TUNED-1: every string is right. Two words, so they are smaller than a note, and gold. */
+.tuner-told[data-won] h3 {color:var(--a-gold);font-size:calc(58*var(--a-px));line-height:1.1}
+.tuner-told[data-won] p {color:var(--a-ink);font-weight:500;font-size:var(--a-type-lead);max-width:22em}
+.tuner-told[data-won]+.tuner-ends {visibility:hidden}
 .tuner-ends {position:absolute;display:flex;justify-content:space-between;color:var(--a-ink-2);font-size:var(--a-type-small)}
 /* Each word is centred under its end of the arc. Two words take two lines there, so nothing is cut off at the edge of a phone, and where the end is nearer to the edge than half a word (--room) they move in. */
 .tuner-ends span {width:calc(72*var(--a-px));margin-inline:calc(-1*min(36*var(--a-px),var(--room,36px))) calc(-72*var(--a-px) + min(36*var(--a-px),var(--room,36px)));text-align:center;line-height:1.25}
@@ -50,6 +54,7 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
  .tuner-told {inset:30% 8% 0}
  .tuner-told h3 {font-size:calc(76*var(--a-px))}
  .tuner-told p {font-size:calc(20*var(--a-px))}
+ .tuner-told[data-won] h3 {font-size:calc(40*var(--a-px))} .tuner-told[data-won] p {font-size:calc(17*var(--a-px))}
  .tuner-strings {gap:calc(6*var(--a-px))}
  dialog.pulse.tuner .tuner-strings button {height:calc(52*var(--a-px))}
  .tuner-kinds,.tuner-ways {gap:calc(6*var(--a-px))} .tuner-kinds {grid-template-columns:repeat(20,minmax(0,1fr));gap:calc(5*var(--a-px)) 0;margin-inline:calc(-2.5*var(--a-px))}
@@ -64,6 +69,7 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
  .tuner-told h3 {font-size:calc(54*var(--a-px))}
  .tuner-told p {font-size:calc(17*var(--a-px))}
  .tuner-told[data-long] p {font-size:var(--a-type-small)}
+ .tuner-told[data-won] h3 {font-size:calc(32*var(--a-px))} .tuner-told[data-won] p {font-size:var(--a-type-small)}
  /* SMALL-IN-USE-1: a whole sentence needs the width of the arc, and while it stands there nothing is too low or too high. */
  .tuner:not([data-any]) .tuner-told[data-long]+.tuner-ends {visibility:hidden}
  dialog.pulse.tuner .tuner-strings button {height:var(--a-tap)}
