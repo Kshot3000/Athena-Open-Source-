@@ -23,7 +23,7 @@ const RINGS = 60_000, ELSEWHERE = 9000, EVERY = 4000, SOONEST = 60_000, ROUND = 
  * the sign. The first two are about leftovers, and the app knows both by itself, from the food safety chart.
  */
 export const AFTERWARDS = Object.freeze([
-  ["How long do leftovers keep?", "Days in the fridge", "stay"],
+  ["How long do leftovers keep?", "Days in the fridge", "calendar"],
   ["How do I reheat leftovers?", "Hot through, and not dry", "cook"],
   ["What goes well with it?", "She knows what you cooked", "reasoning"],
 ]);
