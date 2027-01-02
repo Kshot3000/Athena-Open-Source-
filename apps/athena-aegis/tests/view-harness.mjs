@@ -182,7 +182,8 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     if (init) await page.addInitScript(init);
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
-    await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
+    // Behind a locked profile nothing is read until the PIN is right (who.mjs), so there it would wait forever.
+    await page.evaluate(() => document.querySelector(".who-door[open]") ? null : import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
     return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_TEXT) for (const line of await torn(page)) appendFileSync(process.env.LOOK_TEXT, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`); if (process.env.LOOK_OUT) await sized(page, name, out); if (process.env.LOOK_CONTRAST) await strong(page, name, out); return picture; },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForFunction(() => !document.querySelector("#composer").dataset.sent); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
