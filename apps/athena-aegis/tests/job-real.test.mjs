@@ -55,7 +55,7 @@ function rig(jobs = [], over = {}) {
     answerLocally(to, content, words, source, options) { to.messages.push({ role: "user", content }, { role: "assistant", content: words, source, ...(options.job && { job: options.job }) }); } });
   if (jobs[0]) chat.messages.push({ role: "assistant", content: "…", source: "job", job: jobs[0].id });
   const last = () => chat.messages.at(-1).content;
-  return { seen, runner, chat, say: said => talk.hear(said, said, chat, {}) ? last() : null, last, hold(at = /./) { let go; const wait = new Promise(done => { go = done; }); held = { at, wait, go }; }, go() { const was = held; held = null; was?.go(); }, edit(rows) { edited = rows; } };
+  return { seen, runner, chat, talk, say: said => talk.hear(said, said, chat, {}) ? last() : null, last, hold(at = /./) { let go; const wait = new Promise(done => { go = done; }); held = { at, wait, go }; }, go() { const was = held; held = null; was?.go(); }, edit(rows) { edited = rows; } };
 }
 const until = async check => { for (let i = 0; i < 800; i++) { if (check()) return; await new Promise(done => setTimeout(done, 2)); } throw new Error("never happened"); };
 const waiting = () => PARTS().map(({ question, search }) => part(question, search, "waiting"));
@@ -115,4 +115,19 @@ test("a report that lacks an answer, and nothing deleted without a yes", async (
 
 test("right after another tool, a report is only meant when research is said", () => {
   const { say, chat } = rig([full()]); chat.messages.push({ role: "assistant", content: "…", source: "meeting" }); assert.equal(say("show me the report"), null); assert.match(say("what did your research find"), /^Buy a mid-drive/); const none = rig(); assert.match(none.say("what did your research find"), /^I have no research for you yet/); assert.equal(none.say("stop the job"), null);
+});
+
+test("a question to her model or a sum in between, and the plan still waits for its word (JOB-BACK-1)", () => {
+  plansSeen.clear(); plansSeen.add("a"); const plan = rig([made("plan", waiting(), { sources: [] })], { permission: "allow" }), between = (at, source) => at.chat.messages.push({ role: "user", content: "what's 15% of 80" }, { role: "assistant", content: "12", ...(source && { source }) });
+  between(plan, "exact"); assert.match(plan.say("add one about battery life"), /^Added: /); between(plan); assert.match(plan.say("take out the last one"), /is out\./); between(plan, "timer"); assert.equal(plan.say("start"), null, "after another tool it is that tool's"); plan.chat.messages.splice(-2); between(plan, "exact"); assert.match(plan.say("start"), /on their way/); plan.runner.stop("a");
+  const done = rig([full()]); between(done); for (const other of ["tell me more", "copy it", "are you sure", "save it", "read it to me", "go on", "stop", "also find out if they are open today"]) assert.equal(done.say(other), null, `${other}: about what she said last`);
+  assert.match(done.say("delete it"), /^Delete the report/); between(done, "exact"); assert.equal(done.say("delete it"), null);
+});
+
+test("a question of the report in other words, and the report beside what no rule knows", () => {
+  const job = full(); for (const said of ["how much do they cost", "what does a good one cost"]) assert.equal(near(said, job).at, 1, said); assert.equal(near("how far can they go on hills", job).at, 0);
+  for (const other of ["what about the weather", "how far did I drive", "is it going to rain tomorrow", "what's the capital of France", "how do I make chili", "what time is it"]) assert.equal(near(other, job), null, other);
+  assert.equal(near("ask one more thing: do they work in the rain", job).do, "more"); assert.equal(near("add one about rust", made("plan")).do, "more");
+  const { chat, talk } = rig([job]), note = (said, room) => talk.note(said, chat.messages, room); assert.match(note("do they work for a tall person"), /^This is the report you wrote for me on “e-bikes for steep hills”, from web pages\. Answer from it, and say so when it does not tell:\n\nBuy a mid-drive bike/); assert.doesNotMatch(note("are they quiet"), /\[\d/); assert.ok(note("are they quiet", 60).length < 260);
+  assert.equal(note("write a poem about spring"), ""); assert.equal(talk.note("are they quiet", []), ""); assert.equal(rig([made("plan")]).talk.note("are they quiet", [{ role: "assistant", source: "job", job: "a" }]), "");
 });

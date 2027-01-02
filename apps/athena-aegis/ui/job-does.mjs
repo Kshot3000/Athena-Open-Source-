@@ -6,7 +6,7 @@
  */
 import { JOB_LIMITS, cameBackEmpty, gapWords, gaps, jobStatus, plansSeen, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
 import { CHECKER, helperName } from "./job-team.mjs";
-import { jobReal, questionFrom } from "./job-real.mjs";
+import { jobReal, questionFrom, stemsOf } from "./job-real.mjs";
 import { searchGoesTo } from "./search-service.mjs";
 
 /* asked in English only */
@@ -31,11 +31,30 @@ const FITS = { stop: ["running", "planning", "paused", "plan", "stopped"], go: [
 export function jobTalking(app) {
   const { answerLocally, runner, view } = app, lately = new WeakMap(), find = id => runner.jobs.find(job => job.id === id), called = job => `“${safe(job.topic)}”`;
 
+  /**
+   * JOB-BACK-1: a question to her model or a sum in between, and "start" still means the plan that waits. Only what
+   * can hardly mean that other answer: "tell me more", "copy it" and "are you sure" are about what she said last.
+   */
+  function back(content, at, last, messages) {
+    if (at.near || last?.role !== "assistant" || last.source && last.source !== "exact") return null;
+    const job = find(messages.slice(-8).findLast(each => each.source === "job" && each.job)?.job); if (!job) return null; const wish = jobReal(content, { ...at, near: true, about: job.id }); if (!wish) return null;
+    const plan = job.state === "plan", live = ["running", "planning"].includes(job.state);
+    return ["dropq", "setq", "plan", "more"].includes(wish.do) && plan || wish.do === "approve" && /\b(?:start|send|approve)/i.test(content) || ["stop", "progress", "doing"].includes(wish.do) && live || wish.do === "go" && ["paused", "stopped"].includes(job.state)
+      || ["missing", "part"].includes(wish.do) && job.state === "done" && wish.at !== -1 || wish.do === "delete" && !last.source ? wish : null;
+  }
+  /** The report for her model, when something is asked about it that it does not say in so many words. "" for anything else. */
+  function note(asked, messages, room = 5000) {
+    const job = find(messages.findLast(each => each.source === "job" && each.job)?.job), text = String(asked ?? ""); if (!job || job.state !== "done" || cameBackEmpty(job) || text.length > 300) return ""; const topic = stemsOf(job.topic);
+    if (!stemsOf(text).some(word => topic.includes(word)) && !/\b(?:it|its|they|them|those|these|one|ones|report|research)\b/i.test(text) && !/^(?:why|how so|which|should i|explain|shorter|longer|simpler)\b/i.test(text)) return "";
+    const all = [job.summary, ...job.parts.map(part => `${part.question}\n${part.text || "No answer was found."}`)].map(plain).filter(Boolean).join("\n\n");
+    return `This is the report you wrote for me on “${job.topic}”, from ${job.sources.length ? "web pages" : "what you know"}. Answer from it, and say so when it does not tell:\n\n${all.length > room ? `${all.slice(0, room)}…` : all}`;
+  }
+
   /** @returns true when it was answered (or a promise of it), or null */
   function hear(content, said, t, options) {
     const last = t.messages.at(-1), near = last?.role === "assistant" && last.source === "job", kept = near ? lately.get(last) ?? {} : {};
     const at = { near, jobs: runner.jobs, about: last?.job ?? "", asking: kept.asking === true, sure: kept.sure ?? null, which: kept.which ?? null };
-    const wish = jobReal(content, at) ?? (said && said !== content ? jobReal(said, at) : null); if (!wish) return null;
+    const wish = jobReal(content, at) ?? (said && said !== content ? jobReal(said, at) : null) ?? back(content, at, last, t.messages); if (!wish) return null;
     // Another tool was spoken of just now: "read me the report" may be about what that one made.
     if (!near && last?.role === "assistant" && last.source && (wish.loose || !wish.id && !wish.ids) && !["ask", "start", "list"].includes(wish.do) && !/\b(?:research|long jobs?|helpers)\b/i.test(content)) return null;
     return does(wish, content, t, options, kept, near);
@@ -225,6 +244,6 @@ export function jobTalking(app) {
     }
     function standing(each) { const have = gaps(each); return each.state === "done" ? cameBackEmpty(each) ? "nothing could be answered." : `${have.missing ? "not complete" : "finished"}, ${app.when(new Date(each.finished || each.created))}.` : `${jobStatus(each).replace(/^./, letter => letter.toLowerCase()).replace(/\.$/, "")}.`; }
   }
-  return Object.freeze({ hear });
+  return Object.freeze({ hear, note });
 }
 /* for every language */

@@ -219,7 +219,7 @@ export function addQuestion(job, { question, search = "" }) {
   Object.assign(job, { web: job.parts.some(part => part.search), state: "running", reason: "", summary: "", finished: "" });
   return "";
 }
-const FILLER = /\b(?:what|which|who|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|the|a|an|of|to|it|its|they|them|their|this|that|these|those|there|i|me|my|we|you|your|and|or|if|so|much|many|long|have|has|had|be|been|for|on|in|at|by|with|from|about)\b/gi;
+const FILLER = /\b(?:what|which|who|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|the|a|an|of|to|it|its|they|them|their|this|that|these|those|there|i|me|my|we|you|your|and|or|if|so|much|many|long|have|has|had|be|been|for|on|in|at|by|with|from|about|ones)\b/gi;
 /** Search words for a question, as a start: its own words beside the topic's. */
 export function searchFor(topic, question) {
   const told = flat(topic).toLowerCase(), bare = flat(question).replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(FILLER, " ").split(/\s+/).filter(word => word && !told.includes(word.toLowerCase()));

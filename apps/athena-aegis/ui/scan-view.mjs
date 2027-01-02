@@ -303,6 +303,8 @@ export function createScanView(root, host, scanner = createScanner(), read = cre
     get isOpen() { return root.open; }, get count() { return pages.length; }, get at() { return at; },
     /** Deleted on the Privacy page. */
     forget() { coming = false; letGo(); pages = []; saved = ""; gone = null; at = 0; drawnOf = null; if (root.open) show("none"); },
+    /** SCAN-TALK-1: how the pages to come shall look. */
+    toLook(next) { look = next; },
     /** PAPER-TALK-1: what was said about the scans. @param wish from pagesNext, or { look } or { do: "edges" }  @returns what she says */
     said(wish) {
       if (!root.open) this.open(); if (wish.do === "add") { const more = pages.length ? ui.more : ui.choose; (host.phone ? pages.length ? ui.another : ui.camera : more).click(); return host.phone ? "Hold the phone over the next page." : "Choose the photo of the next page. If nothing opens, press Add photos."; }
