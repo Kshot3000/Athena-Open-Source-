@@ -55,7 +55,7 @@ export function mapTalking(app) {
       case "town": { const wrong = await talk.town(wish.town, held.request, app.later); return wrong ? done(wrong, { ...held, ask: "town" }) : done(sized(held.request), { ask: "offer", request: held.request }); }
       case "size": { const km = SIZES[Math.min(2, Math.max(0, SIZES.indexOf(talk.size?.km ?? 15) + wish.by))]; if (km === talk.size?.km) return done(`That is the ${wish.by < 0 ? "smallest" : "largest"} there is.`, held); const wrong = await talk.resize(km, held.request, app.later); return wrong ? done(wrong, held) : done(sized(held.request), held); }
       case "howbig": return talk.size ? done(sized(held.request), held) : null;
-      case "fetch": { const wrong = await talk.fetch(held.request, app.later); if (wrong) return done(wrong, held); return done(`I'm downloading the street map${talk.size ? ` of ${talk.size.name}, ${talk.size.bytes}` : ""}. You can watch it in Maps.${held.request ? " When it is here, I go on with what you asked." : ""}`, { ask: "kind" }); }
+      case "fetch": { const wrong = await talk.begin(held.request, app.later); if (wrong) return done(wrong, held); return done(`I'm downloading the street map${talk.size ? ` of ${talk.size.name}, ${talk.size.bytes}` : ""}. You can watch it in Maps.${held.request ? " When it is here, I go on with what you asked." : ""}`, { ask: "kind" }); }
       case "unknown": { const me = spot(); return me ? lead(held, me, held.to, held.mode) : done(`${NO_START} Tell me a street with its number, or a place near you.`, held); }
       case "start": {
         const from = await search(wish.name, held.to); if (!from && !wish.sure && !isName(wish.name)) return null; if (!from) return done(`${lost(wish.name)} Is there another place or street near you?`, held);

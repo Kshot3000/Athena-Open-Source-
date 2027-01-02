@@ -298,7 +298,7 @@ export function createMap(root, host) {
     async town(name, request, later) { if (!root.open) root.showModal(); getting = true; wish = request ? { request, later } : null; draw(); await look(name); seen = plan ? { ask: "offer", request } : { ask: "town", request }; return plan ? null : ui.status.textContent; },
     async resize(size, request, later) { if (!root.open) root.showModal(); getting = true; wish = request ? { request, later } : null; km = size; await measure(); return plan ? null : ui.status.textContent; },
     /** "Yes, download it": the press on Download, said. */
-    async fetch(request, later) { if (host.blocked()) return "Web access is set to Deny in tool permissions, so I cannot look for places."; if (!root.open) root.showModal(); getting = true; wish = request ? { request, later } : null; if (!plan) await measure(); if (!plan) return ui.status.textContent; if (!busy) void download(); return null; },
+    async begin(request, later) { if (host.blocked()) return "Web access is set to Deny in tool permissions, so I cannot look for places."; if (!root.open) root.showModal(); getting = true; wish = request ? { request, later } : null; if (!plan) await measure(); if (!plan) return ui.status.textContent; if (!busy) void download(); return null; },
     /** The list of saved maps, where each has its own Remove. */
     async list() { if (!root.open) root.showModal(); if (going) closeWay(); await refresh(); getting = false; clear(); root.setAttribute("data-browse", ""); ui.browse.setAttribute("aria-pressed", "true"); await show().catch(() => {}); },
   });
