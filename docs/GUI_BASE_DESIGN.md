@@ -377,6 +377,23 @@ beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
 - Teams, an order by chance and the score are cards too (`ui/game-answer.mjs`,
   `game-`). Who has as many points shares the place.
 
+### Emergencies, warnings and amounts of medicine in an answer (HELP-CARD-1)
+
+`ui/help-answer.mjs` reads the parts out of her own sentence, as above; the
+look is `help-` and `dose-` in `olympus.css`.
+
+- The sentence that says who to call now stands large on a dark red card. It is
+  found by the kind of trouble (`care.mjs`) and the emergency number, so it
+  works in every language and country of the app.
+- Somebody who talks of dying, or was hurt by a person, never gets the red
+  card. The line that listens stands on a quiet blue one.
+- A paragraph that begins with "Call 911 if", "Emergency room" or "See a doctor"
+  is set apart: red to call or go at once, blue for a doctor. Only its frame
+  changes, so this also holds for what her model writes.
+- An amount of medicine gets a card only when the sentence is one that
+  `medicine-dose.mjs` writes (`allAmounts`). A figure of her model gets none.
+- A telephone number never breaks over two lines. Nothing blinks or moves.
+
 ### What she says about words (WORD-CARD-1)
 
 `ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
@@ -2014,3 +2031,13 @@ the first letter of its name as a mark and its sum in a box.
 **SEA-2 (`release/olympus/clouds.py`, `clouds` in `ui/night.mjs`).** The clouds under Olympus have heaps and knobs in three sizes with hard edges and a low Moon, where they were soft and blurred before. Two readings of a sharp picture must not lie over each other for long, or every heap stands there twice: one is seen alone for most of the time and they change over in the middle. After a change here the still pictures are drawn again with `release/olympus/still.mjs`.
 
 **RANGE-2 (`release/olympus/range.py`).** The snow mountains behind the temple are carved, not drawn: the land rises, rain runs down it cell by cell and cuts where much of it comes together, and no slope is steeper than stone can stand. Snow lies where it is not too steep and in the gullies. One minute to build. In `ui/night.mjs` the air in front of the peaks is thinner than before and the Moon lights the snow more; every word on the home screen keeps its contrast (`tests/skies-browser.mjs`).
+
+**POSTER-3D-1 (`ui/poster-light.mjs`, `release/abilities/signs.mjs`).** The signs on a poster are solid. One gray picture for each sign holds only its light (middle gray leaves a color as it is, lighter and darker make it swell) and is laid over the sign's own colors with `hard-light`, cut by its outline. So ten small files serve every color the owner picks. The sheet and its bands are lit from above, a sale has rays, a party confetti along the edges, a concert stage light; large words stand off the paper. The colors called "White, saves ink" keep their white paper and flat bands. The same way works for any drawn sign that must take any color.
+
+**PAPER-1 (`ui/collage-logic.mjs`).** A collage lies on paper: light from the upper left, a fine grain, and with room round them the photos are prints with a shadow and a lit upper edge. Without room they stay edge to edge.
+
+**SOUND-SEA-1 (`look` in `ui/beats-view.mjs`).** While a beat plays, the real sound runs away over dark water: the newest wave in front, seventeen earlier ones behind it, smaller and dimmer. With reduced motion nothing is drawn.
+
+**OLIVE-1 (`ui/family-boughs.mjs`).** In the family tree the lines between parents and children are boughs of an olive tree: gold wood with bent corners and narrow leaves, always exactly where the lines run. Five paths for the whole tree. A saved picture has the lit cards, a night sky and a thin gold line round it (`PICTURE` in `ui/family-chart.mjs`); the PDF stays on white paper with brown wood.
+
+**DIAGRAM-3D-1 (`ui/diagram-light.mjs`).** Every box of a diagram is a tile: under Mermaid's own shape lies its dark side, over it light from above, so it works for every kind and goes into the saved picture too. Steps are blue enamel, decisions gold, a pie is a low dome in a golden ring. A box with rows keeps square corners. Proof: `tests/diagram-look-browser.mjs`.

@@ -11,6 +11,7 @@ const NAMES = {
   "glimmer-30b": ["big brain", "bigger brain"],
   "voice-kokoro": ["voice"],
   "hearing-whisper": ["hearing", "ears"],
+  "hearing-parakeet": ["sharper hearing", "better hearing", "sharper ears", "better ears", "parakeet"],
   "vision-qwen3.5-4b": ["eyes", "photo file", "photo eyes"],
   "vision-glimmer-30b": ["glimmer's eyes"],
   "pictures-flux2-klein": ["picture maker", "picture painter", "painter", "painting"],

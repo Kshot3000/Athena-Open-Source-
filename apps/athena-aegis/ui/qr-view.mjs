@@ -73,6 +73,10 @@ export function createQrView(root, host) {
 
   return {
     render, get isOpen() { return root.open; },
+    /** MAKE-REAL-1: what the page shows. The wifi password is never among it. */
+    get stands() { const { password: _, ...rest } = values(); return { kind, fields: rest, made: !!made }; },
+    /** The code as a picture, for a poster. */
+    async picture() { return made ? new File([await png()], `${FILE_NAMES[kind]}.png`, { type: "image/png" }) : null; },
     /** @param request {kind, fields} from parseQrRequest; an open page keeps what it does not name */
     open(request = {}) {
       turnTo("make");

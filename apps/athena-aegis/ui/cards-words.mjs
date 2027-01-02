@@ -153,10 +153,10 @@ export function ownLine({ kind = "birthday", likes = "", deed = "", aim = "", ag
   return kind === "getwell" && time !== likes ? `I hope you're soon well enough ${time.slice(5)} again.` : kind === "birthday" ? `And may ${age ? "the year ahead" : "your new year"} have plenty of ${time} in it.` : `And I wish you plenty of ${time}.`;
 }
 /** Every text for this card, the first one first. */
-export function wordsFor({ kind = "birthday", tone = "warm", name = "", age = 0, polite = false, teacher = false, likes = "", deed = "", aim = "" } = {}, language = "en") {
+export function wordsFor({ kind = "birthday", tone = "warm", name = "", age = 0, polite = false, teacher = false, couple = false, mine = false, likes = "", deed = "", aim = "" } = {}, language = "en") {
   if (known(language)) return TONGUES[language][kind].slice(1);
   const who = kind === "sympathy" ? "" : name.trim(), love = /^my love$/i.test(who);
-  const set = kind === "birthday" && age >= 30 && age % 10 === 0 && ELDERS.test(who) ? "round" : kind === "anniversary" && who && !love ? "couple" : teacher && kind === "thanks" ? "thankteacher" : polite && (kind === "birthday" || kind === "christmas") ? `polite${kind}` : kind;
+  const set = kind === "birthday" && age >= 30 && age % 10 === 0 && ELDERS.test(who) ? "round" : kind === "anniversary" && !love && !mine && (who || couple) ? "couple" : teacher && kind === "thanks" ? "thankteacher" : polite && (kind === "birthday" || kind === "christmas") ? `polite${kind}` : kind;
   const own = ownLine({ kind, likes, deed, aim, age });
   return (BUILT[set][tone] ?? BUILT[set].warm).map(text => { const made = fill(text, { name: who, age }); return own ? `${made}\n\n${own}` : made; });
 }

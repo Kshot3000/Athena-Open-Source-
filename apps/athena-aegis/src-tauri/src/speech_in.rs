@@ -9,6 +9,11 @@
 //! The words are only a transcript. The renderer screens them with Aegis
 //! and submits them exactly like typed text, so they meet every later
 //! check too. Files and pins: ../voice/hearing.json.
+//!
+//! BETTER-EAR-1: on a PC the owner can get Parakeet TDT 0.6B v2 (NVIDIA, CC BY
+//! 4.0) beside it. It is run by the same engine, hears better in a noisy room
+//! and is faster, but is four times as large. Once it is here it listens, and
+//! Whisper steps in when it cannot be loaded. Measured: docs/VOICE.md.
 use serde::{Deserialize, Serialize};
 use std::{path::{Path, PathBuf}, sync::OnceLock};
 use tauri::{ipc::InvokeBody, AppHandle};
@@ -45,6 +50,14 @@ fn hearing_dir(app: &AppHandle) -> Result<PathBuf, String> {
         if missing_files(&with_app).is_empty() { return Ok(with_app); }
         Ok(crate::packs::folder(app, "hearing-whisper").unwrap_or(with_app))
     }
+}
+
+/// BETTER-EAR-1: the larger ear of a PC, when the owner got it.
+pub const BETTER_EAR: &str = "hearing-parakeet";
+
+fn better_dir(app: &AppHandle) -> Option<PathBuf> {
+    if cfg!(target_os = "android") { return None; }
+    crate::packs::folder(app, BETTER_EAR)
 }
 
 /// Names of files that are absent or not the pinned size.
@@ -95,6 +108,23 @@ fn spoken_words(text: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Parakeet leaves out a space now and then: "Log$12 for lunch", and writes
+/// some words in two: "up to morrow". Nobody means those.
+fn well_spaced(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 4);
+    for c in text.chars() {
+        if matches!(c, '$' | '€' | '£') && out.chars().last().is_some_and(char::is_alphanumeric) { out.push(' '); }
+        out.push(c);
+    }
+    let mut words: Vec<String> = Vec::new();
+    for word in out.split(' ') {
+        let tail = word.trim_end_matches(|c: char| !c.is_alphanumeric()).trim_end_matches("'s").to_lowercase();
+        let joins = words.last().is_some_and(|last| matches!((last.to_lowercase().as_str(), tail.as_str()), ("to", "morrow" | "night") | ("down", "load" | "loads" | "loading")));
+        match words.last_mut() { Some(last) if joins => last.push_str(word), _ => words.push(word.into()) }
+    }
+    words.join(" ")
+}
+
 /// Whisper sometimes gets stuck on a short clip and writes one word over and
 /// over. True for the same word four times in a row.
 fn stuck(text: &str) -> bool {
@@ -106,51 +136,95 @@ fn stuck(text: &str) -> bool {
 #[cfg(feature = "neural-voice")]
 mod engine {
     use super::*;
-    use sherpa_onnx::{OfflineRecognizer, OfflineRecognizerConfig, OfflineWhisperModelConfig};
-    use std::sync::Mutex;
+    use sherpa_onnx::{OfflineRecognizer, OfflineRecognizerConfig, OfflineTransducerModelConfig, OfflineWhisperModelConfig};
+    use std::{sync::Mutex, time::{Duration, Instant}};
 
-    static ENGINE: Mutex<Option<OfflineRecognizer>> = Mutex::new(None);
+    /// The larger ear holds 800 MB. Ten minutes after the last word it lets
+    /// them go, and is loaded again when the microphone opens.
+    const KEPT: Duration = Duration::from_secs(600);
 
-    fn load(dir: &Path) -> Result<OfflineRecognizer, String> {
+    /// The one ear that is loaded, and the folder it came from.
+    struct Ear { from: PathBuf, better: bool, used: Instant, engine: OfflineRecognizer }
+    static ENGINE: Mutex<Option<Ear>> = Mutex::new(None);
+    const BROKEN: &str = "Speech recognition stopped working. Restart Athena.";
+
+    fn load(dir: &Path, better: bool) -> Option<Ear> {
         let path = |f: &str| Some(dir.join(f).to_string_lossy().into_owned());
         let mut config = OfflineRecognizerConfig::default();
-        config.model_config.whisper = OfflineWhisperModelConfig {
-            encoder: path("base.en-encoder.int8.onnx"), decoder: path("base.en-decoder.int8.onnx"),
-            language: Some("en".into()), task: Some("transcribe".into()),
-            ..Default::default()
-        };
-        config.model_config.tokens = path("base.en-tokens.txt");
+        if better {
+            config.model_config.transducer = OfflineTransducerModelConfig {
+                encoder: path("encoder.int8.onnx"), decoder: path("decoder.int8.onnx"), joiner: path("joiner.int8.onnx"),
+            };
+            config.model_config.model_type = Some("nemo_transducer".into());
+            config.model_config.tokens = path("tokens.txt");
+        } else {
+            config.model_config.whisper = OfflineWhisperModelConfig {
+                encoder: path("base.en-encoder.int8.onnx"), decoder: path("base.en-decoder.int8.onnx"),
+                language: Some("en".into()), task: Some("transcribe".into()),
+                ..Default::default()
+            };
+            config.model_config.tokens = path("base.en-tokens.txt");
+        }
         config.model_config.num_threads = 4;
-        OfflineRecognizer::create(&config).ok_or_else(|| "The speech recognition model could not be loaded.".into())
+        Some(Ear { from: dir.into(), better, used: Instant::now(), engine: OfflineRecognizer::create(&config)? })
+    }
+
+    /// Lets the larger ear go when nobody spoke for `kept`. False once it is gone.
+    pub fn still_needed(kept: Duration) -> bool {
+        let Ok(mut guard) = ENGINE.lock() else { return false };
+        if guard.as_ref().is_some_and(|ear| ear.better && ear.used.elapsed() >= kept) { *guard = None; }
+        guard.as_ref().is_some_and(|ear| ear.better)
+    }
+
+    fn ready(ear: &mut Option<Ear>, dir: &Path, better: Option<&Path>) -> Result<(), String> {
+        // One that could not be loaded is not tried again at every sentence.
+        static FAILED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        use std::sync::atomic::Ordering::Relaxed;
+        if let Some(larger) = better.filter(|_| !FAILED.load(Relaxed)) {
+            if let Some(ear) = ear.as_mut().filter(|ear| ear.from == larger) { ear.used = Instant::now(); return Ok(()); }
+            *ear = None;
+            *ear = load(larger, true);
+            if ear.is_some() { std::thread::spawn(|| while still_needed(KEPT) { std::thread::sleep(KEPT / 10); }); return Ok(()); }
+            FAILED.store(true, Relaxed);
+        }
+        if ear.as_ref().is_some_and(|ear| ear.from == dir) { return Ok(()); }
+        *ear = None;
+        *ear = load(dir, false);
+        ear.is_some().then_some(()).ok_or_else(|| "The speech recognition model could not be loaded.".into())
     }
 
     /// Loading takes a moment, so it happens when the microphone opens.
-    pub fn warm(dir: &Path) -> Result<(), String> {
-        let mut guard = ENGINE.lock().map_err(|_| "Speech recognition stopped working. Restart Athena.")?;
-        if guard.is_none() { *guard = Some(load(dir)?); }
-        Ok(())
+    pub fn warm(dir: &Path, better: Option<&Path>) -> Result<(), String> {
+        ready(&mut *ENGINE.lock().map_err(|_| BROKEN)?, dir, better)
     }
 
-    pub fn transcribe(dir: &Path, samples: &[f32]) -> Result<String, String> {
-        warm(dir)?;
-        let guard = ENGINE.lock().map_err(|_| "Speech recognition stopped working. Restart Athena.")?;
-        let engine = guard.as_ref().ok_or("Speech recognition is not loaded.")?;
-        let text = decode(engine, samples)?;
+    pub fn transcribe(dir: &Path, better: Option<&Path>, samples: &[f32]) -> Result<String, String> {
+        let mut guard = ENGINE.lock().map_err(|_| BROKEN)?;
+        ready(&mut guard, dir, better)?;
+        let ear = guard.as_ref().ok_or("Speech recognition is not loaded.")?;
+        let again = || [&[0.0; SAMPLE_RATE / 2], samples].concat();
+        if ear.better {
+            // It can miss a whole sentence that it hears with a pause in front.
+            let text = decode(ear, samples)?;
+            return if text.is_empty() { decode(ear, &again()) } else { Ok(text) };
+        }
+        let text = decode(ear, samples)?;
         if !stuck(&text) { return Ok(text); }
         // Half a second of silence first is enough to free it. If it is not,
         // nothing is better than words nobody said.
-        let text = decode(engine, &[&[0.0; SAMPLE_RATE / 2], samples].concat())?;
+        let text = decode(ear, &again())?;
         Ok(if stuck(&text) { String::new() } else { text })
     }
 
-    fn decode(engine: &OfflineRecognizer, samples: &[f32]) -> Result<String, String> {
-        let stream = engine.create_stream();
+    fn decode(ear: &Ear, samples: &[f32]) -> Result<String, String> {
+        let stream = ear.engine.create_stream();
         // The default of 6 tokens a second can cut off a fast talker.
-        stream.set_option("max_tokens_per_second", "12");
+        if !ear.better { stream.set_option("max_tokens_per_second", "12"); }
         stream.accept_waveform(SAMPLE_RATE as i32, samples);
-        engine.decode(&stream);
+        ear.engine.decode(&stream);
         let result = stream.get_result().ok_or("Speech recognition gave no result.")?;
-        Ok(spoken_words(&result.text))
+        let text = spoken_words(&result.text);
+        Ok(if ear.better { well_spaced(&text) } else { text })
     }
 }
 
@@ -295,6 +369,7 @@ pub fn athena_hearing_status(app: AppHandle) -> HearingStatus {
     if !cfg!(feature = "neural-voice") {
         return status(false, "This build does not include speech recognition.".into());
     }
+    if better_dir(&app).is_some() { return HearingStatus { available: true, engine: "parakeet-tdt-0.6b-v2/sherpa-onnx", reason: "Speech is recognized on this device.".into() }; }
     match hearing_dir(&app) {
         Err(reason) => status(false, reason),
         Ok(dir) => match missing_files(&dir)[..] {
@@ -309,8 +384,8 @@ pub fn athena_hearing_status(app: AppHandle) -> HearingStatus {
 pub async fn athena_hearing_warm(app: AppHandle) -> Result<(), String> {
     #[cfg(feature = "neural-voice")]
     {
-        let dir = hearing_dir(&app)?;
-        tauri::async_runtime::spawn_blocking(move || engine::warm(&dir))
+        let (dir, better) = (hearing_dir(&app)?, better_dir(&app));
+        tauri::async_runtime::spawn_blocking(move || engine::warm(&dir, better.as_deref()))
             .await.map_err(|_| "Speech recognition was interrupted.".to_string())?
     }
     #[cfg(not(feature = "neural-voice"))]
@@ -326,8 +401,8 @@ pub async fn athena_hear(app: AppHandle, request: tauri::ipc::Request<'_>) -> Re
     let samples = samples(&body_bytes(request.body())?)?;
     #[cfg(feature = "neural-voice")]
     {
-        let dir = hearing_dir(&app)?;
-        tauri::async_runtime::spawn_blocking(move || engine::transcribe(&dir, &samples))
+        let (dir, better) = (hearing_dir(&app)?, better_dir(&app));
+        tauri::async_runtime::spawn_blocking(move || engine::transcribe(&dir, better.as_deref(), &samples))
             .await.map_err(|_| "Speech recognition was interrupted.".to_string())?
     }
     #[cfg(not(feature = "neural-voice"))]
@@ -415,6 +490,41 @@ mod tests {
         assert!(body_bytes(&InvokeBody::Json(serde_json::json!({"text": "hi"}))).is_err());
     }
     #[test]
+    fn the_larger_ear_gets_its_missing_spaces_back() {
+        for (heard, right) in [
+            ("Log$12 for lunch.", "Log $12 for lunch."), ("My budget for gas is$60 a month.", "My budget for gas is $60 a month."),
+            ("I don't want to wake up to morrow.", "I don't want to wake up tomorrow."), ("What is on to night?", "What is on tonight?"),
+            ("Is it to morrow's show", "Is it tomorrow's show"), ("Where did my down load go?", "Where did my download go?"),
+            ("$5 and US$5", "$5 and US $5"), ("Go to the night market", "Go to the night market"), ("Put it down, load the truck", "Put it down, load the truck"), ("", ""),
+        ] { assert_eq!(well_spaced(heard), right); }
+    }
+
+    /// There is one ear at a time, so the tests that listen take turns.
+    #[cfg(feature = "neural-voice")]
+    static LISTENING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// BETTER-EAR-1, with both ears here: ATHENA_HEARING_DIR, ATHENA_BETTER_EAR_DIR and her voice in ATHENA_VOICE_DIR.
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn the_larger_ear_listens_and_the_small_one_steps_in() {
+        let (Some(voice), Some(small), Some(large)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_HEARING_DIR"), std::env::var_os("ATHENA_BETTER_EAR_DIR")) else { return };
+        let _turn = LISTENING.lock();
+        let (small, large) = (PathBuf::from(small), PathBuf::from(large));
+        let heard = to_16k_for_test(&crate::speech_out::synthesize_for_test(Path::new(&voice), "Remind me tomorrow at four to call the dentist.").unwrap());
+        let text = engine::transcribe(&small, Some(&large), &heard).unwrap();
+        assert!(text.contains("tomorrow") && text.contains("dentist"), "{text}");
+        assert_eq!(engine::transcribe(&small, Some(&large), &vec![0.0; SAMPLE_RATE * 2]).unwrap(), "", "silence has no words");
+        // Let go after a while, and there again at the next word.
+        assert!(engine::still_needed(std::time::Duration::from_secs(600)));
+        assert!(!engine::still_needed(std::time::Duration::ZERO));
+        assert!(engine::transcribe(&small, Some(&large), &heard).unwrap().contains("dentist"));
+        // Files that are not a model: her first ear goes on listening.
+        let broken = std::env::temp_dir().join("athena-no-better-ear");
+        let text = engine::transcribe(&small, Some(&broken), &heard).unwrap();
+        assert!(text.contains("dentist"), "{text}");
+    }
+
+    #[test]
     fn sound_descriptions_are_not_words() {
         for noise in ["[ Silence ]", "(wind blowing)", "[", " ♪ ♪ ", ".", ""] { assert_eq!(spoken_words(noise), "", "{noise}"); }
         assert_eq!(spoken_words(" (door)  Open my\nfiles. "), "Open my files.");
@@ -433,13 +543,14 @@ mod tests {
     #[test]
     fn hears_real_speech_when_the_files_are_installed() {
         let (Some(voice), Some(hearing)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_HEARING_DIR")) else { return };
+        let _turn = LISTENING.lock();
         let hearing = PathBuf::from(hearing);
         assert!(missing_files(&hearing).is_empty());
         let wav = crate::speech_out::synthesize_for_test(Path::new(&voice), "What is the weather in Chicago tomorrow morning?").unwrap();
         let heard = to_16k_for_test(&wav);
-        let text = engine::transcribe(&hearing, &heard).unwrap();
+        let text = engine::transcribe(&hearing, None, &heard).unwrap();
         assert_eq!(text.to_lowercase().trim_end_matches(['?', '.']), "what is the weather in chicago tomorrow morning");
-        assert_eq!(engine::transcribe(&hearing, &vec![0.0; SAMPLE_RATE * 2]).unwrap(), "", "silence has no words");
+        assert_eq!(engine::transcribe(&hearing, None, &vec![0.0; SAMPLE_RATE * 2]).unwrap(), "", "silence has no words");
     }
     /// For work on how she reads things aloud: each line of ATHENA_SAY is
     /// spoken by her real voice and written down by her real hearing. With
@@ -449,6 +560,7 @@ mod tests {
     #[test]
     fn writes_down_what_she_says_aloud() {
         let (Some(voice), Some(hearing), Some(say)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_HEARING_DIR"), std::env::var_os("ATHENA_SAY")) else { return };
+        let _turn = LISTENING.lock();
         // ATHENA_SAY_AS names one of her voices, "af_heart"; without it she speaks as Isabella.
         let who = crate::speech_out::speaker_for(std::env::var("ATHENA_SAY_AS").ok().as_deref());
         for (at, line) in say.to_string_lossy().lines().filter(|line| !line.trim().is_empty()).enumerate() {
@@ -456,7 +568,7 @@ mod tests {
             if let Some(out) = std::env::var_os("ATHENA_SAY_OUT") { std::fs::write(Path::new(&out).join(format!("{}.wav", at + 1)), &wav).unwrap(); }
             // Her hearing takes half a minute at most, so a long one is heard in parts.
             let sound = to_16k_for_test(&wav);
-            let heard: Vec<String> = sound.chunks(SAMPLE_RATE * 25).map(|part| engine::transcribe(&PathBuf::from(&hearing), part).unwrap()).collect();
+            let heard: Vec<String> = sound.chunks(SAMPLE_RATE * 25).map(|part| engine::transcribe(&PathBuf::from(&hearing), None, part).unwrap()).collect();
             println!("{line}\n    {:.1} s: {}", (wav.len() - 44) as f32 / 48000.0, heard.join(" | "));
         }
     }

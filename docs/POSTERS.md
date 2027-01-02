@@ -37,6 +37,7 @@ The poster that is being made, with copies of its photos, on this device only ([
 
 - `ui/poster-source.mjs` reads the sentences.
 - `ui/poster-logic.mjs` holds the designs, sets the words and paints. The small pictures, the screen and the saved file are painted by the same `paintPoster()`.
+- `ui/poster-light.mjs`: the light on the drawings (`ui/assets/print`, made by `release/abilities/signs.mjs`), on the sheet and its bands, and what lies behind a party, a sale or a concert.
 - `ui/poster-view.mjs` and `ui/poster.css` are the page. [Konva](https://github.com/konvajs/konva) 10.14.0 (MIT) finds what is pressed, and moves, resizes and turns it. It is loaded when the page first opens. `scripts/build-konva.mjs` is the only way its file changes.
 
 ## Limits
@@ -59,3 +60,11 @@ A poster hangs from a gold rail by two clips, and each design by one (`rail` and
 `clip` in `release/abilities/pieces.py`, `.ps-stage::before` and `::after`). The
 clips hold only the edge, take no presses, and are not in the PDF or the picture.
 On a small sheet they get smaller with it.
+
+## Talked to as people do (MAKE-REAL-1)
+
+- The first wish needs no "make a poster": "I lost my cat, can you make a flyer", "no smoking sign", "birthday invitation for my son", "certificate for best reader", "wedding invitation". `ui/make-first.mjs` turns each into a sentence the page already knows.
+- Over the page every line goes where it belongs: "saturday 8 to 2", "it's at 55 maple drive", "we're also selling furniture", "the kids are Emma and Jack", "there's a 100 dollar reward", "what's missing", "make it brighter", "add a lemon". The readers are `posterReal`, `cardReal`, `qrReal`, `calendarReal` and `collageReal` in `ui/make-real.mjs`, and `ui/make-does.mjs` does it. Read in English.
+- A danger told while a poster or a card is open ("there is carbon monoxide in my house") gets the emergency answer, and nothing of it is written on the page.
+- After an answer about something else, "in celsius" or "at 3" belongs to that, and not to the page that still lies open.
+- Proofs: `tests/make-real.test.mjs`, and `tests/make-real-browser.mjs` with 52 sentences on a PC and on a phone.

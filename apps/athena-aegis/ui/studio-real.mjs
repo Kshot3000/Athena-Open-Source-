@@ -421,6 +421,7 @@ const SHEETS = [
   // Nobody's name or number is invented: the lines are there to be filled in.
   [/\b(?:sign[- ]?(?:in|up)|attendance|volunteer) (?:sheet|form|list)\b/i, "Sign-in sheet", ["Name", "Phone", "Email", "Signature"], 20],
   [/\b(?:names? and (?:phone )?numbers?|phone (?:list|numbers?|book)|contact (?:list|sheet)|contacts|emergency (?:contacts?|numbers?))\b/i, "Phone list", ["Name", "Phone", "Email", "Notes"], 15],
+  [/\breading (?:log|sheet|tracker|record)\b/i, "Reading log", ["Date", "Book", "Pages", "Minutes"], 20],
   [/\b(?:mileage|driving) (?:log|sheet|tracker|record)\b/i, "Mileage log", ["Date", "From and to", "Why", "Miles"], 20],
   [/\b(?:inventory|stock) (?:sheet|list|log)\b/i, "Inventory", ["Item", "Where", "How many", "Worth"], 20],
   [/\b(?:work |employee |staff |shift )?(?:schedule|rota|roster) for (?:my|our|the) (?:employees|staff|workers|team|crew)\b|\b(?:employee|staff|work|shift) (?:schedule|rota|roster)\b/i, "Work schedule", ["Name", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], 10],
@@ -434,7 +435,7 @@ const START = /^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) 
  */
 export function studioStart(said) {
   const text = String(said ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").replace(/(?:,? (?:please|thanks|thank you))+$/i, ""); if (!text || text.length > 300 || OTHER_TOOLS.test(text) && !/\blist\b/i.test(text)) return null; let m;
-  if (START.test(text) && !/\b(?:reminders?|my (?:list|contacts)|with (?:the )?names?\b.*:|\d{3})\b/i.test(text)) { const kind = SHEETS.find(([words]) => words.test(text)); if (kind) { const of = / (?:for|at|of) (?:my |our |the )?([\p{L}' ]{3,40})$/iu.exec(text)?.[1] ?? "", named = of && !/^(?:employees|staff|workers|team|crew|me|us|it|today|tomorrow)$/i.test(of) && !/\bnames?\b/i.test(of) ? `${kind[1]}, ${of.replace(/^tomorrow's /i, "")}` : kind[1]; return { sheet: { title: named.slice(0, LIMITS.heading), rows: [kind[2], ...Array.from({ length: kind[3] }, () => kind[2].map(() => ""))] } }; } }
+  if (START.test(text) && !/\b(?:bigger|smaller|larger|huge|qr|reminders?|my (?:list|contacts)|with (?:the )?names?\b.*:|\d{3})\b/i.test(text)) { const kind = SHEETS.find(([words]) => words.test(text)); if (kind) { const of = / (?:for|at|of) (?:my |our |the )?([\p{L}' ]{3,40})$/iu.exec(text)?.[1] ?? "", named = of && !/^(?:employees|staff|workers|team|crew|me|us|it|today|tomorrow)$/i.test(of) && !/\bnames?\b/i.test(of) ? `${kind[1]}, ${of.replace(/^tomorrow's /i, "")}` : kind[1]; return { sheet: { title: named.slice(0, LIMITS.heading), rows: [kind[2], ...Array.from({ length: kind[3] }, () => kind[2].map(() => ""))] } }; } }
   const DECK = "(?:power ?points?(?: presentation)?|presentation|slide ?show|slide deck|slides)";
   // "5 slides on dogs", "a slideshow for my mom's 60th birthday".
   if (m = kept(`^(?:just )?(${COUNT}|a|an|some)? ?(?:short |quick |little |simple )?(${DECK}) (on|about|for) (.{2,120})$`, "i").exec(text)) return { say: `make ${number(m[1]) || "a"} ${number(m[1]) ? "slides" : "presentation"} ${m[3].toLowerCase() === "on" ? "about" : m[3]} ${m[4]}` };

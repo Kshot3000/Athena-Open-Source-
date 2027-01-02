@@ -177,16 +177,21 @@ export function createCollageView(root, host) {
     /** Deleted on the Privacy page. */
     forget() { host.work?.forget(); coming = []; state = fresh(); before = []; chosen = -1; if (root.open) render(); }, get look() { const { gap, round, words } = state; return { gap, round, words, backs: Object.keys(BACKS) }; },
     /** PAPER-TALK-1: what was said about the collage. @param wishes from collageNext  @returns what she says */
+    /* asked in English only */
     said(wishes) {
       if (!root.open) this.open(); const n = photos().length; let words = "";
       for (const { do: what, value } of [wishes].flat()) {
         if (what === "add") { ui.files.click(); return n >= MOST ? `A collage holds ${MOST} photos, and it is full.` : `Choose the photos. If nothing opens, press ${n ? "Add photos" : "Choose photos"}.`; } if (what === "shape") { if (state.shape !== value) change("", () => { state.shape = value; }); words = `The shape is ${SHAPES[value].name.toLowerCase()} now.`; continue; }
+        if (!n && /^(?:words|back|gap|round)$/.test(what)) { state[what] = value; words = what === "words" && value ? `It will say “${value}”. Now choose the photos.` : "I do that as soon as there are photos. Choose some first."; continue; }
         if (!n) return "There are no photos in it yet. Choose some first."; if (what === "save") { ui.save.click(); return "I'm saving it as a picture."; } if (what === "undo") { if (!before.length) return "There is nothing to take back yet."; undo(); return "Taken back."; } if (what === "over") { ui.fresh.click(); return "The page is empty again. Choose the next photos."; }
+        // MAKE-REAL-1: one photo of them, by its number.
+        if (/^(?:large|swap|out|turn|closer)$/.test(what)) { const { at, to, by } = [wishes].flat()[0]; if (at >= n || to >= n) return `There ${n === 1 ? "is only one photo" : `are only ${n} photos`} in it.`; if (what === "large") { if (n < 4) return n < 2 ? "Add more photos, and one of them can be the large one." : "With four photos or more, one can be the large one."; change("", () => { if (at) { const list = photos(), [one] = list.splice(at, 1); list.unshift(one); } state.layout = "large-left"; chosen = 0; }); return "It is the large one now, with the others beside it."; } if (what === "swap") { change("", () => trade(at, to)); return "Swapped."; } choose(at); (what === "out" ? ui.out : ui.turn)[what === "closer" ? "blur" : "click"](); if (what === "closer") closer(by); return what === "out" ? "It is out. Undo brings it back." : what === "turn" ? "I turned it." : by > 1 ? "Closer now." : "Further away now."; }
         if (what === "mix") { if (n < 2) return "That needs two photos or more."; ui.mix.click(); return "I mixed them."; } if (what === "layout") { const list = [...ui.layouts.children].map(node => node.dataset.layout), next = list[(list.indexOf(state.layout) + 1) % list.length]; if (!next || next === state.layout) return "There is only one layout for this many photos."; change("", () => { state.layout = next; }); return "Here is another layout."; }
         change("", () => { state[what] = value; }); words = what === "gap" ? value ? words || "The border is there now." : "There is no border now." : what === "round" ? value ? "The corners are round now." : "The corners are straight now." : what === "words" ? value ? `It says “${value}” now.` : "The words are gone." : `Behind the photos it is ${BACKS[value].name.toLowerCase()} now.`;
       }
       return words;
     },
+    /* for every language */
     /** @param wish what parseCollageRequest found, and the photo of the chat as `file` */
     open({ shape, side: beside, file } = {}) {
       if (shape && shape !== state.shape) { if (photos().length) remember(""); state.shape = shape; } if (beside) { state.side = true; settle(); }

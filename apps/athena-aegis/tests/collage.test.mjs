@@ -39,7 +39,7 @@ test("space, words and the size of the saved picture", () => {
   const worded = measure({ ...state, words: "Summer" }, photos, 1000, 1000); assert.ok(worded.band.h > 100 && worded.boxes[0].h < a.h); assert.equal(measure({ ...state, words: "  " }, photos, 1000, 1000).band, 0);
   assert.deepEqual(sizeOf("square", 3000), [3000, 3000]); assert.deepEqual(sizeOf("story", 1920), [1080, 1920]); assert.deepEqual(sizeOf("print", 3000), [3000, 2000]);
   // Words too long for the line are made smaller until they fit.
-  const calls = []; let size = 0; const c = new Proxy({}, { get: (_, name) => name === "measureText" ? text => ({ width: text.length * size * .5 }) : (...args) => { if (name === "fillText") calls.push([args[0], size]); }, set: (_, name, value) => { if (name === "font") size = Number(/([\d.]+)px/.exec(value)[1]); return true; } });
+  const calls = []; let size = 0; const c = new Proxy({}, { get: (_, name) => name === "measureText" ? text => ({ width: text.length * size * .5 }) : /^create/.test(name) ? () => ({ addColorStop() {} }) : name === "getTransform" ? () => ({ a: 1 }) : name === "canvas" ? undefined : (...args) => { if (name === "fillText") calls.push([args[0], size]); }, set: (_, name, value) => { if (name === "font") size = Number(/([\d.]+)px/.exec(value)[1]); return true; } });
   paintCollage(c, { ...state, words: "W".repeat(60) }, photos, 1000, 1000); assert.ok(60 * calls[0][1] * .5 <= 921); assert.equal(Object.keys(BACKS).length, 8);
 });
 test("asked for in plain words", () => {

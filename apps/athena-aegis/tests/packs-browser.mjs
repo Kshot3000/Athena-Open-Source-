@@ -68,8 +68,8 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await row("Athena's voice").getByRole("button").click();
   await page.waitForFunction(() => /On this PC · 366 MB/.test(document.querySelector("#pack-list").textContent));
   assert.ok(await page.evaluate(() => athenaCalls.filter(c => c === "athena_voice_status").length >= 2), "her voice is looked for again");
-  await row("Hearing").getByRole("button").click();
-  assert.match(await row("Hearing").getByRole("alert").textContent(), /Free some space/);
+  await row("Hearing, so you can").getByRole("button").click();
+  assert.match(await row("Hearing, so you can").getByRole("alert").textContent(), /Free some space/);
   await brain("qwen3.5-4b").getByRole("button", { name: /Carry on/ }).click();
   await page.waitForFunction(() => document.querySelector('[data-brain="qwen3.5-4b"]').closest(".brain-group").querySelector("h3").textContent === "On this PC");
   assert.ok(await page.evaluate(() => athenaCalls.includes("start_qwen")), "she wakes when her brain arrives");

@@ -24,7 +24,7 @@ export function fileName(name, translate = text => text) { const plain = String(
 export function createCardsView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-gc]")].map(node => [node.dataset.gc, node])), tones = [...root.querySelectorAll("[data-gc-tone]")];
   const H = heightOf(host.paper), language = host.language ?? "en";
-  const fresh = (wish = {}) => { const kind = wish.kind ?? kindOfDay(); return { kind, tone: "warm", age: 0, polite: false, teacher: false, name: "", from: "", design: pictureOf(wish) ?? KINDS[kind][2], turn: 0, ...wish, title: frontOf({ kind, age: wish.age }, language), titled: false, own: null, words: "" }; };
+  const fresh = (wish = {}) => { const kind = wish.kind ?? kindOfDay(); return { kind, tone: "warm", age: 0, polite: false, teacher: false, couple: false, mine: false, name: "", from: "", design: pictureOf(wish) ?? KINDS[kind][2], turn: 0, ...wish, title: frontOf({ kind, age: wish.age }, language), titled: false, own: null, words: "" }; };
   let card = null, photo = null, open = false, ready = false, saying = 0, wanted = 0, painted = {}, busy = false, coming = null;
   const arts = new Map();
 
@@ -118,22 +118,28 @@ export function createCardsView(root, host) {
   /**
    * PAGE-NEXT-1: what was said about this card in the chat. @returns her words, or null when there is no card
    */
+  /* asked in English only */
   function change(wish) {
-    if (!card) return null; let told = "";
+    if (!card) return null; let told = ""; if (wish.turn !== undefined) { api.open(); turn(wish.turn); return wish.turn ? "It is open now." : "This is the front."; }
     if (wish.add) { const said = `${ui.words?.value ?? card.words}`.trim(); card.own = card.words = [said, wish.add].filter(Boolean).join("\n\n"); told = `Inside it says now: “${card.words}”`; }
     if (wish.words !== undefined) { card.own = card.words = wish.words; told = `Inside it says now: “${wish.words}”`; }
     else if (wish.title !== undefined) { card.title = wish.title; card.titled = true; told = `The front says now: “${wish.title}”`; }
-    else if (wish.name !== undefined) { card.name = wish.name; if (card.words !== card.own) card.words = texts(); told = `It is for ${wish.name} now.`; }
+    else if (wish.name !== undefined) { card.name = wish.name; if (wish.mine) card.mine = true; if (card.words !== card.own) card.words = texts(); told = `It is for ${wish.name} now.`; }
     else if (wish.age) { if (card.kind !== "birthday") return null; card.age = wish.age; if (!card.titled) card.title = frontOf(card, language); if (card.words !== card.own) card.words = texts(); told = `The front says now: “${card.title}”`; }
     else if (wish.from !== undefined) { card.from = wish.from; told = `It is signed: ${wish.from}.`; }
     else if (wish.tone) { const has = tonesOf(card.kind, language); if (!has.includes(wish.tone)) return "I have no other words of that kind for this card. You can write your own inside."; choose({ tone: wish.tone }); told = `It says now: “${card.words}”`; }
     else if (wish.more) { if (wordsFor(card, language).length < 2) return "I have no other words for this card. You can write your own inside."; choose({ turn: card.words === card.own ? card.turn : card.turn + 1 }); told = `It says now: “${card.words}”`; }
     else if (wish.design) { const all = Object.keys(DESIGNS); card.design = wish.design === "next" ? all[(all.indexOf(card.design) + 1) % all.length] : wish.design; told = `The front shows this now: ${DESIGNS[card.design].name}.`; }
+    else if (wish.photo === true) { api.open(); ui.file.click(); return "Choose the photo. If nothing opens, press “Your photo” on the page."; }
+    else if (wish.photo === false) { if (!photo) return "There is no photo on it."; ui.noPhoto.click(); return "The photo is off the card."; }
     else if (wish.save || wish.print) { api.open(); (wish.save ? ui.save : ui.print).click(); return wish.save ? "Saving it as a picture." : "I'm making a page of it to print. Fold it twice, and it is a card."; }
     api.open(); if (wish.add || wish.words !== undefined || wish.from !== undefined || wish.tone || wish.more) turn(true); return told;
   }
+  /* for every language */
   const api = {
     change, get isOpen() { return root.open; },
+    /** MAKE-REAL-1: what stands on it, for what is said about it. */
+    get stands() { return card ? { kind: card.kind, title: card.title, name: card.name, from: card.from, words: card.words, design: card.design, tone: card.tone, photo: !!photo } : null; },
     /** Deleted on the Privacy page. */
     forget() { host.work?.forget(); photo?.close?.(); photo = null; card = null; if (root.open) api.open(); },
     /** UNDO-1: the card as it is, and as it was. */

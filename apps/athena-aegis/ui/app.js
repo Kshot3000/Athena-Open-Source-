@@ -1058,7 +1058,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),south:()=>keptSkyPlace(deviceStorage).lat<0}));
+  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,south:()=>keptSkyPlace(deviceStorage).lat<0}));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
@@ -5644,7 +5644,7 @@ async function handleTranslateRequest(request,content,t,options={}){
 let calendarWaiting=null;const calendarTold=new Set();
 const book=createCalendarBook({storage:deviceStorage,now:()=>new Date(),id:()=>crypto.randomUUID(),native:nativeAvailable,call:calendarCall,
   along(event,to){const got=remindersAlong(state.reminders,event,to,new Date());if(!got)return "";state.reminders=got.reminders;void persistReminders();return got.say;},
-  changed(){calendar.render();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
+  changed(){calendar.render();if(wallcalView.isOpen)wallcalView.refresh();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
 let calendarSettle=0;
 const calendar=pageLater(()=>import("./calendar-view.mjs"),({createCalendarView})=>createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
   answered(done){const waiting=calendarWaiting;calendarWaiting=null;if(waiting)finishLater(waiting,done??"I left your calendar as it was.");}}),{tick(){}});
@@ -6763,7 +6763,11 @@ const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio
 // GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
 // LEARN-REAL-1: flash cards answered aloud or typed, a lesson and the kids' corner, talked to as people do.
 // BOOK-TALK-1: the book she reads and the free books she found, talked to as people do.
-let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null;
+let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null;
+// MAKE-REAL-1: posters, cards, QR codes, wall calendars and collages, talked to as people do.
+const makeTalks=()=>makeWords??=answers.here?.makeTalking({$,answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,awake,keepStep,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>childHere?"":resume.now?.phone?.trim()??"",
+  qrSaid:(m,{kind,fields})=>{const {password:_,...rest}=fields??{};qrLately.set(m,{kind,fields:rest});},calendarSaid:(m,{start,count})=>viewLately.set(m,{start,count}),
+  views:{poster:posterView,cards:cardsView,qr:qrView,wallcal:wallcalView,get collage(){return collageView;}}})??null;
 const learnTalks=()=>learnWords??=answers.here?.learnTalking({$,answerLocally,awake,flash,views:{flash:flashView,lessons,kids:kidsView}})??null;
 /** What an answer about the score left open: who is playing now, or a player she offered to add. */
 const scoreLately=new WeakMap();
@@ -6985,19 +6989,22 @@ async function sendMessage(options={}){
   const freeTalk=language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length;
   const workSaid=freeTalk&&!childHere?studioTalks()?.hear(content,said,current(),options)??null:null;
   if(workSaid===true)return;if(workSaid)said=workSaid;
+  // MAKE-REAL-1: "it's at 55 maple drive", "his name is tiger", "love from all of us", over something that is being made.
+  let makeSaid=freeTalk&&!workSaid?makeTalks()?.hear(content,said,current(),options,draft)??null:null;if(makeSaid?.then)makeSaid=await makeSaid;
+  if(makeSaid===true)return;if(makeSaid)said=spelled=typed=makeSaid;
   // GAMES-REAL-1: "you go first", "I'm stuck on 3 down", "draw three", "not Ben", over a game.
-  let learnSaid=freeTalk&&!workSaid?learnTalks()?.hear(content,said,current(),options,draft)??null:null;if(learnSaid?.then)learnSaid=await learnSaid;
+  let learnSaid=freeTalk&&!workSaid&&!makeSaid?learnTalks()?.hear(content,said,current(),options,draft)??null:null;if(learnSaid?.then)learnSaid=await learnSaid;
   if(learnSaid===true)return;if(learnSaid)said=spelled=typed=learnSaid;
   // WORD-REAL-1: "is funner a word", "swam or swum", "a shorter one", "and goose", about words and the Dictionary.
-  let wordSaid=freeTalk&&!workSaid&&!learnSaid?wordTalks()?.hear(content,said,current(),options,draft)??null:null;if(wordSaid?.then)wordSaid=await wordSaid;
+  let wordSaid=freeTalk&&!workSaid&&!makeSaid&&!learnSaid?wordTalks()?.hear(content,said,current(),options,draft)??null:null;if(wordSaid?.then)wordSaid=await wordSaid;
   if(wordSaid===true)return;if(wordSaid)said=spelled=typed=wordSaid;
-  let gameSaid=freeTalk&&!workSaid&&!learnSaid&&!wordSaid?gamesTalks()?.hear(content,said,current(),options,draft)??null:null;if(gameSaid?.then)gameSaid=await gameSaid;
+  let gameSaid=freeTalk&&!workSaid&&!makeSaid&&!learnSaid&&!wordSaid?gamesTalks()?.hear(content,said,current(),options,draft)??null:null;if(gameSaid?.then)gameSaid=await gameSaid;
   if(gameSaid===true)return;if(gameSaid)said=spelled=typed=gameSaid;
-  const playSaid=freeTalk&&!workSaid&&!learnSaid&&!wordSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
+  const playSaid=freeTalk&&!workSaid&&!makeSaid&&!learnSaid&&!wordSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
   if(playSaid===true)return;if(playSaid)said=spelled=typed=playSaid;
   // BOOK-TALK-1: "go to chapter 5", "stop after this chapter", "how much is left", "the one by Shelley", "do you have Dracula".
   const bookAt=current(),bookFree=freeTalk||!bookAsking&&language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!!bookAt?.document&&bookPapers.has(bookAt.document)&&!bookAt.photo;bookAsking=false;
-  const bookSaid=bookFree&&!workSaid&&!learnSaid&&!wordSaid&&!gameSaid&&!playSaid?await bookTalks()?.hear(content,said,bookAt.messages.at(-1),childHere)??null:null;
+  const bookSaid=bookFree&&!workSaid&&!makeSaid&&!learnSaid&&!wordSaid&&!gameSaid&&!playSaid?await bookTalks()?.hear(content,said,bookAt.messages.at(-1),childHere)??null:null;
   if(bookSaid?.ask){await attachDocument(bookSaid.ask);if(current()===bookAt&&bookAt.document?.name===bookSaid.ask.name){bookPapers.add(bookAt.document);el.prompt.value=content;bookAsking=true;await sendMessage(options);}return;}
   if(bookSaid?.say)said=spelled=typed=bookSaid.say;
   else if(bookSaid){answerLocally(bookAt,content,bookSaid.words,"books",options);if(bookSaid.held)viewLately.set(bookAt.messages.at(-1),bookSaid.held);bookSaid.after?.();return;}

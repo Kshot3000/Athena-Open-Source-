@@ -5,7 +5,8 @@
  * that is being made stays on the device (KEEP-WORK-1); nothing of it is sent.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
-import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, asPoster, colorOf, fitting, fontOf, forgetWidths, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
+import { openLights, paintGround } from "./poster-light.mjs";
+import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, asPoster, colorOf, fitting, fontOf, forgetWidths, freeSpot, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
 import { whenWith } from "./page-next.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 
@@ -20,7 +21,7 @@ export const fileName = (title, fallback) => String(title ?? "").replace(/[<>:"/
  */
 export function createPosterView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-ps]")].map(node => [node.dataset.ps, node])), { translate, paper } = host, photos = new Map(), ruling = document.createElement("canvas").getContext("2d");
-  let poster = null, wanted, chosen = null, before = [], lately = { kind: "", at: 0 }, saying = 0, saving = false, frame = 0, stage = null, sheet = null, handles = null, nodes = new Map(), lines = [], scale = 1, lettered = false, held = null, asked = null, engine = null, fields = "";
+  let poster = null, wanted, chosen = null, before = [], lately = { kind: "", at: 0 }, saying = 0, saving = false, frame = 0, stage = null, sheet = null, handles = null, nodes = new Map(), lines = [], scale = 1, lettered = false, lights = new Map(), ground = null, held = null, asked = null, engine = null, fields = "";
   const copy = () => structuredClone(poster), thingOf = id => poster?.things.find(thing => thing.id === id) ?? null, one = () => thingOf(chosen);
   const say = (text = "", tone = "") => { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = setTimeout(() => say(""), 9000); };
   /** What was there before a change, for Undo. The same kind of change again within a second is one change. */
@@ -28,7 +29,12 @@ export function createPosterView(root, host) {
   function change(kind, how, options) { remember(kind); how(); render(options); }
 
   /* ── The sheet ─────────────────────────────────────────────── */
-  const paints = () => ({ palette: poster.palette, photos, ghosts: "faint", translate });
+  const paints = () => ({ palette: poster.palette, photos, lights, ghosts: "faint", translate });
+  /** The paper, painted once and used while things are dragged over it. */
+  function groundOf() {
+    const wide = Math.round(WIDE * scale * Math.min(2, view.devicePixelRatio || 1)), key = [poster.design, poster.palette, poster.high, wide].join(); if (ground?.key === key) return ground.canvas;
+    const canvas = ground?.canvas ?? document.createElement("canvas"); canvas.width = wide; canvas.height = Math.round(wide * poster.high / WIDE); const c = canvas.getContext("2d"); c.scale(wide / WIDE, wide / WIDE); paintGround(c, poster.design, poster.palette, PALETTES[poster.palette], WIDE, poster.high); ground = { key, canvas }; return canvas;
+  }
   /** Handles in the look of the app: light, round, large enough for a finger. */
   const touch = () => view.matchMedia("(pointer:coarse)").matches;
   async function build() {
@@ -43,7 +49,7 @@ export function createPosterView(root, host) {
     stage.on("dblclick dbltap", event => { const thing = thingOf(event.target.id()); if (!thing) return; if (thing.type === "photo") pick(); else if ("text" in thing) ui.words.querySelector(`[data-of="${thing.id}"]`)?.focus(); });
     stage.on("mouseover mouseout", event => { ui.sheet.style.cursor = event.type === "mouseover" && thingOf(event.target.id()) ? "move" : ""; });
     handles.on("transformstart", () => { held = copy(); }); handles.on("transformend", () => { remember("", held); held = null; settle(one()); render(); });
-    sheet.add(new Konva.Shape({ name: "paper", sceneFunc(c) { if (!poster) return; const { _context: raw } = c; raw.fillStyle = PALETTES[poster.palette].paper; raw.fillRect(0, 0, WIDE, poster.high); }, hitFunc(c, node) { c.beginPath(); c.rect(0, 0, WIDE, poster?.high ?? 0); c.closePath(); c.fillStrokeShape(node); }, fill: "#fff" }));
+    sheet.add(new Konva.Shape({ name: "paper", sceneFunc(c) { if (!poster) return; c._context.drawImage(groundOf(), 0, 0, WIDE, poster.high); }, hitFunc(c, node) { c.beginPath(); c.rect(0, 0, WIDE, poster?.high ?? 0); c.closePath(); c.fillStrokeShape(node); }, fill: "#fff" }));
     nodes.make = thing => {
       const node = new Konva.Shape({ id: thing.id, sceneFunc(c, self) { const now = thingOf(self.id()); if (now) paintThing(c._context, now, paints()); }, hitFunc(c, self) {
         const now = thingOf(self.id()); if (!now) return; const grow = Math.max(0, (touch() ? 24 : 14) / scale - Math.min(now.w, now.h)) / 2; c.beginPath(); c.rect(-grow, -grow, now.w + 2 * grow, now.h + 2 * grow); if (now.type === "frame") { const line = now.line + 14; c.rect(now.w - line, line, 2 * line - now.w, now.h - 2 * line); } c.closePath(); c.fillStrokeShape(self); }, fill: "#fff" });
@@ -96,9 +102,11 @@ export function createPosterView(root, host) {
 
   /** The small pictures of the designs, with the words the owner has already written. */
   function paintList() {
-    for (const button of ui.designs.children) { const id = button.dataset.design, canvas = button.querySelector("canvas"), sample = poster ? redesign(poster, id, { paper, translate }) : newPoster(id, { paper, translate }), wide = 300; canvas.width = wide; canvas.height = Math.round(wide * sample.high / WIDE); const c = canvas.getContext("2d"); c.scale(wide / WIDE, wide / WIDE); paintPoster(c, sample, { photos, ghosts: "full", translate }); }
+    for (const button of ui.designs.children) { const id = button.dataset.design, canvas = button.querySelector("canvas"), sample = poster ? redesign(poster, id, { paper, translate }) : newPoster(id, { paper, translate }), wide = 300; canvas.width = wide; canvas.height = Math.round(wide * sample.high / WIDE); const c = canvas.getContext("2d"); c.scale(wide / WIDE, wide / WIDE); paintPoster(c, sample, { photos, lights, ghosts: "full", translate }); }
   }
-  async function letters() { if (lettered) return; await Promise.race([Promise.all(Object.keys(FONTS).map(font => document.fonts.load(fontOf(font, 60)))), new Promise(done => setTimeout(done, 2500))]).catch(() => {}); forgetWidths(); lettered = true; }
+  /** The signs on their buttons, solid like those on the sheet. */
+  function signs() { for (const button of ui.drawings.children) { const art = button.dataset.art; if (!lights.has(art)) continue; const canvas = document.createElement("canvas"); canvas.width = canvas.height = 96; canvas.setAttribute("aria-hidden", "true"); canvas.getContext("2d").scale(.96, .96); paintThing(canvas.getContext("2d"), { type: "drawing", art, w: 100, h: 100, color: "accent" }, { palette: "night", lights }); button.replaceChildren(canvas); } }
+  async function letters() { if (lettered) return; await Promise.race([Promise.all([openLights(document, Object.keys(DRAWINGS)).then(all => { lights = all; signs(); }), ...Object.keys(FONTS).map(font => document.fonts.load(fontOf(font, 60)))]), new Promise(done => setTimeout(done, 2500))]).catch(() => {}); forgetWidths(); lettered = true; }
 
   /* ── Photos ────────────────────────────────────────────────── */
   const pick = () => ui.file.click();
@@ -115,12 +123,12 @@ export function createPosterView(root, host) {
       if (root.open && ui.start.hidden) render(); else if (root.open) paintList();
     }
   }
-  async function take(file, { into = null } = {}) {
+  async function take(file, { into = null, big = false } = {}) {
     try {
       const image = await opened(file), id = newId(); photos.set(id, image); void host.work?.photo(id, file); if (!poster) { asked = id; return paintList(); } remember();
       const place = into ?? (one()?.type === "photo" ? one() : poster.things.find(thing => thing.type === "photo" && !thing.photo));
       if (place) { place.photo = id; if (poster.design === "caption" && place.fixed && place.w === WIDE) { const things = poster.things; poster = reshape(poster, "square", { high: Math.round(WIDE * Math.min(1.8, Math.max(.5, image.height / image.width))) }); poster.shape = "own"; if (things.length !== poster.things.length) poster.things = things; } }
-      else { const w = 460, h = Math.min(poster.high * .5, w * image.height / image.width), thing = { type: "photo", id: newId(), x: 500, y: poster.high / 2, w, h, turn: 0, photo: id, added: true }; poster.things.push(thing); chosen = thing.id; }
+      else { const w = big ? 720 : 460, h = Math.min(poster.high * (big ? .62 : .5), w * image.height / image.width), thing = { type: "photo", id: newId(), x: 500, y: big ? poster.high * .62 : poster.high / 2, w, h, turn: 0, photo: id, added: true }; poster.things.push(thing); chosen = thing.id; }
       say(""); render();
     } catch (error) { say(pictureWords(error), "error"); }
   }
@@ -162,7 +170,7 @@ export function createPosterView(root, host) {
   root.addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.target.closest("textarea,input")) { event.preventDefault(); undo(); } });
 
   /* ── Saving ────────────────────────────────────────────────── */
-  async function jpeg(wide) { const canvas = document.createElement("canvas"), by = wide / WIDE; canvas.width = wide; canvas.height = Math.round(poster.high * by); const c = canvas.getContext("2d"); c.scale(by, by); paintPoster(c, poster, { photos, translate }); const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .94)); canvas.width = canvas.height = 0; if (!blob) throw Error("no picture"); return new Uint8Array(await blob.arrayBuffer()); }
+  async function jpeg(wide) { const canvas = document.createElement("canvas"), by = wide / WIDE; canvas.width = wide; canvas.height = Math.round(poster.high * by); const c = canvas.getContext("2d"); c.scale(by, by); paintPoster(c, poster, { photos, lights, translate }); const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .94)); canvas.width = canvas.height = 0; if (!blob) throw Error("no picture"); return new Uint8Array(await blob.arrayBuffer()); }
   async function keep(end, make, done) {
     if (saving || !poster) return; if (poster.things.every(thing => ["band", "frame", "drawing"].includes(thing.type) || isEmpty(thing))) return say("The poster is still empty. Write something on it first."); saving = true; ui.save.disabled = ui.saveImage.disabled = true; const empty = poster.things.some(isEmpty);
     try { await letters(); const title = poster.things.find(({ role }) => role === "title")?.text, bytes = await make(); if (await host.save(`${fileName(title, translate("Poster"))}.${end}`, bytes)) say(empty ? "Saved. The places you left empty are not on it." : done); } catch { say("That could not be saved.", "error"); } finally { saving = false; ui.save.disabled = ui.saveImage.disabled = false; }
@@ -185,6 +193,7 @@ export function createPosterView(root, host) {
   new view.ResizeObserver(() => { if (root.open) later(); }).observe(ui.stage);
 
   /** PAGE-NEXT-1: what was said about this poster in the chat. @returns her words, "" for something it does not hold, or null when there is none */
+  /* asked in English only */
   async function change2(wish) {
     if (!poster && wish.undo && before.length) { await api.open(); undo(); if (poster) show("work"); return "Taken back."; }
     if (wish.palette === "none") return "A poster can be yellow, blue, red, green, dark or white. Which one do you want?";
@@ -203,7 +212,7 @@ export function createPosterView(root, host) {
       const [from, to] = wish.swap, form = new RegExp(`(?<![\\p{L}\\d])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "giu"), hits = poster.things.filter(thing => "text" in thing && thing.text.search(form) >= 0); if (!hits.length) return "";
       const like = found => /^\p{Lu}/u.test(found) ? to.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()) : to; do_ = () => { for (const thing of hits) { thing.text = thing.text.replace(form, like); settle(thing); } }; told = `It says ${like(from.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase()))} now.`;
     } else if (wish.size) {
-      const thing = at(wish.size[0]) ?? at("title"); if (!thing?.text.trim()) return "That is not on it."; await api.open(); const by = wish.size[1], shown = one => layWords(one, one.caps ? one.text.trim().toLocaleUpperCase() : one.text.trim(), ruler(ruling, one.font)).size, now = shown(thing), next = resized(thing, poster, by, now * by);
+      const thing = poster.things.find(one => one.role === wish.size[0] && one.font) ?? (at(wish.size[0]) ? null : at("title")); if (!thing && at(wish.size[0])) return "That stands on the strips at the bottom, as large as they allow. Say “another design” for one without them."; if (!thing?.text.trim()) return "That is not on it."; await api.open(); const by = wish.size[1], shown = one => layWords(one, one.caps ? one.text.trim().toLocaleUpperCase() : one.text.trim(), ruler(ruling, one.font)).size, now = shown(thing), next = resized(thing, poster, by, now * by);
       if (by > 1 && shown(next) < now * 1.04) return "There is no more room for it here. Make the words shorter, or press them on the poster to move them.";
       do_ = () => Object.assign(thing, next); told = by > 1 ? "It is bigger now." : "It is smaller now.";
     }
@@ -217,20 +226,31 @@ export function createPosterView(root, host) {
     else if (wish.palette) { do_ = () => { poster.palette = wish.palette; }; told = `The colors are ${translate(PALETTES[wish.palette].name)} now.`; }
     else if (wish.shape) { do_ = () => { poster = reshape(poster, wish.shape, { paper }); for (const thing of poster.things) settle(thing); }; told = `Its shape now: ${translate(SHAPES[wish.shape].name)}.`; }
     else if (wish.drop) { const thing = at(wish.drop); if (!thing?.text.trim()) return "That is not on it."; do_ = () => { thing.text = ""; delete poster.rest[wish.drop]; }; told = "It is off the poster."; }
+    else if (wish.aim) { const turn = { right: 0, down: 90, left: 180, up: 270 }[wish.aim], arrow = poster.things.find(({ art }) => art === "arrow"), { x, y, s } = freeSpot(poster); do_ = () => { if (arrow) arrow.turn = turn; else poster.things.push({ type: "drawing", art: "arrow", id: newId(), x, y, w: s, h: s, turn, color: "accent", added: true }); }; told = `The arrow points ${wish.aim} now.`; }
+    else if (wish.put?.art === "arrow" && poster.things.some(thing => thing.type === "drawing" && thing.art === "arrow")) return "There is an arrow on it already. Say “point it left” to turn it, or press the arrow under Add to it for one more.";
+    else if (wish.put) { const { x, y, s } = freeSpot(poster), { art, sign } = wish.put, thing = art ? { type: "drawing", art, x, y, w: s, h: s, color: "accent" } : { type: "words", label: "More words", text: sign, x, y, w: s * 1.1, h: s, size: s * .8, font: "simple", color: "ink", align: "center" }; do_ = () => { poster.things.push({ id: newId(), turn: 0, added: true, ...thing }); }; told = `I put ${sign ? wish.put.name : `the ${DRAWINGS[art].name.toLowerCase()}`} on it. Drag it where you want it.`; }
+    else if (wish.dropArt) { const left = poster.things.filter(({ art, text }) => art !== wish.dropArt && text?.trim() !== wish.dropArt); if (left.length === poster.things.length) return "That is not on it."; do_ = () => { poster.things = left; }; told = "It is off the poster."; }
+    else if (wish.dropPhoto) { const held = poster.things.filter(({ type, photo }) => type === "photo" && photo); if (!held.length) return "There is no photo on it."; do_ = () => { for (const thing of held) thing.photo = null; poster.things = poster.things.filter(thing => !(held.includes(thing) && thing.added)); }; told = "The photo is off the poster."; }
+    else if (wish.photo) { await api.open(); if (ui.start.hidden) { chosen = null; render({ words: false }); } pick(); return "Choose the photo. If nothing opens, press “A photo” on the page."; }
+    else if (wish.font) { const title = at("title") ?? poster.things.find(({ type }) => type === "words"), all = Object.keys(FONTS), font = wish.font === "next" ? all[(all.indexOf(title?.font) + 1) % all.length] : wish.font; do_ = () => { for (const thing of poster.things) if (thing.type === "words" && (wish.font !== "next" || thing === title || thing.font === title?.font)) { thing.font = font; settle(thing); } }; told = `${translate(FONTS[font].name)} now.`; }
+    else if (wish.move) { const [what, way] = wish.move, role = /time|date/.test(what) ? "when" : /address|place/.test(what) ? "where" : /number/.test(what) ? "phone" : /heading|words|text|^it$/.test(what) ? "title" : what, thing = /photo|picture/.test(role) ? poster.things.find(({ type }) => type === "photo") : at(role); if (!thing || thing.type === "strip") return "That is not on it, or it has its fixed place."; const by = poster.high * .06, [dx, dy] = { up: [0, -by], down: [0, by], left: [-60, 0], right: [60, 0] }[way]; do_ = () => { thing.x = Math.min(WIDE - 40, Math.max(40, thing.x + dx)); thing.y = Math.min(poster.high - 30, Math.max(30, thing.y + dy)); }; told = `I moved it ${way}. Say it again to move it further.`; }
     else if (wish.over) { await api.open(); ui.clear.click(); return "The poster is gone. Pick one to begin with, or tell me what it is for."; }
     else if (wish.undo) { if (!before.length) return ""; await api.open(); undo(); if (poster) show("work"); return "Taken back."; }
     else if (wish.save || wish.print) { await api.open(); (wish.save === "picture" ? ui.saveImage : ui.save).click(); return wish.print ? "I'm making a page of it. Open the file to print it." : "Saving it."; }
     await api.open(); change("", do_); return told;
   }
+  /* for every language */
   const api = {
-    change: change2, get isOpen() { return root.open; }, get begun() { return !!poster; },
+    change: change2, get isOpen() { return root.open; },
+    /** MAKE-REAL-1: what stands on it, for what is said about it. */
+    get stands() { if (!poster) return null; const words = poster.things.filter(thing => thing.role && "text" in thing); return { arts: poster.things.flatMap(({ type, art, text }) => type === "drawing" ? [art] : text && !/[\p{L}\d]/u.test(text) ? [text.trim()] : []), design: poster.design, palette: poster.palette, shape: poster.shape, texts: Object.fromEntries(words.map(({ role, text }) => [role, text])), empty: [...words.filter(isEmpty).map(({ role }) => role), ...(poster.things.some(({ type, photo }) => type === "photo" && !photo) ? ["photo"] : [])] }; }, get begun() { return !!poster; },
     /** Deleted on the Privacy page. */
     forget() { host.work?.forget(); poster = null; asked = null; before = []; photos.clear(); if (root.open) show("start"); },
     /** @param wish what parsePosterRequest found, and the photo of the chat as `file` */
-    async open({ design, texts = {}, file = null, palette } = {}) {
+    async open({ design, texts = {}, file = null, palette, big = false } = {}) {
       if (!root.open) root.showModal(); say("");
       const start = () => { wanted = palette ?? wanted; if (design) begin(newPoster(design, { paper, translate, palette: wanted, texts: fitting(design, texts) })); else show(poster && !file ? "work" : "start"); };
-      start(); if (file) void take(file);
+      start(); if (file) void take(file, { big });
       try { await Promise.all([letters(), build()]); } catch { engine = null; return say("The poster page could not be loaded. Close it and open it again.", "error"); }
       if (!root.open) return; if (ui.start.hidden) { for (const thing of poster.things) settle(thing); render(); } else paintList();
     },
