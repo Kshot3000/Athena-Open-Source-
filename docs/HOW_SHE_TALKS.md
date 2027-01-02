@@ -889,3 +889,17 @@ first answers stay where they are; "should I go to the ER" gives back what the f
 other reader: it's for lines another reader would answer without knowing what happened ("I threw up" with a migraine, "I have a fever" with a stomach bug). A
 plain first sentence in other words ("I woke up with a sore throat") gets the answer of the plain one. After a pet's poison the next lines no longer bring the
 same four sentences (`petNext`). The lines stand in `tests/everyday/after-care.txt`, the sources at the top of the file.
+
+KID-DAYS-1 (`home-talks-kids.mjs` and `home-talks-kids-next.mjs`, rows for the same table): what parents ask. Sleep, food, milk, constipation, a wet bed,
+stuttering, first words and steps, crawling, thumb and pacifier, teeth, nightmares, the dark, tantrums, biting, children who fight, listen, homework, lies,
+friends, screens, trouble at school, a divorce. Of 57 such questions 45 had gone to her small model. The age decides: a bare number means months only
+when a baby was named (`monthsOf`), and `[she]`, `[her]`, `[his]` in a text become he, she or they (`of`). Three things to know before adding to it:
+
+- `home-talks-kids-next.mjs` holds what every parent asks whatever it is about: "what do I do", "I tried that", "how long does it take", "is that
+  normal", "I feel like a bad mom". A new talk needs its texts there too; `tests/kid-days.test.mjs` asks all of them in every talk.
+- KID-NET-1 (`kidNet`): the first sentences in the list were understood, and half of 25 new ones were not. So at the very end of the table a sentence that
+  begins with one's own child, says that something doesn't go well and names a subject finds its talk. `NOT_KID` keeps out illness, danger and other people.
+- `STRAY` and the tails of the patterns keep "who won last night" out of a talk about children who fight. Behind every talk 29,510 other sentences were tried.
+
+What can't wait stands first: a baby who drinks badly and is sleepy, a child who is scared of somebody or has bruises nobody can explain. "He hits me" about
+a toddler is no violence at home; about a husband it is (`care.mjs`). Lines: `tests/everyday/parents.txt`, sources at the top of both files.
