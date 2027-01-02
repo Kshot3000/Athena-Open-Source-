@@ -13,11 +13,10 @@ import { RANGES, changeOver, compact, coinSymbol, isCoin, isOpen, isSymbol, news
 import { parseMarketsQuery } from "./markets-ask.mjs";
 import { planNow } from "./now-view.mjs";
 import { lineChart } from "./now-draw.mjs";
-import { cutOff, notGot, plainReason, reachWords, WITHOUT } from "./now-reach.mjs";
-import { startPage } from "./start-page.mjs";
+import { notGot, plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { frameReach, reachPage } from "./reach-page.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { ago, clean } from "./world-feeds.mjs";
-import { plainTrouble } from "./trouble.mjs";
 
 export const MARKETS_KEY = "athena.markets.v1";
 const DAY = 86_400_000, REFRESH = 60_000, MOST = 20;
@@ -31,7 +30,8 @@ export const DRAWINGS = Object.freeze([
 const LOOK = { style: "candles", volume: true, averages: true, bands: false, levels: false, rsi: false, macd: false, log: false };
 // A year of candles under three averages is a tangle on a phone: there it begins with one line.
 const SMALL = { style: "line", averages: false };
-const reasonOf = error => plainTrouble(error).slice(0, 220);
+/** As it came: now-reach.mjs puts it in plain words, and tells a lost connection by it. */
+const reasonOf = error => String(error?.message ?? error).slice(0, 220);
 
 /** What is kept on this device, checked again on load. */
 export function admitMarkets(raw, phone = false) {
@@ -70,7 +70,7 @@ export function createMarkets(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "input", "found", "lists", "list", "body", "main", "gap", "name", "price", "facts", "watch", "ranges", "style", "drawings", "menu", "switches", "compare", "pair", "mark", "unmark", "readout", "lean", "again", "chart", "whole", "nearer", "wider", "said", "read", "news", "credit", "consent", "sources", "agree", "line", "ask", "brief", "refresh", "close", "status"].map(name => [name, $(name)]));
-  let kept = load(), list = "mine", rows = [], symbol = "", shown = null, daily = null, read = null, other = null, stories = [], run = 0, listRun = 0, foundRun = 0, turn = 0, timer = 0, typing = 0, pending = null, chart = null, talking = false, picking = false, comparing = false, held = null, frame = 0;
+  let kept = load(), list = "mine", rows = [], symbol = "", shown = null, daily = null, read = null, other = null, stories = [], run = 0, listRun = 0, foundRun = 0, turn = 0, timer = 0, typing = 0, pending = null, chart = null, talking = false, picking = false, comparing = false, held = null, frame = 0, gap = null;
 
   function load() { let raw = null; try { raw = JSON.parse(host.storage()?.getItem(MARKETS_KEY)); } catch { /* Start with the first list. */ } return admitMarkets(raw, host.phone); }
   function keep() { try { host.storage()?.setItem(MARKETS_KEY, JSON.stringify(kept)); } catch { /* It lasts until the app closes. */ } }
@@ -89,7 +89,7 @@ export function createMarkets(root, host) {
     try {
       let got;
       if (which === "mine") {
-        if (!kept.watch.length) { rows = []; ui.list.replaceChildren(make("li", "markets-wait", "Your list is empty. Open a stock or a coin and press Add to my list.")); return; }
+        if (!kept.watch.length) { rows = []; root.removeAttribute("data-rows"); ui.list.replaceChildren(make("li", "markets-wait", "Your list is empty. Open a stock or a coin and press Add to my list.")); return; }
         got = (await get("sparks", kept.watch.map(row => row.symbol).join(","), text => ({ items: parseSpark(text) }))).items;
         got = kept.watch.map(row => got.find(item => item.symbol === row.symbol) ?? { ...row, type: "", currency: "USD", price: null, change: null, line: [] });
       } else {
@@ -99,10 +99,10 @@ export function createMarkets(root, host) {
       }
       if (mine !== listRun) return;
       rows = admitNow(got, screenInput).items; drawList();
-    } catch (error) { if (mine === listRun && !(quiet && rows.length)) { rows = []; ui.list.replaceChildren(make("li", "markets-wait", plainReason(reasonOf(error)))); } }
+    } catch (error) { if (mine === listRun && !(quiet && rows.length)) { rows = []; root.removeAttribute("data-rows"); ui.list.replaceChildren(make("li", "markets-wait", plainReason(reasonOf(error)))); } }
   }
   function drawList() {
-    const focus = document.activeElement?.closest?.("[data-symbol]")?.dataset.symbol;
+    const focus = document.activeElement?.closest?.("[data-symbol]")?.dataset.symbol; root.toggleAttribute("data-rows", rows.length > 0);
     ui.list.replaceChildren(...rows.map(item => {
       const row = make("li"), pick = button("", () => choose(item.symbol), "now-price"), name = make("span", "now-name"); pick.dataset.symbol = item.symbol; if (item.symbol === symbol) pick.setAttribute("aria-current", "true");
       name.append(plain(make("strong", "", item.name)), plain(make("small", "", shortSymbol(item.symbol))));
@@ -193,9 +193,11 @@ export function createMarkets(root, host) {
 
   /** Nothing came back: one page says why, as in Right now. */
   function showGap(reason) {
-    const why = reason ? cutOff([reason], navigator.onLine !== false) : ""; root.toggleAttribute("data-gap", Boolean(reason)); ui.gap.hidden = !reason; if (!reason) return ui.gap.replaceChildren();
-    const page = why ? reachWords({ kind: why === "stay" ? "stay" : "none" }) : { picture: "quiet", title: "No chart right now", words: plainReason(reason), line: plainReason(reason) };
-    ui.gap.replaceChildren(startPage(document, { picture: page.picture, title: page.title, words: page.words, ask: false, more: [], ideas: why ? WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) : [] })); say(page.line, "error"); status(page.line);
+    const found = reason ? reachOf([{ raw: reason }], navigator.onLine !== false) ?? { kind: "same", reason: plainReason(reason) } : null, same = JSON.stringify(found) === JSON.stringify(gap);
+    gap = found; frameReach(root, ui, gap); ui.gap.hidden = !gap; if (!gap) return ui.gap.replaceChildren();
+    // Looked at again every minute: a page that says the same stays as it is, with whatever is marked on it.
+    if (!same) ui.gap.replaceChildren(reachPage(document, gap, id => { close(); host.elsewhere(id); }, "No chart right now"));
+    const { line } = reachWords(gap); say(line, "error"); if (!same) status(line);
   }
 
   /** Load one instrument, and one beside it when they are compared. */
@@ -296,7 +298,7 @@ export function createMarkets(root, host) {
     }
     void show(["open", "list"].includes(next.kind) ? { symbol: symbol || kept.last } : next, options); return "searching";
   }
-  async function refresh(quiet = false) { if (!ui.consent.hidden) return; if (!quiet) say("Checking again…"); await Promise.all([fillList(true), show({ symbol: symbol || kept.last, ...(other && { other: other.item.symbol }) }, { quiet: Boolean(shown) })]); if (!quiet && shown) say(`Checked at ${stamp(Date.now())}.`); }
+  async function refresh(quiet = false) { if (!ui.consent.hidden) return; if (!quiet) say("Checking again…"); await Promise.all([fillList(true), show({ symbol: symbol || kept.last, ...(other && { other: other.item.symbol }) }, quiet || shown ? { quiet: true, aloud: false } : {})]); if (!quiet && shown) say(`Checked at ${stamp(Date.now())}.`); }
   const glow = createGlow(root, { motion: host.motion, voice: host.voiceLevel });
   function open(next = { kind: "open" }, options = {}) { if (["keep", "drop"].includes(next.kind)) return ask(next, options); if (!root.open) root.showModal(); glow(); drawTools(); return ask(next, options); }
   function close() { if (root.open) root.close(); }
@@ -333,9 +335,9 @@ export function createMarkets(root, host) {
   ui.agree.addEventListener("click", () => { const waiting = pending; pending = null; root.dataset.agreed = "yes"; if (waiting) ask(waiting.next, { ...waiting.options, approved: true }); });
   ui.brief.addEventListener("click", () => void brief()); ui.ask.addEventListener("click", askAthena); for (const node of [ui.refresh, ui.again]) node.addEventListener("click", () => void refresh()); ui.close.addEventListener("click", close);
   ui.credit.addEventListener("click", () => host.page("https://www.tradingview.com/", "TradingView"));
-  globalThis.addEventListener("online", () => { if (root.open && root.hasAttribute("data-gap")) void refresh(); });
+  globalThis.addEventListener("online", () => { if (root.open && gap) void refresh(true); });
   root.addEventListener("cancel", event => { if (!ui.menu.hidden) { event.preventDefault(); menu(false); } else if (picking) { event.preventDefault(); picking = false; drawTools(); } else if (talking) { event.preventDefault(); stopTalking(); } });
   root.addEventListener("close", () => { stopTalking(); host.hush(); hideFound(); menu(false); clearInterval(timer); pending = null; picking = comparing = false; run++; delete root.dataset.agreed; });
   ui.sources.textContent = "Athena will ask Yahoo Finance and Google News from this device. The names on your list and the one you look up go there. No account or key is used.";
-  return Object.freeze({ open, close, forget() { kept = admitMarkets(null); shown = other = daily = read = null; symbol = ""; rows = []; list = "mine"; chart?.clear(); if (root.open) close(); }, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, forget() { kept = admitMarkets(null); shown = other = daily = read = null; symbol = ""; rows = []; root.removeAttribute("data-rows"); if (gap) showGap(""); list = "mine"; chart?.clear(); if (root.open) close(); }, get isOpen() { return root.open; } });
 }
