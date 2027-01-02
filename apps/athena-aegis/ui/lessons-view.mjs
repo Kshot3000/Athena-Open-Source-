@@ -14,6 +14,7 @@ import { seatForm } from "./start-page.mjs";
 import { NARROW } from "./view-frame.mjs";
 import { language } from "./language.mjs";
 import { plainTrouble } from "./trouble.mjs";
+import { courseThing } from "./course-things.mjs";
 
 const NOTE = "Written by the model on this device, from what it knows. It can be wrong, so check anything that matters.";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -92,9 +93,11 @@ export function createLessons(root, host) {
   const glyph = name => dressSign(make("span", "start-glyph"), name);
   const progress = course => { const kept = courses[course.id], done = kept?.done.length ?? 0; return !kept ? plural(course.lessons.length, "lesson") : done === course.lessons.length ? "Finished" : `${done} of ${plural(course.lessons.length, "lesson")}`; };
   const meter = course => { const node = make("i", "lessons-meter"); node.style.setProperty("--done", (courses[course.id]?.done.length ?? 0) / course.lessons.length); node.setAttribute("aria-hidden", "true"); return node; };
+  /** COURSE-3D-1: the picture of a course. It is read when its page is shown. */
+  const thing = course => { const file = course && subjectOf(course.id) ? courseThing(course.id) : ""; if (!file) return null; const node = make("img", "lessons-thing"); node.alt = ""; node.decoding = "async"; node.draggable = false; node.src = `./assets/${file}.webp`; return node; };
   function card(name, line, icon, act, course) {
     const node = button("", act, "start-idea lessons-card"), words = make("span"); words.append(make("strong", "", name), make("small", "", line));
-    if (icon) node.append(glyph(icon)); node.append(words); if (course && courses[course.id]) node.append(meter(course)); return node;
+    const own = thing(course); if (own) { node.append(own); node.dataset.thing = ""; } else if (icon) node.append(glyph(icon)); node.append(words); if (course && courses[course.id]) node.append(meter(course)); return node;
   }
   function renderLibrary() {
     const going = Object.entries(courses).map(([id, kept]) => ({ course: courseOf(id), kept })).filter(({ course, kept }) => course && nextIn(course, kept) >= 0).sort((a, b) => b.kept.last.localeCompare(a.kept.last));
@@ -104,7 +107,7 @@ export function createLessons(root, host) {
   }
   /** COURSE-LOOK-1: the top of a subject's or a course's page: its sign, with a ring for how far the owner is, and where it belongs. */
   function lead(name, line, icon, over, course) {
-    const node = make("header", "lessons-lead"), sign = make("span", "lessons-sign"), words = make("div"); sign.setAttribute("aria-hidden", "true"); sign.append(glyph(icon));
+    const node = make("header", "lessons-lead"), sign = make("span", "lessons-sign"), words = make("div"); sign.setAttribute("aria-hidden", "true"); sign.append(thing(course) ?? glyph(icon));
     if (course) { sign.dataset.ring = ""; sign.style.setProperty("--done", (courses[course.id]?.done.length ?? 0) / course.lessons.length); }
     if (over) words.append(over);
     words.append(make("h3", "", name), make("p", "lessons-where", line)); node.append(sign, words); return node;
@@ -123,7 +126,7 @@ export function createLessons(root, host) {
   function subjectPage({ subject }) {
     const page = make("article", "lessons-page lessons-wide"), grid = make("div", "lessons-courses");
     page.append(lead(subject.name, plural(subject.courses.length, "course"), subject.icon));
-    grid.append(...subject.courses.map(course => card(course.name, progress(course), "", () => enterCourse(course), course)));
+    grid.append(...subject.courses.map(course => card(course.name, progress(course), subject.icon, () => enterCourse(course), course)));
     page.append(grid, make("p", "pulse-note", "Something else? Write it in the field above, and I plan a course on it.")); return page;
   }
   const lessonAt = (course, i) => teacher.lessons.find(each => each.course?.id === course.id && each.course.at === i);

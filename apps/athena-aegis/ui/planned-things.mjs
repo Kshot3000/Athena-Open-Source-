@@ -15,6 +15,7 @@ import { dressGame } from "./game-answer.mjs";
 import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
 import { dressSet } from "./set-answer.mjs";
+import { dressBrief } from "./brief-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
 import { dressChord } from "./chord-answer.mjs";
 export { foodThing };
@@ -186,6 +187,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (dressDone(node, source, { shop: OF_ANSWER.shop, todo: todoThing, told: toldThing })) return;
   // SET-CARD-1: a timer, a reminder, a day in the calendar and the stopwatch.
   if (dressSet(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
+  // BRIEF-CARD-1: what she does by herself every morning, and its greeting.
+  if (dressBrief(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
   const kitchen = (source === "exact" || source === "cook") && dressKitchen(node, { thing: kitchenThing, say, ...more }); if (kitchen && kitchen !== "list") return;
   // EXACT-CARD-1: a coin, dice, a sum, a time or a date the app worked out itself.
