@@ -14,7 +14,7 @@ import { TABS, THINGS, graphsAnswer, thingById } from "./graph-things.mjs";
 import { INKS, createPlane } from "./graph-scene.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
-import { beside, wordsAside } from "./view-frame.mjs";
+import { beneath, beside, wordsAside } from "./view-frame.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
 await readMath();
@@ -44,7 +44,7 @@ export function createGraphs(root, host) {
 
   const browse = on => { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Examples"; ui.browse.setAttribute("aria-pressed", String(on)); };
   function panels() {
-    const wide = root.clientWidth > 760, free = wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: Math.max(beside(root, ui.detail), wordsAside(root, ui.caption)) + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
+    const wide = root.clientWidth > 760, under = beneath(root, root.querySelector(".pulse-side"), ui.detail, ui.caption), free = under ? { left: 18, right: 18, top: 84, bottom: under } : wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: Math.max(beside(root, ui.detail), wordsAside(root, ui.caption)) + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
     root.style.setProperty("--free-left", `${free.left}px`); root.style.setProperty("--free-right", `${free.right}px`);
     plane?.setPanels(free); space?.setPanels({ ...free, bottom: free.bottom + (wide ? 22 : 0) }); /* the numbers at its near corner stand clear of the buttons */ deep?.setPanels(free, { instant: !host.motion() });
   }

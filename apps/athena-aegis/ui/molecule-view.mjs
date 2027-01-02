@@ -9,7 +9,7 @@ import { PICTURES } from "./molecule-pictures.mjs";
 import { createMoleculeScene, outline } from "./molecule-scene.mjs";
 import { inLanguage, language, LOCALE } from "./language.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
-import { beside, wordsAside } from "./view-frame.mjs";
+import { beneath, beside, wordsAside } from "./view-frame.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 giveShapes(SHAPES);
@@ -57,7 +57,8 @@ export function createMolecules(root, host) {
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar"), left = side.offsetWidth ? side.offsetWidth + 18 : 0, aside = wordsAside(root, ui.caption), right = Math.max(beside(root, ui.detail), aside) + 18, low = ui.caption.hidden || aside ? foot : ui.caption;
     root.style.setProperty("--foot", `${foot.offsetHeight}px`); root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
-    scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight + 6, bottom: root.clientHeight - low.offsetTop + 8 } : { left: 0, right: 0, top: 0, bottom: 0 });
+    const under = beneath(root, side, ui.detail, ui.caption); if (under) { root.style.setProperty("--free-left", "18px"); root.style.setProperty("--free-right", "18px"); }
+    scene?.setPanels(under ? { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight + 6, bottom: under } : wide ? { left, right, top: bar.offsetTop + bar.offsetHeight + 6, bottom: root.clientHeight - low.offsetTop + 8 } : { left: 0, right: 0, top: 0, bottom: 0 });
   }
 
   /** The whole shape. A protein is unpacked the first time and then kept. */

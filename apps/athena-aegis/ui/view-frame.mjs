@@ -50,6 +50,13 @@ function footRoom(view) {
 /** SIDEWAYS-1: where the tabs are a drawer. The same words stand in design.css, app.css and olympus.css. */
 export const DRAWER = "(max-width:820px),(max-width:1000px) and (max-height:520px) and (pointer:coarse)";
 export const NARROW = "(max-width: 760px)";
+/** UPRIGHT-1: a tablet held upright, or a tall window of that width. There the cards of Chess, Graphs and Molecules stand side by side under the picture. */
+export const UPRIGHT = "(min-width:761px) and (max-width:1100px) and (max-aspect-ratio:4/5)";
+/** How much of the view's foot those cards and her words take from the picture: 0 where they stand beside it, and in the full view. */
+export function beneath(view, ...parts) {
+  if ("full" in view.dataset || !view.ownerDocument.defaultView?.matchMedia?.(UPRIGHT).matches) return 0;
+  const tops = parts.filter(part => part?.offsetHeight).map(part => part.offsetTop); return tops.length ? view.clientHeight - Math.min(...tops) + 12 : 0;
+}
 function wayUp(view, bar, back) {
   const up = bar.querySelector(".view-up");
   if (up) {

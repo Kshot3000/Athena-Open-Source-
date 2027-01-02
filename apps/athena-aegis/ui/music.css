@@ -139,6 +139,11 @@ dialog.pulse.music [data-music=show-rest][data-on] {color:var(--a-gold)}
  .music .music-panel {left:calc(12*var(--a-px));right:calc(12*var(--a-px));bottom:calc(176*var(--a-px));width:auto}
  .music [data-music=status] {top:calc(66*var(--a-px));max-width:calc(100% - calc(32*var(--a-px)))}
 }
+/* UPRIGHT-1: in half a window and on a small laptop too, the words had covered the harp and the temple. */
+@media (min-width:901px) and (max-width:1320px) {
+ dialog.pulse.music .music-mood {aspect-ratio:auto;justify-content:flex-start;min-width:0;padding:calc(62.5% + 10*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));background-size:100% auto;background-position:top;background-repeat:no-repeat;background-color:#0a1f47}
+ .music-mood::before {display:none}
+}
 @media (min-width:601px) and (max-width:900px) {.music-moods {grid-template-columns:repeat(4,minmax(0,1fr))} .music-sounds .music-rows {grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* LOW-1: see view-frame.css. The player is one line with the way through the song above it. */
 @media (min-width:600px) and (max-height:520px) {
