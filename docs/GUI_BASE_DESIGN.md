@@ -1685,7 +1685,9 @@ in between, the question waits in the Ask box. With **Keep my chats** off nothin
 Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
 HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
 app. What every question looks through stands ready (an index, a memory for words), it is
-not searched anew each time. Find's list is only built when Find opens. No stylesheet may
+not searched anew each time. Find's list is only built when Find opens. Its first 90 rows stand
+there at once and the others follow while nobody waits (FIND-FIRST-1); what a thing is looked for by is put together
+once, not at every letter (FIND-CARD-1). No stylesheet may
 look at the `style` of an ancestor, and nothing that changes with a question (`data-state`,
 `data-motion`) may end in a plain `li`, `p`, `span` or `b`: the whole chat is styled again
 each time. Give the element a class, or pass a variable down. The rules for high contrast

@@ -164,19 +164,28 @@ export const CHATS_FIRST = 5, MOST_FOUND = 120;
 const wordsFor = ({ ref }, own) => { const id = ref.app?.target ?? ref.setting?.id; return ref.say?.words ?? `${WORDS[id] ?? ""} ${MORE[ref.setting?.id] ?? ""} ${own[id] ?? ""}`; };
 const meantFor = ({ ref }, own) => { const id = ref.say?.name ?? ref.app?.target ?? ref.setting?.id; return `${MEANT[id] ?? ""} ${own[id] ?? ""}`; };
 
+// FIND-CARD-1: what one thing is looked for by stays the same from letter to letter. With a thousand notes it was put together, and
+// translated, again at each of them. A thing that changes comes as a new object.
+const cards = new WeakMap(), same = text => text;
+function cardOf(entity, chat, own, inLanguage) {
+  const kept = cards.get(entity), title = chat?.title; if (kept?.own === own && kept.inLanguage === inLanguage && kept.title === title) return kept.card;
+  const both = text => { const own = inLanguage(text); return own === text ? text : `${text} ${own}`; };
+  const card = { name: plain(chat ? title : both(entity.name)), more: plain(wordsFor(entity, own.WORDS)), meant: plain(meantFor(entity, own.MEANT)), line: chat ? " " : plain(both(entity.detail)) };
+  cards.set(entity, { own, inLanguage, title, card }); return card;
+}
+
 /**
  * What fits the search, the best first: [{ entity, said }]. `said` is the place
  * in a chat where the words stand. `inLanguage` gives a name in the owner's
  * language, so both names find it; `ownWords` the other words people who speak
  * it use (findwords/, FIND-OWN-1).
  */
-export function findThings(entities, query = "", { inLanguage = text => text, ownWords = null } = {}) {
+export function findThings(entities, query = "", { inLanguage = same, ownWords = null } = {}) {
   const own = ownWords?.() ?? NONE, terms = termsOf(query, own.SMALL), rank = new Map(ORDER.map((type, at) => [type, at]));
   if (!terms.length) return entities.map(entity => ({ entity, said: null })).toSorted((a, b) => rank.get(a.entity.type) - rank.get(b.entity.type));
   const look = judge => entities.flatMap((entity, place) => {
     const chat = entity.ref.kind === "session" ? entity.ref.thread : null;
-    const both = text => { const own = inLanguage(text); return own === text ? text : `${text} ${own}`; };
-    const card = { name: plain(chat ? chat.title : both(entity.name)), more: plain(wordsFor(entity, own.WORDS)), meant: plain(meantFor(entity, own.MEANT)), line: chat ? " " : plain(both(entity.detail)) };
+    const card = cardOf(entity, chat, own, inLanguage);
     const marks = terms.map(term => judge(term, card)), left = terms.filter((term, at) => !marks[at]);
     if (!left.length) return [{ entity, said: null, worth: marks.reduce((sum, mark) => sum + mark, 0) / marks.length - (entity.type === "tool" ? 7 : 0), place }];
     const said = chat && judge === fits ? saidIn(chat, left) : null;

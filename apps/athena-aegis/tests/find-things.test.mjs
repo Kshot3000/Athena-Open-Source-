@@ -225,3 +225,12 @@ test("two hundred kept chats need three writers of dates, not two hundred", () =
   assert.ok(made > 0 && made <= 4, String(made));
   assert.deepEqual([0, 1, 3, 10, 400].map(day => dayWords(new Date(+now - day * 864e5), now, "en-US")), ["Today", "Yesterday", "Monday", "Dec 21", "Nov 26, 2025"]);
 });
+
+test("from letter to letter a thing is put together once, and a changed one again", () => {
+  let asked = 0; const inLanguage = text => { asked++; return text === "Remembered note" ? "Gemerkte Notiz" : text; }, notes = Array.from({ length: 50 }, (_, at) => ({ id: "memory:" + at, type: "memory", name: "Note " + at, detail: "Remembered note", ref: { kind: "memory" } }));
+  const names = (query, list = notes, more = {}) => findThings(list, query, { inLanguage, ...more }).map(({ entity }) => entity.name);
+  assert.equal(names("gemerkte").length, 50); const once = asked; names("gemerkte n"); names("note 7"); assert.equal(asked, once, "nothing is translated again");
+  assert.deepEqual(names("lamp", [{ ...notes[0], name: "Lamp" }, ...notes.slice(1)]), ["Lamp"]); assert.ok(asked <= once + 2);
+  const app = { id: "app:x", type: "app", name: "Chess", detail: "", ref: { kind: "app", app: { target: "nav-chess" } } }; assert.deepEqual(names("schach", [app]), []);
+  const own = { WORDS: { "nav-chess": "schach" }, MEANT: {}, SMALL: "" }; assert.deepEqual(names("schach", [app], { ownWords: () => own }), ["Chess"], "words that arrive later count");
+});

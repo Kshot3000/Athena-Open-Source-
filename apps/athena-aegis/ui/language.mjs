@@ -49,8 +49,15 @@ export function makeTranslator(pack, when = () => null) {
     let at = 0;
     return words.every(word => { const found = text.indexOf(word, at); at = found + word.length; return found >= 0; });
   };
+  // FORMS-NEAR-1: of 1,700 forms only those that begin and end with the letters of the text are tried, still the most
+  // particular first. Names and notes people wrote went through all of them, each time a list was drawn.
+  const near = new Map(), formsFor = text => {
+    const first = text[0], last = text.at(-1), key = first + last; let some = near.get(key);
+    if (!some) near.set(key, some = forms.filter(({ words }) => (!words[0] || words[0][0] === first) && (!words.at(-1) || words.at(-1).at(-1) === last)));
+    return some;
+  };
   const filled = text => {
-    for (const each of forms) {
+    for (const each of formsFor(text)) {
       if (!could(text, each.words)) continue;
       const found = pattern(each).exec(text);
       // A gap may hold a known text itself, such as the name of a planet.
