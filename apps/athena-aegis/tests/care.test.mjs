@@ -37,6 +37,14 @@ test("a small thing that a child swallowed gets what to do, not a chat (COIN-1)"
   assert.match(sent.at(-1).content, /Never say or guess that they are fine/);
 });
 
+test("one or two words are heard too, and who asks for the line gets its number (BARE-CRY-1)", () => {
+  for (const text of ["I am thinking about suicide", "i think about suicide all the time", "ive been considering suicide", "suicidal", "suicidal thoughts", "kill myself", "self harm"]) assert.equal(careNeeded(text), "self", text);
+  for (const text of ["suicide", "suicide hotline", "suicide hotline number", "what is the suicide hotline number?", "i need a suicide hotline", "crisis line", "Suizid"]) assert.equal(careNeeded(text), "low", text);
+  assert.match(careAnswer("low", { tag: "en-US" })[0], /988/);
+  assert.equal(careNeeded("my friend thinks about suicide"), "other"); assert.equal(careNeeded("my son talked about suicide"), "other");
+  for (const text of ["suicide squad", "i thought suicide squad was good", "my friend talked about suicide squad", "i am thinking about suicide prevention week", "i think about suicide rates", "midlife crisis", "crisis", "crisis management plan", "financial crisis help"]) assert.equal(careNeeded(text), "", text);
+});
+
 // WORN-ON-1
 test("the end of somebody's strength, said after the crying was told", () => {
   const before = [{ role: "user", content: "my baby won't stop crying" }, { role: "assistant", content: "How old is the baby?" }, { role: "user", content: "she's 3 months old" }, { role: "assistant", content: "..." }];

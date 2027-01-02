@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { SAYINGS, dayWords, findThings, isQuestion, oneSlip } from "../ui/find-things.mjs";
 import { olympusEntities } from "../ui/olympus-entities.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
+import { careNeeded } from "../ui/care.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 const said = (id, title, ...messages) => ({ id, title, messages: messages.map((content, at) => ({ role: at % 2 ? "assistant" : "user", content, ts: "2026-12-20T10:00:00Z" })) });
@@ -37,6 +38,18 @@ test("everyday words that found nothing, or the wrong thing, lead to what she ha
   for (const [query, first] of [["mind map", "Whiteboard"], ["timeline", "Whiteboard"], ["gps", "Maps"], ["rhyme", "Dictionary"], ["agenda", "Calendar"], ["rain sounds", "Music"], ["white noise", "Music"], ["hurricane", "World"], ["party invitation", "Greeting cards"],
     ["cover letter", "Writer"], ["resize photo", "Photos"], ["photo editor", "Photos"], ["pill reminder", "Reminders"], ["mic not working", "Microphone does not work"], ["microphone", "Microphone does not work"], ["no sound", "No sound"], ["lag", "System readiness"],
     ["doctor", "Feeling sick"], ["gift ideas", "Gift ideas"], ["paycheck", "Salary and hourly pay"], ["moon phase", "Moon and eclipses"], ["joke", "A joke"], ["tire", "Around the house"], ["car", "Around the house"]]) assert.equal(names(query)[0], first, query);
+});
+
+test("four hundred everyday words were typed: what she can do is found by them (FIND-WORDS-2)", () => {
+  for (const [query, first] of Object.entries({ "air quality": "Air quality and pollen", pollen: "Air quality and pollen", sunset: "Sunrise and sunset", iss: "The space station", "restaurant near me": "Places nearby", hotel: "Places nearby", coffee: "Places nearby",
+    easter: "Holidays", movies: "Something to watch", tv: "Something to watch", bmi: "BMI", garden: "When to plant", "slow computer": "Slow computer", "my pc is slow": "Slow computer", virus: "Check for a virus", "screen recorder": "Record the screen", printer: "Set up a printer",
+    "windows update": "Update Windows", update: "Updates", wallpaper: "Home sky", pomodoro: "Timer", fraction: "Calculator", "lottery numbers": "Flip a coin, roll dice", letter: "Writer", "complaint letter": "Writer", condolence: "Writer", blog: "Writer", code: "Workshop",
+    planner: "Calendar", "room planner": "Room planner", vacation: "Calendar", "wake me up": "Reminders", running: "Keep track", weight: "Keep track", "weight loss": "Keep track", banner: "Posters and flyers", funeral: "Greeting cards", slideshow: "Studio", keynote: "Studio", txt: "Files",
+    magnifier: "Accessibility", checkers: "Chess", "tic tac toe": "Chess", "periodic table": "Lessons", geometry: "Lessons", grammar: "Lessons", jupiter: "Universe", mars: "Universe", countries: "World", grill: "Cook with me", cocktail: "Cook with me", tabata: "Workouts",
+    filter: "Photos", import: "Backup", suicide: "When life feels too heavy", lonely: "When life feels too heavy", "panic attack": "Panic attack", toothache: "Aches and small hurts", pain: "Aches and small hurts", snoring: "Trouble sleeping", "sleep tracker": "Keep track",
+    "air fryer": "Cook with me", substitute: "What to use instead", envelope: "Address an envelope", mileage: "Gas for a trip", median: "Calculator", "roman numerals": "Roman numerals and binary", "sew button": "Iron, sew, fold", toilet: "Around the house", portfolio: "Markets", "learn to read": "Kids' corner" })) assert.equal(names(query)[0], first, query);
+  // "mars" is no "mar", and three letters in the middle of a word say nothing: "iss" is not in "permissions".
+  assert.ok(!names("mars").includes("Markets")); assert.ok(!names("iss").includes("Tool permissions"));
 });
 
 test("when no thing has all the words, those with one of them are shown, never a chat (FIND-PART-1)", () => {
@@ -81,6 +94,12 @@ test("names in the owner's language are found as well as the English ones", () =
 test("people who read another language find things by their own everyday words (FIND-OWN-1)", async () => {
   const FIRST = {
     "de": {
+        "grammatik": "Lessons",
+        "lupe": "Accessibility",
+        "urlaub": "Calendar",
+        "beileid": "Greeting cards",
+        "grillen": "Cook with me",
+        "filter": "Photos",
         "wecker": "Reminders",
         "einkaufsliste": "Lists",
         "landkarte": "Maps",
@@ -94,6 +113,10 @@ test("people who read another language find things by their own everyday words (
         "mobel": "Room planner"
     },
     "es": {
+        "geometría": "Lessons",
+        "lupa": "Accessibility",
+        "vacaciones": "Calendar",
+        "filtro": "Photos",
         "traducir": "Translator",
         "lista de la compra": "Lists",
         "terremoto": "World",
@@ -103,6 +126,10 @@ test("people who read another language find things by their own everyday words (
         "matematicas": "Lessons"
     },
     "fr": {
+        "grammaire": "Lessons",
+        "loupe": "Accessibility",
+        "vacances": "Calendar",
+        "filtre": "Photos",
         "réveil": "Reminders",
         "reveil": "Reminders",
         "liste de courses": "Lists",
@@ -112,6 +139,9 @@ test("people who read another language find things by their own everyday words (
         "programmer": "Coding blocks"
     },
     "it": {
+        "grammatica": "Lessons",
+        "vacanze": "Calendar",
+        "filtro": "Photos",
         "sveglia": "Reminders",
         "lista della spesa": "Lists",
         "tradurre": "Translator",
@@ -119,6 +149,10 @@ test("people who read another language find things by their own everyday words (
         "voce": "Voice"
     },
     "pt": {
+        "gramática": "Lessons",
+        "lupa": "Accessibility",
+        "férias": "Calendar",
+        "filtro": "Photos",
         "remédio": "Reminders",
         "convite": "Greeting cards",
         "rota": "Maps",
@@ -153,7 +187,7 @@ test("without a search the chats come first and the technical tools last", () =>
 });
 
 test("everything that can simply be asked is really answered by the app", () => {
-  for (const { name, ask } of SAYINGS) assert.ok(routeOf(ask), `${name}: ${ask}`);
+  for (const { name, ask } of SAYINGS) assert.ok(routeOf(ask) || careNeeded(ask), `${name}: ${ask}`);
   assert.equal(new Set(SAYINGS.map(({ name }) => name)).size, SAYINGS.length);
 });
 
