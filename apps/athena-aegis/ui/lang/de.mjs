@@ -8526,6 +8526,7 @@ export default {
   "Any moment now": "Jeden Moment",
   "Reading the page once.": "Liest die Seite einmal.",
   "Now paste the address of the page.": "Füge jetzt die Adresse der Seite ein.",
+  "The price at {} or more": "Der Preis bei {} oder mehr",
   "The price at {} or less": "Der Preis bei {} oder weniger",
   "The words “{}”": "Die Worte „{}“",
   "I can't find the price on the page any more.": "Ich finde den Preis auf der Seite nicht mehr.",
