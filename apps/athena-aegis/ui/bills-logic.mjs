@@ -98,6 +98,21 @@ export function createBills({ storage = null, now = () => new Date(), money = "U
     add(wish) { const made = tidy(wish); if (!made || this.full || taken(made.name)) return null; const bill = { id: next++, ...made, paid: [], bell: "", ...besides(wish, made.cents) }, same = made.name.toLocaleLowerCase(); change(() => { list = [...list.filter(each => !over(each) || each.name.toLocaleLowerCase() !== same).slice(-(MOST - 1)), bill]; }); return bill; },
     change(id, wish) { const bill = find(id), made = bill && tidy({ ...bill, ...wish }); if (!made || taken(made.name, id)) return false; change(() => { const more = besides({ ...bill, ...wish }, made.cents); for (const key of ["whole", "until", "sums", "part", "then"]) delete bill[key]; Object.assign(bill, made, more, Array.isArray(wish.paid) && { paid: wish.paid }); }); return true; },
     remove(id) { if (!find(id)) return false; change(() => { list = list.filter(bill => bill.id !== id); }); return true; },
+    /**
+     * BILL-BEFORE-1. "The rent is due on the 1st", said on the 5th, is next on the 1st to come. "I paid the rent" a minute later
+     * is this month's, which the bill does not know of. The turn before its first, or null when that is not what was meant.
+     */
+    turnBefore(id) {
+      const bill = find(id); if (!bill || bill.auto || bill.paid.length || bill.until || bill.part) return null;
+      const day = current(bill); return day === bill.first && (day - today()) * rhythmOf(bill.every).year > 240 ? turnDay(bill, -1) : null;
+    },
+    /** That turn is paid, and the bill goes back to it. */
+    markBefore(id, cents) {
+      const day = this.turnBefore(id), bill = find(id); if (day === null) return null;
+      // From the 31st back to a short month it goes on to one that has a 31st, or it would be the 28th for good.
+      let back = -1; while (rhythmOf(bill.every).months && dateOf(turnDay(bill, back)).getDate() !== dateOf(bill.first).getDate()) back--;
+      const first = turnDay(bill, back), paid = turnsIn({ ...bill, first }, first, day); change(() => { Object.assign(bill, { first, paid }); if (cents) bill.sums = { ...bill.sums, [day]: cents }; }); return day;
+    },
     /** Marks one turn as paid or not. One that pays itself is not marked. */
     mark(id, day, done) { const bill = find(id); if (!bill || bill.auto || turnsIn(bill, day, day).length !== 1 || bill.paid.includes(day) === done) return false; change(() => { bill.paid = done ? [...bill.paid, day].sort((a, b) => a - b).slice(-PAID_KEPT) : bill.paid.filter(one => one !== day); if (bill.part?.day === day) delete bill.part; }); return true; },
     /** Marks the turn each of these is about now, as one step, so one "Undo" takes them all back. */
