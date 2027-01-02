@@ -152,3 +152,144 @@ my old dog can't hear me anymore / he's stiff in the morning
 my old dog can't hear me anymore / he stopped eating
 my old dog can't hear me anymore / i feel bad for him
 my old dog can't hear me anymore / what do i do
+# LONG-TALKS-2: a fight, a friend who went quiet, a marriage with the TV, the first day of school, a party, plants, running.
+i had a fight with my sister / she hung up on me
+i had a fight with my sister / it was about our mom's house
+i had a fight with my sister / she always has to be right
+i had a fight with my sister / my mom took her side
+i had a fight with my sister / i said some awful things
+i had a fight with my sister / should i call her
+i had a fight with my sister / christmas is in two weeks
+i had a fight with my sister / she won't pick up the phone
+i had a fight with my sister / we made up!
+i had a fight with my sister / i'm still so angry
+my friend hasn't talked to me in two weeks / she read my message but didn't answer
+my friend hasn't talked to me in two weeks / she's been busy with her new job
+my friend hasn't talked to me in two weeks / i saw her post on instagram
+my friend hasn't talked to me in two weeks / we've been friends since high school
+my friend hasn't talked to me in two weeks / maybe she's depressed
+my friend hasn't talked to me in two weeks / i'm always the one who texts first
+my friend hasn't talked to me in two weeks / she answered! she was in the hospital
+my friend hasn't talked to me in two weeks / should i just go to her house
+my friend hasn't talked to me in two weeks / i feel like i did something wrong
+my friend hasn't talked to me in two weeks / i miss her
+my wife and i never talk anymore / we have three kids
+my wife and i never talk anymore / she's always on her phone
+my wife and i never talk anymore / i work nights
+my wife and i never talk anymore / we sleep in separate rooms
+my wife and i never talk anymore / she says i never listen
+my wife and i never talk anymore / i don't know how to start
+my wife and i never talk anymore / we've been married 20 years
+my wife and i never talk anymore / should we go to counseling
+my wife and i never talk anymore / i think she wants a divorce
+my wife and i never talk anymore / we used to laugh all the time
+my daughter starts kindergarten on monday / she doesn't know anyone
+my daughter starts kindergarten on monday / she still can't tie her shoes
+my daughter starts kindergarten on monday / she's so excited
+my daughter starts kindergarten on monday / i cried all day
+my daughter starts kindergarten on monday / what should she wear
+my daughter starts kindergarten on monday / she doesn't want to go
+my daughter starts kindergarten on monday / she's the youngest in her class
+my daughter starts kindergarten on monday / she takes the bus
+my daughter starts kindergarten on monday / she still naps
+my daughter starts kindergarten on monday / she loved it!
+i'm planning my mom's 70th birthday / just family
+i'm planning my mom's 70th birthday / about 40 people
+i'm planning my mom's 70th birthday / i don't have much money
+i'm planning my mom's 70th birthday / my brother won't help
+i'm planning my mom's 70th birthday / she's in a wheelchair
+i'm planning my mom's 70th birthday / should it be a surprise
+i'm planning my mom's 70th birthday / what kind of cake
+i'm planning my mom's 70th birthday / what about decorations
+i'm planning my mom's 70th birthday / half of them are vegetarian
+i'm planning my mom's 70th birthday / it's in three weeks
+i can't keep my plants alive / i have two cats
+i can't keep my plants alive / the tips are brown
+i can't keep my plants alive / there are tiny flies
+i can't keep my plants alive / i forget to water them
+i can't keep my plants alive / my apartment is really dark
+i can't keep my plants alive / i have an orchid from my daughter
+i can't keep my plants alive / how often should i water
+i can't keep my plants alive / do i need fertilizer
+i can't keep my plants alive / the pot doesn't have a hole
+i want to start running / i'm 58
+i want to start running / i'm pretty overweight
+i want to start running / what shoes do i need
+i want to start running / i get out of breath so fast
+i want to start running / how often should i go
+i want to start running / should i stretch first
+i want to start running / i want to lose weight
+i want to start running / i smoke
+i want to start running / i did my first mile!
+i want to start running / i'm embarrassed people will see me
+i had a fight with my sister / she brought up something from ten years ago
+i had a fight with my sister / she blocked me
+i had a fight with my sister / i don't even know how it started
+i had a fight with my sister / she wants an apology
+i had a fight with my sister / my kids miss their cousins
+i had a fight with my sister / maybe i should just let it go
+i had a fight with my sister / she called me selfish
+i had a fight with my sister / we haven't talked since
+my friend hasn't talked to me in two weeks / she left me out of her birthday
+my friend hasn't talked to me in two weeks / she used to call every day
+my friend hasn't talked to me in two weeks / my other friend says she's mad at me
+my friend hasn't talked to me in two weeks / maybe i should give her space
+my friend hasn't talked to me in two weeks / i borrowed money from her
+my friend hasn't talked to me in two weeks / i feel stupid
+my friend hasn't talked to me in two weeks / she finally called
+my friend hasn't talked to me in two weeks / i don't want to be annoying
+my wife and i never talk anymore / when we talk we fight
+my wife and i never talk anymore / the kids are grown now
+my wife and i never talk anymore / i feel so alone
+my wife and i never talk anymore / she goes to bed early
+my wife and i never talk anymore / i tried to talk to her
+my wife and i never talk anymore / it's our anniversary next week
+my wife and i never talk anymore / i love her
+my wife and i never talk anymore / she cried
+my daughter starts kindergarten on monday / i have to work that day
+my daughter starts kindergarten on monday / she's shy
+my daughter starts kindergarten on monday / what time should she go to bed
+my daughter starts kindergarten on monday / we practiced writing her name
+my daughter starts kindergarten on monday / she asked if i can stay with her
+my daughter starts kindergarten on monday / she has a peanut allergy
+my daughter starts kindergarten on monday / she only speaks spanish
+i'm planning my mom's 70th birthday / we have a big backyard
+i'm planning my mom's 70th birthday / she loves gardening
+i'm planning my mom's 70th birthday / it might rain
+i'm planning my mom's 70th birthday / i've never done this before
+i'm planning my mom's 70th birthday / my sister lives in Ohio
+i'm planning my mom's 70th birthday / how long should it last
+i'm planning my mom's 70th birthday / she lost my dad last year
+i'm planning my mom's 70th birthday / everyone had a great time
+i can't keep my plants alive / i put them in the sun
+i can't keep my plants alive / they get moldy
+i can't keep my plants alive / my mom had such a green thumb
+i can't keep my plants alive / should i just buy fake ones
+i can't keep my plants alive / it has one new leaf!
+i can't keep my plants alive / what about tap water
+i can't keep my plants alive / i go on vacation next week
+i can't keep my plants alive / is it dead
+i want to start running / i have asthma
+i want to start running / my legs are so sore
+i want to start running / i ran too fast
+i want to start running / on a treadmill
+i want to start running / should i eat before
+i want to start running / my doctor told me to
+i want to start running / with my dog
+i want to start running / i skipped a week
+i had a fight with my sister / what if she hangs up
+i had a fight with my sister / i can't stop thinking about it
+my best friend stopped talking to me / she saw my message but didn't reply
+my best friend stopped talking to me / did i do something wrong
+my best friend stopped talking to me / maybe i'll just stop by her place
+my best friend stopped talking to me / i'm really sad about it
+all my plants die / there's hardly any light in my apartment
+all my plants die / i have a cat too
+all my plants die / it has a new leaf!
+i'm planning my mom's 70th birthday / i've never hosted anything
+i'm planning my mom's 70th birthday / what about a cake
+i want to start running / how fast should i go
+i want to start running / should i give up
+my daughter starts kindergarten on monday / what do i say when i leave
+my daughter starts kindergarten on monday / how long does it take until she likes it
+my daughter starts kindergarten on monday / she said it was boring
