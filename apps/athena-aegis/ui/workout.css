@@ -106,3 +106,7 @@ dialog.pulse.workout .workout-acts button {padding:0 calc(8*var(--a-px))}
  .workout-kinds {display:flex}
  dialog.pulse.workout .workout-kinds button {flex:1 1 auto;min-width:min-content;padding-inline:calc(5*var(--a-px));font-size:var(--a-type-small)}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .workout-minutes {flex-wrap:wrap;gap:calc(5*var(--a-px))}
+:root[data-words] dialog.pulse.workout .workout-minutes button {flex:1 0 30%}
+:root[data-words] .workout-kinds b {font-size:calc(1.08*var(--a-type-small)/var(--grown))}

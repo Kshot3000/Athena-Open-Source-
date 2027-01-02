@@ -38,3 +38,7 @@
  .places-pad {bottom:calc(42dvh + calc(10*var(--a-px)));right:calc(12*var(--a-px));opacity:.86}
  .places .pulse-caption {bottom:auto;top:max(calc(70*var(--a-px)),calc(env(safe-area-inset-top) + calc(60*var(--a-px))))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {
+ :root[data-words] .places :is(.pulse-info,.pulse-side) {bottom:calc(76*var(--a-px)*var(--grown) + env(safe-area-inset-bottom))}
+}

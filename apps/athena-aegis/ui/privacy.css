@@ -51,7 +51,7 @@
 .privacy-kept li+li {border-top:1px solid var(--a-line)}
 .privacy-list .oly-glyph {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}
 .privacy-kept li>div,.privacy-online summary>span:not(.oly-glyph) {flex:1;min-width:0}
-.privacy-list strong {display:block;font-size:var(--a-type);font-weight:600;line-height:1.35;color:var(--a-ink);overflow-wrap:anywhere}
+.privacy-list strong {display:block;font-size:var(--a-type);font-weight:600;line-height:1.35;color:var(--a-ink);overflow-wrap:break-word}
 .privacy-list small,.privacy-list time {font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-3);overflow-wrap:anywhere}
 .privacy-list time {flex:none;font-variant-numeric:tabular-nums}
 .privacy-acts {display:flex;align-items:center;gap:calc(6*var(--a-px));flex:none}
@@ -107,3 +107,6 @@
   :root[data-motion=running] .privacy[data-offline=true] .privacy-shield {animation:privacy-mark .28s ease-out}
   @keyframes privacy-mark {from{opacity:.55;transform:scale(.84)}}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words=huge] .privacy-kept li {flex-wrap:wrap}
+:root[data-words=huge] .privacy-kept li>div {flex-basis:60%}

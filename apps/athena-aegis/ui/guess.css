@@ -98,3 +98,5 @@ dialog.pulse.guess .guess-key[data-mark=no] {border-color:transparent;background
 :root[data-contrast=more] body dialog.pulse.guess .guess-key[data-mark=no] {border-color:transparent;text-decoration:line-through}
 /* BOARD-RIM-1, LOW-1: a thin rim leaves a low window its squares. */
 @media (min-width:600px) and (max-height:520px) {.guess .guess-board {--rim:calc(9*var(--a-px))}}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] dialog.pulse.guess .guess-key:is([data-key=Enter],[data-key=Backspace]) {font-size:calc(var(--a-type)/var(--grown))}

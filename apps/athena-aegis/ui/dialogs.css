@@ -358,3 +358,7 @@ dialog.pulse .film-bar input[type=range] {--ball:calc(18*var(--a-px));flex:1 1 0
 ::-webkit-calendar-picker-indicator:hover {background-color:#fff0c2}
 ::-webkit-search-cancel-button {-webkit-appearance:none;appearance:none;width:1.5em;height:1.5em;margin-inline-start:.4em;cursor:pointer;border-radius:50%;background:linear-gradient(45deg,#0000 47.5%,var(--a-ink-2) 47.5% 52.5%,#0000 52.5%) center/.72em .72em no-repeat,linear-gradient(-45deg,#0000 47.5%,var(--a-ink-2) 47.5% 52.5%,#0000 52.5%) center/.72em .72em no-repeat}
 ::-webkit-search-cancel-button:hover {background-color:#8fc4ff2e}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words=huge] :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)>:is(.dialog-head,header) h2{font-size:calc(var(--a-u)*1.7/var(--words))}
+:root[data-words=huge] .about-dialog .about-facts>div{display:block}
+:root[data-words=huge] .about-dialog .about-facts dd{text-align:start;overflow-wrap:break-word}
