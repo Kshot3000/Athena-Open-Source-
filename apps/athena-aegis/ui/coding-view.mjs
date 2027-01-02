@@ -53,7 +53,7 @@ export function createCodingView(root, host) {
 
   /* ---- what the light does ---- */
   function reset() {
-    result = null; delete root.dataset.ran; delete root.dataset.won; blocks?.highlightBlock(null); if (draws()) board.drawing(); else board.puzzle(readBoard(puzzle()));
+    result = null; delete root.dataset.ran; delete root.dataset.won; blocks?.highlightBlock(null); root.toggleAttribute("data-sheet", draws()); if (draws()) board.drawing(); else board.puzzle(readBoard(puzzle()));
     say(draws() ? DRAW : puzzle().task); buttons();
   }
   function buttons() {

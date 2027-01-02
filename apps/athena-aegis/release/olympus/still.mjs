@@ -14,8 +14,9 @@ const TYPES = { ".mjs": "text/javascript", ".webp": "image/webp" };
 // The upright one looks at the right part of the view, with more sky above it.
 const UPRIGHT = "vec2 p=vec2(1.245+at.x/size.x*.755,-.155+at.y/size.y*1.1325)";
 // A phone's sees still more sky: 2.4 as high as wide, the roof at .65 of it, where olympus.css puts it.
+// A star there is a fine point of the phone's own dots, not as large as on a screen of this height.
 // Its Milky Way passes through the middle, its stars are larger and closer, and the light of the hour reaches higher.
-const TALL = [["unit=at/size.y,", "unit=at/size.y+vec2(.77,0.),"], ["vec2 far=at-look*size.y*.004;", "vec2 far=at*.5;"], [",size.y*.0", ",size.y*.3*.0"], ["float up=.530-p.y,", "float up=(.530-p.y)*.6,"]];
+const TALL = [["max(1.,size.y/900.)", "1.15"], ["unit=at/size.y,", "unit=at/size.y+vec2(.77,0.),"], ["vec2 far=at-look*size.y*.004;", "vec2 far=at*.5;"], [",size.y*.0", ",size.y*.3*.0"], ["float up=.530-p.y,", "float up=(.530-p.y)*.6,"]];
 const PHONE = "vec2 p=vec2(1.245+at.x/size.x*.755,-.812+at.y/size.y*1.812)";
 const browser = await chromium.launch(), page = await browser.newPage();
 let upright = "";

@@ -16,7 +16,9 @@ dialog.pulse.coding .cd-levels button {min-width:var(--a-tap);padding:0;font-siz
 .cd-pictures {flex-wrap:wrap}
 
 .cd-stage {grid-area:stage;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:calc(12*var(--a-px))}
-.cd-board {position:relative;min-height:0;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(#071a38b3,#0b2750b3);overflow:hidden}
+.cd-board {position:relative;min-height:0;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(#0a1a444d,#0a1a4433 70%,#0a1840d9) center/cover,#0a1f4d url("./assets/code/aether.webp") center/cover;overflow:hidden}
+/* AETHER-1: the path hangs over a sea of clouds (release/abilities/aether.py); what the light draws lies on plain night. */
+.coding[data-sheet] .cd-board {background:linear-gradient(#071a38,#0b2750)}
 .cd-board canvas {position:absolute;inset:0 0 calc(18*var(--a-px));width:100%;height:calc(100% - 18*var(--a-px))}
 .cd-dots {position:absolute;inset:auto 0 calc(9*var(--a-px));display:flex;justify-content:center;gap:calc(6*var(--a-px))}
 .cd-dots i {width:calc(7*var(--a-px));height:calc(7*var(--a-px));border-radius:50%;background:#7fb4e859}
