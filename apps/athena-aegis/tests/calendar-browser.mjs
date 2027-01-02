@@ -36,8 +36,8 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const wait = ms => page.waitForTimeout(ms), press = text => page.locator("#calendar .cal-panel button", { hasText: text }).first().click(), events = () => page.$$eval("#calendar .cal-column .cal-event strong", nodes => nodes.map(n => n.textContent)), status = () => page.textContent("#calendar [data-cal=status]");
   // Her own calendar, from the chat, with no account.
   await say("add dentist Friday at 3pm to my calendar"); await wait(500); assert.match(await lastReply(), /It is on your calendar: Dentist, on Friday from 3 pm to 4 pm\./); await wait(400); assert.ok(sent.some(n => n.event && n.text === "Dentist at 3 pm"));
-  await say("am I free Friday afternoon?"); await wait(300); assert.match(await lastReply(), /Dentist from 3 pm to 4 pm/);
-  await say("what's on my calendar tomorrow?"); await wait(300); assert.equal((await lastReply()).trim(), "Nothing is on your calendar tomorrow."); await shot(`${label}-chat`);
+  await say("am I free Friday afternoon?"); await page.waitForFunction(() => /Dentist from 3 pm to 4 pm/.test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent));
+  await say("what's on my calendar tomorrow?"); await page.waitForFunction(() => /^Nothing is on your calendar tomorrow\.$/.test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent.trim())); await shot(`${label}-chat`);
   await say("open my calendar"); await page.waitForSelector("#calendar[open]"); await wait(300); assert.ok((await events()).includes("Dentist"));
   // Linking: a wrong password first, then the right one.
   await page.click("#calendar [data-cal=links]"); await shot(`${label}-link`); await press("iCloud"); await page.fill("#calendar .cal-form input:not([type=password])", "kay@example.org"); await page.fill("#calendar .cal-form input[type=password]", "wrong"); await press("Link it"); await wait(200);

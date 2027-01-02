@@ -148,6 +148,8 @@ export function readyLetter(text) {
   const m = ORDER.exec(said), rest = m ? m[2] : DIRECT.exec(said)?.[1]; if (!rest || m && /^(?:note|notice|message)$/.test(m[1]) && /^(?:down|that|about|of)\b/.test(rest)) return "";
   const to = whom(rest), first = !to.role && (!m || /mail|message/.test(m[1])) && /^([a-z]{3,12}) (?:that|saying|and (?:say|tell))\b/.exec(rest)?.[1]; if (first && isFirstName(first)) { to.role = "friend"; to.name = properName(first); }
   const whole = m && !/^(?:e ?mail|letter|note|message|notice)$/.test(m[1]) ? `${m[1]} ${rest}` : rest;
-  for (const type of TYPES) { const made = type(to, whole, raw); if (made) return made; }
+  // "My son's teacher, Ms. Smith": a name with its title is never left to be filled in.
+  const titled = /\b(mr|mrs|ms|miss|dr|coach|professor)\b\.? (?!(?:mrs?|ms|miss|dr)\b)([a-z][a-z'-]{1,20})\b/i.exec(raw), named = titled && !/^(?:that|who|and|about|because|to|for|is|at|in)$/i.test(titled[2]) ? `${up(titled[1].toLowerCase())}${/^(?:mrs?|ms|dr)$/i.test(titled[1]) ? "." : ""} ${/[A-Z]/.test(titled[2]) ? titled[2] : up(titled[2])}` : "";
+  for (const type of TYPES) { const made = type(to, whole, raw); if (made) return named ? made.replace(/^((?:Dear|Hi) )(?:Professor )?(?:\[[a-z' ]*name\]|mrs?|ms|dr)(?=,$)/im, `$1${named}`) : made; }
   return told(to, whole, raw);
 }

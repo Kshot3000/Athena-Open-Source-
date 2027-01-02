@@ -37,6 +37,8 @@ export function inOneBreath(text, found, read, earlier, farther) {
     // The whole line was understood as something of its own.
     if (found && !alike(found.answer, a.answer)) return null;
     const b = read(next, [...earlier, first], [...farther, first]); if (!b || b.source || b.aside || b.grumble || b.answer === a.answer) continue;
+    // "We eat at 5, how long does the turkey take and when do I put it in": the whole line said that, and more.
+    if (found?.answer.includes(b.answer)) continue;
     if ((found || ASKS.test(next) || /\?/.test(text)) && read(next, [], [])?.answer === b.answer) continue;
     // Steps for right now stay: what the second half changes comes first.
     // Only an age, or how long it has been: that belongs at the end of the plan, and the plan no longer has to ask for it.
