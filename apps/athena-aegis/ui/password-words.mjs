@@ -1,7 +1,9 @@
-// STRONG-PASSWORD-1: the 7,776 words a password is made of. EFF's long word list
+// STRONG-PASSWORD-1: the 7,679 words a password is made of. EFF's long word list
 // (eff.org/dice, Joseph Bonneau for the Electronic Frontier Foundation), CC BY
-// 3.0 US. Changed: only the dice numbers were taken out. Loaded when the page
+// 3.0 US. Changed: the dice numbers were taken out, and the words of LEFT_OUT,
+// which nobody wants to read aloud or type at work. Loaded when the page
 // opens, never at the start of the app.
+const LEFT_OUT = new Set("abnormal abrasion abrasive absinthe amniotic arousal arson autism autistic bacteria bacterium boozy deceased diaper ditzy drool drown dwarf eskimo excretion excretory explode feminism feminist fetal fleshed fleshy gag glandular gore graves graveyard groin handgun hate hazing humpback humped imbecile kissable kisser kissing limping limpness maggot maimed mortuary mutilated mutilator nicotine ovary pagan parasite parasitic pelvis poison pregnancy pregnant rabid racism rash rectal savior scabbed scabby sedate sedation sedative seduce seducing sinner slashed slashing smoking spew squatted squatter squatting starved starving stench stinking stinky strangle sweat thong throbbing trash twerp undress violate violation violator viral wimp womb wound".split(" "));
 export const WORDS = Object.freeze(`abacus abdomen abdominal abide abiding ability ablaze able abnormal abrasion abrasive abreast abridge abroad abruptly absence absentee absently absinthe
 absolute absolve abstain abstract absurd accent acclaim acclimate accompany account accuracy accurate accustom acetone achiness aching acid acorn acquaint
 acquire acre acrobat acronym acting action activate activator active activism activist activity actress acts acutely acuteness aeration aerobics aerosol
@@ -397,4 +399,4 @@ womankind womanless womanlike womanly womb woof wooing wool woozy word work worr
 wrath wreath wreckage wrecker wrecking wrench wriggle wriggly wrinkle wrinkly wrist writing written wrongdoer wronged wrongful wrongly wrongness wrought xbox
 xerox yahoo yam yanking yapping yard yarn yeah yearbook yearling yearly yearning yeast yelling yelp yen yesterday yiddish yield yin yippee yo-yo yodel yoga
 yogurt yonder yoyo yummy zap zealous zebra zen zeppelin zero zestfully zesty zigzagged zipfile zipping zippy zips zit zodiac zombie zone zoning zookeeper
-zoologist zoology zoom`.split(/\s+/));
+zoologist zoology zoom`.split(/\s+/).filter(word => !LEFT_OUT.has(word)));

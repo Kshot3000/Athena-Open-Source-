@@ -24,7 +24,7 @@ She keeps no password: "save it as Netflix" and "put it in my notes" are answere
 
 ## Three kinds
 
-- **Easy to remember**: 3 to 10 words from a list of 7,776, five unless you say otherwise, with a capital letter and a number for sites that insist on them.
+- **Easy to remember**: 3 to 10 words from a list of 7,679, five unless you say otherwise, with a capital letter and a number for sites that insist on them.
 - **Random characters**: 8 to 64, with at least one of each kind that is switched on. Letters that look alike (I, l, 1, O, 0, o) are left out unless wanted.
 - **PIN**: 4 to 12 digits, with the honest note that a PIN is safe only where a few wrong tries lock it.
 
