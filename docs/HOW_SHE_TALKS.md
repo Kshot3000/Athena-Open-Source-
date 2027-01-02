@@ -963,6 +963,9 @@ nearly all now. What is new in how it is built:
 - `or(...)` joins a short `bit` with a whole sentence. `guarded(row)` keeps out what never belongs to such a talk: a cat that throws up, a noise in the car,
   "delete", "move", "cancel".
 - General rows go to the end of `adds`, or they beat the precise ones.
+- `side: true` is for a talk that a bare question opens: "what should I wear" in the middle of a talk about a date or a new job stays in that one. Without it the
+  next lines about the date had no answer any more.
+- "I cry every day", "I can't stop crying", "I have no friends" are never taken by a row about needles or a job (`FOREIGN`).
 - Follow-ups about worry, loneliness, a breakup or homesickness have no fixed answer on purpose. The model does those.
 
 Lines: `tests/everyday/days.txt` and `days-first.txt`. On the way: "someone was chasing me" right after a bad dream is no danger (`care.mjs`), "he's still outside" is.

@@ -723,7 +723,7 @@ const TALKS = [
 ];
 // DETAIL-1: the small things people add. Each set goes behind the rows of the talk that its first line opens.
 TALKS.push(MAD);
-const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
+const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
 // EVERYDAY-TROUBLE-4: two go ahead of talks that only wait for a follow-up, and keep what those know: what to wear to work, and not to drive without sleep.
 TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early }) => ({ hears, not, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
   first: early === "drive" ? facts => TALKS.find(talk => talk.hears === DRIVES)?.first(facts) || first(facts) : first })));
@@ -757,8 +757,10 @@ export function homeTalk(text, earlier = [], app = () => "", soon = false) {
   const line = plain(text); if (!line || line.length > 160 || PAST.test(line) && !/\bplay (?:a|my first|the first|any|real|whole) songs?\b|^(?:but |and )?(?:s?he|they) (?:\w+ )?(?:wants?|asks? for|needs?) (?:me |us )?(?:\w+ ){0,3}?stor(?:y|ies)\b/.test(line)) return "";
   const starts = at => !DRAWN.test(at) && TALKS.find(({ hears, not }) => hears.test(at) && !not?.test(at)), own = starts(line);
   const give = (found, facts) => { const say = found?.(facts), told = say && typeof say !== "string" ? app(say.ask, say.ouch) || (say.or ? app(say.or, say.ouch) : "") : ""; return !say ? "" : typeof say === "string" ? say : told && say.then ? say.then(told) : told || ""; };
+  // "What should I wear" in the middle of a talk about a date or a new job stays in that talk.
+  const within = (all, at) => { for (let back = at - 1; back >= Math.max(0, at - 6); back--) { const talk = starts(all[back]); if (talk) return !talk.side && talk.then.some(([form]) => form.test(all[at])); } return false; };
   const before = earlier.slice(-10).map(plain); let from = -1;
-  for (let at = before.length - 1; at >= 0; at--) { if (AWAY.test(before[at])) break; if (starts(before[at])) { from = at; break; } }
+  for (let at = before.length - 1; at >= 0; at--) { if (AWAY.test(before[at])) break; const talk = starts(before[at]); if (talk && !(talk.side && within(before, at))) { from = at; break; } }
   if (from >= 0 && !AWAY.test(line)) {
     const lines = before.slice(from), talk = lines.join(" / "), { then } = starts(before[from]);
     for (const [form, say, ahead] of then) {

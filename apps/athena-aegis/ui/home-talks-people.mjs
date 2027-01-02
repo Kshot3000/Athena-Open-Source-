@@ -277,6 +277,7 @@ export const peopleTalks = ({ steps, dots }) => [
 
   { hears: line("i dont know what to wear(?: .{2,30})?", "what (?:should|do|can) i wear(?: .{2,30})?", "i have nothing to wear(?: .{2,30})?", "i dont have anything to wear(?: .{2,30})?"),
     net: /\b(?:cant find anything|nothing|no idea what|not sure what|dont know what|cant decide what|figure out what) to wear\b/,
+    side: true,
     not: /^what (?:should|do|can) i wear (?:today|tomorrow|tonight|outside|this (?:morning|afternoon|evening))$|\b(?:running|hiking|in (?:this|the) (?:weather|rain|cold|heat))\b/,
     first: ({ line }) => { const at = /interview/.test(line) ? "interview" : /wedding/.test(line) ? "wedding" : /funeral/.test(line) ? "funeral" : /date/.test(line) ? "date" : /party/.test(line) ? "party" : "";
       return at ? WEAR[at] : "Then start from one piece you always feel good in, and build around it. No experiments on a day that matters.\n" + steps("**One piece you love,** pants, shirt or dress.", "**The rest quiet:** black, navy, white, gray, jeans.", "**One thing that stands out,** shoes, a watch, a scarf. Only one.", "**Sit down in it once.** If you have to tug at it, it's the wrong one.") + "\n\nWhat's it for, and what's the weather like?"; },
