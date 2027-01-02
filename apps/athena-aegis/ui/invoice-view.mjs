@@ -7,6 +7,7 @@ import { dayText, layoutInvoice, writtenTexts } from "./invoice-layout.mjs";
 import { DAYS, LIMITS, cleaned, newLine } from "./invoice-store.mjs";
 import { centsOf, gotOf, hasPrice, leftOf, lineTotal, moneyText, readAmount, sumsOf, typedAmount } from "./invoice-sums.mjs";
 import { leftText } from "./invoice-source.mjs";
+import { createPageCloser } from "./page-closer.mjs";
 import { faceRuler, pagePicture, paintPdf, smallPage, strangeLetters } from "./paper-draw.mjs";
 import { PAPERS } from "./resume-layout.mjs";
 
@@ -110,7 +111,7 @@ export function createInvoiceView(root, host) {
     };
     ui.list.replaceChildren(...apart ? [...list.filter(one => !settled(one)).map(drawn), head("Paid"), ...list.filter(settled).map(drawn)] : list.map(drawn)); drawSmall();
   }
-  function show(way) { if (way === "all" && !invoices.begun) way = "write"; root.dataset.way = way; for (const one of ways) one.setAttribute("aria-pressed", String(one.dataset.ivWay === way)); if (way === "all") drawAll(); if (way === "see") later(); }
+  function show(way) { if (way === "all" && !invoices.begun) way = "write"; if (way !== root.dataset.way) closer.whole(); root.dataset.way = way; for (const one of ways) one.setAttribute("aria-pressed", String(one.dataset.ivWay === way)); if (way === "all") drawAll(); if (way === "see") later(); }
   function begin(fields = {}) { const one = invoices.start(fields); if (!one) { say("There is no room for more invoices. Delete one you no longer need.", { tone: "error" }); return false; } if (!one.from) invoices.change({ from: host.ownerName?.() ?? "" }); offerMoneys(); fill(); return true; }
 
   async function save() {
@@ -122,6 +123,7 @@ export function createInvoiceView(root, host) {
     catch { say("That could not be saved.", { tone: "error" }); } finally { busy = false; ui.pdf.disabled = false; }
   }
 
+  const closer = createPageCloser(root, ui.paper, { button: ui.closer, width: () => PAPERS[host.paper][0], moves: () => document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches });
   ui.days = fieldOf("days"); offerDays();
   // What was paid of it already: typed here it is one sum, whatever days it came on.
   ui.got.addEventListener("input", () => { const got = readAmount(ui.got.value, locale); ui.got.setAttribute("aria-invalid", String(got === null)); if (got !== null) write({ got: got && Number(got) > 0 ? [{ on: invoices.today, sum: got }] : [] }); else ui.left.textContent = ""; });

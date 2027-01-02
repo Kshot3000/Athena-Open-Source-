@@ -22,6 +22,9 @@ import { dressGame } from "./game-answer.mjs";
 import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
 import { dressSet } from "./set-answer.mjs";
+import { dressOwn } from "./own-answer.mjs";
+import { dressCan } from "./can-answer.mjs";
+export { arrive } from "./arrive.mjs";
 import { dressBrief } from "./brief-answer.mjs";
 import { dressMath } from "./math-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
@@ -74,7 +77,7 @@ const THINGS = [
   ["near/box", "packages?|parcels?|delivery|paket\\w*|lieferung|paquete|colis|livraison|pacco|consegna|encomenda"],
   ["signs/mail", "e-?mails?|letters?|post office|mail|postamt|brief\\w*|correos?|carta|courrier|lettre|posta|lettera|correio"],
   [plan("case"), "meetings?|interviews?|work|stand-?up|shift|client|presentation|conference|deadline|office|team|besprechung|arbeit\\w*|vorstellungsgesprach|termin mit|schicht|reunion|entrevista|trabajo|turno|travail|entretien|riunione|colloquio|lavoro|reuniao|trabalho"],
-  ["signs/books", "books?|library|book club|read|buch\\w*|bibliothek|lesen|libros?|biblioteca|leer|livres?|bibliotheque|lire|libr[oi]|leggere|livros?|ler"],
+  ["signs/books", "books?|library|book club|read(?:ing)?|buch\\w*|bibliothek|lesen|libros?|biblioteca|leer|livres?|bibliotheque|lire|libr[oi]|leggere|livros?|ler"],
   ["track/water", "drink (?:some |more )?water|water|wasser trinken|beber agua|boire|bere acqua"],
   ["track/sleep", "bed|bedtime|sleep|nap|schlafen|dormir|dormire|sonno"],
   ["toys/key", "keys?|schlussel|llaves|cles|chiavi|chaves"],
@@ -146,7 +149,7 @@ const SPENT = [
 ];
 export const spentThing = words => made(THINGS)[0][1].test(plain(words)) ? "" : first(words, SPENT, PAID) || foodThing(words, false) || first(words, THINGS) || "./assets/map/bag.webp";
 const MOVED = [["map/bike", "bik\\w*|cycl\\w*|rad\\w*|bici\\w*|velo"], ["toys/shoe", "r[ua]n\\w*|walk\\w*|jog\\w*|steps|hik\\w*|stairs|treadmill|elliptical"]];
-export const movedThing = words => first(words, MOVED) || "./assets/track/exercise.webp";
+export const movedThing = (words, other = "./assets/track/exercise.webp") => first(words, MOVED) || other;
 /** The picture of each sort money goes to (bySort in track.mjs). */
 export const sortThing = name => `./assets/${{ Food: plan("plate"), "Getting around": plan("car"), "Home and bills": "toys/house", Health: "now/heart", "Fun and gifts": plan("ticket"), Clothes: "toys/jacket" }[name] ?? "map/bag"}.webp`;
 /** The picture of something to do, in a list that is not for the shop. */
@@ -189,17 +192,21 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
-  const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words);
+  const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");
   if (sign && !second && only?.tagName === "P" && !only.className && words.length <= 170) { only.classList.add("sign-line"); only.style.setProperty("--thing", `url("./assets/${sign}.webp")`); }
 }
 const SAME = "access studio photos pc books world map resume memory cook workshop wheel roomplan qr prompter poster now meeting mail family crossword cards calendar bills writer wiki water watch wallcal translate track sudoku solitaire solar sheet settings scores scan room reps recorder privacy places physics pdf password near markets law kids jigsaw invoice home hands habits guess flash draw collage coding chess body backup";
 // The settings have one source for many things, so there the words say which.
 const SET_BY = [["signs/settings", /^(?:Windows )?Settings (?:is|are) open/], ["signs/updates", /\bupdates?\b/i], ["signs/models", /\bQwen|\bGlimmer|\bmodels?\b/i], ["signs/voice", /\baloud\b|\bvoice\b|\blouder\b|\bquieter\b|\bvolume\b|\bsilent\b/i], ["signs/privacy", /\bprivacy\b/i]];
+/** "Updates is open.": the sign of the page with this button (nav-updates), or "". */
+export const openedSign = target => !/^nav-(?!addon-)/.test(target) ? "" : `signs/${{ "nav-diagnostics": "readiness", "nav-model": "models", "nav-music": "songbook", "nav-play": "sounds" }[target] ?? target.slice(4)}`;
 /** The picture for a short answer of a source, or "". */
 export const signOf = (source, words) => ["access", "app", "settings"].includes(source) && SET_BY.find(([, form]) => form.test(words))?.[0] || (Object.hasOwn(SIGN_OF, source) ? SIGN_OF[source] : "");
 /** The sign of the tool an answer comes from. */
 export const SIGN_OF = Object.freeze({ __proto__: null, ...Object.fromEntries(SAME.split(" ").map(name => [name, `signs/${name}`])), profile: "signs/profiles", reminder: "signs/reminders", routine: "shelves/remind-bell", list: "signs/lists", ticks: "signs/lists", task: "signs/jobs", job: "signs/jobs", siteread: "signs/sites", site: "signs/sites", last30: "signs/pulse", connection: "signs/links", table: "signs/sheet", packs: "signs/offline", odds: "signs/sports", music: "music/phones", molecule: "signs/molecules", lesson: "signs/lessons", graph: "signs/graphs", clock: "clock/watch", addon: "signs/addons" });
 function dressLook(node, source, say, more) {
+  // CAN-CARD-1: what she can do, each with the picture of its tool.
+  if (!source && dressCan(node, more)) return;
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
   // OFFLINE-CARD-1: nothing came from the internet, whoever asked there.
   if (dressOffline(node, { say })) return;
@@ -223,6 +230,8 @@ function dressLook(node, source, say, more) {
   if (dressHouse(node, source, { thing: words => dishThing(words) || thingFor(words), say })) return;
   // SET-CARD-1: a timer, a reminder, a day in the calendar and the stopwatch.
   if (dressSet(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
+  // OWN-CARD-1: a timer that is over, what came due, a habit and its days, how good a password is.
+  if (dressOwn(node, source, { thing: words => source === "habits" ? thingFor(words) || movedThing(words, "") : foodThing(words, false) && /timer/i.test(words) ? foodThing(words, false) : thingFor(words) || foodThing(words, false), say })) return;
   // BRIEF-CARD-1: what she does by herself every morning, and its greeting.
   if (dressBrief(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
@@ -236,7 +245,7 @@ function dressLook(node, source, say, more) {
   // WORD-CARD-1: words, rhymes, spellings and phrases in other languages. A spelling may come without a source.
   if (!kitchen && (source === "words" || source === "sayin" || source === "exact" || !source) && dressWords(node, source)) return;
   // SKY-CARD-1: the Sun, the Moon and the planets; teams, an order by chance and the score.
-  if ((source === "chance" || source === "scores") && dressGame(node, source, { say })) return;
+  if ((source === "chance" || source === "scores") && dressGame(node, source, { say, face: more.face })) return;
   if ((source === "sky" || source === "solar" || !source) && dressSky(node, source, { say, ...more })) return;
   if (COOKS.has(source ?? "")) return dressFood(node);
   const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;

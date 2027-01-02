@@ -1526,6 +1526,14 @@ snow mountains and a sea of clouds.
   breath of night behind them. Measure contrast again after any change
   (`tests/faintest.mjs`): 4.5 or more at every hour and sky.
 
+## Something lives up there (FLOCK-1)
+
+Every ninety seconds nine cranes cross the sky in a V, high over the clouds and behind the temple. Before a bright
+sky they are dark, in the night the stars and the Moon make them pale. They beat their wings a few times, one after
+the other, and glide. Her owl watches them go. `cranesAt` in `ui/night.mjs` says where each one is, the shader draws
+them, and the box round the flock keeps it free of cost everywhere else. None fly in rain, snow, fog or thunder,
+during a talk, with less motion, or on a phone, whose home screen stays a still picture.
+
 ## A card answers the pointer (CARD-LIGHT-1)
 
 On a PC the card under the pointer is lit from where the pointer is, its edge
@@ -1685,7 +1693,9 @@ in between, the question waits in the Ask box. With **Keep my chats** off nothin
 Years of someone's data, and long answers (CONTRAST-APART-1, FIND-RESTS-1, LISTS-QUICK-1,
 HINT-OLD-1). Try a change with hundreds of notes, lists and events in her, not with an empty
 app. What every question looks through stands ready (an index, a memory for words), it is
-not searched anew each time. Find's list is only built when Find opens. No stylesheet may
+not searched anew each time. Find's list is only built when Find opens. Its first 90 rows stand
+there at once and the others follow while nobody waits (FIND-FIRST-1); what a thing is looked for by is put together
+once, not at every letter (FIND-CARD-1). No stylesheet may
 look at the `style` of an ancestor, and nothing that changes with a question (`data-state`,
 `data-motion`) may end in a plain `li`, `p`, `span` or `b`: the whole chat is styled again
 each time. Give the element a class, or pass a variable down. The rules for high contrast
@@ -2248,3 +2258,9 @@ the first letter of its name as a mark and its sum in a box.
 **START-SIDE-1 (end of `ui/start-page.css`).** On a phone held sideways a tool's first page has its picture at the left and the words at the right, with what one can press under both. A page that is not a `.start` (Practice, Meeting notes) does the same in its own stylesheet.
 
 **TABLET-1.** From 600 to 820 wide and over 520 high a page keeps the narrow layout but uses the room: four books in a row, three pictures, two fields side by side, the whiteboard's ideas with their drawings.
+
+**OWN-CARD-1 and TUNED-1.** What she says of the owner's own day is a card (`ui/own-answer.mjs`): a timer that is over has its rim full of gold, a reminder that came due shows what it is about, a habit has one lit star for each day in a row (at most ten), several habits stand under each other, and a password's verdict has a lock and four lights, never the password. In the score each player has the animal of the Score keeper page (`toyOf` in `ui/scores-game.mjs`). When every string is in tune the Tuner says so in gold, the gold of its gate runs out to both ends of the arc, and one hand goes over all the strings; with less motion it is simply gold.
+
+**CARD-ARRIVE-1 (`ui/arrive.mjs`).** An answer of her tools that has just come does not simply stand there: its cards come up, what is pictured settles, rows follow in turn, bars and dials fill to where they are, stars light one by one. In a second everything stands still. It plays once, when the answer is new; never when a chat is opened again, never with less motion, and never for an emergency, where who to call stands there at once. A new card with rows adds its row's class to `ROW` there; anything that fills says so with `--part`.
+
+**CAN-CARD-1 (`ui/can-answer.mjs`).** "What can you do?" is what most people ask first. Each thing she names is a card with the sign of its tool, and pressing the card says its example. The words stay hers, so Listen and Copy give the same as before. A new line in `LINES` (`ui/what-can-you-do.mjs`) needs a sign of its tool in `ui/assets/signs`; the seven lines of the other languages have theirs in `ABROAD`.

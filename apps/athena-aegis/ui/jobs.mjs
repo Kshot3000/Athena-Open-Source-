@@ -129,9 +129,11 @@ export function makeJob(topic, { id, now }) {
   return { id, topic: flat(topic), created: now.toISOString(), finished: "", state: "planning", reason: "", parts: [], sources: [], summary: "", again: "", web: true, check: true, deeper: false, dug: false };
 }
 
-/** Put the owner's edited plan on a job, or say what is wrong with it. */
-export function approvePlan(job, rows, { web, check = true, deeper = false }) {
-  const parts = rows.map(row => ({ question: flat(row.question), search: web ? flat(row.search) : "" })).filter(row => row.question);
+/** JOB-TALK-1: the plans the owner has had before their eyes, on the page or in the chat. Only those start by a word. */
+export const plansSeen = new Set();
+const planRows = (rows, web) => rows.map(row => ({ question: flat(row.question), search: web ? flat(row.search) : "" })).filter(row => row.question);
+/** Why a plan can't be used as it is, or "". */
+function planProblem(parts) {
   if (!parts.length) return "Keep at least one question.";
   if (parts.length > JOB_LIMITS.parts) return `Keep it to ${JOB_LIMITS.parts} questions.`;
   for (const part of parts) {
@@ -140,6 +142,18 @@ export function approvePlan(job, rows, { web, check = true, deeper = false }) {
     const problem = searchProblem(part.search);
     if (problem) return problem;
   }
+  return "";
+}
+/** Other questions on a plan that still waits for its yes. */
+export function changePlan(job, rows) {
+  const parts = planRows(rows, true), problem = planProblem(parts);
+  if (!problem) job.parts = parts.map(makePart);
+  return problem;
+}
+/** Put the owner's edited plan on a job, or say what is wrong with it. */
+export function approvePlan(job, rows, { web, check = true, deeper = false }) {
+  const parts = planRows(rows, web), problem = planProblem(parts);
+  if (problem) return problem;
   Object.assign(job, { parts: parts.map(makePart), web: parts.some(part => part.search), check, state: "running", reason: "" });
   Object.assign(job, { deeper: deeper && job.web, dug: false });
   return "";
@@ -205,7 +219,7 @@ export function addQuestion(job, { question, search = "" }) {
   Object.assign(job, { web: job.parts.some(part => part.search), state: "running", reason: "", summary: "", finished: "" });
   return "";
 }
-const FILLER = /\b(?:what|which|who|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|the|a|an|of|to|it|its|they|them|their|this|that|these|those|there|i|me|my|we|you|your|and|or|if|so|much|many|long|have|has|had|be|been|for|on|in|at|by|with|from|about)\b/gi;
+const FILLER = /\b(?:what|which|who|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|should|would|will|the|a|an|of|to|it|its|they|them|their|this|that|these|those|there|i|me|my|we|you|your|and|or|if|so|much|many|long|have|has|had|be|been|for|on|in|at|by|with|from|about|ones)\b/gi;
 /** Search words for a question, as a start: its own words beside the topic's. */
 export function searchFor(topic, question) {
   const told = flat(topic).toLowerCase(), bare = flat(question).replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(FILLER, " ").split(/\s+/).filter(word => word && !told.includes(word.toLowerCase()));
@@ -283,8 +297,10 @@ export function jobStatus(job) {
 /** Finished, with nothing to show for it. */
 export const cameBackEmpty = job => job.state === "done" && job.parts.every(part => part.state === "failed");
 /** @param say puts her own words into the language of the app; the answer itself is in the owner's already */
-export function finishedReply(job, say = words => words) {
+export function finishedReply(job, say = words => words, { same = false } = {}) {
   const lacks = gaps(job), short = job.summary.replace(/\s*\[[\d,\s]+\]/g, ""), join = (...bits) => bits.filter(Boolean).join(" ");
+  // Asked to dig deeper, and nothing was missing: the answer they have already is not news.
+  if (same) return say(`I looked for what is still missing about ${job.topic} and found nothing to add.`);
   if (cameBackEmpty(job)) return join(say(`I could not find out about ${job.topic}.`), say(job.parts[0]?.note.replace(/^Not answered\. /, "") || "None of the questions could be answered."), say("In Long jobs you can have me try again, or let me answer from what I already know."));
   if (lacks.missing) return join(say(`Your report on ${job.topic} is not complete.`), say(gapWords(lacks).replace("her searches", "my searches")), short,
     say(lacks.refused ? "In Long jobs you can have me try the missing ones later, or give me a page to read." : "In Long jobs you can have me try the missing ones again."));

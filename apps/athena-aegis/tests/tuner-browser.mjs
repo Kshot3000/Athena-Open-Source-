@@ -54,10 +54,10 @@ try {
     // The six strings, one after the other, brought to where they belong.
     const strings = [[38, 40, "E"], [45, 45, "A"], [49, 50, "D"], [55, 55, "G"], [59, 59, "B"], [63, 64, "E"]];
     for (const [nr, [note, to, letter]] of strings.entries()) { await play("guitar", note, 0, to); await page.waitForFunction(nr => document.querySelector("#tuner [data-tuner=strings]").children[nr].hasAttribute("data-done"), nr, { timeout: 6000 }).catch(async () => assert.fail(`${size}: string ${letter} ${to}: “${await text("note")} ${await text("advice")}”`)); assert.equal(await text("note"), letter); if (nr === 2) { await page.waitForTimeout(500); await inside("in tune"); await shot(`${size}-right`); } }
-    await play(null); await until("advice", "All in tune. Check the first string once more: turning one can move the others."); await inside("all"); await shot(`${size}-done`);
+    await play(null); await until("advice", "Check the first string once more: turning one can move the others."); assert.equal(await text("note"), "All in tune"); await inside("all"); await page.waitForTimeout(1600); await shot(`${size}-done`);
     // A string of hers: she does not hear herself, and then waits for that one.
     await press("#tuner [data-tuner=strings] button:nth-child(5)"); assert.equal(await text("advice"), "This is how it should sound"); assert.equal(await text("note"), "B"); await inside("her string"); await page.waitForTimeout(300); await shot(`${size}-sound`); await until("advice", "Play the B string");
-    await press("#tuner [data-tuner=strings] button:nth-child(5)"); await until("advice", "All in tune. Check the first string once more: turning one can move the others.");
+    await press("#tuner [data-tuner=strings] button:nth-child(5)"); await until("advice", "Check the first string once more: turning one can move the others.");
     await press(part("listen")); assert.equal(await open(), 0, "the microphone is closed"); assert.equal(await text("listen"), "Start listening"); await press(part("listen")); await page.waitForFunction(() => window.room.open === 1);
     await press(part("close")); await page.waitForSelector("#tuner", { state: "hidden" }); await page.waitForFunction(() => window.room.open === 0, null, { timeout: 3000 }); assert.equal(await open(), 0, "closed with the page"); assert.match(await lastReply(), /^Play one string at a time/);
 

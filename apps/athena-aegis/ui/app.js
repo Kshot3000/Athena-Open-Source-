@@ -197,7 +197,7 @@ import { codeAnswer, parseCodeRequest } from "./code-read.mjs";
 import { guessAnswer, parseGuessRequest } from "./guess-source.mjs";
 import { parseSudokuRequest, sudokuAnswer } from "./sudoku-source.mjs";
 import { crosswordAnswer, parseCrosswordRequest } from "./crossword-source.mjs";
-import { createScores } from "./scores-game.mjs";
+import { createScores, toyOf } from "./scores-game.mjs";
 import { createResume } from "./resume-store.mjs";
 import { parseResumeRequest, resumeAnswer } from "./resume-source.mjs";
 import { answerResumeTalk, askResume, parseResumeTalk, tellResume, tellsResume } from "./resume-talk.mjs";
@@ -1061,7 +1061,10 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,day:()=>{const up=nowSeen.get(m)?.data?.items?.[0]?.day,hour=new Date(m.ts).getHours();return typeof up==="boolean"?up:!(hour<6||hour>19);},south:()=>keptSkyPlace(deviceStorage).lat<0}));
+  if(m.role!=="user"&&!m.plain)withThings(things=>{things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,day:()=>{const up=nowSeen.get(m)?.data?.items?.[0]?.day,hour=new Date(m.ts).getHours();return typeof up==="boolean"?up:!(hour<6||hour>19);},south:()=>keptSkyPlace(deviceStorage).lat<0,face:name=>toyOf(scores.players,name),ask:askNow,opened:name=>READY_TOOLS.find(tool=>tool.name===name)?.target??""});
+    // CARD-ARRIVE-1: one that has just come. What to do in an emergency stands there at once.
+    if((m.source?m.source!=="care":text.querySelector(".can-list"))&&Date.now()-+new Date(m.ts)<4000)things.arrive(text,m,mayMove);});
+  if(m.role==="user"&&Date.now()-+new Date(m.ts)<1200)withThings(things=>things.arrive(text,m,mayMove));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
@@ -1138,7 +1141,7 @@ function messageNode(thread,m){
   // PC-WORK-1: the files she found, each with an Open button.
   if(m.found?.length)right.append(foundCard(document,m.found,openFound,{all:m.foundAll,opened:()=>{m.foundAll=true;}}));
   if(m.job&&jobRunner.jobs.some(job=>job.id===m.job)){
-    const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
+    const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent=jobRunner.jobs.find(job=>job.id===m.job).state==="done"?"Open the report":"Open Long jobs";
     read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
   }
   if(m.watch&&watchRunner.watches.some(watch=>watch.id===m.watch)){
@@ -4132,11 +4135,11 @@ const jobHost={
   room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
   save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
   changed:()=>{jobsView.render();olympus.refresh();olympus.sync();},
-  finished:async job=>{
+  finished:async(job,news)=>{
     // Never into the middle of an answer or an edit.
     while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
     const t=current();if(!t)return;
-    const message={role:"assistant",content:finishedReply(job,inLanguage),mode:"athena",ts:new Date(),source:"job",job:job.id};
+    const message={role:"assistant",content:finishedReply(job,inLanguage,news),mode:"athena",ts:new Date(),source:"job",job:job.id};
     t.messages.push(message);
     if(t.title==="New conversation")t.title=conversationTitle(job.topic);
     persistConversations();renderAll();scrollToLatest();
@@ -4154,16 +4157,23 @@ const jobsView=pageLater(()=>import("./jobs-view.mjs"),({createJobsView})=>creat
   copy:copyText,page:url=>openPage(url),
   attach:doc=>{const t=current();if(!t)return;t.document=doc;renderComposer();info("Ask anything about this report.");el.prompt.focus();},
   canSpeak:voiceAvailable,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  /** The report as a Word file, through the save window. */
-  saveWord:async(name,text)=>{
-    const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);
-    if(!made)throw new Error("There is nothing to save yet.");
-    return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));
-  },
-}));
+  saveWord:saveReport,
+}),{edited:()=>null,redraw(){}});
+/** The report as a Word file, through the save window. */
+async function saveReport(name,text){
+  const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);
+  if(!made)throw new Error("There is nothing to save yet.");
+  return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));
+}
+// JOB-TALK-1: what is said about a long job before, during and after it.
+let jobWords=null;
+const jobTalks=()=>jobWords??=answers.here?.jobTalking({answerLocally,runner:jobRunner,view:jobsView,phone:platform==="android",finish:finishLater,voice:voiceAvailable,aloud:message=>startSpeechStream(message),
+  begin:async(topic,deep,content,t,options)=>{if(await awake(jobsView,t))handleJobRequest({action:"start",topic,deep},content,t,options);return true;},
+  copy:text=>navigator.clipboard.writeText(text),word:saveReport,mail:(text,title)=>{void mail.letter(letterFrom(text,title));return !!mail.account;},print:(t,title)=>printAnswer(t,t.messages.length-1,title),
+  when:date=>new Intl.DateTimeFormat(LOCALE,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(date)})??null;
 $("nav-jobs").addEventListener("click",()=>{closeMenu();jobsView.open();});
 function handleJobRequest(request,content,t,options={}){
-  let topic=request.topic,reply;
+  let topic=request.topic,reply,about="";
   if(request.action==="start"){
     // "Research this" means what the owner last asked about.
     topic||=t.messages.findLast(m=>m.role==="user"&&!parseJobRequest(m.content))?.content.slice(0,300)??"";
@@ -4175,12 +4185,12 @@ function handleJobRequest(request,content,t,options={}){
     else if(request.action==="open"){jobsView.open();reply="Your long jobs are open.";}
     else{
       const made=jobsView.begin(topic,{deeper:request.deep===true});
-      if(made.ok)jobsView.open(made.job.id);
-      reply=made.ok?`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`:made.reason;
+      if(made.ok){about=made.job.id;jobsView.open(about);}
+      reply=!made.ok?made.reason:language==="en"&&answers.here?answers.here.planBegun(topic):`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`;
     }
   }
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
-  const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"job"};
+  const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"job",...(about&&{job:about})};
   t.messages.push(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -6843,7 +6853,7 @@ const workoutTalks=()=>workoutWords??=answers.here?.workoutTalking({view:workout
 const bookTalks=()=>bookWords??=answers.here?.bookTalking({books,heldOf:message=>viewLately.get(message),get voice(){return voiceAvailable();}})??null;
 // GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: the graph, the breathing and the whiteboard, talked to as people do.
 let viewWords=null;
-const viewTalks=()=>viewWords??=answers.here?.viewsTalking({answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
+const viewTalks=()=>viewWords??=answers.here?.viewsTalking({work:{answerLocally,awake,pulse,scan:scanView,root:$,page:url=>openPage(url),handlePulseRequest,phone:platform==="android"},answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -7060,6 +7070,8 @@ async function sendMessage(options={}){
   if(freeTalk&&!childHere&&await movieTalks()?.hear(content,said,current(),options,draft))return;
   // WATCH-TALK-1: "tell me when the price of this drops", "only under $50", "has it changed", "what are you watching".
   if(freeTalk&&!childHere&&watchTalks()?.hear(content,said,current(),options))return;
+  // JOB-TALK-1: "how far are you", "start it", "stop it", "what did you find", "where did you get that", "also find out how long they last".
+  if(freeTalk&&await jobTalks()?.hear(content,said,current(),options))return;
   const workSaid=freeTalk&&!childHere?studioTalks()?.hear(content,said,current(),options)??null:null;
   if(workSaid===true)return;if(workSaid)said=workSaid;
   // MAKE-REAL-1: "it's at 55 maple drive", "his name is tiger", "love from all of us", over something that is being made.
@@ -7876,7 +7888,7 @@ async function sendMessage(options={}){
   const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner says: "+question+"\nTell it in your own words, as if you simply knew it.";
   if(about)forModel=forPicked(question,about.text,about);else if(tongueText)forModel=tongueText;
   // STUDIO-REAL-1: "what does it say about the battery", "quiz me on it": she has the work in front of her.
-  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="prompter")?answers.here?.speechNote(question,prompterView.text,platform==="android"?2400:5000)??"":"";
+  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="prompter")?answers.here?.speechNote(question,prompterView.text,platform==="android"?2400:5000)??"":alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="job")?jobTalks()?.note(question,baseMessages,platform==="android"?2400:5000)??"":"";
   if(workFacts)forModel=workFacts+"\n\nThe owner says about it:\n"+question;
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.
@@ -8613,7 +8625,7 @@ function openNamed(button,say){
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
   // What the English dictionary says stays English: "The opposite von **run** is **idle**" helped nobody.
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:source==="words"?reply:inLanguage(reply),mode:"athena",ts:new Date(),source});
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:source==="words"?reply:inLanguage(reply),mode:"athena",ts:new Date(),source,...(options.job&&{job:options.job})});
   // What was looked up on this device comes out the same when it is asked again.
   if(!source)lookedUp.add(t.messages.at(-1));
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -9292,7 +9304,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,said=>answers.here?.studioStart(said),said=>answers.here?.studioReal(said,STUDIO_SHEET),parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),said=>answers.here?.watchReal(said,{near:true,watches:watchRunner.watches}),said=>answers.here?.workoutReal(said),said=>answers.here?.workoutReal(said,{near:true,last:workoutView.chosen}),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),said=>answers.here?.watchReal(said,{near:true,watches:watchRunner.watches}),said=>answers.here?.jobReal(said,{near:true,jobs:jobRunner.jobs,about:jobRunner.jobs[0]?.id??""}),said=>answers.here?.workoutReal(said),said=>answers.here?.workoutReal(said,{near:true,last:workoutView.chosen}),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
   // READY-TO-TALK-1: these read every question as well, most of them beside what was said before it.
   said=>answers.here?.musicReal(said,musicHere()),said=>whereTo(said),said=>answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:()=>[],lists,listLast:null,fresh:false,locale:LOCALE,raw:said}),said=>answers.here?.listWords(said,{book:lists,last:null}),
   said=>askWhatAbout(said,TALK_BEFORE.map(one=>one.ask)),said=>answers.here?.kitchenReal(said,stoveHere()),changesRecipe,wantsDocument,said=>followOn(said,followHere()),said=>signsLetter(said,[]),said=>aboutTheText(said,[]),homeRequest,

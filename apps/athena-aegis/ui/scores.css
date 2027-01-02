@@ -108,6 +108,8 @@ dialog.pulse.scores .sc-tools button {padding:0 calc(8*var(--a-px));line-height:
  .scores[data-many] .sc-total {font-size:calc(22*var(--a-px))}
  .sc-entry output {font-size:calc(26*var(--a-px))}
  .sc-player .sc-face {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}
+ /* The foil's two corners have to fit in the height of a low card. */
+ .scores:not([data-many]) .sc-player[data-best]::before {border-width:calc(21*var(--a-px));border-image-width:calc(21*var(--a-px))}
  .scores[data-many] .sc-player .sc-face {width:calc(28*var(--a-px));height:calc(28*var(--a-px))}
  .sc-pad,.sc-side,.sc-keys {gap:calc(4*var(--a-px))}
  .sc-board {grid-auto-rows:minmax(calc(52*var(--a-px)),calc(112*var(--a-px)))}

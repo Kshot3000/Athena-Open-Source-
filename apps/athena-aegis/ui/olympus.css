@@ -598,12 +598,49 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .set-card>.set-what::first-letter{text-transform:uppercase}
 .set-card>.set-note{min-width:0;margin-top:.5em;padding-top:.55em;border-top:1px solid #9cc8ff26;font-size:.88em;line-height:1.45;text-wrap:pretty;color:var(--a-ink-2)}
 /* As much of its rim is gold as the timer takes of an hour. */
+/* CAN-CARD-1: what she can do (can-answer.mjs). The whole card says its example. */
+.olympus .message-content.md>.can-list:not(.md-tasks){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;margin:.6em 0 1em;padding:0;list-style:none}
+.olympus .message-content.md>.can-list>.can-row{position:relative;display:grid;grid-template-columns:2.9em minmax(0,1fr);column-gap:.8em;align-content:center;align-items:center;min-height:4.4em;margin:0;padding:.65em .9em .65em .75em;border:1px solid #8fb7ff3d;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 42%,#081a3ee6);transition:border-color .18s,translate .18s}
+.olympus .message-content.md>.can-list>.can-row::before{content:"";position:absolute;left:.75em;top:50%;width:2.9em;height:2.9em;margin:0;translate:0 -50%;background:var(--thing) center/contain no-repeat;transform:none;clip-path:none}
+.olympus .message-content.md>.can-list>.can-row:last-child:nth-child(odd){grid-column:1/-1}
+.can-row>.can-what{grid-column:2;color:var(--a-ink);font-weight:600;line-height:1.3;text-wrap:balance}
+.can-row>.can-say{grid-column:2;justify-self:start;min-height:0;margin:.2em 0 0;padding:0;border:0;background:none;color:var(--a-gold);font:inherit;font-size:.94em;line-height:1.35;text-align:start;cursor:pointer}
+.can-row[data-one]>.can-say::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.can-row:not([data-one])>.can-say{padding:.35em 0}
+.olympus .message-content.md>.can-list>.can-row:is(:hover,:focus-within){border-color:#e9bd62b3}
+.can-row>.can-say:focus-visible{outline:2px solid var(--a-light);outline-offset:3px;border-radius:.3em}
+:root[data-contrast=more] .olympus .message-content.md>.can-list>.can-row{--a-ink:#fff;--a-gold:#ffe3a6;border:1px solid #fff;background:#06101d}
+@media(max-width:700px){.olympus .message-content.md>.can-list:not(.md-tasks){grid-template-columns:minmax(0,1fr)}}
+/* CARD-ARRIVE-1 (arrive.mjs): as a number it can be carried from 0 to where it stands, so bars and dials fill. */
+@property --part{syntax:"<number>";inherits:true;initial-value:0}
 .set-dial{position:absolute;left:.95em;top:50%;width:4.3em;height:4.3em;translate:0 -50%;border-radius:50%;background:repeating-conic-gradient(from -1deg,#bcd6ff66 0 2deg,#0000 0 30deg) content-box,conic-gradient(#ffe2a0,#e0a63f calc(var(--part)*360deg),#16336f 0);padding:.3em;box-sizing:border-box;box-shadow:0 .2em .8em #0007}
 .set-dial::before{content:"";position:absolute;inset:.3em;border-radius:50%;background:radial-gradient(circle at 34% 26%,#2b5fb4,#0e2557 72%)}
 .set-dial::after{content:"";position:absolute;inset:.85em;background:var(--thing) center/contain no-repeat}
 .figure-card:has(>.set-dial)::before{content:none}
 .figure-card:has(>.set-dial)>.figure-most{font-size:1.7em}
 :root[data-contrast=more] .set-card>:is(.set-what,.set-note){color:#fff}
+/* OWN-CARD-1: what came due, a habit with its days as lit stars, a password with its lock and four lights (own-answer.mjs). */
+.own-stars{display:flex;flex-wrap:wrap;gap:.4em;margin:.4em 0 .25em}
+.own-stars>i{width:.72em;aspect-ratio:1;box-sizing:border-box;border:1.5px solid #9cc8ff80;border-radius:50%}
+.own-stars>.own-lit{border-color:#0000;background:radial-gradient(circle at 34% 28%,#f2fbff,var(--own-pale,#8fdcff) 34%,var(--own-deep,#2f86e6));box-shadow:0 0 .55em var(--own-glow,#59c4ff)}
+.own-card[data-own=due]>.figure-most{text-transform:none}
+.own-card[data-lock]>.figure-most{color:var(--own-pale)}
+.own-card[data-lock=weak]{--own-pale:#ffb3a6;--own-deep:#d2503f;--own-glow:#ff7a66}
+.own-card[data-lock=fair]{--own-pale:#ffe0a0;--own-deep:#d59a35;--own-glow:#ffc65c}
+.own-card:is([data-lock=strong],[data-lock=best]){--own-pale:#a5ecc4;--own-deep:#2c9d68;--own-glow:#5fdc9c}
+.own-run{display:grid;grid-template-columns:3em minmax(0,1fr);column-gap:.9em;align-items:center;padding:.45em 0}
+.own-run~.own-run{border-top:1px solid #8fb7ff2e}
+.own-run::before{content:"";grid-area:1/1/span 3;width:3em;aspect-ratio:1;background:var(--thing) center/contain no-repeat}
+.own-run>*{grid-column:2}
+.own-run>.own-name{color:var(--a-ink-2);font-size:.94em}
+.own-run>.own-days{font-size:1.18em;font-weight:600;line-height:1.25;color:var(--a-gold)}
+.own-run>.own-stars{margin:.3em 0 0}
+:root[data-contrast=more] .own-card{--own-pale:#fff}
+:root[data-contrast=more] .own-stars>i{border-color:#fff}
+#messages>.message:last-of-type .own-card[data-own=over]>.set-dial{animation:own-over .9s cubic-bezier(.2,.7,.3,1) both}
+@keyframes own-over{0%{rotate:-14deg;scale:.9}35%{rotate:11deg;scale:1.04}60%{rotate:-6deg}80%{rotate:3deg}to{rotate:0deg;scale:1}}
+@media(prefers-reduced-motion:reduce){#messages .own-card>.set-dial{animation:none!important}}
+@media(max-width:700px){.olympus .message-content.md>p.own-card[data-lock]{grid-template-columns:3.6em minmax(0,1fr);column-gap:1em;padding:.95em 1.2em .95em}.figure-card.own-card[data-lock]::before{position:static;grid-row:1/span 2;align-self:center;translate:none;width:3.6em;height:3.6em}.own-card[data-lock]>.figure-most{align-self:end}.own-card[data-lock]>.own-stars{grid-column:2;margin-bottom:0}.own-card[data-lock]>.figure-rest{grid-column:1/-1;margin-top:.45em}}
 /* MATH-CARD-1: what she works out for school (math-answer.mjs), set as in a book: letters of KaTeX, which the app has, asked for only here. */
 @font-face{font-family:"Athena Math";src:url("./vendor/katex/fonts/KaTeX_Main-Regular.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Athena Math Letters";src:url("./vendor/katex/fonts/KaTeX_Math-Italic.woff2") format("woff2");font-display:swap}
@@ -1024,6 +1061,10 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .game-sum{font-size:1.3em;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;color:var(--a-ink)}
 .game-row[data-place="1"]>.game-name{font-weight:600}
 .game-row[data-place="1"]::before,.game-row[data-place="1"]>.game-sum{color:var(--a-gold)}
+/* The animal each player has on the page of the game stands at their name. */
+.game-row[data-face]{grid-template-columns:1.1em 2.5em minmax(0,1fr) auto;align-items:center;column-gap:.55em}
+.game-row[data-face]::after{content:"";grid-area:1/2;width:2.5em;aspect-ratio:1;border-radius:50%;background:var(--thing) center/80% no-repeat,radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tone) 55%,#0e2557),#0b1b41 75%)}
+.game-row[data-face]>.game-name{grid-column:3}
 :root[data-contrast=more] .olympus .message-content.md>:is(.game-order,.game-score),:root[data-contrast=more] .game-team{--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;--a-gold:#ffe3a6;border:1px solid #fff;background:#06101d}
 :root[data-contrast=more] .sky-pair{background:#000}
 @media(max-width:700px){.olympus .message-content.md>:is(.game-order,.game-score){width:100%}.sky-aside{width:5.4em;height:5.4em}.sky-aside[data-world=saturn]{width:8em;height:8em}.sky-order{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:1em}}

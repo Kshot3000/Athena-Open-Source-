@@ -81,5 +81,18 @@ for (const [name, options] of [["desktop", { viewport: { width: 1396, height: 88
   assert.deepEqual(errors ?? [], []);
   await page.context().close();
 }
+// FIND-FIRST-1: with many notes the first rows stand there at once, all the others follow by themselves, and the order stays.
+{
+  const notes = Array.from({ length: 400 }, (_, at) => ({ id: `n${at}`, text: `Friend number ${at} likes tea`, ts: new Date(Date.now() - at * 6e4).toISOString() }));
+  const { page, errors } = await app.open({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" }, { storage: { ...storage, "athena.memory.v1": JSON.stringify({ v: 1, notes }) } });
+  const rows = () => page.$$eval("#oly-matches .oly-row", all => all.length); await page.waitForTimeout(800);
+  const first = await page.evaluate(() => { document.querySelector("#oly-find-top").click(); return document.querySelectorAll("#oly-matches .oly-row").length; }); assert.ok(first > 40 && first <= 90, `${first} rows at once`);
+  const want = Number((await page.textContent("#oly-count")).split(" ")[0]); assert.ok(want > 500, String(want)); await page.waitForFunction(want => document.querySelectorAll("#oly-matches .oly-row").length === want, want);
+  const order = await page.$$eval('#oly-matches .oly-row[data-type="memory"] strong', all => all.map(each => each.textContent)); assert.deepEqual(order, notes.map(note => note.text));
+  await page.fill("#oly-search", "tea"); await page.waitForTimeout(300); assert.equal(await page.$eval("#oly-matches > li:last-child strong", each => each.textContent), "Ask Athena", "her own row stays the last"); assert.equal(await rows(), 121);
+  // Written on while rows are still being made: only the last search counts.
+  await page.fill("#oly-search", ""); await page.fill("#oly-search", "Friend number 399"); await page.waitForTimeout(600); assert.ok(await rows() < 10);
+  assert.deepEqual(errors ?? [], []); await page.context().close();
+}
 await app.close();
 console.log("find: ok");

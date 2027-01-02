@@ -34,10 +34,10 @@ export function readScore(text) {
 /**
  * @param {Element} node her answer as it was drawn
  * @param {string} source "chance" or "scores"
- * @param {{ say?: (text: string) => string }} by the owner's language: a sentence it has words for is left to it
+ * @param {{ say?: (text: string) => string, face?: (name: string) => { thing: string, tone: string } | null }} by the owner's language: a sentence it has words for is left to it; and the toy a player has on the page
  * @returns {boolean} whether it looks different now
  */
-export function dressGame(node, source, { say = text => text } = {}) {
+export function dressGame(node, source, { say = text => text, face = () => null } = {}) {
   const document = node.ownerDocument, [first, more] = node.children ?? []; if (!first || more || first.tagName !== "P" || first.children.length) return false;
   const text = first.textContent; if (text.length > 900 || say(text) !== text) return false;
   const make = (name, text = "", kids = []) => { const made = document.createElement("span"); if (name) made.className = name; if (kids.length) made.append(...kids); else made.textContent = text; made.translate = false; return made; }, mark = text => make("money-mark", text);
@@ -52,11 +52,11 @@ export function dressGame(node, source, { say = text => text } = {}) {
   }
   const read = readScore(text); if (!read) return false;
   if (read.parts) {
-    first.classList.add("figure-card"); first.style.setProperty("--thing", 'url("./assets/start/scores.webp")');
+    first.classList.add("figure-card"); const toy = face(/^(.+) has $|^The score of (.+)$/su.exec(read.parts[0].text)?.slice(1).find(Boolean) ?? ""); first.style.setProperty("--thing", `url("${toy?.thing ?? "./assets/start/scores.webp"}")`);
     first.replaceChildren(...read.parts.filter(({ text }) => text).flatMap(({ kind, text }) => { const gap = kind === "rest" ? /^\s*/.exec(text)[0] : ""; return [...(gap ? [mark(gap)] : []), make(kind === "mark" ? "money-mark" : `figure-${kind}`, text.slice(gap.length))]; }));
     first.toggleAttribute("data-beside", read.parts.some(({ kind, text }) => kind === "rest" && text && text.length < 13)); return true;
   }
   first.classList.add("game-score");
-  first.replaceChildren(...spoken(read.before), mark(read.head), ...read.rows.flatMap(({ name, sum, place }, at) => { const row = make("game-row", "", [make("game-name", name), mark(" "), make("game-sum", sum)]); row.dataset.place = place; return at ? [mark(", "), row] : [row]; }), mark(read.stop), ...spoken(read.after));
+  first.replaceChildren(...spoken(read.before), mark(read.head), ...read.rows.flatMap(({ name, sum, place }, at) => { const row = make("game-row", "", [make("game-name", name), mark(" "), make("game-sum", sum)]); row.dataset.place = place; const toy = face(name); if (toy) { row.dataset.face = "true"; row.style.setProperty("--thing", `url("${toy.thing}")`); row.style.setProperty("--tone", toy.tone); } return at ? [mark(", "), row] : [row]; }), mark(read.stop), ...spoken(read.after));
   return true;
 }
