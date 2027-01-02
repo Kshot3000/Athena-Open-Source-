@@ -1,4 +1,5 @@
 /** MONEY-1, MONEY-2: how the money sums read figures. Every figure in a message must find its place. */
+import { home, withSign } from "./money-abroad.mjs";
 export const N = "(?:about |around |roughly )?[$€£]? ?(\\d+(?:,\\d{3})*(?:\\.\\d+)?)( ?k\\b)?(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?";
 export const RATE = "(\\d{1,2}(?:\\.\\d+)?) ?(?:%|percent)(?: (?:interest|apr|apy))?(?: rate)?";
 export const value = (digits, k) => Number(digits.replaceAll(",", "")) * (k ? 1000 : 1);
@@ -18,6 +19,8 @@ export const plainMoney = text => String(text ?? "").toLowerCase().replace(/[’
   .replace(/(?<![\d.,])(\d{1,2})(?: and a half| 1\/2|½) ?(?=%|percent)/g, "$1.5")
   .replace(/(?<![\d.,])(\d{1,3}(?:\.\d{1,3})?) (hundred|thousand|grand|million|mil)\b/g, (all, digits, word) => String(Math.round(Number(digits) * BIG[word])));
 
-/** The sign the owner used, or the one of the word, else a dollar. */
-export const signOf = said => /[$€£]/.exec(said)?.[0] ?? (/\beuros?\b/.test(said) ? "€" : /\bquid\b/.test(said) ? "£" : "$");
-export const cashIn = sign => (amount, whole = false) => sign + amount.toLocaleString("en-US", whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** The sign the owner used, or the one of the word, else that of the money at home. */
+export const signOf = said => /[$€£]/.exec(said)?.[0] ?? (/\beuros?\b/.test(said) ? "€" : /\bquid\b/.test(said) ? "£" : /\b(?:dollars?|bucks?|cents?)\b/.test(said) ? "$" : home.sign);
+export const cashIn = sign => (amount, whole = false) => withSign(sign, amount.toLocaleString("en-US", whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+/** What one egg costs: "26.7 cents", "26.7p", "₹0.267". */
+export const smallIn = sign => value => value >= 1 ? cashIn(sign)(cents(value)) : /[$€]/.test(sign) ? `${Number((value * 100).toFixed(1))} cents` : sign === "£" ? `${Number((value * 100).toFixed(1))}p` : withSign(sign, value.toFixed(3));

@@ -8,7 +8,7 @@
  * message that says more than the sum still goes to Athena. Pure words, no DOM.
  */
 import { RegExp } from "./kept-pattern.mjs";
-import { cashIn, cents, signOf } from "./money-read.mjs";
+import { cashIn, cents, signOf, smallIn } from "./money-read.mjs";
 import { inFigures } from "./sum-words.mjs";
 
 const D = "\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+", N = `[$€£]?(${D})`, PC = "(\\d{1,4}(?:\\.\\d+)?) ?%";
@@ -148,7 +148,7 @@ function unitPrice(said) {
     const TO = { pound: ["ounce", 16], gallon: ["quart", 4], kilo: ["gram", 1000] };
     let per = name, count = big; if (asked && one(asked) !== name) { const down = TO[name], up = TO[one(asked)]; if (down?.[0] === one(asked)) count *= down[1]; else if (up?.[0] === name) count /= up[1]; else return null; per = one(asked); }
     if (per === "gram" || per === "ml") { count /= 100; per = `100 ${per === "ml" ? "ml" : "grams"}`; }
-    const each = cost / count, cash = cashIn(signOf(said)), small = each < 1 && /[$€]/.test(signOf(said)) ? `${neat(each * 100, 1)} cents` : cash(each);
+    const each = cost / count, cash = cashIn(signOf(said)), small = smallIn(signOf(said))(each);
     return `${upper(near(each, each < 1 ? 3 : 2))}**${small}** ${/^1/.test(per) ? "per" : /^[aeiou]/.test(per) ? "an" : "a"} ${per}, at ${cash(cost)} for ${neat(big)} ${m[unit]}.`;
   }
   // "Which is cheaper, 2 for 5 or 3 for 7".

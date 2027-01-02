@@ -7,6 +7,7 @@
 import { kept, RegExp } from "./kept-pattern.mjs";
 import { MOST, aMonth, aYear, addUp, cleanName, costOn, dateOf, dayNumber, openOn, rhythmFor, rhythmOf, turnDay, turnsIn } from "./bills-logic.mjs";
 import { moneyText } from "./invoice-sums.mjs";
+import { home, withSign } from "./money-abroad.mjs";
 import { stems } from "./list-words.mjs";
 import { DAY_SAID, MONTHS, namedDays } from "./named-days.mjs";
 import { PAID, moneyOf } from "./track-words.mjs";
@@ -170,7 +171,9 @@ export function everyWords(every) { if (EVERY_WORDS[every]) return EVERY_WORDS[e
 /** Sums of more than one money stand beside each other: "$120.00 + €9.99". */
 export const sumText = (sums, locale = "en-US") => sums.map(({ money, cents }) => priceText(cents, money, locale)).join(" + ");
 /** Whole cents as a price. Money without cents, such as yen, is rounded to its own coin. */
-export function priceText(cents, money, locale = "en-US") { const digits = new Intl.NumberFormat("en-US", { style: "currency", currency: money }).resolvedOptions().maximumFractionDigits; return moneyText(BigInt(Math.round(cents * 10 ** (digits - 2))), money, locale); }
+export function priceText(cents, money, locale = "en-US") { const digits = new Intl.NumberFormat("en-US", { style: "currency", currency: money }).resolvedOptions().maximumFractionDigits; const text = moneyText(BigInt(Math.round(cents * 10 ** (digits - 2))), money, locale);
+  // At home a Canadian writes "$12", not "CA$12", and a screen can show "₹", which a PDF from here cannot.
+  return money !== home.code ? text : text.replace(/[A-Z]{2,3}\$|[A-Z]{3}\u00a0?/, withSign(home.sign, "")); }
 
 /** The parts her answers are made of: a price, a day, how often, a list that ends with how many more. */
 export function tellers(bills, { words = text => text, listed = names => names.join(", "), locale = "en-US" } = {}) {
