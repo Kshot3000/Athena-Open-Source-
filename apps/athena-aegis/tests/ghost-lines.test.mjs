@@ -18,3 +18,7 @@ test("GHOST-LINES-1: nothing moves where less motion is asked for, and only tran
   const css = readFileSync(new URL("../ui/dialogs.css", import.meta.url), "utf8"), part = css.slice(css.indexOf("/* GHOST-LINES-1")), still = part.slice(0, part.indexOf("@media (prefers-reduced-motion:no-preference)"));
   assert.ok(!/animation/.test(still)); for (const [, frames] of part.matchAll(/@keyframes ghost-\w+ \{(.+)\}/g)) for (const [, name] of frames.matchAll(/[{;]([a-z-]+):/g)) assert.ok(["transform", "opacity", "scale", "stroke-dashoffset"].includes(name), name);
 });
+test("FIRST-LIGHT-1: every page named there has its canvas, and nothing else is masked", () => {
+  const css = readFileSync(new URL("../ui/dialogs.css", import.meta.url), "utf8"), html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), named = [.../dialog\.pulse>canvas:is\(([^)]+)\):not\(\[width\]\)/.exec(css)[1].matchAll(/\[(data-\w+)\]/g)].map(([, name]) => name);
+  assert.equal(named.length, 9); for (const name of named) assert.match(html, new RegExp(`<canvas ${name}="canvas"`), name);
+});

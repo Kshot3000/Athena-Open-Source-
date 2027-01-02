@@ -404,7 +404,9 @@ What she works out for school is set like in a book (`ui/math-answer.mjs`): an e
 
 ### While she works and no word has come yet (GHOST-LINES-1)
 
-Her model can take half a minute before the first word. Until then the place where it will stand is not empty: lines of light write themselves on the Workshop's screen, a quill writes on the Studio's paper and in Lessons, a table fills, a slide's title forms, a crossword lays itself, flash cards are dealt, and Law and Meeting notes show a few lines. All of it is `ghostLines(document, look)` in `ui/ghost-lines.mjs`, styled in dialogs.css. It holds no words and no numbers, a screen reader does not meet it, only `transform`, `scale` and `opacity` move, and with less motion it stands still. A new tool in which her model writes uses one of these looks.
+Her model can take half a minute before the first word. Until then the place where it will stand is not empty: lines of light write themselves on the Workshop's screen, a quill writes on the Studio's paper and in Lessons, a table fills, a slide's title forms, a crossword lays itself, flash cards are dealt, and Law and Meeting notes show a few lines. All of it is `ghostLines(document, look)` in `ui/ghost-lines.mjs`, styled in dialogs.css. It holds no words and no numbers, a screen reader does not meet it, only `transform`, `scale` and `opacity` move, and with less motion it stands still. A new tool in which her model writes uses one of these looks. Live pages do the same while their sources answer: soft rows in Right now and Email, games in Sports, and a calm swell in the Markets chart that can't be taken for a price.
+
+A 3D page shows a light that runs on its orbit until the engine starts (FIRST-LIGHT-1, dialogs.css). It is only a mask on the canvas that has no width yet, so no page has to take it away.
 
 ### No internet, timers that run, two clocks and the way between cities (OFFLINE-CARD-1, SET-CARD-2, WAY-CARD-1, LIVE-MARK-1)
 

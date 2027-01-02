@@ -426,3 +426,15 @@ dialog.pulse .film-bar input[type=range] {--ball:calc(18*var(--a-px));flex:1 1 0
 @keyframes ghost-quill {from{opacity:0;transform:translateX(-100%)}.4%{opacity:1;transform:translateX(-100%)}4.9%{opacity:1;transform:none}5.3%,to{opacity:0;transform:none}}
 @keyframes ghost-swell {from{stroke-dashoffset:1}45%,58%{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
 @keyframes ghost-land {from{opacity:0;scale:1.5}4%,84%{opacity:1;scale:1}92%,to{opacity:0;scale:1}}
+
+/* FIRST-LIGHT-1: until a 3D page has drawn its first picture, a light runs on its orbit round a dim globe. The engine gives the canvas its
+   width when it starts, and the light is gone with it. It waits a moment, so a quick page never shows it. */
+@property --first-turn {syntax:"<angle>";inherits:false;initial-value:0deg}
+dialog.pulse>canvas:is([data-chess],[data-body],[data-play],[data-pulse],[data-mol],[data-sky],[data-physics],[data-places],[data-solar]):not([width]),.w-globe:not(:has(canvas)) {--first:min(12vmin,calc(120*var(--a-px)));
+ background:conic-gradient(from var(--first-turn) at 50% 46%,#5fb4ff12 0 38%,#5fb4ff 74%,#f3cf7a 97%,#fff6dc 99%,#5fb4ff12) 0 0/100% 100%;
+ mask:radial-gradient(circle var(--first) at 50% 46%,#0000 90%,#000 97.5% 98.5%,#0000 100%),radial-gradient(ellipse calc(var(--first)*2.05) calc(var(--first)*.62) at 50% 46%,#0000 95.5%,#000 97% 99%,#0000 100%);
+ opacity:.8}
+.w-globe:not(:has(canvas)) {--first:min(24vmin,calc(250*var(--a-px)))}
+@media (prefers-reduced-motion:no-preference) {dialog.pulse>canvas:is([data-chess],[data-body],[data-play],[data-pulse],[data-mol],[data-sky],[data-physics],[data-places],[data-solar]):not([width]),.w-globe:not(:has(canvas)) {animation:first-turn 2.6s linear infinite,first-come .5s ease-out .35s backwards;animation-play-state:var(--motion-play),running}}
+@keyframes first-turn {to{--first-turn:1turn}}
+@keyframes first-come {from{opacity:0}}

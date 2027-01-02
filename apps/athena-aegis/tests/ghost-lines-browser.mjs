@@ -25,4 +25,11 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE], ["small"
     assert.deepEqual(await ghost.evaluate(node => { const { left, right } = node.parentElement.getBoundingClientRect(); return [...node.children].map(each => each.getBoundingClientRect()).filter(box => box.left < Math.max(0, left) - 1 || box.right > Math.min(innerWidth, right) + 1).length; }), 0, `${label}: ${look} stays inside`); assert.deepEqual(errors, []); await context.close();
   }
 }
+// FIRST-LIGHT-1: a 3D page whose engine has not come yet shows its light, and one that has drawn does not.
+if (!only || only.includes("desktop")) for (const [view, words, canvas] of [["#chess", "open chess", "canvas[data-chess]"], ["#solar", "open universe", "canvas[data-solar]"], ["#world", "open world", ".w-globe"]]) {
+  const { page, shot, context } = await app.open(DESKTOP, { storage: { "athena.sounds.v1": "off" } }); let wait = null; const gate = new Promise(done => { wait = done; });
+  await context.route(/vendor\/(three|cesium)/, async route => { await gate; await route.fallback(); }); await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.locator(`${view}[open]`).waitFor(); await page.waitForTimeout(1500);
+  const mask = () => page.evaluate(at => getComputedStyle(document.querySelector(at)).maskImage, `${view} ${canvas}`); assert.match(await mask(), /radial-gradient/, `${view} has its light`); await shot(`first-light${view.replace("#", "-")}`);
+  wait(); await page.waitForFunction(at => getComputedStyle(document.querySelector(at)).maskImage === "none", `${view} ${canvas}`, { timeout: 60000 }); await context.close();
+}
 await app.close(); console.log("GHOST-LINES-1 proof passed");
