@@ -339,7 +339,8 @@ test("HOME-TALKS-2: a pet that doesn't eat, and when the vet has to see it", () 
   assert.match(talk(...dog, "he ate something in the yard yesterday"), /Call your vet today/); assert.match(talk("my dog won't eat", "he ate something in the yard", "he's four", "should i be worried"), /^A little, yes/);
   assert.match(talk("my dog won't eat", "he drinks a lot"), /kidneys or diabetes/); assert.match(talk("my dog won't eat", "he's really weak"), /^Yes, call the vet today/); assert.match(talk("my dog won't eat", "she's 10 weeks old"), /^So young/);
   assert.match(talk("my cat won't eat", "since yesterday"), /A whole day without food is the line for a cat/); assert.match(talk("my dog won't eat", "for two days"), /time to call the vet today/); assert.match(talk("my dog won't eat", "he ate a little"), /^Good!/);
-  for (const line of ["my dog won't eat his pills", "my son won't eat", "my dog won't eat and he threw up"]) assert.equal(talk(line), "", line);
+  for (const line of ["my dog won't eat his pills", "my son won't eat", "my dog won't eat and he threw up", "my dog won't eat broccoli"]) assert.equal(talk(line), "", line);
+  assert.match(talk("my cat hasn't eaten since yesterday"), /^Yes\. A whole day/); assert.match(talk("my dog hasn't eaten in two days"), /time to call the vet today/); assert.match(talk("my dog stopped eating and just lies there"), /^Yes, call the vet today/);
   assert.match(last("my dog won't get up", "he's just lying there"), /don't wait for the morning/); assert.doesNotMatch(last("my dog won't walk past the vet"), /emergency/);
 });
 
