@@ -76,4 +76,4 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .tuner-told {inset-inline:22%}
 :root[data-words] .tuner-told[data-long] p {font-size:calc(var(--a-type-lead)*1.1/var(--grown))}
-:root[data-words=huge] dialog.pulse.tuner .tuner-kinds button {font-size:calc(1.15*var(--a-type-small)/var(--grown))}
+:root[data-words] dialog.pulse.tuner .tuner-kinds button {font-size:calc(1.02*var(--a-type-small)/var(--grown))}

@@ -178,7 +178,11 @@ dialog.pulse.drawing .drawing-style [data-ink]::before {background:radial-gradie
 /* LARGE-TEXT-1, see access.mjs. */
 @media (max-width:760px) {
  :root[data-words] .drawing .drawing-start {top:43.5%}
- :root[data-words=large] .drawing .drawing-status:empty~.drawing-start h3 {font-size:calc(34*var(--a-px)/var(--words))}
+ :root[data-words=large]:not([lang=en]) .drawing .drawing-start {top:45.5%}
+ :root[data-words]:not([lang=en]) dialog.pulse.drawing .pulse-bar h2 {font-size:calc(var(--a-u)*1.22/var(--words))}
+ :root[data-words=large] .drawing .drawing-status:empty~.drawing-start h3 {font-size:calc(28*var(--a-px)/var(--words))}
+ :root[data-words=large] .drawing .drawing-status:not(:empty)~.drawing-start {top:52%}
+ :root[data-words=large] .drawing .drawing-status:not(:empty)~.drawing-start :is(h3,p,.drawing-ready) {display:none}
  :root[data-words] dialog.pulse.drawing .drawing-tools button {font-size:calc(1.08*var(--a-type-small)/var(--grown))}
 }
 @media (max-width:760px) {

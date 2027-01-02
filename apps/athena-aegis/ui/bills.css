@@ -118,3 +118,4 @@ dialog.pulse.bills .bl-bar {--bl-high:0;height:calc(176*var(--a-px));min-width:0
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .bl-pair input {padding-inline:calc(10*var(--a-px));font-size:calc(1.08*var(--a-type)/var(--grown))}
 :root[data-words] .bl-open :is(b,strong) {font-size:calc(19*var(--a-px)*1.08/var(--words))}
+:root[data-words=huge] .bl-pick[data-bl=how] {grid-template-columns:repeat(2,minmax(0,1fr))}

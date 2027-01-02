@@ -34,8 +34,8 @@ button:disabled{cursor:not-allowed;opacity:.5}
 a{color:inherit;text-decoration:none}
 button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .sr-only{position:absolute!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;height:1px;width:1px;white-space:nowrap}
-.skip-link{position:fixed;top:-70px;left:15px;background:#f5e2c5;color:#101721;padding:.7rem 1rem;z-index:1000}
-.skip-link:focus{top:12px}
+.skip-link{position:fixed;top:-70px;max-height:58px;box-sizing:border-box;overflow:hidden;left:15px;background:#f5e2c5;color:#101721;padding:.7rem 1rem;z-index:1000}
+.skip-link:focus{top:12px;max-height:none}
 ::selection{background:var(--pick,var(--accent));color:var(--pick-ink,#071018)}
 
 /* The artwork spans both panes. Only transform and opacity animate. */

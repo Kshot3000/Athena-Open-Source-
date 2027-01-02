@@ -40,5 +40,6 @@
 }
 /* LARGE-TEXT-1, see access.mjs. */
 @media (max-width:760px) {
+ :root[data-words] .places .pulse-foot button {font-size:calc(1.04*var(--a-type-small)/var(--grown))}
  :root[data-words] .places :is(.pulse-info,.pulse-side) {bottom:calc(76*var(--a-px)*var(--grown) + env(safe-area-inset-bottom))}
 }
