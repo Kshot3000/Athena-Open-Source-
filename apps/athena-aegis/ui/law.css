@@ -74,6 +74,7 @@ dialog.pulse.law .law-topics button {display:flex;align-items:center;gap:calc(9*
  dialog.pulse.law .pulse-bar {flex-wrap:wrap;gap:calc(8*var(--a-px))}
  .law .pulse-bar .pulse-form {order:3;flex:1 0 100%;max-width:none}
  .law .pulse-form {flex-wrap:wrap}
+ .law-row {gap:calc(8*var(--a-px))} dialog.pulse.law .law-row button {padding-inline:calc(13*var(--a-px))}
  dialog.pulse.law .pulse-form.pulse-form input {flex:1 1 55%;min-width:0}
  dialog.pulse.law .start-ask .pulse-form select {flex:1 0 100%}
  /* Only a question turns on the state, so the other pages keep the room. */

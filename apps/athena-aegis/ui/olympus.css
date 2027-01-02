@@ -854,6 +854,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
    itself, with no box round it. */
 .oly-weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.4s}
 .oly-weather[data-on=true]{opacity:1}
+/* Beside her column the glow of the Sun or the Moon fades out and is not cut off. */
+@media (min-width:1121px){.oly-weather{-webkit-mask:linear-gradient(90deg,#000 70%,#0000);mask:linear-gradient(90deg,#000 70%,#0000)}}
 .oly-scene{position:relative;z-index:3;flex:1;min-height:0;width:min(calc(var(--a-u)*56),100%);margin:0 auto;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;padding:var(--a-gap-4) var(--a-gap-5)}
 .oly-scene>*{flex:none;animation:oly-scene-in .9s cubic-bezier(.2,.8,.2,1) both}
 .oly-scene>:nth-child(3){animation-delay:.1s}.oly-scene>:nth-child(4){animation-delay:.2s}.oly-scene>:nth-child(n+5){animation-delay:.3s}

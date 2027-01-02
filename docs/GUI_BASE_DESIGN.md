@@ -519,6 +519,14 @@ through this way in six languages.
   entry for the tides or for a radio. Three letters in the middle of a word are
   no match ("iss" in "permissions"), and a short word without its s must be a
   word of its own ("mars" is no "mar").
+- PICTURES-AFTER-1: a page whose buttons carry pictures drawn in the browser
+  opens first and draws them after it (`drawSoon` in `ui/workout-figure.mjs`:
+  after the next frame, a few at a time, and each picture once, kept for the
+  next look). Workouts had drawn 28 of them before it opened.
+- FIELD-WORDS-1: `translate=no` on a field, a list or a group keeps what people
+  write in it or read in it. Its own example, name and title are the app's
+  words and are translated all the same. `tests/language-browser.mjs` lists the
+  examples and names of fields that still look English.
 - EXPLORE-FIND-1: the field on the Explore page finds its cards by the same
   rules (`rateCards`), the best page and card first, and Enter opens the best
   one. Without a search everything stands in its usual place. When no page
@@ -1853,3 +1861,7 @@ the first letter of its name as a mark and its sum in a box.
 **CURVE-1 (`lineChart` in `ui/now-draw.mjs`).** A large line is light: three strokes over each other (no filter), and its colour runs out toward the ground. `tone(value)` colours it along its way by what the value means (`warmth` for a temperature, the steps of the air for air quality), `data-way` makes a price green or warm, `peaks` names its highest and lowest point. In her answer it is drawn once, from its first value on; nothing moves with reduced motion. Small lines in lists stay plain.
 
 **TRACK-CHART-1.** Keep track's chart is drawn as wide as its card really is (and again when that changes), so its letters keep 13 units of `--a-px`; the highest and the lowest day, or the largest sum, say their own value.
+
+**WEATHER-SOFT-1 (`weatherSky` in `ui/now-draw.mjs`).** The flat sky on phones, in narrow windows and on Right now: each flake, drop and cloud is painted once, soft, and then only laid down, many far and small, a few near and large. Sleet is rain and snow together.
+
+**STARS-SHARP-1 (`ui/night.mjs`).** A card that is not strong draws the world behind the home screen with fewer dots (0.66 of the window). That picture now goes on a sheet of its own first, whose fourth channel says how much of the stars is still seen behind clouds, mountains and weather. `FINISH` lays the sheet on the whole window, a little crisper, and puts in the stars in all of the window's dots. So stars are fine points and not blurred squares. Strong cards draw in one step, as before.

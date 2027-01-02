@@ -15,6 +15,13 @@ const spot = (degrees, far) => { const a = degrees * Math.PI / 180; return `${(M
  * @param host.wheel from createWheel()  @param host.motion() whether things may move  @param host.tone(name) a soft sound
  * @param host.translate(text)  @param host.listed(names) "Anna and Ben"  @param host.speak(text) says it where the owner talks with her
  */
+/** A name of several words on two lines that are as alike in length as they can be. Null for one word. */
+export function inTwo(name) {
+  const words = name.trim().split(/\s+/); if (words.length < 2) return null;
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  return cuts.reduce((a, b) => Math.max(b[0].length, b[1].length) < Math.max(a[0].length, a[1].length) ? b : a);
+}
+
 export function createWheelView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, wheel = host.wheel ?? createWheel(), words = host.translate ?? (text => text), listed = host.listed ?? (names => names.join(", "));
   const ui = Object.fromEntries([...root.querySelectorAll("[data-wh]")].map(node => [node.dataset.wh, node])), make = (name, about = {}) => { const node = document.createElementNS(SVG, name); for (const [key, value] of Object.entries(about)) node.setAttribute(key, value); return node; };
@@ -35,7 +42,12 @@ export function createWheelView(root, host) {
       slice.append(count === 1 ? make("circle", { r: RIM }) : make("path", { d: wedge(at, count, RIM) }));
       // A long name gets smaller first, and only then loses its end.
       let text = name, fits = Math.min(size, 136 / (Math.max(3, [...name].length) * .56)); if (fits < Math.min(size, 13)) { fits = Math.min(size, 13); text = `${[...name].slice(0, Math.floor(136 / fits / .56) - 1).join("").trim()}…`; }
-      label.textContent = text; label.style.fontSize = `${fits.toFixed(1)}px`; slice.append(label); if (at === picked) slice.dataset.picked = ""; ui.face.append(slice);
+      // Two words stand over each other where that makes them clearly larger and the piece is wide enough.
+      const halves = count <= 10 && fits < 19 ? inTwo(name) : null, larger = halves && Math.min(size * .9, 136 / (Math.max(...halves.map(half => [...half].length)) * .56));
+      const cut = (words, px) => { const room = Math.floor(136 / px / .56), all = [...words]; return all.length > room ? `${all.slice(0, room - 1).join("").trim()}…` : words; };
+      if (larger > fits * 1.15 || halves && text !== name) { fits = Math.max(larger, fits); label.replaceChildren(...halves.map((half, i) => { const line = make("tspan", { x: RIM - 24, dy: i ? "1.05em" : "-.52em" }); line.textContent = cut(half, fits) + (i ? "" : " "); return line; })); }
+      else label.textContent = text;
+      label.style.fontSize = `${fits.toFixed(1)}px`; slice.append(label); if (at === picked) slice.dataset.picked = ""; ui.face.append(slice);
       if (count > 1) { const [cx, cy] = spot(at * wide, RIM + 9).split(" "); ui.pegs.append(make("circle", { cx, cy, r: Math.min(5, wide * .75) })); }
     }
   }
