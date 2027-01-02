@@ -75,7 +75,7 @@ export function createScene(box, sky, { close, more, talk }) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, run, className) => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", run); return node; };
   const degreesOf = day => { const both = make("span"); both.append(make("b", "", day.high), " ", make("span", "scene-low", day.low)); return both; };
-  let chart = null, heights = null, paintSky = null;
+  let chart = null, heights = null, paintSky = null, told = "";
 
   function show(scene, words) {
     const head = make("header"), shut = button("×", close, "oly-round"), big = make("p", "scene-big", scene.big), under = make("p", "scene-under", scene.under);
@@ -117,6 +117,7 @@ export function createScene(box, sky, { close, more, talk }) {
     box.hidden = false;
     box.scrollTop = 0;
     paintSky = scene.sky ? weatherSky(sky, scene.sky.icon, scene.sky.day, { spread: 3, size: 1.8, sharpness: .6 }) : null;
+    told = scene.sky?.icon ?? "";
     sky.dataset.on = String(Boolean(paintSky));
   }
   function hide() {
@@ -128,6 +129,10 @@ export function createScene(box, sky, { close, more, talk }) {
   return {
     show, hide,
     get open() { return !box.hidden; },
+    /** WEATHER-3D-1: whether the sky is painted here, or Olympus behind it has the weather itself. */
+    flat(here) { if (box.hidden) return false; const on = String(Boolean(paintSky) && here); if (sky.dataset.on !== on) sky.dataset.on = on; return here; },
+    /** The name of the weather it shows, or "". */
+    get weather() { return box.hidden ? "" : told; },
     /** The sky keeps falling while it fades out. */
     paint(ms) { if (paintSky && (box.hidden ? getComputedStyle(sky).opacity > .01 : true)) paintSky(ms); else if (box.hidden) paintSky = null; },
     /** Where the line is on `stage`, for her stars, as lineChart draws it. */
