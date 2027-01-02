@@ -65,7 +65,8 @@ dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before):hover 
 dialog.pulse.cook .cook-unsaid button {margin-inline-start:calc(8*var(--a-px));padding-inline:calc(18*var(--a-px))}
 
 /* Before there is a recipe */
-.cook-none.start {width:100%;min-height:0;padding-inline:0}
+.cook-none.start {width:100%;min-height:0;flex:none;padding-inline:0}
+.cook-none .cook-said {margin-top:calc(14*var(--a-px))}
 .cook-none .cook-wait {margin:calc(26*var(--a-px)) 0 0;font-size:calc(22*var(--a-px));color:var(--a-ink-2)}
 /* Recipes she wrote before, side by side under the dishes to begin with */
 .cook-earlier {width:100%;margin-top:calc(22*var(--a-px))}
