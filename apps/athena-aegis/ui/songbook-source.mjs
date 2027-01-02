@@ -37,10 +37,12 @@ export function parseSongbookRequest(content) {
   const raw = String(content ?? "").replace(/\s+/g, " ").trim(); if (!raw || raw.length > 160) return null;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[“”"]/g, "").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|for me|for us)$/, "");
   if (/^\/(?:sheet|songbook)$/.test(text)) return { song: "" };
+  // "How do I read sheet music" is no song called "I Read".
+  if (/^(?:how|why|what is|what's|where|who|when) .*\b(?:read|write|understand|learn|print|scan|make|buy|sell|find|hold|turn)\b/.test(text)) return null;
   if (kept(`^(?:${ASK} |go to )?(?:the |my |your |some |a |her )*(?:${SHEET}|song ?books?)(?: page| library| tool)?$`).test(text) && !/ ?\b(?:sheets?|(?<!musical )scores?)$/.test(text)) return { song: "" };
   for (const [kind, words] of SETS) if (kept(`^(?:${ASK} )?(?:the |my |your |some |a |all )*(?:${SHEET} (?:for|of|to) (?:the |some |a )?(?:${words})|(?:${words}) ${SHEET}${kind === "hymns" ? "|hymn ?books?|hymnals?|hymns" : ""})$`).test(text)) return { song: "", kind };
   const guitar = /\b(?:guitar|tabs?|chords)\b/.test(text), named = [
-    [kept(`^(?:${ASK} )?(?:the |some |a |any )?(${SHEET}|${PART})(?: and (?:the )?${PART})? (?:for|to|of|from) (?:the )?(.+?)(?: (?:on|for) (?:the |my )?(?:piano|guitar|organ|flute|violin|cello|choir))?$`), 2, 1],
+    [kept(`^(?:${ASK} )?(?:the |some |a |any )?(${SHEET}|${PART})(?: and (?:the )?${PART})? (?:for|to|of|from) (?:the )?(.+?)(?: (?:on|for) (?:the |my |a )?(?:piano|guitar|organ|flute|violin|cello|choir|recorder|trumpet|clarinet|ukulele|saxophone|sax|harmonica|keyboard|viola|harp|xylophone))?$`), 2, 1],
     [kept(`^(?:${ASK} )?(?:the |some )?(.+?)(?: (?:guitar|piano))? (${SHEET}|${PART})$`), 1, 2],
     [kept(`^(${SHEET}) (.+)$`), 2, 1],
     [/^how (?:do|does) (?:the )?(words|lyrics|melody|tune) (?:to|of) (.+?) go$/, 2, 1],

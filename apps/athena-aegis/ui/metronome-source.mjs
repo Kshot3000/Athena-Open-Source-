@@ -31,7 +31,7 @@ const PIECES = [
   [new RegExp(`^(?:(?:in|with) )?(?:(${COUNTS})[- ](?:four|eight)(?: time)?)`), (wish, [, beats]) => { wish.beats = numberOf(beats); }],
   [/^(?:(?:in|with|for|as) )?(?:(?:an?|the) )?(waltz|march)(?: time)?/, (wish, [, name]) => { wish.beats = name === "waltz" ? 3 : 2; }],
   [new RegExp(`^(?:in|with) (\\d{1,2}|${COUNTS})(?: beats?(?: (?:to|in|per) (?:a|the|each)? ?(?:bar|measure))?)?(?=$|[ ,])`), (wish, [, beats]) => { wish.beats = numberOf(beats); }],
-  [/^(?:with|in|playing|and) (eighths?|eighth notes|triplets?|sixteenths?|sixteenth notes)/, (wish, [, name]) => { wish.parts = /^e/.test(name) ? 2 : /^t/.test(name) ? 3 : 4; }],
+  [/^(?:with|in|playing|and) (?:just |plain )?(quarter notes|quarters|eighth notes|eighths?|triplets?|sixteenth notes|sixteenths?)/, (wish, [, name]) => { wish.parts = { q: 1, e: 2, t: 3, s: 4 }[name[0]]; }],
   [/^(?:and|then|,)(?=$| )/, () => {}],
 ];
 function rest(text, wish) {

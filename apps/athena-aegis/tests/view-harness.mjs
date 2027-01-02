@@ -160,4 +160,10 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
   return { open, out, close: () => browser.close() };
 }
 /** Class names of anything wider than its box. */
+/** A pressed button sinks and springs back for a third of a second (ui/press.mjs); its size is right only after that. */
+export const risen = page => page.evaluate(async () => {
+  const moving = () => [...document.querySelectorAll("button")].flatMap(node => node.getAnimations()).filter(move => move.effect.getTiming().iterations === 1 && move.playState === "running" && move.effect.getKeyframes().some(frame => "scale" in frame)), rest = ms => new Promise(done => setTimeout(done, ms));
+  // After a short tap it sinks first and rises later, so it has to be still twice in a row.
+  for (let calm = 0, turns = 0; calm < 2 && turns < 20; turns++) { calm = moving().length ? 0 : calm + 1; await rest(110); }
+});
 export const tooWide = (page, selector) => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(node => node.checkVisibility() && node.clientWidth > 1 && node.scrollWidth > node.clientWidth + 1).map(node => node.className || node.id), selector);

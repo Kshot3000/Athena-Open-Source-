@@ -9,7 +9,7 @@ import { trackTyped } from "./track-real.mjs";
 import { movedThing, showThing, sortThing, spentThing } from "./planned-things.mjs";
 import { dayStart, moneyOf } from "./track-words.mjs";
 
-const SVG = "http://www.w3.org/2000/svg", WIDE = 400, HIGH = 210, PAD = { left: 46, right: 8, top: 14, bottom: 26 };
+const SVG = "http://www.w3.org/2000/svg", PAD = { left: 46, right: 8, top: 26, bottom: 26 };
 const TYPE = { money: "12.50 lunch", water: "2 glasses", weight: "180", pressure: "120 over 80", sugar: "105", medicine: "Vitamins", sleep: "7.5 hours", exercise: "30 minutes walk" };
 const ADDS = new Set(["money", "water", "sleep", "exercise"]);
 
@@ -118,18 +118,28 @@ export function createTrackView(root, host) {
     say("Budget set.", { undo: true }); kept(); return true;
   }
   const words = (value, unit, text) => kind === "money" ? cash(value, unit) : kind === "sleep" ? hours(value) : kind === "water" ? amount({ kind, unit: "glass", value }) : amount({ kind, unit, text, value: Math.round(value * 10) / 10 });
+  let drawn = 0;
   function chart(points, full, unit, adds, text = "", name = "") {
+    // TRACK-CHART-1: as wide as its card really is, so its letters keep their size and the days get all the room.
+    drawn = ui.chart.clientWidth; const WIDE = Math.max(250, drawn / (parseFloat(getComputedStyle(ui.chart).fontSize) / 10) || 400), HIGH = Math.min(300, Math.max(210, WIDE * .8));
     const top = Math.max(...full.map(p => p.value)), least = Math.min(...full.map(p => p.low ?? p.value)), room = Math.max((top - least) * .15, top * .01), marks = adds ? steps(0, top) : steps(least - room, top + room), low = marks[0], high = marks.at(-1);
     const slot = (WIDE - PAD.left - PAD.right) / points.length, x = i => PAD.left + slot * (i + .5), y = value => PAD.top + (HIGH - PAD.top - PAD.bottom) * (1 - (value - low) / (high - low)), svg = part("svg", { viewBox: `0 0 ${WIDE} ${HIGH}`, role: "img", "aria-label": `${NAMES[kind]}, day by day. The same numbers are in the list.` });
     // Round glass: lit from the left, a light in each dot, and a soft glow under the line.
     const defs = part("defs", {}), fade = (tag, id, set, stops) => { const node = part(tag, { id, ...set }); for (const [offset, color, much = 1] of stops) node.append(part("stop", { offset, "stop-color": color, "stop-opacity": much })); defs.append(node); };
-    fade("linearGradient", "track-glass", {}, [[0, "#3d9be8"], [.28, "#d2f3ff"], [.55, "#56b9f6"], [1, "#1c62c4"]]); fade("radialGradient", "track-ball", { fx: .34, fy: .28 }, [[0, "#ffffff"], [.45, "#8fe0ff"], [1, "#2f86e6"]]); fade("linearGradient", "track-under", { x2: 0, y2: 1 }, [[0, "#59c4ff", .26], [1, "#59c4ff", 0]]); svg.append(defs);
+    fade("linearGradient", "track-glass", {}, [[0, "#3d9be8"], [.28, "#d2f3ff"], [.55, "#56b9f6"], [1, "#1c62c4"]]); fade("radialGradient", "track-ball", { fx: .34, fy: .28 }, [[0, "#ffffff"], [.45, "#8fe0ff"], [1, "#2f86e6"]]); fade("linearGradient", "track-under", { x2: 0, y2: 1 }, [[0, "#59c4ff", .42], [1, "#59c4ff", 0]]); svg.append(defs);
     for (const mark of marks) { const text = part("text", { x: PAD.left - 8, y: y(mark) + 4, "text-anchor": "end" }); text.textContent = kind === "money" ? cash(mark, unit) : mark.toLocaleString("en-US"); svg.append(part("line", { x1: PAD.left, x2: WIDE - PAD.right, y1: y(mark), y2: y(mark) }, "track-grid"), text); }
     for (const i of days === 7 ? [0, 3, 6] : [0, 10, 20, 29]) { const text = part("text", { x: x(i), y: HIGH - 6, "text-anchor": i === 0 && days > 7 ? "start" : i === points.length - 1 ? "end" : "middle" }); text.textContent = i === points.length - 1 ? "Today" : short(points[i].at); svg.append(text); }
     const wide = Math.min(24, Math.max(3, slot - 2)), seen = points.map((p, i) => ({ ...p, i })).filter(p => p.value !== null);
     if (adds) for (const p of seen) { const h = Math.max(1, y(low) - y(p.value)), r = Math.min(4, wide / 2, h), left = x(p.i) - wide / 2, y0 = y(low); svg.append(part("path", { d: `M${left} ${y0}v${-(h - r)}q0 ${-r} ${r} ${-r}h${wide - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` }, "track-bar")); }
     else if (kind === "pressure") for (const p of seen) svg.append(part("rect", { x: x(p.i) - Math.min(4, wide / 2), width: Math.min(8, wide), y: y(p.value), height: Math.max(2, y(p.low) - y(p.value)), rx: 3 }, "track-bar"));
-    else { svg.append(part("path", { d: `M${x(seen[0].i)} ${y(low)}${seen.map(p => `L${x(p.i)} ${y(p.value)}`).join("")}V${y(low)}z` }, "track-under")); svg.append(part("path", { d: seen.map((p, n) => `${n ? "L" : "M"}${x(p.i)} ${y(p.value)}`).join("") }, "track-line")); for (const p of seen) svg.append(part("circle", { cx: x(p.i), cy: y(p.value), r: 5 }, "track-dot")); }
+    else { svg.append(part("path", { d: `M${x(seen[0].i)} ${y(low)}${seen.map(p => `L${x(p.i)} ${y(p.value)}`).join("")}V${y(low)}z` }, "track-under")); svg.append(part("path", { d: seen.map((p, n) => `${n ? "L" : "M"}${x(p.i)} ${y(p.value)}`).join("") }, "track-glow")); for (const more of ["track-halo", "track-line"]) { const again = svg.lastChild.cloneNode(); again.setAttribute("class", more); svg.append(again); } for (const p of seen) svg.append(part("circle", { cx: x(p.i), cy: y(p.value), r: 5 }, "track-dot")); }
+    // The most and the least say themselves.
+    if (kind !== "pressure" && seen.length > 1) {
+      const most = seen.reduce((a, b) => b.value > a.value ? b : a), fewest = seen.reduce((a, b) => b.value < a.value ? b : a);
+      for (const [p, off] of most.value === fewest.value ? [] : adds ? [[most, -7]] : [[most, -13], [fewest, 22]]) {
+        const near = x(p.i), peak = part("text", { x: near, y: y(p.value) + off, "text-anchor": near < PAD.left + 46 ? "start" : near > WIDE - 54 ? "end" : "middle" }, "track-peak"); peak.textContent = words(p.value, unit, text); svg.append(peak);
+      }
+    }
     const tip = make("p", "track-tip"), cross = part("line", { y1: PAD.top, y2: HIGH - PAD.bottom }, "track-cross"); tip.hidden = true; cross.setAttribute("visibility", "hidden"); svg.prepend(cross);
     // The nearest day with something on it, wherever the pointer is.
     const point = event => {
@@ -140,6 +150,8 @@ export function createTrackView(root, host) {
     svg.addEventListener("pointermove", point); svg.addEventListener("pointerdown", point); svg.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
     return [...(name ? [make("p", "track-of", name)] : []), svg, tip];
   }
+  // Only a real change of its room draws it again.
+  new ResizeObserver(() => { if (root.open && drawn && ui.chart.clientWidth && Math.abs(ui.chart.clientWidth - drawn) > 6) drawLook(); }).observe(ui.chart);
   function bars(sorts, unit) {
     const list = make("ul", "track-sorts"), most = sorts[0][1]; for (const [name, sum] of sorts) { const row = make("li"), bar = make("i"); if (kind === "money") showThing(row, "", sortThing(name)); bar.style.width = `${Math.max(1.5, sum / most * 100)}%`; row.append(make("span", "", name), make("span", "track-value", cash(sum, unit)), bar); list.append(row); } list.setAttribute("aria-label", "What it went to"); return list;
   }

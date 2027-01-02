@@ -18,6 +18,8 @@ export const AIR_ASKS = Object.freeze(["air", "smoke", "pollen"]);
 export const AIR_SOURCE = "Open-Meteo, CAMS";
 
 /** The US Air Quality Index, with the advice AirNow gives for each step. */
+/** The colours of the steps, as --tone-0 to --tone-5 in now.css. */
+const STEP_COLOURS = ["#3fbf86", "#f0c94d", "#f2934a", "#e5565a", "#a468dc", "#a33a5e"];
 const STEPS = [
   [50, "good", ""],
   [100, "moderate", "If you are unusually sensitive to air pollution, take it easier outside."],
@@ -144,7 +146,7 @@ export function airPicture(w, said = {}) {
     title: "Air quality", care: STEPS[care][2], big: String(Math.round(aqi)), word: false, under: `${day?.aqi != null ? `${weekday(w, day)}: ` : ""}${day?.aqi != null ? STEPS[step][1] : capital(STEPS[step][1])}`, way: step > 1 ? "down" : step ? "" : "up",
     scale: { at: onScale(aqi), tone: step, steps: STEPS.length },
     facts: [...(day?.aqi != null ? [["Right now", String(Math.round(w.aqi))]] : []), ...(w.fine !== null ? [["Fine particles", `${Math.round(w.fine)} µg/m³`]] : []), ...(w.ozone !== null ? [["Ozone", `${Math.round(w.ozone)} µg/m³`]] : [])],
-    line: w.hours.length > 1 ? { name: "Air quality index, next 24 hours", values: w.hours.map(h => h.aqi), rest: 0, format: v => String(Math.round(v)), label: i => `${label(i)}, ${airWord(w.hours[i].aqi)}`, ends: ["Now", label(w.hours.length - 1)] } : null,
+    line: w.hours.length > 1 ? { name: "Air quality index, next 24 hours", values: w.hours.map(h => h.aqi), rest: 0, tone: v => STEP_COLOURS[stepOf(v)], format: v => String(Math.round(v)), label: i => `${label(i)}, ${airWord(w.hours[i].aqi)}`, ends: ["Now", label(w.hours.length - 1)] } : null,
     days: w.days.flatMap((d, i) => (d.aqi === null ? [] : [{ at: onScale(d.aqi), tone: stepOf(d.aqi), name: name(d, i), value: String(Math.round(d.aqi)), word: capital(airWord(d.aqi)), asked: mark(d) }])),
   };
 }

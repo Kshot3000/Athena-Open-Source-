@@ -151,8 +151,8 @@ export function createBeatsView(root, host) {
     empty() { if (!beat() || isEmpty(beat())) return false; if (!root.open) root.showModal(); stop(); change(now => { for (const id of IDS) now.rows[id] = ".".repeat(STEPS); now.tune = NOTES.map(() => ".".repeat(STEPS)); }); return true; },
     open(wish = {}) { if (!root.open) root.showModal(); clearTimeout(opening); starting = !kept.beats.length; say(""); render(); root.scrollTop = 0; root.querySelector("h2").focus({ preventScroll: true }); return wish.make ? carry(wish) : beat(); },
     /** VIEW-NEXT-1: the same words typed in the chat, also after the page was closed. @returns the beat, "stop", or null when it was about something else */
-    asked(text) {
-      const wish = hearBeats(text); if (!wish || wish.other || !wish.make && !beat()) return null; if (wish.do === "stop") { stop(); if (root.open) root.close(); return "stop"; }
+    asked(said) {
+      const wish = typeof said === "string" ? hearBeats(said) : said; if (!wish || wish.other || !wish.make && !beat()) return null; if (wish.do === "stop") { stop(); if (root.open) root.close(); return "stop"; }
       if (!root.open) this.open(); starting = false; const limits = wish.bpm && (wish.bpm < SLOWEST || wish.bpm > FASTEST); carry(wish); if (!running && !["undo", "save"].includes(wish.do)) void start(); return { beat: beat(), limits };
     },
     /** Words spoken while the page is open. @returns whether they were for the beat */
