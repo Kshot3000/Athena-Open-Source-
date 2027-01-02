@@ -345,6 +345,8 @@ import { READ_LIMITS, parseSiteRead, readSite, readWords, siteDocument } from ".
 import { loadWatches, newsWords, parseWatchRequest, saveWatches, siteOf } from "./watch-source.mjs";
 import { createWatchRunner } from "./watch-runner.mjs";
 import { goBack, topDialog } from "./phone-back.mjs";
+import { typeAtOnce } from "./type-at-once.mjs";
+import { pageKeys } from "./page-keys.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -8157,6 +8159,8 @@ el.prompt.addEventListener("keydown",event=>{
     event.preventDefault();el.form.requestSubmit();
   }
 });
+typeAtOnce(el.prompt,{free:()=>$("oly-panel").hidden});
+pageKeys(document,{still:()=>motionHeld||matchMedia("(prefers-reduced-motion: reduce)").matches});
 el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();});
 el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
 el.cancel.addEventListener("click",async()=>{
