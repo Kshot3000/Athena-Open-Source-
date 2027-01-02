@@ -88,7 +88,7 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 
 ## Where it is kept
 
-On this device, and on any you connect, under `athena.lists.v1`, one set for each profile. Beside each thing is its place, once you have moved it, and beside the lists the words whose shelf you have shown her. `athena.lists.gone.v1` holds the numbers of what was removed, never the words. **Privacy** shows and deletes it, and a backup includes it. Up to 40 lists of 300 things. What reads as a password or as an order to Athena is refused, also when it comes from a page or a recipe she was reading.
+On this device, and on any you connect, under `athena.lists.v1`, one set for each profile. Beside each thing is its place, once you have moved it, and beside the lists the words whose shelf you have shown her. `athena.lists.gone.v1` holds the numbers of what was removed, never the words. **Privacy** shows and deletes it, and a backup includes it. Up to 40 lists of 300 things. What reads as a password or as an order to Athena is refused, also when it comes from a page or a recipe she was reading. A list holds 300 things. Once it is full, the twenty crossed off longest ago make room for new ones (NEVER-FULL-1); what is still open never does, and "undo" brings them back.
 
 A list said whole is written down as it was said: "make a to do list: call the bank, mow the lawn" (LIST-GIVEN-1). With a packing list, "I packed the towels" ticks them off and "what do I still need to pack" reads the rest (LIST-PACKED-1). Several things on one line of a packing list become one line each.
 

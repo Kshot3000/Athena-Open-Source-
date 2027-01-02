@@ -105,7 +105,7 @@ test("what is stored is read back whole, and rubbish is dropped", () => {
   const good = { id: "a", kind: "water", at: 1, value: 1, unit: "glass", text: "" };
   for (const raw of [null, "", "{", "[]", '{"v":2,"items":[]}', JSON.stringify({ v: 1, items: [null, 7, { ...good, unit: "bucket" }, { ...good, kind: "nothing" }, { ...good, value: "1" }, { ...good, at: -1 }, { ...good, id: "<b>" }, { ...good, kind: "pressure", unit: "" }, { ...good, kind: "journal", unit: "", text: " " }] })]) assert.deepEqual(readTrack(raw), [], String(raw));
   again.forget(); assert.equal(storage.getItem(TRACK_KEY), null);
-  const full = createTrack({ storage: () => ({ getItem: () => JSON.stringify({ v: 1, items: Array.from({ length: TRACK_LIMITS.items }, (_, i) => ({ ...good, id: `a${i}` })) }), setItem() {} }) }); assert.deepEqual(full.add([{ ...good, at: 5 }]), []);
+  const full = createTrack({ storage: () => ({ getItem: () => JSON.stringify({ v: 1, items: Array.from({ length: TRACK_LIMITS.items }, (_, i) => ({ ...good, kind: "money", unit: "$", id: `a${i}` })) }), setItem() {} }) }); assert.deepEqual(full.add([{ ...good, at: 5 }]), []);
   // A device that won't save says so.
   const broken = createTrack({ storage: () => ({ getItem: () => null, setItem() { throw new Error("full"); } }) }); assert.match(answerTrack(parseTrackRequest("log water", NOW), broken, { now: NOW }).reply, /would not save it/);
 });
@@ -210,4 +210,14 @@ test("the bars show one kind of move, never push-ups and squats together", () =>
   const { book, say } = chat(); for (const said of ["I did 30 pushups today", "I did 25 pushups yesterday", "I did 40 squats today", "I ran 3 miles today"]) say(said);
   const rows = book.of("exercise"); assert.equal(charted("exercise", rows).text, "push-ups"); assert.equal(chartedName("exercise", rows), "Push-ups"); assert.deepEqual(daily(book, "exercise", 3, NOW).map(d => d.value), [null, 25, 30]);
   const alone = chat(); alone.say("I ran 3 miles today"); assert.equal(chartedName("exercise", alone.book.of("exercise")), ""); assert.deepEqual(daily(alone.book, "exercise", 2, NOW).map(d => d.value), [null, 3]);
+});
+
+test("NEVER-FULL-1: a full log puts the glasses of old days together and loses none of them", () => {
+  const DAY = 86_400_000, now = NOW.getTime(), water = (i, at) => ({ id: `w${i}`, kind: "water", at, made: at, value: 1, unit: "glass", text: "" });
+  const items = Array.from({ length: TRACK_LIMITS.items - 1 }, (_, i) => water(i, now - Math.floor(i / 8) * DAY - i % 8 * 60_000)); items.push({ id: "m", kind: "money", at: now - 900 * DAY, made: now - 900 * DAY, value: 12, unit: "$", text: "lunch" });
+  const storage = box({ [TRACK_KEY]: JSON.stringify({ v: 1, items }) }), book = createTrack({ storage: () => storage, now: () => now }), sum = rows => rows.reduce((all, row) => all + row.value, 0), before = sum(book.of("water")), old = days(700);
+  const ofDay = () => sum(book.of("water", new Date(2026, 11, 23 - 700).getTime(), new Date(2026, 11, 24 - 700).getTime())), was = ofDay(); assert.equal(old.getDate(), new Date(now - 700 * DAY).getDate()); assert.ok(was > 1);
+  assert.equal(book.add([{ kind: "water", value: 1, unit: "glass", text: "", at: now }]).length, 1); assert.ok(book.size < 2000);
+  assert.equal(sum(book.of("water")), before + 1); assert.equal(ofDay(), was); assert.equal(book.of("water", now - 7 * DAY).filter(row => row.value === 1).length, book.of("water", now - 7 * DAY).length, "the last month stays glass by glass");
+  assert.equal(book.of("money").length, 1); assert.equal(readTrack(storage.getItem(TRACK_KEY)).length, book.size); book.undo(); assert.equal(sum(book.of("water")), before);
 });

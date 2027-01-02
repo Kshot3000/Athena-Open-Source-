@@ -10,7 +10,7 @@ import { whenSaid } from "./reminder-times.mjs";
 
 export const STORE_KEY = "athena.calendar.v1";
 export const SETTING_KEY = "athena.calendar.settings.v1";
-export const LIMITS = Object.freeze({ own: 1000, title: 120, place: 160, shown: 1500, words: 300 });
+export const LIMITS = Object.freeze({ own: 3000, title: 120, place: 160, shown: 1500, words: 300 });
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];

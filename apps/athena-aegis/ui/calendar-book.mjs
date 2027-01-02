@@ -43,7 +43,13 @@ export function createCalendarBook(host) {
   const isTarget = c => settings.target !== "own" && settings.target[0] === c.link && settings.target[1] === c.href;
   const target = () => writable().find(isTarget) ?? null;
 
-  const events = (from = null, to = null) => { const all = [...own.flatMap(e => spread(e, from ?? first(now()), to ?? last(now()))), ...linked]; return from ? within(all, from, to ?? last(now())) : all.sort((a, b) => a.start - b.start); };
+  // Every question looks through the whole book several times, so it stands ready until something in it or the day changes.
+  let whole = null;
+  const events = (from = null, to = null) => {
+    if (from) return within([...own.flatMap(e => spread(e, from, to ?? last(now()))), ...linked], from, to ?? last(now()));
+    const since = first(now()), till = to ?? last(now()); if (whole?.own !== own || whole.linked !== linked || +whole.since !== +since || +whole.till !== +till) whole = { own, linked, since, till, rows: [...own.flatMap(e => spread(e, since, till)), ...linked].sort((a, b) => a.start - b.start) };
+    return [...whole.rows];
+  };
   const clashes = (when, but = null) => when.allDay ? [] : events(when.start, when.end).filter(e => !e.allDay && !e.free && e.id !== but && e.end > when.start);
 
   /** What stands in the way in the next weeks, each thing once. */
@@ -63,7 +69,7 @@ export function createCalendarBook(host) {
     const names = { title: change.title ?? event?.title, place: change.place ?? event?.place }, moved = row && !one && change.kind === "move" && change.every !== null ? moveAll({ ...row, every: change.every ?? row.every }, event, change.when) : null;
     const to = change.kind === "drop" ? null : makeEvent(moved ? { ...names, when: moved, every: moved.every, skip: moved.skip } : { ...names, when: change.when, every: one ? null : change.every }, one ? newId() : event?.id ?? newId());
     if (change.kind !== "drop" && !to) return { refused: "It needs a name and a time, with the end after the start." };
-    if (change.kind === "add" && place === "own" && own.length >= LIMITS.own) return { refused: `Her own calendar holds ${LIMITS.own} events. Remove some first.` };
+    if (change.kind === "add" && place === "own" && own.length >= LIMITS.own) return { refused: `Her own calendar holds ${LIMITS.own.toLocaleString("en-US")} events, and it is full. Remove some first.` };
     const where = place === "own" ? "Athena's own calendar" : writable().find(c => c.link === place[0] && c.href === place[1]);
     if (!where) return { refused: "That calendar can only be read here." };
     return { kind: change.kind, event: one ? event : row ?? event ?? null, row, one, to, place, where: typeof where === "string" ? where : `${where.name}, ${where.account}`, clash: to ? inTheWay(to, event?.id) : [] };

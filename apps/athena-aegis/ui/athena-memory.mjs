@@ -28,7 +28,8 @@ import { isFirstName } from "./proper.mjs";
 
 export const MEMORY_LIMITS = Object.freeze({
   // ATHENA-MEANING-1: 24 until recall could find the right few by meaning.
-  maxNotes: 500,
+  // NEVER-FULL-1: 1,000 with every forget record still fit the megabyte two devices exchange (memory_share.rs).
+  maxNotes: 1000,
   maxNoteChars: 200,
   promptNotes: 8,
   promptBytes: 900,
@@ -229,7 +230,7 @@ export function planRemember(notes, rawNote, { findings = [], now = Date.now() }
   if (same) return { ok: true, notes, reason: "duplicate", reply: "I already hold that." };
   if (notes.length >= MEMORY_LIMITS.maxNotes) {
     return { ok: false, notes, reason: "full",
-      reply: `My memory holds ${MEMORY_LIMITS.maxNotes} notes and it is full. Tell me what to forget first.` };
+      reply: `I did not keep that, because my memory is full: it holds ${MEMORY_LIMITS.maxNotes.toLocaleString("en-US")} notes. Say “forget” and a word from a note you no longer need, or open Memory and take some out there.` };
   }
   const next = [...notes, Object.freeze({ id: newId(now), text, ts: new Date(now).toISOString() })];
   return { ok: true, notes: next, reason: "stored", reply: `I will remember that: “${text.slice(0, -1)}”.` };

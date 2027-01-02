@@ -10,6 +10,9 @@ const DONE = "(?:(?:Moved|Changed|Snoozed|Put back)\\. |Yes, )?", part = (kind, 
 const FORMS = [
   // "Your pasta timer is set: 9 minutes, until 8:02 am. Reminders appear while …"
   ["timer", `(Your (?:(.{1,40}?) )?timer is set)(: )(${LONG})(?:(, )(until [^.]{4,40}\\.))?(\\.)?( )?(.*)`, ([, lead, about = "", join, most, comma = "", until = "", dot = "", gap = "", note]) => ({ about, lasts: most, parts: [part("lead", lead), part("mark", join), part("most", most), part("mark", comma), part("rest", until), part("mark", dot + gap), part("note", note)] })],
+  // "Your pasta timer has 1 hour 20 minutes left." and "Your alarm is set for today at 7:00 am."
+  ["timer", `((?:Your |The )?(?:(.{1,40}?) )?[Tt]imer (?:has|is paused, with))( )((?:about )?${LASTS}(?: (?:and )?${LASTS})*)( )(left\\.)`, ([, lead, about = "", gap, most, space, rest]) => ({ about: about.replace(/^your /i, ""), lasts: most, parts: [part("lead", lead), part("mark", gap), part("most", most), part("mark", space), part("rest", rest)] })],
+  ["remind", `([^.:]{1,60}? is set for)( )(${DAY} at ${AT})(\\.)`, ([, lead, gap, most, dot]) => ({ about: "", time: most, parts: [part("lead", lead), part("mark", gap), part("most", most), part("mark", dot)] })],
   // "I will remind you today at 5:00 pm: set the table. Reminders appear while …"
   ["remind", `(${DONE}I will remind you(?: again)?)( )(${DAY} at ${AT}|in ${LONG})(: )(.+?\\.)(?:( )((?:Reminders appear|If |A notice|I will also|This device|Your ).*))?`, ([, lead, gap, most, join, what, space = "", note = ""]) => ({ about: what, time: most, parts: [part("lead", lead), part("mark", gap), part("most", most), part("mark", join), part("what", what), part("mark", space), part("note", note)] })],
   // "Every weekday at 8:00 am I will remind you: take my pills. The first time is …"

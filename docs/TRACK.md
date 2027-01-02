@@ -96,7 +96,7 @@ An answer that is one figure (a night's sleep, a weight, water, miles, a reading
 
 ## Where it is kept
 
-On this device, under `athena.track.v1`, one log for each profile, up to 6,000 entries and 30 budgets. It is not shared with a connected phone yet. **Privacy** shows and deletes it, and a backup includes it. Her model is not given the log. It can read what was said in the chat that is open, like everything there, and such a chat never comes back on the home screen or in other chats. What reads as a password or as an order to Athena is refused. It is closed in a child's profile.
+On this device, under `athena.track.v1`, one log for each profile, up to 12,000 entries and 30 budgets. Once it is full, the glasses of water of each day longer ago than a month become one entry with the same sum (NEVER-FULL-1); nothing else is put together or let go. It is not shared with a connected phone yet. **Privacy** shows and deletes it, and a backup includes it. Her model is not given the log. It can read what was said in the chat that is open, like everything there, and such a chat never comes back on the home screen or in other chats. What reads as a password or as an order to Athena is refused. It is closed in a child's profile.
 
 Right after a weight or a night, "and 180 yesterday" writes down another day. "Delete the gas one" takes out one expense by its name (NEXT-SENTENCE-1).
 

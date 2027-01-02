@@ -51,7 +51,7 @@ const SHARE: u8 = b'S';
 const BRAIN: u8 = b'B';
 const PAIR_PATTERN: &str = "Noise_XXpsk3_25519_ChaChaPoly_BLAKE2s";
 const SHARE_PATTERN: &str = "Noise_XX_25519_ChaChaPoly_BLAKE2s";
-/// 500 notes of 200 characters plus forget records fit well inside this.
+/// 1,000 notes of 200 characters plus forget records fit well inside this.
 pub const MAX_DOCUMENT_BYTES: usize = 1024 * 1024;
 const MAX_DEVICES: usize = 8;
 const MAX_NAME_CHARS: usize = 40;

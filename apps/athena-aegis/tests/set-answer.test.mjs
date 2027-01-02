@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { handsOf, readSet, secondsOf } from "../ui/set-answer.mjs";
-import { parseReminderCommand, planReminder } from "../ui/athena-reminders.mjs";
+import { kindReply, parseReminderCommand, planReminder } from "../ui/athena-reminders.mjs";
 import { planWatch } from "../ui/clocks.mjs";
 import { parseRoutineCommand, planRoutine } from "../ui/routines.mjs";
 import { thingFor } from "../ui/planned-things.mjs";
@@ -34,4 +34,10 @@ test("the calendar and the stopwatch", () => {
 test("anything else stays a sentence", () => {
   for (const [text, source] of [["I hold 5 reminders, kept on this device:", "reminder"], ["That time has already passed. Give me a later one.", "reminder"], ["Cancelled all 2 timers.", "reminder"], ["Nothing is on your calendar tomorrow.", "calendar"], ["No stopwatch is running. Say “start a stopwatch”, and I will.", "clock"], ["Your pasta timer is set: 9 minutes, until 8:02 am.", "exact"], ["Your pasta timer is set: 9 minutes, until 8:02 am.", undefined]]) assert.equal(readSet(text, source), null, text);
   for (const file of ["clock/timer", "clock/watch", "signs/calendar", "shelves/remind-bell"]) assert.ok(existsSync(new URL(`../ui/assets/${file}.webp`, import.meta.url)), file);
+});
+
+test("SET-CARD-2: how long a timer still runs, and when an alarm rings", () => {
+  const now = Date.parse("2027-01-02T12:00:00"), row = (kind, text, minutes, more) => ({ id: 1, kind, text, due: new Date(now + minutes * 60_000).toISOString(), ...more });
+  for (const [kind, text, minutes, want] of [["timer", "your pasta timer", 80, "1 hour 20 minutes"], ["timer", "your timer", 9, "9 minutes"]]) { const said = kindReply([row(kind, text, minutes)], kind, "", now).reply, read = readSet(said, "reminder"); assert.ok(read, said); assert.equal(read.kind, "timer"); assert.equal(read.parts.find(({ kind }) => kind === "most").text, want); assert.equal(read.parts.map(({ text }) => text).join(""), said); }
+  const alarm = readSet("Your alarm is set for today at 7:00 am.", "reminder"); assert.equal(alarm.kind, "remind"); assert.equal(alarm.parts.map(({ text }) => text).join(""), "Your alarm is set for today at 7:00 am."); assert.equal(readSet("No timer is running.", "reminder"), null);
 });
