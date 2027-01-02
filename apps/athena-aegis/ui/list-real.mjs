@@ -32,6 +32,8 @@ export function listWords(said, { book, last = null } = {}) {
   if ((m = /^add (.{3,40}?) ?(?:x|times) ?(\d{1,2})$/i.exec(text)) && isGrocery(m[1])) return `add ${m[2]} ${m[1]}`;
   if ((m = /^((?:i|we)(?:'ve| have)?(?: just| already)* (?:got|bought|have|did|called|paid|found|packed) .+?),? (?:so|and) (?:please |you can |now )?(?:take|cross|check|tick|mark) (?:it|that|them|those)(?: off| done| as done)(?: (?:my|the|of my|of the) list)?$/i.exec(text))) return m[1];
   if ((m = /^(?:(?:we|i)(?:'ve| have)? )?(?:just )?(?:ran|run) out of (.+?)(?: (?:this morning|today|yesterday|last night|already|again|earlier|the other day))?$/i.exec(text))) if (isGrocery(m[1]) && !/medic|pills?\b|prescription|insulin/i.test(m[1])) return `we're out of ${m[1]}`;
+  // "Put cheese instead of eggs on the list" is no thing called "cheese instead of eggs".
+  if ((m = /^(?:add|put|get|buy|write)(?: down)? (.{2,40}?) instead of (?:the |some )?(.{2,40}?)(?: (?:on|to|onto|in) (?:it|there|(?:my|the|our) (?:(?:shopping|grocery) )?list))?$/i.exec(text)) && (last || /\blist$/i.test(text))) { const on = last ?? SHOPPING; return book.things(on).some(row => !row.done && sameThing(row.text, m[2])) ? `i meant ${m[1]} instead of ${m[2]}` : `add ${m[1]} to my ${book.nameOf?.(on)?.toLowerCase() || "shopping"} list`; }
   if ((m = ON_LIST_PUT.exec(text))) return `add ${m[2]} to my ${m[1] ? `${m[1]} ` : ""}list`;
   if ((m = LIST_ADD.exec(text))) return `add ${m[2]} to my ${m[1]} list`;
   if (/^(?:add|put) (?:the |that |this )?recipe(?:'s)?(?: (?:stuff|things|ingredients|items))? (?:on|to) (?:my|the|our) (?:shopping |grocery )?list$/i.test(text)) return "add the ingredients to my shopping list";

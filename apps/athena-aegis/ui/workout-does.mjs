@@ -6,9 +6,11 @@
 import { MOVES, kindById, movesFor } from "./workout-moves.mjs";
 import { LONGEST, MINUTES, homeOf, minutesFor, movesIn, movesLeft, planFor, usualMinutes } from "./workout-plan.mjs";
 import { FLOOR, KNEEL, callOf, listed, outWords, usesOf, workoutReal } from "./workout-real.mjs";
-import { CARE, workoutAnswer } from "./workout-source.mjs";
+import { CARE, hearWorkout, workoutAnswer } from "./workout-source.mjs";
 
 /* asked in English only */
+/** MOMENT-TALK-1: what she writes when a word said to the page is typed. */
+const DONE = Object.freeze({ pause: "Paused. Say “go on” when you are ready.", go: "On we go.", on: "On we go.", next: "Skipped. Here is the next one.", back: "The one before, once more.", stop: "That's it for today. Well done." });
 /** What is easier on the same muscles. */
 const EASIER = Object.freeze({ pushup: "kneepush", jacks: "steps", squat: "situp", knees: "march", crunches: "crunch" });
 /** What comes when she is to pick: never the same twice, and nothing with jumps for somebody in a chair. */
@@ -30,6 +32,9 @@ export function workoutTalking(app) {
   /** @returns true when it was answered, a sentence for the readers after this one, or null */
   function hear(content, said, t, options) {
     const last = t.messages.at(-1), kept = lately.get(last) ?? {}, near = last?.source === "workout", done = view.done && Date.now() - view.done.at < FRESH ? view.done : null, table = Number(/^(\d{1,2}) minutes, no equipment\./.exec(last?.role === "assistant" ? last.content : "")?.[1] ?? 0);
+    // "Skip this one" and "how much time is left", typed while it runs: the page knows them, as it does when they are said aloud.
+    const order = near && view.running ? hearWorkout(content) ?? hearWorkout(content.replace(/ (?:it|that)(?=\W*$)/i, "")) : null; if (order === "left" || DONE[order]) { const left = Math.round(view.left / 60), words = order !== "left" ? DONE[order] : left < 1 ? "Less than a minute is left." : left === 1 ? "About one minute is left." : `About ${left} minutes are left.`; if (order === "left" || view.hear(content) || view.hear(content.replace(/ (?:it|that)(?=\W*$)/i, ""))) { answerLocally(t, content, words, "workout", { ...options, silent: true }); return true; } }
+    if (near && /^\W*(?:(?:i have|i've got|with|and|but|there's) )*(?:no|without(?: any)?|don't have(?: any)?|i don't have(?: any)?|do i need(?: any)?) (?:equipment|weights|gear|dumbbells|mat|tools)\W*$/i.test(content)) { answerLocally(t, content, "You need nothing for these but the floor and a little room. Only the seated ones want a chair that stands firm.", "workout", options); return true; }
     const at = { near, last: near ? view.chosen : null, about: kept.about ?? "", offer: kept.offer ?? "", done, tracked: !!app.track.last("exercise"), table }, wish = workoutReal(content, at) ?? (said !== content ? workoutReal(said, at) : null);
     return wish ? does(wish, content, t, options, { near, kept, done }) : null;
   }

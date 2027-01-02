@@ -268,6 +268,8 @@ function pointed(said, ask, note, ctx) {
   m = whole(`(?:add|put|write|note|include|mention)(?: down)? (?:to|in) (?:it|that|there|the note|that note|this note)[:,]?(?: that)? (.{3,200})|(?:add|include|mention)(?: in there)? (?:that|also) (.{3,200})|(?:add|include) ((?:what|who|how|why|when|where|which|if|whether) .{3,200})|(?:add|put|write|include) (.{2,200}?) (?:to|in|into) (?:it|there|that|(?:the|that|this|my) note)(?: too| as well)?`).exec(ask);
   if (m) { m = [0, m[1] ?? m[2] ?? m[3] ?? m[4]]; if (/^(?:to|in|into|on|as|up) |^(?:that|this|it|them|too|also|an? note|notes)$| (?:to|on|in) (?:my|the|our) [\w' -]+$/i.test(m[1])) m = null; }
   if (m) return longerBy(ctx, note, m[1]);
+  // "Add under the magnet", after "the wifi code is on the fridge".
+  if ((m = whole("(?:and )?(?:add|put) (?:that )?((?:under|underneath|behind|next to|beside|above|below|near|inside|on|in) (?:the|my|our|a|an) .{2,80})").exec(ask)) && !/\b(?:list|calendar|diary|journal|whiteboard|note|notes)\b/i.test(m[1]) && /\b(?:is|are)\b/i.test(old)) return longerBy(ctx, note, `${/\bare\b/i.test(old) && !/\bis\b/i.test(old) ? "they are" : "it is"} ${m[1]}`);
   if (titled(old) && (m = whole("add (.{3,200})").exec(ask)) && !/ to (?:my|the) /i.test(ask)) return longerBy(ctx, note, m[1]);
   // "Call him Dave Johnson": a fuller name for the one in the note.
   m = whole("(?:call (?:him|her|it|them)|(?:his|her|its|the) (?:last |full |real |whole )?name(?:'s| is)) ([a-z][\\w'-]+(?: [a-z][\\w'-]+){1,2})").exec(ask);

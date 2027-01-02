@@ -2093,7 +2093,9 @@ function renderComposer(){
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
   el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
-  el.clear.disabled=!el.prompt.value;
+  // DRAFT-BACK-1: what was cleared can come back, until something else is cleared.
+  const clearedHere=!el.prompt.value&&!!el.clear.kept;el.clear.disabled=!el.prompt.value&&!clearedHere;
+  if(clearedHere!==!!el.clear.back){el.clear.back=clearedHere;el.clear.querySelector("strong").textContent=clearedHere?"Bring the draft back":"Clear draft";}
   if(el.prompt.value.length<tallFrom&&!el.prompt.value.includes("\n")){tallFrom=0;delete $("composer").dataset.tall;}
   $("document-open").disabled=state.busy;
   renderAttached();renderSkill();renderPart();
@@ -3542,7 +3544,8 @@ function toldJust(t){
   return reminderAbout.get(message)?.told??t.messages.filter(m=>m.source==="reminder"&&+m.ts===+message.ts&&toldText(m.content)).map(m=>({text:toldText(m.content),due:m.ts.toISOString(),set:m.ts.toISOString()}));
 }
 function reminderLately(t=current()){
-  const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
+  // After a word of her own brain about the same thing, "it" is still the reminder. What she asked and nobody answered is not.
+  const last=t?.messages.at(-1);if(last?.source!=="reminder"){const held=last&&!last.source?answers.here?.spokenOf(t):null,was=held?.source==="reminder"?reminderAbout.get(held):null;return was&&["set","moved","paused","dropped","timers","listed","when"].includes(was.kind)?was:null;}
   return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
 }
 /** QUICK-NEXT-1: the last question the app answered itself, whole: "and Christmas" is kept as "how many days until Christmas". */
@@ -3556,6 +3559,16 @@ const answeredHere=ask=>parseQuickRequest(ask,new Date(),"",[])?.answer??!!(pars
 function followHere(){
   const lately=reminderLately(),open=openReminders(),ids=lately?.told?[]:lately?.ids??[];
   return {open,lately,just:ids.length===1?open.find(r=>r.id===ids[0])??null:null,routine:!!routineLately(),again:routineLately()?.kind==="say"?routineLately():null,notes:childHere?[]:state.memory};
+}
+const entryOf=message=>message&&calendarAbout.has(message)?book.own.find(e=>e.id===calendarAbout.get(message))??null:null;
+/** MOMENT-TALK-1: what the talk is on, also when her own brain said a word in between. */
+function momentHere(){
+  const t=current(),held=answers.here.spokenOf(t),timed=answers.here.nearTo(t,["reminder"]),now=reminderLately(t),sheet=studio.work;
+  return {source:held?.source??"",answer:held?.content??t.messages.at(-1)?.content??"",asks:t.messages.filter(m=>m.role==="user").slice(-6).map(m=>String(m.content)),
+    lately:now??(held?.source==="reminder"?reminderAbout.get(held)??null:null),open:openReminders(),timerNear:!!timed&&/\btimer\b/i.test(timed.message.content),alarms:state.routines.filter(r=>r.kind==="say"&&isKind(r,"alarm")),
+    entry:entryOf(held),entryNear:entryOf(answers.here.nearTo(t,["calendar"])?.message),spent:held?.source==="track"?track.of("money").slice(-12):[],recipe:!!recipeAmong(t.messages.slice(-8)),
+    budget:!!sheet&&/budget/i.test(`${sheet.title??""} ${sheet.name??""}`),budgeted:track.limits.length>0,note:held?.source==="memory"?state.memory.at(-1)?.text??"":"",joke:t.messages.slice(-5).some(m=>m.role==="user"&&/\bjokes?\b/i.test(m.content)),
+    knows:place=>!!parseQuickRequest(`what time is it in ${place}`,new Date(),"",[])?.answer};
 }
 /** What followOn and timerReal found: reminders that go, an answer, or one to set. `about` is what "it" means next. */
 function tellFollow(found,content,t,options){
@@ -5466,10 +5479,11 @@ function handleDocumentRequest(content,t,options){
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
 function withHelp(messages,question){if(longAgo(question))return withLongAgo(messages,question);const practiced=answers.here?.withPractice(messages,question)??messages,told=practiced===messages?answers.here?.withToldNow(messages,question,state.memory)??messages:practiced;if(told!==messages)return told;const first=withFirstHelp(messages,question),helped=first===messages?withCarried(withEverydayHelp(messages,question),question):first,fed=withDiet(helped,question);return withFaith(fed===helped?withNoteDiet(fed,question,state.memory):fed,question,{child:childHere});}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
-function handleServings(asked,content,t,options){
-  const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
+function handleServings(asked,content,t,options,heard=content){
+  // "Double the recipe" means the one in the chat, also after a question about the eggs.
+  const at=t.messages.findLastIndex(m=>m.role==="assistant"),named=/\brecipe\b/i.test(`${content} ${heard}`);if(at<0||!named&&t.messages[at].source&&t.messages[at].source!=="exact")return false;
   // "Now for 10" after "for 2" still means the first recipe.
-  const from=asked.people?t.messages.slice(0,at+1).findLastIndex(m=>m.role==="assistant"&&!m.source&&/ingredients/i.test(m.content)):-1,use=from>=at-4&&from>=0?from:at;
+  const from=asked.people||named&&t.messages[at].source!=="exact"?t.messages.slice(0,at+1).findLastIndex(m=>m.role==="assistant"&&!m.source&&/ingredients/i.test(m.content)):-1,use=from>=at-4&&from>=0?from:at;
   const made=scaleRecipe(t.messages[use].content,t.messages.slice(0,use).findLast(m=>m.role==="user")?.content,asked);if(!made)return false;
   answerLocally(t,content,made,"exact",options);return true;
 }
@@ -6251,7 +6265,7 @@ function handleDone(done,content,t,options={}){
   sayReminder(answerReminder(content,reply,null,t,options));return true;
 }
 /** What her last answer put on her own calendar, which is what "it" means next. */
-const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get(current()?.messages.at(-1));return id?book.own.find(e=>e.id===id)??null:null;};
+const calendarAbout=new WeakMap(),calendarLately=()=>{const last=current()?.messages.at(-1);return entryOf(!last||last.source||calendarAbout.has(last)?last:answers.here?.spokenOf(current()));};
 /** CAL-TALK-2: what her last answer changed on her own calendar, taken back with one press or "undo", and what she still asks for. */
 const calendarBacks=new WeakMap(),calendarOpen=new WeakMap(),calendarBack=said=>{const back=calendarBacks.get(current()?.messages.at(-1));return back&&asksBack(said,back.kind)?{do:"back",back}:null;};
 /** The answer to what she asked: when, which one, or whether to take them off. */
@@ -7071,6 +7085,13 @@ async function sendMessage(options={}){
   if(after){handleQuickRequest({answer:after,source:"",urgent:true},content,current(),options);return;}
   // STUDIO-REAL-1: "put my name on it", "swap slides 2 and 3", "what should I say on slide 2", "we need 50 boards", about the work in the Studio, and "5 slides on dogs".
   const freeTalk=language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length;
+  // MOMENT-TALK-1: "how much is left" on a timer, "turn them all off", "take off the gas", "when is the next one", "remind me a week before", in the words the tools know.
+  const moment=freeTalk?answers.here?.momentTalk(content,momentHere(),new Date())??null:null;
+  if(moment?.drop){handleMoveRequest({action:"drop",among:moment.drop,choice:"all"},content,current(),options);return;}
+  if(moment?.say){const mt=current();if(moment.source==="reminder")sayReminder(answerReminder(content,moment.say,reminderLately(mt),mt,options));else answerLocally(mt,content,moment.say,moment.source,options);return;}
+  if(moment?.parts){await sendInParts(moment.parts,options);return;}
+  // The chat keeps the owner's own words: only what is read changes, and what her brain is asked.
+  if(moment?.ask){options={...options,shown:options.shown??content};content=said=spelled=typed=moment.ask;}else if(moment)said=spelled=typed=moment;
   // MOVIE-REAL-1: "trim the end", "about five seconds", "mute the second clip", "can I see it first", over a video, and "my video is too quiet".
   if(freeTalk&&!childHere&&await movieTalks()?.hear(content,said,current(),options,draft))return;
   // WATCH-TALK-1: "tell me when the price of this drops", "only under $50", "has it changed", "what are you watching".
@@ -7191,7 +7212,7 @@ async function sendMessage(options={}){
   const addonNamed=!about&&said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.photo&&addons.installed.length?parseAddonRequest(said,addons.installed):null;
   if(addonNamed?.action==="open"&&said.toLowerCase().includes(addons.find(addonNamed.id).name.toLowerCase())&&current()&&handleAddonRequest(addonNamed,content,current(),options))return;
   const pageNext=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo;
-  const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseQrRequest(content)??parseQrRequest(said):null;
+  const qrRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(moment?null:parseQrRequest(content))??parseQrRequest(said):null;
   // A sentence such as "when does it set" comes back whole, for the readers below.
   // The photo or the PDF in the chat may lie on its page by now: what comes next is said of that page.
   // One that was added just now is not on the page yet: "rotate it" is about that one.
@@ -7768,7 +7789,7 @@ async function sendMessage(options={}){
   // ANSWER-DOC-1: what she just wrote, as a Word document.
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsDocument(said)){const dt=current();if(dt&&handleDocumentRequest(content,dt,options))return;}
   const servings=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?asksForServings(said):null;
-  if(servings){const rt=current();if(rt&&handleServings(servings,content,rt,options))return;}
+  if(servings){const rt=current();if(rt&&handleServings(servings,content,rt,options,said))return;}
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsSheet(said)){const xt=current();if(xt&&handleSheetRequest(content,xt,options))return;}
   const more=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"&&!state.recapping?oneMore(said):null;
   if(more){const xt=current();if(xt&&handleOneMore(more,content,xt,options))return;}
@@ -8310,7 +8331,7 @@ el.prompt.addEventListener("keydown",event=>{
 typeAtOnce(el.prompt,{free:()=>$("oly-panel").hidden});
 pageKeys(document,{still:()=>motionHeld||matchMedia("(prefers-reduced-motion: reduce)").matches});
 el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();});
-el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
+el.clear.addEventListener("click",()=>{const had=el.prompt.value;el.prompt.value=had?"":el.clear.kept??"";el.clear.kept=had;scheduleDraftSave();renderComposer();el.prompt.focus();});
 el.cancel.addEventListener("click",async()=>{
   stopTalking();
   if(state.pendingSend&&!state.busy){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}

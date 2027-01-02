@@ -1218,3 +1218,29 @@ no next dose before the doctor or the pharmacy was asked). Tests: `tests/one-bre
 "My mom died two years ago" isn't told like today's news: nobody has to sit beside them tonight (`ui/grief.mjs`, `longGone`). "I want to
 be with her" after a death makes her ask plainly (`withTheDead` in `ui/care.mjs`), and only when the one who died was the last
 person named. "I lost my job last year" and the like lose the time only up to a few weeks back, older things get no steps for now.
+
+### A moment later, over all tools (MOMENT-TALK-1)
+
+Every tool had been gone through once. Then 130 new talks were written the way people type, without capitals or
+commas, and played through the app. In about 75 places the second or third line was lost: her model got it, which
+holds no timer, list or calendar, and it said "done" all the same. `ui/moment-talk.mjs` turns such a line into one the
+tools know. Fixed rules, English, no model:
+
+- "What time", "7", "actually make it the evening", "try Sunday" after a reminder; "and 7:15", "which ones are on",
+  "turn off the second one" after an alarm; "add 5", "how much is left" on a timer.
+- "Take it off", "put cheese instead" after a list; "add the address 45 Main Street", "move it an hour later",
+  "cancel it", "until then" after a date; "and tomorrow" after an empty day; "add dinner with Mike then" after a free hour.
+- "Log 179 for today instead", "did I take them yesterday", "remind me again tonight", "what's left", "what other bills".
+- "Double it", "add that to 80", "back to Celsius", "how far is it" after "which planet is the biggest", "is it too late to
+  call" after the time in a city, "it's May 3" after a birthday she did not know.
+
+What makes it work: a question in small words only ("how many do I need", "where should we go") names nothing new, so
+the talk is still about the same thing when her own brain has answered it (`spokenOf`, `stillOn` in `ui/near-talk.mjs`).
+The chat keeps the owner's own words. Only what is read changes.
+
+Wrong before, found on the way: "set an alarm for 6 30 every weekday" was set for 6:00, "add cheese instead of eggs"
+put one thing of that name on the list, and "on the 12th" beside a wall calendar for March went to January.
+
+What must not happen: a number in passing is no hour ("and 10"), "what time is it" is the clock, "ok" is no question,
+a gate code or an age never goes into an open budget. `tests/moment-talk.test.mjs` holds these. After a change, read
+the new pattern over all sentences in `tests/`: it took 967 places at first and 630 after they were looked at.
