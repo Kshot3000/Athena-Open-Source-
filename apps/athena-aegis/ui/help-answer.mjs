@@ -7,7 +7,7 @@
 // for letter, and what fits no form stays as it was. Nothing blinks and
 // nothing moves. The sentences: care.mjs, medicine-dose.mjs.
 import { RegExp } from "./kept-pattern.mjs";
-import { numbersFor } from "./care.mjs";
+import { careAnswer, numbersFor } from "./care.mjs";
 import { allAmounts, GROWN } from "./medicine-dose.mjs";
 
 const part = (kind, text) => ({ kind, text }), bare = text => text.replaceAll("**", "");
@@ -58,6 +58,9 @@ export function readCare(text, kind, numbers = numbersFor(kind)) {
   });
   return found.some(({ card }) => card) ? found : null;
 }
+
+/** A chat that was kept does not say any more which answers were these. Her sentence does: the kind of trouble, or "". */
+export const careKind = (text, say = each => each, tag) => text.length < 120 ? "" : [...CALL, ...FIRST, ...LISTEN].find(kind => text.startsWith(say(careAnswer(kind, { tag })[0]))) ?? "";
 
 // When to get help, in her other answers. A paragraph that begins like this is set apart, and nothing else is.
 const START = "(?:(?:Then|Please|Or) )?", SIGNS = [
@@ -113,12 +116,13 @@ function numbers(block, more = []) {
 /**
  * @param {Element} node her answer as it was drawn
  * @param {string} source "care", "exact" or nothing
- * @param {{ care?: string }} by which kind of trouble care.mjs answered
+ * @param {{ care?: string, say?: (text: string) => string }} by which kind of trouble care.mjs answered, and what turns its sentence into the owner's language
  * @returns {boolean} whether it looks different now
  */
-export function dressHelp(node, source, { care = "" } = {}) {
+export function dressHelp(node, source, { care = "", say } = {}) {
   const blocks = [...node.children ?? []], first = blocks[0]; if (!first) return false; let done = false;
-  if (source === "care") {
+  if (!source && first.tagName === "P") care ||= careKind(first.textContent, say);
+  if (source === "care" || !source && care) {
     const who = numbersFor(care), read = first.tagName === "P" && care ? readCare(first.textContent, care, who) : null; if (read) lay(first, read);
     numbers(node, [who[0], who[1].replace(/ \(.*$/, "")]); return true;
   }

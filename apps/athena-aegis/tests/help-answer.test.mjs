@@ -1,7 +1,7 @@
 // HELP-CARD-1: what stands large is her own sentence, letter for letter, and an amount only when the app itself wrote it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readCare, readDose, readKind, sentences, signOf } from "../ui/help-answer.mjs";
+import { careKind, readCare, readDose, readKind, sentences, signOf } from "../ui/help-answer.mjs";
 import { careAnswer, CARE_TEXTS, numbersFor } from "../ui/care.mjs";
 import { allAmounts, doseAnswer, GROWN } from "../ui/medicine-dose.mjs";
 
@@ -40,6 +40,11 @@ test("the same in the languages of the app", async () => {
 
 test("the line that listens is found with what it takes, in the owner's language too", () => {
   assert.deepEqual(most(readCare("Menschen, die zuhören, kostenlos: 988 (Anruf oder SMS). Ich bin da.", "self", ["911", "988 (call or text)"])), ["988 (Anruf oder SMS)"]); assert.deepEqual(most(readCare("People who listen, free of charge: findahelpline.com. I'm here.", "self", ["your local emergency number", "findahelpline.com"])), ["findahelpline.com"]);
+});
+
+test("in a chat that was kept, her sentence itself says which kind of trouble it was", () => {
+  for (const kind of KINDS) assert.equal(careKind(said(kind, "en-US"), undefined, "en-US"), kind); assert.equal(careKind("Call 911 now. I am a model and I made this up, and it goes on for quite a while so that it is longer than a hundred and twenty letters.", undefined, "en-US"), "");
+  assert.equal(careKind(said("gas", "en-US").toUpperCase(), each => each.toUpperCase(), "en-US"), "gas");
 });
 
 test("sentences end where they end", () => {

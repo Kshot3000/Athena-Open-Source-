@@ -169,7 +169,7 @@ const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(na
  */
 export function dressAnswer(node, source, say, more = {}) {
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
-  if ((source === "care" || source === "exact" || !source) && dressHelp(node, source, more)) return;
+  if ((source === "care" || source === "exact" || !source) && dressHelp(node, source, { ...more, say })) return;
   if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });

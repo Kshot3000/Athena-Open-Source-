@@ -21,7 +21,7 @@ const ASKS = [
 const SIZES = [["desktop", DESKTOP], ["phone", PHONE], ["small", { ...PHONE, viewport: { width: 320, height: 568 } }], ["strong", PHONE, { strong: true }], ["german", PHONE, { language: "de", asks: [["ich will sterben", /^Es tut mir sehr leid.+ruf jetzt 911 an.+Menschen, die zuhören, kostenlos: 988/s, ["988 (Anruf oder SMS)"], []], ["he can't breathe he is choking", /^Das kann ein Notfall sein, .+ Ruf jetzt 911 an\. Sag, wo du bist/s, ["Ruf jetzt 911 an."], []]] }]];
 const last = '[...document.querySelectorAll("#messages .message .message-content")].at(-1)';
 for (let from = 0; from < SIZES.length; from += 3) await Promise.all(SIZES.slice(from, from + 3).filter(([label]) => !only || only.includes(label)).map(async ([label, options, more = {}]) => {
-  const { page, errors, shot, say, context } = await app.open({ ...options, reducedMotion: "reduce", timezoneId: "America/Chicago" }, { storage: { "athena.sounds.v1": "off", ...(more.language && { "athena.language.v1": more.language }) } });
+  const { page, errors, shot, say, context } = await app.open({ ...options, reducedMotion: "reduce", timezoneId: "America/Chicago" }, { storage: { "athena.sounds.v1": "off", "athena.keepConversations": "on", ...(more.language && { "athena.language.v1": more.language }) } });
   if (more.strong) await page.evaluate(() => { document.documentElement.dataset.contrast = "more"; });
   for (const [at, [words, want, large, signs]] of (more.asks ?? ASKS).entries()) {
     const before = await page.evaluate(() => document.querySelectorAll("#messages .message").length); await say(words); await page.waitForFunction(n => document.querySelectorAll("#messages .message").length > n + 1, before); await page.waitForTimeout(350);
@@ -33,6 +33,11 @@ for (let from = 0; from < SIZES.length; from += 3) await Promise.all(SIZES.slice
         return parts.filter(([, box], n) => box.right > edge.right + 1 || box.left < edge.left - 1 || box.bottom > edge.bottom + 1 || !card.matches(".help-sign") && parts.some(([, other], k) => k > n && Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 2)).map(([text]) => text); }), last), [], `${label}: ${words}`);
     }
     await shot(`${label}-${String(at + 1).padStart(2, "0")}`);
+  }
+  // A chat that was kept looks the same after she was closed and opened again.
+  if (judge && label === "phone") {
+    const count = () => page.evaluate(() => document.querySelectorAll("#messages .help-card").length), cards = await count(); assert.ok(cards > 12);
+    await page.reload(); await page.waitForTimeout(1200); await page.evaluate(() => document.querySelector(".thread:not([hidden])").click()); await page.waitForTimeout(700); assert.equal(await count(), cards, "a kept chat looks as it did"); await shot("phone-kept");
   }
   if (judge) assert.deepEqual(await tooWide(page, ".message-content,.help-card,.help-sign,.help-card>*:not(.money-mark)"), [], `${label}: nothing is wider than the page`);
   assert.deepEqual(errors, []); await context.close();
