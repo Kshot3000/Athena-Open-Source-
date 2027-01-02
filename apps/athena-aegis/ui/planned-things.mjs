@@ -8,6 +8,7 @@ import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
 import { dressMoney } from "./money-answer.mjs";
 import { dressSum } from "./sum-answer.mjs";
+import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressWords } from "./word-answer.mjs";
@@ -182,7 +183,8 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
  */
 export function dressAnswer(node, source, say, more = {}) {
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
-  if ((source === "care" || source === "exact" || !source) && dressHelp(node, source, { ...more, say })) return;
+  // SCALE-CARD-1: blood pressure, pulse, oxygen, fever, sugar and the BMI stand on their scale; who to call stays below it.
+  if (source === "care" || source === "exact" || !source) { const helped = dressHelp(node, source, { ...more, say }), first = node.firstElementChild; if (first && !/help-/.test(first.className) && dressScale(first, { say }) || helped) return; }
   // SUM-CARD-1: the figure of the sentence stands large, above its list as well.
   const listed = dressMoney(node, source, { thing: moneyThing, show: showThing, say }); if ((listed || node.children?.length === 1) && dressSum(node.firstElementChild, source, { thing: sumThing, say }) || listed) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
