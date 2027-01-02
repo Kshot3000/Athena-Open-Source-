@@ -447,7 +447,7 @@ export function skyReminder(content, place, now = new Date()) {
     for (let from = now, tries = 0; tries < 3; tries++) {
       const event = comingUp(from, place).find(fits); if (!event) return null;
       const day = event.date, due = new Date(day.getFullYear(), day.getMonth(), day.getDate() - n, hour);
-      if (due > now) return { action: "set", text: `${event.kind === "moon" ? "the full Moon" : event.title} (${new Intl.DateTimeFormat("en-US", { timeZone: place.zone, weekday: "long" }).format(day)}, ${whenLabel(day, place, now).replace(/, (?=\d+:)/, " at ")})`, due, reason: null };
+      if (due > now) return { action: "set", text: `${event.kind === "moon" ? "the full Moon" : event.title} (${new Intl.DateTimeFormat("en-US", { timeZone: place.zone, weekday: "long" }).format(day)}, ${whenLabel(day, place, now).replace(/, (?=\d+:)/, " at ").replace(/ (?:today|tonight|tomorrow)$/, "")})`, due, reason: null };
       from = new Date(day.getTime() + 2 * DAY);
     }
     return null;

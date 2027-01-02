@@ -68,10 +68,11 @@ export function createBody(root, host) {
   /** Muscles of the back are looked at from the back. */
   const sideOf = items => { const all = items.map(i => body.parts[i]).filter(p => p.layer === "muscles"); return all.length > items.length / 2 && all.reduce((sum, p) => sum + p.middle[2], 0) / all.length < -0.028 ? Math.PI + 0.35 : 0.35; };
   /** Show some pieces alone, with the rest as a glass outline around them. */
-  function single(found) {
+  /** `where`: "where is my appendix" shows it in its place, with everything around it faint. */
+  function single(found, where = false) {
     only = found; picked = found.items.length === 1 ? found.items[0] : null; trip = null; browse(false); setApart(0); setInside(0); scene.send(null);
     const own = new Set(found.items), wide = Math.max(...found.items.map(i => body.parts[i].to[1])) - Math.min(...found.items.map(i => body.parts[i].from[1]));
-    scene.show({ items: found.items, ghosts: skin(), faint: wide > 0.05 ? bones().filter(i => !own.has(i)) : [], focus: found.items, turn: sideOf(found.items) }); status(found.name); draw();
+    if (where) { const around = new Set(["bones", ...lookById("organs").layers]); scene.show({ items: found.items, ghosts: skin(), faint: body.parts.filter(p => around.has(p.layer) && !own.has(p.id)).map(p => p.id), focus: found.items, near: 0.5, turn: sideOf(found.items) }); scene.mark(found.items); } else scene.show({ items: found.items, ghosts: skin(), faint: wide > 0.05 ? bones().filter(i => !own.has(i)) : [], focus: found.items, turn: sideOf(found.items) }); status(found.name); draw();
   }
   function tap(id) {
     if (id === null) return; if (quiz) { guess(id); return; } endTour(); picked = id; scene.mark([id]); browse(false); status(body.parts[id].name); draw();
@@ -153,7 +154,7 @@ export function createBody(root, host) {
     asked = request; if (!scene) return true; if (request.journey) { void walk(request.journey); return true; } if (request.quiz) { startQuiz(request.quiz === "any" ? "organs" : request.quiz); return true; }
     const stop = STOPS.find(s => s.id === request.stop), found = stop ? { id: stop.id, name: stop.name, about: stop.about, items: partsOf(body, stop) } : request.name ? findInBody(body, request.name, { loose: true }) : null;
     if (request.name && !found) { if (!only) setLook(look); status(bodyAnswer({ unknown: request.name })); if (root.clientWidth <= 760) browse(true); return false; } // on a phone the answer stands above the list
-    if (found) single(found); else setLook(request.look ?? look, { apart: Boolean(request.apart) }); return true;
+    if (found) single(found, request.where); else setLook(request.look ?? look, { apart: Boolean(request.apart) }); return true;
   }
   /** Open on a request from parseBodyRequest; returns the words that stay
    * in the conversation. */
@@ -179,5 +180,13 @@ export function createBody(root, host) {
   root.addEventListener("close", () => { endTour(); tip(null); scene?.stop(); });
   addEventListener("resize", panels); new ResizeObserver(panels).observe(root.querySelector(".pulse-foot"));
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = trip = null; inside = 0; ring(null); root.removeAttribute("data-inside"); ui.inside.textContent = "Look inside"; ui.inside.setAttribute("aria-pressed", "false"); return true; });
-  return Object.freeze({ open, close, go, tap, walk, startQuiz, get quiz() { return quiz; }, get trip() { return trip; }, get isOpen() { return root.open; }, get only() { return only; }, get body() { return body; }, get scene() { return scene; } });
+  /** BODY-TALK-1: turned and brought nearer by saying it. `shown` is what to open when the page is closed. */
+  function move({ turn = 0, zoom = 0 }, shown = {}) { const shut = !root.open; if (shut) open(shown); void ready().then(() => host.wait(shut ? 900 : 0)).then(() => { if (!root.open || !scene) return; if (turn) scene.swing(turn, 0); if (zoom) scene.zoomBy(zoom); }); }
+  /** What was said during the quiz. @returns her words, or "" when no quiz is going on */
+  function inQuiz(what) {
+    if (!quiz) return ""; if (what === "stop") { const { right, at } = quiz; endTour(); setLook(look); return at ? `We stop here. ${right} right at the first try.` : "We stop here."; } if (what === "score") return `${quiz.right} of ${quiz.at + (quiz.done ? 1 : 0)} at the first try so far.`;
+    if (quiz.at >= quiz.questions.length) return "That was the last one. Say “quiz me” for another round."; if (what === "show" && !quiz.done) { const name = quiz.questions[quiz.at].name; reveal(); return `Here it is: ${name}. Say “next” to go on.`; }
+    quiz.at++; if (quiz.at >= quiz.questions.length) { scene.mark([]); setLookFor(); draw(); return `That was the last one. ${quiz.right} of ${quiz.questions.length} at the first try.`; } setLookFor(); ask(); return `Find: ${quiz.questions[quiz.at].name}`;
+  }
+  return Object.freeze({ open, close, move, inQuiz, go, tap, walk, startQuiz, get quiz() { return quiz; }, get trip() { return trip; }, get isOpen() { return root.open; }, get only() { return only; }, get body() { return body; }, get scene() { return scene; } });
 }
