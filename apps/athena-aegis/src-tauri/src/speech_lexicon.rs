@@ -146,6 +146,8 @@ impl Lexicon {
     /// One word (letters/apostrophes only) to phonemes; never empty for
     /// Latin letters.
     pub fn word(&self, raw: &str) -> String {
+        // "résumé" and "rosé" have a line of their own; "resume" and "rose" are other words.
+        if !raw.is_ascii() { if let Some(p) = self.words.get(&raw.to_lowercase()) { return p.clone(); } }
         let raw = &plain_letters(raw);
         // GPU, VRAM, AI: capitals first, because "ai" and "us" are words too.
         if self.is_abbreviation(raw) { return self.spell(raw); }
@@ -156,6 +158,9 @@ impl Lexicon {
         if let Some(p) = self.words.get(&w) { return p.clone(); }
         if raw == "Ms" { return "mˈɪz".into(); }
         if let Some((base, end)) = raw.rsplit_once('\'') {
+            // "coup d'état", "L'Oréal": the French small word is one sound. "D'Angelo" keeps its letter.
+            let small = match base { "d" => "d", "l" | "L" => "l", "j" => "ʒ", _ => "" };
+            if !small.is_empty() && end.len() > 2 && end.to_lowercase().starts_with(['a', 'e', 'i', 'o', 'u', 'h']) { return format!("{small}{}", self.word(end)); }
             let said = self.word(base);
             let tail = match end.to_lowercase().as_str() {
                 "s" => plural(&said),
@@ -169,7 +174,10 @@ impl Lexicon {
         // iPhone, OpenAI, ChatGPT, McGonagall: a capital inside starts a new part.
         if let Some(cut) = inner_capital(raw) {
             let (first, rest) = raw.split_at(cut);
-            return format!("{}{}{}", self.word(first), if matches!(first, "Mc" | "Mac") { "" } else { " " }, self.word(rest));
+            let rest = self.word(rest);
+            // McConnell: one k, not two.
+            if matches!(first, "Mc" | "Mac") { return format!("{}{}", self.word(first), rest.strip_prefix('k').unwrap_or(&rest)); }
+            return format!("{} {rest}", self.word(first));
         }
         // "Hastings" is a name first; "verified" is a form of "verify" first.
         let named = || self.names.get(&w).cloned();
@@ -287,6 +295,9 @@ impl Lexicon {
                     // "A plus" and "A minus" are grades.
                     let next: String = chars[i + 1..].iter().take_while(|c| c.is_alphabetic()).collect();
                     push_word(&mut out, if w == "A" && matches!(next.as_str(), "plus" | "minus") { LETTERS[0] } else { "ɐ" });
+                } else if small == "louis" && out.trim_end().ends_with("Ant") {
+                    // St. Louis, the city, is said like "Lewis".
+                    push_word(&mut out, "lˈuːɪs");
                 } else if let Some(said) = senses.other(start).and_then(|reading| self.other(&reading)) {
                     push_word(&mut out, &said);
                 } else {
@@ -526,6 +537,25 @@ mod tests {
         assert_eq!(l.word("Beyoncé"), l.word("Beyonce"));
         assert!(!l.phonemize("Ōarai").contains(' '));
         assert_eq!(l.phonemize("Beyonce\u{301}"), l.word("Beyonce"));
+    }
+    /// SAID-RIGHT-1: her letters had read these wrong, medicines most of all ("ben-AH-dril", "vi-SEE-nee", "nye-keel").
+    #[test]
+    fn medicines_food_and_places_are_said_as_people_say_them() {
+        let l = shipped();
+        for (written, said) in [("Benadryl", "bˈɛnədɹɪl"), ("NyQuil", "nˈIkwɪl"), ("Visine", "vIzˈiːn"), ("CeraVe", "sˈɛɹəvˌiː"), ("lisinopril", "lIsˈɪnəpɹɪl"),
+            ("Julio", "hˈuːliQ"), ("Isla", "ˈIlə"), ("Maeve", "mˈAv"), ("Tahoe", "tˈɑːhQ"), ("hummus", "hˈʊməs"), ("Pokémon", "pˈQkimˌɒn"), ("CPAP", "sˈiːpˌap"),
+            // The French small words are one sound, and what carries an accent is a word of its own.
+            ("d'état", "dAtˈA"), ("L'Oréal", "lˌɔːɹiˈal"), ("d'Alene", "dəlˈAn"), ("résumé", "ɹˈɛzjʊmˌA"), ("rosé", "ɹQzˈA"), ("c'est", "sˈA"), ("McConnell", "məkˈɒnᵊl")] {
+            assert_eq!(l.phonemize(written), said, "{written}");
+        }
+        assert!(l.phonemize("to St. Louis").ends_with("lˈuːɪs") && !l.phonemize("Louis Armstrong").contains("lˈuːɪs"), "the city and the name");
+        assert!(l.word("D'Angelo").starts_with(LETTERS[3]) && l.word("O'Brien").starts_with('ˈ'), "a name keeps its letter");
+        // One line a word: the first one counts, and a second would be forgotten.
+        let mut seen = std::collections::HashSet::new();
+        for line in include_str!("../voice/athena-lexicon.txt").lines() {
+            let word = line.split(' ').next().unwrap_or_default();
+            assert!(seen.insert(word.to_string()) && word == word.to_lowercase() && line.contains(' '), "{line}");
+        }
     }
     #[test]
     fn abbreviations_are_still_spelled() {
