@@ -961,6 +961,9 @@ ALLERGY-ALOUD-1 and HEAVY-ALOUD-1, 2027-01-01: two kinds of answer had always be
   what to do with a hot stove stay whole: there the second sentence is the one that helps.
 - **A week of dinners:** a shopping list of more than six things is on the screen and not read out (102 to 40 seconds).
 
+A list whose points are short already is read whole: the short form of "My dad keeps forgetting things" had left out only
+"it's often something that can be treated".
+
 Proofs: `tests/heavy-aloud.test.mjs` and the browser test above.
 
 ## Tables aloud (TABLE-ALOUD-1, 2026-12-23)

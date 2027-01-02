@@ -55,11 +55,11 @@ export function spokenShort(answer, tells = false) {
   // Eighty seconds of rows, and the one that counts has gone by. The weight, and she says that row alone (dose-next.mjs).
   if (BY_WEIGHT.test(text)) return `${text.slice(0, text.search(BY_WEIGHT)).trim().replace(/ ?By weight:$/, "").replace(/:$/, ".")} The table is on the screen. Or tell me how many pounds they weigh, and I say the amount.`; if (text.length < WORTH_SHORT || /^#|^\||^>|```|^\*[^*]/m.test(text)) return "";
   const heavy = HELPLINE.test(text) || PRESSING.test(text);
-  const parts = text.split(/\n{2,}/).map(part => part.split("\n").filter(line => line.trim())), out = []; let points = 0, listed = false;
+  const parts = text.split(/\n{2,}/).map(part => part.split("\n").filter(line => line.trim())), out = []; let points = 0, listed = false, shorter = false;
   for (const [at, lines] of parts.entries()) {
     const plain = lines.filter(line => !ITEM.test(line)).join(" "), items = lines.filter(line => ITEM.test(line)).map(line => gist(ITEM.exec(line)[1], heavy));
     if (items.includes(null)) return "";
-    if (items.length) { listed = true; points += items.length; out.push([plain, ...items.map((item, n) => /^\d/.test(lines.find(line => ITEM.test(line))) ? `${n + 1}. ${item}` : `- ${item}`)].filter(Boolean).join("\n")); continue; }
+    if (items.length) { listed = true; shorter ||= lines.filter(line => ITEM.test(line)).some((line, n) => items[n].length < ITEM.exec(line)[1].replace(/\*\*/g, "").length - 4); points += items.length; out.push([plain, ...items.map((item, n) => /^\d/.test(lines.find(line => ITEM.test(line))) ? `${n + 1}. ${item}` : `- ${item}`)].filter(Boolean).join("\n")); continue; }
     // Before the list everything stays. Behind it: what is in bold, and the end.
     if (!listed || heavy || plain.includes("**")) { out.push(plain); continue; }
     if (at < parts.length - 1) continue;
@@ -67,7 +67,8 @@ export function spokenShort(answer, tells = false) {
     const said = sentencesIn(plain), last = said.at(-1) ?? "", before = said.at(-2) ?? "";
     out.push((tells ? "I can say more about each of them. " : "") + (before && before.length + last.length < 150 ? `${before} ${last}` : last));
   }
-  if (points < 2) return "";
+  // Points that are short already: then only a paragraph would be missing, often the one that helps ("it can be treated").
+  if (points < 2 || !shorter) return "";
   const short = out.join("\n\n"); return short.length <= full.length * (full.length > 480 ? SAVES_LONG : SAVES) ? short : "";
 }
 const REST = whole(CALL, "(?:go on|continue|keep going|carry on|(?:tell|give) me (?:more|the (?:rest|details))(?: about (?:it|that|them|each(?: (?:one|of them))?))?|more(?: details?)?|(?:the |read (?:me )?the )?(?:details|rest)|read (?:it|that|them|all of it|it all|everything)(?: (?:out|to me|aloud))?|say more(?: about (?:it|that|them|each(?: of them)?))?|explain (?:it|that|them)(?: to me)?|in detail|what(?:'s| is) the rest)", THANKS);

@@ -50,13 +50,13 @@ async function person(name, options) {
   assert.equal((await heard()).join(" "), BREAD);
 
   await page.click("#voice-in");
-  // One of her own answers, and "yes".
-  let from = (await heard()).length, questions = asked.length;
-  await say("I can't sleep."); await stream("speaking"); await stream("interrupted");
+  // A long answer, and "yes". Her own answers have a short form of their own since SPOKEN-SHORT-2.
+  let from = (await heard()).length, questions = asked.length + 1;
+  await say("Why is sourdough so popular?"); await stream("speaking"); await stream("interrupted");
   let first = (await heard()).slice(from); assert.equal(first.at(-1), "Shall I go on?", first.join(" | ")); assert.ok(first.join(" ").length < 700);
-  const count = await messages(); assert.match(await written(), /good help for it/, "the whole answer is on the screen"); await shot(`${name}-asks`);
+  const count = await messages(); assert.ok((await written()).includes(BREAD.slice(-40)), "the whole answer is on the screen"); await shot(`${name}-asks`);
   await say("Yes, please.", .6); await stream("speaking"); await stream("done");
-  let all = (await heard()).slice(from), rest = all.slice(first.length); assert.ok(!rest.includes("Shall I go on?"), "she asks once"); assert.ok(!first.join(" ").includes(rest[0].slice(0, 40)), "nothing twice"); assert.match(rest.at(-1), /calm water|awake anyway/);
+  let all = (await heard()).slice(from), rest = all.slice(first.length); assert.ok(!rest.includes("Shall I go on?"), "she asks once"); assert.ok(!first.join(" ").includes(rest[0].slice(0, 40)), "nothing twice"); assert.ok(BREAD.endsWith(rest.at(-1)));
   assert.equal(await messages(), count); assert.equal(asked.length, questions, "her model heard none of it");
 
   // SPOKEN-SHORT-1: the gist of a list, her own question last. "Tell me more" reads the rest, and "yes" would be an answer to her.

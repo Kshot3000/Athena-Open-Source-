@@ -39,3 +39,4 @@ test("a week of dinners: seven dishes, and the shopping list is on the screen", 
   const week = shortPlan(said("plan dinners for the week")).chunks.map(({ text }) => text).join(" ");
   assert.match(week, /^Monday: .*Sunday: .* The shopping list for 4 people is on the screen\. .*Say no fish/); assert.doesNotMatch(week, /2 lb|onions\./); assert.ok(week.length < 650, `${week.length}`);
 });
+test("a list of short points is read whole, with the paragraph that helps", () => assert.equal(shortPlan(said("My dad keeps forgetting things.")), null));
