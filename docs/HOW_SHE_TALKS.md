@@ -854,3 +854,18 @@ answer stood somewhere else already (`visitNewborn`, `paintPlan`), the row takes
 
 BOOKS-1 (`book-picks.mjs`): "what should I read next", "something lighter", "another one". Her small model had described books wrongly and named one of
 them three times. The titles stand in a table like the films in `film-picks.mjs`. Ones that are free in the Library say so.
+
+CRY-ABROAD-1 (`care-abroad.mjs`): 360 dangers in Spanish, French, German, Italian and Portuguese. Of the first 84 cries for help 69 had gone to her small
+model. The lines stand in `tests/everyday/dangers-abroad.txt`, each language with harmless sentences that sound alike ("me muero de risa", "es brennt in den
+Augen"). The answer appears at once and is then put into the language the line was written in, also when the menus are English (`inTongue` in `language.mjs`).
+
+PLAIN-CRY-1 and -2 (`care.mjs`, `care-plain.mjs`): about 50 plain English wordings had been missed too: "my husband said he's going to shoot himself",
+"everything would be easier if I was dead", "I'm on the bridge and I want to jump", "there's smoke in my apartment". They stand in `dangers-plain.txt`. Who
+adds a wording writes the harmless sentence next to it as well. `LOW[0]` in care.mjs has to stay the first row, a rule about romances reads it.
+
+USUAL-WORDS-1 (`usualWords` in `bare-question.mjs`): a line that found no answer is read once more with everyday words in it: "will not" as "won't", "u" as
+"you", "mother" as "mom", "my place" as "my house", "newborn" as "baby", "do I need to" as "should I". "My toilet will not stop running", "my newborn is
+blue" and "my place is on fire" had found nothing. 29,500 sentences from the tests were checked with 74 such pairs. A text in quotes, and a question about a
+word, stay as they are.
+
+BROKEN-IN-1 (`home-talks.mjs`): what comes after "are you inside?" when somebody broke in.

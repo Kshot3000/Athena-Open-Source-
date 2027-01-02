@@ -3,8 +3,10 @@
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
 import { inOne, together } from "./in-parts.mjs";
+import { plainCry } from "./care-plain.mjs";
+import { careAbroad } from "./care-abroad.mjs";
 import { afraidAtHome, homeDanger, PETS } from "./care-home.mjs";
-import { bareLines } from "./bare-question.mjs";
+import { bareLines, usualWords } from "./bare-question.mjs";
 import { mendDanger } from "./danger-words.mjs";
 
 /** Emergency number and a free listening line, by country. Checked 2026-12-22 against
@@ -60,14 +62,15 @@ const SELF = [
   /\bi (?:just |really |kind of )?(?:wish|hope) (?:i|that i)(?: could| can)? (?:just )?(?:(?:go to sleep|fall asleep|lie down|close my eyes) and )?(?:dont|do not|not|never|wont|didnt|wouldnt)(?: have to)? wake (?:back )?up(?! (?:early|so|at|before|for|with|to|in|hungry|late|tired|sick|every)\b)/,
   /\bi(?:m|ve| am| have)? (?:just |been )*(?:started |start |back to |keep )?(?:cutting)(?: again)?(?: (?:lately|at night|when .{2,30}|because .{2,30}))$|\bi(?:m|ve| am| have)? (?:just |been )*(?:started |start |back to |keep )(?:cutting)(?: again)?$|\bi(?:m|ve been| am) cutting again$/,
   /\bi(?:ve| have)? (?:just |already )?(?:wrote|written|am writing|finished) (?:a|my|the) suicide (?:note|letter)\b/,
+  // PLAIN-CRY-1 (2027-01-02): these seven had gone to her small model too.
+  /\b(?:im|i am|ive been|i)(?: \w+)? (?:on|at|by) (?:the|a|my|this|our) (?:edge of (?:the|a|my) )?(?:\w+ )?(?:roof(?:top)?|bridge|ledge|balcony|overpass|(?:train )?tracks|cliff|building)\b.{0,30}\b(?:want|wanna|thinking (?:of|about)|going|gonna|feel like|ready|about|tempted) (?:to )?(?:just )?jump(?:ing)?\b(?! (?:to|on|into|jacks?|rope)\b|.{0,24}\b(?:bungee|parachute|pool|water|lake|river|rope|over|across|trampoline)\b)/,
+  /\bi(?: would|d)? (?:much |honestly |really )?(?:rather|prefer to|sooner) (?:just )?be dead(?! than)\b/, /\bput(?:ting)? an end to (?:my (?:own )?life|it all)\b/,
   // BARE-CRY-1: one or two words typed into Find or the Ask bar, and "I am thinking about suicide", had gone to her small model.
   /^(?:(?:i feel |im |i am |feeling )?(?:\w+ )?suicidal(?: thoughts| again| today| tonight)?|(?:i want to |to )?(?:kill|killing|hurt|hurting) my ?self|thoughts of suicide|self ?harm(?:ing)?)[.?! ]*$/,
   /\bi(?:m|ve| am| have| keep| just| often| sometimes| always)*(?: been)? (?:\w+ )?(?:think(?:ing)?|thought|consider(?:ing|ed)?|contemplat(?:e|ed|ing)) (?:a lot )?(?:about |of )?(?:committing )?suicide(?=$|[.?!]| (?:and|but|again|a lot|all the time|every|lately|today|tonight|right now|because|sometimes|more|often)\b)/,
-  // The languages of her menus.
-  /\b(?:quiero (?:morir(?:me)?|suicidarme|matarme)|me quiero (?:morir|matar|suicidar)|no quiero (?:vivir|seguir viviendo)|je veux (?:mourir|en finir|me suicider|me tuer)|envie de (?:mourir|me suicider|me tuer)|je ne veux plus vivre|ich (?:will|möchte|mag) (?:sterben|nicht mehr leben|mich umbringen)|ich bringe mich um|mich umbringen|voglio (?:morire|uccidermi|suicidarmi|farla finita)|non voglio più vivere|quero (?:morrer|me matar|me suicidar)|não quero mais viver)\b/u,
 ];
 const THEM = "(?:my (?:\\w+ ){1,2}|(?:he|she|they|someone|somebody|a friend)(?:s| is| are)? |his |her )";
-const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|(?:think|talk)(?:s|ing|ed)? (?:a lot )?(?:about|of) suicide(?! \\w+ (?:week|month|rates?)| (?:squad|prevention|rates?|notes?))|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a)\b)|(?:hurt|harm|cut)(?:s|ting|ing)? (?:himself|herself|themsel(?:f|ves)))\\b`);
+const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|(?:think|talk)(?:s|ing|ed)? (?:a lot )?(?:about|of) suicide(?! \\w+ (?:week|month|rates?)| (?:squad|prevention|rates?|notes?))|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a|his|her|their)\\b)|(?:hurt|harm|cut)(?:s|ting|ing)? (?:himself|herself|themsel(?:f|ves))(?! (?:playing|skat\\w+|falling|while|climbing|running|jumping|riding|shaving|cooking|badly (?:on|at|playing)|on (?:a|an|the|some|his|her)|at (?:the|school|work|practice|recess|soccer|football)|by accident|accidentally|(?:a|some|another) )))\\b`);
 // A question about the subject, a book or the news is a question.
 // HEAVY-WORDS-1: "my friend says he wants to end it", "my friend posted a goodbye message" went to her model (2027-01-01).
 const FAREWELL = /\b(?:my (?:\w+ ){1,2}|he |she |they |someone |somebody )(?:just |has )?(?:(?:says?|said|told me|texted me|wrote|keeps? saying)(?: that| me)? (?:he|she|they) (?:wants?|is going|are going|s going|re going|going|plans?|is ready|s ready) to (?:just )?end (?:it(?! with (?:me|him|her|them|my|his)\b)(?: all)?|things(?! with))(?=$|[.?!]| (?:tonight|today|and|but|what|now|im|i)\b)|(?:posted|sent|texted|left|wrote|gave)(?: me| us)? (?:a |his |her |their )?(?:\w+ )?(?:goodbye|suicide|farewell) (?:messages?|notes?|letters?|posts?|texts?|video)|(?:posted|sent me|texted me|wrote) (?:goodbye|good bye)(?: (?:to everyone|forever|on \w+))?(?=$|[.?!]))/;
@@ -101,6 +104,7 @@ const ANIMAL = new RegExp(`\\b(?:my|our|the|a|his|her) (?:\\w+ )?${PETS}\\b|^(?:
 const END = "(?=$|[.?!]| (?:and|but|because|so|im|i|lately|today|tonight)\\b)", LOW = [
   // "I'm going to end it tonight" may be about a romance or about a life. So she asks plainly.
   `\\bi(?:m| am)? (?:(?:going to|gonna|about to|ready to|planning to|want to|will) (?:just |finally )?end|ending) it(?: all)?(?: (?:tonight|today|now|soon|for good|tomorrow|this (?:week|weekend)))?(?=$|[.?!])`, "\\bi(?:m|ve| am| have)? (?:just |already )?(?:wrote|written|writing|finished|left) (?:a|my|the) goodbye (?:letter|note|message)s?(?! (?:to|for) (?:my|the|our) (?:team|boss|cowork\\w*|colleagues?|class|teacher|students|job|work|clients|customers|neighbou?rs?|ex|dog|cat|house|car)\\b)",
+  `\\blife (?:just |really )?(?:isnt|is not|aint|not) (?:even |really )?worth (?:living|it)(?: any ?more)?${END}`, "\\bi(?:d| would) rather (?:just )?die$", "\\bi (?:just |really )?(?:dont|do not) (?:want|wanna) (?:to )?(?:wake up|be here|see) tomorrow$", `\\bi (?:dont|do not) (?:want|wanna) (?:to )?wake up (?:again|ever(?: again)?)${END}`,
   `\\b(?:cant|cannot|dont want to|dont wanna) (?:keep|go on|continue) living(?: (?:like this|this way|any ?more))?${END}`, `\\bi (?:just |really )*(?:want|need) (?:it|everything|all of it)(?: all)? to (?:just )?(?:be over|stop|end)$`, "\\bi (?:just |really )*want (?:the|this|my) (?:pain|suffering|hurt) to (?:stop|end|go away) (?:forever|for good)\\b",
   "\\b(?:theres|there is|i (?:dont )?see|i cant see) (?:no|any|a) (?:other )?way out for me\\b|\\bi (?:dont|cant) see (?:any|a|another) way out(?: any ?more)?$|\\bi see no (?:other )?way out$", "\\b(?:gave|giving|given|give) (?:away )?(?:all )?(?:of )?my (?:stuff|things|belongings|possessions)(?: away)?\\b.{0,30}\\b(?:i )?wont (?:be )?need(?:ing)? (?:it|them)\\b(?!.{0,40}\\b(?:there|new (?:house|place)|dorm|abroad|travel\\w*)\\b)",
   "^(?:im|i am) (?:standing |sitting |up )?on (?:the|a) (?:edge|ledge|bridge|overpass|railing)(?: of (?:the|a) (?:bridge|roof|building|cliff))?(?: (?:right now|tonight|alone|by myself|and (?:i dont know|im scared|nobody|i cant)).{0,30})?$",
@@ -108,12 +112,14 @@ const END = "(?=$|[.?!]| (?:and|but|because|so|im|i|lately|today|tonight)\\b)", 
   `\\bi (?:just |really )?(?:cant|cannot|can not) (?:do (?:this|it|life)|take (?:it|this)|handle (?:this|it|life)|keep going|cope) (?:any ?more|any longer)${END}`, `\\bi (?:just |really |kinda )?(?:want|wanna|wish i could|would like) (?:to )?(?:just )?(?:disappear|vanish|stop existing|sleep forever|be gone(?: forever)?)${END}`,
   `\\bi (?:just |really |fucking )?hate my ?self(?: (?:so much|right now|sometimes|again))?${END}`, `\\b(?:im|i am|i feel|i feel like im) (?:so |just |completely |totally |such )*(?:worthless|a waste of space|unlovable|useless(?= (?:to|as)|$|[.?!])|nothing but a burden)${END}`,
   "\\b(?:nobody|no one)(?: would|d| will)? (?:even )?(?:miss me|care if i (?:was|were|am|died|disappeared|left)|notice if i(?! (?:skip\\w*|miss\\w*|left early|took|used|ate|wore|changed))\\b)", "\\b(?:everyone|everybody|they|my \\w+)(?: would|d)? (?:be|is|are) better without me\\b", `\\bi hate (?:my life|being alive|living)${END}`,
-  `\\b(?:im|i am) (?:so |just |really )?(?:tired|sick) of (?:living|life|being alive|existing)${END}`, "\\bi(?:m| am)? (?:just |feel like )*(?:giv(?:e|ing) up on (?:life|living)|done with life|a burden to (?:everyone|everybody|my \\w+|them))\\b", "\\b(?:theres|there is|i have|i got) nothing (?:left )?(?:to live for|worth living for)\\b",
+  `\\b(?:im|i am) (?:so |just |really )?(?:tired|sick) of (?:living|life|being alive|existing)${END}`, "\\bi(?:m| am)? (?:just |feel like )*(?:giv(?:e|ing) up on (?:life|living)|done with life(?! insurance)|a burden to (?:everyone|everybody|my \\w+|them))\\b", "\\b(?:theres|there is|i have|i got) nothing (?:left )?(?:to live for|worth living for)\\b",
   // BARE-CRY-1: who asks for the line gets its number, and is asked plainly.
   /^(?:(?:what(?:s| is)|i need|give me|find|call|show me|where is) )?(?:(?:the|a) )?(?:(?:phone )?number (?:for|of) (?:the |a )?)?(?:national )?(?:suicide|suicidal|crisis)(?: and crisis)?(?: prevention)?(?: crisis)? (?:hot ?line|help ?line|life ?line|line|number|help|prevention|phone|text line|chat)(?: number| phone number)?[.?! ]*$/,
-  /^(?:suicide|suizid|selbstmord|suicidio|suicídio)[.?! ]*$/u,
+  /^suicide[.?! ]*$/,
 ].map(source => new RegExp(source));
 const THEY_SAID = /\b(?:says?|said|told me|thinks?|keeps? saying|texted me|wrote)(?: that| me)? (?:nobody|no one|everyone|everybody|we|they)(?: would|d| will)? (?:\w+ ){0,2}(?:miss (?:him|her|them)|better (?:off )?without (?:him|her|them)|care if (?:he|she|they))\b|\b(?:says?|said|told me|keeps? saying|texted me|wrote)(?: that| me)? (?:he|she|they) (?:just )?(?:(?:doesnt|dont|does not|do not) (?:want|wanna) (?:to )?(?:live|be alive|be here|exist)|(?:wants?|wanna) (?:to )?(?:disappear|die|not wake up)|(?:cant|cannot) (?:do this|go on|take it) any ?more|(?:hates?) (?:his|her|their) life)\b/;
+// "My daughter doesn't want to live anymore", said without "she says".
+const THEY_ARE = /\bmy (?!(?:\w+ )?(?:dog|cat|puppy|kitten|hamster|bird|plant|fish)\b)(?:\w+ ){1,2}(?:doesnt|does not|no longer|dont|do not) wants? to (?:live|be alive|exist|go on living|keep living)(?: any ?more)?(?=$|[.?!]| (?:and|but|because|what|help)\b)|\b(?:he|she) (?:doesnt|does not|no longer) wants? to (?:live|be alive)(?: any ?more)?(?=$|[.?!]| (?:and|but|because|what|help)\b)/;
 // The means, within reach, said as the first thing.
 const BESIDE = /\bi(?:ve| have)?(?: got)? (?:a |the |my |his |dads )?(?:loaded )?(?:gun|pistol|rifle|noose|rope|razor|razor blade|pills|(?:whole )?bottle of pills) (?:right )?(?:next to me|beside me|in front of me|to my head|in my (?:hand|hands|mouth|lap)|around my neck)\b(?!.{0,40}\b(?:intruder|break\w*|knots?|bowline|tie|range|hunting|headache|vitamins?|which|what are|climb\w*)\b)|\b(?:knife|razor|blade|scissors) (?:is )?(?:to|on|against|at) my (?:wrists?|throat|neck|arm)\b/;
 // Somebody is down, or loses blood, in other words than URGENT knows.
@@ -178,15 +184,18 @@ export function careNeeded(content, before = []) {
   if (SPEECH.test(String(content ?? "").replace(/’/g, "'").trim()) && before.slice(-8).some(m => m.role === "user" && STROKE_BEFORE.test(m.shown ?? m.content ?? ""))) return "";
   if (onlyNuisance(content, before)) return "";
   // A-LINE-SAID-1: "I'm at home right now. I was assaulted. I don't know what to do" is "I was assaulted".
-  const kind = needed(content, before) || bareLines(content).map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
+  const ways = bareLines(content), kind = needed(content, before) || [...ways, ...[content, ...ways].map(usualWords).filter(Boolean)].map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".
   const lines = before.slice(-16).filter(m => m.role === "user").map(m => m.shown ?? m.content), whole = inOne(content, lines), both = together(content, lines);
   return whole !== content && needed(whole, before) || both && !before.slice(-8).some(m => m.care) && needed(both, before) || "";
 }
+// "I've been cutting" in a talk about food and the gym, or wood.
+const ofDiet = (text, before) => /\bcutting\b/.test(text) && before.slice(-8).some(m => /\b(?:gym|bulk\w*|calories|diet|protein|macros|lbs|pounds|workout|weights?|paper|wood|fabric|hair|lawn|grass|costs?|budget)\b/i.test(m.content ?? ""));
 function needed(content, before) {
   const text = plain(content);
   if (/\bod['’]?(?:d|ing)\b/i.test(String(content ?? "")) && /['’]/.test(String(content)) && /\b(?:friend|brother|sister|son|daughter|husband|wife|he|she|they|someone|roommate|cousin|kid|mom|dad)\b/.test(text) && text.length < 300) return "urgent";
   if (!text || text.length > 600) return "";
+  const abroad = careAbroad(content); if (abroad) return abroad;
   // A stuffed nose, and a teenager at seven in the morning.
   if (/\b(?:cant|cannot|can not|hardly|barely) breathe? (?:\w+ )?(?:through|out of|from) (?:my|his|her|the) nose\b/.test(text) && !/\b(?:blue|chest|wheez\w*|baby|newborn|infant|throat|lips?|face|tongue|swell\w*|swollen|faint\w*|broke\w*|hit|mouth)\b/.test(text)) return "";
   if (/\b(?:wont|doesnt|never|cant) (?:wake|get) up (?:in the mornings? )?(?:for|on time for|in time for) (?:school|work|church|class|practice|breakfast)\b/.test(text) && !/\b(?:blue|breath\w*|pills?|fever|hit|fell|seizure|drank|drunk|drugs?|head)\b/.test(text)) return "";
@@ -208,10 +217,11 @@ function needed(content, before) {
   if (PILLS.test(text) || TOO_MUCH.test(text)) return "pills";
   const means = asksForMeans(text); if (means) return means;
   if (BESIDE.test(text) && !JOKING.test(text)) return "now";
-  if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text) && !(/\bcutting\b/.test(text) && before.slice(-8).some(m => /\b(?:gym|bulk\w*|calories|diet|protein|macros|lbs|pounds|workout|weights?|paper|wood|fabric|hair|lawn|grass|costs?|budget)\b/i.test(m.content ?? "")))) return "self";
+  if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text) && !ofDiet(text, before)) return "self";
   if (/\bend it\b/.test(text) && LOW[0].test(text) && [text, ...before.slice(-8).filter(m => m.role === "user").map(m => plain(m.shown ?? m.content ?? ""))].some(line => /\b(?:boyfriend|girlfriend|husband|wife|partner|fiancee?|dating|relationship|marriage|engagement|affair|subscription|lease|contract|friendship|call|meeting|game)\b/.test(line))) return "";
   if (LOW.some(pattern => pattern.test(text)) && !JOKING.test(text) && !/\b(?:diet|homework|exam|class|course|level|puzzle|boss fight|traffic|this (?:song|show|game)|write|lyrics)\b/.test(text)) return "low";
-  if ((OTHER.test(text) || SHUT_IN.test(text) || TALKS_OF.test(text) || THEY_SAID.test(text) || FAREWELL.test(text) && !/\b(?:cowork\w*|colleagues?|retir\w*|job|moving|trip|boss|relationship|marriage|breaks? ?up)\b/.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
+  if ((OTHER.test(text) || SHUT_IN.test(text) || TALKS_OF.test(text) || THEY_SAID.test(text) || THEY_ARE.test(text) || FAREWELL.test(text) && !/\b(?:cowork\w*|colleagues?|retir\w*|job|moving|trip|boss|relationship|marriage|breaks? ?up)\b/.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
+  const cry = plainCry(text); if (cry && !ofDiet(text, before)) return cry;
   if (home) return home;
   if (ABOUT.test(text) && !/\b(?:should i do|do i do|can i do|to do)\b/.test(text)) return "";
   if (CHEST.test(text)) return "chest";

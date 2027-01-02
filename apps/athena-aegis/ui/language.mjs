@@ -148,6 +148,11 @@ export const LOCALE = { en: "en-US", pt: "pt-BR" }[language] ?? language;
 export const readyAnswer = text => answers?.(text, language, translator) ?? text;
 /** One text in the chosen language, for what is spoken or kept rather than drawn. */
 export const inLanguage = text => answers?.(text, language, translator) ?? translator?.(text) ?? text;
+/** CRY-ABROAD-1: these texts in another language than the chosen one, for a cry for help that was written in it. As they are where one is missing. */
+export async function inTongue(texts, code) {
+  if (code === language || code === "en") return texts.map(text => code === "en" ? text : inLanguage(text));
+  try { const say = makeTranslator((await import(`./lang/${code}.mjs`)).default), all = texts.map(text => say(text)); return all.every(Boolean) ? all : texts.map(inLanguage); } catch { return texts.map(inLanguage); }
+}
 /** FIND-OWN-1: the words people look for things with in this language, once they are read. */
 let found = null, asked = null;
 export const ownWords = () => found;

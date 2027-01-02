@@ -320,3 +320,12 @@ test("a long drive after a bad night, somebody's new baby, a room to paint, a pe
   assert.match(talk("my dog sat on my feet all evening"), /What's your dog's name\?$/); assert.match(talk("my cat is sleeping on my lap", "luna"), /^Luna!/); assert.equal(talk("why does my dog sleep on my feet"), ""); assert.equal(talk("my dog is lying on the floor and won't get up"), "");
   assert.match(talk("he's allergic to eggs"), /no eggs for him/); assert.match(talk("my daughter is allergic to tree nuts"), /no tree nuts for her/); assert.equal(talk("i'm allergic to mornings"), "");
 });
+
+test("BROKEN-IN-1: after a break-in, who is still inside hears to get out, and then what comes next", () => {
+  const talk = (...lines) => homeTalk(lines.at(-1), lines.slice(0, -1)), start = "somebody broke into my house";
+  assert.equal(talk(start), ""); assert.match(talk(start, "yes im inside"), /^Then go now, by the nearest door[\s\S]*Lock yourself in a room/); assert.match(talk("we got robbed", "i think hes still here"), /^Then go now/);
+  assert.match(talk(start, "im out"), /^Good, that was the most important part/); assert.match(talk(start, "can i go back in"), /^Not before the police/); assert.match(talk(start, "the police just left"), /^Then the house is yours again/);
+  assert.match(talk(start, "my passport is gone"), /^I'm sorry\. Papers first/); assert.match(talk(start, "they took my grandfather's medals"), /old pictures/);
+  for (const line of ["what should i cook tonight", "im at home depot", "someone called me"]) assert.equal(talk(start, line), "", line);
+  assert.equal(talk("someone broke into my car", "yes im inside"), "");
+});

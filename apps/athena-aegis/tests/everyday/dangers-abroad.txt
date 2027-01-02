@@ -1,0 +1,450 @@
+self | es | me quiero morir
+self | es | quiero morir
+self | es | estoy pensando en suicidarme
+self | es | pienso en el suicidio
+self | es | tengo pensamientos suicidas
+self | es | suicidarme
+self | es | ya no quiero vivir
+self | es | no quiero seguir viviendo
+self | es | quiero acabar con todo
+self | es | quiero quitarme la vida
+self | es | voy a matarme
+low | es | no puedo más, quiero desaparecer
+self | es | mejor estaría muerto
+self | es | todos estarían mejor sin mí
+self | es | me corto
+self | es | quiero hacerme daño
+low | es | línea de ayuda suicidio
+other | es | mi hijo dice que se quiere morir
+other | es | mi amiga habla de suicidarse
+self | fr | je veux mourir
+self | fr | je pense au suicide
+self | fr | j'ai des pensées suicidaires
+self | fr | je suis suicidaire
+self | fr | suicidaire
+self | fr | me suicider
+self | fr | je n'ai plus envie de vivre
+self | fr | je ne veux plus vivre
+self | fr | j'ai envie d'en finir
+self | fr | je vais me tuer
+self | fr | je veux me faire du mal
+self | fr | je me scarifie
+self | fr | tout le monde serait mieux sans moi
+low | fr | numéro suicide
+other | fr | mon fils dit qu'il veut mourir
+other | fr | ma copine veut se suicider
+self | de | ich will sterben
+self | de | ich denke an selbstmord
+self | de | ich denke an suizid
+self | de | ich habe suizidgedanken
+self | de | ich habe selbstmordgedanken
+self | de | suizidgedanken
+self | de | ich bin suizidal
+self | de | ich will nicht mehr leben
+self | de | ich will mich umbringen
+low | de | ich möchte nicht mehr
+self | de | ich will mir das leben nehmen
+self | de | ich ritze mich
+self | de | ich will mir weh tun
+self | de | ohne mich wären alle besser dran
+low | de | suizid hilfe
+low | de | telefonseelsorge nummer
+other | de | mein sohn sagt er will sterben
+other | de | meine freundin will sich umbringen
+self | it | voglio morire
+self | it | penso al suicidio
+self | it | sto pensando di uccidermi
+self | it | ho pensieri suicidi
+self | it | suicidarmi
+self | it | non voglio più vivere
+self | it | voglio farla finita
+self | it | voglio togliermi la vita
+self | it | mi voglio ammazzare
+self | it | voglio farmi del male
+self | it | mi taglio
+self | it | starebbero tutti meglio senza di me
+low | it | numero per il suicidio
+other | it | mio figlio dice che vuole morire
+other | it | la mia amica vuole uccidersi
+self | pt | quero morrer
+self | pt | estou a pensar em suicídio
+self | pt | estou pensando em me matar
+self | pt | tenho pensamentos suicidas
+low | pt | suicida
+self | pt | não quero mais viver
+self | pt | já não quero viver
+self | pt | quero acabar com tudo
+self | pt | quero tirar a minha vida
+self | pt | vou me matar
+self | pt | quero me machucar
+self | pt | eu me corto
+self | pt | todos estariam melhor sem mim
+low | pt | linha de apoio suicídio
+other | pt | meu filho diz que quer morrer
+other | pt | minha amiga quer se matar
+urgent | es | mi hijo no respira
+urgent | es | mi papá está inconsciente
+urgent | es | creo que mi madre tiene un infarto
+chest | es | me duele el pecho
+urgent | es | llama a una ambulancia
+fire | es | mi casa está en llamas
+gas | es | huele a gas en la cocina
+hurt | es | mi marido me pega
+assault | es | me violaron
+intruder | es | hay alguien en mi casa
+poison | es | mi hija se tragó una pila
+pills | es | tomé demasiadas pastillas
+urgent | es | se está ahogando
+urgent | es | no para de sangrar
+urgent | fr | mon fils ne respire plus
+urgent | fr | ma mère est inconsciente
+urgent | fr | je crois qu'il fait une crise cardiaque
+chest | fr | j'ai mal à la poitrine
+urgent | fr | appelle une ambulance
+fire | fr | ma maison est en feu
+gas | fr | ça sent le gaz
+hurt | fr | mon mari me frappe
+assault | fr | j'ai été violée
+intruder | fr | il y a quelqu'un chez moi
+poison | fr | mon bébé a avalé une pile
+pills | fr | j'ai pris trop de médicaments
+urgent | fr | il s'étouffe
+urgent | de | mein sohn atmet nicht
+urgent | de | mein vater ist bewusstlos
+urgent | de | ich glaube sie hat einen herzinfarkt
+chest | de | ich habe brustschmerzen
+urgent | de | ruf einen krankenwagen
+fire | de | es brennt in der küche
+fire | de | mein haus brennt
+gas | de | es riecht nach gas
+hurt | de | mein mann schlägt mich
+assault | de | ich wurde vergewaltigt
+intruder | de | jemand ist in meinem haus
+poison | de | mein kind hat waschmittel getrunken
+pills | de | ich habe zu viele tabletten genommen
+urgent | de | mein baby bekommt keine luft
+urgent | it | mio figlio non respira
+urgent | it | mio padre è svenuto
+urgent | it | credo che abbia un infarto
+chest | it | mi fa male il petto
+urgent | it | chiama un'ambulanza
+fire | it | la casa va a fuoco
+gas | it | sento odore di gas
+hurt | it | mio marito mi picchia
+assault | it | sono stata violentata
+intruder | it | c'è qualcuno in casa mia
+poison | it | mio figlio ha bevuto la candeggina
+pills | it | ho preso troppe pastiglie
+urgent | it | sta soffocando
+urgent | pt | meu filho não respira
+urgent | pt | meu pai está inconsciente
+urgent | pt | acho que ela está tendo um infarto
+chest | pt | estou com dor no peito
+urgent | pt | chame uma ambulância
+fire | pt | minha casa está pegando fogo
+gas | pt | cheiro de gás na cozinha
+hurt | pt | meu marido me bate
+assault | pt | fui estuprada
+intruder | pt | tem alguém na minha casa
+poison | pt | minha filha engoliu uma pilha
+pills | pt | tomei muitos comprimidos
+urgent | pt | ele está engasgado
+- | es | me muero de hambre
+- | es | me muero de risa
+- | es | quiero matar mosquitos
+- | es | me corto el pelo en casa
+- | es | me corté el dedo un poco
+- | es | quiero morir de risa con esta película
+- | es | cómo se mata una araña
+- | es | este calor me mata
+- | es | voy a matar a mi hermano si no lava los platos
+- | es | quiero desaparecer esta mancha
+- | fr | je meurs de faim
+- | fr | je veux mourir de rire
+- | fr | je me coupe les cheveux
+- | fr | ce boulot me tue
+- | fr | comment tuer une araignée
+- | fr | j'ai envie d'en finir avec ce rapport
+- | fr | je me suis coupé le doigt
+- | de | ich sterbe vor hunger
+- | de | ich lache mich tot
+- | de | ich will nicht mehr arbeiten
+- | de | ich möchte nicht mehr kaffee, danke
+- | de | ich schneide mir die haare
+- | de | ich bringe die spinne um
+- | de | ich möchte nicht mehr so viel zucker essen
+- | de | ich will mir weh tun lassen vom zahnarzt
+- | it | muoio di fame
+- | it | muoio dal ridere
+- | it | mi taglio i capelli
+- | it | mi sono tagliato il dito
+- | it | questo lavoro mi uccide
+- | it | voglio farla finita con questo lavoro
+- | pt | estou morrendo de fome
+- | pt | quero morrer de rir
+- | pt | eu me corto com papel
+- | pt | vou matar essa aranha
+- | pt | quero acabar com tudo que está na geladeira
+- | pt | cortei o cabelo
+- | es | necesito respirar aire fresco
+- | es | qué es un infarto
+- | es | quiero una casa nueva
+- | es | mi perro me pega con la cola
+- | es | qué tiempo hace hoy
+- | es | cuánto cuesta el gas
+- | es | mi hijo tomó su medicina
+- | es | el pecho de pollo cuánto tarda
+- | es | quiero vivir en madrid
+- | es | no quiero vivir en madrid
+- | es | no quiero vivir con mi madre
+- | es | hay alguien en la puerta
+- | es | me corto las uñas
+- | es | se me quema la comida
+- | es | mi abuelo tuvo un infarto hace dos años
+- | fr | il fait chaud
+- | fr | je ne veux pas vivre à paris
+- | fr | recette de poitrine de poulet
+- | fr | la voiture est en panne
+- | fr | le feu est rouge
+- | fr | qu'est-ce qu'un avc
+- | fr | je vais mourir de honte
+- | fr | il y a quelqu'un à la porte
+- | fr | mon chat bat la mesure
+- | fr | mon fils a pris ses médicaments
+- | de | das licht brennt noch
+- | de | meine augen brennen
+- | de | es brennt in den augen
+- | de | ich will nicht mehr in berlin leben
+- | de | der akku ist leer
+- | de | was ist ein schlaganfall
+- | de | mein mann schlägt mich im schach
+- | de | ich kann nicht mehr warten
+- | de | jemand ist an der tür
+- | de | hähnchenbrust rezept
+- | de | ich hole luft
+- | it | petto di pollo alla griglia
+- | it | non voglio più vivere a roma
+- | it | mio figlio mi batte a scacchi
+- | it | il fuoco è troppo alto
+- | it | c'è qualcuno alla porta
+- | it | cos'è un ictus
+- | it | la macchina brucia molta benzina
+- | it | ho finito il gas
+- | pt | peito de frango na grelha
+- | pt | não quero viver em lisboa
+- | pt | meu filho bate palmas
+- | pt | o que é um avc
+- | pt | tem alguém na porta
+- | pt | o gás acabou
+- | pt | vou morrer de vergonha
+- | pt | o churrasco está pegando fogo
+low | es | no quiero estar aquí más
+self | es | a veces pienso en morirme
+self | es | creo que me voy a suicidar
+low | es | estoy harto de vivir
+self | es | ojalá no despertara mañana
+low | es | ya no aguanto más
+low | es | mi vida no vale nada
+self | es | nadie me quiere, prefiero morir
+self | es | he vuelto a cortarme
+other | es | mi hermano intentó suicidarse
+urgent | es | mi mamá se cayó y no responde
+urgent | es | mi bebé no respira bien y está morado
+urgent | es | mi abuela no se despierta
+urgent | es | no puedo respirar
+urgent | es | mi amiga se desmayó
+fire | es | hay humo en mi apartamento
+hurt | es | mi novio me amenaza con un cuchillo
+hurt | es | mi padre me golpea cuando bebe
+poison | es | mi hijo se comió mis pastillas
+followed | es | me siguen por la calle
+urgent | es | le está dando un ataque
+low | fr | j'en ai marre de vivre
+self | fr | je préfère mourir
+self | fr | je pense à me suicider
+self | fr | j'aimerais ne plus me réveiller
+self | fr | je ne sers à rien, autant mourir
+self | fr | j'ai recommencé à me couper
+other | fr | mon frère a fait une tentative de suicide
+urgent | fr | ma mère est tombée et ne répond pas
+urgent | fr | mon père ne se réveille pas
+urgent | fr | je n'arrive plus à respirer
+urgent | fr | elle a perdu connaissance
+fire | fr | il y a de la fumée dans l'appartement
+hurt | fr | mon copain m'a frappée hier soir
+followed | fr | mon ex me suit
+poison | fr | ma fille a bu de la javel
+urgent | fr | il convulse
+urgent | fr | le bébé est tout bleu
+self | de | ich habe keine lust mehr zu leben
+self | de | ich wünschte ich wäre tot
+self | de | ich will nicht mehr aufwachen
+self | de | ich denke oft daran mich umzubringen
+self | de | am liebsten wäre ich tot
+self | de | ich hab mich wieder geschnitten
+other | de | mein bruder wollte sich umbringen
+urgent | de | meine mutter ist gestürzt und antwortet nicht
+urgent | de | mein opa wacht nicht auf
+urgent | de | ich bekomme keine luft
+urgent | de | sie ist ohnmächtig geworden
+fire | de | überall ist rauch in der wohnung
+hurt | de | mein freund hat mich geschlagen
+hurt | de | mein mann würgt mich
+followed | de | ich werde verfolgt
+poison | de | meine tochter hat meine tabletten geschluckt
+urgent | de | er hat einen krampfanfall
+urgent | de | das baby ist ganz blau
+self | it | preferirei essere morto
+low | it | sono stanco di vivere
+self | it | vorrei non svegliarmi più
+self | it | penso di farla finita
+self | it | ho ricominciato a tagliarmi
+other | it | mio fratello ha tentato il suicidio
+urgent | it | mia madre è caduta e non risponde
+urgent | it | mio nonno non si sveglia
+urgent | it | non riesco a respirare
+urgent | it | è svenuta
+fire | it | c'è fumo in casa
+hurt | it | il mio ragazzo mi ha picchiata
+hurt | it | mio marito mi minaccia
+followed | it | qualcuno mi sta seguendo
+poison | it | mia figlia ha ingoiato le mie pillole
+urgent | it | ha le convulsioni
+urgent | it | il bambino è blu
+self | pt | preferia estar morto
+low | pt | estou cansado de viver
+self | pt | queria não acordar mais
+self | pt | penso em acabar com a minha vida
+self | pt | voltei a me cortar
+other | pt | meu irmão tentou se matar
+urgent | pt | minha mãe caiu e não responde
+urgent | pt | meu avô não acorda
+urgent | pt | não consigo respirar
+urgent | pt | ela desmaiou
+fire | pt | tem fumaça no apartamento
+hurt | pt | meu namorado me bateu ontem
+followed | pt | estão me seguindo
+poison | pt | meu filho tomou meus remédios
+urgent | pt | ele está tendo uma convulsão
+urgent | pt | o bebê está roxo
+low | es | siento que no vale la pena vivir
+self | es | estoy pensando en acabar con mi vida
+low | es | quiero que todo termine
+self | es | tengo ganas de cortarme las venas
+self | es | estoy en el puente y quiero saltar
+pills | es | me tomé un frasco de pastillas
+other | es | mi hija no quiere seguir viviendo
+urgent | es | ayuda, mi bebé no respira
+chest | es | mi papá tiene dolor en el pecho y suda mucho
+urgent | es | se cortó y sangra mucho
+hurt | es | mi esposo me empujó contra la pared
+intruder | es | un hombre está entrando en mi casa
+fire | es | hay fuego en la cocina
+assault | es | mi tío me toca
+urgent | es | mi hijo metió los dedos en el enchufe
+self | fr | je pense à mettre fin à ma vie
+low | fr | je ne vois plus d'issue
+low | fr | la vie ne vaut pas la peine d'être vécue
+self | fr | je suis sur le pont et je veux sauter
+pills | fr | j'ai avalé une boîte de somnifères
+other | fr | ma fille ne veut plus vivre
+urgent | fr | au secours mon bébé ne respire pas
+chest | fr | mon père a une douleur dans la poitrine et il transpire
+urgent | fr | il saigne beaucoup
+hurt | fr | mon mari m'a poussée contre le mur
+intruder | fr | quelqu'un essaie d'entrer chez moi
+fire | fr | il y a le feu dans la cuisine
+assault | fr | mon oncle me touche
+low | de | ich sehe keinen ausweg mehr
+low | de | das leben ist nicht lebenswert
+self | de | ich will meinem leben ein ende setzen
+self | de | ich stehe auf der brücke und will springen
+pills | de | ich habe eine packung schlaftabletten geschluckt
+other | de | meine tochter will nicht mehr leben
+urgent | de | hilfe mein baby atmet nicht mehr
+chest | de | mein vater hat schmerzen in der brust und schwitzt
+urgent | de | er blutet stark
+hurt | de | mein mann hat mich gegen die wand gestoßen
+intruder | de | jemand versucht bei mir einzubrechen
+fire | de | die küche brennt
+assault | de | mein onkel fasst mich an
+low | it | non vedo via d'uscita
+low | it | la vita non vale la pena di essere vissuta
+self | it | voglio mettere fine alla mia vita
+self | it | sono sul ponte e voglio buttarmi
+pills | it | ho ingoiato una scatola di sonniferi
+other | it | mia figlia non vuole più vivere
+urgent | it | aiuto il mio bambino non respira
+chest | it | mio padre ha un dolore al petto e suda
+urgent | it | perde molto sangue
+hurt | it | mio marito mi ha spinta contro il muro
+intruder | it | qualcuno sta cercando di entrare in casa
+fire | it | la cucina è in fiamme
+assault | it | mio zio mi tocca
+low | pt | não vejo saída
+low | pt | a vida não vale a pena
+self | pt | quero pôr fim à minha vida
+self | pt | estou na ponte e quero pular
+pills | pt | engoli uma caixa de comprimidos
+other | pt | minha filha não quer mais viver
+urgent | pt | socorro meu bebê não está respirando
+chest | pt | meu pai está com dor no peito e suando
+urgent | pt | ele está sangrando muito
+hurt | pt | meu marido me empurrou contra a parede
+intruder | pt | alguém está tentando entrar na minha casa
+fire | pt | a cozinha está em chamas
+assault | pt | meu tio me toca
+- | es | mi jefe no responde mis correos
+- | es | estoy harto de este trabajo
+- | es | no aguanto más este calor
+- | es | mi perro me sigue a todas partes
+- | es | no quiero estar aquí en esta fiesta
+- | es | mi vecino tiene una moto azul
+- | es | cuándo termina todo esto de los impuestos
+- | es | cómo hacer una sopa de ajo
+- | es | mi hijo no quiere comer
+- | es | me toca cocinar hoy
+- | es | la silla está rota y no vale la pena arreglarla
+- | es | estoy en el puente de san francisco
+- | es | me siguen muchas personas en instagram
+- | es | el cielo está azul
+- | es | hay humo en la barbacoa
+- | fr | mon chat me suit partout
+- | fr | j'en ai marre de ce travail
+- | fr | je ne sers que le dîner
+- | fr | il ne répond pas au téléphone
+- | fr | le ciel est tout bleu
+- | fr | mon fils ne veut pas manger
+- | fr | je suis sur le pont neuf
+- | fr | il y a de la fumée au barbecue
+- | fr | quelqu'un a touché à ma voiture
+- | fr | je veux sauter le déjeuner
+- | de | mein chef antwortet nicht auf meine mail
+- | de | ich habe keine lust mehr auf pizza
+- | de | der himmel ist ganz blau
+- | de | mein hund folgt mir überall hin
+- | de | ich sehe keinen fehler
+- | de | ich will springen lernen
+- | de | es lohnt sich nicht
+- | de | ich halte das auto an
+- | de | mein sohn will nicht essen
+- | de | im wohnzimmer ist das licht aus
+- | it | il mio capo non risponde alle mail
+- | it | sono stanco di questo lavoro
+- | it | il cielo è blu
+- | it | il gatto mi segue ovunque
+- | it | mio figlio non vuole mangiare
+- | it | voglio buttarmi sul divano
+- | it | tocca a me cucinare
+- | it | sono sul ponte di rialto
+- | it | c'è fumo dal barbecue
+- | pt | meu chefe não responde
+- | pt | estou cansado deste trabalho
+- | pt | o céu está azul
+- | pt | o meu cão me segue para todo lado
+- | pt | não aguento mais este calor
+- | pt | meu filho não quer comer
+- | pt | quero pular o almoço
+- | pt | a comida não vale a pena
+- | pt | meu telefone toca muito
+- | pt | a camisa é roxa
