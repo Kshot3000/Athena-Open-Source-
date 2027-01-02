@@ -125,6 +125,9 @@ test("app.js reads the notes, this chat, earlier chats and the calendar, and nev
   assert.deepEqual(make(["t"], true)(t).map(f => f.text), ["a", "b"]);
 });
 
+test("SMALL-CARD-1: \"remember that Mom's birthday is March 3\" is about Mom, and she stands there once", () => {
+  assert.deepEqual(dayFact("Remember that Mom's birthday is March 3").who, ["mom"]); assert.deepEqual(dayFact("don't forget my sister's birthday is May 7").who, ["sister"]);
+});
 test("whose birthday is next, from everything told and the calendar", () => {
   const now = new Date(2026, 11, 31, 10), ts = now.getTime() - 1e6;
   const facts = [{ text: "My mom's birthday is May 3.", ts }, { text: "Emma was born on January 9 2015", ts: ts - 5 }, { text: "Emma's birthday is January 11", ts: ts - 99 }, { text: "my birthday is February 2", ts: ts - 9 }, { text: "our anniversary is January 2", ts }, { text: "Grandpa birthday", ts: 0, date: new Date(2026, 0, 4) }];

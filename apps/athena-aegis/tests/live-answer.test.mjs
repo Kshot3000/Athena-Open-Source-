@@ -8,7 +8,7 @@ import { readGame, readLive, skyPicture, wholeLive } from "../ui/live-answer.mjs
 
 const DENVER = { name: "Denver", region: "Colorado", country: "United States", code: "US", lat: 39.7, lon: -105, zone: "America/Denver" }, W = parseWeather(JSON.stringify(F.weather()));
 const looks = blocks => blocks.filter(({ look }) => look !== "mark").map(({ look }) => look), of = (blocks, kind) => blocks.flatMap(({ parts }) => parts).filter(each => each.kind === kind).map(({ text }) => text);
-const whole = text => { const read = readLive(text); assert.ok(read, text); assert.equal(wholeLive(read), text); for (const { thing } of read) if (thing) assert.ok(existsSync(new URL(`../ui/assets/${thing}.webp`, import.meta.url)), thing); return read; };
+const whole = (text, from) => { const read = readLive(text, true, from); assert.ok(read, text); assert.equal(wholeLive(read), text); for (const { thing } of read) if (thing) assert.ok(existsSync(new URL(`../ui/assets/${thing}.webp`, import.meta.url)), thing); return read; };
 
 test("LIVE-CARD-1: the forecast she says has its sky, large degrees and a line for each day, letter for letter", () => {
   const now = whole(`${weatherWords(DENVER, W)} Source: Open-Meteo.`); assert.deepEqual(looks(now), ["hero", "day", "day", "source"]); assert.equal(of(now, "most").length, 1); assert.equal(now[0].thing, "weather/snow"); assert.equal(of(now, "high").length, 2);
@@ -37,4 +37,15 @@ test("LIVE-CARD-1: each game stands on a board with the winner first", () => {
 test("LIVE-CARD-1: what fits no form, or names no source, stays a sentence", () => {
   for (const text of ["Looking that up…", "It's 28° in my room.", "I found no recent or coming Lakers game. Source: ESPN.", "The Lakers at the Warriors is under way. Source: ESPN."]) assert.equal(readLive(text), null, text);
   assert.equal(skyPicture("clear", false), "weather/night"); assert.equal(skyPicture("clear"), "weather/clear"); assert.equal(skyPicture("nothing"), "");
+});
+test("ODDS-CARD-1: chances are bars, a game is a board, and the signs of a chart are beads", () => {
+  const game = "The Texans at the Eagles is today at 9:08 AM.", odds = whole(`${game} At DraftKings, the Texans are favored by 6.5 points, −300 to win, and the total is 44.5. The odds give them 72%, Polymarket gives them 74%, and ESPN's forecast says 71%. These are prices, not advice.`, "odds");
+  assert.deepEqual(looks(odds), ["game", "note", "share", "share", "share", "source"]); assert.deepEqual(odds.filter(({ look }) => look === "share").map(({ share }) => share), [.72, .74, .71]); assert.deepEqual(of(odds.filter(({ look }) => look === "note"), "figure"), ["6.5", "−300", "44.5"]);
+  assert.deepEqual(looks(whole(`NFL: nothing is on right now, and 1 is coming up. First: ${game} No odds are listed for it yet. These are prices, not advice.`, "odds")), ["say", "game", "note", "source"]);
+  const race = whole("To win the Super Bowl, Polymarket has the Houston Texans at 31%, the Buffalo Bills at 17%, and the Denver Broncos at under 1%. These are prices, not advice.", "odds"); assert.deepEqual(of(race, "name"), ["the Houston Texans", "the Buffalo Bills", "the Denver Broncos"]); assert.equal(race[0].thing, "now/football");
+  assert.equal(whole("$20 at −150 pays $33.33 if it wins: your $20 back and $13.33 on top. A bet at −150 has to win 60% of the time to come out even.", "odds")[0].thing, "now/coins");
+  const chart = whole("Apple (AAPL) last traded at $150.00, up 1.25% from the previous close. 3 of 5 signs lean up and 2 lean down. The price is 6.4% above its 200-day average, $141.02. This describes past prices. It is not a forecast or financial advice. Source: Yahoo Finance.", "markets");
+  assert.deepEqual(looks(chart), ["hero", "signs", "note", "source", "source", "source"]); assert.deepEqual(chart.find(({ beads }) => beads).beads, [3, 5]); assert.equal(chart[0].state, "up");
+  assert.deepEqual(whole("Apple (AAPL) is at $150.00, down 1.25% from the previous close. 3 of 5 signs lean down and 2 lean up. This describes past prices. It is not a forecast or financial advice. Source: Yahoo Finance.", "markets").find(({ beads }) => beads).beads, [2, 5]);
+  for (const text of ["I opened Markets, but nothing was looked up. The view says why.", "I found no Texans game in the days around today."]) assert.equal(readLive(text, true, "odds"), null, text);
 });
