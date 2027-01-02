@@ -6826,6 +6826,9 @@ const gamesTalks=()=>gameWords??=answers.here?.gamesTalking({$,get phone(){retur
 const bookPapers=new WeakSet();let bookAsking=false;
 const workoutTalks=()=>workoutWords??=answers.here?.workoutTalking({view:workoutView,track,child:childHere,answerLocally,spoken:()=>(state.voice.autoSpeak||talking())&&!mustBeQuiet()})??null;
 const bookTalks=()=>bookWords??=answers.here?.bookTalking({books,heldOf:message=>viewLately.get(message),get voice(){return voiceAvailable();}})??null;
+// GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: the graph, the breathing and the whiteboard, talked to as people do.
+let viewWords=null;
+const viewTalks=()=>viewWords??=answers.here?.viewsTalking({answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -7058,6 +7061,8 @@ async function sendMessage(options={}){
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&billTalks()?.hear(content,said,current(),options))return;
   // WORK-REAL-1: "I drove a truck for UPS for 10 years", "I know CPR", "what am I missing", over the resume, and "a resume for my daughter".
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid){const workTold=resumeTalks()?.hear(content,said,current(),options,draft)??null;if(workTold&&await workTold)return;}
+  // GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: "make it steeper", "slower", "write hello under it", "draw a red square".
+  if(freeTalk&&!workSaid&&!makeSaid&&await viewTalks()?.hear(content,said,current(),options,draft))return;
   // GAMES-REAL-1: "you go first", "I'm stuck on 3 down", "draw three", "not Ben", over a game.
   let learnSaid=freeTalk&&!workSaid&&!makeSaid?learnTalks()?.hear(content,said,current(),options,draft)??null:null;if(learnSaid?.then)learnSaid=await learnSaid;
   if(learnSaid===true)return;if(learnSaid)said=spelled=typed=learnSaid;

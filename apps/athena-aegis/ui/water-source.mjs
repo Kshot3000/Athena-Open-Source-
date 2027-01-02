@@ -49,6 +49,6 @@ export function parseWaterRequest(content) {
 }
 export function waterAnswer(request) {
   if (!request.breathe) return "This is living water. Stir it with a finger, the mouse or your hands.";
-  const p = patternById(request.breathe); return `Let's breathe together for ${request.minutes === 1 ? "one minute" : `${NUMBERS[request.minutes - 1]} minutes`}. Follow the ring. ${p.about}`;
+  const p = request.own ?? patternById(request.breathe); return `${request.first ? `${request.first} ` : ""}Let's breathe together for ${request.minutes === 1 ? "one minute" : `${NUMBERS[request.minutes - 1]} minutes`}. Follow the ring. ${p.about}`;
 }
 export const doneWords = breaths => `That was ${breaths} slow ${breaths === 1 ? "breath" : "breaths"}. Stay as long as you like.`;

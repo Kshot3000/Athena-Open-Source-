@@ -43,6 +43,26 @@ stay on the device.
 the highest", "save it". "Make a pie chart of rent 1200, food 500" is drawn from
 exactly these numbers; her model is not asked, so none can change on the way.
 
+### Talking about a graph (GRAPH-TALK-1)
+
+`ui/graph-talk.mjs` reads what people say before and after a graph, with fixed
+rules and no model; `ui/views-does.mjs` does it.
+
+- **To begin:** "draw y = x squared", "graph two x minus 4", "a line with slope 2
+  through 0 3", "the line through (1,2) and (3,8)", "make a graph of my weight 180
+  178 177 175", "a bar graph of 5 apples, 3 oranges and 7 bananas". For "make me a
+  graph" she asks what of, and the next sentence may be the numbers alone.
+- **A formula:** steeper, wider, "move it up 3", "flip it", "take off the second
+  one", "show it from -3 to 3", "what if a is 3", "start over". Lines and parabolas
+  are written again as short formulas, so that y = x² moved up by 3 is y = x² + 3.
+- **Questions:** where it crosses zero, the slope (also at one place), the highest
+  or lowest point, when it is 9, the area under it, a table. They are worked out on
+  the device. Only lines and parabolas are solved exactly; other curves are searched
+  between −50 and 50.
+- **Numbers:** "add 174", "remove the last one", "change the second one to 179",
+  "label them Mon Tue Wed Thu", "how much did I lose", "is it going down".
+- Colors can't be chosen and nothing is printed from here, and she says so.
+
 ## Patterns without an end
 
 The Mandelbrot set can be entered 10^30 times deep. A graphics card counts with

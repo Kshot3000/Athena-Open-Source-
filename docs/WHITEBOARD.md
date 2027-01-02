@@ -60,6 +60,25 @@ Delete, arrow keys, plus and minus.
 - In a child's profile the whiteboard works, but "What do you see?" is closed, as
   photos are.
 
+## Saying what to draw (BOARD-TALK-1)
+
+"Draw a big red circle", "write hello under it", "draw a square next to the circle",
+"an arrow from the circle to the square", "make the square blue", "bigger", "move it
+to the left", "put a dog inside the box", "turn it into a triangle", "color it in",
+"another one", "delete the circle", "what's on it", "make the background white".
+
+- `ui/draw-talk.mjs` reads it, `ui/draw-does.mjs` does it. Both come with the first
+  drawing, not at the start. No model is used.
+- "It" is what was drawn or changed last. Everything else is found by what it was
+  called, its kind, its color or its words. What is not on the board and is no
+  drawing either, such as "delete the dentist reminder", goes on to other tools.
+- Each sentence is one step that "undo" takes back.
+- Circles, squares, triangles, lines, arrows, hearts, stars and the like can be asked
+  for in any chat. So can a single thing such as a cat, as long as the painting model
+  is not on the device: then she draws it at once and says what a painted one needs.
+- There are six pens. For orange, pink, brown or gray she takes the nearest and says
+  so. Things can't be turned.
+
 ## How it works
 
 | File | What it does |
@@ -74,6 +93,8 @@ Delete, arrow keys, plus and minus.
 | `ui/draw-paint.mjs` | the picture on the screen: what stands still is drawn once and kept |
 | `ui/draw-panels.mjs` | tools, start page, list of boards, menu |
 | `ui/draw-view.mjs` | the screen itself |
+| `ui/draw-talk.mjs`, `ui/draw-does.mjs` | what is said about a drawing, and doing it |
 
-Tests: `tests/draw.test.mjs`. Browser proof: `tests/draw-browser.mjs <folder> [desktop|phone]`.
+Tests: `tests/draw.test.mjs`, `tests/view-talk.test.mjs`. Browser proofs: `tests/draw-browser.mjs <folder> [desktop|phone]`,
+`tests/view-talk-browser.mjs <folder>`.
 Nobody has tried it with a real pen yet.
