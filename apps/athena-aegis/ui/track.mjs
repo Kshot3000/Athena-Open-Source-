@@ -54,7 +54,7 @@ function figuredOut(text) {
     .replace(/\b(spent|paid) ([$€£]?)(\d[\d,]*(?:\.\d+)?)(?: (?:dollars?|bucks|euros?|pounds?))? (on|for) (\p{L}[\p{L} '-]{1,40}?),? (?:and|but) (?:i )?(?:got|have|had) [$€£]?(\d[\d,]*(?:\.\d+)?)(?: (?:dollars?|bucks|euros?|pounds?))? back\b/iu, (all, verb, sign, paid, on, what, back) => num(back) < num(paid) ? `${verb} ${tell(Math.round((num(paid) - num(back)) * 100) / 100, sign)} ${on} ${what}` : all);
 }
 export const TRACK_KEY = "athena.track.v1";
-export const TRACK_LIMITS = Object.freeze({ items: 6000, text: 80, journal: 6000, said: 12, limits: 30 });
+export const TRACK_LIMITS = Object.freeze({ items: 12000, text: 80, journal: 6000, said: 12, limits: 30 });
 export const TRACKED = Object.freeze(["money", "water", "weight", "pressure", "sugar", "medicine", "sleep", "exercise", "journal"]);
 const COUNTS = new Set(Object.keys(COUNTED));
 const UNITS = Object.freeze({ money: ["$", "€", "£"], water: ["glass", "cup", "bottle", "oz", "ml", "liter"], weight: ["lb", "kg"], pressure: [""], sugar: ["mg/dL", "mmol/L"], medicine: [""], sleep: ["h"], exercise: ["min", "mi", "km", "steps", "reps"], journal: [""] });
@@ -83,6 +83,16 @@ export function readLimits(raw) {
   const rows = data?.v === 1 && Array.isArray(data.limits) ? data.limits.filter(row => row && typeof row.what === "string" && isNumber(row.value) && row.value > 0 && isUnit("money", row.unit) && ["week", "month"].includes(row.per)).map(({ what, value, unit, per }) => ({ what: clean("money", what), value, unit, per })) : [];
   return [...new Map(rows.map(row => [purposeOf(row.what), row])).values()].slice(0, TRACK_LIMITS.limits);
 }
+/** NEVER-FULL-1: eight glasses a day fill the log in two years. Once it is full, the glasses of each day longer ago than a month
+ *  become one entry with the same sum. Nothing else is ever put together or let go. */
+function roomier(items, today) {
+  const before = today - 31 * 86_400_000, days = new Map();
+  return items.filter(item => {
+    if (item.kind !== "water" || item.at >= before) return true;
+    const day = `${dayStart(item.at)} ${item.unit} ${item.text}`, first = days.get(day); if (!first) { days.set(day, item); return true; }
+    first.value = Math.round((first.value + item.value) * 1000) / 1000; first.at = Math.max(first.at, item.at); return false;
+  });
+}
 const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
 
 export function createTrack({ storage = () => null, now = () => Date.now(), id = makeId, changed = () => {}, pounds = true } = {}) {
@@ -101,7 +111,8 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
     /** Keeps them, or none of them when it is full. */
     add(rows) {
       const fresh = rows.map(row => readItem({ ...row, unit: unitFor(row.kind, row.unit, row.value), id: id(), made: now() })).filter(Boolean);
-      if (!fresh.length || fresh.length < rows.length || items.length + fresh.length > TRACK_LIMITS.items) return [];
+      if (!fresh.length || fresh.length < rows.length) return [];
+      if (items.length + fresh.length > TRACK_LIMITS.items) { items = roomier(items, now()); if (items.length + fresh.length > TRACK_LIMITS.items) return []; }
       items.push(...fresh); const gone = new Set(fresh.map(i => i.id)); keep(() => { items = items.filter(i => !gone.has(i.id)); return { kind: fresh[0].kind, words: `Taken out again: ${andList(fresh.map(named))}.` }; }); return fresh;
     },
     edit(which, change) {
