@@ -37,6 +37,7 @@ The poster that is being made, with copies of its photos, on this device only ([
 
 - `ui/poster-source.mjs` reads the sentences.
 - `ui/poster-logic.mjs` holds the designs, sets the words and paints. The small pictures, the screen and the saved file are painted by the same `paintPoster()`.
+- `ui/poster-light.mjs`: the light on the drawings (`ui/assets/print`, made by `release/abilities/signs.mjs`), on the sheet and its bands, and what lies behind a party, a sale or a concert.
 - `ui/poster-view.mjs` and `ui/poster.css` are the page. [Konva](https://github.com/konvajs/konva) 10.14.0 (MIT) finds what is pressed, and moves, resizes and turns it. It is loaded when the page first opens. `scripts/build-konva.mjs` is the only way its file changes.
 
 ## Limits
