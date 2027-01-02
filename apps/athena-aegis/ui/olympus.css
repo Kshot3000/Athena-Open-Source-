@@ -604,6 +604,28 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .figure-card:has(>.set-dial)::before{content:none}
 .figure-card:has(>.set-dial)>.figure-most{font-size:1.7em}
 :root[data-contrast=more] .set-card>:is(.set-what,.set-note){color:#fff}
+/* OWN-CARD-1: what came due, a habit with its days as lit stars, a password with its lock and four lights (own-answer.mjs). */
+.own-stars{display:flex;flex-wrap:wrap;gap:.4em;margin:.4em 0 .25em}
+.own-stars>i{width:.72em;aspect-ratio:1;box-sizing:border-box;border:1.5px solid #9cc8ff80;border-radius:50%}
+.own-stars>.own-lit{border-color:#0000;background:radial-gradient(circle at 34% 28%,#f2fbff,var(--own-pale,#8fdcff) 34%,var(--own-deep,#2f86e6));box-shadow:0 0 .55em var(--own-glow,#59c4ff)}
+.own-card[data-own=due]>.figure-most{text-transform:none}
+.own-card[data-lock]>.figure-most{color:var(--own-pale)}
+.own-card[data-lock=weak]{--own-pale:#ffb3a6;--own-deep:#d2503f;--own-glow:#ff7a66}
+.own-card[data-lock=fair]{--own-pale:#ffe0a0;--own-deep:#d59a35;--own-glow:#ffc65c}
+.own-card:is([data-lock=strong],[data-lock=best]){--own-pale:#a5ecc4;--own-deep:#2c9d68;--own-glow:#5fdc9c}
+.own-run{display:grid;grid-template-columns:3em minmax(0,1fr);column-gap:.9em;align-items:center;padding:.45em 0}
+.own-run~.own-run{border-top:1px solid #8fb7ff2e}
+.own-run::before{content:"";grid-area:1/1/span 3;width:3em;aspect-ratio:1;background:var(--thing) center/contain no-repeat}
+.own-run>*{grid-column:2}
+.own-run>.own-name{color:var(--a-ink-2);font-size:.94em}
+.own-run>.own-days{font-size:1.18em;font-weight:600;line-height:1.25;color:var(--a-gold)}
+.own-run>.own-stars{margin:.3em 0 0}
+:root[data-contrast=more] .own-card{--own-pale:#fff}
+:root[data-contrast=more] .own-stars>i{border-color:#fff}
+#messages>.message:last-of-type .own-card[data-own=over]>.set-dial{animation:own-over .9s cubic-bezier(.2,.7,.3,1) both}
+@keyframes own-over{0%{rotate:-14deg;scale:.9}35%{rotate:11deg;scale:1.04}60%{rotate:-6deg}80%{rotate:3deg}to{rotate:0deg;scale:1}}
+@media(prefers-reduced-motion:reduce){#messages .own-card>.set-dial{animation:none!important}}
+@media(max-width:700px){.olympus .message-content.md>p.own-card[data-lock]{grid-template-columns:3.6em minmax(0,1fr);column-gap:1em;padding:.95em 1.2em .95em}.figure-card.own-card[data-lock]::before{position:static;grid-row:1/span 2;align-self:center;translate:none;width:3.6em;height:3.6em}.own-card[data-lock]>.figure-most{align-self:end}.own-card[data-lock]>.own-stars{grid-column:2;margin-bottom:0}.own-card[data-lock]>.figure-rest{grid-column:1/-1;margin-top:.45em}}
 /* MATH-CARD-1: what she works out for school (math-answer.mjs), set as in a book: letters of KaTeX, which the app has, asked for only here. */
 @font-face{font-family:"Athena Math";src:url("./vendor/katex/fonts/KaTeX_Main-Regular.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Athena Math Letters";src:url("./vendor/katex/fonts/KaTeX_Math-Italic.woff2") format("woff2");font-display:swap}
@@ -1024,6 +1046,10 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .game-sum{font-size:1.3em;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;color:var(--a-ink)}
 .game-row[data-place="1"]>.game-name{font-weight:600}
 .game-row[data-place="1"]::before,.game-row[data-place="1"]>.game-sum{color:var(--a-gold)}
+/* The animal each player has on the page of the game stands at their name. */
+.game-row[data-face]{grid-template-columns:1.1em 2.5em minmax(0,1fr) auto;align-items:center;column-gap:.55em}
+.game-row[data-face]::after{content:"";grid-area:1/2;width:2.5em;aspect-ratio:1;border-radius:50%;background:var(--thing) center/80% no-repeat,radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tone) 55%,#0e2557),#0b1b41 75%)}
+.game-row[data-face]>.game-name{grid-column:3}
 :root[data-contrast=more] .olympus .message-content.md>:is(.game-order,.game-score),:root[data-contrast=more] .game-team{--a-ink:#fff;--a-ink-2:#fff;--a-ink-3:#fff;--a-gold:#ffe3a6;border:1px solid #fff;background:#06101d}
 :root[data-contrast=more] .sky-pair{background:#000}
 @media(max-width:700px){.olympus .message-content.md>:is(.game-order,.game-score){width:100%}.sky-aside{width:5.4em;height:5.4em}.sky-aside[data-world=saturn]{width:8em;height:8em}.sky-order{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:1em}}
