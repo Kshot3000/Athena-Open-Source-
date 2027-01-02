@@ -5,6 +5,7 @@
  */
 import { MOST, createHabits, dateOf, dayNumber, dueOn, weekOf, weekdayOf } from "./habits-logic.mjs";
 import { planWords, runWords } from "./habits-source.mjs";
+import { habitThing, showThing } from "./planned-things.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", TICK = "M5 12.500l4.500 4.500L19 7.500";
 /** A star a little off its place, always the same for the same day. */
@@ -30,7 +31,10 @@ export function createHabitsView(root, host) {
     for (const button of ui.days.children) button.setAttribute("aria-pressed", String(plan.days.includes(Number(button.dataset.day)))); for (const button of ui.times.children) button.setAttribute("aria-pressed", String(Number(button.dataset.times) === plan.times));
     ui.ask.textContent = old ? "Change this habit" : "What would you like to keep up?"; ui.lead.hidden = ui.ideas.hidden = !!old; ui.start.textContent = old ? "Save" : "Start this habit"; ui.cancel.hidden = !habits.list.length;
   }
-  function form(habit = null) { page = "form"; editing = habit?.id ?? 0; plan = { days: [...(habit?.days ?? [0, 1, 2, 3, 4, 5, 6])], times: habit?.times ?? 0 }; ui.name.value = habit?.name ?? ""; ui.wrong.textContent = ""; show(); (narrow() && !habit ? root.querySelector("h2") : ui.name).focus({ preventScroll: true }); }
+  // HABIT-THING-1: the picture of what it is about.
+  const pictured = () => { const name = ui.name.value.trim(); if (name) showThing(ui.name, "", habitThing(name)); else delete ui.name.dataset.thing; };
+  for (const idea of ui.ideas.children) showThing(idea, "", habitThing(idea.textContent));
+  function form(habit = null) { page = "form"; editing = habit?.id ?? 0; plan = { days: [...(habit?.days ?? [0, 1, 2, 3, 4, 5, 6])], times: habit?.times ?? 0 }; ui.name.value = habit?.name ?? ""; ui.wrong.textContent = ""; show(); pictured(); (narrow() && !habit ? root.querySelector("h2") : ui.name).focus({ preventScroll: true }); }
   function save() {
     const name = ui.name.value.trim(), old = habits.find(editing); if (!name) { ui.wrong.textContent = "Write down what you want to keep up."; ui.name.focus(); return; }
     if (!old && habits.full) { ui.wrong.textContent = `${MOST} habits fit here. Delete one first.`; return; }
@@ -44,7 +48,7 @@ export function createHabitsView(root, host) {
     ui.ring.style.setProperty("--hb-part", all ? done / all : 0); ui.ring.toggleAttribute("data-full", all > 0 && done === all); ui.add.disabled = habits.full; ui.undo.disabled = !habits.canUndo;
     ui.list.replaceChildren(...habits.list.map(habit => {
       const row = make("li", "hb-row"), tick = make("button", "hb-tick"), open = make("button", "hb-open"), name = make("b", "", habit.name), line = make("small"), did = habits.did(habit.id), { run } = habits.stats(habit.id), week = make("span", "hb-week"), art = draw("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
-      row.dataset.id = habit.id; row.toggleAttribute("data-done", did); row.toggleAttribute("data-lit", lit === habit.id); row.toggleAttribute("data-chosen", habit.id === chosen); art.append(draw("path", { d: TICK })); tick.append(art); tick.type = open.type = "button"; tick.setAttribute("aria-pressed", String(did)); tick.setAttribute("aria-label", `Done today: ${habit.name}`);
+      row.dataset.id = habit.id; showThing(open, "", habitThing(habit.name)); row.toggleAttribute("data-done", did); row.toggleAttribute("data-lit", lit === habit.id); row.toggleAttribute("data-chosen", habit.id === chosen); art.append(draw("path", { d: TICK })); tick.append(art); tick.type = open.type = "button"; tick.setAttribute("aria-pressed", String(did)); tick.setAttribute("aria-label", `Done today: ${habit.name}`);
       name.translate = false; line.textContent = habit.times ? `${habits.week(habit.id)} of ${habit.times} this week` : run > 1 ? runWords(habit, run) : planWords(habit, words); open.append(name, line); open.setAttribute("aria-current", String(habit.id === chosen));
       // The last seven days, the oldest first. Days it is not meant for are only a hint.
       week.setAttribute("aria-hidden", "true"); for (let day = today - 6; day <= today; day++) { const dot = make("i"); dot.toggleAttribute("data-on", habit.marks.includes(day)); dot.toggleAttribute("data-off", !habit.times && !dueOn(habit, day)); week.append(dot); }
@@ -54,7 +58,7 @@ export function createHabitsView(root, host) {
 
   /* ---- one of them ---- */
   function drawOne() {
-    const habit = habits.find(chosen); if (!habit) return; const today = habits.today(), { run, best, total } = habits.stats(chosen); ui.called.textContent = habit.name; ui.plan.textContent = planWords(habit, words);
+    const habit = habits.find(chosen); if (!habit) return; const today = habits.today(), { run, best, total } = habits.stats(chosen); ui.called.textContent = habit.name; showThing(ui.called.parentElement, "", habitThing(habit.name)); ui.plan.textContent = planWords(habit, words);
     ui.run.textContent = run; ui.best.textContent = best; ui.total.textContent = total; ui.unit.textContent = habit.times ? "weeks in a row" : habit.days.length === 7 ? "days in a row" : "times in a row";
     // Its month, a week to a row, from Monday.
     const shown = new Date(dateOf(today).getFullYear(), dateOf(today).getMonth() - month, 1, 12), first = dayNumber(shown), last = dayNumber(new Date(shown.getFullYear(), shown.getMonth() + 1, 0, 12)), held = ui.month.contains(document.activeElement) ? Number(document.activeElement.dataset.day) : 0; ui.which.textContent = shown.toLocaleDateString(locale, { month: "long", year: "numeric" }); ui.later.disabled = month === 0; ui.earlier.disabled = month >= 24;
@@ -92,7 +96,8 @@ export function createHabitsView(root, host) {
   ui.days.addEventListener("click", event => { const button = event.target.closest("[data-day]"); if (!button) return; const day = Number(button.dataset.day), on = plan.days.includes(day); if (on && plan.days.length === 1) return; plan.days = on ? plan.days.filter(each => each !== day) : [...plan.days, day].sort(); drawForm(); });
   ui.times.addEventListener("click", event => { const button = event.target.closest("[data-times]"); if (button) { plan.times = Number(button.dataset.times); drawForm(); } });
   // The words on the button are in the owner's language, and so is the habit.
-  ui.ideas.addEventListener("click", event => { const button = event.target.closest("button"); if (button) { ui.name.value = button.textContent.trim(); ui.wrong.textContent = ""; if (!narrow()) ui.name.focus(); } });
+  ui.name.addEventListener("input", pictured);
+  ui.ideas.addEventListener("click", event => { const button = event.target.closest("button"); if (button) { ui.name.value = button.textContent.trim(); pictured(); ui.wrong.textContent = ""; if (!narrow()) ui.name.focus(); } });
   ui.cancel.addEventListener("click", () => { page = editing ? "one" : "list"; show(); });
   ui.list.addEventListener("click", event => { const row = event.target.closest(".hb-row"); if (!row) return; const id = Number(row.dataset.id); if (event.target.closest(".hb-tick")) { if (!narrow()) chosen = id; mark(id, habits.today(), () => ui.list.querySelector(`[data-id="${id}"] .hb-tick`)?.focus({ preventScroll: true })); } else choose(id); });
   ui.month.addEventListener("click", event => { const button = event.target.closest(".hb-day"); if (button) mark(chosen, Number(button.dataset.day)); });

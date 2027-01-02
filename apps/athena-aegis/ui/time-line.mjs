@@ -22,6 +22,54 @@ export function leadOf(words) {
   for (const mark of text.matchAll(/\s?:(?=\s|$)|\s[-–—](?=\s)/gu)) { if (mark.index > 36) break; const time = text.slice(0, mark.index).trim(), rest = text.slice(mark.index + mark[0].length); if (isWhen(time) && !isWhen(rest.split(/:\s/u)[0])) return [time, text.length - rest.trimStart().length]; }
   return null;
 }
+/** What a numbered list names rather than tells to do one after the other: "Here are five favorites". */
+const PICKS = /\b(?:favou?rites?|places|spots|ideas|options|choices|picks|reasons|ways|books|movies|films|shows|songs|games|gifts|dishes|meals|recipes|restaurants|sights|cities|breeds|tips|things|suggestions|recommendations|examples|kinds|types|benefits|hobbies|activities|questions|apps|tools|lieblings\w*|orte|ideen|gründe|tipps|lugares|ideas|razones|consejos|opciones|lieux|endroits|idées|raisons|conseils|luoghi|idee|motivi|consigli|ideias|razões|dicas)\b/iu, INORDER = /\b(?:steps?|how to|in (?:this )?order|first|then|schritte?|pasos|étapes|passaggi|passos)\b/iu;
+/**
+ * PICKS-1: a list of things that each have a bold name and a sentence: the name stands over its sentence on one card.
+ * A numbered list only when the line before it says that these are picks; steps keep the path they follow.
+ */
+export function dressPicks(node) {
+  for (const list of node.querySelectorAll(":scope>:is(ul,ol):not(.md-tasks,[data-things],[data-side],[class])")) {
+    const points = [...list.children], lead = list.previousElementSibling?.textContent ?? ""; if (points.length < 3 || points.length > 15 || list.tagName === "OL" && (!PICKS.test(lead) || INORDER.test(lead))) continue;
+    const letters = points.map(point => { const name = point.firstChild?.nodeName === "STRONG" ? point.firstChild.textContent : "", rest = firstWords(point).slice(name.length), mark = /:\s*$/u.test(name) ? /^\s*/u.exec(rest) : /^\s?[:–—-]\s+/u.exec(rest); return name.trim().length > 1 && name.length <= 44 && mark && rest.length > mark[0].length + 2 ? name.length + mark[0].length : 0; });
+    if (letters.some(each => !each) || points.reduce((sum, point) => sum + point.textContent.length, 0) / points.length < 34) continue;
+    list.classList.add("pick-list");
+    points.forEach((point, at) => { const name = node.ownerDocument.createElement("span"), what = node.ownerDocument.createElement("div"); name.className = "pick-name"; what.className = "pick-what"; split(point, letters[at], name); hideMark(name, node.ownerDocument); what.append(...point.childNodes); point.append(name, what); });
+  }
+}
+
+/** The lines of a paragraph, each as the nodes it is made of; what ends a line stays with it. */
+function linesOf(paragraph) {
+  for (const each of [...paragraph.childNodes]) if (each.nodeType === 3) { let rest = each, at; while ((at = /\n\s*(?=\S)/u.exec(rest.data))) rest = rest.splitText(at.index + at[0].length); if (/^\n\s*$/u.test(rest.data) && rest !== each) break; }
+  const lines = [[]]; for (const each of paragraph.childNodes) { lines.at(-1).push(each); if (each.nodeName === "BR" || each.nodeType === 3 && /\n\s*$/u.test(each.data)) lines.push([]); }
+  return lines.filter(line => line.some(each => each.textContent.trim()));
+}
+/** How many letters the bold name in front of a line has, with its colon, or 0: "**Price:** ten dollars". */
+function namedBy(line) {
+  const [first] = line; if (first?.nodeName !== "STRONG") return 0;
+  const name = first.textContent, all = line.map(each => each.textContent).join(""), own = /:\s*$/u.test(name), rest = all.slice(name.length);
+  return name.trim().length > 32 || !own && !/^\s?:\s/u.test(rest) || !rest.replace(/^\s?:/u, "").trim() ? 0 : name.length + (/^\s?:?\s*/u.exec(rest)[0].length);
+}
+/**
+ * FACT-ROWS-1: lines that each begin with a bold name and a colon, in one paragraph or one below the other, are rows
+ * of one card, and days or hours among them get the line of light. Her words and their order stay.
+ */
+export function dressRows(node) {
+  const doc = node.ownerDocument, runs = []; let run = null;
+  for (const each of [...node.children]) {
+    const lines = each.tagName === "P" && !each.className && !each.querySelector("img,pre") && each.textContent.length <= 1600 ? linesOf(each) : [];
+    if (lines.length && lines.every(line => namedBy(line) && line.reduce((sum, part) => sum + part.textContent.length, 0) <= 260)) { if (!run) runs.push(run = []); run.push({ paragraph: each, lines }); } else run = null;
+  }
+  for (const found of runs) {
+    const lines = found.flatMap(each => each.lines); if (lines.length < 3 || lines.length > 24) continue;
+    const list = doc.createElement("ul"), leads = lines.map(line => leadOf(line.map(each => each.textContent).join(""))), timed = leads.every(Boolean), letters = lines.map(namedBy);
+    found[0].paragraph.before(list); for (const line of lines) { const point = doc.createElement("li"); point.append(...line); list.append(point); } for (const { paragraph } of found) paragraph.remove();
+    if (timed) continue;
+    list.className = "fact-rows";
+    [...list.children].forEach((point, at) => { const name = doc.createElement("span"), what = doc.createElement("div"); name.className = "fact-name"; split(point, letters[at], name); hideMark(name, doc); what.append(...point.childNodes); point.append(name, what); });
+  }
+}
+
 /** @param node an answer of hers in her own words */
 export function dressTime(node) {
   for (const list of node.querySelectorAll(":scope>:is(ul,ol):not(.md-tasks,[data-things],[data-side],[class])")) {

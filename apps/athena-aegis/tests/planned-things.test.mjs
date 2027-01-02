@@ -97,3 +97,10 @@ test("names to choose from hang as tags, every other list stays a list (NAME-TAG
   assert.equal(tagged("what do I need for camping", ["Tent", "Lamp", "Rope"]), false, "not asked for names"); assert.equal(tagged("give me dog name ideas", ["Rusty", "Luna"]), false, "two are no choice");
   assert.equal(tagged("give me dog name ideas", ["Rusty: a red dog", "Luna: a pale one", "Max: any dog"]), false, "a name with its reason stays a line");
 });
+
+test("HABIT-THING-1: every habit has a picture that is there, and it is the right one", async () => {
+  const { habitThing } = await import("../ui/planned-things.mjs"), { existsSync } = await import("node:fs");
+  for (const [name, file] of Object.entries({ "Drink water": "track/water", "Read a little": "signs/books", "Go for a walk": "toys/shoe", Stretch: "track/exercise", Floss: "plan/tooth", "Go to bed on time": "track/sleep", "Wake up at 6": "house/alarm", Meditate: "signs/water", "Write in my journal": "track/journal", "No sugar": "shelves/snacks", "Save money": "track/money", "Practice the guitar": "sounds/guitar", "Play the piano": "music/piano", "Walk the dog": "toys/dog", Yoga: "track/exercise", Zzyzx: "toys/shape_star" })) {
+    assert.equal(habitThing(name), `./assets/${file}.webp`, name); assert.ok(existsSync(new URL(`../ui/assets/${file}.webp`, import.meta.url)), file);
+  }
+});
