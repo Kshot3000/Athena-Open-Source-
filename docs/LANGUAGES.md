@@ -68,6 +68,14 @@ An answer with names in it has its form in `RULES` of `ui/answer-abroad.mjs`. SA
 - `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later. OWN-WORDS-1: `tests/own-words.test.mjs` reads the texts of index.html and the short messages of every page from the source and names the ones no pack knows. LATER-WORDS-1: pages that are still closed are translated in idle moments, or as they open.
 - FORMS-NEAR-1: about 1,760 texts have a gap. Only those that begin and end with the same letters as the text are
   tried, the most particular one first. Trying all of them made every list of names and notes slow in these languages.
+- REPEAT-ABROAD-1: how often something comes back ("every other Sunday at 8:00 am", "on the last Friday of every month") is written by
+  `whenWords` in `ui/routine-rules.mjs` and turned whole by `repeatWords` in `ui/due-words.mjs`. A new way of repeating needs a line in both;
+  `tests/local-figures.test.mjs` goes through all of them.
+- SENTENCES-RUN-1: a text of several sentences is cut into the longest runs that are known, so a page may put "Venus." before what it
+  tells, and a credit behind it. A name that is known is also known with a full stop. A short form such as "See: {}" takes a long
+  gap only when the gap is a known text itself; the owner's own lines stay as they are.
+- What a page lists or tells of its own things (every planet, every kind kept under Privacy) is best read from its source and tried in
+  all five languages, as `tests/language.test.mjs` does for Solar system and Universe. Opening the pages shows the first of them only.
 - Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
 - Days and lengths of time inside an answer ("tomorrow at 9:00 am", "10 minutes left") are said by `ui/due-words.mjs`. An answer about a reminder is kept and spoken in the chosen language, not only shown in it.
 - To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.

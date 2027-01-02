@@ -3167,7 +3167,7 @@ const reminders=createReminders($("reminders"),{
       :planRoutine(state.routines,command,{now,reach});
     if(plan.ok&&command.action==="set"){state.reminders=plan.reminders;void persistReminders();}
     else if(plan.ok){state.routines=plan.routines;void persistRoutines();}
-    return plan;
+    return plan.reply?{...plan,reply:readyAnswer(plan.reply)}:plan;
   },
   cancel(reminder){state.reminders=state.reminders.filter(r=>r!==reminder);void persistReminders();},
   stop(id){stopped=state.routines.filter(routine=>routine.id===id);dropRoutines(stopped);},

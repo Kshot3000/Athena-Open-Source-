@@ -31,7 +31,7 @@ export function createPlaces(root, host) {
   function renderDetail(info) {
     const p = placeById(chosen), parts = [make("h3", "", p?.name ?? scan ?? "Real places")];
     if (p) parts.push(make("p", "", p.about)); else if (scan) parts.push(make("p", "", "Your own scan. It is only open here: Athena keeps no copy and sends it nowhere."));
-    if (info) { const facts = make("dl", "sky-facts"); for (const [name, value] of [["made of", `${info.count.toLocaleString("en-US")} soft points of colour`], ...(info.photos ? [["from", `${info.photos} photos`]] : [])]) facts.append(make("dt", "", name), make("dd", "", value)); parts.push(facts); }
+    if (info) { const facts = make("dl", "sky-facts"); for (const [name, value] of [["Made of", `${info.count.toLocaleString("en-US")} soft points of colour`], ...(info.photos ? [["Photos", info.photos.toLocaleString("en-US")]] : [])]) facts.append(make("dt", "", name), make("dd", "", value)); parts.push(facts); }
     if (p) parts.push(make("p", "pulse-note", `Everything here is from a real place. It is sharpest near where the photographer walked, and blurs further out. ${CREDIT}`));
     if (scan && !p) { const actions = make("div", "pulse-actions"); actions.append(button("Turn it over", () => scene?.turnOver())); parts.push(actions, make("p", "pulse-note", "If it is lying on its side or upside down, turn it over until it stands up.")); }
     ui.detail.replaceChildren(...parts);

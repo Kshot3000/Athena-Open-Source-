@@ -58,7 +58,7 @@ export function farWords(ly) {
   if (ly < 0.01) return `${count(ly * LY_KM)} km`; const said = count(ly); return `${said} light ${said === "1" ? "year" : "years"}`;
 }
 export function factsOfPlace(id) {
-  const p = placeById(id); return [["what", p.kind], ["size", p.wide], ...(p.weighs ? [["weighs", p.weighs]] : []), ...(p.ly ? [["from Earth", farWords(p.ly)], ["its light left", `${count(p.ly)} years ago`]] : []), ...(p.heat ? [["heat", p.heat]] : [])];
+  const p = placeById(id); return [["kind", p.kind], ["size", p.wide], ...(p.weighs ? [["weighs", p.weighs]] : []), ...(p.ly ? [["from Earth", farWords(p.ly)], ["its light left", `${count(p.ly)} years ago`]] : []), ...(p.heat ? [["heat", p.heat]] : [])];
 }
 export function tellOfPlace(id) { const p = placeById(id); return p.ly ? `This is ${sayName(p)}, ${farWords(p.ly)} away. ${p.tell}` : p.tell; }
 const ARTICLE = new Set(["pleiades", "orion-nebula", "pillars", "crab", "lmc", "whirlpool", "sombrero", "virgo"]);

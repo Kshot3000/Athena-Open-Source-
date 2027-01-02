@@ -68,6 +68,7 @@ export function createSolarSystem(root, host) {
   function marked() { for (const node of ui.rates.children) node.setAttribute("aria-pressed", String(node.dataset.rate === rate && !held)); clock(); }
 
   // --- What is chosen.
+  const fact = (name, value) => [make("dt", "", name[0].toUpperCase() + name.slice(1)), make("dd", "", value)];
   function renderDetail() {
     if (scale !== "planets") return renderFar();
     if (!chosen) {
@@ -75,7 +76,7 @@ export function createSolarSystem(root, host) {
         : [make("h3", "", "The solar system"), make("p", "", overview(date, held)), make("p", "pulse-note", "Every planet is in its real direction for the time shown. Distances and sizes are squeezed so you can see them all.")];
       ui.detail.replaceChildren(...parts); ui.detail.dataset.brief = ""; return;
     }
-    delete ui.detail.dataset.brief; const b = bodyById(chosen), facts = make("dl", "sky-facts"); for (const [name, value] of factsOf(b.id, date)) facts.append(make("dt", "", name), make("dd", "", value));
+    delete ui.detail.dataset.brief; const b = bodyById(chosen), facts = make("dl", "sky-facts"); for (const [name, value] of factsOf(b.id, date)) facts.append(...fact(name, value));
     const parts = [make("h3", "", b.name), make("p", "", b.tell), facts], moons = moonsOf(b.id), near = b.of ? [bodyById(b.of)] : moons;
     if (near.length) { const group = make("div", "pulse-actions"); group.append(...near.map(m => button(b.of ? `Back to ${m.name}` : m.name, () => show(m.id, { byOwner: true })))); parts.push(group); }
     const ask = make("div", "pulse-actions"); ask.append(button("Ask Athena about this", () => { close(); host.draft(`Tell me more about ${the(b)}.`); })); parts.push(ask);
@@ -83,7 +84,7 @@ export function createSolarSystem(root, host) {
   }
   function renderFar() {
     const p = placeById(chosen), s = scaleById(scale); if (!p) { ui.detail.replaceChildren(make("h3", "", s.title), make("p", "", s.tell), make("p", "pulse-note", { stars: "Star places: Hipparcos and Gaia, through the Big Sky Catalogue. The rings are 10 and 25 light years from the Sun.", galaxy: "Nobody has seen it from outside. This is drawn by rule from what has been measured: its size, its bar and its arms.", galaxies: "The galaxies stand where they really are. They are drawn larger than they are, so you can see them.", universe: "The dots near the middle are real. The threads farther out are drawn by rule, larger than life, because no map reaches that far." }[scale])); ui.detail.dataset.brief = ""; return; }
-    delete ui.detail.dataset.brief; const facts = make("dl", "sky-facts"); for (const [name, value] of factsOfPlace(p.id)) facts.append(make("dt", "", name), make("dd", "", value));
+    delete ui.detail.dataset.brief; const facts = make("dl", "sky-facts"); for (const [name, value] of factsOfPlace(p.id)) facts.append(...fact(name, value));
     const ask = make("div", "pulse-actions"); ask.append(button("Ask Athena about this", () => { close(); host.draft(p.id === "mapped" ? "Tell me more about how galaxies are spread through the universe." : `Tell me more about ${sayName(p)}.`); }));
     ui.detail.replaceChildren(make("h3", "", p.name), make("p", "", p.tell), facts, ask, make("p", "pulse-note", p.look.swarm ? "Places and redshifts: OpenNGC, CC BY-SA 4.0." : p.look.hole ? "Drawn from the way gravity bends light around a black hole. The gas is colored so you can see it." : "Drawn by rule, not a photo. Its place, size and distance are real."));
   }
@@ -135,7 +136,7 @@ export function createSolarSystem(root, host) {
   }
   function close() { if (root.open) root.close(); }
 
-  ui.form.addEventListener("submit", e => { e.preventDefault(); const typed = ui.find.value, next = findBody(typed), far = next && next.name.toLowerCase() === typed.trim().toLowerCase() ? null : findPlace(typed); if (far) { ui.find.value = ""; ui.find.blur(); if (far.place) show(far.place, { byOwner: true }); else widen(far.scale, { byOwner: true }); return; } if (!next) { root.toggleAttribute("data-lost", true); ui.status.textContent = `I don't have ${ui.find.value.slice(0, 40) || "that"} here. Try a planet, the Moon, Sirius, Andromeda or the black hole.`; if (root.clientWidth <= 760) browse(true); return; } ui.find.value = ""; ui.find.blur(); show(next.id, { byOwner: true }); });
+  ui.form.addEventListener("submit", e => { e.preventDefault(); if (!ui.find.value.trim()) return; const typed = ui.find.value, next = findBody(typed), far = next && next.name.toLowerCase() === typed.trim().toLowerCase() ? null : findPlace(typed); if (far) { ui.find.value = ""; ui.find.blur(); if (far.place) show(far.place, { byOwner: true }); else widen(far.scale, { byOwner: true }); return; } if (!next) { root.toggleAttribute("data-lost", true); ui.status.textContent = `I don't have ${typed.trim().slice(0, 40)} here. Try a planet, the Moon, Sirius, Andromeda or the black hole.`; if (root.clientWidth <= 760) browse(true); return; } ui.find.value = ""; ui.find.blur(); show(next.id, { byOwner: true }); });
   // The day as it is written beside it: a chosen day is one everywhere, now is the owner's own.
   const dayOf = when => new Intl.DateTimeFormat("en-CA", { ...(held ? { timeZone: "UTC" } : {}), year: "numeric", month: "2-digit", day: "2-digit" }).format(when);
   ui.when.addEventListener("click", () => { ui.date.value = dayOf(date); try { ui.date.showPicker(); } catch { ui.date.focus(); } });

@@ -57,7 +57,7 @@ export function lightTime(au) { const s = au * LIGHT_AU_S; if (s < 90) return `$
 export function sizeWords(b) { const across = `${Math.round(b.km * 2).toLocaleString("en-US")} km across`, times = b.km / 6371; return b.id === "earth" ? across : `${across}, ${times >= 1.15 ? `${times < 10 ? times.toFixed(1) : Math.round(times)} times as wide as Earth` : times > 0.9 ? "nearly as wide as Earth" : `${Math.round(times * 100)}% as wide as Earth`}`; }
 export function factsOf(id, date) {
   const b = bodyById(id), rows = [["size", sizeWords(b)]]; if (b.of) rows.push([`from ${the(bodyById(b.of))}`, kilometres(Math.hypot(...placeOf(id, date)))]); else if (id !== "sun") rows.push(["from the Sun", kilometres(distanceAU(id, "sun", date))]); if (id !== "earth" && id !== "moon") { const au = distanceAU(id, "earth", date); rows.push(["from Earth", kilometres(au)], ["light takes", lightTime(au)]); }
-  if (b.year) rows.push([b.of ? "goes round in" : "year", b.year.replace(/ around .*/, "")]); if (b.day) rows.push([id === "sun" ? "turns in" : "day", b.day]); if (b.period) rows.push(["tilt", `${Math.round(tiltOf(id, date))}°`]); rows.push(["heat", b.heat]); if (b.moons) rows.push(["moons", b.moons]); return rows;
+  if (b.year) rows.push([b.of ? "goes round in" : "year", b.year.replace(/ around .*/, "")]); if (b.day) rows.push([id === "sun" ? "turns in" : "day", b.day]); if (b.period) rows.push(["tilt", `${Math.round(tiltOf(id, date))}°`]); rows.push(["heat", b.heat]); if (b.moons) rows.push(["moons", { none: "0", one: "1", five: "5" }[b.moons] ?? b.moons.replace("two,", "2,")]); return rows;
 }
 const start = text => text[0].toUpperCase() + text.slice(1);
 /** What she says about one, with today's distance worked out. */

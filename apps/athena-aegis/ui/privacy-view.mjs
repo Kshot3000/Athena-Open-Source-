@@ -3,8 +3,11 @@ import { dressSign } from "./signs.mjs";
 import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
 import { olympusMark } from "./olympus-entities.mjs";
 import { plainTrouble } from "./trouble.mjs";
+import { inLanguage, language } from "./language.mjs";
 
 const PAGE = 40;
+/** "3 crosswords". The name of the kind stands above it, so in another language that has no word for one of them it says "3 entries". */
+const counted = (count, { one, many }) => { const said = `${count} ${count === 1 ? one : many}`; return language === "en" || inLanguage(said) !== said ? said : `${count} ${count === 1 ? "entry" : "entries"}`; };
 const BIN = `<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.8h12M8 5.8V4h4v1.8M5.6 5.8l.7 10.2h7.4l.7-10.2M8.6 8.8v4.4M11.4 8.8v4.4"/></svg>`;
 /** PRIVACY-LOOK-1: the marks of the menu, by what a request was for. The first that fits; a page she read is the web. */
 const FOR = Object.freeze([[/calendar/i, "calendar"], [/email/i, "mail"], [/book/i, "books"], [/law|court|rules/i, "law"], [/^(?:web search|looking)/i, "search"], [/weather|\bair\b|wind|clouds/i, "weather"], [/scores/i, "sports"], [/price|rates/i, "markets"],
@@ -55,7 +58,7 @@ export function createPrivacy(root, host) {
       if (!count && kind.id !== "chats") { empty.push(kind.label); return []; }
       const row = make("li"), words = make("div");
       words.append(make("strong", "", kind.label), make("small", "", kind.id === "chats" && !host.keepsChats() ? "Not kept. They go when Athena closes."
-        : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : ["notes", "lists"].includes(kind.id) && host.shared() ? `${count} ${count === 1 ? kind.one : kind.many}, also on your connected device. Deleting here deletes there.` : `${count} ${count === 1 ? kind.one : kind.many}`));
+        : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : ["notes", "lists"].includes(kind.id) && host.shared() ? `${counted(count, kind)}, also on your connected device. Deleting here deletes there.` : counted(count, kind)));
       const acts = make("span", "privacy-acts");
       if (count) {
         if (kind.open) acts.append(button("See", `See: ${kind.label}`, () => { root.close(); host.openScreen(kind.open); }));

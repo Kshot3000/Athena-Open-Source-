@@ -21,6 +21,28 @@ test("every language has the same texts, whole and with their gaps", () => {
   }
 });
 
+// SENTENCES-RUN-1: what a page tells about a thing is its name as a sentence, then a text of several sentences, then a picture's credit.
+test("a name as a sentence and a run of sentences are found beside other sentences", () => {
+  const say = makeTranslator({ "Venus": "Venere", "It is hot. The clouds are acid.": "È calda. Le nubi sono acide.", "Picture: {}.": "Immagine: {}.", "See: {}": "Vedi: {}", "Notes": "Note", "What went online, and when it did": "Che cosa è andato online, e quando" });
+  assert.equal(say("Venus."), "Venere.");
+  assert.equal(say("Venus. It is hot. The clouds are acid. Picture: NASA."), "Venere. È calda. Le nubi sono acide. Immagine: NASA.");
+  assert.equal(say("It is hot. Nobody knows this one."), null);
+  assert.equal(say("See: What went online, and when it did"), "Vedi: Che cosa è andato online, e quando");
+  assert.equal(say("See: Notes"), "Vedi: Note");
+  assert.equal(say("See: what my sister wrote to me last week"), null, "a line of the owner's own stays as it is");
+});
+
+test("what Solar system and Universe tell and list is known in every language", async () => {
+  const { BODIES, factsOf, tellOf } = await import("../ui/solar-source.mjs"), { PLACES, factsOfPlace, tellOfPlace } = await import("../ui/universe-source.mjs"), { dayWords, dueWords, figureWords } = await import("../ui/due-words.mjs");
+  const at = new Date("2026-12-22T12:00:00Z"), texts = new Set(), name = word => word[0].toUpperCase() + word.slice(1);
+  for (const [rows, tell] of [...BODIES.map(b => [factsOf(b.id, at), tellOf(b.id, at)]), ...PLACES.map(p => [factsOfPlace(p.id), tellOfPlace(p.id)])]) { texts.add(tell); for (const [label, value] of rows) texts.add(name(label)).add(value); }
+  for (const [code, pack] of Object.entries(packs)) {
+    const own = words => dayWords(words, code) ?? figureWords(words, code) ?? dueWords(words, code), say = makeTranslator(pack, own);
+    const left = [...texts].filter(text => /\p{L}{2}/u.test(text) && !say(text) && !own(text));
+    assert.deepEqual(left, [], code);
+  }
+});
+
 // FORMS-NEAR-1: only the forms that begin and end like a text are tried. None may be lost by that, and the most particular one still wins.
 test("every text with a gap is found, whatever stands in the gap", () => {
   for (const [code, pack] of Object.entries(packs)) {
