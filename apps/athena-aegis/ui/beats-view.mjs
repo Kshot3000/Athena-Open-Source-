@@ -72,20 +72,28 @@ export function createBeatsView(root, host) {
       await bandFor(beat().kit); if (mine !== turn) return; const at = context.currentTime + .1; band.loud(at - .02); bar = step = 0; barAt = at; queue = []; feed(); timer = view.setInterval(feed, LOOK); frame = view.requestAnimationFrame(look);
     } catch (error) { if (mine === turn) { console.warn("beat", error); stop(); say("The sound could not be played on this device.", "error"); } } finally { if (mine === turn || !running) root.removeAttribute("data-busy"); }
   }
-  function stop() { turn++; running = false; view.clearInterval(timer); view.cancelAnimationFrame(frame); band?.quiet(); queue = []; light(-1); root.removeAttribute("data-busy"); c.clearRect(0, 0, ui.wave.width, ui.wave.height); render(); }
+  function stop() { turn++; running = false; view.clearInterval(timer); view.cancelAnimationFrame(frame); band?.quiet(); queue = []; waves = []; light(-1); root.removeAttribute("data-busy"); c.clearRect(0, 0, ui.wave.width, ui.wave.height); render(); }
   /** A new speed holds from the step that comes next, so nothing jumps. */
   function setSpeed(bpm, quietly = false) { const now = beat(), old = barAt + step * barTime(now) / STEPS; if (quietly) now.bpm = held(bpm); else { mark(); now.bpm = held(bpm); store(); } barAt = old - step * barTime(now) / STEPS; render(); }
   async function setKit(kit) { change(now => { now.kit = kit; }); if (running) try { const mine = turn; root.toggleAttribute("data-busy", true); await bandFor(kit); if (mine !== turn) band.quiet(); } catch (error) { console.warn("kit", error); } finally { root.removeAttribute("data-busy"); } }
 
   /* ---- What is seen ---- */
   function light(at) { if (at === shown) return; for (const line of cells) { line[shown]?.removeAttribute("data-now"); line[at]?.setAttribute("data-now", ""); } shown = at; for (const node of ui.halves.children) node.toggleAttribute("data-now", at >= 0 && Number(node.dataset.half) === at >> 3); for (const [nr, node] of [...ui.bars.children].entries()) node.toggleAttribute("data-now", at >= 0 && nr === now4); }
-  let now4 = 0; for (let nr = 0; nr < BARS; nr++) ui.bars.append(document.createElement("i"));
+  let now4 = 0, waves = [], swept = 0; for (let nr = 0; nr < BARS; nr++) ui.bars.append(document.createElement("i"));
   function look() {
     if (!running || !root.open) return; frame = view.requestAnimationFrame(look); if (!context || !band) return; const raw = context.rawContext, time = context.currentTime - (raw.outputLatency || raw.baseLatency || 0); let to = shown; while (queue.length && queue[0].at <= time) { const next = queue.shift(); to = next.step; now4 = next.bar; } light(to);
     if (!host.motion()) return; const wide = ui.wave.clientWidth, tall = ui.wave.clientHeight, sharp = Math.min(2, view.devicePixelRatio || 1), w = Math.round(wide * sharp), h = Math.round(tall * sharp); if (!w || !h) return; if (ui.wave.width !== w || ui.wave.height !== h) { ui.wave.width = w; ui.wave.height = h; }
-    // The sound itself as a line of light, thin at both ends.
-    const values = band.wave.getValue(); c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); c.beginPath(); for (let i = 0; i < values.length; i++) { const t = i / (values.length - 1), y = tall / 2 + Math.max(-1, Math.min(1, values[i] * 1.5)) * tall * .46 * Math.sin(Math.PI * t); if (i) c.lineTo(t * wide, y); else c.moveTo(0, y); }
-    c.lineJoin = "round"; c.strokeStyle = "rgb(143 224 255/.2)"; c.lineWidth = 7; c.stroke(); c.strokeStyle = "rgb(214 243 255/.92)"; c.lineWidth = 1.8; c.stroke();
+    const values = band.wave.getValue();
+    // SOUND-SEA-1: the sound runs away over dark water. The newest wave is in front, the ones before it lie behind, smaller and dimmer.
+    if (time - swept >= .045 || time < swept) { swept = time; waves.unshift(Array.from({ length: 97 }, (_, nr) => { const at = Math.round(nr / 96 * (values.length - 1)), part = values.slice(Math.max(0, at - 4), at + 5); return Math.max(-1, Math.min(1, 1.7 * part.reduce((sum, value) => sum + value, 0) / part.length)) * Math.sin(Math.PI * nr / 96) ** 1.4; })); waves.length = Math.min(waves.length, 18); }
+    c.setTransform(sharp, 0, 0, sharp, 0, 0); c.clearRect(0, 0, wide, tall); c.lineJoin = "round"; const run = Math.min(1, Math.max(0, (time - swept) / .045));
+    for (let nr = waves.length - 1; nr >= 0; nr--) {
+      const far = (nr + run) / 18, near = 1 / (1 + far * 1.5), width = wide * near, left = (wide - width) / 2, ground = tall * (.16 + .58 * (near - .4) / .6), high = tall * .3 * near, wave = waves[nr], path = new view.Path2D();
+      for (let i = 0; i < 97; i++) path.lineTo(left + i / 96 * width, ground - wave[i] * high);
+      const under = new view.Path2D(path); under.lineTo(left + width, ground + high); under.lineTo(left, ground + high); under.closePath(); const body = c.createLinearGradient(0, ground - high, 0, ground + high * .9); body.addColorStop(0, `rgb(24 74 150/${.5 * (1 - far)})`); body.addColorStop(1, "rgb(5 14 36/0)"); c.globalCompositeOperation = "destination-out"; c.fillStyle = `rgb(0 0 0/${.55 * (1 - far)})`; c.fill(under); c.globalCompositeOperation = "source-over"; c.fillStyle = body; c.fill(under);
+      const tone = c.createLinearGradient(left, 0, left + width, 0), dim = (1 - far) ** 1.6; for (const [at, color] of [[0, "143 224 255/0"], [.2, `143 224 255/${dim * .8}`], [.5, `${nr ? "150 214 255" : "236 250 255"}/${dim}`], [.8, `199 178 255/${dim * .8}`], [1, "199 178 255/0"]]) tone.addColorStop(at, `rgb(${color})`);
+      c.strokeStyle = tone; if (!nr) { c.globalAlpha = .22; c.lineWidth = 8; c.stroke(path); c.globalAlpha = 1; } c.lineWidth = nr ? 1.1 : 2; c.stroke(path);
+    }
   }
 
   /* ---- Pressing and painting ---- */

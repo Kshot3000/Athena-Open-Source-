@@ -5,6 +5,7 @@
  * that is being made stays on the device (KEEP-WORK-1); nothing of it is sent.
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
+import { openLights, paintGround } from "./poster-light.mjs";
 import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, asPoster, colorOf, fitting, fontOf, forgetWidths, freeSpot, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
 import { whenWith } from "./page-next.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
@@ -20,7 +21,7 @@ export const fileName = (title, fallback) => String(title ?? "").replace(/[<>:"/
  */
 export function createPosterView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-ps]")].map(node => [node.dataset.ps, node])), { translate, paper } = host, photos = new Map(), ruling = document.createElement("canvas").getContext("2d");
-  let poster = null, wanted, chosen = null, before = [], lately = { kind: "", at: 0 }, saying = 0, saving = false, frame = 0, stage = null, sheet = null, handles = null, nodes = new Map(), lines = [], scale = 1, lettered = false, held = null, asked = null, engine = null, fields = "";
+  let poster = null, wanted, chosen = null, before = [], lately = { kind: "", at: 0 }, saying = 0, saving = false, frame = 0, stage = null, sheet = null, handles = null, nodes = new Map(), lines = [], scale = 1, lettered = false, lights = new Map(), ground = null, held = null, asked = null, engine = null, fields = "";
   const copy = () => structuredClone(poster), thingOf = id => poster?.things.find(thing => thing.id === id) ?? null, one = () => thingOf(chosen);
   const say = (text = "", tone = "") => { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = setTimeout(() => say(""), 9000); };
   /** What was there before a change, for Undo. The same kind of change again within a second is one change. */
@@ -28,7 +29,12 @@ export function createPosterView(root, host) {
   function change(kind, how, options) { remember(kind); how(); render(options); }
 
   /* ── The sheet ─────────────────────────────────────────────── */
-  const paints = () => ({ palette: poster.palette, photos, ghosts: "faint", translate });
+  const paints = () => ({ palette: poster.palette, photos, lights, ghosts: "faint", translate });
+  /** The paper, painted once and used while things are dragged over it. */
+  function groundOf() {
+    const wide = Math.round(WIDE * scale * Math.min(2, view.devicePixelRatio || 1)), key = [poster.design, poster.palette, poster.high, wide].join(); if (ground?.key === key) return ground.canvas;
+    const canvas = ground?.canvas ?? document.createElement("canvas"); canvas.width = wide; canvas.height = Math.round(wide * poster.high / WIDE); const c = canvas.getContext("2d"); c.scale(wide / WIDE, wide / WIDE); paintGround(c, poster.design, poster.palette, PALETTES[poster.palette], WIDE, poster.high); ground = { key, canvas }; return canvas;
+  }
   /** Handles in the look of the app: light, round, large enough for a finger. */
   const touch = () => view.matchMedia("(pointer:coarse)").matches;
   async function build() {
@@ -43,7 +49,7 @@ export function createPosterView(root, host) {
     stage.on("dblclick dbltap", event => { const thing = thingOf(event.target.id()); if (!thing) return; if (thing.type === "photo") pick(); else if ("text" in thing) ui.words.querySelector(`[data-of="${thing.id}"]`)?.focus(); });
     stage.on("mouseover mouseout", event => { ui.sheet.style.cursor = event.type === "mouseover" && thingOf(event.target.id()) ? "move" : ""; });
     handles.on("transformstart", () => { held = copy(); }); handles.on("transformend", () => { remember("", held); held = null; settle(one()); render(); });
-    sheet.add(new Konva.Shape({ name: "paper", sceneFunc(c) { if (!poster) return; const { _context: raw } = c; raw.fillStyle = PALETTES[poster.palette].paper; raw.fillRect(0, 0, WIDE, poster.high); }, hitFunc(c, node) { c.beginPath(); c.rect(0, 0, WIDE, poster?.high ?? 0); c.closePath(); c.fillStrokeShape(node); }, fill: "#fff" }));
+    sheet.add(new Konva.Shape({ name: "paper", sceneFunc(c) { if (!poster) return; c._context.drawImage(groundOf(), 0, 0, WIDE, poster.high); }, hitFunc(c, node) { c.beginPath(); c.rect(0, 0, WIDE, poster?.high ?? 0); c.closePath(); c.fillStrokeShape(node); }, fill: "#fff" }));
     nodes.make = thing => {
       const node = new Konva.Shape({ id: thing.id, sceneFunc(c, self) { const now = thingOf(self.id()); if (now) paintThing(c._context, now, paints()); }, hitFunc(c, self) {
         const now = thingOf(self.id()); if (!now) return; const grow = Math.max(0, (touch() ? 24 : 14) / scale - Math.min(now.w, now.h)) / 2; c.beginPath(); c.rect(-grow, -grow, now.w + 2 * grow, now.h + 2 * grow); if (now.type === "frame") { const line = now.line + 14; c.rect(now.w - line, line, 2 * line - now.w, now.h - 2 * line); } c.closePath(); c.fillStrokeShape(self); }, fill: "#fff" });
@@ -96,9 +102,11 @@ export function createPosterView(root, host) {
 
   /** The small pictures of the designs, with the words the owner has already written. */
   function paintList() {
-    for (const button of ui.designs.children) { const id = button.dataset.design, canvas = button.querySelector("canvas"), sample = poster ? redesign(poster, id, { paper, translate }) : newPoster(id, { paper, translate }), wide = 300; canvas.width = wide; canvas.height = Math.round(wide * sample.high / WIDE); const c = canvas.getContext("2d"); c.scale(wide / WIDE, wide / WIDE); paintPoster(c, sample, { photos, ghosts: "full", translate }); }
+    for (const button of ui.designs.children) { const id = button.dataset.design, canvas = button.querySelector("canvas"), sample = poster ? redesign(poster, id, { paper, translate }) : newPoster(id, { paper, translate }), wide = 300; canvas.width = wide; canvas.height = Math.round(wide * sample.high / WIDE); const c = canvas.getContext("2d"); c.scale(wide / WIDE, wide / WIDE); paintPoster(c, sample, { photos, lights, ghosts: "full", translate }); }
   }
-  async function letters() { if (lettered) return; await Promise.race([Promise.all(Object.keys(FONTS).map(font => document.fonts.load(fontOf(font, 60)))), new Promise(done => setTimeout(done, 2500))]).catch(() => {}); forgetWidths(); lettered = true; }
+  /** The signs on their buttons, solid like those on the sheet. */
+  function signs() { for (const button of ui.drawings.children) { const art = button.dataset.art; if (!lights.has(art)) continue; const canvas = document.createElement("canvas"); canvas.width = canvas.height = 96; canvas.setAttribute("aria-hidden", "true"); canvas.getContext("2d").scale(.96, .96); paintThing(canvas.getContext("2d"), { type: "drawing", art, w: 100, h: 100, color: "accent" }, { palette: "night", lights }); button.replaceChildren(canvas); } }
+  async function letters() { if (lettered) return; await Promise.race([Promise.all([openLights(document, Object.keys(DRAWINGS)).then(all => { lights = all; signs(); }), ...Object.keys(FONTS).map(font => document.fonts.load(fontOf(font, 60)))]), new Promise(done => setTimeout(done, 2500))]).catch(() => {}); forgetWidths(); lettered = true; }
 
   /* ── Photos ────────────────────────────────────────────────── */
   const pick = () => ui.file.click();
@@ -162,7 +170,7 @@ export function createPosterView(root, host) {
   root.addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.target.closest("textarea,input")) { event.preventDefault(); undo(); } });
 
   /* ── Saving ────────────────────────────────────────────────── */
-  async function jpeg(wide) { const canvas = document.createElement("canvas"), by = wide / WIDE; canvas.width = wide; canvas.height = Math.round(poster.high * by); const c = canvas.getContext("2d"); c.scale(by, by); paintPoster(c, poster, { photos, translate }); const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .94)); canvas.width = canvas.height = 0; if (!blob) throw Error("no picture"); return new Uint8Array(await blob.arrayBuffer()); }
+  async function jpeg(wide) { const canvas = document.createElement("canvas"), by = wide / WIDE; canvas.width = wide; canvas.height = Math.round(poster.high * by); const c = canvas.getContext("2d"); c.scale(by, by); paintPoster(c, poster, { photos, lights, translate }); const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .94)); canvas.width = canvas.height = 0; if (!blob) throw Error("no picture"); return new Uint8Array(await blob.arrayBuffer()); }
   async function keep(end, make, done) {
     if (saving || !poster) return; if (poster.things.every(thing => ["band", "frame", "drawing"].includes(thing.type) || isEmpty(thing))) return say("The poster is still empty. Write something on it first."); saving = true; ui.save.disabled = ui.saveImage.disabled = true; const empty = poster.things.some(isEmpty);
     try { await letters(); const title = poster.things.find(({ role }) => role === "title")?.text, bytes = await make(); if (await host.save(`${fileName(title, translate("Poster"))}.${end}`, bytes)) say(empty ? "Saved. The places you left empty are not on it." : done); } catch { say("That could not be saved.", "error"); } finally { saving = false; ui.save.disabled = ui.saveImage.disabled = false; }

@@ -7,7 +7,7 @@ import { openPicture, pictureWords } from "./document-source.mjs";
 import { dayWords, lifeYears, readDay, yearsBetween } from "./family-dates.mjs";
 import { EXAMPLE } from "./family-example.mjs";
 import { gedcomText } from "./family-file.mjs";
-import { PAPER, NIGHT, createFamilyChart, initials, readGedcom } from "./family-chart.mjs";
+import { PAPER, PICTURE, createFamilyChart, initials, readGedcom } from "./family-chart.mjs";
 import { MOST_PEOPLE, closestFirst, closestOf, createFamily, gedcomOf, kinOf, kinWords, nameOf, treeOfModel } from "./family-tree.mjs";
 import { pdfLibrary } from "./pdf-pages.mjs";
 import { PAPERS } from "./cards-art.mjs";
@@ -112,16 +112,22 @@ export function createFamilyView(root, host) {
   function take() { const many = family.take(waiting); waiting = null; if (!many) return; showing = family; picked = ""; centre = family.me; chart.clear(); show("tree"); void draw({ glide: false }); settled(); if (family.kept) say(`${named()} people are in your tree now.`); }
   function sure(text, yes) { back = mode === "sure" ? "tree" : mode; ui.sureWords.textContent = text; ui.yes.textContent = yes; show("sure"); ui.yes.focus({ preventScroll: true }); }
   const fileName = end => { const { last } = family.read.person(family.me) ?? {}; return `${`${host.translate("Family tree")} ${last ?? ""}`.replace(/[<>:"/\\|?*\p{C}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60)}.${end}`; };
+  /** Behind a saved tree: a clear night, and a thin gold line round it. */
+  function evening(c, w, h, scale) {
+    const sky = c.createRadialGradient(w / 2, h * .36, 0, w / 2, h * .36, Math.hypot(w, h) * .62); sky.addColorStop(0, "#1a4184"); sky.addColorStop(.5, "#0c2350"); sky.addColorStop(1, "#050d24"); c.fillStyle = sky; c.fillRect(0, 0, w, h); let seed = 11; const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let nr = Math.round(w * h / scale / scale / 2600); nr > 0; nr--) { c.fillStyle = `rgb(214 234 255/${.15 + next() ** 3 * .7})`; c.beginPath(); c.arc(next() * w, next() * h, scale * (.35 + next() ** 4 * 1.1), 0, 7); c.fill(); }
+    const rim = c.createLinearGradient(0, 0, w, h); for (const [at, color] of [[0, "#ffe9b4"], [.35, "#b98a35"], [.65, "#f1cc74"], [1, "#8a5f1c"]]) rim.addColorStop(at, color); c.strokeStyle = rim; c.lineWidth = scale * 1.6; c.beginPath(); c.roundRect(scale * 9, scale * 9, w - scale * 18, h - scale * 18, scale * 14); c.stroke();
+  }
   /** The tree as an image `scale` times its size, or as large as an image may be. */
   async function paint(colours, ground, wanted) {
     const { wide, high, text } = await chart.sheet(colours), scale = Math.min(wanted, 12_000 / wide, 12_000 / high, Math.sqrt(48e6 / (wide * high))), font = await letters(), canvas = document.createElement("canvas"); canvas.width = Math.round(wide * scale); canvas.height = Math.round(high * scale);
-    const picture = new view.Image(); picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text.replace(/(<style[^>]*>)/, `$1${font}`).replace(/width="[^"]+" height="[^"]+"/, `width="${canvas.width}" height="${canvas.height}"`))}`; await picture.decode(); const c = canvas.getContext("2d"); c.fillStyle = ground; c.fillRect(0, 0, canvas.width, canvas.height); c.drawImage(picture, 0, 0, canvas.width, canvas.height); return { canvas, wide, high };
+    const picture = new view.Image(); picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text.replace(/(<style[^>]*>)/, `$1${font}`).replace(/width="[^"]+" height="[^"]+"/, `width="${canvas.width}" height="${canvas.height}"`))}`; await picture.decode(); const c = canvas.getContext("2d"); c.fillStyle = ground; c.fillRect(0, 0, canvas.width, canvas.height); if (colours === PICTURE) evening(c, canvas.width, canvas.height, scale); c.drawImage(picture, 0, 0, canvas.width, canvas.height); return { canvas, wide, high };
   }
   let written; /** A picture has no access to the letters of the page, so they go into it. */
   const letters = () => written ??= fetch("./assets/fonts/dm-sans-latin-wght-normal.woff2").then(answer => answer.arrayBuffer()).then(body => { let text = ""; for (const byte of new Uint8Array(body)) text += String.fromCharCode(byte); return `@font-face{font-family:"DM Sans";font-weight:100 1000;src:url(data:font/woff2;base64,${view.btoa(text)}) format("woff2")}`; }).catch(() => { written = undefined; return ""; });
   const bytes = canvas => new Promise((resolve, fail) => canvas.toBlob(blob => blob ? resolve(blob.arrayBuffer().then(body => new Uint8Array(body))) : fail(new Error("no picture")), "image/png"));
   const KEEP = {
-    png: async () => bytes((await paint(NIGHT, "#081733", 2)).canvas),
+    png: async () => bytes((await paint(PICTURE, "#081733", 2)).canvas),
     pdf: async () => { const { canvas, wide, high } = await paint(PAPER, "#ffffff", 2.5), { PDFDocument } = await pdfLibrary(), made = await PDFDocument.create(), [short, long] = PAPERS[host.paper] ?? PAPERS.a4, [w, h] = wide > high ? [long, short] : [short, long], edge = 28, by = Math.min((w - edge * 2) / wide, (h - edge * 2) / high, .9); made.addPage([w, h]).drawImage(await made.embedPng(await bytes(canvas)), { x: (w - wide * by) / 2, y: (h - high * by) / 2, width: wide * by, height: high * by }); made.setTitle(host.translate("Family tree")); made.setProducer("Athena"); made.setCreator("Athena"); return made.save(); },
     ged: async () => new TextEncoder().encode(gedcomOf(family.tree)),
   };

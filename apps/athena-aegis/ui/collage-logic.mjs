@@ -99,11 +99,26 @@ function drawPhoto(c, photo, { x, y, w, h }, round) {
   const crop = cropOf(photo, w, h), scale = w / crop.w; c.save(); c.beginPath(); c.roundRect(x, y, w, h, Math.min(round, w / 2, h / 2)); c.clip();
   c.translate(x - crop.x * scale + crop.W * scale / 2, y - crop.y * scale + crop.H * scale / 2); c.rotate(photo.turn * Math.PI / 2); c.scale(scale, scale); c.drawImage(photo.image, -photo.width / 2, -photo.height / 2, photo.width, photo.height); c.restore();
 }
+let grain = null;
+/** PAPER-1: the sheet is paper, not a color: light falls on it from the upper left, and it has a fine grain. */
+function paintSheet(c, fill, W, H) {
+  c.fillStyle = fill; c.fillRect(0, 0, W, H); const dark = [1, 3, 5].reduce((sum, at) => sum + parseInt(fill.slice(at, at + 2), 16), 0) < 384, light = c.createLinearGradient(0, 0, W, H);
+  light.addColorStop(0, `rgb(255 255 255/${dark ? .1 : .4})`); light.addColorStop(.5, "rgb(255 255 255/0)"); light.addColorStop(1, `rgb(0 0 0/${dark ? .3 : .07})`); c.fillStyle = light; c.fillRect(0, 0, W, H);
+  const document = c.canvas?.ownerDocument; if (!document) return;
+  if (!grain) {
+    grain = document.createElement("canvas"); grain.width = grain.height = 256; const g = grain.getContext("2d"), image = g.createImageData(256, 256); let seed = 7;
+    for (let at = 0; at < image.data.length; at += 4) { seed = seed * 16807 % 2147483647; const tone = seed % 256; image.data[at] = image.data[at + 1] = image.data[at + 2] = tone < 128 ? 0 : 255; image.data[at + 3] = Math.abs(tone - 128) / 128 * 15; } g.putImageData(image, 0, 0);
+  }
+  c.save(); const by = Math.max(W, H) / 1500; c.scale(by, by); c.fillStyle = c.createPattern(grain, "repeat"); c.fillRect(0, 0, W / by, H / by); c.restore();
+}
+/** A photo with room round it is a print that lies on the sheet: it throws a shadow, and its upper edge takes the light. */
+function layPrint(c, { x, y, w, h }, round, short) { const { a = 1 } = c.getTransform?.() ?? {}; c.save(); c.shadowColor = "rgb(6 10 24/.42)"; c.shadowBlur = short * .016 * a; c.shadowOffsetX = short * .002 * a; c.shadowOffsetY = short * .0055 * a; c.fillStyle = "#808080"; c.beginPath(); c.roundRect(x, y, w, h, Math.min(round, w / 2, h / 2)); c.fill(); c.restore(); }
+function edgePrint(c, { x, y, w, h }, round, short) { const line = short * .0016, light = c.createLinearGradient(x, y, x, y + h); light.addColorStop(0, "rgb(255 255 255/.55)"); light.addColorStop(.3, "rgb(255 255 255/.1)"); light.addColorStop(1, "rgb(0 0 0/.25)"); c.strokeStyle = light; c.lineWidth = line; c.beginPath(); c.roundRect(x + line / 2, y + line / 2, w - line, h - line, Math.max(0, Math.min(round, w / 2, h / 2) - line / 2)); c.stroke(); }
 /** @param soft a small blurred copy of the first photo, for the back called "soft" */
 export function paintCollage(c, state, photos, W, H, { soft = null, hide = -1 } = {}) {
-  const { boxes, round, band } = measure(state, photos, W, H), { fill, ink } = BACKS[state.back]; c.save(); c.fillStyle = fill; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = "high";
+  const { boxes, round, band } = measure(state, photos, W, H), { fill, ink } = BACKS[state.back], short = Math.min(W, H), prints = state.gap >= .8; c.save(); paintSheet(c, fill, W, H); c.imageSmoothingQuality = "high";
   if (state.back === "soft" && soft) { const scale = Math.max(W / soft.width, H / soft.height); c.drawImage(soft, (W - soft.width * scale) / 2, (H - soft.height * scale) / 2, soft.width * scale, soft.height * scale); c.fillStyle = "rgb(8 14 30/.42)"; c.fillRect(0, 0, W, H); }
-  photos.forEach((photo, at) => { c.globalAlpha = at === hide ? .3 : 1; drawPhoto(c, photo, boxes[at], round); }); c.globalAlpha = 1;
+  photos.forEach((photo, at) => { c.globalAlpha = at === hide ? .3 : 1; if (prints) layPrint(c, boxes[at], round, short); drawPhoto(c, photo, boxes[at], round); if (prints) edgePrint(c, boxes[at], round, short); }); c.globalAlpha = 1;
   if (band) {
     const { font, weight, size } = FONTS[state.font], text = state.words.trim(), room = W * .92; let high = band.h * size; c.font = `${weight} ${high}px ${font}, "DM Sans", sans-serif`; const wide = c.measureText(text).width;
     if (wide > room) { high *= room / wide; c.font = `${weight} ${high}px ${font}, "DM Sans", sans-serif`; }
