@@ -28,7 +28,8 @@ for (const id of ids) {
     }, [r, k, w]).catch(e => `LEFT ${String(e).slice(0, 80)}`), new Promise(done => setTimeout(done, 9000, "FROZEN"))]);
     log.push(did); if (r > .93) { await page.keyboard.press(pick(["Escape", "Tab", "ArrowDown", "ArrowLeft", "Delete", "Backspace", "Enter", "z"])); log.push("key"); }
     await page.waitForTimeout(25); const un = await page.evaluate(() => { const u = window.__un ?? []; window.__un = []; return u; }).catch(() => []);
-    for (const e of [...errors.slice(seen), ...con, ...un]) note(`${size} ${id} #${step}: ${String(e?.stack ?? e).split("\n").slice(0, 3).join(" | ")}\n    after: ${log.slice(-4).join("  ·  ")}`); seen = errors.length; con.length = 0;
+    // What she made runs in a frame of its own; the harness has no address for it and shows the app there instead.
+    for (const e of [...errors.slice(seen), ...con, ...un].filter(e => !/The document is sandboxed/.test(String(e)))) note(`${size} ${id} #${step}: ${String(e?.stack ?? e).split("\n").slice(0, 3).join(" | ")}\n    after: ${log.slice(-4).join("  ·  ")}`); seen = errors.length; con.length = 0;
     const slow = process.env.SLOW ? await page.evaluate(() => { const took = window.__slow ?? 0; window.__slow = 0; return took; }).catch(() => 0) : 0; if (slow > Number(process.env.SLOW)) note(`${size} ${id} #${step}: ${slow} ms after ${did}`);
     if (did === "FROZEN") { note(`${size} ${id} #${step}: FROZEN after ${log.slice(-4).join(" · ")}`); break; }
     if (await page.evaluate(() => !document.querySelector("dialog[open]"))) { await page.evaluate(id => document.getElementById(id)?.click(), id); await page.waitForTimeout(250); }

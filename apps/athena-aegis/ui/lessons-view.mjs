@@ -35,6 +35,7 @@ export function createLessons(root, host) {
   let names = null; if (language !== "en") import(`./lang/lessons/${language}.mjs`).then(read => { names = read.default; render(true); }, () => {});
   const nameOf = (course, i) => subjectOf(course.id) && names?.[course.id]?.split("|")[i] || course.lessons[i];
   const courses = loadCourses(host.storage()), own = () => Object.values(courses).map(kept => kept.own).filter(Boolean), courseOf = id => courseById(id, own());
+  const titled = ({ title, course: from }) => { const course = from && courseOf(from.id); return course?.lessons[from.at] === title ? nameOf(course, from.at) : title; };
   // Where the owner is when no lesson is open: the library, one subject, or one course.
   let place = { page: "welcome" }, voices = null;
   let lesson = null, at = 0, review = null, drawn = "", talk = 0, talking = false, confirming = false, unsaved = false;
@@ -310,7 +311,7 @@ export function createLessons(root, host) {
   }
   function donePage() {
     const page = make("article", "lessons-page lessons-done"), diploma = make("i", "lessons-diploma"), asked = lesson.steps.filter(s => s.check && s.due), right = asked.filter(s => s.last === "right").length, next = nextDue([lesson]);
-    diploma.setAttribute("aria-hidden", "true"); page.append(diploma, make("h3", "", `You finished ${lesson.title}`));
+    diploma.setAttribute("aria-hidden", "true"); page.append(diploma, make("h3", "", `You finished ${titled(lesson)}`));
     if (asked.length) page.append(make("p", "", `${right} of ${plural(asked.length, "question")} right.${next ? ` I will ask you again ${dayWords(next, host.now())}, so it stays with you.` : ""}`));
     const course = lesson.course && courseOf(lesson.course.id);
     if (course) {
@@ -336,7 +337,7 @@ export function createLessons(root, host) {
       page.append(make("h3", "", "That is all for now"), make("p", "", `You got ${review.right} of ${review.items.length} right.${next ? ` The next question comes back ${dayWords(next, host.now())}.` : ""}`));
       const row = make("div", "pulse-actions"); row.append(button("Back to my lessons", () => { review = null; show(findLesson(teacher.lessons)); }, "lessons-gold")); page.append(row); return page;
     }
-    page.append(make("p", "lessons-where", `Review, ${review.at + 1} of ${review.items.length}`), make("h3", "", item.lesson.title));
+    page.append(make("p", "lessons-where", `Review, ${review.at + 1} of ${review.items.length}`), make("h3", "", titled(item.lesson)));
     page.append(questionCard(item.lesson, item.step, { after: () => [
       button("Show me the step", () => { review = null; delete item.step.picked; show(item.lesson, item.index); }),
       button(review.at === review.items.length - 1 ? "Finish" : "Next question", () => { if (item.step.picked === item.step.check.answer) review.right++; delete item.step.picked; review.at++; render(true); ui.body.scrollTop = 0; }, "lessons-gold")] }));
@@ -359,7 +360,7 @@ export function createLessons(root, host) {
     ui.welcome.hidden = page !== "welcome"; seatForm(ui.form, bar, page === "welcome" ? ui.welcome : null); ui.body.hidden = page === "welcome"; ui.sky.hidden = page !== "lesson" || !lesson.steps.length; ui.head.hidden = page !== "lesson";
     if (page === "welcome") { renderLibrary(); return; }
     if (page === "lesson") {
-      ui.title.textContent = lesson.title;
+      ui.title.textContent = titled(lesson);
       ui.tools.replaceChildren(...(lesson.course ? [button(lesson.course.name, () => enterCourse(courseOf(lesson.course.id)))] : []));
       renderSky();
     }
@@ -421,7 +422,7 @@ export function createLessons(root, host) {
     if (request?.action === "resume") {
       const found = findLesson(teacher.lessons, request.about);
       if (!found) { show(null); return request.about ? `I have no lesson on ${request.about} yet. Say “teach me about ${request.about}” and I will make one.` : "You have no lessons yet. Say “teach me about” and a subject."; }
-      show(found); return finished(found) ? `You finished “${found.title}”. It is open so you can go through it again.` : `We are at step ${at + 1} of “${found.title}”.`;
+      show(found); return finished(found) ? `You finished “${titled(found)}”. It is open so you can go through it again.` : `We are at step ${at + 1} of “${titled(found)}”.`;
     }
     if (!lesson && !review) render(true); else { if (lesson && !review && !lesson.problem) teacher.resume(lesson); render(true); }
     if (!teacher.lessons.length) ui.field.focus();
@@ -444,7 +445,7 @@ export function createLessons(root, host) {
   /** VIEW-NEXT-1: "I don't understand", "next", "read it to me", said in the chat. @returns her words, or "" when no step is open */
   function asked(what) {
     const now = lesson && !review && at >= 0 ? step() : null; if (!now) return lesson && !review && !lesson.steps.length && !lesson.problem ? "This step is still being written. Ask me again in a moment." : ""; if (!root.open) { root.showModal(); render(true); }
-    if (what === "next") { advance(); return at < 0 ? `You finished “${lesson.title}”. It is open so you can go through it again.` : `We are at step ${at + 1} of “${lesson.title}”.`; }
+    if (what === "next") { advance(); return at < 0 ? `You finished “${titled(lesson)}”. It is open so you can go through it again.` : `We are at step ${at + 1} of “${titled(lesson)}”.`; }
     if (!now.text.length) return "This step is still being written. Ask me again in a moment.";
     if (what === "read") { if (!talking) void read(now.text.filter(text => !text.startsWith("```")).join("\n\n")); return "I'm reading it to you."; }
     if (!(extras.get(now) ?? []).some(each => !each.text && !each.problem)) void more(now, "Another way to see it", () => teacher.again(lesson, lesson.steps.indexOf(now))); return "I'm explaining it another way. You find it on the lesson's page, under the step.";
@@ -462,7 +463,7 @@ export function createLessons(root, host) {
   /* asked in English only */
   const asksNow = asks => `${line(asks.step.check.question)} ${optionsOf(asks.step).map((option, i) => `${"ABC"[i]}: ${line(asks.step.check.options[option])}`).join(". ")}.`.replace(/\.\.$/, ".");
   const verdictOf = ({ step: { check, picked, last } }) => { const right = picked === undefined ? last === "right" : picked === check.answer; return `${right ? "That is right." : `Not this time. The answer is “${line(check.options[check.answer]).replace(/\.$/, "")}”.`}${check.why ? ` ${line(check.why)}` : ""}`; };
-  const stepNow = () => !lesson ? "" : at < 0 ? `You finished “${lesson.title}”.` : !step()?.text.length ? `“${lesson.title}” is being written. It appears step by step.` : `Step ${at + 1} of ${lesson.steps.length}: ${step().heading}.`;
+  const stepNow = () => !lesson ? "" : at < 0 ? `You finished “${titled(lesson)}”.` : !step()?.text.length ? `“${titled(lesson)}” is being written. It appears step by step.` : `Step ${at + 1} of ${lesson.steps.length}: ${step().heading}.`;
   const courseNow = (course, kept = courses[course.id]) => { const next = nextIn(course, kept), done = kept?.done.length ?? 0; return next < 0 ? `You finished all ${course.lessons.length} lessons of “${course.name}”.` : `“${course.name}” has ${course.lessons.length} lessons${done ? `, and you have done ${done}` : ""}. Next is lesson ${next + 1}, ${nameOf(course, next)}.`; };
   const enter = (course, i) => { enterLesson(course, i); return `Lesson ${i + 1} of “${course.name}”: ${nameOf(course, i)}. ${lesson.steps.length ? stepNow() : "It is being written, step by step."}`.trim(); };
   /** @returns her words, {say, offer} when she asks something back, or "" when it does not fit the page */
@@ -498,7 +499,7 @@ export function createLessons(root, host) {
     if (what === "next" || what === "skip") {
       if (review) { const item = review.items[review.at]; if (!item) { review = null; show(findLesson(teacher.lessons)); return stepNow(); } if (item.step.picked === undefined) return `Your answer first. ${asksNow(asks)}`; ui.body.querySelector(".lessons-verdict .lessons-gold")?.click(); return review.items[review.at] ? asksNow(target()) : `You got ${review.right} of ${review.items.length} right.`; }
       if (lesson) {
-        if (at < 0) return course ? nextIn(course, courses[course.id]) < 0 ? courseNow(course) : enter(course, nextIn(course, courses[course.id])) : `You finished “${lesson.title}”. Tell me what you want to learn next.`;
+        if (at < 0) return course ? nextIn(course, courses[course.id]) < 0 ? courseNow(course) : enter(course, nextIn(course, courses[course.id])) : `You finished “${titled(lesson)}”. Tell me what you want to learn next.`;
         if (!step()?.text.length) return lesson.problem ? "This step could not be written. Press “Try again” on the page." : "This step is still being written. Ask me again in a moment."; if (what === "skip") { if (at === lesson.steps.length - 1) return "This is the last step."; go(at + 1); return stepNow(); } if (again) return stepNow();
         if (asks && !answered(asks.step)) return `One question first. ${asksNow(asks)} Or say “skip this step”.`; advance(); return stepNow() + (at < 0 && course && nextIn(course, courses[course.id]) >= 0 ? " Say “next” for the next lesson." : "");
       }

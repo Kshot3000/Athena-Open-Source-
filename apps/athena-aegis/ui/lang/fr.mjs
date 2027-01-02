@@ -156,6 +156,7 @@ export default {
   "Off": "Non",
   "on": "oui",
   "Clear draft": "Effacer le brouillon",
+  "Bring the draft back": "Récupérer le brouillon",
   "Talk": "Parler",
   "Stop speaking": "Arrêter de parler",
   "Stop listening": "Arrêter d’écouter",

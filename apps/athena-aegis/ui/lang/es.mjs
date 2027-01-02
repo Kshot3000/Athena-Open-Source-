@@ -156,6 +156,7 @@ export default {
   "Off": "No",
   "on": "sí",
   "Clear draft": "Borrar el borrador",
+  "Bring the draft back": "Recuperar el borrador",
   "Talk": "Hablar",
   "Stop speaking": "Dejar de hablar",
   "Stop listening": "Dejar de escuchar",
