@@ -119,7 +119,7 @@ export function createOlympus(root, host) {
   // What she is doing: decided in olympus-state.mjs, eased on screen.
   const talkWords = createTalkWords($("voice-words"), { telling: () => host.telling?.() ?? null });
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, murmur = 0, hum = 0, glint = 0, aura = 0, heat = 0, working = [], offered = false;
+  let sound = 0, pulse = 0, murmur = 0, hum = 0, glint = 0, aura = 0, heat = 0, working = [], offered = "";
   // What has the middle of the screen.
   let view = "", paged = "", group = "", over = "", talking = "", talkShown = false, filled = false, voice = false, voiceLeft = false;
   const pace = createPace(), detail = createDetail();
@@ -1062,7 +1062,7 @@ const ACTIONS = {
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
     hushed(elapsed); weathered(elapsed);
-    look = blendLook(look, lookOf(offered ? { state: "listening" } : mood), 1 - Math.exp(-elapsed / SETTLE));
+    look = blendLook(look, lookOf(offered ? { state: offered } : mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const playback = !simple && mood.state === "speaking" ? host.speechFrame?.() : null;
     const heard = look.voice ? (playback?.voice ?? host.soundLevel()) : 0;
@@ -1157,7 +1157,8 @@ const ACTIONS = {
   }
   /** One piece of her answer arrived. */
   /** Something is held out to her: she listens up until it is given or taken away. */
-  function expect(on) { offered = on; if (!frame && !running()) { look = lookOf(on ? { state: "listening" } : mood); aura = look.level * .6; draw(); } }
+  /** The orb looks as in another state for a while: ready to listen when a microphone is offered, or the one a tour names. */
+  function expect(on) { offered = on === true ? "listening" : on || ""; if (!frame && !running()) { look = lookOf(offered ? { state: offered } : mood); aura = look.level * .6; draw(); } }
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
   for (const name of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(name, () => { stirred = performance.now(); }, { passive: true });

@@ -4,6 +4,8 @@
 // Every stop opens the real page and lights up the real thing. A stop whose
 // thing is not on this device, or not for this person, is left out.
 
+import { askButton } from "./signs.mjs";
+
 const FORMS = [
   /^(?:(?:hey|hi|hello|ok|okay),? )?(?:athena,? )?(?:so,? )?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:show|walk|guide|take|lead) me (?:a)?(?:round|through)(?: (?:here|athena|(?:the|this|your) (?:app|application|program)))?|(?:give me|take|start|do|repeat|i want|i'd like) (?:a|the) (?:quick |short |little |guided )*tour(?: again)?(?: of (?:athena|(?:the|this|your) (?:app|application|program)))?|(?:i'm|i am) new here|how (?:do|can|should) i use (?:you|athena|(?:the|this|your) (?:app|application|program))|how does (?:athena|(?:the|this|your) (?:app|application|program)) work)(?:,? (?:please|athena|again))*$/i,
   // The same wish in the other five languages of the menus.
@@ -74,6 +76,7 @@ const PRESSED = "button,a,input,textarea,select,summary,label,[role=switch],[rol
  * @param host.ready   reads the view "solar" ahead, so it is there when its turn comes
  * @param host.roomy   whether a full-screen view stands beside the tabs
  * @param host.speak   says these texts and answers "done", "stopped" or "silent"
+ * @param host.orb     gives the orb the look of "listening", "thinking" or "speaking" for a while, "" ends it
  * @param host.look    turns her eyes to a point on the screen
  */
 export function createTour(root, host) {
@@ -119,6 +122,13 @@ export function createTour(root, host) {
     const looking = setInterval(look, 200);
     timers = [...[0, 120, 400, 900].map(wait => setTimeout(aim, wait)), looking];
   }
+  /** ORB-SHOWS-1: where the tour says that the orb lights up as she listens, thinks and speaks, it does, one after the other. */
+  let showing = 0;
+  function showOrb(on) {
+    clearTimeout(showing); const row = $("moods"); row.hidden = !on; host.orb?.("");
+    const names = ["", "listening", "thinking", "speaking"], turnTo = i => { host.orb?.(names[i]); [...row.children].forEach((each, k) => { each.dataset.on = String(k === i - 1); }); showing = setTimeout(() => turnTo(i % 3 + 1), i ? 2600 : 900); };
+    if (on) turnTo(0);
+  }
   async function go(to, { alone = false } = {}) {
     const mine = ++turn, stop = stops[to], last = to === stops.length - 1, text = host.phone && stop.phone || stop.text;
     host.hush();
@@ -134,7 +144,7 @@ export function createTour(root, host) {
     next.textContent = last ? "Done" : "Next";
     back.hidden = to === 0;
     $("skip").hidden = to > 0;
-    mark.hidden = true;
+    mark.hidden = true; showOrb(stop.id === "home");
     follow();
     // A view takes the keyboard when it opens; the tour takes it back.
     next.focus({ preventScroll: true });
@@ -156,8 +166,7 @@ export function createTour(root, host) {
     stops = STOPS.filter(here);
     const asks = host.child ? TOUR_ASKS_CHILD : TOUR_ASKS;
     $("asks").replaceChildren(...asks.map(text => {
-      const button = doc.createElement("button");
-      button.type = "button"; button.className = "oly-button"; button.textContent = text;
+      const button = askButton(doc, text); button.classList.add("oly-button");
       button.addEventListener("click", () => { const words = button.textContent; end(); host.ask(words); });
       return button;
     }));
@@ -166,7 +175,7 @@ export function createTour(root, host) {
   /** @param home whether to go back to the main screen, or stay where someone pressed */
   function end({ home = true } = {}) {
     if (at < 0) return;
-    turn++; at = -1;
+    turn++; at = -1; showOrb(false);
     for (const timer of timers) clearTimeout(timer);
     timers = [];
     host.hush();

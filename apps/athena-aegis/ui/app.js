@@ -105,7 +105,7 @@ import { countReply, doneText, fileThing, findReply, folderChoice, foundCard, pa
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountAgreement } from "./agreement.mjs";
-import { mountFirstRun, whileArriving, readPc } from "./first-run.mjs";
+import { mountFirstRun, whileArriving, isHello, readPc } from "./first-run.mjs";
 import { createFirstScene } from "./first-scene.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
@@ -3436,7 +3436,8 @@ const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current(
 // SPOKEN-2: "uh huh" after something she told is a nod.
 const nodTo=(said,t)=>{const last=t?.messages.at(-1),answer=last?.role==="assistant"&&!last.care?answers.here?.nodSaid(said,last.content,askedEarlier(t)):"";return answer?{answer,source:""}:null;};
 // HELLO-1: "hi", "how are you", "I'm home", "bye": her own words, no model.
-const helloTo=(words,t)=>{const all=(t?.messages??[]).filter(m=>typeof m.content==="string"),answer=t?.document||t?.photo||state.mode==="aegis"?"":answers.here?.helloSaid(words,{heavy:!!all.at(-1)?.care,name:childHere?"":ownerNameFromNotes(state.memory)??"",said:all.filter(m=>m.role==="user").map(m=>m.content),hers:all.filter(m=>m.role==="assistant").map(m=>m.content),tongue:language});return answer?{answer,source:""}:null;};
+// A newcomer's first hello, before she has a brain, is told who she is and how far it is (WHILE-ARRIVING-1).
+const helloTo=(words,t)=>{if(state.model.state!=="ready"&&isHello(words)&&!t?.messages?.some(m=>m.role==="assistant")&&firstRun?.needed()&&state.model.runtime_source!=="local_server")return null;const all=(t?.messages??[]).filter(m=>typeof m.content==="string"),answer=t?.document||t?.photo||state.mode==="aegis"?"":answers.here?.helloSaid(words,{heavy:!!all.at(-1)?.care,name:childHere?"":ownerNameFromNotes(state.memory)??"",said:all.filter(m=>m.role==="user").map(m=>m.content),hers:all.filter(m=>m.role==="assistant").map(m=>m.content),tongue:language});return answer?{answer,source:""}:null;};
 // WHO-IS-HE-1: "his name is biscuit" is told about the dog of the line before.
 const whoSaid=(content,t)=>{const all=t?.messages??[],last=all.at(-1);return saysWho(content,all.filter(m=>m.role==="user"&&typeof m.content==="string").slice(-6).map(m=>m.content),last?.role==="assistant"?last.content:"");};
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
@@ -8983,7 +8984,7 @@ tour=createTour($("tour"),{
   roomy:()=>matchMedia(BESIDE).matches,child:childHere,phone:platform==="android",
   aloud:()=>state.voice.autoSpeak,speak:texts=>speakInView(texts.map(inLanguage).join(". ")),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  look:(x,y)=>olympus.lookAt(x,y),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
+  look:(x,y)=>olympus.lookAt(x,y),orb:state=>olympus.expect(state),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
 });
 $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();

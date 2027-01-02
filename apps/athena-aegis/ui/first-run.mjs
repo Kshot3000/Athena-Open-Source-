@@ -6,6 +6,7 @@
 // on the owner's device, and the words say so.
 import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain, isUncensored } from "./model-catalog.mjs";
 import { createEta, packReady, packThing, percent, progressText, sizeText } from "./packs.mjs";
+import { askButton } from "./signs.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
@@ -83,6 +84,8 @@ export const spaceShort = (pc, bytes) => pc?.free != null && bytes > 0 && pc.fre
 const HELLO = /^(?:hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening)|hallo|hola|bonjour|salut|ciao|ol[aá]|oi)(?:[ ,]+(?:there|athena))*[ .!?]*$/iu;
 const WHO = /^(?:so )?(?:who|what) (?:are|r) (?:you|u)(?: athena)?[ .!?]*$|^(?:who|what) is athena[ .!?]*$|^(?:tell me about|introduce) yourself[ .!?]*$/iu;
 const WHEN = /^(?:are you (?:there|ready|awake|up|working|alive|online|here)|when (?:will|are) you (?:be )?(?:ready|awake|done|here)|how (?:long|much longer)(?: is it)? (?:until|till|before) (?:you|this|it)(?: are|re| is|s)? (?:ready|awake|done|here)|how (?:long|much longer)(?: will| does| is)? (?:this|it|that|the download|your brain)(?: going to)? take|how(?: is|s| far is) (?:the|your) (?:download|brain)(?: going| coming along)?)(?: yet| now| still)?[ .!?]*$/iu;
+/** "Hello", and nothing more. */
+export const isHello = text => HELLO.test(String(text).trim());
 /**
  * What she says while her brain is on its way: a hello gets a hello, and not the window about the
  * download again. `later`: this needs her brain, and is answered when it is here.
@@ -280,8 +283,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
   for (const id of ["later", "close"]) $(id).addEventListener("click", () => dialog.close());
   $("tour").addEventListener("click", () => { dialog.close(); tour(); });
   $("asks").append(...FIRST_ASKS.map(text => {
-    const button = make("button", text);
-    button.type = "button";
+    const button = askButton(dialog.ownerDocument, text);
     button.addEventListener("click", () => { dialog.close(); ask(text); });
     return button;
   }));
