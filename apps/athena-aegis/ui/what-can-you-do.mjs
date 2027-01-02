@@ -98,6 +98,9 @@ const ORDER = (() => {
   return [...first, ...Array.from({ length: STEP }, (_, from) => rest.filter((_, at) => at % STEP === from)).flat()];
 })();
 
+/** The picture of one of these lines: that of its tool (ui/assets/signs), or "". */
+export const signOfLine = what => { const line = LINES.find(([name]) => name === what); return !line ? "" : line[1]?.[0].replace("nav-", "") ?? (/^Remember/.test(what) ? "reminders" : "write"); };
+
 /**
  * @param told what she said in this chat so far, so "what else" never says a thing twice
  */

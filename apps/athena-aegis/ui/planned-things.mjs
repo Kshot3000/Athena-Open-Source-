@@ -23,6 +23,8 @@ import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
 import { dressSet } from "./set-answer.mjs";
 import { dressOwn } from "./own-answer.mjs";
+import { dressCan } from "./can-answer.mjs";
+export { arrive } from "./arrive.mjs";
 import { dressBrief } from "./brief-answer.mjs";
 import { dressMath } from "./math-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
@@ -190,17 +192,21 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
-  const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words);
+  const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");
   if (sign && !second && only?.tagName === "P" && !only.className && words.length <= 170) { only.classList.add("sign-line"); only.style.setProperty("--thing", `url("./assets/${sign}.webp")`); }
 }
 const SAME = "access studio photos pc books world map resume memory cook workshop wheel roomplan qr prompter poster now meeting mail family crossword cards calendar bills writer wiki water watch wallcal translate track sudoku solitaire solar sheet settings scores scan room reps recorder privacy places physics pdf password near markets law kids jigsaw invoice home hands habits guess flash draw collage coding chess body backup";
 // The settings have one source for many things, so there the words say which.
 const SET_BY = [["signs/settings", /^(?:Windows )?Settings (?:is|are) open/], ["signs/updates", /\bupdates?\b/i], ["signs/models", /\bQwen|\bGlimmer|\bmodels?\b/i], ["signs/voice", /\baloud\b|\bvoice\b|\blouder\b|\bquieter\b|\bvolume\b|\bsilent\b/i], ["signs/privacy", /\bprivacy\b/i]];
+/** "Updates is open.": the sign of the page with this button (nav-updates), or "". */
+export const openedSign = target => !/^nav-(?!addon-)/.test(target) ? "" : `signs/${{ "nav-diagnostics": "readiness", "nav-model": "models", "nav-music": "songbook", "nav-play": "sounds" }[target] ?? target.slice(4)}`;
 /** The picture for a short answer of a source, or "". */
 export const signOf = (source, words) => ["access", "app", "settings"].includes(source) && SET_BY.find(([, form]) => form.test(words))?.[0] || (Object.hasOwn(SIGN_OF, source) ? SIGN_OF[source] : "");
 /** The sign of the tool an answer comes from. */
 export const SIGN_OF = Object.freeze({ __proto__: null, ...Object.fromEntries(SAME.split(" ").map(name => [name, `signs/${name}`])), profile: "signs/profiles", reminder: "signs/reminders", routine: "shelves/remind-bell", list: "signs/lists", ticks: "signs/lists", task: "signs/jobs", job: "signs/jobs", siteread: "signs/sites", site: "signs/sites", last30: "signs/pulse", connection: "signs/links", table: "signs/sheet", packs: "signs/offline", odds: "signs/sports", music: "music/phones", molecule: "signs/molecules", lesson: "signs/lessons", graph: "signs/graphs", clock: "clock/watch", addon: "signs/addons" });
 function dressLook(node, source, say, more) {
+  // CAN-CARD-1: what she can do, each with the picture of its tool.
+  if (!source && dressCan(node, more)) return;
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
   // OFFLINE-CARD-1: nothing came from the internet, whoever asked there.
   if (dressOffline(node, { say })) return;
