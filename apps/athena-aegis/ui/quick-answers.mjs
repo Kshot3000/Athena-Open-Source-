@@ -136,6 +136,7 @@ import { petSwallowed } from "./pet-swallowed.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
 import { dinnerAnswer, dinnerLines, foodNoted } from "./dinner-talk.mjs";
+import { whyThing } from "./why-things.mjs";
 export { foodNoted };
 import { holidayTrouble } from "./holiday-trouble.mjs";
 import { familyPeace } from "./family-peace.mjs";
@@ -573,6 +574,8 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
+  // WHY-1: "why is the sunset red", "my son asked why the moon changes shape".
+  const why = whyThing(text, asks); if (why) return { answer: why, source: "" };
   if (/[\n\r]/.test(String(text ?? "").trim())) return null;
   if (String(text ?? "").length > 120) { const shared = sharedSum(text); return shared ? { answer: shared } : null; }
   // "Until my vacation on June 12" is until June 12, and "what time is it for me" is the time here.
@@ -603,5 +606,5 @@ export const QUICK_PIECES = Object.freeze([
   parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, bookPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), [])),
   // READY-TO-TALK-1: these look at the lines before, and a practice without any never came to their patterns.
-  [(text, earlier) => afterFaint(text, earlier) || thatMeans(text, earlier), homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
+  [(text, earlier) => afterFaint(text, earlier) || thatMeans(text, earlier), homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, whyThing, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
   text => parseQuickRequest(text, new Date(), TALKED.at(-1), TALKED, [], TALKED)));
