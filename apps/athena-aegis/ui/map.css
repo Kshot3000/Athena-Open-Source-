@@ -53,7 +53,7 @@ dialog.pulse.streets .streets-kinds button:hover {border-color:#f0d9a6}
 .streets .streets-modes [aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit);opacity:1}
 .streets-sum {display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--a-px));margin:calc(12*var(--a-px)) calc(14*var(--a-px)) 0 calc(16*var(--a-px));min-height:calc(36*var(--a-px))}
 .streets-sum p {margin:0;font-size:var(--a-type);font-weight:600;color:#f6e8c8;font-variant-numeric:tabular-nums;text-wrap:pretty}
-.streets-sum:has(+.streets-steps[hidden]) p {font-size:var(--a-type-small);font-weight:400;color:#cfe0ea;line-height:1.5}
+.streets-sum:has(+.streets-steps[hidden]) [data-map=sum] {font-size:var(--a-type-small);font-weight:400;color:#cfe0ea;line-height:1.5}
 .streets-sum p[data-tone=error] {color:#ffd7a0}
 .streets .streets-sum button {flex:none;min-height:calc(36*var(--a-px));padding:calc(6*var(--a-px)) calc(14*var(--a-px));font-size:var(--a-type-small)}
 .streets-steps {list-style:none;margin:calc(8*var(--a-px)) 0 0;padding:0 calc(8*var(--a-px));overflow:auto;flex:1;min-height:calc(96*var(--a-px))}

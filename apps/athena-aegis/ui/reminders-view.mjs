@@ -151,7 +151,7 @@ export function createReminders(root, host) {
   }));
   /** A row with the way to cancel it; what was cancelled can be put back until something else is done. */
   function row(id, what, label, cancel, back, ...parts) {
-    const li = make("li", "", seen && !seen.has(id) ? "remind-new" : ""), button = make("button", "×", "remind-cancel"), words = make("span"), strong = make("strong", large(what));
+    const li = make("li", "", seen && !seen.has(id) ? "remind-row remind-new" : "remind-row"), button = make("button", "×", "remind-cancel"), words = make("span"), strong = make("strong", large(what), "remind-words");
     strong.translate = false; words.append(strong); button.type = "button"; button.setAttribute("aria-label", label);
     button.addEventListener("click", () => {
       cancel(); say("");
@@ -171,11 +171,11 @@ export function createReminders(root, host) {
     if (!root.open) return;
     const now = host.now(), next = host.reminders(), repeats = host.routines();
     ui.next.replaceChildren(...byDay(next, now).flatMap(([day, ones]) => [make("li", day, "remind-day"), ...ones.map(one => {
-      const time = make("time", timeOf(new Date(one.due))); time.dateTime = one.due;
-      return row(one.id, one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one), () => host.restore(one), ["first", time], ...(one === next[0] ? [["last", make("small", "", "remind-soon")]] : []));
+      const time = make("time", timeOf(new Date(one.due)), "remind-at"); time.dateTime = one.due;
+      return row(one.id, one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one), () => host.restore(one), ["first", time], ...(one === next[0] ? [["last", make("small", "", "remind-soon remind-note")]] : []));
     })]));
     soon();
-    ui.repeats.replaceChildren(...repeats.map(one => row(one.id, one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id), () => host.resume(one.id), ["last", make("small", one.when)])));
+    ui.repeats.replaceChildren(...repeats.map(one => row(one.id, one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id), () => host.resume(one.id), ["last", make("small", one.when, "remind-note")])));
     if (root.open) {
       seen = new Set([...next, ...repeats].map(one => one.id));
       if (fingers.matches) root.querySelector(".remind-new")?.scrollIntoView({ block: "nearest" });

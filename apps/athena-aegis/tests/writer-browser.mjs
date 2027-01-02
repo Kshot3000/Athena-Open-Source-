@@ -79,7 +79,12 @@ async function round([size, options]) {
     await into("Water"); await page.keyboard.insertText("Donaudampfschifffahrtsgesellschaftskapitaensmuetze"); await rest(600); assert.ok(await over() > 40, `${size}: the wide table can be pushed aside`); await open(DOCX); await holds(/12 Harbor Street/); assert.ok(await over() <= 1, `${size}: a new document starts at the phone's width`);
   }
   // Another one, and back; then a restart.
-  await press("other"); await inside("again"); assert.match(await page.textContent(on("goon")), /Lease/); await press("letter"); await holds(/Dear \[name\],/); await inside("letter"); await shot(`${size}-letter`); await press("other"); assert.match(await page.textContent(on("back")), /Lease/); await press("goon"); await rest(1600); await press("close"); await page.reload(); await rest(1200);
+  await press("other"); await inside("again"); assert.match(await page.textContent(on("goon")), /Lease/); await press("letter"); await holds(/Dear \[name\],/); await inside("letter"); await shot(`${size}-letter`); 
+  // WRITER-FOLLOWS-1: what is written stays in sight past the bottom of the window, and so does where the keys go.
+  const cursor = () => page.evaluate(() => { const box = document.querySelector("[data-wr=stage]").getBoundingClientRect(), own = document.querySelector("#writer [class*=__caret]").getBoundingClientRect(); return own.top >= box.top && own.bottom <= box.bottom; });
+  await page.locator("#writer [contenteditable=true]").first().focus(); await page.keyboard.press("Control+End"); for (let at = 0; at < 30; at++) { await page.keyboard.type(`line ${at}`); await page.keyboard.press("Enter"); } await rest(400); assert.ok(await cursor(), `${size}: the page follows what is written`);
+  await page.keyboard.press("Control+Home"); await rest(400); assert.ok(await cursor(), `${size}: back to the top`); await page.keyboard.press("Control+End"); await rest(400); assert.ok(await cursor(), `${size}: to the end`);
+  await press("other"); assert.match(await page.textContent(on("back")), /Lease/); await press("goon"); await rest(1600); await press("close"); await page.reload(); await rest(1200);
   await say("open my word document"); await page.waitForSelector("#writer[open]"); await page.waitForSelector(on("goon")); await press("goon"); await holds(/Dear \[name\],/);
   // The same by talking, with the document in the chat before it.
   await open(DOCX).catch(async () => { await press("other"); await open(DOCX); }); await holds(/12 Harbor Street/); await press("close");

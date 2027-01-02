@@ -1871,7 +1871,7 @@ function renderAttached(){
     stop.addEventListener("click",()=>{reading.scan.abort();stop.disabled=true;});box.append(stop);
   }
   if(!doc||reading&&reading.thread===t)return;
-  const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo":describeDocument(doc);
+  const detail=document.createElement("span");detail.className="attached-kind";detail.textContent=doc===photo?"She answers from this photo":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this chat.");});

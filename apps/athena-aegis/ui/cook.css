@@ -156,7 +156,7 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
  .cook-go {grid-column:1}
  .cook-timer[data-rang] {order:-1}
  .cook-timers:has(li) {grid-area:4/1;z-index:3;align-self:center;justify-self:center;justify-content:safe center;flex-wrap:nowrap;max-width:calc(100% - 330*var(--a-px));overflow-x:auto;scrollbar-width:none;gap:calc(8*var(--a-px));margin-bottom:calc(6*var(--a-px))}
- .cook-timers:has(li)~.cook-go ol {visibility:hidden}
+ .cook-timers:has(li)~.cook-go [data-cook=stars] {visibility:hidden}
  .cook-timer {flex:none;gap:calc(8*var(--a-px));padding:calc(2*var(--a-px)) calc(4*var(--a-px)) calc(2*var(--a-px)) calc(12*var(--a-px))}
  .cook-timer>svg {display:none}
  .cook-timer b {font-size:calc(22*var(--a-px))}

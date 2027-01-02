@@ -61,7 +61,7 @@ export function createSheetView(root, host) {
     if (out.align === "left") for (let next = column + 1; out.room < need && next <= columnAxis.count && known.has(keyOf(row, next)) && !cellFacts(row, next).text && !mergeAt(row, next); next++) out.room += columnAxis.size(next); return out;
   }
   function put(key, layer, className, x, y, w, h, fresh) {
-    let node = nodes.get(key); if (!node) { node = make("div", className); node.append(make("span")); layer.append(node); nodes.set(key, node); }
+    let node = nodes.get(key); if (!node) { node = make("div", className); node.append(make("span", "sht-words")); layer.append(node); nodes.set(key, node); }
     node.seen = stamp; const place = `${x} ${y} ${w} ${h}`; if (node.place !== place) { node.place = place; Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` }); } fresh(node, node.firstChild); return node;
   }
   function drawCell(row, column) {

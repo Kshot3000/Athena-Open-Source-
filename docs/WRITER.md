@@ -99,6 +99,11 @@ screen; the document knows nothing of it, and the browser test compares the size
 - `ui/writer-source.mjs`: when it is asked for, and what she says.
 - `ui/writer-logic.mjs`: files, sizes, the ready pages, what she is asked about chosen words.
 - `ui/writer-phone.mjs`: large words on a phone.
+- `ui/writer-follow.mjs`: the page goes along with the cursor (WRITER-FOLLOWS-1): while writing, after a
+  paste, with the arrow and page keys, after Undo, and when a phone's keyboard opens. It stays where it is
+  once the page is moved by hand.
+- `writer.css`: pages out of sight are neither styled nor laid out (LONG-PAPER-1), because the engine
+  draws all of them. With 35 pages a letter took five times as long without it.
 - `ui/writer-talk.mjs`: the next sentence to an open document.
 - `ui/writer-find.mjs`: where words stand, what takes their place, and how it is asked for.
 - `ui/writer-view.mjs`, `ui/writer.css`: the page.
