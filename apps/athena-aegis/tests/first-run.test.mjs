@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { advise, brainMissing, memoryText, readPc, setupOrder, spaceShort, whileArriving } from "../ui/first-run.mjs";
+import { advise, brainMissing, memoryText, readPc, setupOrder, spaceShort, whileArriving, isHello } from "../ui/first-run.mjs";
 import { readPack } from "../ui/packs.mjs";
 
 const GIB = 1024 ** 3;
@@ -90,4 +90,12 @@ test("while her brain is on its way she says hello, says how long, and keeps the
       assert.ok(other && !/\b(?:brain|left|here)\b/.test(other), `${code}: ${english} → ${other}`);
     }
   }
+});
+
+test("a newcomer's first hello, while her brain is missing, is not small talk", async () => {
+  for (const hello of ["hello", " Hi there!", "Good morning", "hola"]) assert.equal(isHello(hello), true, hello);
+  for (const other of ["hello, write me a poem", "how are you", ""]) assert.equal(isHello(other), false, other);
+  // HELLO-1's own words step back for it, and only for the first one.
+  const app = await (await import("node:fs/promises")).readFile(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.match(app, /const helloTo=\(words,t\)=>\{if\([^;]*isHello\(words\)[^;]*firstRun\?\.needed\(\)[^;]*return null;/);
 });
