@@ -202,7 +202,7 @@ export function farText(km, miles) { if (miles) { const mi = km / 1.609344; retu
 
 // Her night: deep sea, glass blocks, and golden main roads.
 const NIGHT = {
-  background: "#030816", earth: "#08122b", water: "#08255f", park_a: "#0c3038", park_b: "#0d373b", wood_a: "#0b2b33", wood_b: "#0c3236", scrub_a: "#0b2931", scrub_b: "#0c2d33", hospital: "#2a2130", industrial: "#0b1834", school: "#14244a", pedestrian: "#102350", glacier: "#1d3a4c", sand: "#1f2a30", beach: "#2a3132", aerodrome: "#0e1d3e", runway: "#24407a", zoo: "#10302f", military: "#13202c", pier: "#14264e", buildings: "#16387f",
+  background: "#030816", earth: "#08122b", water: "#061c49", park_a: "#0c3038", park_b: "#0d373b", wood_a: "#0b2b33", wood_b: "#0c3236", scrub_a: "#0b2931", scrub_b: "#0c2d33", hospital: "#2a2130", industrial: "#0b1834", school: "#14244a", pedestrian: "#102350", glacier: "#1d3a4c", sand: "#1f2a30", beach: "#2a3132", aerodrome: "#0e1d3e", runway: "#24407a", zoo: "#10302f", military: "#13202c", pier: "#14264e", buildings: "#16387f",
   highway: "#f0bf62", highway_casing_early: "#08122b", highway_casing_late: "#08122b", major: "#8f815f", major_casing_early: "#08122b", major_casing_late: "#08122b", link: "#c49a50", link_casing: "#08122b", minor_a: "#2c4c8c", minor_b: "#25417a", minor_casing: "#08122b", minor_service: "#1c3262", minor_service_casing: "#08122b", other: "#1d3566", railway: "#3a5590", boundaries: "#c5a66b",
   bridges_highway: "#f0bf62", bridges_highway_casing: "#08122b", bridges_major: "#8f815f", bridges_major_casing: "#08122b", bridges_link: "#c49a50", bridges_link_casing: "#08122b", bridges_minor: "#2c4c8c", bridges_minor_casing: "#08122b", bridges_other: "#1d3566", bridges_other_casing: "#08122b",
   tunnel_highway: "#6b5b3b", tunnel_highway_casing: "#08122b", tunnel_major: "#4a4536", tunnel_major_casing: "#08122b", tunnel_link: "#54492f", tunnel_link_casing: "#08122b", tunnel_minor: "#1a2f5c", tunnel_minor_casing: "#08122b", tunnel_other: "#162850", tunnel_other_casing: "#08122b",
@@ -216,16 +216,20 @@ export function mapStyle(kit, home, lights = [], calm = false) {
   const layers = kit.layers("map", { ...kit.namedFlavor("dark"), ...NIGHT }, { lang: "en" }).map(layer => {
     const text = JSON.stringify(layer).replaceAll("Noto Sans Italic", "Noto Sans Regular").replaceAll("Noto Sans Devanagari Regular v1", "Noto Sans Regular"); return JSON.parse(text);
   }).filter(layer => layer.id !== "buildings" && layer.id !== "address_label");
-  const height = ["coalesce", ["get", "height"], 6], up = ["interpolate", ["linear"], ["zoom"], 13.4, 0, 14.6, height];
+  // MAP-GLOW-2: a city is not all one blue. Its height sorts a house into night glass, slate or warm stone, always the same one.
+  const height = ["coalesce", ["get", "height"], 6], sort = ["%", ["round", ["*", height, 10]], 3], wall = (low, mid, tall, top) => ["interpolate", ["linear"], height, 0, low, 40, mid, 120, tall, 300, top];
+  const walls = ["match", sort, 0, wall("#112040", "#182f56", "#26456f", "#4c74a8"), 1, wall("#172238", "#202d48", "#2f4163", "#56708f"), wall("#242230", "#322d38", "#463e46", "#776a6c")], up = ["interpolate", ["linear"], ["zoom"], 13.4, 0, 14.6, height];
   layers.splice(layers.findIndex(l => l.type === "symbol"), 0, { id: "buildings", type: "fill-extrusion", source: "map", "source-layer": "buildings", minzoom: 13, filter: ["in", ["get", "kind"], ["literal", ["building", "building_part"]]],
-    paint: { "fill-extrusion-color": ["interpolate", ["linear"], height, 0, "#112b6b", 40, "#1a479f", 120, "#316cd2", 300, "#86b0fa"], "fill-extrusion-height": up, "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], 13.4, 0, 14.6, ["coalesce", ["get", "min_height"], 0]], "fill-extrusion-opacity": .82, "fill-extrusion-vertical-gradient": true } });
+    paint: { "fill-extrusion-color": walls, "fill-extrusion-height": up, "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], 13.4, 0, 14.6, ["coalesce", ["get", "min_height"], 0]], "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true } });
   // MAP-GLOW-1: windows that are lit, on the taller houses, and big roads that shine like a city seen from a hill. Not on a phone that should stay cool.
   if (!calm) {
-    layers.splice(layers.findIndex(l => l.type === "symbol"), 0, { ...layers.find(l => l.id === "buildings"), id: "windows", minzoom: 14, filter: ["all", ["in", ["get", "kind"], ["literal", ["building", "building_part"]]], [">", height, 12]], paint: { ...layers.find(l => l.id === "buildings").paint, "fill-extrusion-color": "#ffffff", "fill-extrusion-pattern": "lit-windows", "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.8, .95] } });
+    layers.splice(layers.findIndex(l => l.type === "symbol"), 0, { ...layers.find(l => l.id === "buildings"), id: "windows", minzoom: 14, filter: ["all", ["in", ["get", "kind"], ["literal", ["building", "building_part"]]], [">", height, 12]], paint: { ...layers.find(l => l.id === "buildings").paint, "fill-extrusion-color": "#ffffff", "fill-extrusion-pattern": ["match", sort, 0, "lit-windows", 1, "lit-floors", 2, "lit-glass", "lit-windows"], "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 14.8, .95] } });
     // Roofs stay dark: a thin lid in the colour of the house over the top of its windows.
     layers.splice(layers.findIndex(l => l.type === "symbol"), 0, { ...layers.find(l => l.id === "windows"), id: "roofs", minzoom: 14.6, paint: { ...layers.find(l => l.id === "buildings").paint, "fill-extrusion-base": height, "fill-extrusion-height": ["+", height, .6], "fill-extrusion-opacity": 1 } });
-    layers.splice(layers.findIndex(l => l.type === "line" && /highway|major/.test(l.id)), 0, { id: "road-glow", type: "line", source: "map", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]], layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": ["match", ["get", "kind"], "highway", "#ffb648", "#d9983a"], "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 8, 3, 13, 12, 17, 44], "line-blur": ["interpolate", ["exponential", 1.5], ["zoom"], 8, 3, 13, 10, 17, 36], "line-opacity": ["match", ["get", "kind"], "highway", .42, .22] } });
+    layers.splice(layers.findIndex(l => l.type === "line" && /highway|major/.test(l.id)), 0, { id: "road-glow", type: "line", source: "map", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road"]]], layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["match", ["get", "kind"], "highway", "#ffb648", "major_road", "#f0a548", "#c98a4a"], "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 8, 3, 13, 12, 17, 44], "line-blur": ["interpolate", ["exponential", 1.5], ["zoom"], 8, 3, 13, 10, 17, 36], "line-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, ["match", ["get", "kind"], "highway", .42, "major_road", .22, 0], 14.5, ["match", ["get", "kind"], "highway", .50, "major_road", .40, .20]] } },
+      // The light of the town lies along the water.
+      { id: "shore-glow", type: "line", source: "map", "source-layer": "water", minzoom: 10, paint: { "line-color": "#4f93f0", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 3, 13, 14, 17, 60], "line-blur": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 3, 13, 12, 17, 50], "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, .16, 13, .34] } });
   }
   // From far away, towns are the lights of the night side.
   const size = grow => ["interpolate", ["linear"], ["zoom"], 0, 1.1 * grow, 6, 3.4 * grow];
@@ -239,7 +243,7 @@ export function mapStyle(kit, home, lights = [], calm = false) {
     { id: "way", type: "line", source: "way", layout: round, paint: { "line-color": "#f6e3b4", "line-width": wide(3.2, 7) } });
   const none = { type: "geojson", data: { type: "FeatureCollection", features: [] } };
   return { version: 8, projection: { type: "globe" }, glyphs: `${home}fonts/{fontstack}/{range}.pbf`, sprite: `${home}sprites/dark`, layers,
-    light: { anchor: "viewport", color: "#dbe8ff", intensity: .46, position: [1.3, 210, 34] },
+    light: { anchor: "viewport", color: "#dbe8ff", intensity: .40, position: [1.3, 210, 34] },
     sky: { "sky-color": "#0a2358", "horizon-color": "#3a6fd0", "fog-color": "#0b1d48", "sky-horizon-blend": .7, "horizon-fog-blend": .6, "fog-ground-blend": .4, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 7, 0] },
     sources: { map: { type: "vector", tiles: ["athena-map://{z}/{x}/{y}"], maxzoom: 15 }, way: none, reach: none, towns: { type: "geojson", data: { type: "Feature", geometry: { type: "MultiPoint", coordinates: lights }, properties: {} } } } };
 }

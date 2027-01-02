@@ -23,9 +23,13 @@ const KINDS = [["Food", "food", "restaurant"], ["Coffee", "coffee", "cafe"], ["G
 const MODES = [["walk", "On foot", "./assets/toys/shoe.webp"], ["bike", "By bike", "./assets/map/bike.webp"], ["drive", "By car", "./assets/plan/car.webp"]], NONE = { type: "FeatureCollection", features: [] };
 
 /** A piece of a wall at night: some windows lit, most of them dark. It repeats on every side of a house. */
-function litWindows(document) {
+/** Windows at night, drawn here: a few warm ones in a block of flats, whole floors in an office, a glass tower with many small ones. */
+function litWindows(document, kind) {
   const side = 128, step = 16, canvas = Object.assign(document.createElement("canvas"), { width: side, height: side }), pen = canvas.getContext("2d");
-  for (let y = 0, n = 7; y < side; y += step) for (let x = 0; x < side; x += step) { n = n * 73 % 211; if (n % 5 > 1) continue; pen.fillStyle = n % 3 ? "#ffd98ae6" : "#fff1cce6"; pen.fillRect(x + 4, y + 4, 7, 8); }
+  const warm = ["#ffd98a", "#ffc766", "#fff0c8", "#ffe2a4"];
+  if (kind === "lit-floors") for (let y = 0, n = 11; y < side; y += 16) { n = n * 73 % 211; const on = n % 7; for (let x = 0, m = n; x < side; x += 12) { m = m * 91 % 227; if (on > 4 ? m % 9 : on > 1 ? m % 3 === 0 : m % 4) continue; pen.fillStyle = warm[(n + (m % 5 ? 0 : 1)) % 4] + "d0"; pen.fillRect(x + 1, y + 5, 10, 6); } }
+  else if (kind === "lit-glass") for (let y = 0, n = 5; y < side; y += 10) for (let x = 0; x < side; x += 8) { n = (n * 75 + 74) % 65537; if (n % 11 > 4) continue; pen.fillStyle = n % 6 ? warm[n % 4] + (n % 2 ? "e6" : "90") : "#a9dcffb0"; pen.fillRect(x + 1.5, y + 2, 5, 6); }
+  else for (let y = 0, n = 7; y < side; y += step) for (let x = 0; x < side; x += step) { n = n * 73 % 211; if (n % 5 > 1) continue; pen.fillStyle = n % 3 ? "#ffd98ae6" : "#fff1cce6"; pen.fillRect(x + 4, y + 4, 7, 8); }
   return pen.getImageData(0, 0, side, side);
 }
 
@@ -98,7 +102,7 @@ export function createMap(root, host) {
       });
       const start = areas.at(-1);
       map = new gl.Map({ container: ui.canvas, style: mapStyle(base, HOME, lights, isLight()), center: [start?.lon ?? 0, start?.lat ?? 20], zoom: host.motion() ? 1.9 : 12, maxPitch: 75, attributionControl: false, pixelRatio: Math.min(isLight() ? 1.5 : 2, globalThis.devicePixelRatio || 1), fadeDuration: host.motion() ? 250 : 0, reduceMotion: !host.motion(), localIdeographFontFamily: "sans-serif" });
-      map.on("error", () => {}); map.on("styleimagemissing", ({ id }) => { if (id === "lit-windows" && !map.hasImage(id)) map.addImage(id, litWindows(document), { pixelRatio: 2 }); }); map.on("click", tap); map.getCanvas().setAttribute("aria-label", "Map. Arrow keys move it, plus and minus zoom.");
+      map.on("error", () => {}); map.on("styleimagemissing", ({ id }) => { if (/^lit-/.test(id) && !map.hasImage(id)) map.addImage(id, litWindows(document, id), { pixelRatio: 2 }); }); map.on("click", tap); map.getCanvas().setAttribute("aria-label", "Map. Arrow keys move it, plus and minus zoom.");
       map.on("move", () => { ui.north.style.setProperty("--turn", `${-map.getBearing()}deg`); });
       await new Promise(done => map.once("load", done)); markHere(); return map;
     })().catch(error => { loading = null; say("The map could not be drawn here. This device may lack 3D graphics (WebGL 2).", "error"); throw error; });

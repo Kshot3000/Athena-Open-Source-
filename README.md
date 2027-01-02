@@ -48,7 +48,7 @@ Ask about the weather, and it comes over Olympus. This was Buffalo, New York, on
 <td width="50%" valign="top"><img src="docs/pictures/room-planner.webp" alt="The Room planner: a furnished living room seen from above in the evening, with the lamp lit"><br><b>Room planner.</b> Try the sofa before you move it.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/maps.webp" alt="The Maps view: downtown Chicago from above at night in royal blue, with lit windows, golden main roads and the names of places"><br><b>Maps.</b> Save your city once, then find your way with no internet. Map data: © OpenStreetMap contributors.</td>
+<td width="50%" valign="top"><img src="docs/pictures/maps.webp" alt="The Maps view: downtown Chicago from above at night, towers of glass and stone with lit windows, golden main roads, a softly lit shore and the names of places"><br><b>Maps.</b> Save your city once, then find your way with no internet. Map data: © OpenStreetMap contributors.</td>
 <td width="50%" valign="top"><img src="docs/pictures/shopping-list.webp" alt="A shopping list with a small 3D picture beside each thing, from an avocado to dog food"><br><b>Lists.</b> Say what you need. She sorts it by the shelves of the shop.</td>
 </tr>
 <tr>
