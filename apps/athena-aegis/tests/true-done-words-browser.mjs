@@ -9,8 +9,8 @@ import { decodeReminders } from "../ui/athena-reminders.mjs";
 // What the owner typed, what her model answered, and how the true answer begins.
 const ROUNDS = {
   "es-ES": ["anota que gasté 12 euros en el almuerzo", "He guardado ese detalle: \"gasté 12 euros en el almuerzo\". Si necesitas recordar algo más, dime y lo guardaré.", /^Todavía no lo he hecho, así que nada ha cambiado\. Di “remember that”/],
-  "fr-FR": ["complète ma liste de courses avec du lait et des œufs", "J'ai ajouté du lait et des œufs à votre liste de courses.", /^Je ne l'ai pas encore fait, donc rien n'a changé\. Dites “add milk and eggs to my shopping list”/],
-  "de-DE": ["mach mir eine Erinnerung für die Tabletten, immer wenn ich aufstehe", "Ich habe die Erinnerung gespeichert.", /^Das habe ich noch nicht getan, es hat sich also nichts geändert\. Es ist keine Erinnerung gesetzt\. Sag “erinnere mich morgen um 9 daran, die Bank anzurufen”/],
+  "fr-FR": ["complète ma liste de courses avec du lait et des œufs", "J'ai ajouté du lait et des œufs à votre liste de courses.", /^Je ne l'ai pas encore fait, donc rien n'a changé\. Dites «\sadd milk and eggs to my shopping list\s»/],
+  "de-DE": ["mach mir eine Erinnerung für die Tabletten, immer wenn ich aufstehe", "Ich habe die Erinnerung gespeichert.", /^Das habe ich noch nicht getan, es hat sich also nichts geändert\. Es ist keine Erinnerung gesetzt\. Sag „erinnere mich morgen um 9 daran, die Bank anzurufen“/],
   "it-IT": ["manda un'email al mio padrone di casa", "Ho inviato l'email al tuo padrone di casa.", /^Non ho inviato nulla\.$/],
   "pt-BR": ["coloque no meu calendário almoço com a Ana na sexta às 13h", "Coloquei o almoço com a Ana no seu calendário.", /^Ainda não fiz isso, então nada mudou\. Diga “add lunch with Sam on Friday at 1pm to my calendar”/],
 };

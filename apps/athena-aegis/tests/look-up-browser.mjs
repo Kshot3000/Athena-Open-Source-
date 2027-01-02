@@ -40,6 +40,7 @@ try {
 
     // 2. A record of the world is searched without being asked to.
     await say("what is the tallest lighthouse in the world?"); await answered("space.example");
+    for (let tries = 80; searches.length < 2 && tries--;) await page.waitForTimeout(100); await answered("space.example");
     assert.deepEqual(searches.slice(1), ["what is the tallest lighthouse in the world"]);
 
     // 3. An ordinary question is left to her as before.

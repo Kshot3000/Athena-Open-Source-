@@ -24,7 +24,7 @@
 .streets-sizes {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px))}
 .streets .streets-sizes button {min-width:calc(140*var(--a-px));padding:calc(10*var(--a-px)) calc(16*var(--a-px));border-radius:calc(14*var(--a-px))}
 .streets-sizes :is(strong,small) {display:block}
-.streets-sizes small {margin-top:2px;font-size:var(--a-type-small);font-weight:400;color:#a9c0cf}
+.streets-sizes small {margin-top:2px;font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3)}
 .streets .streets-sizes [aria-pressed=true] {border-color:var(--a-light);background:var(--a-lit)}
 .streets .streets-gold {min-width:calc(210*var(--a-px));min-height:calc(52*var(--a-px));font-size:var(--a-type);background:var(--a-gilt);color:#101a26;border-color:#f3e3c0}
 .streets button:disabled {opacity:.45}
