@@ -20,7 +20,7 @@ export const settledSize = size => !(size >= WHOLE) ? 1 : Math.min(MOST, size);
  * @param host.moves whether things may move now
  */
 export function createPageCloser(root, stage, { button, width, moves = () => false }) {
-  const view = root.ownerDocument.defaultView; let size = 1, drag = null, moved = false, pinch = null;
+  const view = root.ownerDocument.defaultView; let size = 1, rolled = 1, drag = null, moved = false, pinch = null;
   const pages = () => [...stage.querySelectorAll("svg")], middle = () => { const box = stage.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + Math.min(box.height, view.innerHeight) / 2 }; };
   const pageAt = ({ x, y }) => { const all = pages().map(page => ({ page, box: page.getBoundingClientRect() })); return all.find(({ box }) => y <= box.bottom) ?? all.at(-1); };
 
@@ -28,7 +28,7 @@ export function createPageCloser(root, stage, { button, width, moves = () => fal
   function set(wish, at = middle(), { glide = false } = {}) {
     const next = settledSize(wish), held = pageAt(at); if (next === size || !held) return;
     const { page, box } = held, across = (at.x - box.left) / box.width, down = (at.y - box.top) / box.height;
-    size = next; stage.style.setProperty("--near", String(size)); root.toggleAttribute("data-near", size > 1); button.setAttribute("aria-pressed", String(size > 1));
+    size = rolled = next; stage.style.setProperty("--near", String(size)); root.toggleAttribute("data-near", size > 1); button.setAttribute("aria-pressed", String(size > 1));
     const now = page.getBoundingClientRect(); stage.scrollLeft += now.left + across * now.width - at.x; stage.scrollTop += now.top + down * now.height - at.y; if (glide) fromStart(at);
     if (!glide || !moves()) return;
     const end = page.getBoundingClientRect(); page.animate([{ transformOrigin: "0 0", transform: `translate(${box.left - end.left}px,${box.top - end.top}px) scale(${box.width / end.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" });
@@ -47,7 +47,8 @@ export function createPageCloser(root, stage, { button, width, moves = () => fal
     const held = stage.getBoundingClientRect(), first = [...stage.querySelectorAll("svg text")].map(node => node.getBoundingClientRect()).find(box => box.top >= held.top && box.bottom <= held.bottom); turn(first ? { x: first.left, y: first.top } : middle());
   });
   stage.addEventListener("click", event => { if (moved) { moved = false; return; } if (event.target.closest("svg") && !String(view.getSelection?.() ?? "")) turn({ x: event.clientX, y: event.clientY }); });
-  stage.addEventListener("wheel", event => { if (!event.ctrlKey) return; event.preventDefault(); set(size * Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * .006), { x: event.clientX, y: event.clientY }); }, { passive: false });
+  // A touchpad sends many small steps, so they add up in `rolled` until they are a size of their own.
+  stage.addEventListener("wheel", event => { if (!event.ctrlKey) return; event.preventDefault(); const wish = Math.max(1, Math.min(MOST, rolled * Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * .006))); set(wish, { x: event.clientX, y: event.clientY }); rolled = wish; }, { passive: false });
 
   // A mouse takes hold of the page. A finger scrolls it as it is.
   stage.addEventListener("pointerdown", event => { moved = false; if (size > 1 && event.pointerType === "mouse" && event.button === 0 && event.target.closest("svg")) { event.preventDefault(); stage.focus({ preventScroll: true }); drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop }; } });
