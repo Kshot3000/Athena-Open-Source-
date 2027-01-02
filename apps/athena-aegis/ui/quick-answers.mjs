@@ -71,6 +71,8 @@ export { answerRealBill, parseRealBill } from "./bills-real.mjs";
 export { parseWorkoutFollow, parseWorkoutRequest, workoutAnswer } from "./workout-source.mjs";
 export { workoutTalking } from "./workout-does.mjs";
 export { workoutReal } from "./workout-real.mjs";
+export { watchTalking } from "./watch-does.mjs";
+export { watchReal } from "./watch-real.mjs";
 export { askFamily } from "./family-talk.mjs";
 export { familyTalking } from "./family-does.mjs";
 export { meetingTalking } from "./meeting-does.mjs";

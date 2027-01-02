@@ -129,13 +129,15 @@ export function watchProblem(watch) {
 }
 export const nameOf = page => { const title = flat(page.title).slice(0, WATCH_LIMITS.name); return title && !screenInput(title).length && !looksSecret(title) ? title : siteOf(page.url); };
 
+/** WATCH-TALK-1: "tell me when it goes up", "when it changes at all", and what the owner calls it. Versions up to 0.1.8 pass over these. */
+const ways = ({ kind, above, move, called }) => ({ ...(kind === "price" && above > 0 && { above: Number(above) }), ...(kind === "price" && ["up", "any"].includes(move) && { move }), ...(called && !looksSecret(called) && !screenInput(called).length && { called: flat(called).slice(0, 60) }) });
 /** A watch from the page as it is now and what the owner chose. */
 export function makeWatch(page, choice, { id, now }) {
   const lines = linesOf(page.text), picked = choice.kind === "price" ? pricesOn(page)[choice.pick ?? 0] : null;
   const same = picked && picked.place !== "offer" ? lines.filter(line => place(line) === picked.place && prices(line).length) : [];
   return { id, address: page.url || choice.address, name: nameOf(page), kind: choice.kind, every: EVERY[choice.every] ? choice.every : "six", created: now.toISOString(), looked: now.toISOString(), state: "on", reason: "", failed: 0, lines,
     words: choice.kind === "says" ? flat(choice.words) : "", place: picked?.place ?? "", nth: picked && same.length ? Math.max(0, same.findIndex(line => prices(line)[0].value === picked.value)) : 0, twins: same.length,
-    price: picked?.value ?? 0, said: picked?.said ?? "", below: choice.kind === "price" ? Number(choice.below) || 0 : 0, stock: choice.kind === "stock" ? inStock(page) : null, had: choice.kind === "says" ? has(lines, choice.words) : false, unread: false, events: [], ...(picked && { path: [{ at: now.toISOString(), value: picked.value, said: picked.said }] }) };
+    price: picked?.value ?? 0, said: picked?.said ?? "", below: choice.kind === "price" ? Number(choice.below) || 0 : 0, ...ways(choice), stock: choice.kind === "stock" ? inStock(page) : null, had: choice.kind === "says" ? has(lines, choice.words) : false, unread: false, events: [], ...(picked && { path: [{ at: now.toISOString(), value: picked.value, said: picked.said }] }) };
 }
 /**
  * WATCH-LOOK-1: the prices she has read, oldest first, one for each time it was
@@ -171,6 +173,10 @@ export function look(watch, page, now) {
     const was = { value: watch.price, said: watch.said }, path = pathOf(watch);
     watch.path = found.value === path.at(-1).value ? path : [...path.slice(1 - WATCH_LIMITS.path), { at, value: found.value, said: found.said }];
     Object.assign(watch, { price: found.value, said: found.said });
+    // WATCH-TALK-1: a price that is waited for upwards, or that may move either way.
+    if (watch.above) return found.value >= watch.above && was.value < watch.above ? tell({ was: was.said, is: found.said }) : null;
+    if (watch.move && found.value !== was.value && (watch.move === "any" || found.value > was.value)) return tell({ was: was.said, is: found.said });
+    if (watch.move === "any" || watch.move === "up") return null;
     if (found.value >= was.value || watch.below && (found.value > watch.below || was.value <= watch.below)) return null;
     return tell({ was: was.said, is: found.said });
   }
@@ -200,7 +206,7 @@ export const dueWatch = (watches, now) => watches.filter(watch => watch.state ==
 export const inKind = (said, value) => /\d/.test(said) ? said.replace(/\d[\d.,]*/, money(value)) : money(value);
 /** What she waits for, in a few words. */
 export function waitsFor(watch) {
-  if (watch.kind === "price") return watch.below ? `The price at ${inKind(watch.said, watch.below)} or less` : "A lower price";
+  if (watch.kind === "price") return watch.below ? `The price at ${inKind(watch.said, watch.below)} or less` : watch.above ? `The price at ${inKind(watch.said, watch.above)} or more` : watch.move === "up" ? "A higher price" : watch.move === "any" ? "A different price" : "A lower price";
   if (watch.kind === "stock") return "Back in stock";
   if (watch.kind === "says") return `The words “${watch.words}”`;
   return "Any change";
@@ -208,7 +214,7 @@ export function waitsFor(watch) {
 /** What she says in the chat. The page's own words stay out of it: they would go on to her model. */
 export function newsWords(watch, news) {
   const site = siteOf(watch.address);
-  if (watch.kind === "price") return `The price on ${site} went down from ${news.was} to ${news.is}.`;
+  if (watch.kind === "price") return `The price on ${site} went ${amount(news.is) > amount(news.was) ? "up" : "down"} from ${news.was} to ${news.is}.`;
   if (watch.kind === "stock") return `What you are waiting for on ${site} is in stock.`;
   if (watch.kind === "says") return `The page on ${site} now says “${watch.words}”.`;
   return `The page you watch on ${site} has changed.`;
@@ -230,7 +236,12 @@ export function decodeWatches(raw) {
     if (kept?.v !== 1 || !Array.isArray(kept.watches)) throw new Error();
     const watches = kept.watches.slice(0, WATCH_LIMITS.watches).filter(validWatch);
     // A line of prices that can't be read is left out, never the page.
-    for (const watch of watches) if (watch.path && !validPath(watch.path)) delete watch.path;
+    for (const watch of watches) {
+      if (watch.path && !validPath(watch.path)) delete watch.path;
+      if (watch.above !== undefined && !(Number.isFinite(watch.above) && watch.above > 0)) delete watch.above;
+      if (watch.move !== undefined && !["up", "any"].includes(watch.move)) delete watch.move;
+      if (watch.called !== undefined && !text(watch.called, 60)) delete watch.called;
+    }
     return { watches, problem: watches.length < kept.watches.length ? "Some watched pages could not be read and were left out." : "" };
   } catch { return { watches: [], problem: "Your watched pages could not be read." }; }
 }

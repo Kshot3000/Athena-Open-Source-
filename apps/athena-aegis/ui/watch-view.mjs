@@ -72,7 +72,7 @@ export function createWatchView(root, host) {
     often.value = draft.every; often.addEventListener("change", () => { draft.every = often.value; });
     const actions = make("div", "pulse-actions");
     actions.append(button("Watch it", () => {
-      const got = runner().add(page, { ...draft, below: draft.below ? Number(String(draft.below).replace(/,(?=\d{3}\b)/g, "").replace(",", ".")) : 0 });
+      const got = runner().add(page, { ...draft, ...(draft.below && { above: 0, move: "" }), below: draft.below ? Number(String(draft.below).replace(/,(?=\d{3}\b)/g, "").replace(",", ".")) : 0 });
       if (got.problem) { problem.textContent = got.problem; return; }
       draft = null; ui.address.value = ""; say(""); select(got.watch.id); ui.body.focus();
     }, "jobs-main"), button("Cancel", () => { draft = null; select(null); }));
@@ -182,6 +182,15 @@ export function createWatchView(root, host) {
   }
   function select(id) { if (id !== selected || draft) { confirming = ""; ui.body.scrollTop = 0; } if (id) { draft = null; asked++; } selected = id; drawn = ""; root.dataset.picked = String(!!id || !!draft); render(); }
 
+  const drafted = (page, wish) => {
+    draft = { key: `draft ${asked}`, page, kind: wish.kind ?? "any", every: wish.every ?? "six", below: wish.below || "", above: wish.above, move: wish.move, called: wish.called, words: wish.words ?? "", pick: 0 };
+    if (draft.kind === "stock" && inStock(page) === null) draft.kind = "any";
+    root.dataset.picked = "true"; drawn = ""; render(); ui.body.focus();
+  };
+  /** WATCH-TALK-1: a page that was read in the chat already, to choose from. */
+  function choose(page, wish) { asked++; selected = null; if (!root.open) open(); drafted(page, wish); }
+  /** What was chosen in the chat stands on the page too, if that lies open. */
+  function chosen(id) { if (!draft && !root.open) return; draft = null; say(""); select(id ?? null); }
   /** Read the page once and show what can be waited for. */
   async function begin(typed, wish = wished) {
     const address = pageAddress(typed), mine = ++asked;
@@ -191,9 +200,7 @@ export function createWatchView(root, host) {
       const page = await runner().see(address);
       if (mine !== asked) return;
       wished = {};
-      draft = { key: `draft ${mine}`, page, kind: wish.kind ?? "any", every: wish.every ?? "six", below: wish.below || "", words: wish.words ?? "", pick: 0 };
-      if (draft.kind === "stock" && inStock(page) === null) draft.kind = "any";
-      drawn = ""; render(); ui.body.focus();
+      drafted(page, wish);
     } catch (error) { if (mine !== asked) return; draft = null; select(null); ui.address.value = typed; say(lossWords(error, new URL(address).hostname.replace(/^www\./, "")), "error"); }
   }
   function open(id) {
@@ -207,5 +214,5 @@ export function createWatchView(root, host) {
   ui.close.addEventListener("click", () => root.close());
   ui.back.addEventListener("click", () => { draft = null; asked++; select(null); }); ui.new.addEventListener("click", () => { draft = null; asked++; select(null); ui.address.focus(); });
   root.addEventListener("close", () => { clearInterval(clock); if (draft && !draft.page) { draft = null; asked++; } }); narrow.addEventListener("change", () => { drawn = ""; render(); });
-  return Object.freeze({ open, begin, render, close: () => { if (root.open) root.close(); }, get isOpen() { return root.open; } });
+  return Object.freeze({ open, begin, choose, chosen, render, close: () => { if (root.open) root.close(); }, get isOpen() { return root.open; } });
 }
