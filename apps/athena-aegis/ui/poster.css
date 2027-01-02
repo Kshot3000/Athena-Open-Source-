@@ -113,3 +113,4 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
 /* LARGE-TEXT-1, see access.mjs. */
 @media (max-width:760px) {:root[data-words] dialog.pulse.poster .ps-one button {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}
 @media (max-width:760px) {:root[data-words=huge] .ps-design strong {font-size:calc(1.15*var(--a-type-small)/var(--grown))}}
+@media (max-width:760px) {:root[data-words=huge] dialog.pulse.poster .ps-acts button {font-size:calc(1.06*var(--a-type-small)/var(--grown))}}

@@ -314,3 +314,10 @@
  :is(.markets,.sports) .now-athena p {line-height:1.4;max-height:4.2em}
  :is(.markets,.sports) .now-athena button {padding-inline:calc(12*var(--a-px))}
 }
+/* A badge holds its letters, and a score stands between two of them: neither has room for a phone's very large letters. */
+:root[data-words] .now-badge {font-size:calc(max(12px,12.5*var(--a-px))/var(--words))}
+:root[data-words] .now-badge[data-big] {font-size:calc(22*var(--a-px)/var(--words))}
+:root[data-words] .now-badge[data-big][data-long] {font-size:calc(17*var(--a-px)/var(--words))}
+:root[data-words] .now-versus .now-score span {font-size:calc(36*var(--a-px)/var(--words))}
+:root[data-words] .now-versus b {font-size:calc(25*var(--a-px)*1.1/var(--words))}
+:root[data-words=huge] .now-match :is(.now-team strong,.now-kicker,.now-versus span:not(.now-score span),.now-versus em) {font-size:calc(var(--a-type-small)*1.1/var(--grown))}

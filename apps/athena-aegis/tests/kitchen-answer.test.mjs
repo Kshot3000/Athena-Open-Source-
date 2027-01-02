@@ -36,6 +36,10 @@ test("raw and cooked stand side by side, each with its own days and picture", ()
   for (const food of ["chicken", "turkey", "ground beef", "steak", "shrimp", "salmon"]) for (const { thing } of read(`how long is ${food} good in the fridge`).parts.filter(({ cell }) => cell)) assert.ok(existsSync(new URL(`../ui/assets/${thing}.webp`, import.meta.url)), thing);
 });
 
+test("after a power cut the fridge and both freezers stand side by side", () => {
+  for (const question of ["the power went out, is my food still good", "the power was out for 3 hours is the food in the fridge still ok"]) { const found = read(question, cookingTimes); assert.deepEqual(most(found.parts), ["4 hours", "48 hours", "24 hours"], question); assert.equal(found.parts[0].kind, "head"); }
+});
+
 test("how long it keeps or cooks is the figure of its card", () => {
   for (const [question, by, large] of [["how long do eggs last in the fridge", foodKeeps, "3 to 5 weeks"], ["how long are leftovers good for", foodKeeps, "3 to 4 days"], ["does pumpkin pie need to be in the fridge", bakedKeeps, "3 to 4 days"], ["how long do cookies stay fresh", bakedKeeps, "2 to 3 weeks"], ["how long does bread last", bakedKeeps, "3 to 7 days"],
     ["how long to cook a 12 pound turkey", cookingTimes, "3 to 3¾ hours"], ["how long to cook prime rib", cookingTimes, "23 to 25 minutes a pound"], ["how long to thaw a 14 pound turkey", cookingTimes, "3 to 4 days"]]) assert.deepEqual(most(read(question, by)?.parts ?? []), [large], question);

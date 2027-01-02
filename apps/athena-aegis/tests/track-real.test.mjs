@@ -50,6 +50,7 @@ test("a budget is changed by what her last answer named", () => {
 });
 
 test("weight: the scale, the goal, and what two pounds less means", () => {
+  run(chat(), ["my weight is 172", /172 pounds/]); run(chat(), ["my weight this morning is 78.5 kg", /78\.5 kilograms/]);
   const talk = run(chat(), ["i weigh 182 today", /182 pounds/], ["down 2 pounds", /you were at 184 pounds before/], ["was 184 last monday", /184 pounds, yesterday/], ["whats my goal", /don't know your goal weight/], ["i want to get to 170", /12 pounds down to 170/], ["how far am i from my goal", /12 pounds down to 170/], ["i weighed myself this morning, 181.4", /181\.4 pounds/]);
   assert.equal(talk.rows("weight").length, 3);
   run(chat(put([{ kind: "weight", value: 184, unit: "lb", at: day(2) }])), ["im 181 today", /181 pounds\. That is 3 pounds less/]);

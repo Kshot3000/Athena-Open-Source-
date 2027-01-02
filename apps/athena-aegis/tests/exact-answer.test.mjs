@@ -20,6 +20,13 @@ test("the result stands large, and the parts are her sentence again", () => {
   }
 });
 
+test("a yes, pay for a year, a week, an age and a long way have a card too", () => {
+  for (const [ask, figure, thing] of [["is 97 a prime number", "Yes", "exact/abacus"], ["is 91 a prime number", "No", "exact/abacus"], ["is 2028 a leap year", "Yes", "signs/calendar"], ["how much is 45 an hour a year", "About $93,600 a year", "track/money"], ["what week of the year is it", "Week 53", "signs/calendar"], ["how old is someone born in 1984", "43", "plan/cake"], ["how long is a marathon", "26.2 miles", "toys/shoe"]]) {
+    const read = card(ask); assert.ok(read, parseQuickRequest(ask, now).answer); assert.equal(most(read), figure, ask); assert.equal(read.thing, thing, ask); assert.equal(read.parts.map(({ text }) => text).join(""), shown(parseQuickRequest(ask, now).answer)[0]); assert.ok(existsSync(at(`ui/assets/${thing}.webp`)), thing);
+  }
+  assert.deepEqual(readExact("The clocks go forward one hour on Sunday, March 14, 2027, at 2:00 AM, 71 days from now. That is for your time zone, America/Chicago.", "exact").leaf, ["Mar", "14"]);
+});
+
 test("the clock and the leaf of the calendar show the time and the day she says", () => {
   assert.deepEqual(readExact("It is 8:30 AM on Saturday in Tokyo.", "exact").clock, [255, 180]); assert.deepEqual(readExact("It is 12:15 AM.", "exact").clock, [7.5, 90]);
   assert.deepEqual(readExact("3:00 PM here is 9:00 PM in London. London is 6 hours ahead.", "exact", [16, 23]).clock, [270, 0], "the time there and not the one here");
@@ -38,7 +45,7 @@ test("a coin lies on its side and dice show what was rolled, never what was not"
 });
 
 test("what is no plain figure stays a sentence, and so does all about an emergency or a medicine", () => {
-  for (const text of ["Yes, February 2028 has 29 days.", "No, 91 is 7 × 13.", "42, or 41 if this year's birthday is still to come.", "Hold it under cool running water for 20 minutes.", "February has 28 days, and 29 in a leap year. In 2027 it has 28."]) assert.equal(readExact(text, "exact"), null, text);
+  for (const text of ["Hold it under cool running water for 20 minutes.", "February has 28 days, and 29 in a leap year. In 2027 it has 28."]) assert.equal(readExact(text, "exact"), null, text);
   for (const text of ["The most in one day is 4,000 mg.", "Call a doctor at 104°F (40°C).", "After two drinks wait 4 hours."]) { const from = text.search(/\d/); assert.equal(readExact(text, "exact", [from, text.length - 1]), null, text); }
 });
 

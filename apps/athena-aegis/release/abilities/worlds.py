@@ -98,11 +98,73 @@ def ringed(x, y, rgb, alpha, lean, roll):
     return mixed, whole
 
 
+# METEOR-CARD-1: what happens in the sky, beside her answer about it. Drawn here whole, no photo of a certain night.
+SHOWS = ("meteors", "moon-total", "moon-partial", "sun-total", "sun-partial", "sun-annular")
+
+
+def show(name, size):
+    """A round window on the night, or an eclipsed Moon or Sun."""
+    at = (np.arange(size) + 0.5) / size * 2.02 - 1.01
+    x, y = np.meshgrid(at, -at)
+    away, ink = np.hypot(x, y), np.zeros((size, size, 3))
+    if name.startswith("moon"):
+        made = ball("moon", size, 1.01)
+        rgb, alpha = made[..., :3] / np.maximum(made[..., 3:], 1e-6), made[..., 3]
+        # The shadow of the Earth is 2.6 times as wide as the Moon; what light bends round the Earth is red.
+        depth = np.hypot(x + (1.7 if name == "moon-partial" else 0.6), y - (1.35 if name == "moon-partial" else 0.6))
+        inside = np.clip((2.02 - depth) / 0.16, 0, 1)[..., None] if name == "moon-partial" else 1.0
+        red = rgb ** 0.8 * np.array([1.0, 0.36, 0.17]) * (0.45 + 0.42 * np.clip(depth - 0.25, 0, 1.2))[..., None]
+        rgb = rgb * (1 - inside) + red * inside * (0.62 if name == "moon-partial" else 1.12)
+        return np.concatenate([np.clip(rgb, 0, 1) * alpha[..., None], alpha[..., None]], -1)
+    if name.startswith("sun"):
+        disc, turn = 0.56, np.arctan2(y, x)
+        if name == "sun-total":
+            rays = 0.62 + 0.2 * np.sin(turn * 2 + 0.5) + 0.12 * np.sin(turn * 7 + 1) + 0.1 * np.sin(turn * 17 + 2) + 0.06 * np.sin(turn * 41)
+            glow = np.exp(-np.maximum(away - disc, 0) / (0.17 * rays)) * np.clip((1 - away) / 0.3, 0, 1)
+            ink, alpha = np.array([0.93, 0.96, 1.0]) * np.ones_like(ink), glow
+            rim = np.exp(-((away - disc) / 0.018) ** 2)[..., None]
+            ink = ink * (1 - rim) + np.array([1.0, 0.72, 0.62]) * rim
+            jewel = np.exp(-(np.hypot(x - disc * 0.74, y - disc * 0.68) / 0.085) ** 2)
+            dark = np.clip((disc - away) / 0.012, 0, 1)
+            ink = ink * (1 - dark[..., None]) + np.array([0.015, 0.03, 0.075]) * dark[..., None]
+            ink, alpha = ink * (1 - jewel[..., None]) + jewel[..., None], np.maximum(np.maximum(alpha, dark), jewel)
+            return np.concatenate([np.clip(ink, 0, 1) * alpha[..., None], alpha[..., None]], -1)
+        made = ball("sun", size, 1.01)
+        over = np.hypot(x - 0.62, y - 0.5) if name == "sun-partial" else away
+        light = np.clip((over - (0.93 if name == "sun-partial" else 0.84)) / 0.02, 0, 1)[..., None]
+        rgb = made[..., :3] * light + np.array([0.015, 0.03, 0.075]) * (1 - light) * made[..., 3:]
+        return np.concatenate([rgb, made[..., 3:]], -1)
+    rng = np.random.default_rng(7)
+    up = np.clip((y + 1) / 2, 0, 1)[..., None]
+    ink = np.array([0.20, 0.38, 0.72]) * (1 - up) ** 2.2 + np.array([0.02, 0.05, 0.16])
+    band = np.exp(-((x * 0.8 + y * 0.55 - 0.1) / 0.24) ** 2) * (0.7 + 0.3 * np.sin(x * 9 + np.sin(y * 7) * 2))
+    ink = ink + band[..., None] * np.array([0.13, 0.16, 0.27])
+    for _ in range(90):
+        sx, sy, bright = rng.uniform(-1, 1), rng.uniform(-0.6, 1), rng.uniform(0.15, 1) ** 2
+        ink += (bright * np.exp(-(np.hypot(x - sx, y - sy) / (0.008 + 0.012 * bright)) ** 2))[..., None]
+    # Every streak comes from one point of the sky, as they do.
+    for angle, near, far, strong in ((-140, 0.30, 1.12, 1.0), (-112, 0.42, 1.30, 0.8), (-162, 0.55, 1.45, 0.85), (-88, 0.25, 0.85, 0.5), (-176, 0.30, 0.8, 0.45), (-126, 1.18, 1.62, 0.6)):
+        dx, dy = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+        along, off = (x - 0.55) * dx + (y - 0.62) * dy, np.abs(-(x - 0.55) * dy + (y - 0.62) * dx)
+        part = np.clip((along - near) / (far - near), 0, 1)
+        on = (along > near) * np.clip((far - along) / 0.02, 0, 1)
+        trail = on * part ** 1.6 * np.exp(-(off / (0.006 + 0.016 * part)) ** 2)
+        head = np.exp(-(np.hypot(along - far + 0.02, off) / 0.04) ** 2)
+        ink += strong * (trail[..., None] * np.array([1.0, 0.90, 0.66]) * 1.5 + head[..., None] * np.array([1.0, 0.98, 0.92]) * 1.2)
+    # Hills at the foot, and a thin golden rim round the window.
+    hill = -0.62 + 0.10 * np.sin(x * 3.1 + 0.6) + 0.05 * np.sin(x * 8.3)
+    ink = np.where((y < hill)[..., None], np.array([0.012, 0.03, 0.075]), ink)
+    rim = np.exp(-((away - 0.965) / 0.018) ** 2)[..., None]
+    ink = np.clip(ink, 0, 1) * (1 - rim) + np.array([0.94, 0.78, 0.44]) * rim
+    alpha = np.clip((0.995 - away) / 0.01, 0, 1)
+    return np.concatenate([ink * alpha[..., None], alpha[..., None]], -1)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for world in LOOK:
+    for world in (*LOOK, *SHOWS):
         size = 384 if world == "saturn" else SIZE
-        made = ball(world, size * FINE, 2.3 if world == "saturn" else 1.01)
+        made = show(world, size * FINE) if world in SHOWS else ball(world, size * FINE, 2.3 if world == "saturn" else 1.01)
         made = made.reshape(size, FINE, size, FINE, 4).mean((1, 3))
         made[..., :3] /= np.maximum(made[..., 3:], 1e-6)
         file = OUT / f"{world}.webp"

@@ -106,6 +106,7 @@ const WHEN = [/^when(?:'s| is| are| do(?:es)?) (?:my |the |our |i have to pay (?
 const DID = [/^(?:did|have) (?:i|we) (?:already )?(?:pay|paid|payed) (?:for )?(?:my |the |our )?(.+?)(?: yet| already| this month)*$/i, /^(?:is|are) (?:my |the |our )?(.+?) paid(?: yet| already)?$/i];
 /** What a household pays by the month: "rent is 1200 on the 1st" is a bill, also with no "every month" in it. */
 const HOUSEHOLD = /^(?:rent|mortgage|electric(?:ity)?|power|water|gas|heating|internet|wi-?fi|phone|cell ?phone|cable|trash|garbage|sewer|hoa|day ?care|(?:car|home|health|life|renters?'?|pet|dental) insurance|(?:car|student|home) (?:loan|payment)|insurance|credit card)(?: bill| payment)?$/i;
+const ADDED = /^(?:add|put(?: down| in)?|enter|track|write down|log|new) (?:my |our |the )?/i;
 const PAIDS = [/^(?:i|we)(?:'ve| have)? (?:just |already |finally )*(?:paid|payed|settled) (?:off )?(?:my |the |our )?(.+?)(?: today| this morning| just now| already)?$/i, /^(?:mark|check|tick)(?: off)? (?:my |the )?(.+?)(?: off)?(?: as)? paid$/i, /^(?:my |the |our )?(.+?)(?: is|'s| are|:|,) (?:now |already )?paid$/i];
 const NOTS = [/^(?:i|we)(?: actually)? (?:did not|didn't|have not|haven't)(?: actually| really)? (?:pay|paid) (?:my |the |our )?(.+?)(?: after all| yet)?$/i, /^(?:mark|set) (?:my |the )?(.+?) (?:as )?(?:not paid|unpaid)$/i];
 const GONE = [new RegExp(`^(?:remove|delete|drop|take|get rid of|stop tracking) (?:my |the )?(.+?) (?:from|off|out of) (?:my |the )?(?:list of )?${BILLS}(?: list| tracker)?$`, "i"), new RegExp(`^(?:remove|delete|drop|get rid of|stop tracking) (?:my |the )?(.+?) ${THING}$`, "i"), new RegExp(`^(?:remove|delete|drop|get rid of|stop tracking) (?:my |the )?${THING} (?:for |called |named )?(.+)$`, "i"), /^(?:i|we)(?:'ve| have)? (?:just |finally )?cancell?ed (?:my |the |our )?(.+)$/i];
@@ -132,6 +133,9 @@ export function parseBillRequest(content, bills = null, now = new Date()) {
       const wish = readBill(often ? `${body} ${{ week: "weekly", fortnight: "biweekly", month: "monthly", quarter: "quarterly", half: "semiannual", year: "yearly" }[often]}` : body, { now, home, auto: subs(kind) }); return wish.name ? { do: "add", ...wish } : null;
     }
     // Said, not ordered: it has to be a price that comes again, with the day it is due, or somebody who has bills here.
+    // BILL-ADDED-1: "add rent 1250 due on the 1st". Of other names only with how often it comes, for "add chicken 12 on the 3rd" is no bill.
+    const added = ADDED.test(plain) && !/\b(?:calendar|schedule|agenda|planner|lists?|notes?)\b/i.test(plain) ? readBill(plain.replace(ADDED, ""), { now, home }) : null, [there] = added?.name ? meant(added.name, list) : [];
+    if (added?.name && added.cents !== null && added.first !== null && ["day", "last"].includes(added.kind) && !added.odd && !NO_BILL.test(added.name) && (there || added.every !== null || HOUSEHOLD.test(added.name) || KNOWN.test(added.name))) return { do: "add", ...added, ...(there ? { name: there.name } : {}) };
     const told = /^(?:my|our|the|i pay|we pay|i'm paying|\p{L}[\p{L}' ]{1,40}? (?:is|costs?|bill)\b)/iu.test(plain) ? readBill(plain, { now, home }) : null;
     if (told?.name && !NO_BILL.test(told.name) && !told.odd && told.cents !== null) {
       const [known] = meant(told.name, list);

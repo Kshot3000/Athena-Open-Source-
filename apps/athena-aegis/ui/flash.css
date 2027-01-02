@@ -66,9 +66,13 @@ dialog.pulse.flash .fl-card[data-turned=true] {transform:rotateY(180deg)}
 dialog.pulse.flash .fl-card[data-still=true] {transition:none}
 .fl-face {position:absolute;inset:0;box-sizing:border-box;display:grid;align-content:safe center;justify-items:center;gap:var(--a-gap-3);padding:calc(28*var(--a-px));overflow:auto;border:1px solid #7fb4e866;border-radius:calc(24*var(--a-px));background:linear-gradient(160deg,#1b4279,#0b2148);backface-visibility:hidden;color:#fff;text-align:center;white-space:normal}
 .fl-answer {transform:rotateY(180deg);border-color:#f1cc7499;background:linear-gradient(160deg,#24466f,#10264a)}
-.fl-big {max-width:100%;font:500 calc(44*var(--a-px))/1.2 var(--a-face);overflow-wrap:anywhere;text-wrap:balance}
-.fl-face[data-long="1"] .fl-big {font-size:calc(31*var(--a-px));line-height:1.3}
-.fl-face[data-long="2"] .fl-big {font-size:calc(22*var(--a-px));line-height:1.4}
+/* FLASH-WHOLE-1: as large as the longest word of it allows, so that no word is cut in two; large letters of a phone add a quarter here. */
+.fl-face {--big:44;container-type:inline-size}
+.fl-face[data-long="1"] {--big:31}
+.fl-face[data-long="2"] {--big:22}
+.fl-big {max-width:100%;font:500 min(calc(var(--big)*var(--a-px)*var(--less,1)),max(calc(15*var(--a-px)*var(--less,1)),calc(165cqi/var(--long,6)/var(--words,1))))/1.2 var(--a-face);overflow-wrap:anywhere;text-wrap:balance}
+.fl-face[data-long="1"] .fl-big {line-height:1.3}
+.fl-face[data-long="2"] .fl-big {line-height:1.4}
 .fl-small {max-width:100%;color:var(--a-ink-2);font:400 var(--a-type-lead)/1.4 var(--a-face);white-space:pre-line;overflow-wrap:anywhere}
 dialog.pulse.flash .fl-hear {position:absolute;inset-inline:0;margin-inline:auto;background:var(--a-royal);border-color:#e9bd62b3;bottom:calc(50% - min(50%,calc(210*var(--a-px))) + 14*var(--a-px));width:var(--a-tap);min-width:0;padding:0;border-radius:50%;display:grid;place-items:center}
 .fl-hear span {width:55%;aspect-ratio:1;background:currentColor;mask:var(--icon) center/contain no-repeat}
@@ -178,8 +182,8 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
  dialog.pulse.flash .fl-deck {width:min(100%,calc(138*var(--a-px)))}
  dialog.pulse.flash .fl-card {height:100%}
  .fl-stage::before,.fl-stage::after {height:calc(100% - 2*var(--a-gap-2) - 6*var(--a-px))}
- .fl-big {font-size:calc(36*var(--a-px))}
- .fl-face[data-long="1"] .fl-big {font-size:calc(27*var(--a-px))}
+ .fl-face {--big:36}
+ .fl-face[data-long="1"] {--big:27}
  dialog.pulse.flash .fl-hear {bottom:calc(20*var(--a-px))}
  .fl-row {grid-template-columns:minmax(0,1fr) var(--a-tap);padding-bottom:var(--a-gap-2);border-bottom:1px solid var(--a-line)}
  .fl-row textarea:nth-of-type(2) {grid-row:2}
@@ -216,3 +220,7 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
 :root[data-contrast=more] .fl-seal {border:2px solid #fff;background:#06101d;color:#fff}
 /* LAPTOP-1. On a common laptop a deck is a little smaller, so that its two buttons stand in the window with it. */
 @media (min-width:821px) and (max-height:760px) {dialog.pulse.flash .fl-deck {width:min(100%,calc(158*var(--a-px)))}}
+:root[data-words] .fl-face {--less:calc(1.25/var(--words))}
+:root[data-words] .fl-grades {gap:calc(4*var(--a-px))}
+:root[data-words] dialog.pulse.flash .fl-grades button {padding-inline:calc(3*var(--a-px))}
+:root[data-words] .fl-grades small {font-size:calc(1.15*var(--a-type-small)/var(--grown))}

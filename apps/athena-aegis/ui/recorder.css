@@ -139,7 +139,7 @@ dialog.pulse.rec .rec-tools [data-rec=drop] {--thing:url("./assets/shelves/tape-
  .rec-sound .rec-reel {grid-row:1}
  .rec-play {display:contents}
  .rec-play p {grid-column:2;grid-row:1;text-align:center}
- .rec-play p b {display:block;font-size:calc(30*var(--a-px));line-height:1.1}
+ .rec-play p b {display:block;font-size:calc(30*var(--a-px)/var(--words,1));line-height:1.1}
  .rec-wave,.rec-cleaning {grid-column:1/-1;grid-row:2}
  .rec-keys {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:var(--a-gap-2)}
  .rec-wave {height:calc(86*var(--a-px))}
@@ -149,7 +149,7 @@ dialog.pulse.rec .rec-tools [data-rec=drop] {--thing:url("./assets/shelves/tape-
  .rec-tools:has([data-rec=whole]:not([hidden])) {grid-template-columns:repeat(4,minmax(0,1fr))}
  dialog.pulse.rec .rec-tools button {padding:calc(6*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);gap:calc(3*var(--a-px))}
  .rec-tools button::before {width:calc(40*var(--a-px));height:calc(34*var(--a-px))}
- .rec-time {font-size:min(calc(56*var(--a-px)),9vw);white-space:nowrap}
+ .rec-time {font-size:min(calc(56*var(--a-px)),calc(9vw/var(--words,1)));white-space:nowrap}
  dialog.pulse.rec[data-page=one] .pulse-bar h2 {display:none}
 }
 /* A short screen has room for the cutting or for the rest, not for both. */

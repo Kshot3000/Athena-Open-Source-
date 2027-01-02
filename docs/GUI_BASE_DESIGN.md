@@ -409,6 +409,29 @@ is `set-` in `olympus.css`.
 - A new wording in `athena-reminders.mjs`, `routines.mjs`, `clocks.mjs` or the
   calendar needs a form in `FORMS`, or it stays a plain sentence.
 
+### Chords, and what happens in the sky (CHORD-CARD-1, METEOR-CARD-1)
+
+- A chord stands on the neck of a guitar with a golden dot for each finger, and
+  on the keys of a piano with the right ones in gold (`ui/chord-answer.mjs`).
+  Both are read from the notes and frets in her own sentence. A shape the app
+  does not know itself is not drawn.
+- The chords of a key show the four necks that most songs use, in their order.
+- A meteor shower and an eclipse have the day large and the sight itself beside
+  it: a red Moon, a covered Sun, shooting stars from one point of the sky. The
+  pictures are drawn by `release/abilities/worlds.py`, no photo is used.
+- After a power cut the fridge, a full freezer and a half-full one stand side by
+  side, each with its hours; on a phone below each other.
+
+### Done, and tables (DONE-CARD-1, TABLE-CARD-1)
+
+- What was put on a list, kept as a note or added to the family tree is said on
+  a small card with the picture of each thing (`ui/done-answer.mjs`). A golden
+  tick stands there only when something was added. This comes many times a day,
+  so it is calmer than a card with a figure: no royal blue, no golden rim.
+- A table in an answer is a card like the others. Its heads are gold and may
+  break over two lines on a phone, a figure never leaves its unit, and four
+  short columns fit without sliding.
+
 ### A row of tools (TOOL-STRIP-1)
 
 In Spreadsheets and Writer the tools stand on one strip of slate, as signs of
@@ -1846,6 +1869,11 @@ from 1.2 on, `huge` from 1.45 on.
 - `TEXT=130` and `LOOK_TEXT=<file>` work with every proof on `tests/view-harness.mjs`:
   the proof uses the page at large text, and the file names what is torn or over an
   edge in each picture. Look at the pictures too; proofs made for normal text may fail.
+- Twice the normal size (TEXT=200) was tried with things in the tools on 2027-01-02. The
+  same file also names words cut off by three dots or an edge, and two lines on top of each
+  other. What mended them: a word in large letters gets its size from its longest word
+  (`--long`, in `cqi` of its box), a big heading or number takes a third or less of the
+  growth, and a row of a name and a sum lets the sum wrap, never the name.
 - A script that needs the unit reads `getPropertyValue("--a-u")`, never a font size:
   read back on a phone, a font size is already enlarged and would count twice.
 - The words of a page's title and of the buttons in its bar grow little, so the bar
