@@ -43,6 +43,10 @@ screens too (`CHILD_SCREENS` in `ui/profiles-view.mjs`), but that is courtesy,
 not the lock.
 
 `ui/who.mjs` asks who is there before the window reads any storage.
+DOOR-1: everyone stands in the sky over Olympus; who has a PIN comes to the
+middle alone when pressed, and "Someone else" or Escape leads back. The app reads
+its language only after this page, so the page brings its own words in the
+language of the device's owner.
 `deviceStorage()` then hands out that person's part. Code that calls
 `localStorage` directly fails `tests/profiles.test.mjs`.
 
