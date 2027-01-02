@@ -9,6 +9,14 @@
 .pdf .pdf-first .pdf-gold {min-width:calc(260*var(--a-px));min-height:calc(48*var(--a-px));font-size:var(--a-type-lead)}
 .pdf-all,.pdf-one {grid-row:2;min-height:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:calc(14*var(--a-px))}
 .pdf-tools {display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+/* What is put on the page, each with its sign. */
+.pdf-one .pdf-tools>button::before {content:"";flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px));background:var(--a-gold);-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
+.pdf-one .pdf-tools>button:not([hidden]) {display:inline-flex;align-items:center;justify-content:center;gap:calc(8*var(--a-px))}
+.pdf-tools [data-pdf=sign] {--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h18M5 15.500 15.500 5l3.500 3.500L8.500 19H5z'/%3E%3C/svg%3E")}
+.pdf-tools [data-pdf=text] {--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7V5h14v2M12 5v14M9 19h6'/%3E%3C/svg%3E")}
+.pdf-tools [data-pdf=date] {--sign:url("./assets/olympus/app-calendar.svg")}
+.pdf-tools [data-pdf=tick] {--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 5L19 6.500'/%3E%3C/svg%3E")}
+.pdf-tools [data-pdf=cover] {--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 8h18v8H3z'/%3E%3C/svg%3E")}
 .pdf-tools button:disabled,.pdf-foot button:disabled {opacity:.45}
 .pdf-tools [data-pdf=undo] {margin-left:auto}
 .pdf-more,.pdf-picked svg,.pdf-tools :is([data-pdf=undo],[data-pdf=away]) svg {display:none}
@@ -40,7 +48,7 @@ dialog.pulse button.pdf-thumb[aria-pressed=true] {background:var(--a-lit);border
 /* A ring shows that a page can be chosen, a tick that it is. */
 .pdf-thumb::after {content:"";position:absolute;top:calc(8*var(--a-px));right:calc(8*var(--a-px));box-sizing:border-box;width:calc(24*var(--a-px));height:calc(24*var(--a-px));border:2px solid #7d93b8;border-radius:50%;background:#7d93b833;pointer-events:none}
 .pdf-thumb[aria-pressed=true]::after {border-color:#1f6fd0;background:#1f6fd0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/86% no-repeat}
-.pdf-thumb canvas {max-width:100%;max-height:100%;background:#fff;border-radius:2px;pointer-events:none}
+.pdf-thumb canvas {max-width:100%;max-height:100%;background:#fff;border-radius:2px;box-shadow:0 calc(5*var(--a-px)) calc(14*var(--a-px)) #0009,calc(3*var(--a-px)) calc(3*var(--a-px)) 0 -1px #cfd8ea,calc(6*var(--a-px)) calc(6*var(--a-px)) 0 -2px #9fb0d0;pointer-events:none}
 .pdf-thumb span {font-size:var(--a-type-small);color:var(--a-ink-2);font-variant-numeric:tabular-nums}
 .pdf-list li[data-drop=before]::before,.pdf-list li[data-drop=after]::after {content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:var(--a-gold)}
 .pdf-list li[data-drop=before]::before {left:calc(-8.5*var(--a-px))}
@@ -53,7 +61,9 @@ dialog.pulse button.pdf-thumb[aria-pressed=true] {background:var(--a-lit);border
 .pdf-change input {flex:1 1 calc(160*var(--a-px));min-width:0}
 .pdf :is(.pdf-change,.pdf-line) input {box-sizing:border-box;min-height:var(--a-tap);padding:calc(9*var(--a-px)) calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:var(--a-type)/1.4 var(--a-face)}
 .pdf-stage {min-height:0;overflow:auto;display:grid}
-.pdf-sheet {position:relative;margin:auto;background:#fff;box-shadow:var(--a-shade);overflow:hidden}
+/* MAT-1: the page lies on a writing mat of blue leather with a gold line. Its breadth is what showPage leaves free about the page. */
+.pdf-stage {--mat:calc(19*var(--a-px));scroll-padding-top:var(--mat)}
+.pdf-sheet {position:relative;margin:auto;background:#fff;box-shadow:0 0 2px #0b1a3c,0 calc(2*var(--a-px)) calc(7*var(--a-px)) #0009,0 0 0 calc(var(--mat) - 6*var(--a-px)) #14316f,0 0 0 calc(var(--mat) - 4.5*var(--a-px)) #d9ab55,0 0 0 calc(var(--mat) - 1*var(--a-px)) #0f2555,0 calc(14*var(--a-px)) calc(30*var(--a-px)) calc(var(--mat) - 2*var(--a-px)) #000a;overflow:hidden}
 .pdf-sheet canvas {display:block;width:100%;height:100%}
 .pdf-mark {position:absolute;left:0;top:0;box-sizing:content-box;color:#0a1a52;font-family:"Athena PDF",Arial,Helvetica,sans-serif;line-height:1.2;white-space:pre;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:1px dashed transparent;outline-offset:4px}
 /* A small word is still large enough to take hold of. */
@@ -111,10 +121,17 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
 
 /* Few pages are drawn large enough to be told apart. */
 @media (min-width:821px) {
- .pdf[data-few] .pdf-list {grid-template-columns:repeat(auto-fill,minmax(calc(232*var(--a-px)),1fr))}
- dialog.pulse.pdf[data-few] button.pdf-thumb {height:calc(320*var(--a-px))}
+ .pdf[data-few] .pdf-list {grid-template-columns:repeat(auto-fit,minmax(calc(222*var(--a-px)),calc(240*var(--a-px))));justify-content:center;padding-top:calc(16*var(--a-px))}
+ dialog.pulse.pdf[data-few] button.pdf-thumb {height:calc(326*var(--a-px))}
+ /* One, two or three pages: large, in the middle. */
+ .pdf[data-few] .pdf-list:not(:has(>:nth-child(4))) {grid-template-columns:repeat(auto-fit,calc(272*var(--a-px)));gap:calc(22*var(--a-px));padding-top:calc(44*var(--a-px))}
+ dialog.pulse.pdf[data-few] .pdf-list:not(:has(>:nth-child(4))) button.pdf-thumb {height:calc(384*var(--a-px));padding-top:calc(18*var(--a-px))}
 }
 @media (max-width:820px) {
+ .pdf-stage {--mat:calc(8*var(--a-px))}
+ .pdf-sheet {outline:calc(6*var(--a-px)) solid #1a3f8c}
+ /* Four of them stand in one row here, and words have to fit in German as well. */
+ .pdf .pdf-one .pdf-tools>button::before {display:none}
  .pdf-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
  dialog.pulse button.pdf-thumb {height:calc(210*var(--a-px))}
  .pdf .pdf-tools button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
@@ -169,7 +186,7 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
  dialog.pulse.pdf button.pdf-thumb,dialog.pulse.pdf[data-few] button.pdf-thumb {height:calc(186*var(--a-px))}
  .pdf-one {grid-template:"stage tools" minmax(0,1fr) "stage foot" auto/minmax(0,1fr) minmax(0,calc(300*var(--a-px)));gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
  .pdf-one .pdf-tools {grid-area:tools;align-content:start;min-height:0;overflow:auto}
- .pdf-one .pdf-stage {grid-area:stage}
+ .pdf-one .pdf-stage {grid-area:stage;--mat:calc(8*var(--a-px))}
  .pdf-one .pdf-foot {grid-area:foot}
  .pdf .pdf-one .pdf-tools button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}
  .pdf-one .pdf-change {flex:1 0 100%}
