@@ -21,13 +21,15 @@ await Promise.all(readdirSync(folder).map(async (file, at) => {
   const version = file.replace(".json", ""), storage = JSON.parse(readFileSync(new URL(file, folder), "utf8"));
   const { page, errors, shot, context } = await app.open({ ...(at ? PHONE : DESKTOP), reducedMotion: "reduce" }, { storage });
   await page.waitForTimeout(1500); await shot(`${version}-start`);
+  // Chats are only stored where their owner keeps them, so what she tells at the start is read from the page.
+  const told = (await page.evaluate(() => [...document.querySelectorAll(".message")].map(each => each.textContent).join("\n"))).toLowerCase();
   for (const id of ids) { await page.evaluate(id => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); document.getElementById(id)?.click(); }, id); await page.waitForTimeout(180); if (/lists|calendar|memory|flash|sheet/.test(id)) { await page.waitForTimeout(500); await shot(`${version}-${id}`); } }
   const now = await page.evaluate(() => Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).map(key => [key, localStorage.getItem(key)])));
   const here = new Set(Object.values(now).flatMap(value => leaves(parse(value), "").map(([, text]) => text))), said = now["athena.conversations.v1"]?.toLowerCase() ?? "", lost = [];
   for (const [key, value] of Object.entries(storage)) {
     const old = parse(value); if (key === "athena.reminders.v1") {
       // A reminder that came due while she was closed is told in the chat and then over.
-      for (const { text } of old.reminders) if (!here.has(text) && !said.includes(JSON.stringify(text).slice(1, -1).toLowerCase())) lost.push(`${key}: ${text}`); continue;
+      for (const { text } of old.reminders) if (!here.has(text) && !said.includes(JSON.stringify(text).slice(1, -1).toLowerCase()) && !told.includes(text.toLowerCase())) lost.push(`${key}: ${text}`); continue;
     }
     for (const [path, text] of leaves(old, key)) if (!here.has(text) && !PASSES.some(pass => pass.test(path))) lost.push(`${path}: ${text.slice(0, 60)}`);
   }
