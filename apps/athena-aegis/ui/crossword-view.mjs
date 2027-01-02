@@ -12,7 +12,7 @@ import { winRain } from "./win.mjs";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
-const BUSY = "She is busy, or her model is still loading. Try again in a moment.", FAILED = "She could not finish it. Try again.", NOTHING = "That did not become a crossword. Say the subject in other words, or write words of your own.", TOO_FEW = "These words hardly share a letter, so they can't cross. Add a few more.";
+const BUSY = "She is busy, or still waking up. Try again in a moment.", FAILED = "She could not finish it. Try again.", NOTHING = "That did not become a crossword. Say the subject in other words, or write words of your own.", TOO_FEW = "These words hardly share a letter, so they can't cross. Add a few more.";
 /**
  * @param host.storage where crosswords are kept  @param host.tone(name) a soft sound  @param host.now() the date
  * @param host.ask(prompt, said) her model's answer, or null when she is busy; `host.stop()` ends it

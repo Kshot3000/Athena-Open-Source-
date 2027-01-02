@@ -17,7 +17,7 @@ import { ORB, createOrb } from "./light-orb.mjs";
 import { CORE_LOOKS, blendLook } from "./olympus-state.mjs";
 import { makeFile } from "./studio-files.mjs";
 import { fileName } from "./studio-source.mjs";
-import { plainTrouble } from "./trouble.mjs";
+import { plainTrouble, troubleNext } from "./trouble.mjs";
 
 export function createTranslator(root, host) {
   const document = root.ownerDocument, window = document.defaultView;
@@ -188,7 +188,7 @@ export function createTranslator(root, host) {
 
   async function store() {
     saving = true; renderFoot(); const file = talkWork(turns.filter(entry => entry.other), pair, began);
-    try { const saved = await host.save(fileName(file, "docx"), await makeFile(file, "docx")); say(saved ? `Saved ${saved}.` : "Not saved."); } catch (error) { say(`The file could not be saved. ${plainTrouble(error)}`, "error"); }
+    try { const saved = await host.save(fileName(file, "docx"), await makeFile(file, "docx")); say(saved ? `Saved ${saved}.` : "Not saved."); } catch (error) { say(`The file could not be saved. ${troubleNext(error)}`, "error"); }
     saving = false; renderFoot();
   }
   async function refresh() { try { can = await host.languages(); } catch { can = { ready: false, hears: [], speaks: [], reason: "Live translation works in the Athena app." }; } if (!can.ready) say(can.reason); else if (ui.status.textContent === can.reason) say(""); renderState(); draw(); }

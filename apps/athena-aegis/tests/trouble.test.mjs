@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { plainTrouble } from "../ui/trouble.mjs";
+import { plainTrouble, troubleNext } from "../ui/trouble.mjs";
 
 const at = path => new URL(path, import.meta.url), read = path => readFileSync(at(path), "utf8");
 const JARGON = /\b(?:Qwen (?!3|4)|runtime|artifact|manifest|integrity|digest|UTF-8|APK|lock unavailable|localhost|inference|registry|Hexagon|JNI|credential-shaped|injection|malformed|embedded|persona|unreadable (?:JSON|status)|os error|bundled|TypeError|undefined|null|Kokoro)\b/i;
@@ -54,4 +54,11 @@ test("she says it of herself when she is asked why she is silent", async () => {
   const { saidByHer } = await import("../ui/trouble.mjs");
   assert.equal(saidByHer("Her voice is not on this device, so she stays silent."), "My voice is not on this device, so I stay silent.");
   assert.equal(saidByHer("Get her voice under Downloads."), "Get my voice under Downloads.");
+});
+
+test("behind a sentence that says it did not work, it is not said twice", () => {
+  assert.equal(troubleNext("error sending request for url"), "Check your internet connection and try again.");
+  assert.equal(troubleNext(new TypeError("x is not a function")), "Try again.");
+  assert.equal(troubleNext("Qwen stopped responding"), "Her brain did not answer.", "what is a reason by itself stays");
+  assert.equal(troubleNext("ESPN is busy right now."), "ESPN is busy right now.");
 });

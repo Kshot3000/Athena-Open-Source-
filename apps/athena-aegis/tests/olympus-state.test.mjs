@@ -46,7 +46,7 @@ test("every error says what failed and offers a next step", () => {
   const cases = [{ model: { state: "error", description: "Qwen did not respond" }, turnError: "older" },
     { model: { state: "error" } }, { model: ready, turnError: "Error: timed out" }, { model: ready, voiceError: "Kokoro is missing" }, { model: ready, hearingError: "No microphone" }];
   const shown = cases.map(olympusState);
-  assert.deepEqual(shown.map(item => item.detail), ["Her brain did not answer.", "The app gave no reason.", "timed out", "Kokoro is missing", "No microphone"]);
+  assert.deepEqual(shown.map(item => item.detail), ["Her brain did not answer.", "If she stops again, see what is wrong.", "timed out", "Kokoro is missing", "No microphone"]);
   for (const item of shown) { assert.equal(item.state, "error"); assert.ok(item.actions.length); }
   assert.equal(stateOf({ ...cases[2], activity: "thinking" }), "thinking", "a new request replaces an old failure");
 });

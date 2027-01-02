@@ -133,7 +133,7 @@ export function createConnectionsView(root, host) {
     const mine = runner().tasks.filter(task => task.connection === connection.id);
     if (state.state === "ready" && !busy) {
       const form = make("form", "sites-reply links-ask"), said = input(asked, value => { asked = value; }, { maxLength: CONNECT_LIMITS.task, placeholder: `What should she do in ${connection.name}?` }), go = make("button", "jobs-main", "Do it"); said.setAttribute("aria-label", said.placeholder); go.type = "submit"; form.append(said, go);
-      form.addEventListener("submit", event => { event.preventDefault(); if (!asked.trim()) return; const refused = host.ready() ? runner().start(connection.id, asked) : "Her model is not ready yet."; if (refused) say(refused, "error"); else { asked = ""; say(""); } });
+      form.addEventListener("submit", event => { event.preventDefault(); if (!asked.trim()) return; const refused = host.ready() ? runner().start(connection.id, asked) : "She is not awake yet."; if (refused) say(refused, "error"); else { asked = ""; say(""); } });
       box.append(form);
     }
     if (mine.length) box.append(renderTask(mine[0], connection.name));

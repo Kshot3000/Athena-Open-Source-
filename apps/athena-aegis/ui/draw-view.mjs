@@ -183,14 +183,14 @@ export function createDrawing(root, host) {
     const wish = about.trim(); if (!wish) return "Tell me what to draw."; if (busy) return "I am still drawing."; finish(); ui.field.value = wish; const one = doodleFor(wish, { whole: true });
     return work(async on => {
       if (one) { say(""); void host.speak(`Here is ${/^(?:an?|the|my|some) /i.test(wish) ? wish.replace(/^my /i, "your ") : `my ${wish}`}.`); await reveal(beside(doodleItems(one, { x: 0, y: 0 }, { mark: fresh(), ink: ink === "chalk" ? "light" : ink }))); return `I drew ${wish.replace(/^my /i, "your ")} on the whiteboard.`; }
-      if (!host.modelReady()) { const words = "I can sketch ideas once my model has started. I can already draw single things, such as a cat or a house."; say(words); return words; }
+      if (!host.modelReady()) { const words = "I can sketch ideas as soon as I am awake. I can already draw single things, such as a cat or a house."; say(words); return words; }
       say("Thinking about how to draw it…"); let plan = readSketch(await host.ask(sketchPrompt(wish)), wish); if (!on()) return stopped; plan ??= readSketch(await host.ask(sketchPrompt(wish)), wish); if (!on()) return stopped; if (!plan) { const words = "I could not turn that into a sketch. Try saying it in other words."; say(words); return words; }
       say(""); void host.speak(plan.title ? `Here is ${plan.title}.` : "Here is my sketch."); await reveal(beside(sketchItems(plan, { x: 0, y: 0 }, { tall: narrow(), mark: fresh() }).map(exact))); return `I sketched ${plan.title ? `“${plan.title}”` : wish} on the whiteboard: ${plan.parts.slice(plan.kind === "parts" ? 1 : 0).map(p => p.note ? `${p.name} (${p.note})` : p.name).join(", ")}.`;
     });
   }
   /** Four more ideas around a thought, from her model. */
   function grow() {
-    const own = chosen, item = own.find(i => i.text); if (!item || busy) return; const thought = own.filter(i => i.text).map(i => i.text).join(", "); if (!host.modelReady()) { say("I can think of ideas once my model has started."); return; }
+    const own = chosen, item = own.find(i => i.text); if (!item || busy) return; const thought = own.filter(i => i.text).map(i => i.text).join(", "); if (!host.modelReady()) { say("I can think of ideas as soon as I am awake."); return; }
     void work(async on => { say("Thinking of more…"); const known = board.items.filter(i => i.text).map(i => i.text), ideas = readBranches(await host.ask(branchPrompt(thought, nameOf(shelf.now))), known); if (!on()) return stopped; if (!ideas.length) { say("Nothing good came to me. Try it again, or in other words."); return ""; } say(""); const [now] = board.now([item]); if (now) await reveal(branchItems(ideas.slice(0, 4), now, board.items, { mark: fresh() }), { also: board.whole([now]), wait: 250 }); return ""; });
   }
   function stop() { if (!busy && !drawing) return; busy = 0; host.stopAsking(); host.hush(); drawing?.end(); say(""); draw(); }

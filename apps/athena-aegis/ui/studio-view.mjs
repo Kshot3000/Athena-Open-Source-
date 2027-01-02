@@ -13,7 +13,7 @@ import { seatForm } from "./start-page.mjs";
 import { WIKI, guessed, isFactual, subjectOf, withoutGuesses } from "./topic-source.mjs";
 import { WHOLE, drawWords, readMarks, sourceLine } from "./studio-text.mjs";
 import { undoBeside } from "./undo-line.mjs";
-import { plainTrouble } from "./trouble.mjs";
+import { plainTrouble, troubleNext } from "./trouble.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const USUAL_SHARES = "These are the usual shares of US households. Click any figure to make it yours.";
@@ -94,7 +94,7 @@ export function createStudio(root, host) {
     if (pictureRefused(wish)) throw new Error(PICTURE_REFUSED);
     const known = before ? plainChange(before, wish) : plainScene(wish);
     if (known) return known;
-    if (!host.modelLoaded()) throw new Error("Her model is not loaded. Load it from the menu, then press Build it.");
+    if (!host.modelLoaded()) throw new Error("She is not awake. Once she is, press Build it. If she stays asleep, wake her up on the Chat page.");
     say(before ? "Changing the plan…" : "Planning the scene…");
     for (let go = 0; go < 2; go++) {
       const reply = await ask(scenePrompt(wish, before), mine); if (reply === null) return null;
@@ -361,8 +361,8 @@ export function createStudio(root, host) {
       if (work.kind === "slides") out.push(button("Present", () => { showing = true; at = 0; render(); root.focus(); }));
       const save = button(saving ? "Saving…" : `Save as ${film ? "a video" : kind.file}`, () => void store(film ? "webm" : kind.ext), "studio-gold"); save.disabled = !done || busy || saving || painted(work.kind) && current().state !== "done"; out.push(save);
       if (!painted(work.kind)) { const more = button("Copy text", () => { void Promise.resolve(host.copy(workMarkdown(work))).then(() => say("Copied."), () => say("Copying did not work here.", "error")); }); more.disabled = !done; out.push(more); }
-      if (work.kind === "document" && host.writer) { const go = button("Go on in Writer", () => void makeFile(work, kind.ext).then(bytes => host.writer(work.title, bytes)).catch(error => say(`The file could not be made. ${plainTrouble(error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
-      if (work.kind === "sheet" && host.sheet) { const go = button("Go on in Spreadsheets", () => void makeFile(work, kind.ext).then(bytes => host.sheet(work.title, bytes)).catch(error => say(`The file could not be made. ${plainTrouble(error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
+      if (work.kind === "document" && host.writer) { const go = button("Go on in Writer", () => void makeFile(work, kind.ext).then(bytes => host.writer(work.title, bytes)).catch(error => say(`The file could not be made. ${troubleNext(error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
+      if (work.kind === "sheet" && host.sheet) { const go = button("Go on in Spreadsheets", () => void makeFile(work, kind.ext).then(bytes => host.sheet(work.title, bytes)).catch(error => say(`The file could not be made. ${troubleNext(error)}`, "error"))); go.disabled = !done || busy; out.push(go); }
       if (host.edit && host.pictures.offered() && (film || work.kind === "video")) { const go = button("Cut it, add music", () => host.edit({ id: current().id, scene: work.kind === "scene", name: work.title.slice(0, 60) })); go.disabled = busy || current().state !== "done"; out.push(go); }
       const drop = button("Delete", () => { if (drop.dataset.sure) { const gone = idsOf(work); works = works.filter(w => w !== work); work = null; keep(); letGo(gone); say("Deleted."); render(); } else { drop.dataset.sure = "1"; drop.textContent = "Delete for good?"; setTimeout(() => { if (drop.isConnected) { delete drop.dataset.sure; drop.textContent = "Delete"; } }, 4000); } }); drop.disabled = busy; out.push(drop);
     }
@@ -376,7 +376,7 @@ export function createStudio(root, host) {
       // From an article she writes with less imagination.
       const reply = await host.ask(prompt, "off", undefined, !!fromArticle());
       if (reply !== null) return reply;
-      if (!host.modelLoaded()) throw new Error("Her model is not loaded. Load it from the menu, then press Keep writing.");
+      if (!host.modelLoaded()) throw new Error("She is not awake. Once she is, press Keep writing. If she stays asleep, wake her up on the Chat page.");
       await host.wait(600);
     }
     return null;
@@ -546,7 +546,7 @@ export function createStudio(root, host) {
   async function store(ext) {
     saving = true; renderFoot(); say("Making the file…");
     try { const saved = await host.save(fileName(work, ext), await (work.kind === "scene" ? host.scenes.read(current().id, ext) : makeFile(painted(work.kind) ? { ...work, pieces: [current()] } : work, ext, host.pictures.read))); if (saved) lastFile = { work, name: saved }; say(saved ? `Saved ${saved}.` : "Not saved."); }
-    catch (error) { say(`The file could not be saved. ${plainTrouble(error)}`, "error"); }
+    catch (error) { say(`The file could not be saved. ${troubleNext(error)}`, "error"); }
     saving = false; renderFoot();
   }
 
