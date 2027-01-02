@@ -1,6 +1,6 @@
 # Greeting cards
 
-Athena makes a card with a painted front and words inside, to send as a picture or to print and fold. Ask for one in the chat, or open **Greeting cards** under **Create**. On the PC and on the phone, with no internet and no model.
+Athena makes a card with a picture on the front and words inside, to send as a picture or to print and fold. Ask for one in the chat, or open **Greeting cards** under **Create**. On the PC and on the phone, with no internet and no model.
 
 - "Make a birthday card for my mom", "Make a card for my dad's 70th birthday from Kim"
 - "I need a get well card for my friend Tom", "Design a funny birthday card for Uncle Bob"
@@ -12,7 +12,7 @@ Say the rest in the chat (PAGE-NEXT-1, `ui/page-next.mjs`): "change the message 
 
 ## The page
 
-- Eighteen occasions, eight painted fronts, and an own photo on the front if wanted.
+- Eighteen occasions, eight fronts built in 3D, and an own photo on the front if wanted.
 - **Warm**, **Funny** and **Short** change the words, **Other words** gives the next ones. Everything can be written by hand, and **Your own words** brings that back after looking at others. In the other languages there are two texts for each occasion and no choice of tone.
 - Press the card to open and close it.
 - **Save picture** gives one PNG with the front and the words beside each other.
@@ -24,7 +24,7 @@ The card that is being made, with its photo, on this device only ([KEEP-WORK-1](
 
 ## How it is built
 
-- `ui/cards-art.mjs`: the eight fronts, the page with the words, the sheet that folds and the picture to send, all drawn on a canvas by the app itself. A front is the same every time.
+- `ui/cards-art.mjs`: the page with the words, the sheet that folds and the picture to send, drawn on a canvas by the app itself over the eight fronts in `ui/assets/cards` (built by `release/abilities/cards.py`).
 - `ui/cards-words.mjs`: the occasions and the words, together with those in `ui/card-words.mjs`, which the chat uses.
 - `ui/cards-source.mjs`: the sentences that ask for a card.
 - `ui/cards-view.mjs` and `ui/cards.css`: the page.

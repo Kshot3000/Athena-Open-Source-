@@ -199,3 +199,4 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
 }
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .lessons :is(.lessons-subjects,.lessons-courses) {grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px) {:root[data-words] .lessons[data-finished] .lessons-star span {font-size:calc(1.08*var(--a-type-small)/var(--words))}}

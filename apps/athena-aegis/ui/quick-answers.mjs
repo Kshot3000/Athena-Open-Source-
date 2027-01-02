@@ -84,6 +84,8 @@ export { handout, studioReal, studioStart, workNote, workPaper } from "./studio-
 export { studioTalking } from "./studio-does.mjs";
 export { learnTalking } from "./learn-does.mjs";
 export { makeTalking } from "./make-does.mjs";
+export { billTalking } from "./invoice-does.mjs";
+export { resumeTalking } from "./resume-does.mjs";
 export { wordTalking } from "./word-tells.mjs";
 export { gamesTalking } from "./games-does.mjs";
 export { gameReal } from "./games-real.mjs";

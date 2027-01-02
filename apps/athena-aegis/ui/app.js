@@ -5105,6 +5105,8 @@ const forgetKept={
   cook(){kitchen.forget();},
   scan(){scanView.forget();void workFiles.clear("scan").catch(()=>{});},
   cards(){cardsView.forget();void workFiles.clear("cards").catch(()=>{});},
+  photo(){photos.forget();void workFiles.clear("photo").catch(()=>{});},
+  workout(){deviceStorage()?.removeItem("athena.workout.v1");},
   collage(){collageView.forget();void workFiles.clear("collage").catch(()=>{});},
   kids(){kidsView.forget();},
   coding(){codingView.forget();},
@@ -5906,7 +5908,7 @@ const wheelView=pageLater(()=>import("./wheel-view.mjs"),({createWheelView})=>cr
 $("nav-wheel").addEventListener("click",()=>{closeMenu();wheelView.open();});
 // RESUME-1: the owner's resume, kept on this device. Her editor words a part of it better when asked to.
 const resume=createResume({storage:deviceStorage()});
-const resumeView=pageLater(()=>import("./resume-view.mjs"),({createResumeView})=>createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside}),{forget:()=>resume.forget()});
+const resumeView=pageLater(()=>import("./resume-view.mjs"),({createResumeView})=>createResumeView($("resume"),{resume,save:saveMadeFile,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??"",ask:(prompt,said)=>askAside(prompt,"off",said,true),stop:stopAside}),{forget:()=>resume.forget(),pages:0});
 $("nav-resume").addEventListener("click",()=>{closeMenu();resumeView.open();});
 // INVOICE-1: invoices and estimates, kept on this device. She fills in what the sentence said, by fixed rules.
 const invoices=createInvoices({storage:deviceStorage(),money:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)});
@@ -5941,7 +5943,7 @@ const resumeLately=new WeakMap();
 const familyView=pageLater(()=>import("./family-view.mjs"),({createFamilyView})=>createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""}),{forget:()=>family.forget()});
 $("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
 // WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
-const workoutView=pageLater(()=>import("./workout-view.mjs"),({createWorkoutView})=>createWorkoutView($("workout"),{ear:()=>talking(),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
+const workoutView=pageLater(()=>import("./workout-view.mjs"),({createWorkoutView})=>createWorkoutView($("workout"),{work:unfinished("workout","athena.workout.v1"),ear:()=>talking(),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved}),{chosen:{kind:"strong",minutes:7,parts:[]}});
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
 // REP-COUNT-1: counts what the camera sees somebody do. The picture never leaves the page.
@@ -6763,11 +6765,15 @@ const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio
 // GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
 // LEARN-REAL-1: flash cards answered aloud or typed, a lesson and the kids' corner, talked to as people do.
 // BOOK-TALK-1: the book she reads and the free books she found, talked to as people do.
-let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null;
+let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null,billWords=null,resumeWords=null;
 // MAKE-REAL-1: posters, cards, QR codes, wall calendars and collages, talked to as people do.
 const makeTalks=()=>makeWords??=answers.here?.makeTalking({$,answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,awake,keepStep,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>childHere?"":resume.now?.phone?.trim()??"",
   qrSaid:(m,{kind,fields})=>{const {password:_,...rest}=fields??{};qrLately.set(m,{kind,fields:rest});},calendarSaid:(m,{start,count})=>viewLately.set(m,{start,count}),
   views:{poster:posterView,cards:cardsView,qr:qrView,wallcal:wallcalView,get collage(){return collageView;}}})??null;
+// BILL-REAL-1: an invoice or an estimate, filled in by talking about the job.
+const billTalks=()=>billWords??=answers.here?.billTalking({answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,invoices,view:invoiceView,lately:invoiceLately,locale:LOCALE,words:inLanguage,listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>resume.now?.phone?.trim()??""})??null;
+// WORK-REAL-1: the resume, filled in by telling about one's work.
+const resumeTalks=()=>resumeWords??=answers.here?.resumeTalking({answerLocally,awake,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,resume,view:resumeView,lately:resumeLately,owner:()=>ownerNameFromNotes(state.memory)??""})??null;
 const learnTalks=()=>learnWords??=answers.here?.learnTalking({$,answerLocally,awake,flash,views:{flash:flashView,lessons,kids:kidsView}})??null;
 /** What an answer about the score left open: who is playing now, or a player she offered to add. */
 const scoreLately=new WeakMap();
@@ -6936,7 +6942,7 @@ async function sendMessage(options={}){
   const forIt=/ for (?:it|that|this)\W*$/i.test(said),wished=forIt?"":wishes();
   if(goes?.ask||wished)said=goes?.ask||wished;
   // THAT-SAID-1: "log that" and "remind me of that at 9", with the thing in the sentence before.
-  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm")),reminders:openReminders()}):null):null;
+  const meant=inWords&&!goes?.ask&&!wished&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about&&!reminderLately()?.open?thatSaid(said,askedUpTo(current()?.messages??[]).reverse().map(inAsked),/^(?:invoice|resume)$/.test(current()?.messages.at(-1)?.source)?"":current()?.messages.at(-1)?.content)??(language==="en"?answers.here?.comeBack(said,trailHere(),{alarms:openReminders().filter(r=>isKind(r,"alarm")),reminders:openReminders()}):null):null;
   if(meant?.reply){const ct=current();if(ct){answerLocally(ct,content,meant.reply,"quick",options);return;}}
   if(meant?.say)said=/^when do i need to /i.test(meant.say)&&whenKept(meant.say)||meant.say;
   // PC-REAL-1: "how big is it", "only the PDFs", "no, that's not it", about the files she just found; "how many PDFs do I have".
@@ -6992,6 +6998,10 @@ async function sendMessage(options={}){
   // MAKE-REAL-1: "it's at 55 maple drive", "his name is tiger", "love from all of us", over something that is being made.
   let makeSaid=freeTalk&&!workSaid?makeTalks()?.hear(content,said,current(),options,draft)??null:null;if(makeSaid?.then)makeSaid=await makeSaid;
   if(makeSaid===true)return;if(makeSaid)said=spelled=typed=makeSaid;
+  // BILL-REAL-1: "45 dollars", "her name is mrs. alvarez", "she paid 50 already", over an invoice, and "I need to bill a customer for mowing her lawn".
+  if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&billTalks()?.hear(content,said,current(),options))return;
+  // WORK-REAL-1: "I drove a truck for UPS for 10 years", "I know CPR", "what am I missing", over the resume, and "a resume for my daughter".
+  if(freeTalk&&!childHere&&!workSaid&&!makeSaid){const workTold=resumeTalks()?.hear(content,said,current(),options,draft)??null;if(workTold&&await workTold)return;}
   // GAMES-REAL-1: "you go first", "I'm stuck on 3 down", "draw three", "not Ben", over a game.
   let learnSaid=freeTalk&&!workSaid&&!makeSaid?learnTalks()?.hear(content,said,current(),options,draft)??null:null;if(learnSaid?.then)learnSaid=await learnSaid;
   if(learnSaid===true)return;if(learnSaid)said=spelled=typed=learnSaid;
@@ -7054,7 +7064,9 @@ async function sendMessage(options={}){
   // WRITE-ABOUT-1: "the heater is broken", right after she asked what the text to the landlord should say, and "since monday" after that.
   const writing=language==="en"&&!state.editing&&!about&&!reshape&&!toTranslate&&!options.cook&&!current()?.photo&&!current()?.document?letterTalk?.order?letterTalk:letterTalk?.card?null:aboutTheText(content,options.replaceTail?current()?.messages.slice(0,options.replaceTail.index):current()?.messages):null;
   if(writing?.reply&&!options.replaceTail){const at=current();if(at){answerLocally(at,content,writing.reply,"",options);return;}}
-  if(writing?.order){options={...options,shown:options.shown??content};content=spelled=typed=writing.order;said="";}
+  // "Write a cover letter for it": out of what the resume says. With her model alone: no tool and no search gets to see it.
+  const workOrder=freeTalk&&!childHere?resumeTalks()?.order(content,current())??"":"";
+  if(workOrder||writing?.order){options={...options,shown:options.shown??content,...(workOrder&&{ownOnly:true})};content=spelled=typed=workOrder||writing.order;said="";}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
     if(ct&&(target==="settings"||target==="explore")){answerLocally(ct,content,target==="settings"?"Settings are open.":"That is open.","access",options);olympus.open(target);return;}
@@ -7155,13 +7167,13 @@ async function sendMessage(options={}){
   // Names begin with a capital, so the owner's own letters are read first.
   // "Open my resume" on a PC is a file to find, until one was begun here.
   const resumeHere={here:resume.begun||platform==="android"};
-  const resumeWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
+  const resumeWish=!workOrder&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document?parseResumeRequest(content,resumeHere)??parseResumeRequest(said,resumeHere):null;
   if(resumeWish){const rt=current();if(rt){const was=resume.begun,filled=resumeWish.facts?tellResume(resumeWish.facts,resume,{owner:ownerNameFromNotes(state.memory)??""}):null;answerLocally(rt,content,filled?.text??resumeAnswer(resumeWish,{begun:was}),"resume",options);resumeLately.set(rt.messages.at(-1),filled?.lately??{});resumeView.open(resumeWish);return;}}
   const resumeFree=language==="en"&&!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,resumeNow=resumeFree?resumeLately.get(current()?.messages.at(-1))??(resumeView.isOpen?{}:null):null;
   // "How long did I work at the food bank", in a new chat: it stands on the resume.
   const resumeAsk=resumeFree&&resume.begun?askResume(said,resume.now):null;if(resumeAsk){const rt=current();if(rt){answerLocally(rt,content,resumeAsk,"resume",options);resumeLately.set(rt.messages.at(-1),resumeNow??{});return;}}
   // "My name is John and I worked at Home Depot for 5 years": more than one thing in a breath.
-  const resumeTold=resumeFree?parseResumeTalk(spelled,resume.now,resumeNow)??parseResumeTalk(typed,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
+  const resumeTold=resumeFree&&!workOrder?parseResumeTalk(spelled,resume.now,resumeNow)??parseResumeTalk(typed,resume.now,resumeNow)??(resumeNow&&!/\?\s*$/.test(content)&&tellsResume(content)?{do:"facts"}:null):null;
   if(resumeTold){const rt=current();if(rt){
     const owner=ownerNameFromNotes(state.memory)??"",told=resumeTold.do==="facts"?tellResume(content,resume,{owner}):answerResumeTalk(resumeTold,resume,{owner,lately:resumeNow});
     answerLocally(rt,content,told.text,"resume",options);resumeLately.set(rt.messages.at(-1),told.lately);
@@ -7867,7 +7879,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=platform!=="android"||!!lookUp||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!!readFile&&nativeAvailable()||!photo&&!about&&!reshape&&!translates&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!!readFile&&nativeAvailable()||!options.ownOnly&&!photo&&!about&&!reshape&&!translates&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
     // Asked to look something up with web access off: the owner reads why no search stands here.
     if(webOff){steps.push({label:"Search the web",state:"skipped",summary:WEB_OFF_SEEN});state.progress.steps=steps;}
@@ -8653,7 +8665,7 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)void refreshStatus(true);
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
-const photos=mountPhotos({save:saveMadeFile,saveMany,copy:copyText,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+const photos=mountPhotos({work:unfinished("photo","athena.photo.v1"),save:saveMadeFile,saveMany,copy:copyText,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   // Under the photo's own name it would be taken for the photo again.
   askText:(words,name)=>void attachDocument(new File([words],name.replace(/\.[a-z0-9]{2,5}$/i,"")+".txt",{type:"text/plain"})),permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,canDrop:()=>!childHere,phone:platform==="android",

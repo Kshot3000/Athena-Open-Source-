@@ -4,6 +4,7 @@
 // It knows no page, so it finds what the proofs of the pages do not look for, above all in the longer languages.
 // Usage: NODE_PATH=$(npm root -g) node tests/press-through-browser.mjs <outdir> [nav-id ...]
 // SIZE=360x740 LOCALE=de KIND=phone|pc choose the screen, PART=0/4 does every fourth page, SHOW=1 tells what was pressed.
+// TEXT=130 is a phone whose own text size is set to 130 percent (LARGE-TEXT-1).
 // The native side is a stand-in that refuses everything, so pages that need it are seen with their refusal.
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";

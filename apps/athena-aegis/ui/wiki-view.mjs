@@ -8,7 +8,7 @@ import { createEta, packReady, percent, progressText, sizeText, timeText } from 
 import { WIKI_DATE, WIKI_FULL, WIKI_FULL_ARTICLES, WIKI_FULL_DATE, WIKI_PACK, articleParts, readArticle, readHits, snippetText } from "./wiki-source.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
-// Each has a picture in assets/topics (release/topic_pictures.mjs draws them).
+// Each has a picture in assets/topics (release/abilities/topics.py, TOPIC-3D-1).
 const START = [["Black hole", "black-hole"], ["Ancient Egypt", "ancient-egypt"], ["Octopus", "octopus"], ["Leonardo da Vinci", "leonardo-da-vinci"], ["Volcano", "volcano"], ["Northern lights", "northern-lights"], ["Samurai", "samurai"], ["Chocolate", "chocolate"]];
 /** PAGE-3D-1: the letter that stands on the plate of a word, or nothing where a word begins with a number or a sign. */
 const capitalOf = words => words.match(/^\s*[("“‘']?(\p{L})/u)?.[1].toLocaleUpperCase() ?? "";
@@ -38,7 +38,7 @@ export function createWiki(root, host) {
   /** The topics, drawn when the page is first open, so starting Athena loads none of it. */
   function topics() {
     if (ui.starters.childElementCount) return;
-    ui.starters.replaceChildren(...START.map(([words, file]) => { const card = button("", () => void ask(words)), picture = make("img"); picture.src = `assets/topics/${file}.webp`; picture.alt = ""; picture.width = 480; picture.height = 300; picture.decoding = "async"; card.append(picture, make("span", "", words)); return card; }));
+    ui.starters.replaceChildren(...START.map(([words, file]) => { const card = button("", () => void ask(words)), picture = make("img"); picture.src = `assets/topics/${file}.webp`; picture.alt = ""; picture.width = 640; picture.height = 400; picture.decoding = "async"; card.append(picture, make("span", "", words)); return card; }));
   }
   /** What one Wikipedia holds and takes, and the button that gets it. */
   function offer(pack, n) {
@@ -76,7 +76,7 @@ export function createWiki(root, host) {
     const opening = ui.words.firstElementChild, capital = opening?.classList.contains("wiki-opening") && /^\p{L}/u.test(opening.textContent) ? [...opening.textContent][0] : "";
     if (capital) opening.replaceChildren(make("span", "wiki-capital", capital), opening.textContent.slice(capital.length));
     const drawn = START.find(([words]) => words.toLowerCase() === next.title.toLowerCase());
-    if (drawn) { const plate = make("img", "wiki-plate"); plate.src = `assets/topics/${drawn[1]}.webp`; plate.alt = ""; plate.width = 480; plate.height = 300; plate.decoding = "async"; ui.words.prepend(plate); }
+    if (drawn) { const plate = make("img", "wiki-plate"); plate.src = `assets/topics/${drawn[1]}.webp`; plate.alt = ""; plate.width = 640; plate.height = 400; plate.decoding = "async"; ui.words.prepend(plate); }
     ui.parts.replaceChildren(...heads.slice(0, 12).map(node => button(node.textContent, () => node.scrollIntoView({ behavior: host.motion() ? "smooth" : "auto", block: "start" })))); ui.parts.hidden = heads.length < 2; ui.parts.scrollLeft = 0;
     ui.source.textContent = next.full ? `English Wikipedia, ${WIKI_FULL_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.` : `Simple English Wikipedia, ${WIKI_DATE}. Written by its volunteers, CC BY-SA. It can be out of date or wrong.`; draw(); ui.paper.scrollTop = 0;
   }

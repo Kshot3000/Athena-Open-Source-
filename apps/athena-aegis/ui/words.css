@@ -98,3 +98,5 @@ dialog.pulse.words [data-tone=against] .word-link {color:var(--a-gold)}
  dialog.pulse.words .word-star {--ball:calc(28*var(--a-px));font-size:var(--a-type-small)}
  .word-paper h3 {font-size:calc(30*var(--a-px))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .word-more-of .word-row {grid-template-columns:calc(84*var(--a-px)*var(--grown)) minmax(0,1fr)}

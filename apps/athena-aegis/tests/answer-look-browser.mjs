@@ -68,7 +68,7 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   await link.focus(); await page.keyboard.press("Enter"); await ask.waitFor(); await page.keyboard.press("Enter"); await page.waitForTimeout(100); assert.equal(await ask.isVisible(), true, "the same key does not answer the question it asked");
   assert.equal(await ask.locator("[data-page=address]").textContent(), "https://en.wikipedia.org/wiki/Solar_cooker"); assert.equal(await ask.locator("[data-page=site]").textContent(), "en.wikipedia.org");
   await page.waitForTimeout(400); await shot(`${label}-link`);
-  await ask.locator("[data-page=cancel]").click(); assert.equal(await ask.isVisible(), false); assert.deepEqual(opened, []);
+  await ask.locator("[data-page=cancel]").click(); await ask.waitFor({ state: "hidden" }); assert.deepEqual(opened, []);
   await link.click();
   if (label === "phone") { assert.equal(await ask.locator("[data-page=open]").isVisible(), false); assert.match(await ask.locator("[data-page=status]").textContent(), /copy the address/); await page.keyboard.press("Escape"); }
   else {

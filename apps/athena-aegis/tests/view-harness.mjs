@@ -21,6 +21,23 @@ const sharp = process.env.ATHENA_SHARP === "1", served = (file, body) => sharp &
 export const llm = process.env.ATHENA_LLM;
 export const DESKTOP = { viewport: { width: 1440, height: 860 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" };
 
+/** LARGE-TEXT-1. TEXT=130: a phone whose own text size is set to 130 percent. With LOOK_TEXT=<file>, any proof also writes down
+ * for every picture it takes which words reach over the edge of their button or are torn apart. */
+/** Words that reach over the edge of their button, and words that are torn apart. */
+export const torn = page => page.evaluate(() => {
+  const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, found = new Set(); const walk = document.createTreeWalker(root, 4), range = document.createRange();
+  for (let node; (node = walk.nextNode());) {
+    const parent = node.parentElement; if (!node.data.trim() || parent.closest(".sr-only,svg,option,script,style,[aria-hidden=true],[contenteditable],.pass-word") || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if ([parent, parent.parentElement, parent.parentElement?.parentElement].some(each => each?.getBoundingClientRect().width <= 1)) continue; // Only for a screen reader, such as the words of the arrow that leads back.
+    const button = parent.closest("button,label,[role=button]"), box = button?.getBoundingClientRect();
+    for (const { 0: word, index } of node.data.matchAll(/\p{L}[\p{L}\p{N}'’]+/gu)) {
+      range.setStart(node, index); range.setEnd(node, index + word.length); const all = [...range.getClientRects()].filter(each => each.width > 0); if (!all.length) continue;
+      if (Math.max(...all.map(each => each.top)) - Math.min(...all.map(each => each.top)) > all[0].height / 2 && !/\u00ad/.test(node.data) && getComputedStyle(parent).hyphens !== "auto") found.add(`torn: ${word} in "${node.data.trim().slice(0, 30)}"`);
+      if (box && box.width > 1 && (Math.max(...all.map(each => each.right)) > box.right + 1 || Math.min(...all.map(each => each.left)) < box.left - 1) && getComputedStyle(parent).textOverflow !== "ellipsis") found.add(`over the edge: ${word} of "${button.textContent.trim().slice(0, 30)}"`);
+    }
+  }
+  return [...found];
+});
 /** AXE=<axe.min.js> AXE_OUT=<file>: every picture a proof takes is a page in use, and each is looked at for screen readers and contrast too. */
 async function heard(page, name) {
   try {
@@ -140,7 +157,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
       } catch (error) { return { error: String(error?.message ?? error) }; }
     });
     await page.addInitScript(([storage, extra]) => {
-      for (const [key, value] of Object.entries(storage)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+      if (globalThis.origin !== "null") for (const [key, value] of Object.entries(storage)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
       const status = { platform: /Android/.test(navigator.userAgent) ? "android" : "windows", model: "Qwen3.5-4B", state: "ready", local_only: true, context_tokens: 8192, ...extra };
       globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
         if (command === "qwen_status" || command === "start_qwen") return status;
@@ -149,11 +166,12 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
         return got.ok;
       } } };
     }, [storage, status]);
+    if (process.env.TEXT) await page.addInitScript(text => addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: `html{-webkit-text-size-adjust:${text}%!important;text-size-adjust:${text}%!important}` }))), process.env.TEXT);
     if (init) await page.addInitScript(init);
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     // Her instant answers are read after the home screen (FAST-START-1). On a busy machine a proof would ask before that.
     await page.evaluate(() => import(new URL("quick-answers.mjs", location.href).href).then(() => {}, () => {}));
-    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_OUT) await sized(page, name, out); if (process.env.LOOK_CONTRAST) await strong(page, name, out); return picture; },
+    return { context, page, errors, calls, shot: async name => { const picture = await page.screenshot({ path: join(out, `${name}.png`) }); if (process.env.AXE) await heard(page, name); if (process.env.LOOK_TEXT) for (const line of await torn(page)) appendFileSync(process.env.LOOK_TEXT, `${process.argv[1].split("/").at(-1)} ${name}: ${line}\n`); if (process.env.LOOK_OUT) await sized(page, name, out); if (process.env.LOOK_CONTRAST) await strong(page, name, out); return picture; },
       say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForFunction(() => !document.querySelector("#composer").dataset.sent); },
       lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
   };

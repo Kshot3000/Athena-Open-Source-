@@ -3,7 +3,7 @@
  * and the PDF. No DOM: `measure(text, font, size)` gives a width in points.
  */
 import { dueDay, lineWritten } from "./invoice-store.mjs";
-import { isNumber, moneyText, numberText, priceText, sumsOf } from "./invoice-sums.mjs";
+import { gotOf, isNumber, leftOf, moneyText, numberText, priceText, sumsOf } from "./invoice-sums.mjs";
 import { settled } from "./paper-draw.mjs";
 import { PAPERS, wrap } from "./resume-layout.mjs";
 
@@ -57,10 +57,11 @@ export function layoutInvoice(invoice, { paper = "letter", measure, words = text
       for (const part of said) { if (part) write(part, { x: margin + 8 }); y += high(10.5); } y += 6; rule();
     });
     // The sum is never torn from its parts.
-    const taxed = sums.tax !== 0n, taxLine = `${flat(invoice.taxName) || words("Tax")} (${numberText(invoice.tax || "0", locale)}%)`; room((taxed ? 40 : 0) + 44 + (invoice.paid ? 24 : 0)); y += 10;
+    const taxed = sums.tax !== 0n, parts = gotOf(invoice) > 0n && !estimate && !invoice.paid, taxLine = `${flat(invoice.taxName) || words("Tax")} (${numberText(invoice.tax || "0", locale)}%)`; room((taxed ? 40 : 0) + 44 + (invoice.paid ? 24 : 0) + (parts ? 40 : 0)); y += 10;
     const row = (name, value, how) => { const { size } = how, most = wide * .62, fits = fitted(value, how.font, size, wide * .5); if (how.box) put({ t: "rect", x: right - 8 - Math.max(columns[0] + 12, measure(value, how.font, fits) + 24) - Math.min(most - 60, measure(name, how.font, size)) - 14, y: y - 7, w: Math.max(columns[0] + 12, measure(value, how.font, fits) + 24) + Math.min(most - 60, measure(name, how.font, size)) + 22, h: high(size) + 14, color: DEEP }); write(value, { ...how, size: fits, x: right - 8, end: true }); const beside = Math.max(columns[0] + 12, measure(value, how.font, fits) + 24); write(name, { ...how, size: fitted(name, how.font, size, most - 60), x: right - 8 - beside, end: true }); y += high(size) + 3; };
     if (taxed) { row(words("Subtotal"), cash(sums.subtotal), { size: 10.5, color: SOFT, font: "regular" }); row(taxLine, cash(sums.tax), { size: 10.5, color: SOFT, font: "regular" }); }
     y += 9; row(words("Total"), cash(sums.total), { size: 15, font: "bold", color: WHITE, box: true }); y += 9;
+    if (parts) { row(words("Paid so far"), cash(-gotOf(invoice)), { size: 10.5, color: GREEN, font: "regular" }); row(words("Left to pay"), cash(leftOf(invoice)), { size: 12.5, color: INK, font: "bold" }); }
     if (invoice.paid && !estimate) { const paid = words(`Paid on ${dayText(invoice.paid, locale)}`); write(paid, { font: "bold", size: 11, color: GREEN, x: right - 8, end: true }); y += 20; }
   }
   if (rows(invoice.pay).length && !estimate && !invoice.paid) {

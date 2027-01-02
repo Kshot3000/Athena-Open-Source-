@@ -29,6 +29,8 @@ export const KEPT = Object.freeze([
   { id: "poster", label: "The poster you are making, with its photos", keys: ["athena.poster.v1"], one: "poster", many: "posters", open: "nav-poster" },
   { id: "cards", label: "The greeting card you are making", keys: ["athena.cards.v1"], one: "card", many: "cards", open: "nav-cards" },
   { id: "collage", label: "The collage you are making, with its photos", keys: ["athena.collage.v1"], one: "collage", many: "collages", open: "nav-collage" },
+  { id: "photo", label: "The photo you are changing", keys: ["athena.photo.v1"], one: "photo", many: "photos", open: "nav-photos" },
+  { id: "workout", label: "The workout you are in", keys: ["athena.workout.v1"], one: "workout", many: "workouts", open: "nav-workout" },
   { id: "sheet", label: "The spreadsheet you have open", keys: ["athena.sheet.v1"], one: "sheet", many: "sheets", open: "nav-sheet" },
   { id: "flash", label: "Your flash cards, and how well you know them", keys: ["athena.flash.v1"], one: "set", many: "sets", open: "nav-flash" },
   { id: "resume", label: "What you wrote into your resume", keys: ["athena.resume.v1"], one: "resume", many: "resumes", open: "nav-resume" },

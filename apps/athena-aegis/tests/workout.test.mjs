@@ -122,3 +122,9 @@ test("PICTURES-AFTER-1: the page opens first and its small pictures are drawn af
   assert.equal(strokes, 0, "nothing is drawn before the page is there"); assert.equal(frames.length, 1); await settled(5); assert.equal(strokes, 5);
   movePicture(document, some[0], 50, soon); assert.equal(frames.length, 1, "later ones are drawn too"); await settled(6); assert.equal(strokes, 6);
 });
+
+test("a workout that was under way is read like a stranger's file", async () => {
+  const { KEEPS, keptRun } = await import("../ui/workout-plan.mjs"), now = 1e12, was = { when: now - 60_000, kind: "strong", minutes: 7, parts: ["legs"], at: 50, done: 42, aloud: true };
+  assert.deepEqual(keptRun(was, now), { kind: "strong", minutes: 7, parts: ["legs"], at: 50, done: 42, aloud: true });
+  for (const wrong of [null, {}, { ...was, when: now - KEEPS }, { ...was, kind: "swim" }, { ...was, minutes: 4000 }, { ...was, minutes: "7" }, { ...was, parts: ["tail"] }, { ...was, parts: null }, { ...was, at: -1 }, { ...was, at: 1e6 }, { ...was, done: "x" }]) assert.equal(keptRun(wrong, now), null, JSON.stringify(wrong));
+});

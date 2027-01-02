@@ -110,7 +110,8 @@ dialog.pulse.streets .streets-kinds button:hover {border-color:#f0d9a6}
  /* The way back is first in the bar since VIEW-FRAME-1; a rule from before sent it to the far right, and the title a row down. */
  .streets-status {top:calc(132*var(--a-px));width:max-content}.streets[data-stage=get] .streets-status {top:calc(78*var(--a-px))}
  .streets .streets-card .pulse-tools {gap:calc(6*var(--a-px))} .streets .streets-card .pulse-tools button {padding-inline:calc(6*var(--a-px))}
- .streets:has(.streets-card:not([hidden])) .streets-moves {bottom:calc(346*var(--a-px))}
+ .streets-card {anchor-name:--street-card}
+ .streets:has(.streets-card:not([hidden])) .streets-moves {bottom:calc(346*var(--a-px));bottom:calc(anchor(--street-card top) + 10*var(--a-px))}
  .streets-card {bottom:max(calc(34*var(--a-px)),env(safe-area-inset-bottom))}
  .streets .streets-sizes button {min-width:0;flex:1 1 calc(96*var(--a-px));padding:calc(10*var(--a-px)) calc(8*var(--a-px))}
 }

@@ -4,6 +4,7 @@ import { SVG_FILE, addToDraft, openPicture } from "./document-source.mjs";
 import { PHOTO_OFF } from "./photo-ask.mjs";
 import { mountFaces } from "./face-view.mjs";
 import { mountFix } from "./photo-fix-view.mjs";
+import { freshLook, keptLook } from "./photo-fix.mjs";
 import { LOCALE } from "./language.mjs";
 import { photoSaid } from "./paper-talk.mjs";
 import { createTextReader, doubtful, lineAt, placesIn, readScale, showWriting } from "./text-reader.mjs";
@@ -51,15 +52,38 @@ const THUMB = 160;
  * @param save puts a picture into a file, for what was cut out (CUT-OUT-1); its answer is empty when the owner changed their mind
  * @param saveMany the same for a whole batch in one folder (PHOTO-MANY-1)
  * @param reader reads the writing in a photo (READ-TEXT-1); copy, speak, hush and askText are what can be done with it
+ * @param work the photo that is being changed, kept until it is saved or the page is closed (kept-work.mjs)
  * @param phone there is no photo file for a phone's brain, so Settings has nothing to get
  */
-export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,saveMany=null,finder=createFinder,faces,reader=createTextReader,copy=null,speak=null,hush=()=>{},askText=null}){
+export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,off=()=>false,canDrop=()=>true,phone=false,ask,save=null,saveMany=null,finder=createFinder,faces,reader=createTextReader,copy=null,speak=null,hush=()=>{},askText=null,work=null}){
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview"), stage=$("photo-stage"), strip=$("photo-strip");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
   let files=[], index=0, epoch=0, bitmap=null, summary="", turns=new Map(), waiting=[], reading=false, cut=null, writing=null, wish=null, rest=null, hidAs={};
-  const fixer=mountFix({dialog,canvas,stage,save,saveMany,phone}), hider=mountFaces({dialog,canvas,stage,save,phone,...(faces&&{finder:faces})});
+  const fixer=mountFix({dialog,canvas,stage,save,saveMany,phone,changed:keepIt}), hider=mountFaces({dialog,canvas,stage,save,phone,...(faces&&{finder:faces})});
   const turned=()=>turns.get(files[index])??0;
+  // KEEP-WORK-1: a phone closes an app that was put away while a photo is changed.
+  // The photo and its changes wait for half a day, also when other photos lie beside it.
+  const KEEPS=12*3_600_000;let held=null;
+  function keepIt(file,was){
+    if(!work)return;if(!file){dropIt();return;}
+    if(held?.file!==file){
+      if(JSON.stringify(was.look)===JSON.stringify(freshLook(was.turn)))return;
+      work.forget();held={file,id:crypto.randomUUID()};void work.photo(held.id,file);
+    }
+    const {id}=held;work.changed(()=>held?.id===id?{when:Date.now(),id,...was}:null);
+  }
+  function dropIt(){if(held){held=null;work.forget();}}
+  /** The photo that was being changed when the app was closed, unless something else is asked for. */
+  async function bringBack(){
+    await null;const free=()=>dialog.open&&!files.length&&!wish&&!held;if(!work||!free())return;
+    const was=work.read(each=>[each.id]),look=keptLook(was?.look);if(!was)return;
+    const file=look&&[0,1,2,3].includes(was.turn)&&Date.now()-was.when<KEEPS?await work.file(was.id):null;
+    if(!file){if(free())work.forget();return;}if(!free())return;
+    held={file,id:was.id};fixer.put(file,{turn:was.turn,look});
+    // It was allowed when its person opened it.
+    wish={fix:{}};const shown=begin([file],true);turns.set(file,was.turn);void shown;
+  }
   /** Nothing of the last photo can be pressed any more. `gone` also takes its picture away. */
   function clear(gone=true){
     epoch++;endCut();endText();fixer.end();hider.end();
@@ -388,7 +412,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
     $("photo-note").textContent=canAsk()?"Your photos stay on this device. Choose one and ask her about it."
       :off()?PHOTO_OFF:phone?"Your photos stay on this device. On a phone she cannot see them yet, but she can use their size and colors.":"Your photos stay on this device. The brain she uses now cannot see them yet, but she can use their size and colors. Seeing photos is in Settings, under Models.";
     $("photo-step-ask").hidden=!canAsk();
-    closeMenu();if(!dialog.open)dialog.showModal();
+    closeMenu();if(!dialog.open)dialog.showModal();void bringBack();
     // A window that covers everything takes no drops (drop.mjs).
     $("photo-drop").hidden=!canDrop()||!("beside" in dialog.dataset);
   });
@@ -398,7 +422,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   function leave(){
     // What is said next may still be about these photos, until others are chosen.
     rest=bitmap&&!canvas.hidden?{files,index,turns,at:cut?"cut":hider.on?"hide":writing?"text":fixer.on?"fix":"",cut:cut?.masks.length?{masks:cut.masks,size:cut.size,behind:cut.behind}:null,text:writing?text.value:""}:files.length?null:rest;
-    clear();wish=null;files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
+    clear();dropIt();wish=null;files=[];turns=new Map();fillStrip();picker.value="";status.textContent="";
     dialog.dataset.any="false";$("photo-more").hidden=true;
   }
   /** Opens the page for a wish. Closed a moment ago, its "close" may not have arrived: the photo from before is let go of first. */
@@ -477,6 +501,8 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
   }
   return {
     get has(){return dialog.open?!!bitmap&&!actions.hidden||!$("photo-fix").hidden||!$("photo-cut").hidden||!$("photo-hide").hidden:!!bitmap||!!rest;},
+    /** Settings, Privacy: the photo that is being changed is not kept any more. */
+    forget(){held=null;work?.forget();},
     get words(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.wordsOn(at);},
     get toned(){const at=bitmap?files[index]:rest?.files[rest.index];return !!at&&fixer.toned(at);},
     /** PAPER-REAL-1: what the file itself says: how large it is, and the day it was taken. */

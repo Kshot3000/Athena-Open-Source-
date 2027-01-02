@@ -18,6 +18,18 @@ A resume from a few plain fields. Ask for it in the chat, by voice or by typing,
 
 The paper is Letter in the countries that use it and A4 elsewhere. The headings are in the app's language.
 
+## Told the way people tell it (WORK-REAL-1)
+
+"Make me a resume, I've never had a job", "I babysit for my neighbors", "I drove a truck for UPS for 10 years", "before that I worked at McDonald's", "line cook", "I quit in 2022", "I have a CDL", "I'm in 11th grade", "what am I missing". `ui/resume-real.mjs` reads such lines, `ui/resume-does.mjs` does it.
+
+- She asks for what is missing in a job, one thing at a time: the job, the place, what was done there. A job that still goes on stands first.
+- "Make a resume for my son": what is told of him is written as he would say it, and her answers speak of him.
+- "I worked at a daycare for 5 years", and then "put that on my resume".
+- "What skills should a cook have" gives ideas, and "add those" puts them in. "Add a summary" makes one out of what stands there, and asks first.
+- "Should I put my age on it", "how do I explain the gap", "do I need references", "can I lie": short, honest answers.
+- "Write a cover letter for it" gives her model the jobs, schools and skills that stand on the resume, without your phone number or address. On that turn she has no tools and no web search.
+- "I took 12 Tylenol", "I twisted my ankle" and "I made dinner tonight" are no part of a job.
+
 ## Limits
 
 - The PDF uses the letters every PDF reader knows, those of western Europe. With others, such as ł or ж, the page names them and offers Word, which holds them all.
@@ -43,7 +55,7 @@ three looks is the top of this very resume: see
 
 ## Proofs
 
-- `node --test tests/resume.test.mjs tests/resume-talk.test.mjs`
+- `node --test tests/resume.test.mjs tests/resume-talk.test.mjs tests/work-real.test.mjs`, and `tests/work-real-browser.mjs` on PC and phone
 - `NODE_PATH=$(npm root -g) node tests/resume-talk-browser.mjs <folder>`: a resume and a room told in the chat
 - `NODE_PATH=$(npm root -g) node tests/resume-browser.mjs <folder>`
 - "Word it better" was tried with the real Qwen3.5 4B on eight sets of notes in English, German and Spanish, on 2026-12-26. Not yet tried on a real PC or phone, nor with the phone's 2B.

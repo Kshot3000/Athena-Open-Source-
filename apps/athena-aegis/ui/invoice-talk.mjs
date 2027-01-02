@@ -6,9 +6,9 @@
  * "he" or a bare "add 8% tax" only right after she spoke of an invoice.
  */
 import { RegExp } from "./kept-pattern.mjs";
-import { DAYS, LIMITS, dueDay, isOpen, lineWritten } from "./invoice-store.mjs";
+import { LIMITS, dueDay, isDays, isOpen, lineWritten } from "./invoice-store.mjs";
 import { dayText } from "./invoice-layout.mjs";
-import { hasPrice, moneyText, priceText, numberText, sumsOf, centsOf } from "./invoice-sums.mjs";
+import { centsOf, gotOf, hasPrice, leftOf, moneyText, numberText, paymentsOf, priceText, sumsOf } from "./invoice-sums.mjs";
 import { dayNumber } from "./bills-logic.mjs";
 import { takeDue } from "./bills-source.mjs";
 import { isFirstName } from "./proper.mjs";
@@ -121,7 +121,7 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
   if (about && (hit = /^(?:add |put |his |her |their |the |client's |customer's |set the )+(?:(phone number|phone|number|email address|e-?mail|address)) (?:is |as |to |: ?)?(.{5,120})$/i.exec(said)) && (/\d/.test(hit[2]) || /@/.test(hit[2])) && !/^(?:the |set the )+number/i.test(said)) return { do: "reach", ids: [about.id], reach: hit[2] };
   if (about && (hit = /^(?:change|set|make) (?:the |its )?(?:invoice |estimate )?number (?:to |as )?(?:no\.? ?|#)?([\w-]*\d[\w-]{0,18})$/i.exec(said))) return { do: "number", ids: [about.id], number: hit[1] };
   if (about && /^(?:make|turn|change|convert) (?:it|that|this|the invoice) (?:in)?(?:to )?(?:an? )?(?:estimate|quote|quotation)(?: instead)?$/i.test(said)) return { do: "quote", ids: [about.id] };
-  if (about && (hit = /^(?:(?:change|set|move|make) (?:the |its )?due(?: date)?(?: to| on| for|:)?|(?:it|that)(?:'s| is| should be) due(?: on| by)?|(?:the |its )?due date is|make it due(?: on| by)?) (.{3,30})$/i.exec(said))) { const due = takeDue(hit[1], new Date(`${book.today}T12:00:00`)); if (due.first !== null && !due.rest.replace(/\b(?:on|by|the|next|this)\b|\s/gi, "")) return { do: "days", days: due.first - dayNumber(new Date(`${about.date}T12:00:00`)), ids: [about.id], on: true }; }
+  if (about && (hit = /^(?:(?:change|set|move|make) (?:the |its )?due(?: date)?(?: to| on| for|:)?|(?:it|that)(?:'s| is| should be) due(?: on| by)?|(?:the |its )?due date is|make it due(?: on| by)?) (.{3,30})$/i.exec(said))) { const due = takeDue(hit[1], new Date(`${book.today}T12:00:00`)); if (due.first !== null && !due.rest.replace(/\b(?:on|by|the|next|this)\b|\s/gi, "")) return { do: "days", days: due.first + (/day$/i.test(hit[1]) && !/today$/i.test(hit[1]) && due.first === dayNumber(new Date(`${book.today}T12:00:00`)) ? 7 : 0) - dayNumber(new Date(`${about.date}T12:00:00`)), ids: [about.id], on: true }; }
   // INVOICE-FROM-1: whose invoice it is. The owner's own name goes under a business that stands there already.
   if (about && (hit = /^(?:no,? )?(?:(?:(?:it|this|that)(?:'s| is| comes)|the (?:invoice|estimate|quote|bill) (?:is|comes)|make it|put|say) (?:made out |written )?from|(?:my|our|the) (?:business|company|shop|firm|store) is(?<called> called| named)?|(?:my|our|the) (?:business|company|shop|firm|store)(?:'s)? name is|(?:the )?sender is|(?<own>my (?:full )?name is)) (?<from>\p{L}[^$€£]{1,60}?)$/iu.exec(said))) {
     const { called, own, from } = hit.groups, there = plain(about.from), sure = called || own || /name is /i.test(hit[0]); if ((sure || /^\p{Lu}/u.test(from) || BUSINESS.test(from)) && !/^(?:not|my|me|you|us|very|really)\b/i.test(from) ) return { do: "from", ids: [about.id], under: !!own && !!there && !` ${plain(from)} `.includes(` ${there} `), from: /\p{Lu}/u.test(from) ? from : from.replace(/(?<![\p{L}'])\p{L}/gu, one => one.toUpperCase()) };
@@ -145,7 +145,7 @@ export function invoiceTalk(raw, { book, lately = false, about: id = "", readWor
     if (at.length) return { do: "set", ids: [about.id], at, ...(cash ? { each: kept(figure(cash)), sign: signIn(cash) }
       // "Make it 250", under one thing for $200, is the price: nobody mows a lawn 250 times. "Make it 3" is how many.
       : /(?: |^)(?:price|rate|cost)$/i.test((what2 ?? "").trim()) ? { each: kept(numberOf(many)), sign: "" }
-      : /^(?:it|that|this)$/i.test(named) && /\d$/.test(said) && at.length === 1 && /^1?$/.test(about.lines[at[0]].many ?? "") && numberOf(many) >= 20 ? { each: kept(numberOf(many)), sign: "" } : { many: kept(numberOf(many)) }) };
+      : /\d$/.test(said) && !/ (?:hours?|days?|weeks?|months?|nights?|quantity|number)$/i.test((what2 ?? "").trim()) && at.length === 1 && /^1?$/.test(about.lines[at[0]].many ?? "") && numberOf(many) >= (/^(?:it|that|this)$/i.test(named) ? 20 : Math.max(2, Math.min(10, numberOf(about.lines[at[0]].each) / 4 || 2))) ? { each: kept(numberOf(many)), sign: "" } : { many: kept(numberOf(many)) }) };
   }
   // "3 hours at 50 dollars", right after an invoice that is still empty: that is what goes on it.
   if (about && (more || !about.lines.some(lineWritten)) && said.length < 160 && hasCash(said) && !/^(?:what|how|why|is|are|if|when|who|can|i|we|remind|log|convert|set)\b/i.test(said)) { const lines = readWork(said.replace(/^(?:it's |it is |that's )?(?:for )?/i, "")); if (lines.length && lines.every(line => line.each)) return { do: "add", ids: [about.id], lines, sign: signIn(said) }; }
@@ -158,11 +158,17 @@ function lineAt(one, said) {
 }
 
 /** Does what was said. @returns { text, way?, made?, still?: no page needed, about?: the id she spoke of, save? } */
-export function answerTalk(wish, book, { locale = "en-US", words = text => text, listed = names => names.join(", "), fromName = "", moneyFor, opened, owed }) {
+export function answerTalk(wish, book, { locale = "en-US", words = text => text, listed = names => names.join(", "), fromName = "", moneyFor, opened, owed, due = owed }) {
   const found = (wish.ids ?? []).map(id => book.find(id)).filter(Boolean), day = when => dayText(when, locale), cash = one => moneyText(sumsOf(one).total, one.money, locale), called = one => one.to.trim() || words(`${one.kind} ${one.number.trim()}`.trim()), numbered = one => one.to.trim() ? `${one.number.trim()} (${one.to.trim()})` : one.number.trim();
   const still = (text, one = null) => ({ text, still: true, about: one?.id ?? "" }), which = list => ({ text: `Which one do you mean: ${listed(list.slice(0, 6).map(numbered))}?`, still: true, about: "" });
-  const sum = one => hasPrice(one) ? ` It comes to ${cash(one)} now${sumsOf(one).tax ? ", with tax" : ""}.` : "", status = one => one.kind === "estimate" ? opened(one) : one.paid ? `Yes, marked as paid on ${day(one.paid)}: ${called(one)}, ${cash(one)}.` : book.isLate(one) ? `Not paid yet: ${called(one)}, ${cash(one)}. It was due on ${day(dueDay(one))}.` : `Not paid yet: ${called(one)}, ${cash(one)}, due on ${day(dueDay(one))}.`;
+  const part = (sum, one) => moneyText(sum, one.money, locale);
+  const sum = one => hasPrice(one) ? ` It comes to ${cash(one)} now${sumsOf(one).tax ? ", with tax" : ""}.` : "", status = one => one.kind === "estimate" ? opened(one) : one.paid ? `Yes, marked as paid on ${day(one.paid)}: ${called(one)}, ${cash(one)}.` : gotOf(one) > 0n ? `${capital(called(one))} paid ${part(gotOf(one), one)} of ${cash(one)}. ${part(leftOf(one), one)} is left, ${book.isLate(one) ? "and it was" : ""} due on ${day(dueDay(one))}.`.replace("  ", " ") : !hasPrice(one) ? `${capital(called(one))}: there is no price on it yet. It is due on ${day(dueDay(one))}.` : book.isLate(one) ? `Not paid yet: ${called(one)}, ${cash(one)}. It was due on ${day(dueDay(one))}.` : `Not paid yet: ${called(one)}, ${cash(one)}, due on ${day(dueDay(one))}.`;
   const change = (one, fields) => { book.act(() => { book.pick(one.id); book.change(fields); }); return book.find(one.id); }, open = found.filter(isOpen);
+  /** So much came in of it. */
+  function partly(one, sum) {
+    const made = change(one, { got: [...one.got ?? [], { on: book.today, sum: kept(sum) }] }), all = made.got.length > 1 ? ` In all that is ${part(gotOf(made), made)} of ${cash(made)}.` : ` It is part of ${cash(made)}.`;
+    return still(`Written down: ${one.to.trim() ? `${one.to.trim()} paid ` : ""}${part(BigInt(Math.round(sum * 10 ** centsOf(one.money))), one)}${one.to.trim() ? "" : " is paid"}.${all} ${part(leftOf(made), made)} is left, and the page says so.`, one);
+  }
   switch (wish.do) {
     case "undo": { const last = book.taken, back = book.undo(); return back === null ? still("There is nothing to take back.", book.find(wish.about)) : back === false ? still("It was changed on the page since then, so I left it as it is.", book.find(wish.about)) : back && last.has(back) ? still(`Taken back. ${status(book.find(back))}`, book.find(back)) : still("Taken back."); }
     case "missing": return still(`There is no ${wish.kind}${wish.byNumber ? "" : " for"} ${wish.missing}.`);
@@ -172,23 +178,23 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
       const rows = [...sums.values()].map(list => ({ list, sum: list.reduce((all, one) => all + sumsOf(one).total, 0n) })).sort((a, b) => a.sum < b.sum ? 1 : a.sum > b.sum ? -1 : 0); if (!rows.length) return still("No invoice has a name and a price on it yet.");
       const [top, next] = rows, each = ({ list }) => `${list[0].to.trim()}, ${owed(list)} on ${list.length} ${list.length === 1 ? "invoice" : "invoices"}`; return still(`By what you invoiced: ${each(top)}.${next ? ` Then ${each(next)}.` : ""}`);
     }
-    case "unpaidsum": { const left = book.unpaid; return still(!left.length ? "Every invoice is paid." : `${left.length} ${left.length === 1 ? "invoice is" : "invoices are"} unpaid: ${owed(left)}.`); }
-    case "late": { const late = book.unpaid.filter(book.isLate); return !late.length ? still("No invoice is late.") : late.length === 1 ? still(status(late[0]), late[0]) : still(`${late.length} invoices are late: ${owed(late)}. ${they(late, { book, cash, called, words })}`); }
+    case "unpaidsum": { const left = book.unpaid; return still(!left.length ? "Every invoice is paid." : `${left.length} ${left.length === 1 ? "invoice is" : "invoices are"} unpaid: ${due(left)}.`); }
+    case "late": { const late = book.unpaid.filter(book.isLate); return !late.length ? still("No invoice is late.") : late.length === 1 ? still(status(late[0]), late[0]) : still(`${late.length} invoices are late: ${due(late)}. ${they(late, { book, cash: one => part(leftOf(one), one), called, words })}`); }
     case "count": {
       const { period } = wish, part = book.list.filter(one => one.kind === wish.kind && (!period || (at => at >= period.from && at < period.to)(new Date(`${one.date}T12:00:00`).getTime()))), over = words(period?.words ?? "in all"), names = wish.kind === "invoice" ? ["invoice", "invoices"] : ["estimate", "estimates"];
       return still(!part.length ? `No ${names[1]} ${over}.` : `${part.length} ${names[part.length === 1 ? 0 : 1]} ${over}: ${owed(part)}.`, part.length === 1 ? part[0] : undefined);
     }
     case "sum": {
-      const { period } = wish, inside = when => { const at = new Date(`${when}T12:00:00`).getTime(); return !period || at >= period.from && at < period.to; }, all = (wish.ids ? found : book.list).filter(one => one.kind === "invoice"), part = all.filter(one => wish.paid ? one.paid && inside(one.paid) : inside(one.date)), over = words(period?.words ?? "in all"), who = wish.ids && new Set(all.map(one => plain(one.to))).size === 1 ? all[0].to.trim() : "";
+      const { period } = wish, inside = when => { const at = new Date(`${when}T12:00:00`).getTime(); return !period || at >= period.from && at < period.to; }, all = (wish.ids ? found : book.list).filter(one => one.kind === "invoice"), came = wish.paid ? all.flatMap(one => paymentsOf(one).filter(({ on }) => inside(on)).map(each => ({ ...each, one }))) : [], part = wish.paid ? [...new Set(came.map(({ one }) => one))] : all.filter(one => inside(one.date)), paidIn = () => owed(part, one => came.filter(each => each.one === one).reduce((total, { sum }) => total + sum, 0n)), halfway = came.some(({ one }) => !one.paid) ? " That counts what was paid of an invoice so far." : "", over = words(period?.words ?? "in all"), who = wish.ids && new Set(all.map(one => plain(one.to))).size === 1 ? all[0].to.trim() : "";
       if (!part.length) return still(wish.paid ? who ? `Nothing is marked as paid for ${who}, ${over}.` : `Nothing is marked as paid ${over}.` : who ? `Nothing was invoiced to ${who}, ${over}.` : `Nothing was invoiced ${over}.`);
-      if (wish.paid) return still(who ? `Paid by ${who}, ${over}: ${owed(part)}.` : `Marked as paid ${over}: ${owed(part)}.`);
-      const paid = part.filter(one => one.paid), left = part.filter(isOpen); return still(`${who ? `Invoiced to ${who}, ${over}` : `Invoiced ${over}`}: ${owed(part)}.${!left.length ? " All of it is paid." : paid.length ? ` Paid of that: ${owed(paid)}. Still to come: ${owed(left)}.` : " None of it is paid yet."}`);
+      if (wish.paid) return still(who ? `Paid by ${who}, ${over}: ${paidIn()}.${halfway}` : `Marked as paid ${over}: ${paidIn()}.${halfway}`);
+      const paid = part.filter(one => one.paid || gotOf(one) > 0n), left = part.filter(isOpen), inHand = () => owed(paid, one => one.paid ? sumsOf(one).total : gotOf(one)); return still(`${who ? `Invoiced to ${who}, ${over}` : `Invoiced ${over}`}: ${owed(part)}.${!left.length ? " All of it is paid." : paid.length ? ` Paid of that: ${inHand()}. Still to come: ${due(left)}.` : " None of it is paid yet."}`);
     }
   }
   const names = new Set(found.map(one => plain(one.to))); let [one] = found; if (!one) return still("There is nothing to take back.");
   if (wish.do === "lastpaid") {
     if (names.size > 1) return which(found); const paid = found.filter(each => each.paid).sort((a, b) => b.paid.localeCompare(a.paid)), [last] = paid;
-    return last ? still(`${called(last)} last paid on ${day(last.paid)}: ${cash(last)}, invoice ${last.number.trim()}.${open.length ? ` Still open: ${owed(open)}.` : ""}`, last) : still(`No invoice for ${called(one)} is marked as paid.`, one);
+    return last ? still(`${called(last)} last paid on ${day(last.paid)}: ${cash(last)}, invoice ${last.number.trim()}.${open.length ? ` Still open: ${due(open)}.` : ""}`, last) : still(`No invoice for ${called(one)} is marked as paid.`, one);
   }
   if (wish.do === "oneof") return still(`Invoice ${one.number.trim()} for ${called(one)}, from ${day(one.date)}${hasPrice(one) ? `: ${cash(one)}` : ""}. ${one.paid ? `It was paid on ${day(one.paid)}.` : "It is not paid yet."}`, one);
   if (wish.do === "lastsent") { if (names.size > 1) return which(found); const last = [...found].sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number, undefined, { numeric: true }))[0]; return still(`The last invoice for ${called(last)} is ${last.number.trim()}, from ${day(last.date)}${hasPrice(last) ? `: ${cash(last)}` : ""}.`, last); }
@@ -196,14 +202,15 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
     if (one.kind === "estimate") return still("That is an estimate, so nothing is owed on it yet.", one);
     if (wish.loose && found.length > 1 || names.size > 1) return which(open.length ? open : found);
     if (!open.length) return still(status(found.reduce((a, b) => b.paid > a.paid ? b : a)), one);
-    return open.length === 1 ? still(status(open[0]), open[0]) : still(`${open.length} invoices for ${called(open[0])} are unpaid: ${owed(open)}.`, open.at(-1));
+    return open.length === 1 ? still(status(open[0]), open[0]) : still(`${open.length} invoices for ${called(open[0])} are unpaid: ${due(open)}.`, open.at(-1));
   }
   if (wish.do === "paid") {
     if (one.kind === "estimate") return still("That is an estimate, so nothing is owed on it yet.", one);
     if (!open.length) return still(status(found.reduce((a, b) => b.paid > a.paid ? b : a)), one);
     if (wish.every && names.size === 1) { book.act(() => { for (const each of open) book.change({ paid: book.today }, each.id); }); return { text: open.length === 1 ? marked(open[0]) : `${open.length} invoices for ${called(open[0])} are marked as paid.`, way: "all", about: open.length === 1 ? open[0].id : "" }; }
-    const cents = each => wish.sum * 10 ** centsOf(each.money), same = wish.sum === undefined ? open : open.filter(each => Math.abs(Number(sumsOf(each).total) - cents(each)) < .5);
-    if (!same.length) return open.length > 1 ? which(open) : { ...still(`That invoice comes to ${cash(open[0])}, so I left it as unpaid. Say “mark it as paid” if that settles it.`, open[0]) };
+    const cents = each => wish.sum * 10 ** centsOf(each.money), same = wish.sum === undefined ? open : open.filter(each => Math.abs(Number(leftOf(each)) - cents(each)) < .5 || open.length > 1 && Math.abs(Number(sumsOf(each).total) - cents(each)) < .5);
+    // BILL-REAL-1: "Bob paid me 100" of 450: it is kept as a part, and what is left is said.
+    if (!same.length) { const larger = open.filter(each => cents(each) < Number(leftOf(each))); return larger.length === 1 ? partly(larger[0], wish.sum) : open.length > 1 ? which(open) : hasPrice(open[0]) ? still(`That is more than what is left on it, ${part(leftOf(open[0]), open[0])}, so I left it as it was. Say “mark it as paid” if that settles it.`, open[0]) : still("There is no price on it yet, so I can't say what is left. Tell me what it costs first.", open[0]); }
     if (same.length > 1) return { text: "More than one of those is unpaid. Press the one that was paid.", way: "all", about: "" };
     book.act(() => book.change({ paid: book.today }, same[0].id)); return { text: marked(same[0]), way: "all", about: same[0].id };
   }
@@ -215,7 +222,7 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
   if (wish.do === "tell") return still(opened(one), one);
   if (wish.do === "open") { book.pick(one.id); return { text: `${opened(one)}${found.length > 1 && !wish.loose ? ` It is the newest of ${found.length}.` : ""}`, way: "write", made: one, about: one.id }; }
   if (wish.do === "save") { book.pick(one.id); const lacks = !one.to.trim() ? "Write who it is for first." : !hasPrice(one) ? "Write what it costs first." : !(one.from.trim() || fromName) ? "Write your own name first." : ""; return { text: lacks || "Saving it as a PDF.", way: "write", made: lacks ? null : one, about: one.id, save: true }; }
-  if (wish.do === "bill") { if (one.kind === "invoice") return still("That is an invoice already.", one); const from = called(one), made = change(one, { kind: "invoice", number: book.nextNumber("invoice", one.id), paid: "", date: book.today }); return { text: `The estimate for ${from} is invoice ${made.number} now.${sum(made)}`, way: "write", made, about: one.id }; }
+  if (wish.do === "bill") { if (one.kind === "invoice") return still("That is an invoice already.", one); const from = called(one), made = change(one, { kind: "invoice", number: book.nextNumber("invoice", one.id), paid: "", date: book.today }); return { text: `${one.to.trim() ? `The estimate for ${from}` : capital(from)} is invoice ${made.number} now.${sum(made)}`, way: "write", made, about: one.id }; }
   if (one.paid) return still("That one is paid already, so I left it as it is.", one);
   if (wish.do === "page") { book.pick(one.id); return { text: "You can write that on the page. It is open.", way: "write", about: one.id }; }
   if (wish.do === "note") { const made = change(one, { note: [one.note.trim(), capital(wish.note)].filter(Boolean).join("\n") }); return still(`The note stands at the bottom now: “${made.note.split("\n").at(-1)}”`, one); }
@@ -224,10 +231,7 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
   if (wish.do === "quote") { const made = change(one, { kind: "estimate", number: book.nextNumber("estimate", one.id) }); return { text: `It is estimate ${made.number} for ${one.to.trim() || "nobody yet"} now.`, way: "write", made, about: one.id }; }
   if (wish.do === "howtax") return still("How much is the tax? Say it like this: add 8% tax.", one);
   if (wish.do === "tax") { if (Number(wish.rate) > 100) return still("How much is the tax? Say it like this: add 8% tax.", one); const name = /^(?:tax(?:es)?|)$/i.test(wish.name ?? "") ? null : /^(?:vat|gst|hst|pst)$/i.test(wish.name) ? wish.name.toUpperCase() : capital(wish.name.toLowerCase().replace(/es$/, "")), made = change(one, { tax: wish.rate, ...(name && { taxName: name }) }); return still(`${wish.rate ? `The tax for ${called(one)} is ${numberText(wish.rate, locale)}% now.` : `There is no tax for ${called(one)} now.`}${sum(made)}`, one); }
-  if (wish.do === "days") { if (!DAYS.includes(wish.days)) {
-      if (!wish.on || wish.days < 0) return still("It can be due at once, or within 7, 14, 30 or 60 days.", one);
-      const near = [...DAYS].sort((a, b) => Math.abs(a - wish.days) - Math.abs(b - wish.days))[0]; return still(`An invoice can be due at once, or within 7, 14, 30 or 60 days. The nearest to that is ${day(dueDay({ ...one, days: near }))}. Say “make it due in ${near} days”, and it is.`, one);
-    } const made = change(one, { days: wish.days }); return still(`Due on ${day(dueDay(made))} now: ${called(one)}.`, one); }
+  if (wish.do === "days") { if (!isDays(wish.days)) return still(wish.days < 0 ? "That is before the day on it. Say when it has to be paid, such as “make it due in 14 days”." : "It can be due at once, or within any number of days up to a year.", one); const made = change(one, { days: wish.days }); return still(`Due on ${day(dueDay(made))} now: ${called(one)}.`, one); }
   // Another person has another address, a name spelled better has the same one.
   if (wish.do === "name") { const same = plain(one.to).split(" ").some(word => word.length > 1 && plain(wish.to).split(" ").includes(word)); book.act(() => { book.pick(one.id); book.change({ to: wish.to, toReach: same || !one.to.trim() ? one.toReach : book.lastTo(wish.to)?.toReach ?? "" }); }); return still(`It is made out to ${wish.to} now.`, one); }
   if (wish.do === "from" && wish.under) { if (!plain(one.reach).includes(plain(wish.from))) change(one, { reach: `${wish.from}\n${one.reach}`.trim() }); return still(`${wish.from} stands under ${one.from.trim()} now.`, one); }
@@ -249,7 +253,7 @@ export function answerTalk(wish, book, { locale = "en-US", words = text => text,
 export const marked = one => one.to ? `Invoice ${one.number} for ${one.to} is marked as paid.` : `Invoice ${one.number} is marked as paid.`;
 /** Who has not paid, the oldest first: "They are: Sarah Lee, $120.00, late; Tom, €20.00." */
 export function they(open, { book, cash, called, words }) {
-  const MOST = 25, rows = [...open].reverse().map(one => `${called(one)}, ${cash(one)}${book.isLate(one) ? `, ${words("late")}` : ""}`);
+  const MOST = 25, rows = [...open].reverse().map(one => `${called(one)}${hasPrice(one) ? `, ${cash(one)}` : ""}${book.isLate(one) ? `, ${words("late")}` : ""}`);
   if (rows.length < 5) return `They are: ${rows.join("; ")}.`;
   return `${rows.length > MOST ? `The oldest ${MOST}:` : ""}\n\n${rows.slice(0, MOST).map(row => `- ${row}`).join("\n")}`;
 }

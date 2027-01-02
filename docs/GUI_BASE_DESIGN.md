@@ -621,8 +621,10 @@ through this way in six languages.
   somebody makes something must bring it back: the words of it in the person's
   storage, photos as the files they came from in the window's database
   `athena-work` (`ui/kept-work.mjs`, `unfinished(tool, key)` in app.js). Posters,
-  greeting cards, collages, scanned pages (until they are saved) and the kitchen
-  (for twelve hours) use it.
+  greeting cards, collages, scanned pages (until they are saved), the kitchen (for
+  twelve hours), a workout under way (two hours, it comes back paused) and the photo
+  that is being changed (twelve hours, until it is saved or Photos is closed) use it.
+  Cutting out and hiding faces in a photo start over.
 - The page calls `host.work.changed(() => what to keep, or null)` from the same
   place that draws, `read()` once when it is made, `photo(id, file)` for each
   photo taken in, `save()` when it closes. Null means there is nothing worth
@@ -1794,11 +1796,22 @@ from 1.2 on, `huge` from 1.45 on.
 
 - A button in a row of fixed width divides its text by `--grown`, or the row wraps.
   Two narrow columns become one.
-- Pages that are worked with stop growing at 1.4 (`view-frame.css`); pages that are
-  read, the chat, Settings and the dialogs grow all the way.
+- Pages that are worked with stop growing at 1.4 (`view-frame.css`), dialogs at 1.6
+  (`dialogs.css`); pages that are read, the chat and Settings grow all the way.
+- German, French, Spanish, Italian and Portuguese words are longer: check with `CODE=de`
+  and the others too. `ONLY=nav-draw,nav-world SHOTS=<folder>` keeps a picture of each page.
+- The hint in the Ask bar ("Demandez à Athena") is always shown whole; its size per
+  language stands in `olympus.css`.
 - Large words, such as the greeting, grow less, so the Ask bar keeps its room.
 - Check a new page with `SIZE=phone TEXT=130 node tests/in-sight-browser.mjs` and
   `TEXT=200`: no word may be torn, leave its button or lie over another.
+- `TEXT=130` and `LOOK_TEXT=<file>` work with every proof on `tests/view-harness.mjs`:
+  the proof uses the page at large text, and the file names what is torn or over an
+  edge in each picture. Look at the pictures too; proofs made for normal text may fail.
+- A script that needs the unit reads `getPropertyValue("--a-u")`, never a font size:
+  read back on a phone, a font size is already enlarged and would count twice.
+- The words of a page's title and of the buttons in its bar grow little, so the bar
+  stays one row.
 
 ## What was just done is in sight (IN-SIGHT-1)
 
@@ -2025,6 +2038,10 @@ the first letter of its name as a mark and its sum in a box.
 
 **RANGE-2 (`release/olympus/range.py`).** The snow mountains behind the temple are carved, not drawn: the land rises, rain runs down it cell by cell and cuts where much of it comes together, and no slope is steeper than stone can stand. Snow lies where it is not too steep and in the gullies. One minute to build. In `ui/night.mjs` the air in front of the peaks is thinner than before and the Moon lights the snow more; every word on the home screen keeps its contrast (`tests/skies-browser.mjs`).
 
+**MONTHS-3D-1 (`release/abilities/months.py`).** The Wall calendar's twelve pictures are one 3D valley, built once and seen through the year: mountains carved by rain, woods, a lake that mirrors them, a cottage, a boat and the same old tree, bare under snow, in blossom, green, gold and red. What changes is a row of a table: where the Sun or Moon stands, the sky, the snow line, what the tree carries, what grows on the near bank and what drifts through the air. `grade` at the end brings the whites up and lets lamps bloom. The page holds a picture only while it is open, fetches the months beside the one that is shown, and lets the month's own colors stand in until its picture is there; a file that is saved waits for its picture.
+
+**CARDS-3D-1 (`release/abilities/cards.py`).** The eight fronts of the greeting cards are small stages built in 3D: an iced cake with burning candles, balloons over clouds, a bed of paper flowers, fireworks over a town by the water, a heart made of hearts, a lit cottage in the snow, a boat on the evening sea, a full moon among hanging stars. The upper third of each stays calm, because the words stand there; what a paper has no room for is left out at the bottom. Jigsaw cuts seven of its pictures out of them (`cut` keeps the old proportions, so a game that was kept still fits). Until a picture is there the front shows its two colors.
+
 **POSTER-3D-1 (`ui/poster-light.mjs`, `release/abilities/signs.mjs`).** The signs on a poster are solid. One gray picture for each sign holds only its light (middle gray leaves a color as it is, lighter and darker make it swell) and is laid over the sign's own colors with `hard-light`, cut by its outline. So ten small files serve every color the owner picks. The sheet and its bands are lit from above, a sale has rays, a party confetti along the edges, a concert stage light; large words stand off the paper. The colors called "White, saves ink" keep their white paper and flat bands. The same way works for any drawn sign that must take any color.
 
 **PAPER-1 (`ui/collage-logic.mjs`).** A collage lies on paper: light from the upper left, a fine grain, and with room round them the photos are prints with a shadow and a lit upper edge. Without room they stay edge to edge.
@@ -2034,3 +2051,18 @@ the first letter of its name as a mark and its sum in a box.
 **OLIVE-1 (`ui/family-boughs.mjs`).** In the family tree the lines between parents and children are boughs of an olive tree: gold wood with bent corners and narrow leaves, always exactly where the lines run. Five paths for the whole tree. A saved picture has the lit cards, a night sky and a thin gold line round it (`PICTURE` in `ui/family-chart.mjs`); the PDF stays on white paper with brown wood.
 
 **DIAGRAM-3D-1 (`ui/diagram-light.mjs`).** Every box of a diagram is a tile: under Mermaid's own shape lies its dark side, over it light from above, so it works for every kind and goes into the saved picture too. Steps are blue enamel, decisions gold, a pie is a low dome in a golden ring. A box with rows keeps square corners. Proof: `tests/diagram-look-browser.mjs`.
+
+**BARS-3D-1 (`drawChart` in `ui/graph-scene.mjs`).** The bars of the owner's own numbers are solid columns: a lit front, a top that catches the light, a side in the shade. Thin bars stay flat. The front stands exactly as high as the number.
+
+**PAPERCUT-1 (`ui/library-covers.mjs`, `ui/books.css`).** The covers of the free books look like layers of paper in a lit box: every layer throws a soft shadow on the one behind and catches light along its upper edge, and the moon glows. The shadow is two wide strokes, no filter, so a whole shelf stays quick.
+
+**CLAY-1 (`ROLL` in `ui/kids-pad.mjs`, `ui/kids.css`).** In Kids' corner every written or drawn line is a roll of clay: a shady side, the color, two lights along its upper edge. The way to follow is pressed into a slate in a blue and gold frame, and the saved picture looks the same.
+
+**CARD-INSIDE-1 (`foil`, `paintSeal` in `ui/cards-art.mjs`).** The page with the words of a greeting card has a frame of pressed gold foil and, over the words, a round piece of the front's picture in a ring of foil (`seal` in `DESIGNS` says which piece). Printed and saved cards are the same drawing.
+
+**FOIL-1 (`play/foil.webp`, `foil` in `release/abilities/pieces.py`).** A frame of gold foil with an olive sprig in each corner, for the one card a page is about. Laid on a `::before` with `border-image: url(...) 102/<corner>`, so the corners keep their shape. In use on Flash cards (question, answer and the top of each deck; a seal shows what the set is about) and on the month's sum in Bills (MONTH-CARD-1), where a coin lies in a groove that fills with gold as bills are paid. SEAT-1: in Score keeper every card is lit in the color of its animal (`TONES` in `ui/scores-view.mjs`), and whoever leads has the foil. Not for lists, buttons or several cards side by side, except decks.
+
+
+**TOPIC-3D-1 (`release/abilities/topics.py`).** The eight pictures on Wikipedia's first page are real scenes, 640x400 and about 20 KB each. The black hole is not built but counted out: every dot is a ray of light followed past the hole, so the far side of its disk is seen over and under it, and the side that comes toward us is brighter. Northern lights are the sky over the wall calendar's December. A picture at a card's head keeps its subject in the upper two thirds, because the name stands at the foot.
+
+**TAPE-SHELF-1 (`ui/recorder.css`).** A kept recording is a cassette on a shelf, its length written in ink on the label, its name and day under it. On a phone it stays a row. The microphone stands beside the words once there are recordings, so the page never loses its picture; only a short phone leaves it out.

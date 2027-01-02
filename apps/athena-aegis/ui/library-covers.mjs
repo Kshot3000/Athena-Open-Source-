@@ -13,7 +13,7 @@ export function chanceFrom(name) {
   let seed = 2166136261; for (const letter of String(name)) seed = Math.imul(seed ^ letter.charCodeAt(0), 16777619) >>> 0;
   return () => { seed = seed + 0x6d2b79f5 >>> 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-const n = value => Number(value.toFixed(1));
+let serial = 0; const n = value => Number(value.toFixed(1));
 
 // ---- Shapes, each a path and the depth it lies at: 0 is far and pale, 3 is near and dark. "light" is lamp and moon light. ----
 const poly = points => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
@@ -92,11 +92,16 @@ export function coverPlan(id, code) {
 /** @param hue the colour of the kind  @returns an svg for the back of the cover; the words stand over it */
 export function drawCover(document, id, code, hue) {
   const { moon, stars, shapes, turn } = coverPlan(id, code), svg = document.createElementNS(NS, "svg"), h = (hue + turn + 360) % 360;
-  const put = (path, role) => { const node = document.createElementNS(NS, "path"); node.setAttribute("d", path); node.setAttribute("class", `cover-${role}`); svg.append(node); };
+  // PAPERCUT-1: the layers are sheets of paper in a lit box. Each throws a soft shadow on the one behind and catches light along its upper edge. Two wide strokes are the shadow: filters for a whole shelf would be slow.
+  const own = `cover${++serial}`, defs = svg.appendChild(document.createElementNS(NS, "defs")), fade = (name, id, shape, stops) => { const node = defs.appendChild(document.createElementNS(NS, name)); node.setAttribute("id", `${own}-${id}`); for (const [key, value] of Object.entries(shape)) node.setAttribute(key, value); for (const [offset, role] of stops) { const stop = node.appendChild(document.createElementNS(NS, "stop")); stop.setAttribute("offset", offset); stop.setAttribute("class", `cover-${role}`); } };
+  for (const depth of [0, 1, 2, 3]) fade("linearGradient", `s${depth}`, { x1: 0, y1: 0, x2: 0, y2: 1 }, [[0, `top${depth}`], [.5, `low${depth}`]]);
+  fade("radialGradient", "moon", { cx: .5, cy: .5, r: .5, fx: .38, fy: .34 }, [[0, "moon-a"], [.7, "moon-b"], [1, "moon-c"]]); fade("radialGradient", "halo", {}, [[.3, "halo-a"], [.55, "halo-b"], [1, "halo-c"]]);
+  const draw = (path, name, fill) => { const node = svg.appendChild(document.createElementNS(NS, "path")); node.setAttribute("d", path); node.setAttribute("class", name); if (fill) node.setAttribute("fill", `url(#${own}-${fill})`); };
+  const put = (path, role) => { if (typeof role === "number") { draw(path, "cover-far"); draw(path, "cover-close"); draw(path, "cover-sheet", `s${role}`); } else draw(path, `cover-${role}`, role === "moon" || role === "halo" ? role : ""); };
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "xMidYMax slice"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "cover-art"); svg.style.setProperty("--hue", h);
   // The light at the edge of the sky. Gold and green would turn to lime: they go towards orange and towards teal.
   svg.style.setProperty("--glow", h >= 15 && h < 75 ? h - 14 : h >= 75 && h < 130 ? h + 44 : h + 18); svg.style.setProperty("--deep", h >= 40 && h < 130 ? "36%" : "56%");
-  if (stars) put(stars, "stars"); if (moon) { put(circle(moon[0], moon[1], moon[2] * 1.45), "halo"); put(circle(...moon), "moon"); }
+  if (stars) put(stars, "stars"); if (moon) { put(circle(moon[0], moon[1], moon[2] * 3), "halo"); put(circle(...moon), "moon"); }
   for (const [depth, path] of shapes) put(path, depth);
   return svg;
 }

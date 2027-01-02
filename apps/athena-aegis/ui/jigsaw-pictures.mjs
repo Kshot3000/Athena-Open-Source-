@@ -1,25 +1,25 @@
 /**
- * JIGSAW-1: the pictures that come with her. Most are painted by the app itself
- * (the fronts of the greeting cards, each cut to its fullest part), two are of
- * her own world. `cut` is left, top, width and height.
+ * JIGSAW-1: the pictures that come with her. Most are the fronts of the greeting
+ * cards, each cut to its fullest part, two are of her own world. `cut` is left,
+ * top, width and height in the picture.
  */
 import { openPicture } from "./document-source.mjs";
-import { DESIGNS, WIDE, paintArt } from "./cards-art.mjs";
+import { DESIGNS, artOf } from "./cards-art.mjs";
 import { LONGEST } from "./jigsaw-logic.mjs";
 
-const HIGH = 1400, painted = (design, cut) => ({ name: DESIGNS[design].name, design, cut });
+/** A card is measured as 1000 wide, its picture is 1300 wide. */
+const painted = (design, cut) => ({ name: DESIGNS[design].name, file: artOf(design), cut: cut.map(part => part * 1.3) });
 export const PICTURES = Object.freeze({
-  sea: painted("sea", [0, 560, 1000, 760]), winter: painted("winter", [0, 640, 1000, 760]), olympus: { name: "Olympus at night", file: "./assets/olympus/olympus-night.webp", cut: [60, 900, 1280, 1000] },
-  balloons: painted("balloons", [60, 440, 880, 960]), flowers: painted("flowers", [0, 760, 1000, 640]), hearts: painted("hearts", [60, 500, 880, 820]),
-  galaxy: { name: "Galaxy", file: "./assets/olympus/galaxy-still.webp", cut: [240, 0, 1440, 1080] }, fireworks: painted("fireworks", [0, 400, 1000, 860]), stars: painted("stars", [0, 420, 1000, 860]),
+  sea: painted("sea", [0, 520, 1000, 760]), winter: painted("winter", [0, 560, 1000, 760]), olympus: { name: "Olympus at night", file: "./assets/olympus/olympus-night.webp", cut: [60, 900, 1280, 1000] },
+  balloons: painted("balloons", [60, 430, 880, 960]), flowers: painted("flowers", [0, 774, 1000, 640]), hearts: painted("hearts", [60, 460, 880, 820]),
+  galaxy: { name: "Galaxy", file: "./assets/olympus/galaxy-still.webp", cut: [240, 0, 1440, 1080] }, fireworks: painted("fireworks", [0, 480, 1000, 860]), stars: painted("stars", [0, 480, 1000, 860]),
 });
 /** Longest side of a photo, enough for a large window and small enough to keep. */
 const PHOTO_SIDE = 1500, SIDE = 1500;
 
 /** One of hers as a canvas, its longer side `side` long. */
 export async function paintPicture(document, id, side = SIDE) {
-  const { design, file, cut: [left, top, wide, high] } = PICTURES[id], scale = side / Math.max(wide, high), canvas = document.createElement("canvas"); canvas.width = Math.round(wide * scale); canvas.height = Math.round(high * scale); const c = canvas.getContext("2d");
-  if (design) { c.scale(scale, scale); c.translate(-left * WIDE / 1000, -top); paintArt(c, design, HIGH); return canvas; }
+  const { file, cut: [left, top, wide, high] } = PICTURES[id], scale = side / Math.max(wide, high), canvas = document.createElement("canvas"); canvas.width = Math.round(wide * scale); canvas.height = Math.round(high * scale); const c = canvas.getContext("2d");
   // Cut and made smaller beside the page: as an <img> these large pictures held it up while they were drawn.
   const answer = await fetch(file); if (!answer.ok) throw new Error("No picture.");
   const cut = await createImageBitmap(await answer.blob(), left, top, wide, high, { resizeWidth: canvas.width, resizeHeight: canvas.height, resizeQuality: "high" }); c.drawImage(cut, 0, 0); cut.close(); return canvas;

@@ -12,8 +12,10 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"]
 
 /** @param host.scores from createScores()  @param host.tone(name) a soft sound  @param host.translate(text)  @param host.listed(names) "Anna and Ben" */
 // PLAYER-3D-1: everyone at the table has an animal of their own (assets/toys, release/abilities/toys.py), ten for ten players.
+/** SEAT-1: the color each animal lights its card with. */
+const TONES = ["#ffb347", "#cf8f58", "#4db4ff", "#ff8a3c", "#3fd07a", "#a9c2f0", "#ff9ecb", "#b06bff", "#ff7a4d", "#ffd83d"];
 export const FACES = ["lion", "owl", "dolphin", "tiger", "dragon", "penguin", "rabbit", "octopus", "butterfly", "bee"];
-const faced = (node, at) => { node.style.setProperty("--thing", `url("./assets/toys/${FACES[at % FACES.length]}.webp")`); return node; }, faceOf = at => faced(Object.assign(document.createElement("span"), { className: "sc-face", ariaHidden: "true" }), at);
+const faced = (node, at) => { node.style.setProperty("--thing", `url("./assets/toys/${FACES[at % FACES.length]}.webp")`); node.style.setProperty("--tone", TONES[at % TONES.length]); return node; }, faceOf = at => faced(Object.assign(document.createElement("span"), { className: "sc-face", ariaHidden: "true" }), at);
 
 export function createScoresView(root, host) {
   const document = root.ownerDocument, scores = host.scores ?? createScores(), words = host.translate ?? (text => text), listed = host.listed ?? (names => names.join(", "));
@@ -63,7 +65,7 @@ export function createScoresView(root, host) {
     const best = scores.best(), order = done ? scores.order : players.map((_, who) => who); root.dataset.many = players.length > 5 ? "" : "few"; if (players.length <= 5) delete root.dataset.many; if (done) root.dataset.done = ""; else delete root.dataset.done;
     const faces = facesOf(players); ui.board.replaceChildren(...order.map(who => {
       const { name, wins } = players[who], total = scores.total(who), card = make("button", "sc-player"), label = make("span", "sc-name"), called = make("b", "", name), sum = make("strong", "sc-total", String(total).replace("-", "−")), last = make("span", "sc-last"); card.type = "button"; card.dataset.who = who;
-      const face = faceOf(faces[who]); called.translate = sum.translate = last.translate = false; label.append(called);
+      const face = faceOf(faces[who]); faced(card, faces[who]); called.translate = sum.translate = last.translate = false; label.append(called);
       if (best.includes(who)) card.dataset.best = ""; const medal = MEDALS[done ? placeOf(who, order) : best.includes(who) ? 0 : 3];
       if (medal) { const coin = make("img", "sc-medal"); coin.src = `./assets/play/${medal}.webp`; coin.alt = ""; coin.width = coin.height = 160; face.append(coin); }
       last.textContent = marks.filter(([player]) => player === who).slice(-4).map(([, points]) => points < 0 ? `−${-points}` : `+${points}`).join("  "); const foot = make("span", "sc-foot"); foot.append(last); if (wins) foot.append(make("span", "sc-wins", wins === 1 ? "1 game won" : `${wins} games won`));

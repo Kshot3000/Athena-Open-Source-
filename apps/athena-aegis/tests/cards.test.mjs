@@ -1,9 +1,9 @@
 // CARDS-1: a card is made when a card is asked for, there are words for every
 // occasion, and the page is named wherever a page has to be.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { DESIGNS, PAPERS, fitText, heightOf, linesOf } from "../ui/cards-art.mjs";
+import { DESIGNS, PAPERS, artOf, fitText, heightOf, linesOf } from "../ui/cards-art.mjs";
 import { cardAnswer, parseCardRequest } from "../ui/cards-source.mjs";
 import { KINDS, TONES, frontOf, kindOfDay, tonesOf, wordsFor } from "../ui/cards-words.mjs";
 import { fileName, paperFor } from "../ui/cards-view.mjs";
@@ -52,6 +52,8 @@ test("paper and file names", () => {
   assert.deepEqual(["en-US", "en", "es-MX", "de-DE", "en-GB", "fr", undefined].map(paperFor), ["letter", "letter", "letter", "a4", "a4", "a4", "a4"]);
   for (const paper of Object.keys(PAPERS)) assert.ok(heightOf(paper) > 1200 && heightOf(paper) < 1500);
   assert.equal(fileName("Mom"), "Card for Mom"); assert.equal(fileName(" "), "Greeting card"); assert.equal(fileName('A/B: "C"?'), "Card for A B C"); assert.equal(fileName("..."), "Greeting card"); assert.ok(fileName("x".repeat(90)).length < 60);
+  // CARDS-3D-1: every front has its picture, and together they stay small.
+  const sizes = Object.keys(DESIGNS).map(design => statSync(new URL(artOf(design), new URL("../ui/", import.meta.url))).size); assert.equal(sizes.length, 8); assert.ok(sizes.every(size => size > 20_000 && size < 260_000), String(sizes)); assert.ok(sizes.reduce((a, b) => a + b) < 1_500_000, String(sizes));
   // Nothing of a card is stored or sent.
   for (const file of ["cards-view.mjs", "cards-art.mjs", "cards-words.mjs", "cards-source.mjs"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8"), /localStorage|setItem|fetch\(|https?:/, file);
 });

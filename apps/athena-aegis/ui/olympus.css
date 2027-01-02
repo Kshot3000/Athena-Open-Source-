@@ -883,7 +883,18 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-ask[data-sent=going] textarea{opacity:.55}
 .oly-ask textarea::placeholder{color:var(--a-ink-3);white-space:nowrap;overflow:hidden}
 /* "Demandez à Athena" is longer than the field beside the orb on a phone. */
-@media (max-width:430px) {.oly-ask textarea:is(:lang(es),:lang(fr),:lang(pt))::placeholder{font-size:.77em;line-height:1.95}}
+@media (max-width:430px) {.oly-ask:is(:lang(es),:lang(fr),:lang(it),:lang(pt)) #send-button{padding-inline:10px}
+.oly-ask textarea:is(:lang(es),:lang(fr),:lang(it),:lang(pt)){padding-right:2px}
+.oly-ask textarea:is(:lang(es),:lang(pt))::placeholder{font-size:calc(var(--a-type-lead)*.85/var(--words))}
+.oly-ask textarea:lang(fr)::placeholder{font-size:calc(var(--a-type-lead)*.74/var(--words))}
+.oly-ask textarea:not(:lang(en))::placeholder{line-height:calc(1.45*var(--ask-words,1)/var(--hint,1))}.oly-ask textarea:is(:lang(es),:lang(pt)){--hint:.85}.oly-ask textarea:lang(fr){--hint:.74}
+:root[data-words=large] .oly-ask{--ask-words:var(--words)}:root[data-words=huge] .oly-ask{--ask-words:1.6}
+.oly-ask textarea:is(:lang(de),:lang(it))::placeholder{font-size:calc(var(--a-type-lead)/var(--words))}
+:root[data-words=huge] .oly-ask textarea:lang(en)::placeholder{font-size:calc(var(--a-type-lead)*1.25/var(--words));line-height:1.85}
+:root[data-words] .oly-ask:not(:lang(en)) #send-button{font-size:calc(1.04*var(--a-type)/var(--words))}}
+@media (max-width:389px) {:root[data-words] .oly-ask textarea:lang(en)::placeholder{font-size:calc(var(--a-type-lead)*1.1/var(--words));line-height:calc(1.45*var(--ask-words,1)/1.1)}
+.oly-ask:is(:lang(es),:lang(fr),:lang(it),:lang(pt)) #send-button:disabled{display:none}.oly-ask textarea{--hint:1!important}
+.oly-ask textarea:is(:lang(es),:lang(fr),:lang(pt))::placeholder{font-size:calc(var(--a-type-lead)/var(--words))}}
 .oly-ask .oly-button{flex:none;background:none}.oly-ask .oly-button:hover{background:#ffffff14}
 .oly-ask #send-button{background:var(--a-gilt);border-color:var(--a-gold);color:var(--a-gold-ink)}
 .oly-ask #send-button:disabled{background:none;border-color:transparent;color:var(--a-ink-3);opacity:1;cursor:default}

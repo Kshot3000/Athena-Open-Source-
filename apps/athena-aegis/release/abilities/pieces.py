@@ -25,7 +25,7 @@ def pack(source, home):
     import io
     from PIL import Image
     for file in sorted(Path(source).glob("*.png")):
-        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("king", "queen", "jack", "back", "cup", "jaw") or file.stem.startswith(("dish_", "sound_", "tune_")) else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan", "brain", "map", "food", "deck", "desk", "dish", "sound", "tune", "exact") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys", "dish": "dishes", "sound": "sounds", "tune": "tunes"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem == "folder" else 86, alpha_quality=100 if file.stem in ("book", "bound") else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
+        im = Image.open(file).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()) if file.stem in ("foil", "king", "queen", "jack", "back", "cup", "jaw") or file.stem.startswith(("dish_", "sound_", "tune_")) else _steps(im) if file.stem in ("book", "bound", "pad") else im.convert("RGB") if file.stem in ("marble", "frets", "ebony") else Image.alpha_composite(Image.new("RGBA", im.size, (190, 190, 190, 255)), im).convert("RGB") if file.stem == "block" else im; out = io.BytesIO(); own = next((g for g in ("house", "near", "mail", "learn", "make", "sky", "now", "link", "toy", "draw", "win", "clock", "code", "plan", "brain", "map", "food", "deck", "desk", "dish", "sound", "tune", "exact") if file.stem.startswith(f"{g}_")), "muses" if file.stem in MUSES else ""); home_ = Path(home).parent / {"sky": "weather", "toy": "toys", "dish": "dishes", "sound": "sounds", "tune": "tunes"}.get(own, own) if own else Path(home); home_.mkdir(exist_ok=True); im.save(out, "WEBP", quality=74 if file.stem in ("folder", "foil") else 86, alpha_quality=100 if file.stem in ("book", "bound") else 70 if file.stem == "foil" else 90, method=6); (home_ / f"{file.stem.removeprefix(own + '_')}.webp").write_bytes(out.getvalue()); print(file.stem, im.size, out.tell() // 1000, "KB")
 
 
 if "--pack" in sys.argv: pack(*sys.argv[2:4]); sys.exit()
@@ -1528,5 +1528,23 @@ def map_bus():
 def map_pin():
     """Any other place."""
     _turned([lathe([(0, -.92), (.06, -.84), (.30, -.34), (.50, .06), (.56, .34), (.48, .62), (.28, .82), (0, .88)], _g()), ball(.25, _b(), (0, -.44, .36), (1, .6, 1))])
+
+@piece(4.0, 640)
+def foil():
+    """FOIL-1: gold foil on the cards that are learned: two lines and an olive sprig in each corner. The page keeps its corners and stretches the rest (border-image)."""
+    g = paint("#ffc95c", .24, .6, .10, .85); W, H = 1.93, 1.18
+    def rim(w, h, r, c): line([(x * (w - c) if flat else x * w, 0, z * h if flat else z * (h - c)) for x, z, turn in ((-1, -1, 0), (1, -1, 1), (1, 1, 0), (-1, 1, 1)) for flat in ((False, True) if not turn else (True, False))], r, g, closed=True, smooth=False)
+    rim(W, H, .011, .05); rim(W - .065, H - .065, .0045, .42)
+    for x in (-1, 1):
+        for z in (-1, 1):
+            put = lambda u, v: (x * (W - .065 - u), z * (H - .065 - v))
+            line([(*put(.40 - .30 * t, .07 + .05 * math.sin(t * 3)), 0)[:1] + (-.01,) + put(.40 - .30 * t, .07 + .05 * math.sin(t * 3))[1:] for t in (0, .25, .5, .75, 1)], .006, g); line([(put(.07 + .05 * math.sin(t * 3), .40 - .30 * t)[0], -.01, put(.07 + .05 * math.sin(t * 3), .40 - .30 * t)[1]) for t in (0, .25, .5, .75, 1)], .006, g)
+            for swap in (False, True):
+                for k, (u, v, turn, size) in enumerate(((.13, .115, 62, .13), (.15, .09, -14, .12), (.235, .125, 50, .125), (.245, .09, -22, .115), (.335, .11, 42, .11), (.335, .07, -20, .095), (.40, .07, 8, .11))):
+                    a = math.radians(turn); leaf = []
+                    for q in range(16):
+                        t = q / 16 * 2 * math.pi; along, across = size / 2 * (1 + math.cos(t)), size * .17 * math.sin(t) * (1 if abs(math.sin(t)) > .01 else 0); uu, vv = u + along * math.cos(a) - across * math.sin(a), v + along * math.sin(a) + across * math.cos(a); leaf.append(put(vv, uu) if swap else put(uu, vv))
+                    area = sum(p[0] * n[1] - n[0] * p[1] for p, n in zip(leaf, leaf[1:] + leaf[:1])); shape(leaf if area > 0 else leaf[::-1], .012, g, (0, -.012, 0), bevel=.007)
+            bx, bz = put(.10, .10); ball(.034, g, (bx, -.02, bz), (1, .6, 1))
 
 if __name__ == "__main__": render(sys.argv[1], sys.argv[2:] or PIECES)

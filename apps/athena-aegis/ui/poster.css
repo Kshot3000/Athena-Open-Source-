@@ -110,3 +110,6 @@ dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:c
  .ps-one {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(6*var(--a-px));width:100%}
  dialog.pulse.poster .ps-one button {flex-direction:column;gap:calc(3*var(--a-px));min-width:0;height:calc(58*var(--a-px));padding:0 calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.15;white-space:normal}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {:root[data-words] dialog.pulse.poster .ps-one button {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}
+@media (max-width:760px) {:root[data-words=huge] .ps-design strong {font-size:calc(1.15*var(--a-type-small)/var(--grown))}}

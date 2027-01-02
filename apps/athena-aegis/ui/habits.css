@@ -131,3 +131,5 @@ dialog.pulse.habits .hb-bell button {padding:0 calc(18*var(--a-px))}
 }
 /* LAPTOP-1. On a common laptop the whole form stands in the window. */
 @media (min-width:821px) and (max-height:760px) {.hb-form {gap:calc(10*var(--a-px))}.hb-form h3 {font-size:calc(30*var(--a-px))}.hb-form .start-words {margin-bottom:0}}
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {:root[data-words] dialog.pulse.habits .hb-how button {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}
