@@ -86,7 +86,11 @@ test("her light comes with her brain, by the share that is here", () => {
   assert.deepEqual([missing(null).label, missing(null).light], ["Not set up yet", undefined]);
   assert.equal(missing({ running: false, share: 0, line: "" }).label, "Not set up yet");
   const coming = missing({ running: true, share: .4, line: "40% · 1.1 GB of 2.7 GB" });
-  assert.deepEqual([coming.state, coming.label, coming.detail, coming.light], ["standby", "On her way", "40% · 1.1 GB of 2.7 GB", .4]);
+  assert.deepEqual([coming.state, coming.label, coming.detail, coming.light], ["standby", "On her way", "40% of her brain is here.", .4]);
+  const says = line => missing({ running: true, share: .4, line }).detail;
+  assert.equal(says("40% · 1.1 GB of 2.7 GB · about 3 minutes left"), "40% of her brain is here. About 3 minutes left.");
+  assert.equal(says("40% · 1.1 GB of 2.7 GB · about 1 minute left"), "40% of her brain is here. About one minute left.");
+  for (const line of ["Connecting…", "Checking that the file is exactly right…", "The connection dropped at 1.1 GB of 2.7 GB. Trying again…"]) assert.equal(says(line), line);
   const paused = missing({ running: false, share: .4, line: "" });
   assert.deepEqual([paused.label, paused.actions], ["Her download is paused", ["carry-on"]]);
   assert.match(paused.detail, /^40% of her brain is here/);

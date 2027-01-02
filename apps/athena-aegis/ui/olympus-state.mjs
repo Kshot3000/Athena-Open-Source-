@@ -61,6 +61,12 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
 /** What the app says of a brain that is simply not running (src-tauri/src/lib.rs). */
 export const NOT_RUNNING = "Qwen is not running. A verified bundled model and native runtime are required.";
 
+/** ONE-BAR-1: the window counts everything she gets, this card only her brain, and says so. */
+const brainWay = line => {
+  const [, share, left] = /^(\d+)% · [^·]+(?: · (.+))?$/.exec(line) ?? [];
+  return !share ? line : `${share}% of her brain is here.${left ? ` ${left[0].toUpperCase()}${left.slice(1)}.` : ""}`.replace("About 1 ", "About one ");
+};
+
 export function olympusState(s = {}) {
   const refusal = words(s.refusal);
   if (refusal) return result("aegis", "Aegis stopped this", plainTrouble(refusal), ["dismiss-aegis"]);
@@ -75,7 +81,7 @@ export function olympusState(s = {}) {
   const model = s.model ?? {}, description = words(model.description);
   if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her brain is loading on this device.", [], { greeted: true });
   // The failed request is the newest news, unless the model itself is down.
-  if (model.missing && model.arriving?.running) return result("standby", "On her way", words(model.arriving.line), ["see-downloads"], { light: model.arriving.share });
+  if (model.missing && model.arriving?.running) return result("standby", "On her way", brainWay(words(model.arriving.line)), ["see-downloads"], { light: model.arriving.share });
   if (model.missing && model.arriving?.share) return result("error", "Her download is paused", words(model.arriving.line) || `${Math.round(model.arriving.share * 100)}% of her brain is here. It carries on from there.`, ["carry-on"], { light: model.arriving.share });
   // Behind the user agreement, before the first look at what is here, the start has already failed for want of a brain.
   if (model.missing || model.state === "error" && /brain is not on this (?:PC|phone) yet/.test(description)) return result("error", "Not set up yet", "Her brain is not on this device yet. It is downloaded once.", ["set-up"]);

@@ -1,5 +1,11 @@
 /* KIDS-1. Bar, plain buttons and the gold one are pulse.css and view-frame.css. */
 .kids {--paint:#ffd84d;-webkit-tap-highlight-color:transparent;background:radial-gradient(ellipse 70% 60% at 42% 45%,var(--a-glow),var(--a-night))}
+/* KIDS-ROOM-1: a playroom of its own instead of the hall of the Learn tab (`kids`, release/abilities/halls.py). Dark above, where the tabs stand, and bright where the toys are. */
+dialog.pulse.kids.kids {isolation:isolate;--hall:url("./assets/halls/kids.webp")}
+@media (max-aspect-ratio:4/5) {dialog.pulse.kids.kids {--hall:url("./assets/halls/kids-tall.webp")}}
+dialog.pulse.kids[data-hall]::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:1;background:linear-gradient(#071536f0,#0a1c46d6 15%,#0c204c70 44%,#0c204c38 75%,#0a1a4070),var(--hall) 50% 78%/cover no-repeat}
+/* Behind a lesson the room is dim, because words stand on it. On a wide window they have a card of their own. */
+dialog.pulse.kids[data-hall]:has(.kids-lesson:not([hidden]))::before {opacity:.42}
 .kids h2:focus {outline:none}
 .kids [hidden] {display:none!important}
 .kids p {margin:0}
@@ -51,7 +57,7 @@ dialog.pulse.kids .kids-cards[data-tab=draw] .kids-card {background:var(--a-slat
 
 /* One of them: the sheet takes the room, the words stand beside it. */
 .kids-lesson {display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) calc(340*var(--a-px));gap:calc(28*var(--a-px));min-height:0}
-.kids-paper {position:relative;container-type:size;min-height:0;border:1px solid var(--a-line);border-radius:calc(28*var(--a-px));background:rgb(8 22 52/.72);overflow:hidden}
+.kids-paper {position:relative;container-type:size;min-height:0;border:1px solid var(--a-line);border-radius:calc(28*var(--a-px));background:linear-gradient(168deg,#153064f2,#0d2047f2 44%,#0a1a3af2);overflow:hidden}
 .kids-paper > svg {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none!important;user-select:none;-webkit-user-select:none}
 .kids-paper:has(> svg:focus-visible) {border-color:var(--a-light)}
 .kids-lesson[data-tab=colors] .kids-paper > svg {cursor:default}
@@ -174,4 +180,7 @@ dialog.pulse.kids .kids-tile[data-right] {border:3px solid var(--a-gold);backgro
  .kids-side {gap:calc(9*var(--a-px))}.kids-look > .kids-toy {height:calc(138*var(--a-px))}.kids-said {min-height:1.5em}.kids-word {font-size:calc(28*var(--a-px))}
  dialog.pulse.kids .kids-thing {height:calc(48*var(--a-px));padding:calc(3*var(--a-px))}.kids-look[data-many]:not([data-many=""]) {gap:calc(5*var(--a-px))}
  dialog.pulse.kids .kids-side button {padding-inline:calc(11*var(--a-px))}
+}
+@media (min-width:821px) and (min-height:521px) and (min-aspect-ratio:101/100) {
+ .kids-side {box-sizing:border-box;padding:calc(20*var(--a-px)) calc(18*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-slate)}
 }

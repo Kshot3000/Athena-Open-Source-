@@ -116,7 +116,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     return node;
   };
   const phone = place === "phone";
-  let shown = "", packs = [], pc = null, advice = advise(null, [], place), running = null, pausing = false, trouble = "", line = "", opened = false, got = 0, told = "";
+  let shown = "", packs = [], pc = null, advice = advise(null, [], place), running = null, pausing = false, trouble = "", line = "", allLine = "", opened = false, got = 0, told = "";
   const chosen = new Set();
 
   const mood = () => `${awake()}${failed()}`;
@@ -151,7 +151,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     $("advice").textContent = advice.words;
     const row = pack => {
       const eyes = !pack.starter && !running ? eyesOf(packs, pack) : null;
-      const total = pack.total + (eyes && !packReady(eyes) ? eyes.total : 0), done = pack.done + (eyes && !packReady(eyes) ? eyes.done : 0);
+      const total = pack.total + (eyes && !packReady(eyes) ? eyes.total : 0), done = (running === pack.id ? Math.max(got, pack.done) : pack.done) + (eyes && !packReady(eyes) ? eyes.done : 0);
       const line = make(pack.starter || running ? "div" : "label", undefined, "first-pack");
       line.style.setProperty("--thing", `url("${packThing(pack)}")`);
       line.dataset.state = packReady(pack) ? "ready" : running === pack.id ? "loading" : "waiting";
@@ -171,7 +171,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     $("packs").replaceChildren(...packs.filter(p => p.starter ? !whole : running && queue.includes(p)).map(row));
     $("extras").replaceChildren(...packs.filter(p => !running && !p.starter && (chosen.has(p.id) && !packReady(p) || p === advice.bigger)).map(row));
     $("progress").hidden = !running;
-    $("line").textContent = line;
+    $("line").textContent = allLine;
     $("trouble").textContent = short ? `This ${phone ? "phone" : "drive"} needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : trouble;
     $("trouble").hidden = !$("trouble").textContent;
     const go = $("go"), begun = queue.some(p => p.done > 0);
@@ -209,22 +209,32 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     if (go().dataset.short === "true") { trouble = ""; await look(); return; }
     trouble = "";
     pausing = false;
-    const extras = [...chosen];
+    const extras = [...chosen], asked = setupOrder(packs, extras), sum = asked.reduce((all, p) => all + p.total, 0);
+    const whole = createEta();
+    // The button pressed goes away: the keyboard and a screen reader go to the name, which says what happens now.
+    const pressed = dialog.ownerDocument.activeElement === go();
     for (let pack; !pausing && (pack = setupOrder(packs, extras)[0]);) {
       const eta = createEta();
       running = pack.id;
-      line = "Connecting…";
+      line = allLine = "Connecting…";
+      // ONE-BAR-1: the bar and the time left are for everything she gets, the number on the button, not for one part of it.
+      const before = packs.filter(p => p.id !== pack.id && asked.some(a => a.id === p.id)).reduce((all, p) => all + (packReady(p) ? p.total : p.done), 0);
       got = pack.done;
       draw();
+      if (pressed && pack === asked[0]) $("title").focus({ preventScroll: true });
       tell();
       const bar = $("bar");
-      bar.max = pack.total;
-      bar.value = pack.done;
+      bar.max = sum;
+      bar.value = before + pack.done;
       try {
         const result = await api.download(pack.id, event => {
           line = progressText(event, eta(event));
-          $("line").textContent = line;
-          bar.value = got = event.done;
+          const all = { ...event, done: before + event.done, total: sum };
+          $("line").textContent = allLine = progressText(all, whole(all));
+          const part = $("packs").querySelector("[data-state=loading] .first-size");
+          if (part) part.textContent = `${percent(event.done, event.total)}% of ${sizeText(event.total)}`;
+          bar.value = all.done;
+          got = event.done;
           tell();
         });
         await list();
@@ -238,7 +248,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     }
     running = null;
     pausing = false;
-    line = "";
+    line = allLine = "";
     draw();
     tell();
     // What is left of the drive has changed.

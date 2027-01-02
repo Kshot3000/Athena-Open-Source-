@@ -16,7 +16,7 @@ const FORMS = [
   ["meaning", `what(?: does|'s| do|s) ${WORD} means?`], ["meaning", `what is meant by ${WORD}`], ["meaning", "(.{2,30}?) (?:definition|dictionary definition|meaning)"], ["meaning", "(.{2,30}?) in the dictionary"],
   ["like", `${ASK}(?:synonyms?|syn[ao]nyms?) (?:for|of|to) ${WORD}`], ["like", `${ASK}(?:(?:other|another|better|different|similar|nicer|fancier|stronger|simpler) )(?:words?|terms?) (?:for|to|than|like) ${WORD}`],
   ["like", `${ASK}words? (?:like|similar to|that means? (?:the same (?:thing )?as|about the same as)|close to) ${WORD}`], ["like", "(.{2,30}?) (?:synonyms?|thesaurus)"], ["like", `(?:look up|find|check) ${WORD} in (?:the|a|your|my) thesaurus`],
-  ["against", `${ASK}(?:opposites?|antonyms?) (?:of|for|to) ${WORD}`], ["against", "(.{2,30}?) (?:antonyms?|opposites?)"],
+  ["against", `${ASK}(?:opposites?|antonyms?) (?:of|for|to) ${WORD}`], ["against", "(?!(?:the|an?|its|and) )(.{2,30}?) (?:antonyms?|opposites?)"],
 ].map(([want, form]) => [want, new RegExp(`^${form}$`, "i")]);
 /** Points back into the chat, asks for more than a word, or wants another language. */
 const MORE = /\b(?:it|its|that|this|these|those|they|them|their|he|she|him|his|her|hers|here|there|me|my|mine|our|ours|us|we|you|your|yours|i|if|when|why|how|who|what|which|because|versus|vs|in|on|at|from|with|between|about|spanish|french|german|italian|portuguese|latin|japanese|dreams?)\b|\s(?:name|song|movie|film|lyrics?|book|emoji|error|code|tattoo|flag|symbol|sign)$|[\d:;,/\\<>{}()[\]=+*#@&%$€£?!_~|]/i;

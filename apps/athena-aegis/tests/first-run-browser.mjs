@@ -67,6 +67,8 @@ async function askedEarly(label, options, given) {
   const lines = () => early.page.locator("#messages .message-content").allTextContents(), last = async form => { await early.page.waitForFunction(form => new RegExp(form).test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent), form); };
   await early.page.locator('[data-first="go"]').click(); await early.page.locator('[data-first="later"]').click();
   await say("hello"); await last("^Hello! I am Athena\\. .*40% has arrived");
+  // FIRST-WORDS-2: what a newcomer asks meanwhile has its answer, and "this" is her.
+  await say("what is this"); await last("^I am Athena, an assistant who lives on this device"); await say("what should i do first"); await last("^You need none of the buttons to begin");
   await say("Write a line about the sea"); await last("^I will answer that\\..*the answer comes by itself");
   await say("and one about the wind"); await last("^I will answer that\\.");
   await say("what's 15% of 80"); await last("^15% of 80 is 12");
@@ -105,9 +107,10 @@ async function phoneApp(label, brain, memory, words) {
   await part("asks").waitFor();
   await page.waitForFunction(() => document.querySelector('[data-first="title"]').textContent === "Athena is awake");
   await page.waitForTimeout(400);
-  // With motion switched off she lights up too: a still picture is drawn again when she wakes.
-  const sheet = await browser.newPage(), gold = async () => sheet.evaluate(async url => { const picture = await createImageBitmap(await (await fetch(url)).blob()), sheet = new OffscreenCanvas(picture.width, picture.height).getContext("2d"); sheet.drawImage(picture, 0, 0); const dots = sheet.getImageData(0, 0, picture.width, picture.height * .45).data; let n = 0; for (let i = 0; i < dots.length; i += 4) if (dots[i] > dots[i + 2] + 40) n++; return n; }, `data:image/png;base64,${(await page.screenshot({ path: join(out, `${label}-done.png`) })).toString("base64")}`);
-  const lit = await gold(); assert.ok(lit > 2000, `her orb is lit when she is awake (${lit})`); await sheet.close();
+  // With motion switched off she lights up too: a still picture is drawn again when she wakes. Asleep she is
+  // grey (0 dots of clear blue); how much gold is seen depends on which way the orb is turned.
+  const sheet = await browser.newPage(), blue = async () => sheet.evaluate(async url => { const picture = await createImageBitmap(await (await fetch(url)).blob()), sheet = new OffscreenCanvas(picture.width, picture.height).getContext("2d"); sheet.drawImage(picture, 0, 0); const dots = sheet.getImageData(0, 0, picture.width, picture.height * .45).data; let n = 0; for (let i = 0; i < dots.length; i += 4) if (dots[i + 2] > 150 && dots[i + 2] > dots[i] + 110) n++; return n; }, `data:image/png;base64,${(await page.screenshot({ path: join(out, `${label}-done.png`) })).toString("base64")}`);
+  const lit = await blue(); assert.ok(lit > 40000, `her orb is lit when she is awake (${lit})`); await sheet.close();
   assert.deepEqual(errors, []);
   await context.close();
   await askedEarly(label, phone, given);
@@ -149,7 +152,10 @@ async function run(label, options) {
   // Pause, carry on, and a failure that can be tried again.
   await part("go").click();
   await part("pause").waitFor();
-  assert.match(await part("line").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
+  await page.waitForTimeout(700); assert.equal(await page.evaluate(() => document.activeElement.id), "first-title", "the keyboard is on what happens now, not on a frame around all buttons");
+  assert.match(await part("line").textContent(), /^27% · 1\.1 GB of 4\.0 GB/);
+  // ONE-BAR-1: the bar is for everything, and the row tells its own part.
+  assert.match(await page.locator("#first-run [data-state=loading] .first-size").textContent(), /^40% of 2\.7 GB$/);
   await shot("loading");
   // The way around needs no brain, so it fills the wait.
   await page.click("#first-run [data-first=tour]"); await page.waitForSelector("#tour:popover-open");
@@ -158,7 +164,7 @@ async function run(label, options) {
   // The home screen says the same, and her light comes with her brain.
   await part("later").click();
   const card = page.locator("#oly-fault"), carry = card.getByRole("button", { name: "Carry on" });
-  assert.match(await card.textContent(), /^On her way40% · 1\.1 GB of 2\.7 GB.*Show downloads$/);
+  assert.match(await card.textContent(), /^On her way40% of her brain is here\..*Show downloads$/);
   assert.equal(await card.evaluate(node => node.style.getPropertyValue("--share")), "0.4");
   assert.match(await page.locator("#athena-greeting-detail").textContent(), /My brain is on its way/);
   await shot("on-her-way");
@@ -304,5 +310,13 @@ async function run(label, options) {
   await askedEarly(label, options, { facts: strong });
   console.log(`${label}: passed`);
 }
-try { await Promise.all([phoneApp("phone", "qwen3.5-4b", 11.2, /thinks on this phone/), phoneApp("phone-lite", "qwen3.5-0.8b", 5.6, /gets more facts wrong/), run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }
+const parts = {
+  phone: () => phoneApp("phone", "qwen3.5-4b", 11.2, /thinks on this phone/),
+  "phone-lite": () => phoneApp("phone-lite", "qwen3.5-0.8b", 5.6, /gets more facts wrong/),
+  desktop: () => run("desktop", { viewport: { width: 1440, height: 900 } }),
+  narrow: () => run("narrow", { viewport: { width: 480, height: 760 } }),
+};
+// Two at a time: four moving orbs at once starve each other. ONLY=phone,phone-lite runs just those.
+const only = process.env.ONLY?.split(",") ?? Object.keys(parts), queue = only.map(name => parts[name]);
+try { await Promise.all([0, 1].map(async () => { for (let part; (part = queue.shift());) await part(); })); }
 finally { await browser.close(); }

@@ -138,7 +138,22 @@ export function createWordsView(root, host) {
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { asked++; saying++; closeList(); host.hush(); ui.field.value = ""; now = null; before.length = 0; });
 
+  /* asked in English only */
+  /** WORD-REAL-1: what was said in the chat over this page. @returns her words, or "" when it does not fit */
+  async function does({ do: what, word = "" }) {
+    if (!root.open) root.showModal();
+    if (what === "look") { await show(word); return now?.word ?? ""; }
+    if (what === "close") { root.close(); return "All right."; }
+    if (what === "start") { await start(); return "Here is a word for today, and two more ideas."; }
+    if (what === "back") { const last = before.pop(); if (!last) { await start(); return "This was the first word. Here is the first page."; } await show(last, false); return `Back to **${last}**.`; }
+    if (what === "hear") { ui.paper.querySelector("[data-word=hear]")?.click(); return now ? "Listen." : ""; }
+    if (what === "more") { const more = [...ui.paper.querySelectorAll(".word-more")]; for (const each of more) each.click(); return now ? more.length ? "All its meanings are open now." : "These are all the meanings there are." : ""; }
+    return "";
+  }
+  /* for every language */
+
   return {
+    does, get isOpen() { return root.open; }, get stands() { return { word: root.open && now ? now.word : "" }; },
     /** The word the chat spoke about last: the page opens at it. */
     hold(word) { held = word; },
     async open(word = held) { if (!root.open) root.showModal(); if (word) await show(word); if (!now) await start(); },
