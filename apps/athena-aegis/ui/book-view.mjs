@@ -5,6 +5,7 @@
  */
 import { lossWords } from "./now-reach.mjs";
 import { AFTER, BEFORE, BOOK_ACCEPT, BOOK_BYTES, isBook, openBook, spokenHeading } from "./book-file.mjs";
+import { chaptersOf } from "./book-real.mjs";
 import { SIZES, howFar } from "./book-shelf.mjs";
 import { inLanguage, LOCALE } from "./language.mjs";
 import { drawCover } from "./library-covers.mjs";
@@ -13,6 +14,10 @@ import { plainTrouble } from "./trouble.mjs";
 
 const AT_ONCE = 2600;      // letters she is given at a time: about three minutes
 const hex = bytes => [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+const wordsIn = lines => lines.reduce((sum, line) => sum + (line.textContent.match(/\S+/g)?.length ?? 0), 0);
+const SPOKEN = 14;         // letters she says in a second, about
+/** Where the chapters of a part begin. Two names for one place: the first, which is the larger part. A place not found is the beginning. */
+const beginsOf = (contents, part, found) => contents.filter(item => item.part === part).map(item => ({ item, line: Number(found.get(item.href)?.dataset.line ?? 0) })).filter(({ line }, each, all) => all.findIndex(other => other.line === line) === each).sort((a, b) => a.line - b.line);
 const percent = done => `${Math.min(100, Math.round(done * 100))}%`;
 
 /**
@@ -30,7 +35,7 @@ export function createBooks(root, host) {
   const make = (tag, className = "", words) => { const node = document.createElement(tag); if (className) node.className = className; if (words !== undefined) node.textContent = words; return node; };
   // Titles and chapters are the book's own words: they are never translated.
   const own = (tag, className, words) => { const node = make(tag, className, words); node.translate = false; return node; };
-  let book = null, id = "", part = 0, lines = [], begins = [], named = "", turn = 0, reading = 0, timer = 0, voiced = null, spot = -1, head = 0, tail = Infinity, removing = "", all = null, kind = "", tongue = null, hits = [], shown = 0, asking = "", recent = null, coming = null;
+  let book = null, id = "", part = 0, lines = [], begins = [], named = "", turn = 0, reading = 0, timer = 0, voiced = null, spot = -1, head = 0, tail = Infinity, removing = "", all = null, kind = "", tongue = null, hits = [], shown = 0, asking = "", recent = null, coming = null, wider = "", chapters = null, limit = null, heard = false, cutOff = 0, asTold = null;
   const say = (words = "", tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
   const stage = name => { root.dataset.stage = name; for (const node of root.querySelectorAll("[data-book-for]")) node.hidden = !node.dataset.bookFor.split(" ").includes(name); ui.tabs.hidden ||= !host.library; ui.toshelf.setAttribute("aria-pressed", String(name === "shelf")); ui.tofind.setAttribute("aria-pressed", String(name === "find")); };
 
@@ -81,9 +86,9 @@ export function createBooks(root, host) {
     if (asking) { ui.count.textContent = "Looking…"; await readyToFind(all, () => mine === turn); if (mine !== turn) return; }
     hits = findBooks(all, { query: asking, kind, language: tongue });
     // Better in another language, or of another kind, than nothing at all.
-    let wider = ""; if (!hits.length && asking) { if (kind && (hits = findBooks(all, { query: asking, language: tongue })).length) wider = "None of this kind. These are of other kinds."; else if (tongue && (hits = findBooks(all, { query: asking })).length) wider = "None in this language. These are in others."; }
+    wider = ""; if (!hits.length && asking) { if (kind && (hits = findBooks(all, { query: asking, language: tongue })).length) wider = "None of this kind. These are of other kinds."; else if (tongue && (hits = findBooks(all, { query: asking })).length) wider = "None in this language. These are in others."; }
     ui.count.textContent = wider || (hits.length ? inLanguage(`${hits.length.toLocaleString(LOCALE)} free ${hits.length === 1 ? "book" : "books"}`) : "I found no free book like that. New books are seldom free. Try another word, or the name of the writer.");
-    ui.found.replaceChildren(); shown = 0; more(); ui.find.scrollTop = 0;
+    ui.found.replaceChildren(); shown = 0; more(); ui.find.scrollTop = 0; return true;
   }
   const own_ = (tag, words) => own(tag, "", words);
   function more() {
@@ -161,8 +166,7 @@ export function createBooks(root, host) {
     const mine = turn, chapter = await book.chapter(at, document); if (mine !== turn) return null;
     if (!chapter.lines.length && !chapter.pictures.length) return chapter;
     part = at; spot = -1; ({ lines } = chapter); head = Number(chapter.found.get(BEFORE)?.dataset.line ?? 0); tail = Number(chapter.found.get(AFTER)?.dataset.line ?? Infinity); ui.words.replaceChildren(chapter.body); if (book.language) ui.words.lang = book.language;
-    // Two names for one place: the first, which is the larger part. A place not found is the beginning.
-    begins = book.contents.filter(item => item.part === part).map(item => ({ item, line: Number(chapter.found.get(item.href)?.dataset.line ?? 0) })).filter(({ line }, each, all) => all.findIndex(other => other.line === line) === each).sort((a, b) => a.line - b.line);
+    begins = beginsOf(book.contents, part, chapter.found);
     ui.before.disabled = part === 0; ui.next.disabled = ui.onward.disabled = part >= book.sizes.length - 1; ui.onward.hidden = ui.next.disabled;
     // Pictures come one after another, so the words stand there at once. Room for them is not known before.
     void (async () => { for (const { node, source } of chapter.pictures) { const address = await chapter.address(source); if (!node.isConnected) return; if (address) { node.src = address; await node.decode().catch(() => {}); if (!node.naturalWidth) { node.remove(); continue; } const line = held(); node.hidden = false; line?.(); } else node.remove(); } })();
@@ -182,14 +186,14 @@ export function createBooks(root, host) {
       show(found); say(""); keepPlace(found); return true;
     } catch (error) { console.warn("Book", error); if (mine === turn) say("I could not open this chapter. Try the next one.", "error"); part = at; return false; }
   }
+  async function fileOf(item) { const buffer = item.own ? (await shelf.file(item.id))?.file : await host.classic(item.id); if (!buffer) throw new Error("The file of this book is gone from this device. Remove it here and add it again."); return buffer; }
   /** @returns whether the book is open */
   async function open({ id: wanted, fresh = false }) {
     letItCome(); hush(); if (book) letGo(); const mine = ++turn, item = shelf.find(wanted); if (!item) { drawShelf(); return false; }
     say("Opening the book…");
     try {
-      const buffer = item.own ? (await shelf.file(wanted))?.file : await host.classic(wanted); if (!buffer) throw new Error("The file of this book is gone from this device. Remove it here and add it again.");
-      const next = await openBook(buffer, item.title); if (mine !== turn) { next.close(); return false; }
-      book = next; id = wanted; recent = { title: item.title, id }; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size); light(shelf.light);
+      const buffer = await fileOf(item), next = await openBook(buffer, item.title); if (mine !== turn) { next.close(); return false; }
+      book = next; if (recent?.id !== wanted) heard = false; id = wanted; chapters = chaptersOf(next.contents, item.title); recent = { title: item.title, id }; stage("read"); browse(false); ui.title.textContent = item.title; ui.title.translate = false; drawContents(); size(shelf.size); light(shelf.light);
       const begun = item.read && !fresh && item.done < .995; if (!await go(begun ? Math.min(item.part, book.sizes.length - 1) : book.start, { line: begun ? item.line : 0 })) return false;
       ui.paper.focus({ preventScroll: true }); return true;
     } catch (error) { if (mine === turn) { drawShelf(); say(plainTrouble(error), "error"); } return false; }
@@ -202,27 +206,85 @@ export function createBooks(root, host) {
   narrow.addEventListener("change", arrange); arrange();
 
   // ---- Her voice ----
-  function hush() { if (!reading) return; reading = 0; voiced = null; ui.aloud.textContent = "Read aloud"; ui.aloud.setAttribute("aria-pressed", "false"); delete root.dataset.reading; host.hush(); }
+  /** @param again she only stopped because somebody spoke: until when she was to read still holds */
+  function hush(again = false) { if (!again) { limit = null; cutOff = 0; } if (!reading) return; if (again) cutOff = Date.now(); reading = 0; voiced = null; ui.aloud.textContent = "Read aloud"; ui.aloud.setAttribute("aria-pressed", "false"); delete root.dataset.reading; host.hush(); }
   /** Where she stopped, while that is still in sight; else the first line in sight. */
   function whereToRead() { const box = lines[spot]?.getBoundingClientRect(), frame = ui.paper.getBoundingClientRect(); return box && box.bottom > frame.top && box.top < frame.bottom ? spot : lineInSight(); }
+  /** Whether a chapter begins at this line. What stands inside one, such as the parts of a story, does not count. */
+  const chapterAt = line => chapters.list.length ? begins.some(each => each.line === line && chapters.list.some(item => item.level <= chapters.main[0].level && item.part === part && item.href === each.item.href)) : line === head;
+  /** BOOK-TALK-1: here she was asked to stop. */
+  function rest(at) { keepPlace(at); spot = at; hush(); say(/* asked in English only */ "She stopped here, as you asked. Press Read aloud and she goes on." /* for every language */); }
   async function aloud(from = whereToRead()) {
-    if (!book) return; if (reading) { reading = 0; host.hush(); }
+    if (!book) return; if (reading) { reading = 0; host.hush(); } if (limit?.until < Date.now()) limit = null; heard = true;
     let mine = reading = ++turn, at = from; root.dataset.reading = ""; ui.aloud.textContent = "Stop reading"; ui.aloud.setAttribute("aria-pressed", "true"); say("");
     while (mine === reading) {
+      if (limit?.until && Date.now() > limit.until - 3000) return rest(at);
       if (at >= Math.min(lines.length, tail)) {
         if (part >= book.sizes.length - 1 || tail < Infinity) { keepPlace(lines.length); hush(); return; }
         if (!await go(part + 1, { listening: true })) { if (reading) hush(); return; } if (!reading) return;
         mine = reading; at = head; if (!lines.length) continue;
-      }
+        if (limit?.chapters && chapterAt(at) && !--limit.chapters) return rest(at);
+      } else if (limit?.chapters && at > from && chapterAt(at) && !--limit.chapters) return rest(at);
+      // With a limit a passage ends where she may have to stop.
+      const most = limit?.until ? Math.min(AT_ONCE, (limit.until - Date.now()) / 1000 * SPOKEN) : AT_ONCE, stop = limit?.chapters ? begins.find(each => each.line > at && chapterAt(each.line))?.line ?? Infinity : Infinity;
       let text = "", to = at;
       // A heading has no full stop, and would run into the first sentence.
-      do { const plain = lines[to].innerText.replace(/\s+/g, " ").trim(), words = /^H/.test(lines[to].tagName) ? spokenHeading(plain, book.language) : plain; text += `${text ? "\n\n" : ""}${/[.!?…:;,—-]["”’')\]]*$/.test(words) ? words : `${words}.`}`; to++; } while (to < Math.min(lines.length, tail) && text.length + lines[to].textContent.length < AT_ONCE);
+      do { const plain = lines[to].innerText.replace(/\s+/g, " ").trim(), words = /^H/.test(lines[to].tagName) ? spokenHeading(plain, book.language) : plain; text += `${text ? "\n\n" : ""}${/[.!?…:;,—-]["”’')\]]*$/.test(words) ? words : `${words}.`}`; to++; } while (to < Math.min(lines.length, tail, stop) && text.length + lines[to].textContent.length < most);
       voiced = lines[at]; spot = at; keepPlace(at);
       const how = await host.speak(text); if (mine !== reading) return;
-      if (how !== "done") { hush(); if (how === "silent") say("Her voice is not available here.", "error"); return; }
-      at = to;
+      if (how !== "done") { hush(true); if (how === "silent") say("Her voice is not available here.", "error"); return; }
+      at = to; from = -1;
     }
   }
+
+  // ---- What is said about a book (BOOK-TALK-1, book-does.mjs) ----
+  /** The open chapter as a file for the chat. */
+  const chapterFile = () => new window.File([lines.map(line => line.innerText.trim()).join("\n\n")], `${[ui.title.textContent, named].filter(Boolean).join(", ").replace(/[\\/:*?"<>|]/g, " ")}.txt`, { type: "text/plain" });
+  /** What a book holds and where it lies open, also while its page is closed: its chapters, the one it is in, and how many words are left. */
+  async function look(wanted) {
+    const item = shelf.find(wanted); if (!item) return null; const live = !!book && id === wanted && root.open, from = live ? book : await openBook(await fileOf(item), item.title);
+    try {
+      const has = live ? chapters : chaptersOf(from.contents, item.title), at = live ? part : item.read ? Math.min(item.part, from.sizes.length - 1) : from.start, drawn = live ? null : await from.chapter(at, document), here = live ? lines : drawn.lines, first = live ? head : Number(drawn.found.get(BEFORE)?.dataset.line ?? 0), past = Math.min(here.length, live ? tail : Number(drawn.found.get(AFTER)?.dataset.line ?? Infinity));
+      const line = Math.max(first, live ? whereToRead() : item.read ? item.line : 0), marks = live ? begins : beginsOf(from.contents, at, drawn.found), lineOf = each => each.part === at ? marks.find(mark => mark.item.href === each.href)?.line ?? 0 : 0;
+      // The last one that begins at or before this place, and the next one behind it. Smaller pieces of a chapter are none.
+      const level = has.main[0]?.level ?? 0, whole = has.list.filter(each => each.level <= level), before = each => each.part < at || each.part === at && lineOf(each) <= line, now = whole.findLast(before) ?? null, next = has.all.find(each => each.at > (now?.at ?? -1) && each.level <= level && !before(each)) ?? null;
+      const close = has.all.find(each => each.at > (has.main.at(-1)?.at ?? Infinity) && !has.list.includes(each) && each.part > has.main.at(-1).part)?.part ?? from.sizes.length;
+      let sample = wordsIn(here) / from.sizes[at]; if (wordsIn(here) < 300) { const big = from.sizes.indexOf(Math.max(...from.sizes)); sample = wordsIn((await from.chapter(big, document)).lines) / from.sizes[big]; }
+      const parts = (a, b) => from.sizes.slice(a, Math.max(a, b)).reduce((sum, size) => sum + size, 0) * sample, rest = (line, to) => wordsIn(here.slice(line, Math.max(line, to))), ends = next?.part === at ? lineOf(next) : past;
+      const chapterLeft = rest(line, ends) + (next?.part === at ? 0 : parts(at + 1, next?.part ?? close)), begun = now?.part === at ? rest(lineOf(now), line) : parts(now?.part ?? at, at) + rest(first, line);
+      return { id: wanted, title: item.title, author: item.author, own: item.own, read: item.read, done: item.done, chapters: has, now, next, part: marks.findLast(mark => mark.line <= line)?.item ?? now,
+        left: { chapter: chapterLeft, book: rest(line, past) + parts(at + 1, close), chapters: has.main.filter(each => !before(each)).length }, whole: { chapter: chapterLeft + begun, book: parts(0, close) } };
+    } finally { if (!live) from.close(); }
+  }
+  const talk = {
+    get now() { return { open: root.open, stage: root.dataset.stage, id: root.open ? id : "", coming: "getting" in root.dataset || !!recent?.hit, library: !!host.library, chat: !!host.ask }; },
+    /** The book that is meant when none is named. */
+    meant: () => shelf.find(root.open && id || recent?.id || shelf.last()?.id || "") ?? null, last: () => shelf.last(), all: () => shelf.all(), look,
+    /** Opens a book at a place. @returns whether it is open there */
+    async to(wanted, { item = null, start = false, back = null } = {}) {
+      if (!root.open) root.showModal(); hush();
+      if (!(book && id === wanted) && !await open({ id: wanted })) return false;
+      if (start) return go(book.start); if (item) return go(item.part, { href: item.href });
+      if (back !== null) { const to = Math.max(head, whereToRead() - back); show(to); keepPlace(to); spot = to; }
+      return true;
+    },
+    /** Reads aloud from where the book lies open, when she has finished speaking. @param until { chapters } or { minutes }, or null */
+    async read(until = null) { const mine = turn; await host.quiet(); if (mine !== turn || !book || !root.open) return; limit = until?.minutes ? { until: Date.now() + until.minutes * 60_000 } : until && { ...until }; void aloud(); },
+    /** Until when she was to read, if somebody only spoke in between. */
+    get limit() { return limit?.until < Date.now() ? null : limit; },
+    stop() { hush(); },
+    /** Whether this book was last read aloud, and whether she was reading until somebody spoke just now. */
+    get heard() { return heard; }, get reads() { return !!reading || Date.now() - cutOff < 60_000; },
+    larger: step => { const at = SIZES.indexOf(shelf.size) + step; if (!SIZES[at]) return false; size(SIZES[at]); return true; }, light: on => light(on ?? !shelf.light), get lit() { return shelf.light; },
+    finish(wanted) { const item = shelf.find(wanted); if (book && id === wanted) { hush(); turn++; letGo(); } shelf.keep(wanted, { part: item.part ?? 0, line: item.line ?? 0, done: 1 }); if (root.open) { say(""); drawShelf(); } },
+    async remove(wanted) { if (book && id === wanted) { hush(); turn++; letGo(); } if (recent?.id === wanted) recent = null; await shelf.remove(wanted); if (root.open && root.dataset.stage !== "find") { say(""); drawShelf(); } },
+    /** What the last look through the library brought. */
+    get found() { return { many: hits.length, wider, asking, hits: hits.slice(0, shown || PAGE) }; },
+    async tongue(code) { asTold ??= { tongue }; tongue = code; if (!root.open) root.showModal(); return await drawFind() ? talk.found : null; }, get tongues() { return [...ui.tongue.options].map(option => option.value); },
+    /** Brings one of the found books. */
+    async pick(item) { if (!root.open) root.showModal(); return get(item); },
+    chapterFile: () => { const file = chapterFile(); root.close(); return file; },
+  };
 
   // ---- What is pressed ----
   ui.file.accept = BOOK_ACCEPT; ui.add.hidden = !host.own; ui.more.hidden = !host.own; ui.free.hidden = !host.library; ui.ask.hidden = !host.ask;
@@ -233,14 +295,14 @@ export function createBooks(root, host) {
   // By the time the words are typed, the books are ready to be looked through.
   ui.query.addEventListener("focus", () => { if (all) void readyToFind(all, () => root.open); });
   ui.query.addEventListener("input", () => { if (!ui.query.value && asking) void drawFind({ query: "" }); });
-  ui.tongue.addEventListener("change", () => { tongue = ui.tongue.value; void drawFind(); }); ui.rest.addEventListener("click", () => { const at = shown; more(); ui.found.children[at]?.querySelector("button").focus(); });
+  ui.tongue.addEventListener("change", () => { tongue = ui.tongue.value; asTold = null; void drawFind(); }); ui.rest.addEventListener("click", () => { const at = shown; more(); ui.found.children[at]?.querySelector("button").focus(); });
   ui.back.addEventListener("click", () => { hush(); turn++; letGo(); say(""); drawShelf(); ui.title.focus(); });
   ui.contents.addEventListener("click", () => browse()); ui.before.addEventListener("click", () => void go(part - 1, { step: -1 })); for (const next of [ui.next, ui.onward]) next.addEventListener("click", () => void go(part + 1).then(() => ui.paper.focus({ preventScroll: true })));
   ui.smaller.addEventListener("click", () => size(SIZES[Math.max(0, SIZES.indexOf(shelf.size) - 1)])); ui.larger.addEventListener("click", () => size(SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(shelf.size) + 1)]));
   ui.light.addEventListener("click", () => light(!shelf.light));
   ui.aloud.addEventListener("click", () => { if (reading) hush(); else void aloud(); });
   ui.words.addEventListener("click", event => { const line = event.target.closest(".book-line"); if (reading && line && !String(window.getSelection())) void aloud(Number(line.dataset.line)); });
-  ui.ask.addEventListener("click", () => { if (!lines.length) return; const text = lines.map(line => line.innerText.trim()).join("\n\n"), name = [ui.title.textContent, named].filter(Boolean).join(", ").replace(/[\\/:*?"<>|]/g, " "); root.close(); host.ask(new window.File([text], `${name}.txt`, { type: "text/plain" })); });
+  ui.ask.addEventListener("click", () => { if (!lines.length) return; host.ask(talk.chapterFile()); });
   ui.paper.addEventListener("scroll", () => { if (!reading) { window.clearTimeout(timer); timer = window.setTimeout(() => keepPlace(), 300); } }, { passive: true });
   root.addEventListener("cancel", event => { if ("browse" in root.dataset) { event.preventDefault(); browse(false); ui.contents.focus(); } });
   ui.close.addEventListener("click", () => root.close());
@@ -249,7 +311,7 @@ export function createBooks(root, host) {
   stage("shelf");
 
   return {
-    get isOpen() { return root.open; }, take,
+    get isOpen() { return root.open; }, take, talk,
     /** What is on the shelf, for the sentences that name a book. */
     titles: () => shelf.all(),
     last: () => shelf.last(),
@@ -263,7 +325,8 @@ export function createBooks(root, host) {
     async library(request = null) {
       if (!root.open) root.showModal(); hush(); turn++; if (book) letGo(); say(""); letItCome();
       if (!host.library || !request && shelf.last()) { drawShelf(); return; }
-      if (request?.action !== "get") { await drawFind({ query: request?.query ?? "", kind: request?.kind ?? "" }); return; }
+      if (asTold) ({ tongue } = asTold, asTold = null);   // "only in French" was about the books before these
+      if (request?.action !== "get") return await drawFind({ query: request?.query ?? "", kind: request?.kind ?? "" }) ? talk.found : null;
       await drawFind({ query: request.title, kind: "" }); const item = all?.find(each => each.id === request.id); if (!item || !root.open) return;
       if (!await get(item) || !request.aloud) return; const mine = turn; await host.quiet(); if (mine === turn && book && root.open) void aloud();
     },

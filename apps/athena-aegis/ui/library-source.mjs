@@ -33,6 +33,10 @@ const strip = words => words.replace(/^["“'‘]|["”'’]$/g, "").trim();
 /** Whether a book may be named here while the names were not read yet: then `readFamous` comes first. */
 export const mayNameBook = content => !FAMOUS && BY_NAME.test(withoutRunUp(String(content ?? "").trim().slice(0, 200).replace(/[.!?]+$/, "")).replace(POLITE, "").replace(ALOUD, ""));
 
+/** The best known book of this name (plain letters, no "the" before it), or null. Once `readFamous` has come. */
+export const famousBook = name => FAMOUS && Object.hasOwn(FAMOUS, name) ? { id: `g${FAMOUS[name][0]}`, title: FAMOUS[name][1] } : null;
+export const famousRead = () => !!FAMOUS;
+
 /** @returns {{action: "library"} | {action: "find", query: string, kind: string} | {action: "get", id: string, title: string, aloud: boolean} | null} */
 export function parseLibraryRequest(content) {
   let said = String(content ?? "").trim(); if (!said || said.length > 160 || /\n/.test(said)) return null;
@@ -55,7 +59,9 @@ export function parseLibraryRequest(content) {
   return null;
 }
 
-export function libraryAnswer(request) {
+/** @param have whether it is on the shelf already */
+export function libraryAnswer(request, have = false) {
+  if (request.action === "get" && have) return `“${request.title}” is on your shelf. I'll ${request.aloud ? "read it to you" : "open it"}.`;
   if (request.action === "get") return `“${request.title}” is a free book. I'll get it from Project Gutenberg and ${request.aloud ? "read it to you" : "open it"}.`;
   if (request.action === "library") return "Here is the library. Look for a title, a writer or a subject, or pick a kind of book.";
   const kind = KINDS.find(({ id }) => id === request.kind)?.label ?? { fiction: "Fiction", nonfiction: "Nonfiction" }[request.kind];
