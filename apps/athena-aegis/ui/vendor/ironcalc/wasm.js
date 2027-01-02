@@ -25,8 +25,8 @@ export var BorderStyle;
 })(BorderStyle || (BorderStyle = {}));
 
 /* @ts-self-types="./wasm.d.ts" */
-import { ic_tz_parts, ic_tz_validate } from './snippets/ironcalc_base-2500202885b2b58f/inline0.js';
-import * as import1 from "./snippets/ironcalc_base-2500202885b2b58f/inline0.js"
+import { ic_tz_parts, ic_tz_validate } from './snippets/ironcalc_base-c1efefff695b9c2c/inline0.js';
+import * as import1 from "./snippets/ironcalc_base-c1efefff695b9c2c/inline0.js"
 
 
 export class Model {
@@ -55,6 +55,18 @@ export class Model {
         const ptr0 = passStringToWasm0(range, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.model_addConditionalFormatting(this.__wbg_ptr, sheet, ptr0, len0, rule);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Applies the autofilter of the sheet again, after its cells have changed:
+     * sorts the rows if there is a sort condition and then hides the rows that
+     * do not satisfy the filters
+     * @param {number} sheet
+     */
+    applyAutoFilter(sheet) {
+        const ret = wasm.model_applyAutoFilter(this.__wbg_ptr, sheet);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -105,6 +117,34 @@ export class Model {
         return ret !== 0;
     }
     /**
+     * Checks a named function being created or, when `currentName` is given,
+     * the one with that name and scope `currentScope` being edited. Returns
+     * the problems found field by field; `isValid` tells if it can be saved.
+     * @param {NamedFunctionInput} entry
+     * @param {string | null} [current_name]
+     * @param {number | null} [current_scope]
+     * @returns {NamedFunctionCheck}
+     */
+    checkNamedFunction(entry, current_name, current_scope) {
+        var ptr0 = isLikeNone(current_name) ? 0 : passStringToWasm0(current_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len0 = WASM_VECTOR_LEN;
+        const ret = wasm.model_checkNamedFunction(this.__wbg_ptr, entry, ptr0, len0, isLikeNone(current_scope) ? Number.MAX_SAFE_INTEGER : (current_scope) >>> 0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * Turns off the "focus on open" setting: the workbook opens on A1 of the
+     * first visible sheet.
+     */
+    clearFocusOnOpen() {
+        const ret = wasm.model_clearFocusOnOpen(this.__wbg_ptr);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * @returns {Clipboard}
      */
     copyToClipboard() {
@@ -149,7 +189,18 @@ export class Model {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * Removes the autofilter of the sheet and shows all the rows in its range
+     * @param {number} sheet
+     */
+    deleteAutoFilter(sheet) {
+        const ret = wasm.model_deleteAutoFilter(this.__wbg_ptr, sheet);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Removes the link attached to the cell. It is not an error if the cell has no link.
+     * The link style (underline + theme hyperlink color) is removed too, in the same undo step.
      * @param {number} sheet
      * @param {number} row
      * @param {number} column
@@ -189,6 +240,19 @@ export class Model {
         const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.model_deleteDefinedName(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Deletes a named function. Cells using it evaluate to #NAME?.
+     * @param {string} name
+     * @param {number | null} [scope]
+     */
+    deleteNamedFunction(name, scope) {
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.model_deleteNamedFunction(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -246,6 +310,42 @@ export class Model {
         return v1;
     }
     /**
+     * Writes the date of a filter condition, that is a serial number, as the
+     * user would type it, in the locale of the workbook
+     * @param {number} date
+     * @returns {string}
+     */
+    formatAutoFilterDate(date) {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.model_formatAutoFilterDate(this.__wbg_ptr, date);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Writes the number of a filter condition as the user would type it, in the
+     * locale of the workbook
+     * @param {number} number
+     * @returns {string}
+     */
+    formatAutoFilterNumber(number) {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.model_formatAutoFilterNumber(this.__wbg_ptr, number);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * @param {Uint8Array} bytes
      * @param {string} language_id
      * @returns {Model}
@@ -287,6 +387,32 @@ export class Model {
             throw takeFromExternrefTable0(ret[1]);
         }
         return Model.__wrap(ret[0]);
+    }
+    /**
+     * The different values in a column of the autofilter (the first column is
+     * 0), for a values filter
+     * @param {number} sheet
+     * @param {number} column
+     * @returns {FilterValue[]}
+     */
+    getAutoFilterColumnValues(sheet, column) {
+        const ret = wasm.model_getAutoFilterColumnValues(this.__wbg_ptr, sheet, column);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * Returns the autofilter of the sheet, or `undefined` if there is none
+     * @param {number} sheet
+     * @returns {AutoFilter | undefined}
+     */
+    getAutoFilter(sheet) {
+        const ret = wasm.model_getAutoFilter(this.__wbg_ptr, sheet);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
     }
     /**
      * Returns all Excel built-in named styles as a `NamedStyle[]`.
@@ -378,6 +504,43 @@ export class Model {
         return ret[0];
     }
     /**
+     * The `height` by `width` rectangle of cells whose top-left cell is
+     * (`row`, `column`), with the style of every cell and the text of the
+     * non-empty ones, in one call: what a renderer needs to paint the
+     * visible cells, instead of `getCellStyle` and `getFormattedCellValue`
+     * per cell. The styles are those of `getCellStyle`, listed once each and
+     * indexed per cell. The texts are those of `getFormattedCell`, with
+     * the type of `getCellType`. The fills are the cells as runs of one
+     * fill colour along each row, resolved as `resolveColor` resolves them.
+     * @param {number} sheet
+     * @param {number} row
+     * @param {number} column
+     * @param {number} width
+     * @param {number} height
+     * @returns {CellsBlock}
+     */
+    getCellsBlock(sheet, row, column, width, height) {
+        const ret = wasm.model_getCellsBlock(this.__wbg_ptr, sheet, row, column, width, height);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * The column widths of a sheet in pixels, as the runs of columns with a
+     * non-default width (hidden columns have width 0). The sizes follow
+     * `getColumnWidth`.
+     * @param {number} sheet
+     * @returns {AxisSizes}
+     */
+    getColumnSizes(sheet) {
+        const ret = wasm.model_getColumnSizes(this.__wbg_ptr, sheet);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
      * @param {number} sheet
      * @param {number} column
      * @returns {number}
@@ -413,6 +576,25 @@ export class Model {
             throw takeFromExternrefTable0(ret[1]);
         }
         return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * Returns the date system of the workbook: "IronCalc" (the default,
+     * serial 0 is 1899-12-30 and negative serials are dates before it),
+     * "Excel1900" (Excel's default, with its 29 February 1900) or "Excel1904"
+     * (serial 0 is 1904-01-01).
+     * @returns {DateSystem}
+     */
+    getDateSystem() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.model_getDateSystem(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
     }
     /**
      * @returns {DefinedName[]}
@@ -461,6 +643,19 @@ export class Model {
         return takeFromExternrefTable0(ret[0]);
     }
     /**
+     * Returns the cell the workbook focuses on when it is opened, or
+     * undefined if the setting is off (the workbook then opens on A1 of the
+     * first visible sheet).
+     * @returns {FocusOnOpen | undefined}
+     */
+    getFocusOnOpen() {
+        const ret = wasm.model_getFocusOnOpen(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
      * @param {number} sheet
      * @param {number} row
      * @param {number} column
@@ -483,6 +678,23 @@ export class Model {
         } finally {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
+    }
+    /**
+     * The formatted value of a cell with the color its number format gives
+     * it: `{ text, color }`, where `color` is `#RRGGBB`, or missing when the
+     * number format sets no color.
+     * The color of the number format takes precedence over the font color.
+     * @param {number} sheet
+     * @param {number} row
+     * @param {number} column
+     * @returns {FormattedCell}
+     */
+    getFormattedCell(sheet, row, column) {
+        const ret = wasm.model_getFormattedCell(this.__wbg_ptr, sheet, row, column);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
     }
     /**
      * Returns completion information for a formula being edited in a cell.
@@ -610,6 +822,16 @@ export class Model {
         }
     }
     /**
+     * @returns {NamedFunction[]}
+     */
+    getNamedFunctionList() {
+        const ret = wasm.model_getNamedFunctionList(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
      * Returns which formatting categories the named style includes.
      * @param {string} name
      * @returns {StyleIncludes}
@@ -656,6 +878,21 @@ export class Model {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0];
+    }
+    /**
+     * The row heights of a sheet in pixels, as the runs of rows with a
+     * non-default height (hidden rows have height 0). A UI builds its row
+     * axis from this in one call instead of asking for every row; the
+     * sizes follow `getRowHeight`.
+     * @param {number} sheet
+     * @returns {AxisSizes}
+     */
+    getRowSizes(sheet) {
+        const ret = wasm.model_getRowSizes(this.__wbg_ptr, sheet);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
     }
     /**
      * @param {number} sheet
@@ -886,16 +1123,42 @@ export class Model {
         }
     }
     /**
+     * The number of cells whose formula uses the named function
      * @param {string} name
-     * @param {number | null | undefined} scope
-     * @param {string} formula
+     * @param {number | null} [scope]
+     * @returns {number}
      */
-    newDefinedName(name, scope, formula) {
+    namedFunctionUsageCount(name, scope) {
         const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passStringToWasm0(formula, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len1 = WASM_VECTOR_LEN;
-        const ret = wasm.model_newDefinedName(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0, ptr1, len1);
+        const ret = wasm.model_namedFunctionUsageCount(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Creates a new defined name. Only `name` and `formula` are required:
+     * `scope` (a sheet index) defaults to a global name, `hidden` to false
+     * and `comment` to none. A hidden name works like a regular one but is
+     * not shown in the UI. The comment is free text of at most 255 characters.
+     * @param {DefinedNameInput} entry
+     */
+    newDefinedName(entry) {
+        const ret = wasm.model_newDefinedName(this.__wbg_ptr, entry);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Creates a new named function. Only `name` and `formula` (the body)
+     * are required: `scope` (a sheet index) defaults to a workbook function,
+     * `hidden` to false, `parameters` to none and `description` to none. A
+     * hidden function works like a regular one but is not shown in the UI.
+     * @param {NamedFunctionInput} entry
+     */
+    newNamedFunction(entry) {
+        const ret = wasm.model_newNamedFunction(this.__wbg_ptr, entry);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -977,6 +1240,17 @@ export class Model {
         }
     }
     /**
+     * @param {string} direction
+     */
+    onExpandSelectedRangeToEdge(direction) {
+        const ptr0 = passStringToWasm0(direction, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.model_onExpandSelectedRangeToEdge(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * @param {string} key
      */
     onExpandSelectedRange(key) {
@@ -998,6 +1272,16 @@ export class Model {
             throw takeFromExternrefTable0(ret[0]);
         }
     }
+    /**
+     * @param {boolean} end
+     * @param {boolean} extend
+     */
+    onNavigateToSheetCorner(end, extend) {
+        const ret = wasm.model_onNavigateToSheetCorner(this.__wbg_ptr, end, extend);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
     onPageDown() {
         const ret = wasm.model_onPageDown(this.__wbg_ptr);
         if (ret[1]) {
@@ -1011,13 +1295,30 @@ export class Model {
         }
     }
     /**
-     * @param {CellStyle[][]} styles
+     * @param {Area} source_area
      */
-    onPasteStyles(styles) {
-        const ret = wasm.model_onPasteStyles(this.__wbg_ptr, styles);
+    paintFormat(source_area) {
+        const ret = wasm.model_paintFormat(this.__wbg_ptr, source_area);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Reads a text typed by the user as the number or the date of a filter
+     * condition, in the locale of the workbook. A percentage or a currency is
+     * a number and the value of a date is its serial number.
+     * Returns `undefined` if it is none of them.
+     * @param {string} text
+     * @returns {FilterNumber | undefined}
+     */
+    parseAutoFilterNumber(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.model_parseAutoFilterNumber(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
     }
     /**
      * @param {Area} area
@@ -1145,6 +1446,19 @@ export class Model {
         }
     }
     /**
+     * Sets the autofilter of the sheet, replacing the existing one, and
+     * applies it: sorts the rows if there is a sort condition and then hides
+     * the rows that do not satisfy the filters
+     * @param {number} sheet
+     * @param {AutoFilter} auto_filter
+     */
+    setAutoFilter(sheet, auto_filter) {
+        const ret = wasm.model_setAutoFilter(this.__wbg_ptr, sheet, auto_filter);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Attaches a link to a cell, replacing the existing one if there was one.
      * If `label` is given it becomes the content of the cell (the displayed text).
      * A new link also applies the link style (underline + theme hyperlink color)
@@ -1183,6 +1497,32 @@ export class Model {
      */
     setColumnsWidth(sheet, column_start, column_end, width) {
         const ret = wasm.model_setColumnsWidth(this.__wbg_ptr, sheet, column_start, column_end, width);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Sets the date system of the workbook. The stored values do not change,
+     * so existing dates are read in the new system.
+     * @param {DateSystem} date_system
+     */
+    setDateSystem(date_system) {
+        const ptr0 = passStringToWasm0(date_system, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.model_setDateSystem(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Sets the cell the workbook focuses on when it is opened.
+     * It is also the active tab and selected cell of an exported xlsx file.
+     * @param {number} sheet
+     * @param {number} row
+     * @param {number} column
+     */
+    setFocusOnOpen(sheet, row, column) {
+        const ret = wasm.model_setFocusOnOpen(this.__wbg_ptr, sheet, row, column);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -1448,20 +1788,33 @@ export class Model {
         }
     }
     /**
+     * Replaces the defined name `name` with scope `scope` by `entry`: every
+     * field takes the value in `entry`, with the same defaults as `newDefinedName`.
      * @param {string} name
      * @param {number | null | undefined} scope
-     * @param {string} new_name
-     * @param {number | null | undefined} new_scope
-     * @param {string} new_formula
+     * @param {DefinedNameInput} entry
      */
-    updateDefinedName(name, scope, new_name, new_scope, new_formula) {
+    updateDefinedName(name, scope, entry) {
         const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passStringToWasm0(new_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len1 = WASM_VECTOR_LEN;
-        const ptr2 = passStringToWasm0(new_formula, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len2 = WASM_VECTOR_LEN;
-        const ret = wasm.model_updateDefinedName(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0, ptr1, len1, isLikeNone(new_scope) ? Number.MAX_SAFE_INTEGER : (new_scope) >>> 0, ptr2, len2);
+        const ret = wasm.model_updateDefinedName(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0, entry);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Replaces the named function `name` with scope `scope` by `entry`: every
+     * field takes the value in `entry`, with the same defaults as
+     * `newNamedFunction`. A renamed function is renamed in every formula that
+     * uses it.
+     * @param {string} name
+     * @param {number | null | undefined} scope
+     * @param {NamedFunctionInput} entry
+     */
+    updateNamedFunction(name, scope, entry) {
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.model_updateNamedFunction(this.__wbg_ptr, ptr0, len0, isLikeNone(scope) ? Number.MAX_SAFE_INTEGER : (scope) >>> 0, entry);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -1737,11 +2090,11 @@ function __wbg_get_imports() {
             const ret = arg0[arg1];
             return ret;
         },
-        __wbg_ic_tz_parts_f3f361a1bfbc291f: function(arg0, arg1, arg2) {
+        __wbg_ic_tz_parts_85c3d1f22b636d35: function(arg0, arg1, arg2) {
             const ret = ic_tz_parts(arg0, getStringFromWasm0(arg1, arg2));
             return ret;
         },
-        __wbg_ic_tz_validate_0ae59f9591df766a: function(arg0, arg1) {
+        __wbg_ic_tz_validate_6118e29687a0fe76: function(arg0, arg1) {
             const ret = ic_tz_validate(getStringFromWasm0(arg0, arg1));
             return ret;
         },
@@ -1877,7 +2230,7 @@ function __wbg_get_imports() {
     return {
         __proto__: null,
         "./wasm_bg.js": import0,
-        "./snippets/ironcalc_base-2500202885b2b58f/inline0.js": import1,
+        "./snippets/ironcalc_base-c1efefff695b9c2c/inline0.js": import1,
     };
 }
 

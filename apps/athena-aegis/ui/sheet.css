@@ -60,7 +60,7 @@ dialog.pulse.sheet .sht-line input {flex:1;min-width:0;box-sizing:border-box;min
 .sht-cell[data-align=right] {justify-content:flex-end}
 .sht-cell[data-align=center] {justify-content:center}
 .sht-cell[data-over] {z-index:1;pointer-events:none}
-.sht-cell[data-wrap] {align-items:flex-start;overflow:hidden}
+.sht-cell[data-wrap] {align-items:safe center;overflow:hidden}
 .sht-cell[data-wrap] span {white-space:pre-wrap;flex:0 1 auto;overflow-wrap:anywhere}
 .sht-cell[data-in] {background-image:linear-gradient(#5fb8ff3d,#5fb8ff3d)}
 .sht-cell[data-at] {outline:2px solid var(--a-light);outline-offset:-2px;z-index:1}

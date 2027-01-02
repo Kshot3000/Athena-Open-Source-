@@ -90,6 +90,18 @@ export function inkOn(fill, color, night = "#08142a") {
 /* Writing a formula by pointing. */
 const BEFORE = /[=(,;+\-*/^&<>:]\s*$/;
 /** Whether a press on a cell belongs into the formula: after a sign that wants something, or in place of the cell pressed last. */
+/** WRAP-GROWS-1: how many lines these words take; `wide(text)` measures. A word that is longer than a line is broken. */
+export function linesIn(text, room, wide) {
+  const gap = wide(" "); let lines = 0;
+  for (const part of text.split("\n")) { let at = 0; lines++; for (const word of part.split(" ")) { const long = wide(word); if (at && at + long > room) { lines++; at = 0; } if (long > room) { lines += Math.ceil(long / room) - 1; at = long % room + gap; } else at += long + gap; } }
+  return lines;
+}
+/** ROOM-FOR-NUMBERS-1: an unrounded number with as many decimals as there is room for; `fits(text)` measures. Empty when it has none to give, or would read as nothing at all. */
+export function fewerDecimals(text, fits) {
+  const [, whole, dot, rest] = /^(-?\d+)([.,])(\d+)$/.exec(text) ?? []; if (!rest) return "";
+  for (let count = rest.length - 1; count >= 0; count--) { const shorter = Number(`${whole}.${rest}`).toFixed(count).replace(".", dot); if (fits(shorter)) return Number(shorter.replace(dot, ".")) ? shorter : ""; }
+  return "";
+}
 export const wantsCell = (text, caret, last) => text.startsWith("=") && (!!last && last.end === caret || BEFORE.test(text.slice(0, caret)));
 export function putCell(text, caret, last, name) {
   const from = last && last.end === caret ? last.start : caret; return { text: text.slice(0, from) + name + text.slice(caret), last: { start: from, end: from + name.length } };
@@ -119,5 +131,5 @@ export const READY = Object.freeze({
     formulas: Array.from({ length: 8 }, (_, at) => at + 2).flatMap(row => [[row, 6, `=IF(E${row}="","",SUMIF($C$2:$C$200,E${row},$B$2:$B$200))`], [row, 7, `=IF(E${row}="","",SUM($B$2:$B$200)/COUNTA($E$2:$E$9))`], [row, 8, `=IF(E${row}="","",F${row}-G${row})`]]).concat([[11, 5, "Total"], [11, 6, "=SUM(B2:B200)"]]),
     looks: [...money([2, 2, 200, 2], [2, 6, 11, 8]), ...head([1, 1, 1, 3], [1, 5, 1, 8]), [[11, 5, 11, 6], "bold"]], start: [2, 1] },
   hours: { name: "Hours and pay", widths: [160, 120, 120, 120, 130], rows: [["Pay for one hour"], [], ["Day", "Hours", "Pay"], ["Monday"], ["Tuesday"], ["Wednesday"], ["Thursday"], ["Friday"], ["Saturday"], ["Sunday"], ["Total"]],
-    formulas: [...Array.from({ length: 7 }, (_, at) => [4 + at, 3, `=B${4 + at}*$B$1`]), [11, 2, "=SUM(B4:B10)"], [11, 3, "=SUM(C4:C10)"]], looks: [...money([1, 2, 1, 2], [4, 3, 11, 3]), ...head([3, 1, 3, 3]), [[1, 1, 1, 2], "bold"], [[11, 1, 11, 3], "bold"]], start: [1, 2] },
+    formulas: [...Array.from({ length: 7 }, (_, at) => [4 + at, 3, `=B${4 + at}*$B$1`]), [11, 2, "=SUM(B4:B10)"], [11, 3, "=SUM(C4:C10)"]], looks: [[[4, 2, 11, 2], "hours"], ...money([1, 2, 1, 2], [4, 3, 11, 3]), ...head([3, 1, 3, 3]), [[1, 1, 1, 2], "bold"], [[11, 1, 11, 3], "bold"]], start: [1, 2] },
 });
