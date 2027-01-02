@@ -23,7 +23,7 @@ import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } 
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
 import { saidLast } from "./jokes.mjs";
-import { asksForAView, asksForWords, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withLossNote, withTalkNote } from "./just-talk.mjs";
+import { addsToTalk, asksForAView, asksForWords, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withAddedNote, withLossNote, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -2084,7 +2084,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseWordRequest(draft)||parseTextWork(el.prompt.value,textHere(current()))||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
+      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseToldAsk(draft,()=>toldFacts(current()))||parseSayInRequest(draft)||parseWordRequest(draft)||parseTextWork(el.prompt.value,textHere(current()))||parseQuickRequest(draft)||helloTo(draft,current())||parseWorldRequest(plainView(draft))||parseOddsRequest(draft)||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -3429,6 +3429,8 @@ const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.told
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
 // SPOKEN-2: "uh huh" after something she told is a nod.
 const nodTo=(said,t)=>{const last=t?.messages.at(-1),answer=last?.role==="assistant"&&!last.care?answers.here?.nodSaid(said,last.content,askedEarlier(t)):"";return answer?{answer,source:""}:null;};
+// HELLO-1: "hi", "how are you", "I'm home", "bye": her own words, no model.
+const helloTo=(words,t)=>{const all=(t?.messages??[]).filter(m=>typeof m.content==="string"),answer=t?.document||t?.photo||state.mode==="aegis"?"":answers.here?.helloSaid(words,{heavy:!!all.at(-1)?.care,name:childHere?"":ownerNameFromNotes(state.memory)??"",said:all.filter(m=>m.role==="user").map(m=>m.content),hers:all.filter(m=>m.role==="assistant").map(m=>m.content),tongue:language});return answer?{answer,source:""}:null;};
 // WHO-IS-HE-1: "his name is biscuit" is told about the dog of the line before.
 const whoSaid=(content,t)=>{const all=t?.messages??[],last=all.at(-1);return saysWho(content,all.filter(m=>m.role==="user"&&typeof m.content==="string").slice(-6).map(m=>m.content),last?.role==="assistant"?last.content:"");};
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
@@ -7637,7 +7639,7 @@ async function sendMessage(options={}){
   // PRACTICE-TALK-1: "ask me a question like they would", before a job interview.
   const rehearsal=language==="en"&&!task&&!seeing&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answers.here?.practiceTurn(said,current()?.messages??[]):null;
   if(rehearsal){handleQuickRequest({answer:rehearsal,source:""},content,current(),options);return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse())??(language==="en"&&!current()?.document?toldSum(said,true)??(childHere?null:toldDate(said,true)):null)??(language==="en"?nodTo(said,current()):null):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current()),askedUpTo(current()?.messages??[]).reverse())??(language==="en"&&!current()?.document?toldSum(said,true)??(childHere?null:toldDate(said,true)):null)??(language==="en"?nodTo(said,current()):null)??helloTo(content,current()):null;
   if(childHere&&quickRequest?.faith)quickRequest.answer+=" Your family is good to talk with about this too.";
   if(childHere&&quickRequest?.young)quickRequest.answer=quickRequest.young;
   if(childHere&&quickRequest?.ache)quickRequest.answer="**Tell your mom, your dad or another grown-up that it hurts.** Read this with them.\n\n"+quickRequest.answer;
@@ -7884,8 +7886,11 @@ async function sendMessage(options={}){
   const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines,sheAsked);
   const talks=chatty&&platform!=="android";
   // PLAIN-ADVICE-1: "is it rude to say no" has nothing to work out.
-  const advises=!chatty&&!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(asksForAView(content,ownLines)||asksForWords(content));
-  if(talks)plan.messages=withTalkNote(plan.messages,question);
+  // ADDED-TALK-1: "she's 80 and really sweet", told inside one of her own everyday answers.
+  const inHers=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(appSaid.has(baseMessages.at(-1))&&!baseMessages.at(-1).care||!!answers.here?.inHomeTalk(ownLines)),adds=inHers&&addsToTalk(content,true);
+  const advises=!chatty&&!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(asksForAView(content,ownLines)||asksForWords(content)||adds);
+  if(adds)plan.messages=withAddedNote(plan.messages,content,inHers);
+  else if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
   if(!task&&!about&&!photo&&!attached)plan.messages=withAcheTalk(plan.messages,question,{small:platform==="android"});
   if(platform==="android"&&!task&&!about&&!photo&&!attached)plan.messages=withFixTalk(plan.messages,question);
