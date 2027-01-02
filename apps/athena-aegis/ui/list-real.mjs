@@ -7,7 +7,7 @@
  * stands on a list, or to a sentence that says "list" itself. What is only told
  * ("the kids want cookies") is offered, never written down by itself.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { AISLES, isGrocery } from "./list-aisles.mjs";
 import { capital, flat, inWords, isPast, noAmount, sameThing, several, splitItems, stems } from "./list-words.mjs";
 import { CHORE } from "./list-talk.mjs";

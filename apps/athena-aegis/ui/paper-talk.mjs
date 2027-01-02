@@ -4,6 +4,7 @@
  * white", "a white border", "save it". Every page has the button, and only the
  * finger could reach it. Fixed rules, no model, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { parseCutRequest } from "./cut-source.mjs";
 import { parseFaceRequest } from "./face-source.mjs";
 import { parseFixRequest, withoutTail } from "./fix-source.mjs";

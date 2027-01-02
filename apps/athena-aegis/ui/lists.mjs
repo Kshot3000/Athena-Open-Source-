@@ -12,6 +12,7 @@
  *   (lists-share.mjs).
  * - The last change can be taken back.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFirstName } from "./proper.mjs";
 import { asksDevices } from "./app-asks.mjs";
 import { looksSecret } from "./athena-memory.mjs";

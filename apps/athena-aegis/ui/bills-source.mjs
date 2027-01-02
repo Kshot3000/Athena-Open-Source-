@@ -4,7 +4,7 @@
  * rent". Fixed rules, no model. "I paid the rent" is a bill's only while there is
  * such a bill, and "I paid 1200 for rent" is spending, which Keep track writes down.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { MOST, aMonth, aYear, addUp, cleanName, costOn, dateOf, dayNumber, openOn, rhythmFor, rhythmOf, turnDay, turnsIn } from "./bills-logic.mjs";
 import { moneyText } from "./invoice-sums.mjs";
 import { stems } from "./list-words.mjs";

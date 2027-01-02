@@ -6,6 +6,7 @@
  * window, as if it had been typed: in a chat of its own, with the same reminders,
  * lists, tools and permissions. The bar is only told what to show.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { readAsk, tooLong, withPicked } from "./selected.mjs";
 
 export const QUICK_KEY = "athena.quick-ask.v1";

@@ -6,6 +6,7 @@
  * answer ("and over 15 years?", "what if I pay 200 more a month") changes that
  * one figure and works it out again. Only the arithmetic, no advice.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { N, RATE, cashIn, cents, plainMoney, plural, reader, signOf, span, value } from "./money-read.mjs";
 
 const PER = { week: 52, month: 12, year: 1 };

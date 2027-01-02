@@ -5,6 +5,7 @@
  * needs the owner's yes, or is the owner's to do. When it is not sure what a
  * button does, it asks.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { allowsCookies, lookedFor } from "./site-first.mjs";

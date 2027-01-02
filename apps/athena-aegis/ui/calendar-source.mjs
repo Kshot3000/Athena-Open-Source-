@@ -3,6 +3,7 @@
  * this device, and linked ones read into the same shape. Pure: no page, no
  * network, no model, and every function takes `now`.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dayKey, everyWords, packRule, readEvery, ruleLine, settleRule, tidyRule, untilWords } from "./calendar-repeats.mjs";
 import { endsIt } from "./routines.mjs";
 import { whenSaid } from "./reminder-times.mjs";

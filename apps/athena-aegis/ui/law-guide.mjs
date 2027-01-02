@@ -6,6 +6,7 @@
  * here has an address in law-source.mjs and is read again, live, when the
  * owner opens it. What differs from state to state is said to differ.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const topic = (id, title, words, sure, state, now, laws, cases = [], letters = []) => Object.freeze({ id, title, words, sure, state, now, laws, cases, letters });
 
 export const TOPICS = Object.freeze([

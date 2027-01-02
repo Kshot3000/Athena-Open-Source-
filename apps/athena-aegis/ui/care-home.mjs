@@ -3,6 +3,7 @@
 // first", so these are heard here and care.mjs answers with checked advice.
 
 // Each word list reads text without apostrophes and in small letters.
+import { RegExp } from "./kept-pattern.mjs";
 const HOUSE = "(?:house|home|apartment|flat|condo|trailer|dorm|building)";
 const ROOM = `(?:${HOUSE}|kitchen|room|bedroom|living room|basement|garage|attic|hallway|laundry room|bathroom)`;
 /** Told as a story, or about something else: not happening now. */

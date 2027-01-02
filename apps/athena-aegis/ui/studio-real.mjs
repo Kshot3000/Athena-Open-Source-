@@ -15,7 +15,7 @@
  *   { hand }               a sentence for another tool
  * or null. `studioStart` does the same for the first wish of all. No DOM, no model.
  */
-import { kept, keptAll } from "./kept-pattern.mjs";
+import { kept, keptAll, RegExp } from "./kept-pattern.mjs";
 import { LIMITS, cellNumber, moneySigns, pieceText, sheetCells, workMarkdown } from "./studio-source.mjs";
 import { THEMES } from "./studio-layout.mjs";
 import { WIKI } from "./topic-source.mjs";

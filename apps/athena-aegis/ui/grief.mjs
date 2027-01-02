@@ -13,7 +13,7 @@
  * Love Is Being Treated"; telling children: cancercare.org. Stroke: hopkinsmedicine.org, "Stroke Recovery Timeline";
  * nidcd.nih.gov, "Aphasia".
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { fromRows, nextOf, says } from "./heavy-words.mjs";
 import { re, they } from "./what-next.mjs";
 

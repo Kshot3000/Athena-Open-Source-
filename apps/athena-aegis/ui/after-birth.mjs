@@ -10,6 +10,7 @@
  * nhs.uk, "Postpartum psychosis" (an emergency); cdc.gov, "Symptoms of
  * Depression Among Women" (about 1 in 8).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();

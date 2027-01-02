@@ -5,6 +5,7 @@
  * turns a short wish into one clear description. The owner can read and
  * change it, and the painter gets exactly what is shown.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const SHAPES = Object.freeze({ wide: "Wide", square: "Square", tall: "Tall" });
 export const PICTURE_LIMITS = Object.freeze({ words: 1200, versions: 24 });
 export const PICTURE_REFUSED = "Athena does not make that kind of picture.";

@@ -10,6 +10,7 @@
  *
  * When a sentence could also be read as one thing, it stays whole.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { parseMemoryCommand } from "./athena-memory.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";

@@ -3,6 +3,7 @@
  * Ben and me", "yes or no wheel", "spin it again". Only whole sentences about a
  * wheel to spin; the wheel of a car or of a potter goes on as before.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { MOST, cleanEntry } from "./wheel-logic.mjs";
 

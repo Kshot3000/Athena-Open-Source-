@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * PLAY-1: the instruments, the tunes Athena can teach, and what the owner asks
  * for. All tunes are in the public domain. No sound, no page.

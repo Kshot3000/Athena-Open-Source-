@@ -4,6 +4,7 @@
  * said it had. Whole sentences only, so a question about a setting still goes
  * to her. Pure logic, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { parseSkyAsk, skyNamed } from "./skies.mjs";
 import { parseVoiceAsk, voiceOf } from "./her-voices.mjs";
 import { BRAINS, brainNamed, isUncensored } from "./model-catalog.mjs";

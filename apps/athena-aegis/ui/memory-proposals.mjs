@@ -18,6 +18,7 @@
 // - Proposals are never persisted: a declined or ignored one is gone
 //   when the app closes.
 
+import { RegExp } from "./kept-pattern.mjs";
 import { MEMORY_LIMITS, looksSecret, normaliseNote } from "./athena-memory.mjs";
 import { dayFact, placeNote } from "./told.mjs";
 import { dealNote } from "./told-deals.mjs";

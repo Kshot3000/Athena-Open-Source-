@@ -9,7 +9,7 @@
  *
  * Pure module: it reads and words, the app looks up.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { priced, parseNowRequest, followTeam } from "./now-ask.mjs";
 import { LEAGUE_WORDS, TEAM_IN_TEXT, leagueNamed, teamNamed } from "./teams.mjs";
 import { comingGames, called, gameWords, headlineList, dayWords, zoned } from "./now-feeds.mjs";

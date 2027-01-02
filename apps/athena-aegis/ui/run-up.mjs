@@ -7,6 +7,7 @@
  * only where an order or a question follows, so "I want you to know that I am
  * sad" stays as it is. Fixed rules, no model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { bareOrder, bareQuestion } from "./bare-question.mjs";
 import { heardFigures } from "./reminder-times.mjs";
 const ORDER = "add|book|brighten|build|calculate|cancel|change|check|clear|close|combine|compress|convert|copy|count|create|crop|cut|define|delete|design|draw|edit|email|erase|explain|extract|fill|find|flip|fly|generate|get|give|go|graph|hide|install|jot|keep|launch|list|log|look|make|mark|merge|move|mute|note|open|organi[sz]e|pause|pick|plan|play|plot|print|pull|put|quiz|read|record|remember|remind|remove|rename|resize|resume|roll|rotate|save|scan|schedule|search|see|send|set|show|shrink|shuffle|sign|skip|snooze|solve|spell|spin|split|start|stop|summari[sz]e|switch|take|teach|tell|time|track|translate|transcribe|tune|turn|unmute|update|wake|watch|write|zoom";

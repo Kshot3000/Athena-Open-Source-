@@ -7,6 +7,7 @@
  * the file to friday" stays what it is. `just` is what her last answer was
  * about, which is what "it" means. Pure: every function takes `now`.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dayName, glue, hasDay, leftover, readWhen, sameDay, split, timeWords, within } from "./calendar-source.mjs";
 import { whenSaid } from "./reminder-times.mjs";
 import { about, named, onlyHour, spanIn } from "./calendar-talk.mjs";

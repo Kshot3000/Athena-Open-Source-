@@ -8,6 +8,7 @@
  * where the two disagree is never shown. What the owner answers decides when
  * that question comes back (`mark`).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { parseQuiz } from "./body-source.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { admitCourses, levelOf, placeInCourse, stepShape } from "./lesson-courses.mjs";

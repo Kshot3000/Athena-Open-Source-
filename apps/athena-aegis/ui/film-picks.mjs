@@ -10,6 +10,7 @@
  * "movies to watch with tweens"); the grown-ups' comedies and their years in Parade's list
  * of feel-good movies. The one-liners are ours.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?! -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 
 // [title, year, rating, from this age, what it has, one line]

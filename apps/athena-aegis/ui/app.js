@@ -1,3 +1,4 @@
+import { RegExp } from "./kept-pattern.mjs";
 import { later, readSoon } from "./later.mjs";
 import { getUpdateCapability } from "./update-bridge.js";
 import { deviceStorage, onSaving } from "./device-storage.mjs";

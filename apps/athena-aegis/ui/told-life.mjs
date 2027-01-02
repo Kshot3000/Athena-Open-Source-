@@ -5,7 +5,7 @@
  * told the question goes on to her model. What holds a day of its own ("on monday") is read back in the owner's
  * words with the day it was said, because "on monday" means another Monday a week later.
  */
-import { kept, keptAll } from "./kept-pattern.mjs";
+import { kept, keptAll, RegExp } from "./kept-pattern.mjs";
 import { capital, flat, stems } from "./list-words.mjs";
 import { isFirstName } from "./proper.mjs";
 import { wellSpelled } from "./typing.mjs";

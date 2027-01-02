@@ -13,6 +13,7 @@
  * where `told` holds the reminders that just came due: [{ text, due, set }],
  * and `rows` those just cancelled, as they were.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { pausedAt, roughly } from "./clocks.mjs";

@@ -15,6 +15,7 @@
  * - grass seed for 1,000 square feet: Penn State Extension, "Turfgrass Seed and Seed Mixtures"
  * - gravel, 1.3 to 1.7 tons a cubic yard, 2 to 4 inches on a path, 8 to 12 under a driveway: Inch Calculator
  */
+import { RegExp } from "./kept-pattern.mjs";
 const neat = (value, places = 0) => value.toLocaleString("en-US", { maximumFractionDigits: places });
 const plural = (many, one, more = `${one}s`) => `${neat(many)} ${many === 1 ? one : more}`;
 // 12.000000001 tiles are 12.

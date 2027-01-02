@@ -1,4 +1,4 @@
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 /**
  * PAST-ASKS-1: "what did I ask you yesterday?" is answered from the chats kept
  * on this device. Her model never sees other chats, and said that nothing was

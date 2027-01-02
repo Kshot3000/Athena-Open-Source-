@@ -14,7 +14,7 @@ import { FEAST, feast } from "./times-real.mjs";
 import { readDays } from "./calendar-add.mjs";
 import { parseChangeAsk } from "./calendar-change.mjs";
 import { clockWords, dayName, dayStart, parseCalendarFollow, readWhen, timeWords, within } from "./calendar-source.mjs";
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"], MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const DAY = `(?:${DAYS.join("|")})`, CLOCK = "(?:\\d{1,2}(?::[0-5]\\d)?(?: ?[ap]\\.?m\\b\\.?| o'?clock)?|noon|midnight)", NAME = "(?:my |the |our )?([\\p{L}\\d][\\p{L}\\d'&. -]{1,40}?)", COUNT = { a: 1, an: 1, one: 1, another: 1, "one more": 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };

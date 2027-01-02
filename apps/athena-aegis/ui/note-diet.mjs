@@ -5,6 +5,7 @@
  * for her" got a salad with chicken (the real 4B, 2027-01-01). The notes lie far above the question; here the ones
  * that count for this meal stand right beside it. Allergies have their own, checked answers in allergy-meals.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’‘]/g, "").replace(/[.!,;?]+/g, " ").replace(/\s+/g, " ").trim();
 const FOOD = "fish|seafood|shrimp|salmon|tuna|meat|red meat|beef|pork|ham|bacon|chicken|turkey|lamb|eggs?|dairy|milk|cheese|butter|gluten|bread|pasta|rice|mushrooms?|onions?|garlic|olives?|tomato(?:es)?|cilantro|peppers?|broccoli|peas|beans|lentils|spinach|kale|cabbage|brussels sprouts|cauliflower|eggplant|zucchini|squash|avocado|tofu|coconut|curry|spicy(?: food)?|hot food|sugar|sweets|vegetables|veggies|salad|soup|potatoes|nuts|peanuts";
 const DIET = /\b(?:vegetarian|vegan|pescatarian|gluten ?free|celiac|coeliac|lactose(?: intolerant)?|dairy ?free|kosher|halal|keto|low ?carb)\b/;

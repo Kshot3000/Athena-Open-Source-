@@ -5,6 +5,7 @@
  * model, no DOM. What could be about anything else ("undo that", "no, 15")
  * counts only as `lately`: right after she said something about the score.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numberOf } from "./track-words.mjs";
 
 const WORDS = "an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen", TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety";

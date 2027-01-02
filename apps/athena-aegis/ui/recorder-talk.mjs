@@ -6,6 +6,7 @@
  * only a question about what was said goes on to her model, with the words of
  * that recording beside it. No DOM, no microphone.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { inWords, stems } from "./list-words.mjs";
 import { spanOf } from "./past-asks.mjs";

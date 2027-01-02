@@ -4,7 +4,7 @@
 // function takes `now`. Anything this file is not sure about returns null and
 // goes to Athena as usual.
 
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { homeSooner, homeTalk } from "./home-talks.mjs";
 import { asideSaid } from "./passing.mjs";
 import { planetAnswer } from "./planet-answers.mjs";

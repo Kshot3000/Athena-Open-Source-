@@ -7,6 +7,7 @@
 //   cdc.gov/groupastrep/diseases-hcp/strep-throat.html, and the NHS plan for a first run
 //   (nhs.uk/better-health/get-active/get-running-with-couch-to-5k) with its page on knee pain.
 
+import { RegExp } from "./kept-pattern.mjs";
 import { ORDERED } from "./write-it.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().normalize("NFKC").replace(/[’‘']/g, "").replace(/\s+/g, " ").trim();

@@ -5,7 +5,7 @@
  * went to her model, which never sees other chats. Here they are answered from what each page keeps and from the chats on
  * this device. Nothing is guessed: what isn't there is said so, or the sentence goes on to the other tools.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { spanOf } from "./past-asks.mjs";
 import { GAMES } from "./scores-source.mjs";
 

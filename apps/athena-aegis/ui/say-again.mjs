@@ -8,6 +8,7 @@
  * are in answer-takes.mjs; here it is a turn of the talk, so one line goes
  * beside what they typed, to her model only.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 const LEAD = "(?:(?:ok|okay|nice|great|good|cool|perfect|thanks|thank you|hm+|but|and|now|no|yes|yeah|athena|please|sorry|love it|i like (?:it|that)|thats (?:good|great|nice|too long|a bit long))(?: |$))*";
 const ASK = "(?:(?:can|could|would|will) you (?:please )?|i (?:want|need|would like|d like) (?:it |you to )?|id like (?:it |you to )?|lets )?(?:just )?";

@@ -4,6 +4,7 @@
  * into two, how tall 5 foot 11 is, grams in a cup of flour. Paint and tiles are in how-much.mjs.
  * As with a bill, every figure in the message must have found its place.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
 const cut = ([n, d]) => { const g = gcd(n, d) || 1; return d < 0 ? [-n / g, -d / g] : [n / g, d / g]; };
 /** [7, 4] as "1 3/4". */

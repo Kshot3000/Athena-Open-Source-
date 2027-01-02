@@ -17,6 +17,7 @@
  * 2026-08-14) and "Infant Formula Preparation and Storage" (2026-05-14),
  * read 2026-12-23.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const DAYS = (low, high) => ({ low, high, unit: "days" }), WEEKS = (low, high) => ({ low: low * 7, high: high * 7, unit: "weeks" });
 const MEAT = "(?:chicken|turkey|poultry|duck)", RED = "(?:beef|steaks?|pork|pork chops?|chops|lamb|veal|roasts?)";
 // First match wins, so the narrow ones come first. `cooked` says whether it

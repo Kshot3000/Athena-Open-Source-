@@ -9,7 +9,7 @@
  * clevelandclinic.org ("Heart rate", by age). Oxygen: clevelandclinic.org ("Pulse
  * oximetry"), read 2027-01-01. Fever: as in emergencies.mjs.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 

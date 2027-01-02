@@ -10,7 +10,7 @@
  * door (handleReminderCommand), and says the day and the hour it understood, so
  * a misreading shows at once. Null for everything else.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { LEAD, TAIL, eventCalled } from "./calendar-change.mjs";
 import { parseEntryAsk } from "./calendar-add.mjs";
 import { dayStart, glue, hasDay, parseCalendarRequest, readWhen, sameDay } from "./calendar-source.mjs";

@@ -11,6 +11,7 @@
  * answered late, after every tool had its turn; one that goes on with it comes
  * early, before "what did I make" reaches the invoices.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { inFigures } from "./sum-words.mjs";
 import { EVERY, M, N, PER, T, between, hm, money, num, plain, upper, whole } from "./told-figures.mjs";
 import { MORE, moreFrom, moreOn } from "./told-sums-more.mjs";

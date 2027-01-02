@@ -1,4 +1,4 @@
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { capBytes, MAX_TOOL_RESULT_BYTES, parseToolCall, planAgentToolCall } from "./agent-tools.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";

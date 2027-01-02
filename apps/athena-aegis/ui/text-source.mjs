@@ -3,6 +3,7 @@
  * says. Pure words, no DOM. The text or the writing must be named together
  * with a picture or a paper: "read this letter" alone may mean anything.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|for us|on my (?:phone|pc|computer)))*[.?!\s]*$/i;

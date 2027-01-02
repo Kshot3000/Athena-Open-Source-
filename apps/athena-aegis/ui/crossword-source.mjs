@@ -3,7 +3,7 @@
  * sudoku, a sentence counts when it says nothing but that somebody wants one.
  * "Help me with a crossword clue" goes to her model.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { PLAIN } from "./sudoku-source.mjs";
 
 /** CROSS-OWN-1: the longest word a crossword of one's own can hold, and the most words that are read. */

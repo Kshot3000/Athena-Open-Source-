@@ -5,6 +5,7 @@
  * due. A meal plan for the week came as three weeks in one paragraph. One line
  * goes along with such a message, to the model only.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 import { acheFacts } from "./aches.mjs";
 

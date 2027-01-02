@@ -6,6 +6,7 @@
  * it shares words with a line that was really said, and it links to that
  * line. A name or a date nobody said is left out.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const KEY = "athena.meetings.v1";
 export const LIMITS = Object.freeze({ meetings: 30, lines: 8000, line: 1200, item: 260, title: 90, summary: 1200, items: 240, question: 400, answer: 1600 });
 export const ITEMS = Object.freeze({ __proto__: null, decision: "Decisions", todo: "To do", question: "Open questions", point: "Key points" });

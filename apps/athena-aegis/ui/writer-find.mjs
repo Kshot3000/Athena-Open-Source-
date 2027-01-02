@@ -6,6 +6,7 @@
  */
 
 /** What Word writes by itself and nobody types: curly quotes, long dashes, spaces that never break. */
+import { RegExp } from "./kept-pattern.mjs";
 const SAME = new Map([..."‘’‚‛"].map(one => [one, "'"]).concat([..."“”„‟«»"].map(one => [one, '"']), [..."‐‑–—−"].map(one => [one, "-"]), [..."\u00a0\u202f\u2009\u2007\t\n"].map(one => [one, " "]), [["ß", "ss"], ["…", "..."]]));
 const plain = (one, loose) => { const same = SAME.get(one) ?? one.toLowerCase(); return loose ? same.normalize("NFD").replace(/\p{M}/gu, "") : same; };
 /** The text as it is compared, and for each of its letters the place in the real one. */

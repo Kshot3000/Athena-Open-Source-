@@ -6,6 +6,7 @@
 // She says the same words as before, letter for letter: the parts are read
 // from her own line, nothing is worked out here, and what fits no form stays a
 // sentence. So does all that is about an emergency or a medicine.
+import { RegExp } from "./kept-pattern.mjs";
 const N = "\\d[\\d,]*(?:\\.\\d+)?", CASH = `[-−]?[$€£]${N}`, part = (kind, text) => ({ kind, text }), one = form => new RegExp(`^${form}$`, "u");
 // What is measured, and the thing that stands for it.
 const KINDS = [

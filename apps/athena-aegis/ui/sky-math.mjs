@@ -6,7 +6,7 @@
  * scene are [east, up, south]: x east, y toward the zenith, z south, so
  * a camera looking down -z faces north.
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import * as A from "./vendor/sky/astronomy.min.js";
 import { CONSTELLATIONS, NAMED_STARS, ZONES, ZONE_ALIASES } from "./vendor/sky/sky-data.mjs";
 import { LORE } from "./sky-lore.mjs";

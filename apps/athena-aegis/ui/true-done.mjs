@@ -8,6 +8,7 @@
  * such a thing is done is not shown. The app says what is really there.
  * The other five languages are in true-done-words.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { asksForText } from "./write-it.mjs";
 import { TONGUES } from "./true-done-words.mjs";
 

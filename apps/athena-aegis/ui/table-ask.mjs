@@ -6,6 +6,7 @@
  * says which rows went into it. Anything else goes on to her model, which gets
  * the figures of the whole table in front (`tableFacts`). Pure: no model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { byMonths, dayIn, fold, readTable } from "./table-read.mjs";
 
 const MONTH = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];

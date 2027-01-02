@@ -8,6 +8,7 @@
  * {n} a number, {g} degrees, {c} a clock, {d} a day, {D} a date, {m} money,
  * {u} a unit, {s} a sky, {f} a forecast, {p} a place, {w} weekdays, {t} the owner's words.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dueWords, firstDay } from "./due-words.mjs";
 import { CITY_WORDS, UNIT_WORDS } from "./units-abroad.mjs";
 

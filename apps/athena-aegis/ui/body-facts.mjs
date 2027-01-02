@@ -17,7 +17,7 @@
  * 2026-12-31); with an ulcer, a weak heart or a sick liver: the US labels of
  * ibuprofen and acetaminophen.
  */
-import { keptAll } from "./kept-pattern.mjs";
+import { keptAll, RegExp } from "./kept-pattern.mjs";
 import { heavyBefore, numbersFor } from "./care.mjs";
 import { any, plain, readings, steps } from "./body-numbers.mjs";
 

@@ -3,6 +3,7 @@
  * no DOM. Whole sentences only: reading a PDF, finding one, or writing a new
  * one from an idea belongs to other screens and to her model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |how (?:do|can|would) i |is there a way to |please )+/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|for us|together|by hand|on my (?:phone|pc|computer)))*[.?!\s]*$/i;

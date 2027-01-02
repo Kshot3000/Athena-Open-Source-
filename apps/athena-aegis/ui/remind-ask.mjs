@@ -4,6 +4,7 @@
  * what is missing, "at 3" or one press answers her, and only then is it set.
  * timer-ask.mjs does the same for a timer and an alarm.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { beforeQuestion, completeBefore } from "./before-thing.mjs";
 import { repeatChoices } from "./routine-rules.mjs";
 import { CLOCK_WORDS, PART_HOURS, SPAN, TIME, WEEKDAYS, isDay, isWhole, parseClock, resolveTime, spanMs } from "./reminder-times.mjs";

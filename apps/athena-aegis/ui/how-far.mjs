@@ -4,6 +4,7 @@
  * on it. The straight line is worked out from the city table on this device.
  * The road is an estimate from it, and is called one.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { citiesCalled, citiesIn, cityArticles, isState } from "./world-cities.mjs";
 import { distanceKm } from "./world-place.mjs";
 

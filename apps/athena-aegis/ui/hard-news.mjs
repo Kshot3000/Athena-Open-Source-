@@ -5,6 +5,7 @@
  * healthcare.gov, eeoc.gov. Before surgery: mskcc.org. Chirping alarms: kidde.com. Friends: artofmanliness.com (Jeffrey Hall's hours).
  * Passwords: nist.gov.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

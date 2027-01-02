@@ -8,6 +8,7 @@
  */
 
 /** Code, roughly how many make a US dollar, the names people say, and where it is used. */
+import { RegExp } from "./kept-pattern.mjs";
 export const MONEY = Object.freeze([
   ["USD", 1, "(?:us|u\\.s\\.?|american) (?:dollars?|bucks?|money|currency)|us\\$", "the us|the usa|the united states|usa|america|ecuador|el salvador|puerto rico"],
   ["EUR", 0.93, "euros?", "europe|germany|france|spain|italy|portugal|greece|ireland|austria|belgium|the netherlands|holland|finland|croatia|slovakia|slovenia|malta|cyprus|estonia|latvia|lithuania|luxembourg"],

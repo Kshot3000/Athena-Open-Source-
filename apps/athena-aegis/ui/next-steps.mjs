@@ -10,6 +10,7 @@
  * lawinfo.com. Pregnancy: odphp.health.gov (Have a Healthy Pregnancy). Tattoos and picky eaters: healthychildren.org.
  * Locksmiths: portal.ct.gov (Locksmith Scams). Apprenticeships: apprenticeship.gov (Career Seeker Fact Sheet).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

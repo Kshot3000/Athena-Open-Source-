@@ -1,6 +1,7 @@
 /** GRUMBLE-1: the small complaints of a day. "Traffic was terrible today" got "Terrible traffic. It's frustrating. How was it?" from her 4B, and
  * took 23 seconds without a graphics card. A friend has one dry line and one question, at once; what they say next goes to her model with it.
  * Whole sentences only. What needs steps (keys in the car, coffee on a shirt) or care (fired, hurt, a death) has its answer elsewhere, earlier. */
+import { RegExp } from "./kept-pattern.mjs";
 const LEAD = "(?:(?:ugh+|argh+|man|oh man|god|omg|oh|wow|well|so|hey|hi|athena|ok|okay|and|yeah|yep|not great|not good|terrible|awful|bad|tired|rough|long day|long one|rough day|bad day|what a day|guess what|you know what|you wont believe (?:it|this)|seriously|honestly|i swear|apparently|of course) )*";
 const TAIL = "(?: (?:again|today|tonight|this (?:morning|afternoon|evening|week)|last night|all (?:day|night|morning|week)|right now|at work|lol|ugh+|sigh|man|as usual|like always|of course|already|too|so bad|for real|athena))*";
 const MY = "(?:my|our|the)", SO = "(?:(?:really|so|super|just|absolutely|pretty|such|way too|too|completely|totally) )*", BAD = "(?:terrible|awful|horrible|insane|crazy|a nightmare|bad|brutal|ridiculous|the worst|hell|a mess|unreal)", HAD = "(?:was|is|has been|were|are|have been)";

@@ -6,6 +6,7 @@
  * with the truth beside the question came back word for word, "answer only what they asked" included. So the
  * app says it: true, short, with a little humor, and then it is about them again.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/\bu\b/g, "you").replace(/\br\b/g, "are").replace(/[?!., ]+$/, "").replace(/[,.]/g, "").replace(/\s+/g, " ").trim();
 const LEAD = "(?:(?:so|but|and|ok|okay|hey|hi|well|wait|athena|tell me|be honest|honestly) )*", TAIL = "(?: (?:athena|too|though|really|sometimes|right now|now|today|at all|ever|or what|or something|like (?:me|us|people|humans)))*";
 const whole = core => new RegExp(`^${LEAD}(?:${core})${TAIL}$`);

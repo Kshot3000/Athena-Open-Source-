@@ -4,6 +4,7 @@
 // screen comes back as null and goes on as it was said.
 
 /** Without accents, capitals, dashes and marks, so that "Muestrame" and "muéstrame" are one. */
+import { RegExp } from "./kept-pattern.mjs";
 export const plainly = text => String(text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss").replace(/œ/g, "oe").replace(/[’`´]/g, "'")
   .replace(/[.!?¡¿«»“”„"…,:]/g, " ").replace(/[-–]/g, " ").replace(/\s+/g, " ").trim();
 

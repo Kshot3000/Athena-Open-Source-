@@ -7,6 +7,7 @@
  * vomiting" and "When does dog vomiting require veterinary care"; vet.cornell.edu, "Vomiting" (Riney Canine Health
  * Center). Painkillers for people: pet-foods.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 const PET = /\b(?:my|our|the|moms|dads) (?:\w+ ){0,2}?(dog|puppy|pup|cat|kitten|kitty)s?\b/, ILL = "(?:threw up|throws? up|throwing up|thrown up|vomit\\w*|puk\\w+|been sick)", RUNS = "(?:diarrh\\w+|the runs|loose stools?|runny poop)";
 const SICK = new RegExp(`\\b(?:${ILL}|${RUNS}|retch\\w*|gagging|dry heav\\w*)\\b`), BAD = /\b(?:blood|bloody|black|coffee grounds|(?:swollen|hard|bloated|big|huge) (?:belly|stomach)|(?:belly|stomach) (?:is|looks|feels) (?:\w+ )?(?:swollen|hard|bloated|big|huge|tight)|nothing (?:comes|is coming|came) (?:up|out)|collapsed?|cant (?:stand|get up)|wont (?:wake|get up|move)|pale gums|seizure|dry heav\w*|foam\w*)\b/;
