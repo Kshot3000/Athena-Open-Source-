@@ -57,9 +57,9 @@ export function numberFacts(data) {
 /** "chart rent 900, food 450" and "make a bar chart of 12, 15 and 18". */
 export function parseNumbersRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 6000 || !/\d/.test(raw)) return null;
-  const hit = /^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?(?:(?:make|draw|show|give|create)(?: me)?(?: a| an| the)? |put (?:these|this|them) in(?:to)? a |turn (?:these|this) into a )?(?:nice )?(?:bar |line |column )?(chart|graph|plot|diagram)(?: me)?(?: (?:of|for|from|with))?(?: (?:these|this|the following|my)(?: (?:numbers|values|figures|data))?)?\s*[:,-]?\s*([\s\S]+)$/i.exec(raw); if (!hit) return null;
-  const body = hit[2].trim(); if (/[=^*/()]|\b[xyz]\b|\b(?:sin|cos|tan|log|ln|sqrt|exp)\b/i.test(body)) return null; const data = readNumbers(body); if (!data) return null;
+  const hit = /^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?(?:(?:make|draw|show|give|create)(?: me)?(?: a| an| the)? |put (?:these|this|them) in(?:to)? a |turn (?:these|this) into a )?(?:nice )?(bar |line |column )?(chart|graph|plot|diagram)(?: me)?(?: (?:of|for|from|with))?(?: (?:these|this|the following|my)(?: (?:numbers|values|figures|data))?)?\s*[:,-]?\s*([\s\S]+)$/i.exec(raw); if (!hit) return null;
+  const body = hit[3].trim(), asked = hit[1]?.trim().toLowerCase(), look = asked ? { look: asked === "line" ? "line" : "bars" } : {}; if (/[=^*/()]|\b[xyz]\b|\b(?:sin|cos|tan|log|ln|sqrt|exp)\b/i.test(body)) return null; const data = readNumbers(body); if (!data) return null;
   // Plain words with a number in them are not a table.
-  if (data.kind === "list" && (data.values.length < 3 && !data.named || data.names.some(name => name.split(/\s+/).length > 4))) return null; return { numbers: body };
+  if (data.kind === "list" && (data.values.length < 3 && !data.named || data.names.some(name => name.split(/\s+/).length > 4))) return null; return { numbers: body, ...look };
 }
 export const NUMBERS_EXAMPLE = "Jan 1200\nFeb 1350\nMar 1280\nApr 1500\nMay 1620\nJun 1580";
