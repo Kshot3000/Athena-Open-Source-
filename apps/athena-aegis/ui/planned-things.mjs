@@ -22,6 +22,7 @@ import { dressGame } from "./game-answer.mjs";
 import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
 import { dressSet } from "./set-answer.mjs";
+import { dressOwn } from "./own-answer.mjs";
 import { dressBrief } from "./brief-answer.mjs";
 import { dressMath } from "./math-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
@@ -74,7 +75,7 @@ const THINGS = [
   ["near/box", "packages?|parcels?|delivery|paket\\w*|lieferung|paquete|colis|livraison|pacco|consegna|encomenda"],
   ["signs/mail", "e-?mails?|letters?|post office|mail|postamt|brief\\w*|correos?|carta|courrier|lettre|posta|lettera|correio"],
   [plan("case"), "meetings?|interviews?|work|stand-?up|shift|client|presentation|conference|deadline|office|team|besprechung|arbeit\\w*|vorstellungsgesprach|termin mit|schicht|reunion|entrevista|trabajo|turno|travail|entretien|riunione|colloquio|lavoro|reuniao|trabalho"],
-  ["signs/books", "books?|library|book club|read|buch\\w*|bibliothek|lesen|libros?|biblioteca|leer|livres?|bibliotheque|lire|libr[oi]|leggere|livros?|ler"],
+  ["signs/books", "books?|library|book club|read(?:ing)?|buch\\w*|bibliothek|lesen|libros?|biblioteca|leer|livres?|bibliotheque|lire|libr[oi]|leggere|livros?|ler"],
   ["track/water", "drink (?:some |more )?water|water|wasser trinken|beber agua|boire|bere acqua"],
   ["track/sleep", "bed|bedtime|sleep|nap|schlafen|dormir|dormire|sonno"],
   ["toys/key", "keys?|schlussel|llaves|cles|chiavi|chaves"],
@@ -146,7 +147,7 @@ const SPENT = [
 ];
 export const spentThing = words => made(THINGS)[0][1].test(plain(words)) ? "" : first(words, SPENT, PAID) || foodThing(words, false) || first(words, THINGS) || "./assets/map/bag.webp";
 const MOVED = [["map/bike", "bik\\w*|cycl\\w*|rad\\w*|bici\\w*|velo"], ["toys/shoe", "r[ua]n\\w*|walk\\w*|jog\\w*|steps|hik\\w*|stairs|treadmill|elliptical"]];
-export const movedThing = words => first(words, MOVED) || "./assets/track/exercise.webp";
+export const movedThing = (words, other = "./assets/track/exercise.webp") => first(words, MOVED) || other;
 /** The picture of each sort money goes to (bySort in track.mjs). */
 export const sortThing = name => `./assets/${{ Food: plan("plate"), "Getting around": plan("car"), "Home and bills": "toys/house", Health: "now/heart", "Fun and gifts": plan("ticket"), Clothes: "toys/jacket" }[name] ?? "map/bag"}.webp`;
 /** The picture of something to do, in a list that is not for the shop. */
@@ -223,6 +224,8 @@ function dressLook(node, source, say, more) {
   if (dressHouse(node, source, { thing: words => dishThing(words) || thingFor(words), say })) return;
   // SET-CARD-1: a timer, a reminder, a day in the calendar and the stopwatch.
   if (dressSet(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
+  // OWN-CARD-1: a timer that is over, what came due, a habit and its days, how good a password is.
+  if (dressOwn(node, source, { thing: words => source === "habits" ? thingFor(words) || movedThing(words, "") : foodThing(words, false) && /timer/i.test(words) ? foodThing(words, false) : thingFor(words) || foodThing(words, false), say })) return;
   // BRIEF-CARD-1: what she does by herself every morning, and its greeting.
   if (dressBrief(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
@@ -236,7 +239,7 @@ function dressLook(node, source, say, more) {
   // WORD-CARD-1: words, rhymes, spellings and phrases in other languages. A spelling may come without a source.
   if (!kitchen && (source === "words" || source === "sayin" || source === "exact" || !source) && dressWords(node, source)) return;
   // SKY-CARD-1: the Sun, the Moon and the planets; teams, an order by chance and the score.
-  if ((source === "chance" || source === "scores") && dressGame(node, source, { say })) return;
+  if ((source === "chance" || source === "scores") && dressGame(node, source, { say, face: more.face })) return;
   if ((source === "sky" || source === "solar" || !source) && dressSky(node, source, { say, ...more })) return;
   if (COOKS.has(source ?? "")) return dressFood(node);
   const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;

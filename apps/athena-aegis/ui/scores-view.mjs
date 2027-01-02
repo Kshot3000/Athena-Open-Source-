@@ -3,7 +3,8 @@
  * goes on to the next player, so a round is written without looking for names.
  * A keyboard does the same: digits, minus, Enter, and the arrows for the player.
  */
-import { LARGEST, MOST, createScores, facesOf, isYou } from "./scores-game.mjs";
+import { FACES, LARGEST, MOST, TONES, createScores, facesOf, isYou } from "./scores-game.mjs";
+export { FACES };
 import { goalText, reachedText } from "./scores-source.mjs";
 import { undoBeside } from "./undo-line.mjs";
 import { winRain } from "./win.mjs";
@@ -13,8 +14,6 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "minus", "0", "back"]
 /** @param host.scores from createScores()  @param host.tone(name) a soft sound  @param host.translate(text)  @param host.listed(names) "Anna and Ben" */
 // PLAYER-3D-1: everyone at the table has an animal of their own (assets/toys, release/abilities/toys.py), ten for ten players.
 /** SEAT-1: the color each animal lights its card with. */
-const TONES = ["#ffb347", "#cf8f58", "#4db4ff", "#ff8a3c", "#3fd07a", "#a9c2f0", "#ff9ecb", "#b06bff", "#ff7a4d", "#ffd83d"];
-export const FACES = ["lion", "owl", "dolphin", "tiger", "dragon", "penguin", "rabbit", "octopus", "butterfly", "bee"];
 const faced = (node, at) => { node.style.setProperty("--thing", `url("./assets/toys/${FACES[at % FACES.length]}.webp")`); node.style.setProperty("--tone", TONES[at % TONES.length]); return node; }, faceOf = at => faced(Object.assign(document.createElement("span"), { className: "sc-face", ariaHidden: "true" }), at);
 
 export function createScoresView(root, host) {

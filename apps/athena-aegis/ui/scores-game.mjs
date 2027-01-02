@@ -18,6 +18,10 @@ const goalOf = to => whole(to, LARGEST) && to > 0 ? to : 0;
 
 /** PLAYER-3D-1: which of the ten animals each player has. Theirs stays theirs when somebody else leaves the table; whoever comes takes a free one. */
 export const facesOf = players => { const taken = new Set(players.map(player => player.face).filter(face => face !== undefined)); return players.map(({ face }, at) => { if (face === undefined) { face = at; for (let next = 0; taken.has(face); next++) face = next; taken.add(face); } return face; }); };
+export const FACES = ["lion", "owl", "dolphin", "tiger", "dragon", "penguin", "rabbit", "octopus", "butterfly", "bee"];
+export const TONES = ["#ffb347", "#cf8f58", "#4db4ff", "#ff8a3c", "#3fd07a", "#a9c2f0", "#ff9ecb", "#b06bff", "#ff7a4d", "#ffd83d"];
+/** The animal a player has on the page, for the score in the chat: { thing, tone }, or null for somebody who is not at the table. */
+export const toyOf = (players, name) => { const at = players.findIndex(player => player.name === name), face = facesOf(players)[at]; return at < 0 ? null : { thing: `./assets/toys/${FACES[face % FACES.length]}.webp`, tone: TONES[face % TONES.length] }; };
 
 function readGame(kept) {
   if (!kept || !Array.isArray(kept.players) || kept.players.length > MOST) return null;
