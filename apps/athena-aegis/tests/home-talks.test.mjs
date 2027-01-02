@@ -305,3 +305,18 @@ test("\"too much work\" about a dessert is not about a job", () => {
 test("an interview and nervous in one sentence: the nerves first, the questions after", () => {
   const line = "I have an interview tomorrow and I'm nervous"; assert.match(homeTalk(line), /^That's normal, and they expect it/); assert.match(homeTalk("what will they ask", [line]), /Tell me about yourself/); assert.match(homeTalk("I have an interview tomorrow"), /^\*\*These five/);
 });
+
+test("a long drive after a bad night, somebody's new baby, a room to paint, a pet on your feet, an allergy told", () => {
+  const talk = (...lines) => homeTalk(lines.at(-1), lines.slice(0, -1)) ?? "";
+  for (const lines of [["i slept terribly", "the neighbors had a party", "i have to drive to my sister's today"], ["i only slept 3 hours and i have to drive to work"], ["can i drive if i only slept 2 hours"]]) assert.match(talk(...lines), /^After a night like that, please don't just set off/);
+  assert.match(talk("i'm so tired", "i have to drive home"), /^How tired\?/); assert.match(talk("i slept terribly", "i have to drive to my sister's", "it's four hours"), /^That's too long for a night like that/); assert.match(talk("i'm so tired", "i have to drive home", "20 minutes"), /^Short doesn't make it safe/);
+  for (const lines of [["i have to drive to my sister's today"], ["i have to drive to my sister's", "it's four hours"], ["he drives me crazy"], ["i slept 8 hours", "i have to drive to work"], ["i'm so tired of this"]]) assert.equal(talk(...lines), "", lines.join(" / "));
+  // "She" who is tired is the mother. Nothing goes into the crib.
+  assert.match(talk("she just had a baby", "a girl", "she's really tired"), /^Then the best present is sleep\.[\s\S]*Go lie down/); assert.match(talk("my sister had a baby", "what should i bring her"), /^Dinner\./); assert.match(talk("my friend had a baby what should i bring"), /^Dinner\./); assert.match(talk("she just had a baby", "i have a cold"), /^Then wait with the visit/);
+  for (const line of ["my cat had babies", "my sister had a baby shower", "she had a baby blue dress on", "my dog had a baby bird in his mouth", "my friend has a baby and a toddler"]) assert.equal(talk(line), "", line);
+  assert.equal(talk("she just had a baby", "what can i give my 2 year old for a cough"), ""); for (const line of ["chat", "shorter", "goodnight", "she's vegetarian"]) assert.equal(talk("my dog sat on my feet all evening", line), "", line); assert.equal(talk("i want to paint the bedroom", "how long do i cook rice"), "");
+  const room = ["i'm thinking about painting the bedroom", "something calm", "we have a gray floor", "my husband wants green"];
+  assert.match(talk(...room), /^It depends on the green/); assert.match(talk(...room, "is that too dark"), /^Not if you take it two shades lighter/); assert.match(talk(...room, "where do i start"), /^You can do this[\s\S]*bedroom[\s\S]*1978/); assert.doesNotMatch(talk(...room), /cardboard/);
+  assert.match(talk("my dog sat on my feet all evening"), /What's your dog's name\?$/); assert.match(talk("my cat is sleeping on my lap", "luna"), /^Luna!/); assert.equal(talk("why does my dog sleep on my feet"), ""); assert.equal(talk("my dog is lying on the floor and won't get up"), "");
+  assert.match(talk("he's allergic to eggs"), /no eggs for him/); assert.match(talk("my daughter is allergic to tree nuts"), /no tree nuts for her/); assert.equal(talk("i'm allergic to mornings"), "");
+});

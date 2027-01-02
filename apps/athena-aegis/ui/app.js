@@ -83,7 +83,7 @@ import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { notAgain } from "./not-again.mjs";
 import { asKin, namesOnce } from "./names-once.mjs";
-import { namedNote, outdatedNote, stillSo, promisedNote } from "./note-truth.mjs";
+import { namedNote, outdatedNote, saysWho, stillSo, promisedNote } from "./note-truth.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
@@ -3414,8 +3414,10 @@ const toldSum=(said,late=false)=>{const now=new Date(),answer=answers.here?.told
 const toldDate=(said,late=false)=>answers.here?.toldDate(said,toldPairs(current()).filter(([,answer])=>!answer||/Shall I put (?:it|them) on your calendar\?$/.test(answer)).map(([ask])=>ask),new Date(),{late,lastAsk:toldPairs(current()).at(-1)?.[0],lastAnswer:toldPairs(current()).at(-1)?.[1]??""})??null;
 // SPOKEN-2: "uh huh" after something she told is a nod.
 const nodTo=(said,t)=>{const last=t?.messages.at(-1),answer=last?.role==="assistant"&&!last.care?answers.here?.nodSaid(said,last.content,askedEarlier(t)):"";return answer?{answer,source:""}:null;};
+// WHO-IS-HE-1: "his name is biscuit" is told about the dog of the line before.
+const whoSaid=(content,t)=>{const all=t?.messages??[],last=all.at(-1);return saysWho(content,all.filter(m=>m.role==="user"&&typeof m.content==="string").slice(-6).map(m=>m.content),last?.role==="assistant"?last.content:"");};
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
-  ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:m.content,ts:m.ts})),
+  ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:whoSaid(m.content,{messages:t.messages.slice(0,t.messages.indexOf(m)).slice(-12)})||m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),
   ...(childHere?[]:book.events()).filter(e=>/\S (?:birthday|anniversary)$/i.test(e.title)).map(e=>({text:e.title,ts:0,date:new Date(e.start)}))];
 const withSayInNote=(messages,question,before)=>withSayIn(messages,question,[...translatorTongue(before.at(-1)),...askedUpTo(before)]);
@@ -3430,7 +3432,7 @@ function handleQuickRequest({answer,source="exact",urgent=false},content,t,optio
   if(!source)appSaid.add(message);
   state.aegisBlock=0;
   // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
-  const proposal=urgent||translatesText(content)?null:proposeMemory(wellSpelled(content),state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  const proposal=urgent||translatesText(content)?null:proposeMemory(wellSpelled(whoSaid(content,t)||content),state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal)asked.memoryProposal={...proposal,state:"open"};
   t.messages.push(asked,message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -7758,7 +7760,7 @@ async function sendMessage(options={}){
   if(about){userMessage.about=about;delete t.about;}
   const correctsNote=/^(?:no|nope|actually|wait|sorry|oops|i mean(?:t)?|correction)\b/i.test(content)?justKept(t):undefined;
   const changedNote=translates||mode!=="athena"||screenInput(content).length?null:outdatedNote(content,state.memory);
-  const proposal=translates?null:proposeMemory(wellSpelled(answers.here?.toldNow(content)??content),state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
+  const proposal=translates?null:proposeMemory(wellSpelled(answers.here?.toldNow(content)??(whoSaid(content,t)||content)),state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode})??(changedNote&&!state.declinedProposals.has(changedNote.note)?changedNote:null);
   if(proposal) userMessage.memoryProposal={...proposal,...(correctsNote?{old:correctsNote}:{}),state:"open"};
   t.messages.push(userMessage);
   t.draft="";
@@ -7963,7 +7965,7 @@ async function sendMessage(options={}){
     const promise=!task&&!about&&!shown&&mode==="athena"&&!asksForText(question)&&!calls.some(call=>call.state==="done")?promisedNote(answer.content):null;
     if(promise){
       const words=promise.note||(userMessage.memoryProposal?"":noteFromChat([userMessage],isLocalCommandText)??""),note=words&&normaliseNote(namedNote(words,ownLines));
-      if(note&&!userMessage.memoryProposal&&note.length<=MEMORY_LIMITS.maxNoteChars&&!looksSecret(note)&&!screenInput(note).length)userMessage.memoryProposal={kind:"said",note,...(correctsNote?{old:correctsNote}:{}),state:"open"};
+      if(note&&!userMessage.memoryProposal&&!/^(?:he|she|his|her)\b/i.test(note)&&note.length<=MEMORY_LIMITS.maxNoteChars&&!looksSecret(note)&&!screenInput(note).length)userMessage.memoryProposal={kind:"said",note,...(correctsNote?{old:correctsNote}:{}),state:"open"};
       // "I'll remember that" was all she said to "I have 4000 dollars in debt": then a plain word comes first.
       answer={...answer,content:[promise.rest||inLanguage("Thank you for telling me."),inLanguage(userMessage.memoryProposal?KEEP_ASK:"Say “remember that” followed by what I should keep, and I will.")].filter(Boolean).join(" ")};
     }

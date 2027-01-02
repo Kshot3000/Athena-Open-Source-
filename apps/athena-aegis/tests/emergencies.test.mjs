@@ -90,3 +90,9 @@ test("water that pulls, ice that broke, a flooded road, an open wound, no food f
   none(["I got caught in the current of life", "the current pulled ahead in the polls", "water is on the road to recovery", "my ice maker broke and the water went in the drawer", "when do stitches come out", "my stitches came out great on this blanket", "should I drive through the car wash",
     "my kids went into the lake and had a great time", "I haven't eaten sushi in 5 days", "my dog hasn't eaten in two days", "I haven't eaten since breakfast", "I haven't eaten meat in four days"]);
 });
+
+test("eyes that close at the wheel: off the road now", () => {
+  for (const said of ["i'm falling asleep at the wheel", "I keep nodding off while driving", "i can't keep my eyes open and i'm driving", "I almost fell asleep driving just now", "i'm driving and i can barely stay awake"]) assert.match(emergencyAnswer(said, "en-US") ?? "", /^\*\*Pull over at the next safe place/, said);
+  assert.match(emergencyAnswer("my husband keeps falling asleep at the wheel", "en-US"), /^Then no driving until a doctor/);
+  for (const said of ["my baby only falls asleep while driving", "how do truckers stay awake while driving", "i fell asleep on the couch", "I love driving on the highway"]) assert.equal(emergencyAnswer(said, "en-US"), null, said);
+});

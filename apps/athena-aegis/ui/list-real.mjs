@@ -61,6 +61,8 @@ const STORE = /^(?:(?:grocery |super ?|corner )?(?:store|shop|market)|grocery|gr
 const WHAT_THERE = rule(`what(?: else)? (?:do|did|should|must) (?:i|we)(?: still)? (?:need|have|want|buy|get|pick up)(?: to (?:get|buy|pick up))? (?:at|from|in) (?:the )?([\\p{L}'& ]{2,30}?)`), THERE_WHAT = rule(`${AT}[,.]? (?:what do (?:i|we)(?: still)? need|what should (?:i|we) (?:get|buy|pick up)|what(?: do (?:i|we)|'s|) ?(?:need|have|got)? ?(?:to (?:get|buy)|on (?:my|the) list)|do (?:i|we) need anything|anything (?:i|we) need)(?: to (?:get|buy|pick up)| there| from there)?`);
 
 // ── What people only tell ──
+// "My husband wants green", about the bedroom walls, and "she wants pink" are no groceries.
+const A_COLOR = /^(?:(?:a|an|it|them|dark|light|bright|pale|deep|navy|sky|sage|forest|olive|baby|hot|something|all) )*(?:green|blue|red|yellow|pink|purple|gr[ae]y|white|beige|black|brown|teal|turquoise|lavender|navy|gold|silver)(?: (?:one|ones|walls?|instead|too|again|i think))*$/i;
 const WANTS = /^(?!Who\b|What\b|Nobody\b|Everyone\b)((?:my|our|the) (?!baby|dog|cat|puppy|kitten|doctor|vet|boss|teacher|customers?|clients?)\p{L}+(?: \p{L}+)?|\p{Lu}\p{Ll}+|he|she|they) (?:wants?|asked for|would like|'d like|is asking for|are asking for|ordered)(?: (?:some|more|a few|some more))? (?!to\b)(.+)$/u, SAYS_NEED = /^(?:(?:my|our|the) )?\p{L}+(?: \p{L}+)? (?:says?|said|thinks?|told me) (?:that )?(?:we|i|you)(?: still|'re| are)? (?:need|out of|low on)(?: (?:some|more|some more))? (.+)$/iu;
 const GONE_BAD = /^(?:the|our|my) ((?:(?! (?:is|are|was|has)\b).)+?) (?:(?:went|has gone|have gone|is|are|'s|turned|got|gone) (?:bad|off|moldy|mouldy|rotten|sour|expired|spoiled|stale)|(?:just )?expired|spoiled)$/i;
 const MUST_BUY = /^(?:(?:i|we)(?: still| also| really)? (?:need|have|got) to|(?:i|we) (?:must|should)|(?:i|we) ?(?:gotta|'ve got to)|need to) (buy|order|get|grab|pick up) (.+)$/i;
@@ -198,7 +200,7 @@ export function listReal(said, { book, last = null, named = [], asking = null, f
   }
   // Only told: she offers.
   if (TIMED.test(text) || text.split(" ").length > 14) return null;
-  if ((m = WANTS.exec(text)) && shop(m[2])) return offer(m[2]);
+  if ((m = WANTS.exec(text)) && !A_COLOR.test(m[2]) && shop(m[2])) return offer(m[2]);
   if ((m = SAYS_NEED.exec(text)) && shop(m[1])) return offer(m[1]);
   if ((m = GONE_BAD.exec(text)) && shop(m[1])) return offer(m[1]);
   if ((m = MUST_BUY.exec(text)) && !shop(m[2]) && !NOT_SHOP.test(m[2].replace(/ for .*$/i, "")) && (GOODS.test(m[2]) || /^(?:buy|order)$/i.test(m[1]) && /^(?:an?|some|new|more) /i.test(m[2])) && !/^(?:buy|order)$/i.test(m[2])) return offer(m[2].replace(/^(?:some|more) /i, ""));
