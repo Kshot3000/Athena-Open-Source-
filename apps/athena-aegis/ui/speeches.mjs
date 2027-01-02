@@ -18,6 +18,8 @@ const TEXT = "(?:toast|speech|eulogy|remarks|few words|something to say)";
 const WRITE = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now|please|athena|um|uh|well|yes) )*(?:(?:can|could|would|will) you (?:please )?|i (?:need|want|would like|have) (?:you to |to |help (?:with |to )?)?|id like (?:you to |to )?|help me (?:to |with )?|need |please )*(?:(?:write|draft|make|make up|create|give me|do|come up with|prepare|get) (?:me |us )?)?(?:(?:a|an|my|the|some|short|quick|little|nice|funny|good|heartfelt|wedding|birthday|retirement|farewell|goodbye|going away|graduation|anniversary|best man|maid of honor|matron of honor|funeral) )*${TEXT}\\b`);
 const SPEAKS = new RegExp(`\\b(?:(?:have|need|got|gotta|want|going|supposed|asked me|asked|im) (?:to )?(?:\\w+ )?(?:give|giving|make|making|write|writing|do|doing|hold|say|saying|speak|deliver)|(?:giving|writing|doing|making|working on)|what (?:do|should|can) i (?:say|write)) (?:(?:in|for|at|a|an|my|the|some|short|little|wedding|birthday|retirement|farewell|graduation|anniversary|best man|maid of honor) ){0,4}(?:${TEXT}|something|at|for)\\b`);
 const NO_SPEECH = /\b(?:speech (?:therap\w+|impediment|delay|class|recognition|to text|bubble|language)|(?:french|avocado|cheese|cinnamon|garlic|burnt|milk|beans on) toast|toast(?:er|ed|s)?\b.{0,12}\b(?:bread|oven|bagels?|butter|eggs?|jam|sandwich)|climate|president\w*|school (?:project|assignment)|persuasive|informative|demonstrat\w+|debate|politic\w*|court|judge|class president|student council|sermon|pray\w*|blessing|free speech|what is an?|who (?:gave|gives)|how do you spell|my own (?:wedding|birthday|retirement|funeral)|my wedding|our (?:own )?(?:wedding|anniversary)|card|poem|email|text message|invitation|cake|gift|present|dress|suit|wear|song|sounds|went|wrong|finished|already)\b/;
+// "My dad turns 60 and I want to do something special for him" got a toast until 0.1.8.
+const DOES = /\b(?:do(?:ing)?|mak(?:e|ing)|giv(?:e|ing)|plan(?:ning)?|hold)(?: (?:him|her|them))? (?:something|anything)\b/, SAID_ALOUD = new RegExp(`\\b(?:${TEXT}|speech|speak|say)\\b`);
 const OCCASION = [
   ["funeral", /\b(?:eulogy|funeral|memorial(?: service)?|celebration of life|wake)\b/],
   ["wedding", /\b(?:wedding|best man|(?:maid|matron|man) of hono(?:u)?r|bride|groom|rehearsal dinner|getting married|engagement party)\b/],
@@ -221,7 +223,7 @@ const PROMPTS = (him, who, s) => `Everybody has one, it just doesn't feel like a
 export function speech(text, earlier = []) {
   const said = plain(text); if (!said || said.length > 260) return null;
   const raws = [...earlier.slice(-10), text], lines = raws.map(plain);
-  const opens = line => !NO_SPEECH.test(line) && (WRITE.test(line) || SPEAKS.test(line) || /\bim (?:the|a) (?:best man|(?:maid|matron) of hono)/.test(line)) && line.length < 200;
+  const opens = line => !NO_SPEECH.test(line) && !(DOES.test(line) && !SAID_ALOUD.test(line)) && (WRITE.test(line) || SPEAKS.test(line) || /\bim (?:the|a) (?:best man|(?:maid|matron) of hono)/.test(line)) && line.length < 200;
   let from = lines.findLastIndex(line => opens(line) && (!ASK.give.test(line) && (occasionOf([line]) || WRITE.test(line) || SPEAKS.test(line)))); if (from < 0) return null;
   // "I'm the best man", and then "I need to write a speech": one talk.
   while (from && opens(lines[from - 1]) && !(occasionOf([lines[from]]) && occasionOf([lines[from - 1]]))) from--;

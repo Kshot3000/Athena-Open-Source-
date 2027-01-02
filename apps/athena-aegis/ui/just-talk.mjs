@@ -91,6 +91,19 @@ export function asksForAView(text, before = []) {
     && [...before.slice(-3).map(plain), said].every(line => !SERIOUS.test(line) && !RIGHT.test(line));
 }
 
+// IDEAS-1: "my best friend is moving away and I want to give her a nice goodbye", "how do I get over being shy". 22 such lines side by side on the real 4B (2027-01-02):
+// with the cut-off thought one flat sentence or a question back after 49 seconds without a graphics card, without it three ideas after 15. Nothing in them has to be looked
+// up. What has a right answer (a body, an animal, a machine, food, law, money, a figure) is thought over as before.
+const ABOUT_LIFE = /\b(?:surprise|special|celebrat\w*|birthday|anniversary|party|shower|game night|date (?:night|ideas?)|goodbye|farewell|moving away|weekend|saturday|sunday|day off|week off|time off|vacation|staycation|bored|boring|hobb(?:y|ies)|habits?|listener|shy|confiden\w*|friends?|roommates?|neighbou?rs?|coworkers?|colleagues?|boss|in-?laws|guests?|(?<!good )mornings?|(?<!good |this )evenings?|motivat\w*|procrastinat\w*|lazy|reading|journal\w*|cozy|cozier|speech|conversations?|compliments?|apologi[sz]e|small talk|grandkids|grandson|granddaughter|time with|first date|new year'?s resolution|goals?|routine|balance|stress\w*|nervous|lonely|happier|organized|productive|creative|new (?:city|town))\b/;
+const FOR_IDEAS = /\b(?:how (?:do|can|could|should|would) (?:i|we|you)|what (?:can|could|should|do|would|are some|is a|'s a)|what's a|any (?:ideas?|tips|advice|suggestions)|ideas?|suggestions?|help me|no (?:idea|clue)|(?:i|we)(?:'d| would)? (?:really |just |also )?(?:want|like|need|love) to|i wanna|trying to|don't (?:want to waste|know (?:what|how|where))|i'm nervous|i need an?)\b/;
+const LOOKED_UP = /\b(?:how (?:many|much|long|old|far|tall|big)|when (?:is|was|does|did)|who (?:is|was|invented|wrote)|what (?:is|does) (?:the|a|an|it)\b(?! good| nice| fun)|what time|which (?:day|year)|near me|nearby|open (?:today|now|on)|hours|tickets?|movies? (?:is|are|playing)|history|mean(?:s|ing)?|holiday|calendar|remind|schedule|appointment|add|email|print|photo|picture|video|slides?|website|spreadsheet|timer|alarm|playlist|music|song|translate|spell|code|headache|nails|touch\w*|threat\w*|hit|steal\w*|stole|bak(?:e|ing)|buy|list|piano|guitar|play(?! games)|in (?:spanish|french|german|italian|portuguese)|clean (?:the|my|a)|send|briefing|camera|teleprompter|screen|do i have (?!to)|have a meeting|poem|something i said|find)\b/;
+/** Ideas and plain advice about one's days and the people in them, or something more told about it. @param {string} text @param {string[]} before */
+export function asksForIdeas(text, before = []) {
+  const raw = String(text ?? ""), said = plain(raw), asks = (/** @type {string} */ line) => ABOUT_LIFE.test(line) && FOR_IDEAS.test(line) && !LOOKED_UP.test(line) && !COUNTS.test(line);
+  return said.length < 200 && !/[\r\n]/.test(raw) && (asks(said) || before.slice(-2).some(line => asks(plain(line))) && /^(?:he|she|they|it|we|i)\b/.test(said) && !ASKING.test(said) && !ORDER.test(said) && !COUNTS.test(said) && !BODILY.test(said))
+    && [...before.slice(-3).map(plain), said].every(line => !SERIOUS.test(line) && !SORE.test(line)) && !RIGHT.test(said.replace(/\b(?:house|apartment|interview|dog|cat)\b/g, ""));
+}
+
 // ADDED-TALK-1: "she's 80 and really sweet", "my teenager wears five outfits a day", said after one of her own everyday answers. Nine such lines side by
 // side on the real 4B: with the cut-off thought two flat sentences after 64 to 111 seconds without a graphics card ("You can't ask her to quit if she's eighty"),
 // without it fuller and nearer to what was said after 20 to 54. Only what is told. A question, a body, a machine or a figure is thought over as before.

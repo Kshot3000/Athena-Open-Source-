@@ -1138,7 +1138,7 @@ howto | how do i facetime from a pc
 howto | how do i make the letters on my screen biger
 list | add milk eggs n wrapping paper to shoping list
 chat | dinner friday at 7 for 8 people what should i make
-chat | my package says delivered but its not here
+quick | my package says delivered but its not here
 quick | my brakes arent working
 quick | my toddler ate dog food
 quick | he has a cough like a seal

@@ -1257,3 +1257,18 @@ was "pale blue"). `ui/why-things.mjs` holds about 76 things: sky, moon, weather,
   nothing. "Why is my arm numb" has words that aren't in it, so it goes to the readers for the body.
 - New thing: write the four texts, name your source at the top, add two lines to `tests/everyday/why.txt`. Under 560 characters,
   the child's under 330.
+
+### The dog pulls, the boss yells, the free Saturday (LIFE-TIPS-1, DETAIL-TOO-1, IDEAS-1)
+
+Three things of one round (2027-01-02):
+
+- **LIFE-TIPS-1**, `ui/life-tips.mjs` and `ui/life-tips-more.mjs`: 85 everyday troubles and plans. A line is known by its subject (`about`, every form in it) and only when every
+  other word is in `WORDS`. Of 50 wordings written afterwards over 40 had their answer at once; tables of whole sentences got a third to a
+  half. A word that weighs something must never go into `WORDS`. What follows is in `next`, `tried`, `why` and `long`. The texts say "he" where
+  a dog or a son is meant, `sex` turns it. The everyday talks (`home-talks-*.mjs`) go first, a grumble goes after.
+- **DETAIL-TOO-1**, `hangingParts` in `ui/one-breath.mjs`: "my kids are bored **in the car**", "my back hurts **from sitting all day**". The end of the
+  sentence is read as the next line of the talk, as with "and". So a row written for a second line now also answers the first one.
+- **IDEAS-1**, `asksForIdeas` in `ui/just-talk.mjs`: ideas and advice about one's days go to her model without a thought first. Side by side on the real 4B
+  without a graphics card: 15 seconds instead of 49, three ideas instead of one flat sentence. What has a right answer is thought over as before.
+
+Lines: `tests/everyday/life-tips.txt`, `tests/life-tips.test.mjs`.
