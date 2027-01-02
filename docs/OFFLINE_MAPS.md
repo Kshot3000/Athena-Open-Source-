@@ -2,7 +2,7 @@
 
 Say "download a map of Chicago", or open **Maps** from the menu or its orb. Pick how
 much around it to keep. Athena shows the exact size first and downloads only when you
-press the button. After that it works with no internet.
+press the button or answer "yes, download it". After that it works with no internet.
 
 - The world is a globe at night, with its towns as lights. Your areas go all the way
   down to streets, shops and buildings in 3D.
@@ -18,6 +18,17 @@ press the button. After that it works with no internet.
 - **A town by name**: "restaurants in Chicago" and "show me a map of Chicago" use the map of
   Chicago when it is on this device. Without it, places are searched on the web and a map is
   the globe of World.
+- **What you say next** (MAP-REAL-1, English): after an answer, "the second one", "what else is
+  there", "how long is the walk to Walgreens", "what's the address", "and coffee near there",
+  "only within a mile". After directions, "by car", "what are the directions", "next", "the way
+  back", "from Union Station instead", "when would I get there if I leave at 5". Asked "is it
+  open", she says what the map lacks and offers a web search, which waits for your yes.
+  Her own questions ("Which town are you in?", "Where do you start?") can be answered in the chat.
+- **"I'm at 120 Main Street"** marks your spot by saying it, like the **I'm here** button.
+  "Forget where I am" takes it away, and "where am I" says what she counts from.
+- Plain first sentences work too: "where can I get my car washed", "which pharmacy is closest",
+  "restaurants within a mile", "how do I get to Navy Pier", "which maps do I have". The reader is
+  `ui/map-real.mjs`, what it does is `ui/map-does.mjs`.
 - **How far**: "how far is Denver", "how long does it take to drive to Dallas", "how do I get
   to Miami". Measured on the device from the spot or town "near me" counts from
   (`ui/how-far.mjs`), about 1,450 larger cities. The road is an estimate and is called one.
@@ -79,7 +90,7 @@ and so does the spot marked with **I'm here** (listed in Privacy under places yo
 - Directions know no traffic, no closed roads and no turn bans, and times are estimates.
   The map's squares carry none of that. Go by the signs.
 - A way must lie inside the saved areas. If part of it would leave them, she says so.
-- No buses or trains.
+- No buses or trains, and nothing is looked up along a way, only around a place.
 - About a hundred kinds of place ("Cafe", "Pharmacy") are named in her five other
   languages. A rarer kind keeps the map's own English word.
 - The map is as new as Protomaps' file. Download the area again for a newer one.
@@ -92,4 +103,5 @@ and so does the spot marked with **I'm here** (listed in Privacy under places yo
 
 `cargo test --lib map`, `cargo test --lib real_area -- --ignored` (goes online),
 `ATHENA_MAPS=<folder of saved areas> cargo test --lib real_ways -- --ignored` (ways across
-a real area), `tests/map.test.mjs`, and `tests/map-browser.mjs` for the drawn view.
+a real area), `tests/map.test.mjs`, `tests/map-real.test.mjs` for what is said, and `tests/map-browser.mjs`
+and `tests/map-real-browser.mjs` for the drawn view and a whole talk.
