@@ -77,6 +77,13 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-lit);bord
 .shop-in {background:#5fe0a61f;color:#c5f7de}
 .shop-output {grid-template-columns:minmax(0,1fr)}
 .shop-output code {white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc(18*var(--a-px))}
+/* SHOP-WAIT-1: a screen with lines of light before her first line (ghost-lines.mjs), and a mark that waits before a script prints. */
+.shop-build>.shop-wait {display:block;overflow:hidden;padding:calc(26*var(--a-px)) calc(28*var(--a-px));height:auto;min-height:calc(300*var(--a-px))}
+.shop-build>.shop-wait[hidden] {display:none}
+.shop-silent::before {content:"";display:block;grid-area:1/1;width:calc(10*var(--a-px));height:calc(20*var(--a-px));margin:calc(16*var(--a-px)) calc(18*var(--a-px));border-radius:2px;background:var(--a-light)}
+.shop-silent>code {display:none}
+@media (prefers-reduced-motion:no-preference) {.shop-silent::before {animation:shop-mark 1.1s steps(2,jump-none) infinite;animation-play-state:var(--motion-play)}}
+@keyframes shop-mark {to{opacity:0}}
 .shop-code:focus-visible {outline:2px solid var(--a-light)}
 .shop-problem {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
 .shop-sheet h4 {margin-top:calc(24*var(--a-px))}
