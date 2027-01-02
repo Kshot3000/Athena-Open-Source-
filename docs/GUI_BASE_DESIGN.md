@@ -557,6 +557,10 @@ through this way in six languages.
   opens first and draws them after it (`drawSoon` in `ui/workout-figure.mjs`:
   after the next frame, a few at a time, and each picture once, kept for the
   next look). Workouts had drawn 28 of them before it opened.
+- PLAIN-FIRST-1: what a phone leaves off a surface (its clear coat) is left off
+  before the first picture, where the surface is made or right after the scene
+  is laid out. Done in `draw()`, every surface was built twice, the second time
+  while the screen stood still. `tests/light.test.mjs` names a scene that does.
 - FIELD-WORDS-1: `translate=no` on a field, a list or a group keeps what people
   write in it or read in it. Its own example, name and title are the app's
   words and are translated all the same. `tests/language-browser.mjs` lists the

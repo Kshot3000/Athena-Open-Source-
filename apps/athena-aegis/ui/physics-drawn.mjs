@@ -109,7 +109,7 @@ export function drawSilk(T, silk, { phone }) {
       diffuseColor.rgb=mix(vec3(0.010,0.045,0.235),vec3(0.80,0.52,0.18),clamp(sGold,0.0,1.0));`)
     .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.30,clamp(sGold,0.0,1.0));").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=clamp(sGold,0.0,1.0)*0.85;"); }; cloth.customProgramCacheKey = () => `silk${phone}`;
   const sheet = new T.Mesh(g, cloth); sheet.castShadow = sheet.receiveShadow = !phone; sheet.frustumCulled = false;
-  const ball = new T.Mesh(new T.SphereGeometry(SILK.ball, 72, 48), carve(T, new T.MeshPhysicalMaterial({ clearcoat: 0.6, clearcoatRoughness: 0.1 }), { phone, kind: 0, grain: 0.7 })); ball.position.set(...SILK.at); ball.castShadow = ball.receiveShadow = true;
+  const ball = new T.Mesh(new T.SphereGeometry(SILK.ball, 72, 48), carve(T, new T.MeshPhysicalMaterial({ clearcoat: phone ? 0 : 0.6, clearcoatRoughness: 0.1 }), { phone, kind: 0, grain: 0.7 })); ball.position.set(...SILK.at); ball.castShadow = ball.receiveShadow = true;
   group.add(ball, sheet); return { group, sync() { at.needsUpdate = facing.needsUpdate = true; }, dispose() { for (const mesh of [ball, sheet]) { mesh.geometry.dispose(); mesh.material.dispose(); } } };
 }
 

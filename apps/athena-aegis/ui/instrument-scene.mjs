@@ -75,7 +75,9 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     } else {
       for (const dark of [false, true]) { const own = order.filter(p => isBlack(p) === dark); own.forEach((p, i) => { spots.get(p).i = i; }); const g = dark ? slab(bars3 ? .8 : .54, bars3 ? .34 : .62, 3.9) : slab(bars3 ? .84 : .945, bars3 ? .34 : .5, DEEP), mesh = new T.InstancedMesh(g, dark ? skin.black : skin.white, Math.max(1, own.length)); mesh.count = own.length; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setAttribute("light", new T.InstancedBufferAttribute(new Float32Array(Math.max(1, own.length) * 4), 4)); stage.add(mesh); if (dark) blacks = mesh; else whites = mesh; for (const p of own) place(p, 0); }
     }
-    if (showNames) stage.add(names = label()); furnish(kind); size(); dirty = true;
+    if (showNames) stage.add(names = label()); furnish(kind);
+    // PLAIN-FIRST-1: before anything is prepared. Switched in the first picture, every surface was made twice, the second time with the screen standing still.
+    if (phone) { plainSurfaces(stage); plainSurfaces(frame); } size(); dirty = true;
   }
   /** How long a xylophone's bar is: the lower the note, the longer. */
   const long = p => 1 - .45 * (p - low) / Math.max(1, high - low);
@@ -168,7 +170,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     for (const f of falling) { put(f.pitch, f.y0, f.y1, f.tint, f.much ?? .9); } glows.count = n; barAt.needsUpdate = barTint.needsUpdate = true;
     if (spark.any > 0) { spark.any -= dt; for (let i = 0; i < SPARKS; i++) { if (spark.left[i] <= 0) { spark.tint[i * 4 + 3] = 0; continue; } spark.left[i] -= dt; spark.way[i * 3 + 1] -= dt * 5.5; for (let k = 0; k < 3; k++) spark.at[i * 3 + k] += spark.way[i * 3 + k] * dt; spark.tint[i * 4 + 3] = Math.min(1, spark.left[i] * 1.8); } dust.attributes.position.needsUpdate = dust.attributes.tint.needsUpdate = true; busy = true; }
     sky.material.uniforms.beat.value *= Math.exp(-dt * 2.2);
-    if (phone) { plainSurfaces(stage); plainSurfaces(frame); } const go = busy || alive && !phone; if (go || dirty) { if (!strings && !bars3) glass?.draw(sharp > .5); finish.render(dt); } dirty = false; return go;
+    const go = busy || alive && !phone; if (go || dirty) { if (!strings && !bars3) glass?.draw(sharp > .5); finish.render(dt); } dirty = false; return go;
   }
   lay(48, 72); await night.filtered; await finish.ready();
   return Object.freeze({ dispose() { gone = true; sky.material.uniforms.pic.value?.dispose(); glass?.dispose(); finish.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });

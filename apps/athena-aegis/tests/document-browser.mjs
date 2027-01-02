@@ -16,7 +16,8 @@ const toChat = async (page,name) => {
 };
 const browser = await chromium.launch({headless:true});
 try {
-  for (const viewport of [{width:320,height:760},{width:360,height:800},{width:1280,height:800}]) {
+  // WIDTH=360 runs one of them, so the three can go side by side. Serve ui/ on port 8854 first.
+  for (const viewport of [{width:320,height:760},{width:360,height:800},{width:1280,height:800}].filter(({width}) => !process.env.WIDTH || Number(process.env.WIDTH) === width)) {
     const {width,height} = viewport;
     const page=await browser.newPage({viewport,reducedMotion:"reduce"});
     page.setDefaultTimeout(8000);
@@ -110,7 +111,8 @@ try {
     const submit = async text => {
       await prompt.fill(text);
       await send.click();
-      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden);
+      // What was sent is read in the turn after its picture (SEEN-AT-ONCE-1); `fill` before that would take its place.
+      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden && !document.getElementById("composer").dataset.sent);
     };
 
     await openAbility(page,"nav-model");
@@ -178,7 +180,7 @@ try {
 
     await submit("漢".repeat(5000));
     assert.equal((await prompt.inputValue()).length,5000);
-    await page.getByText(/exceeds 12,000 UTF-8 bytes/).waitFor();
+    await page.getByText(/This is more than she can read at once/).first().waitFor();
     console.log("Passed conversation drafts, retry and 18-turn history at", width);
 
     const find = page.getByRole("button",{name:"Find a chat"});
