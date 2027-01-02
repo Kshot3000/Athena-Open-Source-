@@ -17,12 +17,26 @@ const FIRST_PART = 360, LOOK_ON = 200, WORTH_IT = 330;
 // Asked for as a whole: a story cut in two is a story spoiled.
 const AS_A_WHOLE = /\b(?:read|stor(?:y|ies)|tale|poem|poetry|song|lyrics|lullaby|recipe|cook|bake|everything|in (?:full|detail)|details?|whole|entire|complete|long(?:er)?|essay|speech|toast|eulogy|letter|email|script|monologue|joke|bedtime|meditat\w*|breath\w*|relax\w*|exercise|workout|stretch\w*|walk me through|step by step|brief(?:ing)?|news|headlines|teach|lesson|quiz|translate|write|draft|overflow\w*|flood\w*|leak\w*|fire|smoke|smell|bleed\w*|hurt|locked)\b/i;
 // Something that must not wait for a "yes".
-const PRESSING = /\b(?:911|112|999|988|emergency|ambulance|poison|hospital|call (?:a|the|your) (?:doctor|vet|nurse|pharmacist)|right away|immediately|urgent|dangerous|don't (?:touch|move|drive|take)|stop taking|overdose|allerg\w*|dose|milligrams?|mg)\b/i;
+export const PRESSING = /\b(?:911|112|999|988|emergency|ambulance|poison|hospital|call (?:a|the|your) (?:doctor|vet|nurse|pharmacist)|right away|immediately|urgent|dangerous|don't (?:touch|move|drive|take)|stop taking|overdose|allerg\w*|dose|milligrams?|mg)\b/i;
+
+/** A number to call for help: every word around it counts. */
+export const HELPLINE = /\b1-\d{3}-|free, day and night|\bhotline\b/i;
+const AT_ONCE = /\b(?:911|112|999|988|emergency|ambulance|poison|hospital|right away|immediately|urgent|right now|at once)\b/i;
 
 /** DOSE-NEXT-1: a table by weight. Nobody finds a row by ear: aloud she asks for the weight (spoken-short.mjs). */
 export const BY_WEIGHT = /^\| Weight in pounds \|/m;
+/** ALLERGY-ALOUD-1: a menu for somebody with an allergy took 100 seconds aloud. The dishes are said, and where the danger stands (spoken-short.mjs). */
+export const ALLERGY_MENU = /^\*\*[^*\n]+ with no [^*\n]+ in them\*\*, made at home/;
 /** Whether this answer to `asked` may be halved at all. */
-export const mayShare = (asked, answer) => BY_WEIGHT.test(String(answer ?? "")) || !AS_A_WHOLE.test(String(asked ?? "")) && !PRESSING.test(String(asked ?? "")) && !PRESSING.test(String(answer ?? ""));
+export const mayShare = (asked, answer) => BY_WEIGHT.test(String(answer ?? "")) || ALLERGY_MENU.test(String(answer ?? "")) || !AS_A_WHOLE.test(String(asked ?? "")) && !PRESSING.test(String(asked ?? "")) && !PRESSING.test(String(answer ?? ""));
+
+/**
+ * HEAVY-ALOUD-1: "I have a gambling problem" got 72 seconds without a breath. A talk about something heavy is no first aid:
+ * it ends with a question of hers, and nothing in its beginning sends for help at once. Such an answer may be said by the
+ * gist of its points. Every number to call and every warning in it is said (spoken-short.mjs), and it is never cut in two.
+ * What to do with a body or a hot stove stays whole: there the second sentence is the one that helps ("Then one small sip").
+ */
+export const mayGist = (asked, answer) => { const text = String(answer ?? "").trim(); return /\?["”')*]*$/.test(text) && !AS_A_WHOLE.test(String(asked ?? "")) && !AT_ONCE.test(text.slice(0, 260)) && (HELPLINE.test(text) || /\b988\b/.test(text) || !/\b(?:911|doctor|pharmacist|emergency|poison|vet)\b/i.test(text)); };
 
 /**
  * The same plan, ending in her question after its first part, with `more`: how
