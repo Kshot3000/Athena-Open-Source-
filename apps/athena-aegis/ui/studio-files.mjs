@@ -58,9 +58,11 @@ export async function makeDocx(work) {
     const made = text.split("\n").map((line, n) => run(line, { ...look, ...(n ? { break: 1 } : {}), ...(a ? { style: "Hyperlink" } : {}) }));
     return a ? [new D.ExternalHyperlink({ link: a, children: made })] : made;
   });
-  const grid = (rows, aligns = []) => new D.Table({ width: { size: 9360, type: D.WidthType.DXA }, borders: Object.fromEntries(["top", "bottom", "insideHorizontal"].map(at => [at, { style: D.BorderStyle.SINGLE, size: 4, color: THIN }]).concat(["left", "right", "insideVertical"].map(at => [at, { style: D.BorderStyle.NONE, size: 0, color: "auto" }]))), columnWidths: rows[0].map(() => Math.floor(9360 / rows[0].length)),
+  /** A column of prices is not as wide as the one with the notes. */
+  const columns = rows => { const parts = rows[0].map((_, c) => Math.min(44, Math.max(9, ...rows.map(row => Math.max(String(row[c] ?? "").length, ...String(row[c] ?? "").split(/\s+/).map(word => word.length * 1.25)))))), all = parts.reduce((sum, part) => sum + part, 0); return parts.map(part => Math.floor(9360 * part / all)); };
+  const grid = (rows, aligns = [], widths = columns(rows)) => new D.Table({ width: { size: 9360, type: D.WidthType.DXA }, borders: Object.fromEntries(["top", "bottom", "insideHorizontal"].map(at => [at, { style: D.BorderStyle.SINGLE, size: 4, color: THIN }]).concat(["left", "right", "insideVertical"].map(at => [at, { style: D.BorderStyle.NONE, size: 0, color: "auto" }]))), columnWidths: widths,
     rows: rows.map((row, r) => new D.TableRow({ tableHeader: r === 0, cantSplit: true, children: row.map((cell, c) => new D.TableCell({
-      width: { size: Math.floor(9360 / row.length), type: D.WidthType.DXA }, margins: { top: 90, bottom: 90, left: 140, right: 140 }, verticalAlign: "center",
+      width: { size: widths[c] ?? 900, type: D.WidthType.DXA }, margins: { top: 90, bottom: 90, left: 140, right: 140 }, verticalAlign: "center",
       ...(r && !(r % 2) ? {} : { shading: { type: D.ShadingType.CLEAR, color: "auto", fill: r ? PALE : DEEP } }), children: [new D.Paragraph({ ...(aligns[c] ? { alignment: aligns[c] } : {}), children: [run(String(cell), r ? { bold: c === 0 && row.length > 1 } : { bold: true, color: "FFFFFF" })] })] })) })) });
   // Every numbered list is its own, one inside another too, and starts at the number it starts with here.
   let numbered = 0; const lists = [], starts = new Set([1]);
@@ -104,7 +106,7 @@ export async function makeXlsx(work) {
   const { default: write } = await import("./vendor/studio/xlsx.min.js");
   const { sheet } = ready(work)[0], { head, cells, total } = sheetCells(sheet), signs = moneySigns(sheet), used = new Set((sheet.formulas ?? []).flatMap(f => [f.left, f.right]));
   // One look for a whole column: $1,250.00 above $95.50, and 1999 stays 1999.
-  const whole = head.map((_, c) => cells.every(row => typeof row[c].value !== "number" || Number.isInteger(row[c].value))), look = (c, plain) => `${signs[c] ? `"${signs[c]}"` : ""}${whole[c] ? signs[c] ? "#,##0" : plain : "#,##0.00"}`;
+  const even = head.map((_, c) => cells.every(row => typeof row[c].value !== "number" || Number.isInteger(row[c].value))), whole = even.map((each, c) => each && (sheet.formulas ?? []).every(f => f.column !== c || even[f.left] && even[f.right])), look = (c, plain) => `${signs[c] ? `"${signs[c]}"` : ""}${whole[c] ? signs[c] ? "#,##0" : plain : "#,##0.00"}`;
   const share = (value, c) => !used.has(c) && /^-?\d{1,4}(?:\.\d+)?\s?%$/.test(value);
   const cell = ({ value, formula }, c, more = {}) => formula ? { type: "Formula", value: formula, format: look(c, "#,##0"), ...more }
     : value === "" ? { value: null, ...more } : typeof value === "number" ? { type: Number, value, format: look(c, "0"), ...more }

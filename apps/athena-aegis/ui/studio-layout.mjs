@@ -68,9 +68,20 @@ const BODY = {
           : [text(1.5, y, room, row, piece.points[i], size, theme.ink, { valign: "middle", path: ["points", i], label: `Point ${i + 1}` })])];
     })];
   },
+  // Five or six steps with much to say stand in two rows, where the words can be read.
+  stepsTwice(piece, theme, parts, size) {
+    const across = Math.ceil(parts.length / 2), gap = .28, w = (11.43 - gap * (across - 1)) / across, h = 2.42, inner = w - .5, big = Math.min(...parts.map(([name]) => fitSize(name || "Step", inner - .85, .7, 24, 13)));
+    return parts.flatMap(([name, rest], i) => {
+      const x = .95 + (i % across) * (w + gap), y = 1.74 + Math.floor(i / across) * (h + .2);
+      return [card(theme, x, y, w, h), { t: "oval", x: x + .25, y: y + .2, w: .66, h: .66, fill: theme.accent }, text(x + .25, y + .2, .66, .66, String(i + 1), 21, theme.bg, { align: "center", valign: "middle", font: "head", bold: true }),
+        ...(name ? [text(x + 1.1, y + .18, inner - .85, .7, name, big, theme.ink, { bold: true, valign: "middle", path: ["points", i, "name"], label: `Step ${i + 1} name` })] : []),
+        text(x + .25, y + 1, inner, h - 1.1, rest, size, name ? theme.soft : theme.ink, { path: name ? ["points", i, "rest"] : ["points", i], label: `Step ${i + 1}` })];
+    });
+  },
   steps(piece, theme) {
     const n = piece.points.length, gap = .28, w = (11.43 - gap * (n - 1)) / n, pad = n > 4 ? .2 : .3, parts = piece.points.map(split), inner = w - pad * 2;
     const small = Math.min(...parts.map(([, rest]) => fitSize(rest, inner, 2.1, 24, 12))), big = Math.min(...parts.map(([name]) => fitSize(name || "Step", inner, .95, 27, 13)));
+    if (n > 4) { const across = Math.ceil(n / 2), room = (11.43 - gap * (across - 1)) / across - .5, twice = Math.min(...parts.map(([, rest]) => fitSize(rest, room, 1.32, 20, 12))); if (twice > small + 1) return BODY.stepsTwice(piece, theme, parts, twice); }
     // Names of one line leave no gap under them: what follows begins at one height on every card.
     const under = parts.some(([name]) => fitSize(name || "Step", inner, .5, big, 8) < big) ? 4.28 : 3.85;
     return [...parts.map((_, i) => card(theme, .95 + i * (w + gap), 2.5, w, 3.85)), { t: "rect", x: .95 + pad + .45, y: 2.48, w: 11.43 - w, h: .045, fill: theme.accent }, ...parts.flatMap(([name, rest], i) => {

@@ -100,6 +100,8 @@ answers. Both load after the home screen. Proof: `tests/studio-real.test.mjs` an
 ## Limits
 
 - The model can be wrong about facts, and the Studio says so beside every work.
+- Five or six steps with long words stand in two rows (`stepsTwice` in `ui/studio-layout.mjs`), and the
+  columns of a table in a Word file are as wide as what stands in them (FILES-SEEN-1).
 - Files were opened in LibreOffice and checked by the tests. Microsoft Office,
   Windows' save window and Android's Downloads have not been tried yet.
 - English prompts only. Slides have no pictures yet.

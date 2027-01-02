@@ -9,6 +9,8 @@ import { sourceLine } from "../ui/studio-text.mjs";
 import { DOCUMENT, SHEET, SLIDES } from "./studio-fixture.mjs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
+/** One file out of an Office file. */
+const part = (bytes, name) => { const file = Buffer.from(bytes); let at = 0; while ((at = file.indexOf("PK\x01\x02", at, "latin1")) >= 0) { const long = file.readUInt16LE(at + 28), from = file.readUInt32LE(at + 42); if (file.toString("utf8", at + 46, at + 46 + long) === name) { const begin = from + 30 + file.readUInt16LE(from + 26) + file.readUInt16LE(from + 28), body = file.subarray(begin, begin + file.readUInt32LE(at + 20)); return (file.readUInt16LE(at + 10) ? inflateRawSync(body) : body).toString("utf8"); } at += 46; } return ""; };
 test("asking for something to be made is recognised, with its kind and size", () => {
   for (const [words, kind, count] of [
     ["make slides about the Moon", "slides", 0], ["Athena, can you make me an 8 slide presentation on tides?", "slides", 8], ["create a short powerpoint about our team", "slides", 0],
@@ -139,7 +141,13 @@ test("WHOLE-1: a text from a Wikipedia article names it at the end, a text of he
   const plan = title => S.readPlan("document", `Title: ${title}\n1. One | a\n2. Two | b`).title; assert.equal(plan("The French Revolution Report Outline"), "The French Revolution"); assert.equal(plan("Outline"), "Outline"); assert.equal(plan("Volcano Basics"), "Volcano Basics");
 });
 test("PAPER-LOOK-1: a saved table has a deep blue head with white words, in Word and in Excel", async () => {
-  const part = (bytes, name) => { const file = Buffer.from(bytes); let at = 0; while ((at = file.indexOf("PK\x01\x02", at, "latin1")) >= 0) { const long = file.readUInt16LE(at + 28), from = file.readUInt32LE(at + 42); if (file.toString("utf8", at + 46, at + 46 + long) === name) { const begin = from + 30 + file.readUInt16LE(from + 26) + file.readUInt16LE(from + 28), body = file.subarray(begin, begin + file.readUInt32LE(at + 20)); return (file.readUInt16LE(at + 10) ? inflateRawSync(body) : body).toString("utf8"); } at += 46; } return ""; };
   const word = part(await makeFile(DOCUMENT, "docx"), "word/document.xml"), head = word.slice(word.indexOf("<w:tbl>"), word.indexOf("</w:tr>")); assert.match(head, /w:fill="12305F"/); assert.match(head, /w:color w:val="FFFFFF"/); assert.doesNotMatch(word, /EEE8D8/);
   const styles = part(await makeFile(SHEET, "xlsx"), "xl/styles.xml"); assert.match(styles, /12305F/i); assert.match(styles, /FFFFFF/i); assert.match(styles, /F3F7FC/i);
+});
+test("FILES-SEEN-1: long steps stand in two rows, and a column of notes is wider than one of prices", async () => {
+  const many = { ...SLIDES.pieces[1], layout: "steps", points: Array.from({ length: 6 }, (_, i) => `Point ${i + 1}: this one has quite a few more words than usual, because people write long sentences on their slides`) }, work = { ...SLIDES, pieces: [many] };
+  const { boxes } = L.pieceSlide(work, 0), rest = boxes.filter(box => box.path?.[2] === "rest"); assert.equal(rest.length, 6); assert.equal(new Set(rest.map(box => box.y)).size, 2); assert.ok(rest.every(box => box.size >= 15 && box.y + box.h <= 6.7));
+  const few = L.pieceSlide({ ...work, pieces: [{ ...many, points: many.points.map((_, i) => `Step ${i}: short`) }] }, 0).boxes.filter(box => box.path?.[2] === "rest"); assert.equal(new Set(few.map(box => box.y)).size, 1);
+  const word = part(await makeFile({ ...DOCUMENT, pieces: [{ heading: "", covers: "", state: "done", blocks: [{ type: "table", rows: [["Thing", "Price", "Note"], ["Tram", "€3", "buy it on board, or use the day ticket, which is cheaper after the third ride"]] }] }] }, "docx"), "word/document.xml"), widths = [...word.matchAll(/<w:gridCol w:w="(\d+)"/g)].map(([, w]) => Number(w));
+  assert.ok(widths[2] > widths[1] * 3 && widths.reduce((a, b) => a + b) <= 9360, widths.join(" "));
 });
