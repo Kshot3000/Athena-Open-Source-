@@ -4,6 +4,7 @@
  * letter from the same plan as the PDF.
  */
 import { LOOKS, PAPERS, layoutResume } from "./resume-layout.mjs";
+import { createPageCloser } from "./page-closer.mjs";
 import { pagePicture, smallPage } from "./paper-draw.mjs";
 import { makePdf, makeWord, rulerFor, settledResume, unknownLetters } from "./resume-files.mjs";
 import { LIMITS, isEmpty, newJob, newSchool } from "./resume-store.mjs";
@@ -99,7 +100,7 @@ export function createResumeView(root, host) {
     return box;
   }
 
-  function show(way) { root.dataset.way = way; for (const one of ways) one.setAttribute("aria-pressed", String(one.dataset.rsWay === way)); if (way === "see") later(); }
+  function show(way) { if (way !== root.dataset.way) closer.whole(); root.dataset.way = way; for (const one of ways) one.setAttribute("aria-pressed", String(one.dataset.rsWay === way)); if (way === "see") later(); }
   async function save(kind) {
     if (busy) return; if (isEmpty(now()) || !now().name.trim()) { show("write"); say("Write your name first."); nameless = true; const name = fields.find(input => input.dataset.rsField === "name"); name.focus(); return; }
     const strange = kind === "pdf" ? unknownLetters(now()) : []; if (strange.length) return say(`A PDF from here cannot hold these letters: ${strange.slice(0, 8).join(" ")} Save it as Word, which holds them all.`, { tone: "error" });
@@ -108,6 +109,7 @@ export function createResumeView(root, host) {
     catch { say("That could not be saved.", { tone: "error" }); } finally { busy = false; ui.pdf.disabled = ui.word.disabled = false; }
   }
 
+  const closer = createPageCloser(root, ui.paper, { button: ui.closer, width: () => PAPERS[host.paper][0], moves: () => document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches });
   for (const input of fields) input.addEventListener("input", () => { if (nameless && input.dataset.rsField === "name") { nameless = false; say(); } write({ [input.dataset.rsField]: input.value }); });
   const about = fields.find(input => input.dataset.rsField === "about"); about.closest("label").after(better("about", about));
   for (const one of looks) one.addEventListener("click", () => { write({ look: one.dataset.rsLook }); drawLook(); void measureFor(one.dataset.rsLook); });

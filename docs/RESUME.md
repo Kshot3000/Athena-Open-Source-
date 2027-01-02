@@ -12,6 +12,7 @@ A resume from a few plain fields. Ask for it in the chat, by voice or by typing,
 - Write who you are, your jobs, your schools and what you are good at. The finished page is drawn again with every letter: beside the fields on the PC, under **See the page** on the phone. Parts you leave empty are left out.
 - Three looks: **Modern**, **Classic** and **Strong**.
 - **Word it better** gives your notes about a job, or about yourself, to her own model on the device. Her wording is shown first; nothing changes until you press **Use this**. An answer with a number you never wrote is thrown away. Other additions are possible ("nurse" once became "registered nurse"), so the page asks you to read it first.
+- Press the page, or **Closer** (the magnifying glass on a phone), to read it up close where you pressed; two fingers, or the wheel with Ctrl, set any size. Press again, or go back once, for the whole page (PAGE-CLOSER-1).
 - **Save as PDF** makes real text that a company's program can read. **Save as Word** makes a file you can go on changing.
 - A resume slightly too long for one page is drawn up to 12% smaller to fit. A longer one gets a second page.
 - Taking a job or school out and **Start over** can be undone.
