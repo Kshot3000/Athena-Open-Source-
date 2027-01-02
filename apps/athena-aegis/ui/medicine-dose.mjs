@@ -47,6 +47,11 @@ export const DRUG = {
   acet: { name: "children's Tylenol (acetaminophen)", at: 1, label: "160 mg in 5 mL", chew: "160 mg", often: "every 4 to 6 hours if it is needed, never more than 5 times in 24 hours", young: 2.8, tooYoung: "Under 12 weeks, give none before a doctor has said so, and call them now if there is a fever of 100.4 °F (38 °C) or more: that is always looked at the same day." },
   ibu: { name: "children's ibuprofen (Motrin, Advil)", at: 2, label: "100 mg in 5 mL", chew: "100 mg", often: "every 6 to 8 hours if it is needed, never more than 4 times in 24 hours", young: 6, tooYoung: "Under 6 months, give no ibuprofen unless their doctor says so. Acetaminophen (Tylenol) is the usual one then, from 12 weeks on, and the doctor or pharmacist tells you how much." },
 };
+/** The two sentences that name an amount for a child, by the row of the table. help-answer.mjs knows them again in the chat and lays them out. */
+export const amountSaid = (kind, i) => { const drug = DRUG[kind], ml = ROWS[i][drug.at], tablets = chews(ml); return ml ? `**${ml} mL** of ${drug.name}, the liquid with ${drug.label}, ${drug.often}.${tablets ? ` Or ${tablets} of ${drug.chew}.` : ""} That is the amount for ${span(i)} pounds.` : ""; };
+export const ageSaid = (kind, i) => { const drug = DRUG[kind], ml = ROWS[i][drug.at]; return ml ? `**${ml} mL** is what the label says at that age if you can't weigh them: the liquid with ${drug.label}, ${drug.often}. Better is the weight. ` : ""; };
+/** Every sentence of this kind, for whoever wants to know one again. */
+export const allAmounts = () => ["acet", "ibu"].flatMap(kind => ROWS.flatMap((_, i) => [amountSaid(kind, i), ageSaid(kind, i)])).filter(Boolean);
 const MEASURE = "Use the syringe or cup that came with it, never a kitchen spoon.", OTHER = "Look if a cold or flu medicine you also give has the same thing in it. It must not come twice.", help = us => us ? "Gave too much? Call Poison Help, 1-800-222-1222, day and night, before anything shows." : "Gave too much? Call your poison line or a doctor before anything shows.";
 
 function forChild(kind, said, us, next = false) {
@@ -56,14 +61,14 @@ function forChild(kind, said, us, next = false) {
   const list = next ? `\n\n${notes[0]}` : `\n\n${notes.map(each => `- ${each}`).join("\n")}`;
   if (pounds !== null) {
     if (pounds < (kind === "ibu" ? 12 : 6)) return `At that weight, only as their doctor says. Call them; they tell you the amount on the phone.`;
-    const i = ROWS.findLastIndex(([from]) => pounds >= from), ml = ROWS[i][drug.at], tablets = chews(ml);
+    const i = ROWS.findLastIndex(([from]) => pounds >= from);
     // A baby this light may be too young for any, and nobody has said the age.
     const ask = age !== null && age >= 24 || age === null && pounds >= 24 ? "" : kind !== "acet" ? "Under 2 years the label says to ask the doctor first. The hospitals' table says for this weight:\n\n" : `${age === null && pounds < 14 ? `How old? ${drug.tooYoung}\n\n` : ""}Under 2 years, call the doctor or a pharmacist before the first dose. The hospitals' table says for this weight:\n\n`;
-    return `${ask}**${ml} mL** of ${drug.name}, the liquid with ${drug.label}, ${drug.often}.${tablets ? ` Or ${tablets} of ${drug.chew}.` : ""} That is the amount for ${span(i)} pounds.${list}`;
+    return `${ask}${amountSaid(kind, i)}${list}`;
   }
   // BY-AGE-1: both labels (drugs.com for Children's Tylenol, dailymed for Children's Motrin): "use weight to dose; otherwise use age".
   const years = age === null ? 0 : age / 12, j = years < 2 || years >= 12 ? -1 : years < 4 ? 3 : years < 6 ? 4 : years < 9 ? 5 : years < 11 ? 6 : 7;
-  const byAge = j < 0 ? "" : `**${ROWS[j][drug.at]} mL** is what the label says at that age if you can't weigh them: the liquid with ${drug.label}, ${drug.often}. Better is the weight. `;
+  const byAge = j < 0 ? "" : ageSaid(kind, j);
   if (next) return byAge ? `${byAge}What do they weigh?` : `${kind === "acet" ? "Under 2 years, call the doctor or a pharmacist before the first dose. " : ""}It goes by weight. How many pounds? Then I tell you what the hospitals' table says.`;
   const table = `| Weight in pounds | in kg | Liquid, ${drug.label} |\n| --- | --- | --- |\n${ROWS.map((row, i) => row[drug.at] ? `| ${span(i)} | ${kilo(i)} | ${row[drug.at]} mL |` : "").filter(Boolean).join("\n")}`;
   // BABY-FIRST-1: who must ask before any amount stands above the amounts, not under them.
@@ -78,7 +83,7 @@ function forBritishChild(said) {
   const row = age !== null && UK.find(([from, to]) => age >= from && age < to); if (row) return `**${row[2]}** of ${name(row[0])}. Check that your bottle says exactly that strength.${rules}`;
   return `By age, and only with the strength that is named here:\n\n| Age | Paracetamol |\n| --- | --- |\n${["3 to 5 months", "6 to 23 months", "2 to 3 years", "4 to 5 years", "6 to 7 years", "8 to 9 years", "10 to 11 years"].map((years, i) => `| ${years} | ${UK[i][2]} of ${name(UK[i][0])} |`).join("\n")}${rules}`;
 }
-const GROWN = {
+export const GROWN = {
   acet: `For a healthy grown-up, as the labels say:\n- Regular Strength, 325 mg: 2 tablets every 4 to 6 hours, no more than 10 in 24 hours.\n- Extra Strength, 500 mg: 2 every 6 hours, no more than 6 in 24 hours.\n\nMore than that can harm the liver badly, and it shows only days later. Many cold, flu and sleep medicines have acetaminophen in them too: count it. With three or more drinks a day, a sick liver or blood thinners, ask a doctor or pharmacist first, and don't take it for more than 10 days on your own.`,
   ibu: `For a healthy grown-up, as the label says: 1 tablet of 200 mg every 4 to 6 hours. If that doesn't help, 2 at a time. No more than **6 in 24 hours** (1,200 mg) without a doctor.\n\nTake it with food, for as short a time as you can. Ask a doctor or pharmacist first if you are over 60, pregnant, have had stomach ulcers, have trouble with your heart, kidneys or blood pressure, or take blood thinners or aspirin. Black stools or bad stomach pain: stop and see a doctor.`,
 };
