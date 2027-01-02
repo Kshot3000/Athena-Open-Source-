@@ -3,7 +3,7 @@
  * saved picture use the same code with other colors. Drawing only: what is on
  * it comes from roomplan-logic.mjs.
  */
-import { THINGS, gapsOf, spotOf, swingOf, titleOf, wallSpot } from "./roomplan-logic.mjs";
+import { THINGS, boxOf, gapsOf, spotOf, swingOf, titleOf, wallSpot } from "./roomplan-logic.mjs";
 
 export const NIGHT = Object.freeze({ floor: "#0d2347", grid: "#9cc8ff17", wall: "#dcecff", hole: "#0d2347", line: "#a9d6ff", thing: "#1d4478", soft: "#2a5b98", ink: "#f2f8ff", halo: "#0b1f40", quiet: "#c3d6ec", rug: "#8fe0ff14", picked: "#f1cc74", pickedFill: "#5a4a26", bad: "#ff9d86", glass: "#8fe0ff" });
 export const PAPER = Object.freeze({ floor: "#ffffff", grid: "#1b355714", wall: "#1c2a3d", hole: "#ffffff", line: "#3a5472", thing: "#e9f0f8", soft: "#d3e0ee", ink: "#142235", halo: "#ffffff", quiet: "#42566e", rug: "#3a547212", picked: "#3a5472", pickedFill: "#e9f0f8", bad: "#3a5472", glass: "#5b9ccc" });
@@ -63,7 +63,7 @@ export function drawPlan(room, { dot = 1, colors = NIGHT, words = text => text, 
       (flat ? box(-item.w / 2, -item.d / 2, item.w, item.d, 3) + box(-item.w / 2 + 8, -item.d / 2 + 8, item.w - 16, item.d - 16, 2, { fill: "none", "stroke-dasharray": `${n(3 * dot)} ${n(4 * dot)}` }) : looks(item, look)) + (Math.min(item.w, item.d) < 44 * dot ? box(-Math.max(item.w, 44 * dot) / 2, -Math.max(item.d, 44 * dot) / 2, Math.max(item.w, 44 * dot), Math.max(item.d, 44 * dot), 0, { fill: "transparent", stroke: "none" }) : "")));
     const side = Math.abs(Math.sin(item.turn * Math.PI / 180)) > .7, wide = side ? item.d : item.w, deep = side ? item.w : item.d, need = [...name].length * size * .56 + 6 * dot; if (["chair", "officechair", "plant", "lamp"].includes(item.kind)) continue;
     // A rug's name stands at its lower edge, where the table on it leaves room.
-    const under = flat && room.items.some(other => other !== item && Math.abs(other.x - item.x) < 60 && Math.abs(other.y - item.y) < deep / 2); if (deep < size * 1.25) continue; const [cx, cy] = item.kind === "corner" ? spotOf(item, 0, Math.min(91.4, item.d) / 2 - item.d / 2 + 6) : item.kind === "tv" ? spotOf(item, 0, 6) : [item.x, item.y], y = under ? item.y + deep / 2 - size : cy; if (need <= wide) names.push(label(cx, y, name, halo)); else if (need <= deep && wide >= size * 1.4 && !flat) names.push(label(cx, cy, name, { ...halo, transform: `rotate(-90 ${n(cx)} ${n(cy)})` }));
+    const covers = other => { const { left, right, top, bottom } = boxOf(other); return Math.abs(other.x - item.x) < 60 && Math.abs(other.y - item.y) < deep / 2 || left < item.x + need / 2 && right > item.x - need / 2 && top < item.y + size && bottom > item.y - size; }, under = flat && room.items.some(other => other !== item && !THINGS[other.kind].flat && covers(other)); if (deep < size * 1.25) continue; const [cx, cy] = item.kind === "corner" ? spotOf(item, 0, Math.min(91.4, item.d) / 2 - item.d / 2 + 6) : item.kind === "tv" ? spotOf(item, 0, 6) : [item.x, item.y], y = under ? item.y + deep / 2 - size : cy; if (need <= wide) names.push(label(cx, y, name, halo)); else if (need <= deep && wide >= size * 1.4 && !flat) names.push(label(cx, cy, name, { ...halo, transform: `rotate(-90 ${n(cx)} ${n(cy)})` }));
   }
   parts.push(tag("g", { "pointer-events": "none" }, names.join("")));
   // How far the chosen thing is from what is next to it.

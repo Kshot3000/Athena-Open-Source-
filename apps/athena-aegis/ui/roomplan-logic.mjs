@@ -105,7 +105,7 @@ export function newRoom(kind = "empty", w = KINDS[kind].w, d = KINDS[kind].d) {
 }
 export const make = (room, kind, more = {}) => { const { w, d, h } = THINGS[kind]; return { id: newId(room), kind, w, d, h, x: room.w / 2, y: room.d / 2, turn: 0, ...more }; };
 const inside = (room, item) => { const { left, right, top, bottom } = boxOf(item); return left >= -.6 && top >= -.6 && right <= room.w + .6 && bottom <= room.d + .6; };
-const free = (room, item) => inside(room, item) && !troubles({ ...room, items: [...room.items, item] }, item).length;
+export const free = (room, item) => inside(room, item) && !troubles({ ...room, items: [...room.items, item] }, item).length;
 /** The floor in front of a thing, to stand on or get out of bed. */
 const front = (item, deep) => { const [x, y] = spotOf(item, 0, item.d / 2 + deep / 2); return cornersOf({ x, y, w: item.w * .7, d: deep, turn: item.turn }); };
 /**
@@ -113,9 +113,9 @@ const front = (item, deep) => { const [x, y] = spotOf(item, 0, item.d / 2 + deep
  * in the middle of the wall when nothing speaks for another place.
  * @returns the thing in its place, or null where no place is left
  */
-export function findSpot(room, item, { walls = [0, 3, 1, 2], corner = false, at = null } = {}) {
+export function findSpot(room, item, { walls = [0, 3, 1, 2], corner = false, at = null, onWall = false } = {}) {
   const wish = THINGS[item.kind], tries = [];
-  if (wish.wall || corner) for (const [rank, wall] of walls.entries()) {
+  if (wish.wall || corner || onWall) for (const [rank, wall] of walls.entries()) {
     const long = wallLong(room, wall), turn = wall * 90, half = item.w / 2; if (item.w > long + .6) continue;
     for (const along of [long / 2, half, long - half, ...Array.from({ length: 59 }, (_, nr) => half + (long - item.w) * (nr + 1) / 60)]) { const [x, y] = wallSpot(room, wall, along, item.d / 2), middle = Math.abs(along - long / 2), end = Math.min(along - half, long - half - along); tries.push({ item: { ...item, x: round(x), y: round(y), turn }, cost: rank * 40 + (corner ? end : middle * .5) }); }
   } else for (const turn of [0, 90]) for (let x = 0; x <= room.w; x += 12) for (let y = 0; y <= room.d; y += 12) tries.push({ item: { ...item, x, y, turn }, cost: Math.hypot(x - room.w / 2, y - room.d / 2) + turn / 9 });
@@ -144,13 +144,13 @@ export function standsBy(room, item, near) {
   return Math.hypot(Math.max(left - at[0], 0, at[0] - right), Math.max(top - at[1], 0, at[1] - bottom)) < reach;
 }
 /** Puts one more thing in. @returns { item, fits }: without a free place it stands in the middle, to be moved. */
-export function addThing(room, kind, { near = "", at = null, ...more } = {}) {
+export function addThing(room, kind, { near = "", at = null, wall = false, ...more } = {}) {
   const item = make(room, kind, more); if (THINGS[kind].flat) { const lies = room.w < item.w || room.w < room.d && item.w > item.d && room.d >= item.w; const put = settle(room, { ...item, turn: lies ? 90 : 0 }, room.w / 2, room.d / 2); room.items.push(put); return { item: put, fits: inside(room, put) }; }
-  const spot = findSpot(room, item, { corner: near === "corner" || kind === "plant" || kind === "lamp", at: placeOf(room, near) ?? at }), put = spot ?? settle(room, item, room.w / 2, room.d / 2); room.items.push(put); return { item: put, fits: !!spot };
+  const spot = findSpot(room, item, { corner: near === "corner" || kind === "plant" || kind === "lamp", at: placeOf(room, near) ?? at, onWall: wall }), put = spot ?? settle(room, item, room.w / 2, room.d / 2); room.items.push(put); return { item: put, fits: !!spot };
 }
 
 /* ---- Rooms that come furnished ---- */
-const next = (room, base, kind, dx, dy, turn = 0, more = {}) => { const [x, y] = spotOf(base, dx, dy), item = make(room, kind, { ...more, x: round(x), y: round(y), turn: (base.turn + turn) % 360 }); if (free(room, item) || flat(item) && inside(room, item)) { room.items.push(item); return item; } return null; };
+export const next = (room, base, kind, dx, dy, turn = 0, more = {}) => { const [x, y] = spotOf(base, dx, dy), item = make(room, kind, { ...more, x: round(x), y: round(y), turn: (base.turn + turn) % 360 }); if (free(room, item) || flat(item) && inside(room, item)) { room.items.push(item); return item; } return null; };
 const put = (room, kind, how) => { const there = findSpot(room, make(room, kind), how); if (there) room.items.push(there); return there; };
 /** Only what has a place of its own stays, so a small room gets less. */
 export function furnish(room, kind = room.kind) {

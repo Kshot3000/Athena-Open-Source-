@@ -35,11 +35,26 @@ A place can be said with the thing: "add a desk by the window", "a lamp in the c
 
 The furniture that comes with a new room is a sample. The bed, sofa, table or other single piece asked for takes its place, and "add a dresser" where the sample has one says so instead of setting down a second (ROOM-SAMPLE-1). What you put in yourself always stays.
 
+## Said as people say it (ROOM-REAL-1)
+
+Right after she spoke of the plan, or with the page open. In the chat she answers in words, by voice with the page open she does it. English only.
+
+- **Sizes:** "make the bed a king", "the couch is 90 inches long", "the desk is 60 by 30", "make the table longer", "the room is actually 11 by 13", "make the room 2 feet wider"
+- **Places:** "put the bed on the left wall", "move the sofa away from the window", "slide it a foot to the left", "put the desk between the bed and the window", "the TV goes across from the sofa", "swap the bed and the desk", "turn the couch to face the window"
+- **Doors and windows:** "the window is on the left wall", "add a second window", "the door is 3 feet wide", "take the window out"
+- **More at once:** "put 8 chairs around the table", "a nightstand on each side of the bed", "take everything out", "I have a 12x14 bedroom with a king bed and two dressers, help me arrange it"
+- **Questions:** "will two twin beds fit in a 10 by 10 room", "what about a king", "how much space is between the bed and the wall", "how big is the bed", "what's in the way"
+- **Things that are not among the buttons,** such as a treadmill, a pool table, a fish tank or a Christmas tree, go in as a plain box with their name and a usual size. She says which size she used, so the real one can be given.
+
+Furniture in the way goes to the nearest free place and she says what made way. Nightstands go with their bed and chairs with their table. What has no free place stays where it was, and she says what is in the way.
+
+`ui/roomplan-real.mjs` reads the sentences, `ui/roomplan-does.mjs` does them on a copy of the room and loads with the page.
 
 ## Proofs
 
 - `tests/roomplan.test.mjs`: the words in six languages, lengths, every kind of room at nine sizes, the warnings and what is kept
 - `NODE_PATH=$(npm root -g) node tests/roomplan-browser.mjs`: the page in Chromium at five sizes and in German, with dragging, keys, 3D, saving and a reload
+- `tests/roomplan-real.test.mjs` and `NODE_PATH=$(npm root -g) node tests/roomplan-talk-browser.mjs`: whole conversations about a room, in the chat on PC and phone size, and through the page's own ear. No real microphone
 
 Not proven: a real PC, a real phone, a real voice. Row 4.286 in [PC_TEST.md](PC_TEST.md).
 

@@ -3,8 +3,9 @@
  * moved by finger, mouse or keys; the look in 3D is only loaded when it is
  * asked for. Rooms are kept on this device.
  */
-import { GROUPS, KINDS, LARGEST, MOST_ROOMS, MOST_THINGS, SMALLEST, THINGS, addThing, boxOf, cleanRooms, findSpot, fitsIn, furnish, forget, isMetric, keep, kindIn, load, make, newRoom, placeOf, readLength, sampleFor, settle, showArea, showLength, standsBy, titleOf, troubles, wallLong } from "./roomplan-logic.mjs";
+import { GROUPS, KINDS, LARGEST, MOST_ROOMS, MOST_THINGS, SMALLEST, THINGS, addThing, boxOf, cleanRooms, findSpot, fitsIn, furnish, forget, isMetric, keep, kindIn, load, make, newRoom, readLength, sampleFor, settle, showArea, showLength, standsBy, titleOf, troubles, wallLong } from "./roomplan-logic.mjs";
 import { drawPlan, planFile } from "./roomplan-draw.mjs";
+import { doReal, packs, usualSize } from "./roomplan-does.mjs";
 import { hearRoomplan, roomTalkAnswer, roomplanAnswer } from "./roomplan-source.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
@@ -18,7 +19,7 @@ export function createRoomplanView(root, host) {
   let kept = load(host.storage), picked = null, look = "plan", group = "living", past = [], drag = null, dot = 1, scene = null, pending = null, saying = 0, starting = false, trial = false, fresh = false, evening = false, sample = new Set(), swap = {};
   const metric = () => kept.metric ?? isMetric(host.region), long = cm => showLength(cm, { metric: metric(), signs: true, locale }), room = () => kept.rooms[kept.at] ?? null, thing = () => room()?.items.find(({ id }) => id === picked) ?? null, hole = () => room()?.holes.find(({ id }) => id === picked) ?? null;
   const nameOf = item => item.name ?? words(THINGS[item.kind].name), button = (text, act, about = {}) => { const node = document.createElement("button"); node.type = "button"; node.textContent = text; for (const [key, value] of Object.entries(about)) node.dataset[key] = value; node.addEventListener("click", act); return node; };
-  const say = (text = "", tone = "") => { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = view.setTimeout(() => { ui.said.textContent = ""; status(); }, 7000); };
+  const say = (text = "", tone = "") => { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; if (text) saying = view.setTimeout(() => { ui.said.textContent = ""; status(); }, 7000); else status(); };
   // A room that only answered "will it fit" is kept once something on it is changed.
   const store = () => { if (!keep(host.storage, trial ? { ...kept, rooms: kept.rooms.filter(one => one !== room()), at: 0 } : kept)) say("There is no room left on this device to keep this.", "error"); };
   const mark = () => { sample.delete(picked); past.push(JSON.stringify({ at: kept.at, rooms: kept.rooms })); if (past.length > 60) past.shift(); }, touch = () => { trial = fresh = false; store(); };
@@ -65,11 +66,6 @@ export function createRoomplanView(root, host) {
     say(fits ? "" : words(`There is no free place for this: ${nameOf(item)}. It stands in the middle for now.`), fits ? "" : "error"); return item;
   }
   function turnBy(by) { const item = thing(); if (!item) return; mark(); Object.assign(item, settle(room(), { ...item, turn: (item.turn + by + 360) % 360 }, item.x, item.y)); changed(); }
-  /** ROOM-NEAR-1: a thing goes to the window, the door, a corner or another thing. @returns whether it found a place there */
-  function moveTo({ kind = "", near }) {
-    const here = room(), item = kind ? here?.items.findLast(one => one.kind === kind) : thing(); if (!item) { say("I don't see that on the plan."); return false; } const others = { ...here, items: here.items.filter(one => one !== item) }, at = placeOf(others, near);
-    const spot = (at || near === "corner") && findSpot(others, item, { corner: near === "corner", at }); if (!spot) { say("There is no free place for it there."); return false; } mark(); Object.assign(item, spot); picked = item.id; changed(); return true;
-  }
   function away() { const here = room(); if (!here || picked === null) return; mark(); here.items = here.items.filter(({ id }) => id !== picked); here.holes = here.holes.filter(({ id }) => id !== picked); picked = null; changed(); }
   /** START-OVER-1: the room stays, what stood in it goes. */
   function empty() { const here = room(); if (!here?.items.length) return false; if (!root.open) root.showModal(); if (look !== "plan") void openLook("plan"); mark(); here.items = []; picked = null; changed(); return true; }
@@ -142,27 +138,42 @@ export function createRoomplanView(root, host) {
   }
   ui.save.addEventListener("click", async () => { if (ui.save.disabled) return; ui.save.disabled = true; try { const blob = await file(); if (!blob) throw new Error("no picture"); const name = await host.save(`${titleOf(kept.rooms, room(), words)}.png`, new Uint8Array(await blob.arrayBuffer())); if (name) say(`Saved as ${name}.`); } catch (error) { console.warn("room picture", error); say("The picture could not be saved. Please try again.", "error"); } finally { ui.save.disabled = false; } });
 
-  /** Does what was asked. @returns the room it is about, or null */
   /** What was said of "the bed" is about the bed that is there. */
-  const meant = wish => { const here = room(); return !here || wish.add && !wish.things.some(({ near }) => near) ? wish : { ...wish, ...((wish.away || wish.turn || wish.move) && wish.kind && { kind: kindIn(here, wish.kind) }), ...(wish.near && { near: kindIn(here, wish.near) }), ...(wish.things && { things: wish.things.map(one => one.near ? { ...one, near: kindIn(here, one.near) } : one) }) }; };
+  const meant = wish => { const here = room(); return !here || !wish.things?.some(({ near }) => near) ? wish : { ...wish, ...(wish.things && { things: wish.things.map(one => one.near ? { ...one, near: kindIn(here, one.near) } : one) }) }; };
+  /**
+   * ROOM-REAL-1: sizes, walls, doors, swaps and questions in plain words. It is
+   * tried on a copy, so what can't be done leaves the plan as it was.
+   * @returns {{ text, kind, ok }} what came of it
+   */
+  function real(wish) {
+    const how = { metric: metric(), locale }, here = room(), other = kept.rooms.length - 1, show = () => { starting = false; picked = null; trial = fresh = false; past = []; store(); render(); if (look !== "plan") scene?.show(room()); return { ok: true, text: `Here is your ${titleOf(kept.rooms, room()).toLowerCase()}, ${showLength(room().w, how)} by ${showLength(room().d, how)}.` }; };
+    if (wish.real === "unit") { kept.metric = wish.metric; store(); hints(); render(); return { ok: true, text: wish.metric ? "Every measure is in meters now." : "Every measure is in feet and inches now." }; }
+    if (wish.real === "fresh") { ui.more.click(); return { ok: true, text: "Choose the next room and its size. The others are kept." }; }
+    if (!here) return { text: roomTalkAnswer(wish, { room: null }, how) };
+    if (wish.real === "go") { if (!other) return { text: "This is the only room so far. Press New room, or say “plan a bedroom, 12 by 14 feet”." }; kept.at = wish.to === "first" ? 0 : wish.to === "last" ? other : (kept.at + (wish.to === "previous" ? other : 1)) % (other + 1); return show(); }
+    if (wish.real === "drop") { const name = titleOf(kept.rooms, here).toLowerCase(); ui.drop.click(); return { ok: true, text: `Your ${name} is deleted. “Undo that” brings it back.` }; }
+    if (wish.real === "light") { evening = wish.evening; if (scene) scene.evening = evening; starting = false; if (look === "plan") void openLook("above"); else render(); return { ok: true, text: evening ? "Here is the room in the evening, in 3D." : "Here is the room by day, in 3D." }; }
+    const copy = JSON.parse(JSON.stringify(here)), { resize: size, changed: did, picked: on, ...told } = doReal(copy, wish, { ...how, picked, sample });
+    if (size) { starting = false; fresh = false; if (!resize(...size)) return { ok: false, text: ui.said.textContent }; } else if (did) { starting = false; if (look !== "plan") void openLook("plan"); mark(); Object.assign(here, copy); picked = on ?? null; changed(); } return told;
+  }
   function carry(said) {
     const wish = meant(said);
     if (wish.wrong) { if (room()) say(`A room can be from ${long(SMALLEST)} to ${long(LARGEST)} wide.`, "error"); return room(); }
-    if (wish.look) { if (room()) { starting = false; void openLook(wish.look); } } else if (wish.undo) undo(); else if (wish.turn) { if (wish.kind) picked = room()?.items.findLast(({ kind }) => kind === wish.kind)?.id ?? null; if (picked === null) say("I don't see that on the plan."); else turnBy(90); }
-    else if (wish.away) { const here = room(); if (wish.kind && here) picked = here.items.findLast(({ kind }) => kind === wish.kind)?.id ?? null; if (picked === null) say("I don't see that on the plan."); else away(); }
+    if (wish.real) { const { text, ok } = real(wish); if (text) say(text, ok ? "" : "error"); return room(); }
+    if (wish.look) { if (room()) { starting = false; void openLook(wish.look); } } else if (wish.undo) undo();
     else if (wish.add) { if (!room()) return null; starting = false; swap = {};
-      for (const { many, kind, w, d, near, extra } of wish.things) for (let at = 0; at < many; at++) {
+      for (const { many, kind, w, d, h, name, wall, near, extra } of wish.things) for (let at = 0; at < many; at++) {
         // ROOM-SAMPLE-1: the bed that only came with the room makes way for the one that was asked for.
         const old = many === 1 && !extra ? sampleFor(room(), kind, sample) : null;
         if (old?.kind === kind && !w && !d && !near) { picked = old.id; swap = { kept: kind }; changed(); sample.add(old.id); say(words(`${nameOf(old)} is in the room already.`)); continue; }
         if (old) { mark(); room().items = room().items.filter(one => one !== old); sample.delete(old.id); if (old.kind !== kind) swap = { out: old.kind }; }
-        put(kind, { ...(w && { w }), ...(d && { d }), ...(near && { near }), ...(old && !near && { at: [old.x, old.y] }) }, !!old);
+        put(kind, { ...(w && { w }), ...(d && { d }), ...(h && { h }), ...(name && { name, wall }), ...(near && { near }), ...(old && !near && { at: [old.x, old.y] }) }, !!old);
       } }
-    else if (wish.move) moveTo(wish);
     else if (!wish.kind && wish.w && room()) resize(wish.w, wish.d);
+    else if (wish.again && kept.rooms.some(({ kind }) => kind === wish.kind)) { const at = room()?.kind === wish.kind ? kept.at : kept.rooms.findLastIndex(({ kind }) => kind === wish.kind); if (at !== kept.at) { kept.at = at; picked = null; trial = fresh = false; past = []; store(); } starting = false; render(); }
     else if (wish.kind) {
-      const next = newRoom(wish.kind, wish.w, wish.d); group = KINDS[wish.kind].group; if (!wish.things && !wish.fit) furnish(next); sample = new Set(next.items.map(({ id }) => id)); if (!begin(next, { asTrial: !!wish.fit })) return room();
-      let tight = false; for (const { many, kind, w, d, near } of wish.fit ? [wish.fit] : wish.things ?? []) for (let at = 0; at < many && next.items.length < MOST_THINGS; at++) tight = !addThing(next, kind, { ...(w && { w }), ...(d && { d }), ...(near && { near }) }).fits || tight; next.items.sort((a, b) => Number(THINGS[b.kind].flat === true) - Number(THINGS[a.kind].flat === true)); store(); render(); if (tight) say("Not everything has a free place. What is in the way is outlined in red.", "error");
+      const next = newRoom(wish.kind, wish.w, wish.d); group = KINDS[wish.kind].group; if (!wish.things && !wish.fit) furnish(next); sample = new Set(next.items.map(({ id }) => id)); if (wish.all) Object.assign(next, packs(next, wish.all).room); if (!begin(next, { asTrial: !!wish.fit })) return room();
+      let tight = false; for (const { many, kind, w, d, h, name, wall, near } of wish.all ? [] : wish.fit ? [wish.fit] : wish.things ?? []) for (let at = 0; at < many && next.items.length < MOST_THINGS; at++) tight = !addThing(next, kind, { ...(w && { w }), ...(d && { d }), ...(h && { h }), ...(name && { name, wall }), ...(near && { near }) }).fits || tight; next.items.sort((a, b) => Number(THINGS[b.kind].flat === true) - Number(THINGS[a.kind].flat === true)); store(); render(); if (tight) say("Not everything has a free place. What is in the way is outlined in red.", "error");
     }
     return room();
   }
@@ -171,26 +182,34 @@ export function createRoomplanView(root, host) {
     get isOpen() { return root.open; }, get look() { return look; }, get scene() { return scene; }, get how() { return { metric: metric(), locale }; },
     get room() { return room(); },
     /** What an ask in the chat comes to, before the page opens: a kept bedroom gives its size to "will it fit in my bedroom". */
-    plan(asked) { const mine = asked.fit && !asked.w && !asked.wrong ? kept.rooms.find(({ kind }) => kind === asked.kind) : null, wish = mine ? { ...asked, w: mine.w, d: mine.d } : asked, none = wish.wrong || wish.fit && !wish.w || wish.add && !room(); return { wish, room: none ? null : wish.kind ? newRoom(wish.kind, wish.w, wish.d) : room(), opens: !none }; },
+    plan(asked) { if (asked.again && !kept.rooms.some(({ kind }) => kind === asked.kind)) asked = { kind: asked.kind }; const mine = asked.fit && !asked.w && !asked.wrong ? kept.rooms.find(({ kind }) => kind === asked.kind) : null, wish = mine ? { ...asked, w: mine.w, d: mine.d } : asked, none = wish.wrong || wish.fit && !wish.w || wish.add && !room(); const bare = none ? null : wish.kind && !wish.again ? newRoom(wish.kind, wish.w, wish.d) : room(); return { wish, room: bare, opens: !none, ...(bare && wish.all && { packed: packs(bare, wish.all) }) }; },
     forget() { kept = forget(host.storage); past = []; picked = null; trial = fresh = false; look = "plan"; if (root.open) render(); },
     empty, undo,
     open(wish = {}) { if (!root.open) root.showModal(); starting = !kept.rooms.length; if (look !== "plan") look = "plan"; scene?.stop(); clearTimeout(saying); saying = 0; ui.said.textContent = ""; render(); root.scrollTop = 0; ui.side.scrollTop = 0; root.querySelector("h2").focus({ preventScroll: true }); return carry(wish); },
     /** ROOM-TALK-1: does what was said in the chat. Questions are answered there, a change is shown on the page. @returns {{ text, kind }} */
-    talk(said) {
-      const wish = meant(said);
-      const here = room(), before = here && JSON.stringify(here), had = past.length, how = { metric: metric(), locale }, named = here && titleOf(kept.rooms, here).toLowerCase(), asked = one => ({ w: one.w ?? THINGS[one.kind].w, d: one.d ?? THINGS[one.kind].d });
+    talk(said) { const told = this.answer(said); return { ...told, on: picked !== null }; },
+    answer(said) {
+      const wish = meant(said), here = room(); if (picked === null && here?.items.length === 1) picked = here.items[0].id;
+      const before = here && JSON.stringify(here), had = past.length, how = { metric: metric(), locale }, named = here && titleOf(kept.rooms, here).toLowerCase(), asked = one => ({ w: one.w ?? THINGS[one.kind].w, d: one.d ?? THINGS[one.kind].d });
       if (!here && wish.w && !wish.kind) { if (!root.open) this.open(); const made = carry({ kind: "empty", w: wish.w, d: wish.d }); return { text: made ? `I started a room, ${long(made.w)} by ${long(made.d)}. Say what stands in it, like “add a bed and a desk”.` : roomTalkAnswer(wish, { room: null }, how) }; }
-      if (!here || wish.tell || wish.size || wish.wrong) return { text: roomTalkAnswer(wish, { room: here, named }, how) };
-      // Furniture that only came with the room is nobody's own yet, so it is not in the way.
-      if (wish.fit && fresh) return { kind: wish.fit.kind, text: roomplanAnswer(wish, here, how).replace(" Here is the room to scale.", "") };
+      if (wish.real) {
+        // What can't be done is said in the chat, and the page doesn't open over it.
+        const ask = wish.real === "ask", tried = !here && wish.real !== "fresh" || ask || root.open || ["unit", "fresh", "drop", "light"].includes(wish.real) ? { ok: !ask } : wish.real === "go" ? { ok: kept.rooms.length > 1 } : doReal(JSON.parse(JSON.stringify(here)), wish, { ...how, picked, sample });
+        if (tried.ok && !root.open && (here || wish.real === "fresh")) { const pick = picked; this.open(); picked = pick; } if (tried.ok === false && tried.text) return { kind: tried.kind ?? "", text: tried.text };
+        const done = real(wish); if (!ask && done.text) say(done.text, done.ok ? "" : "error"); return { kind: done.kind ?? "", text: done.text };
+      }
+      if (!here || wish.tell || wish.size || wish.wrong) return { text: roomTalkAnswer(wish, { room: here, named, ...(wish.size && { thing: thing() }) }, how) };
+      // Furniture that only came with the room is nobody's own yet, so it is not in the way. Nor is what was only asked about, unless it is to fit beside it.
+      const bare = fresh || trial && !wish.too;
+      if (wish.all) { const tried = bare ? packs({ ...here, items: [] }, wish.all) : (() => { const copy = JSON.parse(JSON.stringify(here)), left = []; for (const { many, kind, ...more } of wish.all) for (let at = 0; at < many; at++) { const { item, fits } = addThing(copy, kind, more); if (!fits) { copy.items = copy.items.filter(one => one !== item); left.push({ kind, ...more }); } } return { left }; })(); return { kind: "", text: bare ? roomplanAnswer(wish, here, how, { packed: tried }).replace(/ Here is the room to scale.*$/, "") : roomTalkAnswer(wish, { room: here, named, fits: !tried.left.length, left: tried.left }, how) }; }
+      if (wish.fit && bare) return { kind: wish.fit.kind, text: roomplanAnswer(wish, here, how).replace(" Here is the room to scale.", "") };
       if (wish.fit) { const item = make(here, wish.fit.kind, asked(wish.fit)); return { kind: wish.fit.kind, text: roomTalkAnswer(wish, { room: here, named, fits: THINGS[item.kind].flat ? !!fitsIn(here, item) : !!findSpot(here, item), bare: !!fitsIn(here, item) }, how) }; }
-      if ((wish.away || wish.turn || wish.move) && wish.kind && !here.items.some(({ kind }) => kind === wish.kind) || wish.undo && !had) return { text: roomTalkAnswer(wish, { room: here, named, done: false }, how) };
-      if ((wish.turn || wish.move) && !wish.kind && picked === null) picked = here.items.at(-1)?.id ?? null; const turned = wish.turn || wish.move ? wish.kind ?? thing()?.kind : null; if (wish.away && !wish.kind && picked === null) return { text: roomTalkAnswer(wish, { room: here, named, done: false }, how) };
+      if (wish.undo && !had) return { text: roomTalkAnswer(wish, { room: here, named, done: false }, how) };
       const pick = picked; if (!root.open) this.open(); picked = pick; carry(wish); if (wish.save) ui.save.click();
-      const after = room(), put = after?.items.find(({ id }) => id === picked), near = wish.near ?? wish.things?.[0]?.near, there = !!near && !!put && standsBy(after, put, near), first = after && troubles(after).find(({ kind }) => kind !== "window"), trouble = !first ? "" : first.kind === "over" ? `${nameOf(first.a)} and ${nameOf(first.b).toLowerCase()} are in the same place, outlined in red.` : `${nameOf(first.a)} stands where the door opens.`;
-      return { kind: wish.things?.at(-1)?.kind ?? turned ?? "", text: roomTalkAnswer(wish, { room: after, named: after ? titleOf(kept.rooms, after).toLowerCase() : "", trouble, there, ...(wish.add && swap), kind: turned, done: JSON.stringify(after) !== before }, how) };
+      const after = room(), put = after?.items.find(({ id }) => id === picked), near = wish.things?.[0]?.near, there = !!near && !!put && standsBy(after, put, near), first = after && troubles(after).find(({ kind }) => kind !== "window"), trouble = !first ? "" : first.kind === "over" ? `${nameOf(first.a)} and ${nameOf(first.b).toLowerCase()} are in the same place, outlined in red.` : `${nameOf(first.a)} stands where the door opens.`;
+      return { kind: wish.things?.at(-1)?.kind.replace("box", "") ?? "", text: roomTalkAnswer(wish, { room: after, named: after ? titleOf(kept.rooms, after).toLowerCase() : "", trouble, there, ...(wish.add && swap), ...(wish.things?.[0].name && put && { usual: usualSize(put, how) }), done: JSON.stringify(after) !== before }, how) };
     },
     /** Words spoken while the page is open. @returns whether they were for the plan */
-    hear(text) { if (!root.open) return false; const wish = hearRoomplan(text, { region: host.region }); if (!wish || wish.fit) return false; carry(wish); return true; },
+    hear(text) { if (!root.open) return false; const wish = hearRoomplan(text, { region: host.region, kind: thing()?.kind }); if (!wish || wish.fit || wish.real === "ask") return false; carry(wish); return true; },
   };
 }

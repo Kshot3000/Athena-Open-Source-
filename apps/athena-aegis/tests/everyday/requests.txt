@@ -1924,6 +1924,9 @@ roomplan | is there room for a piano in a 10 by 12 living room
 roomplan | rearrange my furniture
 roomplan | design a 10x12 bedroom with a queen bed and a desk
 roomplan | open the room planner
+roomplan | will two twin beds fit in a 10 by 10 room
+roomplan | my bedroom is 10 by 11, will a king bed fit?
+roomplan | I have a 12x14 bedroom with a king bed and two dressers, help me arrange it
 chat | give me ideas for decorating my living room
 chat | plan a birthday party in my living room
 chat | will a 7 foot sofa fit through a 30 inch door
