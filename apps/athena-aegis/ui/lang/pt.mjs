@@ -8538,6 +8538,7 @@ export default {
   "See what is new": "Ver o que há de novo",
   "Page watch is open. Paste the address of a page, and I will tell you when it changes.": "Vigiar páginas está aberto. Cole o endereço de uma página e eu aviso quando ela mudar.",
   "I will read the page on {} once. Then choose what to wait for and press Watch it.": "Vou ler a página de {} uma vez. Depois escolha o que esperar e pressione Vigiar.",
+  "The price on {} went up from {} to {}.": "O preço em {} subiu de {} para {}.",
   "The price on {} went down from {} to {}.": "O preço em {} caiu de {} para {}.",
   "What you are waiting for on {} is in stock.": "O que você espera em {} está em estoque.",
   "The page on {} now says “{}”.": "A página de {} agora diz “{}”.",
