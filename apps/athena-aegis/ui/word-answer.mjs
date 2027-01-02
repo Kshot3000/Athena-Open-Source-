@@ -6,7 +6,8 @@
 // letter: the parts are read from her own line, and what fits no form stays a
 // sentence. The commas and dashes that the look stands for are still there for
 // copying, for reading aloud and for a screen reader.
-//
+import { RegExp } from "./kept-pattern.mjs";
+
 // A node here is { of: class name, tag, text } or { of, tag, kids }. Pure until dressWords.
 const node = (of, text, tag = "span") => ({ of, tag, text }), mark = text => node("money-mark", text), box = (of, kids, tag = "span") => ({ of, tag, kids: kids.filter(kid => kid && (kid.kids || kid.text)) });
 const BOLD = "\\*\\*[^*\\n]+\\*\\*", bare = text => text.replaceAll("*", "");
@@ -151,7 +152,7 @@ export function readWords(blocks, source) {
 /** The blocks of an answer that was drawn, or null when something stands in it that is no plain text. */
 function drawn(place) {
   const line = part => { let text = ""; for (const each of part.childNodes) { const own = each.textContent, sign = each.nodeType === 3 ? "" : { STRONG: "**", EM: "*" }[each.tagName]; if (sign === undefined || own.includes("*") || sign && each.children.length) return null; text += sign + own + sign; } return text; };
-  const blocks = []; for (const part of place.children) {
+  const blocks = []; for (const part of place.children ?? []) {
     if (part.tagName === "P") blocks.push({ text: line(part) }); else if (/^[OU]L$/.test(part.tagName)) blocks.push({ items: [...part.children].map(line), ordered: part.tagName === "OL" }); else return null;
     if (blocks.at(-1).text === null || blocks.at(-1).items?.includes(null)) return null;
   }

@@ -612,7 +612,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .olympus .message-content.md>.term-field>ol.term-rows{counter-reset:word}
 .olympus .message-content.md>.term-field>ol.term-rows>.term-row{grid-template-columns:1.6em minmax(5em,auto) minmax(0,1fr);counter-increment:word}
 .olympus .message-content.md>.term-field>ol.term-rows>li.term-row::before{content:counter(word);position:static;width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;translate:none;clip-path:none;background:none;box-shadow:none;font:500 1em/1.5 var(--a-face);text-align:left;color:var(--a-ink-3);text-shadow:none}
-.term-row>.term-means{grid-column:1;overflow-wrap:anywhere;color:var(--a-ink-2)}
+.term-row>.term-means{grid-column:1;grid-row:1/span 2;overflow-wrap:anywhere;color:var(--a-ink-2)}
 .term-row>.term-said{min-width:0;overflow-wrap:anywhere;font-size:1.1em;font-weight:600;line-height:1.4;color:var(--a-ink)}
 .term-row>.term-means~.term-beats{grid-column:2}
 .term-beats{font-style:normal;color:var(--a-ink-2)}
