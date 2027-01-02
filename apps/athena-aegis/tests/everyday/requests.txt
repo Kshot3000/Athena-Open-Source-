@@ -425,7 +425,7 @@ chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
 quick | how do I tie a tie
 quick | make me a packing list for a beach trip
-chat | what's a good way to save money
+quick | what's a good way to save money
 chat | give me a riddle
 chat | is a tomato a fruit
 quick | how many days until Christmas
