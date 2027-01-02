@@ -51,6 +51,8 @@ const HIT = new RegExp([
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |started |is |was |s |sometimes |often )*(?:hit|hits|hitting|punched|punches|punching|slapped|slaps|slapping|kicked|kicks|kicking|choked|chokes|choking|strangled|strangling|beats|beating) me${AFTER}`,
   `\\b(?:my ${CLOSE}|he|she) (?:just |always |has |keeps |is |was )*beat(?:s|ing|en)? me (?:up|black and blue|with (?:his|her|a) (?:fist|belt|stick|cord|bat))\\b(?! (?:in|at|on)\\b)`,
   `\\bmy ${CLOSE} (?:just |always |has |keeps |is |physically )*(?:hurts?|hurting|abus(?:es|ed|ing)|threatened to (?:kill|hurt)|threatens to (?:kill|hurt)) me${AFTER}`,
+  // "My husband gets angry and I'm afraid of him."
+  `\\bmy ${CLOSE}\\b.{0,60}\\b(?:im|i am|i get|ive been|makes me|i feel) (?:\\w+ ){0,2}(?:scared|afraid|terrified|frightened) of (?:him|her)(?=$|[.?!]| (?:and|when|because|now|sometimes|right now|tonight))`,
   `\\b(?:im|i am|ive been) (?:really |so |very )?(?:scared|afraid|terrified|frightened) (?:of my ${CLOSE}|to go home)(?=$|[.?!]| (?:and|when|because|he|she|hes|shes|they|right now|tonight))`,
   // "Threatened to take the kids" and "to sue me" are another talk.
   "\\bmy (?:ex|husband|wife|boyfriend|girlfriend|bf|gf|partner|spouse)(?: (?:husband|wife|boyfriend|girlfriend))? (?:just |has |also )?threatened (?:me|us)(?: (?:again|today|tonight|yesterday|last night|with (?:a|his|her|the) \\w+))*$",
