@@ -186,7 +186,7 @@ export function olympusEntities({ files = [], folders = [], threads = [], tools 
   for (const setting of settings)
     add("setting", setting.id, setting.name, setting.description, Object.freeze({ kind: "setting", setting }));
   for (const say of sayings)
-    add("say", say.name, say.name, `“${say.ask}”`, Object.freeze({ kind: "say", say }));
+    add("say", say.name, say.name, say.said ?? `“${say.ask}”`, Object.freeze({ kind: "say", say }));
   // Notes and reminders have no stored id; their text is unique in the store.
   for (const note of notes) add("memory", `note/${note.text}`, note.text, "Remembered note", Object.freeze({ kind: "memory" }));
   for (const item of reminders)
