@@ -55,7 +55,7 @@ export function createFamilyView(root, host) {
   /** One of the family as a row: the face, the name, who they are, and their years. A press goes to them in the tree. */
   function row(one, who) {
     const item = document.createElement("li"), button = put("button", "", { type: "button" }), mark = put("span", "", { class: "fam-face-box", "aria-hidden": "true", translate: "no" }); face(mark, one);
-    button.append(mark, put("b", called(one), { translate: "no" }), put("span", who, { class: "fam-kin-word" }), put("span", lifeYears(one), { class: "fam-kin-years", translate: "no" })); button.addEventListener("click", () => goTo(one.id)); item.append(button); return item;
+    button.append(mark, put("b", called(one), { class: "fam-called", translate: "no" }), put("span", who, { class: "fam-kin-word" }), put("span", lifeYears(one), { class: "fam-kin-years", translate: "no" })); button.addEventListener("click", () => goTo(one.id)); item.append(button); return item;
   }
   function goTo(id) { const drawn = chart.people.has(id); ui.search.value = ""; if (!drawn) { centre = id; void draw(); } press(id); if (drawn) chart.middle(id); ui.name.focus({ preventScroll: true }); }
   /** Those the words fit, and without words everybody, the closest first. */

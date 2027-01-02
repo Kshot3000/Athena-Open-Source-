@@ -63,7 +63,7 @@ dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*v
 dialog.pulse.family .fam-found button {display:grid;grid-template:"face name years" auto "face kin years" auto/auto minmax(0,1fr) auto;align-content:center;align-items:baseline;column-gap:calc(12*var(--a-px));width:100%;min-height:calc(56*var(--a-px));padding:calc(7*var(--a-px)) calc(12*var(--a-px)) calc(7*var(--a-px)) calc(8*var(--a-px));text-align:left;line-height:1.3;font-weight:400}
 .fam-found .fam-face-box {grid-area:face;align-self:center;width:calc(38*var(--a-px));height:calc(38*var(--a-px));border-width:1.5px;font-size:calc(14*var(--a-px));box-sizing:border-box}
 .fam-found b {grid-area:name;font-weight:500;overflow-wrap:anywhere}
-.fam-found button:not(:has(.fam-kin-word:not(:empty))) b {grid-row:1/-1}
+.fam-found button:not(:has(.fam-kin-word:not(:empty))) .fam-called {grid-row:1/-1}
 .fam-found .fam-kin-word {grid-area:kin;color:var(--a-gold);font-size:var(--a-type-small)}
 .fam-found .fam-kin-years {grid-area:years;align-self:center;color:var(--a-ink-2);font-size:var(--a-type-small);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fam-close-box {display:grid;gap:calc(8*var(--a-px))}

@@ -1725,6 +1725,11 @@ moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
   again, even when the rule is for another page. `data-still` on the page says
   that nothing may move. Nor does a rule count messages from the end: app.js
   marks the older ones with `data-older`. `tests/smooth-chat.test.mjs` looks.
+- A rule with `:has()` that reaches something inside ends in a class, an id or an
+  attribute, never in a plain tag such as `span` or `small` (PLAIN-HAS-1). The
+  browser keeps one list for all `:has()` rules of the app, so one plain `span`
+  in Spreadsheets' sheet made each letter in Writer style 22,000 elements again.
+  A heading may end it: a page has one.
 - The list of chats keeps the row of a chat that says the same (CHATS-STAY-1,
   `threadRow` in `app.js`); a change to a row's DOM from outside has to take it
   out of `threadRows`. What writes a date is made once for each language
@@ -1878,7 +1883,7 @@ quiet look: deep blue #12305F with a line of gold, white words on the head of a
 table, pale lines instead of black frames, every second row tinted. An invoice has
 the first letter of its name as a mark and its sum in a box.
 
-**What is pressed gives way (PRESS-1, `ui/press.mjs`).** Every button, link, tab and ticked line sinks by about five pixels whatever its size while it is held, and springs back. It is done once for the whole app; a page must not add its own `:active` look. A finger that starts to scroll presses nothing. What is dragged or played (`touch-action: none`) and an element with its own `scale` are left alone, and nothing moves for someone who wants less motion. The system's blue tap box is off everywhere (`design.css`). Proof: `tests/press-browser.mjs`.
+**What is pressed gives way (PRESS-1, `ui/press.mjs`).** Every button, link, tab and ticked line sinks by about five pixels whatever its size while it is held, and springs back. It is done once for the whole app; a page must not add its own `:active` look. A finger that starts to scroll presses nothing. What is dragged or played (`touch-action: none`) and an element with its own `scale` are left alone, and nothing moves for someone who wants less motion. It sinks around the pressed point, so a press at its very edge still counts, and where a button's `::after` takes the presses of a whole line the line sinks (PRESS-KEPT-1). The system's blue tap box is off everywhere (`design.css`). Proof: `tests/press-browser.mjs`.
 
 **Lists of choices and what stands under "More" (PICK-1, UNFOLD-1, both in `ui/dialogs.css`).** Every `<select>` opens as a slate card with a fine gold rim and a golden tick at the chosen line, drawn by the browser itself (`appearance: base-select`), so keys, typing and screen readers work as before. Where a browser cannot do that the system's list stays. A page only says how wide its select is; it draws no arrow and no colors for options. Its width follows the chosen words, so give it a width where that would move its neighbours. A `<details>` in the flow of a page unfolds: add its class to the list there; not for lists that float over a page. The golden signs of a day and a time and the cross of a search stand there too (FIELD-SIGNS-1). A field that offers names (`list=`) has the same inner part as a date, and gets a chevron. Proof: `tests/pick-browser.mjs`.
 

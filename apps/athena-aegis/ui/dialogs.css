@@ -154,12 +154,12 @@
  #reminders #routine-list small{grid-column:1/span 2;color:var(--a-gold);font-weight:600}
  #reminders .memory-list .remind-cancel{grid-area:1/3;margin-block:calc(var(--a-type-small)*.775 - var(--a-tap)/2)}}
 /* PLANNED-3D-1: the thing it is about (planned-things.mjs) between the time and the words. Where one row has one, every row keeps the place. */
-#reminders .memory-list:has([data-thing]) li:has(.remind-cancel)::before{content:"";flex:none;order:1;align-self:center;width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--thing) center/contain no-repeat}
+#reminders .memory-list:has([data-thing]) .remind-row::before{content:"";flex:none;order:1;align-self:center;width:calc(36*var(--a-px));height:calc(36*var(--a-px));background:var(--thing) center/contain no-repeat}
 #reminders .memory-list li>span{order:2}#reminders .memory-list .remind-cancel{order:3}
-@media (max-width:600px){#reminders .memory-list:has([data-thing]) li:has(.remind-cancel){grid-template-columns:calc(34*var(--a-px)) auto minmax(0,1fr) auto}
- #reminders .memory-list:has([data-thing]) li:has(.remind-cancel)::before{grid-area:1/1/3/2;width:100%;height:calc(36*var(--a-px))}
- #reminders .memory-list:has([data-thing]) time{grid-area:1/2}#reminders .memory-list:has([data-thing]) strong{grid-area:2/2/auto/-1;padding-right:0}#reminders .memory-list:has([data-thing]) small{grid-area:1/3}
- #reminders #routine-list:has([data-thing]) small{grid-area:1/2/auto/span 2}#reminders .memory-list:has([data-thing]) .remind-cancel{grid-area:1/4}}
+@media (max-width:600px){#reminders .memory-list:has([data-thing]) .remind-row{grid-template-columns:calc(34*var(--a-px)) auto minmax(0,1fr) auto}
+ #reminders .memory-list:has([data-thing]) .remind-row::before{grid-area:1/1/3/2;width:100%;height:calc(36*var(--a-px))}
+ #reminders .memory-list:has([data-thing]) .remind-at{grid-area:1/2}#reminders .memory-list:has([data-thing]) .remind-words{grid-area:2/2/auto/-1;padding-right:0}#reminders .memory-list:has([data-thing]) .remind-note{grid-area:1/3}
+ #reminders #routine-list:has([data-thing]) .remind-note{grid-area:1/2/auto/span 2}#reminders .memory-list:has([data-thing]) .remind-cancel{grid-area:1/4}}
 /* The place for what was just done is kept free, so the list below does not jump. */
 .memory-dialog .remind-status{min-height:1.55em;height:auto;margin:var(--a-gap-2) 0 0!important}
 .remind-status+h3{margin-top:0}
