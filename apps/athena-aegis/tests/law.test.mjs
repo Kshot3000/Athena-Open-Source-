@@ -1,3 +1,4 @@
+import { parseLawRequest } from "../ui/law-source.mjs";
 // LAW-1: what the law page knows, what the sources answer, and what her model may say.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -150,4 +151,9 @@ test("LAW-LOOK-1: the page marks the words that matter and the facts still missi
 
 test("LAW-3D-1: every topic has its 3D thing", () => {
   for (const { id } of TOPICS) assert.ok(existsSync(new URL(`../ui/assets/${THINGS[id]}.webp`, import.meta.url)), id);
+});
+
+test("rights for a cancelled flight are no question for the statutes", () => {
+  for (const ask of ["what are my rights when my flight is cancelled", "what are my rights if my flight is delayed"]) assert.equal(parseLawRequest(ask), null, ask);
+  assert.equal(parseLawRequest("what are my rights if my landlord keeps my deposit")?.do, "ask");
 });

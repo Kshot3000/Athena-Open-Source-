@@ -76,7 +76,7 @@ try {
   await use("print"); const [printed] = await page.evaluate(() => globalThis.printed); assert.match(printed.text, /Two days in Denver/); assert.doesNotMatch(printed.text, /Here is your plan|Would you like/); assert.equal(printed.buttons, 0);
 
   // A letter with no email linked waits for the link, and goes only from its own Send.
-  await ask(page, "write a letter to my landlord about the heater", LETTER);
+  await ask(page, "write a letter to Ms. Lee that the heater in our flat is broken", LETTER);
   await last(page).locator(".message-keep").click(); assert.deepEqual(await names(page), ["Word document", "Print or save as PDF", "Email"], "no table, no sheet"); await page.keyboard.press("Escape");
   await use("mail"); assert.match(await page.textContent("#mail"), /Link your email once, and your letter opens here\./); await shot("mail-link");
   await page.locator("#mail button:visible", { hasText: "Gmail" }).click(); await page.locator("#mail .cal-form input").nth(0).fill("kay@example.org"); await page.fill("#mail input[type=password]", "app-pass"); await page.locator("#mail button:visible", { hasText: "Link it" }).click();

@@ -17,4 +17,12 @@ A day is not one tool. A parent looks at the calendar, leaves for the dentist, p
 - **Told in passing is offered.** Where the car is parked and when the oil was changed are kept after a yes. "When did I last change the oil" is never guessed.
 - **Nobody says a comma** (`ui/no-commas.mjs`, `apart` in `ui/list-aisles.mjs`): "jake emma tyler and ava" are four guests, "paper towels dish soap" two things. Only known words stand apart, so "banana bread" and "Mary Ann" stay one.
 
-Checks: `tests/errand-talk.test.mjs`, `tests/errand-talk-browser.mjs`, `tests/day-talk.test.mjs`, `tests/day-talk-browser.mjs` (PC and phone), and every sentence in the test folder read in 19 situations for false catches.
+## What an answer leads to (CARRY-ON-1)
+12 more talks lost about 20 sentences, and two orders were carried out wrongly: "remind me to run Monday Wednesday and Friday" was kept for Friday only, and of "call mom Monday and dad Tuesday" only dad was shown. `ui/carry-on.mjs`:
+
+- **Days.** Two days or more in one reminder are all kept, every week. Two people on two days are two reminders, in one answer. An alarm just set can ring "only on weekdays".
+- **Gas for the way** just asked about: miles a gallon and the price are asked for, then there and back, then split by three. A way from the map is a range, so the cost is one too.
+- **One more fraction** to practice, an easier one, and the answer looked at with the next step and not with the solution.
+- "Remind me then" after when the next dose is allowed, "and the toast for 3" beside the eggs timer, "for 30 minutes" under the rain sounds, "what pace is that" after a run, "will it fit".
+
+Checks: `tests/carry-on.test.mjs`, `tests/carry-on-browser.mjs`, `tests/errand-talk.test.mjs`, `tests/errand-talk-browser.mjs`, `tests/day-talk.test.mjs`, `tests/day-talk-browser.mjs` (PC and phone), and every sentence in the test folder read in 19 situations for false catches.

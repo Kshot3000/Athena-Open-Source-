@@ -23,8 +23,8 @@ await Promise.all(Object.entries({ desktop: DESKTOP, phone: PHONE }).filter(([na
     for (const [ask, form] of lines) {
       if (talk === "invoices") await page.waitForSelector("dialog[open]", { timeout: 1500 }).catch(() => {}); // the page that opens beside an answer takes along what is typed meanwhile
       await shut(); const before = await page.locator("#messages .message").count(); await page.fill("#prompt", ask); await page.press("#prompt", "Enter");
-      await page.waitForFunction(([count, source]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > count + 1 && new RegExp(source, "i").test(all.at(-1).innerText.trim()); }, [before, form.source], { timeout: 15000 })
-        .catch(async () => assert.fail(`${name}: ${ask}\n${await page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.innerText)}`));
+      await page.waitForFunction(([count, source]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > count + 1 && new RegExp(source, "i").test(all.at(-1).textContent.trim()); }, [before, form.source], { timeout: 15000 })
+        .catch(async () => assert.fail(`${name}: ${ask}\n${await page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent)}`));
     }
     await shut(); await page.waitForTimeout(500); await page.screenshot({ path: join(out, `${name}-${talk}.png`) });
   }

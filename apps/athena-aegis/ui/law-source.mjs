@@ -6,6 +6,7 @@
  * case on the page has an address in a public source, and a sentence of hers
  * that names any other is taken out before it is shown or spoken.
  */
+import { flightRights } from "./trip-sums.mjs";
 import { kept, RegExp } from "./kept-pattern.mjs";
 import { AMENDMENTS, CASES, LAW_NAMES, TOPICS, stateIn, topicOf } from "./law-guide.mjs";
 
@@ -265,6 +266,8 @@ export function parseLawRequest(text, { document = false } = {}) {
   if (any && /\b(?:v\.?|versus) /.test(any[1]) && /\bcase\b|\bv\. /.test(ask)) return { do: "cases", about: any[1] };
   const open = make("(?:i have |i've got )?(?:a )?legal question[:,]? ?(.*)").exec(ask); if (open) return open[1] ? { do: "ask", question: open[1] } : { do: "open" };
   if (/\b(?:write|draft|make|text|email|remind|poem|recipe)\b/i.test(ask.slice(0, 24))) return null;
+  // What is owed for a cancelled flight has its answer already (trip-sums.mjs); the statutes say nothing about it.
+  if (flightRights(ask)) return null;
   // A question that names an everyday legal matter, or asks what the law allows.
   const topic = topicOf(ask), legal = LEGAL.test(ask);
   if (legal && (topic || /\b(?:is it (?:il)?legal|against the law|what(?:'s| is| are) (?:the law|my rights)|legally|my (?:legal )?rights|statute)\b/i.test(ask)) && MAY.test(ask) && ask.split(" ").length > 3) return { do: "ask", question: ask };
