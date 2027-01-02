@@ -4,16 +4,16 @@
  * rig/details/r89/two.mjs). So a line is read as the two lines it holds, but only where the second half means something after the first
  * that it doesn't mean alone. Two questions of their own ("how far is the moon and how old is the sun") stay as they are.
  */
-import { kept } from "./kept-pattern.mjs";
+import { keptAll } from "./kept-pattern.mjs";
 
-const JOIN = () => kept("\\s*(?:[,;.!?]+\\s+|\\s[-–—]+\\s)(?:(?:and|but|so|because|also|plus|now|then) )?|\\s+(?:and|but|because|cause|cuz|so|plus)\\s+", "gi");
+const JOIN = () => keptAll("\\s*(?:[,;.!?]+\\s+|\\s[-–—]+\\s)(?:(?:and|but|so|because|also|plus|now|then) )?|\\s+(?:and|but|because|cause|cuz|so|plus)\\s+", "gi");
 /** An order at her, or words to be written down: those are never parted. */
 const ORDER = /^(?:\W*(?:hey|hi|ok|okay|so|please|athena|can you|could you|would you|will you)\b\W*)*(?:add|put|set|remind|remember|note|write|send|text|email|call|play|open|show|make|create|draw|turn|search|look up|google|find|translate|read|save|schedule|start|stop|convert|calculate|tell \w+ that|order|buy|book)\b|["“”„«\n]/i;
 const CLAUSE = /^(?:i|im|i'm|i’m|ive|i've|i’ve|my|our|we|were|we're|he|hes|he's|she|shes|she's|they|theyre|they're|it|its|it's|the|theres|there's|there|this|that|now|both|one|nobody|everyone|someone|how|what|whats|what's|when|where|who|why|should|can|could|is|are|am|do|does|did|will|would|any|even|only|mostly|usually|just|always|never|none|nothing|last|especially|no|not|his|her|their|for|since|a|an|at|in|on|two|\d+)\b/i;
 /** The same answer, with "she" where the other says "they". */
 const bones = text => text.toLowerCase().replace(/\b(?:he|she|they|him|her|them|his|hers|their|theirs|your child|is|are|has|have|does|do|was|were)\b|(?<=\w)e?s\b|[^a-z ]/g, "").replace(/\s+/g, " ").trim().slice(0, 90), alike = (one, other) => one === other || bones(one) === bones(other);
 // DETAIL-TOO-1: "my kids are bored in the car", "I have a first date at a coffee shop". The place, the time or the reason hangs on the sentence without a comma or an "and".
-const HANGS = () => kept("\\s+(?:(?:when|while|whenever|since|if|as|because of|with)\\s+|(?=(?:in|on|at|after|before|during|for|from|near|without|over|around|until)\\s))", "gi");
+const HANGS = () => keptAll("\\s+(?:(?:when|while|whenever|since|if|as|because of|with)\\s+|(?=(?:in|on|at|after|before|during|from|near|without|for (?:the first time|weeks|months|years|a (?:week|month|year|long time)|\\d+))\\b))", "gi");
 const WORDS_ASKED = /\b(?:speech|toast|letter|poem|card|story|song|recipe|email|message)\b/i;
 const SMALL_FACT = /^(?:(?:he|she|hes|shes|they|theyre|im|its|i)(?:['’]?(?:s|re|m))?|(?:he|she|it) (?:is|has been)) ?(?:only |just |about |almost |nearly |turning |been )*(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a|for .{2,24})(?: (?:and a half|years?(?: old)?|months?(?: old)?|weeks?(?: old)?|days?|now|already))*[.!]*$/i;
 const ASKS = /^(?:how|what|when|where|who|why|which|should|can|could|is|are|am|do|does|did|will|would)\b/i;
@@ -54,7 +54,8 @@ export function inOneBreath(text, found, read, earlier, farther) {
     if (!a.urgent && (SMALL_FACT.test(next) || next.split(/\s+/).length < 4 && !/^(?:i|im|i'm|he|she|they|we|it|its|it's)\b/i.test(next) && !ASKS.test(next) && /,\s*$/.test(text.slice(0, text.length - next.length)))) return { ...(found ?? a), answer: `${(found ?? a).answer.replace(/(?<=[.!\n])\s*[^.!?\n]*\?\s*$/, "")}\n\n${b.answer}` };
     return a.urgent ? { ...a, ...b, urgent: true, answer: b.answer.includes(a.answer.slice(0, 60)) ? b.answer : `${b.answer}\n\n${(found ?? a).answer}` } : b;
   }
-  for (const [first, next] of hangingParts(text)) {
+  // Inside a talk the talk itself knows what a line adds.
+  if (!farther.length) for (const [first, next] of hangingParts(text)) {
     // "A headache from the noise": what it comes from isn't what one has.
     if (/^from (?:the|all|too much) \S+$/i.test(next)) continue;
     const a = read(first); if (!a || a.source || a.aside || a.grumble || a.urgent || found && !alike(found.answer, a.answer)) continue;

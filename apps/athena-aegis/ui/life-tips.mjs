@@ -10,7 +10,7 @@
  * Read for it, 2027-01-02: akc.org (how long a puppy may be alone), aspca.org (litter box problems), nhs.uk (Couch to 5K, week by week), sleepfoundation.org
  * (naps, the dip after lunch), vcahospitals.com (fear of storms).
  */
-import { kept, RegExp } from "./kept-pattern.mjs";
+import { keptAll, RegExp } from "./kept-pattern.mjs";
 
 const plain = (/** @type {string} */ text) => String(text ?? "").toLowerCase().replace(/(?<!\b(?:it|he|she|what|who|that|there|where|how|let|when|why))['’‘]s\b/g, "").replace(/['’‘]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 const dots = (/** @type {string[]} */ ...all) => all.map(each => `- ${each}`).join("\n"), steps = (/** @type {string[]} */ ...all) => all.map((each, at) => `${at + 1}. ${each}`).join("\n");
@@ -69,7 +69,7 @@ export const LIFE_TIPS = [
   { about: [/\b(?:call|calling|called) (?:in|out|off)? ?sick|\bsick day\b/], not: /\b(?:fever|vomit\w*|legal|law|fired|paid|notice|doctors note|is|has|boss|he|she|they)\b/,
     say: `Short, and without a story:\n\n> "Good morning, it's [your name]. I'm sick and won't be in today. I'll let you know this evening about tomorrow. [One thing] is due today, [a name] knows about it."\n\n${dots("**Before your shift starts,** the way your workplace wants it, by phone or message.", "**\"I'm sick\" is enough.** You don't owe anybody the details.", "**Don't play it up.** No cough on the phone.")}\n\nAnd then really lie down. Shall I change it so it fits your job?`,
     next: [[then("what if (?:they|he|she|my boss) (?:asks?|wants? to know)(?: .{2,24})?"), "\"I'd rather not go into it, but I'm not able to work today.\" Friendly, and then stop talking. Some places want a doctor's note after a few days, that's in your handbook."], [then("(?:as |by |in )?(?:a )?(?:text|email|message)(?: .{2,16})?"), "> Good morning, I'm sick and can't come in today. I'll write this evening about tomorrow. If something is urgent, [a name] can help.\n\nIf they don't answer in half an hour, call. Then nobody can say they didn't know."]] },
-  { about: [/\b(?:questions?|ask)\b/, /\binterview\b/], not: /\b(?:they|them (?:to|for)|me)\b/,
+  { about: [/\bask\b/, /\binterview\b/], not: /\b(?:they|them (?:to|for)|me)\b/,
     say: `Two or three of these, and mean them:\n\n${dots("**\"What would I have done after three months that makes you say: good choice?\"** The best one.", "**\"What's the hardest part of this job?\"**", "**\"What do you like about working here?\"** Look at their face while they answer.", "**\"How does it go on from here?\"** As the last one.")}\n\nNot pay and vacation in the first talk, unless they bring it up. What kind of job is it?` },
   { about: [/\b(?:early|what time|when)\b/, /\b(?:interview)\b/, /\b(?:get|arrive|be|show up|there|go|come|leave)\b/],
     say: "Be at the building fifteen minutes before, and at the front desk five to ten minutes before. Earlier only puts pressure on them.\n\nDrive the way once the day before, or look at it at the same time of day, and plan for one thing to go wrong. If you're much too early: sit in the car, breathe, and read your three stories once more.\n\nOnline: log in five minutes before, and test the sound half an hour before." },
@@ -207,10 +207,10 @@ const WHY = then("why(?: (?:is|does|do|are|am) (?:it|that|he|she|they|i|this))?(
 const fitting = ({ sex }, text, talk) => { const her = /\b(?:she|shes|her|herself|daughters?|wifes?|girlfriends?|granddaughter|girl|female)\b/.test(talk), his = /\b(?:he|hes|him|his|himself|sons?|husbands?|boyfriends?|grandson|boy|male)\b/.test(talk);
   if (!sex || her === his || (sex === "she") === her) return text;
   const to = /** @type {Record<string, string>} */ (sex === "he" ? { he: "she", him: "her", his: "her", himself: "herself", "he's": "she's" } : { she: "he", her: "his", herself: "himself", "she's": "he's" });
-  return text.replace(kept(sex === "he" ? "\\b(?:himself|he's|he|him|his)\\b" : "\\b(?:herself|she's|she|her)\\b", "gi"), word => { const now = to[word.toLowerCase()]; return word[0] === word[0].toUpperCase() ? now[0].toUpperCase() + now.slice(1) : now; }); };
+  return text.replace(keptAll(sex === "he" ? "\\b(?:himself|he's|he|him|his)\\b" : "\\b(?:herself|she's|she|her)\\b", "gi"), word => { const now = to[word.toLowerCase()]; return word[0] === word[0].toUpperCase() ? now[0].toUpperCase() + now.slice(1) : now; }); };
 
 const opens = (/** @type {string} */ line) => line.length > 160 || line.split(" ").length < 3 ? null : LIFE_TIPS.find(({ about, not }) => about.every(form => form.test(line)) && !not?.test(line)
-  && about.reduce((left, form) => left.replace(kept(form.source, "g"), " "), line).split(/\s+/).every(word => !word || WORDS.has(word))) ?? null;
+  && about.reduce((left, form) => left.replace(keptAll(form.source, "g"), " "), line).split(/\s+/).every(word => !word || WORDS.has(word))) ?? null;
 
 /**
  * @param {string} text what was said or asked
