@@ -13,6 +13,21 @@ Workouts and stretches that Athena leads. A figure of light shows each move, the
 
 "Show me your workouts" only opens the page. A question such as "what helps for bad knees" or "make me a plan for the week" goes to her model.
 
+## Said as people say it
+
+WORKOUT-TALK-1, in English only. Before a workout, right after one, and by voice in the middle of one.
+
+- A move by its name opens the page on it and says how it goes: "How do I do a squat", "Show me a lunge", "What are mountain climbers", "What muscles do squats work", "I can't do push-ups" (an easier one, or a workout without)
+- Something left out: "Workout without squats", "10 minute standing workout", "No push-ups", "Nothing on the floor", "Put the squats back". Others take the place, the minutes stay. It holds until another workout is asked for by its name.
+- "No squats, my knees hurt" takes the gentle kind, without squats, lunges and what is done on the knees. "My knees hurt" alone stays a question for her model.
+- Lengths and occasions: "An hour workout" (30 minutes is the longest, and she says so), "Warm up with me before my run", "Cool down stretches after my run", "Exercises for my desk job"
+- About the one on the page: "What moves are in it", "How long is it", "Do I need a mat", "What does it work", "Something else", "Pick a workout for me", "What workouts do you have"
+- After it: "That was hard", "I'm done", "Write it down", "How many calories did I burn", "Do this every day at 7". She writes down only minutes that were really done, once, and after "I'm done" she asks first.
+- "30 second plank" sets a timer with that name.
+- With Talk on, in the middle: "What's next", "How many more", "I can't do push-ups", "What does this work", "Start over", "Stop talking". "Ouch" pauses. "My chest hurts" pauses and goes to her careful answers.
+
+Calories are a range from the 2024 Compendium of Physical Activities (pacompendium.com), for the weight in Keep track or for 155 pounds.
+
 ## How it goes
 
 - Four kinds: **Energetic**, **Gentle** (no jumping), **In a chair** and **Stretches**, 3 to 30 minutes. 43 moves, none needs equipment.
@@ -36,12 +51,14 @@ Nothing by itself. **Write it down** adds the minutes to **Keep track** as exerc
 - `ui/workout-figure.mjs`: finds knees and elbows from where hips, feet and hands are, so limbs keep their length, and draws the figure on a plain canvas without the graphics chip. `SIDE` and `FRONT` are the outline of the body, `MUSCLES` says what a word in `uses` lights up. The whole body is painted again and again, each time a little narrower and deeper blue, so the light stands on its edges and no joint shows.
 - `ui/workout-plan.mjs`: which move comes when. `ui/workout-source.mjs`: the sentences that ask for it.
 - `ui/workout-view.mjs` and `ui/workout.css`: the page.
+- `ui/workout-real.mjs` reads what people say around a workout, `ui/workout-does.mjs` does it and answers from the plan. `movesLeft` in the plan fills the gaps of what is left out.
 
 After a workout, "start" opens it again, and "no jumping" keeps one that has none (NEXT-SENTENCE-1).
 
 ## Proofs
 
-- `node --test tests/workout.test.mjs`
+- `node --test tests/workout.test.mjs tests/workout-real.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/workout-real-browser.mjs <folder>`: the same talks in the app, on a PC and a phone, and by voice.
 - `NODE_PATH=$(npm root -g) node tests/workout-browser.mjs <folder>`: whole workouts on a PC and a phone with the clock moved on, and every move whole on the picture.
 - `ONLY=voice` runs the spoken orders with scripted hearing.
 - Not yet tried on a real PC or phone, nor heard with her real voice.

@@ -87,7 +87,7 @@ const AFTER = [
 export function parseWorkoutFollow(content, last) {
   if (!last) return null;
   const text = String(content ?? "").trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/,? (?:please|instead|then|this time|now)$/, "").replace(new RegExp(`^${CHANGE}`), ""); if (!text || text.length > 60) return null;
-  const { kind, minutes, parts = [] } = last, wish = (more = {}) => { const { parts: own, ...next } = { kind, minutes, parts, ...more }, kept = own.filter(part => kindById(next.kind).parts[part]); return { ...next, minutes: minutesFor(next.minutes, next.kind), ...kept.length ? { parts: kept } : {} }; };
+  const { kind, minutes, parts = [], without } = last, wish = (more = {}) => { const { parts: own, ...next } = { kind, minutes, parts, ...more }, kept = own.filter(part => kindById(next.kind).parts[part]); return { ...next, minutes: minutesFor(next.minutes, next.kind), ...kept.length ? { parts: kept } : {}, ...without?.length ? { without } : {} }; };
   const long = new RegExp(`^(?:for )?(${N})[- ]?(?:minutes?|mins?)$`).exec(text); if (long) return wish({ minutes: numberOf(long[1]) });
   if (new RegExp(`^(?:for |with )?(?:my |the )?${PARTED}$`).test(text)) { const asked = partsIn(text); return asked.some(part => kindById(kind).parts[part]) ? wish({ parts: asked }) : wish({ parts: asked, kind: "gentle" }); }
   // These three have no jumping in them already.
@@ -109,8 +109,19 @@ const ORDERS = [
   ["left", /^(?:how (?:much )?(?:longer|long)(?: (?:left|to go|is left|is it|now))?|how much (?:time )?(?:is )?(?:left|to go)|how much time is left|are we (?:done|there) yet|time left|cuánto falta|combien de temps|wie lange noch|quanto manca|quanto falta)$/u],
   ["how", /^(?:how(?: do i do (?:it|this|that)(?: one)?| does (?:it|this) go)?|what(?:'s| is) (?:this|it|that)(?: one)?|what do i do|what now|say (?:it|that) again|what was that|explain(?: it| this)?|show me(?: again| how)?|cómo|comment|wie geht das|come si fa|como)$/u],
 ];
+// WORKOUT-TALK-1: what else people say in the middle of one, in English. "alarm" is for her careful answers, not for the page.
+const MORE = [
+  ["alarm", /\b(?:chest|heart|dizzy|faint|lightheaded|light-headed|can't breathe|cannot breathe|throw up|nauseous|numb)\b/],
+  ["hurt", /^(?:ouch|ow+|(?:it|that|this) (?:really )?hurts?(?: .{2,20})?|my [a-z ]{3,20} (?:hurts?|is hurting|are hurting)|i(?: just)? (?:hurt|pulled|twisted) (?:my|a|something).{0,20})$/],
+  ["then", /^(?:what(?:'s| is| comes)? (?:next|after (?:this|that))(?: one)?|what(?:'s| is) the next (?:one|move|exercise)|what(?:'s| is) coming(?: up)?(?: next)?|and then|then what)$/],
+  ["many", /^how many (?:more|(?:more )?(?:moves|exercises|of these)|are left|left|to go)(?: (?:are |do i have |do we have )?(?:left|to go|there|are there))?$/],
+  ["over", /^(?:start (?:it |this )?(?:over|again)|restart|from the (?:beginning|start|top)|start from the (?:beginning|start|top)|begin again)$/],
+  ["quiet", /^(?:be quiet|quiet|stop talking|shush|hush|mute|voice off|turn (?:off )?(?:your|the) voice(?: off)?|don't talk|no talking)$/], ["aloud", /^(?:talk to me|unmute|voice on|turn (?:on )?(?:your|the) voice(?: on)?|(?:say|tell me|read) the moves(?: aloud)?|you can talk(?: again)?)$/],
+  ["trains", /^what (?:does|is) (?:this|it|that)(?: one)? (?:work|train|good for|for|do|stretch|strengthen)(?: on)?$|^what(?:'s| is) (?:this|it|that)(?: one)? (?:good )?for$|^(?:what|which) muscles?(?: (?:is|does|am i|are we) .{2,20})?$/],
+  ["slow", /^(?:(?:this|it|that)(?:'s| is) )?(?:way |much )?too (?:fast|hard|much|difficult)$|^(?:slow down|slower|not so fast|i can't keep up)$/],
+];
 /** WORKOUT-PARTS-1: a word said aloud while the page is open, both hands on the floor: "pause", "skip", "how much longer". Null for anything else. */
 export function hearWorkout(content) {
   const text = String(content ?? "").toLowerCase().normalize("NFC").replace(/[‘’]/g, "'").replace(/[^\p{L}\p{N}' -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:hey|ok|okay|athena|please|can you|could you) )+/, "").replace(/ (?:please|athena|now|bitte|por favor|per favore)$/, "");
-  if (text === "weiter") return "on"; return ORDERS.find(([, words]) => words.test(text))?.[0] ?? null;
+  if (text === "weiter") return "on"; return [...ORDERS, ...MORE].find(([, words]) => words.test(text))?.[0] ?? null;
 }
