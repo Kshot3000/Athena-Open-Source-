@@ -36,3 +36,7 @@ Solved puzzles and the blocks that were built, on this device only (`athena.codi
 - `node --test tests/coding.test.mjs` solves every puzzle.
 - `NODE_PATH=$(npm root -g) node tests/coding-browser.mjs <folder>` drags with the mouse and with a finger, and builds with the keyboard.
 - Not yet tried: a real PC or phone, a real child, a screen reader. The translations were not read by native speakers.
+
+## In the chat
+
+"Is that ok for a 7 year old", "how do I start", "give me a hint", "it doesn't work", "next one", "can he draw something", "how many has he done" and "start over" follow on the open puzzle. She gives the puzzle's own hint, never the finished answer. `ui/lab-talk.mjs` reads them, `ui/lab-does.mjs` does them.

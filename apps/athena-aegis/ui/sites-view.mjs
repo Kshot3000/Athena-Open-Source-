@@ -116,10 +116,10 @@ export function createSitesView(root, host) {
     box.append(actions);
     const legs = make("ol", "sites-legs");
     for (const leg of task.legs) {
-      const item = make("li", "sites-leg"), top = make("header"), working = leg.state === "running" && busy, log = make("ol", working ? "sites-steps at-work" : "sites-steps");
-      item.dataset.state = working ? "running" : leg.state;
+      const item = make("li", "sites-leg"), top = make("header"), working = leg.state === "running" && busy, halted = task.state === "stopped" && ["running", "waiting"].includes(leg.state), log = make("ol", working ? "sites-steps at-work" : "sites-steps");
+      item.dataset.state = working ? "running" : halted ? "halted" : leg.state;
       const badge = make("i", "sites-badge", leg.site.replace(/^www\./, "").slice(0, 1)); badge.setAttribute("aria-hidden", "true");
-      top.append(badge, make("strong", "", leg.site), make("small", "", LEG[leg.state] ?? "")); item.append(top);
+      top.append(badge, make("strong", "", leg.site), make("small", "", LEG[halted ? "stuck" : leg.state] ?? "")); item.append(top);
       if (task.legs.length > 1 && leg.answer) { const words = make("div", "jobs-words md"); words.append(renderMarkdown(document, leg.answer)); item.append(words); }
       if (leg.state === "stuck" && leg.reason) item.append(make("p", "jobs-flag", leg.reason));
       log.append(...leg.log.map(line => { const step = make("li"), glyph = make("span", "start-glyph"), icon = stepIcon(line); glyph.style.setProperty("--icon", `url(./assets/olympus/${icon === "aegis" ? "aegis" : `app-${icon}`}.svg)`); if (icon === "aegis") step.dataset.yes = "true"; step.append(glyph, make("span", "", line)); return step; }));
@@ -154,6 +154,8 @@ export function createSitesView(root, host) {
     if (!selected) ui.topic.focus(); else ui.body.focus({ preventScroll: true });
   }
   function begin(task, sites) { const made = runner().plan(task, sites); ui.topic.value = ""; open(made.id); return made; }
+  /** SHOP-TALK-1: "start", said in the chat: what stands in the plan now, as if Start was pressed. @returns what is wrong, or "" */
+  function start(task) { open(task.id); const refused = runner().start(task.id, draft?.id === task.id ? draft : { task: task.task, details: "", sites: task.legs.map(leg => leg.address) }); if (!refused) { draft = null; host.show(); render(); } return refused; }
   const close = () => { if (root.open) root.close(); };
   ui.form.addEventListener("submit", event => {
     event.preventDefault();
@@ -165,5 +167,5 @@ export function createSitesView(root, host) {
   ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });
   narrow.addEventListener("change", () => { drawn = ""; render(); });
   $("forget").addEventListener("click", async () => { try { await host.forget(); say("Its cookies and sign-ins are cleared."); } catch (error) { say(plainTrouble(error), "error"); } });
-  return Object.freeze({ open, close, begin, render, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, begin, start, render, get isOpen() { return root.open; } });
 }

@@ -178,5 +178,13 @@ export function createMolecules(root, host) {
   root.addEventListener("close", () => { endTour(); scene?.stop(); });
   addEventListener("resize", panels); new ResizeObserver(panels).observe(root.querySelector(".pulse-foot"));
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; kept.clear(); return true; });
-  return Object.freeze({ open, close, pickAtom: pick, get isOpen() { return root.open; }, get molecule() { return molecule; }, get shape() { return shape; }, get scene() { return scene; }, get shapes() { return LIBRARY.length; } });
+  /** LAB-TALK-1: what was asked for in words, as if its button was pressed. False when this one has no such thing. */
+  async function does({ do: what, look: wanted, part: named }) {
+    if (what === "stop") { endTour(); return true; } if (what === "tour") { void startTour({ aloud: host.autoSpeak() }); return true; }
+    if (what === "look") { if (!looksOf(molecule).some(([id]) => id === wanted)) return false; look = wanted; scene?.setLook(wanted); renderBar(); renderDetail(); return true; }
+    for (let n = 0; n < 40 && !(shape && (scene || what === "part")); n++) await host.wait(100); if (!shape || !scene && what !== "part") return false;
+    if (what === "part") { const words = named.toLowerCase().split(" "), found = shape.parts.find(p => p.title.toLowerCase() === named.toLowerCase()) ?? shape.parts.find(p => words.every(word => `${p.title} ${p.kind}`.toLowerCase().includes(word.replace(/s$/, "")))); if (!found) return false; endTour(); focus(found); renderDetail(); return found.text; }
+    if (what === "turn") scene.swing(1.6, 0); else scene.zoomBy(what === "in" ? 1.4 : 1 / 1.4); return true;
+  }
+  return Object.freeze({ open, close, does, get touring() { return touring; }, get size() { return size()?.textContent ?? ""; }, pickAtom: pick, get isOpen() { return root.open; }, get molecule() { return molecule; }, get shape() { return shape; }, get scene() { return scene; }, get shapes() { return LIBRARY.length; } });
 }

@@ -222,6 +222,11 @@ export function createWorkshopView(root, host) {
     if (!selected) ui.topic.focus(); else ui.body.focus({ preventScroll: true });
   }
   function begin(kind, ask) { const project = shop().make(kind, ask); if (project) { ui.topic.value = ""; open(project.id); } return project; }
+  /** SHOP-TALK-1: what was asked for in words, as if its button was pressed. */
+  function does(what, project) {
+    if (what === "save") return void save(fileNameOf(project), new TextEncoder().encode(project.code)); open(project.id);
+    if (what === "code") { showCode = true; drawn = ""; render(); ui.body.querySelector("[aria-label=\"The code\"]")?.scrollIntoView({ block: "nearest" }); } if (what === "big") fill(true);
+  }
   const close = () => { if (root.open) root.close(); };
   // "close" arrives late: when the view was opened again meanwhile, what runs now stays.
   root.addEventListener("close", () => { if (root.open) return; endPlay(); endBench(); fill(false); drawn = ""; });
@@ -231,5 +236,5 @@ export function createWorkshopView(root, host) {
   ui.form.addEventListener("submit", event => { event.preventDefault(); try { begin(ui.kind.value, ui.topic.value); } catch (error) { say(plainTrouble(error), "error"); } });
   ui.close.addEventListener("click", close);
   $("back").addEventListener("click", () => select(null));
-  return Object.freeze({ open, close, begin, render, typed, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, begin, does, render, typed, get shown() { return root.open ? selected : null; }, get isOpen() { return root.open; } });
 }

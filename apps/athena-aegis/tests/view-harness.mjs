@@ -151,7 +151,9 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
   const open = async (options = DESKTOP, { init, storage = {}, permissions = [], status = {} } = {}) => {
     const context = await browser.newContext({ acceptDownloads: true, permissions, ...options });
     await context.route("**/*", async route => {
-      const path = decodeURIComponent(new URL(route.request().url()).pathname);
+      const address = new URL(route.request().url()), path = decodeURIComponent(address.pathname);
+      // The Workshop's own frame, with the page and the policy the app serves it with. Python is not in it here: workshop-browser.mjs has that.
+      if (address.hostname === "workshop.localhost") return path === "/" ? route.fulfill({ body: readFileSync(join(ui, "../src-tauri/src/workshop_frame.html")), contentType: "text/html", headers: { "content-security-policy": /POLICY: &str = "([^"]+)"/.exec(readFileSync(join(ui, "../src-tauri/src/workshop.rs"), "utf8"))[1], "access-control-allow-origin": "*" } }) : route.fulfill({ status: 404, body: "" });
       try { const file = path === "/" ? "index.html" : path; await route.fulfill({ body: served(file, await readFile(join(ui, file))), headers: { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...(file.endsWith(".html") && { "content-security-policy": csp }) } }); }
       catch { await route.fulfill({ status: 404, body: "" }); }
     });
