@@ -1062,3 +1062,18 @@ to carry the others. Of 29,500 other sentences said right after one of these fir
 answer it had; about 390 short ones ("I'm so tired", "it's raining") are now read as part of the talk.
 
 Lines: `tests/everyday/long-talks.txt`, tests in `tests/long-talks.test.mjs`.
+
+### Seven more, and what slipped past the danger lines (LONG-TALKS-2)
+
+- **A fight in the family, a friend who went quiet, a marriage with only the TV left, the first day of
+  kindergarten** (`ui/home-talks-near.mjs`). **A party for a grown-up, plants that die, starting to run**
+  (`ui/home-talks-begin.mjs`). A talk that already had a first answer gets its rows through `nearAdds`
+  and `begunAdds`, also under a second first sentence ("my best friend stopped talking to me").
+- Measured: of 70 additions written after the first version 39 had an answer, of 56 more 14, and in six
+  whole talks written at the very end 23 of 38 lines. Rows do not close that gap.
+- The first version took about 1,450 of 29,500 foreign sentences, now about 400, none of them serious.
+  An open tail behind a common verb is what does it: name what may follow.
+- Found on the way, and now answered as the danger they are: "he choked me once", "he tried to strangle
+  me", "he put me in a chokehold" (HIT-ONCE-1), "my baby ate a leaf", "my dog ate my pothos" (LEAF-1).
+  "My heart hurts" asks whether it is the chest or sorrow, the chest first (HEART-1). "She had a stroke"
+  is heard without "my mom" in front. When a daughter was named, "he hits me" is not about her.
