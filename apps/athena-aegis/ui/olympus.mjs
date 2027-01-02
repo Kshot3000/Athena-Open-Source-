@@ -550,6 +550,7 @@ export function createOlympus(root, host) {
   /** `name`: of a tool's button, of a setting's picture, or of a sign. `file`: a file's name, whose ending says what it is. */
   function thumbOf(target, name, file) {
     const look = make("span", "oly-look"); look.setAttribute("aria-hidden", "true");
+    if (name === "her") { look.classList.add("oly-hers"); return look; }
     if (pictured.has(target)) look.append(Object.assign(make("img", ""), { alt: "", loading: "lazy", decoding: "async", width: 168, height: 105, src: `./assets/abilities/small/${target.slice(4)}.webp` }));
     else if (file) look.append(fileThing(document, file));
     else if (name?.startsWith("url(")) { const sign = make("i", name.includes("/signs/") ? "oly-sign" : "oly-glyph"); sign.style.setProperty("--icon", name); look.append(sign); }
@@ -562,7 +563,7 @@ export function createOlympus(root, host) {
     const lines = found.map(({ entity, said }) => {
       const row = make("li"), pick = action("", () => activate(entity.id), "oly-row");
       dress(pick, entity);
-      const mark = thumbOf(entity.ref.app?.target, entity.ref.setting?.icon ?? (entity.ref.kind === "folder" ? "folders" : olympusMark(entity)), /^(?:file|photo)$/.test(entity.ref.kind) && entity.name), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
+      const mark = thumbOf(entity.ref.app?.target, entity.type === "say" ? "her" : entity.ref.setting?.icon ?? (entity.ref.kind === "folder" ? "folders" : olympusMark(entity)), /^(?:file|photo)$/.test(entity.ref.kind) && entity.name), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
       // What the owner wrote or named keeps its own words.
       if (OWN.has(entity.type)) name.translate = false;
       if (entity.type === "session") line.translate = false;
@@ -575,7 +576,7 @@ export function createOlympus(root, host) {
     });
     if (asks) {
       // Nothing is a dead end: whatever was typed can also go to her.
-      const row = make("li"), pick = action("", () => { const problem = host.askFound(asks); if (problem) say(problem); else { search.value = ""; openFind(false, false); render(); } }, "oly-row oly-to-her"), mark = thumbOf(), copy = make("span", "oly-copy"), words = make("small", "", asks);
+      const row = make("li"), pick = action("", () => { const problem = host.askFound(asks); if (problem) say(problem); else { search.value = ""; openFind(false, false); render(); } }, "oly-row oly-to-her"), mark = thumbOf("", "her"), copy = make("span", "oly-copy"), words = make("small", "", asks);
       pick.dataset.type = "say"; pick.dataset.entity = ASKS;
       words.translate = false;
       copy.append(make("strong", "", "Ask Athena"), words);
@@ -603,7 +604,9 @@ export function createOlympus(root, host) {
     box.hidden = shown.length > 0;
     if (shown.length) { box.replaceChildren(); return; }
     const searching = !!search.value.trim();
-    const parts = [make("p", "", searching ? "Nothing matches this search."
+    // FIND-LOOK-2: a thing stands there, never an empty sheet.
+    const thing = make("span", "oly-empty-thing"); thing.setAttribute("aria-hidden", "true"); thing.style.setProperty("--thing", `url("./assets/signs/${searching ? "search" : { file: "files", photo: "photos", session: "chats" }[type] ?? "search"}.webp")`);
+    const parts = [thing, make("p", "", searching ? "Nothing matches this search."
       : type === "all" ? "Nothing here yet." : OLYMPUS_TYPES[type].empty)];
     if (searching && type !== "all") parts.push(action("Look in everything", () => { type = "all"; render(); search.focus(); }));
     else if (searching) { /* Her own row below takes it from here. */ }
