@@ -1654,10 +1654,9 @@
     <button type="button" id="search-close" aria-label="Close chats">×</button>
   </div>
   <label class="sr-only" for="search-query">Search chat titles and messages</label>
-  <input type="search" id="search-query" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="120" placeholder="Search titles and messages">
-  <p id="search-status" role="status">Choose a chat or search messages.</p>
+  <input type="search" id="search-query" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="120" placeholder="Search your chats">
+  <div class="search-line"><p id="search-status" role="status">Choose a chat or search messages.</p><button type="button" id="delete-chats" class="delete-chats" hidden>Delete all chats</button></div>
   <ul id="search-results" class="search-results" aria-label="Chat search results" hidden></ul>
-  <button type="button" id="delete-chats" class="delete-chats" hidden>Delete all chats</button>
 </dialog>
 
 <dialog id="memory-dialog" class="about-dialog memory-dialog" aria-labelledby="memory-title" closedby="any">

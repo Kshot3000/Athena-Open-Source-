@@ -3,7 +3,8 @@
  * shape in the middle, and what is known about it. Works offline, uses no
  * model. The shape of a protein is a file of its own, read when it is chosen.
  */
-import { ELEMENTS, GROUPS, LIBRARY, atomWords, chainWords, countAtoms, distance, elementName, elementTitle, findMolecule, isProtein, linkWords, molecularTour, moleculeAnswer, moleculeById, namesOf, partColour, provenance, sizeWords, unfoldProtein, colourOf } from "./molecule-source.mjs";
+import { SHAPES } from "./vendor/molecules/molecule-shapes.mjs";
+import { ELEMENTS, GROUPS, LIBRARY, atomWords, chainWords, countAtoms, distance, elementName, elementTitle, findMolecule, giveShapes, isProtein, linkWords, molecularTour, moleculeAnswer, moleculeById, namesOf, partColour, provenance, sizeWords, unfoldProtein, colourOf } from "./molecule-source.mjs";
 import { PICTURES } from "./molecule-pictures.mjs";
 import { createMoleculeScene, outline } from "./molecule-scene.mjs";
 import { inLanguage, language, LOCALE } from "./language.mjs";
@@ -11,6 +12,7 @@ import { restWhenClosed, takeBack } from "./rest.mjs";
 import { beside, wordsAside } from "./view-frame.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
+giveShapes(SHAPES);
 /** How each kind of shape can be drawn. */
 const looksOf = molecule => isProtein(molecule) ? [["sticks", "Ribbons"], ["full", "All atoms"]] : [["sticks", "Ball and stick"], ["full", "Space filling"], ...(molecule.charged && !molecule.repeats ? [["charge", "Charge"]] : [])];
 const plain = text => text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");

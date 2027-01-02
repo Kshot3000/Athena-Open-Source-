@@ -1192,8 +1192,18 @@ knows the names that are no longer used.
 - An empty chat is the home screen and gets no row.
 - With a search the word that was looked for is lit in gold, in names and in
   the found lines, as in Find.
-- The head, the search field and "Delete all chats" stay where they are; only
+- The head, the search field and the line below it stay where they are; only
   the list scrolls. It fades at its lower edge while more is below.
+- "Delete all chats" is rare, so it stands small at the end of the line that
+  says where chats are kept, turns red only when it asks back, and is gone
+  while something is looked for: beside "3 matches" it would seem to delete
+  those.
+- On a phone a name has the whole line, and a second one when it needs it; the
+  time leads the newest words below (CHAT-NAMES-1). Beside the time names were
+  cut, often in the very word that was looked for. What was found there gets
+  two lines too.
+- A day's name has a ground of its own only while it stands over the rows
+  (`@container scroll-state(stuck: top)`).
 - With a mouse the cross that deletes a chat takes the place of the time while
   the row is pointed at or reached by keyboard. A finger cannot point, so on a
   phone the cross always stands beside its row.
@@ -1343,6 +1353,9 @@ not on the home screen is now read when it is first needed.
   calls `if (!await awake(view, thread)) return;` first.
 - Words and sizes that others need from a page belong in a small file of their
   own (`pulse-plan.mjs`, `paper-size.mjs`), or the whole page is read again.
+- Large tables of numbers go apart from the names that a question may use:
+  `molecule-data.mjs` (names) and `molecule-shapes.mjs`, `sky-data.mjs` (names,
+  cities) and `star-data.mjs`. Only the page reads the second one.
 - Her instant answers (`quick-answers.mjs`) are read right after the home
   screen stands there. A question sent before that waits for them: none may go
   past the safety answers.

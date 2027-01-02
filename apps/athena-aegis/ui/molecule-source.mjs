@@ -45,6 +45,11 @@ const PARTS = Object.freeze({
 });
 const KINDS = ["Machines of life", "Everyday", "Food", "Air", "Brain and body", "Building blocks of life", "Medicine", "Vitamins", "Crystals and carbon", "Rings"];
 
+// The shapes are 130 KB of numbers that only the page needs, and the names are read at every start.
+let shapes = null;
+/** The page hands over the shapes it read (vendor/molecules/molecule-shapes.mjs). */
+export const giveShapes = all => { shapes = all; };
+
 /** The atoms and bonds of one shape. Worked out when it is looked at: all of them together held up the start. */
 function build(raw) {
   const symbols = raw.atoms.split(" "), salt = raw.id === "salt";
@@ -56,9 +61,9 @@ function build(raw) {
   return { atoms, bonds, parts: raw.parts.map(([kind, list]) => ({ kind, title: PARTS[kind][0], text: PARTS[kind][1], atoms: list })) };
 }
 const SMALL = MOLECULES.map(raw => {
-  let built = null; const shape = () => built ??= build(raw);
-  return Object.freeze({ ...raw, get atoms() { return shape().atoms; }, get bonds() { return shape().bonds; }, get parts() { return shape().parts; },
-    edge: 1.5, repeats: ["crystal", "model"].includes(raw.how), charged: new Set(raw.q).size > 1 });
+  let built = null; const shape = () => built ??= build({ ...raw, ...shapes[raw.id] });
+  return Object.freeze({ ...raw, symbols: raw.atoms, get atoms() { return shape().atoms; }, get bonds() { return shape().bonds; }, get parts() { return shape().parts; },
+    edge: 1.5, repeats: ["crystal", "model"].includes(raw.how), get q() { return shapes[raw.id].q; }, get charged() { return new Set(shapes[raw.id].q).size > 1; } });
 });
 const LARGE = Object.entries(PROTEIN_WORDS).map(([id, words]) => Object.freeze({ id, kind: "Machines of life", formula: "", ...words, how: "protein", meta: PROTEINS[id], parts: words.parts.map(([title, text, pick], i) => ({ kind: `part-${i}`, title, text, pick })) }));
 export const LIBRARY = Object.freeze([...LARGE, ...SMALL]);
@@ -130,7 +135,7 @@ export const elementTitle = symbol => elementName(symbol).replace(/^./, c => c.t
 /** Element symbol to count, most common first. */
 export function countAtoms(molecule) {
   if (isProtein(molecule)) return [];
-  const counts = new Map(); for (const { symbol } of molecule.atoms) counts.set(symbol, (counts.get(symbol) ?? 0) + 1);
+  const counts = new Map(); for (const symbol of molecule.symbols.split(" ")) counts.set(symbol, (counts.get(symbol) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1]);
 }
 export const provenance = molecule => ({
