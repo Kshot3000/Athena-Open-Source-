@@ -50,7 +50,7 @@ test("what is no such list stays whole, and short or hands-on answers too", () =
   assert.equal(spokenShort("**One.** Two.\n\nThree?"), ""); assert.equal(shortPlan(""), null); assert.equal(spokenShort(`## Pancakes\n${DOCTOR}`), "");
   const named = "Look at four things on your next visit, without calling it a check, and without any hurry:\n1. **Batteries.** Two new ones, and wait a minute until the screen comes back.\n2. **Front only?** Often enough. Ask why, if they want to do all four of them at once.\n3. **Say it once:** \"Not today, uncle Bob. Tell us about your trip.\" Then get up and help in the kitchen for a while.\n\nAll of it is done in an hour, and most of it costs nothing at all.\n\nWho is there?";
   assert.match(spokenShort(named), /Batteries\. Two new ones[\s\S]*Front only\? Often enough\.\n[\s\S]*"Not today, uncle Bob\. Tell us about your trip\."\n\nWho is there\?$/); assert.ok(!mayShare("what stretches can I do", DOCTOR));
-  assert.equal(spokenShort(DOCTOR.replace("call his doctor this week", "call 1-800-799-7233, free, day and night")), "", "nothing is left out around a helpline");
+  const line = spokenShort(DOCTOR.replace("call his doctor this week", "call 1-800-799-7233, free, day and night")); assert.ok(!line || /call 1-800-799-7233, free, day and night/.test(line), "a point with a helpline is said to its end");
   assert.match(spokenShort(DOCTOR.replace("**Call before the visit** and", "**Call before the visit**, and")), /visit, and tell it/);
 });
 test("only plain words ask for the rest of it, yes does not", () => {

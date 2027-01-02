@@ -51,6 +51,7 @@ export { answersPractice, practiceTurn, thenNext, withPractice } from "./practic
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
 export { nodSaid } from "./passing.mjs";
 export { shortPlan, wantsRest } from "./spoken-short.mjs";
+export { putMedicines } from "./heard-medicines.mjs";
 export { withTopic } from "./it-is.mjs";
 export { planetFacts } from "./planet-answers.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";

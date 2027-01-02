@@ -50,13 +50,13 @@ async function person(name, options) {
   assert.equal((await heard()).join(" "), BREAD);
 
   await page.click("#voice-in");
-  // One of her own answers, and "yes".
-  let from = (await heard()).length, questions = asked.length;
-  await say("I can't sleep."); await stream("speaking"); await stream("interrupted");
+  // A long answer, and "yes". Her own answers have a short form of their own since SPOKEN-SHORT-2.
+  let from = (await heard()).length, questions = asked.length + 1;
+  await say("Why is sourdough so popular?"); await stream("speaking"); await stream("interrupted");
   let first = (await heard()).slice(from); assert.equal(first.at(-1), "Shall I go on?", first.join(" | ")); assert.ok(first.join(" ").length < 700);
-  const count = await messages(); assert.match(await written(), /good help for it/, "the whole answer is on the screen"); await shot(`${name}-asks`);
+  const count = await messages(); assert.ok((await written()).includes(BREAD.slice(-40)), "the whole answer is on the screen"); await shot(`${name}-asks`);
   await say("Yes, please.", .6); await stream("speaking"); await stream("done");
-  let all = (await heard()).slice(from), rest = all.slice(first.length); assert.ok(!rest.includes("Shall I go on?"), "she asks once"); assert.ok(!first.join(" ").includes(rest[0].slice(0, 40)), "nothing twice"); assert.match(rest.at(-1), /calm water|awake anyway/);
+  let all = (await heard()).slice(from), rest = all.slice(first.length); assert.ok(!rest.includes("Shall I go on?"), "she asks once"); assert.ok(!first.join(" ").includes(rest[0].slice(0, 40)), "nothing twice"); assert.ok(BREAD.endsWith(rest.at(-1)));
   assert.equal(await messages(), count); assert.equal(asked.length, questions, "her model heard none of it");
 
   // SPOKEN-SHORT-1: the gist of a list, her own question last. "Tell me more" reads the rest, and "yes" would be an answer to her.
@@ -68,6 +68,11 @@ async function person(name, options) {
   const more = (await heard()).slice(from).join(" "); assert.match(more, /^First, Write down for two weeks[^]*Tuesday[^]*Would he go/); assert.equal(await messages(), lines);
   from = (await heard()).length; await say("He drives every day.", 1); await stream("speaking"); await stream("interrupted"); short = (await heard()).slice(from).join(" "); assert.doesNotMatch(short, /I can say more/, "said once in a chat");
   await say("Yes, he did.", .7); await stream("speaking"); assert.ok(await messages() > lines + 2, "an answer to her question, not a wish for more"); await stream("interrupted");
+
+  // ALLERGY-ALOUD-1 and HEAVY-ALOUD-1: dishes without the list of what hides where, and a heavy talk with every number in it.
+  for (const [line, has, not] of [["Dinner ideas, my son is allergic to peanuts.", /Tacos\. [^]*That list is on the screen: look at it before you shop/, /enchilada/], ["I have a gambling problem.", /Ask the bank to block gambling payments\. [^]*1-800-697-3738[^]*988[^]*when you're sad\?$/, /Many can do it in the app|Shall I go on/]]) {
+    from = (await heard()).length; await say(line, 1); await stream("speaking"); await stream("interrupted"); short = (await heard()).slice(from).join(" "); assert.match(short, has); assert.doesNotMatch(short, not);
+  }
 
   // An answer of her model, and "no".
   from = (await heard()).length; await say("Why do people love bread so much?", 1); await stream("speaking"); await stream("interrupted");

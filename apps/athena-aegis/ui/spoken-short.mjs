@@ -3,14 +3,15 @@
 // conversation an answer whose points each begin with their gist in bold is said as its gist: what leads into the list,
 // the bold part of each point, and her question. The screen has all of it, and "tell me more" reads it out.
 import { speechChunkPlan } from "./speech-stream.mjs";
-import { BY_WEIGHT, CALL, THANKS, whole } from "./spoken-share.mjs";
+import { ALLERGY_MENU, BY_WEIGHT, CALL, HELPLINE, PRESSING, THANKS, whole } from "./spoken-share.mjs";
 import { speechText } from "./voice.mjs";
 
 const ITEM = /^(?:\d{1,2}\.|[-*]) +(.*)$/, HEAD = /^\*\*(.+?)\*\*[ ]*(.*)$/;
-// A number to call for help: every word around it counts.
-const HELPLINE = /\b1-800-|free, day and night|\bhotline\b/i;
+// HEAVY-ALOUD-1: in a heavy talk a point with a number, a word of warning or a time that counts is said to its end.
+const TO_THE_END = /\b(?:911|988|211|741741)\b|\d-\d{3}-\d|\bhotline\b|\b(?:today|tonight|right now|at once|never|don't|doesn't|careful|unless|except|only|dangerous|worse|forbidden|must|not (?:for|if|with|when))\b/i;
 /** Letters an answer must have to be worth it (about nineteen seconds), and how much must be saved. */
 const WORTH_SHORT = 280, SAVES = .82, SAVES_LONG = .88;
+const SHOPPING = /^\*\*Shopping list\*\*([^:\n]*):\n+(?:- .*(?:\n|$)){7,}/m;
 const sentencesIn = text => text.match(/[^.!?]+(?:[.!?](?!\s|["”')*]*(?:\s|$))[^.!?]*)*[.!?]*["”')*]*(?:\s+|$)/g)?.map(each => each.trim()).filter(Boolean) ?? [];
 // The first sentence, and a quote to its end: "Not today, uncle Bob. Tell us about your trip."
 const firstOf = text => { const all = sentencesIn(text); let one = all[0] ?? "", at = 1; while (at < all.length && (one.match(/"/g)?.length ?? 0) % 2) one += ` ${all[at++]}`; return one; };
@@ -24,7 +25,8 @@ function opening(item) {
   while (at < all.length && (/[?:]["”')*]*$/.test(one) || one.split(" ").length < 3)) one += ` ${all[at++]}`;
   return WARNS.test(all.slice(at).join(" ")) ? item : one;
 }
-function gist(item) {
+function gist(item, heavy = false) {
+  if (heavy && TO_THE_END.test(item)) return item;
   const hit = HEAD.exec(item); if (!hit) return opening(item);
   const [, head, rest] = hit;
   // "**Give her room now.** Go to a friend" is whole without the rest. "**From your $20,000:** …" and "**Front only?** …" are not.
@@ -38,25 +40,36 @@ export function shortPlan(answer, tells = false) {
   const plan = speechChunkPlan({ text, gatePassed: true, persona: "athena" }), at = String(answer).search(/^(?:\d{1,2}\.|[-*]) /m), lead = at > 0 ? speechText(String(answer).slice(0, at)).text.length : 0;
   return plan.speakable ? { ...plan, more: lead ? lead + 1 : 1, short: true } : null;
 }
+// The dishes by name, every word about a food she cannot vouch for, and where to look before shopping. What hides where is
+// forty foods long: half of it remembered is worse than the list read, so aloud she sends to the list and offers to read it.
+function menuShort(text) {
+  const [menu, hides = ""] = text.split(/\n+\*\*Where it hides:\*\*\n+/), [head, ...rest] = menu.split(/\n{2,}/), dishes = rest[0].split("\n").map(line => HEAD.exec(ITEM.exec(line)?.[1] ?? "")?.[1]);
+  const kinds = [...hides.matchAll(/^- \*\*(.+?)\*\* hides in/gm)].map(([, kind], n) => n ? kind.toLowerCase() : kind); if (!kinds.length || dishes.includes(undefined)) return "";
+  return [head, dishes.map(dish => `- ${dish.replace(/[.,]$/, "")}.`).join("\n"), ...rest.slice(1), `${kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : kinds[0]} can hide in foods where nobody expects ${kinds.length > 1 ? "them" : "it"}. That list is on the screen: look at it before you shop, and read every label, every time. Say "tell me more", and I read it to you.`].join("\n\n");
+}
 /** The short form of an answer, for the ear. "" when it has none. `tells`: say once that there is more. */
 export function spokenShort(answer, tells = false) {
-  const text = String(answer ?? "").trim();
+  // Nobody shops by ear: twenty-eight things and how much of each took half a minute after the seven dinners.
+  const full = String(answer ?? "").trim(), text = full.replace(SHOPPING, (_, people) => `**The shopping list${people} is on the screen.**\n`);
+  if (ALLERGY_MENU.test(text)) return menuShort(text);
   // Eighty seconds of rows, and the one that counts has gone by. The weight, and she says that row alone (dose-next.mjs).
-  if (BY_WEIGHT.test(text)) return `${text.slice(0, text.search(BY_WEIGHT)).trim().replace(/ ?By weight:$/, "").replace(/:$/, ".")} The table is on the screen. Or tell me how many pounds they weigh, and I say the amount.`; if (text.length < WORTH_SHORT || /^#|^\||^>|```|^\*[^*]/m.test(text) || HELPLINE.test(text)) return "";
-  const parts = text.split(/\n{2,}/).map(part => part.split("\n").filter(line => line.trim())), out = []; let points = 0, listed = false;
+  if (BY_WEIGHT.test(text)) return `${text.slice(0, text.search(BY_WEIGHT)).trim().replace(/ ?By weight:$/, "").replace(/:$/, ".")} The table is on the screen. Or tell me how many pounds they weigh, and I say the amount.`; if (text.length < WORTH_SHORT || /^#|^\||^>|```|^\*[^*]/m.test(text)) return "";
+  const heavy = HELPLINE.test(text) || PRESSING.test(text);
+  const parts = text.split(/\n{2,}/).map(part => part.split("\n").filter(line => line.trim())), out = []; let points = 0, listed = false, shorter = false;
   for (const [at, lines] of parts.entries()) {
-    const plain = lines.filter(line => !ITEM.test(line)).join(" "), items = lines.filter(line => ITEM.test(line)).map(line => gist(ITEM.exec(line)[1]));
+    const plain = lines.filter(line => !ITEM.test(line)).join(" "), items = lines.filter(line => ITEM.test(line)).map(line => gist(ITEM.exec(line)[1], heavy));
     if (items.includes(null)) return "";
-    if (items.length) { listed = true; points += items.length; out.push([plain, ...items.map((item, n) => /^\d/.test(lines.find(line => ITEM.test(line))) ? `${n + 1}. ${item}` : `- ${item}`)].filter(Boolean).join("\n")); continue; }
+    if (items.length) { listed = true; shorter ||= lines.filter(line => ITEM.test(line)).some((line, n) => items[n].length < ITEM.exec(line)[1].replace(/\*\*/g, "").length - 4); points += items.length; out.push([plain, ...items.map((item, n) => /^\d/.test(lines.find(line => ITEM.test(line))) ? `${n + 1}. ${item}` : `- ${item}`)].filter(Boolean).join("\n")); continue; }
     // Before the list everything stays. Behind it: what is in bold, and the end.
-    if (!listed || plain.includes("**")) { out.push(plain); continue; }
+    if (!listed || heavy || plain.includes("**")) { out.push(plain); continue; }
     if (at < parts.length - 1) continue;
     if (plain.length <= 240) { out.push((tells ? "I can say more about each of them. " : "") + plain); continue; }
     const said = sentencesIn(plain), last = said.at(-1) ?? "", before = said.at(-2) ?? "";
     out.push((tells ? "I can say more about each of them. " : "") + (before && before.length + last.length < 150 ? `${before} ${last}` : last));
   }
-  if (points < 2) return "";
-  const short = out.join("\n\n"); return short.length <= text.length * (text.length > 480 ? SAVES_LONG : SAVES) ? short : "";
+  // Points that are short already: then only a paragraph would be missing, often the one that helps ("it can be treated").
+  if (points < 2 || !shorter) return "";
+  const short = out.join("\n\n"); return short.length <= full.length * (full.length > 480 ? SAVES_LONG : SAVES) ? short : "";
 }
 const REST = whole(CALL, "(?:go on|continue|keep going|carry on|(?:tell|give) me (?:more|the (?:rest|details))(?: about (?:it|that|them|each(?: (?:one|of them))?))?|more(?: details?)?|(?:the |read (?:me )?the )?(?:details|rest)|read (?:it|that|them|all of it|it all|everything)(?: (?:out|to me|aloud))?|say more(?: about (?:it|that|them|each(?: of them)?))?|explain (?:it|that|them)(?: to me)?|in detail|what(?:'s| is) the rest)", THANKS);
 /** After the short form, "yes" answers her question. Only these words ask for the rest of it. */
