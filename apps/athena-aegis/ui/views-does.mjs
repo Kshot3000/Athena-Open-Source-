@@ -22,11 +22,13 @@ const MAKE = ["workshop", "site"], ORDERS = /^\W*(?:(?:hey|ok|okay|athena|please
 const HOME_FIRST = /\b(?:lights?|lamps?|lock(?:ed)?|unlocked|doors?|windows?|garage|gate|blinds|heat(?:ing)?|thermostat|temperature|cold|chilly|freezing|warm(?:er)?|hot(?:ter)?|cool(?:er)?|colder|dark|bright|everything|home|house|devices|fans?|plugs?|control|inside|in here)\b/i;
 /** Talked about the sky, the planets, the body or the law: far-does.mjs is read when one of them comes up. */
 const FAR = new Set(["sky", "solar", "body", "law"]), FAR_FIRST = /\b(?:sky|up there|day ?light|sun ?light|constellation|(?:star )?sign|food go(?:es)?|to (?:my |the )?food|appendix|gall ?bladder|bladder|windpipe|trachea|thyroid|legal|illegal|allowed|my rights|(?:do|does|doing) (?:that|this)|rights|unemployment|a will|court|days? (?:is|are|get|getting)|light (?:out|until|is)|is it light|hours of|(?:can|could|will) (?:i|we) see tonight|(?:capricorn|aquarius|pisces|aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius)|collectors?|landlord|evict\w*|fired|laid off)\b/i;
+/** Linking the email, the calendar, the home, devices and programs, and add-ons: link-does.mjs. */
+const LINK_TOOLS = ["mail", "calendar", "home", "connection", "addon", "privacy", "access"], LINKS = /\b(?:connect\w*|link\w*|hook\w*|pair(?:ed)?|sync\w*|add[- ]?ons?|extensions|plug-?ins|mcp|sign in|log ?in(?:to)?|access|set up|works? with|compatible|g-?mail|hotmail|outlook|(?:google |one ?)drive|dropbox|notion|slack|trello|alexa|fitbit|whats ?app)\b/i;
 const start = text => text[0].toUpperCase() + text.slice(1);
 
 /** @param {object} app what the app lends: the pages, and how an answer is written down */
 export function viewsTalking(app) {
-  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null, far = null, work = null, smart = null, lab = null, makes = null;
+  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null, far = null, work = null, smart = null, lab = null, makes = null, joins = null;
   const farther = async () => far ??= (await import("./far-does.mjs")).farTalking(app);
   const working = async () => work ??= (await import("./work-does.mjs")).workTalking(app.work);
   const drawing = async () => { [draws, board] = await Promise.all([import("./draw-talk.mjs"), import("./draw-does.mjs").then(({ boardDoes }) => board ?? boardDoes(whiteboard.hands))]); return draws; };
@@ -70,6 +72,7 @@ export function viewsTalking(app) {
       if (source === "graph") { const done = await graph(content, said, t, last, options, draft); if (done) return done; }
       if (source === "water") { const done = await breathe(content, said, t, options, draft); if (done) return done; }
       if (source === "draw") { if (!await awake(whiteboard, t, draft)) return true; const { boardTalk } = await drawing(), wish = boardTalk(content) ?? boardTalk(said); const done = wish && await onBoard(wish, content, t, options); if (done) return done; }
+      if (!app.child && content.length < 160 && (LINKS.test(content) || nearTo(t, LINK_TOOLS))) { const done = await (joins ??= (await import("./link-does.mjs")).linkTalking(app.link)).hear(content, t, options); if (done) return done; }
       if (app.smart.home.status.linked && !app.child && (HOME_FIRST.test(content) || t.messages.slice(-5).some(m => m.source === "home")) && (smart ??= (await import("./home-does.mjs")).homeTalking(app.smart)).hear(content, t, options)) return true;
       const near = app.lab.phone && source === "places" ? null : nearTo(t, LAB); if (near) { const done = await (lab ??= (await import("./lab-does.mjs")).labTalking(app.lab)).more(content, t, near, options, draft); if (done) return done; }
       const shop = app.child || app.make.held() ? null : nearTo(t, MAKE, /\b(?:app|game|script|program|workshop)\b/i.test(content) ? 8 : 3); if (shop || !app.child && ORDERS.test(content) && !app.make.held()) { makes ??= (await import("./shop-does.mjs")).makeThings(app.make); if (shop && await makes.more(content, t, shop, options) || makes.begin(content, t, options)) return true; }
