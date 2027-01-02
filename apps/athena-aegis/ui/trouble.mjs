@@ -62,3 +62,5 @@ export function plainTrouble(trouble) {
 
 /** The same words as she says them herself: "Her voice is not here" becomes "My voice is not here". */
 export const saidByHer = text => text.replace(/\b([Hh])er voice/g, (_, first) => `${first === "H" ? "M" : "m"}y voice`).replace(/\b[Ss]he stays/g, "I stay");
+/** The same behind a sentence that says already that it did not work: "The file could not be saved. Try again." Said once is enough. */
+export const troubleNext = trouble => plainTrouble(trouble).replace(/^(?:That could not be reached|Something went wrong inside Athena|This device could not do that)\. (?=\S)/, "");

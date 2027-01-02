@@ -116,7 +116,7 @@ test("from the first picture of a start she is waking up, not asleep for half a 
   assert.match(app, /if\(stay\.quiet&&state\.model\.state!=="ready"\)\{opening=false;renderStatus\(\);return;\}/);
   assert.match(app, /\?startModel\(\):null;\s+opening=false;renderStatus\(\);\s+await starting;/);
   assert.equal(olympusState({ model: { state: "not_installed", description: NOT_RUNNING }, loading: true }).label, "Waking up");
-  assert.equal(olympusState({ model: { state: "preview", description: "Checking native model…" }, loading: true }).label, "Waking up");
+  assert.equal(olympusState({ model: { state: "preview", description: "Looking for her brain…" }, loading: true }).label, "Waking up");
 });
 
 test("on its way down into the Ask bar of a phone it goes pale over the words too", () => {

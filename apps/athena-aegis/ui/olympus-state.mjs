@@ -79,7 +79,7 @@ export function olympusState(s = {}) {
   if (model.missing && model.arriving?.share) return result("error", "Her download is paused", words(model.arriving.line) || `${Math.round(model.arriving.share * 100)}% of her brain is here. It carries on from there.`, ["carry-on"], { light: model.arriving.share });
   // Behind the user agreement, before the first look at what is here, the start has already failed for want of a brain.
   if (model.missing || model.state === "error" && /brain is not on this (?:PC|phone) yet/.test(description)) return result("error", "Not set up yet", "Her brain is not on this device yet. It is downloaded once.", ["set-up"]);
-  if (model.state === "error") return result("error", "Her brain stopped", plainTrouble(description) || "The app gave no reason.", ["retry-model", "diagnostics"]);
+  if (model.state === "error") return result("error", "Her brain stopped", plainTrouble(description) || "If she stops again, see what is wrong.", ["retry-model", "diagnostics"]);
   if (words(s.turnError)) return result("error", "That didn't finish", plainTrouble(words(s.turnError)), ["edit-again", "dismiss-error"]);
   if (words(s.hearingError)) return result("error", "She can't hear you", plainTrouble(words(s.hearingError)), ["dismiss-error"]);
   if (words(s.voiceError)) return result("error", "Her voice stopped", plainTrouble(words(s.voiceError)), ["dismiss-error"]);

@@ -66,7 +66,8 @@ export function makeTranslator(pack, when = () => null) {
     const sentences = text.split(/(?<=[.?!]) (?=[\p{Lu}\p{N}])/u);
     // They go first, so the gap for a name never swallows the next sentence.
     if (sentences.length > 1) {
-      const all = sentences.map(s => exact.get(s) ?? filled(s));
+      // A name that stands as a sentence, "Hemoglobin. It has 4 chains ...", is known without its full stop.
+      const all = sentences.map(s => exact.get(s) ?? filled(s) ?? (s.endsWith(".") && exact.has(s.slice(0, -1)) ? `${exact.get(s.slice(0, -1))}.` : null));
       if (all.every(s => s !== null)) return all.join(" ");
     }
     return filled(text);

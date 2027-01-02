@@ -1551,6 +1551,12 @@ readiness shows them. A new message in the Rust code is either plain from the st
 table's sentences stand in the five languages. `tests/trouble.test.mjs` reads the Rust files for messages with words such
 as runtime, artifact or lock; `tests/trouble-browser.mjs` opens every page while nothing on the device works.
 
+Said once is enough (TROUBLE-NEXT-1): behind a sentence that says already that it
+did not work, use `troubleNext` instead of `plainTrouble`: "I couldn't get that.
+Check your internet connection and try again." And what she thinks with is her
+brain, never "the model": she is waking up, awake or not awake. "Model" stays for
+the page Models, for a file of somebody's own and where the app says who wrote a text.
+
 ## A low, wide window (LOW-1)
 
 A phone held sideways (about 780 by 360) and a PC with its text at 150 to 200 %

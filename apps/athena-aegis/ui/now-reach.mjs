@@ -8,7 +8,7 @@
  *
  * OFFLINE-2: World, Last 30 days and Maps judge and say it the same way.
  */
-import { plainTrouble } from "./trouble.mjs";
+import { plainTrouble, troubleNext } from "./trouble.mjs";
 const NO_ANSWER = /^(.+) did not answer\. Check the internet connection\.$/, NO_NAME = /could not resolve that host/, STAY = /^Athena is set to stay offline\./;
 
 /** A feed asked again within seconds is refused here, on the device: that says nothing about the connection. */
@@ -36,7 +36,7 @@ export function lossWords(error, site = "", connected = linked()) {
   return /fetch failed or timed out/i.test(text) ? `${site || "That site"} did not answer. Check the internet connection, or try again in a minute.` : text;
 }
 /** The same in the chat, for something that was asked. */
-export const notGot = (error, connected = linked()) => { const text = String(error?.message ?? error); return NO_NAME.test(text) || !connected && LOST.test(text) ? "I can't reach the internet right now. Ask me again when the connection is back." : `I couldn't get that. ${plainTrouble(text)}`; };
+export const notGot = (error, connected = linked()) => { const text = String(error?.message ?? error); return NO_NAME.test(text) || !connected && LOST.test(text) ? "I can't reach the internet right now. Ask me again when the connection is back." : `I couldn't get that. ${troubleNext(text)}`; };
 /** What she says over the globe ends with the sources that did not come. With no connection that is one plain sentence. */
 export const cutShort = (text, connected = linked()) => connected ? text : text.replace(/(^| )I could not reach (?!your |the internet).+$/, (_, gap) => gap ? " There is no internet right now, so I have no weather or news for it." : "I can't reach the internet right now, so there is nothing new to show here.");
 /** The same, for a card beside others that did load: the connection works. */

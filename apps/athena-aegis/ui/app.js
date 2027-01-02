@@ -170,7 +170,7 @@ import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { olympusState } from "./olympus-state.mjs";
-import { plainTrouble, saidByHer } from "./trouble.mjs";
+import { plainTrouble, saidByHer, troubleNext } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
@@ -396,7 +396,7 @@ const initialRoutines=loadRoutines();
 const initialTasks=loadTasks();
 const state = {
   mode:"athena",
-  model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
+  model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Looking for her brain…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
   aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,looking:null,lookedUp:false,
@@ -1983,7 +1983,7 @@ async function lookAtScreen(onlyWindow=false){
   const t=current(),draft=el.prompt.value;
   if(!t||looking)return false;
   if(!onPc()){info(SCREEN_ELSEWHERE);return false;}
-  if(state.model.state!=="ready"){info("She can look once her model has started. Ask again then.");return false;}
+  if(state.model.state!=="ready"){info("She can look as soon as she is awake. Ask again then.");return false;}
   if(!state.model.vision){info(photoBlind(state.model));return false;}
   looking=true;
   try{
@@ -3977,7 +3977,7 @@ const routineRunner=createRoutineRunner({
   mine:(chat,count)=>current()===chat&&askedIn(chat)===count&&!state.agentCancelled&&!state.editing&&!talking()&&openDialogs().every(dialog=>dialog.id==="world"||dialog.classList.contains("pulse")),
   clear(){for(const dialog of openDialogs())dialog.close();},
   failed(chat,step){
-    chat.messages.push({role:"assistant",content:`I could not do this part: ${step.label}.${state.model.state==="ready"?"":" My model is not loaded."}`,mode:"athena",ts:new Date(),source:"routine"});
+    chat.messages.push({role:"assistant",content:`I could not do this part: ${step.label}.${state.model.state==="ready"?"":" My brain is not awake."}`,mode:"athena",ts:new Date(),source:"routine"});
     persistConversations();renderAll();scrollToLatest();
   },
 });
@@ -4087,7 +4087,7 @@ new MutationObserver(()=>{if(!$("settings-permissions").hidden){renderToolPermis
 const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
-  waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
+  waiting:()=>state.model.state!=="ready"?"Waiting for her to wake up":"Waiting while she talks with you",
   ask:(prompt,{level,long=false,cool=false,onEvent=()=>{}})=>{
     const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,onEvent,long?{long}:cool?{edit:true}:{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
     const settled=turn.catch(()=>{}).then(()=>{if(jobThinking===settled)jobThinking=null;});
@@ -5684,7 +5684,7 @@ kitchen=createCookView($("cook"),{
     return found;
   },
   async write(dish){
-    if(state.model.state!=="ready")return "Her model is still loading. Try again in a moment.";
+    if(state.model.state!=="ready")return "She is still waking up. Try again in a moment.";
     if(state.busy||state.pendingSend||state.editing||!current())return "She is busy with something else. Try again in a moment.";
     const typed=el.prompt.value;el.prompt.value=`Cook with me: ${dish}`;
     await sendMessage({keepDraft:typed,cook:dish});
@@ -6147,7 +6147,7 @@ function handleCalendarRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void calendarReply(request,message).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void calendarReply(request,message).catch(error=>`That did not work: ${troubleNext(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 /** REMIND-DONE-1: her reminders in one stretch of time, those that repeat too. */
 function dayRows(span,now){
@@ -6304,7 +6304,7 @@ let mailTurn=false;
 async function handleMailReal(request,content,options={}){
   const t=current(),just=mailLately(true);if(!t)return;
   if(request.do!=="day"||!just){handleMailRequest(request,content,t,options);return;}
-  const head=just.heads[request.pick.nth],got=await mailText(head).then(text=>answers.here.onward(request,head,text,new Date()),error=>({reply:`That did not work: ${plainTrouble(error)}`}));
+  const head=just.heads[request.pick.nth],got=await mailText(head).then(text=>answers.here.onward(request,head,text,new Date()),error=>({reply:`That did not work: ${troubleNext(error)}`}));
   if(current()!==t)return;
   if(got.reply){answerLocally(t,content,got.reply,"mail",options);mailAbout.set(t.messages.at(-1),just);return;}
   mailTurn=true;try{await sendInParts([got.turn],options);}finally{mailTurn=false;}const asked=t.messages.findLast(m=>m.role==="user"&&m.content===got.turn);if(asked){asked.content=content;persistConversations();renderAll();}
@@ -6316,7 +6316,7 @@ function handleMailRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${troubleNext(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 async function mailReply(request,message,{just=null,answer=null,title=""}={}){
   const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();},about=(heads,at=null)=>{mailAbout.set(message,{heads,at,account:mail.account.id});void (async()=>{for(const head of at===null?heads.slice(0,5):[heads[at]])await mailText(head);})().catch(()=>{});};
@@ -8294,7 +8294,7 @@ async function sayVoice(){
   if(mine!==paceAsked||talkingNow()||state.voiceIn!=="off"||mustBeQuiet())return;
   // German she cannot say yet, so there the line is English.
   const line="Hello, I am Athena. This is how I sound when I read to you.";
-  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${plainTrouble(error)}`);});
+  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${troubleNext(error)}`);});
 }
 const voicesPage=createVoicesPage($("voices"),{current:()=>state.voice.who,choose(who){setVoice(who);if(!talkingNow())neuralPlayer?.stop();void sayVoice();},hush(){paceAsked++;if(!talkingNow())neuralPlayer?.stop();}});
 $("nav-voices").addEventListener("click",()=>{closeMenu();voicesPage.open();});

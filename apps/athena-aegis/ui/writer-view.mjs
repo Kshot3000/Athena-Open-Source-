@@ -128,7 +128,7 @@ export function createWriterView(root, host) {
   async function change(way) {
     const words = aim()?.words; if (!words?.text || asking) return; if (words.text.includes("\ufffc")) return say("There is a picture or a note among these words. Choose the words beside it."); if (words.text.length > MOST_WORDS) return say("That is a long part. Choose a smaller one.");
     const mine = asking = Date.now(), from = editor; ui.ways.hidden = true; ui.halt.hidden = false; ui.quoted.textContent = "She is writing…"; ui.quoted.translate = true; let got = null, failed = "";
-    try { got = await host.ask(changePrompt(words.text, way), words.text); if (got === null) failed = "She is busy, or her model is still loading. Try again in a moment."; } catch { failed = "She could not finish this. Your own words are as they were."; }
+    try { got = await host.ask(changePrompt(words.text, way), words.text); if (got === null) failed = "She is busy, or still waking up. Try again in a moment."; } catch { failed = "She could not finish this. Your own words are as they were."; }
     if (asking !== mine || editor !== from) return; asking = 0; ui.halt.hidden = true; const text = failed ? null : checkChange(got, words.text);
     if (!text) { ui.ways.hidden = false; quote(); return say(failed || "She would leave these words as they are."); }
     goal = { ...words, now: text }; ui.quoted.textContent = "Read it first: is every word true?"; ui.fresh.textContent = text; ui.offer.hidden = false; ui.use.focus({ preventScroll: true });
