@@ -402,6 +402,12 @@ What she does by herself every morning stands on a card (`ui/brief-answer.mjs`):
 
 What she works out for school is set like in a book (`ui/math-answer.mjs`): an equation with its steps one below the other and every "=" under the last one, fractions with a line, roots with a roof, and the check at the bottom beside the green seal. Areas, volumes and the slope come with the shape drawn in its true proportions as SVG, its measures written on it. Grades stand as tiles. Her words stay letter for letter for copying and for being read aloud; signs such as "sqrt(" or "/" are hidden where the drawing shows them. The letters are KaTeX's own (`ui/vendor/katex/fonts`). New wording in the school math files needs a form there (test math-answer.test.mjs), or it stays a plain line.
 
+### One figure of money in the chat (SUM-CARD-1)
+
+An answer about money that is one sentence shows its figure large, with a picture of what it is for (`ui/sum-answer.mjs`): bills added, paid, changed and added up, invoices, spending, a budget and what was counted in the owner's file. What was done has the small golden tick, and a budget a bar that fills with what is gone, orange when it is over. The same card stands above a list of bills or sums. `FORMS` holds the sentences of each tool as five groups (about, joint, figure, joint, rest); new wording in the bills, invoices, track or table files needs a line there, or it stays a plain sentence. Questions back and refusals stay plain.
+
+In Find, whatever goes to her (`Just ask`, `Ask Athena`) has her orb, and where nothing was found a lens stands above the words (FIND-LOOK-2).
+
 ### The home and the spinning wheel in the chat (HOUSE-CARD-1)
 
 What she did in the home, and how a thing stands, has a card with the thing's own picture from `ui/assets/house` as it is now (`ui/house-answer.mjs`): a lamp that is on shines, an unlocked door has an open lock, a blind hangs as far down as it was let. Gold words for what is on, silver ones for what is off, a dim picture for what does not answer. The picture comes from the thing's name and what she says of it, so it is there in a kept chat too. Where the wheel stopped has a small wheel, and a picture when it chose a dish. Questions back, refusals and trouble stay plain. New wording in `home.mjs` needs a form there (test house-answer.test.mjs asks for every one).
