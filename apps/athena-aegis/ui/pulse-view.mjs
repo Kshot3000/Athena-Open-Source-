@@ -415,5 +415,9 @@ export function createPulse(root, host) {
     // The search itself finishes, so the conversation still gets its answer.
   });
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = scenePending = null; return true; });
-  return Object.freeze({ open, close, get isOpen() { return root.open; }, get stories() { return stories; }, get scene() { return scene; } });
+  return Object.freeze({ open, close, get isOpen() { return root.open; }, get stories() { return stories; }, get scene() { return scene; },
+    /** PULSE-TALK-1: what is on the page, for what is said about it in the chat. `read` is her own summary, already checked against the posts. */
+    get state() { return { topic, stories, statuses, at: selected, today, searching, read: read ? read.parts.map(part => part.text ?? "").join("").replace(/ +([.,])/g, "$1").trim() : "" }; },
+    show(id) { if (root.open) select(id, { byOwner: true }); else selected = id; }, whole() { only = null; select(null, { byOwner: true }); renderSources(); renderList(); },
+    only(id) { only = id; select(null, { byOwner: true }); renderSources(); renderList(); }, tour() { if (!root.open) open(); void startTour({ aloud: true }); }, hush: endTour });
 }

@@ -23,6 +23,11 @@ Each page then stands straight, in its own shape: a sheet close to A4 or Letter 
 it", "undo that" and "save it as a pdf" do what the buttons do, for the page in
 sight or the one that is named.
 
+Before the first page is there, and for what no button says (SCAN-TALK-1,
+`ui/scan-talk.mjs`): "how do I do this", "it has five pages", "both sides", "can
+you read handwriting", "take the picture", "it came out crooked", "how do I send
+it to my wife".
+
 ## Words in the PDF (SCAN-WORDS-1)
 
 The text reader of [PHOTOS.md](PHOTOS.md) reads the pages on the device, one after the
