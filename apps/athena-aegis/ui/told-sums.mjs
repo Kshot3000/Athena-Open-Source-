@@ -212,6 +212,8 @@ function from(ask, answer, now) {
   if ((m = /^(?:\w+day, )?((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4})\b/.exec(clean)) && new Date(m[1]) < now) return { kind: "day", day: m[1], date: new Date(m[1]), now };
   if ((m = /\$([\d,.]+), or \$([\d,.]+) there and back/.exec(clean))) return { kind: "money", value: num(m[1]), both: num(m[2]), per: "" };
   if ((m = /\$([\d,.]+) each, \$([\d,.]+) split (\d+) ways/.exec(clean))) return { kind: "each", total: num(m[2]), people: +m[3] * (COUNT[/\b(couples?|pairs)\b/.exec(said)?.[1]] ?? 1) };
+  // "$90.00 minus 10% is $81.00": it goes on from the second figure.
+  if ((m = /^\$[\d,.]+ (?:plus|minus) [\d.]+% is \$([\d,]+\.\d{2})\b/.exec(clean))) return { kind: "money", value: num(m[1]), per: "" };
   if ((m = /^\$([\d,]+\.\d{2})(?: a (week|month|year|day))?\b/.exec(clean))) return { kind: "money", value: num(m[1]), per: m[2] ?? "" };
   if ((m = / is (?:about )?\$?(-?[\d,]+(?:\.\d+)?)\.?(?: |$)/.exec(clean)) && /\d.*(?:[+×÷-]|\b(?:plus|minus|times|divided|less)\b).*\d/.test(said) && num(m[1]) > 0) return { kind: "money", value: num(m[1]), per: "", bare: !/[$€£]/.test(clean) && !/[$€£]|\b(?:dollars?|bucks|euros?|pounds?|cents?|rent|bill|pay|cost|price|tip|tax)\b/.test(said) };
   return null;

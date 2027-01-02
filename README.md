@@ -5,7 +5,7 @@ Athena is a **free, open-source AI assistant for Windows and Android**. She is l
 [![License: Apache-2.0](https://img.shields.io/github/license/Kshot3000/Athena-Open-Source-)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Kshot3000/Athena-Open-Source-)](https://github.com/Kshot3000/Athena-Open-Source-/releases/latest)
 
-<p align="center"><img src="docs/pictures/athena-opens.webp" width="100%" alt="Athena opens: the light of her orb runs out over the clouds and wakes a temple on Olympus at sunset, and she appears beside it"></p>
+<p align="center"><img src="docs/pictures/athena-opens.webp" width="100%" alt="Athena opens: the light of her orb runs out over a sea of clouds and wakes snow peaks and a temple on Olympus at sunset, and she appears beside it"></p>
 
 ## Download
 

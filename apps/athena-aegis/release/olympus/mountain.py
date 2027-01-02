@@ -2,13 +2,13 @@
 
     pip install bpy scipy pillow          (bpy is Blender; made with 5.3, Python 3.13; a build tool, not shipped)
     python release/olympus/mountain.py --passes crag:moon,crag:fire,crag:orb,crag:height,crag:dist,crag:fall,rock:moon,rock:fire --size 1800 --spp 40 --fine 1 --out work
-    python release/olympus/mountain.py --passes far:moon --size 1440 --spp 48 --fine 1 --out work
+    python release/olympus/range.py --size 1440 --spp 24 --fine 5 --out work   (a minute)
     python release/olympus/clouds.py --size 900 --spp 12 --dens .25 --out work
     python release/olympus/pack.py work ui/assets/olympus
     node release/olympus/still.mjs work   (then the two PNGs to WebP, see there)
 
-Three layers: the crag with the great temple, its waterfall and lower halls; a second rock with a round temple; the far
-mountains. Each is rendered once for every light (moon, fire, orb, water), so that ui/night.mjs can move the lights
+Three layers: the crag with the great temple, its waterfall and lower halls; a second rock with a round temple; the snow
+mountains, carved by rain in range.py. Each is rendered once for every light (moon, fire, orb, water), so that ui/night.mjs can move the lights
 separately, and once for its height and its distance. About half an hour on four cores. For a quick look: --size 480 --spp 12 --fine .5.
 """
 import argparse, math, random, sys, time
@@ -320,13 +320,7 @@ W2=water("fall2",cv,cTH,cZ,cR,TX,TY,math.pi*1.56,.045,TZ-22,-8,3.5)
 W3=water("fall3",lv,lTH,lZ,lR,98,226,math.pi*1.36,.07,6.0,-10,4.); log("water")
 WATER=[W1,W2,W3]
 
-# ---------- far mountains ----------
-def range_(name,y0,y1,x0,x1,peak,seed,mat,n=900):
-    n=int(n*max(.6,A.fine*1.5)); x=np.linspace(x0,x1,n*2); y=np.linspace(y0,y1,n); X,Y=np.meshgrid(x,y); sc=1/(x1-x0)*7; p=np.stack([X*sc+seed,Y*sc,X*0],-1).astype(np.float32)
-    p=p+.35*np.stack([noise(p*1.1+5),noise(p*1.1+11),p[...,0]*0],-1); h=ridge(p,9,.47)**1.35; big=1.15*np.tanh(np.clip(fbm(p*.32+3,3)*1.7+.55,.08,9)/1.05); e=np.clip((Y-y0)/(y1-y0),0,1); h=h*big*np.sin(e*math.pi)**.7*peak-peak*.12
-    from scipy.ndimage import gaussian_filter
-    h=gaussian_filter(h,1.1); return mesh(name,np.stack([X,Y,h],-1),grid(n,n*2)[:,::-1],mat),(X,Y,h)
-r1,g1=range_("range1",1700,4200,-3600,3000,560,2.2,FAR); r2,g2=range_("range2",6000,12000,-10500,9500,2500,8.8,FAR); log("ranges")
+# ---------- farther away (the snow mountains are range.py) ----------
 # a second holy rock on the left, half way to the mountains, with a round temple
 fo,fv_,fTH,fZ,fR=crag("rock2",(-78,1100),62,34,30,-32,[(0,0),(3,2),(26,8),(30,17),(60,26),(98,44)],9.4,ROCK,.6,rough=1.7)
 scatter(fv_,260,-6,62,9,lambda q:math.hypot(q[0]+78,q[1]-1100)>22,.35,(1.4,2.8))
@@ -360,13 +354,13 @@ bpy.data.objects.remove(fm)
 cd=bpy.data.cameras.new("cam"); cam=bpy.data.objects.new("cam",cd); S.collection.objects.link(cam); S.camera=cam; cam.location=(0,0,28); cam.rotation_euler=(math.pi/2,0,0); cd.clip_end=30000; cd.sensor_width=36
 cd.lens=35.6; cd.shift_y=.11; ratio=2.
 
-ROCK2=[o for o in S.objects if o.location.y>600 or (o.parent and o.parent.location.y>600)]+[fo]; RANGE=[r1,r2]
+ROCK2=[o for o in S.objects if o.location.y>600 or (o.parent and o.parent.location.y>600)]+[fo]
 TREES2=[o for o in S.objects if o.name.startswith("t") and o.location.y>600]
-FAR_=set(ROCK2+TREES2+RANGE); NEAR=[o for o in S.objects if o not in FAR_ and o.type=="MESH"]
+FAR_=set(ROCK2+TREES2); NEAR=[o for o in S.objects if o not in FAR_ and o.type=="MESH"]
 def layer(which):
     for o in S.objects:
         if o.type!="MESH": continue
-        k="far" if o in RANGE else "rock" if o in FAR_ else "crag"; o.hide_render=k!=which
+        k="rock" if o in FAR_ else "crag"; o.hide_render=k!=which
 S.render.film_transparent=True; S.view_settings.view_transform="Raw"; S.render.image_settings.file_format="OPEN_EXR"; S.render.image_settings.color_depth="16"; S.render.image_settings.color_mode="RGBA"
 def show(which,p):
     layer(which); k=p.split("+")
@@ -374,7 +368,7 @@ def show(which,p):
     bg.inputs[0].default_value=(.16,.32,.62,1); bg.inputs[1].default_value=.055 if "moon" in k else 0.
     orb.hide_render="orb" not in k
     for o in fires+flames:
-        far=o.location.y>600; o.hide_render="fire" not in k or far!=(which=="rock") or which=="far"
+        far=o.location.y>600; o.hide_render="fire" not in k or far!=(which=="rock")
     for o in WATER: o.hide_render=not {"water","fall"}&set(k) or which!="crag"
     for o in NEAR: o.is_holdout=p=="fall" and o not in WATER
     v=S.view_layers[0]; v.material_override=None; c.samples=A.spp; c.use_denoising=True
@@ -385,7 +379,7 @@ def show(which,p):
         q=M(p); g=q.n("ShaderNodeUVMap",uv_map="uv"); e=q.n("ShaderNodeEmission"); x=q.n("ShaderNodeSeparateXYZ"); y=q.n("ShaderNodeCombineXYZ",_Z=1.); q.l(g.outputs[0],x.inputs[0]); q.l(x.outputs[0],y.inputs[0]); q.l(x.outputs[1],y.inputs[1]); q.l(y.outputs[0],e.inputs[0]); q.l(e.outputs[0],q.out.inputs[0]); c.samples=8; c.use_denoising=False
         for o in WATER: o.data.materials.clear(); o.data.materials.append(q.m)
 # where each layer lies in the whole picture, in heights: left, top, right, bottom
-WHERE={"crag":(1.10,.28,2.,1.),"rock":(.64,.50,1.08,.82),"far":(0.,.12,2.,.80)}
+WHERE={"crag":(1.10,.28,2.,1.),"rock":(.64,.50,1.08,.82)}
 H=A.size
 S.render.resolution_y=H; S.render.resolution_x=round(H*ratio); S.render.use_border=S.render.use_crop_to_border=True
 for job in A.passes.split(","):
