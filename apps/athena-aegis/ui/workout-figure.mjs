@@ -4,6 +4,7 @@
  * feet, shoulders and hands are (two-bone reach), so no limb ever stretches.
  */
 import { inSteps } from "./pieces.mjs";
+import { drawAthlete, drawSeat, readyAthlete } from "./athlete.mjs";
 const BACK = .52, UPPER = .28, FORE = .27, THIGH = .43, SHIN = .43, TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t, point = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], soft = t => t * t * (3 - 2 * t);
 /** The joint between two bones, on the side `turn` says. */
@@ -111,8 +112,10 @@ const MUSCLES = {
 const NECK = [[-.1, .06, .066], [.2, .056, .06], [.5, .053, .057], [.85, .05, .054]], SOLE = .02;
 /** How broad a part is at any place along it. */
 const breadth = (rows, t) => { const i = Math.min(rows.length - 2, Math.max(0, rows.findIndex(row => row[0] > t) - 1)), one = rows[i], two = rows[i + 1], k = Math.min(1, Math.max(0, (t - one[0]) / (two[0] - one[0]))); return [t, mix(one[1], two[1], k), mix(one[2], two[2], k)]; };
-/** @param view { width, height, scale (dots for a metre), x and floor (dots) }  @param kneel the feet of a knee on the floor lie flat behind it */
-export function drawFigure(c, joints, view, { uses = [], kneel = false, alpha = 1 } = {}) {
+/** ATHLETE-1: the body in athlete.mjs where it can be had, or else this flat one. `next` and `before` ({ joints, front, t }) are for it: two poses between which it goes by itself.
+ * @param view { width, height, scale (dots for a metre), x and floor (dots) }  @param kneel the feet of a knee on the floor lie flat behind it */
+export function drawFigure(c, joints, view, { uses = [], kneel = false, alpha = 1, next = null, before = null } = {}) {
+  if (drawAthlete(c, next ?? joints, view, { uses, kneel, alpha, before })) return;
   const { scale, front } = view, at = ([x, y]) => [view.x + x * scale, view.floor - y * scale], shape = front ? FRONT : SIDE, near = scale > 300 ? FINE : PLAIN, { hip, neck, head, belly, limbs } = joints;
   const gold = uses.flatMap(word => MUSCLES[word]?.[front ? 1 : 0] ?? MUSCLES[word]?.[0] ?? []);
   // ---- outlines ----
@@ -189,6 +192,7 @@ export function drawFigure(c, joints, view, { uses = [], kneel = false, alpha = 
 }
 /** A chair of light, under somebody who sits. */
 export function drawChair(c, view, alpha = 1) {
+  if (drawSeat(c, view, alpha)) return;
   const { scale } = view, at = (x, y) => [view.x + x * scale, view.floor - y * scale], line = (...spots) => { c.beginPath(); spots.forEach((spot, i) => i ? c.lineTo(...at(...spot)) : c.moveTo(...at(...spot))); c.stroke(); };
   c.save(); c.globalAlpha = alpha * .9; c.lineCap = c.lineJoin = "round";
   // Soft wide lines first, then the thin bright ones; the seat is a board.
@@ -221,7 +225,8 @@ export function drawPodium(c, mid, y, rx, ring = null) {
 /** MOVE-3D-1: a move as a small picture for the button that stands for it: the same person, held where the move is easiest to know. */
 export function movePicture(document, move, size = 44, soon = draw => draw()) {
   const canvas = document.createElement("canvas"), sharp = 3, c = canvas.getContext?.("2d"); canvas.className = "move-picture"; canvas.width = canvas.height = size * sharp; canvas.setAttribute("aria-hidden", "true"); if (!c?.setTransform) return canvas;
-  soon(() => pictured(c, move, size, sharp)); return canvas;
+  const draw = () => soon(() => pictured(c, move, size, sharp)), window = document.defaultView;
+  if (window?.WebGLRenderingContext) void readyAthlete(window).then(draw); else draw(); return canvas;
 }
 function pictured(c, move, size, sharp) {
   const joints = figureAt(move, move.even ? roundOf(move) * .25 : move.poses[0][1] / 2, { still: !move.even }), spots = spotsOf(joints), xs = spots.map(([x]) => x), high = Math.max(...spots.map(([, y]) => y)) + .16;

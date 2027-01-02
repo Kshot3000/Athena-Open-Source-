@@ -1,6 +1,6 @@
 # Workouts
 
-Workouts and stretches that Athena leads. A figure of light shows each move, the ring on the floor and a large number show the time that is left, and she says what comes next. Ask in the chat, by voice or by typing, or open **Workouts** under **My day**. On the PC and on the phone, with no internet.
+Workouts and stretches that Athena leads. An athlete of white marble shows each move, the muscles at work in gold leaf, the ring on the floor and a large number show the time that is left, and she says what comes next. Ask in the chat, by voice or by typing, or open **Workouts** under **My day**. On the PC and on the phone, with no internet.
 
 - "Give me a 7 minute workout", "Work out with me"
 - "A quiet 10 minute workout", "Stretch with me", "I need a desk stretch"
@@ -48,6 +48,7 @@ Nothing by itself. **Write it down** adds the minutes to **Keep track** as exerc
 ## How it works
 
 - `ui/workout-moves.mjs`: every move as poses, and the four kinds. A new move is a few lines there and its two texts in the five `ui/lang` files.
+- `ui/athlete.mjs`: the athlete in 3D (WebGL), bent to the joints of a pose, with his curls, shorts, veins and gold leaf. His body is `ui/assets/athlete.bin`, made by `release/athlete.py` from MakeHuman's (CC0). Without WebGL the flat figure below is drawn.
 - `ui/workout-figure.mjs`: finds knees and elbows from where hips, feet and hands are, so limbs keep their length, and draws the figure on a plain canvas without the graphics chip. `SIDE` and `FRONT` are the outline of the body, `MUSCLES` says what a word in `uses` lights up. The whole body is painted again and again, each time a little narrower and deeper blue, so the light stands on its edges and no joint shows.
 - `ui/workout-plan.mjs`: which move comes when. `ui/workout-source.mjs`: the sentences that ask for it.
 - `ui/workout-view.mjs` and `ui/workout.css`: the page.

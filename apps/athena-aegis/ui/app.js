@@ -5942,7 +5942,7 @@ const roomLately=new WeakMap();
 const resumeLately=new WeakMap();
 const familyView=pageLater(()=>import("./family-view.mjs"),({createFamilyView})=>createFamilyView($("family"),{family,save:saveMadeFile,locale:LOCALE,translate:inLanguage,paper:paperFor(navigator.language),ownerName:()=>ownerNameFromNotes(state.memory)??""}),{forget:()=>family.forget()});
 $("nav-family").addEventListener("click",()=>{closeMenu();familyView.open();});
-// WORKOUT-1: workouts she leads, shown by a figure of light. Only "Write it down" keeps anything, in Keep track.
+// WORKOUT-1: workouts she leads, shown by an athlete of marble. Only "Write it down" keeps anything, in Keep track.
 const workoutView=pageLater(()=>import("./workout-view.mjs"),({createWorkoutView})=>createWorkoutView($("workout"),{work:unfinished("workout","athena.workout.v1"),ear:()=>talking(),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),
   log:childHere?null:minutes=>track.add([{kind:"exercise",value:minutes,unit:"min",text:"workout",at:Date.now()}]).length>0&&track.saved}),{chosen:{kind:"strong",minutes:7,parts:[],without:[]},done:null});
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
