@@ -1925,3 +1925,7 @@ the first letter of its name as a mark and its sum in a box.
 **CARD-TABLE-1 (`ui/solitaire.css`).** Cards lie on a table: `assets/play/cloth.webp` is its marble rim with a gold band (border-image, thin on phones), the blue cloth under it is drawn in CSS. Each home shows its suit in gold, only an open card casts a shadow, and a wreath is printed on the cloth.
 
 **POOL-1 (`ui/near.css`).** In Send files the orb hangs over a round of night water (`assets/near/pool.webp`). The devices stand on its marble rim, whose middle is at .88 of the picture, so the picture is laid out at 84.1% where the devices' line is at 74%.
+
+**BOARD-RIM-1 (`ui/crossword.css`, `ui/sudoku.css`, `ui/guess.css`).** Crossword, Sudoku and Guess the word lie on one kind of board: the marble rim of the card table (`--rim`, 22 wide on a PC, 9 on phones and in low windows) round dark blue enamel. The size of a square is worked out from what the rim leaves.
+
+**BELT-1 (`ui/solar-scene.mjs`).** Between Mars and Jupiter, and past Neptune, small bodies go round. Where the belts lie, their width, their tilt, the gaps and each stone's speed are real; the single stones stand for the million there are and are not named ones. They fade where the camera is close and in True sizes.

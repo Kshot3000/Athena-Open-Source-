@@ -33,7 +33,8 @@ dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22
 .cw-told[data-tone=error] {color:var(--a-bad)}
 
 .cw-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(240*var(--a-px))}
-.cw-board {--cell:min(100cqw/var(--cols,9),100cqh/var(--rows,9),calc(74*var(--a-px)));touch-action:manipulation;user-select:none;-webkit-user-select:none}
+/* BOARD-RIM-1: the puzzles lie on a board with the marble rim of the card table (`cloth`, release/abilities/pieces.py). */
+.cw-board {--rim:calc(22*var(--a-px));--lap:calc(7*var(--a-px));--cell:min((100cqw - 2*var(--rim) - 2*var(--lap))/var(--cols,9),(100cqh - 2*var(--rim) - 2*var(--lap))/var(--rows,9),calc(74*var(--a-px)));padding:var(--lap);border:var(--rim) solid #0000;border-image:url("./assets/play/cloth.webp") 54/var(--rim) stretch;border-radius:calc(var(--rim)*.9);background:linear-gradient(160deg,#17397c,#0b2156 55%,#0a1c48) padding-box;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .cw-row {display:grid;grid-template-columns:repeat(var(--cols,9),var(--cell))}
 .cw-gap {height:var(--cell)}
 /* PLAY-3D-1: a square waits as a well, a letter lies in it as a tile, and a solved board is gold (assets/play, drawn by release/abilities/pieces.py). */
@@ -42,10 +43,10 @@ dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22
 .cw-cell b {font:650 calc(var(--cell)*.52)/1 var(--a-face);transform:translateY(12%)}
 .cw-cell small {position:absolute;left:10%;top:9%;color:#b6cbe0;font:500 max(12px,calc(var(--cell)*.24))/.8 var(--a-face)}
 .cw-cell small::before {content:attr(data-number)}
-.crossword .cw-cell[data-word] {--tint:rgb(70 150 255/.34)}
+.crossword .cw-cell[data-word] {--tint:rgb(96 176 255/.52)}
 .crossword .cw-cell[data-word]:has(b:not(:empty)) {--tint:#0000;background-image:linear-gradient(var(--tint),var(--tint)),url("./assets/play/lit.webp")}
 /* An outline, because phones draw no shadows here (light.css). */
-.crossword .cw-cell[data-chosen] {--tint:rgb(90 170 255/.55);outline:max(2px,calc(3*var(--a-px))) solid var(--a-gold);outline-offset:-1px;z-index:1}
+.crossword .cw-cell[data-chosen] {--tint:rgb(120 196 255/.66);outline:max(2px,calc(3*var(--a-px))) solid var(--a-gold);outline-offset:-1px;z-index:1}
 .crossword .cw-cell[data-shown] b {color:var(--a-gold)}
 /* Not right: another colour and a line through it. */
 .crossword .cw-cell[data-wrong] b {color:var(--a-bad);text-decoration:line-through;text-decoration-thickness:.09em}
@@ -125,6 +126,8 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  .crossword[data-listing] :is(.cw-stage,.cw-keys,.cw-tools,.cw-words) {display:none}
 }
 @media (max-width:820px) {
+ .cw-board {--rim:calc(9*var(--a-px));--lap:calc(3*var(--a-px))}
+ .cw-stage {margin-inline:calc(-.5*var(--view-gap))}
  .cw-kinds {gap:calc(5*var(--a-px));flex-wrap:nowrap}
  dialog.pulse.crossword .cw-kinds button {flex:0 0 auto;min-width:0;padding:0 min(calc(11*var(--a-px)),1.9vw);font-size:var(--a-type-small)}
  .cw-own {gap:calc(20*var(--a-px));padding-top:calc(6*var(--a-px))}
@@ -146,3 +149,5 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
 }
 /* LAPTOP-1. On a common laptop what she says while she writes stands in the window, under a lower field. */
 @media (min-width:821px) and (max-height:760px) {.cw-own textarea {min-height:calc(140*var(--a-px));height:calc(140*var(--a-px))}}
+/* BOARD-RIM-1, LOW-1: a thin rim leaves a low window its squares. */
+@media (min-width:600px) and (max-height:520px) {.crossword .cw-board {--rim:calc(9*var(--a-px))}}
