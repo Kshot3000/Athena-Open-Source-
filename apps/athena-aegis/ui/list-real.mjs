@@ -10,7 +10,7 @@
 import { kept, RegExp } from "./kept-pattern.mjs";
 import { AISLES, isGrocery } from "./list-aisles.mjs";
 import { capital, flat, inWords, isPast, noAmount, sameThing, several, splitItems, stems } from "./list-words.mjs";
-import { CHORE } from "./list-talk.mjs";
+import { CHORE, NOT_FOR_A_LIST } from "./list-talk.mjs";
 
 const SHOPPING = "shopping", TODO = "todo";
 const plain = text => flat(String(text ?? "").replace(/[‘’]/g, "'")).replace(/^(?:(?:hey|hi|ok|okay|so|and|also|oh|wait|sorry|well|um+|uh+|athena|please|actually|oops|btw)[,.! ]+)+(?=\S)/i, "").replace(/(?:,? (?:please|thanks|thank you|for me))+[.!?]*$/i, "").replace(/[.!?\s]+$/, "")
@@ -120,7 +120,7 @@ export function listReal(said, { book, last = null, named = [], asking = null, f
   const list = name => !name ? null : book.find(name), shop = words => { const items = splitItems(words, true); return items.length > 0 && items.every(isGrocery); };
 
   // While a list of the owner's own is being filled, a line is a thing for it: "see the northern lights", "call the vet".
-  if (asking?.offer === "fill" && asking.list !== SHOPPING && book.nameOf(asking.list) && !NOT_AN_ITEM.test(flat(said)) && text.split(" ").length < 15) { const few = splitItems(text, true); return listApart({ do: "add", list: asking.list, filling: true, items: few.every(item => item.split(" ").length < 3) ? few : splitItems(text, false) }); }
+  if (asking?.offer === "fill" && asking.list !== SHOPPING && book.nameOf(asking.list) && !NOT_AN_ITEM.test(flat(said)) && !NOT_FOR_A_LIST.test(flat(said)) && text.split(" ").length < 15) { const few = splitItems(text, true); return listApart({ do: "add", list: asking.list, filling: true, items: few.every(item => item.split(" ").length < 3) ? few : splitItems(text, false) }); }
   if (/^(?:add|create|make|start|new)(?: me)? (?:a |an |another |one more )?(?:new )?(?:task|to-?do|to do|chore|errand)(?: item)?$/i.test(text)) return tell("What is it? Say it like “call the vet”.", TODO, { asking: { offer: "fill", list: TODO } });
 
   // ── What to get, and where ──

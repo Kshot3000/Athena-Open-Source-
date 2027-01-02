@@ -199,6 +199,8 @@ export function listTalk(raw, text, { book, last, those = [], known = false, cal
 const NO = /^(?:no(?:pe)?|no,? thank(?:s| you)|never ?mind|forget(?: about)? it|don't(?: bother)?|leave it|not now|cancel|nothing|(?:i'm |all )?(?:done|finished))$/i;
 const YES = /^(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|of course|absolutely|definitely|go ahead|do it|do that)(?:,? (?:please|thanks|thank you|do|do it|do that|go ahead))*|(?:(?:yes|yeah|yep|sure|ok(?:ay)?|then),? )?(?:please )?(?:add|put) (?:it|that|them|those)(?: (?:on|to|in|down))?(?: (?:it|there|(?:my|the|our) (?:[\p{L}-]+ )?list))?(?: (?:then|too|please))?|please(?: do)?)$/iu;
 const THAT_IS_ALL = /^(?:(?:and )?(?:that's|that is|that'll be|that will be) (?:all|it|everything|enough)(?: for now| thanks| thank you)?|(?:i'm |all )?(?:done|finished)|no(?:thing)? (?:more|else)|nothing(?: else)?|no|nope|stop|enough)$/i;
+/** Orders to other tools, money spent and news: never a thing for the list that is open. */
+export const NOT_FOR_A_LIST = /^(?:take (?:a |some )?(?:notes?|memo)|(?:make|start|create|begin|give|get|draw) (?:me |us )?(?:an?|another|the same|a copy|my|some) (?:\w+ ){0,3}(?:lists?|notes?|cards?|flyer|poster|invoice|resume|letter|e-?mail|story|poem|song|timer|picture|chart|quiz|sign)|schedule (?:.* )?(?:at|on|for|tomorrow|today)|quiz me|calculate|convert|(?:scan|log|track|play) (?:my|the|an?|some|this|that|it|me)|(?:i|we|he|she|they)(?:'ve| have| just)* (?:spent|paid|weigh|weighed|slept|ran|walked|took|feel|felt|was|were|think|thought|said|went|drove|parked|forgot|hate|love|like)|(?:the|my|our|his|her|\p{L}+'s) (?:[\p{L}'-]+ ){1,3}(?:is|are|was|were|comes?|came|starts?|ends|leaves|left|arrives?|called|said|says|wants|broke|has)(?! for))\b/iu;
 /** Small talk, which is nothing for a list. */
 const CHAT = /^(?:thanks?|thank you|thx|ok(?:ay)?|cool|great|nice|perfect|awesome|good|fine|alright|all right|got it|yes|yeah|yep|sure|hi|hello|hey|bye|goodbye|good (?:morning|night|evening)|wow|lol|haha|hm+|um+|uh+|sorry|please|wait|help|athena|undo|oops|stop|tell|let|let's|give|check|ping|buzz|skip|rename|delete|remove|open|close|play|pause|clear|show|search|google|look|scratch|turn|draw|list|translate|explain|define|remind|set|start an?|make (?:an? |me )?(?:list|poem|story|picture|song|table)|get (?:me|us|out|some (?:sleep|rest)|more done))\b|\b(?:it|that|this|them|those|these|instead|recipe)\b|^(?:\p{L}{3,}ed|paid|sent|did|went|got|had|was)(?: (?:an?|my|the|out|up|off|to)\b.*| great| well)?$/iu;
 /** "A scarf for mom" is a thing and no sentence. */
@@ -216,7 +218,7 @@ export const thatIsAll = (text, asking) => THAT_IS_ALL.test(text) ? { do: "fille
 export function answerOffer(text, asking, parse) {
   if (asking.offer === "fill") {
     if (NO.test(text)) return { do: "filled", list: asking.list };
-    if (!text || CHAT.test(text) || text.split(" ").length > 24 || /^(?:add|put|and|also|plus)\b/i.test(text) || parse(text) || SENTENCE.test(text.replace(FOR_ONE, "")) && !CHORE.test(text)) return null;
+    if (!text || CHAT.test(text) || NOT_FOR_A_LIST.test(text) || text.split(" ").length > 24 || /^(?:add|put|and|also|plus)\b/i.test(text) || parse(text) || SENTENCE.test(text.replace(FOR_ONE, "")) && !CHORE.test(text)) return null;
     return { do: "add", list: asking.list, items: splitItems(text, !CHORE.test(text)), filling: true };
   }
   if (NO.test(text)) return { do: "none", list: asking.list ?? null };
