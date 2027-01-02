@@ -172,7 +172,7 @@ import { parseRoomRequest } from "./room-source.mjs";
 import { olympusState } from "./olympus-state.mjs";
 import { plainTrouble, saidByHer, troubleNext } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
-import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
+import { KINDS as STUDIO_KINDS, herself, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { tellMeeting } from "./meeting-told.mjs";
@@ -208,7 +208,7 @@ import { answerFlash, parseFlashRequest } from "./flash-talk.mjs";
 import { readyName } from "./flash-ready.mjs";
 import { answerScore, parseScoreRequest } from "./scores-source.mjs";
 import { createWheel } from "./wheel-logic.mjs";
-import { parseCardNext, startsOver, parsePasswordNext, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
+import { parseCardNext, startsOver, parsePosterNext, parseQrNext, qrLook } from "./page-next.mjs";
 import { booksNext, graphNext, lessonNext, marketsNext, moleculeNext, parseSudokuNext, priceNext, solarNext } from "./view-next.mjs";
 import { hearWheel, offWheel, parseWheelRequest, swapOnWheel, wheelAnswer, wheelTold } from "./wheel-source.mjs";
 import { parseRepsRequest, repsAnswer } from "./reps-source.mjs";
@@ -696,9 +696,7 @@ const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRe
 const foreignWord = said => answers.here?.foreignWord(said) ?? null, parseSayInRequest = (...asked) => answers.here?.parseSayInRequest(...asked) ?? null, translatesText = said => answers.here?.translatesText(said) ?? false, sayingAloud = (...asked) => answers.here.sayingAloud(...asked), sayingIn = (...asked) => answers.here?.sayingIn(...asked) ?? null, withSayIn = (messages, ...asked) => answers.here?.withSayIn(messages, ...asked) ?? messages;
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
 const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
-// One sentence she did not understand does not end a talk about the family: for three answers more she takes what names somebody in it, and nothing that she would have to ask about.
-const surelyFamily = wish => wish && /^(?:adds|fact|age|when|theirs|about|rename|out)$/.test(wish.do) ? wish : null;
-const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
+const askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null;
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
 const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length||!!firstRun?.needed()}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseOrder = said => answers.here?.parseOrder(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
@@ -1743,7 +1741,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseChangeAsk(text,new Date(),book.events(),calendarLately())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
+const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseChangeAsk(text,new Date(),book.events(),calendarLately())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks)||(/\b(?:min|sec|hour)/i.test(text)&&parseMoveRequest(text,new Date(),null,openReminders())?.kind==="timer");
 const listOrMove=text=>parseBriefingAsk(text,new Date(),briefingHere())||parseMendAsk(text,new Date(),mendHere())||parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||timesApart(text,new Date())||toOpenAsk(text)||parseDueAsk(text,new Date())||doneSaid(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
@@ -5440,17 +5438,17 @@ function handleOneMore({about,named},content,t,options){
   const work=studio.work,one=STUDIO_KINDS[work.kind].one;
   answerLocally(t,content,`I'm adding a ${one} about ${about} to “${work.title}”.`,"studio",options);
   const message=t.messages.at(-1);
-  void adding.then(done=>{message.content=done?`“${work.title}” has a new ${one} about ${about}. It is the last one, and you can change it there.`:`The ${one} about ${about} is not finished. ${studio.status}`;persistConversations();renderAll();});
+  void adding.then(done=>{message.content=done?`“${work.title}” has a new ${one} about ${about}. It is the last one, and you can change it there.`:`The ${one} about ${about} is not finished. ${herself(studio.status)}`;persistConversations();renderAll();});
   return true;
 }
 /** VIDEO-1: "make it move", right after a picture she painted. */
 function handleMove(content,t,options){
   if(t.messages.at(-1)?.source!=="studio")return false;
   const moving=studio.move();if(!moving)return false;
-  answerLocally(t,content,studio.busy?`I'm making a video of the scene in “${studio.work.title}”. It is new, so it will not look exactly like the picture.`:studio.status,"studio",options);
+  answerLocally(t,content,studio.busy?`I'm making a video of the scene in “${studio.work.title}”. It is new, so it will not look exactly like the picture.`:herself(studio.status),"studio",options);
   if(!studio.busy)return true;
   const message=t.messages.at(-1),work=studio.work;
-  void moving.then(done=>{message.content=done?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:`Your video is not made. ${studio.status}`;persistConversations();renderAll();});
+  void moving.then(done=>{message.content=done?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:`Your video is not made. ${herself(studio.status)}`;persistConversations();renderAll();});
   return true;
 }
 function handleStudioRequest(request,content,t,options={}){
@@ -5459,7 +5457,7 @@ function handleStudioRequest(request,content,t,options={}){
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
   const name=request.kind==="scene"?"3D scene":STUDIO_KINDS[request.kind]?.name.toLowerCase();
   const picture=request.kind==="picture",film=request.kind==="video",solid=request.kind==="scene",art=picture||film||solid;
-  message.content=art&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  message.content=art&&request.brief&&!studio.busy?herself(studio.status):made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -5467,8 +5465,8 @@ function handleStudioRequest(request,content,t,options={}){
   const work=studio.work;
   void made?.then(done=>{
     message.content=done?solid?`I built “${work.title}” in Blender. It is in the Studio, where you can change it, film it, save it, or open it in Blender.`:film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.${studio.usual?" I shared your money out the way US households usually do. Tell me what you really pay, such as “make the rent 1400”.":""}`
-      :art?`Your ${solid?"3D scene is not built":film?"video is not made":"picture is not painted"}. ${studio.status}`
-      :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
+      :art?`Your ${solid?"3D scene is not built":film?"video is not made":"picture is not painted"}. ${herself(studio.status)}`
+      :`Your ${name} are not finished. ${herself(studio.status)}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
   return true;
@@ -5975,7 +5973,7 @@ async function handleRecorderTalk(wish,content,t,options={}){
   const lately=recorderLately.get(t.messages.at(-1))??null;
   if(recorder.listening&&!["stop","pause","go"].includes(wish.do)){answerLocally(t,content,"Finish the voice recording first.","recorder",options);return true;}
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderComposer();
-  const told=await answerRecorderTalk(wish,recordings,{lately,hearing:state.hearing?.available?"":"To write down what is said she needs her hearing, under Downloads. Recording works without it."});
+  const told=await answerRecorderTalk(wish,recordings,{lately,hearing:state.hearing?.available?"":"To write down what is said I need my hearing, under Downloads. Recording works without it."});
   if(told.document){told.document.since=-1;delete t.photo;t.document=told.document;return false;}
   answerLocally(t,content,told.text,"recorder",{...options,keepDraft:current()===t?el.prompt.value:t.draft,silent:options.silent||!!told.open||!!told.save});
   const message=t.messages.at(-1);recorderLately.set(message,told.lately);
@@ -6767,12 +6765,14 @@ const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio
 // GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
 // LEARN-REAL-1: flash cards answered aloud or typed, a lesson and the kids' corner, talked to as people do.
 // BOOK-TALK-1: the book she reads and the free books she found, talked to as people do.
-let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null,billWords=null,resumeWords=null,workoutWords=null;
+let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null,billWords=null,resumeWords=null,workoutWords=null,familyWords=null,passwordWords=null;
 // MAKE-REAL-1: posters, cards, QR codes, wall calendars and collages, talked to as people do.
 const makeTalks=()=>makeWords??=answers.here?.makeTalking({$,answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,awake,keepStep,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>childHere?"":resume.now?.phone?.trim()??"",
   qrSaid:(m,{kind,fields})=>{const {password:_,...rest}=fields??{};qrLately.set(m,{kind,fields:rest});},calendarSaid:(m,{start,count})=>viewLately.set(m,{start,count}),
   views:{poster:posterView,cards:cardsView,qr:qrView,wallcal:wallcalView,get collage(){return collageView;}}})??null;
 // BILL-REAL-1: an invoice or an estimate, filled in by talking about the job.
+const passwordTalks=()=>passwordWords??=answers.here?.passwordTalking({answerLocally,view:passwordView,lately:passwordLately})??null;
+const familyTalks=()=>familyWords??=answers.here?.familyTalking({answerLocally,family,view:familyView,lately:familyLately,locale:LOCALE,owner:()=>ownerNameFromNotes(state.memory)??"",urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent})??null;
 const billTalks=()=>billWords??=answers.here?.billTalking({answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,invoices,view:invoiceView,lately:invoiceLately,locale:LOCALE,words:inLanguage,listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>resume.now?.phone?.trim()??""})??null;
 // WORK-REAL-1: the resume, filled in by telling about one's work.
 const resumeTalks=()=>resumeWords??=answers.here?.resumeTalking({answerLocally,awake,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,resume,view:resumeView,lately:resumeLately,owner:()=>ownerNameFromNotes(state.memory)??""})??null;
@@ -7001,6 +7001,10 @@ async function sendMessage(options={}){
   // MAKE-REAL-1: "it's at 55 maple drive", "his name is tiger", "love from all of us", over something that is being made.
   let makeSaid=freeTalk&&!workSaid?makeTalks()?.hear(content,said,current(),options,draft)??null:null;if(makeSaid?.then)makeSaid=await makeSaid;
   if(makeSaid===true)return;if(makeSaid)said=spelled=typed=makeSaid;
+  // FAMILY-REAL-1: "her husband is miguel", "they had three kids, me, ana and luis", "how is max related to me", while the family tree is spoken of, and "what is my cousin's son to me".
+  if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&await familyTalks()?.hear(content,said,current(),options))return;
+  // PASSWORD-REAL-1: made by the app and never by her model, however it is asked for, and changed or copied by saying so.
+  if(freeTalk&&!workSaid&&!makeSaid&&await passwordTalks()?.hear(content,said,current(),options))return;
   // BILL-REAL-1: "45 dollars", "her name is mrs. alvarez", "she paid 50 already", over an invoice, and "I need to bill a customer for mowing her lawn".
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&billTalks()?.hear(content,said,current(),options))return;
   // WORK-REAL-1: "I drove a truck for UPS for 10 years", "I know CPR", "what am I missing", over the resume, and "a resume for my daughter".
@@ -7211,16 +7215,13 @@ async function sendMessage(options={}){
     answerLocally(ft,content,told.text,"flash",options);flashLately.set(ft.messages.at(-1),told.lately??{});
     if(told.open)flashView.open(told.open,source);else if(!told.stays)flashView.refresh();return;}}
   // FAMILY-TALK-1: "my mom is Linda Cole" and "she was born in 1950" are about the tree while it is open, or right after she spoke of it.
-  const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null,familyBefore=familyFree&&!familyNow&&family.size?current()?.messages.slice(-6).map(m=>familyLately.get(m)).findLast(Boolean):null;
+  const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null;
   // "How old is my grandmother", in a new chat: the tree knows, when it holds her.
   const familyAsk=familyFree&&family.size&&!familyNow?askFamily(said,family,{locale:LOCALE}):null;if(familyAsk){const ft=current();if(ft){answerLocally(ft,content,familyAsk.text,"family",options);familyLately.set(ft.messages.at(-1),{person:familyAsk.person});return;}}
   const familyWish=familyFree?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
-  const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?.rest?parseFamilyTalk(familyWish.rest,family,{person:""}):familyWish?null:familyNow?parseFamilyTalk(spelled,family,familyNow)??parseFamilyTalk(typed,family,familyNow):familyBefore?surelyFamily(parseFamilyTalk(spelled,family,{person:"",recent:[familyBefore.person,...familyBefore.recent??[]].filter(Boolean)})):null;
-  if(familyTold||familyWish){const ft=current();if(ft){
-    let told=familyTold?answerFamilyTalk(familyTold,family,{locale:LOCALE,owner:ownerNameFromNotes(state.memory)??"",lately:familyNow}):answerFamily(familyWish,family,{locale:LOCALE});
-    // A grandmother before there is a parent: she waits, and follows by herself.
-    if(told.missing&&!familyWish.of&&answers.here)told=answerFamilyTalk({do:"adds",rows:[{...familyWish,at:family.me}]},family,{locale:LOCALE,lately:familyNow});
-    answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),told.lately??{person:told.person??"",...(familyNow?.pending?.rows&&!family.size?{pending:familyNow.pending}:{}),...(told.added?{steps:1}:{}),...(told.sides?{pending:{sides:told.sides,rows:[{...familyWish,at:family.me}]}}:{})});
+  if(familyWish){const ft=current();if(ft){
+    const told=answerFamily(familyWish,family,{locale:LOCALE});
+    answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),{...(familyNow??{}),person:told.person??"",...(told.lately?{todo:[{kind:"me",ask:"And what is your own name?",asked:true}]}:{}),...(told.added?{steps:1}:{})});
     if(told.open||familyView.isOpen)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
   if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
@@ -7304,9 +7305,7 @@ async function sendMessage(options={}){
   // A code has one look, so that every phone can read it: said, instead of a talk about colors.
   if(pageNext&&qrLately.has(current()?.messages.at(-1))){const look=qrLook(spelled);if(look){const qt=current(),held=qrLately.get(qt.messages.at(-1));answerLocally(qt,content,look,"qr",options);qrLately.set(qt.messages.at(-1),held);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
-  const passwordNext=!passwordWish&&pageNext?parsePasswordNext(spelled,passwordLately.get(current()?.messages.at(-1)))??parsePasswordNext(typed,passwordLately.get(current()?.messages.at(-1))):null;
-  if(passwordNext?.copy){const pt=current(),was=passwordLately.get(pt.messages.at(-1));answerLocally(pt,content,"I don't copy it from the chat, because it isn't in here. Press Copy beside it on the page. A page that was closed has forgotten it: say “another one” for a new one.","password",options);passwordLately.set(pt.messages.at(-1),was);return;}
-  if(passwordWish??passwordNext){const pt=current(),wish=passwordWish??passwordNext;if(pt){answerLocally(pt,content,passwordAnswer(wish),"password",options);passwordLately.set(pt.messages.at(-1),wish);passwordView.open(wish);return;}}
+  if(passwordWish){const pt=current();if(pt){answerLocally(pt,content,passwordAnswer(passwordWish),"password",options);passwordLately.set(pt.messages.at(-1),{last:passwordWish});passwordView.open(passwordWish);return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   const oddsRequest=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseOddsRequest(said):null;
   if(oddsRequest){const ot=current();if(ot&&await handleOddsRequest(oddsRequest,content,ot,options))return;}
@@ -9210,7 +9209,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,said=>answers.here?.studioStart(said),said=>answers.here?.studioReal(said,STUDIO_SHEET),parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),said=>answers.here?.workoutReal(said),said=>answers.here?.workoutReal(said,{near:true,last:workoutView.chosen}),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),said=>parsePasswordNext(said,{}),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseFamilyTalk(said,family,{person:""}),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),said=>answers.here?.workoutReal(said),said=>answers.here?.workoutReal(said,{near:true,last:workoutView.chosen}),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
   // READY-TO-TALK-1: these read every question as well, most of them beside what was said before it.
   said=>answers.here?.musicReal(said,musicHere()),said=>whereTo(said),said=>answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:()=>[],lists,listLast:null,fresh:false,locale:LOCALE,raw:said}),said=>answers.here?.listWords(said,{book:lists,last:null}),
   said=>askWhatAbout(said,TALK_BEFORE.map(one=>one.ask)),said=>answers.here?.kitchenReal(said,stoveHere()),changesRecipe,wantsDocument,said=>followOn(said,followHere()),said=>signsLetter(said,[]),said=>aboutTheText(said,[]),homeRequest,

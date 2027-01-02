@@ -82,6 +82,11 @@ function namedIn(rest, verb, open) {
   }
   return null;
 }
+/** The running timers that what was said is the name of: "the eggs" for "your eggs timer". */
+function runs(name, open) {
+  const bare = text => stems(flat(text).replace(/^(?:the|my|your) /i, "").replace(/ timer$/i, "")), said = [...bare(name)];
+  return said.length && open.some(r => isKind(r, "timer") && said.every(word => [...bare(r.text)].includes(word))) ? { kind: "timer", query: flat(name).replace(/^(?:the|my) /i, "") } : null;
+}
 /** Splits "my dentist reminder to friday at 3" where one part names it and the rest a time. */
 function splitRef(rest, verb, lately) {
   const words = rest.split(" ");
@@ -176,7 +181,8 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
   for (const [pattern, sign] of [[MORE, 1], [LESS, -1], [MORE_ON, 1]]) {
     m = pattern.exec(text);
     if (!m) continue;
-    const ref = m[2] ? refIn(m[2], lately) : lately ? { it: true } : oneTimer ? { kind: "timer", query: "" } : null;
+    // TIMERS-NAMED-1: "add 2 minutes to the eggs", while a timer for the eggs runs.
+    const ref = m[2] ? refIn(m[2], lately) ?? runs(m[2], open) : lately ? { it: true } : oneTimer ? { kind: "timer", query: "" } : null;
     if (ref) return { action: "move", ...ref, when: { by: sign * spanMs(m[1]) } };
   }
 

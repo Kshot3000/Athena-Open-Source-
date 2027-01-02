@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
-const TALK = [["open my family tree", null], ["my mom is Linda Cole", /What is your name\?$/], ["Dana Cole", /Linda Cole is in your family tree now, as your mother\.$/], ["she was born March 2, 1951", /^Linda Cole was born on March 2, 1951\./],
+const TALK = [["open my family tree", null], ["my mom is Linda Cole", /what is your own name\?$/], ["Dana Cole", /^You are in your family tree as Dana Cole/], ["she was born March 2, 1951", /^Linda Cole was born on March 2, 1951\./],
   ["I have two brothers, Tim and Mark", /each as your brother\.$/], ["Tim's wife is Ann", /^Ann/], ["take Mark out", /^Mark Cole is out/], ["undo that", /^Taken back/], ["how old is my mom", /^Linda Cole is \d+, born on March 2, 1951/], ["my mom is very sick", /ASKED HER MODEL/]];
 const app = await launch(process.argv[2] ?? "/tmp/family-talk", { answer: () => "ASKED HER MODEL" });
 try {
@@ -14,7 +14,7 @@ try {
     for (const [words, want] of TALK) {
       const count = await page.locator("#messages .message").count(); await say(words);
       await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1 && !/^One moment/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), count);
-      if (want) assert.match((await lastReply()).trim(), want, words); else await close();
+      if (want) assert.match((await lastReply()).trim(), want, words); else { if (/^open/.test(words)) await page.locator("#family[open]").waitFor(); await close(); }
       assert.equal(await page.locator("#family[open]").count(), 0, `${words}: the page stays closed`);
     }
     await shot(`${size}-talk`); await say("open my family tree"); await page.locator("#family[open]").waitFor();

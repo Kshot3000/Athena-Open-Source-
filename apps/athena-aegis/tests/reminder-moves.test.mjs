@@ -144,3 +144,8 @@ test("of two timers she says which one is gone", () => {
   const eggs = { ...timer("c", 4), text: "your eggs timer" }, pasta = { ...timer("d", 9), text: "your pasta timer" }; assert.equal(whichTimer(eggs, [eggs, pasta], now), ""); assert.match(whichTimer(eggs, [eggs, { ...eggs, id: "e" }], now), /the one until/);
   for (const ask of ["how long on the pasta", "how much longer for the pasta?", "how much time left on the pasta"]) assert.ok(aboutTimer(ask, [pasta]), ask); for (const ask of ["how long do I cook pasta", "how long on the rice", "how much pasta for 4 people", "how long does pasta take"]) assert.ok(!aboutTimer(ask, [pasta]), ask);
 });
+test("TIMERS-NAMED-1: “add 2 minutes to the eggs” is the eggs timer, while one runs", () => {
+  const open = [{ id: "a", text: "your eggs timer", due: new Date(2027, 0, 4, 13, 10).toISOString() }, { id: "b", text: "call the eggs man", due: new Date(2027, 0, 4, 13, 10).toISOString() }], at = new Date(2027, 0, 4, 13, 3);
+  assert.deepEqual(parseMoveRequest("add 2 minutes to the eggs", at, null, open), { action: "move", kind: "timer", query: "eggs", when: { by: 120_000 } });
+  assert.equal(parseMoveRequest("add 2 minutes to the rice", at, null, open), null); assert.equal(parseMoveRequest("add 2 minutes to the eggs", at, null, [open[1]]), null);
+});

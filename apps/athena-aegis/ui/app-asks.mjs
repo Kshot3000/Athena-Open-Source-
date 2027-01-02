@@ -10,7 +10,7 @@ const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "iu");
 const CHAT = "(?:chats?|conversations?|sessions?)";
 const NEW = whole(`(?:(?:start|open|begin|make|create|have) )?(?:a |an )?(?:new|fresh|another|empty|clean) (?:chat|conversation|session)|clear (?:the |this |my |our )?(?:chat|conversation|screen)`);
 const SETTINGS = whole("(?:(?:open|show(?: me)?|go to|see|find|change) )?(?:the |your |my )?(?:settings|preferences|options)(?: (?:page|menu))?|where (?:are|do i find) (?:the |your |my )?settings");
-const HOME = whole("(?:go|take me|back|go back|return) (?:to )?(?:the )?(?:home(?: ?(?:screen|page))?|main (?:screen|page))|home ?screen|home");
+const HOME = whole("(?:go|take me|back|go back|return) (?:to )?(?:the )?(?:home(?: ?(?:screen|page))?|main (?:screen|page))|home ?screen|home|close (?:everything|it all|(?:all|every)(?: of)?(?: the| my| these| open| your)* pages?)");
 const OLD = whole(`(?:open|show(?: me)?|see|find|search|look (?:at|through)|go to)(?: (?:in|through))? (?:(?:my|the|our|all|all my|all the) )?(?:(?:old|past|earlier|previous|recent|saved|other) )*(?:${CHAT}|(?:chat )?history)`);
 const ABOUT = new RegExp(`^${LEAD}(?:open|show(?: me)?|find|search(?: for)?|look for|go (?:back )?to|bring up) (?:(?:my|the|our|that|a) )?(?:(?:old|past|earlier|previous|last) )*(?:chat|conversation) (?:about|on|where we (?:talked|spoke) about|with) (?:the |my |our |a )?(.{2,60}?)${TAIL}$`, "i"), SEARCH = new RegExp(`^${LEAD}(?:search|look(?: (?:in|through))?|go through) (?:(?:all|my|the|our|old|past|saved) )*(?:chats|conversations|(?:chat )?history) (?:for|about) (?:the |my |our |a )?(.{2,60}?)${TAIL}$`, "i");
 // TIDY-CHATS-1: one chat, all of them, or everything she keeps.

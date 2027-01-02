@@ -127,14 +127,15 @@ function readOne(said, sets, lately) {
   }
   if (/^add (?:a |another |a new )?flash ?-?card$/i.test(text)) return { do: "half" };
   const onto = ONTO.exec(text); if (!onto) return null;
-  const { name, kind } = called(onto[2]), many = readPairs(onto[1]), pair = readPair(onto[1], { sure: true }); if (!pair || !kind || NOT_A_KIND.test(name)) return null;
+  const { name, kind } = called(onto[2]), many = readPairs(onto[1]), pair = readPair(onto[1], { sure: true }); if (!pair || !kind && !sets.some(set => set.name.toLowerCase() === name.toLowerCase()) || NOT_A_KIND.test(name)) return null;
   const found = meant(name, sets); return found.length || FLASH.test(onto[2]) || sets.length && name && /cards|deck/i.test(kind) && !OTHER.test(name) ? { do: "put", cards: many.length ? many : [pair], ids: found.map(({ id }) => id), name: /^(?:a|new|another)?$/i.test(name) ? "" : name } : null;
 }
 /** What fits the answer she gave last. */
 function readFollow(plain, lately, flash) {
   if (UNDO.test(plain)) return lately.undo && JSON.stringify(flash.sets) === lately.undo.now ? { do: "undo", was: lately.undo.was, set: lately.set ?? lately.undo.was[0]?.id } : null;
   if (lately.sure) { if (YES.test(plain)) return lately.sure; if (NO.test(plain)) return { do: "no" }; }
-  if (!lately.wish || plain.length > 70) return null; if (NO.test(plain)) return { do: "no" };
+  // "Quiz me on my Spanish cards" is no answer to "which set does it go in".
+  if (!lately.wish || plain.length > 70 || /^(?:quiz|test|drill|practi[cs]e|study|review|delete|remove|rename|how|make|create) /i.test(plain)) return null; if (NO.test(plain)) return { do: "no" };
   const { wish, among, cards } = lately, at = /^(?:the )?(first|second|third|last)(?: one)?$/i.exec(plain), pick = list => at ? list.at(ORDER[at[1].toLowerCase()]) : null;
   if (cards) { const found = pick(cards) ?? cards.find(({ front }) => wordsOf(front).join(" ") === wordsOf(plain).join(" ")); return found ? { do: "dropcard", cards: [found] } : null; }
   const said = plain.replace(/^(?:i mean(?:t)? |it's |just |put it |add it )?(?:to |in |into )?/i, "").replace(/ (?:one|please)$/i, "");
@@ -150,7 +151,7 @@ export function parseFlashRequest(content, own = "en", { flash = null, lately = 
   const text = squeeze(raw).replace(START, "").replace(END, ""), plain = text.replace(kept(`^${WISH}`, "i"), ""), flashy = FLASH.test(text);
   const follow = lately && flash ? readFollow(plain, lately, flash) : null; if (follow) return follow;
   const last = lately ? flash?.get(lately.set) ?? (typeof lately.made === "string" && sets[0]?.id !== lately.made ? sets[0] : null) ?? null : null, ids = list => list.map(({ id }) => id);
-  const pair = readOne(plain, sets, lately); if (pair) return pair.do === "put" && !pair.ids.length && !pair.name && last ? { ...pair, ids: [last.id] } : pair;
+  const pair = readOne(plain, sets, lately); if (pair) return pair.do !== "put" || pair.ids.length || !last ? pair : pair.name ? { ...pair, near: last.id } : { ...pair, ids: [last.id] };
   /** The sets of "my Spanish cards", "all my cards" or "it"; null when nothing here is called so. */
   const which = said => {
     if (THAT_SET.test(said) && last) return { ids: [last.id] };
@@ -173,7 +174,9 @@ export function parseFlashRequest(content, own = "en", { flash = null, lately = 
   if (turn) { const same = side => squeeze(side).toLowerCase() === turn[1].toLowerCase(), at = last.cards.findIndex(card => same(card.front) || same(card.back)); if (at >= 0) return { do: "mendcard", set: last.id, at, side: same(last.cards[at].front) ? "front" : "back", to: turn[2] }; }
   const drop = DROP.exec(plain);
   // "Delete dog", right after her cards: the card with just that on one side.
-  const side = (plain.match(/^take (?:the )?(.+?)(?: card)? out$|^take out (?:the )?(.+?)(?: card)?$/i) ?? []).slice(1).find(Boolean) ?? drop?.[1].replace(/^(?:the |my )?(?:card )?(?:(?:for|about|with|saying) )?|(?: flash ?-?)? card$/gi, "").trim(), sided = side && sets.length ? (last ? [last] : / card$|^(?:the |my )?card /i.test(drop?.[1] ?? "") ? sets : []).flatMap(set => set.cards.filter(one => [one.front, one.back].some(text => wordsOf(text).join(" ") === wordsOf(side).join(" ") && wordsOf(side).length)).map(({ front }) => ({ set: set.id, front }))) : [];
+  const side = (plain.match(/^take (?:the )?(.+?)(?: card)? out$|^take out (?:the )?(.+?)(?: card)?$/i) ?? []).slice(1).find(Boolean) ?? drop?.[1].replace(/^(?:the |my )?(?:card )?(?:(?:for|about|with|saying) )?|(?: flash ?-?)? card$/gi, "").trim(), hold = places => places.flatMap(set => set.cards.filter(one => [one.front, one.back].some(text => wordsOf(text).join(" ") === wordsOf(side).join(" ") && wordsOf(side).length)).map(({ front }) => ({ set: set.id, front }))), here = side && last ? hold([last]) : [];
+  // The set she spoke of last comes first; with the word card in it, the others are looked through too.
+  const sided = here.length || !side || !/ card$|^(?:the |my )?card /i.test(drop?.[1] ?? "") ? here : hold(sets);
   if (sided.length && !THAT_SET.test(side)) return { do: "dropcard", cards: sided, about: side };
   if (drop) {
     const card = ONE_CARD.exec(drop[1]);
@@ -217,8 +220,8 @@ const clip = words => { const line = squeeze(words); return line.length > 70 ? `
 /** Does what was said. @returns {{text, lately, open}} `open` is what the page is opened with, null when it stays closed; `lately` is what the next sentence may be about. */
 export function answerFlash(wish, flash, { now = new Date(), listed = names => names.join(", "), words = text => text, from = "", name = "" } = {}) {
   const sets = (wish.ids ?? []).map(id => flash.get(id)).filter(Boolean), [one] = sets, ids = sets.map(({ id }) => id), was = flash.sets, noRoom = { text: "Your flash cards are full. Delete a set you no longer need, and ask me again.", open: {} };
-  const some = names => names.length > 6 ? `${names.slice(0, 5).join(", ")} …` : listed(names), size = list => list.reduce((sum, set) => sum + set.cards.length, 0), waiting = list => { const { due, fresh } = todays(list, now); return due.length + fresh.length; };
-  const done = (text, more = {}) => ({ text, open: null, ...more, lately: { ...more.lately, undo: { was, now: JSON.stringify(flash.sets) } } }), choose = act => ({ text: `${act.do === "put" ? "Which set does it go in" : "Which set do you mean"}: ${some(sets.map(set => set.name))}?`, open: null, lately: { wish: act, among: ids } });
+  const some = names => names.length > 6 ? `${names.slice(0, 5).join(", ")} …` : listed(names), either = names => names.length > 6 || names.length < 2 ? some(names) : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`, size = list => list.reduce((sum, set) => sum + set.cards.length, 0), waiting = list => { const { due, fresh } = todays(list, now); return due.length + fresh.length; };
+  const done = (text, more = {}) => ({ text, open: null, ...more, lately: { ...more.lately, undo: { was, now: JSON.stringify(flash.sets) } } }), choose = act => ({ text: `${act.do === "put" ? "Which set does it go in" : "Which set do you mean"}: ${either(sets.map(set => set.name))}?`, open: null, lately: { wish: act, among: ids } });
   if (wish.action) {
     const plain = wish.action === "text" ? { ...wish, action: "from" } : wish, waits = waiting(flash.sets), text = flashAnswer(plain, { due: waits, sets: flash.sets.length, full: flash.full, from: wish.action === "text" ? "your text" : from, name });
     return { text, open: plain, lately: ["make", "from", "ready"].includes(plain.action) ? { made: flash.sets[0]?.id ?? "" } : {} };
@@ -231,8 +234,11 @@ export function answerFlash(wish, flash, { now = new Date(), listed = names => n
   if (wish.do === "nocard") return { text: `You have no card about this: ${clip(wish.about)}.`, open: null, lately: {} };
   if (wish.do === "list") { const set = flash.add({ name: wish.name || words("My cards"), cards: wish.cards }); return set ? done(`I made ${set.cards.length} cards from your list. Look them over, then learn them.`, { open: { action: "cards", id: set.id }, lately: { set: set.id } }) : noRoom; }
   if (wish.do === "put") {
-    const room = flash.sets, places = sets.length ? sets : wish.fresh || wish.name || room.length > 1 && room.every(set => readyFor(set.name)) ? [] : room; if (places.length > 1) return { ...choose(wish), text: `Which set does it go in: ${some(places.map(set => set.name))}?`, lately: { wish, among: places.map(({ id }) => id) } };
-    let [set] = places; if (!set) set = flash.add({ name: wish.name ? asName(wish.name) : words("My cards") }); if (!set) return noRoom;
+    const room = flash.sets, places = sets.length ? sets : wish.fresh || wish.name || room.length > 1 && room.every(set => readyFor(set.name)) ? [] : room; if (places.length > 1) return { ...choose(wish), text: `Which set does it go in: ${either(places.map(set => set.name))}?`, lately: { wish, among: places.map(({ id }) => id) } };
+    let [set] = places;
+    // FLASH-NAME-1: "add one to my Spanish cards" right after cards that got no name: those are the Spanish ones.
+    const nameless = !set && !wish.fresh && wish.name ? flash.get(wish.near) : null; if (nameless?.name === words("My cards") && flash.change(nameless.id, { name: asName(wish.name) })) set = flash.get(nameless.id);
+    if (!set) set = flash.add({ name: wish.name ? asName(wish.name) : words("My cards") }); if (!set) return noRoom;
     const cards = [...set.cards], key = front => wordsOf(front).join(" ") || front, first = wish.cards[0], here = cards.findIndex(card => key(card.front) === key(first.front)), same = here >= 0 && squeeze(cards[here].back).toLowerCase() === first.back.toLowerCase();
     if (wish.cards.length === 1 && same) return { text: `That card is in ${set.name} already: ${side(first.front)}`, open: null, lately: { set: set.id } };
     let fresh = 0; for (const { front, back } of wish.cards) { const at = cards.findIndex(card => key(card.front) === key(front)); if (at < 0) { cards.push({ front, back, plan: null }); fresh++; } else if (squeeze(cards[at].back).toLowerCase() !== back.toLowerCase()) cards[at] = { front, back, plan: null }; }

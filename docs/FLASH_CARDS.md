@@ -13,6 +13,7 @@ Once there is a set, she understands what people say about it. Names need not be
 
 - "Quiz me on my Spanish cards", "quiz me on biology", "quiz me on all my biology cards", "quiz me on the cards I get wrong". On a day with nothing due you are quizzed anyway, and **Practice anyway** stands on the last page.
 - "Add a card to my biology set: What is DNA? The genetic code", "add a flash card: perro = dog". Without a set she asks which one. A card with the same front gets the new answer.
+- "Add por favor = please to my Spanish cards" right after cards that got no name: that set is called Spanish from then on (FLASH-NAME-1). "Delete the card por favor" finds it in every set. Another question, such as "quiz me on my Spanish cards", is never taken as the answer to "which set does it go in".
 - "Make Spanish flash cards from this list: perro - dog, gato - cat" makes your own cards, with no model. "Make flash cards from these notes:" and the text lets her model write them.
 - "Add 10 more cards to my planets set", "rename my biology set to Cell biology", "start my Spanish cards over"
 - "Delete my Spanish deck", "remove the card about osmosis", then "undo". She asks first before she deletes all of them.

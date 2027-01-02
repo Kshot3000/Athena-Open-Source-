@@ -222,9 +222,9 @@ export function createPdfView(root, host) {
   function dropEmpty() { boxes.flush(); const page = pageOf(one); if (page?.marks.some(each => each.kind === "text" && !each.text.trim())) { set(markPage(pages, one, page.marks.filter(each => each.kind !== "text" || each.text.trim())), false); mark = null; } }
   /** @param fit the page is measured against its room again. Not while somebody writes: a phone's keyboard takes room for a moment. */
   async function showPage(fit = true) {
-    const page = pageOf(one); if (!page) return; const at = pages.indexOf(page), full = viewOf(page, 1), box = ui.stage.getBoundingClientRect();
+    const page = pageOf(one); if (!page) return; const at = pages.indexOf(page), full = viewOf(page, 1), box = ui.stage.getBoundingClientRect(), rim = parseFloat(window.getComputedStyle(ui.stage).scrollPaddingTop) || 0; // the writing mat about it (MAT-1)
     ui.where.textContent = `${at + 1} of ${pages.length}`; ui.before.disabled = at === 0; ui.after.disabled = at === pages.length - 1; ui.closer.setAttribute("aria-pressed", String(zoom > 1));
-    if (fit) whole = Math.max(.05, Math.min((box.width - 4) / full.width, (box.height - 4) / full.height)); scale = whole * zoom;
+    if (fit) whole = Math.max(.05, Math.min((box.width - 4 - 2 * rim) / full.width, (box.height - 4 - 2 * rim) / full.height)); scale = whole * zoom;
     ui.sheet.style.width = `${full.width * scale}px`; ui.sheet.style.height = `${full.height * scale}px`; showMarks(); void showBoxes(page);
     const want = `${page.id} ${page.turn} ${scale} ${JSON.stringify([page.number, page.stamp, page.answers])}`; if (painted === want) return; painted = want;
     const sharp = Math.min(window.devicePixelRatio || 1, 4000 / (Math.max(full.width, full.height) * scale));

@@ -113,9 +113,9 @@ export function createFamily({ storage = null, random = () => Math.random().toSt
       if (family.refuses(relation, id)) return null;
       return change(next => {
         if (relation === "parent") {
-          const home = next.couples.find(({ children }) => children.includes(id)), blank = home && [home.a, home.b].filter(Boolean).find(parent => !nameOf(read.person(parent)));
+          const home = next.couples.find(({ children }) => children.includes(id)), blank = nameOf(fields) && home && [home.a, home.b].filter(Boolean).find(parent => !nameOf(read.person(parent)) && !(fields.sex && read.person(parent).sex && read.person(parent).sex !== fields.sex));
           if (blank) { const person = next.people.find(one => one.id === blank), photo = person.photo; Object.assign(person, cleanPerson({ ...person, ...fields, id: blank })); if (photo && !person.photo) person.photo = photo; return blank; }
-          const made = enter(next, fields); if (home) home[home.a ? "b" : "a"] = made; else couple(next, made, "", [id]); return made;
+          if (home?.a && home.b) return null; const made = enter(next, fields); if (home) home[home.a ? "b" : "a"] = made; else couple(next, made, "", [id]); return made;
         }
         const made = enter(next, fields); if (!made) return null;
         if (relation === "partner") { const open = at(next, pair); if (open && (open.a === id && !open.b || open.b === id && !open.a)) open[open.a ? "b" : "a"] = made; else couple(next, id, made); return made; }
@@ -136,6 +136,10 @@ export function createFamily({ storage = null, random = () => Math.random().toSt
     },
     /** Another tree in the place of this one, from a file. */
     take(raw) { const next = cleanTree(raw); return next ? change(now => { Object.assign(now, next); return next.people.length; }) : null; },
+    /** Everybody out, with a way back. */
+    clear: () => change(next => { next.people = []; next.couples = []; next.me = ""; return true; }),
+    /** Several changes as one step back. Where `work` says no, nothing was changed. */
+    together(work) { const was = tree, before = [...back], put = list => { back.length = 0; back.push(...list.slice(-STEPS)); }; let done; try { done = work(); } finally { if (!done) { put(before); if (tree !== was) keep(was); } } if (done && tree !== was) put([...before, was]); return done; },
     undo() { const last = back.pop(); if (!last) return false; keep(last); return true; },
     forget() { back.length = 0; unread = false; keep(EMPTY); },
   };

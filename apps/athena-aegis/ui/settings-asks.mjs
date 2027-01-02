@@ -98,7 +98,7 @@ function brainAsk(text, added) {
   return far && !get ? { set: "models", to: "far", name: far[0], kin: far[1] ?? "" } : UNLISTED.test(bare) ? { set: "models", to: "unlisted", name: bare[0].toUpperCase() + bare.slice(1) } : null;
 }
 
-const TONGUE = whole("(?:change|switch|set) (?:the |your |my )?(?:app(?:'s)? |menu |display )?(?:language|menus?)(?: of (?:the app|athena|this app))?(?: (?:to|into) (\\p{L}+))?|(?:other|different|more) languages|(?:put|show) (?:the )?(?:menus?|app|everything) in (\\p{L}+)");
+const TONGUE = whole("(?:change|switch|set) (?:the |your |my )?(?:app(?:'s)? |menu |display )?(?:language|menus?)(?: of (?:the app|athena|this app))?(?: (?:to|into) (\\p{L}+))?|(?:other|different|more) languages|(?:put|show) (?:the )?(?:menus?|app|everything) in (\\p{L}+)|(?:switch|change|set|turn) (?:the )?(?:menus?|app|everything|athena|yourself) (?:in)?to (english|spanish|french|german|italian|portuguese)");
 const CODES = { english: "en", spanish: "es", español: "es", espanol: "es", french: "fr", français: "fr", francais: "fr", german: "de", deutsch: "de", italian: "it", italiano: "it", portuguese: "pt", português: "pt", portugues: "pt", brazilian: "pt" };
 /** Settings a child's own profile may change by asking. */
 export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "pace", "volume", "voice", "sky", "graphics", "slow", "who", "brain", "rename"]);
@@ -117,7 +117,7 @@ export function parseSettingAsk(content, added = []) {
   const brain = brainAsk(text, added);
   if (brain) return brain;
   const tongue = TONGUE.exec(text);
-  if (tongue) { const name = (tongue[1] ?? tongue[2] ?? "").toLowerCase(); return { set: "language", to: CODES[name] ?? "", name }; }
+  if (tongue) { const name = (tongue[1] ?? tongue[2] ?? tongue[3] ?? "").toLowerCase(); return { set: "language", to: CODES[name] ?? "", name }; }
   return null;
 }
 

@@ -10,7 +10,7 @@ import { TROUBLE } from "./room-source.mjs";
 import { drawBody, facesMe } from "./reps-body.mjs";
 import { MOVES, createCounter, moveById, readBody } from "./reps-count.mjs";
 import { restAthlete } from "./athlete.mjs";
-import { FLAT, LOW, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf } from "./workout-figure.mjs";
+import { FLAT, LOW, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf, roundOf } from "./workout-figure.mjs";
 import { MOVES as SHOWN } from "./workout-moves.mjs";
 
 const WIDTH = 480, REST = 33, ALONE = 120_000, HINT = 3500, AGAIN = 9000;
@@ -27,7 +27,7 @@ const figureOf = move => move.figure ? SHOWN[move.figure] : SITUP;
  */
 export function createRepsView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-reps]")].map(node => [node.dataset.reps, node])), c = ui.canvas.getContext("2d");
-  let move = MOVES[0], goal = 0, aloud = true, run = null, live = 0, clock = 0, last = 0, result = null;
+  let move = MOVES[0], goal = 0, aloud = true, run = null, live = 0, clock = 0, last = 0, result = null, foil = null;
   const pace = createViewPace(undefined, { watched: true }), now = () => window.performance.now();
   const say = (text, tone = "") => { setWords(ui.said, text); ui.said.dataset.tone = tone; ui.said.hidden = !text; };
   function page(name) { root.dataset.at = name; for (const each of ["pick", "go", "end"]) ui[each].hidden = each !== name; }
@@ -130,14 +130,37 @@ export function createRepsView(root, host) {
   function mirror(wide, tall) { const shape = (ui.video.videoWidth || 4) / (ui.video.videoHeight || 3), w = Math.min(wide, tall * shape), h = w / shape, x = (wide - w) / 2, y = (tall - h) / 2; return { x, y, w, h, at: p => ({ x: x + (1 - p.x) * w, y: y + p.y * h, z: p.z }) }; }
   function gauge(box, gone) {
     if (move.hold) return; run.part += (run.bar - run.part) * Math.min(1, gone * 16);
-    const x = box.x + box.w - 20, top = box.y + box.h * .2, long = box.h * .6; c.lineCap = "round"; c.lineWidth = 8; c.strokeStyle = "rgb(150 205 255/.24)"; c.beginPath(); c.moveTo(x, top); c.lineTo(x, top + long); c.stroke();
-    if (run.part > .01) { c.strokeStyle = run.part > .97 ? "#ffd27a" : "#8fe0ff"; c.beginPath(); c.moveTo(x, top); c.lineTo(x, top + long * run.part); c.stroke(); }
+    // A groove in a golden rim that fills as the move gets there.
+    const near = Math.max(30, box.w * .055), x = box.x + box.w - near, top = box.y + box.h * .2, long = box.h * .6, line = (wide, tone, to) => { c.lineWidth = wide; c.strokeStyle = tone; c.beginPath(); c.moveTo(x, top); c.lineTo(x, top + to); c.stroke(); }; c.save(); c.lineCap = "round";
+    line(17, "#d9ab55", long); line(13.5, "#08183f", long);
+    if (run.part > .01) { const full = run.part > .97, fill = c.createLinearGradient(x - 5, 0, x + 5, 0); for (const [at, tone] of full ? [[0, "#fff0c4"], [.5, "#ffcf70"], [1, "#c98a2c"]] : [[0, "#dff6ff"], [.5, "#7fd0ff"], [1, "#2f7fe0"]]) fill.addColorStop(at, tone); if (full) { c.shadowColor = "#ffcf70"; c.shadowBlur = 14; } line(9, fill, long * run.part); } c.restore();
+  }
+  /** MIRROR-1: the camera's picture is a mirror in gold foil. Its edge is dark, so that a messy room stays outside. */
+  function glass(box) {
+    const { x, y, w, h } = box, edge = c.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * .42, x + w / 2, y + h / 2, Math.hypot(w, h) * .56); edge.addColorStop(0, "rgb(6 16 46/0)"); edge.addColorStop(1, "rgb(6 16 46/.86)"); c.fillStyle = edge; c.fillRect(x, y, w, h);
+  }
+  function rim({ x, y, w, h }) {
+    if (!foil) { foil = new window.Image(); foil.src = "./assets/play/foil.webp"; } if (!foil.complete || !foil.naturalWidth) return;
+    const cut = 102, W = foil.naturalWidth, H = foil.naturalHeight, e = Math.min(64, w * .13), a = 6, xs = [x + a, x + a + e, x + w - a - e], ys = [y + a, y + a + e, y + h - a - e], ws = [e, w - 2 * (a + e), e], hs = [e, h - 2 * (a + e), e], sx = [0, cut, W - cut], sy = [0, cut, H - cut], sw = [cut, W - 2 * cut, cut], sh = [cut, H - 2 * cut, cut];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== 1 || j !== 1) c.drawImage(foil, sx[i], sy[j], sw[i], sh[j], xs[i], ys[j], ws[i], hs[j]);
+  }
+  /** A ring of light on the floor under somebody who stands. It follows slowly and stays down while they jump. */
+  function under(spots, gone) {
+    const feet = [spots[27], spots[28]], low = Math.max(spots[29].y, spots[30].y, spots[31].y, spots[32].y), up = Math.abs(spots[11].y - spots[27].y) > Math.abs(spots[11].x - spots[27].x); if (!up) { run.ring = null; return; }
+    const long = Math.abs(low - (spots[11].y + spots[12].y) / 2), now = { x: (feet[0].x + feet[1].x) / 2, y: low, r: Math.max(Math.abs(feet[0].x - feet[1].x) * .75, run.ring?.r ?? 0, long * .34) }, ring = run.ring ??= now, k = Math.min(1, gone * 5); ring.x += (now.x - ring.x) * k; ring.y += (now.y - ring.y) * (now.y > ring.y ? k : k * .12); ring.r += (now.r - ring.r) * k;
+    c.save(); c.translate(ring.x, ring.y); c.scale(1, .2); const light = c.createRadialGradient(0, 0, 0, 0, 0, ring.r); light.addColorStop(0, "rgb(4 14 44/.72)"); light.addColorStop(.55, "rgb(60 130 255/.30)"); light.addColorStop(1, "rgb(120 190 255/0)"); c.fillStyle = light; c.beginPath(); c.arc(0, 0, ring.r, 0, Math.PI * 2); c.fill(); c.restore();
+    c.save(); c.lineWidth = 3; c.strokeStyle = "#f0c56e"; c.beginPath(); c.ellipse(ring.x, ring.y, ring.r * .92, ring.r * .184, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+  }
+  /** Nobody is seen: how somebody stands or lies there, faint, as the place to step into. */
+  function place(box) {
+    const shown = figureOf(move), room = roomOf(shown), floor = box.y + box.h * .88, scale = Math.min(box.h * .74 / Math.max(room.top, 1.2), box.w * .74 / room.wide); drawFigure(c, figureAt(shown, roundOf(shown) - .01, { still: true }), { scale, x: box.x + box.w / 2 - room.middle * scale, floor, front: !!shown.front }, { uses: [], kneel: shown.kneel, alpha: .34 });
   }
   function draw(gone) {
     const { wide, tall } = measure(); if (!wide || !tall) return; if (root.dataset.at !== "go") return example(wide, tall); if (!run || !root.hasAttribute("data-live")) return;
     const box = mirror(wide, tall); for (const [name, value] of [["left", box.x], ["top", box.y], ["width", box.w], ["height", box.h]]) { const words = `${value.toFixed(1)}px`; if (ui.video.style[name] !== words) ui.video.style[name] = words; }
-    if (run.spots) { const spots = run.spots.map(box.at); c.save(); c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip(); drawBody(c, spots, run.shape, run.front, ABOUT[move.id]); c.restore(); }
-    gauge(box, gone);
+    c.save(); c.beginPath(); c.roundRect(box.x, box.y, box.w, box.h, 16); c.clip(); glass(box);
+    if (run.spots) { const spots = run.spots.map(box.at); under(spots, gone); drawBody(c, spots, run.shape, run.front, ABOUT[move.id]); } else place(box);
+    c.restore(); rim(box); gauge(box, gone);
   }
   function loop(at) { if (!root.open) return; pace.next(loop); if (!pace.due(at)) return; const gone = Math.min(.25, (at - last) / 1000 || 0); last = at; clock += gone; draw(gone); }
 

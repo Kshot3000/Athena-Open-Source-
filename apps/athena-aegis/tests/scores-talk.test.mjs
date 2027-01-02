@@ -70,3 +70,9 @@ test("all of it is known in every language", async () => {
   const two = keep(table()); two("Anna 3, me 9", "how far ahead am I", "I get 3"); const three = keep(table(["Anna", "Ben"])); three("play to 5", "Anna gets 5"); said.push(answerScore({ do: "join", names: Array(10).fill("P").map((name, at) => name + at) }, table()).text);
   for (const code of ["es", "fr", "de", "it", "pt"]) { const translate = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default); for (const text of said) { const told = translate(text); assert.ok(told && told !== text, `${code}: ${text}`); assert.deepEqual(told.match(/\d+/g) ?? [], text.match(/\d+/g) ?? [], `${code}: ${text}: ${told}`); } }
 });
+
+test("SCORE-HAS-1: right after a word about the score, \"Ben has 12\" is his score, and the same people play again", () => {
+  const scores = table(); assert.match(talk(scores, "Ben has 12"), /^Ben has 12 now/); assert.match(talk(scores, "I have 25"), /^You have 25 now/); assert.deepEqual(all(scores), [0, 12, 25]);
+  for (const said of ["Ben has 12 cats", "I have 2 kids"]) assert.equal(parseScoreRequest(said, scores, { lately: true }), null, said); assert.equal(parseScoreRequest("I have 25", scores), null);
+  assert.match(talk(scores, "what does Ben need to win"), /^Ben is 13 behind/); talk(scores, "start over with the same people"); assert.deepEqual(all(scores), [0, 0, 0]);
+});

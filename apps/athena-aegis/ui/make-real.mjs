@@ -47,6 +47,14 @@ const ours = text => text.replace(/\bmy\b/gi, "our").replace(/\bi\b/g, "I").repl
  * @returns a wish for the page, {say}, {words: a sentence the older reader knows}, or null
  */
 export function posterReal(content, now) {
+  const whole = onePosterWish(content, now); if (whole) return whole;
+  // POSTER-SEVERAL-1: "her name is Luna, call 555 0134": several facts in one breath, each of which she would take alone.
+  const parts = flat(content).split(/(?:[,;.]+(?: and)?|(?<!\b(?:mom|dad|cat|dog|food|drinks|games|toys|books|clothes|tools)) and) (?=(?:please )?(?:call|text|phone|reward|there(?:'s| is)|last seen|(?:s?he|it|they) (?:was|were|is|has|got)|(?:her|his|its|the|our|my) (?:name|number|phone|address|price|reward)|it (?:starts|costs)|from \d|at \d|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b)/i);
+  if (parts.length < 2 || parts.length > 5 || flat(content).length > 200) return null;
+  const all = parts.map(part => onePosterWish(part, now)); if (!all.every(wish => wish?.set && Object.keys(wish).length === 1)) return null;
+  const more = all.map(({ set }) => set.more).filter(Boolean).join("\n"); return { set: { ...Object.assign({}, ...all.map(({ set }) => set)), ...(more && { more }) } };
+}
+function onePosterWish(content, now) {
   const raw = flat(content), wish = ELSE.test(raw) ? null : readPosterTalk(content, now); if (!wish) return null; const set = wish.set ?? {};
   // "In an hour", "on my way", "by the way I like it": no place for the poster.
   if (set.where && (/^(?:(?:an?|\d+|half an) (?:hours?|minutes?|days?|weeks?|moment|second|time|stunde|phone|pc)\b|(?:her|his|my|your|the|our) (?:way|own|phone|right|left|wheel|page|list|pc|computer|downloads?)\b|this (?:pc|phone|page|computer)|purpose|true|time|now|fact|case|that|stock|us$|https?:|dollars|euros|pounds|pesos|yen|(?:mexican|canadian|us|american|australian) (?:dollars|pesos)|\d+\.)/i.test(set.where) || /^\d+ @|[.!?] \p{L}|\b(?:is|are|was|were|has|have|told|like|see|names?|cannot|can't)\b/iu.test(set.where) || set.where.split(" ").length > 8)) return null;
@@ -134,7 +142,9 @@ function readPosterTalk(content, now) {
   if (m = LINES.exec(text)) if (!/^(?:no|not|a (?:problem|mistake|typo)|nothing|too|an error|done|ready|finished|going|trying|to)\b/i.test(m[1])) return more(m[1]);
   if (ONLY.test(text)) return more(text);
   if (m = is("it(?:'s| is| will be|'ll be) ((?:for (?:my|our|the|a|charity|kids|everyone)|an?|indoors?|outdoors?|outside|inside|free|open to|casual|formal|black tie|potluck|byob|in the)\\b.{0,60})").exec(text)) if (!/^an? (?:bit|little|lot|mistake|typo|problem)\b/i.test(m[1]) && !readDetails(m[1]).when) { const { left, ...found } = readDetails(m[1]); return !left && found.where ? { set: found } : more(m[1]); }
-  if (design === "lost" && (m = is("(he|she|it|they)(?:'s| is| has| was|'re| are|'s got) (.{3,90})").exec(text)) && LOST[m[1].toLowerCase()]) return more(/ has$| has | got /i.test(` ${text.split(" ").slice(0, 3).join(" ")} `) && / (?:has|got) /i.test(text.slice(0, 12)) ? `Has ${m[2]}` : m[2]);
+  // Good news, which does not belong on the poster.
+  if (design === "lost" && is("(?:i |we )?(?:found (?:him|her|it|them)|(?:(?:he|she|it|they|the (?:cat|dog))(?:'s| is| are|'re| has been| was| came| got| has come)|(?:my|our) (?:cat|dog) (?:is|came|was)) (?:back|home|back home|found|safe)(?: (?:now|again|safe|safely))?)").test(text)) return { say: "I am so glad. The poster stays as it is, so take down the ones that hang outside." };
+  if (design === "lost" && (m = is("(he|she|it|they)(?:'s| is| has| was|'re| are|'s got) (.{3,90})").exec(text)) && LOST[m[1].toLowerCase()] && !/^(?:fine|ok|okay|here|dead|gone|lost|missing|sick|hungry|sad)(?: (?:now|again|too|i think))?$/i.test(m[2])) return more(/ has$| has | got /i.test(` ${text.split(" ").slice(0, 3).join(" ")} `) && / (?:has|got) /i.test(text.slice(0, 12)) ? `Has ${m[2]}` : m[2]);
   if (design === "lost" && is("(?:he|she|it|they) (?:answers? to|is|runs?|loves?|likes?|needs?|bites?|wears?|won't|will|can) .{2,80}|(?:please )?(?:don't chase|do not chase|very friendly|shy|friendly|scared|wearing) ?.{0,60}").test(text)) return more(text);
   if (design === "help" && (m = is("(i(?:'m| am| have|'ve| can| do| will|'ll| work| own| know| speak| love) .{3,100})").exec(text)) && !/^i (?:do|can)(?:n't|not)|\b(?:like|want|need|think)\b/i.test(text)) return more(text.replace(/^i\b/, "I"));
   if (design === "forsale" && (m = is("(?:it|they)(?:'s| is| are|'re| has| have) (.{3,90})").exec(text))) return more(/^(?:it|they) ha(?:s|ve)\b/i.test(text) ? `Has ${m[1]}` : m[1]);
@@ -379,14 +389,21 @@ export function collageReal(content, now) {
 // ── What she has no design for ────────────────────────────────
 const WORD = name => `Word has ready pages for them: choose New there and search for “${name}”.`;
 const NOT_HERE = [
+  // It opened the page that draws a picture, and the one for slides about a subject.
+  ["(?:slide ?shows?|videos?|movies?|films?|montages?|memory videos?) (?:from|of|with|out of|using|for) (?:(?:my|our|the|some|these|all|of) )*(?:\\p{L}+ ){0,3}(?:photos?|pictures|pics|images|snapshots)", "a video or a slideshow from photos", "I can put them together in one picture: say “make a collage of my photos”."],
+  ["(?:photo|picture) ?(?:albums?|books?)|scrap ?books?(?: pages?)?", "a photo album", "I can put several photos together on one page to print: say “make a collage of my photos”."],
   ["(?:name ?(?:tags?|badges?|labels?|plates?))", "name tags", WORD("name badge")], ["(?:place ?cards?|escort cards?|table tents?)", "place cards", `${WORD("place card")} For one table I can make a sign: say “make a sign that says Table 1”.`], ["table numbers?", "table numbers in one go", "I can make them one by one: say “make a sign that says Table 1”, save it, then “make it say Table 2”."],
   ["(?:raffle|door prize|drink|event|admission) tickets?|tickets", "tickets", WORD("raffle ticket")], ["(?:gift|price|luggage) tags?", "gift tags", WORD("gift tag")], ["(?:address|mailing|shipping|return|jar|spice|bottle) labels?|labels|stickers", "labels", "Word prints them: open Mailings, then Labels, and choose the number on the pack."], ["envelopes?", "envelopes", "Word prints them: open Mailings, then Envelopes."],
   ["business cards?|visiting cards?", "business cards", `${WORD("business card")} I can make the QR code for it, which saves your number in a phone: say “make a QR code for my contact”.`], ["bingo cards?|bingo boards?", "bingo cards", "A free page for them is myfreebingocards.com."], ["(?:coupon|voucher|gift) (?:books?|certificates?)|coupons?|vouchers?|punch cards?|loyalty cards?", "coupons", WORD("coupon")],
   ["bookmarks?", "bookmarks", WORD("bookmark")], ["(?:letter ?heads?|stationery)", "letterheads", WORD("letterhead")], ["colou?ring (?:pages?|sheets?|books?)", "coloring pages", "Crayola has many free ones to print, at crayola.com."], ["seating (?:charts?|plans?)|table plans?", "seating charts", "I can keep who sits where as a list: say “make a list called Table 1 with Ana, Ben and Mia”."], ["(?:flash ?)?post ?cards?", "postcards", "I can make a greeting card with your photo on the front: say “make a card with my photo”."],
 ];
+/** PHOTOS-SEEK-1: nothing here knows who or what is on the photos of this device, and her model would only act as if it looked. */
+const SEEK = /^(?:(?:show|find|get|bring up|pull up)(?: me)? (?:(?:all|some|the|any) )*(?:photos?|pictures|pics) of (?:my|our|me|us)\b.{0,50}|(?:search|look|go|dig)(?: through| in)? (?:my|our) (?:photos?|pictures|pics)(?: .{1,60})?|(?:which|what) (?:photos?|pictures|pics) (?:did|have) (?:i|we) .{1,50}|(?:photos?|pictures|pics) (?:i|we) took .{1,40})$/;
 /** "Make name tags for my party": said plainly, with what works instead. */
 export function notMade(content) {
   const text = bare(content).toLowerCase(); if (text.length > 120 || /\?\s*$/.test(content) && !/^(?:can|could|will|would) (?:you|we)\b/i.test(flat(content))) return null;
+  const turned = /^(?:turn|make|put|change|convert) ((?:my|our|these|the|some) .{2,40}?) in(?:to)? (?:an? )?(.{4,20})$/.exec(text); if (turned) return notMade(`make a ${turned[2]} from ${turned[1]}`);
+  if (SEEK.test(text)) return "I can't look through your photos to find one by who is on it or by its day. Choose it in Photos yourself, and I can crop it, improve it, hide faces or read the words on it.";
   for (const [words, name, way] of NOT_HERE) if (is(`(?:make|create|design|print|need|i need|i want|build|do|give me)(?: (?:me|us|up))?(?: (?:an?|some|the|my|our|\\d{1,3}|new|nice|cute|printable|custom|personalized))* (?:${words})(?: (?:for|with|to|of|from|that|1|in) .{1,70})?`).test(text)) return `I can't make ${name}${/^(?:table numbers)/.test(name) ? "" : " yet"}. ${way}`;
   return null;
 }

@@ -69,5 +69,14 @@ test("the first wish, in the words people begin with", () => {
   // What it turns the wish into is a sentence the page's own reader knows.
   for (const [words, read] of [["I lost my cat, can you make a flyer", parsePosterRequest], ["card for my mom", parseCardRequest], ["wifi code for my airbnb", parseQrRequest], ["march calendar", parseWallcalRequest]]) assert.ok(read(first(words).ask), words);
   for (const words of ["write a card for my mom", "a credit card for my son", "sign for the package", "what is on my calendar in march", "i lost my cat", "send an invitation to bob", "my qr code does not scan"]) assert.equal(first(words), null, words);
+  assert.match(notMade("make a slideshow of my vacation photos"), /can't make a video or a slideshow from photos yet.*collage/); assert.match(notMade("turn my photos into a video"), /collage/); assert.match(notMade("make a photo album"), /collage/);
+  for (const words of ["show me photos of my kids", "search my photos for a receipt", "which photos did I take last week"]) assert.match(notMade(words), /can't look through your photos/); for (const words of ["show me pictures of the beach", "make a slideshow about dogs", "show me my photos"]) assert.equal(notMade(words), null, words);
   assert.match(notMade("make a business card"), /business card/); assert.equal(posterStart("make a wedding invitation").award, "wedding"); assert.equal(posterStart("make a list for the wedding"), null); assert.equal(cardStart("i need stamps"), null);
+});
+
+test("POSTER-SEVERAL-1: several facts about a lost cat in one breath, and what she looks like", () => {
+  const now = { design: "lost", texts: { title: "Lost cat" } };
+  assert.deepEqual(posterReal("her name is Luna, she was last seen on Oak Street on friday, reward 100 dollars, call 555 0134", now), { set: { name: "Luna", where: "On Oak Street on Friday", more: "Reward: $100", phone: "555 0134" } });
+  assert.deepEqual(posterReal("she is gray with white paws", now), { set: { more: "Gray with white paws" } }); assert.match(posterReal("she is home", now).say, /so glad/); assert.match(posterReal("we found her", now).say, /so glad/);
+  assert.equal(posterReal("i like cats, call me later", now), null);
 });

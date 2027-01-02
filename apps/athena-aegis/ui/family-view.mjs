@@ -136,6 +136,12 @@ export function createFamilyView(root, host) {
     try { const saved = await host.save(fileName(end), await KEEP[end]()); say(saved ? `Saved as ${saved}.` : ""); if (saved) show("tree"); } catch (error) { say(typeof error === "string" ? error : "That could not be saved.", "error"); } finally { busy = false; root.removeAttribute("aria-busy"); }
   }
 
+  /** What was said instead of pressed. */
+  function doing(act) {
+    if (act === "whole") { picked = ""; centre = family.me; show("tree"); void draw().then(() => chart.whole()); } else if (act === "in") chart.zoom(1.5, undefined, undefined, true); else if (act === "out") chart.zoom(.66, undefined, undefined, true);
+    else if (act === "middle" && person(picked)) { centre = picked; void draw(); } else if (act === "form" && person(picked)) { write(null); ui.photo.focus({ preventScroll: true }); } else if (act.startsWith("keep:") && family.size) void keep(act.slice(5));
+  }
+
   /* The buttons. */
   const on = (name, work) => ui[name].addEventListener("click", work), pick = input => { input.value = ""; input.click(); };
   ui.begin.addEventListener("submit", event => { event.preventDefault(); const first = ui.myFirst.value.trim(), last = ui.myLast.value.trim(); if (!first && !last) { ui.myFirst.focus(); return; } showing = family; chart.clear(); picked = centre = family.start({ first, last }); settled(); show("person"); void draw({ glide: false }); ui.name.focus({ preventScroll: true }); });
@@ -155,9 +161,10 @@ export function createFamilyView(root, host) {
   return {
     get isOpen() { return root.open; },
     /** @param wish.person somebody to show, as the chat found or added them */
-    open({ person: id = "" } = {}) {
+    open({ person: id = "", act = "" } = {}) {
       const was = root.open; if (!was) { root.showModal(); chart.clear(); } adding = null; if (showing === example) { showing = family; chart.clear(); } centre = family.me; picked = id && person(id) ? id : ""; if (picked && kinOf(family.read, centre, picked)?.kind === "marriage") centre = picked; ui.search.value = "";
       if (!family.size && !ui.myFirst.value) { const [first = "", ...last] = (host.ownerName?.() ?? "").split(" "); ui.myFirst.value = first; ui.myLast.value = last.join(" "); } show(picked ? "person" : "tree"); if (family.unread) say("The tree that was kept here could not be read.", "error"); void draw({ glide: was }).then(() => { if (picked) chart.see(picked); }); root.querySelector("h2").focus({ preventScroll: true });
+      if (act) doing(act);
     },
     forget() { family.forget(); if (root.open) { showing = family; chart.clear(); show("start"); } },
   };
