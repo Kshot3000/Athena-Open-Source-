@@ -903,3 +903,13 @@ when a baby was named (`monthsOf`), and `[she]`, `[her]`, `[his]` in a text beco
 
 What can't wait stands first: a baby who drinks badly and is sleepy, a child who is scared of somebody or has bruises nobody can explain. "He hits me" about
 a toddler is no violence at home; about a husband it is (`care.mjs`). Lines: `tests/everyday/parents.txt`, sources at the top of both files.
+
+KID-DAYS-2 (`home-talks-kids-more.mjs`, ten more talks): the potty, goodbye at daycare, the new baby, bath and hair, getting dressed, nails and sleeves, only one
+parent will do, running off, loud noises, "why" all day. A talk there carries its own `words` for what every parent asks. `home-talks-kids-next.mjs` now also
+holds `shared`: "I yelled at him today", "my mom says I spoil him", "my husband gives in", "for a month now", "every day", "he cries", for all talks but the
+two about danger, the baby in your arms and the divorce. Three lessons:
+
+- A tail like `.{0,40}` behind a common word takes everything: "the house is on fire" landed in the talk about a child who runs off, "can I give him honey" in
+  the one about stickers. A row names what may follow. All rows were tried on 29,510 other sentences, and the worst of them stand in `tests/kid-days.test.mjs`.
+- A word needs its end: "won't come out of the bathroom and he said goodbye" holds "bath".
+- An age that was said in the first line is not asked for again (`known`).
