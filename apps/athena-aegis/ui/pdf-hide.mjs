@@ -49,15 +49,33 @@ export function lettersOf({ fnArray, argsArray }, OPS, font = () => null) {
   return out;
 }
 
-/** How much of the page is covered by pictures, as a share of it, up to 1. */
-export function pictured({ fnArray, argsArray }, OPS, area) {
-  const kept = []; let at = ONE, sum = 0; const painted = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintJpegXObject].filter(fn => fn !== undefined));
+/** Where every picture is drawn, as the order that puts it there: each fills the square from 0, 0 to 1, 1. Ones of a dot or two are lines and shades. */
+function drawn({ fnArray, argsArray }, OPS) {
+  const kept = [], out = []; let at = ONE; const painted = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintJpegXObject].filter(fn => fn !== undefined));
   fnArray.forEach((fn, each) => {
     const args = argsArray[each] ?? [];
-    if (fn === OPS.save) kept.push(at); else if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd) at = kept.pop() ?? at; else if (fn === OPS.transform) at = times(at, args);
-    else if (fn === OPS.paintFormXObjectBegin) { kept.push(at); if (args[0]) at = times(at, args[0]); } else if (painted.has(fn)) sum += Math.abs(at[0] * at[3] - at[1] * at[2]);
+    if (fn === OPS.save) kept.push(at); else if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd || fn === OPS.endAnnotation) at = kept.pop() ?? at; else if (fn === OPS.transform) at = times(at, args);
+    else if (fn === OPS.paintFormXObjectBegin) { kept.push(at); if (args[0]) at = times(at, args[0]); } else if (fn === OPS.beginAnnotation) { kept.push(at); at = times(args[2] ?? ONE, args[3] ?? ONE); } else if (painted.has(fn)) out.push(at);
   });
-  return Math.min(1, sum / area);
+  return out;
+}
+/** How much of the page is covered by pictures, as a share of it, up to 1. */
+export const pictured = (list, OPS, area) => Math.min(1, drawn(list, OPS).reduce((sum, at) => sum + Math.abs(at[0] * at[3] - at[1] * at[2]), 0) / area);
+
+/** In points: a picture that is smaller than this holds no words to read, and ones this close belong together. */
+const LONG = 30, NARROW = 6, CLOSE = 2, MANY = 300;
+/**
+ * BLACKOUT-PICTURES-1: the parts of a typed page that are pictures and may hold
+ * words, such as a letter pasted in or the head of a firm's paper. A picture cut
+ * into strips is one part again.
+ * @param page [left, bottom, right, top]  @returns {number[][]} the same for each part
+ */
+export function pictureParts(list, OPS, page) {
+  let parts = drawn(list, OPS).map(at => { const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => point(at, x, y)), xs = corners.map(([x]) => x), ys = corners.map(([, y]) => y); return [Math.max(page[0], Math.min(...xs)), Math.max(page[1], Math.min(...ys)), Math.min(page[2], Math.max(...xs)), Math.min(page[3], Math.max(...ys))]; }).filter(([left, low, right, high]) => right > left && high > low);
+  const joined = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], near = (a, b) => a[0] <= b[2] + CLOSE && b[0] <= a[2] + CLOSE && a[1] <= b[3] + CLOSE && b[1] <= a[3] + CLOSE;
+  if (parts.length > MANY) parts = [parts.reduce(joined)];
+  for (let before = -1; before !== parts.length;) { before = parts.length; const next = []; for (let each of parts) { for (let at = next.length - 1; at >= 0; at--) if (near(next[at], each)) each = joined(each, next.splice(at, 1)[0]); next.push(each); } parts = next; }
+  return parts.filter(([left, low, right, high]) => Math.max(right - left, high - low) >= LONG && Math.min(right - left, high - low) >= NARROW);
 }
 
 /** How many of the page's letters are laid there unseen, as a share: a scanner's words under its picture, which it may have misread. */
