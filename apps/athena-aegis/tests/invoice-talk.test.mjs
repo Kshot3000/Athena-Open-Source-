@@ -37,10 +37,10 @@ test("a question about paying is a question, and never marks anything", () => {
 test("who paid, how much of it, and back again", () => {
   const { say, book } = chat(); say("invoice Bob for $120"); say("invoice Mrs. Lee for $80");
   talk(say, [
-    ["Bob paid me $50", "That invoice comes to $120.00, so I left it as unpaid. Say “mark it as paid” if that settles it."], ["mark it as paid", "Invoice 001 for Bob is marked as paid."],
-    ["undo that", "Taken back. Not paid yet: Bob, $120.00, due on January 14, 2027."], ["Bob paid me", "Invoice 001 for Bob is marked as paid."], ["mark invoice 1 as unpaid", "Marked as unpaid: Bob, $120.00."],
+    ["Bob paid me $50", "Written down: Bob paid $50.00. It is part of $120.00. $70.00 is left, and the page says so."], ["mark it as paid", "Invoice 001 for Bob is marked as paid."],
+    ["undo that", "Taken back. Bob paid $50.00 of $120.00. $70.00 is left, due on January 14, 2027."], ["Bob paid me", "Invoice 001 for Bob is marked as paid."], ["mark invoice 1 as unpaid", "Marked as unpaid: Bob, $120.00."],
     ["Mrs Lee paid in full", "Invoice 002 for Mrs. Lee is marked as paid."], ["how much has Mrs. Lee paid me this year", "Paid by Mrs. Lee, this year: $80.00."],
-    ["how much have I invoiced this year", "Invoiced this year: $200.00. Paid of that: $80.00. Still to come: $120.00."], ["how much did I bill last month", "Nothing was invoiced in November."],
+    ["how much have I invoiced this year", "Invoiced this year: $200.00. Paid of that: $130.00. Still to come: $70.00."], ["how much did I bill last month", "Nothing was invoiced in November."],
     ["add $20 for travel to Mrs. Lee's invoice", "That one is paid already, so I left it as it is."],
   ]);
   say("invoice Bob for $60"); assert.equal(say("Bob paid me $60"), "Invoice 003 for Bob is marked as paid."); say("invoice Bob for $70"); assert.match(say("Bob paid me"), /^More than one/); assert.equal(say("Bob paid everything"), "2 invoices for Bob are marked as paid."); assert.equal(book.unpaid.length, 0); say("undo that"); assert.equal(book.unpaid.length, 2);
@@ -52,7 +52,7 @@ test("lines, tax, discount, day and name are changed by saying so", () => {
     ["add 2 bags of soil at $8.25", "Added for Bob: Bags of soil, 2 × $8.25. It comes to $136.50 now."], ["add $30 for supplies to Bob's invoice", "Added for Bob: Supplies, $30.00. It comes to $166.50 now."],
     ["take the soil off", "Taken off for Bob: Bags of soil, 2 × $8.25. It comes to $150.00 now."], ["add 8% tax", "The tax for Bob is 8% now. It comes to $162.00 now, with tax."], ["take 10% off", "A discount of $15.00 for Bob. It comes to $145.80 now, with tax."],
     ["undo that", "Taken back. Not paid yet: Bob, $162.00, due on January 14, 2027."], ["remove the tax", "There is no tax for Bob now. It comes to $150.00 now."], ["change the gardening to $45", "Changed for Bob: Gardening, per hour, 4 × $45.00. It comes to $210.00 now."],
-    ["make it $50", "There is more than one line it could be. Change it here."], ["make it due in 30 days", "Due on January 30, 2027 now: Bob."], ["make it due in 20 days", "It can be due at once, or within 7, 14, 30 or 60 days."], ["add €20 for paint", "It is in another currency, so I left it as it is."], ["take $900 off", "That is more than it comes to: $210.00."],
+    ["make it $50", "There is more than one line it could be. Change it here."], ["make it due in 30 days", "Due on January 30, 2027 now: Bob."], ["make it due in 20 days", "Due on January 20, 2027 now: Bob."], ["make it due in 400 days", "It can be due at once, or within any number of days up to a year."], ["add €20 for paint", "It is in another currency, so I left it as it is."], ["take $900 off", "That is more than it comes to: $210.00."],
     ["add travel to Bob's invoice", "Added for Bob: Travel. Write what it costs."], ["add a logo to the invoice", "You can write that on the page. It is open."],
   ]);
   book.change({ toReach: "12 Garden Street" }); assert.equal(say("it's for Tom Miller, not Bob"), "It is made out to Tom Miller now."); assert.equal(book.now.toReach, "", "nobody gets the address of somebody else"); say("undo that"); assert.equal(book.now.toReach, "12 Garden Street"); say("make it out to Bob Baker"); assert.equal(book.now.toReach, "12 Garden Street");
