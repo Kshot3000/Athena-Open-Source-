@@ -10,12 +10,22 @@ const ITEM = /^(?:\d{1,2}\.|[-*]) +(.*)$/, HEAD = /^\*\*(.+?)\*\*[ ]*(.*)$/;
 // A number to call for help: every word around it counts.
 const HELPLINE = /\b1-800-|free, day and night|\bhotline\b/i;
 /** Letters an answer must have to be worth it (about nineteen seconds), and how much must be saved. */
-const WORTH_SHORT = 280, SAVES = .82;
+const WORTH_SHORT = 280, SAVES = .82, SAVES_LONG = .88;
 const sentencesIn = text => text.match(/[^.!?]+(?:[.!?](?!\s|["”')*]*(?:\s|$))[^.!?]*)*[.!?]*["”')*]*(?:\s+|$)/g)?.map(each => each.trim()).filter(Boolean) ?? [];
 // The first sentence, and a quote to its end: "Not today, uncle Bob. Tell us about your trip."
 const firstOf = text => { const all = sentencesIn(text); let one = all[0] ?? "", at = 1; while (at < all.length && (one.match(/"/g)?.length ?? 0) % 2) one += ` ${all[at++]}`; return one; };
+// SPOKEN-SHORT-2: "I can't sleep" took 62 seconds aloud, because its points have no gist in bold. Their first sentence is
+// one: "Turn the clock around." A question at the start ("Things going round in your head?") goes with what answers it.
+// A point that warns is said to its end: what not to do must never be only on the screen.
+const WARNS = /\b(?:never|danger\w*|careful|don't|not safe|unsafe|unless|except|but not|only if)\b/i;
+function opening(item) {
+  const all = sentencesIn(item); if (all.length < 2) return item;
+  let one = firstOf(item), at = sentencesIn(one).length;
+  while (at < all.length && (/[?:]["”')*]*$/.test(one) || one.split(" ").length < 3)) one += ` ${all[at++]}`;
+  return WARNS.test(all.slice(at).join(" ")) ? item : one;
+}
 function gist(item) {
-  const hit = HEAD.exec(item); if (!hit) return null;
+  const hit = HEAD.exec(item); if (!hit) return opening(item);
   const [, head, rest] = hit;
   // "**Give her room now.** Go to a friend" is whole without the rest. "**From your $20,000:** …" and "**Front only?** …" are not.
   // "**Batteries.**", "**Come early.**": two words alone say too little.
@@ -43,8 +53,8 @@ export function spokenShort(answer, tells = false) {
     const said = sentencesIn(plain), last = said.at(-1) ?? "", before = said.at(-2) ?? "";
     out.push((tells ? "I can say more about each of them. " : "") + (before && before.length + last.length < 150 ? `${before} ${last}` : last));
   }
-  if (points < 3) return "";
-  const short = out.join("\n\n"); return short.length <= text.length * SAVES ? short : "";
+  if (points < 2) return "";
+  const short = out.join("\n\n"); return short.length <= text.length * (text.length > 480 ? SAVES_LONG : SAVES) ? short : "";
 }
 const REST = whole(CALL, "(?:go on|continue|keep going|carry on|(?:tell|give) me (?:more|the (?:rest|details))(?: about (?:it|that|them|each(?: (?:one|of them))?))?|more(?: details?)?|(?:the |read (?:me )?the )?(?:details|rest)|read (?:it|that|them|all of it|it all|everything)(?: (?:out|to me|aloud))?|say more(?: about (?:it|that|them|each(?: of them)?))?|explain (?:it|that|them)(?: to me)?|in detail|what(?:'s| is) the rest)", THANKS);
 /** After the short form, "yes" answers her question. Only these words ask for the rest of it. */
