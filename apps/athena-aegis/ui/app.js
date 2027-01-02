@@ -5356,7 +5356,7 @@ readBlender();
 // MOVIE-1: the owner's own videos, cut and joined by the real FFmpeg (movie.rs).
 const MOVIE_PACK="video-editor";
 const moviePart={ready:false};
-const movieMissing=()=>!pictures.offered()?"Editing videos works in Athena on a Windows PC.":moviePart.ready?"":"She needs her video program first: Editing video and sound under Downloads, 169 MB, once.";
+const movieMissing=()=>!pictures.offered()?`Editing videos works in Athena on a Windows PC.${platform==="android"?" On this phone, open the video in your photo app and press Edit: most of them can cut, turn and mute it.":""}`:moviePart.ready?"":"She needs her video program first: Editing video and sound under Downloads, 169 MB, once.";
 const readMovies=()=>{if(nativeAvailable()&&platform==="windows")void globalThis.__TAURI__.core.invoke("movie_ready").then(ready=>{moviePart.ready=ready===true;if(movieView.isOpen)movieView.refresh();}).catch(()=>{});};
 const scenes={
   missing:()=>!pictures.offered()?"3D scenes work in Athena on a Windows PC.":blenderPart.ready?"":"She needs Blender first: Building in 3D with Blender under Downloads, 425 MB, once.",
@@ -6768,13 +6768,15 @@ const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio
 // GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
 // LEARN-REAL-1: flash cards answered aloud or typed, a lesson and the kids' corner, talked to as people do.
 // BOOK-TALK-1: the book she reads and the free books she found, talked to as people do.
-let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null,billWords=null,resumeWords=null,workoutWords=null,familyWords=null,passwordWords=null;
+let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null,makeWords=null,billWords=null,resumeWords=null,workoutWords=null,familyWords=null,passwordWords=null,movieWords=null;
 // MAKE-REAL-1: posters, cards, QR codes, wall calendars and collages, talked to as people do.
 const makeTalks=()=>makeWords??=answers.here?.makeTalking({$,answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,awake,keepStep,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>childHere?"":resume.now?.phone?.trim()??"",
   qrSaid:(m,{kind,fields})=>{const {password:_,...rest}=fields??{};qrLately.set(m,{kind,fields:rest});},calendarSaid:(m,{start,count})=>viewLately.set(m,{start,count}),
   views:{poster:posterView,cards:cardsView,qr:qrView,wallcal:wallcalView,get collage(){return collageView;}}})??null;
 // BILL-REAL-1: an invoice or an estimate, filled in by talking about the job.
 const passwordTalks=()=>passwordWords??=answers.here?.passwordTalking({answerLocally,view:passwordView,lately:passwordLately})??null;
+/** MOVIE-REAL-1: the owner's videos, talked to as people do. */
+const movieTalks=()=>movieWords??=answers.here?.movieTalking({answerLocally,view:movieView,offered:()=>pictures.offered(),missing:movieMissing,awake,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent})??null;
 const familyTalks=()=>familyWords??=answers.here?.familyTalking({answerLocally,family,view:familyView,lately:familyLately,locale:LOCALE,owner:()=>ownerNameFromNotes(state.memory)??"",urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent})??null;
 const billTalks=()=>billWords??=answers.here?.billTalking({answerLocally,urgent:words=>!!answers.here?.parseQuickRequest(words)?.urgent,invoices,view:invoiceView,lately:invoiceLately,locale:LOCALE,words:inLanguage,listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",phone:()=>resume.now?.phone?.trim()??""})??null;
 // WORK-REAL-1: the resume, filled in by telling about one's work.
@@ -6999,6 +7001,8 @@ async function sendMessage(options={}){
   if(after){handleQuickRequest({answer:after,source:"",urgent:true},content,current(),options);return;}
   // STUDIO-REAL-1: "put my name on it", "swap slides 2 and 3", "what should I say on slide 2", "we need 50 boards", about the work in the Studio, and "5 slides on dogs".
   const freeTalk=language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length;
+  // MOVIE-REAL-1: "trim the end", "about five seconds", "mute the second clip", "can I see it first", over a video, and "my video is too quiet".
+  if(freeTalk&&!childHere&&await movieTalks()?.hear(content,said,current(),options,draft))return;
   const workSaid=freeTalk&&!childHere?studioTalks()?.hear(content,said,current(),options)??null:null;
   if(workSaid===true)return;if(workSaid)said=workSaid;
   // MAKE-REAL-1: "it's at 55 maple drive", "his name is tiger", "love from all of us", over something that is being made.
