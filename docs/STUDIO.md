@@ -109,3 +109,7 @@ answers. Both load after the home screen. Proof: `tests/studio-real.test.mjs` an
 Proof: `NODE_PATH=$(npm root -g) node tests/studio-browser.mjs <folder>` in
 `apps/athena-aegis`. Set `ATHENA_LLM=http://127.0.0.1:8099` to use the real model
 behind a llama.cpp server.
+
+### She speaks of herself as "I" in the chat (HERSELF-1)
+
+The line under the work is written about her: "She needs her camera first". The same line goes into the chat when a piece does not work out, and there `herself` in `ui/studio-source.mjs` turns it into "I need my camera first". Write a new line for the page with "she" and "her"; the chat follows by itself. The chat line is English, like everything else the Studio says in the chat.

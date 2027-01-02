@@ -33,7 +33,7 @@ test("a card is added in one sentence, to the right set", () => {
     const flash = shelf(), got = talk(flash)(words); assert.ok(got, words); const card = of(flash, name).cards.at(-1); assert.deepEqual([card.front, card.back, card.plan], [front, back, null], words); assert.equal(got.open, null); assert.equal(got.text, `The new card is in ${name}: ${front} = ${back}`);
   }
   // Which set, when nobody said: asked once, and answered with its name, an order or a new one.
-  for (const [reply, name] of [["biology", "Biology"], ["the Spanish one", "Spanish phrases"], ["the last one", "The planets"], ["a new one called animals", "Animals"], ["a new one", "My cards"]]) { const flash = shelf(), say = talk(flash); assert.equal(say("add a flash card: perro = dog").text, "Which set does it go in: Spanish phrases, Biology, The planets?"); say(reply); assert.equal(of(flash, name)?.cards.at(-1).front, "perro", reply); assert.equal(say("add a card: gato = cat")?.wish.ids[0], of(flash, name).id, "the next one goes to the same set"); }
+  for (const [reply, name] of [["biology", "Biology"], ["the Spanish one", "Spanish phrases"], ["the last one", "The planets"], ["a new one called animals", "Animals"], ["a new one", "My cards"]]) { const flash = shelf(), say = talk(flash); assert.equal(say("add a flash card: perro = dog").text, "Which set does it go in: Spanish phrases, Biology or The planets?"); say(reply); assert.equal(of(flash, name)?.cards.at(-1).front, "perro", reply); assert.equal(say("add a card: gato = cat")?.wish.ids[0], of(flash, name).id, "the next one goes to the same set"); }
   { const flash = shelf(), say = talk(flash); say("add a flash card: perro = dog"); assert.equal(say("never mind").text, "Okay, everything stays as it is."); assert.deepEqual(flash.sets.map(set => set.cards.length), [12, 2, 2]); }
   const only = createFlash(), say = talk(only); assert.equal(say("make a flash card that says perro on the front and dog on the back").text, "The new card is in My cards: perro = dog"); say("add a card: gato, cat"); assert.equal(only.sets.length, 1); assert.equal(only.sets[0].cards.length, 2);
   assert.equal(say("add a card: gato = cat").text, "That card is in My cards already: gato"); assert.equal(say("add a card: gato = tomcat").text, "I changed that card in My cards: gato = tomcat"); assert.equal(only.sets[0].cards.length, 2); say("add a card: pez = fish"); assert.match(say("delete that card").text, /^The card is gone from My cards: pez$/); say("undo"); assert.equal(only.sets[0].cards.length, 3);
@@ -87,4 +87,13 @@ test("what she answers is known in every language", async () => {
 test("a question with its answer is a card, with no set and no page open", () => {
   const flash = createFlash({ storage: kept() }), read = words => parseFlashRequest(words, "en", { flash, lately: null });
   assert.ok(read("add a card: What is the capital of France? Paris")); assert.ok(read("add a card: perro = dog")); assert.equal(read("add a card for my sister"), null);
+});
+
+test("FLASH-NAME-1: cards that got no name are the Spanish ones once she hears it, and a question is no answer to hers", () => {
+  const flash = createFlash({ storage: kept() }), say = talk(flash); say("make flash cards: hola = hello, adios = goodbye");
+  assert.equal(say("add por favor = please to my spanish cards").text, "The new card is in Spanish: por favor = please"); assert.deepEqual(flash.sets.map(set => [set.name, set.cards.length]), [["Spanish", 3]]);
+  say("make flash cards for my job: FIFO = first in first out, LIFO = last in first out"); assert.equal(say("rename my job cards to Work").text, "The set Job is called Work now.");
+  // In another set than the one she spoke of last.
+  assert.equal(say("delete the card por favor").text, "The card is gone from Spanish: por favor"); assert.equal(say("add perro = dog to spanish").text, "The new card is in Spanish: perro = dog");
+  say("how many flash cards do i have"); assert.match(say("add gato = cat").text, /^Which set does it go in: Work or Spanish\?$|^Which set does it go in: Spanish or Work\?$/); assert.equal(say("quiz me on my spanish cards").open.action, "study"); assert.equal(of(flash, "Spanish").cards.length, 3);
 });

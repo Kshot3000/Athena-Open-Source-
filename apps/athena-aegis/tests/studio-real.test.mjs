@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handout, studioReal, studioStart, workNote, workPaper } from "../ui/studio-real.mjs";
 import { sheetNext } from "../ui/studio-talk.mjs";
+import { herself } from "../ui/studio-source.mjs";
 import { fitsLayout } from "../ui/studio-layout.mjs";
 import { DOCUMENT, SHEET, SLIDES } from "./studio-fixture.mjs";
 
@@ -78,4 +79,8 @@ test("told in passing, or about another tool: the Studio stays out of it", () =>
   assert.equal(studioReal("what about rice", SHEET, { ...here, near: false }), null, "a page that only stands open is not what every question is about"); assert.equal(studioReal("what about rice", SHEET, here), "add rice");
   for (const work of [null, {}, { kind: "picture", pieces: [{}] }, { kind: "slides", pieces: [] }]) assert.equal(studioReal("make it shorter", work, {}), null);
   for (const words of ["", "please", "how are you", "make dinner", "I need a nap"]) assert.equal(studioStart(words), null, words);
+});
+test("HERSELF-1: what the page says about her, she says about herself in the chat", () => {
+  for (const [page, chat] of [["She is not awake. Once she is, press Build it. If she stays asleep, wake her up on the Chat page.", "I am not awake. Once I am, press Build it. If I stay asleep, wake me up on the Chat page."], ["She needs her camera first: Making videos under Downloads.", "I need my camera first: Making videos under Downloads."],
+    ["She could not read that list.", "I could not read that list."], ["Her new version could not be read, so the old one is kept.", "My new version could not be read, so the old one is kept."], ["Saved.", "Saved."]]) assert.equal(herself(page), chat);
 });

@@ -172,7 +172,7 @@ import { parseRoomRequest } from "./room-source.mjs";
 import { olympusState } from "./olympus-state.mjs";
 import { plainTrouble, saidByHer, troubleNext } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
-import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
+import { KINDS as STUDIO_KINDS, herself, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { tellMeeting } from "./meeting-told.mjs";
@@ -1741,7 +1741,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseChangeAsk(text,new Date(),book.events(),calendarLately())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
+const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseChangeAsk(text,new Date(),book.events(),calendarLately())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks)||(/\b(?:min|sec|hour)/i.test(text)&&parseMoveRequest(text,new Date(),null,openReminders())?.kind==="timer");
 const listOrMove=text=>parseBriefingAsk(text,new Date(),briefingHere())||parseMendAsk(text,new Date(),mendHere())||parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),openReminders())||(stopwatchAsk(text)?{action:"stopwatch"}:null)||timersApart(text)||timesApart(text,new Date())||toOpenAsk(text)||parseDueAsk(text,new Date())||doneSaid(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
@@ -5438,17 +5438,17 @@ function handleOneMore({about,named},content,t,options){
   const work=studio.work,one=STUDIO_KINDS[work.kind].one;
   answerLocally(t,content,`I'm adding a ${one} about ${about} to “${work.title}”.`,"studio",options);
   const message=t.messages.at(-1);
-  void adding.then(done=>{message.content=done?`“${work.title}” has a new ${one} about ${about}. It is the last one, and you can change it there.`:`The ${one} about ${about} is not finished. ${studio.status}`;persistConversations();renderAll();});
+  void adding.then(done=>{message.content=done?`“${work.title}” has a new ${one} about ${about}. It is the last one, and you can change it there.`:`The ${one} about ${about} is not finished. ${herself(studio.status)}`;persistConversations();renderAll();});
   return true;
 }
 /** VIDEO-1: "make it move", right after a picture she painted. */
 function handleMove(content,t,options){
   if(t.messages.at(-1)?.source!=="studio")return false;
   const moving=studio.move();if(!moving)return false;
-  answerLocally(t,content,studio.busy?`I'm making a video of the scene in “${studio.work.title}”. It is new, so it will not look exactly like the picture.`:studio.status,"studio",options);
+  answerLocally(t,content,studio.busy?`I'm making a video of the scene in “${studio.work.title}”. It is new, so it will not look exactly like the picture.`:herself(studio.status),"studio",options);
   if(!studio.busy)return true;
   const message=t.messages.at(-1),work=studio.work;
-  void moving.then(done=>{message.content=done?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:`Your video is not made. ${studio.status}`;persistConversations();renderAll();});
+  void moving.then(done=>{message.content=done?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:`Your video is not made. ${herself(studio.status)}`;persistConversations();renderAll();});
   return true;
 }
 function handleStudioRequest(request,content,t,options={}){
@@ -5457,7 +5457,7 @@ function handleStudioRequest(request,content,t,options={}){
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
   const name=request.kind==="scene"?"3D scene":STUDIO_KINDS[request.kind]?.name.toLowerCase();
   const picture=request.kind==="picture",film=request.kind==="video",solid=request.kind==="scene",art=picture||film||solid;
-  message.content=art&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  message.content=art&&request.brief&&!studio.busy?herself(studio.status):made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -5465,8 +5465,8 @@ function handleStudioRequest(request,content,t,options={}){
   const work=studio.work;
   void made?.then(done=>{
     message.content=done?solid?`I built “${work.title}” in Blender. It is in the Studio, where you can change it, film it, save it, or open it in Blender.`:film?`I made the video “${work.title}”. It is in the Studio, where you can watch it, make another, and save it.`:picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.${studio.usual?" I shared your money out the way US households usually do. Tell me what you really pay, such as “make the rent 1400”.":""}`
-      :art?`Your ${solid?"3D scene is not built":film?"video is not made":"picture is not painted"}. ${studio.status}`
-      :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
+      :art?`Your ${solid?"3D scene is not built":film?"video is not made":"picture is not painted"}. ${herself(studio.status)}`
+      :`Your ${name} are not finished. ${herself(studio.status)}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
   return true;
@@ -5973,7 +5973,7 @@ async function handleRecorderTalk(wish,content,t,options={}){
   const lately=recorderLately.get(t.messages.at(-1))??null;
   if(recorder.listening&&!["stop","pause","go"].includes(wish.do)){answerLocally(t,content,"Finish the voice recording first.","recorder",options);return true;}
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderComposer();
-  const told=await answerRecorderTalk(wish,recordings,{lately,hearing:state.hearing?.available?"":"To write down what is said she needs her hearing, under Downloads. Recording works without it."});
+  const told=await answerRecorderTalk(wish,recordings,{lately,hearing:state.hearing?.available?"":"To write down what is said I need my hearing, under Downloads. Recording works without it."});
   if(told.document){told.document.since=-1;delete t.photo;t.document=told.document;return false;}
   answerLocally(t,content,told.text,"recorder",{...options,keepDraft:current()===t?el.prompt.value:t.draft,silent:options.silent||!!told.open||!!told.save});
   const message=t.messages.at(-1);recorderLately.set(message,told.lately);

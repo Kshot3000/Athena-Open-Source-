@@ -41,6 +41,14 @@ test("several timers in one breath are each set", () => {
   for (const said of ["set three timers, 5 and 10 minutes", "set two timers", "cancel both timers", "1 hour and 20 minute timer", "set a timer for an hour and a half", "set a timer for 1 hour and 20 minutes", "my timers are 5 and 10 minutes", "remind me to set timers for 5 and 10 minutes"]) assert.equal(timersApart(said), null, said);
   assert.deepEqual(splitAsks("countdown 5 minutes and tell me a joke", now), ["countdown 5 minutes", "tell me a joke"]);
 });
+test("TIMERS-NAMED-1: several timers with what each is for before its length", () => {
+  const each = said => timersApart(said)?.map(set) ?? null;
+  for (const [said, want] of [
+    ["set three timers: eggs 7 minutes, rice 18 minutes, chicken 40 minutes", ["eggs 7", "rice 18", "chicken 40"]], ["set two timers, pasta for 9 minutes and sauce for 20", ["pasta 9", "sauce 20"]], ["timers: pasta 9 min, sauce 20 min", ["pasta 9", "sauce 20"]],
+    ["set a timer for the eggs 7 minutes and one for the rice 18 minutes", ["eggs 7", "rice 18"]], ["set 3 timers 5 10 and 15 minutes", ["5", "10", "15"]], ["start a 10 minute timer and a 20 minute timer", ["10", "20"]],
+  ]) assert.deepEqual(each(said), want, said);
+  for (const said of ["the timers are 5 and 10 minutes", "set three timers: eggs 7 minutes, rice 18 minutes", "timers were 5 and 10 minutes"]) assert.equal(each(said), null, said);
+});
 test("a named timer without a time is asked about, and any length answers it", () => {
   for (const said of ["egg timer", "tea timer", "focus timer", "soft boiled egg timer"]) assert.equal(openQuestion(leftOpen(said)), `How long should the ${said} run?`);
   const open = { kind: "timer", what: "egg" };

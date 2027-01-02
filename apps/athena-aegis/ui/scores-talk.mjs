@@ -90,7 +90,7 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
   }
 
   // ---- a score as it should stand ----
-  const set = is(`(?<a>${who}|my)(?:'s?)? (?:score |total )?(?:(?:is|are|'s|am) (?:now )?(?:at|on|up to|down to)|(?:should|must) (?:have|be(?: at| on)?)|(?:score|total) (?:is|should be)(?: now)?) (?<n>-?${NUMBER})(?: points?)?(?: now)?`) ?? is(`(?<a>${who}) (?:has|have) (?:now )?(?<n>-?${NUMBER}) points(?: now)?`)
+  const set = is(`(?<a>${who}|my)(?:'s?)? (?:score |total )?(?:(?:is|are|'s|am) (?:now )?(?:at|on|up to|down to)|(?:should|must) (?:have|be(?: at| on)?)|(?:score|total) (?:is|should be)(?: now)?) (?<n>-?${NUMBER})(?: points?)?(?: now)?`) ?? is(`(?<a>${who}) (?:has|have)(?: now| got)? (?<n>-?${NUMBER})${lately ? "(?: points?)?" : " points"}(?: now)?`)
     ?? is(`(?:(?:set|change|correct|fix) (?<a>${who}|my)(?:'s?)?(?: (?:score|total|points))?|make (?<b>${who}|my)(?:'s?)? (?:score|total|points))(?: to| at|,)? (?<n>-?${NUMBER})(?: points?)?`) ?? is(`(?:set|change|correct|fix|make) the (?:score|total) of (?<a>${who}) (?:to|at) (?<n>-?${NUMBER})`);
   const whose = set?.groups.a ?? set?.groups.b; if (set && one(whose) >= 0) { const { n } = set.groups; return done ? { do: "over" } : { do: "set", who: one(whose), total: numberOf(n.replace("-", "")) * (n.startsWith("-") ? -1 : 1) }; }
 
@@ -108,7 +108,7 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
   // "Who's winning", "by how much".
   if (lately && /^(?:(?:and |so )?by how (?:much|many(?: points)?)|what(?:'s| is) the (?:difference|gap|lead)|how (?:close|big) is (?:it|the (?:lead|gap|difference)))$/i.test(plain)) return { do: "gap", lead: true };
   if (/^(?:how many|what|which) (?:rounds?|hands?)(?: (?:have|did|are|is|were) (?:we|this|there|it|they|you))?(?: (?:played?|done|on|so far|now|had|in))*$/i.test(plain)) return { do: "rounds" };
-  const gap = is(`how (?:far|much|many points) (?:(?:is|am|are) (?<a>${who}) )?(?:behind|ahead)(?: of (?:${who}|everyone|everybody))?(?: (?:is|am|are) (?<b>${who}))?`) ?? is(`how (?:much|many)(?: more)?(?: points)?(?: more)? (?:does|do) (?<a>${who}) (?:still )?need(?: (?:to (?:win|catch(?: up)?|reach \\d+|get there|finish|overtake|beat)|for the win)(?: (?:with |to )?(?:${who}))?)?`);
+  const gap = is(`how (?:far|much|many points) (?:(?:is|am|are) (?<a>${who}) )?(?:behind|ahead)(?: of (?:${who}|everyone|everybody))?(?: (?:is|am|are) (?<b>${who}))?`) ?? is(`(?:what|how (?:much|many))(?: more)?(?: points)?(?: more)? (?:does|do) (?<a>${who}) (?:still )?need(?: (?:to (?:win|catch(?: up)?|reach \\d+|get there|finish|overtake|beat)|for the win)(?: (?:with |to )?(?:${who}))?)?`);
   if (gap && (lately || /behind|ahead|win|catch|overtake|beat/i.test(plain))) { const said = gap.groups.a ?? gap.groups.b; if (said) return { do: "gap", who: one(said), win: /need/i.test(plain) && !/catch|overtake|beat/i.test(plain) }; }
   if (is("who(?:'s| is| was|'s coming)? (?:in |on )?(?:second|third|fourth|fifth|2nd|3rd|4th|5th)(?: place)?|(?:what are|show me|tell me) the (?:places|rankings?)|who(?:'s| is) (?:closest|catching up)")) return { do: "tell" };
   const won = is(`how many (?:games|times|rounds) (?:has|have|did) (?:(${who})|every(?:one|body)|we(?: each)?) (?:won|win)(?: so far)?`); if (won) return { do: "wins" }; if (is("who(?:'s| has)? won (?:the )?most(?: games)?")) return { do: "wins" };
@@ -117,7 +117,7 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
   // ---- the end, and the next game ----
   const wins = is(`(${who}) (?:wins?|won|has won|have won)(?: the game| it)?`); if (wins && marks.length && !done) return scores.best().includes(one(wins[1])) ? { do: "finish" } : { do: "tell" };
   const next = is("(?:start |begin |play |let's play )?(?:a |another )?(?:new |fresh )?game (?:with|for|between) (.+)"), table = next && readNames(next[1]); if (table) return { do: "begin", names: table, rule: false, low: false, to: 0 };
-  if ((lately || done) && is("(?:(?:start|begin|play) )?(?:a |another |one more |the )?(?:new |fresh |next )?game|(?:let's |we )?(?:start over|start again|play again|begin again)|rematch|again|from the (?:top|beginning|start)|(?:everyone |everybody )?back to (?:zero|0)")) return { do: "again" };
+  if ((lately || done) && is("(?:(?:start|begin|play) )?(?:a |another |one more |the )?(?:new |fresh |next )?game|(?:let's |we )?(?:start over|start again|play again|begin again)(?: with (?:the same (?:people|players|ones)|(?:everyone|everybody)(?: again)?|all of us))?|rematch|again|from the (?:top|beginning|start)|(?:everyone |everybody )?back to (?:zero|0)")) return { do: "again" };
 
   // ---- who sits at the table ----
   const GAME = "(?:the |this |our )?(?:game|scores?|score ?board|table|players?|list of players)";

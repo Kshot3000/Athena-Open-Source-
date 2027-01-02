@@ -97,3 +97,8 @@ test("ROOM-TALK-1: what is said right after she spoke of the plan", () => {
   const room = { ...newRoom("living", 366, 427), items: [] }, one = make(room, "sofa"); room.items.push(one, { ...one, id: 99 });
   assert.match(roomTalkAnswer({ tell: true }, { room, named: "living room" }), /^In your living room, .*: 2 sofas\.$/); assert.match(roomTalkAnswer({ add: true, things: [{ kind: "sofa", many: 1 }] }, { room, named: "living room" }), /^A sofa is in your living room now\. That makes 2 sofas\.$/);
 });
+
+test("ROOM-SIZE-1: a room said with its size is enough", () => {
+  for (const [said, kind] of [["draw a floor plan of a 12 by 15 foot bedroom", "bedroom"], ["make a 12 by 15 bedroom floor plan", "bedroom"], ["i need a layout for a 12 by 20 foot living room", "living"], ["draw a 12 by 15 foot bedroom", "bedroom"], ["my bedroom is 12 by 15, help me arrange it", "bedroom"]]) { const got = parseRoomplanRequest(said, { region: "en-US" }); assert.equal(got?.kind, kind, said); assert.ok(Math.abs(got.w - 365.8) < 1, said); }
+  for (const said of ["draw a bedroom", "i need a plan for my kitchen", "how do i build a 12 by 14 foot bedroom"]) assert.equal(parseRoomplanRequest(said, { region: "en-US" }), null, said);
+});

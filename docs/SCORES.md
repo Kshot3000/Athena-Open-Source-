@@ -7,6 +7,7 @@ The score of the game on the table: cards, dice, darts, anything with points. As
 - "Who's winning?", "What's Ben's score?", "Undo the last score", "Game over", "Start a new game with the same players"
 - Several at once: "Everyone gets 5", "Anna and Ben both got 10", "Everybody but Ben gets 3"
 - Put right: "No, 15", "No, Anna had 4", "That was for Ben", "Undo that", "Set Anna's score to 30"
+- Right after a word about the score, "Ben has 12" and "I have 25" set the score; "Ben has 12 cats" is talk. "Start over with the same people", "What does Ben need to win?" (SCORE-HAS-1)
 - Players: "Carl is playing too", "Ben left", "Player 1 is Anna"
 - How far it goes: "Keep score for Anna and Ben, first to 100", "How much does Ben need to win?", "How far behind am I?"
 

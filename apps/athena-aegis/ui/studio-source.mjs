@@ -404,3 +404,7 @@ export function loadWorks(storage) {
 export function saveWorks(works, storage) {
   try { storage.setItem(KEY, JSON.stringify(works.filter(w => w.pieces.some(p => p.state === "done")).slice(0, LIMITS.works))); return true; } catch { return false; }
 }
+
+/** HERSELF-1: a page says "She is not awake"; in the chat it is she who speaks, so there it is "I am not awake". */
+export const herself = words => String(words ?? "").replace(/\b(she) (is|stays|needs|has|wants|writes|makes|reads)\b/gi, (_, she, does) => `I ${{ is: "am", has: "have" }[does.toLowerCase()] ?? does.slice(0, -1)}`).replace(/\bshe\b/gi, "I")
+  .replace(/\b(wake|let|ask|tell|give|help) her\b(?= (?:up|finish|a|to|the)\b)/gi, "$1 me").replace(/\b(h)er\b/gi, (_, h) => h === "H" ? "My" : "my");
