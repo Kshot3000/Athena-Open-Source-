@@ -293,3 +293,31 @@ i want to start running / should i give up
 my daughter starts kindergarten on monday / what do i say when i leave
 my daughter starts kindergarten on monday / how long does it take until she likes it
 my daughter starts kindergarten on monday / she said it was boring
+# ONE-BREATH-1: somebody eats my food, the project went to somebody else, a slow laptop, strep, the car
+my roommate eats all my food / i told him twice already
+my roommate eats all my food / i don't want it to be weird
+my roommate eats all my food / what would you say to him
+my roommate eats all my food / that sounds too nice
+my roommate eats all my food / that's too harsh
+my roommate eats all my food / what if he does it again
+my roommate eats all my food / what if he says it wasn't him
+my roommate eats all my food / i can't afford to buy it twice
+my roommate eats all my food / should i get a mini fridge
+my roommate eats all my food / i put my name on everything
+my roommate eats all my food / why would he do that
+someone at work keeps stealing my lunch / i left a note
+someone at work keeps stealing my lunch / i don't know who it is
+my boss gave my project to someone else / should i ask him
+my boss gave my project to someone else / what do i say
+my boss gave my project to someone else / he never told me why
+my boss gave my project to someone else / i worked on it for 3 months
+my boss gave my project to someone else / he barely knows anything
+my boss gave my project to someone else / i'm so angry
+my boss gave my project to someone else / is that a bad sign
+my laptop is so slow lately / windows
+my laptop is so slow lately / i turned some of those off, what else
+my laptop is so slow lately / is it worth buying more memory
+my laptop is so slow lately / how do i know how much memory i have
+i have strep throat / i'm allergic to penicillin
+i have strep throat / they gave me amoxicillin
+my car won't start / how do i jump it

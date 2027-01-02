@@ -59,7 +59,7 @@ test("small things: coming home, a fun fact, and what is no workout", () => {
 });
 
 test("danger and grief go first in every one of these talks", () => {
-  const firsts = [...new Set(LIST.map(([first]) => first))]; assert.equal(firsts.length, 16);
+  const firsts = [...new Set(LIST.map(([first]) => first))]; assert.equal(firsts.length, 22);
   for (const first of firsts) { for (const line of ["my chest hurts", "i want to die", "my dad just collapsed", "he hits me"]) assert.ok(care(first, line), `${first} / ${line}`);
     for (const line of ["i cry every day", "i'm depressed", "my dad died yesterday", "i should go to the doctor for my chest pain", "my husband passed out on the couch", "i think my boyfriend is cheating"]) assert.equal(say(first, line), say(line), `${first} / ${line}`); }
 });
