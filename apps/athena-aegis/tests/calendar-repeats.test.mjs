@@ -72,3 +72,9 @@ test("in a linked calendar the row is written as every calendar reads it", () =>
     assert.ok(ics.includes("RRULE:"), text); assert.deepEqual(back.map(one => [+one.start, +one.end, one.allDay]), spread(event, NOW, to).map(one => [+one.start, +one.end, one.allDay]), `${text}: ${ruleLine(event)}`); assert.equal(back[0].repeats, true);
   }
 });
+
+test("the book as a whole is made once and follows every change", async () => {
+  const { book } = makeBook(), add = (title, day) => book.commit(book.prepare({ kind: "add", title, when: { start: new Date(2026, 11, day, 10), end: new Date(2026, 11, day, 11), allDay: false } }));
+  await add("Dentist", 28); const was = book.events(); assert.equal(was.length, 1); was.length = 0; assert.equal(book.events().length, 1, "what somebody does with their copy stays there");
+  await add("Bank", 27); assert.deepEqual(book.events().map(one => one.title), ["Bank", "Dentist"]); await book.commit(book.prepare({ kind: "drop", event: book.events()[0] })); assert.deepEqual(book.events().map(one => one.title), ["Dentist"]); book.forget(); assert.deepEqual(book.events(), []);
+});

@@ -4,7 +4,7 @@ Ask "when is my sister's trip?" and she finds "Maya flies to Lisbon on the
 14th of March", though the two share no word. It works over two things:
 
 - **Her notes:** what you asked her to keep with "remember that". She now
-  holds up to 500, and up to 8 that fit your question go to the model.
+  holds up to 1,000, and up to 8 that fit your question go to the model.
 - **Earlier chats:** things you said about yourself in other chats still on
   this device. Up to 3 go to the model with the date you said them, and they
   are shown under her answer. Press one to open that chat.

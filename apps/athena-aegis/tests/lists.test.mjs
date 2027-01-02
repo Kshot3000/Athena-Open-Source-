@@ -251,3 +251,14 @@ test("LISTS-DID-1: the faucet that was fixed is the one in the upstairs bathroom
   for (const words of ["I emailed Sam", "I called mom", "I fixed dinner", "I painted", "I returned the library card", "I fixed the upstairs"]) assert.equal(did(words), null, words);
   book.add(TODO, ["fix the faucet in the kitchen"]); assert.equal(did("i fixed the faucet"), null);
 });
+
+test("NEVER-FULL-1: what was crossed off long ago makes room on a full list, what is open never does", () => {
+  const { book } = desk(), all = LIST_LIMITS.items; for (let i = 0; i < all; i += 50) book.add(SHOPPING, Array.from({ length: 50 }, (_, k) => `thing number ${i + k}`));
+  const ids = book.things(SHOPPING).map(i => i.id); book.done(ids.slice(0, 1)); book.done(ids.slice(1, 40));
+  const put = book.add(SHOPPING, ["jam"]); assert.deepEqual([put.full, put.added.length], [false, 1]); assert.equal(book.open(SHOPPING).length, all - 39); assert.equal(book.things(SHOPPING).some(i => i.id === ids[0]), false, "the one crossed off first went first");
+  book.undo(); assert.equal(book.things(SHOPPING).length, all); assert.equal(book.open(SHOPPING).length, all - 40);
+  book.done(book.things(SHOPPING).map(i => i.id), false); assert.equal(book.add(SHOPPING, ["jam"]).full, true); assert.equal(book.things(SHOPPING).length, all);
+  // Moved together or not at all, and the last free place can be used.
+  book.add(TODO, ["call the bank", "buy stamps"]); const two = book.things(TODO).map(i => i.id); assert.equal(book.move(two, SHOPPING), false); assert.equal(book.things(TODO).length, 2);
+  book.remove([book.things(SHOPPING)[0].id]); assert.equal(book.move(two, SHOPPING), false); assert.equal(book.move(two.slice(0, 1), SHOPPING), true); assert.equal(book.things(SHOPPING).length, all);
+});

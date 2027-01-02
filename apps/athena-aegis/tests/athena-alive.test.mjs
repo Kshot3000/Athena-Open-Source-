@@ -44,6 +44,8 @@ test("remember stores a normalised note; duplicates and capacity are honest", ()
   assert.equal(full.ok, false);
   assert.equal(full.reason, "full");
   assert.equal(full.notes.length, mem.MEMORY_LIMITS.maxNotes, "never a silent eviction");
+  assert.match(full.reply, /^I did not keep that, because my memory is full: it holds 1,000 notes\./);
+  assert.match(appJs, /!plan\.ok&&plan\.reason!=="full"\)return rejectLocalCommand/, "said in the chat, not only under the bar");
 });
 
 test("secrets, Aegis-flagged and oversized notes are refused, not stored", () => {
