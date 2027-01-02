@@ -60,16 +60,20 @@ const talk = (said, within = false) => {
   return TOLD.test(said) && (/^guess /.test(said) || !WANTS.test(said));
 };
 
+// OPENER-1: these open a talk (openers.mjs), so what follows is talk too.
+const OPENS = /^(?:(?:let'?s|can we|could we|i (?:want|wanna|would like|feel like)(?: to)?) (?:just )?(?:talk|chat|talking)\b|what (?:should|shall|can|do) (?:we|you) (?:want to )?(?:talk|chat) about|(?:just )?talk (?:to|with) me\b|keep me company|ask me (?:something|anything|a question)|.{0,40} (?:talk to me|keep me company)$)/;
+
 /** True when she can answer at once. `before`: what the owner said before this, the newest last. */
 /** `asked`: one of her last two answers ended with a question, so "with my wife" and "in Ohio" answer it. */
 export function justTalking(text, before = [], asked = false) {
   const raw = String(text ?? "").trim(), said = plain(raw);
   if (remarksOnWeather(raw) || asksHerTaste(raw)) return true;
   if (/[\r\n]/.test(raw) || /\?/.test(raw) && !ABOUT_HER.test(said) || ["fix", "abroad"].includes(helpKind(raw)) || firstHelp(raw)) return false;
-  const near = before.slice(-2).map(plain), done = near.findLastIndex(line => DONE_WITH.test(line)), calm = near.slice(done + 1).every(line => talk(line, true) || remarksOnWeather(line) || asksHerTaste(line));
+  const near = before.slice(-2).map(plain), done = near.findLastIndex(line => DONE_WITH.test(line)), calm = near.slice(done + 1).every(line => talk(line, true) || OPENS.test(line) || remarksOnWeather(line) || asksHerTaste(line));
   // "I live in a small apartment", after "should I get a cat or a dog", belongs to the question.
   if (!said && /^(?:(?:oh|ugh|aww+|wow|man|damn|dang|lol|(?:ha)+h?|meh|eh|well|no|anyway)[,.! ]*)+$/i.test(raw) && !/^(?:no|well)\W*$/i.test(raw)) return true;
-  if (!talk(said, calm && asked && before.length > 0)) return false;
+  // "Italy in 2019 with my wife" holds a year and no figure to keep.
+  if (!talk(asked ? said.replace(/\b(?:back )?in (?:19|20)\d\d\b/g, "back then") : said, calm && asked && before.length > 0)) return false;
   if (LITTLE.test(said) || DONE_WITH.test(said) || ABOUT_HER.test(said)) return true;
   return calm;
 }

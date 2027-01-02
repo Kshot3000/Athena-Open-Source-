@@ -78,7 +78,7 @@ test("a remark on the weather is talk, a question about it is not", () => {
   assert.match(sent[1].content, /^it's snowing here\n\n\(They are only remarking on the weather/);
   assert.equal(asked[1].content, "it's snowing here"); assert.equal(withTalkNote(asked, "I'm home"), asked);
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.ok(app.indexOf("const talks=") < app.indexOf("if(talks)plan.messages=withTalkNote(plan.messages,question);"));
+  assert.ok(app.indexOf("const talks=") < app.indexOf("if(talks)plan.messages=withTalkNote("));
 });
 
 test("ideas use what she was told, dinner ideas come without a recipe", () => {

@@ -1227,7 +1227,7 @@ talk | stop listening
 # Left to Windows or to her
 howto | how do i change the language
 howto | how do i make the text bigger
-chat | can i talk to you
+quick | can i talk to you
 chat | how do i talk to her
 chat | how do i make an appointment
 chat | how do i create an account
