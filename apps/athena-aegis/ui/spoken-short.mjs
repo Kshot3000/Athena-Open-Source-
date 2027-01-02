@@ -3,7 +3,7 @@
 // conversation an answer whose points each begin with their gist in bold is said as its gist: what leads into the list,
 // the bold part of each point, and her question. The screen has all of it, and "tell me more" reads it out.
 import { speechChunkPlan } from "./speech-stream.mjs";
-import { CALL, THANKS, whole } from "./spoken-share.mjs";
+import { BY_WEIGHT, CALL, THANKS, whole } from "./spoken-share.mjs";
 import { speechText } from "./voice.mjs";
 
 const ITEM = /^(?:\d{1,2}\.|[-*]) +(.*)$/, HEAD = /^\*\*(.+?)\*\*[ ]*(.*)$/;
@@ -40,7 +40,9 @@ export function shortPlan(answer, tells = false) {
 }
 /** The short form of an answer, for the ear. "" when it has none. `tells`: say once that there is more. */
 export function spokenShort(answer, tells = false) {
-  const text = String(answer ?? "").trim(); if (text.length < WORTH_SHORT || /^#|^\||^>|```|^\*[^*]/m.test(text) || HELPLINE.test(text)) return "";
+  const text = String(answer ?? "").trim();
+  // Eighty seconds of rows, and the one that counts has gone by. The weight, and she says that row alone (dose-next.mjs).
+  if (BY_WEIGHT.test(text)) return `${text.slice(0, text.search(BY_WEIGHT)).trim().replace(/ ?By weight:$/, "").replace(/:$/, ".")} The table is on the screen. Or tell me how many pounds they weigh, and I say the amount.`; if (text.length < WORTH_SHORT || /^#|^\||^>|```|^\*[^*]/m.test(text) || HELPLINE.test(text)) return "";
   const parts = text.split(/\n{2,}/).map(part => part.split("\n").filter(line => line.trim())), out = []; let points = 0, listed = false;
   for (const [at, lines] of parts.entries()) {
     const plain = lines.filter(line => !ITEM.test(line)).join(" "), items = lines.filter(line => ITEM.test(line)).map(line => gist(ITEM.exec(line)[1]));
