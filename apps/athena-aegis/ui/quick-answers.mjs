@@ -476,7 +476,7 @@ function asSpoken(text, now = new Date(), before = "", earlier = [], known = [],
   // HOME-TALKS-1: the second and third line of an everyday talk.
   const atHome = said => homeTalk(said, farther, (question, ouch) => { const one = readAlone(question, now, "", [], known); return one && (ouch || !one.grumble) ? one.answer : ""; });
   // BARE-TALK-1: "do you know how to fix a leaky faucet", "I was wondering what I should wear": the everyday talks hear the question in it too.
-  const asked = bare && /\bi (?:don['’]?t|do not|never|wonder|forgot|can['’]?t)\b/i.test(text) ? bareQuestion(text, { tools: true }) : bare, home = atHome(text) || (asked ? atHome(asked) : ""); if (home) return { answer: home, source: "" };
+  const asked = /\bremind me\b/i.test(text) || !/\?$/.test(bare) ? "" : /\bi (?:don['’]?t|do not|never|wonder|forgot|can['’]?t)\b/i.test(text) ? bareQuestion(text, { tools: true }) : bare, home = atHome(text) || (asked ? atHome(asked) : ""); if (home) return { answer: home, source: "" };
   if (!earlier.length) { const sum = realSum(text, [], now, known); return sum ? { answer: sum } : own; }
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith && !one.grumble ? one.answer : ""; });
