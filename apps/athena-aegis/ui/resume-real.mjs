@@ -12,6 +12,8 @@ import { isFirstName, properName } from "./proper.mjs";
 import { JUST_NOW, ORDER, OWN_LIFE, SERVICE, inCapitals, takeWhen, workplace } from "./resume-talk.mjs";
 import { numberOf } from "./track-words.mjs";
 import { verbOf } from "./words-forms.mjs";
+/** An order for another tool is nothing that was done in a job: "plan a 12 by 15 foot bedroom", "draw a floor plan". */
+const HER_WORK = /^(?:plan|draw|design|create|set|start|play|find|teach|open|book|paint|sketch|plot|graph)\b.*\b(?:\d+ ?(?:by|x) ?\d+|(?:bed|living|dining|bath|kids'? |guest )rooms?|floor ?plans?|timers?|alarms?|posters?|flyers?|qr codes?|passwords?|quiz|flash ?cards?|crosswords?|sudokus?|songs?|lessons?)\b/i;
 
 const is = source => kept(`^(?:${source})$`, "iu"), upper = text => text.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase());
 // ── What people are ───────────────────────────────────────────
@@ -160,7 +162,7 @@ export function resumeReal(content, c) {
     if (m = is(`i (?:also |mostly |mainly |usually )?(?<did>(?:${PAST_DID}|${NOW_DID})\\b.{2,300})`).exec(text)) { const doer = !job.role.trim() ? doerOf(m.groups.did) : ""; if (!doer || asked !== "role") return { ...wish("did", { at: spot, lines: apart(m.groups.did) }), ...(doer && { role: doer }) }; return { ...wish("did", { at: spot, lines: apart(m.groups.did) }), role: doer }; }
     // Asked what was done there, and told with any other verb: "I take orders", "I ring people up".
     if (asked === "did" && !text.includes("@") && (m = is("i (?:also |mostly |mainly |usually |just )?(?!(?:am|was|were|think|feel|guess|mean|know|have|had|has|can|can't|could|will|would|should|must|don't|do|didn't|never|hate|love|like|miss|live|go|went|speak|graduated|say|said|see|hear|hope|wish|believe|forgot|remember|left|stopped|bet|don|got|get|study|studied|attend|attended|quit|started|lost|took a|work(?:ed)? (?:at|for|as|in)|used to)\\b)(?<did>\\p{L}{2,} .{2,300})").exec(text))) return wish("did", { at: spot, lines: apart(m.groups.did) });
-    if (asked === "did" && takeWhen(text).text && !ORDER.test(text) && !ROLE_END.test(text) && is("(?!i\\b|no\\b|nothing|skip|later|never ?mind|yes|undo|save|print|show|my\\b)\\p{L}[\\p{L}\\p{N} ,'&/-]{3,200}").test(text) && !text.includes("@")) return wish("did", { at: spot, lines: apart(text) });
+    if (asked === "did" && takeWhen(text).text && !ORDER.test(text) && !HER_WORK.test(text) && !ROLE_END.test(text) && is("(?!i\\b|no\\b|nothing|skip|later|never ?mind|yes|undo|save|print|show|my\\b)\\p{L}[\\p{L}\\p{N} ,'&/-]{3,200}").test(text) && !text.includes("@")) return wish("did", { at: spot, lines: apart(text) });
   }
 
   // ── School ──

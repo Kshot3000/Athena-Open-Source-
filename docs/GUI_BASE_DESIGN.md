@@ -1869,6 +1869,11 @@ from 1.2 on, `huge` from 1.45 on.
 - `TEXT=130` and `LOOK_TEXT=<file>` work with every proof on `tests/view-harness.mjs`:
   the proof uses the page at large text, and the file names what is torn or over an
   edge in each picture. Look at the pictures too; proofs made for normal text may fail.
+- Twice the normal size (TEXT=200) was tried with things in the tools on 2027-01-02. The
+  same file also names words cut off by three dots or an edge, and two lines on top of each
+  other. What mended them: a word in large letters gets its size from its longest word
+  (`--long`, in `cqi` of its box), a big heading or number takes a third or less of the
+  growth, and a row of a name and a sum lets the sum wrap, never the name.
 - A script that needs the unit reads `getPropertyValue("--a-u")`, never a font size:
   read back on a phone, a font size is already enlarged and would count twice.
 - The words of a page's title and of the buttons in its bar grow little, so the bar

@@ -77,3 +77,8 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
 :root[data-words] .tuner-told {inset-inline:22%}
 :root[data-words] .tuner-told[data-long] p {font-size:calc(var(--a-type-lead)*1.1/var(--grown))}
 :root[data-words] dialog.pulse.tuner .tuner-kinds button {font-size:calc(1.02*var(--a-type-small)/var(--grown))}
+/* The note and what to do about it stand between the dial and the strings, where there is no more room than that. */
+:root[data-words] .tuner-told h3 {font-size:calc(62*var(--a-px)*1.1/var(--words))}
+:root[data-words] .tuner-told:not([data-long]) p {font-size:calc(18*var(--a-px)*1.1/var(--words))}
+:root[data-words] dialog.pulse.tuner .tuner-strings button {font-size:calc(22*var(--a-px)*1.1/var(--words))}
+:root[data-words=huge] .tuner-told[data-long] p {font-size:calc(var(--a-type-small)*1.05/var(--grown));line-height:1.25}

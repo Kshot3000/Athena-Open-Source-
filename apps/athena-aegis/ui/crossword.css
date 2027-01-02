@@ -40,8 +40,8 @@ dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22
 /* PLAY-3D-1: a square waits as a well, a letter lies in it as a tile, and a solved board is gold (assets/play, drawn by release/abilities/pieces.py). */
 .cw-cell {--tint:#0000;position:relative;box-sizing:border-box;height:calc(var(--cell) - 2px);margin:1px;display:grid;place-items:center;border-radius:calc(var(--cell)*.17);background:linear-gradient(var(--tint),var(--tint)),url("./assets/play/well.webp") center/100% 100%;color:#fff;cursor:pointer}
 .cw-cell:has(b:not(:empty)) {background-image:linear-gradient(var(--tint),var(--tint)),url("./assets/play/tile.webp")}
-.cw-cell b {font:650 calc(var(--cell)*.52)/1 var(--a-face);transform:translateY(12%)}
-.cw-cell small {position:absolute;left:10%;top:9%;color:#b6cbe0;font:500 max(12px,calc(var(--cell)*.24))/.8 var(--a-face)}
+.cw-cell b {font:650 calc(var(--cell)*.52/var(--words,1))/1 var(--a-face);transform:translateY(12%)}
+.cw-cell small {position:absolute;left:10%;top:9%;color:#b6cbe0;font:500 calc(max(12px,var(--cell)*.24)/var(--words,1))/.8 var(--a-face)}
 .cw-cell small::before {content:attr(data-number)}
 .crossword .cw-cell[data-word] {--tint:rgb(96 176 255/.52)}
 .crossword .cw-cell[data-word]:has(b:not(:empty)) {--tint:#0000;background-image:linear-gradient(var(--tint),var(--tint)),url("./assets/play/lit.webp")}
@@ -155,4 +155,5 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
 :root[data-words] .cw-kinds {flex-wrap:wrap}
 /* Board, clue and keys share one screen, so here the words grow to 1.15 and no more. */
 @media (max-width:820px) {:root[data-words] dialog.pulse.crossword.crossword {--grown:1.15;--a-type-small:calc(var(--a-u)*.875*1.15/var(--words));--a-type:calc(var(--a-u)*1.15/var(--words));--a-type-lead:calc(var(--a-u)*1.125*1.15/var(--words))}
-:root[data-words] dialog.pulse.crossword .cw-tools button {padding-inline:1px}}
+:root[data-words] dialog.pulse.crossword .cw-tools button {padding-inline:1px;font-size:calc(var(--a-type-small)/1.1)}}
+:root[data-words] .cw-title {font-size:calc(30*var(--a-px)*1.1/var(--words))}

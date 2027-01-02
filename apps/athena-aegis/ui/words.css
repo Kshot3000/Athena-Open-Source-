@@ -29,9 +29,10 @@ dialog.pulse.words .word-begins button:is(:hover,:focus-visible) {background:var
 .word-map path[data-kind=against] {stroke:#8a5a12}
 .word-map path[data-kind=against][data-part=shine] {stroke:#ffe2a0}
 .word-map path[data-kind=wide][data-part=shine] {stroke-dasharray:2 5}
-.word-self {--ball:calc(168*var(--a-px));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:58%;color:#fff;font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);isolation:isolate;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 4px #04122e,0 0 9px #04122e,0 0 16px #04122e}
+.word-map,.word-paper header {container-type:inline-size}
+.word-self {--ball:calc(168*var(--a-px));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:58%;color:#fff;font:500 min(calc(30*var(--a-px)),calc(72cqi/var(--long,8)/var(--words,1)))/1.15 var(--a-face-title);isolation:isolate;text-align:center;overflow-wrap:anywhere;text-shadow:0 0 4px #04122e,0 0 9px #04122e,0 0 16px #04122e}
 .word-self::before {content:"";position:absolute;z-index:-1;left:50%;top:50%;width:var(--ball);aspect-ratio:1;transform:translate(-50%,-50%);background:url("./assets/play/glass.webp") center/contain no-repeat}
-.word-self[data-long=true] {font-size:calc(23*var(--a-px))}
+.word-self[data-long=true] {font-size:min(calc(23*var(--a-px)),calc(72cqi/var(--long,12)/var(--words,1)))}
 dialog.pulse.words .word-star {--ball:calc(50*var(--a-px));position:absolute;transform:translate(-50%,calc(var(--ball)*-.5));max-width:42%;min-height:var(--a-tap);padding:0 calc(6*var(--a-px)) calc(4*var(--a-px));display:grid;justify-items:center;gap:calc(1*var(--a-px));border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);white-space:nowrap;text-shadow:0 0 5px #04122e,0 0 10px #04122e}
 .word-star::before {content:"";width:var(--ball);aspect-ratio:1;background:url("./assets/play/blue.webp") center/contain no-repeat;transition:transform .18s ease-out}
 /* Above the middle a word stands over its marble, or the rod would run through it. */
@@ -46,7 +47,7 @@ dialog.pulse.words .word-star[data-kind=against] {color:var(--a-gold)}
 
 .word-paper {min-width:0;padding-bottom:calc(20*var(--a-px))}
 .word-paper header {display:flex;flex-wrap:wrap;align-items:center;gap:calc(8*var(--a-px)) calc(16*var(--a-px));padding-bottom:calc(16*var(--a-px));border-bottom:1px solid var(--a-line)}
-.word-paper h3 {margin:0;font:500 calc(42*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);overflow-wrap:anywhere}
+.word-paper h3 {margin:0;font:500 min(calc(42*var(--a-px)),calc(122cqi/var(--long,8)/var(--words,1)))/1.15 var(--a-face-title);color:var(--a-ink);overflow-wrap:anywhere}
 .word-sound {color:var(--a-ink-3);font-size:var(--a-type-lead)}
 .word-acts {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-left:auto}
 .word-of b,.word-paper h4 b {color:var(--a-ink)}
@@ -100,3 +101,7 @@ dialog.pulse.words [data-tone=against] .word-link {color:var(--a-gold)}
 }
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .word-more-of .word-row {grid-template-columns:calc(84*var(--a-px)*var(--grown)) minmax(0,1fr)}
+/* A long word in large letters gets smaller rather than be cut in two. */
+:root[data-words] .word-map .word-self {font-size:min(calc(21*var(--a-px)),calc(95cqi/var(--long,8)/var(--words)))}
+:root[data-words] .word-paper h3 {font-size:min(calc(30*var(--a-px)),calc(150cqi/var(--long,8)/var(--words)))}
+:root[data-words] dialog.pulse.words .word-star {max-width:35%;font-size:calc(1.06*var(--a-type)/var(--grown));white-space:normal;text-wrap:balance}

@@ -25,16 +25,25 @@ export const DESKTOP = { viewport: { width: 1440, height: 860 } }, PHONE = { vie
  * for every picture it takes which words reach over the edge of their button or are torn apart. */
 /** Words that reach over the edge of their button, and words that are torn apart. */
 export const torn = page => page.evaluate(() => {
-  const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, found = new Set(); const walk = document.createTreeWalker(root, 4), range = document.createRange();
+  const root = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body, found = new Set(), lines = []; const walk = document.createTreeWalker(root, 4), range = document.createRange();
   for (let node; (node = walk.nextNode());) {
     const parent = node.parentElement; if (!node.data.trim() || parent.closest(".sr-only,svg,option,script,style,[aria-hidden=true],[contenteditable],.pass-word") || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     if ([parent, parent.parentElement, parent.parentElement?.parentElement].some(each => each?.getBoundingClientRect().width <= 1)) continue; // Only for a screen reader, such as the words of the arrow that leads back.
     const button = parent.closest("button,label,[role=button]"), box = button?.getBoundingClientRect();
     for (const { 0: word, index } of node.data.matchAll(/\p{L}[\p{L}\p{N}'’]+/gu)) {
       range.setStart(node, index); range.setEnd(node, index + word.length); const all = [...range.getClientRects()].filter(each => each.width > 0); if (!all.length) continue;
+      if (getComputedStyle(parent).position !== "absolute") lines.push([parent, word, all[0]]);
       if (Math.max(...all.map(each => each.top)) - Math.min(...all.map(each => each.top)) > all[0].height / 2 && !/\u00ad/.test(node.data) && getComputedStyle(parent).hyphens !== "auto") found.add(`torn: ${word} in "${node.data.trim().slice(0, 30)}"`);
       if (box && box.width > 1 && (Math.max(...all.map(each => each.right)) > box.right + 1 || Math.min(...all.map(each => each.left)) < box.left - 1) && getComputedStyle(parent).textOverflow !== "ellipsis") found.add(`over the edge: ${word} of "${button.textContent.trim().slice(0, 30)}"`);
     }
+    // Cut off with three dots, or by an edge: said once for each line of words.
+    if (parent.clientWidth > 8 && parent.scrollWidth > parent.clientWidth + 2 && /hidden|clip/.test(getComputedStyle(parent).overflowX)) found.add(`cut off: "${node.data.trim().slice(0, 40)}"`);
+  }
+  // Two lines of different things on top of each other, as the sums of Bills were. What floats over a page on purpose is seen by where it is really hit.
+  const seen = ([node, , box]) => { for (let each = node; each && each !== root; each = each.parentElement) if (getComputedStyle(each).overflowY !== "visible") { const edge = each.getBoundingClientRect(); if (box.top > edge.bottom - 3 || box.bottom < edge.top + 3) return false; } const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return top && (node.contains(top) || top.contains(node) && top !== root && getComputedStyle(top).overflowY === "visible"); }, here = lines.slice(0, 900).filter(seen);
+  for (const [at, [a, one, x]] of here.entries()) for (const [b, two, y] of here.slice(at + 1)) {
+    if (a === b || a.contains(b) || b.contains(a)) continue; const wide = Math.min(x.right, y.right) - Math.max(x.left, y.left), high = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+    if (wide > 4 && high > Math.min(x.height, y.height) * .5) found.add(`on top of each other: ${one} and ${two}`);
   }
   return [...found];
 });

@@ -313,6 +313,7 @@
 .oly-next button{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink);font:500 var(--a-type)/1.2 var(--a-face);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oly-next button:hover{background:#ffffff14}
 .oly-next button+button{flex:none;width:var(--a-tap);padding:0;font-size:var(--a-type-lead);color:var(--a-ink-2)}
+:root[data-words=huge] .oly-next{border-radius:var(--a-round-m)}:root[data-words=huge] .oly-next button:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-block:var(--a-gap-1);white-space:normal;text-align:start;font-size:calc(1.35*var(--a-type)/var(--words))}
 .oly-try::before{content:"“"}.oly-try::after{content:"”"}
 .oly-try:hover{border-color:var(--a-light)}
 .oly-voice{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,60%) + var(--a-u)*1.9);translate:-50% 0;width:min(calc(var(--a-u)*42),calc(100% - var(--a-u)*3));display:grid;justify-items:center;gap:var(--a-gap-2);text-align:center}
@@ -449,6 +450,9 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md ul[data-things]>li+li{border-top:1px solid #8fb7ff2e}
 .olympus .message-content.md ul[data-things]>li::before{left:.45em;top:50%;width:1em;height:1em}
 .olympus .message-content.md ul[data-things]>li[data-thing]::before{left:0;width:2.05em;height:2.05em;background:var(--thing) center/contain no-repeat;clip-path:none}
+/* A heading is large already: of a phone's very large letters it takes a third, or "carbonara" stands in two pieces. */
+:root[data-words=huge] .olympus .message-content.md :is(h3,h4).md-heading{font-size:calc(var(--a-u)*1.4*1.33/var(--words))}
+:root[data-words=huge] .olympus .message-content.md :is(h3,h4)[data-thing]::before{width:2.4em;height:1.9em;margin:0}
 .olympus .message-content.md :is(h1,h2,h3,h4)[data-thing]{display:flex;align-items:center;gap:.5em;margin-top:.7em}
 .olympus .message-content.md :is(h1,h2,h3,h4)[data-thing]::before{content:"";flex:none;width:3.4em;height:2.7em;margin:-.3em 0;background:var(--thing) center/contain no-repeat}
 .olympus .message-content.md .things-lead>strong:only-child{color:var(--a-gold)}
@@ -529,6 +533,10 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .money-row[data-late]:not([data-bar])>.money-when,.money-row[data-late][data-bar]>.money-price{color:var(--a-bad)}
 .money-row[data-late][data-bar]::after{background:linear-gradient(90deg,#c9553f,var(--a-bad))}
 :root[data-contrast=more] .olympus .message-content.md>ul.money-list:not(.md-tasks){--a-ink:#fff;--a-ink-2:#fff;border:1px solid #fff;background:#06101d}
+/* Very large letters: a name keeps its words whole, and the sum beside it takes two lines instead. */
+:root[data-words=huge] .olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row:not([data-kind=clock],[data-kind=day]){grid-template-columns:minmax(min-content,1fr) minmax(min-content,auto);column-gap:.5em}
+:root[data-words=huge] .money-row>.money-name{overflow-wrap:break-word}
+:root[data-words=huge] .money-row>.money-price{white-space:normal}
 /* BODY-CHAT-1: sleep, weight, water, exercise and readings in her answers (track-answer.mjs): one figure large beside its thing, and a day as one card of money-rows. */
 .olympus .message-content.md>:is(p,div).figure-card{display:grid;grid-template-columns:minmax(0,1fr);row-gap:.1em;align-content:center;box-sizing:border-box;width:fit-content;min-width:min(100%,21em);max-width:min(100%,34em);min-height:5.6em;margin:.5em 0 .9em;padding:.85em 1.4em .9em 6.1em;position:relative;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6);color:var(--a-ink)}
 .figure-card::before{content:"";position:absolute;left:1.15em;top:50%;width:3.9em;height:3.9em;translate:0 -50%;background:var(--thing) center/contain no-repeat}
@@ -562,6 +570,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .exact-playing::after{content:attr(data-suit);position:absolute;inset:.72em 0 auto;font-size:2em;font-family:var(--a-face),"Segoe UI Symbol",sans-serif}
 .exact-playing:is([data-of=hearts],[data-of=diamonds]){color:#c02531}
 .olympus .message-content.md>p.figure-card[data-pieces]{padding-left:1.4em}
+:root[data-words=huge] .olympus .message-content.md>:is(p,div).figure-card:not([data-pieces]){padding:4.6em 1em .9em}
+:root[data-words=huge] .figure-card:not([data-pieces])::before,:root[data-words=huge] .figure-card>:is(.exact-clock,.exact-leaf,.exact-playing){top:.7em;left:.9em;translate:none}
+:root[data-words=huge] .olympus .message-content.md>p.figure-card[data-pieces]{padding-inline:1em}
 .exact-pieces{display:flex;flex-wrap:wrap;gap:.4em .5em;margin-bottom:.45em}
 .exact-piece{width:2.9em;height:2.9em;background:var(--thing) center/contain no-repeat}
 .olympus .message-content.md>ul.money-list:not(.md-tasks)>li.money-row[data-kind=clock]{grid-template-columns:auto minmax(0,1fr) fit-content(62%);align-items:center}
@@ -726,6 +737,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .olympus .message-content.md>.term-leaf>ol.term-senses>li.term-sense::before{content:counter(sense);position:absolute;inset:.3em auto auto .1em;width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;translate:none;clip-path:none;background:none;box-shadow:none;font:600 1em/1.55 var(--a-face);color:#7a4210;text-shadow:none}
 .olympus .message-content.md>.term-leaf>.term-ends{display:grid;gap:.3em;margin-top:.9em;padding-top:.75em;border-top:1px solid #8a6a2c55;font-size:.94em}
 .term-near{display:grid;grid-template-columns:5.2em minmax(0,1fr);align-items:baseline}
+:root[data-words=huge] .term-near{grid-template-columns:minmax(0,1fr)}
+:root[data-words=huge] .olympus .message-content.md .term-name{font-size:calc(1.5em*1.3/var(--words))}
 .term-near>.term-label{font-size:.94em;color:#7a4210}
 .term-more{color:var(--a-ink-3)}
 .term-from{font-size:.94em;color:var(--a-ink-3)}
@@ -1174,7 +1187,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
  .oly-scene header:has(small:empty) .oly-round{grid-area:1/2}
  .oly-scene h2{font-size:20px}
  /* A long price gets smaller figures, so all of it stays on the screen. */
- .oly-scene .scene-big{font-size:min(62px,170vw/var(--figures,1))}
+ .oly-scene .scene-big{font-size:min(62px,170vw/var(--figures,1)/var(--words,1))}
  .oly-scene .scene-big[data-word]{font-size:44px}
  .oly-scene .scene-under{font-size:18px}
  .oly-scene .scene-said{margin:4px 0 12px}
@@ -1195,7 +1208,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
  .scene-days .now-mark{width:34px;height:34px}
  .scene-thing:is(.now-mark,.now-thing){width:72px;height:72px;align-self:center}
  .scene-thing:is(.now-mark,.now-thing):has(+[data-long]){width:54px;height:54px}
- .oly-scene .scene-big[data-long]{font-size:min(48px,125vw/var(--figures))}
+ .oly-scene .scene-big[data-long]{font-size:min(48px,125vw/var(--figures)/var(--words,1))}
  .oly-scene .now-chart{height:84px;margin-top:12px}
 }
 /* A small phone: the seven days stay above the field to ask. */

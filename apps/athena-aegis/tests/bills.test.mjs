@@ -14,6 +14,11 @@ import { routeOf } from "./everyday/route.mjs";
 const NOW = new Date(2026, 11, 26, 10), day = (y, m, d) => dayNumber(new Date(y, m - 1, d)), today = dayNumber(NOW);
 const store = value => { const map = new Map(value === undefined ? [] : [[BILLS_KEY, typeof value === "string" ? value : JSON.stringify(value)]]); return { getItem: key => map.get(key) ?? null, setItem: (key, text) => void map.set(key, text), removeItem: key => void map.delete(key) }; };
 const RENT = { name: "Rent", cents: 120000, every: "month", first: day(2026, 12, 1) }, NETFLIX = { name: "Netflix", cents: 1549, every: "month", first: day(2026, 12, 12), auto: true }, CAR = { name: "Car insurance", cents: 60000, every: "half", first: day(2027, 3, 3) };
+test("BILL-ADDED-1: “add rent 1250 due on the 1st” is a bill, and what is bought is none", () => {
+  const read = said => { const wish = parseBillRequest(said, null, NOW); return wish && [wish.do, wish.name, wish.cents]; };
+  for (const [said, want] of [["add rent 1250 due on the 1st", ["add", "Rent", 125000]], ["add my car insurance $120 due the 20th", ["add", "Car insurance", 12000]], ["put down netflix 15.49 on the 12th", ["add", "Netflix", 1549]], ["add piano lessons 80 monthly on the 5th", ["add", "Piano lessons", 8000]]]) assert.deepEqual(read(said), want, said);
+  for (const said of ["add chicken 12 on the 3rd", "add 2 eggs due friday", "add dentist on the 5th", "add rent to my list", "add phone charger 20 to my list", "add mom's birthday on the 3rd"]) assert.equal(read(said), null, said);
+});
 const some = (wishes = [RENT, NETFLIX, CAR], more = {}) => { const bills = createBills({ now: () => NOW, ...more }); for (const wish of wishes) assert.ok(bills.add(wish), wish.name); return bills; };
 const ask = (text, bills) => { const wish = parseBillRequest(text, bills, NOW); return wish && answerBill(wish, bills).text; };
 const dates = (bill, from, to) => turnsIn(bill, from, to).map(at => { const date = dateOf(at); return `${date.getMonth() + 1}/${date.getDate()}`; });

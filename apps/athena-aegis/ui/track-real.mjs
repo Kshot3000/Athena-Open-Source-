@@ -191,6 +191,8 @@ function weighed(text, ctx) {
   const keep = (value, unit, at) => value >= 4 && value <= 1400 && near(value, unit) ? { do: "keep", rows: [{ kind: "weight", value, unit, text: "", at }] } : null; let m;
   m = whole(money(`(?:${WE} )?(?:just )?(?:weighed (?:myself|in)|got on the scales?|stepped on the scales?)(?: (this morning|today|tonight|yesterday|this evening|on \\w+day|last \\w+day))?[,:;]?(?: (?:and|it was|it said|it says|i was|i'm|i am|i'm at|in at|at|came in at|got))* NUM ?${LB}?(?: even| flat)?`)).exec(text);
   if (m) { const day = withoutDay(`x ${m[1] ?? "today"}`, now); return keep(numberOf(m[2]), unitOf(m[3]), day.at ?? now.getTime()); }
+  // WEIGHT-SAID-1: told as plainly as it can be, also the first time.
+  m = whole(money(`my (?:current )?weight(?: today| this morning| right now)?(?: is|'s|:|,)?(?: (?:at|now|currently|exactly|about))? NUM ?${LB}?(?: (?:today|this morning|now|right now))?`)).exec(text); if (m) return keep(numberOf(m[1]), unitOf(m[2]) || last?.unit || "", now.getTime());
   const just = lately?.kind === "weight";
   // "I'm 181 today", for an owner who was 184 last week. An age is far from it.
   m = last && whole(money(`(?:i'm|i am|was|i was|i weigh(?: in at)?|my weight(?: is|'s)?)(?: (?:at|down to|up to|back to))? NUM(?: ?${LB})?(?: (?:today|this morning|now|even))?`)).exec(text);
