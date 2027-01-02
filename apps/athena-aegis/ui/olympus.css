@@ -605,8 +605,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .math-card{box-sizing:border-box;width:fit-content;min-width:min(100%,27em);max-width:min(100%,40em);margin:.5em 0 .9em;padding:1.1em 1.4em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6);color:var(--a-ink)}
 .math-card>p{margin:0!important}
 .math-card>.math-found{display:grid;justify-items:center;gap:.35em;text-align:center;white-space:normal!important}
-.math-line{font-family:"Athena Math","Athena Math Letters",Georgia,serif;font-size:1.22em;line-height:1.5;overflow-wrap:break-word}
-.math-letter{font-family:"Athena Math Letters","Athena Math",Georgia,serif;padding-right:.04em}
+.math-line{font-family:"Athena Math","Athena Math Letters",serif;font-size:1.22em;line-height:1.5;overflow-wrap:break-word}
+.math-letter{font-family:"Athena Math Letters","Athena Math",serif;padding-right:.04em}
 .math-most{font-size:2em;text-wrap:balance;line-height:1.25;color:var(--a-gold);font-weight:600;overflow-wrap:anywhere}
 .math-line.math-most{font-weight:400;font-size:2.3em}
 .math-more{line-height:1.45;color:var(--a-ink-2);text-wrap:balance}
@@ -620,7 +620,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .math-steps>li::before{content:counter(step);position:absolute;left:.85em;top:.62em;width:1.62em;height:1.62em;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 34% 26%,#5f9dff,#1c4da0 70%);font-size:var(--a-type-small);font-weight:600;color:#fff}
 .math-do{font-size:.92em;line-height:1.5;color:var(--a-ink-2)}
 .math-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding-right:2.4em}
-.math-row>.math-left{text-align:right}.math-equal{font-family:"Athena Math",Georgia,serif;font-size:1.22em;color:var(--a-gold);white-space:pre}
+.math-row>.math-left{text-align:right}.math-equal{font-family:"Athena Math",serif;font-size:1.22em;color:var(--a-gold);white-space:pre}
 .math-steps>li:last-child>.math-row>.math-line{color:var(--a-gold)}
 .math-with{font-size:1.05em;text-align:center;padding-right:2.3em;color:var(--a-ink-2)}
 .math-card>:is(.math-check,.math-note){margin-top:.9em!important;line-height:1.5;color:var(--a-ink-2)}
