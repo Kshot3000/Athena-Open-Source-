@@ -8,6 +8,7 @@
  * times a day (aad.org); tired for two weeks although you rest (mayoclinic.org); bad breath, tongue and dry mouth (mayoclinic.org); dry eyes, 20-20-20 and
  * drops (yalemedicine.org); yellow lower leaves mean too much water (extension.umd.edu). What is broken at home: the sources in everyday-help.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { AFTER, ANY, LATER } from "./home-talks-broken-next.mjs";
 import { as, ASKED, bit as loose } from "./home-talks-details.mjs";
 
