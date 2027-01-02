@@ -66,6 +66,8 @@ An answer with names in it has its form in `RULES` of `ui/answer-abroad.mjs`. SA
 
 - `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.
 - `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later. OWN-WORDS-1: `tests/own-words.test.mjs` reads the texts of index.html and the short messages of every page from the source and names the ones no pack knows. LATER-WORDS-1: pages that are still closed are translated in idle moments, or as they open.
+- FORMS-NEAR-1: about 1,760 texts have a gap. Only those that begin and end with the same letters as the text are
+  tried, the most particular one first. Trying all of them made every list of names and notes slow in these languages.
 - Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
 - Days and lengths of time inside an answer ("tomorrow at 9:00 am", "10 minutes left") are said by `ui/due-words.mjs`. An answer about a reminder is kept and spoken in the chosen language, not only shown in it.
 - To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.
