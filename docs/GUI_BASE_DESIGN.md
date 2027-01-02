@@ -1694,6 +1694,14 @@ moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
+- The first download is several files and one bar (ONE-BAR-1): its total is the
+  number on the button, and its time left is for all of them. The row that is
+  loading tells its own share. The card on the main screen counts only her brain
+  and says so, because that is what she answers with.
+- What is typed in the first minutes means her (FIRST-WORDS-2, `FRESH` in
+  `own-howto.mjs`): "what is this", "is this a virus", "what are you
+  downloading". It holds in an empty chat and as long as her brain is missing.
+  "How do I start" opens the set-up window while no download runs.
 - While her brain is downloaded she can be spoken to (WHILE-ARRIVING-1). A hello,
   "who are you" and "how long" get an answer at once (`whileArriving` in
   `first-run.mjs`). What needs her brain is kept and answered where it was asked as

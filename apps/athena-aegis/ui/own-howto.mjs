@@ -52,6 +52,11 @@ const HANDS = "Only a little, and only with your yes. I find files, tidy folders
 const SHOPS = "I can't order, book or pay by myself. Under **Websites** I fill in forms and compare prices, and you approve each step. What is sent or bought always waits for your yes.";
 const OWN_BRAIN = "Yes. **Models** in Settings has **A model of your own**, which takes any GGUF file on this PC, and **Find another model**, which searches Hugging Face.";
 const REPORT = "Press **Kshot3000** beside “Built by” on the main screen. It opens the maker's page on GitHub. Choose **Athena-Open-Source-**, then **Issues** and **New issue**, and write what you did and what went wrong.\n\nYou need a free GitHub account, and everyone can read what stands there, so leave private things out.";
+// FIRST-WORDS-2: what is typed in the first minutes, often before her brain has arrived.
+const ABOUT = "I am Athena, an assistant who lives on this device. You ask in your own words, typed or spoken. I answer, write, plan and remind you. What else I can do, such as photos, maps, music and games, stands in **Explore**.";
+const SAFE_APP = "No. I am open source, so everyone can read on GitHub what I do. I think on this device, and I never change a file without your yes. **Tool permissions** in Settings says what I may do.";
+const FETCHED = "My brain, my voice, my hearing and my eyes for photos, about 4 GB. They are downloaded once, so that I can think on this device and answer without the internet. What has arrived is kept when the download stops.";
+const LANGUAGE_TWO = `${LANGUAGES}\n\nFor Windows itself it is Windows Settings, **Time & language**, **Language & region**.`;
 // NOT-WORKING-1: what people say when something goes wrong. Each answer names the first thing to try, and only what is there.
 const SELF = "(?:you|athena|(?:this|the) app)";
 const CUT = "Say “go on”, and I carry on where I stopped. A very long answer ends when there is no more room for it.";
@@ -231,6 +236,7 @@ const PLAIN = [
   ["chats-kept", "(?:do|does|will|are) my (?:chats?|conversations?) (?:get |be |stay |still be )?(?:saved|kept|stored|there|here|remembered)(?: (?:when|if|after) i close (?:you|the app|this app|athena))?|what happens (?:to|with) my (?:chats?|conversations?) (?:when|if|after) i close (?:you|the app|this app|athena)", "They go when you close me, unless **Keep my chats** is on in Settings. Then they stay on this device, and only there.", { card: "chats-kept" }],
   ["remember", "why (?:did|do) you (?:forget|keep forgetting|always forget) (?:what i (?:said|told you|say|tell you)|things|everything|me|my .{2,20})|why (?:don't|dont|didn't|didnt|can't|cant) you remember (?:what i (?:said|told you)|me|things|anything|our last (?:chat|talk))|(?:can|do) you remember (?:things|stuff|what i (?:say|tell you))(?: (?:for me|about me))?", "What should stay, tell me with “remember that” in front: “remember that Max is allergic to nuts”. I then know it in every chat. Whole chats stay when **Keep my chats** is on in Settings.", { card: "nav-memory" }],
   ["language", "(?:do|can) you (?:also )?(?:speak|understand|talk|write|know) (?:in )?(?:spanish|french|german|italian|portuguese|other languages|another language)|(?:which|what|how many) languages (?:do|can) you (?:speak|understand|know|write)", LANGUAGES, { card: "nav-language" }],
+  ["which-voice", "(?:can|could) i (?:change|switch|choose|pick) (?:your|the) voice", "Say “change your voice”, or press **Which voice** in Settings. There are eight, British and American, and pressing one lets you hear it.", { card: "nav-voices" }],
   ["which-voice", "(?:can|could) (?:i|you) (?:get|have|use|pick|choose|change to|try) (?:an? )?(?:different|other|another|new|male|man's|woman's|british|american) voice", "Say “change your voice”, or press **Which voice** in Settings. There are eight, British and American, and pressing one lets you hear it.", { card: "nav-voices" }],
   ["private", "what (?:data|information) (?:do you|does (?:athena|this app)) (?:send|collect|share|keep|store|save)(?: about me)?|who can (?:see|read) (?:my (?:chats?|notes?|data|messages)|what i (?:say|type|write))", PRIVATE, { card: "nav-privacy" }],
   ["calculator", "where(?:'s| is) (?:the |your |my )?calculator|(?:do you have|is there) a calculator(?: (?:here|in here))?", "You need none: type the sum here, such as “15% of 80” or “128 × 46”, and I work it out. For formulas there is **Graphs** in Create.", { card: "nav-graphs" }],
@@ -296,6 +302,14 @@ const PLAIN = [
 ].map(([id, words, answer, show = null]) => ({ id, form: whole(words), answer, show }));
 // At the start of a chat "is it free" can only mean her. Later it is about what was talked of.
 const FRESH = [
+  ["about", "what(?:'?s| is) this(?: (?:app|program|thing|for|about|all about))*|what does (?:this|this app|it|this thing) do(?: exactly)?", ABOUT, { page: "explore" }],
+  // `begin`: with no brain on this device and none on its way, the set-up window is the answer (app.js).
+  ["begin", "(?:how|where) (?:do|can|should) (?:i|we) (?:start|begin|get started)|what (?:should|do|can) (?:i|we) do(?: (?:first|now|next|here))?|(?:so )?(?:what now|now what)|how (?:do|can) i use (?:this|it)|(?:teach|show) me how to use (?:this|it)|(?:give|show) me (?:an|some) examples?|i (?:don'?t|do not) (?:get (?:it|this)|understand(?: (?:it|this))?)", LOST],
+  ["virus", "(?:is|are) (?:this|it|you|athena|this app) (?:an? )?(?:virus|malware|spyware|trojan|scam)", SAFE_APP, { card: "nav-permissions" }],
+  ["fetched", "what(?:'?s| is| are| do) (?:you|it|this|being|this app|athena)(?: need to)? ?download(?:ing|ed)?|why (?:do|does) (?:you|it|this|this app|athena) (?:need|have) to download(?: .{2,30})?|why is (?:the|this) download so (?:big|large)", FETCHED, { card: "nav-model" }],
+  ["language-two", "(?:(?:can|could|how do|how can) i )?(?:change|switch|set) (?:the |your |my )?language", LANGUAGE_TWO, { card: "nav-language" }],
+  ["reset", "can i (?:delete|erase|wipe) everything", RESET, { card: "nav-privacy" }],
+  ["works", "(?:(?:just )?(?:a )?test(?:ing)?)(?: (?:test|testing|123|1 2 3|one two three))*", "It works, I can read you. What would you like to do?"],
   ["crashed", "(?:it|the screen|everything) (?:(?:just|has|is|keeps?|always|suddenly) )*(?:crash(?:ed|es|ing)?|froze|freezes?|freezing|frozen|black|hangs?|hung|stuck)(?: (?:again|all the time|on me))?|my screen (?:is|went|goes|turned) black", CRASHED, { card: "nav-updates" }],
   ["slow-you", "why is (?:this|it|everything|the app) (?:so |this |that |always )*slow|(?:this|it|everything) is (?:so |too |really |very )*slow|you(?:'re| are) taking (?:forever|too long|so long|ages)|(?:it|this) takes (?:forever|too long|so long|ages)", SLOW, { card: "nav-model" }],
   ["not-talking", "the (?:sound|audio) (?:doesn't|doesnt|does not|isn't|isnt|is not) work(?:ing)?|there(?:'s| is) no (?:sound|audio)|i (?:can't|cant|cannot|don't|dont) hear (?:you|anything)|(?:why|how come) (?:can't|cant|don't|dont) (?:i|we) hear (?:you|your voice|anything)(?: (?:talk|speak|talking|speaking))?|i (?:can't|cant) hear your voice", null, { card: "nav-voice" }],
@@ -385,6 +399,8 @@ const PHONE = {
   menu: ["Press the **☰** at the top left. Your chats are there, everything I can do, and Settings at the bottom.", TOP],
   power: ["Thinking is hard work for a phone, so it gets warm while I answer and the battery goes down. A smaller brain needs less, and you choose it under **Models** in Settings. “Turn off animations” saves some more."],
   "not-hearing": ["I only listen after you press **Talk**, or after my name when **Say Athena** is on.\n\nIf Talk is on and I still hear nothing, open your phone's Settings, then Apps, **Athena**, Permissions, **Microphone**, and allow it."],
+  "language-two": [LANGUAGES],
+  fetched: ["My brain, my voice, my hearing and, for the larger brain, my eyes for photos. They are downloaded once, so that I can think on this phone and answer without the internet. What has arrived is kept when the download stops."],
   room: ["The first set-up downloads my brain, my voice, my hearing and, for the larger brain, my eyes for photos: about 4 GB, and less on a phone with little memory. Keep about 5 GB free, and use Wi-Fi."],
   needs: ["An Android phone with a 64-bit ARM processor and about 5 GB of free space. 8 GB of memory or more is best. With less than 5 GB of memory I start with a smaller brain, which gets more facts wrong."],
   "needs-pc": [`On a PC I need ${NEEDS}`],
@@ -411,8 +427,8 @@ export function parseOwnHowTo(text, { phone = false, fresh = false } = {}) {
 }
 function ownHowTo(text, fresh) {
   const said = tidy(text);
-  if (said.length < 5 || said.length > 120) return null;
-  const bare = said.replace(keptForm(`^${CALL}`), ""), short = bare.replace(TAIL, ""), plain = PLAIN.find(({ form }) => form.test(bare) || form.test(short)) ?? (fresh ? FRESH.find(({ form }) => form.test(short)) : null);
+  if (said.length < 4 || said.length > 120) return null;
+  const bare = said.replace(keptForm(`^${CALL}`), ""), short = bare.replace(TAIL, ""), plain = PLAIN.find(({ form }) => form.test(bare) || form.test(short)) ?? (fresh ? FRESH.find(({ form }) => form.test(bare) || form.test(short)) : null);
   if (plain) return plain;
   const place = WHERE.exec(said.replace(TAIL, ""))?.[1], found = place && PLACES.find(({ form }) => form.test(place));
   if (found) return { id: "place", answer: found.answer, show: found.show, phone: found.phone };

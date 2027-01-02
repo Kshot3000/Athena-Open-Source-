@@ -38,6 +38,17 @@ test("what only sounds like it is left to her, or to the answers about Windows",
   for (const said of ["how do i change the language", "how do i make the text bigger", "how do i take a screenshot"]) assert.ok(parseHowTo(said), said);
 });
 
+test("FIRST-WORDS-2: what is typed in the first minutes means her, and only then", () => {
+  for (const [id, ...asked] of [["about", "What is this?", "whats this", "what is this app for", "what does this do"], ["begin", "how do i start", "what should i do first?", "what now", "now what", "i dont get it", "I don't understand", "how do I use this", "teach me how to use this", "give me an example"],
+    ["virus", "is this a virus?", "are you malware"], ["fetched", "what are you downloading", "why do you need to download so much", "why is the download so big"], ["language-two", "how do i change the language", "can I change the language?"], ["reset", "can i delete everything"], ["works", "test", "testing 123"]])
+    for (const said of asked) { assert.equal(parseOwnHowTo(said, { fresh: true })?.id, id, said); assert.ok(parseOwnHowTo(said, { fresh: true, phone: true }).answer, said); if (!/malware/.test(said)) assert.equal(parseOwnHowTo(said), null, said); }
+  for (const said of ["what is this song", "what is this word in german", "what should i do about my knee", "i don't understand my wife", "give me an example of irony", "how do i start a fire", "can i delete everything on my phone", "test me on capitals", "change the language of this letter", "is this a virus or a bacteria"]) assert.equal(parseOwnHowTo(said, { fresh: true }), null, said);
+  assert.equal(parseOwnHowTo("can i change your voice").id, "which-voice");
+  assert.doesNotMatch(parseOwnHowTo("can i change the language", { fresh: true, phone: true }).answer, /Windows/);
+  // While she has no brain at all every such word is about her, and with none on its way the set-up window is the first step.
+  assert.match(app, /fresh:!current\(\)\?\.messages\.length\|\|!!firstRun\?\.needed\(\)/); assert.match(app, /howAsk\?\.id==="begin"&&firstRun\?\.needed\(\)&&!firstRun\.arriving\(\)\?\.running\?null/);
+});
+
 test("voice mode is started and ended by asking", () => {
   for (const said of ["start voice mode", "voice mode", "can we talk out loud", "i want to speak instead of typing", "let me use my microphone", "turn on the microphone", "Start listening."]) assert.deepEqual(parseTalkAsk(said), { on: true }, said);
   for (const said of ["stop listening", "turn off the microphone", "end voice mode", "mute my mic"]) assert.deepEqual(parseTalkAsk(said), { on: false }, said);
@@ -63,7 +74,7 @@ test("the answers stay short and promise nothing that depends on the device with
 test("a song she only hears is one she can't name", () => {
   for (const said of ["what song is this", "What's this song called?", "name that tune", "can you recognize this song"]) assert.equal(parseOwnHowTo(said)?.id, "name-song", said);
   for (const said of ["what song is number one", "name a song by Queen", "what song is this line from"]) assert.notEqual(parseOwnHowTo(said)?.id, "name-song", said);
-  assert.match(app, /name-song"&&music\.player\.song\?null/);
+  assert.match(app, /name-song"&&music\.player\.song\|\|/);
 });
 
 // FIRST-STEPS-1: what a new owner asks in the first minutes went to her model, which has never seen her own screens.
