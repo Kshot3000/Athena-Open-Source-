@@ -74,6 +74,8 @@ export { workoutTalking } from "./workout-does.mjs";
 export { workoutReal } from "./workout-real.mjs";
 export { watchTalking } from "./watch-does.mjs";
 export { watchReal } from "./watch-real.mjs";
+export { jobTalking } from "./job-does.mjs";
+export { jobReal } from "./job-real.mjs";
 export { askFamily } from "./family-talk.mjs";
 export { familyTalking } from "./family-does.mjs";
 export { meetingTalking } from "./meeting-does.mjs";
