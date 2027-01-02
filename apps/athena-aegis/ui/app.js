@@ -1041,7 +1041,7 @@ const standing=new WeakMap(),written=new WeakMap();   // message → its article
 /** SAY-ABROAD-1: an answer of her tools, kept as they wrote it and given in the owner's language. */
 const herWords=m=>language==="en"||!m.source||m.role==="user"?m.content:readyAnswer(m.content);
 /** SKY-CARD-1: what was asked for this answer, and the lines before it, as planetAnswer wants them. */
-const askedFor=m=>{const all=state.threads.find(t=>t.messages.includes(m))?.messages,at=all?.indexOf(m),ask=all?.[at-1];return ask?.role==="user"&&typeof ask.content==="string"?{text:ask.content,earlier:askedUpTo(all,at-1).reverse(),at:new Date(m.ts)}:null;};
+const askedFor=m=>{const all=state.threads.find(t=>t.messages.includes(m))?.messages,at=all?.indexOf(m),ask=all?.[at-1];return ask?.role==="user"&&typeof ask.content==="string"?{text:ask.content,earlier:askedUpTo(all,at-1).reverse(),at:Number.isFinite(+new Date(m.ts))?new Date(m.ts):new Date()}:null;};
 function messageText(m){
   const kept=written.get(m);
   if(kept?.content===m.content)return kept.text;
