@@ -51,6 +51,7 @@ export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
 export { nodSaid } from "./passing.mjs";
+export { helloSaid } from "./hello.mjs";
 export { shortPlan, wantsRest } from "./spoken-short.mjs";
 export { putMedicines } from "./heard-medicines.mjs";
 export { withTopic } from "./it-is.mjs";
@@ -428,6 +429,8 @@ export function heavyAfter(text, earlier = []) {
   const next = talkOn(text, earlier) ?? hardNext(text, earlier) ?? griefNext(text, earlier); return next && parseQuickRequest(text, new Date(), earlier.at(-1) ?? "", earlier)?.answer === next ? next : null;
 }
 /** AFTER-CARE-1: "he's 20 pounds", "he seems fine" after "my dog ate chocolate" had brought the same four sentences each time. */
+/** ADDED-TALK-1: one of the last lines opened an everyday talk of hers. */
+export const inHomeTalk = (asks = []) => asks.slice(-3).some(line => !!homeTalk(line, []));
 export const petNext = (text, earlier = []) => homeTalk(text, earlier);
 /** Two plain clock times are answered further down, by dateSum, in the unit that was asked for. */
 const hoursWorked = (text, now) => { const answer = timeWork(text); return answer && !dateSum(tidy(text), now) ? answer : null; };

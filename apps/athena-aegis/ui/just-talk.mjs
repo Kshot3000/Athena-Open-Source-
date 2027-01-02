@@ -91,6 +91,25 @@ export function asksForAView(text, before = []) {
     && [...before.slice(-3).map(plain), said].every(line => !SERIOUS.test(line) && !RIGHT.test(line));
 }
 
+// ADDED-TALK-1: "she's 80 and really sweet", "my teenager wears five outfits a day", said after one of her own everyday answers. Nine such lines side by
+// side on the real 4B: with the cut-off thought two flat sentences after 64 to 111 seconds without a graphics card ("You can't ask her to quit if she's eighty"),
+// without it fuller and nearer to what was said after 20 to 54. Only what is told. A question, a body, a machine or a figure is thought over as before.
+const BODILY = /\b(?:pain\w*|hurts?|hurting|fevers?|rash|swollen|swelling|lump|mole|numb|dizzy|faint\w*|vomit\w*|throw(?:s|ing)? up|threw up|symptoms?|infect\w*|hospital|er|surgery|stroke|seizures?|tooth|engine|oil|battery|brakes?|leak\w*|smells?|sparks?|outlet|breaker|ate|dose|drunk|drinks? (?:a lot|too much|every)|contract|lawyer|court|evict\w*|owe|taxes)\b/;
+const ASKING = /\?|^(?:(?:and|but|so|well|ok|okay) )*(?:who|what|when|where|why|how|which|is|are|am|was|were|do|does|did|can|could|should|would|will|shall|may|has|have (?:you|i)|tell me|give me|show me|explain|help|any|suggest|write|find|look)\b/;
+const ADDED_NOTE = "They add something to what the two of you are talking about. Show that you got it, with a word of your own about exactly this, and go on from there in two or three sentences, as a friend at the table. Only advice you are sure of, and nothing you said before.";
+// Somebody in pain of that kind wants no advice at all.
+const SORE = /\b(?:cry(?:ing)?|cried|died|dead|death|passed away|funeral|cancer|divorc\w*|cheat\w*|alone|lonely|sad|depress\w*|hate (?:myself|my life)|worthless|hopeless|scared|afraid|ashamed|miss (?:him|her|them)|fired|laid off|give up|can(?:'t|t) (?:do|take) (?:this|it))\b/;
+/** One line beside such an addition: with her tools in the prompt she only nodded ("That makes it harder, and I'm sorry"). */
+export function withAddedNote(messages, text, inside) {
+  const last = messages.at(-1);
+  return last?.role === "user" && addsToTalk(text, inside) && !SORE.test(plain(text)) ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${ADDED_NOTE})` }] : messages;
+}
+/** Something more told inside one of her everyday talks (`inside`), where a thought before the answer makes it no better. */
+export function addsToTalk(text, inside) {
+  const raw = String(text ?? "").trim(), said = plain(raw);
+  return !!inside && said.length > 0 && said.length <= 200 && !/[\r\n]/.test(raw) && !ASKING.test(raw.toLowerCase()) && !ASKING.test(said) && !ORDER.test(said) && !SERIOUS.test(said) && !COUNTS.test(said) && !BODILY.test(said);
+}
+
 // SHORT-WORDS-1: a poem for a dog, a toast, a text to the landlord, a name for a cat. With the thought before it the poem had two lines and the riddle
 // made no sense; without it they are fuller. Nothing long, nothing that has to hold facts, no food (somebody may be allergic), no code.
 const PIECE = "(?:poem|song|limerick|haiku|rhyme|lullaby|toast|caption|(?:birthday|christmas|anniversary|wedding|retirement|thank ?-?you|sympathy|get ?-?well|love|apology|farewell|goodbye|welcome) (?:message|wish|wishes|card|text|note|letter|poem|song)|message|text|note|card|riddle|pick ?-?up line|compliment|invitation|nicknames?|names?|slogan|motto|bedtime story)";
