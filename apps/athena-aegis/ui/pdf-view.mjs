@@ -537,7 +537,7 @@ export function createPdfView(root, host) {
   const few = pages => `${[...pages].sort((a, b) => a - b).slice(0, 6).join(", ")}${pages.length > 6 ? " …" : ""}`, hardSaid = hard => `Hard to read: page ${few(hard)}. Words there can be missed, so look at it yourself.`;
   /** The same picture on many pages, such as a firm's head, is read once: its dots => a promise of its lines. */
   const glimpses = new Map();
-  const dotsOf = ({ data, width, height }) => { const all = new Uint32Array(data.buffer); let a = 0x811c9dc5, b = 0x1b873593; for (const dot of all) { a = Math.imul(a ^ dot, 0x01000193); b = Math.imul(b ^ dot, 0x5bd1e995) ^ b >>> 13; } return `${width} ${height} ${a} ${b}`; };
+  const dotsOf = ({ data, width, height }) => { const all = new Uint32Array(data.buffer); let a = 0x811c9dc5, b = 0x1b873593; for (const dot of all) { a = Math.imul(a ^ dot, 0x01000193); b = Math.imul(b ^ dot, 0x5bd1e995) ^ b >>> 13; } return [width, height, a, b].join(" "); };
   /** BLACKOUT-PICTURES-1: the words in the pictures of a typed page. Only those parts are read, each on white of its own. */
   function glimpsed(page, parts) {
     const { shown } = sources.get(page.source), { index } = page, sheet = sizeOf(page);
