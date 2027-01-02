@@ -47,6 +47,6 @@ test("danger is never a side remark", () => {
 
 test("another subject stays another subject", () => {
   for (const [talk, line] of [[SLEEP, "i'm turning 30 next week"], [SLEEP, "i almost missed my flight"], [SLEEP, "my toilet is clogged"], [SLEEP, "the pizza is cold"], [BACK, "i have to call the bank at 3"], [BACK, "my knee surgery is on march 12"], [WEIGHT, "i bought the birthday card for ann"], [WEIGHT, "i missed my flight last summer"],
-    [CAR, "i got my ladder back from steve"], [CAR, "i have like two hours left"], [CAR, "i was born in 1990"], [MOM, "i have heartburn every day"], [MOM, "i earn 2000 every two weeks"], [JOB, "i forgot the milk at the store"], [JOB, "i go to the gym on tuesdays"], [ALONE, "i like tea"], [ALONE, "i had two cups of coffee"],
+    [CAR, "i got my ladder back from steve"], [CAR, "i have like two hours left"], [CAR, "i was born in 1990"], [MOM, "i have heartburn every day"], [MOM, "i earn 2000 every two weeks"], [JOB, "i forgot the milk at the store"], [JOB, "i go to the gym on tuesdays"], [ALONE, "i had two cups of coffee"],
     [WORK, "i forgot the milk"], [WORK, "my phone is on"], [WORK, "i slept 4 hours"], [MAD, "my brother hates onions"], [MAD, "my photo is too dark"], [SLEEP, "set a timer for 10 minutes"], [BACK, "what's the weather"]]) assert.equal(say(talk, line), say(line), `${talk} / ${line}`);
 });

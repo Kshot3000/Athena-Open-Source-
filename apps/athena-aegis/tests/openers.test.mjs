@@ -19,7 +19,7 @@ test("the same question doesn't come twice, and a line read twice gets the same 
 test("a subject they like gets something true and a question about it", () => {
   for (const [line, form] of [["i like space", /Venus/], ["let's talk about dinosaurs", /T\. rex/], ["i'm into cars", /1900/], ["i love baking", /flour/], ["i'm a big football fan", /11 minutes/], ["do you know anything about space", /Venus/], ["i love knitting", /proudest/]]) { assert.match(quick(line), form, line); assert.match(quick(line), /\?$/, line); }
   assert.match(quick("let's talk about music", ["thanks"]), /choir/);
-  for (const [line, before] of [["i like tea", ["what should i drink in the morning"]], ["what about beer", []], ["i love my wife", []], ["i like turtles on toast", []], ["what do i talk about", []]]) assert.equal(openTalk(line, before), "", line);
+  for (const [line, before] of [["i like tea", ["what should i drink in the morning"]], ["i like tea", ["my daughter has no friends"]], ["what about beer", []], ["i love my wife", []], ["i like turtles on toast", []], ["what do i talk about", []]]) assert.equal(openTalk(line, before), "", line);
 });
 
 test("news and something on one's mind: she listens", () => {
