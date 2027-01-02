@@ -378,10 +378,11 @@ const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 // LIGHT-1: phones draw every view the simple way.
 if(platform==="android")document.documentElement.dataset.light="on";
+const mayMove=()=>document.documentElement.dataset.motion==="running"&&!document.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
 // On the chat already, whatever she shows there stays.
 // A page opened from the Settings tab leads back to Settings, and its button says so.
 frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id),()=>$("olympus").dataset.group==="settings"?"Back to Settings":"",
-  createFlight(document,{orb:()=>$("oly-core"),may:()=>document.documentElement.dataset.motion==="running"&&document.documentElement.dataset.light!=="on"&&!document.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches}));
+  createFlight(document,{orb:()=>$("oly-core"),pictures:mayMove,may:()=>mayMove()&&document.documentElement.dataset.light!=="on"}));
 const mobileLayout = matchMedia(DRAWER);
 const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
