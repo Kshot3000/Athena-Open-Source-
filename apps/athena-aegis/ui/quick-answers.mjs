@@ -51,6 +51,7 @@ export { firstWords, secondWords } from "./first-words.mjs";
 export { carriedAnswer } from "./carried-answer.mjs";
 export { answersPractice, practiceTurn, thenNext, withPractice } from "./practice-talk.mjs";
 export { plainlySaid, safeSaid } from "./safe-said.mjs";
+export { tellInParts } from "./story-parts.mjs";
 export { nodSaid } from "./passing.mjs";
 export { helloSaid } from "./hello.mjs";
 export { shortPlan, wantsRest } from "./spoken-short.mjs";

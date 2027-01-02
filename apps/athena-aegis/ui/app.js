@@ -319,7 +319,7 @@ import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, claimReaders, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { aboutTheText, askWhatAbout } from "./write-about.mjs";
-import { asksForText, storyInParts, tellInParts, withWriteHint } from "./write-it.mjs";
+import { asksForText, storyInParts, withWriteHint } from "./write-it.mjs";
 import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
@@ -8117,7 +8117,7 @@ async function sendMessage(options={}){
     const tale=!task&&!quick&&!about&&!shown?storyInParts(question,platform==="android"?{room:200}:undefined):null;
     if(tale){
       const asked=agentWindow(plan.messages,exchanges);
-      answer=await tellInParts(tale,answer,asked.length>38?plan.messages:asked,
+      answer=await answers.here.tellInParts(tale,answer,asked.length>38?plan.messages:asked,
         // Asked the same way as the beginning, so what her brain has already read stays read.
         // What she writes goes through the story's own hands first: a sentence it already has is not shown again.
         async(messages,plain,onPart)=>{

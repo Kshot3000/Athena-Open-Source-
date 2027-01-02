@@ -1113,3 +1113,50 @@ Danger wordings still go first (`care.mjs`). New there: "can't stand up all of a
 "I'm alone in the car" is not a child locked in, and somebody mean when drunk is not somebody passed out.
 
 Lines: `tests/everyday/choices.txt`, tests in `tests/choices.test.mjs`.
+
+### A toast, a speech, a few words for somebody (SPEECH-1)
+
+"Help me write a toast for my best friend's wedding" used to go to her small model. It filled the text with
+empty brackets ("[number] years of [adjective] love"), lost the name told one line later, and made up what
+the two had been through. `ui/speeches.mjs` writes it now: wedding, birthday, anniversary, retirement,
+goodbye, graduation, funeral, New Year's Eve and Thanksgiving.
+
+- **The whole text stands at the first line.** It works as it is; only names are left in brackets.
+- **Each new thing goes in, in the person's own words:** names ("his name is Mike and we met in the navy"),
+  what somebody always does, a moment, a saying, a wish. `listen()` reads the whole talk again each time,
+  so nothing is stored. Only capitals, apostrophes and the full stop are added (`tidy`).
+- **Nothing is made up about anybody.** What she adds is about the speaker, the day, or sums: seventy years
+  are more than 25,000 days, thirty years are about 6,900 working days.
+- Shorter, funnier, without jokes, "take out the part about ...", "change Mike to Michael"; and how long, how
+  to end, when to give it, "I don't have any stories", "what if I cry". A funeral gets no joke and no glass.
+- What has no place in it (illness, trouble, plans for tonight) is not taken: `NOT_FOR_IT`. Two lines about
+  something else, and the talk is over.
+
+Lines: `tests/everyday/speeches.txt`, tests in `tests/speeches.test.mjs`. Of 62 lines written after the first
+version 34 were understood, now 56; of 29,500 foreign sentences about 250 are read as part of a toast.
+
+### Three subject lines to choose from (SUBJECT-PICK-1)
+
+"What should the subject line be" only said the one that stood there. Now she writes three others, and "the
+second one" puts it into the letter (`ui/letter-real.mjs`).
+
+### The letters everybody writes (LETTER-READY-1)
+
+"Email my landlord that the heater is broken" took her model several seconds, and it put in what nobody had told
+it: a wrong date for Friday, receipts "attached", a made-up day. Nineteen everyday letters now stand at once
+(`ui/letters-ready.mjs`): something broken at home, a day off, out sick, a child absent or late, the neighbor's noise,
+a lost bag or parcel, a complaint, more time, thank you, a membership, an apology, a resignation, the deposit,
+moving out, an appointment, a pet, late rent, a raise. Each holds what was told and nothing else. What is missing
+stands in square brackets.
+
+- One sentence to pass on ("email Sarah that lunch is at noon") is her owner's own sentence with a greeting.
+- When more was told than such a letter says ("and he doesn't answer my calls", "I need it by Monday"), when a tone
+  or another language is asked for, or when a file or a reminder is wanted with it, her model writes it.
+- With a mail account linked, the mail card writes it as before.
+- What is told afterwards goes into the blanks: "his name is Leo", "my address is 12 Oak Street", "the flight number
+  is 212" (BLANK-NAMED-1, `filled` in `ui/letter-real.mjs`). The child's name goes to the child, the teacher's to
+  the greeting.
+- Every other letter is still her model's. Its instruction (`WRITE_HINT`) now says: only what they told you, no reason,
+  day, name, number or event made up, and square brackets where the reader needs one. Two friendlier wordings were
+  tried on the real 4B and brought the made-up facts back.
+- New letter: add a type to `TYPES`, its line to `tests/letters-ready.test.mjs`, and read it aloud once.

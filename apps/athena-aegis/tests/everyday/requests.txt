@@ -1996,7 +1996,7 @@ prompter | i need a teleprompter
 prompter | put that on the teleprompter
 prompter | help me read my speech on camera
 chat | what is a teleprompter
-chat | write a speech for my sister's wedding
+quick | write a speech for my sister's wedding
 # PROGRAMS-1: free creative programs from their makers
 programs | get krita
 programs | can you install audacity for me
