@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createBook, loadEngine, moneyFormat, tongueOf } from "../ui/sheet-engine.mjs";
-import { LAST_ROW, READY, bareName, between, columnName, contrast, createAxis, decodeText, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, sumPlan, toCommas, toTabs, wantsCell } from "../ui/sheet-logic.mjs";
+import { LAST_ROW, READY, bareName, between, columnName, contrast, createAxis, decodeText, fewerDecimals, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, sumPlan, toCommas, toTabs, wantsCell } from "../ui/sheet-logic.mjs";
 import { listZip, wholeBook, wholeStyles, writeZip } from "../ui/sheet-repair.mjs";
 import { parseSheetRequest, sheetAnswer } from "../ui/sheet-source.mjs";
 import { makeFile } from "../ui/studio-files.mjs";
@@ -18,7 +18,7 @@ await loadEngine(readFileSync(new URL("wasm_bg.wasm", vendor)));
 const filled = async (rows, how = HOW) => { const book = await createBook(how); book.put(rows); return book; };
 
 test("every byte of the engine is the pinned one, with its licences", () => {
-  const { files, version } = JSON.parse(readFileSync(new URL("manifest.json", vendor), "utf8")); assert.equal(version, "0.9.1");
+  const { files, version } = JSON.parse(readFileSync(new URL("manifest.json", vendor), "utf8")); assert.equal(version, "0.10.0");
   const there = readdirSync(vendor, { recursive: true }).map(name => name.replaceAll("\\", "/")).filter(name => name !== "manifest.json" && statSync(new URL(name, vendor)).isFile()).sort(); assert.deepEqual(there, Object.keys(files).sort());
   for (const [name, sum] of Object.entries(files)) assert.equal(createHash("sha256").update(readFileSync(new URL(name, vendor))).digest("hex"), sum, name);
   assert.match(readFileSync(new URL("LICENSE-MIT", vendor), "utf8"), /IronCalc contributors/); assert.ok(readFileSync(new URL("../../../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8").includes("## IronCalc"));
@@ -89,4 +89,10 @@ test("asked for in plain words, and left alone when it is about something else",
   for (const said of ["make a spreadsheet for my party", "make a budget spreadsheet", "open excel", "what is a spreadsheet", "how do I add a column in excel", "open budget.xlsx", "excel is frozen", "open the pod bay doors", "make a sheet cake", "sheet music for amazing grace"]) assert.equal(parseSheetRequest(said), null, said);
   for (const [said, want] of [["open an excel file", "sheet"], ["open my spreadsheet", "sheet"], ["pull up spreadsheets", "sheet"], ["make a spreadsheet for my party", "studio"], ["make a budget spreadsheet", "studio"]]) assert.equal(routeOf(said), want, said);
   for (const wish of [{}, { fresh: true }, { ready: "shared" }, { ready: "hours" }]) for (const open of [true, false]) assert.match(sheetAnswer(wish, { open }), /\.$/);
+});
+
+test("an unrounded number loses decimals where its column is narrow, never its value", () => {
+  const room = most => text => text.length <= most;
+  assert.equal(fewerDecimals("3.333333333", room(6)), "3.3333"); assert.equal(fewerDecimals("66,666666", room(5)), "66,67"); assert.equal(fewerDecimals("-12.75", room(3)), "-13");
+  for (const [text, most] of [["12345.5", 3], ["0.0004", 4], ["1234", 2], ["11/03/2026", 5], ["$1,234.50", 5], ["1.23457E+14", 6]]) assert.equal(fewerDecimals(text, room(most)), "", text);
 });

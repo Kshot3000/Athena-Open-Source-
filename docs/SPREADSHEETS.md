@@ -35,6 +35,21 @@ like "12E4" and a line such as "- milk" stay as they are, typed, pasted or read 
 and in the saved Excel file. A CSV or a pasted table with the other country's decimal sign
 ("1.250,00" on a PC set to the United States) is read as the same figures.
 
+## Times, days and looks (SHEET-TIMES-1)
+
+- "9:00", "5:30 pm", "7am", "26:15", "Nov 3, 2026", "3 November" and "11/3/2026 2:30 PM" are times and
+  days, typed, pasted or read from a CSV. Without a year it is this year. "3:5", "1/2", "Room 12" stay words.
+- The engine gives a worked-out cell the look of the first cell it came from. Where that is wrong it is put
+  right: a length of time is `8:30` (also over 24 hours), days between two dates are a number, hours times 24
+  times pay is the pay. Only for cells without a look of their own. `answerLook` in `ui/sheet-when.mjs`.
+- "8:30" in a cell that shows decimals (`0.00`), as in the ready sheet for hours and pay, is 8.50 hours.
+- A cell with a look and nothing in it shows nothing.
+- WRAP-GROWS-1: a row is as high as its wrapped words where the file gives no height. Only on the
+  screen; nothing is written into the file.
+- ROOM-FOR-NUMBERS-1: a number that is a little too wide loses decimals (only an unrounded one), then gets
+  letters down to 74 percent, then `####`.
+- Checks: `tests/sheet-when.test.mjs`, `tests/sheet-times-browser.mjs`.
+
 ## Going on by talking (SHEET-TALK-1)
 
 After a sheet was opened by asking, the next sentence is about it: "put rent 1200",
@@ -70,7 +85,7 @@ Sorting 20,000 rows takes about 3 seconds in the container.
 
 ## How it works
 
-The engine is [IronCalc](https://github.com/ironcalc/IronCalc) 0.9.1 (MIT or Apache-2.0),
+The engine is [IronCalc](https://github.com/ironcalc/IronCalc) 0.10.0 (MIT or Apache-2.0),
 Rust built to WebAssembly: 2.8 MB in `ui/vendor/ironcalc`, loaded when the page opens a sheet.
 `scripts/vendor-ironcalc.mjs` fetches it again and checks it.
 
@@ -80,6 +95,7 @@ Rust built to WebAssembly: 2.8 MB in `ui/vendor/ironcalc`, loaded when the page 
 | `ui/sheet-worker.mjs` | One worker for each workbook. The app's rules let WebAssembly run in a worker only, and a fault there cannot stop the app |
 | `ui/sheet-engine.mjs` | The engine in plain calls |
 | `ui/sheet-sort.mjs` | Tables, their order, finding words, and how both are asked for |
+| `ui/sheet-when.mjs` | Times and written days, and the looks of what is worked out from them |
 | `ui/sheet-repair.mjs` | Adds the style parts some programs leave out, which stop the engine |
 | `ui/sheet-logic.mjs` | Pure helpers and the ready sheets |
 | `ui/sheet-source.mjs` | The words that open the page |

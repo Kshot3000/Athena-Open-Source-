@@ -4,13 +4,15 @@
  * edge by themselves. What is typed goes to the engine in its worker
  * (sheet-worker.mjs), and what stands in a cell always comes back from there.
  */
-import { KEEP_BYTES, LAST_COLUMN, LAST_ROW, MOST_BYTES, READY, bareName, between, columnName, createAxis, decodeText, inkOn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, toCommas, wantsCell } from "./sheet-logic.mjs";
+import { KEEP_BYTES, LAST_COLUMN, LAST_ROW, MOST_BYTES, READY, bareName, between, columnName, createAxis, decodeText, fewerDecimals, inkOn, linesIn, lostParts, oldOffice, parseRows, putCell, rangeName, sheetKind, toCommas, wantsCell } from "./sheet-logic.mjs";
 
 import { openDesk } from "./sheet-desk.mjs";
 import { CANT, TOO_LONG, WAYS, findWish, foundSaid, missSaid, sortSaid, sortWish } from "./sheet-sort.mjs";
 import { sheetTalk } from "./sheet-talk.mjs";
 
 export const SHEET_KEY = "athena.sheet.v1";
+/** The smallest letters a number gets to fit its column, as a part of its own size. */
+const SMALLEST = .74;
 const FILLS = [["none", "No color", ""], ["yellow", "Yellow", "#FFE699"], ["green", "Green", "#A9D8A0"], ["blue", "Blue", "#A8D0F5"], ["red", "Red", "#F5B0A8"], ["purple", "Purple", "#D3BDF0"], ["gray", "Gray", "#CBD2DC"]];
 const tobase = bytes => { let text = ""; for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768)); return btoa(text); }, frombase = text => Uint8Array.from(atob(text), sign => sign.charCodeAt(0));
 
@@ -40,7 +42,7 @@ export function createSheetView(root, host) {
     const worn = view.getComputedStyle(ui.stage), px = Number.parseFloat(worn.getPropertyValue("--a-u")) || 16;
     // LARGE-TEXT-1: a phone set to larger text enlarges the words and not the cells, so the sheet grows as a whole, and its words by no more than that.
     words = Number.parseFloat(worn.getPropertyValue("--words")) || 1; k = Math.max(1, px / 16) * Math.min(1.3, Math.max(1, words)); ({ merges, frozen, used } = page);
-    rowAxis = createAxis(page.heights.length, row => Math.round(page.heights[row - 1] * k)); columnAxis = createAxis(page.widths.length, column => Math.round(page.widths[column - 1] * k));
+    rowAxis = createAxis(page.heights.length, row => Math.round(Math.max(page.heights[row - 1], lines.get(row) ?? 0) * k)); columnAxis = createAxis(page.widths.length, column => Math.round(page.widths[column - 1] * k));
     headH = Math.round(28 * k); headW = Math.round(Math.max(40, 18 + 8.5 * String(rowAxis.count).length) * k); inner.style.width = `${headW + columnAxis.total + 8}px`; inner.style.height = `${headH + rowAxis.total + 8}px`; root.dataset.lines = String(page.lines);
   }
   const keyOf = (row, column) => row * 20000 + column, cellFacts = (row, column) => known.get(keyOf(row, column)) ?? PLAIN;
@@ -48,18 +50,34 @@ export function createSheetView(root, host) {
   const window_ = () => { const wide = (list, by, most) => { const first = list[0] ?? 1, end = list.at(-1) ?? 1, out = new Set(list); for (let nr = Math.max(1, (list.find(nr => nr > (list === seenRows ? frozen.rows : frozen.columns)) ?? first) - by); nr <= Math.min(most, end + by); nr++) out.add(nr); return out; }; const rows = wide(seenRows, 25, LAST_ROW), columns = wide(seenColumns, 4, LAST_COLUMN); rows.add(from.row); columns.add(from.column); return { rows: [...rows], columns: [...columns], wish }; };
   /** What the engine says about the sheet now. */
   function use(state) {
-    if (!state) return; page = state; known = new Map(state.cells.map(cell => [keyOf(cell.row, cell.column), cell])); measure(); const names = JSON.stringify([state.sheets, state.sheet]); if (names !== tabsNow) { tabsNow = names; tabs(); }
+    if (!state) return; page = state; known = new Map(state.cells.map(cell => [keyOf(cell.row, cell.column), cell])); const names = JSON.stringify([state.sheets, state.sheet]); if (names !== tabsNow) { tabsNow = names; tabs(); tall.clear(); } grow(); measure();
     if (goal && goal.row <= rowAxis.count && goal.column <= columnAxis.count) { const { row, column } = goal; goal = null; bring(row, column); } around(); later();
   }
   /** Asks for what is missing on the screen, one question at a time. */
   async function fetchCells() { if (asking || !desk) return; const mine = desk; asking = true; try { const { state } = await mine.ask("cells", [], window_()); if (desk === mine) use(state); } catch (error) { if (desk === mine) broke(error); } finally { asking = false; } }
   const fontOf = (style, grown = 1) => `${style.italic ? "italic " : ""}${style.bold ? 650 : 400} ${Math.max(12, Math.round(style.size * 1.08)) * k / grown}px `, face = () => view.getComputedStyle(ui.stage).fontFamily;
   let faceNow = ""; const wide = (text, style) => { pen.font = fontOf(style) + (faceNow ||= face()); return pen.measureText(text).width; };
+  /**
+   * WRAP-GROWS-1: a file says that words go on in the next line, but seldom how
+   * high the row then is; every program works that out when it opens it. So does
+   * this one, for the cells it has seen. Nothing of it is written into the file.
+   */
+  const tall = new Map(), lines = new Map();
+  function grow() {
+    const plain = page.heights.at(-1); lines.clear();
+    for (const [key, { row, column, text, kind, style }] of known) { if (!style.wrap || kind !== "text" || !text || Math.abs(page.heights[row - 1] - plain) > .5 || page.merges.some(one => row >= one.row && row < one.row + one.height && column >= one.column && column < one.column + one.width)) tall.delete(key); else tall.set(key, { row, high: linesIn(text, page.widths[column - 1] * k - 13 * k, words => wide(words, style)) * Math.max(12, Math.round(style.size * 1.08)) * 1.3 + 8 }); }
+    for (const { row, high } of tall.values()) if (high > plain && high > (lines.get(row) ?? 0)) lines.set(row, Math.min(400, high));
+  }
   /** Words run on over empty cells beside them, as in every spreadsheet. A number that has no room is not cut, for a cut number is a wrong one. */
   function look(row, column, width) {
     const { text, kind, style } = cellFacts(row, column), out = { text, align: { left: "left", right: "right", center: "center", centerContinuous: "center" }[style.align] ?? (kind === "number" ? "right" : kind === "text" || !kind ? "left" : "center"), room: width };
     if (!text || style.wrap && kind === "text") return out; const need = wide(text, style) + 12 * k; if (need <= width) return out;
-    if (kind === "number") { out.text = "#".repeat(Math.max(1, Math.floor((width - 12 * k) / (wide("#", style) || 8)))); out.cut = true; return out; }
+    if (kind === "number") {
+      // ROOM-FOR-NUMBERS-1: a file's columns were made for narrower letters. An unrounded number shows fewer decimals, as in Excel, and a date or an amount gets slightly smaller letters.
+      const room = width - 12 * k, shorter = style.format === "general" ? fewerDecimals(text, words => wide(words, style) <= room) : ""; if (shorter) { out.text = shorter; out.cut = true; return out; }
+      const by = Math.floor(100 * room / (need - 12 * k)) / 100; if (by >= SMALLEST) { out.by = by; return out; }
+      out.text = "#".repeat(Math.max(1, Math.floor((width - 12 * k) / (wide("#", style) || 8)))); out.cut = true; return out;
+    }
     if (out.align === "left") for (let next = column + 1; out.room < need && next <= columnAxis.count && known.has(keyOf(row, next)) && !cellFacts(row, next).text && !mergeAt(row, next); next++) out.room += columnAxis.size(next); return out;
   }
   function put(key, layer, className, x, y, w, h, fresh) {
@@ -72,8 +90,8 @@ export function createSheetView(root, host) {
     const layer = row <= frozen.rows ? column <= frozen.columns ? bands.corner : bands.top : column <= frozen.columns ? bands.side : inner, area = shown, inside = row >= area.top && row <= area.bottom && column >= area.left && column <= area.right, active = row === from.row && column === from.column, writing = edit && edit.row === row && edit.column === column;
     const { style } = cellFacts(row, column), seen = writing ? { text: edit.text, align: "left", room: w } : look(row, column, w), ink = inkOn(style.fill, style.color), end = row === one?.row && one || { height: 1, width: 1 };
     const node = put(key, layer, "sht-cell", x, y, w, h, (node, span) => {
-      const sign = [seen.text, seen.align, seen.room, ink, style.fill, style.bold, style.italic, style.under, style.strike, style.size, style.wrap, inside, active, writing, k].join("\u0001"); if (node.sign === sign) return; node.sign = sign;
-      if (span.textContent !== seen.text) span.textContent = seen.text; node.title = seen.cut ? cellFacts(row, column).text : ""; span.style.cssText = `max-width:${Math.max(0, seen.room - 1)}px;font:${fontOf(style, words)}var(--a-face);${ink ? `color:${ink};` : ""}${style.under || style.strike ? `text-decoration:${style.under ? "underline " : ""}${style.strike ? "line-through" : ""};` : ""}`;
+      const sign = [seen.text, seen.align, seen.room, seen.by, ink, style.fill, style.bold, style.italic, style.under, style.strike, style.size, style.wrap, inside, active, writing, k].join("\u0001"); if (node.sign === sign) return; node.sign = sign;
+      if (span.textContent !== seen.text) span.textContent = seen.text; node.title = seen.cut ? cellFacts(row, column).text : ""; span.style.cssText = `max-width:${Math.max(0, seen.room - 1)}px;font:${fontOf(style, words / (seen.by ?? 1))}var(--a-face);${ink ? `color:${ink};` : ""}${style.under || style.strike ? `text-decoration:${style.under ? "underline " : ""}${style.strike ? "line-through" : ""};` : ""}`;
       node.style.backgroundColor = style.fill || ""; node.dataset.align = seen.align; node.toggleAttribute("data-wrap", style.wrap); node.toggleAttribute("data-in", inside && !(active && area.top === area.bottom && area.left === area.right)); node.toggleAttribute("data-at", active); node.toggleAttribute("data-over", seen.room > w); node.toggleAttribute("data-write", !!writing);
     });
     if (row + end.height - 1 === area.bottom && column + end.width - 1 === area.right && !edit) { if (handle.parentNode !== node) node.append(handle); } else if (handle.parentNode === node) handle.remove();

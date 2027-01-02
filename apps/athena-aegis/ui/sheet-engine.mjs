@@ -3,8 +3,9 @@
  * files and works out the formulas, on this device. It runs in a worker
  * (sheet-worker.mjs), and loads when a sheet is opened, not before.
  */
-import { LAST_COLUMN, asWritten, columnName, homeFigures, rangeName, sheetRef, toTabs } from "./sheet-logic.mjs";
+import { LAST_COLUMN, asWritten, columnName, homeFigures, parseRows, rangeName, sheetRef, toTabs } from "./sheet-logic.mjs";
 import { wholeBook } from "./sheet-repair.mjs";
+import { WHEN, answerLook, isClock, isDay, looksOf, writtenWhen } from "./sheet-when.mjs";
 import { kindOf, movedFormula, orderOf, placesOf, pointsInto, tableAt } from "./sheet-sort.mjs";
 
 let loading = null;
@@ -22,9 +23,7 @@ export function moneyFormat(language, currency) {
   const list = new Intl.NumberFormat(language, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(1), at = list.findIndex(({ type }) => type === "currency"), sign = `"${list[at].value}"`, cents = list.some(({ type }) => type === "fraction") ? "#,##0.00" : "#,##0";
   const space = list.some(({ type, value }) => type === "literal" && /\s/.test(value)) ? " " : ""; return at === 0 ? `${sign}${space}${cents};-${sign}${space}${cents}` : `${cents}${space}${sign}`;
 }
-/** Whether a number is shown as a day. */
-const isDay = format => /[dy]/i.test(String(format ?? "").replace(/"[^"]*"|\\.|\[[^\]]*\]|general|red|yellow|standard/gi, ""));
-const LOOK = { bold: [["font.b", "true"]], head: [["font.b", "true"], ["fill.color", "#1D4E89"], ["font.color", "#FFFFFF"]] };
+const LOOK = { hours: [["num_fmt", "0.00"]], bold: [["font.b", "true"]], head: [["font.b", "true"], ["fill.color", "#1D4E89"], ["font.color", "#FFFFFF"]] };
 
 /** @param how { language, region, zone, currency } */
 export async function createBook(how, { bytes = null } = {}) {
@@ -43,11 +42,36 @@ export async function createBook(how, { bytes = null } = {}) {
   /** Written the English way, whatever the owner's language. */
   const plain = act => { m.setLanguage("en"); try { return act(); } finally { m.setLanguage(words); } };
   const paint = (range, path, value) => m.updateRangeStyle(area(range), path, value);
+  /** What a cell shows. An empty one shows nothing, whatever look a file gave it: the engine writes a zero or "#VALUE!" there. */
+  const shown = (at, row, column) => { const text = m.getFormattedCellValue(at, row, column); return text && m.getCellContent(at, row, column) === "" ? "" : text; };
+  const looks = looksOf(how.region || how.language), point = (1.5).toLocaleString(locale)[1];
+  const knowing = () => ({ language: how.language, looks, year: new Date().getFullYear() });
+  /** SHEET-TIMES-1: a cell gets its words and its look in one step, which Undo takes back as one. */
+  const place = (row, column, text, format) => { const copy = book.copy({ top: row, left: column, bottom: row, right: column }), cell = copy.data.get(row)?.get(column); if (!cell) return; cell.text = text; cell.style = { ...cell.style, num_fmt: format, quote_prefix: false }; m.pasteFromClipboard(copy.sheet, copy.range, copy.data, false); pick(row, column); };
+  /** The look of the answer of a formula in a cell without a look of its own, where the engine's is not right. */
+  const lookFor = (row, column) => {
+    const now = book.style(row, column).format, lookOf = name => {
+      const [a, b = a] = name.split(":").map(each => { const [, letters, nr] = /^([A-Z]+)(\d+)$/.exec(each); return { row: Number(nr), column: [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) }; });
+      for (let r = a.row; r <= Math.min(b.row, a.row + 40); r++) for (let c = a.column; c <= Math.min(b.column, a.column + 10); c++) { const { format } = book.style(r, c); if (format !== "general" && book.text(r, c)) return format; } return "";
+    };
+    const want = answerLook(plain(() => m.getCellContent(here(), row, column)), now, lookOf, looks); return want !== now ? want : "";
+  };
+  const dress = (row, column) => { const text = m.getCellContent(here(), row, column), want = text.startsWith("=") && lookFor(row, column); if (want) { m.undo(); place(row, column, text, want); } };
+  /** The times and written days in what was pasted, and the looks of its formulas: all in the same step, but for a very large table, of which only the columns in question are taken up. */
+  const tidy = (range, text) => {
+    const sums = /(?:^|[\t\n])"?=/.test(text); if (!WHEN.test(text) && !sums) return;
+    const how = knowing(), large = (range.bottom - range.top + 1) * (range.right - range.left + 1) > 40_000; let area = range;
+    if (large) { const columns = new Set(); for (const row of parseRows(text, "\t")) row.forEach((cell, at) => { if (!columns.has(at) && writtenWhen(cell, how)) columns.add(at); }); if (!columns.size) return; area = { ...range, left: range.left + Math.min(...columns), right: range.left + Math.max(...columns) }; }
+    /** @param want(text, row, column) what to write there, or null */
+    const again = want => { const copy = book.copy(area); let many = 0; for (const [row, line] of copy.data) for (const [column, cell] of line) { if (cell.style.num_fmt !== "general") continue; const now = want(cell.text, row, column); if (now) { many++; cell.text = now.text; cell.style = { ...cell.style, num_fmt: now.format }; } } if (!many) return; if (!large) m.undo(); m.pasteFromClipboard(copy.sheet, copy.range, copy.data, false); };
+    again(said => { const when = writtenWhen(said, how); return when && { text: String(when.serial).replace(".", point), format: when.format }; });
+    if (sums && !large) again((said, row, column) => { const format = said.startsWith("=") && lookFor(row, column); return format ? { text: said, format } : null; });
+  };
   const book = {
     get sheets() { return m.getWorksheetsProperties().map(({ name, state }, at) => ({ name, at, hidden: state !== "visible" })); },
     get sheet() { return here(); }, set sheet(at) { m.setSelectedSheet(at); },
     /** What is shown in every cell of this sheet, kept until something changes. */
-    grid() { const at = here(); if (seen?.at !== at) { const { rows, columns } = book.used(); seen = { at, rows: Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => m.getFormattedCellValue(at, row + 1, column + 1))) }; } return seen.rows; },
+    grid() { const at = here(); if (seen?.at !== at) { const { rows, columns } = book.used(); seen = { at, rows: Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => shown(at, row + 1, column + 1))) }; } return seen.rows; },
     /** SHEET-SORT-1: the table around a cell, with what each of its columns holds. @param named whether its top line holds names, when the owner said so */
     table(row, column, named = null) {
       const at = here(), look = (r, c) => { const { style } = m.getCellStyle(at, r, c); return `${!!style.font?.b} ${JSON.stringify(style.fill?.color ?? "")}`; }, table = tableAt(book.grid(), row, column, { written: book.content, styled: look }); if (!table) return null;
@@ -84,7 +108,7 @@ export async function createBook(how, { bytes = null } = {}) {
     },
     addSheet: () => change(() => { m.newSheet(); m.setSelectedSheet(m.getWorksheetsProperties().length - 1); }), nameSheet: name => change(() => m.renameSheet(here(), name)),
     dropSheet: () => change(() => { const at = here(); m.deleteSheet(at); m.setSelectedSheet(Math.max(0, at - 1)); }),
-    text: (row, column) => m.getFormattedCellValue(here(), row, column), content: (row, column) => m.getCellContent(here(), row, column),
+    text: (row, column) => shown(here(), row, column), content: (row, column) => m.getCellContent(here(), row, column),
     /** "number", "text", "yes" or "error" */
     kind: (row, column) => ({ 1: "number", 2: "text", 4: "yes", 16: "error" })[m.getCellType(here(), row, column)] ?? "number",
     style: (row, column) => { const { style } = m.getCellStyle(here(), row, column), color = value => value && typeof value !== "string" ? m.resolveColor(value) : value || ""; return { bold: !!style.font?.b, italic: !!style.font?.i, under: !!style.font?.u, strike: !!style.font?.strike, size: style.font?.sz ?? 12, color: color(style.font?.color), fill: color(style.fill?.color), align: style.alignment?.horizontal ?? "general", wrap: !!style.alignment?.wrap_text, format: style.num_fmt ?? "general" }; },
@@ -96,7 +120,7 @@ export async function createBook(how, { bytes = null } = {}) {
       const sort = (row, column) => { const look = book.style(row, column).format ?? ""; if (!looks.has(look)) { const bare = look.replace(/"[^"]*"|\\.|\[(?![$hms])[^\]]*\]/gi, ""); looks.set(look, /[dy]/i.test(bare.replace(/\[[^\]]*\]|general|red|yellow|standard/gi, "")) ? "day" : /%/.test(bare) ? "percent" : /\[?[hs]\]?:?|am\/pm/i.test(bare.replace(/general|standard/gi, "")) ? "clock" : /[$€£¥₹]/.exec(look)?.[0] ?? ""); } return looks.get(look); };
       const day = serial => new Date(Math.round((serial - 25569) * 86400000)).toISOString().slice(0, 10);
       const cell = (row, column) => {
-        const text = m.getFormattedCellValue(here(), row, column); if (!text || m.getCellType(here(), row, column) !== 1) return text; const raw = m.getCellContent(here(), row, column), what = sort(row, column); if (what === "clock") return text;
+        const text = shown(here(), row, column); if (!text || m.getCellType(here(), row, column) !== 1) return text; const raw = m.getCellContent(here(), row, column), what = sort(row, column); if (what === "clock") return text;
         const value = raw.startsWith("=") ? NaN : plain(() => Number(m.getCellContent(here(), row, column))); if (!Number.isFinite(value)) return text;
         return what === "day" ? value > 366 && value < 110000 ? day(value) : text : what === "percent" ? `${Number((value * 100).toPrecision(12))}%` : what ? `${value < 0 ? "-" : ""}${what}${Math.abs(value)}` : String(value);
       };
@@ -104,14 +128,24 @@ export async function createBook(how, { bytes = null } = {}) {
     },
     /** The last row and the last column with something in it. */
     used() { let rows = 0, columns = 0; for (let column = 1, empty = 0; column <= LAST_COLUMN && empty < 80; column++) { const last = m.getRowsWithData(here(), column).at(-1) ?? 0; if (last) { rows = Math.max(rows, last); columns = column; empty = 0; } else empty++; } return { rows, columns }; },
-    write: (row, column, text) => change(() => { pick(row, column); m.setUserInput(here(), row, column, asWritten(text, true)); }),
+    write: (row, column, text) => change(() => {
+      pick(row, column); const { format: had } = book.style(row, column), when = had === "@" ? null : writtenWhen(text, knowing());
+      // "8:30" among hours that are written as 7.50 is eight and a half of them.
+      if (when && isClock(when.format) && /^[#,]*0\.0+$/.test(had)) return place(row, column, String(Number((when.serial * 24).toFixed(6))).replace(".", point), had);
+      if (when) return place(row, column, String(when.serial).replace(".", point), isDay(had) && isDay(when.format) || isClock(had) && isClock(when.format) ? had : when.format);
+      m.setUserInput(here(), row, column, asWritten(text, true)); if (had === "general") dress(row, column);
+    }),
     clear: ({ top, left, bottom, right }) => change(() => m.rangeClearContents(here(), top, left, bottom, right)),
     look: (range, path, value) => change(() => paint(range, path, value)), money: range => change(() => paint(range, "num_fmt", format)), isMoney: (row, column) => book.style(row, column).format === format,
     /** @param plan from sumPlan  @param what an English function name */
-    sum: (plan, what = "SUM") => change(() => plain(() => { for (const { row, column, ...range } of plan) { pick(row, column); m.setUserInput(here(), row, column, `=${what}(${rangeName(range)})`); } })),
+    sum: (plan, what = "SUM") => change(() => { plain(() => { for (const { row, column, ...range } of plan) { pick(row, column); m.setUserInput(here(), row, column, `=${what}(${rangeName(range)})`); } }); for (const { row, column } of plan) dress(row, column); }),
     /** Goes on with what stands in `from`, down or to the right. */
     fill: (from, to) => change(() => to.bottom > from.bottom ? m.autoFillRows(area(from), to.bottom) : m.autoFillColumns(area(from), to.right)),
-    paste: (row, column, text) => change(() => { pick(row, column); m.pasteCsvText({ sheet: here(), row, column, width: 1, height: 1 }, text); const [top, left, bottom, right] = m.getSelectedView().range; return { top, left, bottom, right }; }),
+    paste: (row, column, text) => change(() => {
+      pick(row, column); m.pasteCsvText({ sheet: here(), row, column, width: 1, height: 1 }, text); const [top, left, bottom, right] = m.getSelectedView().range;
+      tidy({ top, left, bottom, right }, text); pick(row, column);
+      return { top, left, bottom, right };
+    }),
     copy: ({ top, left, bottom, right }) => { pick(top, left); m.setSelectedRange(top, left, bottom, right); return { ...m.copyToClipboard(), sheet: here() }; },
     putCopy: (row, column, copy, cut) => change(() => { pick(row, column); m.pasteFromClipboard(copy.sheet, copy.range, copy.data, cut); const [top, left, bottom, right] = m.getSelectedView().range; return { top, left, bottom, right }; }),
     setWidth: (left, right, width) => change(() => m.setColumnsWidth(here(), left, right, Math.max(24, Math.min(800, width)))),
