@@ -217,3 +217,5 @@ dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-t
 .no-room[hidden] { display: none; }
 .no-room p { margin: 0; line-height: 1.45; text-align: start; }
 .no-room button { flex: none; }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] #pulse .pulse-start .start-ideas {grid-template-columns:minmax(0,1fr)}

@@ -56,6 +56,7 @@ dialog.pulse.poster :is(.ps-palettes,.ps-colors) button[aria-pressed=true],.ps-c
 .ps-colors input::-webkit-color-swatch-wrapper {display:none}
 dialog.pulse.poster .ps-drawings button {display:grid;place-items:center;width:calc(52*var(--a-px));height:calc(52*var(--a-px));min-width:44px;min-height:44px;padding:0}
 .ps-drawings svg {width:calc(28*var(--a-px));height:calc(28*var(--a-px));stroke:none}
+.ps-drawings canvas {display:block;width:calc(36*var(--a-px));height:calc(36*var(--a-px))}
 .ps-fill {fill:var(--a-light)}
 .ps-second {fill:var(--a-gold)}
 .ps-line {fill:none;stroke:var(--a-ink-3);stroke-width:2}

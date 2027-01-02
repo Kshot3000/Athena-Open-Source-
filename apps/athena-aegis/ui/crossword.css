@@ -151,3 +151,5 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
 @media (min-width:821px) and (max-height:760px) {.cw-own textarea {min-height:calc(140*var(--a-px));height:calc(140*var(--a-px))}}
 /* BOARD-RIM-1, LOW-1: a thin rim leaves a low window its squares. */
 @media (min-width:600px) and (max-height:520px) {.crossword .cw-board {--rim:calc(9*var(--a-px))}}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .cw-kinds {flex-wrap:wrap}

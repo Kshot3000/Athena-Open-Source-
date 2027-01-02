@@ -25,6 +25,7 @@ She answers only what the tree says. Where it holds nothing, the question goes t
 - From far away a card shows only the name, large, and from farther still only the face, so a large tree can still be read. The buttons for the size stand in the bar at the top, never over somebody.
 - A day may be whole, a month, a year or a guess: "March 12, 1932", "May 1932", "1932", "about 1932".
 - **Put in the middle** draws the tree around somebody else. A large tree does not show every side branch at once, and the page says how many people are shown.
+- Parents and children are joined by the boughs of an olive tree (`ui/family-boughs.mjs`), which run exactly where the lines run; the saved picture shows the tree as the page does, under a night sky.
 - Everybody of one generation stands on one line where the tree allows it, and a card is only as tall as its words.
 - Drag to move, wheel or two fingers for the size. On a keyboard the arrows, plus and minus, and Tab from person to person.
 - **Undo** takes back the last changes. Taking out somebody who joins two parts of the family leaves an empty place, so nobody else is lost.

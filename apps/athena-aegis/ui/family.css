@@ -35,6 +35,12 @@ dialog.pulse.family .fam-gold {padding:0 calc(22*var(--a-px))}
 .family[data-mode=start] .fam-zoom {display:none}
 dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*var(--a-px))}
 /* Far away only the name is there, large. Farther still, a face. */
+.fam-boughs {animation:fam-grow .45s ease-out}
+[data-far=names] .fam-stage .fam-bark {stroke-width:9px!important}
+[data-far=names] .fam-stage .fam-wood {stroke-width:6px!important}
+[data-far=faces] .fam-stage :is(.fam-bark,.fam-wood) {stroke-width:10px!important}
+@keyframes fam-grow {from {opacity:0}}
+@media (prefers-reduced-motion:reduce) {.fam-boughs {animation:none}}
 .fam-stage .link {stroke-width:2.5px!important;stroke-linejoin:round;stroke-linecap:round}
 [data-far=names] .fam-stage :is(.fam-first,.fam-last,.fam-years),[data-far=faces] .fam-stage :is(.fam-first,.fam-last,.fam-years) {display:none!important}
 [data-far=names] .fam-stage .fam-large {display:block!important}

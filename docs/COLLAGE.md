@@ -40,3 +40,7 @@ The collage that is being made, with copies of its photos, on this device only (
 - `NODE_PATH=$(npm root -g) node tests/collage-browser.mjs <folder>` makes one with a mouse, with real touch events and with the keys.
 
 Not yet seen on a real PC or a real phone. HEIC photos open only where the system's web view can read them; otherwise the page says so.
+
+## Talked to as people do (MAKE-REAL-1)
+
+"Put my photos on one page", "side by side", "title it Summer 2026", "take off the first one", "swap the first and second", "make the background white". What is said before there are photos waits for them. See docs/POSTERS.md, MAKE-REAL-1.

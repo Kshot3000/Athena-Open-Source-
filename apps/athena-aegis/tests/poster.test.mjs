@@ -1,8 +1,9 @@
 // POSTER-1: what starts the page, what is read out of the sentence, and the sheet itself.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
+import { lightOf, paintGround, shaded } from "../ui/poster-light.mjs";
 import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, cover, fitting, highOf, isEmpty, layWords, newPoster, redesign, reshape, roomFor, snap, writtenOn } from "../ui/poster-logic.mjs";
 import { parsePosterRequest, posterAnswer, readDetails } from "../ui/poster-source.mjs";
 import { fileName } from "../ui/poster-view.mjs";
@@ -59,5 +60,10 @@ test("dragged near the middle it clicks into place", () => {
 });
 test("a photo fills its place", () => { const [x, y, w, h] = cover({ width: 400, height: 200 }, 100, 100); assert.deepEqual([x, y, w, h], [100, 0, 200, 200]); assert.ok(isEmpty({ type: "photo", photo: null })); assert.ok(isEmpty({ type: "words", text: " " })); assert.ok(!isEmpty({ type: "drawing" })); });
 test("a file's name can be written on any disk", () => { assert.equal(fileName('Sale: 50% / "now"', "Poster"), "Sale 50% now"); assert.equal(fileName("...", "Poster"), "Poster"); });
+test("POSTER-3D-1: every sign has its light, and the sheet that saves ink stays white", () => {
+  for (const art of Object.keys(DRAWINGS)) { const { size } = statSync(new URL(lightOf(art), new URL("../ui/", import.meta.url))); assert.ok(size > 1000 && size < 12_000, `${art}: ${size}`); }
+  const fills = [], c = { fillRect() { fills.push(this.fillStyle); } }; paintGround(c, "party", "plain", PALETTES.plain, 1000, 1294); assert.deepEqual(fills, ["#ffffff"]);
+  assert.equal(shaded("#808080", 1), "#ffffff"); assert.equal(shaded("#808080", -1), "#000000"); assert.equal(shaded("#d8432b", 0), "#d8432b");
+});
 test("the vendored files are the pinned ones", () => { const at = name => new URL(`../ui/vendor/konva/${name}`, import.meta.url); for (const [name, hash] of Object.entries(JSON.parse(readFileSync(at("manifest.json"), "utf8")).files)) assert.equal(createHash("sha256").update(readFileSync(at(name))).digest("hex"), hash, name); assert.match(readFileSync(at("LICENSE"), "utf8"), /MIT License/); assert.doesNotMatch(readFileSync(at("konva.min.mjs"), "utf8"), /\bfetch\(|XMLHttpRequest|\beval\(|new Function/); });
 test("it loads only when opened, and a child may use it", () => { assert.doesNotMatch(readFileSync(new URL("../ui/poster-view.mjs", import.meta.url), "utf8"), /^import .*konva/m); assert.ok(CHILD_SCREENS.includes("nav-poster")); });

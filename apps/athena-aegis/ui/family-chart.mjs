@@ -5,11 +5,14 @@
  */
 import { lifeYears } from "./family-dates.mjs";
 import { modelOf, readTree } from "./family-tree.mjs";
+import { WOOD, growBoughs } from "./family-boughs.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", WIDE = 136, TALL = 77, FACE = 27, NEAR = 1.6, NAMES = .62, FACES = .3;
 /** How many are drawn at once. The rest is reached by putting somebody else in the middle. */
 const MOST_CARDS = 500, GENERATIONS = 7;
 export const NIGHT = Object.freeze({ card: "#12305f", line: "#e9bd6280", ink: "#f4f9ff", quiet: "#cfdef1", face: "#1c4a94", link: "#d9b267", gold: "#f1cc74", light: "#8fe0ff", ring: "#e9bd62", me: "#8fe0ff" });
+/** A saved picture of the tree is lit as the page is. */
+export const PICTURE = Object.freeze({ ...NIGHT, card: "url(#fam-enamel)", line: "#e9bd62b0", face: "url(#fam-marble)", light: "#ffffff" });
 export const PAPER = Object.freeze({ card: "#ffffff", line: "#8a99ad", ink: "#111820", quiet: "#3c4a5c", face: "#e4ebf4", link: "#5b6b80", gold: "#a67c12", light: "#2d6fa8", ring: "#2d6fa8", me: "#a67c12" });
 let engine; const topola = () => engine ??= import("./vendor/topola/topola.min.js").catch(error => { engine = undefined; throw error; });
 /** Reads a file of another family tree program. */
@@ -76,7 +79,7 @@ export function evenFrom(tree, root) {
 }
 const configOf = (made, tree, colours, words, even) => ({ graph: made.createModelGraph(modelOf(tree)), chart: even ? "hourglass" : "relatives", maxAncestorGenerations: GENERATIONS, maxDescendantGenerations: GENERATIONS, maxNodes: MOST_CARDS, nodePlugin: cards(tree, colours, words), theme: themeOf(colours) });
 
-/** TREE-3D-1: on the page a card is blue enamel lit from above left, and a letter stands on a marble. family.css paints with these; a saved picture has the plain colors. */
+/** TREE-3D-1: on the page a card is blue enamel lit from above left, and a letter stands on a marble. family.css and a saved picture paint with these, paper has plain colors. */
 function enamel(document) {
   const defs = make(document, "defs"), fade = (name, id, shape, stops) => { const node = defs.appendChild(make(document, name, { id, ...shape })); for (const [offset, color] of stops) node.append(make(document, "stop", { offset, "stop-color": color })); };
   fade("linearGradient", "fam-enamel", { x1: 0, y1: 0, x2: .5, y2: 1 }, [[0, "#2a5aa6"], [.28, "#173c7a"], [1, "#0c2250"]]);
@@ -102,9 +105,9 @@ export function createFamilyChart(svg, host) {
       const mine = ++ticket, made = await topola(), even = evenFrom(next, middle); if (mine !== ticket) return false; const moved = root !== middle, first = !chart; tree = next; root = middle;
       const config = { ...configOf(made, tree, NIGHT, { ...words, mine: tree.me }, even), keyboard: true, updateSvgSize: false, personLabel: ({ personId }) => host.label(personId), onPersonClick: ({ id }) => host.press(id), onLayout: next => { layout = next; } };
       const before = !moved && spotOf(root); if (first) chart = made.createChart({ svg: stage, config, scopeId: "family" }); else chart.setConfig(config);
-      const drawn = chart.update({ startIndi: even || root }, { animate: glide && !host.still() }); layout = drawn.layout;
+      if (glide && !host.still()) stage.querySelector(".fam-boughs")?.remove(); const drawn = chart.update({ startIndi: even || root }, { animate: glide && !host.still() }); layout = drawn.layout;
       if (first || moved) api.middle(root, { glide: glide && !first, wait: .2, fit: true }); else if (before) { const now = spotOf(root); if (now) { look.x += (before[0] - now[0]) * look.k; look.y += (before[1] - now[1]) * look.k; hang(glide, .2); } }
-      api.light(lit); drawn.finished.then(() => api.light(lit)); return true;
+      api.light(lit); const grow = () => growBoughs(stage, WOOD.night); if (!glide || host.still()) grow(); drawn.finished.then(() => { if (mine !== ticket) return; grow(); api.light(lit); }); return true;
     },
     /** All of it when it can still be read, else one person in the middle. */
     middle(id, { glide = true, wait = 0, fit = false } = {}) {
@@ -122,7 +125,7 @@ export function createFamilyChart(svg, host) {
     async sheet(colours) {
       const made = await topola(), even = evenFrom(tree, root), alone = document.createElementNS(SVG, "svg"); alone.setAttribute("style", "position:absolute;left:-99999px;top:0"); svg.parentNode.append(alone);
       const drawing = made.createChart({ svg: alone, config: configOf(made, tree, colours, host.words(), even), scopeId: "sheet" });
-      try { const { layout: { size: [wide, high] } } = drawing.update({ startIndi: even || root }); return { wide, high, text: made.serializeStandaloneSvg(alone).replace(/^(<svg[^>]*?) style="[^"]*"/, "$1") }; } finally { drawing.dispose(); alone.remove(); }
+      try { const { layout: { size: [wide, high] } } = drawing.update({ startIndi: even || root }); growBoughs(alone, colours === PAPER ? WOOD.paper : WOOD.night); if (colours !== PAPER) alone.append(enamel(document)); return { wide, high, text: made.serializeStandaloneSvg(alone).replace(/^(<svg[^>]*?) style="[^"]*"/, "$1") }; } finally { drawing.dispose(); alone.remove(); }
     },
     clear() { ticket++; chart?.dispose(); chart = null; layout = null; root = ""; lit = ""; kin = new Set(); look = { x: 0, y: 0, k: 1 }; },
     resized() { if (layout) { hold(); hang(); } },

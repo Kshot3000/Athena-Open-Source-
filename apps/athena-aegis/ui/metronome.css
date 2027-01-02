@@ -95,3 +95,8 @@ dialog.pulse.met .met-count button {display:grid;place-items:center;flex:none;wi
  .met-speed h3 {font-size:calc(64*var(--a-px))}
  .met-side {gap:calc(6*var(--a-px))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:820px),(max-aspect-ratio:1/1) {
+ :root[data-words] .met[open] {grid-template-rows:auto minmax(calc(405*var(--a-px)*var(--grown)),1fr) auto}
+}
+@media (max-width:820px) {:root[data-words=huge] .met-speed h3 {font-size:calc(92*var(--a-px)/var(--words))}}

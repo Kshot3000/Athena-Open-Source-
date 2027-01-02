@@ -49,3 +49,7 @@ Nothing. The page stores and sends nothing, and what was typed is gone when it c
 - `NODE_PATH=$(npm root -g) node tests/qr-browser.mjs <folder>`: the real page on a PC and a phone. The pictures it saves can be read with any QR reader.
 - `node --test tests/code-read.test.mjs`: the library against the codes this app draws, each kind of content, the misleading ones, the sentences, the translations. `tests/code-read-browser.mjs`: photos, the chat, the screen and a made-up camera on a PC and a phone. No real camera has been tried yet.
 - Not yet scanned with a real phone, and saving and printing not yet seen on a real PC or phone.
+
+## Talked to as people do (MAKE-REAL-1)
+
+"Wifi code for my airbnb", "the network is called Lakehouse", "the password is ...", "put it on a sign that says guest wifi". Questions get fixed answers: whether it expires, costs anything, is safe, works with a logo or in color, how large to print it. A file cannot be in a code, and she says what to do instead. However a wifi password is said, the chat keeps `••••••`, and nothing of it is stored. See docs/POSTERS.md, MAKE-REAL-1.

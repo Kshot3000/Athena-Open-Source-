@@ -7,16 +7,17 @@
  * allowlist of plain shapes, so nothing a model writes can run, load or
  * link anywhere. If it cannot be drawn the code stays, with the reason.
  */
+import { lightDiagram } from "./diagram-light.mjs";
 import { cleanDiagram, repairDiagram, turnDiagram } from "./diagram-source.mjs";
 
 const THEME = Object.freeze({
   darkMode: true, background: "#071321", fontFamily: '"DM Sans", system-ui, sans-serif', fontSize: "15px",
-  primaryColor: "#10304a", primaryTextColor: "#f2f8fc", primaryBorderColor: "#62e5ff", secondaryColor: "#2b2718", secondaryBorderColor: "#c5a66b", secondaryTextColor: "#f7ead0",
-  tertiaryColor: "#0b2032", tertiaryBorderColor: "#36607a", tertiaryTextColor: "#dce8f0", lineColor: "#8fd8ea", textColor: "#dce8f0", edgeLabelBackground: "#0b1d2e",
-  clusterBkg: "#0b1d2ecc", clusterBorder: "#36607a", titleColor: "#f3e3c0", noteBkgColor: "#2b2718", noteBorderColor: "#c5a66b", noteTextColor: "#f7ead0",
-  actorBkg: "#10304a", actorBorder: "#62e5ff", actorTextColor: "#f2f8fc", actorLineColor: "#36607a", signalColor: "#8fd8ea", signalTextColor: "#f2f8fc",
-  pieTitleTextColor: "#f3e3c0", pieLegendTextColor: "#dce8f0", pieSectionTextColor: "#04101e", pieStrokeColor: "#071321", pieOuterStrokeColor: "#36607a", pieOpacity: "1",
-  ...Object.fromEntries(["#62c8e0", "#e2bf7c", "#7fd6a8", "#8fb4ff", "#d5dc86", "#74dcd6", "#e0b592", "#a9bcd8"].flatMap((color, i) => [[`pie${i + 1}`, color], [`cScale${i}`, ["#174c66", "#594621", "#1d5540", "#2b4478", "#4c5122", "#1f5a5c", "#5e4a3a", "#3a4a63"][i]], [`cScaleLabel${i}`, "#f5fafc"], [`cScaleInv${i}`, color]])),
+  primaryColor: "#1c4c98", primaryTextColor: "#f2f8fc", primaryBorderColor: "#8fc4ff", secondaryColor: "#5c4214", secondaryBorderColor: "#f1cc74", secondaryTextColor: "#f7ead0",
+  tertiaryColor: "#0e2653", tertiaryBorderColor: "#4b74b8", tertiaryTextColor: "#dce8f0", lineColor: "#a5cbff", textColor: "#dce8f0", edgeLabelBackground: "#0b1f47",
+  clusterBkg: "#10295acc", clusterBorder: "#4b74b8", titleColor: "#f3e3c0", noteBkgColor: "#5c4214", noteBorderColor: "#f1cc74", noteTextColor: "#f7ead0",
+  actorBkg: "#1c4c98", actorBorder: "#8fc4ff", actorTextColor: "#f2f8fc", actorLineColor: "#4b74b8", signalColor: "#a5cbff", signalTextColor: "#f2f8fc",
+  pieTitleTextColor: "#f3e3c0", pieLegendTextColor: "#dce8f0", pieSectionTextColor: "#04101e", pieStrokeColor: "#0a1c40", pieOuterStrokeColor: "#b98a35", pieOpacity: "1",
+  ...Object.fromEntries(["#6fb0ff", "#f3c661", "#7fdcb4", "#bca4ff", "#ff9f8c", "#7fe0ee", "#e6dd86", "#a9c2e6"].flatMap((color, i) => [[`pie${i + 1}`, color], [`cScale${i}`, ["#1f5cb0", "#80591a", "#1b6f59", "#5843a6", "#9a4138", "#1a6c7d", "#67641c", "#465d84"][i]], [`cScaleLabel${i}`, "#f5fafc"], [`cScaleInv${i}`, color]])),
 });
 
 let engine = null, serial = 0;
@@ -61,7 +62,7 @@ async function pngOf(drawing, page) {
   const [x, y, w, h] = drawing.getAttribute("viewBox").split(/\s+/).map(Number), edge = 28, by = Math.min(3, 4000 / (Math.max(w, h) + 2 * edge));
   drawing.setAttribute("viewBox", `${x - edge} ${y - edge} ${w + 2 * edge} ${h + 2 * edge}`); drawing.setAttribute("width", w + 2 * edge); drawing.setAttribute("height", h + 2 * edge);
   const image = new view.Image(); image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(drawing))}`; await image.decode();
-  const canvas = page.createElement("canvas"); canvas.width = Math.round((w + 2 * edge) * by); canvas.height = Math.round((h + 2 * edge) * by); const pen = canvas.getContext("2d"); pen.fillStyle = THEME.background; pen.fillRect(0, 0, canvas.width, canvas.height); pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const canvas = page.createElement("canvas"); canvas.width = Math.round((w + 2 * edge) * by); canvas.height = Math.round((h + 2 * edge) * by); const pen = canvas.getContext("2d"); const night = pen.createRadialGradient(canvas.width / 2, canvas.height * .36, 0, canvas.width / 2, canvas.height * .36, Math.hypot(canvas.width, canvas.height) * .6); night.addColorStop(0, "#15377a"); night.addColorStop(.55, "#0a1d47"); night.addColorStop(1, "#050d24"); pen.fillStyle = night; pen.fillRect(0, 0, canvas.width, canvas.height); pen.drawImage(image, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise(done => canvas.toBlob(done, "image/png")); canvas.width = 0; if (!blob) throw new Error("no picture"); return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -112,7 +113,7 @@ const cache = new Map();
 export function createDiagrams(host) {
   const doc = host.document, make = (tag, className, text) => { const node = doc.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const picture = svg => doc.importNode(admitDrawing(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement), true);
+  const picture = svg => lightDiagram(doc.importNode(admitDrawing(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement), true));
 
   /** @param node the button, which says how it went  @returns whether there is a file now */
   async function keep(source, node = null) {

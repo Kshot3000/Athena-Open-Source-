@@ -94,7 +94,7 @@ export function parseCardRequest(content, now = new Date()) {
   if (OPEN.test(text)) return {};
   const got = ASK.exec(text)?.groups; if (!got) return inTongue(text, now);
   const out = { kind: got.kind ? kindOf(got.kind) : "", name: "", age: Number(/\d+/.exec(got.kind ?? "")?.[0] ?? 0), tone: /funny|silly|humorous/i.test(got.looks) ? "funny" : /short/i.test(got.looks) ? "short" : "warm", polite: false, photo: false };
-  const person = (who, named) => { const { name, polite, title, many } = calls(who); if (named) { if (NOT_NAMES.test(named)) return false; out.name = `${title ? `${title} ` : ""}${capital(named)}`; } else out.name = many ? "" : name; out.polite = polite; if (/teacher/i.test(who)) out.teacher = true; return true; };
+  const person = (who, named) => { const { name, polite, title, many } = calls(who); if (named) { if (NOT_NAMES.test(named)) return false; out.name = `${title ? `${title} ` : ""}${capital(named)}`; } else out.name = many ? "" : name; if (many) out.couple = true; if (/\b(?:wife|husband|girlfriend|boyfriend|fiancee?|fiancée?|partner)$/iu.test(who)) out.mine = true; out.polite = polite; if (/teacher/i.test(who)) out.teacher = true; return true; };
   if (got.early && !person(got.early)) return null;
   let rest = got.rest.trim();
   for (let i = 0; rest && i < 9; i++) {

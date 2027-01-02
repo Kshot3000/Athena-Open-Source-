@@ -1768,6 +1768,21 @@ moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 - The light of "Show me around" follows what it lights until that rests, and
   the view it opens is read ahead.
 
+## Large text on a phone (LARGE-TEXT-1)
+
+Android enlarges every word and leaves each box as it is, up to twice the size.
+`em`, `px` and boxes do not grow with it, line heights and `ch` do. `ui/access.mjs`
+measures it: `--words` is 1.3 at 130 percent, and the page carries `data-words=large`
+from 1.2 on, `huge` from 1.45 on.
+
+- A button in a row of fixed width divides its text by `--grown`, or the row wraps.
+  Two narrow columns become one.
+- Pages that are worked with stop growing at 1.4 (`view-frame.css`); pages that are
+  read, the chat, Settings and the dialogs grow all the way.
+- Large words, such as the greeting, grow less, so the Ask bar keeps its room.
+- Check a new page with `SIZE=phone TEXT=130 node tests/in-sight-browser.mjs` and
+  `TEXT=200`: no word may be torn, leave its button or lie over another.
+
 ## What was just done is in sight (IN-SIGHT-1)
 
 - What is added to a list that scrolls comes into view and lights up once
@@ -1992,3 +2007,13 @@ the first letter of its name as a mark and its sum in a box.
 **SEA-2 (`release/olympus/clouds.py`, `clouds` in `ui/night.mjs`).** The clouds under Olympus have heaps and knobs in three sizes with hard edges and a low Moon, where they were soft and blurred before. Two readings of a sharp picture must not lie over each other for long, or every heap stands there twice: one is seen alone for most of the time and they change over in the middle. After a change here the still pictures are drawn again with `release/olympus/still.mjs`.
 
 **RANGE-2 (`release/olympus/range.py`).** The snow mountains behind the temple are carved, not drawn: the land rises, rain runs down it cell by cell and cuts where much of it comes together, and no slope is steeper than stone can stand. Snow lies where it is not too steep and in the gullies. One minute to build. In `ui/night.mjs` the air in front of the peaks is thinner than before and the Moon lights the snow more; every word on the home screen keeps its contrast (`tests/skies-browser.mjs`).
+
+**POSTER-3D-1 (`ui/poster-light.mjs`, `release/abilities/signs.mjs`).** The signs on a poster are solid. One gray picture for each sign holds only its light (middle gray leaves a color as it is, lighter and darker make it swell) and is laid over the sign's own colors with `hard-light`, cut by its outline. So ten small files serve every color the owner picks. The sheet and its bands are lit from above, a sale has rays, a party confetti along the edges, a concert stage light; large words stand off the paper. The colors called "White, saves ink" keep their white paper and flat bands. The same way works for any drawn sign that must take any color.
+
+**PAPER-1 (`ui/collage-logic.mjs`).** A collage lies on paper: light from the upper left, a fine grain, and with room round them the photos are prints with a shadow and a lit upper edge. Without room they stay edge to edge.
+
+**SOUND-SEA-1 (`look` in `ui/beats-view.mjs`).** While a beat plays, the real sound runs away over dark water: the newest wave in front, seventeen earlier ones behind it, smaller and dimmer. With reduced motion nothing is drawn.
+
+**OLIVE-1 (`ui/family-boughs.mjs`).** In the family tree the lines between parents and children are boughs of an olive tree: gold wood with bent corners and narrow leaves, always exactly where the lines run. Five paths for the whole tree. A saved picture has the lit cards, a night sky and a thin gold line round it (`PICTURE` in `ui/family-chart.mjs`); the PDF stays on white paper with brown wood.
+
+**DIAGRAM-3D-1 (`ui/diagram-light.mjs`).** Every box of a diagram is a tile: under Mermaid's own shape lies its dark side, over it light from above, so it works for every kind and goes into the saved picture too. Steps are blue enamel, decisions gold, a pie is a low dome in a golden ring. A box with rows keeps square corners. Proof: `tests/diagram-look-browser.mjs`.

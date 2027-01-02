@@ -73,3 +73,7 @@ dialog.pulse.tuner .tuner-ways button[aria-pressed=true] {background:var(--a-lit
  .tuner-kinds button {grid-column:span 4;margin-inline:calc(2.5*var(--a-px))}.tuner-kinds button:nth-child(n+6) {grid-column:span 5}
  dialog.pulse.tuner .tuner-kinds button {padding:calc(3*var(--a-px)) 0 calc(4*var(--a-px));font-size:var(--a-type-small);border-radius:var(--a-round-s)}.tuner-kinds button::before {height:calc(34*var(--a-px))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .tuner-told {inset-inline:22%}
+:root[data-words] .tuner-told[data-long] p {font-size:calc(var(--a-type-lead)*1.1/var(--grown))}
+:root[data-words=huge] dialog.pulse.tuner .tuner-kinds button {font-size:calc(1.15*var(--a-type-small)/var(--grown))}

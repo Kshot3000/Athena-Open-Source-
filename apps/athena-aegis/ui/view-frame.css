@@ -294,3 +294,8 @@ progress::-webkit-progress-value {border-radius:var(--a-pill);background:var(--a
  dialog.pulse.chess:not([data-full])>.pulse-info {left:calc(18*var(--a-px))}
  dialog.pulse:is(.graphs,.molecules):not([data-full])>.pulse-caption {bottom:calc(100dvh - var(--cards) + 12*var(--a-px))}
 }
+/* LARGE-TEXT-1, see access.mjs. Android can double every word. A page that is read grows all the way; one that is worked with stops at 1.4, or its
+   buttons would no longer fit on the phone. `--grown` is how much larger the words of a page really are. */
+:root {--grown:var(--words,1)}
+:root[data-words=huge] :is(dialog.pulse:not(.lessons,.wiki,.law,.writer,.prompter),.world) {--grown:1.4;--a-type-small:calc(var(--a-u)*.875*1.4/var(--words));--a-type:calc(var(--a-u)*1.4/var(--words));--a-type-lead:calc(var(--a-u)*1.125*1.4/var(--words));--a-type-title:calc(var(--a-u)*1.9*1.25/var(--words))}
+:root[data-words=huge] dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(var(--a-u)*1.55/var(--words))}

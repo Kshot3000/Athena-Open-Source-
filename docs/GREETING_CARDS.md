@@ -42,3 +42,7 @@ Not yet printed on paper, and not yet seen on a real PC or a real phone. The wor
 ## Good luck, and goodbye (2027-01-01)
 
 Two more occasions, in all six languages: "a good luck card for Anna on her driving test" and "a goodbye card for my coworker Lisa" (also farewell, going away, we'll miss you). What the luck is for stands in `aim` and gets its own line inside. "Anna's new job" alone stays a congratulation.
+
+## Talked to as people do (MAKE-REAL-1)
+
+"Card for my mom" is enough. Then "it's from all of us", "her name is Linda", "tell her I love her", "what does it say inside", "what envelope do I need", "go back to the one before", "print it". "He loves trains" and "he broke his leg" are offered as a line, and written only after a yes. An anniversary card for parents or a couple has words of its own, apart from those for one's own wife or husband. Who reads and who does it: see docs/POSTERS.md, MAKE-REAL-1.

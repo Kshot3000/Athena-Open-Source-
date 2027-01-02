@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { dayWords, lifeYears, readDay, yearsBetween } from "../ui/family-dates.mjs";
+import { bend, boughs, cornersOf } from "../ui/family-boughs.mjs";
 import { EXAMPLE } from "../ui/family-example.mjs";
 import { gedcomText } from "../ui/family-file.mjs";
 import { answerFamily, parseFamilyRequest } from "../ui/family-source.mjs";
@@ -106,4 +107,11 @@ test("Topola is the file that was checked, loaded only by the page, and named", 
 test("the words for relatives are there in every language", async () => {
   const words = new Set(); for (const sex of ["f", "m", ""]) { for (const kind of ["self", "partner", "marriage", "step-parent", "step-child", "step-sibling", "parent-in-law", "child-in-law", "sibling-in-law"]) words.add(kinWords({ kind }, sex)); for (let up = 0; up < 5; up++) for (let down = 0; down < 5; down++) if (up + down && up + down < 6) words.add(kinWords({ kind: "blood", up, down }, sex)); words.add(kinWords({ kind: "blood", up: 1, down: 1, half: true }, sex)); }
   for (const code of ["es", "fr", "de", "it", "pt"]) { const translate = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default); assert.deepEqual([...words].filter(word => !translate(word)), [], code); for (const family of [createFamily(), millers().family]) assert.ok(translate(answerFamily({ do: "open" }, family).text), code); assert.ok(translate("The other parent") && translate("Add a child of Kim Miller").includes("Kim Miller")); }
+});
+
+test("OLIVE-1: the boughs run where the lines run, bent at the corners, with the same leaves every time", () => {
+  assert.deepEqual(cornersOf("M10,0L10,26L200,26L200,52"), [[10, 0], [10, 26], [200, 26], [200, 52]]); assert.deepEqual(cornersOf("M10 0V26H200V52"), cornersOf("M10,0L10,26L200,26L200,52")); assert.deepEqual(cornersOf("M5,0L5,26L5,26L5,52"), [[5, 0], [5, 26], [5, 52]]);
+  const way = bend([[10, 0], [10, 26], [200, 26], [200, 52]]); assert.match(way, /^M10 0L/); assert.match(way, /L200 52$/); assert.equal(way.match(/Q/g).length, 2);
+  const lines = [[[300, 0], [300, 26], [100, 26], [100, 52]], [[300, 0], [300, 26], [200, 26], [200, 52]]], [wood, , , dark, lit] = boughs(lines), again = boughs(lines), at = [...`${dark}${lit}`.matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)].map(found => [Number(found[1]), Number(found[2])]);
+  assert.equal(wood.match(/M/g).length, 2); assert.ok(at.length > 12 && at.length < 30, String(at.length)); assert.ok(at.every(([x, y]) => x > 95 && x < 305 && y > 0 && y < 52), JSON.stringify(at)); assert.deepEqual(boughs(lines), again); assert.equal(boughs([[[0, 0], [0, 52]]])[0], "M0 0L0 52");
 });

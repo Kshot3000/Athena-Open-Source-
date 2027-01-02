@@ -175,3 +175,17 @@ dialog.pulse.drawing .drawing-style [data-ink]::before {background:radial-gradie
  dialog.pulse.drawing .drawing-name {padding-inline:calc(10*var(--a-px));font-size:var(--a-type-small)}
 }
 @media (max-width:389px) and (min-height:681px) {.drawing .drawing-start {top:46.5%} dialog.pulse .drawing-start h3 {font-size:calc(25*var(--a-px))}}
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {
+ :root[data-words] .drawing .drawing-start {top:43.5%}
+ :root[data-words] dialog.pulse.drawing .drawing-tools button {font-size:calc(1.08*var(--a-type-small)/var(--grown))}
+}
+@media (max-width:760px) {
+ :root[data-words=huge] .drawing .drawing-start {top:47%}
+ :root[data-words=huge] .drawing .drawing-start>p,:root[data-words=huge] .drawing .drawing-ready,:root[data-words=huge] .drawing-status:not(:empty)~.drawing-start {display:none}
+}
+@media (max-width:760px) and (max-height:800px) {
+ :root[data-words] .drawing .drawing-start {top:44%}
+ :root[data-words] .drawing .drawing-start>p,:root[data-words] .drawing .drawing-ready {display:none}
+}
+:root[data-words=huge] dialog.pulse .drawing-start h3 {font-size:calc(40*var(--a-px)/var(--words))}
