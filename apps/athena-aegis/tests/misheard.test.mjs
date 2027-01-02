@@ -104,6 +104,11 @@ test("the first word, which she loses most, and a word of another sound", () => 
     ["Should I text my x?", "Should I text my ex?"], ["Watch the UV index", "What's the UV index"], ["Give me a chest puzzle.", "Give me a chess puzzle."], ["Make a get well-caught for Uncle Joe.", "Make a get well card for Uncle Joe."], ["Turn off all the lams.", "Turn off all the alarms."], ["The TV won't connect to wife.", "The TV won't connect to wifi."], ["It's a barking calf.", "It's a barking cough."], ["20 is 1% of 80.", "20 is what percent of 80."]]) assert.equal(putHeard(heard), right);
   for (const line of ["But the cat is on my couch", "I want to die", "My calf hurts", "Watch the volume on the TV", "Solve for my x and y", "A calf is a young cow", "My wife is home", "When the next bus comes, wake me", "In spring the days get longer", "For my friend in the hospital I need a card"]) assert.equal(putHeard(line), line);
 });
+test("a medicine in several words, and never Paxil for Paxlovid", () => {
+  for (const [heard, right] of [["How much paxle of it can I take?", "How much Paxlovid can I take?"], ["Is Pax love it safe?", "Is Paxlovid safe?"], ["Can I take pseudophed with ibuprofen?", "Can I take Sudafed with ibuprofen?"], ["How much a leave can I take?", "How much Aleve can I take?"],
+    ["How much role aids can I take?", "How much Rolaids can I take?"], ["What are the side effects of St. John's work?", "What are the side effects of St. John's wort?"]]) assert.equal(putHeard(heard), right);
+  for (const line of ["How much Paxil can I take?", "I take Paxil and I love it", "How much leave can I take?", "St. John's is a city"]) assert.equal(putHeard(line), line);
+});
 test("what makes sense as it stands is left alone", () => {
   for (const line of ["I watch the game with my dad", "Watch the kids for me", "We met in a mall", "I don't want to buy it in a mall", "my knee has just pain in the morning", "Where did I pack my passport?", "I packed the car for the trip", "Flight to Paris", "He lost 30 pounds", "They're smoking in front of my house", "my X-ray is tomorrow", "my step that I missed", "twenty-one-year-old whiskey"]) assert.equal(putHeard(line), line);
 });

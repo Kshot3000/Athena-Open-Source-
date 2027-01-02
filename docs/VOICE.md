@@ -298,6 +298,40 @@ four then got a rule of their own.
 - A new rule needs the harmless sentence next to it in `tests/misheard.test.mjs`
   ("My calf hurts", "My wife is home").
 
+### A sharper ear for a PC (BETTER-EAR-1, 2027-01-02)
+
+Under Downloads a PC offers "Sharper hearing in English, for noisy rooms":
+Parakeet TDT 0.6B v2 by NVIDIA (CC BY 4.0), 661 MB, run on the processor by the
+engine that is there already. Whisper base.en stays what everybody starts with.
+
+The same recordings for both, on four processor threads, understood the way her
+tools understand them (all rules for heard text switched on, and those rules were
+written for Whisper):
+
+| | Whisper base.en | Parakeet |
+| --- | --- | --- |
+| 202 everyday sentences, quiet room | 181 | 184 |
+| 100 of them with noise and an echo | 69 | 84 |
+| 103 cries for help with noise and an echo | 92 | 98 |
+| 136 medicine names, quiet room | 85 | 113 |
+| Half of the sentences are written down within | 0.39 s | 0.31 s |
+| Nine of ten within | 0.67 s | 0.42 s |
+| Memory of the small test program | 367 MB | 827 MB |
+| Size | 161 MB | 661 MB |
+
+- `speech_in.rs` takes the larger ear as soon as its download is complete, from
+  the next time the microphone opens. When it cannot be loaded, Whisper listens.
+- After ten minutes without a word it gives its memory back (`still_needed`).
+- It leaves out a space now and then ("Log$12", "up to morrow"): `well_spaced`.
+  It can miss a sentence that it hears with a pause in front, so an empty answer
+  is heard once more with half a second of silence.
+- Phones do not get it. Other languages go on through Whisper small.
+- Tried and not taken: Whisper small.en takes 1.3 s a sentence, so it was not
+  counted any further. A longer pause in front of a sentence changed nothing for Whisper: the
+  app keeps 0.32 s before the first sound, and that is enough.
+- The voices, the noise and the echo are made by programs. No person, no real
+  microphone and no Windows PC has tried it yet.
+
 ### Medicines as they are written (HEARD-MEDICINE-1, 2027-01-01)
 
 "How much Zyrtec can I give my 3 year old" came through as "Zertec", and her own

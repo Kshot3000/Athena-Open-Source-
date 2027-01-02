@@ -6218,6 +6218,7 @@ export default {
   "Open **Models** in Settings. It shows what suits this device, downloads a brain with one press, and switches to it. A bigger one knows more, a small one answers faster. You can also just say “download Glimmer” or “switch to Glimmer”.": "Apri **Modelli** nelle Impostazioni. Mostra che cosa va bene per questo dispositivo, scarica un cervello con un tocco e passa a quello. Uno grande sa di più, uno piccolo risponde prima. Puoi anche dire «download Glimmer» o «switch to Glimmer».",
   "Athena's voice": "La voce di Athena",
   "Hearing, so you can talk to her": "L’udito, così puoi parlarle",
+  "Sharper hearing in English, for noisy rooms": "Udito più fine in inglese, per stanze rumorose",
   "Remembering by meaning": "Ricordare per significato",
   "Painting pictures": "Dipingere immagini",
   "Wikipedia with no internet, {} articles in Simple English": "Wikipedia senza internet, {} articoli in inglese semplice",
