@@ -61,15 +61,18 @@ dialog.pulse.track .track-span button {border-width:0;background:none;font-weigh
 dialog.pulse.track .track-span button[aria-pressed=true] {background:var(--a-lit);color:var(--a-ink);font-weight:600}
 .track-sum {margin:calc(10*var(--a-px)) 0 calc(12*var(--a-px));color:var(--a-ink-2)}
 .track-sum strong {display:block;font:500 calc(30*var(--a-px))/1.25 var(--a-face-title);color:var(--a-ink)}
-.track-chart {position:relative}
+.track-chart {position:relative;font-size:calc(10*var(--a-px))}
 .track-of {margin:0 0 calc(6*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2)}
 .track-chart svg {display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
-.track-chart text {fill:var(--a-ink-3);font:12.5px var(--a-face);font-variant-numeric:tabular-nums}
+.track-chart text {fill:var(--a-ink-3);font:13px var(--a-face);font-variant-numeric:tabular-nums}
 .track-grid {stroke:#9cc8ff1f;stroke-width:1}
 .track-cross {stroke:var(--a-line-strong);stroke-width:1}
 .track-bar {fill:url(#track-glass)}
 .track-under {fill:url(#track-under)}
-.track-line {fill:none;stroke:var(--a-light);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.track-line,.track-glow,.track-halo {fill:none;stroke:var(--a-light);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.track-glow {stroke-width:13;opacity:.1}
+.track-halo {stroke-width:6;opacity:.24}
+.track-chart .track-peak {fill:var(--a-ink);font-weight:600;paint-order:stroke;stroke:#0d1b36;stroke-width:4px;stroke-linejoin:round}
 .track-dot {fill:url(#track-ball);stroke:#0d1b36;stroke-width:1.5}
 .track-tip {position:absolute;top:calc(-14*var(--a-px));margin:0;padding:calc(6*var(--a-px)) calc(12*var(--a-px));border-radius:var(--a-round-s);background:var(--a-raised);box-shadow:0 0 0 1px var(--a-line),var(--a-shade);white-space:nowrap;pointer-events:none;font-size:var(--a-type-small);color:var(--a-ink-2)}
 .track-tip strong {display:block;color:var(--a-ink)}

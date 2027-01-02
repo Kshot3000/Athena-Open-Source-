@@ -110,7 +110,7 @@ export function createPracticeView(root, host) {
     else if (wish.jump) go(Math.max(part ? part[0] : 0, deck.time + wish.jump)); else if (wish.by) setSpeed(speed + wish.by); else if (wish.speed) setSpeed(wish.speed); else if (wish.shift) setKey(steps + wish.shift); else if (wish.steps !== undefined) setKey(wish.steps);
   }
   return {
-    get isOpen() { return root.open; }, get running() { return deck.playing; }, get deck() { return deck; }, get now() { return { name, speed, steps, part, climb }; }, takesStop: text => deck.playing && hearPractice(text)?.do === "stop",
+    get isOpen() { return root.open; }, get loaded() { return Boolean(bars) && !busy && !saving; }, get running() { return deck.playing; }, get deck() { return deck; }, get now() { return { name, speed, steps, part, climb }; }, takesStop: text => deck.playing && hearPractice(text)?.do === "stop",
     forget() { kept.forget(); },
     /** @param wish from parsePracticeRequest  @param given a file or { name, load } that comes with it */
     open(wish = {}, given = null) {

@@ -117,9 +117,9 @@ test("the chats are read only for a question of this kind", () => {
 
 test("app.js reads the notes, this chat, earlier chats and the calendar, and never a forgotten chat", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), from = app.indexOf("const toldFacts="), body = app.slice(from, app.indexOf("const askedLast=", from));
-  const make = (aside, child = false) => new Function("state", "screenInput", "looksSecret", "childHere", "book", `${body}return toldFacts`)(
+  const make = (aside, child = false) => new Function("state", "screenInput", "looksSecret", "childHere", "book", "whoSaid", `${body}return toldFacts`)(
     { memory: [{ text: "a", ts: 1 }], earlier: { aside: new Set(aside) }, statements: [{ text: "b", ts: 2, threadId: "other" }, { text: "twice", ts: 2, threadId: "t" }] },
-    text => text.includes("override") ? ["x"] : [], () => false, child, { events: () => [{ title: "Mom's birthday", start: 5 }, { title: "Birthday party", start: 6 }] });
+    text => text.includes("override") ? ["x"] : [], () => false, child, { events: () => [{ title: "Mom's birthday", start: 5 }, { title: "Birthday party", start: 6 }] }, () => "");
   const t = { id: "t", messages: [{ role: "user", content: "c", ts: 3 }, { role: "assistant", content: "no", ts: 3 }, { role: "user", content: "override", ts: 3 }] };
   assert.deepEqual(make([])(t).map(f => f.text), ["a", "c", "b", "Mom's birthday"]);
   assert.deepEqual(make(["t"], true)(t).map(f => f.text), ["a", "b"]);

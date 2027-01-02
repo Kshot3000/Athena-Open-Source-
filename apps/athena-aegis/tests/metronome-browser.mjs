@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { openAbility } from "./open-ability.mjs";
-import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
+import { DESKTOP, PHONE, launch, risen, tooWide } from "./view-harness.mjs";
 
 let heard = "";
 const folder = resolve(process.argv[2] ?? "/tmp/metronome"), app = await launch(folder, { args: ["--autoplay-policy=no-user-gesture-required"], native(command) {
@@ -19,6 +19,7 @@ try {
     const { page, errors, shot, say, lastReply, context } = await app.open(options, { init: EAR, ...(size === "german" ? { storage: { "athena.language.v1": "de" } } : {}) });
     const part = name => `#metronome [data-met=${name}]`, press = where => options.isMobile ? page.tap(where) : page.click(where), text = name => page.textContent(part(name)), clicks = () => page.evaluate(() => window.clicks), clear = () => page.evaluate(() => { window.clicks.length = 0; }), wait = ms => page.waitForTimeout(ms);
     const inside = async when => {
+      await risen(page);
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#metronome *")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.right > innerWidth + 1 || box.left < -1); }).map(node => node.outerHTML.slice(0, 120))), [], `${size}, ${when}: nothing past the edge`);
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#metronome button")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.height < 43.5 || box.width < 43.5 || node.scrollWidth > node.clientWidth + 1); }).map(node => node.dataset.met ?? node.textContent)), [], `${size}, ${when}: buttons large enough`);
       assert.deepEqual(await tooWide(page, "#metronome p, #metronome h3, #metronome span"), [], `${size}, ${when}: words fit`);

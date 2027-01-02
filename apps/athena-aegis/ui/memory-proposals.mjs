@@ -165,6 +165,8 @@ export function proposeMemory(text, notes = [], { findings = [], declined = [], 
   for (const sentence of sentences(flat)) {
     const found = noteFromSentence(sentence);
     if (!found) continue;
+    // "His birthday is May 3" says nothing a month later.
+    if (/^(?:he|she|his|her)\b/i.test(found.note)) continue;
     if (looksSecret(found.note)) return null;
     if (held.has(key(found.note)) || turnedDown.has(key(found.note))) continue;
     return found;

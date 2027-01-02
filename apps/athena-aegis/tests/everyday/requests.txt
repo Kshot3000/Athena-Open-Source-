@@ -1417,7 +1417,7 @@ quick | allergy friendly dinner ideas
 quick | is pasta ok, my son is allergic to peanuts
 quick | dinner for someone who cant have gluten or eggs
 quick | which restaurants are ok for a peanut allergy
-chat | my son is allergic to eggs
+quick | my son is allergic to eggs
 chat | what is an egg allergy
 chat | can you outgrow an egg allergy
 chat | does my son have an egg allergy
@@ -1656,7 +1656,7 @@ book | can you read alice in wonderland to me
 book | open the wizard of oz
 book | keep reading my book
 chat | who wrote sherlock holmes
-chat | recommend me a good book
+quick | recommend me a good book
 kids | teach my son the alphabet
 kids | open the kids corner
 kids | how do you write the letter g

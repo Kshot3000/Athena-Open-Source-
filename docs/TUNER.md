@@ -4,6 +4,8 @@ Athena listens to an instrument, says which string is being played and which way
 
 Then in the chat, right after it: "now the low E", "it's a ukulele", "stop" (PRESS-NEXT-1, `ui/press-next.mjs`).
 
+And as people say it: "my guitar sounds off", "play the A string" (the note as it should sound), "is that right?", "drop D", "what are the strings on a violin" (PLAY-REAL-1, [INSTRUMENTS.md](INSTRUMENTS.md#said-as-people-say-it-play-real-1)).
+
 - "Tune my guitar", "My ukulele is out of tune", "Guitar tuner"
 - "Tune my guitar to drop D", "Tune my guitar half a step down"
 - "What note is this", "What note am I singing"

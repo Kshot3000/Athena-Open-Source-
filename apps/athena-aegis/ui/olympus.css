@@ -626,6 +626,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .olympus input[type=search]:focus-visible{outline:none;border-color:var(--a-light)}
 .olympus input::placeholder{color:var(--a-ink-3)}
 /* One thing large at the top of Explore. */
+.oly-none{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a-gap-2) var(--a-gap-4);margin-top:var(--a-gap-3)}.oly-none[hidden]{display:none}
 .oly-first{position:relative;display:grid;align-content:end;gap:var(--a-gap-1);min-height:calc(var(--a-u)*16);margin-top:var(--a-gap-5);padding:var(--a-gap-5);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:#040a1c;overflow:hidden;isolation:isolate}
 .oly-first[hidden]{display:none}
 .oly-first>img{position:absolute;inset:0 0 0 auto;z-index:-1;width:72%;height:100%;object-fit:cover;object-position:60% 50%;mask-image:linear-gradient(90deg,transparent,#000 46%);animation:oly-in .64s cubic-bezier(.2,.8,.2,1)}
@@ -876,8 +877,11 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .scene-facts{display:flex;flex-wrap:wrap;gap:6px 26px;margin:8px 0 0}
 .scene-facts dd{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
 .oly-scene .now-chart{height:clamp(80px,18vh,190px);margin-top:18px}
-.oly-scene .now-stroke{stroke-width:2}
-.oly-scene .now-wash{fill:#9cc8ff0d}
+/* CURVE-1: the line is drawn once, from its first value on, then its points are named. */
+.oly-scene .now-chart>svg{clip-path:inset(-24px -24px 0);animation:scene-line 1.2s cubic-bezier(.3,.1,.2,1) .15s backwards}
+.oly-scene .now-chart>:is(i,.now-peak){animation:scene-point .5s ease-out 1.15s backwards}
+@keyframes scene-line{from{clip-path:inset(-24px 101% 0 -24px)}}
+@keyframes scene-point{from{opacity:0}}
 .scene-ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--soft);font-size:14px}
 .olympus[data-scene=weather] :is(.scene-ends,.scene-facts){text-shadow:0 0 .22em var(--a-night),0 0 .6em var(--a-night)}
 .olympus[data-scene=weather] .scene-ends{color:var(--a-ink)}
@@ -961,7 +965,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
  .scene-days .now-mark{width:28px;height:28px}
  .scene-thing:is(.now-mark,.now-thing):not(:has(+[data-long])){width:62px;height:62px}
 }
-@media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
+@media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li,.oly-scene .now-chart>*{animation:none}.oly-weather{transition:none}}
 @media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
 /* Not [data-motion]: a rule for every element under an attribute that changes with each question styles all of them anew. */
 :root[data-still] :is(.olympus *,.sidebar){animation:none!important}

@@ -175,7 +175,7 @@ export function createSongbookView(root, host) {
   let later = 0; new view.ResizeObserver(() => { if (root.open && song && Math.abs(ui.scroll.clientWidth - width) > 6 && ui.scroll.clientWidth) { clearTimeout(later); later = setTimeout(() => { if (root.open) again(() => {}); }, 160); } }).observe(ui.scroll);
 
   return {
-    get isOpen() { return root.open; }, get playing() { return Boolean(run); },
+    get isOpen() { return root.open; }, get playing() { return Boolean(run); }, get song() { return root.open && song ? { id: song.id, title: song.title, kind: song.kind } : null; },
     /** @param wish what parseSongbookRequest or parseSongRequest found. With nothing, the song that was open, or the one of the day. */
     open(wish = {}) {
       if (!root.open) { page("list"); root.showModal(); } root.scrollTop = 0; if (wish.kind) { kind = wish.kind; ui.search.value = ""; } if (wish.missing) { kind = "all"; ui.search.value = ""; } list();

@@ -15,7 +15,7 @@ const DOWN = { free: "Play with your fingers, the mouse or the letter keys A to 
 
 export function createInstruments(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-play]")].map(node => [node.dataset.play, node])), sound = createSound({ quiet: () => host.voiceLevel() > .02 ? .4 : 1 });
-  let picture = null, loading = null, failed = false, frame = 0, kind = INSTRUMENTS[0], mode = "free", tune = "ode", base = 48, playable = false, minds = {}, midi = null;
+  let rate = 1, hearing = null, picture = null, loading = null, failed = false, frame = 0, kind = INSTRUMENTS[0], mode = "free", tune = "ode", base = 48, playable = false, minds = {}, midi = null;
   const held = new Map(), timers = new Set(); let played = [], kept = [], laid = "", pause = 0, run = 0, lesson = null;
   const say = words => { if (ui.status.textContent !== words) ui.status.textContent = words; }, later = (ms, act) => { const id = setTimeout(() => { timers.delete(id); act(); }, ms); timers.add(id); return id; }, now = () => performance.now() / 1000;
   const button = (text, act, id) => { const node = document.createElement("button"); node.type = "button"; node.textContent = text; if (id) node.dataset.id = id; node.addEventListener("click", act); return node; };
@@ -72,7 +72,7 @@ export function createInstruments(root, host) {
   const hers = new Set();
   /** Her own notes: [{ pitch, at, long, soft }] in steps. */
   function perform(notes, step, { done, tint = TINTS.hers } = {}) {
-    hush(); const mine = run = ++turn; let end = 0; const begin = now() + .05;
+    hush(); const mine = run = ++turn; let end = 0; const begin = now() + .05; hearing = { notes, step, begin, more: { done, tint } };
     for (const n of notes) { if (n.pitch < kind.low || n.pitch > kind.high) continue; end = Math.max(end, (n.at + n.long) * step); later((n.at * step + begin - now()) * 1000, () => { if (run !== mine) return; const one = start(n.pitch, n.soft ? TINTS.soft : tint, n.force ?? (n.soft ? .32 : .62 + .1 * (n.at % 16 === 0) + .05 * Math.random())); hers.add(one); later(Math.max(.06, n.long * step - .03) * 1000, () => { one.stop(); hers.delete(one); }); }); }
     later((end + .5) * 1000, () => { if (run !== mine) return; run = 0; done?.(); });
   }
@@ -103,7 +103,7 @@ export function createInstruments(root, host) {
     const { melody, step } = tuneNotes(tune), up = lift(); lesson = { notes: melody.map(n => ({ pitch: n.pitch + up, at: n.at * step * 1.35, long: n.long * step * 1.35 })), next: 0, clock: -LEAD, last: 0, good: 0, missed: 0 }; say(`${tuneById(tune).name}. Press the key the light falls on.`); wake();
   }
   function advance(time) {
-    const l = lesson, dt = l.last ? Math.min(.05, time - l.last) : 0; l.last = time; const due = l.notes[l.next]; if (due) l.clock = Math.min(due.at, l.clock + dt); else l.clock += dt;
+    const l = lesson, dt = l.last ? Math.min(.05, time - l.last) : 0; l.last = time; const due = l.notes[l.next]; if (due) l.clock = Math.min(due.at, l.clock + dt * rate); else l.clock += dt;
     picture.fall(l.notes.slice(Math.max(0, l.next)).filter(n => n.at - l.clock < 5).map((n, i) => ({ pitch: n.pitch, y0: (n.at - l.clock) * picture.PACE, y1: (n.at + n.long * .92 - l.clock) * picture.PACE, tint: i ? TINTS.mine : TINTS.next, much: i ? .55 : 1 })));
     if (due && l.hinted !== l.next && due.at - l.clock < 1) { l.hinted = l.next; picture.hint([due.pitch]); say(`Next: ${noteName(due.pitch)}`); }
   }
@@ -111,7 +111,7 @@ export function createInstruments(root, host) {
     const l = lesson; if (!l) return; const due = l.notes[l.next]; if (!due) return; if (pitch !== due.pitch) { l.missed++; return; } if (due.at - l.clock > 1.2) return; l.good++; l.next++; l.clock = Math.max(l.clock, due.at); picture?.hint([]);
     if (l.next === l.notes.length) { lesson = null; picture?.fall([]); picture?.hint([]); const words = l.missed ? `You played all of ${tuneById(tune).name}. Try it again, or hear it from me.` : `Every note was right. That was ${tuneById(tune).name}.`; say(words); later(900, () => void host.speak(words)); }
   }
-  function listen() { const { melody, under, step } = tuneNotes(tune), up = lift(); perform([...melody.map(n => ({ ...n, pitch: n.pitch + up })), ...under.map(n => { let { pitch } = n; while (pitch < kind.low) pitch += 12; return { ...n, pitch }; }).filter(n => !kind.strings || !isBlack(n.pitch))], step, { done: () => say("Shall I teach it to you? Press Teach me.") }); }
+  function listen() { const { melody, under, step } = tuneNotes(tune), up = lift(); perform([...melody.map(n => ({ ...n, pitch: n.pitch + up })), ...under.map(n => { let { pitch } = n; while (pitch < kind.low) pitch += 12; return { ...n, pitch }; }).filter(n => !kind.strings || !isBlack(n.pitch))], step / rate, { done: () => say("Shall I teach it to you? Press Teach me.") }); }
 
   // --- Choices.
   function begin(next, { quiet = false } = {}) {
@@ -123,6 +123,22 @@ export function createInstruments(root, host) {
     try { await sound.ready(kind); if (want !== kind) return; playable = true; if (again) begin(mode); else { lay(); if (mode === "teach") teach(); else if (mode === "listen") listen(); } } catch { if (want === kind) say(`The recordings of the ${kind.name.toLowerCase()} could not be read.`); }
   }
   ui.tune.addEventListener("change", () => { tune = ui.tune.value; begin(mode); }); ui.again.addEventListener("click", () => begin(mode));
+  // PLAY-REAL-1: what is said in the chat while the page is open. Each answers whether it did something.
+  const RATES = [.4, .5, .65, .8, 1, 1.25, 1.5];
+  function quicken(by) {
+    const at = by === 0 ? RATES.indexOf(1) : Math.max(0, Math.min(RATES.length - 1, RATES.indexOf(rate) + by)), was = rate; if (rate === RATES[at]) return false; rate = RATES[at];
+    // What sounds now goes on from here, at the new speed.
+    if (run && mode === "listen" && hearing) { const { notes, step, begin, more } = hearing, from = Math.max(0, (now() - begin) / step); perform(notes.filter(n => n.at >= from - .5).map(n => ({ ...n, at: Math.max(0, n.at - from) })), step * was / rate, more); }
+    return true;
+  }
+  const can = {
+    faster: () => quicken(1), slower: () => quicken(-1), usual: () => quicken(0),
+    stop() { if (!run && mode !== "teach" && mode !== "listen") return false; begin("free"); return true; },
+    again() { if (!playable || mode !== "teach" && mode !== "listen") return false; begin(mode); return true; },
+    back() { if (mode !== "free" || kept.length < 2) return false; hearBack(); return true; },
+    turn() { if (mode !== "duet" || played.length < 2) return false; letGo(); clearTimeout(pause); void answer(); return true; },
+    higher() { const was = base; octave(1); return base !== was; }, lower() { const was = base; octave(-1); return base !== was; },
+  };
   const octave = by => { letGo(); base = Math.max(kind.low - kind.low % 12, Math.min(kind.high - 12, base + by * 12)); lay(); }; ui.back.addEventListener("click", hearBack); ui.lower.addEventListener("click", () => octave(-1)); ui.higher.addEventListener("click", () => octave(1)); ui.close.addEventListener("click", () => root.close());
 
   // --- Fingers and mouse. Sliding goes from key to key, and strums the harp.
@@ -148,8 +164,8 @@ export function createInstruments(root, host) {
 
   /** Open on a request from parsePlayRequest; returns her words for the chat. */
   function open(request = {}, { tell = false } = {}) {
-    if (!root.open) root.showModal(); const next = request.mode ?? "free"; if (request.tune) tune = request.tune; let id = request.instrument || kind.id; if ((next === "teach" || next === "listen") && instrumentById(id).strings && !fitsStrings(tune)) id = "piano"; mode = next; mark(); const words = playAnswer({ mode: next, tune, instrument: id, carols: request.carols }); sound.open();
+    if (!root.open) root.showModal(); rate = 1; const next = request.mode ?? "free"; if (request.tune) tune = request.tune; let id = request.instrument || kind.id; if ((next === "teach" || next === "listen") && instrumentById(id).strings && !fitsStrings(tune)) id = "piano"; mode = next; mark(); const words = playAnswer({ mode: next, tune, instrument: id, carols: request.carols }); sound.open();
     void (async () => { if (!picture && !failed) { loading ??= takeBack(ui.canvas).then(() => createInstrumentScene(ui.canvas, { phone: host.phone, motion: host.motion })); try { picture = await loading; } catch { failed = true; root.dataset.scene = "off"; } } if (!root.open) return; lay(); if (tell && next !== "listen" && next !== "free") void host.speak(words); await setKind(id); if (failed) say("This device could not draw the keys. The letter keys still play."); })(); return words;
   }
-  mark(); return root.view = Object.freeze({ open, close: () => root.close(), get state() { const [low, high] = picture?.range ?? [0, 0]; return { kind: kind.id, mode, tune, low, high, playable, hers: hers.size, playing: Boolean(run), next: lesson?.notes[lesson.next]?.pitch ?? null, left: lesson ? lesson.notes.length - lesson.next : 0, ready: Boolean(picture) }; }, at: pitch => picture?.screenOf(pitch) ?? null });
+  mark(); return root.view = Object.freeze({ open, close: () => root.close(), does: what => root.open && Boolean(can[what]?.()), get isOpen() { return root.open; }, get state() { const [low, high] = picture?.range ?? [0, 0]; return { kind: kind.id, mode, tune, low, high, playable, hers: hers.size, playing: Boolean(run), next: lesson?.notes[lesson.next]?.pitch ?? null, left: lesson ? lesson.notes.length - lesson.next : 0, ready: Boolean(picture) }; }, at: pitch => picture?.screenOf(pitch) ?? null });
 }

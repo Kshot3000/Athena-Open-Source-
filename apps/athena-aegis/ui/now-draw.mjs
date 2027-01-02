@@ -49,11 +49,25 @@ export function teamBadge(side, big = false) {
   return node;
 }
 
+const WARMTH = [[-18, [176, 168, 255]], [-6, [125, 176, 255]], [4, [122, 214, 255]], [13, [120, 232, 205]], [21, [255, 222, 128]], [29, [255, 172, 88]], [37, [255, 116, 88]]];
+/** The colour of a temperature in Celsius, from violet frost over blue and gold to red heat. */
+export function warmth(celsius) {
+  const next = WARMTH.findIndex(([at]) => at >= celsius); if (next < 1) return `rgb(${WARMTH.at(next).at(1).join(" ")})`;
+  const [from, a] = WARMTH[next - 1], [to, b] = WARMTH[next], part = (celsius - from) / (to - from);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * part)).join(" ")})`;
+}
+/** CURVE-1: the highest and the lowest point, to be named on the line itself. The point that is shown anyway is not named twice. */
+export function peaksOf(values, format, home) {
+  const high = values.indexOf(Math.max(...values)), low = values.indexOf(Math.min(...values)), shown = format(values[home]);
+  return format(values[high]) === format(values[low]) ? [] : [high, low].filter(i => i !== home && format(values[i]) !== shown);
+}
+let curves = 0;
 const line = points => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 /** One series. `label(i)` and `format(value)` word the readout at a point. `base` is where it
  * started from, such as yesterday's close: a dashed line, and the series is coloured by its side.
- * `middle` is a dashed line that means nothing but the middle; `low` and `high` widen the scale. */
-export function lineChart(values, { name, label, format, read = true, base = null, middle = null, low: least = Infinity, high: most = -Infinity, rest: home = values.length - 1 }) {
+ * `middle` is a dashed line that means nothing but the middle; `low` and `high` widen the scale.
+ * `tone(value)` colours the line along its way, `peaks` names its highest and lowest point ("above": never under the line). */
+export function lineChart(values, { name, label, format, read = true, base = null, middle = null, low: least = Infinity, high: most = -Infinity, rest: home = values.length - 1, tone = null, peaks = false }) {
   const box = document.createElement("div"), low = Math.min(...values), high = Math.max(...values), floor = Math.min(low, base ?? low, least), span = Math.max(high, base ?? high, most) - floor || 1;
   box.className = "now-chart"; box.setAttribute("role", "img");
   box.setAttribute("aria-label", `${name}: from ${format(values[0])} to ${format(values.at(-1))}, lowest ${format(low)}, highest ${format(high)}${base === null ? "" : `, previous close ${format(base)}`}`);
@@ -61,21 +75,38 @@ export function lineChart(values, { name, label, format, read = true, base = nul
   const at = values.map((value, i) => [i / Math.max(1, values.length - 1) * 100, 92 - (value - floor) / span * 80]);
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
-  for (const [kind, d] of [["wash", `${line(at)}L100 100L0 100Z`], ["stroke", line(at)]]) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", `now-${kind}`); path.setAttribute("d", d); svg.append(path); }
+  // CURVE-1: a large line is light. It glows, and under it the colour runs out toward the ground.
+  if (read) {
+    const id = `curve-${++curves}`, stops = (name, list, more = {}) => { const all = document.createElementNS(NS, "linearGradient"); for (const [key, value] of Object.entries({ id: `${id}-${name}`, ...more })) all.setAttribute(key, value); for (const [offset, colour] of list) { const stop = document.createElementNS(NS, "stop"); stop.setAttribute("offset", offset.toFixed(3)); stop.setAttribute("stop-color", colour); all.append(stop); } return all; };
+    const defs = document.createElementNS(NS, "defs"), mask = document.createElementNS(NS, "mask"), whole = document.createElementNS(NS, "rect");
+    for (const [key, value] of Object.entries({ x: 0, y: 0, width: 100, height: 100, fill: `url(#${id}-fade)` })) whole.setAttribute(key, value);
+    mask.setAttribute("id", `${id}-mask`); mask.setAttribute("maskUnits", "userSpaceOnUse"); for (const [key, value] of Object.entries({ x: 0, y: 0, width: 100, height: 100 })) mask.setAttribute(key, value);
+    mask.append(whole); defs.append(stops("fade", [[0, "#fff"], [.45, "#777"], [1, "#000"]], { x1: 0, y1: 0, x2: 0, y2: 1 }), mask);
+    if (tone) { defs.append(stops("tone", values.map((value, i) => [i / Math.max(1, values.length - 1), tone(value)]), { gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 100, y2: 0 })); box.style.setProperty("--tone", `url(#${id}-tone)`); box.style.setProperty("--tone-here", tone(values[home])); box.dataset.toned = ""; }
+    box.dataset.large = ""; box.style.setProperty("--fade", `url(#${id}-mask)`); svg.append(defs);
+  }
+  for (const [kind, d] of [["wash", `${line(at)}L100 100L0 100Z`], ...read ? [["glow", line(at)], ["halo", line(at)]] : [], ["stroke", line(at)]]) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", `now-${kind}`); path.setAttribute("d", d); svg.append(path); }
   if (base !== null) { const path = document.createElementNS(NS, "path"), y = 92 - (base - floor) / span * 80; path.setAttribute("class", "now-base"); path.setAttribute("d", `M0 ${y.toFixed(1)}H100`); svg.append(path); }
   if (middle !== null) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", "now-base"); path.setAttribute("d", `M0 ${(92 - (middle - floor) / span * 80).toFixed(1)}H100`); svg.append(path); }
   const dot = document.createElement("i"), tip = document.createElement("span"), strong = document.createElement("strong"), small = document.createElement("small");
   const put = i => { dot.style.left = `${at[i][0]}%`; dot.style.top = `${at[i][1]}%`; };
   put(home); box.append(svg, dot);
+  if (peaks) for (const i of peaksOf(values, format, home)) {
+    const peak = document.createElement("b"); peak.className = "now-peak"; peak.textContent = format(values[i]); peak.setAttribute("aria-hidden", "true"); peak.translate = false;
+    const half = (peak.textContent.length * .3).toFixed(2); peak.style.left = `clamp(${half}em, ${at[i][0]}%, calc(100% - ${half}em))`; peak.style.top = `${at[i][1]}%`;
+    // Between the walls of a valley there is little room, so the lowest is named under it, away from the names of the ends.
+    peak.toggleAttribute("data-under", i === values.indexOf(Math.min(...values)) && peaks !== "above" && at[i][0] > 18 && at[i][0] < 82);
+    peak.toggleAttribute("data-wide", peak.textContent.length > 6 && (at[i][0] < 36 || at[i][0] > 64)); box.append(peak);
+  }
   if (!read) return box;
   tip.className = "now-tip"; tip.hidden = true; tip.append(strong, small); box.append(tip); box.tabIndex = 0;
   let here = home;
   const show = i => {
-    here = Math.max(0, Math.min(values.length - 1, i)); put(here); box.dataset.reading = ""; tip.hidden = false;
+    here = Math.max(0, Math.min(values.length - 1, i)); put(here); if (tone) box.style.setProperty("--tone-here", tone(values[here])); box.dataset.reading = ""; tip.hidden = false;
     strong.textContent = format(values[here]); small.textContent = label(here);
     tip.style.left = `clamp(52px, ${at[here][0]}%, calc(100% - 52px))`; dot.dataset.line = "";
   };
-  const rest = () => { delete box.dataset.reading; delete dot.dataset.line; tip.hidden = true; here = home; put(here); };
+  const rest = () => { delete box.dataset.reading; delete dot.dataset.line; tip.hidden = true; here = home; put(here); if (tone) box.style.setProperty("--tone-here", tone(values[here])); };
   const near = event => { const r = box.getBoundingClientRect(); show(Math.round((event.clientX - r.left) / r.width * (values.length - 1))); };
   box.addEventListener("pointermove", near); box.addEventListener("pointerdown", near); box.addEventListener("pointerleave", rest); box.addEventListener("blur", rest);
   box.addEventListener("focus", () => show(here));

@@ -74,6 +74,8 @@ export { WEB_OFF_SEEN, lookUpAsk, lookUpCall, searchWords, withWebOffHint } from
 export { gameOrder, nowAgain, nowReal } from "./now-real.mjs";
 export { handout, studioReal, studioStart, workNote, workPaper } from "./studio-real.mjs";
 export { studioTalking } from "./studio-does.mjs";
+export { playTalking } from "./play-does.mjs";
+export { playReal } from "./play-real.mjs";
 export { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
 export { pagesReal, paperAlone, pdfAlone, photoFacts, photoReal } from "./paper-real.mjs";
 export { musicReal, onYouTube, songByName } from "./music-real.mjs";
@@ -109,6 +111,7 @@ import { askedOften } from "./asked-often.mjs";
 import { byHand } from "./by-hand.mjs";
 import { handsOn } from "./hands-on.mjs";
 import { filmPicks } from "./film-picks.mjs";
+import { bookPicks } from "./book-picks.mjs";
 import { acheAnswer, dangerSign } from "./aches.mjs";
 import { carriedAnswer } from "./carried-answer.mjs";
 import { MEETING, NOT_ALONE } from "./what-now.mjs";
@@ -502,7 +505,7 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   // An allergy she knows of comes first: then her model writes, with the allergy in front of it.
   const basics = sent && !known.some(one => /allerg/i.test(one?.text ?? "")) && kitchenBasics(text); if (basics) return { answer: basics, source: "" };
   const house = sent && houseFacts(text, now); if (house) return { answer: house, source: "" };
-  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? byHand(text, before) ?? filmPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
+  const bill = plainSum(text) ?? splitBill(text) ?? moneySum(text, now) ?? nextLoanSum(text, asks) ?? howMuch(text, asks) ?? petFood(text) ?? withoutEggs(text) ?? mealsWithoutEggs(text) ?? allergyMeals(text) ?? allergyFood(text) ?? cookingTimes(text, earlier, now) ?? babyMilk(text) ?? foodKeeps(text, now) ?? reheats(text) ?? rawDough(text) ?? bakedKeeps(text) ?? allergyNet(text, checkedForAllergy) ?? allergyKept(text, known, checkedForAllergy) ?? kitchenHelp(text) ?? (dinnerLines(text, earlier).length ? null : holidayTrouble(text)) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? daySleep(text, [...earlier, ...known], now) ?? smallWorry(text, now) ?? askedOften(text) ?? handsOn(text, before) ?? byHand(text, before) ?? filmPicks(text, asks) ?? bookPicks(text, asks) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? (/^is it\b|\bwhat time (?:is|would|will) that\b/i.test(tidy(text)) ? null : callThere(text, now, earlier)) ?? hoursWorked(text, now) ?? schoolMath(text, asks);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
@@ -533,7 +536,7 @@ const TALKED = ["I have to drive to my sister on Saturday", "how long does a roa
 /** SMOOTH-CHAT-2: the parts of the long reader above, each to be practised alone (warm-up.mjs). In one
  *  go its first sentence kept a slow phone busy for a second, just when somebody began to type. */
 export const QUICK_PIECES = Object.freeze([
-  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
+  parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, bookPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), [])),
   // READY-TO-TALK-1: these look at the lines before, and a practice without any never came to their patterns.
   [homeTalk, homeSooner, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),

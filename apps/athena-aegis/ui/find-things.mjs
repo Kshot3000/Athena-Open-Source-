@@ -190,6 +190,22 @@ export function findThings(entities, query = "", { inLanguage = text => text, ow
   return all.sort((a, b) => b.worth - a.worth || rank.get(a.entity.type) - rank.get(b.entity.type) || a.place - b.place).slice(0, MOST_FOUND).map(({ entity, said }) => ({ entity, said }));
 }
 
+/**
+ * EXPLORE-FIND-1: the cards of Explore by the same rules: for each card how well it fits, 0 for not at all, or null
+ * without a search. `cards` are { id, name, line }, as they stand on the screen.
+ */
+export function rateCards(cards, query, own = null) {
+  const words = own ?? NONE, terms = termsOf(query, words.SMALL);
+  if (!terms.length) return null;
+  const each = cards.map(({ id, name, line }) => ({ name: plain(name), line: plain(line), more: plain(`${WORDS[id] ?? ""} ${MORE[id] ?? ""} ${words.WORDS[id] ?? ""}`), meant: plain(`${MEANT[id] ?? ""} ${words.MEANT[id] ?? ""}`) }));
+  const look = (judge, least) => each.map(card => { const marks = terms.map(term => judge(term, card)); return marks.filter(Boolean).length >= least ? marks.reduce((sum, mark) => sum + mark, 0) / marks.length : 0; });
+  const whole = (term, card) => { const worth = fits(term, card); return worth >= 6 ? worth : 0; };
+  let rates = look(fits, terms.length);
+  if (!rates.some(Boolean)) rates = look((term, card) => fits(term, card) || nearly(term, card), terms.length);
+  if (!rates.some(Boolean) && terms.length > 1) rates = look(whole, terms.length / 2);
+  return rates;
+}
+
 /** Whole sentences and questions are for her, so they stand before what was found. */
 export const isQuestion = query => /[?？]\s*$/.test(query) || query.trim().split(/\s+/).length > 3;
 

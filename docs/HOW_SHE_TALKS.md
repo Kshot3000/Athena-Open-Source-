@@ -842,3 +842,15 @@ was about a romance), somebody on the floor who doesn't answer, a smell of rotte
 pulls (RIP-1), a flooded road (FLOOD-ROAD-1), a wound that opens (SPLIT-1), coughing after the pool (AFTER-WATER-1), days without food (NO-FOOD-1), a
 grown-up who sends pictures or comes at night. A new danger pattern is written together with the harmless sentence next to it ("I overdosed on
 chocolate"), and both stand in the test.
+
+WHO-IS-HE-1 (`saysWho` in `note-truth.mjs`): "his name is biscuit", two lines after "my dog sat on my feet", is offered as "My dog's name is Biscuit",
+and "he's allergic to eggs" after "I have a son" as "My son is allergic to eggs". A bare "biscuit" counts when she had just asked for the name. The next
+chat knows it too (`earlier-chats.mjs`). Two people who fit, somebody else's dog, a name from a film or a loss in between: nothing is offered. A note that
+begins with "his" or "she" and nobody to go with it is no longer offered at all.
+
+NODDING-1 (`emergencies.mjs`): "I'm falling asleep at the wheel" had gone to her small model. SLEEPY-DRIVE-1, NEW-BABY-1, TOLD-ALLERGY-1, PET-SWEET-1 and
+PAINT-ROOM-1 are in `home-talks.mjs`. A row now also gets `before`, the lines in front of its talk: a bad night is often told before the drive is. Where an
+answer stood somewhere else already (`visitNewborn`, `paintPlan`), the row takes that one.
+
+BOOKS-1 (`book-picks.mjs`): "what should I read next", "something lighter", "another one". Her small model had described books wrongly and named one of
+them three times. The titles stand in a table like the films in `film-picks.mjs`. Ones that are free in the Library say so.

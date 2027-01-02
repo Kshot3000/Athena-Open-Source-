@@ -194,7 +194,7 @@ export async function answerRecorderTalk(wish, store, { now = new Date(), lately
     found = all.filter(one => spots.has(one.id) || found.includes(one));
   }
   if (!found.length) {
-    const mute = silent ? ` ${silent === 1 ? "One of them is" : `${silent} of them are`} not written down yet, so I can't tell for ${silent === 1 ? "that one" : "those"}. Open ${silent === 1 ? "it" : "them"} once and I write down what is said.` : "";
+    const mute = silent ? ` ${all.length === 1 ? "It is" : silent === 1 ? "One of them is" : `${silent} of them are`} not written down yet, so I can't tell for ${silent === 1 ? "that one" : "those"}. Open ${silent === 1 ? "it" : "them"} once and I write down what is said.` : "";
     if (ref.day) return told(`You recorded nothing ${ref.day}. Your newest is ${called(all[0])}${from(all[0])}.`, { id: all[0].id, again: wish.do === "play" ? "play" : undefined });
     if (ref.name) return told(`No recording is called “${ref.name}”. You have:\n\n${rows(all)}`, { among: ids(all), wish });
     return told(`${all.length === 1 ? "Your one recording says" : `None of your ${all.length} recordings says`} ${all.length === 1 ? "nothing about" : "anything about"} “${ref.words ?? ""}”.${mute}`, { among: ids(all) });

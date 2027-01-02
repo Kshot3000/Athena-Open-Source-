@@ -103,7 +103,7 @@ test("app.js stores a proposal only through planTold (planRemember's own checks)
   const row = appJs.slice(appJs.indexOf("function memoryProposalRow"), appJs.indexOf("function regenerate"));
   assert.match(row, /planTold\(state\.memory,p\.note,\{findings:screenInput\(p\.note\),old:p\.old\}\)/);
   assert.match(row, /declinedProposals\.add/);
-  assert.match(appJs, /proposeMemory\(wellSpelled\(content\),state\.memory,\{findings:screenInput\(content\)/);
+  assert.match(appJs, /proposeMemory\(wellSpelled\(whoSaid\(content,t\)\|\|content\),state\.memory,\{findings:screenInput\(content\)/);
   const store = readFileSync(new URL("../ui/conversation-store.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(store, /memoryProposal/);
   assert.equal(PROPOSAL_LABELS.keep, "Remember");

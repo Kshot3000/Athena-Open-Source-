@@ -65,7 +65,11 @@ function roommate(said, lines) {
 const PAINT = /\b(?:want to|going to|gonna|need to|have to|plan to|trying to) paint (?:my |our |the |a )?(?:\w+ )?(bedroom|room|living room|kitchen|bathroom|walls?|apartment|hallway|nursery|office)\b/, NEVER = /\b(?:never|first time|dont know how|beginner|no idea)\b/, NEED = whole("what (?:do|will) i need", WHAT, "where do i start", "how do i (?:start|do (?:it|that))", "how (?:much|many) (?:paint|gallons)(?: do i need)?");
 function paint(said, lines) {
   const line = lines.findLast(one => PAINT.test(one)); if (!line || !NEED.test(said) || before(lines, NEED) || !near(lines, PAINT, NEVER)) return null;
-  const room = PAINT.exec(line)[1], wet = /kitchen|bathroom/.test(room);
+  return paintPlan(PAINT.exec(line)[1]);
+}
+/** What to buy for painting a room, and in which order. */
+export function paintPlan(room) {
+  const wet = /kitchen|bathroom/.test(room);
   return `You can do this, and it takes a weekend: Saturday clean and tape, Sunday paint.\n\n**To buy:**\n- **Paint:** for a normal ${/wall|apartment|office/.test(room) ? "room" : room} two gallons are enough for two coats. One gallon covers 350 to 400 square feet. Take ${wet ? "satin, it can be wiped" : "eggshell, it forgives a lot and can be wiped"}.\n- **A 9 inch roller** with a cover and a tray, **an angled brush** of 2 inches for the edges, a pole for the roller.\n- **Painter's tape,** a drop cloth, spackle and fine sandpaper for the holes.\n- **Primer** only if the wall was dark, has stains, or is new.\n\n**In this order:**\n1. Everything into the middle, cloth over it. Fill the holes, sand, wipe the walls with a damp cloth.\n2. Tape the edges, and press the tape down well.\n3. First the brush, a stripe along the ceiling and the corners. Then the roller, in a big W, and fill it in while it's wet.\n4. Let it dry as long as it says on the can. Then the second coat. That one makes it beautiful.\n5. Take the tape off while the last coat is still a little wet.\n\nWindow open, and try the color first: a big sheet of paper, painted and taped to the wall for a day. House built before 1978? Then don't sand old paint before you've tested it for lead.\n\nTell me how long and how high the walls are, and I'll work out the paint.`;
 }
 
