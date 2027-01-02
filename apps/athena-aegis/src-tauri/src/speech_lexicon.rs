@@ -32,7 +32,7 @@ const TITLES: &[&str] = &["mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs
 /// What stands right after a number, as in "5 km" and "20mph".
 const MEASURES: &[(&str, &str)] = &[("km", "kilometres"), ("m", "metres"), ("cm", "centimetres"), ("mm", "millimetres"), ("kg", "kilograms"),
     ("g", "grams"), ("mg", "milligrams"), ("lb", "pounds"), ("lbs", "pounds"), ("oz", "ounces"), ("ft", "feet"), ("mi", "miles"),
-    ("mph", "miles per hour"), ("kph", "kilometres per hour"), ("ml", "millilitres"), ("hr", "hours"), ("hrs", "hours"), ("min", "minutes"),
+    ("mph", "miles per hour"), ("mpg", "miles per gallon"), ("kph", "kilometres per hour"), ("ml", "millilitres"), ("hr", "hours"), ("hrs", "hours"), ("min", "minutes"),
     ("mins", "minutes"), ("sec", "seconds"), ("secs", "seconds"), ("ms", "milliseconds"), ("kb", "kilobytes"), ("mb", "megabytes"),
     ("gb", "gigabytes"), ("tb", "terabytes"), ("hz", "hertz"), ("khz", "kilohertz"), ("mhz", "megahertz"), ("ghz", "gigahertz"),
     ("mbps", "megabits per second"), ("gbps", "gigabits per second"), ("kw", "kilowatts"), ("kwh", "kilowatt hours"),
@@ -276,9 +276,13 @@ impl Lexicon {
                 let small = w.to_lowercase();
                 // "5 km", "5km" and "an 8-oz glass".
                 let after_number = number_end.is_some_and(|end| end == start || end + 1 == start && matches!(chars[end], ' ' | '-' | '\u{a0}' | '\u{202f}'));
-                if let Some(full) = measure(&w).filter(|_| after_number) {
-                    // One of them, or a describing pair: "1 km", "a 5-km run".
-                    let one = out.ends_with(&self.word("one")) || chars[start - 1] == '-';
+                // "135 million km", "in kg", "dollars per kg": units too, with no figure right before them.
+                let word_before: String = { let mut back: Vec<char> = chars[..start].iter().rev().skip(1).take_while(|c| c.is_alphabetic()).copied().collect(); back.reverse(); back.into_iter().collect() };
+                let after_number = after_number || start > 0 && chars[start - 1] == ' ' && matches!(word_before.as_str(), "thousand" | "million" | "billion" | "trillion");
+                let alone = matches!(w.as_str(), "kg" | "km" | "cm" | "mpg" | "mph" | "kph");
+                if let Some(full) = measure(&w).filter(|_| after_number || alone) {
+                    // One of them, or a describing pair: "1 km", "a 5-km run", "per kg".
+                    let one = out.ends_with(&self.word("one")) || start > 0 && chars[start - 1] == '-' || !after_number && matches!(word_before.as_str(), "a" | "per" | "each" | "every");
                     for part in full.split(' ') {
                         let part = match part { "feet" if one => "foot", "hertz" => part, _ if one => part.strip_suffix('s').unwrap_or(part), _ => part };
                         push_word(&mut out, &self.word(part));
@@ -576,6 +580,12 @@ mod tests {
         assert_eq!(l.phonemize("the 23rd"), "ðə twˈɛnti θˈɜːd");
         assert_eq!(l.phonemize("5 km"), "fˈIv kˈɪləmˌiːtəz");
         assert_eq!(l.phonemize("1km"), "wˈʌn kˈɪləmˌiːtə");
+        // UNITS-ALONE-1: "K M" and "M P G" were said as letters.
+        assert_eq!(l.phonemize("2 million km"), "tˈuː mˈɪljən kˈɪləmˌiːtəz");
+        assert_eq!(l.phonemize("kg"), "kˈɪləɡɹamz");
+        assert_eq!(l.phonemize("per kg"), "pˈɜː kˈɪləɡɹam");
+        assert_eq!(l.phonemize("2 mpg"), "tˈuː mˈIlz pˈɜː ɡˈalən");
+        assert_eq!(l.phonemize("mm, LIHEAP"), format!("{}, lˈIhiːp", l.word("mm")));
         assert_eq!(l.phonemize("the 1990s"), "ðə nˌIntˈiːn nˈIntiz");
         assert_eq!(l.phonemize("the 20s"), "ðə twˈɛntiz");
         assert_eq!(l.phonemize("2.5s"), "tˈuː pˈYnt fˈIv sˈɛkᵊndz");

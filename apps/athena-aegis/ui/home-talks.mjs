@@ -28,6 +28,9 @@ import { dayTalks } from "./home-talks-days.mjs";
 import { peopleTalks } from "./home-talks-people.mjs";
 import { livingTalks } from "./home-talks-living.mjs";
 import { selfTalks } from "./home-talks-self.mjs";
+import { moneyTalks } from "./home-talks-money.mjs";
+import { choiceTalks } from "./home-talks-choices.mjs";
+import { choiceAdds } from "./home-talks-choices-more.mjs";
 import { boredTalks } from "./home-talks-bored.mjs";
 import { metTalks } from "./home-talks-met.mjs";
 import { nearAdds, nearTalks } from "./home-talks-near.mjs";
@@ -729,11 +732,11 @@ const TALKS = [
 ];
 // DETAIL-1: the small things people add. Each set goes behind the rows of the talk that its first line opens.
 TALKS.push(MAD);
-const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots }), ...livingTalks({ steps, dots }), ...selfTalks({ steps, dots }), ...boredTalks({ steps, dots }), ...metTalks({ steps, dots }), ...nearTalks({ steps, dots }), ...begunTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
+const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots }), ...livingTalks({ steps, dots }), ...selfTalks({ steps, dots }), ...boredTalks({ steps, dots }), ...metTalks({ steps, dots }), ...nearTalks({ steps, dots }), ...begunTalks({ steps, dots }), ...moneyTalks({ steps, dots }), ...choiceTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
 // EVERYDAY-TROUBLE-4: two go ahead of talks that only wait for a follow-up, and keep what those know: what to wear to work, and not to drive without sleep.
-TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early }) => ({ hears, not, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
+TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early, side }) => ({ hears, not, side, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
   first: early === "drive" ? facts => TALKS.find(talk => talk.hears === DRIVES)?.first(facts) || first(facts) : first })));
-const ADDED = [...addedTalks({ steps, dots }), ...[...begunAdds({ steps, dots }), ...nearAdds({ steps, dots })].map(talk => ({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...ADDED.filter(({ hears }) => hears).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
+const ADDED = [...addedTalks({ steps, dots }), ...[...begunAdds({ steps, dots }), ...nearAdds({ steps, dots }), ...choiceAdds({ steps, dots })].map(talk => ({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...ADDED.filter(({ hears }) => hears).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
 {
   const opens = line => TALKS.find(({ hears, not }) => hears.test(line) && !not?.test(line));
   const sets = [...details({ steps, of }).map(([line, ...rows]) => [opens(line), ...rows]), ...BROKEN.map(({ hears, adds, next }) => [TALKS.find(talk => talk.hears === hears), adds, next, true]), ...ADDED.map(({ line, adds, next }) => [opens(line), adds, nextOf(line, next), true])];
@@ -752,7 +755,7 @@ const RICE = () => `All in one pan, and it takes half an hour:\n${steps("Cut a p
 
 // "Map out the steps to buy a house as a diagram": that is for the tool.
 const DRAWN = /\b(?:diagram|mind ?map|flow ?chart|spreadsheet|slides?|(?<!\b(?:have|have to (?:give|do|hold)|giving|give|doing|got|nervous about|scared of|afraid of|hate)(?: (?:a|my|the|this))?(?: (?:big|work|class|school))? )presentation|flash ?cards)\b/;
-const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather|timer|remind|(?<!(?:through|hear|hit|off|snooze|set) (?:my |the )?)alarm|news|(?<!\b(?:made|told|cracked|was|just|as|only) (?:a |some )?(?:bad |stupid |dumb )?)joke|translate|calendar|shopping list|(?<!credit )score|capital of)\b/;
+const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather|timer|remind|(?<!(?:through|hear|hit|off|snooze|set) (?:my |the )?)alarm|news|(?<!\b(?:made|told|cracked|was|just|as|only) (?:a |some )?(?:bad |stupid |dumb )?)joke|translate|calendar|shopping list|(?<!(?:credit|(?:hurt|lower|affect|drop|on|my credit) my|low) )score|capital of)\b/;
 /**
  * @param {string} text what was just said
  * @param {string[]} earlier the owner's lines before, the oldest first

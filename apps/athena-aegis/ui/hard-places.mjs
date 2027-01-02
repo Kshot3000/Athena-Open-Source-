@@ -14,6 +14,7 @@
  * baby". No side is taken on what somebody decides.
  */
 import { fromRows, nextOf, says } from "./heavy-words.mjs";
+import { MORE } from "./hard-places-more.mjs";
 
 const KID = "(?:son|daughter|kid|child|grandson|granddaughter|brother|sister|nephew|niece|stepson|stepdaughter|little (?:brother|sister))";
 
@@ -126,6 +127,7 @@ const ROWS = [
     hears: says("my (?:brother|sister|son|daughter|friend|best friend|husband|wife|boyfriend|girlfriend|mom|dad|cousin) (?:overdosed|died of an overdose|od ?ed)(?: (?:last|a|two|three|\\d+) (?:year|month|week)s?(?: ago)?)?(?: (?:and|but) (?:i|im) .{3,40})"), not: /\b(?:just|right now|tonight|an hour|minutes)\b/,
     say: () => `I'm so sorry. With a death like that, people often get quiet, as if it counted less. It doesn't. You lost the person, not the addiction.\n\nAnd you probably ask yourself what you missed. Nearly everybody does. You could love them, and you did. You couldn't breathe for them.\n\nTell me about them. Not the last day. What were they like when they laughed?`,
   },
+  ...MORE,
 ];
 
 /** An answer for somebody in a hard place, or null. `earlier`: the lines before. */

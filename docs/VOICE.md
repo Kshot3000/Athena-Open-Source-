@@ -461,6 +461,10 @@ NATO), so an abbreviation that is spelled although it looks like a word is on
 the list `SPELLED` in `src/speech_lexicon.rs`: ASPCA, USDA, UCLA, ACLU, USAF
 and UPS were added after "ASPCA" was heard as a word on a PC. Also said as words now: 1st, 5 km, 20°C, the 1990s, "Dr."
 and "St.", names with accents, and the dot in a web address.
+UNITS-ALONE-1: a unit with no figure right before it too, "135 million km", "in
+kg", "per kg", "28 mpg", and the names LIHEAP, USDOT, FMCSA and "autopay".
+Found by sending all 17,000 sentences she has ready through her own reading
+rules.
 
 Measured on words held back from learning: 414 of 800 names and 266 of 400
 ordinary words came out exactly as a dictionary has them; 482 and 296 when
