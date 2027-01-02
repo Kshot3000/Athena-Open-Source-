@@ -2286,3 +2286,5 @@ that makes its rows anew on a resize breaks it: change what is there instead. Ch
 **OWN-THING-1 (`release/abilities/scenes.py`).** Each tool has a thing nobody takes for another: Files a drawer, Writer a typewriter, Wikipedia old volumes with a globe, Resume a leather clipboard, PDF pages a signed stack in a clip. A new tool does not get a stack of blue paper.
 
 **ORB-SHOWS-1 (`ui/tour.mjs`).** The tour's first stop shows what it says: the orb takes the look of listening, thinking and speaking, one after the other (`expect` in `ui/olympus.mjs` takes a state), and the word for it is lit. First questions have a small thing in front of them (`askButton` in `ui/signs.mjs`).
+
+**WRITTEN-1 (`ui/written.mjs`).** What she writes for somebody looks written: a letter (six languages, from its greeting to its name) lies on paper with "[your name]" marked as a blank, a poem has a page of its own, a quote with its author stands large. Only in her own words, never in a tool's answer. Every word stays.
