@@ -132,7 +132,6 @@ import { followWeather } from "./weather-ask.mjs";
 import { MONEY, followMoney, homeMoney, moneyLast } from "./money-abroad.mjs";
 import { NOW_PLACE_KEY, admitNowPlace, placeLabel } from "./now-feeds.mjs";
 import { parseMarketsRequest } from "./markets-ask.mjs";
-import { parseLawRequest, topicOf } from "./law-source.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { parseOddsRequest, sumAnswer } from "./odds-ask.mjs";
 import { createTones } from "./tones.mjs";
@@ -699,6 +698,7 @@ const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRe
 const foreignWord = said => answers.here?.foreignWord(said) ?? null, parseSayInRequest = (...asked) => answers.here?.parseSayInRequest(...asked) ?? null, translatesText = said => answers.here?.translatesText(said) ?? false, sayingAloud = (...asked) => answers.here.sayingAloud(...asked), sayingIn = (...asked) => answers.here?.sayingIn(...asked) ?? null, withSayIn = (messages, ...asked) => answers.here?.withSayIn(messages, ...asked) ?? messages;
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
 const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
+const parseLawRequest = (...asked) => answers.here?.parseLawRequest(...asked) ?? null, topicOf = said => answers.here?.topicOf(said) ?? null;
 const askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null;
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
@@ -4351,14 +4351,18 @@ $("nav-home").addEventListener("click",()=>{closeMenu();homeView.open();});
 if(nativeAvailable()&&!childHere)void home.start().catch(()=>{});
 const homeRequest=text=>parseHomeRequest(text,home.things,home.status.linked);
 function handleHomeRequest(request,content,t,options={}){
-  const message={role:"assistant",content:request.action==="open"?"Your home is open.":request.action==="link"?"I am not linked to your home yet. I opened Home, where you can link your Home Assistant.":"One moment…",mode:"athena",ts:new Date(),source:"home"};
+  return homeAnswer(content,t,options,()=>home.carryOut(request),request.action==="open"?"Your home is open.":request.action==="link"?"I am not linked to your home yet. I opened Home, where you can link your Home Assistant.":"");
+}
+/** Says she is at it, then what came of it. With words of its own it only opens the page. */
+function homeAnswer(content,t,options,work,opens=""){
+  const message={role:"assistant",content:opens||"One moment…",mode:"athena",ts:new Date(),source:"home"};
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   const speak=()=>{if(state.voice.autoSpeak||talking())startSpeechStream(message);};
-  if(["open","link"].includes(request.action)){homeView.open();speak();return true;}
-  void home.carryOut(request).then(answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();scrollToLatest();speak();});
+  if(opens){homeView.open();speak();return true;}
+  void work().then(answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();scrollToLatest();speak();});
   return true;
 }
 // ADDON-1: screens and skills other people made. A screen runs in the
@@ -6853,7 +6857,7 @@ const workoutTalks=()=>workoutWords??=answers.here?.workoutTalking({view:workout
 const bookTalks=()=>bookWords??=answers.here?.bookTalking({books,heldOf:message=>viewLately.get(message),get voice(){return voiceAvailable();}})??null;
 // GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: the graph, the breathing and the whiteboard, talked to as people do.
 let viewWords=null;
-const viewTalks=()=>viewWords??=answers.here?.viewsTalking({work:{answerLocally,awake,pulse,scan:scanView,root:$,page:url=>openPage(url),handlePulseRequest,phone:platform==="android"},answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
+const viewTalks=()=>viewWords??=answers.here?.viewsTalking({smart:{home,answer:homeAnswer},work:{answerLocally,awake,pulse,scan:scanView,root:$,page:url=>openPage(url),handlePulseRequest,phone:platform==="android"},answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */

@@ -114,6 +114,7 @@ export { SILENT, mailReal, onward, quoteLine, saysIt } from "./mail-real.mjs";
 export { opensThat, PAGES, parseHowTo, parseOrder, parseSettingsPage } from "./pc-howto.mjs";
 export { pcReal, phoneReal } from "./pc-real.mjs";
 export { pcTalk, phoneTalk, notHere, openedRow, planAsked } from "./pc-talk.mjs";
+export { parseLawRequest, topicOf } from "./law-source.mjs";
 export { parseOwnHowTo, parseTalkAsk, parseToolAsk } from "./own-howto.mjs";
 import { afterBirth } from "./after-birth.mjs";
 import { eatingTrouble } from "./eating-trouble.mjs";
