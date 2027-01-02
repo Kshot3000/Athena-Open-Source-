@@ -610,7 +610,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .math-most{font-size:2em;text-wrap:balance;line-height:1.25;color:var(--a-gold);font-weight:600;overflow-wrap:anywhere}
 .math-line.math-most{font-weight:400;font-size:2.3em}
 .math-more{line-height:1.45;color:var(--a-ink-2);text-wrap:balance}
-.math-up{font-size:.72em;vertical-align:.5em;line-height:0}.math-up::after{content:attr(data-up)}
+.math-up{font-size:.72em;vertical-align:.5em;line-height:0}.math-up::after{content:attr(data-raised)}
 .math-part{display:inline-grid;grid-template-rows:auto auto;justify-items:center;vertical-align:middle;margin:0 .14em;line-height:1.2;font-size:.86em}
 .math-top,.math-under{padding:0 .28em;white-space:nowrap}.math-under{border-top:.07em solid;justify-self:stretch;text-align:center;padding-top:.1em}.math-top{padding-bottom:.08em}
 .math-root{white-space:nowrap}.math-roof{border-top:.07em solid;padding:.06em .1em 0 .06em;margin-left:-.04em}

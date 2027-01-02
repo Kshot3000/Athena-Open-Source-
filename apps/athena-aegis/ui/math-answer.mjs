@@ -122,7 +122,7 @@ export function dressMath(node, source, { asked = () => null, say = text => text
     if (kind === "part") { const made = make("math-part"), only = (side, name) => { const cell = make(name), one = side.length === 1 && side[0].kind === "in"; cell.append(...one ? [mark("("), ...set(side[0].inside), mark(")")] : set(side)); return cell; }; made.append(only(top, "math-top"), mark(line), only(under, "math-under")); return made; }
     if (kind === "root") { const made = make("math-root", "√"), roof = make("math-roof"), one = under.length === 1 && under[0].kind === "in"; roof.append(...one ? [mark("("), ...set(under[0].inside), mark(")")] : set(under)); made.append(roof); return made; }
     if (kind === "in") { const made = make("math-in"); made.append("(", ...set(inside), ")"); return made; }
-    if (kind === "up") { const made = make("math-up"); made.dataset.up = [...words].map(each => UP[each]).join(""); made.append(mark(words)); return made; }
+    if (kind === "up") { const made = make("math-up"); made.dataset.raised = [...words].map(each => UP[each]).join(""); made.append(mark(words)); return made; }
     return kind === "letter" ? make("math-letter", words) : words;
   });
   const line = (name, words) => { const made = make(`math-line ${name}`); made.append(...set(readMath(words))); return made; };
