@@ -16,6 +16,7 @@ const TALKS = {
     ["lit $126 four ways.", /^Split \$126 four ways/, /\$31\.50/],
   ],
   phone: [
+    ["How much Zertec can I give my 3 year old?", /^How much Zyrtec can I give my 3 year old/, /^2\.5 mL once a day/],
     ["IP $20 for parking.", /^I paid \$20 for parking/, /^Written down: \$20/],
     ["I spent 6380 at the grocery store.", /^I spent \$63\.80/, /\$63\.80/],
     ["Um, log a run.", /^Log a run/i, /^How far was it/],

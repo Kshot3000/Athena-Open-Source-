@@ -276,6 +276,28 @@ ordinary sentences 15 are changed. When Whisper writes one word over and over,
 nothing is sent and she asks for it once more. English only. The recordings were
 made by a voice program, so real people in real rooms are still to be tested.
 
+### Medicines as they are written (HEARD-MEDICINE-1, 2027-01-01)
+
+"How much Zyrtec can I give my 3 year old" came through as "Zertec", and her own
+checked answer, which knows Zyrtec, never saw it. 1,169 sentences with 439 names
+were said in six voices with a little noise: Whisper wrote 270 names (23 in 100)
+as they are written. `putMedicines` (`ui/heard-medicines.mjs`) compares a heard
+name by its sound with about 1,150 medicines: 729 (62 in 100) come out right.
+Of the last 358 sentences, which were looked at only after the rules stood, 80
+were right before and 218 after. None became another medicine.
+
+- It looks only at a heard sentence with a word about medicine in it (take, dose,
+  side effects, doctor ...). A name that is written right is never touched, and a
+  name that could be two medicines is left as it was heard.
+- Ordinary words and names of people that sound like a medicine are in `PLAIN`
+  ("yesterday", "Marina"). 29,500 ordinary sentences stay as they are. Two or
+  three words are one name only behind "take", "my", "much" and the like.
+- New names go into `NAMES`; what is rare into `RARE`, where it is taken only when
+  the sound is the very same. After that `tests/heard-medicines.test.mjs`.
+- What is still missed is mostly a name that came out as ordinary words ("thumbs"
+  for Tums, "sister" for Systane). The voices are made by a program; no person
+  has said these names to her yet.
+
 "Read this to me:" and "say this out loud:", followed by the words, are read as
 they stand, without an answer from her model.
 
@@ -929,6 +951,17 @@ SPOKEN-SHORT-2, 2027-01-01: points without a gist in bold count too. "I can't sl
 first sentence of such a point is its gist ("Turn the clock around."), a question at its start goes with what answers it ("Things going round in your
 head? Write them down, one line each."), and a point whose rest warns (never, don't, careful, unless) is said to its end. Two points are enough. For
 long answers (over 480 letters) saving an eighth is enough. 60 of 246 everyday answers are shorter now (47 before); "I can't sleep" takes 27 seconds.
+
+ALLERGY-ALOUD-1 and HEAVY-ALOUD-1, 2027-01-01: two kinds of answer had always been read whole, because a number or the word "allergy" is in them.
+
+- **A menu for an allergy** took 76 to 115 seconds. Aloud she names the dishes and says what she cannot vouch for, and instead of forty foods where
+  the danger hides she sends to that list on the screen. "Tell me more" reads it. 26 to 42 seconds now. A question about one food stays whole.
+- **A talk about something heavy** ("I have a gambling problem", 72 seconds) is said by the gist of its points (`mayGist`). A point with a number, a
+  warning or a time in it is said to its end, every paragraph outside the list stays, and it is never cut in two by "Shall I go on?". First aid and
+  what to do with a hot stove stay whole: there the second sentence is the one that helps.
+- **A week of dinners:** a shopping list of more than six things is on the screen and not read out (102 to 40 seconds).
+
+Proofs: `tests/heavy-aloud.test.mjs` and the browser test above.
 
 ## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
 

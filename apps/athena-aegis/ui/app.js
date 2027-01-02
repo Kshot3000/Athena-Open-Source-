@@ -296,7 +296,7 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, paceReply, parseSettingAsk } from "./settings-asks.mjs";
 import { PHONE_VOLUME, parseSayAloud, parseVoiceAsk } from "./voice-asks.mjs";
-import { goesOn, mayShare, sharePlan } from "./spoken-share.mjs";
+import { goesOn, mayGist, mayShare, sharePlan } from "./spoken-share.mjs";
 import { GROUPS, TRY, groupOf } from "./groups.mjs";
 import { listNode, printPages, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
@@ -2357,7 +2357,8 @@ function syncEar(){
 function receiveVoiceTranscript(text,isFinal){
   const echo=isFinal&&onlyEcho(text);
   // MISHEARD-1: "lit $126 four ways" is "split". What was typed never comes through here.
-  if(language==="en")text=echo?"":isFinal?putHeard(withoutFillers(text)):withoutFillers(text);else if(echo)text="";
+  // HEARD-MEDICINE-1: "Zertec" is Zyrtec, and only then her checked answers about it are found.
+  if(language==="en"){text=echo?"":isFinal?putHeard(withoutFillers(text)):withoutFillers(text);if(isFinal)text=answers.here?.putMedicines(text)??text;}else if(echo)text="";
   const plan=voiceInTranscript({text,final:isFinal,findings:screenInput(text)});
   if(plan.action==="preview"){info(`Listening… ${plan.text}`);return plan;}
   if(plan.action==="discard"){
@@ -2653,7 +2654,7 @@ function startSpeechStream(m,growing=null,from=0){
   // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
   let plan=growing??sayingPlan(m)??speechChunkPlan({text:herWords(m),gatePassed:true,persona:"athena",from});
   // SPOKEN-SHORT-1: what the app answers itself is said as its gist. That there is more, she says once in a chat.
-  if(!growing&&!from&&!replay&&comesInParts(m)){const chat=current(),brief=appSaid.has(m)||m.source==="exact"?answers.here?.shortPlan(m.content,!saidMore.has(chat)):null;if(brief)saidMore.add(chat);plan=brief??sharePlan(plan)??plan;}
+  const way=!growing&&!from&&!replay?comesInParts(m):"";if(way){const chat=current(),brief=appSaid.has(m)||m.source==="exact"?answers.here?.shortPlan(m.content,!saidMore.has(chat)):null;if(brief)saidMore.add(chat);plan=brief??(way==="parts"?sharePlan(plan):null)??plan;}
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
@@ -2719,7 +2720,7 @@ function finishEarly(e,reply){
   const made=e.growing.plan.chunks.length;
   if(!e.growing.finish(reply.content)){stopSpeech();return false;}
   // What is planned already may be sound by now; only what came with the end can still be held back.
-  const part=comesInParts(reply)?sharePlan(e.growing.plan,made):null;
+  const part=comesInParts(reply)==="parts"?sharePlan(e.growing.plan,made):null;
   if(part){e.growing.plan.chunks.splice(made,Infinity,...part.chunks.slice(made));e.growing.plan.more=part.more;}
   readOn();return true;
 }
@@ -2750,10 +2751,12 @@ const NOW_HELD=120_000;
 let shared=null;
 const saidMore=new WeakSet;
 function comesInParts(m){
-  if(!talking()||mustBeQuiet()||language!=="en")return false;
+  if(!talking()||mustBeQuiet()||language!=="en")return "";
   const messages=current()?.messages??[],at=messages.indexOf(m);
   const asked=(at<0?messages:messages.slice(0,at)).findLast(each=>each.role==="user")?.content;
-  return !!asked&&m.mode==="athena"&&messages.slice(at<0?messages.length:at+1).length===0&&mayShare(asked,m.content);
+  if(!asked||m.mode!=="athena"||messages.slice(at<0?messages.length:at+1).length)return "";
+  // HEAVY-ALOUD-1: "gist": only its own short form, never cut in two.
+  return mayShare(asked,m.content)?"parts":mayGist(asked,m.content)?"gist":"";
 }
 /** "Yes" and "no" to her "Shall I go on?". */
 function answersHer(m,content){
