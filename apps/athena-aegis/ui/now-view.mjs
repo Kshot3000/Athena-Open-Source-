@@ -14,10 +14,10 @@ import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, par
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { WITHOUT, besideOthers, notGot, plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { besideOthers, notGot, plainReason, reachOf, reachWords } from "./now-reach.mjs";
 import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gainWords, gameAnswer, hoursWords, marketsMoved, moveWords, nearestLeague, onAskedDay, oneLeague, spendWords, underDay } from "./game-words.mjs";
 import { coinSymbol } from "./markets-feeds.mjs";
-import { startPage } from "./start-page.mjs";
+import { frameReach, reachPage } from "./reach-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { groundOf, lineChart, nowThing, skyMark, teamBadge, warmth, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
@@ -419,20 +419,13 @@ export function createNow(root, host) {
     if (same) return;
     const back = gap && !found; gap = found; frameGap();
     if (gap) {
-      const { picture, title, words } = reachWords(gap), more = [];
-      if (gap.kind === "stay") { const row = make("div", "pulse-actions"); row.append(button("Open Privacy", () => { close(); host.elsewhere("nav-privacy"); }, "now-gold")); more.push(row); }
-      const page = startPage(document, { picture, title, words, ask: false, more, ideas: WITHOUT.map(({ id, ...idea }) => ({ ...idea, act: () => { close(); host.elsewhere(id); } })) });
-      ui.grid.replaceChildren(page); ui.grid.scrollTop = 0; say(reachWords(gap).line); status(reachWords(gap).line);
+      ui.grid.replaceChildren(reachPage(document, gap, id => { close(); host.elsewhere(id); })); ui.grid.scrollTop = 0; say(reachWords(gap).line); status(reachWords(gap).line);
     } else if (back) {
       ui.grid.replaceChildren(...columns); const first = cards[0], line = plan.topic === "all" ? HERE : first.data ? first.card.say(first.data) : plainReason(first.error);
       say(line); status(line);
     }
   }
-  /** With nothing to read out, looking again is the one thing to do. */
-  function frameGap() {
-    root.toggleAttribute("data-gap", Boolean(gap)); ui.brief.hidden = Boolean(gap);
-    ui.refresh.classList.toggle("now-gold", Boolean(gap) && gap.kind !== "stay");
-  }
+  const frameGap = () => frameReach(root, ui, gap);
   const HERE = "Here is what's happening right now.";
   async function show(next, { done = () => {}, aloud = null } = {}) {
     stopTalking();

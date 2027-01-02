@@ -28,6 +28,8 @@ export const cutOff = (reasons, connected = true) => reasons.length && reasons.e
 export const plainReason = text => NO_NAME.test(text) ? "I can't reach the internet right now." : plainTrouble(text);
 /* WITHOUT-1: one lost connection, told in one way, whatever tool it happened to and whatever its own part called it. */
 const LOST = /could not resolve that host|did not answer\b|fetch failed or timed out|could not be reached|did not arrive\b|connection dropped/i, linked = () => globalThis.navigator?.onLine !== false;
+/** Whether it failed because there is no connection at all, so that no other address would help either. */
+export const unreached = (error, connected = linked()) => { const text = String(error?.message ?? error); return NO_NAME.test(text) || !connected && LOST.test(text); };
 /** What a page says when something from the internet did not come. `site` is the one the owner named. */
 export function lossWords(error, site = "", connected = linked()) {
   const text = String(error?.message ?? error).replace(/^Error: /, ""); if (!LOST.test(text)) return plainTrouble(text);

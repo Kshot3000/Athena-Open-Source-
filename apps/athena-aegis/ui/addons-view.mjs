@@ -7,6 +7,7 @@ import { abilitySigns, addonAddress, addonSign, newer, wantsMore } from "./addon
 import { createSandbox, keepInSight } from "./workshop-sandbox.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { plainTrouble } from "./trouble.mjs";
+import { lossWords } from "./now-reach.mjs";
 
 export function createAddonsView(root, host) {
   const $ = name => root.querySelector(`[data-addons="${name}"]`);
@@ -19,7 +20,9 @@ export function createAddonsView(root, host) {
   const by = ({ kind, author }) => `${kind === "skill" ? "Skill" : "Screen"} by ${author}`;
   /** Its sign, its name and who made it, side by side. */
   function head(addon, title) { const node = make("header", "addon-head"), words = make("div"); words.append(make("h3", "", title), make("p", "addon-by", by(addon))); node.append(sign(addonSign(addon), "addon-sign"), words); return node; }
-  const wrong = error => say(plainTrouble(error).replace(/^Error: /, ""), "error");
+  const wrong = (error, site) => say(lossWords(error, site), "error");
+  /** What came of looking online stands right under its button: on a phone the line at the top is out of sight there. */
+  const tell = (text, tone = "") => { const line = ui.body.querySelector(".addon-told"); if (!line) return say(text, tone); line.textContent = text; line.dataset.tone = tone; line.scrollIntoView({ block: "nearest" }); };
   const endRun = () => { session?.close(); fit?.close(); box?.close(); session = box = fit = null; };
 
   function renderList() {
@@ -77,17 +80,17 @@ export function createAddonsView(root, host) {
     fit = keepInSight(own, stage); own.show(addon.source, addon.data, { ask: addon.uses.mind, get: addon.uses.web.length > 0 });
   }
   function renderStore() {
-    const actions = make("div", "pulse-actions"), look = button(all().online ? "Look again" : "Look for new ones online", async () => { look.disabled = true; say("Reading the public list"); try { await all().browse(true); say("This is the newest list."); drawn = ""; render(); } catch (error) { wrong(error); look.disabled = false; } });
+    const actions = make("div", "pulse-actions"), look = button(all().online ? "Look again" : "Look for new ones online", async () => { look.disabled = true; say(""); tell("Reading the public list"); try { await all().browse(true); drawn = ""; render(); tell("This is the newest list."); } catch (error) { tell(lossWords(error), "error"); look.disabled = false; } }), told = make("p", "addon-told"); told.setAttribute("role", "status");
     actions.append(look, button("Add a file", () => ui.file.click()));
     return startPage(root.ownerDocument, { picture: "addons", title: "Add-ons people have made", words: "New screens and skills for Athena, free. You see what each one can do before you add it, and it runs in a closed box.",
       ideas: all().catalog.map(entry => {
         const have = all().find(entry.id), newer = have && all().updateFor(have);
         return { title: entry.name, line: entry.about, icon: addonSign(entry), tag: have ? newer ? `Update to ${entry.version}` : "Added" : by(entry), act: () => have && !newer ? select(entry.id) : propose(() => all().fromList(entry)) };
-      }), more: [actions, make("p", "pulse-note", "Looking online reads the list from the project's page on GitHub. To make your own, build an app in the Workshop and press “Share as an add-on”.")] });
+      }), more: [actions, told, make("p", "pulse-note", "Looking online reads the list from the project's page on GitHub. To make your own, build an app in the Workshop and press “Share as an add-on”.")] });
   }
-  async function propose(find) {
+  async function propose(find, site = "") {
     say("");
-    try { const found = await find(); offer = found; drawn = ""; root.dataset.picked = "true"; render(); ui.body.scrollTop = 0; ui.body.focus({ preventScroll: true }); } catch (error) { wrong(error); }
+    try { const found = await find(); offer = found; drawn = ""; root.dataset.picked = "true"; render(); ui.body.scrollTop = 0; ui.body.focus({ preventScroll: true }); } catch (error) { wrong(error, site); }
   }
   function render() {
     if (!root.open) return;
@@ -105,7 +108,7 @@ export function createAddonsView(root, host) {
   function open(id) {
     if (!root.open) root.showModal();
     say(""); select(id ?? null);
-    if (!all().catalog.length) all().browse().catch(wrong);
+    if (!all().catalog.length) all().browse().catch(error => wrong(error));
     if (selected) ui.body.focus({ preventScroll: true }); else ui.topic.focus();
   }
   const close = () => { if (root.open) root.close(); };
@@ -113,7 +116,7 @@ export function createAddonsView(root, host) {
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const typed = ui.topic.value.trim(); if (!typed) return;
     if (!addonAddress(typed)) return say("Paste the https address of an add-on file. It ends in .html or .md.", "error");
-    ui.topic.value = ""; void propose(() => all().fromAddress(typed));
+    ui.topic.value = ""; void propose(() => all().fromAddress(typed), new URL(typed).hostname);
   });
   ui.file.addEventListener("change", () => { const file = ui.file.files[0]; ui.file.value = ""; if (file) void propose(async () => { if (file.size > 200_000) throw new Error("That file is over 200 KB, the most an add-on can be."); const text = await file.text(); return { addon: all().check(text), file: text, from: "a file on this device" }; }); });
   ui.close.addEventListener("click", close);

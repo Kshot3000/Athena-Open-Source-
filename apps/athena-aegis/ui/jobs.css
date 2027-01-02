@@ -301,6 +301,9 @@ dialog.pulse .jobs-more .jobs-open {display:grid;gap:2px;width:100%;height:auto;
 .addon-sheet .jobs-lead {margin-top:calc(18*var(--a-px))}
 .addon-sheet .links-heading {margin-top:calc(24*var(--a-px))}
 .addon-sheet .links-command {max-height:calc(260*var(--a-px));overflow:auto}
+.addon-told {scroll-margin-bottom:calc(20*var(--a-px));margin:calc(12*var(--a-px)) 0 0;font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2);text-wrap:balance}
+.addon-told:empty {display:none}
+.addon-told[data-tone=error] {color:#ffd7a0}
 .addon-sheet .pulse-actions {margin-top:calc(24*var(--a-px))}
 .addon-sheet>.links-place {margin-top:calc(18*var(--a-px));padding-top:calc(14*var(--a-px));border-top:1px solid var(--a-line);color:var(--a-ink-3)}
 .addon-can {list-style:none;margin:calc(10*var(--a-px)) 0 0;padding:0;display:grid;gap:calc(12*var(--a-px));font-size:var(--a-type);line-height:1.45;color:var(--a-ink-2)}

@@ -13,9 +13,10 @@ import { planNow } from "./now-view.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { plainTrouble } from "./trouble.mjs";
+import { lossWords, unreached } from "./now-reach.mjs";
 
 export const LAW_KEY = "athena.law.v1";
-const reasonOf = error => plainTrouble(error).replace(/^Error: /, "").slice(0, 220);
+const reasonOf = error => (unreached(error) ? lossWords(error) : plainTrouble(error)).replace(/^Error: /, "").slice(0, 220);
 const HELP = [["Free legal aid near you", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"], ["Legal help and forms by state", "https://www.lawhelp.org/"], ["Ask a volunteer lawyer online", "https://abafreelegalanswers.org/"]];
 
 /** The pictures of other pages that fit a topic of the law; every one of them has one (law.test.mjs). */
@@ -81,10 +82,12 @@ export function createLaw(root, host) {
     const at = `${found.folder}:${found.volume}`, first = `${String(found.page).padStart(4, "0")}-01`, read = file => get("case", `${at}:${file}`, text => parseCase(text, found));
     // A page number can belong to a second case, and then the volume's own list knows the file.
     try { return await read(first); } catch (error) {
-      if (/did not answer|offline|busy/i.test(reasonOf(error))) throw error;
+      if (unreached(error) || /did not answer|offline|busy/i.test(reasonOf(error))) throw error;
       return read(await get("volume", at, text => fileOf(text, found)));
     }
   }
+  /** The source is on the internet too: without a connection nobody is sent there. */
+  const again = (error, at) => unreached(error) ? row(button("Try again", () => show(), "law-gold")) : row(button("Try again", () => show()), at());
   const sheet = (...inside) => { const node = card(...inside); node.classList.add("law-sheet"); return node; };
   const stands = one => one.now ? (() => { const node = make("p", "law-stands", one.now); return node; })() : null;
   function words(parts) { const node = plain(make("div", "law-words")); node.append(...parts.map(text => make("p", "", text))); return node; }
@@ -107,7 +110,7 @@ export function createLaw(root, host) {
             explain.hidden = true; told.replaceChildren(hers("In plain words", ...inWords(safe.text), aloud(safe.text)));
           }
           page.replaceChildren(plain(make("h2", "law-name", got.heading)), plain(make("p", "law-cite", `${written(got)} · ${got.source}`)), row(explain, at()), told, sheet("The law itself", words(got.paragraphs)));
-        } catch (error) { if (still()) page.replaceChildren(make("h2", "law-name", written(law)), make("p", "law-wait", reasonOf(error)), row(button("Try again", () => show()), at())); }
+        } catch (error) { if (still()) { const why = make("p", "law-wait", reasonOf(error)); why.dataset.tone = "error"; page.replaceChildren(make("h2", "law-name", written(law)), why, again(error, at)); } }
       };
       if (law.kind === "right") void load(); else allowed("", load, () => { wait.remove(); page.append(row(at())); });
     });
@@ -135,7 +138,7 @@ export function createLaw(root, host) {
           page.replaceChildren(...[plain(make("h2", "law-name", got.name)), plain(make("p", "law-cite", [got.cite, got.court, got.year].filter(Boolean).join(" · "))), got.line ? make("p", "law-lead", got.line) : null, stands(got) ?? make("p", "law-note", "Later cases can change or undo a ruling. Before you rely on it, check at the source whether it still stands."), row(explain, at()), told].filter(Boolean));
           for (const part of got.parts) { const more = make("details", "law-card law-sheet law-opinion"), head = make("summary", "", part.title); if (part.by) head.append(plain(make("small", "", part.by))); more.append(head, words(part.paragraphs)); more.open = part === got.parts[0]; page.append(more); }
           page.append(make("p", "law-note", `From ${got.source}.`)); if (done) void tell();
-        } catch (error) { if (!still()) return; wait.textContent = `${reasonOf(error)} You can still read it at the source.`; page.append(row(button("Try again", () => show()), at())); }
+        } catch (error) { if (!still()) return; wait.dataset.tone = "error"; wait.textContent = unreached(error) ? reasonOf(error) : `${reasonOf(error)} You can still read it at the source.`; page.append(again(error, at)); }
       };
       allowed(name, load, () => { wait.remove(); page.append(row(at())); });
     });

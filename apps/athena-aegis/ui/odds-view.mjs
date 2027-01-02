@@ -10,18 +10,19 @@ import { byDay, comingFirst, stamp } from "./now-feeds.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
 import { badgeLook, groundOf, lineChart, nowThing, teamBadge } from "./now-draw.mjs";
 import { planNow } from "./now-view.mjs";
-import { cutOff, plainReason, reachWords } from "./now-reach.mjs";
+import { plainReason, reachOf, reachWords } from "./now-reach.mjs";
+import { frameReach, reachPage } from "./reach-page.mjs";
 import { ago } from "./world-feeds.mjs";
 import { FORMATS, breakEven, decimal, finePercent, oddsText, payout, percent, signed, spokenOdds } from "./odds-math.mjs";
 import { TABLES, TITLES, agreeWords, oddsWords, picksOf, sameTeam, settledWords, titleWords, viewsOf } from "./odds-feeds.mjs";
 import { MAIN, createOddsLookups } from "./odds-lookups.mjs";
 import { parseOddsQuery } from "./odds-ask.mjs";
-import { plainTrouble } from "./trouble.mjs";
 
 export const SPORTS_KEY = "athena.sports.v1";
 const REFRESH = 60_000, TABS = [["games", "Games"], ["title", "Who wins it all"], ["table", "Standings"], ["news", "News"]];
 const HELP = "Prices, not advice. Athena never places a bet. If betting stops being fun, free help is there day and night: 1-800-MY-RESET in the US.";
-const reasonOf = error => plainTrouble(error).slice(0, 220);
+/** As it came: now-reach.mjs puts it in plain words, and tells a lost connection by it. */
+const reasonOf = error => String(error?.message ?? error).slice(0, 220);
 /** Two chances rounded together, so that they never read 74% and 27%. */
 const pairOf = view => ({ away: percent(view.away), home: percent(view.draw === undefined && Math.abs(view.away + view.home - 1) < 0.02 ? 1 - Math.round(view.away * 100) / 100 || view.home : view.home) });
 const money = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -38,9 +39,9 @@ export function createSports(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const own = (tag, className, text) => { const node = make(tag, className, text); node.translate = false; return node; };
-  const ui = Object.fromEntries(["form", "input", "leagues", "tabs", "views", "format", "stage", "list", "detail", "consent", "agree", "line", "status", "refresh", "again", "brief", "close"].map(name => [name, $(name)]));
+  const ui = Object.fromEntries(["form", "input", "leagues", "tabs", "views", "format", "stage", "gap", "list", "detail", "consent", "agree", "line", "status", "refresh", "again", "brief", "close"].map(name => [name, $(name)]));
   const look = createOddsLookups({ feed: host.feed });
-  let kept = load(), league = "", tab = "games", board = null, chosen = "", run = 0, seen = 0, turn = 0, timer = 0, talking = false, pending = null, pick = "", page = null, runner = "", span = "1w", spoken = "", every = false;
+  let kept = load(), league = "", tab = "games", board = null, chosen = "", run = 0, seen = 0, turn = 0, timer = 0, talking = false, pending = null, pick = "", page = null, runner = "", span = "1w", spoken = "", every = false, gap = null, request = { kind: "open" };
   const courses = new Map();
 
   function load() { try { return admitSports(JSON.parse(host.storage()?.getItem(SPORTS_KEY))); } catch { return admitSports(null); } }
@@ -53,6 +54,13 @@ export function createSports(root, host) {
   const odds = value => oddsText(value, kept.format);
   const current = () => board?.items.find(g => g.id === chosen) ?? null;
   // NONE-3D-1: the ground of the league over "no games", the quiet cloud over anything that did not come.
+  /** Nothing came back: one page says why, as in Right now, and she looks again every minute. Gives what she says about it. */
+  function showGap(reason) {
+    const found = reason ? reachOf([{ raw: reason }], navigator.onLine !== false) ?? { kind: "same", reason: plainReason(reason) } : null, same = JSON.stringify(found) === JSON.stringify(gap);
+    gap = found; frameReach(root, ui, gap); ui.gap.hidden = !gap; if (!gap) { ui.gap.replaceChildren(); return ""; }
+    if (!same) { ui.gap.replaceChildren(reachPage(document, gap, id => { close(); host.elsewhere(id); })); ui.gap.scrollTop = 0; }
+    ui.list.replaceChildren(); ui.detail.replaceChildren(); return reachWords(gap).line;
+  }
   const failed = (text, ground = "") => { const box = make("div", "odds-none"); if (ground) { box.dataset.ground = ""; box.style.setProperty("--thing", `url("./assets/arena/${ground}.webp")`); } box.append(make("p", "", text)); return box; };
 
   // --- The list of games
@@ -242,7 +250,7 @@ export function createSports(root, host) {
     for (const story of value) { const row = make("li"), node = button("", () => host.page(story.url, "ESPN"), "now-story"), title = own("strong", "", story.title); node.append(title, ...(story.detail && story.detail !== story.title ? [own("p", "", story.detail)] : []), make("small", "", ago(story.time))); row.append(node); list.append(row); }
     out.append(card("Sports news", "ESPN", list)); return out;
   }
-  function paintPage() { if (!page) return; const held = ui.detail.scrollTop; ui.detail.replaceChildren(page.data ? page.draw(page.data) : failed(page.error)); ui.detail.scrollTop = held; }
+  function paintPage() { if (!page) return; const held = ui.detail.scrollTop; ui.detail.replaceChildren(page.draw(page.data)); ui.detail.scrollTop = held; }
 
   // --- Lookups
   function rails() {
@@ -259,23 +267,25 @@ export function createSports(root, host) {
     const is = (text, side) => sameTeam(text, side) && (!city || side.full.toLowerCase().startsWith(city)), want = team ?? name, hits = games.filter(g => g.sides.some(s => is(want, s)) && (!against || g.sides.some(s => sameTeam(against, s))));
     return hits.find(g => g.live) ?? hits.filter(g => !g.done && !g.off).sort((a, b) => a.time - b.time)[0] ?? hits[0] ?? null;
   };
-  async function show(next, { done = () => {}, aloud = null } = {}) {
-    stopTalking(); const mineRun = ++run; seen++; clearInterval(timer); ui.consent.hidden = true; board = null; page = null; chosen = ""; pick = ""; every = false; runner = "";
+  async function show(next, { done = () => {}, aloud = null, again = false } = {}) {
+    stopTalking(); const mineRun = ++run; seen++; clearInterval(timer); ui.consent.hidden = true; board = null; page = null; chosen = ""; pick = ""; every = false; runner = ""; request = next;
+    // Looking again, the page that says why stays until there is something to show.
+    const still = again && gap !== null; if (!still) showGap("");
     const finish = (text, tone = "") => { if (mineRun !== run) return done("I moved on to another lookup before this one finished."); tell(text, tone); done(`${text}${tone ? "" : " These are prices, not advice."}`); if (root.open && !tone && (aloud ?? host.autoSpeak())) void host.speak(spokenOdds(text)); };
     timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);
-    root.toggleAttribute("data-chosen", false); ui.list.replaceChildren(make("p", "now-empty", "Checking…")); ui.detail.replaceChildren(); say("Checking the live sources…"); ui.status.textContent = "Looking it up.";
+    root.toggleAttribute("data-chosen", false); if (!still) { ui.list.replaceChildren(make("p", "now-empty", "Checking…")); ui.detail.replaceChildren(); say("Checking the live sources…"); ui.status.textContent = "Looking it up."; }
     if (next.kind === "title" || next.kind === "table" || next.tab === "news") {
-      league = next.league ?? league; tab = next.kind === "open" ? "news" : next.kind; rails(); ui.detail.replaceChildren(make("p", "now-empty", "Checking…"));
-      const load = { title: () => look.title(league), table: () => look.table(league), news: () => look.news(league ? [league] : MAIN) }[tab], draw = { title: drawTitle, table: drawTable, news: drawNews }[tab]; page = { load, draw, data: null, error: "" };
-      try { const data = await load(); if (mineRun !== run) return finish(""); page.data = data; const asked = next.team ? data.value.items.find(item => sameTeam(next.team, { full: item.name, name: item.name, nick: "" }) || item.name.toLowerCase().endsWith(next.team.toLowerCase())) : null; if (asked) { runner = asked.name; every = data.value.items.indexOf(asked) > 9; }
+      league = next.league ?? league; tab = next.kind === "open" ? "news" : next.kind; rails(); if (!still) ui.detail.replaceChildren(make("p", "now-empty", "Checking…"));
+      const load = { title: () => look.title(league), table: () => look.table(league), news: () => look.news(league ? [league] : MAIN) }[tab], draw = { title: drawTitle, table: drawTable, news: drawNews }[tab]; page = { load, draw, data: null };
+      try { const data = await load(); if (mineRun !== run) return finish(""); page.data = data; showGap(""); const asked = next.team ? data.value.items.find(item => sameTeam(next.team, { full: item.name, name: item.name, nick: "" }) || item.name.toLowerCase().endsWith(next.team.toLowerCase())) : null; if (asked) { runner = asked.name; every = data.value.items.indexOf(asked) > 9; }
         paintPage(); finish(tab === "title" ? titleWords(league, data.value, asked) : tab === "table" ? tableWords(data.value) : data.value.length ? `The latest from ESPN: ${data.value.slice(0, 3).map(s => /[.!?]$/.test(s.title) ? s.title : `${s.title}.`).join(" ")}` : "No sports news came back."); }
-      catch (error) { if (mineRun !== run) return finish(""); page.error = plainReason(reasonOf(error)); paintPage(); finish(page.error, "error"); }
+      catch (error) { if (mineRun !== run) return finish(""); page = null; finish(showGap(reasonOf(error)), "error"); }
       return;
     }
     tab = "games"; const wanted = next.kind === "team" ? next.leagues : next.kind === "find" ? league ? [league] : [...MAIN, "ncaaf", "ncaam"] : null;
     league = next.kind === "games" ? next.league : wanted?.length === 1 ? wanted[0] : wanted ? "" : next.league ?? league; rails();
-    try { const got = wanted ? wanted.length > 1 ? await look.boards(wanted) : await look.board(wanted[0]) : league ? await look.board(league) : await look.boards(MAIN); if (mineRun !== run) return finish(""); board = got; }
-    catch (error) { if (mineRun !== run) return finish(""); const raw = reasonOf(error), gap = cutOff([raw], navigator.onLine !== false), text = gap ? reachWords({ kind: gap }).line : plainReason(raw); ui.list.replaceChildren(failed(text)); return finish(text, "error"); }
+    try { const got = wanted ? wanted.length > 1 ? await look.boards(wanted) : await look.board(wanted[0]) : league ? await look.board(league) : await look.boards(MAIN); if (mineRun !== run) return finish(""); board = got; showGap(""); }
+    catch (error) { if (mineRun !== run) return finish(""); return finish(showGap(reasonOf(error)), "error"); }
     drawList(); const priced = markets(board.items, mineRun), asked = wanted ? findGame(next, board.items) : null;
     if (wanted && !asked) { await priced; return finish(`I found no ${next.team ?? next.name} game in the days around today.`, "none"); }
     // On a wide window the first game stands open; on a phone the list comes first.
@@ -293,13 +303,13 @@ export function createSports(root, host) {
   }
   async function refresh(quiet = false) {
     if (!ui.consent.hidden) return; const mineRun = run; if (!quiet) say("Checking again…");
-    if (page) { try { const data = await page.load(); if (mineRun !== run || !page) return; page.data = data; page.error = ""; if (!quiet || !ui.detail.querySelector("[data-reading]")) paintPage(); } catch (error) { if (mineRun === run && !page.data) { page.error = plainReason(reasonOf(error)); paintPage(); } } }
+    if (page) { try { const data = await page.load(); if (mineRun !== run || !page) return; page.data = data; if (!quiet || !ui.detail.querySelector("[data-reading]")) paintPage(); } catch (error) { if (!quiet && mineRun === run) say(plainReason(reasonOf(error)), "error"); return; } }
     else if (board) {
       try { const old = board, leagues = [...new Set(old.items.map(g => g.league))], got = league ? await look.board(league) : await look.boards(leagues.length ? leagues : MAIN); if (mineRun !== run) return;
         for (const g of got.items) { const before = old.items.find(o => o.id === g.id); if (before) { g.more = before.more; g.market = before.market; g.lines ??= before.lines; } } board = got; if (chosen && !current()) chosen = "";
         await markets(got.items, mineRun); const g = current(); if (g && (g.live || !g.more)) { try { g.more = await look.game(g); if (g.done) g.lines = g.more.lines ?? g.lines; } catch { /* What was there stays. */ } }
         if (mineRun !== run) return; drawList(); if (!busyThere()) drawDetail(); } catch (error) { if (!quiet) return say(plainReason(reasonOf(error)), "error"); return; }
-    } else return void show({ kind: "open" });
+    } else return void show(request, { again: true, aloud: false });
     if (!quiet && mineRun === run) say(`Checked at ${stamp(Date.now())}.`);
   }
   /** A refresh never takes a chart or a box away from the owner. */
@@ -312,7 +322,7 @@ export function createSports(root, host) {
   const wordsOf = next => next.name ?? [next.team, next.against].filter(Boolean).join(" ");
   function ask(next, options = {}) {
     const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() });
-    if (!gate.ok || gate.ask && !options.approved) { stopTalking(); run++; clearInterval(timer); board = null; page = null; chosen = ""; league = next.league ?? league; rails(); root.toggleAttribute("data-chosen", false); ui.list.replaceChildren(); ui.detail.replaceChildren(); }
+    if (!gate.ok || gate.ask && !options.approved) { stopTalking(); run++; clearInterval(timer); board = null; page = null; chosen = ""; league = next.league ?? league; rails(); root.toggleAttribute("data-chosen", false); showGap(""); ui.list.replaceChildren(); ui.detail.replaceChildren(); }
     if (!gate.ok) { ui.consent.hidden = true; tell(gate.reason, gate.aegis ? "aegis" : "error"); return "refused"; }
     if (gate.ask && !options.approved) { pending = { next, options }; ui.consent.hidden = false; say("Shall I look this up?"); ui.agree.focus(); return "asked"; }
     void show(next, options); return "searching";
@@ -326,6 +336,8 @@ export function createSports(root, host) {
   ui.form.addEventListener("submit", event => { event.preventDefault(); const next = parseOddsQuery(ui.input.value); if (next) { ui.input.blur(); ask(next); } });
   ui.agree.addEventListener("click", () => { const held = pending; pending = null; if (held) void show(held.next, held.options); });
   ui.brief.addEventListener("click", () => void brief()); for (const node of [ui.refresh, ui.again]) node.addEventListener("click", () => void refresh()); ui.close.addEventListener("click", close);
+  // The connection is back: look at once, not at the next minute.
+  globalThis.addEventListener("online", () => { if (root.open && gap) void refresh(true); });
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } else if (chosen && !wide() && tab === "games") { event.preventDefault(); chosen = ""; seen++; drawList(); drawDetail(); } });
   root.addEventListener("close", () => { stopTalking(); host.hush(); run++; clearInterval(timer); pending = null; });
   return Object.freeze({ open, close, forget() { kept = admitSports(null); }, get isOpen() { return root.open; } });
