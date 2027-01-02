@@ -1040,6 +1040,8 @@ const timeOfDay=new Intl.DateTimeFormat(language==="en"?undefined:LOCALE,{hour:"
 const standing=new WeakMap(),written=new WeakMap();   // message → its article; message → its text
 /** SAY-ABROAD-1: an answer of her tools, kept as they wrote it and given in the owner's language. */
 const herWords=m=>language==="en"||!m.source||m.role==="user"?m.content:readyAnswer(m.content);
+/** SKY-CARD-1: what was asked for this answer, and the lines before it, as planetAnswer wants them. */
+const askedFor=m=>{const all=state.threads.find(t=>t.messages.includes(m))?.messages,at=all?.indexOf(m),ask=all?.[at-1];return ask?.role==="user"&&typeof ask.content==="string"?{text:ask.content,earlier:askedUpTo(all,at-1).reverse(),at:Number.isFinite(+new Date(m.ts))?new Date(m.ts):new Date()}:null;};
 function messageText(m){
   const kept=written.get(m);
   if(kept?.content===m.content)return kept.text;
@@ -1054,7 +1056,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage));
+  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),south:()=>keptSkyPlace(deviceStorage).lat<0}));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});

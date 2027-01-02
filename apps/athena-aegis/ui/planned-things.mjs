@@ -10,6 +10,8 @@ import { dressMoney } from "./money-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressWords } from "./word-answer.mjs";
+import { dressSky } from "./sky-answer.mjs";
+import { dressGame } from "./game-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
 export { dressLetters } from "./mail-answer.mjs";
@@ -160,8 +162,11 @@ export function dressFood(node, least = 3) {
 // MONEY-CHAT-1: a bill is what it is paid for, spending its sort or the thing itself. A file holds anything: only what a line knows.
 const SORTS = new Set(["Food", "Getting around", "Home and bills", "Health", "Fun and gifts", "Clothes", "Other", "Everything else"]);
 const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(name) : source === "invoice" ? "" : source === "table" ? first(name, SPENT, PAID, THINGS) : kind === "budget" && name === "Everything" ? "./assets/track/money.webp" : SORTS.has(name) ? sortThing(name) : spentThing(name);
-/** @param say turns a sentence of the app into the owner's language */
-export function dressAnswer(node, source, say) {
+/**
+ * @param say turns a sentence of the app into the owner's language
+ * @param {{ asked?: () => object | null, south?: () => boolean }} more what was asked, for an answer that names no source, and whether the owner lives south of the equator
+ */
+export function dressAnswer(node, source, say, more = {}) {
   if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
@@ -169,6 +174,9 @@ export function dressAnswer(node, source, say) {
   if ((source === "exact" || source === "chance") && dressExact(node, source, { say })) return;
   // WORD-CARD-1: words, rhymes, spellings and phrases in other languages. A spelling may come without a source.
   if ((source === "words" || source === "sayin" || source === "exact" || !source) && dressWords(node, source)) return;
+  // SKY-CARD-1: the Sun, the Moon and the planets; teams, an order by chance and the score.
+  if ((source === "chance" || source === "scores") && dressGame(node, source, { say })) return;
+  if ((source === "sky" || source === "solar" || !source) && dressSky(node, source, { say, ...more })) return;
   if (COOKS.has(source ?? "")) return dressFood(node);
   const of = source === "list" ? /shopping list/i.test(node.textContent) ? OF_ANSWER.shop : todoThing : Object.hasOwn(OF_ANSWER, source) && OF_ANSWER[source]; if (!of) return;
   for (const list of node.querySelectorAll("ul:not(.md-tasks)")) {

@@ -123,8 +123,18 @@ export function planetAnswer(text, earlier = [], now = new Date()) {
   if (/\b(?:planets?|moon|star|light|solar)\b/.test(said)) for (const [form, tell] of PLAIN) if (match(form, said)) return tell(now);
   const id = BODY.exec(said.replace(/ (?:bigger|larger|smaller) than .*/, ""))?.[1]; if (!id) return "";
   const b = bodyById(id);
-  for (const [form, tell] of ABOUT) { const hit = match(form.replaceAll("IT", `(?:the )?(?:planet )?${id}`).replaceAll("OTHER", NAMES), said); if (hit) return tell(b, now, hit.slice(1), weight, said); }
+  for (const [form, tell] of ABOUT) { const hit = match(form.replaceAll("IT", `(?:the )?(?:planet )?${id}`).replaceAll("OTHER", NAMES), said); if (hit) { lastAbout = id; return tell(b, now, hit.slice(1), weight, said); } }
   return "";
+}
+let lastAbout = "";
+const unnumbered = text => text.replace(/\d[\d.,]*/g, "0").replace(/\s+/g, " ").trim();
+/**
+ * SKY-CARD-1: whether `answer` is what this file says to `text`, and which world it is about: "mars", or "" where the
+ * answer names it itself. null when somebody else wrote it. Distances change while time goes by, so figures may differ.
+ */
+export function planetOf(answer, text, earlier = [], now = new Date()) {
+  lastAbout = ""; const own = planetAnswer(text, earlier, now);
+  return own && unnumbered(own) === unnumbered(answer) ? lastAbout : null;
 }
 
 const WIDE_ASK = /^(?:tell me (?:\w+ ){0,3}about|what do you know about|what (?:is|are)|whats|describe|explain|teach me (?:\w+ )?about|talk to me about|(?:\w+ ){0,3}(?:facts?|report) (?:about|on)|why (?:is|does|do|are) (?:the )?(?:moon|sun|mars|venus|mercury|jupiter|saturn|uranus|neptune|pluto)|i(?: just)? saw|have you heard of)\b/;

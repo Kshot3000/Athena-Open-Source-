@@ -361,6 +361,22 @@ beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
   in `exact-answer.mjs` or `olympus.css` and stays under 12 KB.
 - In other languages only one coin and one die have a card so far.
 
+### Worlds, teams and scores in an answer (SKY-CARD-1)
+
+- What she says of the Sun, the Moon or a planet has that world beside it
+  (`ui/sky-answer.mjs`, `sky-` in `olympus.css`): a figure on a `figure-card`,
+  a longer story with the world at its side, the eight planets in a row.
+- Two worlds she compares are drawn as wide as they really are to each other.
+  The larger one may run out of the picture; it is never made smaller.
+- The Moon shows as much light as her sentence says, and stands upside down
+  for an owner south of the equator.
+- An answer without a source gets a world only when `planetOf` finds that the
+  app wrote it itself. What her model writes stays as it is.
+- The pictures are made by `release/abilities/worlds.py` from the maps in
+  `ui/vendor/planets`, so no answer loads a whole map.
+- Teams, an order by chance and the score are cards too (`ui/game-answer.mjs`,
+  `game-`). Who has as many points shares the place.
+
 ### What she says about words (WORD-CARD-1)
 
 `ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
