@@ -50,6 +50,8 @@ export function pagePicture(document, ops, { family = "sans", size: [width, heig
   for (const op of ops) {
     const node = document.createElementNS(SVG, op.t); if (op.t === "rect") for (const [name, value] of Object.entries({ x: op.x, y: op.y, width: op.w, height: op.h, fill: op.color })) node.setAttribute(name, value);
     else { for (const [name, value] of Object.entries({ x: op.x, y: op.y, "font-size": op.size, fill: op.color, textLength: op.w, lengthAdjust: "spacingAndGlyphs", ...(op.font === "bold" ? { "font-weight": 700 } : op.font === "italic" ? { "font-style": "italic" } : {}) })) node.setAttribute(name, value); node.textContent = op.text; }
+    // PALE-1: what nobody has written yet, for the screen only.
+    if (op.pale) node.setAttribute("opacity", ".58");
     page.append(node);
   }
   return page;

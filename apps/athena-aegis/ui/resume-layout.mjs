@@ -30,10 +30,30 @@ export function wrap(text, width, fits) {
   return lines;
 }
 
-function place(resume, { look, paper, measure, words }, scale) {
+/** PALE-1: what belongs where nothing is written yet, in the words of the fields themselves. */
+export const HINTS = Object.freeze({
+  name: "Your name", title: "What you do, or want to do", email: "Email", phone: "Phone number", place: "City", about: "About you, in two or three sentences",
+  jobs: [{ role: "Your job there", at: "Company", when: "2022 – 2026", did: "What you did there: one thing on each line" }], schools: [{ what: "What you learned", at: "Where", when: "2019" }], skills: "What you are good at, with commas between",
+});
+const WHO = Object.freeze({ name: ["name"], title: ["title"], reach: ["email", "phone", "place", "web"] }), BODY = Object.freeze(["about", "jobs", "schools", "skills"]);
+const bare = value => Array.isArray(value) ? !value.some(one => Object.values(one).some(flat)) : !flat(value);
+/**
+ * A resume that has no more than its first lines, with the hints where the rest will stand, for the screen only.
+ * From the first job, school or sentence about the person on, the page is what will be saved and nothing else.
+ * @returns { resume, pale } `pale` names the parts that are hints
+ */
+export function withHints(resume, words = text => text) {
+  if (!["about", "jobs", "schools"].every(field => bare(resume[field]))) return { resume, pale: [] };
+  const said = value => Array.isArray(value) ? value.map(one => Object.fromEntries(Object.entries(one).map(([key, text]) => [key, /\d/.test(text) ? text : words(text)]))) : words(value);
+  const pale = [...Object.entries(WHO).filter(([, fields]) => fields.every(field => bare(resume[field]))).flatMap(([part, fields]) => [[part, fields]]), ...BODY.filter(field => bare(resume[field])).map(field => [field, [field]])], given = {};
+  for (const [, fields] of pale) for (const field of fields) if (HINTS[field]) given[field] = said(HINTS[field]);
+  return { resume: { ...resume, ...given }, pale: pale.map(([part]) => part) };
+}
+
+function place(resume, { look, paper, measure, words, pale = [] }, scale) {
   const [W, H] = PAPERS[paper], style = LOOKS[look], margin = 54 * (.5 + scale / 2), wide = W - 2 * margin, pages = [[]], lead = 1.36;
-  let y = margin;
-  const put = op => pages.at(-1).push(op), s = size => size * scale;
+  let y = margin, faint = false;
+  const put = op => pages.at(-1).push(faint ? { ...op, pale: true } : op), s = size => size * scale;
   const room = height => { if (y + height <= H - margin || y <= margin) return; pages.push([]); y = margin; };
   /** One line of text; y is the top of the line. */
   const write = (text, { font = "regular", size = 10.5, color = style.ink, x = margin, right = false, middle = false } = {}) => {
@@ -48,16 +68,17 @@ function place(resume, { look, paper, measure, words }, scale) {
   // Who it is, and how to reach them.
   const top = style.band ? "#ffffff" : style.accent, under = style.band ? "#dce8f6" : style.soft;
   if (style.band) y = margin * .78;
-  if (flat(resume.name)) paragraph(resume.name, { font: "bold", size: style.name, color: top, middle: style.middle });
-  if (flat(resume.title)) { y += s(1); paragraph(resume.title, { size: 13, color: style.band ? "#ffffff" : style.ink, middle: style.middle, font: style.family === "serif" ? "italic" : "regular" }); }
+  faint = pale.includes("name"); if (flat(resume.name)) paragraph(resume.name, { font: "bold", size: style.name, color: top, middle: style.middle });
+  faint = pale.includes("title"); if (flat(resume.title)) { y += s(1); paragraph(resume.title, { size: 13, color: style.band ? "#ffffff" : style.ink, middle: style.middle, font: style.family === "serif" ? "italic" : "regular" }); }
   const reach = [resume.email, resume.phone, resume.place, resume.web].map(flat).filter(Boolean), dot = "  |  ", rows = [];
   for (const one of reach) { const next = rows.length ? `${rows.at(-1)}${dot}${one}` : one; if (rows.length && measure(next, "regular", s(9.8)) <= wide) rows[rows.length - 1] = next; else rows.push(one); }
-  if (rows.length) y += s(4);
+  faint = pale.includes("reach"); if (rows.length) y += s(4);
   // Two spaces beside the bar stay two, so these lines are written as they are.
   for (const row of rows) if (measure(row, "regular", s(9.8)) > wide) paragraph(row, { size: 9.8, color: under, middle: style.middle }); else { write(row, { size: 9.8, color: under, middle: style.middle }); y += s(9.8) * 1.45; }
-  if (style.band) { y += margin * .42; pages[0].unshift({ t: "rect", x: 0, y: 0, w: W, h: y, color: style.band }); y += s(6); }
+  faint = false; if (style.band) { y += margin * .42; pages[0].unshift({ t: "rect", x: 0, y: 0, w: W, h: y, color: style.band }); y += s(6); }
 
   const part = (id, inside) => {
+    faint = pale.includes(id);
     // A heading never stands alone at the foot of a page.
     y += s(13); room(s(66)); write(words(PARTS[id]).toLocaleUpperCase(), { font: "bold", size: 10.5, color: style.accent, middle: false }); y += s(15);
     rule(style.family === "serif" ? "#161616" : "#b9c9da", style.family === "serif" ? .9 : .7); y += s(6.5); inside();
@@ -86,8 +107,8 @@ function place(resume, { look, paper, measure, words }, scale) {
  * The pages, each a list of { t: "text" | "rect", ... } in points from the top left.
  * A resume a little too long for one page is drawn a little smaller before it takes a second one.
  */
-export function layoutResume(resume, { paper = "letter", measure, words = text => text } = {}) {
-  const how = { look: LOOKS[resume.look] ? resume.look : "modern", paper, measure, words }, first = place(resume, how, 1);
+export function layoutResume(resume, { paper = "letter", measure, words = text => text, pale = [] } = {}) {
+  const how = { look: LOOKS[resume.look] ? resume.look : "modern", paper, measure, words, pale }, first = place(resume, how, 1);
   if (first.length === 2) for (const scale of [.96, .92, .88]) { const smaller = place(resume, how, scale); if (smaller.length === 1) return smaller; }
   return first;
 }
