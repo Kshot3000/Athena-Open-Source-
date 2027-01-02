@@ -125,3 +125,5 @@ dialog.pulse.sky .sky-passes button {width:100%;min-height:calc(40*var(--a-px));
 dialog.pulse.sky .sky-passes button:hover {background:#ffffff0d}
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] dialog.pulse.sky .pulse-tools button {font-size:calc(1.12*var(--a-type-small)/var(--grown))}
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {:root[data-words] .sky-time [data-sky=facing] {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}

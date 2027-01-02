@@ -185,3 +185,6 @@ dialog.pulse.studio[data-show][data-beside] {inset:0;width:100vw;--view-w:100vw}
  .studio[data-any=true] .studio-start {left:calc(242*var(--a-px))}
  .studio:not([data-show]) .pulse-foot .pulse-tools {gap:calc(6*var(--a-px))}.studio:not([data-show]) .pulse-foot button {padding-inline:calc(12*var(--a-px))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .start-kind strong {font-size:calc(1.1*var(--a-type)/var(--grown))}
+@media (max-width:760px) {:root[data-words] .studio .studio-status span {font-size:calc(1.02*var(--a-type-small)/var(--grown))}}

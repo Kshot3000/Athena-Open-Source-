@@ -124,3 +124,6 @@
 @media (prefers-reduced-motion:reduce) {.quick-keys kbd {transition:none}}
 :root[data-motion=paused] .quick-keys kbd {transition:none}
 :root[data-contrast=more] body :is(.sidebar,.oly-ask) {background:#040a13;border-color:#fff}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words=huge] #access .access-row {grid-template-columns:minmax(0,1fr) auto}
+:root[data-words=huge] #access .access-pic {display:none}

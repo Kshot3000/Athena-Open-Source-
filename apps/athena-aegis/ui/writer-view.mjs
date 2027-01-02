@@ -31,7 +31,7 @@ export function createWriterView(root, host) {
   function say(text = "", tone = "", { stays = false, open = "" } = {}) { clearTimeout(saying); ui.said.textContent = text; ui.said.dataset.tone = tone; link = open; ui.follow.hidden = !open; if (text && !stays) saying = setTimeout(() => say(""), open ? 15000 : 9000); }
 
   /* The pages. */
-  const small = () => ui.stage.clientWidth < 700, textScale = () => (Number.parseFloat(view.getComputedStyle(ui.stage).fontSize) || 16) / 16;
+  const small = () => ui.stage.clientWidth < 700, textScale = () => (Number.parseFloat(view.getComputedStyle(ui.stage).getPropertyValue("--a-u")) || 16) / 16;
   /** On a phone the words are as large as anywhere and wrap at its edge (writer-phone.mjs). Off for the page as it is on paper. */
   function wrap(width, beside = 0) {
     const same = width ? phone && Math.abs(phone.width - width) < 1 && phone.beside >= beside : !phone; if (same) return false;

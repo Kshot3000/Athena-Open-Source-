@@ -116,3 +116,6 @@ dialog.pulse.sheet input.sht-rename {width:calc(150*var(--a-px));min-height:var(
  .sht-file button {padding:0 calc(11*var(--a-px))}.sheet .sht-file .sht-gold {padding:0 calc(14*var(--a-px))}
 }
 @media (min-width:1101px) and (max-width:1500px) {.sht-tools {gap:calc(4*var(--a-px))}.sht-tools button:not(:has(svg)) {padding:0 calc(9*var(--a-px))}}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .sht-head {font-size:calc(max(12px,var(--a-u)*.8)*1.15/var(--words))}
+:root[data-words] dialog.pulse.sheet input.sht-in {font-size:calc(var(--a-u)*.85*1.3/var(--words))}

@@ -30,3 +30,4 @@
 .skies label small {font-size:14px;line-height:1.35;color:var(--a-ink-2)}
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words=huge] .skies fieldset {grid-template-columns:minmax(0,1fr)}
+:root[data-words=huge] .language label b {display:none}

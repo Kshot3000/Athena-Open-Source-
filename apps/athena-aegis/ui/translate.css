@@ -127,3 +127,4 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words=huge] dialog.pulse.translate .translate-tools button {font-size:calc(1.1*var(--a-type-small)/var(--grown))}
 :root[data-words=huge] .translate .translate-hello {font-size:calc(40*var(--a-px)/var(--words))}
+@media (max-width:760px) {:root[data-words] .translate[data-needs]:not([data-typing]) {--foot:calc(112*var(--a-px) + 82*var(--a-px)*var(--grown)*1.15)}}

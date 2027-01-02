@@ -23,7 +23,7 @@ export function createFirstScene(dialog, root, orb) {
   const alone = () => page.documentElement.dataset.contrast !== "more" && root.dataset.view === "home" && ![...page.querySelectorAll("dialog[open]")].some(other => other !== dialog);
   let at = "";
   function draw() {
-    const open = dialog.open, place = open && alone() ? placeUnder(orb.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight }, parseFloat(win.getComputedStyle(root).getPropertyValue("font-size")) || 16) : null;
+    const open = dialog.open, place = open && alone() ? placeUnder(orb.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight }, parseFloat(win.getComputedStyle(root).getPropertyValue("--a-u")) || 16) : null;
     if (place) {
       const now = `${place.x} ${place.top}`;
       if (now === at && page.documentElement.dataset.welcome === "on") return;

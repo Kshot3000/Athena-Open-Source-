@@ -28,7 +28,7 @@ export function createSheetView(root, host) {
   // SHEET-SORT-1: the table around the chosen cell, the column it is sorted by, whether its top line stays (when the owner said so), and what was sorted or looked for last.
   let table = null, by = null, topped = null, lastSort = null, lastFind = "", typing = 0;
   let from = { row: 1, column: 1 }, to = from, edit = null, drag = null, spoken = 0, ready = { area: "", copy: null };
-  let k = 1, headW = 46, headH = 28, rowAxis, columnAxis, frozen = { rows: 0, columns: 0 }, merges = [], used = { rows: 0, columns: 0 }, wish = { rows: 0, columns: 0 }, seenRows = [], seenColumns = [], tabsNow = "";
+  let k = 1, words = 1, headW = 46, headH = 28, rowAxis, columnAxis, frozen = { rows: 0, columns: 0 }, merges = [], used = { rows: 0, columns: 0 }, wish = { rows: 0, columns: 0 }, seenRows = [], seenColumns = [], tabsNow = "";
   const nodes = new Map(), PLAIN = Object.freeze({ text: "", content: "", kind: "", money: false, style: Object.freeze({ size: 12, color: "", fill: "", align: "general", format: "general" }) }), range = () => { let area = between(from, to); for (let again = true; again;) { again = false; for (const one of merges) { const end = { bottom: one.row + one.height - 1, right: one.column + one.width - 1 }; if (one.row <= area.bottom && end.bottom >= area.top && one.column <= area.right && end.right >= area.left && (one.row < area.top || one.column < area.left || end.bottom > area.bottom || end.right > area.right)) { area = { top: Math.min(area.top, one.row), left: Math.min(area.left, one.column), bottom: Math.max(area.bottom, end.bottom), right: Math.max(area.right, end.right) }; again = true; } } } return area; };
   const wholes = area => ({ columns: area.top === 1 && area.bottom === LAST_ROW, rows: area.left === 1 && area.right === LAST_COLUMN }), mergeAt = (row, column) => merges.find(one => row >= one.row && row < one.row + one.height && column >= one.column && column < one.column + one.width);
 
@@ -37,7 +37,9 @@ export function createSheetView(root, host) {
 
   /* Where things lie. */
   function measure() {
-    const px = Number.parseFloat(view.getComputedStyle(ui.stage).fontSize) || 16; k = Math.max(1, px / 16); ({ merges, frozen, used } = page);
+    const worn = view.getComputedStyle(ui.stage), px = Number.parseFloat(worn.getPropertyValue("--a-u")) || 16;
+    // LARGE-TEXT-1: a phone set to larger text enlarges the words and not the cells, so the sheet grows as a whole, and its words by no more than that.
+    words = Number.parseFloat(worn.getPropertyValue("--words")) || 1; k = Math.max(1, px / 16) * Math.min(1.3, Math.max(1, words)); ({ merges, frozen, used } = page);
     rowAxis = createAxis(page.heights.length, row => Math.round(page.heights[row - 1] * k)); columnAxis = createAxis(page.widths.length, column => Math.round(page.widths[column - 1] * k));
     headH = Math.round(28 * k); headW = Math.round(Math.max(40, 18 + 8.5 * String(rowAxis.count).length) * k); inner.style.width = `${headW + columnAxis.total + 8}px`; inner.style.height = `${headH + rowAxis.total + 8}px`; root.dataset.lines = String(page.lines);
   }
@@ -51,7 +53,7 @@ export function createSheetView(root, host) {
   }
   /** Asks for what is missing on the screen, one question at a time. */
   async function fetchCells() { if (asking || !desk) return; const mine = desk; asking = true; try { const { state } = await mine.ask("cells", [], window_()); if (desk === mine) use(state); } catch (error) { if (desk === mine) broke(error); } finally { asking = false; } }
-  const fontOf = style => `${style.italic ? "italic " : ""}${style.bold ? 650 : 400} ${Math.max(12, Math.round(style.size * 1.08)) * k}px `, face = () => view.getComputedStyle(ui.stage).fontFamily;
+  const fontOf = (style, grown = 1) => `${style.italic ? "italic " : ""}${style.bold ? 650 : 400} ${Math.max(12, Math.round(style.size * 1.08)) * k / grown}px `, face = () => view.getComputedStyle(ui.stage).fontFamily;
   let faceNow = ""; const wide = (text, style) => { pen.font = fontOf(style) + (faceNow ||= face()); return pen.measureText(text).width; };
   /** Words run on over empty cells beside them, as in every spreadsheet. A number that has no room is not cut, for a cut number is a wrong one. */
   function look(row, column, width) {
@@ -71,7 +73,7 @@ export function createSheetView(root, host) {
     const { style } = cellFacts(row, column), seen = writing ? { text: edit.text, align: "left", room: w } : look(row, column, w), ink = inkOn(style.fill, style.color), end = row === one?.row && one || { height: 1, width: 1 };
     const node = put(key, layer, "sht-cell", x, y, w, h, (node, span) => {
       const sign = [seen.text, seen.align, seen.room, ink, style.fill, style.bold, style.italic, style.under, style.strike, style.size, style.wrap, inside, active, writing, k].join("\u0001"); if (node.sign === sign) return; node.sign = sign;
-      if (span.textContent !== seen.text) span.textContent = seen.text; node.title = seen.cut ? cellFacts(row, column).text : ""; span.style.cssText = `max-width:${Math.max(0, seen.room - 1)}px;font:${fontOf(style)}var(--a-face);${ink ? `color:${ink};` : ""}${style.under || style.strike ? `text-decoration:${style.under ? "underline " : ""}${style.strike ? "line-through" : ""};` : ""}`;
+      if (span.textContent !== seen.text) span.textContent = seen.text; node.title = seen.cut ? cellFacts(row, column).text : ""; span.style.cssText = `max-width:${Math.max(0, seen.room - 1)}px;font:${fontOf(style, words)}var(--a-face);${ink ? `color:${ink};` : ""}${style.under || style.strike ? `text-decoration:${style.under ? "underline " : ""}${style.strike ? "line-through" : ""};` : ""}`;
       node.style.backgroundColor = style.fill || ""; node.dataset.align = seen.align; node.toggleAttribute("data-wrap", style.wrap); node.toggleAttribute("data-in", inside && !(active && area.top === area.bottom && area.left === area.right)); node.toggleAttribute("data-at", active); node.toggleAttribute("data-over", seen.room > w); node.toggleAttribute("data-write", !!writing);
     });
     if (row + end.height - 1 === area.bottom && column + end.width - 1 === area.right && !edit) { if (handle.parentNode !== node) node.append(handle); } else if (handle.parentNode === node) handle.remove();

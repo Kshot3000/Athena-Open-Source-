@@ -1782,6 +1782,13 @@ from 1.2 on, `huge` from 1.45 on.
 - Large words, such as the greeting, grow less, so the Ask bar keeps its room.
 - Check a new page with `SIZE=phone TEXT=130 node tests/in-sight-browser.mjs` and
   `TEXT=200`: no word may be torn, leave its button or lie over another.
+- `TEXT=130` and `LOOK_TEXT=<file>` work with every proof on `tests/view-harness.mjs`:
+  the proof uses the page at large text, and the file names what is torn or over an
+  edge in each picture. Look at the pictures too; proofs made for normal text may fail.
+- A script that needs the unit reads `getPropertyValue("--a-u")`, never a font size:
+  read back on a phone, a font size is already enlarged and would count twice.
+- The words of a page's title and of the buttons in its bar grow little, so the bar
+  stays one row.
 
 ## What was just done is in sight (IN-SIGHT-1)
 
