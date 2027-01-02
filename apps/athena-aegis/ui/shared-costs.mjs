@@ -6,11 +6,13 @@
  * so there is nothing to look up.
  */
 import { RegExp } from "./kept-pattern.mjs";
+import { cashIn, signOf } from "./money-read.mjs";
+import { home } from "./money-abroad.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
 const NUMBER = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, twenty: 20 }, COUNT = `(\\d{1,3}|${Object.keys(NUMBER).join("|")})`;
 const of = word => NUMBER[word] ?? Number(word);
 const MONEY = "([$€£])? ?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)(?: ?(?:dollars?|bucks|euros?|pounds?))?(?![\\d%]| ?percent)";
-const money = (value, sign = "$") => sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (value, sign = home.sign) => cashIn(sign)(value);
 /** A share is rounded up to the cent, so that the shares cover the whole. */
 const share = (whole, people) => Math.ceil(Number((whole / people * 100).toFixed(6))) / 100;
 /** Takes what matches out of the words, so that what is left can be checked for figures. */
@@ -35,7 +37,7 @@ export function sharedCost(text) {
   // Two parts of a file are no bill.
   const paid = /[$€£]|\b(?:dollars?|bucks|euros?|pounds?|tip|bill|check|tab|total|dinner|lunch|brunch|breakfast|pizza|drinks|gas|uber|lyft|taxi|cab|airbnb|hotel|tickets?|gift|groceries|cost\w*|ways?|people|persons?|of us|friends|guys)\b/.test(said);
   if (!paid || !who || !total || /\d/.test(words.rest)) return null;
-  const people = of(who[1]) + extra, sign = total[1] ?? /[$€£]/.exec(said)?.[0] ?? "$", one = Number(total[2].replaceAll(",", "")); if (!(people > 1 && people <= 60 && one > 0)) return null;
+  const people = of(who[1]) + extra, sign = total[1] ?? signOf(said), one = Number(total[2].replaceAll(",", "")); if (!(people > 1 && people <= 60 && one > 0)) return null;
   const whole = one * (a ? 2 : 1), cash = value => money(value, sign);
   if (tips || percent) {
     const list = percent ? [Number(percent[1])] : [15, 18, 20], line = n => { const tip = Math.round(whole * n) / 100; return [tip, whole + tip, share(whole + tip, people)]; };
@@ -52,7 +54,7 @@ export function cardInterest(text) {
   const said = plain(text); if (said.length > 200 || !/\b(?:interest|apr)\b/.test(said) || !/\b(?:how much|what|whats|cost)\b/.test(said)) return null;
   if (/\b(?:sav(?:e|ing|ings)|earn\w*|cd|apy|invest\w*|mortgage|house|compound\w*|bonds?|roth|deposit|simple|pay(?:ing)? (?!it|this|that|off))\b/.test(said)) return null;
   const words = reader(said), rate = words.take(/\b(\d{1,2}(?:\.\d{1,2})?) ?(?:%|percent)(?: (?:apr|interest))?/), debt = words.take(new RegExp(MONEY)); if (!rate || !debt || /\d/.test(words.rest)) return null;
-  const owed = Number(debt[2].replaceAll(",", "")), n = Number(rate[1]), cash = value => money(value, debt[1] ?? "$"); if (!(owed >= 20 && n > 0)) return null;
+  const owed = Number(debt[2].replaceAll(",", "")), n = Number(rate[1]), cash = value => money(value, debt[1] ?? signOf(said)); if (!(owed >= 20 && n > 0)) return null;
   return `About **${cash(owed * n / 1200)} a month**, or ${cash(owed * n / 100)} a year, for as long as you owe all ${cash(owed)}. That is ${n}% a year, a twelfth of it each month.\n\nEvery dollar you pay off makes the next month cheaper. Tell me what you can pay a month and I'll work out how long it takes.`;
 }
 

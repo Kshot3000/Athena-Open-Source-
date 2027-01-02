@@ -55,6 +55,22 @@ const HOMES = [
 ];
 /** The money of the device's time zone. US dollars when it does not say. */
 export const homeMoney = zone => HOMES.find(([, zones]) => zones.test(zone))?.[0] ?? "USD";
+/** MONEY-HOME-1: what stands before a sum when nobody named a currency: "a 15 percent tip on 64", "I spent 12 on lunch". It
+ *  is set below, by the time zone of the window. Every reader of sums asks here and never writes "$" by itself. */
+export const home = { sign: "$", code: "" };
+export const liveIn = zone => { home.code = homeMoney(zone); home.sign = homeSign(home.code); };
+export const homeSign = code => { try { return new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(1).find(({ type }) => type === "currency").value; } catch { return "$"; } };
+/** A sign that is a word stands apart: "£12", "kr 12". */
+export const withSign = (sign, digits) => `${sign}${/\p{L}$/u.test(sign) ? "\u00a0" : ""}${digits}`;
+/** "₹640" and "640 rupees" as "640", where that is the owner's own money: the readers know three signs, and a bare sum is home money. */
+export function plainHome(text) {
+  if (/^[$€£]$/.test(home.sign) || typeof text !== "string" || /[$€£]|\b(?:dollars?|bucks|euros?|pounds?|quid|convert|exchange)\b/i.test(text)) return text;
+  const own = HOME_WORDS[home.sign] ?? [home.sign]; let out = text;
+  for (const word of own) { const edge = /^\w/.test(word) ? "\\b" : "", said = word.replace(/[$.]/g, "\\$&"); out = out.replace(new RegExp(`${edge}${said}\\.? ?(?=\\d)`, "gi"), "").replace(new RegExp(`(?<=\\d(?:k|\\.\\d+)?) ?${said}(?![\\w$])`, "gi"), ""); }
+  return out;
+}
+const HOME_WORDS = { "₹": ["₹", "rs", "inr", "rupees?"], "₱": ["₱", "php", "pesos?"], "₦": ["₦", "ngn", "nairas?"], "¥": ["¥", "yen", "yuan", "rmb"], R: ["zar", "rands?", "r"], kr: ["kr", "kroner", "kronor", "krone", "krona"], "zł": ["zł", "pln", "zlot(?:ys?|ies)"], CHF: ["chf", "fr", "francs?"], "R$": ["r$", "reais", "reals?"], "₪": ["₪", "nis", "shekels?"], "₩": ["₩", "won"], "₺": ["₺", "tl", "lira"] };
+if (globalThis.document) try { liveIn(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { /* A device without zones keeps the dollar. */ }
 const here = () => { try { return homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return "USD"; } };
 
 /** { code, shared } for the words of one currency, or null. */

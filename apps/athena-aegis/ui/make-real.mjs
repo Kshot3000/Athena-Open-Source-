@@ -7,6 +7,7 @@
  * when it is about something else. Fixed rules, no model, no page. In English.
  */
 import { kept, RegExp } from "./kept-pattern.mjs";
+import { home, withSign } from "./money-abroad.mjs";
 import { isFirstName, properName, properPlace } from "./proper.mjs";
 import { readDetails } from "./poster-source.mjs";
 import { occasionIn } from "./cards-source.mjs";
@@ -37,7 +38,7 @@ const PIC = "(?:photos?|pictures?|pics?|images?|selfies?|snapshots?)", LOST = { 
 const MISSING = { where: "where it is", when: "when it is", phone: "a phone number", price: "the price", name: "the name", photo: "a photo", details: "a line about it", title: "what it is" };
 const cash = text => { const hit = /^(?:(?:i|we) (?:charge|ask|want|take)|it costs?|(?:it|they|that)(?:'s| is| are|'re)(?: only| just)?|(?:the )?(?:price|cost)(?: is|s)?|(?:the )?(?<what>tickets?|entry|admission|entrance|cups|plates|lessons?)(?: (?:is|are|costs?))?|asking|only|just|for)? ?(?<sign>[$€£])?(?<sum>\d[\d,]*(?:\.\d\d)?)(?: ?(?<coin>dollars?|bucks|cents?|¢|euros?|pounds?))?(?<per> (?:an?|per|for an?|each|apiece|every) ?(?:\p{L}+(?: \p{L}+)?)?| or best offer| obo| o\.b\.o\.?)?$/iu.exec(text); if (!hit) return null;
   const { what, sign, sum, coin = "", per = "" } = hit.groups; if (!sign && !coin && !/^(?:(?:i|we) (?:charge|ask)|it costs?|(?:the )?(?:price|cost)|asking|(?:the )?(?:tickets?|entry|admission|entrance))/i.test(text) && !/^ (?:an? |per |each|apiece| ?or best| ?obo)/i.test(per)) return null;
-  const money = /^(?:cent|¢)/i.test(coin) ? `${sum}¢` : `${/^euro/i.test(coin) ? "€" : /^pound/i.test(coin) ? "£" : sign ?? "$"}${sum}`; return { price: `${money}${per.replace(/^ for an? /i, " a ").replace(/ obo$/i, " or best offer")}`, ...(what && { what: upper(what.toLowerCase()) }) }; };
+  const money = /^(?:cent|¢)/i.test(coin) ? `${sum}¢` : `${/^euro/i.test(coin) ? "€" : /^pound/i.test(coin) ? "£" : sign ?? (coin ? "$" : withSign(home.sign, ""))}${sum}`; return { price: `${money}${per.replace(/^ for an? /i, " a ").replace(/ obo$/i, " or best offer")}`, ...(what && { what: upper(what.toLowerCase()) }) }; };
 /** Words that stand on a poster as they were said. */
 const LINES = is("(?:we(?:'re| are)|there(?:'s| is| are| will be|'ll be)|we(?:'ll| will)? (?:have|sell|got)|we've got)(?: also)?(?: got)?(?: selling| having| serving| giving away| offering)? (.{2,70})"), ONLY = is("(?:cash only|no early birds|rain or shine|free parking|bring .{2,50}|(?:kids|children|dogs|pets|everyone|everybody|all ages?|families|friends)(?: are)? (?:welcome|eat free|free|are free|under \\d+ free)|(?:food|drinks|snacks|music|games|prizes|lunch|dinner|dessert|cake|pizza)(?:(?:,| and|, and) \\p{L}+)*(?: (?:provided|included|for everyone|for sale))?|everything must go|first come,? first served?|no (?:dogs|pets|smoking|food|refunds|kids|drinks|parking)(?: .{2,30})?|limited (?:seats|space|time).{0,20}|don't be late|adults only|free(?: for (?:kids|everyone|everybody|all))?|dress warm(?:ly)?)");
 const ours = text => text.replace(/\bmy\b/gi, "our").replace(/\bi\b/g, "I").replace(/\bcpr\b/gi, "CPR").replace(/\bi'm\b/gi, "I'm");
