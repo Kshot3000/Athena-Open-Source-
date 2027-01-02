@@ -18,8 +18,8 @@ let sent = "", learned = 0; const out = process.argv[2] ?? "/tmp/paper-ask", app
 for (const [name, device] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
   if (process.env.ONLY && process.env.ONLY !== name) continue;
   const { page, errors, context } = await app.open({ ...device, timezoneId: "America/Chicago", reducedMotion: "reduce" }, { storage: { "athena.sounds.v1": "off" } });
-  const last = () => page.evaluate(() => [...document.querySelectorAll("#messages .message")].at(-1)?.innerText ?? "");
-  const ask = async (words, form) => { const before = await page.evaluate(() => document.querySelectorAll("#messages .message").length); await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForFunction(([before, source]) => { const all = document.querySelectorAll("#messages .message"); return all.length > before && new RegExp(source, "s").test([...all].at(-1).innerText); }, [before, form.source], { timeout: 12000 }).catch(async () => assert.fail(`${name}: "${words}" got ${await last()}`)); };
+  const last = () => page.evaluate(() => [...document.querySelectorAll("#messages .message")].at(-1)?.textContent ?? "");
+  const ask = async (words, form) => { const before = await page.evaluate(() => document.querySelectorAll("#messages .message").length); await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForFunction(([before, source]) => { const all = document.querySelectorAll("#messages .message"); return all.length > before && new RegExp(source, "s").test([...all].at(-1).textContent); }, [before, form.source], { timeout: 12000 }).catch(async () => assert.fail(`${name}: "${words}" got ${await last()}`)); };
   const add = async file => { await page.setInputFiles("#attach-file", file); await page.waitForFunction(text => { const box = document.getElementById("attached-document"); return box.innerText.replace(/\n/g, "").includes(text) && !("reading" in box.dataset); }, file.name, { timeout: 30000 }); };
   const shot = part => page.screenshot({ path: join(out, `${name}-${part}.png`) });
 

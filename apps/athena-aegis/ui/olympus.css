@@ -663,6 +663,35 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .brief-step{box-sizing:border-box;min-width:0;display:grid;justify-items:center;align-content:start;gap:.35em;padding:.7em .4em .65em;border-radius:var(--a-round-m);background:radial-gradient(ellipse 70% 2.6em at 50% 2.2em,#4f9dff38,#0000),#0a1f48a6;font-size:.9em;line-height:1.3;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--a-ink)}
 .brief-step::before{content:"";width:2.9em;height:2.9em;background:var(--thing) center/contain no-repeat}
 :root[data-contrast=more] .brief-step{border:1px solid #fff;background:#06101d;color:#fff}
+/* SCALE-CARD-1: a reading on its scale (scale-answer.mjs). Numbers on it are drawn from attributes, so what is copied stays her sentence. */
+.olympus .message-content.md>p.figure-card.scale-card{width:min(100%,32em);padding-right:1.6em}
+.scale-card{--t-low:#6db4ff;--t-good:#58cf9a;--t-raised:#f2cf6b;--t-high:#f0a24a;--t-more:#ec7f56;--t-most:#e85a63;--t-calm:#5b82c4}
+.scale-card>.figure-lead{font-size:1.2em;font-weight:600;color:var(--a-ink)}
+.scale-card[data-told]>.figure-lead{font-size:1em;font-weight:400;color:var(--a-ink-2)}
+.figure-card.scale-card>.figure-most::first-letter{text-transform:uppercase}
+.scale-board{display:grid;gap:.5em;margin:1.75em 0 .5em}
+.scale-row{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.scale-row[data-name]{grid-template-columns:3.6em minmax(0,1fr)}
+.scale-row[data-name]::before{content:attr(data-name);margin-top:-.42em;font-size:.9em;line-height:1.5;color:var(--a-ink-2)}
+.scale-row+.scale-row{margin-top:1.1em}
+.scale-bar{position:relative;display:block;height:.6em;margin-bottom:1.75em}
+.scale-bar>i{position:absolute;font-style:normal}
+.scale-zone{top:0;bottom:0;left:calc(100%*var(--from) + 1px);right:calc(100% - 100%*var(--to) + 1px);background:var(--tone);opacity:.82}
+.scale-zone:first-child{border-radius:1em 0 0 1em;left:0}.scale-bar>.scale-zone:nth-last-child(1 of .scale-zone){border-radius:0 1em 1em 0;right:0}
+:is(.scale-zone,.scale-mark)[data-tone=low]{--tone:var(--t-low)}:is(.scale-zone,.scale-mark)[data-tone=good]{--tone:var(--t-good)}:is(.scale-zone,.scale-mark)[data-tone=raised]{--tone:var(--t-raised)}:is(.scale-zone,.scale-mark)[data-tone=high]{--tone:var(--t-high)}:is(.scale-zone,.scale-mark)[data-tone=more]{--tone:var(--t-more)}:is(.scale-zone,.scale-mark)[data-tone=most]{--tone:var(--t-most)}:is(.scale-zone,.scale-mark)[data-tone=calm]{--tone:var(--t-calm)}
+.scale-tick{left:calc(100%*var(--at));top:100%}
+.scale-tick::after{content:attr(data-says);position:absolute;left:0;top:.35em;translate:-50% 0;font-size:max(12px,.8em);line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--a-ink-2)}
+.scale-mark{left:calc(100%*var(--at));top:50%;width:1.25em;height:1.25em;box-sizing:border-box;translate:-50% -50%;border:3px solid #fff;border-radius:50%;background:var(--tone);box-shadow:0 .1em .5em #000a}
+.scale-mark::after{content:attr(data-says);position:absolute;left:50%;bottom:calc(100% + .1em);translate:-50% 0;font-weight:700;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;color:#fff}
+:root[data-contrast=more] .scale-card .scale-zone{opacity:1}
+/* On a phone the scale takes the whole width of its card, under the picture. */
+@media (max-width:700px){.olympus .message-content.md>p.figure-card.scale-card{grid-template-columns:3.4em minmax(0,1fr);column-gap:.9em;padding:1em 1.2em .9em}.scale-card::before{position:static;grid-row:1/span 2;align-self:center;translate:none;width:3.4em;height:3.4em}.scale-card>:is(.scale-board,.figure-rest){grid-column:1/-1}}
+/* SUM-CARD-1: the one figure of a sentence about money (sum-answer.mjs); a budget shows how much of it is gone. */
+.figure-card.sum-card[data-done]::after{content:"";position:absolute;left:4em;top:50%;width:1.35em;height:1.35em;margin-top:.75em;box-sizing:border-box;border:2px solid #0e234d;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1403' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.6 4.7L19 7'/%3E%3C/svg%3E") center/70% no-repeat,var(--a-gold)}
+.sum-bar{display:block;height:.55em;margin:.5em 0 .3em;overflow:hidden;border-radius:1em;background:#050d1fb3;box-shadow:inset 0 0 0 1px #8fb7ff40}
+.sum-bar::before{content:"";display:block;width:calc(100%*var(--part));min-width:.55em;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3f7fe8,#8fd0ff)}
+.sum-bar[data-over]::before{background:linear-gradient(90deg,#e9a23f,#ff8d6b)}
+:root[data-words=huge] .figure-card.sum-card[data-done]::after{left:3.7em;top:3.3em;margin:0}
 /* HOUSE-CARD-1: the home and the spinning wheel in an answer (house-answer.mjs). A thing that is on has gold words, one that is off silver ones. */
 .olympus .message-content.md>p.house-card{display:grid;gap:.6em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.45em 0 .8em}
 .olympus .message-content.md>p.house-card[data-many]{width:min(100%,34em);grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))}
@@ -1156,6 +1185,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-look{flex:none;display:grid;place-items:center;width:calc(var(--a-u)*4);height:calc(var(--a-u)*2.5);overflow:hidden;border:1px solid #7fb4e840;border-radius:var(--a-round-s);background:var(--a-royal)}
 /* On a phone the picture or the sign says what kind it is, so the words get that room. */
 @media (max-width:600px){.oly-row>.oly-kind{display:none}}
+/* FIND-LOOK-2: what goes to her has her orb, as her words have in the chat. */
+.oly-look.oly-hers{border-color:#0000;background:url("./assets/orb-small.webp") center/auto 100% no-repeat}
 .oly-look img{width:100%;height:100%;object-fit:cover}
 .oly-row:is(:hover,:focus-visible,[aria-pressed=true]) .oly-look{border-color:#e9bd6299}
 .oly-row:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--a-lit)}
@@ -1167,8 +1198,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-copy mark{background:none;color:var(--a-gold);font-weight:600}
 /* What Enter opens, while the owner types. */
 .oly-panel:not([data-idle]) #oly-matches>li:first-child>.oly-row{background:#ffffff0b}
-.oly-to-her .oly-glyph,.oly-to-her strong{color:var(--a-gold)}
+.oly-to-her strong{color:var(--a-gold)}
 .oly-copy small,.oly-kind{color:var(--a-ink-3);font-size:var(--a-type-small)}
+.oly-empty-thing{width:5.5em;height:5.5em;background:var(--thing) center/contain no-repeat}
 .oly-empty{display:grid;gap:var(--a-gap-3);justify-items:center;padding:var(--a-gap-5) 0;text-align:center;color:var(--a-ink-2)}
 .oly-card{padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-slate);border:1px solid var(--a-line);overflow:auto;max-height:46vh}
 /* An opened thing takes the place of the list; its × brings the list back. */

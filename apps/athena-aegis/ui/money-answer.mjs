@@ -6,7 +6,7 @@
 // read from her own line, and an answer with one line that does not fit stays
 // as it was. Read behind the start, through planned-things.mjs.
 const SIGN = "(?:[A-Z]{0,3}\\p{Sc}|[A-Z]{3}|kr|zł|Kč)", NUMBER = "\\d(?:[\\d.,'’\\u00a0\\u202f]*\\d)?", GAP = "[ \\u00a0\\u202f]?";
-const PRICE = `[-−]?(?:${SIGN}${GAP}${NUMBER}|${NUMBER}${GAP}${SIGN})`, PLAIN = `${NUMBER}%?(?: \\p{L}+)?`;
+export const PRICE = `[-−]?(?:${SIGN}${GAP}${NUMBER}|${NUMBER}${GAP}${SIGN})`, PLAIN = `${NUMBER}%?(?: \\p{L}+)?`;
 const form = source => new RegExp(`^${source}$`, "u"), part = (kind, text) => ({ kind, text }), sign = text => part("mark", text);
 
 // "Rent, $1,200.00, January 1", also "late" or "every month" behind the price. An invoice may say no more than the price.
