@@ -448,7 +448,7 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md ul[data-things]>li[data-thing]::before{left:0;width:2.05em;height:2.05em;background:var(--thing) center/contain no-repeat;clip-path:none}
 .olympus .message-content.md :is(h1,h2,h3,h4)[data-thing]{display:flex;align-items:center;gap:.5em;margin-top:.7em}
 .olympus .message-content.md :is(h1,h2,h3,h4)[data-thing]::before{content:"";flex:none;width:3.4em;height:2.7em;margin:-.3em 0;background:var(--thing) center/contain no-repeat}
-.olympus .message-content.md p:has(+ul[data-things])>strong:only-child{color:var(--a-gold)}
+.olympus .message-content.md .things-lead>strong:only-child{color:var(--a-gold)}
 .olympus .message-content.md li ul:not(.md-tasks)>li::before{width:.62em;height:.62em;left:-1.3em;opacity:.75}
 .olympus .message-content.md>ol:not(.md-tasks){padding-left:2.45em;list-style:none}
 .olympus .message-content.md>ol:not(.md-tasks)>li{position:relative;margin:0;padding-bottom:.75em}

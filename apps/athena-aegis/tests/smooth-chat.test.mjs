@@ -50,6 +50,18 @@ test("no style hangs the whole screen on something inside it", () => {
     assert.doesNotMatch(readFileSync(new URL(name, ui), "utf8"), wide, name);
 });
 
+// PLAIN-HAS-1: the browser keeps one list for every ":has()" rule of the app. One that ended in a plain "span" made each letter
+// typed in Writer on a phone work out the look of 22,000 parts again, five times: 3 to 4 seconds a letter with ten pages of text.
+test("a rule that looks at what is inside ends in a class, not in a plain tag", () => {
+  const top = (text, at) => { const parts = [""]; let deep = 0; for (const one of text) { if ("([".includes(one)) deep++; if (")]".includes(one)) deep--; if (!deep && at.includes(one)) parts.push(""); else parts[parts.length - 1] += one; } return parts.map(part => part.trim()).filter(Boolean); };
+  const wide = css => css.replace(/\/\*[^]*?\*\//g, "").split(/[{};]/).filter(rule => rule.includes(":has(") && !rule.trim().startsWith("@")).flatMap(rule => top(rule, ",")).filter(rule => {
+    const parts = top(rule, " >~+\n"), last = parts.at(-1); if (last.includes(":has(") || !parts.some(part => part.includes(":has("))) return false;
+    return !/[.#[]/.test(last.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")) && !/^h[1-6](?![\w-])/.test(last); // A page has one heading.
+  });
+  assert.deepEqual(wide(".a:has(input) span{} .b:has(>.c)>:is(ul,ol)::before,.d{} .a:has(p) .b{} li:has(.c){} .a:has(.b) p:not(.c){}"), [".a:has(input) span", ".b:has(>.c)>:is(ul,ol)::before", ".a:has(.b) p:not(.c)"]);
+  for (const name of readdirSync(ui).filter(file => file.endsWith(".css"))) assert.deepEqual(wide(readFileSync(new URL(name, ui), "utf8")), [], name);
+});
+
 // LONG-CHAT-SMOOTH-1: a chat of sixty answers froze a phone for seconds at each question.
 test("old messages far outside the view cost nothing, and the newest are always laid out", () => {
   const css = readFileSync(new URL("olympus.css", ui), "utf8");

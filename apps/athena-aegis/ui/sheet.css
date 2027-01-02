@@ -65,7 +65,7 @@ dialog.pulse.sheet .sht-line input {flex:1;min-width:0;box-sizing:border-box;min
 .sht-cell[data-in] {background-image:linear-gradient(#5fb8ff3d,#5fb8ff3d)}
 .sht-cell[data-at] {outline:2px solid var(--a-light);outline-offset:-2px;z-index:1}
 .sht-cell[data-write] {z-index:4;padding:0}
-.sht-cell[data-write]:has(input) span {visibility:hidden}
+.sht-cell[data-write]:has(input) .sht-words {visibility:hidden}
 .sht-cell[data-write] span {padding:0 calc(6*var(--a-px))}
 .sht-handle {position:absolute;right:-5px;bottom:-5px;width:9px;height:9px;border:1px solid var(--a-night);border-radius:2px;background:var(--a-light);cursor:crosshair;z-index:5;pointer-events:auto;touch-action:none}
 dialog.pulse.sheet input.sht-in {position:absolute;inset:0;width:100%;min-width:calc(150*var(--a-px));height:100%;box-sizing:border-box;margin:0;padding:0 calc(5*var(--a-px));border:2px solid var(--a-light);border-radius:0;outline:none;background:#0f2549;color:var(--a-ink);font:400 calc(var(--a-u)*.85)/1.2 var(--a-face);user-select:text;-webkit-user-select:text}

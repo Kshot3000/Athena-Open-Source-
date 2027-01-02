@@ -143,6 +143,8 @@ export const plannedThings = () => [...new Set([...THINGS, ...PAID, ...TOLD, ...
 
 // ANSWER-THINGS-1: what stands in a list of an answer about the owner's own day shows what it is about.
 const OF_ANSWER = { calendar: thingFor, reminder: thingFor, routine: thingFor, memory: words => first(words, TOLD, THINGS, ALSO), bills: paidThing, shop: words => { const shelf = aisleOf(words), food = foodThing(words); return food || (shelf < 0 ? first(words, THINGS) : `./assets/shelves/${SHELVES[shelf]}.webp`); } };
+/** A list with pictures, and the line that leads to it. */
+const led = list => { list.dataset.things = "true"; const lead = list.previousElementSibling; if (lead?.tagName === "P") lead.classList.add("things-lead"); };
 // FOOD-3D-1: what goes into a dish, in whatever she writes: a list most of whose lines name a food, one thing a line.
 const COOKS = new Set(["", "exact", "cook"]);
 export function dressFood(node, least = 3) {
@@ -150,7 +152,7 @@ export function dressFood(node, least = 3) {
     const lines = [...list.children]; if (lines.length < least || list.querySelector("ul,ol,p,pre")) continue;
     const found = lines.map(item => { const words = item.textContent; return words.length < 110 ? foodThing(words) : ""; });
     if (found.filter(Boolean).length < lines.length * .6) continue;
-    list.dataset.things = "true"; lines.forEach((item, at) => showThing(item, "", found[at]));
+    led(list); lines.forEach((item, at) => showThing(item, "", found[at]));
     // DISH-3D-1: what a recipe makes stands beside its name.
     const name = node.querySelector("h1,h2,h3,h4"); if (name && node.querySelector("ol") && name.compareDocumentPosition(list) & 4) showThing(name, "", dishThing(name.textContent));
   }
@@ -173,6 +175,6 @@ export function dressAnswer(node, source, say) {
     // "Friday, 3 pm to 4 pm: Dentist" is about what stands behind the time.
     const found = [...list.children].map(item => { const words = item.textContent; return [item, of(words.slice(words.indexOf(": ") + 1))]; });
     if (!found.some(([, thing]) => thing)) continue;
-    list.dataset.things = "true"; for (const [item, thing] of found) showThing(item, "", thing);
+    led(list); for (const [item, thing] of found) showThing(item, "", thing);
   }
 }

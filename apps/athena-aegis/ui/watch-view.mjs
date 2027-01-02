@@ -155,7 +155,7 @@ export function createWatchView(root, host) {
           const row = make("p", "watch-drop"), step = theirs("span", undefined, "watch-price"), off = amount(event.was) - amount(event.is);
           step.append(make("s", "", event.was), " → ", make("strong", "", event.is)); row.append(step); if (off > 0) row.append(theirs("em", `−${inKind(event.is, off)}`)); item.append(row);
         } else if (watch.kind === "stock") item.append(make("p", "watch-back", "In stock"));
-        for (const [name, lines, mark] of [["ins", event.added, "New"], ["del", event.removed, "Gone"]]) for (const line of lines) { const row = make("p", "watch-line"); row.append(make("b", "", mark), theirs(name, line)); item.append(row); }
+        for (const [name, lines, mark] of [["ins", event.added, "New"], ["del", event.removed, "Gone"]]) for (const line of lines) { const row = make("p", "watch-line"); row.append(make("b", "watch-mark", mark), theirs(name, line)); item.append(row); }
         if (event.more) item.append(make("p", "pulse-note", `And ${event.more} more lines.`));
         list.append(item);
       }

@@ -168,7 +168,7 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
  dialog.pulse.lists button:is(.lists-star,.lists-grip,.lists-off) {height:var(--a-tap)}
  /* What can be done with a list of their own stands on one line under its name. */
  .lists-head:has([data-lists=rename]:not([hidden]))::before {content:"";order:1;flex:0 0 100%}
- .lists-head:has([data-lists=rename]:not([hidden])) button {order:2}
+ .lists-head:has([data-lists=rename]:not([hidden])) .lists-quiet {order:2}
  .lists-head:has([data-lists=rename]:not([hidden])) {column-gap:calc(8*var(--a-px))}
  .lists-head:has([data-lists=rename]:not([hidden])) [data-lists=count] {padding-left:calc(4*var(--a-px))}
  .lists-head button {margin-left:calc(-10*var(--a-px))}
