@@ -114,3 +114,6 @@ dialog.pulse.beats .bt-styles button {display:flex;align-items:center;gap:calc(9
 .bt-under {flex-wrap:wrap}
  dialog.pulse.beats .bt-tools button {padding-inline:calc(7*var(--a-px));font-size:var(--a-type-small)}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] dialog.pulse.beats .bt-styles button {gap:calc(5*var(--a-px));padding-inline:calc(5*var(--a-px))}
+:root[data-words] .bt-styles button::before {width:calc(38*var(--a-px));height:calc(38*var(--a-px))}

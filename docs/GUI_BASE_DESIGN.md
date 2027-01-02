@@ -1768,6 +1768,21 @@ moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 - The light of "Show me around" follows what it lights until that rests, and
   the view it opens is read ahead.
 
+## Large text on a phone (LARGE-TEXT-1)
+
+Android enlarges every word and leaves each box as it is, up to twice the size.
+`em`, `px` and boxes do not grow with it, line heights and `ch` do. `ui/access.mjs`
+measures it: `--words` is 1.3 at 130 percent, and the page carries `data-words=large`
+from 1.2 on, `huge` from 1.45 on.
+
+- A button in a row of fixed width divides its text by `--grown`, or the row wraps.
+  Two narrow columns become one.
+- Pages that are worked with stop growing at 1.4 (`view-frame.css`); pages that are
+  read, the chat, Settings and the dialogs grow all the way.
+- Large words, such as the greeting, grow less, so the Ask bar keeps its room.
+- Check a new page with `SIZE=phone TEXT=130 node tests/in-sight-browser.mjs` and
+  `TEXT=200`: no word may be torn, leave its button or lie over another.
+
 ## What was just done is in sight (IN-SIGHT-1)
 
 - What is added to a list that scrolls comes into view and lights up once

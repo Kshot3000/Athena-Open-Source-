@@ -8,6 +8,7 @@
 :root{
  /* Grows a little with the window: 16px on a laptop, 20px at 2560. */
  --a-u:clamp(16px,.42vw + 9.6px,21px);
+ --words:1; /* How much larger a phone makes every word, measured in access.mjs. */
  --a-type-small:calc(var(--a-u)*.875);--a-type:var(--a-u);--a-type-lead:calc(var(--a-u)*1.125);--a-type-title:calc(var(--a-u)*1.9);
  --a-face:"DM Sans",system-ui,sans-serif;--a-face-title:"Cinzel",Georgia,serif;
  --a-gap-1:calc(var(--a-u)*.25);--a-gap-2:calc(var(--a-u)*.5);--a-gap-3:calc(var(--a-u)*.875);--a-gap-4:calc(var(--a-u)*1.25);--a-gap-5:calc(var(--a-u)*2);--a-gap-6:calc(var(--a-u)*3.25);

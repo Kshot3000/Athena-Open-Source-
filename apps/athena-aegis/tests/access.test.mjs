@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { ACCESS_KEY, TEXT_SIZES, admitAccess, loadAccess, nextSize, parseAccessRequest, saveAccess, sizeKey } from "../ui/access.mjs";
+import { ACCESS_KEY, TEXT_SIZES, admitAccess, loadAccess, nextSize, parseAccessRequest, saveAccess, sizeKey, wordsScale } from "../ui/access.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -50,4 +50,8 @@ test("captions follow the words being spoken, and the page is wired in", () => {
   // A screen reader already reads the answer; captions would say it twice.
   assert.match(html, /id="access-caption"[^>]*aria-hidden="true"/);
   assert.match(read("../src-tauri/src/lib.rs"), /set_text_size,/);
+});
+
+test("LARGE-TEXT-1: how much larger a phone makes the words is read off a line of 100 pixels", () => {
+  assert.equal(wordsScale(100), 1); assert.equal(wordsScale(130.4), 1.3); assert.equal(wordsScale(200), 2); assert.equal(wordsScale(900), 3);
 });

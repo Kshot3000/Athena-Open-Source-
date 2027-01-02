@@ -168,3 +168,8 @@ dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:va
  .calendar[data-panel] .cal-week {right:calc(358*var(--a-px))}.calendar .cal-panel {width:calc(324*var(--a-px))}
  dialog.pulse.calendar[data-panel] .cal-column button.cal-event {padding-left:calc(6*var(--a-px));padding-right:calc(2*var(--a-px));font-size:var(--a-type-small)}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {
+ :root[data-words] .calendar {--gutter:calc(54*var(--a-px)*var(--grown))}
+ :root[data-words] .calendar .cal-nav:has([data-cal=status]:not(:empty))~.cal-week {top:calc(178*var(--a-px) + 40*var(--a-px)*var(--grown))}
+}

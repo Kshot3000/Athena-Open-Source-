@@ -124,3 +124,6 @@ dialog.translate .translate-status button {min-height:calc(30*var(--a-px));paddi
   clip-path:polygon(0 32%,25% 32%,50% 0,50% 100%,25% 68%,0 68%,0 32%,65% 32%,75% 18%,100% 50%,75% 82%,65% 68%,80% 50%,65% 32%)
 }
 :root[data-motion=paused] dialog.translate :is(.translate-side,.translate-log li[data-own]) {transition:none}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words=huge] dialog.pulse.translate .translate-tools button {font-size:calc(1.1*var(--a-type-small)/var(--grown))}
+:root[data-words=huge] .translate .translate-hello {font-size:calc(40*var(--a-px)/var(--words))}

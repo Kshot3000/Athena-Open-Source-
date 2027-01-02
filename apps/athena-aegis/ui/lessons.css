@@ -197,3 +197,5 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
 @media (min-width:761px) and (min-height:521px) and (max-height:760px) {
  .lessons:not([data-finished]) .lessons-sky {height:calc(44*var(--a-px));margin:calc(20*var(--a-px)) auto calc(46*var(--a-px))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .lessons :is(.lessons-subjects,.lessons-courses) {grid-template-columns:minmax(0,1fr)}

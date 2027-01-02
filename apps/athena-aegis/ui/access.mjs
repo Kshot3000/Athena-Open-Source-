@@ -4,6 +4,11 @@
  * Text size is the webview's own zoom, so every screen grows and lays itself
  * out again as it would in a smaller window. The phone app follows the text
  * size set in Android instead.
+ *
+ * LARGE-TEXT-1: Android makes the words larger and leaves every box as it is.
+ * How much larger is measured here, on a line nobody sees: `--words` is 1.3 at
+ * 130 percent, and from 1.2 on the page carries data-words, large or
+ * huge, for the few places that need another arrangement then.
  */
 export const ACCESS_KEY = "athena.access.v1";
 export const TEXT_SIZES = Object.freeze([100, 115, 130, 150, 175, 200]);
@@ -42,10 +47,21 @@ export function sizeKey(event) {
   return event.key === "0" ? 0 : null;
 }
 
+/** @param wide the height of a 100 pixel line, as it came out */
+export const wordsScale = wide => Math.min(3, Math.max(.5, Math.round(wide) / 100));
+function watchWords(html) {
+  const line = Object.assign(document.createElement("i"), { textContent: "A" }); line.setAttribute("aria-hidden", "true"); line.setAttribute("translate", "no");
+  line.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;font:100px/1 sans-serif"; let was = 1; document.body.append(line);
+  new ResizeObserver(([{ contentRect }]) => {
+    const now = contentRect.height ? wordsScale(contentRect.height) : was; if (Math.abs(now - was) < .02) return; was = now;
+    html.style.setProperty("--words", String(now)); if (now >= 1.2) html.dataset.words = now >= 1.45 ? "huge" : "large"; else delete html.dataset.words;
+  }).observe(line);
+}
+
 export function createAccess(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-access]")].map(node => [node.dataset.access, node])), html = document.documentElement;
   const strong = matchMedia("(prefers-contrast: more)");
-  let settings = loadAccess(host.storage()), hide = 0;
+  let settings = loadAccess(host.storage()), hide = 0; if (!host.zoom) watchWords(html);
   // CONTRAST-APART-1: its rules cost something at every change on the screen, so they are only there when wanted.
   const look = document.querySelector('link[href$="contrast.css"]'), wear = () => { if (look) look.media = html.dataset.contrast === "more" ? "all" : "not all"; };
   new MutationObserver(wear).observe(html, { attributes: true, attributeFilter: ["data-contrast"] });

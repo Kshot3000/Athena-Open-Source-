@@ -115,3 +115,5 @@ dialog.pulse.bills .bl-bar {--bl-high:0;height:calc(176*var(--a-px));min-width:0
 @media (max-height:860px) {.bl-form .start-art {display:none}}
 /* LAPTOP-1. On a common laptop the whole form stands in the window, its gold button too. */
 @media (min-width:821px) and (max-height:760px) {.bl-form {gap:calc(9*var(--a-px))}.bl-form .start-words {display:none}.bl-form h3 {font-size:calc(28*var(--a-px))}.bl-form .bl-chips {flex-wrap:nowrap}dialog.pulse.bills .bl-chips button {padding:0 calc(12*var(--a-px))}.bl-form input {min-height:calc(44*var(--a-px))}}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] .bl-pair input {padding-inline:calc(10*var(--a-px));font-size:calc(1.08*var(--a-type)/var(--grown))}
