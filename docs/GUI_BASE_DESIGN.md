@@ -1767,7 +1767,7 @@ moves over for it (`wordsAside` in `view-frame.mjs`; a view hands it to its
 ## A phone with its keyboard open (TYPING-1)
 
 The keyboard takes nearly half of a phone (390 by 480 is left, 360 by 410 on a
-small one), and split screen takes as much without one. Four rules:
+small one), and split screen takes as much without one. Five rules:
 
 - The end of the chat stays in sight when the keyboard opens or the Ask box
   grows, if it was in sight before; who reads further up keeps that line
@@ -1780,9 +1780,12 @@ small one), and split screen takes as much without one. Four rules:
   `view-frame.css`, one page's own part at the end of its stylesheet.
 - A page with buttons stuck to its bottom edge gives its scroller a
   `scroll-padding-bottom` as high as they are (Wall calendar).
+- The field that is written in comes into sight above the keyboard, when it opens
+  and when its "Next" leads on, also from behind a bar of buttons (FIELD-SEEN-1,
+  `keepField` in view-frame.mjs). A page does nothing for it.
 
 Proofs: `tests/typing-browser.mjs` (the chat) and `ONLY=typing
-tests/low-window-browser.mjs` (seven pages).
+tests/low-window-browser.mjs` (seven pages and every field of seven long forms).
 
 ## One step back (BACK-STEP-1)
 
