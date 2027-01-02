@@ -64,7 +64,7 @@ const GONE = /\b(?:first|second|another) (?:christmas|xmas|holidays?|thanksgivin
 const DAY_WITHOUT = /\b(?:christmas|xmas|holidays?|thanksgiving|new years?|birthday|easter|mothers day|fathers day|winter|year|dinner|house|table)\b/;
 // "What should i do tonight", from somebody who just said how tired they are, got five films, books and records,
 // one under the wrong name, and a phone call (the PC's model, 2027-01-01). Now three easy things to choose from.
-const WHAT_TO_DO = /\bwhat (?:should|can|could) (?:i|we) do (?:today|tonight|tomorrow|this (?:weekend|afternoon|evening)|on (?:saturday|sunday))\b/;
+const WHAT_TO_DO = /\bwhat (?:should|can|could) (?:i|we) do (?:today|tonight|tomorrow|this (?:weekend|afternoon|evening)|on (?:saturday|sunday))\b(?! (?:to (?!have fun|relax|kill|pass)|about|when|if (?!it)|before|instead|for (?:my|the|a|him|her|them) (?:\w+ )?(?:pain|cold|back|interview|exam|test|job)))/;
 const TIRED = /\b(?:tired|exhausted|worn out|wiped out|beat|long day|no energy|lazy|sleepy|drained)\b/;
 /** "fix", "gone", "hard", "bored", "ideas", "dinner", "tv", "abroad" or "". */
 export function helpKind(text) {

@@ -1272,3 +1272,15 @@ Three things of one round (2027-01-02):
   without a graphics card: 15 seconds instead of 49, three ideas instead of one flat sentence. What has a right answer is thought over as before.
 
 Lines: `tests/everyday/life-tips.txt`, `tests/life-tips.test.mjs`.
+
+## Phone, computer and Wi-Fi in trouble (TECH-TIPS-1)
+
+Of 60 everyday lines ("my computer froze", "the wifi doesn't reach the garage", "I forgot my wifi password", "nobody can hear me on zoom") about 40 had no answer of
+her own, and a small model makes up the names of menus. `ui/life-tips-tech.mjs` has 32 subjects in the shape of `life-tips.mjs`, from the makers' own help pages. Each
+first answer ends with the one question that tells the cases apart ("everywhere, or only in one room?"), and `next` goes on from the answer to it. What Windows itself
+does is asked before, in `pc-howto.mjs`.
+
+Also there: a wish to zoom is not a call on Zoom; "it says offline" after the printer is the printer; "what should I do this weekend to get ready" is no outing
+(`WHAT_TO_DO` in `everyday-help.mjs`, `READY` in `close-home.mjs`). Her model had read the hidden list of outings aloud there.
+
+Lines: the end of `tests/everyday/life-tips.txt`, `tests/life-tips.test.mjs`.

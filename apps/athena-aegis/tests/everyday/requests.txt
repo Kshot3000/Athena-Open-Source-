@@ -938,7 +938,7 @@ quick | whats 7 times 8 and how do i remember it
 quick | if its 3pm here what time is it in london
 quick | if i save 100 a month how much in 10 years
 quick | the toilet is overflowing
-chat | my wifi isnt working what do i do
+quick | my wifi isnt working what do i do
 quick | im bored
 quick | i had a fight with my husband
 quick | whats a good gift for my mom shes 70 and likes gardening
@@ -961,7 +961,7 @@ howto | my computer has a virus what do i do
 howto | i forgot my computer password
 settingspage | open wifi settings
 settingspage | open the bluetooth settings please
-chat | how do i take a screenshot on my iphone
+quick | how do i take a screenshot on my iphone
 chat | how do i clean my computer screen
 chat | how do i find a good dentist
 quick | how do i do cpr
