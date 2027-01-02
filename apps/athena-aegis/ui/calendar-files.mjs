@@ -10,6 +10,24 @@ import ICAL from "./vendor/ical/ical.min.js";
 const DAY = 86_400_000;
 /** An event's time as this device's own clock shows it. */
 const local = time => (time.isDate ? new Date(time.year, time.month - 1, time.day) : time.toJSDate());
+/** Windows' own names for the zones people mostly live in. Outlook writes them. */
+const WINDOWS = Object.freeze(Object.fromEntries("Hawaiian>Pacific/Honolulu|Alaskan>America/Anchorage|Pacific>America/Los_Angeles|US Mountain>America/Phoenix|Mountain>America/Denver|Central>America/Chicago|Canada Central>America/Regina|Central Standard Time (Mexico)>America/Mexico_City|Eastern>America/New_York|US Eastern>America/Indiana/Indianapolis|SA Pacific>America/Bogota|Atlantic>America/Halifax|Newfoundland>America/St_Johns|E. South America>America/Sao_Paulo|Argentina>America/Argentina/Buenos_Aires|GMT>Europe/London|Greenwich>Atlantic/Reykjavik|W. Europe>Europe/Berlin|Romance>Europe/Paris|Central Europe>Europe/Budapest|Central European>Europe/Warsaw|GTB>Europe/Bucharest|FLE>Europe/Kiev|Turkey>Europe/Istanbul|Israel>Asia/Jerusalem|Egypt>Africa/Cairo|South Africa>Africa/Johannesburg|W. Central Africa>Africa/Lagos|E. Africa>Africa/Nairobi|Russian>Europe/Moscow|Arab>Asia/Riyadh|Arabian>Asia/Dubai|Pakistan>Asia/Karachi|India>Asia/Kolkata|Bangladesh>Asia/Dhaka|SE Asia>Asia/Bangkok|China>Asia/Shanghai|Singapore>Asia/Singapore|Taipei>Asia/Taipei|Tokyo>Asia/Tokyo|Korea>Asia/Seoul|W. Australia>Australia/Perth|AUS Central>Australia/Darwin|Cen. Australia>Australia/Adelaide|E. Australia>Australia/Brisbane|AUS Eastern>Australia/Sydney|New Zealand>Pacific/Auckland".split("|").map(row => { const [name, zone] = row.split(">"); return [name.includes("Time") ? name : `${name} Standard Time`, zone]; })));
+/** The clock of a zone this device knows by name, or null. Some programs put the city before or behind a path of their own. */
+function clockOf(name) {
+  for (const zone of [WINDOWS[name], name, name.split("/").slice(-3).join("/"), name.split("/").slice(-2).join("/")]) if (zone) try { return new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }); } catch { /* not this one */ }
+  return null;
+}
+/** ZONE-NAMES-1: a file that says "New York time" and does not explain when its clocks change is read with what this device knows of it. */
+function nameZones(ics, root) {
+  const told = new Set(root.getAllSubcomponents("vtimezone").map(zone => String(zone.getFirstPropertyValue("tzid"))));
+  for (const [, quoted, bare] of ics.replace(/\r?\n[ \t]/g, "").matchAll(/;TZID=(?:"([^"\r\n]+)"|([^:;"\r\n]+))/gi)) {
+    const tzid = quoted ?? bare; if (told.has(tzid) || ICAL.TimezoneService.has(tzid)) continue; told.add(tzid); const clock = clockOf(tzid); if (!clock) continue;
+    const shown = at => { const part = Object.fromEntries(clock.formatToParts(at).map(({ type, value }) => [type, +value])); return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second); };
+    const made = new ICAL.Timezone({ tzid });
+    made.utcOffset = time => { const wall = Date.UTC(time.year, time.month - 1, time.day, time.hour, time.minute, time.second), first = wall - (shown(wall) - wall); return (shown(first) - first) / 1000; };
+    ICAL.TimezoneService.register(made);
+  }
+}
 /** One calendar's answer as events between two moments, repeats included. */
 export function readBatch(batch, from, to) {
   const found = [];
@@ -17,6 +35,7 @@ export function readBatch(batch, from, to) {
     let root; try { root = new ICAL.Component(ICAL.parse(item.ics)); } catch { continue; }
     // A file's own time zones, for clocks that change on other days than ours.
     for (const zone of root.getAllSubcomponents("vtimezone")) { try { const made = new ICAL.Timezone(zone); if (made.tzid && !ICAL.TimezoneService.has(made.tzid)) ICAL.TimezoneService.register(made); } catch { /* its times are read as local */ } }
+    try { nameZones(String(item.ics), root); } catch { /* read as the time here */ }
     const parts = root.getAllSubcomponents("vevent"), changed = new Map();
     for (const part of parts) if (part.hasProperty("recurrence-id")) { const uid = part.getFirstPropertyValue("uid"); changed.set(uid, [...changed.get(uid) ?? [], part]); }
     for (const part of parts) {

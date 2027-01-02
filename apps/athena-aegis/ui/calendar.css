@@ -143,7 +143,7 @@ dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:va
  dialog.pulse.calendar .cal-column button.cal-event[data-thing=middle]::after {top:calc(5*var(--a-px));bottom:auto;width:calc(42*var(--a-px));height:calc(42*var(--a-px))}
  dialog.pulse.calendar .cal-column button.cal-event[data-thing=large]::after {width:calc(62*var(--a-px));height:calc(62*var(--a-px))}
  .cal-allday .cal-event {grid-area:auto!important}
- .cal-allday .cal-event[data-chosen=false],.cal-column[data-chosen=false] {display:none}
+ .cal-allday .cal-event[data-chosen=false],.cal-column[data-chosen=false] {display:none!important}
  dialog.pulse.calendar button.cal-event {font-size:var(--a-type)}.cal-event span {font-size:var(--a-type-small)}
  .cal-panel {top:auto;left:0;right:0;bottom:0;width:auto;max-height:86dvh;border-radius:calc(20*var(--a-px)) calc(20*var(--a-px)) 0 0;padding-bottom:max(calc(20*var(--a-px)),env(safe-area-inset-bottom));z-index:3;background:var(--a-slate)}
 }
