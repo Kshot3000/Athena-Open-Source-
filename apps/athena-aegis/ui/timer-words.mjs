@@ -59,7 +59,7 @@ const SIZE = `(${LENGTH}|${NUMBER})`, MEASURED = `(${LENGTH})`;
 
 const NOUN_FIRST = whole(`${VERB}?${THE}${PLAIN}${NAME}?(${TIMER})(?:,? please)?[:,]?(?: (?:for|of|to|from|at|on))? ${SIZE}(?: long)?${WHAT}?`);
 const SIZE_FIRST = whole(`${VERB}?${THE}${PLAIN}${MEASURED}[ -]${PLAIN}${NAME}?(${TIMER})${WHAT}?`);
-const THING_FIRST = whole(`${VERB}?${THE}${PLAIN}timer for (?:the |my |some |an? )?([a-z][\\w' -]{1,38}?),?(?: (?:for|to|at|of|in))? ${MEASURED}`);
+const THING_FIRST = whole(`${VERB}?${THE}${PLAIN}timer for (?:the |my |some |an? )?([a-z][a-z' -]{1,38}?),?(?: (?:for|to|at|of|in))? ${MEASURED}`);
 const COUNT = whole(`(?:do an? |give me an? )?count(?:ing)? ?down (?:from |for )?${MEASURED}`);
 const TIME_IT = whole(`time (?:(?:me|us) (?:for )?)?${MEASURED}${WHAT}?`);
 const ON_CLOCK = whole(`(?:put|set|start) ${MEASURED} on (?:the|a|my) (?:clock|timer)`);
@@ -107,14 +107,18 @@ export function timerOrder(said) {
   return null;
 }
 
-const ITEM = `(?:an? |one |another )?(?:one )?(?:for |of )?${SIZE}(?: (?:for|called) (?:the |my |some )?([a-z][\\w' -]{1,30}?))?`;
-const LISTED = whole(`${VERB}?(?:the |my |some )?(?:(two|three|four|five|2|3|4|5|a couple of|a few|several) )?(?:separate |different )?timers[:,]?(?: (?:for|of|at))? (.+)`);
+const ITEM = `(?:an? |one |another )?(?:one )?(?:for |of )?${SIZE}(?: (?:for|called) (?:the |my |some )?([a-z][a-z' -]{1,30}?))?`;
+const LISTED = whole(`${VERB}?(?:the |my |some )?(?:(two|three|four|five|2|3|4|5|a couple of|a few|several) )?(?:separate |different )?timers[:,]?(?: (?:for|of|at|to))? (.+)`);
 const SIZED_LIST = whole(`${VERB}?(.+?)[ -](?:minute )?timers?`);
 const AND_ANOTHER = whole(`(${VERB}?.*?\\btimer\\b.*?),? and (?:then )?(?:also )?(?:another|one|a second|a second one)(?: (?:timer|one))? (?:for |of )${SIZE}(?: for (?:the |my )?([a-z][\\w' -]{1,30}))?`);
 const COUNTS = { two: 2, "a couple of": 2, three: 3, four: 4, five: 5 };
+/** TIMERS-NAMED-1: "eggs 7 minutes", "the sauce for 20", where what it is for stands before its length. */
+const NAMED = whole(`(?:an? |one |another )?(?:one )?(?:for )?(?:the |my |some )?([a-z][\\w'-]*(?: [a-z][\\w'-]*){0,2}?)(?::| -| for| at| is|,)? ${SIZE}`);
+const NO_NAME = /^(?:are|is|was|were|have|had|need|take|took|ran|run|rang|said|last|for|of|about|around|and|one|two|another|until|till|at|in|my|the|an?|half|quarter|couple)$|\b(?:timers?|minutes?|hours?|seconds?)\b/i;
+const pieceOf = text => { const plain = whole(ITEM).exec(text); if (plain) return plain; const named = NAMED.exec(text); return named && !NO_NAME.test(named[1]) ? [named[0], named[2], named[1]] : null; };
 /** "5 and 10 minutes", "10 minutes for the rice and 6 for the eggs". A bare number has the unit of a neighbour. */
 function sizes(list) {
-  const pieces = flat(list).split(/,? and (?!a half\b)|, ?/i).map(piece => whole(ITEM).exec(piece));
+  const pieces = flat(list).split(/,? and (?!a half\b)|[,;] ?/i).flatMap(piece => /^\d{1,3}(?: \d{1,3})+(?: [a-z]+)?$/i.test(piece) ? piece.split(/ (?=\d)/) : [piece]).map(pieceOf);
   if (pieces.length < 2 || pieces.length > 5 || pieces.includes(null)) return null;
   const unitOf = piece => /\b(second|minute|hour)s?$/i.exec(piece[1])?.[1], known = pieces.map(unitOf).filter(Boolean);
   // Nothing says minutes or hours, and "timers for 5 and 10" are minutes. Mixed units belong to their own numbers.
@@ -131,6 +135,13 @@ export function timersApart(said) {
   if (then) { const first = Number(then[1] ?? then[2]), second = Number(then[4]); return first && second && first + second < 1440 ? [order(`${first} minutes`, then[3] ? called(then[3]) : ""), order(`${first + second} minutes`, then[5] ? `end of the ${then[5].toLowerCase()}` : "second part")] : null; }
   let m = LISTED.exec(text);
   if (m) { const out = sizes(m[2]), said = m[1]?.toLowerCase(), count = COUNTS[said] ?? (Number(said) || 0); return out && (!count || count === out.length) ? out : null; }
+  // "A 10 minute timer and a 20 minute timer", "a timer for the eggs 7 minutes and one for the rice 18 minutes".
+  const both = /^(.*?\btimer\b.*?),? and (?:then )?(?:also )?(.+)$/i.exec(text);
+  if (both) {
+    const one = timerOrder(both[1]), next = both[2].replace(/^(?:an?|another) (?=\d|for\b)/i, "one "), named = /^(?:one|another) /i.test(next) && !whole(`one (?:for |of )?${SIZE}`).test(next) ? pieceOf(next) : null;
+    const two = /\btimer\b/i.test(both[2]) ? timerOrder(both[2]) : named && order(lengthOf(named[1]), called(named[2]));
+    if (one && two) return [one, two];
+  }
   m = AND_ANOTHER.exec(text);
   if (m) {
     const first = timerOrder(m[1]) ?? (/^(?:set|start) a timer for /i.test(m[1]) ? m[1] : null), second = order(lengthOf(m[2]), called(m[3]));

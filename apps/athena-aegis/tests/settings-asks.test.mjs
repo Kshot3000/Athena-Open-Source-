@@ -104,3 +104,4 @@ test("every answer is there in all her languages", async () => {
     assert.deepEqual([...says].filter(text => { const got = inTongue(text); return got === null || /\b(?:the|my|this|your|you|is|are)\b/.test(got.replace(/[“„«].*?[”“»]/g, "").replace("call this chat", "")); }), [], code);
   }
 });
+test("“close everything” goes home", () => { for (const said of ["close everything", "close all the pages", "go home"]) assert.equal(parseAppRequest(said)?.do, "home", said); });

@@ -3,6 +3,7 @@
  * here it is done, and the answer stands in the chat. Read with quick-answers.mjs, after the home screen.
  */
 import { handout, studioReal, studioStart, workPaper } from "./studio-real.mjs";
+import { herself } from "./studio-source.mjs";
 import { keepsWork, pictureNext, piecesNext, sheetNext } from "./studio-talk.mjs";
 
 /** @param {object} app what the app lends: its state, the Studio, and how an answer is written down */
@@ -13,7 +14,7 @@ export function studioTalking(app) {
   /** What the page of the Studio does when it is said in the chat (studio-real.mjs). @returns false when it can't */
   function studioDoes(wish,content,t,options){
     const work=studio.work,tell=(words,keep,more=options)=>{answerLocally(t,content,words,"studio",more);if(keep)studioLately.set(t.messages.at(-1),keep);return true;};
-    const later=(start,made,good,bad)=>{tell(start);const message=t.messages.at(-1);void made.then(done=>{message.content=done?good():`${bad} ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});return true;};
+    const later=(start,made,good,bad)=>{tell(start);const message=t.messages.at(-1);void made.then(done=>{message.content=done?good():`${bad} ${herself(studio.status)}`;message.ts=new Date();persistConversations();renderAll();});return true;};
     const anew=(kind,brief,more={})=>state.model.state==="ready"&&!state.readingDocument&&!state.recapping?handleStudioRequest({kind,brief,count:0,...more},content,t,options):tell("My model is not ready yet. Say it again in a moment.");
     if(wish.answer!==undefined){
       if(wish.set){const before=work.kind==="sheet"?work.pieces[0].sheet.rows[0].length:0;if(!studio.revise({...wish.set,...(wish.at!==undefined?{at:wish.at}:{})},"Changed. Say “undo” to take it back."))return false;const head=work.kind==="sheet"?work.pieces[0].sheet.rows[0]:[];if(head.length>before)wish={...wish,column:head.at(-1)};}
@@ -31,7 +32,7 @@ export function studioTalking(app) {
       case "step":case "go":return studio.real(wish)?tell(wish.by>0?"The next slide.":"The slide before.",{went:true},{...options,silent:true}):tell(wish.by>0?"That was the last slide.":"That is the first slide.");
       case "end":studio.real(wish);return tell("The show is over.",null,{...options,silent:true});
       case "nopicture":return studio.real(wish)&&tell("The picture is off the slide.");
-      case "picture":{const made=studio.illustrated(wish.at);return made?later(`I'm painting a picture for slide ${wish.at+2}. That takes a while.`,made,()=>`The picture is on slide ${wish.at+2}. Say “take off the picture” if you don't like it.`,"The picture is not painted."):tell(studio.status||"There is no room for a picture on it.");}
+      case "picture":{const made=studio.illustrated(wish.at);return made?later(`I'm painting a picture for slide ${wish.at+2}. That takes a while.`,made,()=>`The picture is on slide ${wish.at+2}. Say “take off the picture” if you don't like it.`,"The picture is not painted."):tell(herself(studio.status)||"There is no room for a picture on it.");}
       case "extend":{const made=studio.extend(wish.about,wish);if(wish.plain)return !!made&&later(`I'm adding “${wish.heading}” to “${work.title}”.`,made,()=>`“${wish.heading}” is in “${work.title}” now.`,"It is not finished.");return !!made&&later(`I'm writing the ${wish.heading.toLowerCase()} for “${work.title}”.`,made,()=>`“${work.title}” has ${wish.first?"a beginning":"an ending"} now: “${wish.heading}”.`,"It is not finished.");}
       case "resume":{const made=studio.run();return later(`I'm writing the rest of “${work.title}”.`,made,()=>`“${work.title}” is finished.`,"It is not finished.");}
       case "twin":{if(!studio.real(wish))return false;if(!wish.change)return tell(`There are two now. This one is “${studio.work.title}”, and the first is under your works in the Studio.`);const made=studio.change(wish.change);return !!made&&later(`I'm writing a second version. “${work.title}” stays as it is.`,made,()=>`“${studio.work.title}” is the new version. The first one is under your works in the Studio.`,"The second version is not finished.");}
@@ -77,9 +78,9 @@ export function studioTalking(app) {
     if(work&&keepsWork(content))return tell(studio.file()||`I'm saving “${work.title}”.`);
     const brush=work?.kind==="picture"?pictureNext(content):null;
     if(brush){
-      if(studio.busy)return tell("I'm still painting. Say it again when it is done.");const painting=work.pieces.some(piece=>piece.state==="done")?studio.repaint(brush):null;if(!painting)return tell(studio.status||"There is no finished picture to change yet.");
+      if(studio.busy)return tell("I'm still painting. Say it again when it is done.");const painting=work.pieces.some(piece=>piece.state==="done")?studio.repaint(brush):null;if(!painting)return tell(herself(studio.status)||"There is no finished picture to change yet.");
       tell(brush.change?"I'm changing the picture. The one you have stays beside it.":"I'm painting another one. The one you have stays beside it.");const message=t.messages.at(-1);
-      void painting.then(done=>{message.content=done?"The new picture is beside the first one in the Studio. Say what else to change, or “save it”.":`The new picture is not painted. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});return true;
+      void painting.then(done=>{message.content=done?"The new picture is beside the first one in the Studio. Say what else to change, or “save it”.":`The new picture is not painted. ${herself(studio.status)}`;message.ts=new Date();persistConversations();renderAll();});return true;
     }
     if(!work||studio.busy||!sheet&&!["slides","document"].includes(work.kind))return false;
     if(/^(?:please )?(?:undo(?: (?:that|it|the last (?:one|change)))?|(?:take|put) (?:that|it) back)[.! ]*$/i.test(content))return studio.undo()&&tell("Taken back.");
@@ -91,7 +92,7 @@ export function studioTalking(app) {
     if(state.model.state!=="ready"||state.recapping)return false;
     const changing=studio.change(wish.change,sheet?null:wish.at);if(!changing)return false;
     tell(`I'm changing “${work.title}”.`);const message=t.messages.at(-1);
-    void changing.then(done=>{message.content=done?`I changed “${work.title}”. Look it over in the Studio. Say “undo” and it is as before.`:`The change to “${work.title}” is not finished. ${studio.status}`;message.ts=new Date();persistConversations();renderAll();});
+    void changing.then(done=>{message.content=done?`I changed “${work.title}”. Look it over in the Studio. Say “undo” and it is as before.`:`The change to “${work.title}” is not finished. ${herself(studio.status)}`;message.ts=new Date();persistConversations();renderAll();});
     return true;
   }
   return { hear, next };

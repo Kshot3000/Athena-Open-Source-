@@ -69,6 +69,8 @@ test("the first wish, in the words people begin with", () => {
   // What it turns the wish into is a sentence the page's own reader knows.
   for (const [words, read] of [["I lost my cat, can you make a flyer", parsePosterRequest], ["card for my mom", parseCardRequest], ["wifi code for my airbnb", parseQrRequest], ["march calendar", parseWallcalRequest]]) assert.ok(read(first(words).ask), words);
   for (const words of ["write a card for my mom", "a credit card for my son", "sign for the package", "what is on my calendar in march", "i lost my cat", "send an invitation to bob", "my qr code does not scan"]) assert.equal(first(words), null, words);
+  assert.match(notMade("make a slideshow of my vacation photos"), /can't make a video or a slideshow from photos yet.*collage/); assert.match(notMade("turn my photos into a video"), /collage/); assert.match(notMade("make a photo album"), /collage/);
+  for (const words of ["show me photos of my kids", "search my photos for a receipt", "which photos did I take last week"]) assert.match(notMade(words), /can't look through your photos/); for (const words of ["show me pictures of the beach", "make a slideshow about dogs", "show me my photos"]) assert.equal(notMade(words), null, words);
   assert.match(notMade("make a business card"), /business card/); assert.equal(posterStart("make a wedding invitation").award, "wedding"); assert.equal(posterStart("make a list for the wedding"), null); assert.equal(cardStart("i need stamps"), null);
 });
 

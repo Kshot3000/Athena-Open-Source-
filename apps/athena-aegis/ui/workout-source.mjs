@@ -88,7 +88,7 @@ export function parseWorkoutFollow(content, last) {
   if (!last) return null;
   const text = String(content ?? "").trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/,? (?:please|instead|then|this time|now)$/, "").replace(new RegExp(`^${CHANGE}`), ""); if (!text || text.length > 60) return null;
   const { kind, minutes, parts = [], without } = last, wish = (more = {}) => { const { parts: own, ...next } = { kind, minutes, parts, ...more }, kept = own.filter(part => kindById(next.kind).parts[part]); return { ...next, minutes: minutesFor(next.minutes, next.kind), ...kept.length ? { parts: kept } : {}, ...without?.length ? { without } : {} }; };
-  const long = new RegExp(`^(?:for )?(${N})[- ]?(?:minutes?|mins?)$`).exec(text); if (long) return wish({ minutes: numberOf(long[1]) });
+  const long = new RegExp(`^(?:(?:but |well,? |sorry,? |no,? )?(?:i|we)(?:'ve| have)?(?: only| just)?(?: have| got)?(?: only| just)? |(?:only|just) |for (?:only |just )?)?(${N})[- ]?(?:minutes?|mins?)(?: today| to spare)?$`).exec(text); if (long) return wish({ minutes: numberOf(long[1]) });
   if (new RegExp(`^(?:for |with )?(?:my |the )?${PARTED}$`).test(text)) { const asked = partsIn(text); return asked.some(part => kindById(kind).parts[part]) ? wish({ parts: asked }) : wish({ parts: asked, kind: "gentle" }); }
   // These three have no jumping in them already.
   if (kind !== "strong" && /^(?:with )?no jumping$|^without jumping$/.test(text)) return wish();

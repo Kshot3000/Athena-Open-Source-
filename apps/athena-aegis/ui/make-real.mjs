@@ -389,14 +389,21 @@ export function collageReal(content, now) {
 // ── What she has no design for ────────────────────────────────
 const WORD = name => `Word has ready pages for them: choose New there and search for “${name}”.`;
 const NOT_HERE = [
+  // It opened the page that draws a picture, and the one for slides about a subject.
+  ["(?:slide ?shows?|videos?|movies?|films?|montages?|memory videos?) (?:from|of|with|out of|using|for) (?:(?:my|our|the|some|these|all|of) )*(?:\\p{L}+ ){0,3}(?:photos?|pictures|pics|images|snapshots)", "a video or a slideshow from photos", "I can put them together in one picture: say “make a collage of my photos”."],
+  ["(?:photo|picture) ?(?:albums?|books?)|scrap ?books?(?: pages?)?", "a photo album", "I can put several photos together on one page to print: say “make a collage of my photos”."],
   ["(?:name ?(?:tags?|badges?|labels?|plates?))", "name tags", WORD("name badge")], ["(?:place ?cards?|escort cards?|table tents?)", "place cards", `${WORD("place card")} For one table I can make a sign: say “make a sign that says Table 1”.`], ["table numbers?", "table numbers in one go", "I can make them one by one: say “make a sign that says Table 1”, save it, then “make it say Table 2”."],
   ["(?:raffle|door prize|drink|event|admission) tickets?|tickets", "tickets", WORD("raffle ticket")], ["(?:gift|price|luggage) tags?", "gift tags", WORD("gift tag")], ["(?:address|mailing|shipping|return|jar|spice|bottle) labels?|labels|stickers", "labels", "Word prints them: open Mailings, then Labels, and choose the number on the pack."], ["envelopes?", "envelopes", "Word prints them: open Mailings, then Envelopes."],
   ["business cards?|visiting cards?", "business cards", `${WORD("business card")} I can make the QR code for it, which saves your number in a phone: say “make a QR code for my contact”.`], ["bingo cards?|bingo boards?", "bingo cards", "A free page for them is myfreebingocards.com."], ["(?:coupon|voucher|gift) (?:books?|certificates?)|coupons?|vouchers?|punch cards?|loyalty cards?", "coupons", WORD("coupon")],
   ["bookmarks?", "bookmarks", WORD("bookmark")], ["(?:letter ?heads?|stationery)", "letterheads", WORD("letterhead")], ["colou?ring (?:pages?|sheets?|books?)", "coloring pages", "Crayola has many free ones to print, at crayola.com."], ["seating (?:charts?|plans?)|table plans?", "seating charts", "I can keep who sits where as a list: say “make a list called Table 1 with Ana, Ben and Mia”."], ["(?:flash ?)?post ?cards?", "postcards", "I can make a greeting card with your photo on the front: say “make a card with my photo”."],
 ];
+/** PHOTOS-SEEK-1: nothing here knows who or what is on the photos of this device, and her model would only act as if it looked. */
+const SEEK = /^(?:(?:show|find|get|bring up|pull up)(?: me)? (?:(?:all|some|the|any) )*(?:photos?|pictures|pics) of (?:my|our|me|us)\b.{0,50}|(?:search|look|go|dig)(?: through| in)? (?:my|our) (?:photos?|pictures|pics)(?: .{1,60})?|(?:which|what) (?:photos?|pictures|pics) (?:did|have) (?:i|we) .{1,50}|(?:photos?|pictures|pics) (?:i|we) took .{1,40})$/;
 /** "Make name tags for my party": said plainly, with what works instead. */
 export function notMade(content) {
   const text = bare(content).toLowerCase(); if (text.length > 120 || /\?\s*$/.test(content) && !/^(?:can|could|will|would) (?:you|we)\b/i.test(flat(content))) return null;
+  const turned = /^(?:turn|make|put|change|convert) ((?:my|our|these|the|some) .{2,40}?) in(?:to)? (?:an? )?(.{4,20})$/.exec(text); if (turned) return notMade(`make a ${turned[2]} from ${turned[1]}`);
+  if (SEEK.test(text)) return "I can't look through your photos to find one by who is on it or by its day. Choose it in Photos yourself, and I can crop it, improve it, hide faces or read the words on it.";
   for (const [words, name, way] of NOT_HERE) if (is(`(?:make|create|design|print|need|i need|i want|build|do|give me)(?: (?:me|us|up))?(?: (?:an?|some|the|my|our|\\d{1,3}|new|nice|cute|printable|custom|personalized))* (?:${words})(?: (?:for|with|to|of|from|that|1|in) .{1,70})?`).test(text)) return `I can't make ${name}${/^(?:table numbers)/.test(name) ? "" : " yet"}. ${way}`;
   return null;
 }
