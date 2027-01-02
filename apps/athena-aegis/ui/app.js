@@ -3368,7 +3368,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
       // NOTE-TRUTH-1: "she's allergic to cats" says who, and "I don't work nights anymore" takes the old note's place.
       const own=t.messages.filter(m=>m.role==="user").map(m=>m.content),clear=command.from&&!["last","said"].includes(command.from)?note:namedNote(note,command.from==="last"?own.slice(0,-1):own),newer=outdatedNote(clear,state.memory);
       const plan=planTold(state.memory,newer?.note??clear,{findings:screenInput(clear),old:newer?.old});
-      if(!plan.ok)return rejectLocalCommand(plan,t,options);
+      // A full memory is an answer like any other; only what Aegis refuses stays out of the chat.
+      if(!plan.ok&&plan.reason!=="full")return rejectLocalCommand(plan,t,options);
       state.memory=plan.notes;reply=plan.reply;
       if(plan.reason==="stored")kept=plan.notes.at(-1).id;
       if(command.started&&kept){reply=command.started;left={open:kept};}

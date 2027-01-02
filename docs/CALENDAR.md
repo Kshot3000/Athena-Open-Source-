@@ -57,7 +57,7 @@ When her answer named one entry alone ("what do I have on Wednesday", "am I free
 
 ## Her own calendar
 
-It needs no account and stays on this device. A change happens at once, she says how it is now, and one press takes it back. Only for one day of something that repeats a card asks first: this one, or all of them.
+It needs no account and stays on this device. It holds 3,000 entries. A change happens at once, she says how it is now, and one press takes it back. Only for one day of something that repeats a card asks first: this one, or all of them.
 
 Things that come back are one entry with a rule: "add soccer practice every tuesday at 5 to my calendar", "every other friday", "the first thursday of every month", "on the 1st of every month", "every weekday until june". A birthday or an anniversary without an hour comes back every year. Right after she put something there, "n every saturday after that" makes it repeat, "only till june" gives it a last day, and "cancel that" takes it off again. "Skip soccer practice next tuesday" and "cancel all soccer practices" open the card, which offers *Only this one* and *All of them*. The form in the calendar has *Repeats* and *Until*. On the 31st means the last day of a shorter month.
 

@@ -31,7 +31,7 @@ const splitItems = (text, shop) => shop ? split(text, true).flatMap(apart) : spl
 export const LISTS_KEY = "athena.lists.v1";
 /** Numbers and times of what is gone, never the words. It outlives the lists, or a connected device would hand them back. */
 export const LISTS_GONE_KEY = "athena.lists.gone.v1";
-export const LIST_LIMITS = Object.freeze({ lists: 40, items: 300, text: 160, name: 40, gone: 2000, atOnce: 60, said: 40, shelves: 300 });
+export const LIST_LIMITS = Object.freeze({ lists: 40, items: 300, text: 160, name: 40, gone: 2000, atOnce: 60, cleared: 20, said: 40, shelves: 300 });
 /** These two are always there. */
 export const SHOPPING = "shopping", TODO = "todo";
 const OWN = Object.freeze({ [SHOPPING]: "Shopping", [TODO]: "To do" });
@@ -112,21 +112,22 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
    * "eggs" become "2 large eggs" once a recipe says how many.
    */
   function add(list, texts) {
-    const added = [], again = [], reopened = []; let full = false;
+    const added = [], again = [], reopened = []; let full = false, cleared = [];
     for (const text of texts) {
       const plain = tidyItem(text, list === SHOPPING).slice(0, LIST_LIMITS.text), held = things(list).find(i => sameThing(i.text, plain)) ?? (list === SHOPPING ? things(list).find(i => sameThing(noAmount(i.text), noAmount(plain)) && (noAmount(i.text) === flat(i.text) || noAmount(plain) === plain)) : undefined);
       const more = held && noAmount(held.text) === flat(held.text) && noAmount(plain) !== plain;
       if (held && !held.done && !more) { again.push(plain); continue; }
       if (held) { reopened.push([held.id, { text: held.text, done: held.done }]); const at = time(); Object.assign(held, { done: 0, ticked: at, ...(more && { text: capital(plain), changed: at }) }); if (held.shelf) { delete held.shelf; held.placed = at; } added.push(plain); continue; }
-      if (things(list).length >= LIST_LIMITS.items) { full = true; break; }
+      // NEVER-FULL-1: what was crossed off longest ago makes room; what is still open never does.
+      if (things(list).length >= LIST_LIMITS.items) { const old = things(list).filter(i => i.done && !reopened.some(([each]) => each === i.id)).sort((a, b) => a.done - b.done).slice(0, LIST_LIMITS.cleared); if (!old.length) { full = true; break; } take(old.map(i => i.id)); cleared.push(...old); }
       const at = time(), end = Math.max(0, ...things(list).map(placeOf)), item = { id: id(), list, text: capital(plain), at, done: 0, changed: at, ticked: at, ...(end >= at && { place: end + STEP, placed: at }) }; data.items.push(item); added.push(plain); reopened.push([item.id, null]);
     }
-    if (added.length) keep(() => { const fresh = reopened.filter(([, was]) => was === null).map(([each]) => each); take(fresh); for (const [each, was] of reopened) if (was) { const at = time(); Object.assign(data.items.find(i => i.id === each) ?? {}, { ...was, changed: at, ticked: at }); } return { list, words: `I took ${inWords(added)} off again.` }; });
+    if (added.length) keep(() => { const fresh = reopened.filter(([, was]) => was === null).map(([each]) => each); take(fresh); if (cleared.length) comeBack(cleared); for (const [each, was] of reopened) if (was) { const at = time(); Object.assign(data.items.find(i => i.id === each) ?? {}, { ...was, changed: at, ticked: at }); } return { list, words: `I took ${inWords(added)} off again.` }; });
     return { list, added, again, full };
   }
   function take(ids) { const out = new Set(ids); data.items = data.items.filter(i => !out.has(i.id)); gone(ids); }
   // What was gone stays gone everywhere, so what comes back is new.
-  const again = rows => { data.items = [...data.items, ...rows.map(row => { const at = time(); return { ...row, id: id(), changed: at, ticked: at }; })].sort(byPlace); };
+  const comeBack = rows => again(rows), again = rows => { data.items = [...data.items, ...rows.map(row => { const at = time(); return { ...row, id: id(), changed: at, ticked: at }; })].sort(byPlace); };
 
   return {
     names, find, nameOf, things, open, add, aisle, walk,
@@ -156,7 +157,9 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
     },
     /** Onto another list; what is there already is not there twice. */
     move(ids, to) {
-      const rows = named(ids).filter(i => i.list !== to), had = things(to).map(i => i.id); if (!rows.length || !add(to, rows.map(r => r.text)).list || things(to).length >= LIST_LIMITS.items) return false;
+      const rows = named(ids).filter(i => i.list !== to), had = things(to).map(i => i.id); if (!rows.length) return false;
+      // All of them, or none: a list with no room left keeps what it had.
+      const room = LIST_LIMITS.items - open(to).length; if (rows.length > room || add(to, rows.map(r => r.text)).full) return false;
       const put = things(to).map(i => i.id).filter(each => !had.includes(each)); take(rows.map(r => r.id)); keep(() => { take(put); again(rows); return { list: rows[0].list, words: `${rows.length === 1 ? rows[0].text : capital(`${rows.length} things`)}: back on ${called(rows[0].list)}.` }; }); return true;
     },
     /**
