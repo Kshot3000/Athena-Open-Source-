@@ -13,6 +13,7 @@ import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
 import { dressHelp } from "./help-answer.mjs";
+import { dressKitchen } from "./kitchen-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
 export { dressLetters } from "./mail-answer.mjs";
@@ -163,6 +164,9 @@ export function dressFood(node, least = 3) {
 // MONEY-CHAT-1: a bill is what it is paid for, spending its sort or the thing itself. A file holds anything: only what a line knows.
 const SORTS = new Set(["Food", "Getting around", "Home and bills", "Health", "Fun and gifts", "Clothes", "Other", "Everything else"]);
 const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(name) : source === "invoice" ? "" : source === "table" ? first(name, SPENT, PAID, THINGS) : kind === "budget" && name === "Everything" ? "./assets/track/money.webp" : SORTS.has(name) ? sortThing(name) : spentThing(name);
+// KITCHEN-CARD-1: what is a dish of its own, or has been cooked, is shown done; everything else as it is bought.
+const AS_BOUGHT = /\/(?:roast|steak|fish|eggs)\.webp$/;
+export const kitchenThing = (words, cooked) => { if (/\bham\b/i.test(words)) return "./assets/shelves/meat.webp"; const dish = dishThing(words); return dish && (cooked || !AS_BOUGHT.test(dish)) ? dish : foodThing(words, false) || dish || foodThing(words); };
 /**
  * @param say turns a sentence of the app into the owner's language
  * @param {{ asked?: () => object | null, south?: () => boolean, care?: string }} more what was asked, for an answer that names no source, which kind of help it is, and whether the owner lives south of the equator
@@ -173,6 +177,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
+  // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
+  if ((source === "exact" || source === "cook") && dressKitchen(node, { thing: kitchenThing, say, ...more })) return;
   // EXACT-CARD-1: a coin, dice, a sum, a time or a date the app worked out itself.
   if ((source === "exact" || source === "chance") && dressExact(node, source, { say })) return;
   // WORD-CARD-1: words, rhymes, spellings and phrases in other languages. A spelling may come without a source.

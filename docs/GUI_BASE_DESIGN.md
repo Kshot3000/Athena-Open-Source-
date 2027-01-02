@@ -394,6 +394,22 @@ look is `help-` and `dose-` in `olympus.css`.
   `medicine-dose.mjs` writes (`allAmounts`). A figure of her model gets none.
 - A telephone number never breaks over two lines. Nothing blinks or moves.
 
+### Food: still good, how long, how hot (KITCHEN-CARD-1)
+
+`ui/kitchen-answer.mjs` reads the parts out of her own sentence, as above; the
+look is `kitchen-` in `olympus.css`.
+
+- What to do with it is the largest thing on the card: "Throw it away", "It
+  should still be fine". A cross or a tick lies on the food's own picture, so
+  the color is never the only sign. What the verdict depends on ("if it was in
+  the fridge the whole time") stands right below it, never further down.
+- Raw and cooked stand side by side, each with its own picture, days and sign.
+- How long it keeps or cooks is a figure. Where that is from is small, last.
+- A card needs a sentence that names its source, a temperature or how long it
+  keeps (`KITCHEN`), and a beginning that is known (`VERDICTS`, `BEFORE`). A new
+  wording in `food-keeps.mjs`, `cooking-times.mjs` or `kitchen-real.mjs` needs
+  its form there, or it stays a plain paragraph.
+
 ### What she says about words (WORD-CARD-1)
 
 `ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
