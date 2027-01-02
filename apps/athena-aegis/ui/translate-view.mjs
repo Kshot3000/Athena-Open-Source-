@@ -25,10 +25,10 @@ export function createTranslator(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-translate]")].map(node => [node.dataset.translate, node]));
   const sides = [...root.querySelectorAll("[data-side]")].map(node => Object.fromEntries([["root", node], ...[...node.querySelectorAll("[data-part]")].map(part => [part.dataset.part, part])]));
   let pair = loadPair(host.storage()), turns = [], began = 0, can = { ready: false, hears: [], speaks: [], reason: "" };
-  let ear = null, only = null, work = Promise.resolve(), job = 0, waiting = 0, doing = "", flow = null, now = null, aloud = true, saving = false, lock = null;
+  let ear = null, only = null, work = Promise.resolve(), job = 0, waiting = 0, doing = "", flow = null, now = null, aloud = true, saving = false, lock = null, before = null;
 
   const other = code => pair[0] === code ? pair[1] : pair[0];
-  function say(text, tone = "") { ui.status.textContent = text; ui.status.dataset.tone = tone; root.toggleAttribute("data-tells", !!text); renderGet(); }
+  function say(text, tone = "", back = null) { before = back; ui.undo.hidden = !back; ui.status.textContent = text; ui.status.dataset.tone = tone; root.toggleAttribute("data-tells", !!text); renderGet(); }
   /** What is missing is offered for as long as the line about it stands. */
   function renderGet() { ui.get.hidden = ui.meanwhile.hidden = can.ready || !/Downloads/.test(can.reason) || ui.status.textContent !== can.reason; root.toggleAttribute("data-needs", !ui.get.hidden); }
 
@@ -134,11 +134,18 @@ export function createTranslator(root, host) {
       side.none.replaceChildren(hello, ideas);
     });
   }
+  /** WAY-BACK-1: a talk that was emptied can be put back until something else is said. */
+  const talk = () => ({ turns, pair: [...pair] });
+  function offer(was) { if (was.turns.length && !turns.length) say("The conversation is cleared.", "", was); }
+  function putBack() {
+    if (!before || doing) return; ({ turns, pair } = before); savePair(pair, host.storage());
+    say(""); renderPair(); renderState(); renderFoot(); draw(); ui.clear.focus({ preventScroll: true });
+  }
   function choose(i, code) {
-    if (code === pair[1 - i]) pair = [pair[1], pair[0]]; else pair[i] = code;
+    const was = talk(); if (code === pair[1 - i]) pair = [pair[1], pair[0]]; else pair[i] = code;
     // What was said before stays readable only in the languages it was said in.
     if (turns.some(entry => !pair.includes(entry.from) || !pair.includes(entry.to))) { if (doing) stop(); turns = []; }
-    only = null; savePair(pair, host.storage()); renderPair(); renderState(); renderFoot(); draw();
+    only = null; savePair(pair, host.storage()); renderPair(); renderState(); renderFoot(); draw(); offer(was);
   }
 
   // Light runs from the one who spoke to the one who listens.
@@ -193,7 +200,7 @@ export function createTranslator(root, host) {
   }
   async function refresh() { try { can = await host.languages(); } catch { can = { ready: false, hears: [], speaks: [], reason: "Live translation works in the Athena app." }; } if (!can.ready) say(can.reason); else if (ui.status.textContent === can.reason) say(""); renderState(); draw(); }
   function open(request = null) {
-    if (request) { const wanted = settlePair(request.pair, pair); if (wanted.join() !== pair.join()) { stop(); pair = wanted; turns = []; savePair(pair, host.storage()); } }
+    if (request) { const wanted = settlePair(request.pair, pair); if (wanted.join() !== pair.join()) { const was = talk(); stop(); pair = wanted; turns = []; savePair(pair, host.storage()); offer(was); } }
     if (!root.open) root.showModal(); renderPair(); renderState(); renderFoot(); draw(); tick(); ui.title.focus(); void refresh(); tick();
     return pair.map(code => LANGUAGES[code].name);
   }
@@ -221,7 +228,8 @@ export function createTranslator(root, host) {
   ui.aloud.addEventListener("click", () => { aloud = !aloud; if (!aloud && doing === "speaking") host.hush(); renderFoot(); });
   ui.turn.addEventListener("click", () => { const on = root.toggleAttribute("data-facing"); ui.turn.setAttribute("aria-pressed", String(on)); });
   ui.save.addEventListener("click", () => void store());
-  ui.clear.addEventListener("click", () => { turns = []; say(""); draw(); renderFoot(); });
+  ui.clear.addEventListener("click", () => { const was = talk(); turns = []; draw(); renderFoot(); offer(was); ui.undo.focus({ preventScroll: true }); });
+  ui.undo.addEventListener("click", putBack);
   ui.get.addEventListener("click", () => { root.close(); host.downloads(); });
   ui.close.addEventListener("click", () => { stop(); root.close(); });
   // The microphone is open only while this view is on screen.

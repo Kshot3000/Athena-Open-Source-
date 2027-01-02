@@ -19,7 +19,7 @@ export function sketch(document, lines, { wide = 8, pad = wide, box = null, clas
 
 /** @param on.stroke() one stroke is written  @param on.done() the whole letter  @param on.ink() something was drawn */
 export function createPad(svg, on) {
-  const document = svg.ownerDocument; let mode = "", trace = null, parts = null, ink = [], live = null, paint = "#ffd27a", showing = 0, held = null;
+  const document = svg.ownerDocument; let mode = "", trace = null, parts = null, ink = [], live = null, wiped = null, paint = "#ffd27a", showing = 0, held = null;
   const make = (name, attributes, ...inside) => node(document, name, attributes, ...inside);
   const stop = () => { cancelAnimationFrame(showing); showing = 0; delete svg.dataset.showing; };
   function sheet(box) { svg.setAttribute("viewBox", `${n(box.x)} ${n(box.y)} ${n(box.w)} ${n(box.h)}`); }
@@ -55,6 +55,8 @@ export function createPad(svg, on) {
 
   return {
     get mode() { return mode; }, get done() { return !!trace?.done; }, get inked() { return ink.length; },
+    /** A cleared drawing counts too: Undo brings it back (WAY-BACK-1). */
+    get undoable() { return ink.length > 0 || !!wiped; },
     set paint(value) { paint = value; },
     stop,
     /** Something to follow. `lines`: the writing lines at the top, the middle and the foot. */
@@ -76,15 +78,18 @@ export function createPad(svg, on) {
       };
       wait = 300; showing = requestAnimationFrame(step);
     },
-    /** Free drawing. What was drawn stays while the steps go on. */
-    draw({ fresh = false } = {}) {
-      if (!fresh && mode === "draw") return; stop(); mode = "draw"; trace = null; held = null; live = null; ink = []; sheet({ x: -14, y: -16, w: 128, h: 126 });
+    /** Free drawing. What was drawn stays while the steps go on. `again`: the same picture once more, so Undo still has the last one. */
+    draw({ fresh = false, again = false } = {}) {
+      if (!fresh && mode === "draw") return; stop(); mode = "draw"; trace = null; held = null; live = null; wiped = again && ink.length ? ink : again ? wiped : null; ink = []; sheet({ x: -14, y: -16, w: 128, h: 126 });
       parts = { before: make("g", { class: "kids-before" }), guide: make("g", { class: "kids-guide" }), free: make("g") }; svg.replaceChildren(parts.before, parts.guide, parts.free);
     },
     /** @param before strokes of the steps that are done  @param now strokes of this one */
     guide(before, now) { const ways = strokes => strokes.map(stroke => make("path", { d: wayOf(pointsOf(stroke)) })); parts.before.replaceChildren(...ways(before)); parts.guide.replaceChildren(...ways(now)); },
-    undo() { const last = ink.pop(); last?.way.remove(); return !!last; },
-    clear() { ink = []; parts.free?.replaceChildren(); },
+    undo() {
+      const last = ink.pop(); if (last) { last.way.remove(); return true; }
+      if (!wiped) return false; ink = wiped; wiped = null; parts.free.replaceChildren(...ink.map(({ way }) => way)); return true;
+    },
+    clear() { if (ink.length) wiped = ink; ink = []; parts.free?.replaceChildren(); },
     /** A picture that is only looked at. */
     still(box, ...nodes) { stop(); mode = "still"; trace = null; held = null; sheet(box); svg.replaceChildren(...nodes); },
     /** What the child drew, as a picture on the night of the page. */
