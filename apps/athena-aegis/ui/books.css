@@ -196,4 +196,4 @@ dialog.pulse.books .books-foot button {min-width:var(--a-tap);min-height:var(--a
 :root[data-words] .book-cover b {font-size:calc(17*var(--a-px)/var(--words))}
 :root[data-words] .book-drawn b {font-size:calc(min(17.500*var(--a-px),94cqi/var(--long,8))/var(--words))}
 :root[data-words=huge] .book-drawn i {font-size:calc(1.1*var(--a-type-small)/var(--grown))}
-:root[data-words=huge] .book-words strong {hyphens:auto}
+:root[data-words] .book-words strong {hyphens:auto}

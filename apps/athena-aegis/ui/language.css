@@ -31,3 +31,5 @@
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words=huge] .skies fieldset {grid-template-columns:minmax(0,1fr)}
 :root[data-words=huge] .language label b {display:none}
+:root[data-words=large] .skies label strong {hyphens:auto;font-size:calc(1.06*var(--a-type)/var(--words))}
+:root[data-words=large] .skies label small {font-size:calc(1.06*14px/var(--words))}

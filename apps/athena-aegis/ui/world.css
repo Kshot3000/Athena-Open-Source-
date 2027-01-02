@@ -215,3 +215,5 @@ dialog.world .w-labels .w-label{background:var(--a-slate);border:1px solid var(-
  .w-athena strong:not(:empty)+p{clear:left}
  .w-steer button{flex:1}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {:root[data-words] .world :is(.w-tabs button,.w-look button,.w-bar [data-w=mute]) {font-size:calc(1.04*var(--a-type-small)/var(--grown))}}

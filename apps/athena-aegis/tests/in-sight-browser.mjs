@@ -1,13 +1,14 @@
 // IN-SIGHT-1 browser proof. On every page: no words lie over other words, when it opens and after something she can't use was
 // put in its first field. In Lists, what was added to a long list comes into view; in Cook with me, a dish that failed stays.
 // Usage: NODE_PATH=$(npm root -g) node tests/in-sight-browser.mjs   SIZE=small|phone|tablet|half|laptop|pc  CODE=de|fr|es|it|pt  PART=1/3 (a third of the pages)
+// ONLY=nav-draw,nav-world is just these pages, SHOTS=<folder> keeps a picture of each.
 // LARGE-TEXT-1: TEXT=130 is a phone whose own text size is set to 130 percent. Then no word may leave its button or break in the middle either.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DESKTOP, PHONE, launch, torn } from "./view-harness.mjs";
 const SIZES = { small: { ...PHONE, viewport: { width: 360, height: 640 } }, phone: PHONE, laptop: { viewport: { width: 1280, height: 680 } }, tablet: { ...PHONE, viewport: { width: 800, height: 1280 } }, half: { viewport: { width: 960, height: 1040 } }, pc: DESKTOP };
 const size = process.env.SIZE ?? "small", code = process.env.CODE, [part, parts] = (process.env.PART ?? "1/1").split("/").map(Number), html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
-const text = Number(process.env.TEXT ?? 100), pages = [...new Set([...html.matchAll(/id="(nav-[\w-]+)"/g)].map(([, id]) => id))].filter((_, at) => at % parts === part - 1);
+const text = Number(process.env.TEXT ?? 100), only = process.env.ONLY?.split(","), pages = [...new Set([...html.matchAll(/id="(nav-[\w-]+)"/g)].map(([, id]) => id))].filter((id, at) => only ? only.includes(id) : at % parts === part - 1);
 const app = await launch(`/tmp/in-sight-${size}-${part}`, { answer: () => "Sure." }), { page, errors } = await app.open({ ...SIZES[size], reducedMotion: "reduce" }, { storage: code ? { "athena.language.v1": code } : {} }); await page.waitForTimeout(2500);
 const open = async id => { await page.evaluate(id => { for (const one of document.querySelectorAll("dialog[open]")) one.close(); document.getElementById(id)?.click(); }, id); await page.waitForFunction(() => document.querySelector("dialog[open]"), null, { timeout: 900 }).catch(() => {}); await page.waitForTimeout(250); };
 /** Pairs of words whose lines lie on each other. What slides away under a bar that stays (position: sticky) is meant to. */
@@ -24,11 +25,12 @@ const looks = async () => [...await over(), ...text === 100 ? [] : await torn(pa
 const wrong = [];
 for (const id of pages) {
   await open(id); for (const pair of await looks()) wrong.push(`${id}, opened: ${pair}`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${code ?? "en"}-${id}.png` });
   const field = page.locator("dialog[open] :is(input[type=text],input[type=search],input:not([type]),textarea):visible").first(); if (!await field.count()) continue;
   await field.fill("zeta", { timeout: 600 }).catch(() => {}); await field.press("Enter", { timeout: 600 }).catch(() => {}); await page.waitForTimeout(450); for (const pair of await looks()) wrong.push(`${id}, after "zeta": ${pair}`);
 }
 assert.deepEqual(wrong, [], `${size} ${code ?? ""} ${text}`);
-if (part === 1 && !code && text === 100) {
+if (part === 1 && !only && !code && text === 100) {
   await open("nav-lists"); await page.evaluate(() => document.querySelector("#lists [data-list]").click()); const quick = page.locator("#lists [data-lists=quick]");
   for (let at = 0; at < 24; at++) { await quick.fill(`thing ${at}`); await quick.press("Enter"); }
   const seen = words => page.waitForFunction(words => { const row = [...document.querySelectorAll("#lists .lists-item")].find(one => one.textContent.toLowerCase().includes(words)), box = row.getBoundingClientRect(), frame = document.querySelector("#lists .lists-scroll").getBoundingClientRect(); return box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1 && "arrived" in row.dataset; }, words, { timeout: 3000 });

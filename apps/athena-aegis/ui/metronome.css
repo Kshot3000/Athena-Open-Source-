@@ -100,3 +100,4 @@ dialog.pulse.met .met-count button {display:grid;place-items:center;flex:none;wi
  :root[data-words] .met[open] {grid-template-rows:auto minmax(calc(405*var(--a-px)*var(--grown)),1fr) auto}
 }
 @media (max-width:820px) {:root[data-words=huge] .met-speed h3 {font-size:calc(92*var(--a-px)/var(--words))}}
+@media (max-width:820px) {:root[data-words=huge] .met-row:not(.met-tall,.met-level):has(>[data-met=sounds]) {grid-template-columns:minmax(0,1fr)}}

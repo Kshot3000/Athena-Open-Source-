@@ -108,5 +108,5 @@
   @keyframes privacy-mark {from{opacity:.55;transform:scale(.84)}}
 }
 /* LARGE-TEXT-1, see access.mjs. */
-:root[data-words=huge] .privacy-kept li {flex-wrap:wrap}
-:root[data-words=huge] .privacy-kept li>div {flex-basis:60%}
+:root[data-words] .privacy-kept li {flex-wrap:wrap}
+:root[data-words] .privacy-kept li>div {flex-basis:60%}

@@ -1794,8 +1794,12 @@ from 1.2 on, `huge` from 1.45 on.
 
 - A button in a row of fixed width divides its text by `--grown`, or the row wraps.
   Two narrow columns become one.
-- Pages that are worked with stop growing at 1.4 (`view-frame.css`); pages that are
-  read, the chat, Settings and the dialogs grow all the way.
+- Pages that are worked with stop growing at 1.4 (`view-frame.css`), dialogs at 1.6
+  (`dialogs.css`); pages that are read, the chat and Settings grow all the way.
+- German, French, Spanish, Italian and Portuguese words are longer: check with `CODE=de`
+  and the others too. `ONLY=nav-draw,nav-world SHOTS=<folder>` keeps a picture of each page.
+- The hint in the Ask bar ("Demandez à Athena") is always shown whole; its size per
+  language stands in `olympus.css`.
 - Large words, such as the greeting, grow less, so the Ask bar keeps its room.
 - Check a new page with `SIZE=phone TEXT=130 node tests/in-sight-browser.mjs` and
   `TEXT=200`: no word may be torn, leave its button or lie over another.

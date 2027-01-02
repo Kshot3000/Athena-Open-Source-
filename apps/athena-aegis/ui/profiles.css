@@ -68,3 +68,5 @@ button.who-go:is(:hover,[data-asked]):not(:disabled) .who-face:not(.who-plus) {o
 [id^=page-][data-empty=true],.oly-orb[hidden],.oly-tab[hidden] {display:none!important}
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words=huge] .who-list .who-person .who-go {width:calc(var(--a-u)*9.5)}
+:root[data-words] .who-list .who-person .who-go {font-size:calc(1.06*var(--a-type-small)/var(--words))}
+:root[data-words=huge] .who-list .who-person .who-go {font-size:calc(1.4*var(--a-type-small)/var(--words))}
