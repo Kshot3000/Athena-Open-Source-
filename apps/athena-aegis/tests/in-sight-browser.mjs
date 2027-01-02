@@ -1,10 +1,10 @@
 // IN-SIGHT-1 browser proof. On every page: no words lie over other words, when it opens and after something she can't use was
 // put in its first field. In Lists, what was added to a long list comes into view; in Cook with me, a dish that failed stays.
-// Usage: NODE_PATH=$(npm root -g) node tests/in-sight-browser.mjs   SIZE=small|phone|laptop|pc  CODE=de|fr|es|it|pt  PART=1/3 (a third of the pages)
+// Usage: NODE_PATH=$(npm root -g) node tests/in-sight-browser.mjs   SIZE=small|phone|tablet|half|laptop|pc  CODE=de|fr|es|it|pt  PART=1/3 (a third of the pages)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
-const SIZES = { small: { ...PHONE, viewport: { width: 360, height: 640 } }, phone: PHONE, laptop: { viewport: { width: 1280, height: 680 } }, pc: DESKTOP };
+const SIZES = { small: { ...PHONE, viewport: { width: 360, height: 640 } }, phone: PHONE, laptop: { viewport: { width: 1280, height: 680 } }, tablet: { ...PHONE, viewport: { width: 800, height: 1280 } }, half: { viewport: { width: 960, height: 1040 } }, pc: DESKTOP };
 const size = process.env.SIZE ?? "small", code = process.env.CODE, [part, parts] = (process.env.PART ?? "1/1").split("/").map(Number), html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
 const pages = [...new Set([...html.matchAll(/id="(nav-[\w-]+)"/g)].map(([, id]) => id))].filter((_, at) => at % parts === part - 1);
 const app = await launch(`/tmp/in-sight-${size}-${part}`, { answer: () => "Sure." }), { page, errors } = await app.open({ ...SIZES[size], reducedMotion: "reduce" }, { storage: code ? { "athena.language.v1": code } : {} }); await page.waitForTimeout(2500);

@@ -557,6 +557,13 @@ through this way in six languages.
   opens first and draws them after it (`drawSoon` in `ui/workout-figure.mjs`:
   after the next frame, a few at a time, and each picture once, kept for the
   next look). Workouts had drawn 28 of them before it opened.
+- UPRIGHT-1: a tablet, an open folding phone and half a PC window are sizes of
+  their own. Look at a new page at 800x1280 (touch) and 960x1040 too:
+  `SIZE=tablet` and `SIZE=half` with `tests/in-sight-browser.mjs`. On an upright
+  tablet (`UPRIGHT` in `ui/view-frame.mjs`) a picture with cards on both sides
+  puts them side by side under it; `beneath()` tells the scene how much they
+  take. Android draws no figure of her, so there is no column for it
+  (`data-simple`). Proof: `tests/upright-browser.mjs`.
 - PLAIN-FIRST-1: what a phone leaves off a surface (its clear coat) is left off
   before the first picture, where the surface is made or right after the scene
   is laid out. Done in `draw()`, every surface was built twice, the second time

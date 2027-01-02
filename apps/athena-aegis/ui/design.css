@@ -43,6 +43,8 @@
 @media (max-width:340px) {:root{--a-u:15px}}
 @media (max-width:820px),(max-width:1000px) and (max-height:520px) and (pointer:coarse){:root{--a-rail-w:0px;--a-her-w:0px}}
 @media (max-width:1120px){:root{--a-her-w:0px}}
+/* UPRIGHT-1: her figure is not drawn on Android, so on a tablet her column would stay empty. */
+:root[data-simple=true]{--a-her-w:0px}
 /* One slim scroll bar everywhere, without the arrow buttons Windows adds to its
    own. A phone keeps the bar it fades out by itself. */
 @media (hover:hover) and (pointer:fine){

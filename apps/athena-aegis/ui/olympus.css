@@ -191,6 +191,7 @@
 #oly-address[data-action=stop] .stop{fill:currentColor}
 .oly-companion[hidden]{display:none}
 @media(max-width:1120px){.oly-companion{display:none}}
+[data-simple=true] .oly-companion{display:none}
 #oly-presence{position:absolute;inset:auto 0 calc(.5*var(--a-u));margin:0;display:flex;justify-content:center;align-items:center;gap:.6em;color:var(--state);transition:color .4s}
 #oly-presence:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:calc(.45 + var(--level,.35))}
 
@@ -293,6 +294,8 @@
 /* The hills and the clouds pass behind these words, so they get a soft shade of night. */
 .olympus .oly-under::before{content:"";position:absolute;z-index:-1;inset:-1.6em -9%;background:radial-gradient(closest-side,rgb(4 10 28/.50),rgb(4 10 28/.34) 58%,transparent);pointer-events:none}
 @media (max-width:820px){.olympus .oly-under::before{inset-inline:0}}
+/* UPRIGHT-1: in half a window the words stand before the lit columns, so the dark behind them reaches over the first line. */
+@media (min-width:821px) and (max-width:1120px){.olympus .oly-under::before{inset:-6.5em -12% -2em;background:radial-gradient(closest-side,rgb(4 10 28/.72),rgb(4 10 28/.60) 55%,transparent)}}
 .olympus .athena-greeting{margin:0;padding:0;max-width:none;text-align:center;color:var(--a-ink-2)}
 /* The gold line is painted through its letters, so a shadow would lie on top of the gold. */
 .olympus .athena-greeting :is(#athena-greeting-detail,.athena-brief){text-shadow:0 0 .22em var(--a-night),0 0 .5em var(--a-night),0 0 .9em var(--a-night)}
