@@ -978,8 +978,9 @@ const ACTIONS = {
     for (const way of ["yaw", "pitch", "roll"]) face[way] += (next[way] - face[way]) * share;
     for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;
     face.lids = mood.asleep ? 1 : mood.state === "error" || mood.light !== undefined ? 0 : next.lids;   // asleep, her eyes are closed
-    // Her owl turns its head in one go, as owls do.
-    const eyeing = owlPose({ seconds, toward: now < glance.until ? glance : null, listening: mood.state === "listening", speaking: mood.state === "speaking", asleep: Boolean(mood.asleep) });
+    // Her owl turns its head in one go, as owls do. It watches the cranes that fly by (FLOCK-1).
+    const crane = night?.leader == null ? null : { x: (night.leader - her.offsetLeft - her.clientWidth * .3) / (root.clientWidth * .22) };
+    const eyeing = owlPose({ seconds, toward: now < glance.until ? glance : crane, listening: mood.state === "listening", speaking: mood.state === "speaking", asleep: Boolean(mood.asleep) });
     for (const way of ["yaw", "roll"]) owl[way] += (eyeing[way] - owl[way]) * (1 - Math.exp(-elapsed / 95));
     owl.lids = eyeing.lids;
     const words = host.saying?.() ?? "";

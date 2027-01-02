@@ -1526,6 +1526,14 @@ snow mountains and a sea of clouds.
   breath of night behind them. Measure contrast again after any change
   (`tests/faintest.mjs`): 4.5 or more at every hour and sky.
 
+## Something lives up there (FLOCK-1)
+
+Every ninety seconds nine cranes cross the sky in a V, high over the clouds and behind the temple. Before a bright
+sky they are dark, in the night the stars and the Moon make them pale. They beat their wings a few times, one after
+the other, and glide. Her owl watches them go. `cranesAt` in `ui/night.mjs` says where each one is, the shader draws
+them, and the box round the flock keeps it free of cost everywhere else. None fly in rain, snow, fog or thunder,
+during a talk, with less motion, or on a phone, whose home screen stays a still picture.
+
 ## A card answers the pointer (CARD-LIGHT-1)
 
 On a PC the card under the pointer is lit from where the pointer is, its edge

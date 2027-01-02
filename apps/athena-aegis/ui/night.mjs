@@ -39,6 +39,8 @@ uniform vec4 dusk;uniform vec3 blush,high;uniform float starry;
 uniform vec2 rare;
 // WEATHER-3D-1: how much cloud, rain, snow and fog there is, and whether it thunders far away.
 uniform vec4 weather;uniform float storm;
+// FLOCK-1: the cranes that fly by: where each is, half its span, where its wings are; and the box they are all in.
+uniform vec4 cranes[9],flock;uniform float flown;
 // The Moon: its middle, half its width, how much of it shows; how it is turned, and where its light comes from.
 uniform float falling,wake,aside,quiet,apart;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
 ${HASH}// Soft banks of mist: two sheets of noise that slide over each other.
@@ -137,6 +139,14 @@ vec3 torrent(vec3 stone,float across,float down,float bed,float spray,float beat
  // Where it lands it stands in the air as mist.
  float smoke=spray*(.35+.65*texture(grain,vec2(across*.35+time*.004,down*.012-time*.012)).r)*smoothstep(6.,34.,down);
  return mix(stone,white,body*.94)+lamp*smoke*.20;}
+// One crane, seen from the side: q counts from its middle, in half spans; x is ahead. Two long wings that bend, a neck stretched out, legs behind.
+float crane(vec2 q,float beat_,float soft){
+ float wing=abs(q.x+.04)/.62,lift=beat_*.62,far_=q.x+.04<0.?.86:1.;
+ float curve=-(lift*pow(wing,1.35)+.15*sin(min(wing,1.)*3.1416))*far_,thick=.014+.088*pow(max(0.,1.-wing),.65);
+ float a=(1.-smoothstep(thick-soft,thick+soft,abs(q.y-curve)))*(1.-smoothstep(1.-soft*1.6,1.,wing));
+ float trunk=.064*sqrt(max(0.,1.-pow((q.x-.02)/.30,2.))),thin=.017*step(-.66,q.x)*step(q.x,.60),held=max(trunk,thin);
+ float b=(1.-smoothstep(held-soft*.7,held+soft,abs(q.y-.03+.05*q.x)))*step(.001,held);
+ return max(a,b);}
 void main(){
  vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),unit=at/size.y,mid=orb.xy;
  float wide=max(1.,size.x/size.y*.5);
@@ -188,6 +198,11 @@ void main(){
  vec3 snow=m.rgb*m.rgb*(vec3(.92,1.02,1.16)+dusk.rgb*1.7+blush*1.1+vec3(.02,.55,.32)*rare.x);
  float air=.34+.62*smoothstep(.30,SEA-.03,p.y);
  c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);open*=1.-m.a*shown;
+ // Cranes, high over the clouds: dark before a bright sky, pale in the night. The temple stands in front of them.
+ if(flock.z>flock.x){vec2 o=p+look*.0030;if(o.x>flock.x&&o.x<flock.z&&o.y>flock.y&&o.y<flock.w){
+  float seen_=0.,top=0.;for(int i=0;i<9;i++){vec4 b=cranes[i];if(b.z<=0.)continue;vec2 q=(o-b.xy)/b.z;if(abs(q.x)<1.1&&abs(q.y)<1.){float a=crane(q,b.w,.9/(b.z*size.y*wide));if(a>seen_){seen_=a;top=.5-q.y;}}}
+  float day=1.-smoothstep(.80,.90,starry);vec3 pale=open_+vec3(.17,.23,.32)*(.35+1.1*top)+tint*.10+vec3(.16,.17,.18)*moon.w*top,dark=open_*vec3(.16,.14,.22)+vec3(.006,.010,.026);
+  c=mix(c,mix(pale,dark,day),seen_*.95*shown*flown);open*=1.-seen_*flown;}}
  vec4 mist=clouds(p,lampAt,beat);
  // The second holy rock stands in the clouds 1100 metres away.
  vec2 pr=p+look*vec2(.0043,.0029);vec4 r=card(rock2,pr,ROCK);
@@ -277,6 +292,27 @@ export const weatherOver = icon => WEATHERS[icon] ?? null;
 /** One step of `now` toward `want`: weather takes a few seconds to come and to go. */
 export const drift = (now, want, passed) => now.map((value, i) => { const left = want[i] - value; return Math.abs(left) < .004 || !Number.isFinite(passed) ? want[i] : value + left * (1 - Math.exp(-passed / 900)); });
 
+/** FLOCK-1: nine cranes cross the sky every ninety seconds, in a V, for a little under forty. */
+const CRANES = 9, EVERY = 90, CROSS = 38, FIRST = EVERY - 9;
+/**
+ * Where they are: four numbers each (x, y in heights of the picture, half the span, how high the wings are, -1 to 1),
+ * and the box round them all. Null while none is there.
+ * @param {number} seconds since the world woke  @param {number} left where its left edge is
+ */
+export function cranesAt(seconds, left) {
+  const turn = Math.floor((seconds + FIRST) / EVERY), run = ((seconds + FIRST) % EVERY) / CROSS; if (!(run >= 0 && run < 1)) return null;
+  const from = left - .10, way = 2.5 - from, high = .375 + .05 * Math.sin(turn * 2.4), birds = [], box = [9, 9, -9, -9];
+  for (let nr = 0; nr < CRANES; nr++) {
+    const row = Math.ceil(nr / 2), side = nr % 2 ? -1 : 1, sway = Math.sin(seconds * .31 + nr * 1.7), span = .0195 * (1 + .10 * Math.sin(nr * 3.1));
+    const x = from + way * run - row * .047 - (side > 0 ? .006 * row : 0) + sway * .0022, y = high - .075 * run + side * row * .0165 + Math.sin(seconds * .23 + nr * 2.3) * .0022;
+    // They beat their wings a few times, one after the other, and glide for a while.
+    const own = seconds * 4.1 - row * .75 - (side > 0 ? .3 : 0), work = .5 + .5 * Math.tanh(3 * Math.sin(seconds * .42 - row * .22));
+    birds.push(x, y, span, Math.sin(own) * (.14 + .72 * work) + .12);
+    box[0] = Math.min(box[0], x - .025); box[1] = Math.min(box[1], y - .025); box[2] = Math.max(box[2], x + .025); box[3] = Math.max(box[3], y + .025);
+  }
+  return { birds: new Float32Array(birds), box };
+}
+
 /** Seconds after which the orb's first light has reached everything (WORLD-WAKES-1). */
 export const AWAKE = 5;
 /**
@@ -302,7 +338,7 @@ const load = src => new Promise((done, fail) => {
 export function createNight(canvas) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  let lost = false, tell = null;
+  let lost = false, tell = null, woke = null, leader = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; canvas.hidden = true; });
   const program = kindle(gl, VERTEX, FRAGMENT, "p"), finish = kindle(gl, VERTEX, FINISH, "p"), low = gl.createTexture(), frame = gl.createFramebuffer();
   let last = null, lowWide = 0, lowHigh = 0;
@@ -325,7 +361,7 @@ export function createNight(canvas) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
     ["picture", "lights", "grain", "lunar", "farther", "rock2", "sea"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
-    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "weather", "storm", "moon", "face", "sunward", "falling", "wake", "aside", "quiet", "apart"].map(name => [name, gl.getUniformLocation(program, name)]));
+    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "weather", "storm", "cranes", "flock", "flown", "moon", "face", "sunward", "falling", "wake", "aside", "quiet", "apart"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.useProgram(finish); gl.uniform1i(gl.getUniformLocation(finish, "world"), 7);
     last = Object.fromEntries(["size", "look", "step_", "time"].map(name => [name, gl.getUniformLocation(finish, name)]));
   }).catch(() => { lost = true; canvas.hidden = true; });
@@ -341,6 +377,8 @@ export function createNight(canvas) {
     canvas,
     ready,
     get lost() { return lost; },
+    /** How far from the left the first crane is, in the units of `width`, or null while none flies. */
+    get leader() { return leader; },
     /**
      * `orb` is its middle and width in the same units as `width` and `height`.
      * `sky` is the hour (sky-hour.mjs) and `moon` where the Moon stands: x, y, radius, shown.
@@ -375,6 +413,13 @@ export function createNight(canvas) {
       gl.uniform2f(tell.rare, sky.aurora ?? 0, sky.river ?? 0);
       gl.uniform4f(tell.weather, air[0], air[1], air[2], air[3]);
       gl.uniform1f(tell.storm, air[4]);
+      // None in rain, snow, fog or thunder, and none while the picture stands still or the two of them talk.
+      const flown = moving ? Math.max(0, 1 - 2.5 * quiet) * Math.max(0, 1 - 12 * Math.max(air[1], air[2], air[3], air[4])) : 0;
+      if (wake >= AWAKE) woke ??= seconds;
+      const fly = flown && woke !== null ? cranesAt(seconds - woke, 2 - wide / (high * Math.max(1, wide / high * .5)) - aside) : null;
+      leader = fly ? width - (2 - fly.birds[0] - aside) * height * Math.max(1, wide / high * .5) : null; if (leader < 0 || leader > width) leader = null;
+      gl.uniform1f(tell.flown, flown);
+      gl.uniform4f(tell.flock, ...(fly?.box ?? [0, 0, 0, 0])); if (fly) gl.uniform4fv(tell.cranes, fly.birds);
       const there = moon && sky.face ? moon.shown * sky.moon : 0;
       gl.uniform4f(tell.moon, (moon?.x ?? 0) * scale, (moon?.y ?? 0) * scale, Math.max(1, (moon?.radius ?? 1) * scale), there);
       if (there) { gl.uniformMatrix3fv(tell.face, false, sky.face); gl.uniform4f(tell.sunward, ...sky.sunward, sky.lit); }
