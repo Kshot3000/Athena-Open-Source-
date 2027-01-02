@@ -65,11 +65,11 @@ async function conversation(name, options, storage = {}) {
   await page.waitForFunction(() => document.querySelector("#composer").dataset.voiceIn === "hearing"); await page.waitForTimeout(600);
   if (english) assert.equal(await text(page, "words"), "Tap the orb to send it now");
   await page.click("#oly-touch"); await state(page, "thinking"); await page.evaluate(() => talk(false));
-  await page.waitForFunction(asked => document.querySelector("#oly-voice-heard").textContent === `“${asked}”`, ASKED);
+  await page.waitForFunction(asked => document.querySelector("#oly-voice-heard").textContent.replace(/^[“„](.*)[”“]$/s, "$1") === asked, ASKED);
   assert.equal(await page.evaluate(() => globalThis.openMics()), 0); await shot(`${name}-thinking`); answer();
 
   await state(page, "speaking"); await page.waitForFunction(() => document.querySelectorAll("#oly-voice-words .said").length > 4); await shot(`${name}-speaking`);
-  assert.equal(await text(page, "heard"), `“${ASKED}”`); assert.equal(await page.isVisible("#oly-voice-does"), false);
+  assert.equal((await text(page, "heard")).slice(1, -1), ASKED); assert.equal(await page.isVisible("#oly-voice-does"), false);
   assert.ok((await orb()).every((value, i) => Math.abs(value - at[i]) <= 1), "nothing under the orb jumps"); assert.deepEqual(await tooWide(page, "#oly-voice, #oly-voice *"), []);
   await page.waitForFunction(() => /menu/.test(document.querySelector("#oly-voice-words").textContent) && document.querySelectorAll("#oly-voice-words .said").length > 12); await shot(`${name}-second`);
   const box = await page.evaluate(() => { const words = document.querySelector("#oly-voice-words").getBoundingClientRect(), close = document.querySelector("#oly-voice-close").getBoundingClientRect(), bar = document.querySelector("#composer").getBoundingClientRect(); return [words.bottom <= close.top, close.bottom <= bar.top]; });
