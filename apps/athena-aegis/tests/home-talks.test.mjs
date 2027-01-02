@@ -329,3 +329,42 @@ test("BROKEN-IN-1: after a break-in, who is still inside hears to get out, and t
   for (const line of ["what should i cook tonight", "im at home depot", "someone called me"]) assert.equal(talk(start, line), "", line);
   assert.equal(talk("someone broke into my car", "yes im inside"), "");
 });
+
+test("HOME-TALKS-2: a pet that doesn't eat, and when the vet has to see it", () => {
+  const talk = (...lines) => homeTalk(lines.at(-1), lines.slice(0, -1));
+  assert.match(talk("my dog won't eat today"), /^One skipped meal happens[\s\S]*more than a day/); assert.match(talk("my cat won't eat"), /a whole day without food is too long for a cat/); assert.match(talk("my puppy skipped breakfast"), /if a second meal goes by, call the vet today/);
+  const dog = ["my dog won't eat today", "he's nine", "he drank some water"];
+  assert.match(talk(...dog.slice(0, 2)), /^A good age, he has some reserve/); assert.match(talk(...dog), /^That's the good half/); assert.match(talk(...dog, "should i be worried"), /^Not yet/);
+  // What was told decides: thirst, something eaten, a whole day, a very young or a weak animal.
+  assert.match(talk(...dog, "he ate something in the yard yesterday"), /Call your vet today/); assert.match(talk("my dog won't eat", "he ate something in the yard", "he's four", "should i be worried"), /^A little, yes/);
+  assert.match(talk("my dog won't eat", "he drinks a lot"), /kidneys or diabetes/); assert.match(talk("my dog won't eat", "he's really weak"), /^Yes, call the vet today/); assert.match(talk("my dog won't eat", "she's 10 weeks old"), /^So young/);
+  assert.match(talk("my cat won't eat", "since yesterday"), /A whole day without food is the line for a cat/); assert.match(talk("my dog won't eat", "for two days"), /time to call the vet today/); assert.match(talk("my dog won't eat", "he ate a little"), /^Good!/);
+  for (const line of ["my dog won't eat his pills", "my son won't eat", "my dog won't eat and he threw up"]) assert.equal(talk(line), "", line);
+  assert.match(last("my dog won't get up", "he's just lying there"), /don't wait for the morning/); assert.doesNotMatch(last("my dog won't walk past the vet"), /emergency/);
+});
+
+test("HOME-TALKS-2: a speeding ticket is not paid before the court was asked", () => {
+  const ticket = ["i got a speeding ticket", "it was 15 over", "first one ever"];
+  assert.match(last(...ticket.slice(0, 1), "180 dollars"), /^And that's only the part you see/); assert.match(last(...ticket.slice(0, 2)), /^15 over is an ordinary ticket/); assert.match(last(...ticket), /traffic school/);
+  assert.match(last(...ticket, "should i just pay it"), /^Not yet[\s\S]*15 over/); assert.match(last(...ticket, "will my insurance go up"), /24% more on average/); assert.match(last(...ticket, "what do i say"), /The number of the court/);
+  assert.match(last(ticket[0], "i was going 70 in a 40"), /^30 over is no small ticket/); assert.match(last(ticket[0], "i was going 70 in a 40", "should i just pay it"), /^Not before a traffic lawyer/); assert.match(last(ticket[0], "what happens if i ignore it"), /^Please don't/);
+  assert.match(last("will a speeding ticket raise my insurance"), /^Mostly yes/); assert.match(last(ticket[0], "should i pay it"), /^It depends on what it costs you/);
+});
+
+test("HOME-TALKS-2: lunch at work keeps to what was said, and no list comes twice", () => {
+  const lunch = ["what can i have for lunch at work", "i hate salad", "no microwave there"];
+  assert.match(last(lunch[0]), /^Things that survive a bag/); const lists = [1, 2, 3].map(n => last(...lunch.slice(0, n))); assert.equal(new Set(lists).size, 3);
+  assert.doesNotMatch(last(...lunch, "i'm vegetarian"), /turkey|[Cc]hicken|[Tt]una|salmon|Chili/); assert.match(last(...lunch, "i'm vegetarian"), /^Vegetarian:/); assert.doesNotMatch(last(...lunch, "i'm vegan"), /cheese|egg|[Yy]ogurt|[Cc]hicken|turkey|[Tt]una|salmon/);
+  assert.doesNotMatch(last(...lunch, "i'm allergic to nuts", "something else"), /nuts|peanut|[Pp]esto/i); assert.match(last(...lunch, "something warm"), /thermos/); assert.match(last(...lunch, "there's no fridge"), /^Two hours without cooling/); assert.equal(homeTalk("i hate running", lunch), "");
+});
+
+test("HOME-TALKS-2: a mother who visits, and a first big dinner", () => {
+  const mom = ["my mom's coming for a week", "she criticizes everything"];
+  assert.match(last(mom[0]), /bracing yourself/); assert.match(last(...mom), /One sentence, always the same/); assert.match(last(...mom, "my cooking"), /give her the kitchen/); assert.match(last(...mom, "the house is a mess"), /Two hours are enough/);
+  assert.match(last(...mom, "how do i survive this"), /^With a plan/); assert.match(last(...mom, "she means well i guess"), /both can be true/); assert.match(last("my dad is visiting next week", "he wants to stay longer"), /if he asks for more/); assert.match(last("my in laws are coming for christmas", "they're really critical"), /What do they pick on most/);
+  for (const line of ["my mom is coming tomorrow for her surgery", "remind me my mom is coming tomorrow", "is my mom coming tomorrow"]) assert.doesNotMatch(last(line), /company/, line);
+  const feast = ["it's my first thanksgiving hosting", "twelve people"];
+  assert.match(last(feast[0]), /^Your first one!/); assert.match(last(...feast), /^12, a full table/); assert.match(last(...feast, "when do i start cooking it"), /^For 12 you need about 12 pounds[\s\S]*What time/); assert.match(last(...feast, "when do i start cooking it", "at 4"), /^To eat at 4:00 PM, put it in at/);
+  assert.match(last(...feast, "what can people bring"), /five bags of rolls/); assert.match(last(...feast, "what can people bring", "yes please"), /^Here it is/); assert.match(last(...feast, "my sister is vegan"), /stuffed squash/);
+  for (const line of ["show me my photos from thanksgiving", "i'm alone for thanksgiving", "i'm making dinner for my wife", "what should i cook for thanksgiving"]) assert.equal(homeTalk(line, []), "", line);
+});
