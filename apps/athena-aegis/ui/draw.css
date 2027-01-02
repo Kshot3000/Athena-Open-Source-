@@ -178,6 +178,7 @@ dialog.pulse.drawing .drawing-style [data-ink]::before {background:radial-gradie
 /* LARGE-TEXT-1, see access.mjs. */
 @media (max-width:760px) {
  :root[data-words] .drawing .drawing-start {top:43.5%}
+ :root[data-words=large] .drawing .drawing-status:empty~.drawing-start h3 {font-size:calc(34*var(--a-px)/var(--words))}
  :root[data-words] dialog.pulse.drawing .drawing-tools button {font-size:calc(1.08*var(--a-type-small)/var(--grown))}
 }
 @media (max-width:760px) {

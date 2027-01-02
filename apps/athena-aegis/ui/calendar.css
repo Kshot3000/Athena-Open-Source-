@@ -171,5 +171,7 @@ dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:va
 /* LARGE-TEXT-1, see access.mjs. */
 @media (max-width:760px) {
  :root[data-words] .calendar {--gutter:calc(54*var(--a-px)*var(--grown))}
+ :root[data-words] .calendar .cal-column .cal-event[data-short] strong {font-size:calc(1.08*var(--a-type-small)/var(--grown))}
+ :root[data-words] .calendar .cal-nav {top:calc(128*var(--a-px))}
  :root[data-words] .calendar .cal-nav:has([data-cal=status]:not(:empty))~.cal-week {top:calc(178*var(--a-px) + 40*var(--a-px)*var(--grown))}
 }

@@ -223,7 +223,7 @@ export function createOlympus(root, host) {
   }, () => {});
   /** The Moon in the free sky above her, unless the orb is there. */
   function placeMoon() {
-    const u = parseFloat(getComputedStyle(root).fontSize) || 16, { width, tall, waist } = standing(u), radius = u * MOON;
+    const u = parseFloat(getComputedStyle(root).getPropertyValue("--a-u")) || 16, { width, tall, waist } = standing(u), radius = u * MOON;
     if (!hour.face || !width || root.clientWidth <= 820) return null;
     const left = her.offsetLeft, top = her.offsetTop;
     const at = moonSpot(hour, { left: left + u, right: left + width - u * 1.5, top: top + u * 2.5, bottom: top + waist - tall * .485 - u * 2 }, radius);
@@ -432,7 +432,7 @@ export function createOlympus(root, host) {
 
   /** Work out where the orb and the ring go. Runs when something changed size, never per frame. */
   function arrange() {
-    const width = stage.clientWidth, height = stage.clientHeight, u = parseFloat(getComputedStyle(root).fontSize) || 16;
+    const width = stage.clientWidth, height = stage.clientHeight, u = parseFloat(getComputedStyle(root).getPropertyValue("--a-u")) || 16;
     if (view === "home" || view === "voice") {
       if (!width || !height) return;
       const phone = root.clientWidth <= 820;
@@ -916,7 +916,7 @@ const ACTIONS = {
   painting.hidden = true;
   function drawAthena() {
     const viewScale = lensPosition * lensPosition * (3 - 2 * lensPosition);
-    const { width, height, tall, waist, fade, zoom } = goddessFrame(her.clientWidth, her.clientHeight, parseFloat(getComputedStyle(root).fontSize) || 16, viewScale);
+    const { width, height, tall, waist, fade, zoom } = goddessFrame(her.clientWidth, her.clientHeight, parseFloat(getComputedStyle(root).getPropertyValue("--a-u")) || 16, viewScale);
     if (simple || !width || !height || !tall) return;
     if (!statue || statue.lost) {
       // Her painting takes her place where the device cannot draw her stars, and fades where she does.

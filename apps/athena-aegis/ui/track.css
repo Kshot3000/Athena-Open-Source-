@@ -146,3 +146,5 @@ dialog.pulse.track .track-status button {border-width:0;border-radius:var(--a-pi
  .track-item .track-write {grid-column:1/-1}
  .track-status {left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - calc(24*var(--a-px)))}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {:root[data-words] .track:not([data-kind=journal]) .track-day {grid-template-columns:calc(80*var(--a-px)*var(--grown)) minmax(0,1fr)}}

@@ -120,3 +120,5 @@ dialog.pulse.scan button.scan-corner:focus-visible {outline:2px solid var(--a-li
  .scan-edges .scan-do {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(6*var(--a-px))}
 }
 :root[data-contrast=more] .scan-small[aria-current] span {background:#fff}
+/* LARGE-TEXT-1, see access.mjs. */
+:root[data-words] dialog.pulse.scan .scan-tools button:not(.scan-undo) {font-size:calc(1.04*var(--a-type-small)/var(--grown))}

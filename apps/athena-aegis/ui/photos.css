@@ -186,3 +186,5 @@ dialog.pulse .photos-inks button[data-ink] {position:relative;flex:none;width:va
  .photos-fix {justify-content:flex-start;gap:calc(9*var(--a-px))}.photos-fix .photos-line {min-height:1.45em}.photos-fix .photos-do .photos-gold {flex:1 1 auto}.photos-fix .photos-do button {padding-inline:calc(12*var(--a-px))}
  .photos-fix .photos-do {position:sticky;bottom:0;z-index:1;padding-top:calc(8*var(--a-px));background:var(--a-night)}
 }
+/* LARGE-TEXT-1, see access.mjs. */
+@media (max-width:760px) {:root[data-words] .photos .photos-fix #photo-shapes {grid-template-columns:repeat(3,1fr)}}
