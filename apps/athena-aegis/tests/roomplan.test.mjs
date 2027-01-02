@@ -34,8 +34,8 @@ test("will it fit is worked out from the sizes", () => {
   assert.equal(ask("will a 7 foot sofa fit in a 10 by 12 foot living room").fit.w, feet(7)); assert.equal(fitsIn({ w: 200, d: 300 }, { w: 250, d: 90 }).side, 25, "the longer wall takes it"); assert.equal(fitsIn({ w: 200, d: 200 }, { w: 250, d: 90 }), null);
 });
 test("what is said while the page is open", () => {
-  const hear = said => hearRoomplan(said, { region: "en-US" }); assert.deepEqual(hear("show it in 3D"), { look: "above" }); assert.deepEqual(hear("stand inside"), { look: "inside" }); assert.deepEqual(hear("back to the plan"), { look: "plan" }); assert.deepEqual(hear("turn it"), { turn: true }); assert.deepEqual(hear("undo"), { undo: true });
-  assert.deepEqual(hear("take the plant away"), { away: true, kind: "plant" }); assert.deepEqual(hear("make it 12 by 16"), { w: feet(12), d: feet(16) }); assert.equal(hear("add a sofa and two chairs").things.length, 2); assert.equal(hear("what time is it"), null); assert.equal(thingOf("three chairs").many, 3); assert.equal(thingOf("dragon"), null);
+  const hear = said => hearRoomplan(said, { region: "en-US" }); assert.deepEqual(hear("show it in 3D"), { look: "above" }); assert.deepEqual(hear("stand inside"), { look: "inside" }); assert.deepEqual(hear("back to the plan"), { look: "plan" }); assert.deepEqual(hear("turn it"), { real: "turn", by: 90 }); assert.deepEqual(hear("undo"), { undo: true });
+  assert.deepEqual(hear("take the plant away"), { real: "away", kind: "plant" }); assert.deepEqual(hear("make it 12 by 16"), { w: feet(12), d: feet(16) }); assert.equal(hear("add a sofa and two chairs").things.length, 2); assert.equal(hear("what time is it"), null); assert.equal(thingOf("three chairs").many, 3); assert.equal(thingOf("dragon"), null);
 });
 test("lengths are read and written as people do", () => {
   for (const [said, cm] of [["12 ft 6 in", 381], ["12'6\"", 381], ["12′ 6″", 381], ["12", 365.8], ["12.5 feet", 381], ["3,5 m", 350], ["80 cm", 80], ["150 in", 381]]) assert.equal(readLength(said), cm, said);
@@ -90,7 +90,7 @@ test("a child may plan a room", () => assert.ok(CHILD_SCREENS.includes("nav-room
 test("ROOM-TALK-1: what is said right after she spoke of the plan", () => {
   const hear = (said, lately = {}) => parseRoomTalk(said, { region: "en-US", lately });
   assert.deepEqual(hear("add a couch"), { add: true, things: [{ kind: "sofa", many: 1 }], missed: [] }); assert.deepEqual(hear("and a coffee table").things, [{ kind: "coffee", many: 1 }]); assert.deepEqual(hear("another one", { kind: "lamp" }).things, [{ kind: "lamp", many: 1 }]);
-  assert.deepEqual(hear("will a queen bed fit"), { fit: { kind: "queen", many: 1 }, here: true }); assert.equal(hear("do I still have room for a piano").fit.kind, "piano"); assert.deepEqual(hear("rotate the couch"), { turn: true, kind: "sofa" }); assert.deepEqual(hear("take out the coffee table"), { away: true, kind: "coffee" });
+  assert.deepEqual(hear("will a queen bed fit"), { fit: { kind: "queen", many: 1 }, here: true }); assert.equal(hear("do I still have room for a piano").fit.kind, "piano"); assert.deepEqual(hear("rotate the couch"), { real: "turn", kind: "sofa", by: 90 }); assert.deepEqual(hear("take out the coffee table"), { real: "away", kind: "coffee" });
   assert.deepEqual(hear("what's in it"), { tell: true }); assert.deepEqual(hear("save it"), { save: true }); assert.ok(hear("make the room 14 by 15").w > 420); assert.deepEqual(hear("undo that"), { undo: true });
   for (const other of ["flip a coin", "set a timer for 5 minutes", "add milk", "will it rain", "does this shirt fit me", "turn off the lamp", "save it as a note", "and what about tomorrow", "add a dentist appointment", "make it louder"]) assert.equal(hear(other), null, other);
   assert.equal(parseRoomTalk("add a couch", { region: "en-US" }), null);
