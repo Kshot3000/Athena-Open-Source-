@@ -12,6 +12,7 @@ import { dressExact } from "./exact-answer.mjs";
 import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
+import { dressHelp } from "./help-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
 export { dressLetters } from "./mail-answer.mjs";
@@ -164,9 +165,11 @@ const SORTS = new Set(["Food", "Getting around", "Home and bills", "Health", "Fu
 const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(name) : source === "invoice" ? "" : source === "table" ? first(name, SPENT, PAID, THINGS) : kind === "budget" && name === "Everything" ? "./assets/track/money.webp" : SORTS.has(name) ? sortThing(name) : spentThing(name);
 /**
  * @param say turns a sentence of the app into the owner's language
- * @param {{ asked?: () => object | null, south?: () => boolean }} more what was asked, for an answer that names no source, and whether the owner lives south of the equator
+ * @param {{ asked?: () => object | null, south?: () => boolean, care?: string }} more what was asked, for an answer that names no source, which kind of help it is, and whether the owner lives south of the equator
  */
 export function dressAnswer(node, source, say, more = {}) {
+  // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
+  if ((source === "care" || source === "exact" || !source) && dressHelp(node, source, { ...more, say })) return;
   if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
