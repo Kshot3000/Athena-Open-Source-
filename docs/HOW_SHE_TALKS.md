@@ -973,3 +973,19 @@ Lines: `tests/everyday/days.txt` and `days-first.txt`. On the way: "someone was 
 BARE-TALK-1 (`quick-answers.mjs`): "do you know how to fix a leaky faucet", "I was wondering what I should wear", "what's the best way to ask for a raise" reach
 the everyday talks now. Before, only the fixed answers were asked again with the bare question in it, and about 300 talks were not. "I don't know how to talk to
 her" and "I wonder how my dad is doing" say something of their own and stay whole.
+
+SMALL-TALK-1 (`just-talk.mjs`, 2027-01-02): she still thought for about 128 words before most lines of plain talk. Of 195 such lines ("long day honestly",
+"slept like a baby", "with my wife", "what a week") 37 were known as talk, and after "hey Athena, how's it going" only 10, because that greeting itself was not.
+Now 187 are. On a PC without a graphics card that was up to a minute for an answer of one line.
+
+- Words at the beginning (`SAYS`, `SAID_SO`) carry over badly: of 84 lines written afterwards they knew 37. So inside plain talk, when one of her last two answers asked something,
+  everything is talk that wants nothing (`WANTS`), orders nothing (`ORDER`), asks for no thing (`ASKS_FOR`), holds no figure and no danger (`UNLIKE`): 74 of 84.
+- Checked on 2,029 everyday requests: none that needs a tool or a right answer is taken for talk. In talk no tool is offered, so an order taken for talk would be lost.
+
+PLAIN-ADVICE-1: "is it rude to say no", "should I say something or let it go", "am I too old for this" begin without the thought as well (`asksForAView`). Of 22
+such questions answered both ways by the real 4B, 14 answers were better without it (fuller, and about what was said), 2 worse, 6 alike: the thought is cut
+off at 128 tokens, and then she says something short and vague. What has a right answer (health, money, law, things, food, figures), also in the
+three lines before, is thought over as before.
+
+SHORT-WORDS-1: a poem for a dog, a toast, a riddle, a text to the landlord, a name for a cat (`asksForWords`): eight asked both ways, fuller without the thought, the
+riddle only made sense without it, the toast was better with it. Not for anything long, with facts, food, code or a file.

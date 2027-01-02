@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { asksHerTaste, asksOwnLife, dressingFor, justTalking, leansBack, lostSomeone, onlyDoubts, onlyTold, remarksOnWeather, thinkingFor, withLossNote, withTalkNote } from "../ui/just-talk.mjs";
+import { asksForAView, asksForWords, asksHerTaste, asksOwnLife, dressingFor, justTalking, leansBack, lostSomeone, onlyDoubts, onlyTold, remarksOnWeather, thinkingFor, withLossNote, withTalkNote } from "../ui/just-talk.mjs";
 import { forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "../ui/reasoning.mjs";
 import { asksWhatToDo } from "../ui/reminder-day.mjs";
 import { helpHint } from "../ui/everyday-help.mjs";
@@ -22,6 +22,32 @@ test("a line that belongs to a question is thought over with it", () => {
   assert.equal(justTalking("haha that's funny", ["why did the chicken cross the road"]), true);
 });
 
+// SMALL-TALK-1
+test("what people really say in a chat is talk, also right after how's it going", () => {
+  const lines = readFileSync(new URL("./everyday/small-talk.txt", import.meta.url), "utf8").split("\n").filter(line => line && !line.startsWith("#"));
+  assert.ok(lines.length > 250, String(lines.length));
+  assert.deepEqual(lines.filter(line => !justTalking(line, ["hey Athena, how's it going"], true)), []);
+  for (const said of ["slept like a baby", "work was crazy", "long day honestly", "what a week", "went fishing with my dad", "that made me laugh", "can't complain"]) assert.equal(justTalking(said), true, said);
+  // Short words answer her question only when she asked one, and only in plain talk.
+  for (const said of ["with my wife", "in Ohio", "old westerns mostly"]) assert.deepEqual([justTalking(said, ["I had a long day"], true), justTalking(said, ["I had a long day"]), justTalking(said, ["find me a good restaurant"], true), justTalking(said)], [true, false, false, false], said);
+});
+test("an order, a thing to look up and a danger are never talk, whatever stands before them", () => {
+  for (const said of ["open my notes", "turn it up", "one more joke", "read it to me", "in Spanish", "shorter", "like I'm five", "best pizza in New York", "hotels in Miami", "gluten free dinner ideas", "say it again", "someone is breaking into my house", "took too much tylenol", "there's an intruder", "your voice isn't working", "there's no sound on my tv", "actually it's at 4", "thanks, now make it shorter", "after lunch ping me to call the bank", "dinner is at 6", "proofread this", "double that", "you made that up", "photosynthesis"])
+    assert.equal(justTalking(said, ["I had a long day"], said !== "photosynthesis"), false, said);
+});
+// PLAIN-ADVICE-1
+test("a question between people begins without the thought, one with a right answer does not", () => {
+  for (const said of ["is it rude to say no", "yeah 20 years, should I say something or just let it go", "nothing, I'm just bored, do you think that's stupid", "I'm freaking out a little, is that normal", "what would you do", "do you think people can change", "am I a bad person", "the evenings are the worst, does it get easier", "should I call my mom"]) assert.equal(asksForAView(said), true, said);
+  for (const said of ["is it bad to eat raw eggs", "should I call an ambulance", "is it normal to have a fever for a week", "should I go to the hospital", "is it ok to put hot soup in the fridge", "should I pay off my loan or invest", "is it too late to mail cards", "should I leave the oven on overnight", "why is the sky blue", "do you think it will rain", "how do I tie a tie", "should I take 2 pills"]) assert.equal(asksForAView(said), false, said);
+  assert.equal(asksForAView("is that bad", ["I lied to my sister"]), true); assert.equal(asksForAView("is that bad", ["my tooth broke"]), false); assert.equal(asksForAView("should I go to work tomorrow", ["I think I have the flu"]), false);
+});
+
+// SHORT-WORDS-1
+test("short words of her own begin without the thought, nothing long and nothing with facts in it", () => {
+  for (const said of ["write a short poem about my dog Max", "what's a good name for a black cat", "give me a riddle", "write a text to my landlord, heater broken 3 days, nice but serious", "can you write a birthday message for my sister", "write a funny caption for a photo of my cat in a box", "what should I write in a card for a friend who lost her mom", "ideas for a date at home", "give me ideas for decorating my living room"]) assert.equal(asksForWords(said), true, said);
+  for (const said of ["write a very long story of about 1500 words", "write a python function that reverses a string", "write a cover letter for a cashier job", "what song is this", "what's the meaning of life", "what note did I write yesterday", "write a poem and save it as a file", "give me three dinner ideas with chicken", "gluten free dinner ideas", "write an essay about whales", "write a eulogy for my dad", "write a poem in Spanish", "tell me a fact"]) assert.equal(asksForWords(said), false, said);
+});
+
 test("only the level nobody picked is changed", () => {
     assert.equal(thinkingFor(true, { level: "low" }), "off");
   assert.equal(thinkingFor(true, { level: "low", picked: true }), "low");
@@ -34,7 +60,7 @@ test("only the level nobody picked is changed", () => {
   forgetReasoningPick(storage);
   assert.deepEqual([reasoningPicked(storage), loadReasoningSettings(storage, "bundled").level], [false, "low"]);
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(app, /options\.reasoning\?\?thinkingFor\(talks\|\|reworks\|\|practices\|\|!!answers\.here\?\.toldNow\(content\)&&platform!=="android",\{level:state\.reasoning\.level,picked:reasoningPicked\(deviceStorage\(\)\)\}\)/);
+  assert.match(app, /options\.reasoning\?\?thinkingFor\(talks\|\|reworks\|\|practices\|\|advises\|\|!!answers\.here\?\.toldNow\(content\)&&platform!=="android",\{level:state\.reasoning\.level,picked:reasoningPicked\(deviceStorage\(\)\)\}\)/);
   assert.match(app, /step===0&&talks&&answer\.tool_call[^]{0,200}talk:true/);
 });
 
