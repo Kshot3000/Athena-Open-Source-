@@ -3,6 +3,7 @@
  * plumber" are the same thing to do, "eggs" and "the egg" the same thing to
  * buy, and "milk, mac and cheese and bread" are three things.
  */
+import { standApart } from "./no-commas.mjs";
 const SMALL = new Set("a an the my our some any more few to for of at in on off from with and it that this just already finally i we you have has had i've we've is are was be up please".split(" "));
 // Only the forms no rule finds: what was done, and what there was to do.
 const PAST = new Map(`bought buy; brought bring; built build; caught catch; chose choose; cut cut; did do; done do; drew draw; drove drive; ate eat; fed feed; found find; fixed fix; gave give; went go; gone go; got get; gotten get; hung hang; held hold; kept keep; left leave; lent lend; made make; met meet; paid pay; put put; read read; ran run; said say; sold sell; sent send; set set; spoke speak; swept sweep; swam swim; took take; taken take; taught teach; told tell; thought think; threw throw; wrote write; written write; shipped ship; mopped mop; mowed mow; fried fry; tidied tidy; replied reply; applied apply; emptied empty; studied study; dried dry; tried try`
@@ -61,7 +62,7 @@ export function splitItems(text, shop = false) {
     // "Buy a gift and wash the car" is two things, "clean and vacuum the car" one.
     // "Laundry, groceries and call mom" is three, "call mom, wash and dry the towels" is two.
     return shop || several && more.length && (first.trim().includes(" ") || !DOING.test(first.trim())) ? [first, ...more] : [part];
-  }).map(part => flat(part.replace(/\u0001(\d+)\u0001/g, (_, at) => kept[at])).replace(/^(?:and|also|plus|then) /i, "").replace(/[.!?]+$/, "")).filter(part => /[\p{L}\p{N}]/u.test(part));
+  }).map(part => flat(part.replace(/\u0001(\d+)\u0001/g, (_, at) => kept[at])).replace(/^(?:and|also|plus|then) /i, "").replace(/[.!?]+$/, "")).filter(part => /[\p{L}\p{N}]/u.test(part)).flatMap(part => standApart(part) ?? [part]);
 }
 
 /** A pasted list, one thing to a line: its dots, boxes, ticks and numbers stay behind, and so does a heading such as "Shopping:". */

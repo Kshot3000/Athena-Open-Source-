@@ -1,0 +1,20 @@
+# Whole days (DAY-TALK-1)
+A day is not one tool. A parent looks at the calendar, leaves for the dentist, packs for the beach and writes down a code. A handyman has a customer at 2, measures a floor, adds waste and tax and writes the estimate. 35 such days were talked through with every tool in turn, and the 40 places where a sentence was lost were mended.
+
+- `ui/day-talk.mjs` (`dayTalk(content, on, now)`) is read after `moment-talk.mjs`. `on` is what stands in front of the owner: the last answers, the lists, the calendar, the bills. It gives back another wording of the same order (`{as}`), several orders (`{parts}`), an answer (`{say}`) or nothing.
+- **When to leave** is worked out from the time of the entry and how long the owner says the way is. She does not guess the way.
+- **A floor** goes on from its figure: square yards, price, waste, tax, estimate. Each step takes the figure that stands in her last answer, never one she would have to remember.
+- **Work miles** told in passing are offered to the journal, and only what is in it is added up.
+- **"Bill him 450"** asks for the name. She does not take one from the calendar.
+- **An open list** takes things and small chores. An order to another tool, a note, money spent or "the plumber comes on Tuesday" goes where it belongs (`NOT_AN_ITEM` in `ui/list-real.mjs`).
+- **The chat keeps the owner's own words.** What the tools read instead is not shown (`keepsSaid` in `app.js`).
+
+## Small orders that lean on a line before (ERRAND-TALK-1, BUDGET-TALK-1, NO-COMMAS-1)
+18 more talks, such as a birthday party, a trip, an oil change and a month's budget, lost about 25 sentences.
+
+- **A month's money, line by line** (`ui/budget-talk.mjs`): "I make 3200 a month", "rent is 1100", "what's left", "put 400 a month in savings, how long till 5000". The owner's own lines of the chat are read again each time, so no count is lost. It starts only after "help me with my budget" or a word about the pay, and "$45 for gas" later is money spent today and goes to Keep track. A name that is no known payment counts only with a dollar sign.
+- **What leans on a line before** (`ui/errand-talk.mjs`): "how far is it" and "what's the weather there" on a trip, "remind me in 3 months" after an oil change, "write him a letter" after "my landlord won't fix the heater", "make an invitation" after the party was told, "make flash cards with those" after translated phrases.
+- **Told in passing is offered.** Where the car is parked and when the oil was changed are kept after a yes. "When did I last change the oil" is never guessed.
+- **Nobody says a comma** (`ui/no-commas.mjs`, `apart` in `ui/list-aisles.mjs`): "jake emma tyler and ava" are four guests, "paper towels dish soap" two things. Only known words stand apart, so "banana bread" and "Mary Ann" stay one.
+
+Checks: `tests/errand-talk.test.mjs`, `tests/errand-talk-browser.mjs`, `tests/day-talk.test.mjs`, `tests/day-talk-browser.mjs` (PC and phone), and every sentence in the test folder read in 19 situations for false catches.

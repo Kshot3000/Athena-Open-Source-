@@ -66,12 +66,19 @@ export const isGrocery = text => { const words = stems(text); return words.lengt
 const STAPLES = new Set("milk eggs bread butter cheese sugar flour coffee tea juice rice pasta cereal yogurt yoghurt bacon ham chicken salt bananas apples oranges grapes lemons onions potatoes tomatoes carrots cucumbers peppers mushrooms lettuce spinach garlic pepper oil beans celery soap shampoo toothpaste".split(" "));
 const ONE_THING = /^(?:rice (?:milk|flour|pasta|cereal)|bread flour|milk (?:tea|coffee)|butter (?:lettuce|chicken|coffee)|chicken (?:rice|pasta|salt)|garlic (?:bread|butter|salt|pepper|oil|chicken|cheese|rice|mushrooms|potatoes|beans)|(?:pepper|celery|spinach) (?:oil|salt)|coffee beans|pepper (?:beans|chicken|bacon|ham|cheese)|spinach pasta|(?:bacon|ham|tea|coffee) salt)$/i;
 const MORE = /(?<=[\p{L}\d]) (?=(?:\d[\d.,/\u00bc-\u00be\u2150-\u215e]*|an?|one|two|three|four|five|six|half an?) (?:\p{L}+ ){0,3}\p{L})/giu, STILL = /\b(?:of|for|size|type|number|no|x|and|the|with|vitamin|pack|or)$/i, COUNT = /^\S+ (?:rolls?|loa(?:f|ves)|bars?|sheets?|cakes?|wipes?|bulbs?|batter(?:y|ies))$/i;
+const KIND = /^(?:cereals?|chips|crackers|cookies|sauces?|juices?|soup|salad|bread|mix|dressing|jam|pie|cake|butter|milk|powder|oil|spray|refills?)$/i, PARTY = /^(?:(?:birthday )?(?:balloons|candles)|(?:paper |plastic )?(?:cups|plates|forks|spoons|knives|straws|bowls)|streamers|decorations|invitations|flowers)$/i;
+export const buys = text => isGrocery(text) || PARTY.test(text);
 export function apart(text) {
   for (const { index } of text.matchAll(MORE)) {
     const first = text.slice(0, index), rest = text.slice(index + 1);
     if (!STILL.test(first) && !COUNT.test(rest) && isGrocery(noAmount(first))) { const more = apart(rest); if (isGrocery(noAmount(more[0]))) return [...apart(first), ...more]; }
   }
-  const words = text.split(" "), things = [words[0]];
+  // A thing in the plural is at its end: "paper towels dish soap", "hot dogs buns ketchup", "balloons cups". "Doritos chips" are one.
+  const words = text.split(" ");
+  for (let at = 1; at < words.length; at++) if ((/[^su]s$/i.test(words[at - 1]) || STAPLES.has(words[at - 1].toLowerCase()) && PARTY.test(words[at]) && !/^(?:cups|bowls|spoons|knives)$/i.test(words[at])) && !/^\d/.test(words[at]) && !/^(?:doritos|cheetos|skittles|snickers|oreos|brussels|nappies|sweets)$/i.test(words[at - 1]) && !(KIND.test(words[at]) && at === words.length - 1)) {
+    const first = words.slice(0, at).join(" "), more = apart(words.slice(at).join(" ")); if (buys(first) && buys(more[0])) return [...apart(first), ...more];
+  }
+  const things = [words[0]];
   for (const [at, word] of words.slice(1).entries()) {
     const two = [words[at], word];
     if (two.every(each => STAPLES.has(each.toLowerCase())) && !ONE_THING.test(two.join(" "))) things.push(word); else things[things.length - 1] += ` ${word}`;
