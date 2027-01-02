@@ -14,6 +14,7 @@ import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
 import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
+import { dressSet } from "./set-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
 export { dressLetters } from "./mail-answer.mjs";
@@ -177,6 +178,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
+  // SET-CARD-1: a timer, a reminder, a day in the calendar and the stopwatch.
+  if (dressSet(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
   if ((source === "exact" || source === "cook") && dressKitchen(node, { thing: kitchenThing, say, ...more })) return;
   // EXACT-CARD-1: a coin, dice, a sum, a time or a date the app worked out itself.

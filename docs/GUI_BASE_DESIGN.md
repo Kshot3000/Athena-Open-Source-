@@ -394,6 +394,28 @@ look is `help-` and `dose-` in `olympus.css`.
   `medicine-dose.mjs` writes (`allAmounts`). A figure of her model gets none.
 - A telephone number never breaks over two lines. Nothing blinks or moves.
 
+### What she has set: timers, reminders, days (SET-CARD-1)
+
+`ui/set-answer.mjs` reads the parts out of her own sentence, as above; the look
+is `set-` in `olympus.css`.
+
+- The time is the largest thing, what it is for stands below it with its own
+  picture (`thingFor`). Without a picture a reminder shows a clock whose hands
+  stand at its time.
+- A timer lies in a dial whose rim is gold for as much of an hour as it runs. It
+  stands still: the timer itself runs above the writing line, can be paused
+  there, and a second moving one could say something else.
+- What happens when the app is closed is small, last, under a fine line.
+- A new wording in `athena-reminders.mjs`, `routines.mjs`, `clocks.mjs` or the
+  calendar needs a form in `FORMS`, or it stays a plain sentence.
+
+### A row of tools (TOOL-STRIP-1)
+
+In Spreadsheets and Writer the tools stand on one strip of slate, as signs of
+gold, in groups with a fine line between them. Only the chosen one has a rim. In
+Spreadsheets each has its name below its sign. On a common PC every tool is in
+sight without scrolling; the browser proof of Writer measures it.
+
 ### Food: still good, how long, how hot (KITCHEN-CARD-1)
 
 `ui/kitchen-answer.mjs` reads the parts out of her own sentence, as above; the
