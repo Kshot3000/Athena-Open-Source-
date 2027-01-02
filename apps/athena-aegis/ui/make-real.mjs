@@ -48,9 +48,6 @@ const ours = text => text.replace(/\bmy\b/gi, "our").replace(/\bi\b/g, "I").repl
  */
 export function posterReal(content, now) {
   const whole = onePosterWish(content, now); if (whole) return whole;
-  // What a lost pet looks like, as people say it: "she is gray with white paws", "he has a red collar".
-  const looks = now.design === "lost" ? /^(?:and )?(?:(?:s?he|it)(?:'s| is| has| has got| wears| was wearing)|(?:my|our|the) (?:cat|dog|pet|bird|kitten|puppy) (?:is|has)) (?:an? )?(.{3,90}?)[.!]*$/i.exec(flat(content))?.[1] : null;
-  if (looks && !/\b(?:sad|scared|sick|dead|gone|lost|home|back|found|hungry|fine|ok|okay)\b/i.test(looks) && /\b(?:black|white|brown|gr[ae]y|orange|ginger|golden|yellow|tan|cream|red|blue|green|spotted|striped|tabby|calico|siamese|small|big|little|tiny|large|fluffy|(?:short|long)[- ]?(?:hair|haired|fur|tail)|collar|tags?|chip(?:ped)?|paws?|tail|ears?|eyes?|years? old|months? old|limp|friendly|shy|pounds)\b/i.test(looks)) return { set: { more: upper(looks) } };
   // POSTER-SEVERAL-1: "her name is Luna, call 555 0134": several facts in one breath, each of which she would take alone.
   const parts = flat(content).split(/(?:[,;.]+(?: and)?|(?<!\b(?:mom|dad|cat|dog|food|drinks|games|toys|books|clothes|tools)) and) (?=(?:please )?(?:call|text|phone|reward|there(?:'s| is)|last seen|(?:s?he|it|they) (?:was|were|is|has|got)|(?:her|his|its|the|our|my) (?:name|number|phone|address|price|reward)|it (?:starts|costs)|from \d|at \d|on (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b)/i);
   if (parts.length < 2 || parts.length > 5 || flat(content).length > 200) return null;
@@ -145,7 +142,9 @@ function readPosterTalk(content, now) {
   if (m = LINES.exec(text)) if (!/^(?:no|not|a (?:problem|mistake|typo)|nothing|too|an error|done|ready|finished|going|trying|to)\b/i.test(m[1])) return more(m[1]);
   if (ONLY.test(text)) return more(text);
   if (m = is("it(?:'s| is| will be|'ll be) ((?:for (?:my|our|the|a|charity|kids|everyone)|an?|indoors?|outdoors?|outside|inside|free|open to|casual|formal|black tie|potluck|byob|in the)\\b.{0,60})").exec(text)) if (!/^an? (?:bit|little|lot|mistake|typo|problem)\b/i.test(m[1]) && !readDetails(m[1]).when) { const { left, ...found } = readDetails(m[1]); return !left && found.where ? { set: found } : more(m[1]); }
-  if (design === "lost" && (m = is("(he|she|it|they)(?:'s| is| has| was|'re| are|'s got) (.{3,90})").exec(text)) && LOST[m[1].toLowerCase()]) return more(/ has$| has | got /i.test(` ${text.split(" ").slice(0, 3).join(" ")} `) && / (?:has|got) /i.test(text.slice(0, 12)) ? `Has ${m[2]}` : m[2]);
+  // Good news, which does not belong on the poster.
+  if (design === "lost" && is("(?:i |we )?(?:found (?:him|her|it|them)|(?:(?:he|she|it|they|the (?:cat|dog))(?:'s| is| are|'re| has been| was| came| got| has come)|(?:my|our) (?:cat|dog) (?:is|came|was)) (?:back|home|back home|found|safe)(?: (?:now|again|safe|safely))?)").test(text)) return { say: "I am so glad. The poster stays as it is, so take down the ones that hang outside." };
+  if (design === "lost" && (m = is("(he|she|it|they)(?:'s| is| has| was|'re| are|'s got) (.{3,90})").exec(text)) && LOST[m[1].toLowerCase()] && !/^(?:fine|ok|okay|here|dead|gone|lost|missing|sick|hungry|sad)(?: (?:now|again|too|i think))?$/i.test(m[2])) return more(/ has$| has | got /i.test(` ${text.split(" ").slice(0, 3).join(" ")} `) && / (?:has|got) /i.test(text.slice(0, 12)) ? `Has ${m[2]}` : m[2]);
   if (design === "lost" && is("(?:he|she|it|they) (?:answers? to|is|runs?|loves?|likes?|needs?|bites?|wears?|won't|will|can) .{2,80}|(?:please )?(?:don't chase|do not chase|very friendly|shy|friendly|scared|wearing) ?.{0,60}").test(text)) return more(text);
   if (design === "help" && (m = is("(i(?:'m| am| have|'ve| can| do| will|'ll| work| own| know| speak| love) .{3,100})").exec(text)) && !/^i (?:do|can)(?:n't|not)|\b(?:like|want|need|think)\b/i.test(text)) return more(text.replace(/^i\b/, "I"));
   if (design === "forsale" && (m = is("(?:it|they)(?:'s| is| are|'re| has| have) (.{3,90})").exec(text))) return more(/^(?:it|they) ha(?:s|ve)\b/i.test(text) ? `Has ${m[1]}` : m[1]);
