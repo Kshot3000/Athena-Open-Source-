@@ -82,3 +82,8 @@ test("every answer is known in every language", async () => {
   book.change({ note: "x" }); say("add $5 for tea to invoice 2"); book.change({ note: "y" }); say("undo that"); book.change({ from: "Kim" }); say("save invoice 2 as a PDF"); assert.ok(new Set(heard).size > 50);
   for (const code of ["es", "fr", "de", "it", "pt"]) { const translate = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default); for (const text of heard) { const told = translate(text); assert.ok(told, `${code}: ${text}`); assert.doesNotMatch(told.replace(/[“„«].*?[”“»]/g, ""), /\b(?:the|from|what|now|paid|due|this|invoice)\b/i, `${code}: ${told}`); } }
 });
+
+test("prices that were kept as numbers are read as prices", () => {
+  const { lines, tax, got } = cleaned({ id: "a", tax: 8.25, lines: [{ what: "Work", many: 2, each: 45.5 }], got: [{ on: "2027-01-02", sum: 20 }] });
+  assert.deepEqual([lines[0].many, lines[0].each, tax, got[0].sum], ["2", "45.5", "8.25", "20"]);
+});
