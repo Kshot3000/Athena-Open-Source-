@@ -59,7 +59,7 @@ test("the notes of a chord are spelled as a musician spells them", () => {
   for (const [ask, notes] of [["how do I play a C chord", "C|E|G"], ["what notes are in an A flat minor chord", "A♭|C♭|E♭"], ["F sharp major chord", "F♯|A♯|C♯"], ["show me a G7 chord", "G|B|D|F"], ["Cmaj7 chord", "C|E|G|B"], ["B diminished chord", "B|D|F"], ["Bb major chord", "B♭|D|F"], ["how do I play an Em chord on guitar", "E|G|B"]]) {
     const said = chordAnswer(ask); assert.ok(said, ask); assert.equal([...said.split("chord is")[1].split(", played")[0].matchAll(/\*\*(.+?)\*\*/g)].map(hit => hit[1]).join("|"), notes, ask);
   }
-  assert.match(chordAnswer("how do I play a C chord on guitar"), /\*\*x 3 2 0 1 0\*\*/); assert.doesNotMatch(chordAnswer("C chord on the piano"), /guitar/);
+  assert.match(chordAnswer("how do I play a C chord on guitar"), /\*\*x, 3, 2, 0, 1, 0\*\*/); assert.doesNotMatch(chordAnswer("C chord on the piano"), /guitar/);
   // Every shape on the neck sounds only notes of its chord.
   const open = [40, 45, 50, 55, 59, 64], names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
   for (const root of "CDEFGAB") for (const kind of ["", " minor", " seventh"]) { const said = chordAnswer(`${root}${kind} chord`), shape = /thinnest: \*\*([x\d ]+)\*\*/.exec(said)?.[1]; if (!shape) continue; const wanted = said.split(", played")[0].split("chord is")[1].replace(/B♭/g, "A♯").replace(/E♭/g, "D♯").replace(/A♭/g, "G♯").replace(/C♭/g, "B"); for (const [string, fret] of shape.split(" ").entries()) if (fret !== "x") assert.ok(wanted.includes(`**${names[(open[string] + Number(fret)) % 12]}**`), `${root}${kind} string ${string}`); }

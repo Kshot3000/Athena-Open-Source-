@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { openAbility } from "./open-ability.mjs";
-import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
+import { DESKTOP, PHONE, launch, risen, tooWide } from "./view-harness.mjs";
 
 const folder = resolve(process.argv[2] ?? "/tmp/tuner"), app = await launch(folder, { args: ["--autoplay-policy=no-user-gesture-required"] });
 const SIZES = [["pc", DESKTOP], ["phone", PHONE], ["window", { viewport: { width: 1396, height: 889 } }], ["small", { ...PHONE, viewport: { width: 360, height: 640 } }], ["tall", { viewport: { width: 820, height: 1000 } }], ["german", PHONE], ["still", { ...DESKTOP, reducedMotion: "reduce" }]];
@@ -31,6 +31,7 @@ try {
     const part = name => `#tuner [data-tuner=${name}]`, press = where => options.isMobile ? page.tap(where) : page.click(where), text = name => page.textContent(part(name)), play = (...given) => page.evaluate(given => window.room.play(...given), given), open = () => page.evaluate(() => window.room.open);
     const until = (name, wanted) => page.waitForFunction(([where, wanted]) => document.querySelector(where).textContent === wanted, [part(name), wanted], { timeout: 6000 }).catch(async () => assert.fail(`${size}: waited for “${wanted}”, it says “${await text("note")} ${await text("advice")}”`));
     const inside = async when => {
+      await risen(page);
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#tuner *")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.right > innerWidth + 1 || box.left < -1); }).map(node => node.outerHTML.slice(0, 120))), [], `${size}, ${when}: nothing past the edge`);
       assert.equal(await page.evaluate(() => { const root = document.querySelector("#tuner"); return root.scrollHeight - root.clientHeight; }), 0, `${size}, ${when}: all of it on the screen`);
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#tuner button")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.height < 43.5 || node.scrollWidth > node.clientWidth + 1); }).map(node => node.textContent)), [], `${size}, ${when}: buttons large enough for their words`);

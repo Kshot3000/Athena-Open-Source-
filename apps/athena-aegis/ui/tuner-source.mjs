@@ -56,7 +56,9 @@ export function parseTunerRequest(content) {
   const abroad = ELSEWHERE.map(form => form.exec(text)).find(Boolean); if (!abroad) return null;
   const word = abroad.slice(1).find(Boolean); return word ? { tuning: ABROAD.find(([, form]) => form.test(word))?.[0] ?? "guitar" } : { tuning: "guitar", look: true };
 }
+const LOWER = { dropd: "Drop D: only the thickest string changes, from E down to D. ", half: "Half a step down: every string a little lower, E♭ A♭ D♭ G♭ B♭ E♭. " };
 export const tunerAnswer = ({ tuning, look }) => look ? "Here is the tuner. Pick your instrument and press Start listening."
+  : LOWER[tuning] ? `${LOWER[tuning]}Play one string at a time, and I tell you which way to turn.`
   : tuning === "any" ? "Play or sing one note, and I name it. The sound is only measured on this device, never kept."
     : "Play one string at a time, and I tell you which way to turn. The sound is only measured on this device, never kept.";
 /** What to do about a string, or about a note where there is nothing to turn. */

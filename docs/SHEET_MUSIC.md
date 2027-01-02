@@ -4,6 +4,8 @@
 
 Then in the chat, right after it: "play it", "slower", "a bit higher", "stop", "print it" (PRESS-NEXT-1, `ui/press-next.mjs`).
 
+And as people say it: "that's too hard" (an easier one), "the next one", "can I play it on the violin", "make it bigger" (PLAY-REAL-1, [INSTRUMENTS.md](INSTRUMENTS.md#said-as-people-say-it-play-real-1)).
+
 - "Show me the sheet music for Amazing Grace", "Lyrics to Silent Night", "What are the words to Auld Lang Syne?"
 - "Guitar chords for Amazing Grace" shows the strings and frets
 - "Play Joy to the World", "Sing Happy Birthday with me" (she plays the tune; she does not sing)

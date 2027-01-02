@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { openAbility } from "./open-ability.mjs";
-import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
+import { DESKTOP, PHONE, launch, risen } from "./view-harness.mjs";
 import { BEATS_KEY } from "../ui/beats-logic.mjs";
 
 const folder = resolve(process.argv[2] ?? "/tmp/beats"), saved = [], app = await launch(folder, { native(command, args) { if (command === "save_made_file") { saved.push(args); return args.name; } throw new Error("Not in this stand-in"); } });
@@ -16,6 +16,7 @@ async function run([size, options]) {
   // The bar with the gold button lies over the lowest part of a narrow page.
   const seen = target => page.locator(target).evaluate(node => node.scrollIntoView({ block: "center" }));
   const inside = async when => {
+    await risen(page);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#beats *")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.right > innerWidth + 1 || box.left < -1); }).map(node => node.outerHTML.slice(0, 90))), [], `${size}, ${when}: nothing past the edge`);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#beats button")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.height < 43.5 || node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1); }).map(node => node.outerHTML.slice(0, 90))), [], `${size}, ${when}: every button can be pressed and read`);
   };
