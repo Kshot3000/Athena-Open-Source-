@@ -38,7 +38,7 @@ export function createInvoiceView(root, host) {
   function drawPaper() {
     wanted = 0; if (!root.open || !ruler) return; const one = now(), empty = !one || invoices.isBlank(one), base = one ?? cleaned({}, { today: invoices.today });
     const shown = empty ? { ...base, ...EXAMPLE, taxName: "", tax: "", pay: "", kind: base.kind, note: translate(EXAMPLE.note), lines: EXAMPLE.lines.map(line => ({ ...line, what: translate(line.what) })) } : base;
-    const pages = layoutInvoice(shown, { paper: host.paper, measure: ruler, words: translate, locale });
+    const pages = layoutInvoice(shown, { paper: host.paper, measure: ruler, words: translate, locale, hints: !empty });
     ui.paper.replaceChildren(...pages.map((ops, at) => pagePicture(document, ops, { size: PAPERS[host.paper], label: empty ? "An example of a finished page" : pages.length > 1 ? `Page ${at + 1} of ${pages.length}` : base.kind === "estimate" ? "Your estimate" : "Your invoice" })));
     ui.seal.hidden = empty || base.kind === "estimate" || !base.paid;
     if (empty) ui.paper.append(make("p", "iv-example", "An example. Yours appears here as you write.")); ui.paper.dataset.empty = String(empty);

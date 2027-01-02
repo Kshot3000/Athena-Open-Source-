@@ -28,7 +28,7 @@ async function proof([size, options]) {
   }
 
   // Asked for: an example stands on the paper until something is written.
-  await say("I need a resume for a cashier job"); await page.waitForSelector("#resume[open]"); assert.match(await lastReply(), /^Here is your resume page\./); assert.equal(await page.inputValue(field("title")), "Cashier"); assert.doesNotMatch(await paper(), /Morgan/); await press("fresh"); await told("Everything is empty again."); assert.match(await paper(), /Alex Morgan/); await inside("empty"); await see(); await shot(`${size}-example`); await inside("example"); await write(); await press("back"); await told("It is back."); assert.equal(await page.inputValue(field("title")), "Cashier");
+  await say("I need a resume for a cashier job"); await page.waitForSelector("#resume[open]"); assert.match(await lastReply(), /^Here is your resume page\./); assert.equal(await page.inputValue(field("title")), "Cashier"); { const page = await paper(); assert.doesNotMatch(page, /Morgan/); for (const pale of ["Your name", "EXPERIENCE", "What you learned"]) assert.ok(page.includes(pale), `PALE-1: ${pale}`); } await see(); await shot(`${size}-pale`); await inside("pale"); await write(); await press("fresh"); await told("Everything is empty again."); assert.match(await paper(), /Alex Morgan/); await inside("empty"); await see(); await shot(`${size}-example`); await inside("example"); await write(); await press("back"); await told("It is back."); assert.equal(await page.inputValue(field("title")), "Cashier");
   await see(); await press("pdf"); await told("Write your name first."); assert.equal(saved.some(file => file.name.startsWith(size)), false);
 
   // Written: every letter is on the paper and kept.

@@ -57,7 +57,8 @@ export function createCrossword({ storage, random = Math.random, now = () => new
   /** A crossword of these words. @returns the words that found no place, or null when too few cross each other */
   function lay(list, about, most = MOST) {
     const pool = cleanPool(list); if (pool.length < 2) return null;
-    const { laid, left } = weaveOwn(pool.map(({ word }) => word), random, { most }), board = readCrossword(laid, cluesOf(pool), LONGEST); if (!board) return null;
+    // CROSS-LIVE-1: laid as it lay beside the list while it was written (crossword-trial.mjs).
+    const names = pool.map(({ word }) => word), { laid, left } = weaveOwn(names, chances(names.join()), { most }), board = readCrossword(laid, cluesOf(pool), LONGEST); if (!board) return null;
     state.games.own = { ...begin(board), pool, about }; return pool.filter(({ word }) => left.includes(word)).map(({ said }) => said);
   }
   function fresh() {

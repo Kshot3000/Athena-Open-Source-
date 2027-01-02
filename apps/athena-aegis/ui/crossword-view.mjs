@@ -8,6 +8,7 @@ import { CROSSWORD_KEY, KINDS, OWN, createCrossword } from "./crossword-game.mjs
 import { FEWEST, LAID, asLines, clueFor, cluesPrompt, readClues, readWordList, wordsPrompt } from "./crossword-own.mjs";
 import { onPaper } from "./crossword-paper.mjs";
 import { readWords } from "./crossword-source.mjs";
+import { createTrial } from "./crossword-trial.mjs";
 import { winRain } from "./win.mjs";
 import { ghostLines } from "./ghost-lines.mjs";
 
@@ -108,7 +109,7 @@ export function createCrosswordView(root, host) {
   function halt() { turn++; if ("busy" in root.dataset) host.stop?.(); working(false); }
   function form(on, { subject, list } = {}) {
     forming = on; flag(root, "forming", on); ui.own.hidden = !on; if (!on) return;
-    listing(false); quiet(); tell(); if (subject !== undefined) ui.subject.value = subject; if (list !== undefined) ui.list.value = list; draw();
+    listing(false); quiet(); tell(); if (subject !== undefined) ui.subject.value = subject; if (list !== undefined) ui.list.value = list; draw(); tryOut();
   }
   /** On a phone a field is not entered by itself: its keyboard would cover the other half. */
   const at = field => { if (root.ownerDocument.defaultView.matchMedia("(pointer:fine)").matches) field.focus({ preventScroll: true }); };
@@ -149,6 +150,10 @@ export function createCrosswordView(root, host) {
     event.preventDefault(); if ("busy" in root.dataset) { halt(); return tell("Stopped."); } const topic = ui.subject.value.replace(/\s+/g, " ").trim(); if (!/\p{L}{2}/u.test(topic)) { tell("What should it be about?"); return ui.subject.focus(); } void compose({ topic });
   });
   ui.lay.addEventListener("click", bring); ui.change.addEventListener("click", change); ui.print.addEventListener("click", print);
+  // CROSS-LIVE-1: the words cross while they are written, a moment after the last key.
+  const trial = createTrial(ui.trial), clock = root.ownerDocument.defaultView; let soon = 0;
+  function tryOut() { const mine = readWords(ui.list.value, { german }).words; trial((mine.length ? mine : readWords(ui.list.placeholder, { german }).words).map(each => each.word), !mine.length); }
+  ui.list.addEventListener("input", () => { clock.clearTimeout(soon); soon = clock.setTimeout(tryOut, 350); });
   // A press leaves the focus on the board, so the keys go on working.
   root.addEventListener("mousedown", event => { if (!forming && event.target.closest("button")) event.preventDefault(); });
   ui.board.addEventListener("click", event => { const cell = event.target.closest(".cw-cell"), at = Number(cell?.dataset.at); if (cell && !play.done) choose(at, at === chosen); });

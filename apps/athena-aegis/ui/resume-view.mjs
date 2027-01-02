@@ -3,7 +3,7 @@
  * paper on the right (on a phone one after the other), drawn again with every
  * letter from the same plan as the PDF.
  */
-import { LOOKS, PAPERS, layoutResume } from "./resume-layout.mjs";
+import { LOOKS, PAPERS, layoutResume, withHints } from "./resume-layout.mjs";
 import { createPageCloser } from "./page-closer.mjs";
 import { pagePicture, smallPage } from "./paper-draw.mjs";
 import { makePdf, makeWord, rulerFor, settledResume, unknownLetters } from "./resume-files.mjs";
@@ -43,8 +43,8 @@ export function createResumeView(root, host) {
   // ── The paper ──
   function drawPaper() {
     wanted = 0; if (!root.open || !ruler) return;
-    const empty = isEmpty(now()), look = now().look, resume = settledResume(empty ? { ...sample(), look } : now()), style = LOOKS[look];
-    const pages = layoutResume(resume, { paper: host.paper, measure: ruler, words: translate }); many = pages.length;
+    const empty = isEmpty(now()), look = now().look, hinted = empty ? { resume: { ...sample(), look }, pale: [] } : withHints(now(), translate), resume = settledResume(hinted.resume), style = LOOKS[look];
+    const pages = layoutResume(resume, { paper: host.paper, measure: ruler, words: translate, pale: hinted.pale }); many = pages.length;
     const changed = ui.paper.dataset.template && ui.paper.dataset.template !== look;
     ui.paper.dataset.template = look;
     if (changed && document.documentElement.dataset.motion === "running" && !view.matchMedia("(prefers-reduced-motion:reduce)").matches)
@@ -59,8 +59,8 @@ export function createResumeView(root, host) {
   async function measureFor(look) { const got = await rulerFor(look).catch(() => null); if (look !== now().look) return; ruler = got; if (got) later(); else say("The page could not be drawn. Close it and open it again.", { tone: "error" }); }
   /** DESK-3D-1: each look shows the top of this very resume in it. */
   async function drawSmall() {
-    if (root.dataset.way !== "see" && view.matchMedia("(max-width:820px)").matches) return; const wish = ++small, resume = isEmpty(now()) ? sample() : now();
-    for (const one of looks) { const look = one.dataset.rsLook, measure = await rulerFor(look).catch(() => null); if (wish !== small || !measure) return; const page = smallPage(document, layoutResume(settledResume({ ...resume, look }), { paper: host.paper, measure, words: translate })[0], { family: LOOKS[look].family, size: PAPERS[host.paper], part: 1, name: "rs-mini" }); one.querySelector(".rs-mini")?.remove(); one.prepend(page); }
+    if (root.dataset.way !== "see" && view.matchMedia("(max-width:820px)").matches) return; const wish = ++small, { resume, pale } = isEmpty(now()) ? { resume: sample(), pale: [] } : withHints(now(), translate);
+    for (const one of looks) { const look = one.dataset.rsLook, measure = await rulerFor(look).catch(() => null); if (wish !== small || !measure) return; const page = smallPage(document, layoutResume(settledResume({ ...resume, look }), { paper: host.paper, measure, words: translate, pale })[0], { family: LOOKS[look].family, size: PAPERS[host.paper], part: 1, name: "rs-mini" }); one.querySelector(".rs-mini")?.remove(); one.prepend(page); }
   }
   function drawLook() { for (const one of looks) one.setAttribute("aria-pressed", String(one.dataset.rsLook === now().look)); }
 
