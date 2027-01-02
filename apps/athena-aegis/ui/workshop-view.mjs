@@ -9,6 +9,7 @@ import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
 import { packAddon } from "./addons.mjs";
 import { plainTrouble } from "./trouble.mjs";
+import { ghostLines } from "./ghost-lines.mjs";
 
 const STATE = { queued: "Waiting", writing: "Writing it", testing: "Trying it out", fixing: "Fixing a problem", ready: "Ready", unsure: "Has a problem", failed: "Not made", stopped: "Stopped" };
 const IDEAS = [
@@ -99,23 +100,25 @@ export function createWorkshopView(root, host) {
     const code = codeBox(project.kind, "The code as she writes it"), output = outputBox("", "What it prints"), pane = make("div", "shop-shape"), stage = make("div", "shop-shape-stage");
     lead.setAttribute("role", "status"); track.append(...["Writing", "Trying it out", "Ready"].map(step => make("li", "", step)));
     pane.append(make("small", "", "Taking shape"), stage); stage.setAttribute("aria-hidden", "true"); stage.inert = true; pane.append(make("i", "shop-try")); pane.hidden = true;
+    // SHOP-WAIT-1: before her first line comes, lines of light write themselves on the same screen. No words, so nothing is made up.
+    const wait = make("div", "shop-code shop-wait"); wait.append(ghostLines(document, "code"));
     actions.append(button("Stop", () => shop().stop(project.id)));
-    grid.append(code.root); if (app) grid.append(pane);
+    grid.append(code.root, wait); if (app) grid.append(pane);
     sheet.append(name, lead, track, grid, actions, log);
     const preview = app ? createPreview(stage, { address: host.address, seen: () => { pane.hidden = false; grid.dataset.shape = "true"; } }) : null;
     // A change starts from the page as it is.
     if (project.code) code.write(project.code);
     if (app && project.code) preview.show(draftOf(project.code));
     const own = { id: project.id, root: sheet, close: () => preview?.close(), type() {
-      if (project.state === "testing" && !app) { output.firstChild.textContent = project.output; output.scrollTop = output.scrollHeight; return; }
+      if (project.state === "testing" && !app) { output.firstChild.textContent = project.output; output.classList.toggle("shop-silent", !project.output); output.scrollTop = output.scrollHeight; return; }
       if (!project.live) return;
       const rows = project.code ? changedLines(project.live) : null;
       // The first words can come between two redraws of the screen.
-      code.root.hidden = false; if (rows) code.change(rows); else { code.write(project.live); preview?.show(draftOf(project.live)); }
+      code.root.hidden = false; wait.hidden = true; if (rows) code.change(rows); else { code.write(project.live); preview?.show(draftOf(project.live)); }
     }, update() {
       name.textContent = project.name; lead.textContent = project.reason || STATE[project.state]; sheet.dataset.state = project.state;
       [...track.children].forEach((step, at) => { step.dataset.at = at < TRACK[project.state] ? "past" : at === TRACK[project.state] ? "now" : "next"; });
-      const running = project.state === "testing" && !app; code.root.hidden = !project.live && !project.code && !running; if (running !== output.isConnected) { if (running) code.root.after(output); else output.remove(); }
+      const running = project.state === "testing" && !app; code.root.hidden = !project.live && !project.code; wait.hidden = !code.root.hidden || running; if (running !== output.isConnected) { if (running) code.root.after(output); else output.remove(); }
       log.replaceChildren(...project.log.slice(-6).map(line => make("li", "", line)));
       own.type();
     } };

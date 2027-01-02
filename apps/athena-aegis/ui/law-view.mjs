@@ -5,6 +5,7 @@
  * what it may name). A question can be private, so only the search words shown
  * on the page go out, and nothing asked here is kept but the state.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { NARROW } from "./view-frame.mjs";
 import { AMENDMENTS, CASES, STATES, TOPICS } from "./law-guide.mjs";
 import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, fits, gaveUp, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
@@ -102,7 +103,7 @@ export function createLaw(root, host) {
           const got = await loadLaw(id); if (!still()) return;
           const told = make("div", "law-told"), explain = button("Explain it in plain words", () => void tell(got), "law-gold");
           async function tell(got) {
-            explain.disabled = true; told.replaceChildren(make("p", "law-wait", "She is reading it…"));
+            explain.disabled = true; told.replaceChildren(...reading("She is reading it…"));
             const reply = await ask(`Explain this law of the United States to someone with no legal training. Use only its text. Name no other law or case.\n\n${written(got)}, ${got.heading}\n${got.paragraphs.join("\n").slice(0, 6500)}\n\nFirst say in one sentence what it does. Then give the most important rules as three to five short points, each on its own line beginning with "- ". Use everyday words.`, still);
             if (!still()) return; explain.disabled = false;
             if (reply === null) return told.replaceChildren(make("p", "law-wait", "Her brain is not loaded yet. Try again in a moment."));
@@ -117,6 +118,8 @@ export function createLaw(root, host) {
     return written(law);
   }
 
+  /** What she is doing, and lines that write themselves until her words are there. */
+  const reading = words => [make("p", "law-wait", words), ghostLines(document, "few")];
   function openCase(found, done) {
     go("read", "Court case", (page, still) => {
       const wait = make("p", "law-wait", "Opening it…"), name = found.name ?? found.cite, cite = `${[found.cite, found.court, found.year].filter(Boolean).join(" · ")}`;
@@ -127,7 +130,7 @@ export function createLaw(root, host) {
           const got = await loadCase(found); if (!still()) return;
           const told = make("div", "law-told"), explain = button("Explain this case", () => void tell(), "law-gold");
           async function tell() {
-            explain.disabled = true; told.replaceChildren(make("p", "law-wait", "She is reading the opinion…"));
+            explain.disabled = true; told.replaceChildren(...reading("She is reading the opinion…"));
             const reply = await ask(casePrompt(got), still); if (!still()) return; explain.disabled = false;
             const parts = reply === null ? null : readCaseReply(keepSourced(reply, sourcesFor(null, [], [got]), got.parts.flatMap(part => part.paragraphs).join("\n")).text);
             if (!parts) return told.replaceChildren(make("p", "law-wait", reply === null ? "Her brain is not loaded yet. Try again in a moment." : "She could not put this one in plain words. Press the button to try once more."));
@@ -184,7 +187,7 @@ export function createLaw(root, host) {
     const named = stateIn(question); if (named) { state = named; keep(); fillStates(); }
     const topic = topicOf(question);
     go("answer", topic?.title ?? "Your question", (page, still) => {
-      const told = hers("In short", make("p", "law-wait", "She is looking it up…")), from = card("Where it is written"), shown = make("div", "law-list"); from.append(shown); from.hidden = true;
+      const told = hers("In short", ...reading("She is looking it up…")), from = card("Where it is written"), shown = make("div", "law-list"); from.append(shown); from.hidden = true;
       const [main, side] = sides(page, question); main.append(told);
       if (topic) main.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state), state ? null : make("p", "law-note", "Choose your state at the top, and she looks for its own rules too.")));
       side.append(from);
@@ -193,7 +196,7 @@ export function createLaw(root, host) {
       let sources = [];
       const finish = async note => {
         if (!still()) return; if (sources.length) { shown.replaceChildren(...sources.map(sourceRow)); from.hidden = false; }
-        told.replaceChildren(make("h3", "", "In short"), make("p", "law-wait", "She is putting it in plain words…"));
+        told.replaceChildren(make("h3", "", "In short"), ...reading("She is putting it in plain words…"));
         // With nothing to lean on, her model makes the law up. So then she says that she found nothing.
         const reply = topic || sources.length ? await ask(answerPrompt(question, { topic, state, sources }), still) : null; if (!still()) return;
         const safe = reply === null ? null : keepSourced(reply, sources), text = !topic && gaveUp(safe?.text ?? "") ? "" : safe?.text;
@@ -272,7 +275,7 @@ export function createLaw(root, host) {
     const group = (level, title) => { const mine = parts.filter((_, at) => got.found[at].clause.level === level), pairs = make("div", "law-pairs"); pairs.append(...mine); return mine.length ? [make("h3", "law-group", title), pairs] : []; };
     const form = make("form", "law-key"), input = make("input"), send = make("button", "", "Ask"), said = make("div", "law-told"); input.required = true; input.maxLength = 300; input.placeholder = "Can I leave early?"; input.setAttribute("aria-label", "Ask about this contract"); send.type = "submit"; form.append(input, send);
     form.addEventListener("submit", async event => {
-      event.preventDefault(); const mine = run, still = () => mine === run && root.open; send.disabled = true; said.replaceChildren(make("p", "law-wait", "She is reading it…"));
+      event.preventDefault(); const mine = run, still = () => mine === run && root.open; send.disabled = true; said.replaceChildren(...reading("She is reading it…"));
       const part = contract.text.length < 9000 ? contract.text : passageOf(contract.text, input.value), reply = await ask(contractPrompt(input.value, part), still); if (!still()) return; send.disabled = false;
       if (reply === null) return said.replaceChildren(make("p", "law-wait", "Her brain is not loaded yet. Try again in a moment."));
       const read = readContractReply(keepSourced(reply, [{ kind: "law", number: 0, words: contract.text, item: { id: "" } }]).text, contract.text);

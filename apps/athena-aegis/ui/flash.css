@@ -151,6 +151,8 @@ dialog.pulse.flash .fl-out {width:var(--a-tap);min-width:0;padding:0;border:0;ba
 .fl-paste div {display:flex;align-items:center;justify-content:space-between;gap:var(--a-gap-3);color:var(--a-ink-2);font-size:var(--a-type-small)}
 .fl-paste div button {flex:none}
 
+/* While she writes, a hand of cards is dealt where the ready sets were (GHOST-LINES-1). */
+.flash[data-busy=true] .fl-home>:is(.fl-ready,.fl-mine) {display:none}
 .fl-said {grid-row:3;color:var(--a-ink-2);font-size:var(--a-type);line-height:1.4;text-align:center;text-wrap:balance}
 .fl-said:not(:has(:not(:empty):not([hidden]))) {display:none}
 .fl-said[data-tone=error] {color:var(--a-bad)}

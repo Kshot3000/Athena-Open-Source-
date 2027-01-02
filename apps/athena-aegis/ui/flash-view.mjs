@@ -2,6 +2,7 @@
  * FLASH-CARDS-1: the Flash cards page. The sets, one card at a time to learn,
  * the cards of a set to read and change, and a list to paste.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { factCards } from "./flash-facts.mjs";
 import { deckThing } from "./flash-things.mjs";
 import { FACTS, byHeart, readyFor, readyName, readySet, tonguesFor } from "./flash-ready.mjs";
@@ -163,7 +164,7 @@ export function createFlashView(root, host) {
 
   // ── Her model writes ──
   function stop() { settle(); if (asking) { asking = 0; host.stop?.(); } working(false); }
-  function working(on) { root.dataset.busy = String(on); ui.ask.textContent = on ? "Stop" : "Write my cards"; ui.further10.textContent = on ? "Stop" : `Add ${MORE} more`; ui.topic.readOnly = on; }
+  function working(on) { root.dataset.busy = String(on); ui.home.querySelector(".ghost")?.remove(); if (on && !ui.home.hidden) ui.home.append(ghostLines(root.ownerDocument, "deck")); ui.ask.textContent = on ? "Stop" : "Write my cards"; ui.further10.textContent = on ? "Stop" : `Add ${MORE} more`; ui.topic.readOnly = on; }
   /** Where the facts are from, said over the cards. */
   function tellFrom(article) { ui.check.textContent = article ? `Her model wrote these from Wikipedia: ${article.title}. Read them through, and change or remove what is not right.` : "Her model wrote these and can be wrong. Read them through, and change or remove what is not right."; }
   async function write({ topic = "", count = USUAL, source = null, into = "", title = "" }) {

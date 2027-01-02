@@ -6,6 +6,7 @@
  * source's name and time on it. A card that fails says why and is never
  * filled in. Nothing here waits for the model.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { createGlow } from "./pace.mjs";
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { NOW_PLACE_KEY, admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, dayShort, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseStanding, parseTeams, parseWeather,
@@ -372,7 +373,7 @@ export function createNow(root, host) {
     } else if (error) {
       parts.push(make("p", "now-empty", cards.some(other => other.data) ? besideOthers(error) : plainReason(error)));
       if (["weather", "air"].includes(card.kind)) parts.push(cityForm());
-    } else parts.push(make("p", "now-empty", "Checking…"));
+    } else parts.push(make("p", "now-empty", "Checking…"), ghostLines(document, "rows", 3));
     node.replaceChildren(...parts); paintSkies(performance.now());
   }
   /** Still reachable when the first place could not be found. */

@@ -30,6 +30,8 @@ dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-l
 .cw-own :is(input,textarea):read-only {opacity:.7}
 dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22*var(--a-px));justify-self:start}
 .cw-own .cw-told {min-height:calc(24*var(--a-px));color:var(--a-ink)}
+/* While she chooses words the list of one's own steps aside for a board that lays itself (GHOST-LINES-1). */
+.crossword[data-busy] .cw-own section:not(:first-child) {display:none}
 .cw-told[data-tone=error] {color:var(--a-bad)}
 
 .cw-stage {grid-area:stage;container-type:size;display:grid;place-items:center;min-height:calc(240*var(--a-px))}

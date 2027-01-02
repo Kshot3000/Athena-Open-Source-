@@ -15,6 +15,7 @@ import { NARROW } from "./view-frame.mjs";
 import { language } from "./language.mjs";
 import { plainTrouble } from "./trouble.mjs";
 import { courseThing } from "./course-things.mjs";
+import { ghostLines } from "./ghost-lines.mjs";
 
 const NOTE = "Written by the model on this device, from what it knows. It can be wrong, so check anything that matters.";
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -132,7 +133,7 @@ export function createLessons(root, host) {
   const lessonAt = (course, i) => teacher.lessons.find(each => each.course?.id === course.id && each.course.at === i);
   function coursePage({ course, brief, problem: trouble }) {
     const page = make("article", "lessons-page lessons-course");
-    if (!course) { page.append(make("p", "lessons-where", "A course for you"), make("h3", "", brief), trouble ? make("p", "lessons-problem", trouble) : wait("Planning your course")); if (trouble) page.append(button("Try again", () => void planCourse(brief), "lessons-gold")); return page; }
+    if (!course) { page.append(make("p", "lessons-where", "A course for you"), make("h3", "", brief), ...(trouble ? [make("p", "lessons-problem", trouble)] : [wait("Planning your course"), ghostLines(document, "page")])); if (trouble) page.append(button("Try again", () => void planCourse(brief), "lessons-gold")); return page; }
     const kept = courses[course.id], subject = subjectOf(course.id), next = nextIn(course, kept), level = kept?.level ?? "new";
     page.append(lead(course.name, progress(course), subject?.icon ?? "app-lessons", subject ? button(subject.name, () => goTo({ page: "subject", subject }), "lessons-up") : make("p", "lessons-where", "A course for you"), course));
     const known = make("div", "lessons-known"), ask = make("p", "", "How much you know already"), pick = make("div", "lessons-levels"); ask.id = "lessons-known"; pick.setAttribute("role", "group"); pick.setAttribute("aria-labelledby", ask.id); known.append(ask, pick);
@@ -367,7 +368,7 @@ export function createLessons(root, host) {
     if (page === "review") shown = reviewPage();
     else if (page === "subject") shown = subjectPage(place);
     else if (page === "course") shown = coursePage(place);
-    else if (!lesson.steps.length) { shown = make("article", "lessons-page"); shown.append(lesson.problem ? problem(() => teacher.resume(lesson)) : wait(lesson.reason || (lesson.source ? `Reading ${lesson.source} and planning your lesson` : "Planning your lesson"))); }
+    else if (!lesson.steps.length) { shown = make("article", "lessons-page"); shown.append(...(lesson.problem ? [problem(() => teacher.resume(lesson))] : [wait(lesson.reason || (lesson.source ? `Reading ${lesson.source} and planning your lesson` : "Planning your lesson")), ghostLines(document, "page")])); }
     else shown = at < 0 ? donePage() : stepPage();
     const removing = document.activeElement?.matches(".lessons-body .lessons-remove");
     if (page === "lesson") shown.append(removeLesson());

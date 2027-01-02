@@ -13,6 +13,7 @@ import { seatForm } from "./start-page.mjs";
 import { WIKI, guessed, isFactual, subjectOf, withoutGuesses } from "./topic-source.mjs";
 import { WHOLE, drawWords, readMarks, sourceLine } from "./studio-text.mjs";
 import { undoBeside } from "./undo-line.mjs";
+import { ghostLines } from "./ghost-lines.mjs";
 import { plainTrouble, troubleNext } from "./trouble.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
@@ -171,6 +172,8 @@ export function createStudio(root, host) {
   const WAITING = { waiting: "Waiting its turn", writing: "Athena is writing this", failed: "She could not write this one. Press Write it again." };
   function waiting(piece) { const node = make("div", "studio-wait"); node.dataset.state = piece.state; node.append(make("i"), make("span", "", WAITING[piece.state] ?? "")); return node; }
 
+  /** GHOST-LINES-1: where the title will stand, in its color. */
+  function waitingTitle() { const ghost = ghostLines(root.ownerDocument, "slide"), { x, y, w, h, color } = titleSlide(work).boxes.find(({ t }) => t === "text"); Object.assign(ghost.style, { left: inch(x), top: tall(y), width: inch(w), height: tall(h) }); ghost.style.setProperty("--ghost-ink", `#${color}`); return ghost; }
   function drawPaper() {
     const paper = make("div", "studio-paper"), line = (tag, words, target, path, label) => { const node = make(tag, "", words); if (!busy) editable(node, target, path, label); return node; };
     paper.append(line("h3", work.title, work, ["title"], "Title"));
@@ -194,6 +197,7 @@ export function createStudio(root, host) {
       part.addEventListener("focusin", () => pick(i, false)); part.addEventListener("click", () => pick(i, false));
       paper.append(part);
     });
+    if (busy && !work.pieces.length) paper.append(ghostLines(root.ownerDocument, "paper"));
     if (sourceLine(work)) paper.append(make("p", "studio-from", sourceLine(work)));
     return paper;
   }
@@ -207,7 +211,7 @@ export function createStudio(root, host) {
     const paper = make("div", "studio-paper studio-sheet"), piece = work.pieces[0], title = make("h3", "", work.title);
     if (!busy) editable(title, work, ["title"], "Title");
     paper.append(title);
-    if (piece.state !== "done") { paper.append(waiting(piece)); return paper; }
+    if (piece.state !== "done") { paper.append(busy ? ghostLines(root.ownerDocument, "table") : waiting(piece)); return paper; }
     const { head, cells, total } = sheetCells(piece.sheet), signs = moneySigns(piece.sheet), money = (value, c) => typeof value === "number" && signs[c] ? `${value < 0 ? "-" : ""}${signs[c]}${shown(Math.abs(value))}` : shown(value), node = make("table"), wrap = make("div", "studio-grid"), thead = make("thead"), body = make("tbody"), top = make("tr");
     head.forEach((name, c) => { const th = make("th", "", name); th.scope = "col"; if (cells.some(row => typeof row[c].value === "number" || row[c].formula)) th.className = "studio-number"; if (!busy) editable(th, piece.sheet, ["rows", 0, c], `Name of column ${c + 1}`); top.append(th); });
     thead.append(top); node.append(thead);
@@ -243,7 +247,7 @@ export function createStudio(root, host) {
     } else if (work.kind === "slides") {
       const strip = make("div", "studio-strip"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Slides");
       if (!showing) for (let i = 0; i < pieces(); i++) { const thumb = button("", () => pick(i)); thumb.setAttribute("aria-label", `Slide ${i + 1}, ${i ? work.pieces[i - 1].heading : work.title}`); thumb.setAttribute("aria-pressed", String(i === at)); const face = drawSlide(i); face.setAttribute("aria-hidden", "true"); thumb.append(face); strip.append(thumb); }
-      const main = make("div", "studio-main"); main.append(drawSlide(at, { edit: !busy && !showing }));
+      const main = make("div", "studio-main"); main.append(drawSlide(at, { edit: !busy && !showing })); if (busy && !work.pieces.length) main.firstChild.append(waitingTitle());
       ui.stage.replaceChildren(main, ...(showing ? [] : [strip]));
       strip.children[at]?.scrollIntoView({ block: "nearest", inline: "nearest" });
     } else { ui.stage.replaceChildren(work.kind === "sheet" ? drawSheet() : drawPaper()); ui.stage.firstChild.scrollTop = scroll; }

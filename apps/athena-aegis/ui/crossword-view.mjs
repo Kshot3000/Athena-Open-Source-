@@ -9,6 +9,7 @@ import { FEWEST, LAID, asLines, clueFor, cluesPrompt, readClues, readWordList, w
 import { onPaper } from "./crossword-paper.mjs";
 import { readWords } from "./crossword-source.mjs";
 import { winRain } from "./win.mjs";
+import { ghostLines } from "./ghost-lines.mjs";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
@@ -102,7 +103,7 @@ export function createCrosswordView(root, host) {
   function check() { const wrong = play.check(); asked = false; draw(); say(wrong === 1 ? "One letter is not right yet." : wrong ? `${wrong} letters are not right yet.` : "All of it is right so far."); }
   // ---- CROSS-OWN-1: a subject, or words of one's own ----
   const tell = (text = "", tone) => { ui.told.textContent = text; if (tone) ui.told.dataset.tone = tone; else delete ui.told.dataset.tone; };
-  function working(on) { flag(root, "busy", on); ui.write.textContent = on ? "Stop" : "Write it"; ui.subject.readOnly = ui.list.readOnly = on; ui.lay.disabled = on; }
+  function working(on) { flag(root, "busy", on); ui.own.querySelector(".ghost")?.remove(); if (on) ui.own.append(ghostLines(document, "board")); ui.write.textContent = on ? "Stop" : "Write it"; ui.subject.readOnly = ui.list.readOnly = on; ui.lay.disabled = on; }
   /** Nothing she is still writing comes in any more. */
   function halt() { turn++; if ("busy" in root.dataset) host.stop?.(); working(false); }
   function form(on, { subject, list } = {}) {

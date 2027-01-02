@@ -7,6 +7,7 @@
  * Whenever the microphone is open there is something on screen that says so:
  * this view's own bar, or the badge over any other screen.
  */
+import { ghostLines } from "./ghost-lines.mjs";
 import { ITEMS, LIMITS, LIVE_WORDS, addItems, askPrompt, clock, endPrompt, lasted, loadMeetings, meetingWork, nameOf, newMeeting, partEnd, partPrompt, readAnswer, readEnd, readPart, saveMeetings, unread } from "./meeting-source.mjs";
 import { makeFile } from "./studio-files.mjs";
 import { fileName, workMarkdown } from "./studio-source.mjs";
@@ -179,6 +180,7 @@ export function createMeeting(root, badge, host) {
       box.append(button("×", () => { answer = null; asking++; drawNotes(); }, "meeting-drop", "Close this answer")); ui.notes.append(box);
     }
     if (meeting.summary) ui.notes.append(editable(make("p", "meeting-summary", meeting.summary), "Summary", words => { meeting.summary = words.slice(0, LIMITS.summary); }));
+    else if (thinking === meeting && meeting !== live) ui.notes.append(ghostLines(document, "few"));
     for (const [kind, name] of Object.entries(ITEMS)) {
       const items = meeting.items.filter(item => item.kind === kind); if (!items.length) continue;
       const list = make("ul"); list.dataset.kind = kind;
