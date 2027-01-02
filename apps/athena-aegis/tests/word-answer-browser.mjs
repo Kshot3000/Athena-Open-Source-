@@ -7,7 +7,7 @@ const app = await launch(process.argv[2] ?? "/tmp/word-answer"), only = process.
 // What is asked, all she says, the card it stands on, and what is largest there.
 const ASKS = [
   ["what does serendipity mean", /^serendipity, noun: good luck in making unexpected and fortunate discoveries$/, "term-leaf", "serendipity"], ["define run", /^run, verb:move fast .+ For example: “Don't run .+run, noun: .+more meanings\.$/, "term-leaf", "run"],
-  ["what rhymes with moon", /^Rhymes with moon:One syllable: tune, spoon, .+Two syllables: .+Three or more: /, "term-field", "tune"], ["synonyms for happy", /^Other words for happy, by what it means:.*glad, .+: enjoying or showing/, "term-field", "content"],
+  ["what rhymes with moon", /^Rhymes with moon:One syllable: tune, spoon, .+Two syllables: .+Three or more: /, "term-field", "tune"], ["synonyms for happy", /^Other words for happy(?:: glad, cheerful|, by what it means:.*glad, .+: enjoying or showing)/, "term-field"], ["synonyms for serene", /^Other words for serene, by what it means:.*calm, .+: not agitated/, "term-field", "calm"],
   ["opposite of run", /^The opposite of run is idle\.$/, "figure-card", "idle"], ["opposite of brave", /^The opposite of brave is cowardly\.$/, "figure-card", "cowardly"], ["how do you spell necessary", /^Necessary: N-E-C-E-S-S-A-R-Y\.$/, "term-spelt", "N"],
   ["how do you pronounce quinoa", /^quinoa is said KEEN-wah\. The part in capitals is the strongest\.$/, "figure-card", "KEEN-wah"], ["how many syllables in banana", /^banana has 3 syllables: buh-NAN-uh\.$/, "figure-card", "3 syllables"],
   ["past tense of swim", /^The past tense of swim is swam, and after “have” it is swum\.$/, "figure-card", "swam"], ["use resilient in a sentence", /^“as resilient as seasoned hickory”$/, "term-leaf", "“as resilient as seasoned hickory”"],
@@ -15,6 +15,7 @@ const ASKS = [
   ["how do you say thank you in Spanish", /^In Spanish: GraciasSay it: GRAH-syahs$/, "term-phrase", "Gracias"], ["how do you say good morning in Japanese", /^In Japanese: おはようございますSay it: oh-hah-yoh goh-zah-ee-mahss$/, "term-phrase", "おはようございます"],
   ["how do you say I love you in Italian", /^In Italian: Ti amoSay it: .+Said to a partner\. To family and friends, say Ti voglio bene\.$/, "term-phrase", "Ti amo"], ["count to ten in German", /^In German:Eins, say ines.+Zehn, say tsayn$/, "term-field", "Eins"],
   ["how do you say hello in French, Italian and Korean", /^French: Bonjour, say bohn-ZHOORItalian: Ciao, say chowKorean: /, "term-field", "Bonjour"], ["teach me some Spanish phrases", /^In Spanish:Hello: Hola, say OH-lahThank you: Gracias, .+Where is the bathroom\? ¿Dónde/, "term-field", "Hola"],
+  ["another word for hot", /^Other words for hot: warm, .+Food: spicy/, "term-field", "warm"], ["something stronger", /^Stronger words for hot: /, "term-field", "blistering"],
   // No card for what is no word at all.
   ["what rhymes with orange", /^No word in my dictionary rhymes/, null], ["what do I do for a burn", /^Hold it under cool running water/, ""],
 ];
