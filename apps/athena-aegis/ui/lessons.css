@@ -120,8 +120,15 @@ dialog.pulse.lessons button.lessons-star {min-height:0;border:0;background:none;
 dialog.pulse button.lessons-card {position:relative;overflow:hidden;padding:calc(13*var(--a-px)) calc(15*var(--a-px))}
 .lessons-going .lessons-card {border-color:var(--a-gold)!important}
 .lessons-meter {position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--a-gold) calc(var(--done)*100%),#ffffff1c 0)}
-.lessons-page.lessons-wide {max-width:calc(1040*var(--a-px))}
+.lessons-page.lessons-wide {max-width:calc(1196*var(--a-px))}
 .lessons-courses {width:100%!important}
+/* COURSE-3D-1: a course stands on its card as a thing, with its name under it. Where a course is only gone on with, the thing is small and stands before its name. */
+.lessons-thing {flex:none;display:block;width:calc(44*var(--a-px));height:calc(44*var(--a-px));object-fit:contain;pointer-events:none}
+.lessons-courses {grid-template-columns:repeat(auto-fill,minmax(min(calc(168*var(--a-px)),calc(50% - 7*var(--a-px))),1fr))!important;gap:calc(14*var(--a-px))!important}
+dialog.pulse .lessons-courses button.lessons-card[data-thing] {flex-direction:column;align-items:center;justify-content:flex-start;gap:calc(14*var(--a-px));padding:calc(20*var(--a-px)) calc(14*var(--a-px)) calc(18*var(--a-px));text-align:center;background:radial-gradient(ellipse 62% calc(64*var(--a-px)) at 50% calc(86*var(--a-px)),#4f9dff3d,#0000),var(--a-slate)}
+.lessons-courses strong {hyphens:none;text-wrap:balance}
+.lessons-courses .lessons-thing {width:calc(112*var(--a-px));height:calc(104*var(--a-px));filter:drop-shadow(0 calc(8*var(--a-px)) calc(9*var(--a-px)) #020812b0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.lessons-courses .lessons-card:is(:hover,:focus-visible) .lessons-thing {transform:translateY(calc(-5*var(--a-px))) scale(1.05)}
 dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));background:none;border-color:transparent;font-weight:400;font-size:var(--a-type-small);color:var(--a-ink-3)}
 .lessons-page h4 .md-math,.lessons-words .md-math {white-space:normal}
 .lessons-page :is(.md-math-wide,.katex-display) {display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0}
@@ -156,6 +163,7 @@ dialog.pulse.lessons button.lessons-remove {margin-top:calc(28*var(--a-px));back
 .lessons-lead {display:flex;align-items:center;gap:calc(20*var(--a-px))}
 .lessons-lead>div {flex:1;min-width:0}.lessons-lead .lessons-where {margin:calc(4*var(--a-px)) 0 0}
 .lessons-sign {flex:none;box-sizing:border-box;width:calc(88*var(--a-px));height:calc(88*var(--a-px));display:grid;place-items:center;border-radius:50%;border:1px solid var(--a-line-strong);background:radial-gradient(circle at 50% 30%,var(--a-raised),var(--a-card))}
+.lessons-sign .lessons-thing {width:calc(66*var(--a-px));height:calc(66*var(--a-px))}
 .lessons-sign .start-glyph {width:calc(60*var(--a-px));height:calc(60*var(--a-px));margin:0}
 .lessons-sign[data-ring] {border:calc(5*var(--a-px)) solid transparent;background:radial-gradient(circle at 50% 30%,var(--a-raised),var(--a-card)) padding-box,conic-gradient(var(--a-gold) calc(var(--done)*1turn),#9cc8ff33 0) border-box}
 dialog.pulse.lessons button.lessons-up {display:inline-flex;align-items:center;gap:calc(8*var(--a-px));min-height:var(--a-tap);margin:calc(-10*var(--a-px)) 0 calc(-6*var(--a-px)) calc(-10*var(--a-px));padding:0 calc(10*var(--a-px));border-color:transparent;background:none;font-weight:400;font-size:var(--a-type-small);color:var(--a-light);text-align:left}
@@ -181,7 +189,11 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
 @media (max-width:760px) {
  .lessons-lead {gap:calc(14*var(--a-px))}.lessons-sign {width:calc(68*var(--a-px));height:calc(68*var(--a-px))}.lessons-sign .start-glyph {width:calc(46*var(--a-px));height:calc(46*var(--a-px))}
  .lessons-course .pulse-actions button {flex:1 1 auto}
- .lessons-courses strong {hyphens:auto}
+ .lessons-courses strong:not(:lang(en)) {hyphens:auto}
+ .lessons-sign .lessons-thing {width:calc(50*var(--a-px));height:calc(50*var(--a-px))}
+ .lessons-courses {gap:calc(10*var(--a-px))!important}
+ dialog.pulse .lessons-courses button.lessons-card[data-thing] {gap:calc(10*var(--a-px));padding:calc(14*var(--a-px)) calc(8*var(--a-px)) calc(14*var(--a-px));background:radial-gradient(ellipse 66% calc(50*var(--a-px)) at 50% calc(60*var(--a-px)),#4f9dff3d,#0000),var(--a-slate)}
+ .lessons-courses .lessons-thing {width:calc(84*var(--a-px));height:calc(78*var(--a-px));filter:none}
  dialog.pulse.lessons .lessons-row button {min-height:calc(50*var(--a-px))}
  .lessons-row {--in:calc(10*var(--a-px));margin-top:calc(18*var(--a-px))}
 }
@@ -198,5 +210,5 @@ dialog.pulse.lessons .lessons-row button[data-state=next] {border-color:var(--a-
  .lessons:not([data-finished]) .lessons-sky {height:calc(44*var(--a-px));margin:calc(20*var(--a-px)) auto calc(46*var(--a-px))}
 }
 /* LARGE-TEXT-1, see access.mjs. */
-:root[data-words] .lessons :is(.lessons-subjects,.lessons-courses) {grid-template-columns:minmax(0,1fr)}
+:root[data-words] .lessons :is(.lessons-subjects,.lessons-courses) {grid-template-columns:minmax(0,1fr)!important}
 @media (max-width:760px) {:root[data-words] .lessons[data-finished] .lessons-star span {font-size:calc(1.08*var(--a-type-small)/var(--words))}}

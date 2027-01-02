@@ -33,6 +33,8 @@ async function run(label, options) {
   await told("skip my briefing tomorrow", /^Not tomorrow: the weather, your calendar, the news and a joke\. The next time is on Wednesday at 7:30 am\.$/);
   await told("pause my briefing", /^Until when\?/); await press("For a week", /^Paused until Monday, January 4:/);
   await told("when is my briefing", /^Every weekday at 7:30 am: the weather, your calendar, the news and a joke\. Paused until Monday, January 4\. The next time is on Monday at 7:30 am\.$/); await shot(`${label}-paused`);
+  // BRIEF-CARD-1: each of these is a card with a picture for every part, and none of its words leaves it.
+  assert.ok(await page.locator(".brief-card").count() > 5); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".brief-card")].flatMap(card => { const edge = card.getBoundingClientRect(); return [...card.querySelectorAll(".brief-picture,.brief-step,.figure-most,.set-note")].map(node => [node, node.getBoundingClientRect()]).filter(([node, box]) => box.left < edge.left || box.right > edge.right + .5 || box.bottom > edge.bottom || node.scrollWidth > node.clientWidth + 1 || node.matches(".brief-step") && !getComputedStyle(node).getPropertyValue("--thing").includes("./assets/")).map(([node]) => node.textContent); })), []);
   await told("turn it back on", /^It comes again as before:/); assert.equal((await kept())[0].off, undefined);
   await told("make my briefing earlier", /^It comes every weekday at 7:30 am\. At what time do you want it\?$/); await told("7", /^All right, every weekday at 7:00 am:/);
   await got.say("move my briefing to 8 and leave out the joke"); await page.waitForFunction(() => /^All right, every weekday at 8:00 am: the weather, your calendar and the news\./.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1).textContent.trim()));
@@ -44,5 +46,5 @@ async function run(label, options) {
   await got.say("give me my morning briefing"); await page.waitForFunction(() => [...document.querySelectorAll("#messages .message-content")].some(node => /^Here is your routine: the weather, your calendar, the news and a joke\./.test(node.textContent.trim())));
   assert.deepEqual(errors, []); await page.close(); console.log(`${label}: set up, changed, undone, paused, back on, stopped, put back, given`);
 }
-await Promise.all([run("pc", { viewport: { width: 1396, height: 889 } }), run("phone", PHONE)]);
+await Promise.all([run("pc", { viewport: { width: 1396, height: 889 } }), run("phone", PHONE), run("small", { ...PHONE, viewport: { width: 320, height: 568 } })]);
 await app.close();
