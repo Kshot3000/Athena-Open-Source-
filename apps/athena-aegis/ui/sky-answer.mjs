@@ -63,8 +63,22 @@ export function readPlanet(text, about = "") {
   const first = answered ?? FIRST.exec(text); if (!first) return null;
   return { parts: [part("most", first[1]), part("mark", first[2]), part("rest", first[3])], worlds: worlds.length ? worlds : ["moon"], capital: true };
 }
+// METEOR-CARD-1: a shower or an eclipse: which one, its day large, and the sight itself beside it.
+const EVENTS = [
+  `(Seen from [^:]{2,80}: )?((?:Total|Partial|Annular) eclipse of the (?:Moon|Sun)|[A-Z][\\w ]{3,30} meteor shower)(, )([^.]{4,60}?)(\\. )(.+)`,
+  `()(The next total eclipse of the (?:Moon|Sun)(?: you can see from .{2,80}?)?)( is (?:on )?)([^.]{4,60}?)(\\. )(.+)`,
+].map(one), TONIGHT = one("(Yes|No big one [a-z ]{3,24})(, |\\. )(.*(?:shooting stars|They peak|[Nn]ext shower).*)");
+/** A meteor shower or an eclipse in her words as { parts, worlds }, or null. */
+export function readEvent(text) {
+  for (const form of EVENTS) {
+    const found = form.exec(text); if (!found) continue; const [, from = "", event, join, when, stop, more] = found, [, sort, world] = /(total|partial|annular) eclipse of the (Moon|Sun)/i.exec(event) ?? [];
+    return { parts: [part("lead", from), part("event", event), part("mark", join), part("most", when), part("mark", stop), part("rest", more)].filter(({ text }) => text), worlds: [sort ? `${world}-${sort}`.toLowerCase() : "meteors"] };
+  }
+  const said = TONIGHT.exec(text); return said ? { parts: [part("most", said[1]), part("mark", said[2]), part("rest", said[3])], worlds: ["meteors"], capital: true } : null;
+}
 /** The same for a line out of the Night sky. Only the Moon has figures there, all others keep their sentence. */
 export function readSky(text) {
+  const event = readEvent(text); if (event) return event;
   const moon = moonIn(text); if (moon === null && !/^(?:From [^:]+: )?The Moon\b/.test(text)) { const id = /^(?:From [^:]{2,80}: )?(?:The |This is |That steady light[\w ]* is )?/.test(text) ? worldsIn(text)[0] : ""; return id ? { parts: [part("rest", text)], worlds: [id] } : null; }
   for (const form of SKY) { const found = form.exec(text); if (found) return { parts: clean([part("lead", found[1]), part("most", found[2]), part("mark", found[3]), part("rest", found[4])]), worlds: ["moon"], moon, capital: true }; }
   const said = YES.exec(text); return said ? { parts: [part("most", said[1]), part("mark", said[2]), part("rest", said[3])], worlds: ["moon"], moon, capital: true } : { parts: [part("rest", text)], worlds: ["moon"], moon };
