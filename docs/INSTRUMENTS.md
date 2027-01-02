@@ -21,6 +21,19 @@ offline and does not use the language model.
   tunes that need black keys are played on the piano instead.
 - **MIDI keyboard** connects a real one on a PC, if Windows allows it.
 
+## Said as people say it (PLAY-REAL-1)
+
+In English, in the chat or by voice, for the instruments, [tuner](TUNER.md), [metronome](METRONOME.md), [beat maker](BEAT_MAKER.md), [practice page](PRACTICE_A_SONG.md), [voice recorder](VOICE_RECORDER.md) and [sheet music](SHEET_MUSIC.md). No model is asked.
+
+- **While she plays:** "slower", "too fast", "back to normal speed", "another one", "on the guitar", "teach me that one", "start over", "stop".
+- **About music itself:** the notes of a scale, the chords of a key, what 3/4 or allegro means, the strings and tunings, how high a note is in hertz. Everything is worked out from rules in `ui/music-facts.mjs`.
+- **Chord shapes** for guitar and ukulele, written from the thickest string to the thinnest: "how do I play an F chord on guitar", then "is there an easier one", "and on the ukulele". A test works out the notes of every shape.
+- **What she cannot play** (violin, trumpet, drums as an instrument) she says, with what comes closest.
+
+`ui/play-real.mjs` reads a sentence, knowing which page is open and what the last answer was about. `ui/play-does.mjs` does it on the page. A word that could mean anything ("stop", "12", "more") counts only right after an answer from that page, not because the page stands open behind another talk. What is only mentioned ("for 10 minutes") is offered, never done unasked.
+
+Proofs: `tests/play-real.test.mjs`, `tests/play-real-browser.mjs`.
+
 ## How it works
 
 `ui/instrument-sound.mjs` plays recordings of real instruments; each note starts

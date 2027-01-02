@@ -30,7 +30,10 @@ const SORTS = [["major", /^(?:major|maj|)$/, [[0, 0], [2, 4], [4, 7]]], ["minor"
   ["seventh", /^(?:7|7th|seven|seventh|dominant (?:7|7th|seventh))$/, [[0, 0], [2, 4], [4, 7], [6, 10]]], ["diminished", /^(?:diminished|dim)$/, [[0, 0], [2, 3], [4, 6]]]];
 /** The everyday shapes at the top of the neck, from the low E string to the high one. */
 const SHAPES = { "C major": "x 3 2 0 1 0", "D major": "x x 0 2 3 2", "E major": "0 2 2 1 0 0", "F major": "1 3 3 2 1 1", "G major": "3 2 0 0 0 3", "A major": "x 0 2 2 2 0", "B major": "x 2 4 4 4 2", "D minor": "x x 0 2 3 1", "E minor": "0 2 2 0 0 0", "A minor": "x 0 2 2 1 0", "B minor": "x 2 4 4 3 2", "F minor": "1 3 3 1 1 1", "G minor": "3 5 5 3 3 3", "C minor": "x 3 5 5 4 3",
-  "C seventh": "x 3 2 3 1 0", "D seventh": "x x 0 2 1 2", "E seventh": "0 2 0 1 0 0", "G seventh": "3 2 0 0 0 1", "A seventh": "x 0 2 0 2 0", "B seventh": "x 2 1 2 0 2" };
+  "C seventh": "x 3 2 3 1 0", "D seventh": "x x 0 2 1 2", "E seventh": "0 2 0 1 0 0", "G seventh": "3 2 0 0 0 1", "A seventh": "x 0 2 0 2 0", "B seventh": "x 2 1 2 0 2",
+  "F♯ minor": "2 4 4 2 2 2", "C♯ minor": "x 4 6 6 5 4", "G♯ minor": "4 6 6 4 4 4", "B♭ major": "x 1 3 3 3 1", "A♭ major": "4 6 6 5 4 4", "E♭ major": "x x 1 3 4 3", "F♯ major": "2 4 4 3 2 2",
+  "A minor seventh": "x 0 2 0 1 0", "E minor seventh": "0 2 0 0 0 0", "D minor seventh": "x x 0 2 1 1", "B minor seventh": "x 2 0 2 0 2", "C major seventh": "x 3 2 0 0 0", "G major seventh": "3 2 0 0 0 2", "F major seventh": "x x 3 2 1 0", "D major seventh": "x x 0 2 2 2", "A major seventh": "x 0 2 1 2 0", "E major seventh": "0 2 1 1 0 0", "F seventh": "1 3 1 2 1 1" };
+export const SHAPED_GUITAR = Object.freeze(SHAPES);
 const CHORD_ASK = /^(?:(?:hey|ok|so|and|athena|please)[, ]+)*(?:(?:can you )?(?:show|tell|teach)(?: me)? )?(?:how (?:do|can|would|should|to)(?: (?:i|you|we))? (?:play|make|form|finger|do|hold)|(?:what|which)(?:'s|s| are| is)?(?: the)? notes (?:are |make up |make )?(?:in|of|for)?|the notes (?:in|of|for)|what(?:'s| is)|show me|play(?: me)?|and)? ?(?:an? |the )?([a-g])(?:[- ]?(sharp|flat|#|♯|b|♭))?(?:[- ]?(major|minor|maj|min|m|dim|diminished|dominant)?[- ]?(maj)?[- ]?(7|7th|seven|seventh)?)[- ]?chords?(?: (?:on|for|with) (?:the |a |my )?(guitar|piano|keyboard|ukulele))?(?: look like| have| made of)?[?.! ]*$/i;
 /** The notes of a chord, and its shape on a guitar, or null. */
 export function chordAnswer(content) {
@@ -43,9 +46,9 @@ export function chordAnswer(content) {
   const notes = kind[2].map(([letters, steps]) => { const at = (first + letters) % 7, off = ((root + steps - OF_LETTER[at]) % 12 + 18) % 12 - 6; return Math.abs(off) > 1 ? "" : `${SEVEN[at]}${off === 1 ? "♯" : off ? "♭" : ""}`; });
   // B sharp and double flats help nobody: such a chord has a plainer name.
   if (notes.some(note => !note)) return null;
-  const name = `${notes[0]} ${kind[0]}`, shape = SHAPES[name], tabs = shape && hit[6] !== "piano" && hit[6] !== "keyboard" ? `\n\nOn a guitar, from the thickest string to the thinnest: **${shape}**. A number is the fret, 0 an open string${/x/.test(shape) ? ", and x a string you leave out" : ""}.` : "";
+  const name = `${notes[0]} ${kind[0]}`, shape = SHAPES[name], tabs = shape && hit[6] !== "piano" && hit[6] !== "keyboard" ? `\n\nOn a guitar, from the thickest string to the thinnest: **${shape.split(" ").join(", ")}**. A number is the fret, 0 an open string${/x/.test(shape) ? ", and x a string you leave out" : ""}.` : "";
   if (hit[6] === "guitar" && !shape) return null;
-  return `${/^[AEF]/.test(name) && !/^F/.test(name) ? "An" : "A"} **${name}** chord is ${notes.slice(0, -1).map(note => `**${note}**`).join(", ")} and **${notes.at(-1)}**, played together.${tabs}${hit[6] === "guitar" ? "" : "\n\nSay “open the piano” to try it."}`;
+  return `${/^[AEF]/.test(name) ? "An" : "A"} **${name}** chord is ${notes.slice(0, -1).map(note => `**${note}**`).join(", ")} and **${notes.at(-1)}**, played together.${tabs}${hit[6] === "guitar" ? "" : "\n\nSay “open the piano” to try it."}`;
 }
 /** The recording nearest to a pitch. */
 export const nearest = (notes, pitch) => notes.reduce((best, n) => Math.abs(n - pitch) < Math.abs(best - pitch) ? n : best);

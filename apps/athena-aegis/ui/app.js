@@ -5247,7 +5247,7 @@ $("nav-play").addEventListener("click",()=>{closeMenu();instruments.open();});
 async function handlePlayRequest(request,content,t,options={}){
   if(!await awake(instruments,t))return;
   if(request.mode!=="free")musicRests();
-  const now=new Date(),reply=instruments.open(request,{tell:state.voice.autoSpeak});
+  const now=new Date(),shown=instruments.open(request,{tell:state.voice.autoSpeak}),reply=request.say??shown;
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"play"});
   {const tune=request.tune&&tuneById(request.tune);if(tune)musicLately.set(t.messages.at(-1),{tune:{id:tune.id,name:tune.name,by:tune.by}});}
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -5954,7 +5954,7 @@ async function handleRecorderTalk(wish,content,t,options={}){
   if(told.document){told.document.since=-1;delete t.photo;t.document=told.document;return false;}
   answerLocally(t,content,told.text,"recorder",{...options,keepDraft:current()===t?el.prompt.value:t.draft,silent:options.silent||!!told.open||!!told.save});
   const message=t.messages.at(-1);recorderLately.set(message,told.lately);
-  if(told.act==="stop")await recorder.stop();else if(told.act==="pause")recorder.hold(false);else if(told.act==="go")recorder.hold(true);else if(told.act==="quiet"&&recorder.isOpen)recorder.quiet();
+  if(told.act==="stop"){const many=recordings.all().length;await recorder.stop();if(recordings.all().length<many){message.content=inLanguage("That was too short to keep.");recorderLately.delete(message);persistConversations();renderAll();}}else if(told.act==="pause")recorder.hold(false);else if(told.act==="go")recorder.hold(true);else if(told.act==="quiet"&&recorder.isOpen)recorder.quiet();
   if(told.open)recorder.open(told.open);else recorder.refresh();
   // What is deleted stands beside no chat any more.
   if(told.gone)for(const each of state.threads)if(told.gone.includes(each.document?.of)){delete each.document;renderComposer();}
@@ -6738,6 +6738,9 @@ function watchSays(wish){
 let studioWords=null;
 const studioTalks=()=>studioWords??=answers.here?.studioTalking({state,studio,answers,$,get phone(){return platform==="android";},answerLocally,persistConversations,renderAll,handleStudioRequest,handleGraphRequest,mustBeQuiet,voiceAvailable,ownerNameFromNotes,saysYes,copyAnswer,printSheet,renderMarkdown,room:()=>documentBudget(historyTokenBudget(state.model.context_tokens),"")})??null;
 const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio","metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
+// PLAY-REAL-1: the instruments, tuner, metronome, beats, practice page, recorder and songbook, talked to as people do.
+let playWords=null;
+const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
 const drawnIn=message=>[...String(message?.content??"").matchAll(/```mermaid\s*\n([\s\S]*?)```/g)].at(-1)?.[1]??"";
@@ -6947,8 +6950,11 @@ async function sendMessage(options={}){
   const after=said&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?answers.here?.heavyAfter(said,askedEarlier(current())):null;
   if(after){handleQuickRequest({answer:after,source:"",urgent:true},content,current(),options);return;}
   // STUDIO-REAL-1: "put my name on it", "swap slides 2 and 3", "what should I say on slide 2", "we need 50 boards", about the work in the Studio, and "5 slides on dogs".
-  const workSaid=language==="en"&&!childHere&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length?studioTalks()?.hear(content,said,current(),options)??null:null;
+  const freeTalk=language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length;
+  const workSaid=freeTalk&&!childHere?studioTalks()?.hear(content,said,current(),options)??null:null;
   if(workSaid===true)return;if(workSaid)said=workSaid;
+  const playSaid=freeTalk&&!workSaid?playTalks()?.hear(content,said,current(),options)??null:null;
+  if(playSaid===true)return;if(playSaid)said=spelled=typed=playSaid;
   // TONGUE-REAL-1: "how do I tell him his car is in my way", "and please?", "say it more politely": words in another language, and nothing else.
   const earlierAsks=[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])],tongueFree=!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&(!current()?.photo||!!current().photo.message);
   const wordsWanted=tongueFree&&!translatesText(content)?answers.here?.wordsAsked(content,earlierAsks)??null:null;
@@ -9101,7 +9107,7 @@ void import("./press.mjs").then(({feelPresses})=>feelPresses(document)).catch(()
 // question of the day doesn't stop the orb. They only read.
 const STUDIO_SHEET=Object.freeze({kind:"sheet",title:"Trip",pieces:[{heading:"",state:"done",sheet:{rows:[["Item","Cost"],["Gas","60"]],formulas:[]}}]});
 const TALK_BEFORE=Object.freeze([{ask:"what do owls eat",answer:"Owls eat mice and other small animals.",source:"app"}]);
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>answers.here?.playReal(said,{on:"",about:null}),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

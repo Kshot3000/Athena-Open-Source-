@@ -5,6 +5,7 @@ A song of your own, slower without changing its key, higher or lower without cha
 - "Slow down a song so I can learn it", "play my song at half speed", "transpose a song down two steps", "make this song higher"
 - While one of your songs or an old piece plays in Music: "slow this down". It opens here with it.
 - While the page is open and she listens: "slower", "70 percent", "two half steps lower", "original key", "start here", "end here", "loop the last ten seconds", "whole song", "back five seconds", "save it", "stop"
+- As people say it: "I want to play along with a song", "what key is it in now", "back to normal", "loop the chorus" (PLAY-REAL-1, [INSTRUMENTS.md](INSTRUMENTS.md#said-as-people-say-it-play-real-1))
 
 ## On the page
 

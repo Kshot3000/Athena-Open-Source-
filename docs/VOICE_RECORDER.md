@@ -4,6 +4,8 @@
 
 Then in the chat, right after it: "stop", "play it back", "save it" (PRESS-NEXT-1, `ui/press-next.mjs`).
 
+And as people say it: "record my son singing", "faster", "one more time", "what have I recorded". A take too short to keep is said to be too short, not kept (PLAY-REAL-1, [INSTRUMENTS.md](INSTRUMENTS.md#said-as-people-say-it-play-real-1)).
+
 ## What it does
 
 - **Record**: the microphone opens, the sound is drawn as it comes in, and what was said is written down during the pauses. Pause and go on as often as you like. One recording can be an hour long.

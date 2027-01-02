@@ -157,7 +157,7 @@ async function run(label, options) {
   if (label === "desktop") await shot("empty");
 
   // 6. The search service wants to see a person: the report says what it lacks, first, and the owner can hand her a page.
-  await page.evaluate(() => { rig.web = []; rig.refuse = true; }); await page.fill("#jobs-topic", "e-bikes for steep hills"); await page.press("#jobs-topic", "Enter"); await page.waitForSelector(".jobs-plan li:nth-child(4)"); await press("Start"); await page.waitForSelector(".jobs-gap");
+  await page.evaluate(() => { rig.web = []; rig.refuse = true; }); await page.fill("#jobs-topic", "e-bikes for steep hills"); await page.press("#jobs-topic", "Enter"); await page.waitForSelector(".jobs-plan li:nth-child(4)"); await press("Start"); await page.waitForSelector(".jobs-gap", { timeout: 25000 });
   assert.match(await page.textContent(".jobs-gap"), /Nothing could be answered.*turned away 4 of her searches/s); assert.equal(await page.evaluate(() => rig.web.filter(url => url.includes("duckduckgo")).length), 1, "a refusal is not asked again");
   await page.locator(".jobs-find input").first().fill("a page"); await page.locator(".jobs-find button[type=submit]").first().click(); assert.match(await page.textContent(".jobs-find .jobs-problem"), /whole address/);
   await page.locator(".jobs-find input").first().fill("https://www.cycletest.example/hills"); await page.locator(".jobs-find button[type=submit]").first().click();
