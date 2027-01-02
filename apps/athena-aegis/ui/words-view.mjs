@@ -8,6 +8,8 @@ import { counts, saidAs } from "./words-sound.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 
 const FEW = 4;
+/** A slip of the fingers never leads to a word with one of these marks. */
+const RUDE = new Set(["vulgar", "offensive"]);
 /** Letters of its longest piece, so that a word in large letters is never cut in two. */
 const longest = word => Math.max(4, ...word.split(/[\s-]+/).map(piece => piece.length));
 /** Where the stars stand, in hundredths of the map. The middle is the word's own. */
@@ -23,6 +25,24 @@ export function starsAround(word, sense, narrow = false) {
   return [...wide.map(each => ({ word: each, kind: "wide", x: 50, y: 14 })), ...like.map((each, at) => ({ word: each, kind: "like", x: SIDES[at][0], y: SIDES[at][1] })), ...against.map(each => ({ word: each, kind: "against", x: 50, y: 86 }))];
 }
 
+/** Where the words nearly spelled like a lost one stand, for one of them, two, three and four. */
+const NEAR_SIDES = Object.freeze([[[50, 20]], [[22, 30], [78, 30]], [[50, 18], [20, 68], [80, 68]], SIDES.slice(0, 4)]);
+
+/**
+ * WORD-LOST-1: a word cut where it differs from what was typed, so that the slip can be seen. Pure, so it can be tested.
+ * @returns {{text: string, other: boolean}[]} joined, they are the word again
+ */
+export function slips(typed, word) {
+  const a = [...typed.toLowerCase()], b = [...word.toLowerCase()], own = [...word], same = Array.from({ length: a.length + 1 }, () => new Uint8Array(b.length + 1)), out = [];
+  if (own.length !== b.length) return [{ text: word, other: false }];
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) same[i][j] = a[i] === b[j] ? same[i + 1][j + 1] + 1 : Math.max(same[i + 1][j], same[i][j + 1]);
+  for (let i = 0, j = 0; j < b.length;) {
+    const hit = a[i] === b[j]; if (!hit && i < a.length && same[i + 1][j] >= same[i][j + 1]) { i++; continue; }
+    if (out.at(-1)?.other === !hit) out.at(-1).text += own[j]; else out.push({ text: own[j], other: !hit }); j++; if (hit) i++;
+  }
+  return out;
+}
+
 /**
  * @param host.speak(text) says it aloud and resolves to "silent" when she has no voice here
  * @param host.ask(word) puts a question about it in the Ask bar
@@ -32,14 +52,14 @@ export function createWordsView(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className) => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const link = word => { const node = button(word, () => void show(word), "word-link"); node.translate = false; return node; };
-  let asked = 0, typed = 0, held = "", now = null, saying = 0; const before = [];
+  let asked = 0, typed = 0, held = "", now = null, lost = "", saying = 0; const before = [];
 
   function say(text, tone = "", ...more) { ui.said.replaceChildren(text, ...more); ui.said.dataset.tone = tone; }
   function closeList() { typed++; ui.begins.hidden = true; ui.begins.replaceChildren(); }
   function stage(name) { root.dataset.stage = name; seatForm(ui.form, bar, name === "start" ? ui.start : null); if (name !== "start") bar.querySelector("h2").after(ui.form); }
 
   async function start() {
-    const mine = ++asked, word = wordFor(host.now()); now = null; before.length = 0; stage("start"); say("");
+    const mine = ++asked, word = wordFor(host.now()); now = null; lost = ""; before.length = 0; stage("start"); say("");
     const idea = (title, line, act, tag) => ({ title, line, act, tag });
     const page = startPage(document, { picture: "words", title: "Find the right word", words: "What it means, other words for it, how it is said and what rhymes. With no internet.",
       ideas: [idea("A word for today", "", () => void show(word), word), idea("Other words for “happy”", "", () => void show("happy")), idea("The opposite of “brave”", "", () => void show("brave"))] });
@@ -55,8 +75,9 @@ export function createWordsView(root, host) {
     ]);
   }
 
-  function drawMap(word, sense) {
-    const stars = starsAround(word, sense, root.clientWidth < 760), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+  const drawMap = (word, sense) => drawStars(word, starsAround(word, sense, root.clientWidth < 760));
+  function drawStars(word, stars) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
     for (const star of stars) for (const part of ["rod", "shine"]) { const line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("d", `M50 50L${star.x} ${star.y}`); line.dataset.kind = star.kind; line.dataset.part = part; svg.append(line); }
     ui.map.hidden = !stars.length; const self = make("strong", "word-self", word); self.dataset.long = String(word.length > 11); self.style.setProperty("--long", longest(word));
     ui.map.replaceChildren(svg, self, ...stars.map(star => {
@@ -74,6 +95,19 @@ export function createWordsView(root, host) {
     if (alike.length) item.append(row("Similar", alike)); if (sense.o?.length || sense.f?.length) item.append(row("Opposite", sense.o ?? sense.f, "against"));
     return item;
   }
+  const goBack = () => { if (!before.length) return []; const back = button(`Back to ${before.at(-1)}`, () => { const last = before.pop(); if (last) void show(last, false); }); back.dataset.word = "back"; return [back]; };
+  /** WORD-LOST-1: what was typed gets the page, never the word before it: what is spelled nearly like it, or how to go on. */
+  function drawLost(word, close) {
+    const head = make("header"), name = make("h3", "", word), line = make("p", "word-of", "This word is not in the dictionary."), acts = make("div", "word-acts"); name.id = "word-name"; name.style.setProperty("--long", longest(word)); name.tabIndex = -1; name.translate = false; line.id = "word-lost"; name.setAttribute("aria-describedby", line.id); head.append(name);
+    acts.append(button("Ask Athena", () => { root.close(); host.ask(word); }), ...goBack());
+    const list = make("ul", "word-close"); list.translate = false;
+    list.append(...close.map(each => {
+      const item = make("li"), go = button("", () => void show(each.word)), spelled = make("strong"); go.setAttribute("aria-label", `${each.word}. ${each.means}`);
+      spelled.append(...slips(word, each.word).map(part => make(part.other ? "mark" : "span", "", part.text))); go.append(spelled, make("span", "word-means", each.means)); item.append(go); return item;
+    }));
+    ui.paper.replaceChildren(head, line, ...(close.length ? [make("h4", "", "Did you mean"), list] : [make("p", "word-of", "It may be a name, a new word or a word from another language.")]), acts);
+    drawStars(word, close.map((each, at) => ({ word: each.word, kind: "like", x: NEAR_SIDES[close.length - 1][at][0], y: NEAR_SIDES[close.length - 1][at][1] })));
+  }
   function draw(found) {
     const { word, parts, of, form } = found, head = make("header"), name = make("h3", "", word), sound = parts.find(part => part.i)?.i; name.id = "word-name"; name.style.setProperty("--long", longest(word)); name.tabIndex = -1; name.translate = false; head.append(name);
     if (sound) { const line = make("span", "word-sound", `/${sound}/`); line.translate = false; line.setAttribute("aria-hidden", "true"); head.append(line); }
@@ -81,7 +115,7 @@ export function createWordsView(root, host) {
       const mine = ++saying; host.hush(); const how = await host.speak(`${word}. ${parts[0].s[0].d}.`);
       if (mine === saying && how === "silent" && now === found) say("Her voice is not available right now.", "error");
     }); hear.dataset.word = "hear"; const acts = make("div", "word-acts"); acts.append(hear); head.append(acts);
-    if (before.length) { const back = button(`Back to ${before.at(-1)}`, () => { const last = before.pop(); if (last) void show(last, false); }); back.dataset.word = "back"; acts.append(back); }
+    acts.append(...goBack());
     const kinds = parts.flatMap(part => {
       const list = make("ol", "word-senses"), few = part.s.slice(0, FEW), rest = part.s.slice(FEW), title = make("h4"); title.append(make("span", "", KINDS[part.p])); if (part.w !== word) { const other = make("b", "", part.w); other.translate = false; title.prepend(other, " "); }
       list.append(...few.map(meaning)); if (part.s.length === 1) list.dataset.one = "";
@@ -114,14 +148,14 @@ export function createWordsView(root, host) {
   async function show(word, keep = true) {
     const mine = ++asked, was = now?.word; closeList(); saying++; host.hush(); word = word.trim(); if (!word) return;
     let found = null, close = [];
-    try { found = await host.book.find(word) ?? await host.book.find(word.normalize("NFD").replace(/\p{M}/gu, "")); if (!found) close = await host.book.near(word); } catch { if (mine === asked) say("The dictionary did not load. Close this page and open it again.", "error"); return; }
+    try { found = await host.book.find(word) ?? await host.book.find(word.normalize("NFD").replace(/\p{M}/gu, "")); if (!found) for (const each of await host.book.near(word, 8)) { const sense = (await host.book.find(each))?.parts[0].s[0]; if (sense && close.length < 4 && !sense.l?.some(mark => RUDE.has(mark))) close.push({ word: each, means: sense.d }); } } catch { if (mine === asked) say("The dictionary did not load. Close this page and open it again.", "error"); return; }
     if (mine !== asked || !root.open) return;
     if (!found) {
-      const more = close.length ? [make("span", "", "Did you mean"), ...close.map(link)] : [];
-      const ask = button("Ask Athena", () => { root.close(); host.ask(word); }, "word-link"); say(make("span", "", "This word is not in the dictionary."), "none", ...more, ask); return;
+      if (keep && was) { before.push(was); if (before.length > 30) before.shift(); }
+      now = null; lost = word; say(""); stage("lost"); drawLost(word, close); ui.read.scrollTop = 0; ui.paper.querySelector("h3").focus({ preventScroll: true }); return;
     }
     if (keep && was && was !== found.word) { before.push(was); if (before.length > 30) before.shift(); }
-    now = found; held = found.word; say(""); stage("read"); draw(found); ui.field.value = ""; ui.read.scrollTop = 0; ui.paper.querySelector("h3").focus({ preventScroll: true });
+    now = found; lost = ""; held = found.word; say(""); stage("read"); draw(found); ui.field.value = ""; ui.read.scrollTop = 0; ui.paper.querySelector("h3").focus({ preventScroll: true });
   }
   async function begins() {
     const mine = ++typed, text = ui.field.value, words = await host.book.begins(text).catch(() => []); if (mine !== typed) return;
@@ -138,7 +172,7 @@ export function createWordsView(root, host) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); const next = at + (event.key === "ArrowDown" ? 1 : -1); (all[next] ?? ui.field).focus(); }
   });
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("close", () => { asked++; saying++; closeList(); host.hush(); ui.field.value = ""; now = null; before.length = 0; });
+  root.addEventListener("close", () => { asked++; saying++; closeList(); host.hush(); ui.field.value = ""; now = null; lost = ""; before.length = 0; });
 
   /* asked in English only */
   /** WORD-REAL-1: what was said in the chat over this page. @returns her words, or "" when it does not fit */
@@ -158,6 +192,6 @@ export function createWordsView(root, host) {
     does, get isOpen() { return root.open; }, get stands() { return { word: root.open && now ? now.word : "" }; },
     /** The word the chat spoke about last: the page opens at it. */
     hold(word) { held = word; },
-    async open(word = held) { if (!root.open) root.showModal(); if (word) await show(word); if (!now) await start(); },
+    async open(word = held) { if (!root.open) root.showModal(); if (word) await show(word); if (!now && !lost) await start(); },
   };
 }

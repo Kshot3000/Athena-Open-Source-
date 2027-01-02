@@ -9,7 +9,7 @@ import { parseWordRequest, wordAnswer } from "../ui/words-ask.mjs";
 import { formsOf, moreAnswer, wordAloud } from "../ui/words-more.mjs";
 import { pluralOf, stepsOf, verbOf } from "../ui/words-forms.mjs";
 import { counts, createWordSounds, respell, saidAs } from "../ui/words-sound.mjs";
-import { starsAround } from "../ui/words-view.mjs";
+import { slips, starsAround } from "../ui/words-view.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
@@ -122,4 +122,9 @@ test("words by their letters", async () => {
 });
 test("read aloud, her voice says the word and not the letters for it", () => {
   assert.equal(wordAloud("**quinoa** is said **KEEN-wah**. The part in capitals is the strongest."), "**quinoa**."); assert.equal(wordAloud("**banana** has **3 syllables**: buh-NAN-uh."), "**banana** has **3 syllables**."); assert.equal(wordAloud("The plural of **box** is **boxes**."), "The plural of **box** is **boxes**.");
+});
+test("a word spelled nearly like what was typed shows where the slip was", () => {
+  const shown = (typed, word) => slips(typed, word).map(part => part.other ? `[${part.text}]` : part.text).join("");
+  for (const [typed, word, want] of [["definately", "definitely", "defin[i]tely"], ["recieve", "receive", "rece[i]ve"], ["seperate", "separate", "sep[a]rate"], ["occassion", "occasion", "occasion"], ["tommorow", "tomorrow", "tomor[r]ow"], ["paris", "Paris", "Paris"], ["", "a", "[a]"]]) assert.equal(shown(typed, word), want);
+  for (const [typed, word] of [["neccessary", "necessary"], ["zebra", "Éclair"], ["x", "İ"]]) assert.equal(slips(typed, word).map(part => part.text).join(""), word);
 });
