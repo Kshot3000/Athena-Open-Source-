@@ -1278,6 +1278,13 @@ once the dark covers the home screen (`data-flight`). Only `transform` and
 motion, light graphics, a narrow window or on a phone there is no flight. A new
 view gets all of this from `frameViews` and has nothing to do for it.
 
+A card has a picture, so there the picture itself is the way in (CARD-FLIGHT-1):
+it grows out of its card until it fills the screen, thins over the page, and falls
+back into its place on the card when the page is closed. That is one picture and
+no light, so a phone and a narrow window have it too; on an upright screen it
+stays a wide band with soft edges instead of a blurred corner. Less motion turns
+it off.
+
 ## A page of cards arrives (PAGE-ARRIVE-1)
 
 The cards of a page come one after the other in the order they are read, all
