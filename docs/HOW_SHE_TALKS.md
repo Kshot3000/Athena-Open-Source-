@@ -947,3 +947,29 @@ after the work (263 added lines) the app before answered 24, the new one 58 of 8
 The first patterns took 15,377 lines out of 29 talks times 29,510 other sentences, now about 3,200, and the lists lost six of 346 lines by it. So write wide first,
 then name what stands beside the word. Lines: `tests/everyday/broken.txt`. On the way: "the whole house smells like gas" was no danger for her (`care-home.mjs`),
 and "the water is rising" about a toilet was a flood in the street (`crises.mjs`).
+
+EVERYDAY-TROUBLE-4 (`home-talks-days.mjs`, `home-talks-people.mjs`, `home-talks-said.mjs`): 33 more first sentences that only the small model answered: fleas,
+a dripping faucet, a dead TV, a stain, a foot asleep, getting sick, sugar, waking earlier, no time, always late, forgetting everything, a weird smell, high
+bills, broken glasses, a stuck zipper, jury duty, spending too much, a friend who owes money, the mother-in-law, a fight with a sister, a coworker who takes
+the credit or talks all day, no job, no raise, a bad review, a bad dream, "I said something stupid", a first day at work, guests, what to wear, a long drive,
+the dentist (also for a child), needles. Of 494 added lines in four lists the app before answered about one in 25, the new one about half at first sight, and
+nearly all now. What is new in how it is built:
+
+- `line(...)` is a whole first sentence with the usual words before and after it. `net` is wider, by subject, and only counts when the line is about the speaker
+  (`OWNS`) and no story, song or order (`TOLD`). Exact first sentences carried over badly: 54 of 94 new wordings were missed without it.
+- `bit(words)` looks at common words by itself: "phone", "left" or "first" alone count only when nothing but small words stand around them (`COMMON`, `SMALL`).
+  That brought what the rows take of 29,510 other sentences from 19,541 to about 4,000 before the later lists (6,300 with all rows), without going through them one by one. A "not" right before the
+  word turns it off, so a row about "no budget" has to name the "no".
+- `or(...)` joins a short `bit` with a whole sentence. `guarded(row)` keeps out what never belongs to such a talk: a cat that throws up, a noise in the car,
+  "delete", "move", "cancel".
+- General rows go to the end of `adds`, or they beat the precise ones.
+- `side: true` is for a talk that a bare question opens: "what should I wear" in the middle of a talk about a date or a new job stays in that one. Without it the
+  next lines about the date had no answer any more.
+- "I cry every day", "I can't stop crying", "I have no friends" are never taken by a row about needles or a job (`FOREIGN`).
+- Follow-ups about worry, loneliness, a breakup or homesickness have no fixed answer on purpose. The model does those.
+
+Lines: `tests/everyday/days.txt` and `days-first.txt`. On the way: "someone was chasing me" right after a bad dream is no danger (`care.mjs`), "he's still outside" is.
+
+BARE-TALK-1 (`quick-answers.mjs`): "do you know how to fix a leaky faucet", "I was wondering what I should wear", "what's the best way to ask for a raise" reach
+the everyday talks now. Before, only the fixed answers were asked again with the bare question in it, and about 300 talks were not. "I don't know how to talk to
+her" and "I wonder how my dad is doing" say something of their own and stay whole.
