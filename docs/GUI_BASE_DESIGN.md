@@ -2280,3 +2280,7 @@ the first letter of its name as a mark and its sum in a box.
 When the width of the window changes, `keepInSight` in `ui/scroll-cues.mjs` brings the line that stood in the middle of a
 scrolled page, or the field somebody writes in, back into sight. It works for every page and needs nothing from it. A page
 that makes its rows anew on a resize breaks it: change what is there instead. Check: `tests/turn-browser.mjs`.
+
+**FULL-ROWS-1 (`ui/full-rows.mjs`).** A shelf of cards ends in a full row: where cards are missing, as many cards stand over two columns (`ability-wide`), the first on the left, the next a row lower on the right. It counts the cards and columns itself, also while somebody types in Explore.
+
+**OWN-THING-1 (`release/abilities/scenes.py`).** Each tool has a thing nobody takes for another: Files a drawer, Writer a typewriter, Wikipedia old volumes with a globe, Resume a leather clipboard, PDF pages a signed stack in a clip. A new tool does not get a stack of blue paper.
