@@ -25,7 +25,7 @@ const monthsOf = (all, small) => {
 };
 const tiny = (all, months = monthsOf(all, true)) => months !== null ? months < 12 : new RegExp(`\\b${BABE}\\b`).test(all);
 // [she], [her], [his] and what the verb does with them: "[She] sleep[s]", "[she] [is]". Who it is: her own words, else "they".
-const of = (talk, raw) => {
+export const of = (talk, raw) => {
   const her = /\b(?:she|shes|her)\b/.test(talk), his = /\b(?:he|hes|him|his)\b/.test(talk), many = /\b(?:kids|children|sons|daughters|boys|girls|twins)\b/.test(talk), one = many && !her && !his ? 2 : her && !his ? 0 : his && !her ? 1 : /\b\w*(?:daughter|girl)\b/.test(talk) ? 0 : /\b\w*(?:son|boy)\b/.test(talk) ? 1 : 2, they = one === 2;
   const words = { she: ["she", "he", "they"], her: ["her", "him", "them"], his: ["her", "his", "their"], self: ["herself", "himself", "themselves"], is: ["is", "is", "are"], isnt: ["isn't", "isn't", "aren't"], was: ["was", "was", "were"], has: ["has", "has", "have"], does: ["does", "does", "do"], doesnt: ["doesn't", "doesn't", "don't"], s: ["s", "s", ""], es: ["es", "es", ""], shes: ["she's", "he's", "they're"] };
   return raw.replace(/\b(\w+)y\[ies\]/g, (all, stem) => they ? `${stem}y` : `${stem}ies`).replace(/\[(\w+)\]/g, (all, word) => { const small = word.toLowerCase(), put = words[small]?.[one]; return put === undefined ? all : word !== small ? put[0].toUpperCase() + put.slice(1) : put; }).replace(/\b(D|d)oes they\b/g, "$1o they").replace(/\b(?:(I)s|is) they\b/g, (all, big) => big ? "Are they" : "are they").replace(/\b([Hh])as they\b/g, "$1ave they");

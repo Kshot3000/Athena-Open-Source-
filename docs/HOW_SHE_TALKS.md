@@ -913,3 +913,19 @@ two about danger, the baby in your arms and the divorce. Three lessons:
   the one about stickers. A row names what may follow. All rows were tried on 29,510 other sentences, and the worst of them stand in `tests/kid-days.test.mjs`.
 - A word needs its end: "won't come out of the bathroom and he said goodbye" holds "bath".
 - An age that was said in the first line is not asked for again (`known`).
+
+DETAIL-1 (`home-talks-details.mjs`): her first answer fits, and then people add a small thing: "my husband snores", "it's a 2009 Corolla", "she left the stove
+on". Of 175 such lines, 31 got an answer of her own, the others went to the small model, which mostly says "I'm glad you told me" and
+asks back. Now nine talks take them up: no sleep, a sore back, losing weight, a noisy car, a forgetful parent, a job interview, a child without friends, homework,
+and (new, `MAD`) a partner who is mad. Of 46 more lines written after the work, 43 were understood at once. How it is built:
+
+- `says(words, not)` is a row that only takes what somebody tells about themselves or theirs (`TELLS`), in at most 16 words: no order (`OTHER`), no price, name or
+  file (`TABLE`), and nothing grave (`GRAVE`: fear of somebody, throwing up, passed out, smells of gas, a scam, the left arm). Those belong to other answers.
+- A word alone is never enough. "Left", "back", "first", "good", "phone" and "like" took several thousand of 29,510 other sentences at first. A row names what
+  stands beside the word: "the front left", "good at math", "always on his phone".
+- A line that opens a talk of its own goes there, unless it is the reason: "because my back hurts" stays with the sleep.
+- `NEXT` answers what anybody asks after that ("what do I do", "I tried that", "it's not working", "how long does it take", "is that bad", "should I see a doctor"),
+  and only if the line before was understood. "He bought a goat", "what now" is not about the car any more.
+
+A new detail: add the line to `tests/everyday/details.txt` first, write the row, then look at what it takes of the other lists in `tests/everyday`.
+Tried and left out: a note for the small model that says "this is a fact, take it up". It was faster (11 s instead of 22 s) but no wiser in half of 17 lines.
