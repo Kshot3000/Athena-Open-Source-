@@ -448,7 +448,8 @@ const NUMBERED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelv
 const COUNTED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[ -](?:pounds?|lbs?|years?|months?|weeks?|days? old|ounces?|oz|grams?|kilos?|kg|miles?|people|percent|feet|foot|gallons?)\b/i;
 /** The line with its numbers in figures, or "" when it has none in words. */
 function spokenFigures(text) {
-  const said = datesInFigures(besides(String(text ?? "").trim())); if (!NUMBERED.test(said) || said.length > 200) return said === String(text ?? "").trim() ? "" : said;
+  // "My three-year-old" is written with hyphens by everybody who learned it, and by her hearing.
+  const said = datesInFigures(besides(String(text ?? "").trim()).replace(/(?<=\p{L})-(years?|months?|weeks?|days?)[- ]old(?=s?\b)/giu, " $1 old")); if (!NUMBERED.test(said) || said.length > 200) return said === String(text ?? "").trim() ? "" : said;
   const counted = inFigures(said).replace(/\b(19|20) (\d\d)\b(?! ?(?:dollars|percent|%|minutes|hours|pounds|people))/g, "$1$2").replace(/\b(at|by|from|to|until|till|after|before|its|it's) (1[0-2]|[1-9]) ([0-5]\d)\b/g, "$1 $2:$3");
   return counted === said.toLowerCase() ? "" : counted;
 }
