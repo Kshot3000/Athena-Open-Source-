@@ -112,13 +112,32 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
   const loops = BODIES.filter(b => b.of).map(b => { const line = new T.LineLoop(circle, new T.LineBasicMaterial({ color: b.of === "earth" ? "#62e5ff" : "#e2bf7c", transparent: true, opacity: 0.3, depthWrite: false })); system.add(line); return { ...b, line }; });
 
   // The Milky Way and the real stars, in their real places and colours.
-  const equator = new T.Matrix3().set(...[0, 1, 2].flatMap(axis => [starAt(0, 0)[axis], starAt(90, 0)[axis], starAt(0, 90)[axis]])), band = milkyWay(T, { equator, strength: 0.34, changed: seen }); system.add(band);
+  const equator = new T.Matrix3().set(...[0, 1, 2].flatMap(axis => [starAt(0, 0)[axis], starAt(90, 0)[axis], starAt(0, 90)[axis]])), band = milkyWay(T, { equator, strength: 0.62, changed: seen }); system.add(band);
   const count = STARS.length / 4, spots = new Float32Array(count * 3), look = new Float32Array(count * 2);
   for (let i = 0; i < count; i++) { spots.set(starAt(STARS[i * 4], STARS[i * 4 + 1]), i * 3); look.set([STARS[i * 4 + 2], STARS[i * 4 + 3]], i * 2); }
   const starShape = new T.BufferGeometry(); starShape.setAttribute("position", new T.BufferAttribute(spots, 3)); starShape.setAttribute("look", new T.BufferAttribute(look, 2));
   const starUniforms = { uPixel: { value: 1 } }, stars = new T.Points(starShape, new T.ShaderMaterial({ uniforms: starUniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `attribute vec2 look; varying vec3 vC; uniform float uPixel; void main(){ float p=pow(2.512,-look.x*0.6); vC=mix(vec3(0.68,0.82,1.0),vec3(1.0,0.74,0.46),clamp(look.y*0.62+0.1,0.0,1.0))*clamp(0.42+p*1.4,0.0,2.0); gl_PointSize=clamp(2.4+p*11.0,2.4,18.0)*uPixel; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*${FAR}.0,1.0); gl_Position.z=gl_Position.w*0.99999; }`,
     fragmentShader: "varying vec3 vC; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5)discard; gl_FragColor=vec4(mix(vC,vec3(length(vC)*0.6),smoothstep(0.16,0.0,r))*(smoothstep(0.20,0.0,r)+pow(1.0-r*2.0,3.0)*0.55),1.0); }" })); stars.frustumCulled = false; stars.renderOrder = -1; system.add(stars);
+
+  // BELT-1: the two belts of small bodies, between Mars and Jupiter and past Neptune. Where they lie, how wide and tilted they
+  // are, the gaps Jupiter keeps empty and how fast each goes round are real; the single stones stand for a million, no one of them is a real one.
+  const belt = (() => {
+    const inner = phone ? 1500 : 5200, outer = phone ? 500 : 1700, all = inner + outer, at = new Float32Array(all * 3), look = new Float32Array(all * 4); let seed = 7;
+    const any = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bell = () => (any() + any() + any() - 1.5) / 1.5, gaps = [2.5, 2.82, 2.96, 3.28];
+    for (let i = 0; i < all; i++) {
+      let au; do au = i < inner ? 2.12 + 1.2 * any() : 42 + 4.5 * bell(); while (gaps.some(gap => Math.abs(au - gap) < 0.022)); const size = any() ** 5;
+      at.set([any() * Math.PI * 2, reachOf(au * (1 + 0.05 * bell())), bell() * (i < inner ? 0.17 : 0.13)], i * 3); look.set([Math.PI * 2 / (365.25 * au ** 1.5), any() * Math.PI * 2, size, i < inner ? any() : 2], i * 4);
+    }
+    const shape = new T.BufferGeometry(); shape.setAttribute("position", new T.BufferAttribute(at, 3)); shape.setAttribute("look", new T.BufferAttribute(look, 4));
+    const uniforms = { uDays: { value: 0 }, uOn: { value: 1 }, uPixel: starUniforms.uPixel };
+    const made = new T.Points(shape, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: `attribute vec4 look; varying vec3 vC; uniform float uDays,uOn,uPixel;
+        void main(){ float a=position.x-uDays*look.x; vec3 p=vec3(cos(a)*position.y,sin(a+look.y)*position.y*position.z,sin(a)*position.y); vec4 e=viewMatrix*vec4(p,1.0);
+          float near=clamp(150.0/max(-e.z,1.0),0.35,2.2); vC=(look.w>1.5?vec3(0.50,0.68,1.0)*0.34:mix(vec3(1.0,0.72,0.42),vec3(0.80,0.86,1.0),look.w)*0.46)*(0.35+look.z*1.6)*uOn*smoothstep(4.0,16.0,-e.z); gl_PointSize=(1.5+look.z*2.6)*near*uPixel; gl_Position=projectionMatrix*e; }`,
+      fragmentShader: "varying vec3 vC; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5)discard; gl_FragColor=vec4(vC*smoothstep(0.5,0.12,r),1.0); }" }));
+    made.frustumCulled = false; made.uniforms = uniforms; system.add(made); return made;
+  })();
 
   // --- Where everything is at one moment.
   let date = new Date(), spinDate = date, sizes = false, line = 0, focus = null, near = 1;
@@ -138,6 +157,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick, onScale 
       if (b.id === "saturn") ring.matrix.set(X.x * r, Z.x * r, Y.x * r, b.at.x, X.y * r, Z.y * r, Y.y * r, b.at.y, X.z * r, Z.z * r, Y.z * r, b.at.z, 0, 0, 0, 1), ring.matrixWorldNeedsUpdate = true;
     }
     if (Math.abs(date - pathStart) > 40 * 365.25 * 86400000) trace(date.getTime());
+    belt.uniforms.uDays.value = (date - Date.UTC(2000, 0, 1, 12)) / 86400000; belt.uniforms.uOn.value = (1 - t) * sunk; belt.visible = belt.uniforms.uOn.value > 0.01;
     for (const p of paths) { p.uniforms.uAt.value.copy(by[p.id].at); p.uniforms.uClear.value = by[p.id].r * (p.id === "saturn" ? 1.9 : 1); p.uniforms.uNow.value = (((date.getTime() - pathStart) / p.period) % 1 + 1) % 1; p.uniforms.uOn.value = (1 - t) * sunk * (focus === "pluto" ? 0.35 : 0.06 + 0.94 * by.pluto.full); } for (const l of lines) l.visible = t < 0.98;
     for (const l of loops) { // the circle through the moon, around its planet
       const parent = by[l.of], up = l.of === "jupiter" ? by.jupiter.north : (() => { const a = placeOf("moon", date), b = placeOf("moon", new Date(date.getTime() + 5 * 86400000)); return v.set(...a).cross(w.set(...b)).normalize(); })();

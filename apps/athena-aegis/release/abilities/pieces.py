@@ -181,6 +181,20 @@ def desk():
     """The board of a music stand. The page stretches its middle and keeps its edges (border-image)."""
     plate(3.98, 2.46, _wood("#1d0d08", "#5a2c18", 7, True), deep=.14, round_=.10, edge=.045); line([(x, -.072, z) for x, z in ((-1.91, -1.15), (1.91, -1.15), (1.91, 1.15), (-1.91, 1.15))], .007, GOLD, closed=True, smooth=False)
 
+def _lamplit():
+    """Marble in lamplight, so that what lies on it stays the brightest."""
+    night = mat(MARBLE).copy()
+    for n in night.node_tree.nodes:
+        for e in n.color_ramp.elements if n.type == "VALTORGB" else (): e.color = (e.color[0] * .46, e.color[1] * .50, e.color[2] * .62, 1)
+    return night
+
+@piece(4.0, 900)
+def cloth():
+    """CARD-TABLE-1: the table Solitaire is played on, from above: white marble, a gold band, blue cloth sunk into it. The page stretches its middle and keeps its edges (border-image)."""
+    plate(3.98, 2.46, _lamplit(), deep=.20, round_=.16, edge=.07)
+    felt, t, b = kit._principled("felt", Roughness=.95, Sheen_Weight=.55, Sheen_Roughness=.5, Specular_IOR_Level=.05); b.inputs["Base Color"].default_value = rgb("#123f9e"); b.inputs["Sheen Tint"].default_value = rgb("#4f86ff")
+    plate(3.70, 2.18, GOLD, (0, -.055, 0), deep=.13, round_=.085, edge=.03); plate(3.625, 2.105, paint("#081a44", .6, .1), (0, -.0655, 0), deep=.13, round_=.06, edge=.004); plate(3.60, 2.08, felt, (0, -.067, 0), deep=.13, round_=.05, edge=.03)
+
 @piece(4.0, 900)
 def lip():
     """What the sheet stands on, with a brass clip at each end."""
@@ -666,6 +680,15 @@ def near_good():
 def near_none():
     """It did not arrive."""
     _parcel(); group([disc(.40, .14, paint("#c9333d", .18, 1, .3), bevel=.04), ring(.40, .05, _g(), (0, -.04, 0)), box((.40, .10, .11), _w(), (0, -.10, 0), bevel=.03)], (.52, -.95, -.50), (0, 0, 8))
+
+@piece(2.0, 720)
+def near_pool():
+    """POOL-1: a round of night water in a marble rim, from above. The orb hangs over its middle and the devices stand on the rim, whose middle is at .88 of the picture: near.css lays it out by that."""
+    lathe([(.795, -.10), (.80, .050), (.815, .066), (.945, .066), (.965, .046), (.97, -.10)], _lamplit(), turn=(90, 0, 0))
+    for r, t in ((.815, .010), (.945, .007)): ring(r, t, GOLD, (0, -.066, 0))
+    water, t, b = kit._principled("pool", Roughness=.30, Specular_IOR_Level=.4); b.inputs["Base Color"].default_value = rgb("#06205f"); b.inputs["Emission Color"].default_value = rgb("#0a3a9c"); b.inputs["Emission Strength"].default_value = .12
+    # Rings of a drop, deeper near the middle where it fell.
+    lathe([(.80 * k / 200, .013 * max(0, math.sin(k * .157)) ** 3 * (1 - k / 230) - .03) for k in range(1, 201)], water, turn=(90, 0, 0))
 
 @piece(2.0, 180)
 def near_drop():
@@ -1432,7 +1455,7 @@ def plan_car():
 def render(folder, names):
     folder = Path(folder).resolve(); folder.mkdir(parents=True, exist_ok=True)
     for name in names:
-        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "make_lamp": .62 / 3, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
+        t = time.time(); make, wide, size = PIECES[name]; tall = {"back": 1.42, "block": 1 / 1.2, "frets": .5, "ebony": .5, "book": 3.24 / 2.2, "bound": 3.24 / 2.2, "ledge": .36 / 2.32, "desk": 2.5 / 4, "cloth": 2.5 / 4, "folder": 2.5 / 4, "corners": 2.5 / 4, "hook": 1.5 / 3, "rail": .28 / 4, "clip": 1.3, "ribbon": 2.5, "foot": 1.0 / 3, "slot": .44 / 4, "dial": 1.28 / 2, "cassette": 1.28 / 2, "lip": .28 / 4, "deck": 2.5 / 4, "mail_stamp": 1.2, "learn_board": 2.5 / 4, "draw_maple": 2.5 / 4, "learn_chalk": .62 / 3, "learn_diploma": 1.06, "make_frame": 2.5 / 4, "make_curtain": 2.4, "make_lamp": .62 / 3, "link_plug": .5, "link_socket": .5}.get(name, 1); above(wide) if name in ABOVE else front(wide, name in ("gold", "blue", "dark", "glass", "dish", "tile", "lit", "brass", "well", "block", "book", "bound", "pad", "first", "second", "third") or name.startswith(("toy_paint", "toy_shape"))); make(); shoot(folder / f"{name}.png", size, 48, tall, _bind if name in ("book", "bound", "pad") else _spun if name == "vinyl" else (lambda path: _spun(path, 6)) if name == "make_reel" else lambda path: None); print(f"{name} {time.time() - t:.0f}s", flush=True)
 
 
 # ---- BRAIN-3D-1: a brain she can think with is a crystal in a gold setting, and a bigger one has more of them. Packed to ui/assets/brain. ----
