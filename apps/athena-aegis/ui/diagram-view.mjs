@@ -7,7 +7,6 @@
  * allowlist of plain shapes, so nothing a model writes can run, load or
  * link anywhere. If it cannot be drawn the code stays, with the reason.
  */
-import { lightDiagram } from "./diagram-light.mjs";
 import { cleanDiagram, repairDiagram, turnDiagram } from "./diagram-source.mjs";
 
 const THEME = Object.freeze({
@@ -20,9 +19,10 @@ const THEME = Object.freeze({
   ...Object.fromEntries(["#6fb0ff", "#f3c661", "#7fdcb4", "#bca4ff", "#ff9f8c", "#7fe0ee", "#e6dd86", "#a9c2e6"].flatMap((color, i) => [[`pie${i + 1}`, color], [`cScale${i}`, ["#1f5cb0", "#80591a", "#1b6f59", "#5843a6", "#9a4138", "#1a6c7d", "#67641c", "#465d84"][i]], [`cScaleLabel${i}`, "#f5fafc"], [`cScaleInv${i}`, color]])),
 });
 
-let engine = null, serial = 0;
+// The look comes with the engine: nothing of a diagram is read at the start.
+let engine = null, serial = 0, lightDiagram = null;
 const load = () => engine ??= import("./vendor/mermaid/mermaid.min.js").then(async module => {
-  await module.ready;
+  await module.ready; ({ lightDiagram } = await import("./diagram-light.mjs"));
   module.default.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: THEME });
   return module.default;
 }).catch(error => { engine = null; throw error; });
