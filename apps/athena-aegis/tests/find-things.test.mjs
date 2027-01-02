@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { SAYINGS, dayWords, findThings, isQuestion, oneSlip } from "../ui/find-things.mjs";
 import { olympusEntities } from "../ui/olympus-entities.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
+import { careNeeded } from "../ui/care.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 const said = (id, title, ...messages) => ({ id, title, messages: messages.map((content, at) => ({ role: at % 2 ? "assistant" : "user", content, ts: "2026-12-20T10:00:00Z" })) });
@@ -45,7 +46,8 @@ test("four hundred everyday words were typed: what she can do is found by them (
     "windows update": "Update Windows", update: "Updates", wallpaper: "Home sky", pomodoro: "Timer", fraction: "Calculator", "lottery numbers": "Flip a coin, roll dice", letter: "Writer", "complaint letter": "Writer", condolence: "Writer", blog: "Writer", code: "Workshop",
     planner: "Calendar", "room planner": "Room planner", vacation: "Calendar", "wake me up": "Reminders", running: "Keep track", weight: "Keep track", "weight loss": "Keep track", banner: "Posters and flyers", funeral: "Greeting cards", slideshow: "Studio", keynote: "Studio", txt: "Files",
     magnifier: "Accessibility", checkers: "Chess", "tic tac toe": "Chess", "periodic table": "Lessons", geometry: "Lessons", grammar: "Lessons", jupiter: "Universe", mars: "Universe", countries: "World", grill: "Cook with me", cocktail: "Cook with me", tabata: "Workouts",
-    filter: "Photos", import: "Backup", "learn to read": "Kids' corner" })) assert.equal(names(query)[0], first, query);
+    filter: "Photos", import: "Backup", suicide: "When life feels too heavy", lonely: "When life feels too heavy", "panic attack": "Panic attack", toothache: "Aches and small hurts", pain: "Aches and small hurts", snoring: "Trouble sleeping", "sleep tracker": "Keep track",
+    "air fryer": "Cook with me", substitute: "What to use instead", envelope: "Address an envelope", mileage: "Gas for a trip", median: "Calculator", "roman numerals": "Roman numerals and binary", "sew button": "Iron, sew, fold", toilet: "Around the house", portfolio: "Markets", "learn to read": "Kids' corner" })) assert.equal(names(query)[0], first, query);
   // "mars" is no "mar", and three letters in the middle of a word say nothing: "iss" is not in "permissions".
   assert.ok(!names("mars").includes("Markets")); assert.ok(!names("iss").includes("Tool permissions"));
 });
@@ -185,7 +187,7 @@ test("without a search the chats come first and the technical tools last", () =>
 });
 
 test("everything that can simply be asked is really answered by the app", () => {
-  for (const { name, ask } of SAYINGS) assert.ok(routeOf(ask), `${name}: ${ask}`);
+  for (const { name, ask } of SAYINGS) assert.ok(routeOf(ask) || careNeeded(ask), `${name}: ${ask}`);
   assert.equal(new Set(SAYINGS.map(({ name }) => name)).size, SAYINGS.length);
 });
 

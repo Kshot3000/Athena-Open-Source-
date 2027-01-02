@@ -12,7 +12,7 @@ import { WORDS, wordsOf } from "./groups.mjs";
  */
 export const SAYINGS = Object.freeze([
   ["Timer", "Set a timer for 10 minutes", "countdown clock egg alarm stopwatch pomodoro focus"],
-  ["Calculator", "What is 15% of 240?", "math maths sum sums percent percentage add multiply divide calculate fraction fractions tax taxes"],
+  ["Calculator", "What is 15% of 240?", "math maths sum sums percent percentage add multiply divide calculate fraction fractions tax taxes average mean median"],
   ["Split a bill", "Split $86.40 with tip between 4", "tip restaurant share check dinner calculator"],
   ["Loans and mortgages", "Mortgage on 300000 at 6.5% for 30 years", "loan car house payment monthly borrow interest pay off credit card debt down calculator"],
   ["Savings that grow", "If I save 200 a month at 5% for 10 years, how much will I have?", "saving compound interest invest retirement goal money"],
@@ -25,10 +25,16 @@ export const SAYINGS = Object.freeze([
   ["First aid", "What do I do for a burn?", "emergency cut choking cpr bleeding bite sting poison hurt injury fire"],
   ["Safe for a pet", "Is it OK to give my dog grapes?", "cat dog animal eat poison"],
   ["How long food keeps", "How long is leftover chicken good for?", "fridge freezer leftovers expired spoiled storage"],
+  ["What to use instead", "What can I use instead of eggs?", "substitute substitution replace replacement butter milk buttermilk flour sugar baking without"],
   ["Cooking times", "How long does a 12 lb turkey take?", "oven bake roast thaw temperature meat ham chicken"],
   ["Stains", "How do I get wine out of a shirt?", "laundry wash clean carpet"],
-  ["Around the house", "How do I get rid of ants?", "pests mice ants mold clogged drain tire jump start battery repair fix broken car home"],
+  ["Around the house", "How do I get rid of ants?", "pests mice ants mold clogged drain tire jump start battery repair fix broken car home toilet plunger flat"],
   ["Feeling sick", "I have a fever", "doctor symptoms symptom sick ill fever cold flu cough headache pain health nurse"],
+  ["When life feels too heavy", "I feel like giving up on life", "suicide suicidal depression depressed hopeless sad lonely alone self harm kill myself crisis hotline helpline therapist counselor grief"],
+  ["Panic attack", "I am having a panic attack", "anxiety anxious calm breathe breathing scared stress"],
+  ["Aches and small hurts", "I have a toothache", "tooth back neck knee ear sore pain hurts sunburn rash itch sprain"],
+  ["Trouble sleeping", "I can't sleep", "sleep insomnia awake nap snoring bedtime tired"],
+  ["A crying baby", "My baby is crying", "newborn infant cry soothe colic"],
   ["Gift ideas", "What is a good gift for dad?", "present presents idea christmas birthday mom dad friend"],
   ["Salary and hourly pay", "What is 25 dollars an hour a year?", "paycheck pay wage wages income job hourly yearly monthly"],
   ["Moon and eclipses", "When is the next full moon?", "moon phase phases eclipse new lunar solar"],
@@ -43,6 +49,10 @@ export const SAYINGS = Object.freeze([
   ["Paint for a room", "How much paint do I need for a 12 by 14 room?", "wall walls painting tile tiles floor gallons renovate diy"],
   ["When to plant", "When do I plant tomatoes?", "garden gardening plants planting vegetables flowers seeds grow"],
   ["Tie a tie", "How do I tie a tie?", "necktie knot suit"],
+  ["Gas for a trip", "How much is gas for 300 miles at 25 mpg and 3.20 a gallon?", "fuel gasoline cost mileage mpg drive road car"],
+  ["Roman numerals and binary", "What is 2027 in roman numerals?", "number numbers convert hex hexadecimal"],
+  ["Address an envelope", "How do I address an envelope?", "mail letter stamp post"],
+  ["Iron, sew, fold", "How do I sew a button?", "ironing shirt sewing thread fitted sheet laundry clothes"],
   ["Write a check", "How do I write a check?", "cheque bank pay"],
   ["A joke", "Tell me a joke", "jokes funny laugh fun riddle bored"],
   ["Spelling", "Spell necessary", "word letters dictionary"],
@@ -85,7 +95,7 @@ const MORE = Object.freeze({ "reasoning-select": "think thinking longer harder r
 
 /** A word that means one thing first, whatever else has it in its name: "word" is Writer, not "Guess the word". */
 const MEANT = Object.freeze({ "nav-writer": "word letter", "nav-sheet": "excel", "nav-books": "book", "nav-draw": "draw drawing", "nav-skies": "background wallpaper", "nav-home": "lights light", "nav-near": "phone", "nav-now": "news", "nav-memory": "name", "nav-privacy": "everything", "Something to remember": "note",
-  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history", "Around the house": "car", "nav-photos": "camera", "nav-graphs": "pie", "nav-wake": "hands", "nav-updates": "update", "nav-reminders": "wake", "nav-calendar": "planner", "nav-track": "running run", "nav-workshop": "code", "nav-solar": "mars", "Something to watch": "movies tv", "Places nearby": "restaurant", "Slow computer": "slow" });
+  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history", "Around the house": "car", "nav-photos": "camera", "nav-graphs": "pie", "nav-wake": "hands", "nav-updates": "update", "nav-reminders": "wake", "nav-calendar": "planner", "nav-track": "running run tracker", "nav-cook": "fryer", "Aches and small hurts": "pain", "nav-workshop": "code", "nav-solar": "mars", "Something to watch": "movies tv", "Places nearby": "restaurant", "Slow computer": "slow" });
 
 // Every letter keeps its place, so a match in the folded text is one in the real text.
 export const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
