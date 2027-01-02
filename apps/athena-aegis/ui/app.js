@@ -2048,6 +2048,9 @@ function waitTurn(content,draft){
   // ANSWER-HER-1: "yes" and "no" are the answer to what she asks. Going on to something else is a no.
   const asked=!!state.approval,reply=asked?approvalAnswer(content):null;
   if(reply!==null){el.prompt.value="";syncComposerDraft();renderComposer();resolveApproval(reply);return;}
+  // PC-REAL-2: a question about the plan on the card leaves the card where it is.
+  const about=asked&&language==="en"&&answers.here?.planAsked(content,state.approval.preview?.look);
+  if(about){el.prompt.value="";syncComposerDraft();state.approval.said=about;renderComposer();syncOlympus();return;}
   state.pendingSend={thread:current(),draft};renderComposer();
   if(asked)resolveApproval(false);
   info(asked?"She leaves that undone. Your message is next.":"Your message goes out when she has finished. Press Stop to send it now, or Esc to keep it here.");
@@ -4604,13 +4607,19 @@ function pcLately(){
   return file?{found:[file],all:[file],file,total:1,hidden:0,sought:null,read}:null;
 }
 /** "Read it to me", right after a search, means the file and not her own line about it. */
-const readsFound=content=>onPc()&&language==="en"&&!childHere&&!!answers.here?.pcReal(content,pcLately())?.read;
+const readsFound=content=>onPc()&&language==="en"&&!childHere&&!!(answers.here?.pcReal(content,pcLately())??answers.here?.pcTalk(content,{here:pcLately()}))?.read;
+/** PC-REAL-2: what her last answers about the PC were: something measured, the volume, steps, a tidy, a program. */
+const pcTold=new WeakMap();
+function pcToldHere(){const said=(current()?.messages??[]).filter(m=>m.role==="assistant");for(let i=said.length-1;i>=0&&i>said.length-4;i--){const told=pcTold.get(said[i]);if(told)return {...told,back:said.length-1-i};if(said[i].source!=="pc")return null;}return null;}
 /** What was said about those files: an answer, a new search or an opening. False when it is for her model, which then reads the file. */
 async function handlePcReal(real,content,t,options={}){
   if(real.request)return handlePcRequest(real.request,content,t,options.keepDraft);
+  if(real.pc)return handleThisPc(real.pc,content,t,options);
+  if(real.order){const how=parseHowTo(real.order);if(!how)return false;handleHowTo(how,content,t,options,real.order);return true;}
   const here=pcLately();
   answerLocally(t,content,real.reply,"pc",options);
   const m=t.messages.at(-1);
+  if(real.page){settingsFor.set(m,real.page);pcTold.set(m,{kind:real.room?"room":"howto",asked:content.toLowerCase(),page:real.page});}
   if(real.file){m.opened=[real.file];if(real.show){m.found=[real.file];m.among=here?.all;m.foundTotal=here?.total;m.sought=here?.sought??undefined;}}
   else if(real.files){m.found=real.files;m.foundTotal=real.files.length;if(real.sought!==null)m.sought=real.sought;m.soughtMore=real.add===true;}
   renderAll();scrollToLatest();
@@ -4738,8 +4747,8 @@ async function handleThisPc(request,content,t,options={}){
   if(request.do==="volume"&&platform==="android")return say(PHONE_VOLUME);
   if(!onPc())return false;
   try{
-    if(request.do==="volume")return say(volumeReply(await pcVolume(request)));
-    return say(stateReply(request.about,await pcState()));
+    if(request.do==="volume"){say(volumeReply(await pcVolume(request)));pcTold.set(t.messages.at(-1),{kind:"volume",by:request.by});return true;}
+    const measured=await pcState();say(stateReply(request.about,measured));pcTold.set(t.messages.at(-1),{kind:"state",about:request.about,s:measured});return true;
   }catch(error){return say(plainTrouble(error));}
 }
 // PC-HOWTO-1: how something is done in Windows, and the page of Windows Settings
@@ -4810,8 +4819,8 @@ function handleTalkAsk({on},content,t,options={}){
   if(on===talking()){done();infoBriefly(on?"I am listening.":state.wake&&state.wakeReady?"I only listen for my name now. “Stop listening for your name” ends that too.":"The microphone is off.");return;}
   done();toggleVoiceIn();
 }
-function handleHowTo(how,content,t,options={}){
-  answerLocally(t,content,how.answer,"pc",options);
+function handleHowTo(how,content,t,options={},asked=content){
+  answerLocally(t,content,how.answer,"pc",options);pcTold.set(t.messages.at(-1),{kind:"howto",asked:asked.toLowerCase(),page:how.page});
   if(how.page){settingsFor.set(t.messages.at(-1),how.page);renderMessages();}
 }
 const ALSO_APPS=/^(?:spotify|discord|whatsapp|telegram|netflix|outlook|apple music|disney plus)$/i;
@@ -4830,7 +4839,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
   if(state.recapping){state.busy=true;try{await cancelQwen();}catch{}try{await state.recapping;}catch{}state.busy=false;}
   const id=++state.requestSeq,live=()=>id===state.requestSeq&&!state.agentCancelled;
   const userMessage={role:"user",content,mode:"athena",ts:new Date()},steps=[],was=request.sure&&pcContext().found.find(f=>f.path===request.what);
-  let shown=false,extra={},reply="";
+  let shown=false,extra={},reply="",told=null,instead="";
   const show=()=>{
     if(shown)return;
     shown=true;
@@ -4856,7 +4865,10 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     else{
       const planned=request.action==="undo"?planUndoTidy(state.toolPermissions):planAgentToolCall(pcCall(request),state.toolPermissions);
       const plan=await prepareAgentStep(agentInvoke,planned,state.toolPermissions);
-      if(!shown&&plan.ok&&plan.outcome&&!plan.outcome.ok&&/^I could not find/.test(plan.outcome.text))return false;
+      if(!shown&&plan.ok&&plan.outcome&&!plan.outcome.ok&&/^I could not find/.test(plan.outcome.text)){
+        const missing=language==="en"&&!was&&request.action==="open"&&answers.here?.notHere(request.what);if(!missing)return false;
+        instead=missing;told={kind:"missing",name:request.what};
+      }
       if(!shown&&!live())return true;
       show();
       const entry={label:plan.label||"Work on this PC",state:"running"};
@@ -4876,8 +4888,10 @@ async function handlePcRequest(request,content,t,keepDraft=""){
           const outcome=await runAgentTool(agentInvoke,plan,approved,state.toolPermissions);
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
           if(outcome.found){const {found}=outcome;reply=request.count?countReply(found):(request.lead&&found.files.length?`${request.lead} `:"")+findReply(found);extra={found:found.files,foundTotal:found.total,...(request.action==="find"?{sought:request.description}:{})};}
-          else reply=outcome.said??outcome.text;
+          else reply=instead||(outcome.said??outcome.text);
+          if(outcome.ok&&!was&&plan.preview?.look?.kind==="file"){const row=await answers.here?.openedRow(agentInvoke,plan.preview.look).catch(()=>null);if(row)extra.opened=[row];}
           if(outcome.ok&&request.action==="tidy")extra.tidied=true;
+          if(outcome.ok&&(request.action==="tidy"||request.action==="open"))told=request.action==="tidy"?{kind:"tidy",folder:request.folder}:{kind:request.place?"place":"app",name:was||plan.preview?.look?.kind!=="app"&&!request.place?"":request.what};
           if(outcome.ok&&was)extra.opened=[was];
         }
       }
@@ -4894,6 +4908,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     setActivity("");state.busy=false;syncHeroMotion();syncMotion();
     if(shown&&reply){
       const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"pc",...(steps.length?{steps}:{}),...extra};
+      if(told)pcTold.set(message,told);
       t.messages.push(message);persistConversations();
       if(state.voice.autoSpeak||talking())startSpeechStream(message);
     }
@@ -6961,7 +6976,7 @@ async function sendMessage(options={}){
   if(meant?.say)said=/^when do i need to /i.test(meant.say)&&whenKept(meant.say)||meant.say;
   // PC-REAL-1: "how big is it", "only the PDFs", "no, that's not it", about the files she just found; "how many PDFs do I have".
   const filesHere=onPc()&&!childHere&&language==="en"&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")&&!current()?.about&&!current()?.document&&!current()?.photo&&!translatesText(content)&&!careNeeded(content,current()?.messages);
-  const filesNow=filesHere?pcLately():null,real=filesHere?answers.here?.pcReal(said,filesNow,new Date())??(content!==said?answers.here?.pcReal(content,filesNow,new Date()):null):null,readFile=real?.read??null;
+  const filesNow=filesHere?pcLately():null,real=(filesHere?answers.here?.pcReal(said,filesNow,new Date())??(content!==said?answers.here?.pcReal(content,filesNow,new Date()):null):null)??(filesHere?answers.here?.pcTalk(content,{here:filesNow,told:pcToldHere(),now:new Date()})??null:null),readFile=real?.read??null;
   if(real&&!readFile&&current()&&await handlePcReal(real,content,current(),options))return;
   // MADE-BEFORE-1: "open the flyer I made yesterday", "what was that sum we did", "continue where we left off".
   // "What did I write yesterday" is about the journal, when it has something of that day.
@@ -7727,7 +7742,7 @@ async function sendMessage(options={}){
   if(pcRequest?.action==="where"){const xt=current();answerLocally(xt,content,whereReply(pcRequest.file),"pc",options);xt.messages.at(-1).opened=[pcRequest.file];return;}
   if(pcRequest?.action==="more"){const xt=current();el.prompt.value=options.keepDraft??"";xt.draft=el.prompt.value;xt.messages.findLast(m=>m.found?.length).foundAll=true;renderAll();return;}
   // The phone gives her no files, and her small brain would say that it looked.
-  const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said)||language==="en"&&!childHere&&answers.here?.phoneReal(said)||"":"";
+  const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said)||language==="en"&&!childHere&&(answers.here?.phoneReal(said)||answers.here?.phoneTalk(said))||"":"";
   if(noFiles){const xt=current();if(xt){answerLocally(xt,content,noFiles,"access",options);return;}}
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
   // FIRST-WORDS-1: a talk that begins with telling. The phone's small brain often took the wrong end of it.
@@ -8773,7 +8788,7 @@ function askedNow(){
 }
 function olympusSignals(){return{
   activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
-  approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
+  approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,said:state.approval.said,request:state.approval},
   voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
   step:state.looking?"Asking the live source":state.progress?.waits||state.progress?.steps?.findLast(step=>step.state==="running")?.label,
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.

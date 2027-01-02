@@ -90,6 +90,23 @@ A child's profile gets none of this.
 
 To ask her while you work in another program, see [Ask from anywhere](ANYWHERE.md).
 
+## The computer in a conversation (PC-REAL-2)
+
+`ui/pc-talk.mjs` reads what people say next, and what the older readers let go. It is asked right after
+`pc-real.mjs`, has no model, and hands a search, an opening, a measurement or a Windows question to the
+reader that already does it.
+
+- **A full disk.** "My computer is full", "is that a lot", "what is taking up so much space", "what can I delete", "I emptied the recycle bin" (measured again). She names what may go and deletes nothing.
+- **Files just found.** Sorting by size, date or name; "what about that video"; "the newer one"; "how much is it" is read out of the file. A copy, a zip, a PDF, a wallpaper, moving several: she can't, and says how it is done.
+- **Volume.** "A bit more" goes on in the direction it went, "mute it", "half".
+- **Programs.** She can't close or install one, and gives the way. One that is not on the PC is said to be missing.
+- **The plan on the card.** "Is anything deleted" or "what will you move" is answered on the card, which stays. Anything else still counts as a no, and only a yes or the button moves a file.
+- "What can I get rid of", "what now" and "I emptied ..." belong to the disk only right after it was spoken of.
+- **On a phone** `phoneTalk` gives Android's own steps, from Google's help pages.
+
+What a later sentence can mean is kept beside her last answer (`pcTold` in `ui/app.js`), in the open chat
+only. Proofs: `tests/pc-talk.test.mjs`, `tests/pc-talk-browser.mjs`.
+
 ## "How do I" about Windows (PC-HOWTO-1)
 
 Her model knows an older Windows and mixes its menus up. `ui/pc-howto.mjs` holds the steps of Windows 11 for the things people ask most, from Microsoft's own support pages: the Wi-Fi password, a screenshot, bigger text, copy and paste, a second monitor, a printer, no sound, a stuck program, a deleted file, a fake virus warning and more.

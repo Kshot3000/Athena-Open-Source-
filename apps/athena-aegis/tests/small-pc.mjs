@@ -9,6 +9,7 @@ export function smallPc(now = new Date(), { apps = ["Calculator", "Word", "Excel
     ["Pictures/IMG_2041.jpg", D(xmas, 12, 25), 4 * MB], ["Pictures/IMG_2042.jpg", D(xmas, 12, 25), 5 * MB], ["Pictures/Beach.jpg", D(Y - 1, 7, 9), 3 * MB],
     ["Downloads/setup.exe", day(500), 150 * MB], ["Downloads/Holiday clip.mp4", day(4), 900 * MB], ["Downloads/Boarding pass.pdf", day(1), 80 * KB], ["Downloads/Invoice 311.pdf", day(40), 70 * KB], ["Downloads/song.mp3", day(600), 6 * MB],
   ].map(([path, modified, size, text = ""]) => ({ path, name: path.split("/").at(-1), folder: path.split("/").slice(0, -1).join("/"), modified, created: modified, size: Math.round(size), inside: false, text }));
+  const GB = 1024 ** 3; let sound = { percent: 40, muted: false };
   let folders = allowed ? ["Desktop", "Documents", "Downloads", "Pictures"] : [], ticket = null;
   const list = () => folders.map(name => ({ name, path: name })), words = text => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const has = (text, set) => set.some(w => words(text).some(t => t.startsWith(w)));
@@ -35,8 +36,17 @@ export function smallPc(now = new Date(), { apps = ["Calculator", "Word", "Excel
         if (folders.length && (search.words.length || search.order || search.after || search.before)) { const out = find(search); if (out.exact) { if (search.order) out.files.length = 1; return out.files.length === 1 ? put("file", out.files[0].name, out.files[0].folder) : { ticket: "", kind: "choose", name: "", place: "", choices: out.files }; } }
         throw new Error(`I could not find an app${folders.length ? " or a file" : ""} called “${what}”.`);
       }
+      case "pc_plan_tidy": {
+        const sorts = { pdf: "Documents", docx: "Documents", txt: "Documents", exe: "Installers", mp4: "Videos", mp3: "Music", jpg: "Pictures", xlsx: "Spreadsheets" }, folder = args.request.folder, groups = {};
+        for (const f of files.filter(f => f.folder === folder)) (groups[args.request.into ?? sorts[f.name.split(".").at(-1)]] ??= []).push(f.name);
+        ticket = { folder, groups }; const rows = Object.entries(groups).map(([folder, files]) => ({ folder, files }));
+        return { ticket: "t", folder, count: rows.reduce((n, g) => n + g.files.length, 0), left: 0, more: 0, groups: rows };
+      }
+      case "pc_move": return { report: { folder: ticket.folder, moved: Object.values(ticket.groups).flat().length, groups: Object.entries(ticket.groups).map(([name, list]) => [name, list.length]), skipped: [] } };
       case "pc_open": return { opened: ticket.name };
       case "pc_settings": return null;
+      case "pc_state": return { memory_bytes: 8 * GB, memory_free_bytes: 1.2 * GB, disk_bytes: 476 * GB, disk_free_bytes: 11 * GB, up_seconds: 86400 * 12, battery_percent: null, plugged_in: null, address: "192.168.1.20" };
+      case "pc_volume": sound = { percent: Math.max(0, Math.min(100, args.to ?? sound.percent + (args.by ?? 0))), muted: args.mute ?? false }; return sound;
       case "tool_read_file": { const f = files.find(f => f.path === args.path); return { text: f.text || "empty", summary: "Read", target: f.name }; }
       default: throw new Error(`Not in this stand-in: ${command}`);
     }

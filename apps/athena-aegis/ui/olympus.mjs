@@ -666,7 +666,7 @@ const ACTIONS = {
     if (before.length && !working.length && signals.worked) { pulse = 1; host.tone("answer"); }
     lightUp();
     renderVoice(signals);
-    const next = JSON.stringify([mood, request?.preview]);
+    const next = JSON.stringify([mood, request?.preview, request?.said]);
     if (next === moodKey) return;
     moodKey = next;
     root.dataset.state = mood.state;
@@ -681,7 +681,7 @@ const ACTIONS = {
     $("calm").toggleAttribute("data-greeted", !!mood.greeted);
     // The question itself is the headline of what she asks.
     box.querySelector("h3")?.replaceChildren(request?.preview?.look?.head || request?.preview?.title || mood.label);
-    box.querySelector("p").textContent = request?.preview ? "" : mood.detail;
+    box.querySelector("p").textContent = request?.preview ? request.said ?? "" : mood.detail; // What was asked about the plan is answered on its card.
     const tools = box.querySelector(".oly-actions");
     // Everything being approved is shown in full, exactly as the chat shows it.
     const look = request?.preview?.look, preview = look ? [planLook(document, look)] : request?.preview ? [make("pre", "", request.preview.body)] : [];
