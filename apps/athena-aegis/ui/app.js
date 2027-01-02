@@ -1060,7 +1060,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,south:()=>keptSkyPlace(deviceStorage).lat<0}));
+  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,day:()=>{const up=nowSeen.get(m)?.data?.items?.[0]?.day,hour=new Date(m.ts).getHours();return typeof up==="boolean"?up:!(hour<6||hour>19);},south:()=>keptSkyPlace(deviceStorage).lat<0}));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
@@ -1141,7 +1141,7 @@ function messageNode(thread,m){
     read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
   }
   if(m.watch&&watchRunner.watches.some(watch=>watch.id===m.watch)){
-    const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="See what is new";
+    const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent=watchRunner.watches.find(watch=>watch.id===m.watch).events.length?"See what is new":"Open Page watch";
     read.addEventListener("click",()=>watchView.open(m.watch));right.append(read);
   }
   // DOCS-READ-1: the passages she was given, under the answer.
@@ -1663,7 +1663,7 @@ function recalledRow(recalled){
   for(const s of recalled){
     const button=document.createElement("button");button.type="button";
     const when=document.createElement("small");when.textContent=statementDate(s.ts)+" · ";
-    button.append(when,s.text);
+    const words=document.createElement("span");words.className="recalled-words";words.append(when,s.text);button.append(words);
     button.addEventListener("click",()=>{
       const thread=state.threads.find(t=>t.id===s.threadId);
       if(!thread){info("That chat is no longer on this device.");return;}
@@ -6782,6 +6782,10 @@ async function pressHere(wish,source,held,tell){
   const line=find("said"),before=line?.textContent??"";node.click();await wait(0);const after=line?.textContent.trim()??"";
   return tell(after&&after!==before.trim()&&source!=="wallcal"&&!after.endsWith("…")?after:wish.say,held,source,silent);
 }
+// WATCH-TALK-1: a page to keep an eye on, asked for and talked about as people do.
+let watchWords=null;
+const watchTalks=()=>watchWords??=answers.here?.watchTalking({answerLocally,runner:watchRunner,view:watchView,page:url=>openPage(url),phone:platform==="android",finish:finishLater,
+  when:date=>new Intl.DateTimeFormat(LOCALE,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(date)})??null;
 /** "Check it now", "how often do you check": about the page she watches, the newest one. */
 function watchSays(wish){
   const [watch]=watchRunner.watches;if(!wish)return "";
@@ -7037,6 +7041,8 @@ async function sendMessage(options={}){
   const freeTalk=language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length;
   // MOVIE-REAL-1: "trim the end", "about five seconds", "mute the second clip", "can I see it first", over a video, and "my video is too quiet".
   if(freeTalk&&!childHere&&await movieTalks()?.hear(content,said,current(),options,draft))return;
+  // WATCH-TALK-1: "tell me when the price of this drops", "only under $50", "has it changed", "what are you watching".
+  if(freeTalk&&!childHere&&watchTalks()?.hear(content,said,current(),options))return;
   const workSaid=freeTalk&&!childHere?studioTalks()?.hear(content,said,current(),options)??null:null;
   if(workSaid===true)return;if(workSaid)said=workSaid;
   // MAKE-REAL-1: "it's at 55 maple drive", "his name is tiger", "love from all of us", over something that is being made.
@@ -9261,7 +9267,7 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parseWatchRequest,parseSiteRead,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,said=>parseSkyTalk(said),said=>parseStationAsk(said),said=>parseSkyAsk(said),parseOddsRequest,parseMarketsRequest,parseLawRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseMusicKind,parseMusicStop,said=>parseMusicTalk(said),parseMusicWanted,parsePieRequest,said=>answers.here?.studioStart(said),said=>answers.here?.studioReal(said,STUDIO_SHEET),parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),said=>answers.here?.workoutReal(said),said=>answers.here?.workoutReal(said,{near:true,last:workoutView.chosen}),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
+  said=>parsePcRequest(said,pcContext()),said=>parseWorkoutFollow(said,workoutView.chosen),said=>answers.here?.watchReal(said,{near:true,watches:watchRunner.watches}),said=>answers.here?.workoutReal(said),said=>answers.here?.workoutReal(said,{near:true,last:workoutView.chosen}),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,said=>reminderInTongue(said,new Date(),language),parseTickAsk,parseCookRequest,asksForRecipe,parseCodeRequest,parseQrRequest,said=>parseQrNext(said,{kind:"wifi",fields:{}}),said=>parseSudokuNext(said,{level:"easy"}),said=>parseCardNext(said,true),said=>parsePosterNext(said,true),hearWheel,said=>parseCardRequest(said),said=>parseCollageRequest(said),said=>parsePosterRequest(said),said=>parseWallcalRequest(said),said=>parseRoomplanRequest(said),said=>parseNearRequest(said),parseSheetRequest,said=>parseWriterRequest(said),parseSongbookRequest,parseSongRequest,parseGuessRequest,parseSudokuRequest,parseCrosswordRequest,said=>parseScoreRequest(said),said=>parseHabitRequest(said),said=>parseBillRequest(said,bills),said=>parseRealBill(said,bills),parsePrompterRequest,said=>parsePracticeRequest(said),parseMovieRequest,parseProgramsRequest,said=>parseWheelRequest(said),said=>parseResumeRequest(said),said=>parseInvoiceRequest(said),said=>parseFlashRequest(said),said=>parseJigsawRequest(said),said=>parseFamilyRequest(said),said=>parseResumeTalk(said,resume.now,{}),said=>parseRoomTalk(said,{region:navigator.language,lately:{}}),parseSolitaireRequest,parseWorkoutRequest,parseRepsRequest,parseTunerRequest,parseRecorderRequest,said=>parseRecorderTalk(said,{all:recordings.all()}),parseMetronomeRequest,parseBeatRequest,parseKidsRequest,parseCodingRequest,said=>parseBookRequest(said),parseLibraryRequest,parsePasswordRequest,parseWordRequest,parsePdfRequest,said=>parseScanRequest(said),said=>parseCutRequest(said),said=>parseTextRequest(said),said=>parseFixRequest(said),said=>parseFaceRequest(said),
   // READY-TO-TALK-1: these read every question as well, most of them beside what was said before it.
   said=>answers.here?.musicReal(said,musicHere()),said=>whereTo(said),said=>answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:()=>[],lists,listLast:null,fresh:false,locale:LOCALE,raw:said}),said=>answers.here?.listWords(said,{book:lists,last:null}),
   said=>askWhatAbout(said,TALK_BEFORE.map(one=>one.ask)),said=>answers.here?.kitchenReal(said,stoveHere()),changesRecipe,wantsDocument,said=>followOn(said,followHere()),said=>signsLetter(said,[]),said=>aboutTheText(said,[]),homeRequest,

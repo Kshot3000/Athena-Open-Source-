@@ -647,6 +647,14 @@ TINY-1. Check: `LOCALE=de SIZE=320x568 KIND=phone node
 tests/press-through-browser.mjs <folder> nav-<page>`. All pages were pressed
 through this way in six languages.
 
+Small phones in use (SMALL-IN-USE-1): 360 by 640 is a common size, and a page that opens well
+can still break with real things in it. `LOOK_SIZE=360x640 LOOK_OUT=<file> LOOK_TEXT=<file>`
+with the proof of a page looks at each of its pictures in that size and writes down what is
+covered, cut off or torn. What is mended stands in `@media (max-width:376px)`. A thing that was
+placed for the larger window before the look, such as a picture that was moved, may be reported
+without being a fault. The sign of a running meeting lies over the chat, so the chat begins
+below it (`data-noting` on the root).
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in
@@ -2182,3 +2190,11 @@ the first letter of its name as a mark and its sum in a box.
 **DARKROOM-1, TASTE-1 (`ui/photo-fix-view.mjs`, `ui/photos.css`).** While a photo is changed, what can be done stands on one card. Improve, Black and white and Old photo each show this very photo in that look (`tastes()` paints them small, with the same filter as the large one), and the four sliders say by their colors what they do.
 
 **MAT-1 (`ui/pdf.css`).** A PDF page that is written on lies on a mat of blue leather with a gold line; `--mat` is its breadth, and `showPage` leaves that much room. One to three pages are shown large and in the middle.
+
+**SOURCE-SEAL-1, STEP-PATH-1 (`ui/web-sources.mjs`, `ui/app.css`).** A page she read has a round seal with the first letter of its site. It is drawn here: no small picture is asked of the site, so the site learns nothing from it. What she did for an answer hangs on one line, step under step, a gold tick where it is done and an amber mark where it failed.
+
+**KEEP-CARD-1 (`ui/app.css`).** "Keep this in memory?" is a small card with her owl, and the owl gets a gold tick once it is kept. A line from an earlier chat has its day in gold.
+
+**DOC-PAGE-1 (`ui/document-passages.mjs`).** What she read of a document lies under her answer as sheets of paper. A page her answer names comes first and has a gold ribbon. Paper sets its own inks and has its own high contrast rule.
+
+**LIVE-CARD-1 (`ui/live-answer.mjs`, `live-` in `ui/olympus.css`).** What she looked up just now is a card in the chat: the weather with its sky, large degrees and a line for each day, a price with the way it went, markets as a small table, games as scoreboards with the winner in gold, headlines as a numbered list with the paper under each. The words are hers, letter for letter; a sentence that fits no form keeps its picture and has its figures in gold, and an answer that names no source stays plain. A new wording in `now-feeds.mjs`, `weather-words.mjs` or `game-words.mjs` is tried in `tests/live-answer.test.mjs`. Is it night there, a clear sky has the moon.

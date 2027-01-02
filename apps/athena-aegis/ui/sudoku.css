@@ -99,6 +99,8 @@ dialog.pulse.sudoku .sudoku-acts button[aria-pressed=true] {border-color:var(--a
  .sudoku[open] {gap:calc(6*var(--a-px))}
  dialog.pulse.sudoku :is(.sudoku-key,.sudoku-acts [data-sudoku=clear],.sudoku-acts button) {height:var(--a-tap)}
  .sudoku-acts svg {display:none}
+ /* On 320 by 568 the board gives way; it lay on the rule. */
+ .sudoku-stage {min-height:0}
  .sudoku-words {min-height:calc(48*var(--a-px));line-height:1.35}
 }
 /* LOW-1: see view-frame.css. The board has the left side to itself. */

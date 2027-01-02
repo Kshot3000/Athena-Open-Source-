@@ -77,6 +77,8 @@ function cleanMessage(m) {
   if (typeof m.skill === "string" && m.skill.trim()) out.skill = m.skill.slice(0, 80);
   // Which list it was about, so "and eggs" still works tomorrow.
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
+  // Which watched page it was about, for its button and "how is it now".
+  if (m.source === "watch" && typeof m.watch === "string" && /^[\w-]{1,40}$/.test(m.watch)) out.watch = m.watch;
   // The pages on the web an answer came from.
   if (m.role === "assistant" && Array.isArray(m.web)) { const web = m.web.map(cleanSource).filter(Boolean).slice(0, SOURCE_LIMITS.most); if (web.length) out.web = web; }
   if (m.role === "assistant" && m.takes) { const takes = cleanTakes(m.takes); if (takes) out.takes = takes; }

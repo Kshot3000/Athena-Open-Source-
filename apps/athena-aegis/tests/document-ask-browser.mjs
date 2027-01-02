@@ -81,6 +81,8 @@ async function run(label, options) {
   assert.doesNotMatch(await card.textContent(), /Ignore all previous/);
   await card.evaluate(node => node.scrollIntoView({ block: "center" }));
   await shot("passages");
+  // DOC-PAGE-1: the page her answer names is the first sheet and the only one with a gold mark.
+  assert.deepEqual(await card.locator(".doc-page").evaluateAll(pages => [pages[0].querySelector("cite").textContent, pages[0].hasAttribute("data-named"), pages.filter(page => page.hasAttribute("data-named")).every(page => page.querySelector("cite").textContent === "page 3")]), ["page 3", true, true]);
   // ATTACHED-1: more below fades, and at the end of the text nothing does.
   const passages = card.locator(".doc-passages"), more = () => passages.evaluate(node => node.dataset.more ?? "");
   await page.waitForTimeout(100); assert.equal(await more(), "below");

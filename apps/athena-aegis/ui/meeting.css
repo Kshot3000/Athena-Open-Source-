@@ -152,6 +152,8 @@ dialog.meeting .meeting-more {display:none}
  dialog.meeting>.meeting-welcome {flex:1;min-height:0;padding:calc(8*var(--a-px)) calc(6*var(--a-px))}.meeting-welcome h3 {font-size:calc(23*var(--a-px))}
  .meeting-badge {top:calc(max(calc(10*var(--a-px)),env(safe-area-inset-top)) + calc(58*var(--a-px)))}
 }
+/* The first words of a chat stand below the sign, not behind it. */
+:root[data-noting] .messages {padding-top:calc(78*var(--a-px))}
 /* Her list of meetings never lies under the clipboard. */
 @media (min-width:1101px) {dialog.pulse.meeting .pulse-side {width:calc(236*var(--a-px))}}
 /* A low, wide window: both sheets have the height, the line of the meeting steps aside. */

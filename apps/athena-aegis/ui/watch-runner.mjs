@@ -16,7 +16,7 @@ export function createWatchRunner(host, watches = []) {
   const changed = (save = true) => { if (save) host.save(watches); host.changed(); };
   const find = id => watches.find(watch => watch.id === id);
 
-  async function visit(watch) {
+  async function visit(watch, quiet = false) {
     looking = watch.id; changed(false);
     let news = null;
     try {
@@ -28,7 +28,7 @@ export function createWatchRunner(host, watches = []) {
       if (watches.includes(watch)) { const before = watch.failed; missed(watch, why, host.now()); if (/offline|could not resolve/i.test(why)) Object.assign(watch, { failed: before, state: "on" }); }
     }
     looking = ""; changed();
-    if (news) host.news(watch, news);
+    if (news && !quiet) host.news(watch, news);
     return news;
   }
   return Object.freeze({
@@ -55,7 +55,18 @@ export function createWatchRunner(host, watches = []) {
       const watch = dueWatch(watches, host.now());
       return watch && allowed(watch.address) ? visit(watch) : null;
     },
-    lookNow(id) { const watch = find(id); return watch && !looking && allowed(watch.address) ? visit(watch) : null; },
+    /** `quiet`: whoever asked tells the news. */
+    lookNow(id, { quiet = false } = {}) { const watch = find(id); return watch && !looking && allowed(watch.address) ? visit(watch, quiet) : null; },
+    /** WATCH-TALK-1: how often, or the price to wait for. What she read of it stays. */
+    set(id, change) { const watch = find(id); if (watch) { Object.assign(watch, change); for (const key of ["above", "move"]) if (!watch[key]) delete watch[key]; changed(); } },
+    /** The same page waited for in another way: it begins anew with what stands there now. Returns {watch} or {problem}. */
+    swap(id, page, choice) {
+      const old = find(id), watch = makeWatch(page, { called: old?.called, ...choice }, { id, now: host.now() }), problem = watchProblem(watch);
+      if (problem || !old) return { problem: problem || "That page is not watched any more." };
+      watches.splice(watches.indexOf(old), 1, watch); changed(); return { watch };
+    },
+    /** One that was taken away, back where it was. */
+    putBack(watch, at = 0) { if (watches.length >= WATCH_LIMITS.watches || find(watch.id)) return false; watches.splice(at, 0, watch); changed(); return true; },
     pause(id, on) { const watch = find(id); if (watch) { Object.assign(watch, { state: on ? "paused" : "on" }, on ? {} : { failed: 0, reason: "" }); changed(); } },
     read(id) { const watch = find(id); if (watch?.unread) { watch.unread = false; changed(); } },
     remove(id) { const watch = find(id); if (watch) { watches.splice(watches.indexOf(watch), 1); changed(); } },

@@ -17,7 +17,7 @@ import { ghostLines } from "./ghost-lines.mjs";
 import { plainTrouble, troubleNext } from "./trouble.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
-const USUAL_SHARES = "These are the usual shares of US households. Click any figure to make it yours.";
+const USUAL_SHARES = "These are the usual shares of US households. Press any figure to make it yours.";
 const LAYOUT_NAMES = { points: "Points", steps: "Steps", compare: "Two sides", table: "Table", idea: "One idea" };
 
 /** Is this still the budget with the usual shares, and not one her model wrote anew? */
@@ -497,7 +497,7 @@ export function createStudio(root, host) {
         keep(); render();
       }
       const failed = work.pieces.filter(p => p.state === "failed").length;
-      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : painted(work.kind) ? "Done." : work.kind === "sheet" ? usual ? USUAL_SHARES : leftBlank ? "Done. I left the prices for you to fill in. Click any cell to change it." : "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
+      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : painted(work.kind) ? "Done." : work.kind === "sheet" ? usual ? USUAL_SHARES : leftBlank ? "Done. I left the prices for you to fill in. Press any cell to change it." : "Done. Press any cell to change it." : "Done. Press any words to change them.", failed ? "error" : "");
       if (work.kind === "slides") at = 0;
     });
     return started.pieces.every(p => p.state === "done");
@@ -585,7 +585,7 @@ export function createStudio(root, host) {
     work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: (brief || title).slice(0, LIMITS.brief), title, subtitle: "", theme: "olympus", source: "", at: Date.now(), pieces: parts };
     dropOld([work, ...works]); at = 0; keep();
     if (!root.open) root.showModal();
-    root.removeAttribute("data-browse"); say(kind === "sheet" ? "Click any cell to change it, then save it." : "Change any words here, then save it."); render();
+    root.removeAttribute("data-browse"); say(kind === "sheet" ? "Press any cell to change it, then save it." : "Change any words here, then save it."); render();
     // What comes next is saving it, not another new one.
     ui.tools.querySelector(".studio-gold")?.focus({ preventScroll: true }); return true;
   }
