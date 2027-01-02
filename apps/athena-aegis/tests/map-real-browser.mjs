@@ -23,7 +23,7 @@ const TOWN = { "athena.now.place.v1": JSON.stringify({ name: "Chicago", region: 
 const app = await launch(process.argv[2] ?? "/tmp/map-real-browser", { native, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]].filter(([each]) => !process.env.ONLY || process.env.ONLY === each)) {
   const talk = async (storage, lines, shots = {}) => {
-    const view = await app.open(options, { ...still, storage }), { page: p } = view; p.setDefaultTimeout(60_000);
+    const view = await app.open({ ...options, reducedMotion: "reduce" }, { ...still, storage }), { page: p } = view; p.setDefaultTimeout(60_000);
     const last = () => p.evaluate(() => { const all = [...document.querySelectorAll("#messages .message-athena .message-content")]; return { n: all.length, text: all.at(-1)?.textContent ?? "" }; });
     for (const [ask, want, opens] of lines) {
       if (await p.isVisible("#map[open]")) await p.click("[data-map=close]");
