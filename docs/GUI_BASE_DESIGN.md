@@ -1863,3 +1863,5 @@ the first letter of its name as a mark and its sum in a box.
 **TRACK-CHART-1.** Keep track's chart is drawn as wide as its card really is (and again when that changes), so its letters keep 13 units of `--a-px`; the highest and the lowest day, or the largest sum, say their own value.
 
 **WEATHER-SOFT-1 (`weatherSky` in `ui/now-draw.mjs`).** The flat sky on phones, in narrow windows and on Right now: each flake, drop and cloud is painted once, soft, and then only laid down, many far and small, a few near and large. Sleet is rain and snow together.
+
+**STARS-SHARP-1 (`ui/night.mjs`).** A card that is not strong draws the world behind the home screen with fewer dots (0.66 of the window). That picture now goes on a sheet of its own first, whose fourth channel says how much of the stars is still seen behind clouds, mountains and weather. `FINISH` lays the sheet on the whole window, a little crisper, and puts in the stars in all of the window's dots. So stars are fine points and not blurred squares. Strong cards draw in one step, as before.

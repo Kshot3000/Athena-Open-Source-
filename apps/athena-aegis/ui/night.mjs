@@ -20,6 +20,15 @@ import { PLAIN } from "./sky-hour.mjs";
 
 const VERTEX = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const HASH = `float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+`;
+const STARS = `float stars(vec2 at,float cell){
+ vec2 g=at/cell,i=floor(g),f=fract(g)-.5;float a=hash(i),b=hash(i+17.3);
+ vec2 d=f-(vec2(a,b)-.5)*.8;float on=step(.90,hash(i+5.1));
+ // FINE-SKY-1: a few are larger than the rest, and on a finer picture each keeps its size on the screen.
+ float wide=max(1.,size.y/900.)*(.9+.6*b*b*b);
+ return on*exp(-dot(d,d)*cell*cell*1.1/(wide*wide))*(.35+.65*b)*(.55+.45*sin(time*(.4+1.3*a)+b*40.));}
+`;
 const FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 paint;uniform sampler2D picture,lights,grain,lunar,farther,rock2,sea;
@@ -31,20 +40,13 @@ uniform vec2 rare;
 // WEATHER-3D-1: how much cloud, rain, snow and fog there is, and whether it thunders far away.
 uniform vec4 weather;uniform float storm;
 // The Moon: its middle, half its width, how much of it shows; how it is turned, and where its light comes from.
-uniform float falling,wake,aside,quiet;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
-float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-// Soft banks of mist: two sheets of noise that slide over each other.
+uniform float falling,wake,aside,quiet,apart;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
+${HASH}// Soft banks of mist: two sheets of noise that slide over each other.
 float bank(vec2 at,float wide,float speed){
  vec2 drift=vec2(time*speed,time*speed*.13);
  float a=texture(grain,at*wide+drift).r,b=texture(grain,at*wide*2.3-drift*.7+a*.12).g;
  return smoothstep(.42,.86,a*.64+b*.36);}
-float stars(vec2 at,float cell){
- vec2 g=at/cell,i=floor(g),f=fract(g)-.5;float a=hash(i),b=hash(i+17.3);
- vec2 d=f-(vec2(a,b)-.5)*.8;float on=step(.90,hash(i+5.1));
- // FINE-SKY-1: a few are larger than the rest, and on a finer picture each keeps its size on the screen.
- float wide=max(1.,size.y/900.)*(.9+.6*b*b*b);
- return on*exp(-dot(d,d)*cell*cell*1.1/(wide*wide))*(.35+.65*b)*(.55+.45*sin(time*(.4+1.3*a)+b*40.));}
-// The northern lights: three curtains that hang in folds, sharp below and fading upward. y is counted down from the top.
+${STARS}// The northern lights: three curtains that hang in folds, sharp below and fading upward. y is counted down from the top.
 vec3 aurora(vec2 at){
  vec3 sum=vec3(0.);
  for(int i=0;i<3;i++){
@@ -149,14 +151,17 @@ void main(){
  c+=vec3(.018,.060,.115)*rise;
  vec2 far=at-look*size.y*.004;
  float clear=1.-moon.w*(1.-smoothstep(.96,1.02,length(at-moon.xy)/moon.z));
- c+=(vec3(.75,.90,1.)*(stars(far,size.y*.031)+.6*stars(far+91.,size.y*.018))*.72+vec3(.62,.76,1.)*stars(far+17.,size.y*.0085)*.34)*above*starry*clear;
+ c+=(vec3(.75,.90,1.)*(stars(far,size.y*.031)+.6*stars(far+91.,size.y*.018))*.72+vec3(.62,.76,1.)*stars(far+17.,size.y*.0085)*.34)*above*starry*clear*(1.-apart);
+ // STARS-SHARP-1: how much of the stars is still seen behind all that comes in front of them.
+ float open=above*starry*clear;
  // The light of the hour, along the horizon behind the temple, and in the clouds over it.
  float up=.530-p.y,along=(at.x-dusk.w*size.x)/(size.x*.34);
  float side=exp(-along*along),glow=exp(-max(up,0.)*7.)*exp(min(up,0.)*5.)*(.07+.93*side);
  float cloud=bank(unit*vec2(.8,1.9)+vec2(.2,.0)-look*.012,.34,.0030),over=exp(-pow((up-.13)/(.17+.05*cloud),2.))*(.16+.84*side);
  vec3 hour=dusk.rgb*(glow*(1.22+.60*cloud)+.85*side*exp(-pow((up-.02)*8.5,2.)))+blush*over*(.50+.80*cloud);
  // It takes the place of the blue instead of lying on it, or gold on blue turns to mud.
- c=c*(1.-.85*clamp(max(hour.r,hour.b)*1.35,0.,1.))+hour+high*above;
+ float bright=1.-.85*clamp(max(hour.r,hour.b)*1.35,0.,1.);open*=bright;
+ c=c*bright+hour+high*above;
  if(rare.x+rare.y>.004){
   if(rare.x>.002)c+=aurora(unit-look*.010)*rare.x*clear*(1.-smoothstep(.60,.86,unit.y));
   if(rare.y>.002)c+=river(unit-look*.006,far)*rare.y*clear*(1.-smoothstep(.52,.80,unit.y));}
@@ -173,21 +178,22 @@ void main(){
   float deck=texture(grain,q*vec2(.38,.90)+vec2(time*.0036,.1)).r*.56+texture(grain,q*vec2(1.05,2.3)+vec2(time*.0068,.4)).g*.30+texture(grain,q*vec2(2.9,5.6)+vec2(time*.0110,.7)).b*.14;
   float thick=smoothstep(.66-.46*weather.x,.84-.34*weather.x,deck+.16*(1.-unit.y));
   vec3 belly=mix(vec3(.022,.042,.078),vec3(.120,.175,.255),smoothstep(.34,.70,deck))+hour*.40+tint*.20*exp(-reach*2.6)*deck+vec3(.50,.62,.85)*bolt*(.10+.9*deck*deck);
-  c=mix(c,belly,thick*min(1.,weather.x*1.05)*(1.-.6*smoothstep(.58,.80,p.y)));}
+  float shut=thick*min(1.,weather.x*1.05)*(1.-.6*smoothstep(.58,.80,p.y));
+  c=mix(c,belly,shut);open*=1.-shut;}
  vec3 open_=c,hearths=vec3(0.);
  float beat=energy;
  // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
  vec4 m=card(farther,p+look*vec2(.0016,.0010),FAR);
  vec3 snow=m.rgb*m.rgb*(vec3(.68)+dusk.rgb*1.7+blush*1.1+vec3(.02,.55,.32)*rare.x);
  float air=.46+.50*smoothstep(.30,SEA-.03,p.y);
- c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);
+ c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);open*=1.-m.a*shown;
  vec4 mist=clouds(p,lampAt,beat);
  // The second holy rock stands in the clouds 1100 metres away.
  vec2 pr=p+look*vec2(.0043,.0029);vec4 r=card(rock2,pr,ROCK);
  float foot=smoothstep(.782,.748,pr.y+(texture(grain,vec2(pr.x*1.7+time*.0016,pr.y*2.)).r-.5)*.035);
  vec3 stone=mix(dim(r.rgb*r.rgb*(vec3(.80)+dusk.rgb*.7+blush)),open_*.75+vec3(.012,.040,.080),.42);
  c=mix(c,mist.rgb,mist.a);
- c=mix(c,stone,r.a*foot*shown);
+ c=mix(c,stone,r.a*foot*shown);open*=(1.-mist.a)*(1.-r.a*foot*shown);
  // Olympus. Each dot is looked up where it would be, seen from the side.
  vec2 span=CRAG.zw-CRAG.xy,v=(p-CRAG.xy)/span,slide=look*vec2(2.4,1.6)*LENS/span;float metres=300.;vec2 s=v;
  for(int i=0;i<3;i++){metres=(part(s,vec2(1.,1.)).r+.6)*250.;s=v+slide/metres;}
@@ -215,9 +221,11 @@ void main(){
   float dry=smoothstep(-1.,8.,tall-lap);
   vec3 veil=mix(open_*.8+vec3(.02,.06,.12),mist.rgb,mist.a);
   hearths=dim(burning)*dry*hill.a;
-  c=mix(c,mix(veil,solid,dry),hill.a);}
+  c=mix(c,mix(veil,solid,dry),hill.a);open*=1.-hill.a;}
  // Fog takes the far things first, and comes and goes in front of the near ones.
- if(weather.w>.004)c=mix(c,vec3(.170,.245,.335)+hour*.35+tint*.16*exp(-reach*2.4),weather.w*smoothstep(-.10,.55,p.y)*(.26+.84*bank(unit*vec2(.9,1.7)-look*.04,.36,.0062)));
+ if(weather.w>.004){
+  float thick=weather.w*smoothstep(-.10,.55,p.y)*(.26+.84*bank(unit*vec2(.9,1.7)-look*.04,.36,.0062));
+  c=mix(c,vec3(.170,.245,.335)+hour*.35+tint*.16*exp(-reach*2.4),thick);open*=1.-min(1.,thick);}
  if(weather.y>.004){
   float wet=.30*rain(unit-look*.030,0.)+.22*rain(unit-look*.018+.37,1.)+.15*rain(unit-look*.010+.71,2.);
   c+=(vec3(.42,.58,.82)+tint*1.5*exp(-reach*3.2))*wet*weather.y;}
@@ -230,16 +238,30 @@ void main(){
  c=mix(c,vec3(.018,.040,.086),smoothstep(.84,1.03,unit.y)*.62);
  if(wake<5.){
   float seen=smoothstep(front,front-.40,reach);
-  c=mix(c*vec3(.17,.20,.27),c,max(seen,smoothstep(3.6,5.,wake)))+tint*exp(-pow((reach-front+.05)*8.,2.))*.17*exp(-wake*.75);}
+  float woken=max(seen,smoothstep(3.6,5.,wake));open*=mix(.20,1.,woken);
+  c=mix(c*vec3(.17,.20,.27),c,woken)+tint*exp(-pow((reach-front+.05)*8.,2.))*.17*exp(-wake*.75);}
  // TALK-SCENE-1: while the two of them talk the world goes quiet. Her own light is what is left, and it reaches further with her voice.
  if(quiet>.004){
   float near_=exp(-max(0.,reach-orb.z*.5/size.y)*(5.6-3.4*min(1.,energy)));
-  c=mix(c,c*mix(vec3(.26,.31,.42),vec3(.86,.92,1.),near_)+hearths*.85,quiet);}
+  c=mix(c,c*mix(vec3(.26,.31,.42),vec3(.86,.92,1.),near_)+hearths*.85,quiet);open*=mix(1.,mix(.31,.92,near_),quiet);}
  // The glow the orb leaves in the air.
  c+=tint*exp(-max(0.,reach-orb.z*.5/size.y)*5.2)*(.050+.055*energy);
  c+=(hash(gl_FragCoord.xy+fract(time))-.5)/170.;
- paint=vec4(c,1.);
+ paint=vec4(c,mix(1.,open,apart));
 }`;
+// STARS-SHARP-1: a card that is not strong draws the world with fewer dots. Here it is laid on the screen in all of its
+// dots, a little crisper, and the stars are put in at their full fineness, where nothing stands in front of them.
+const FINISH = `#version 300 es
+precision highp float;
+out vec4 paint;uniform sampler2D world;uniform vec2 size,look,step_;uniform float time;
+${HASH}${STARS}void main(){
+ vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),uv=gl_FragCoord.xy/size;vec4 here=texture(world,uv);
+ vec3 a=texture(world,uv+vec2(step_.x,0.)).rgb,b=texture(world,uv-vec2(step_.x,0.)).rgb,d=texture(world,uv+vec2(0.,step_.y)).rgb,e=texture(world,uv-vec2(0.,step_.y)).rgb;
+ // Never brighter or darker than what stands round it, so no edge gets a seam.
+ vec3 c=clamp(here.rgb+(here.rgb*4.-a-b-d-e)*.22,min(here.rgb,min(min(a,b),min(d,e))),max(here.rgb,max(max(a,b),max(d,e))));
+ if(here.a>.004){vec2 far=at-look*size.y*.004;
+  c+=(vec3(.75,.90,1.)*(stars(far,size.y*.031)+.6*stars(far+91.,size.y*.018))*.72+vec3(.62,.76,1.)*stars(far+17.,size.y*.0085)*.34)*here.a;}
+ paint=vec4(c+(hash(gl_FragCoord.xy+fract(time))-.5)/170.,1.);}`;
 
 /** Nothing but sky. */
 export const FAIR = Object.freeze([0, 0, 0, 0, 0]);
@@ -279,7 +301,8 @@ export function createNight(canvas) {
   if (!gl) return null;
   let lost = false, tell = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; canvas.hidden = true; });
-  const program = kindle(gl, VERTEX, FRAGMENT, "p");
+  const program = kindle(gl, VERTEX, FRAGMENT, "p"), finish = kindle(gl, VERTEX, FINISH, "p"), low = gl.createTexture(), frame = gl.createFramebuffer();
+  let last = null, lowWide = 0, lowHigh = 0;
   const fill = (unit, repeat, put) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -288,7 +311,7 @@ export function createNight(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   };
-  const ready = Promise.all([load("./assets/olympus/olympus-crag.webp"), load("./assets/olympus/olympus-lights.webp"), load("./assets/olympus/olympus-far.webp"), load("./assets/olympus/olympus-rock.webp"), load("./assets/olympus/olympus-sea.webp"), load("./vendor/planets/moon.webp"), grainSoon(), burning(gl, [program])]).then(([crag, lights, far, rock, sea, moon, grain]) => {
+  const ready = Promise.all([load("./assets/olympus/olympus-crag.webp"), load("./assets/olympus/olympus-lights.webp"), load("./assets/olympus/olympus-far.webp"), load("./assets/olympus/olympus-rock.webp"), load("./assets/olympus/olympus-sea.webp"), load("./vendor/planets/moon.webp"), grainSoon(), burning(gl, [program, finish])]).then(([crag, lights, far, rock, sea, moon, grain]) => {
     for (const [unit, image] of [[0, crag], [1, lights], [4, far], [5, rock], [6, sea]])
       fill(unit, false, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image));
     fill(2, true, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ORB.grain, ORB.grain, 0, gl.RGBA, gl.UNSIGNED_BYTE, grain));
@@ -299,8 +322,18 @@ export function createNight(canvas) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
     ["picture", "lights", "grain", "lunar", "farther", "rock2", "sea"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
-    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "weather", "storm", "moon", "face", "sunward", "falling", "wake", "aside", "quiet"].map(name => [name, gl.getUniformLocation(program, name)]));
+    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "weather", "storm", "moon", "face", "sunward", "falling", "wake", "aside", "quiet", "apart"].map(name => [name, gl.getUniformLocation(program, name)]));
+    gl.useProgram(finish); gl.uniform1i(gl.getUniformLocation(finish, "world"), 7);
+    last = Object.fromEntries(["size", "look", "step_", "time"].map(name => [name, gl.getUniformLocation(finish, name)]));
   }).catch(() => { lost = true; canvas.hidden = true; });
+  /** The sheet the world is drawn on first, as wide and as high as asked for. */
+  function sheet(wide, high) {
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, low); gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    if (lowWide === wide && lowHigh === high) return;
+    lowWide = wide; lowHigh = high; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, wide, high, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, what, how);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, low, 0);
+  }
   return {
     canvas,
     ready,
@@ -314,8 +347,13 @@ export function createNight(canvas) {
     draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null, moving = false, wake = AWAKE, aside = 0, quiet = 0, air = FAIR }) {
       if (lost || !tell || !width || !height) return false;
       const scale = sharpness, wide = Math.round(width * scale), high = Math.round(height * scale);
-      if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; }
+      // Fewer dots than the window has: the world goes on a sheet, and the sheet and the stars on the screen (STARS-SHARP-1).
+      const apart = scale < 1, fullWide = apart ? Math.round(width) : wide, fullHigh = apart ? Math.round(height) : high;
+      if (canvas.width !== fullWide || canvas.height !== fullHigh) { canvas.width = fullWide; canvas.height = fullHigh; }
+      gl.useProgram(program);
+      if (apart) sheet(wide, high);
       gl.viewport(0, 0, wide, high);
+      gl.uniform1f(tell.apart, apart ? 1 : 0);
       gl.uniform2f(tell.size, wide, high);
       gl.uniform2f(tell.look, look.x, look.y);
       gl.uniform3f(tell.orb, orb.x * scale, orb.y * scale, orb.across * scale);
@@ -338,6 +376,11 @@ export function createNight(canvas) {
       gl.uniform4f(tell.moon, (moon?.x ?? 0) * scale, (moon?.y ?? 0) * scale, Math.max(1, (moon?.radius ?? 1) * scale), there);
       if (there) { gl.uniformMatrix3fv(tell.face, false, sky.face); gl.uniform4f(tell.sunward, ...sky.sunward, sky.lit); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (apart) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, fullWide, fullHigh); gl.useProgram(finish);
+        gl.uniform2f(last.size, fullWide, fullHigh); gl.uniform2f(last.look, look.x, look.y); gl.uniform2f(last.step_, 1 / wide, 1 / high); gl.uniform1f(last.time, seconds);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       return true;
     },
   };
