@@ -18,6 +18,7 @@ import { dressSet } from "./set-answer.mjs";
 import { dressBrief } from "./brief-answer.mjs";
 import { dressMath } from "./math-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
+import { dressHouse } from "./house-answer.mjs";
 import { dressChord } from "./chord-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
@@ -186,6 +187,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (dressChord(node, { say })) return;
   // DONE-CARD-1: put on a list, kept as a note, added to the family tree.
   if (dressDone(node, source, { shop: OF_ANSWER.shop, todo: todoThing, told: toldThing })) return;
+  // HOUSE-CARD-1: what was done in the home, and where the wheel stopped.
+  if (dressHouse(node, source, { thing: words => dishThing(words) || thingFor(words), say })) return;
   // SET-CARD-1: a timer, a reminder, a day in the calendar and the stopwatch.
   if (dressSet(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // BRIEF-CARD-1: what she does by herself every morning, and its greeting.

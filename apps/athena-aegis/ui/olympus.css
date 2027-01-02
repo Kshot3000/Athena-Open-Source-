@@ -663,6 +663,33 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .brief-step{box-sizing:border-box;min-width:0;display:grid;justify-items:center;align-content:start;gap:.35em;padding:.7em .4em .65em;border-radius:var(--a-round-m);background:radial-gradient(ellipse 70% 2.6em at 50% 2.2em,#4f9dff38,#0000),#0a1f48a6;font-size:.9em;line-height:1.3;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--a-ink)}
 .brief-step::before{content:"";width:2.9em;height:2.9em;background:var(--thing) center/contain no-repeat}
 :root[data-contrast=more] .brief-step{border:1px solid #fff;background:#06101d;color:#fff}
+/* HOUSE-CARD-1: the home and the spinning wheel in an answer (house-answer.mjs). A thing that is on has gold words, one that is off silver ones. */
+.olympus .message-content.md>p.house-card{display:grid;gap:.6em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.45em 0 .8em}
+.olympus .message-content.md>p.house-card[data-many]{width:min(100%,34em);grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))}
+.house-row,.olympus .message-content.md>p.wheel-card{display:flex;align-items:center;gap:1.1em;box-sizing:border-box;min-width:0;padding:.7em 1.5em .7em 1em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
+.house-row[data-tone=on],.olympus .message-content.md>p.wheel-card{border-color:#e9bd6266;background:radial-gradient(9em 7em at 3em 50%,#ffd98a1f,#ffd98a00),linear-gradient(155deg,#1b3d7ce6,#0c1f45e6)}
+.house-things{display:flex;flex:none}
+.house-thing{position:relative;width:3.6em;height:3.6em}
+.house-thing+.house-thing{margin-left:-.7em}
+.house-thing>i{position:absolute;inset:0;background:var(--thing) center/contain no-repeat}
+.house-thing>.house-lit{opacity:calc(.6 + .4*var(--part))}
+.house-thing>.house-blind{--up:calc(76%*var(--part));translate:0 calc(-1*var(--up));clip-path:inset(calc(11% + var(--up)) 0 0 0)}
+.house-row[data-tone=dead] .house-things{opacity:.5}
+.house-words{display:grid;min-width:0;gap:.1em;overflow-wrap:anywhere;text-wrap:pretty}
+.house-lead{color:var(--a-ink);line-height:1.35}
+.house-most{font-size:1.45em;font-weight:600;line-height:1.2;color:var(--a-gold)}
+.house-most::first-letter{text-transform:uppercase}
+.house-row:is([data-tone=off],[data-tone=dead]) .house-most{color:#c3d3ef}
+.house-rest{font-size:.92em;line-height:1.35;color:var(--a-ink-2)}
+.wheel-card .house-most{font-size:1.75em;text-wrap:balance}
+.wheel-card .house-lead{color:var(--a-ink-2)}
+.wheel-sign{position:relative;flex:none;width:4.4em;height:4.4em;border-radius:50%;background:radial-gradient(circle,#ffe7ae 0 7%,#a97a26 8% 13%,#0000 14%),conic-gradient(from 60deg,#f3c968 60deg,#f1eee6 0 120deg,#2f6bd8 0 180deg,#17367a 0 240deg,#f1eee6 0 300deg,#2f6bd8 0);box-shadow:0 0 0 .22em #d9a848,0 0 0 .3em #6d4b12,0 .35em .9em #0009}
+.wheel-sign::after{content:"";position:absolute;right:-.62em;top:50%;width:1em;height:.9em;translate:0 -50%;background:linear-gradient(#ffe9b0,#c08c2f);clip-path:polygon(0 50%,100% 0,100% 100%)}
+.wheel-card .house-words{margin-left:.35em}
+.wheel-thing{flex:none;width:4.2em;height:4.2em;margin-right:-.4em;background:var(--thing) center/contain no-repeat}
+@media (max-width:640px){.olympus .message-content.md>p.wheel-card{gap:.9em;padding:.75em 1em .75em .8em}.wheel-sign{width:3.5em;height:3.5em}.wheel-thing{width:3.4em;height:3.4em;margin-right:-.3em}.wheel-card .house-most{font-size:1.55em}}
+:root[data-contrast=more] .olympus .message-content.md>p.house-card .house-row,:root[data-contrast=more] .olympus .message-content.md>p.wheel-card{border-color:#fff;background:#05070d}
+:root[data-contrast=more] .house-row .house-words>*,:root[data-contrast=more] .wheel-card .house-words>*{color:#fff}
 /* DONE-CARD-1: done, and for what (done-answer.mjs). Calmer than a card with a figure, because it comes many times a day. */
 .olympus .message-content.md>p.done-card{display:flex;align-items:center;gap:.95em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.4em 0 .7em;padding:.6em 1.2em .6em .8em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
 .done-words{min-width:0;text-wrap:pretty}
