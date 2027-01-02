@@ -122,10 +122,19 @@ export function lineChart(values, { name, label, format, read = true, base = nul
 export function weatherSky(canvas, icon, day, { spread = 1, size = 1, sharpness = 1 } = {}) {
   const pen = canvas.getContext("2d");
   if (!pen) return () => {};
-  const wet = ["rain", "storm", "sleet"].includes(icon), snow = icon === "snow", cloudy = ["cloud", "partly", "fog"].includes(icon) || wet || snow, stars = !day && ["clear", "partly"].includes(icon);
+  const wet = ["rain", "storm", "sleet"].includes(icon), snow = ["snow", "sleet"].includes(icon), cloudy = ["cloud", "partly", "fog"].includes(icon) || wet || snow, stars = !day && ["clear", "partly"].includes(icon);
   // A fixed spread, so a still frame looks the same every time.
   const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-  const bits = Array.from({ length: (wet ? 90 : snow ? 80 : stars ? 70 : 0) * spread }, (_, i) => ({ x: seed(i + 1), y: seed(i + 101), z: 0.4 + seed(i + 201) * 0.6 }));
+  // WEATHER-SOFT-1: many far and small, a few near, large and soft. `z` is how near one is.
+  const some = (count, from = 0) => Array.from({ length: Math.round(count * spread) }, (_, i) => ({ x: seed(from + i + 1), y: seed(from + i + 101), z: .25 + seed(from + i + 201) ** 2.2 * .75 })).sort((a, b) => a.z - b.z);
+  const drops = wet ? some(icon === "sleet" ? 45 : 80) : [], flakes = snow ? some(icon === "sleet" ? 32 : 66, 400) : [], lights = stars ? some(70) : [];
+  // Each thing is painted once, soft, and then only laid down: that is quicker than drawing it anew in every frame.
+  const stamp = (wide, high, paint) => { const sheet = document.createElement("canvas"); sheet.width = wide; sheet.height = high; const ink = sheet.getContext("2d"); paint(ink, wide, high); return sheet; };
+  const soft = (colour, stops) => stamp(64, 64, ink => { const g = ink.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [at, much] of stops) g.addColorStop(at, `rgba(${colour},${much})`); ink.fillStyle = g; ink.fillRect(0, 0, 64, 64); });
+  const flake = flakes.length && soft("236,246,255", [[0, .95], [.28, .72], [.62, .22], [1, 0]]);
+  const drop = drops.length && stamp(6, 64, ink => { const g = ink.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, "rgba(150,214,255,0)"); g.addColorStop(.8, "rgba(170,224,255,.75)"); g.addColorStop(1, "rgba(236,249,255,1)"); ink.strokeStyle = g; ink.lineWidth = 2.6; ink.lineCap = "round"; ink.beginPath(); ink.moveTo(3, 2); ink.lineTo(3, 61); ink.stroke(); });
+  const puff = cloudy && soft(icon === "fog" ? "150,180,208" : "108,146,188", [[0, .18], [.45, .11], [1, 0]]);
+  const banks = cloudy ? Array.from({ length: icon === "fog" ? 9 : icon === "partly" ? 4 : 8 }, (_, i) => ({ x: seed(i + 31), y: seed(i + 51), r: .7 + seed(i + 7) * .9, go: .004 + seed(i + 3) * .006 })) : [];
   return ms => {
     const scale = Math.min(2, globalThis.devicePixelRatio || 1) * sharpness, w = canvas.clientWidth, h = canvas.clientHeight, t = ms / 1000;
     if (!w || !h) return;
@@ -133,13 +142,13 @@ export function weatherSky(canvas, icon, day, { spread = 1, size = 1, sharpness 
     pen.setTransform(scale, 0, 0, scale, 0, 0); pen.clearRect(0, 0, w, h);
     const glow = (x, y, r, colour) => { const g = pen.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, colour); g.addColorStop(1, "transparent"); pen.fillStyle = g; pen.fillRect(x - r, y - r, r * 2, r * 2); };
     if (["clear", "partly"].includes(icon)) { const r = Math.min(w, 420) * (0.55 + Math.sin(t * 0.5) * 0.02); glow(w * 0.86, h * 0.1, r, day ? "#ffcf7a66" : "#9fc6ff3d"); glow(w * 0.86, h * 0.1, r * 0.3, day ? "#fff0c8a6" : "#e6f0ff75"); }
-    if (cloudy) for (let i = 0; i < 6; i++) { const r = 90 + seed(i + 7) * 120, x = ((seed(i + 31) + t * (0.004 + seed(i + 3) * 0.005)) % 1.4 - 0.2) * w; glow(x, h * (0.02 + seed(i + 51) * 0.3), r, icon === "fog" ? "#b9ccd93d" : "#86a9c42e"); }
-    if (wet) {
-      pen.lineWidth = 1.2; pen.lineCap = "round";
-      for (const b of bits) { const y = ((b.y + t * (0.9 + b.z * 0.9)) % 1.1) * h, x = b.x * w - y * 0.12, len = (9 + b.z * 10) * size; pen.strokeStyle = `rgba(150,220,255,${0.12 + b.z * 0.26})`; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x - len * 0.14, y + len); pen.stroke(); }
-    }
-    if (snow) for (const b of bits) { const y = ((b.y + t * (0.05 + b.z * 0.07)) % 1.05) * h, x = b.x * w + Math.sin(t * 0.7 + b.y * 9) * 9; pen.fillStyle = `rgba(235,246,255,${0.12 + b.z * 0.3})`; pen.beginPath(); pen.arc(x, y, (0.7 + b.z * 1.3) * size, 0, 7); pen.fill(); }
-    if (stars) for (const b of bits) { pen.fillStyle = `rgba(225,240,255,${(0.25 + b.z * 0.6) * (0.75 + Math.sin(t * (0.6 + b.z) + b.x * 40) * 0.25)})`; pen.beginPath(); pen.arc(b.x * w, b.y * h * 0.8, 0.5 + b.z * 0.9, 0, 7); pen.fill(); }
+    // Clouds lie flat and hang from the top; fog fills the whole height.
+    for (const b of banks) { const high = Math.min(130, h * .34) * b.r, wide = high * 2.6, x = ((b.x + t * b.go) % 1.5 - .25) * w, y = icon === "fog" ? h * b.y : high * (b.y * .7 - .15); pen.drawImage(puff, x - wide, y - high, wide * 2, high * 2); }
+    for (const b of drops) { const long = (16 + b.z * 34) * size * .8, y = ((b.y + t * (.75 + b.z * 1.05)) % 1.2) * (h + long) - long, x = b.x * (w + h * .13) - y * .13; pen.globalAlpha = .16 + b.z * .5; pen.setTransform(scale, 0, -.13 * scale, scale, x * scale, y * scale); pen.drawImage(drop, 0, 0, 1.2 + b.z * 1.6, long); }
+    pen.setTransform(scale, 0, 0, scale, 0, 0);
+    for (const b of flakes) { const r = (1.3 + b.z * 4.4) * size, y = ((b.y + t * (.022 + b.z * .062)) % 1.1) * (h + r * 2) - r * 2, x = b.x * w + Math.sin(t * (.4 + b.z * .5) + b.y * 9) * (5 + b.z * 12); pen.globalAlpha = .28 + b.z * .5; pen.drawImage(flake, x - r, y - r, r * 2, r * 2); }
+    pen.globalAlpha = 1;
+    for (const b of lights) { pen.fillStyle = `rgba(225,240,255,${(0.25 + b.z * 0.6) * (0.75 + Math.sin(t * (0.6 + b.z) + b.x * 40) * 0.25)})`; pen.beginPath(); pen.arc(b.x * w, b.y * h * 0.8, 0.5 + b.z * 0.9, 0, 7); pen.fill(); }
     // A slow brightening, never a flash.
     if (icon === "storm") glow(w * 0.6, 0, w * 0.6, `rgba(170,205,255,${(Math.max(0, Math.sin(t * 0.55)) ** 12 * 0.28).toFixed(3)})`);
   };
