@@ -13,7 +13,7 @@ test("her body is a deep clear blue with lines of light, and the gold stays gold
   // A line is where the painting is brighter than its own blur; her outline is where the blurred painting ends.
   assert.match(statue, /vec4 around=textureLod\(skin,from,log2\(wideB\)\+2\.8\);/);
   assert.match(statue, /float crest=clamp\(\(lumB-dot\(around\.rgb,greyB\)\)\*7\.,0\.,1\.\)\*\(1\.-finer\),brink=\(1\.-smoothstep\(\.5,\.97,around\.a\)\)\*\(1\.-finer\);/);
-  assert.match(statue, /lightly\+=[^\n]*\(crest\*mix\(\.50,\.9,metal\)\+brink\*\.42\);/);
+  assert.match(statue, /lightly\+=[^\n]*\(crest\*mix\(\.50-\.20\*clamp\(soft\.z\+soft\.x,0\.,1\.\),\.9,metal\)\+brink\*\.42\);/);
   const [, r, g, b] = /vec3 deep=mix\(vec3\(([\d.]+),([\d.]+),([\d.]+)\)/.exec(statue).map(Number);
   assert.ok(b > 2.5 * g && g > 4 * r, "deep blue, not grey");
   assert.match(statue, /v=mix\(v,max\(v,\.72\),metal\);/, "her crown, belt and jewels never go dull");
@@ -86,4 +86,15 @@ test("the app keeps whether she stands close or whole, and names both round butt
     const words = read(`lang/${name}.mjs`);
     for (const text of ["Close-up", "Talk", "Stop her", "Send it now", "End the talk", "Write to Athena"]) assert.ok(words.includes(`  "${text}": `), `${name}: ${text}`);
   }
+});
+
+// SILK-1: in her close-up everything of her gown hung still, because only the skirt swayed.
+test("a breeze moves her gown above the belt, and her skin, her owl and the belt stay", () => {
+  const smoothstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const body = /vec3 silk\(vec2 uv\)\{([^}]*)\}/.exec(statue)[1].replace("float free", "const free").replaceAll("uv.", "").replace("return vec3(", "return [").replace(/\);\s*$/, "];").replaceAll(/(?<![\d])\.(\d)/g, "0.$1").replaceAll(/(\d)\.(?!\d)/g, "$1.0");
+  const silk = new Function("x", "y", "smoothstep", body), most = (x, y) => Math.max(...silk(x, y, smoothstep));
+  for (const [what, x, y] of [["the end of the piece from her brooch", .415, .33], ["the sleeve", .335, .33], ["the folds across her", .53, .27]]) assert.ok(most(x, y) > .6, what);
+  for (const [what, x, y] of [["her face", .5, .1], ["her owl", .38, .18], ["her brooch", .4, .22], ["her shoulder", .62, .21], ["her arm", .645, .3], ["her belt", .445, .348], ["her belt", .52, .35], ["her hand", .36, .5]]) assert.ok(most(x, y) < .03, `${what}: ${most(x, y)}`);
+  // It is heard by her shape and by her light: both ask the same breeze.
+  assert.match(statue, /silk\(uv\)\*breeze\(flow\)/); assert.match(statue, /silk\(uv\)\*breeze\(time\)/);
 });
