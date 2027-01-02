@@ -75,6 +75,16 @@ topics and searches for the same topic again every minute while it is open.
 Browser proof: `tests/offline-views-browser.mjs`. Not yet seen on a real PC or
 phone with its Wi-Fi off.
 
+Sports and Markets show the very same page (OFFLINE-3, `ui/reach-page.mjs`):
+one picture, one title, why, three things that work without the internet, and
+one golden "Check again". The button that reads aloud goes, and so does an
+empty list. The page stands still while she looks again every minute, and what
+was asked for comes up by itself when the connection is back. A page must pass
+the reason on as it came, because `now-reach.mjs` knows a lost connection by it.
+In Law a case that can't be opened no longer sends anybody to its source, which
+needs the internet too, and in Add-ons the answer to "Look for new ones online"
+stands under that button. Browser proof: `tests/no-internet-browser.mjs`.
+
 ## Games and prices, asked in ordinary words (NOW-WORDS-1)
 
 She answers the thing that was asked first, then the game or the figure:

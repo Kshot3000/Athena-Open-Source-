@@ -265,6 +265,7 @@
 }
 /* NOW-OFFLINE-1: nothing came back, and one page says so. */
 .now[data-gap] .now-grid {grid-template-columns:minmax(0,1fr);align-content:safe center}
+.now[data-gap] .now-athena p[data-tone=error] {color:#fff}
 .now .start .start-words {margin-top:calc(12*var(--a-px))}
 .now .start .start-art {height:min(24vh,calc(220*var(--a-px)))}
 @media (max-width:760px) {.now .start .start-art {height:calc(104*var(--a-px))}.now .start {padding-bottom:calc(8*var(--a-px))}.now .start-ideas {gap:calc(9*var(--a-px));margin-top:calc(18*var(--a-px))}.now .start-idea.start-idea {padding:calc(11*var(--a-px)) calc(14*var(--a-px))}}
@@ -313,6 +314,11 @@
  :is(.markets,.sports) .now-athena :is([data-markets=refresh],[data-sports=refresh]) {display:none}
  :is(.markets,.sports) .now-athena p {line-height:1.4;max-height:4.2em}
  :is(.markets,.sports) .now-athena button {padding-inline:calc(12*var(--a-px))}
+ /* OFFLINE-3: nothing came, so looking again is the one thing to do, as large as in Right now. */
+ .now[data-gap] .now-again {display:none}
+ .now[data-gap] .now-athena {grid-template-columns:auto minmax(0,1fr)}
+ .now[data-gap] .now-athena div {grid-column:1/-1}
+ .now[data-gap] .now-athena :is([data-markets=refresh],[data-sports=refresh]) {display:block}
 }
 /* A badge holds its letters, and a score stands between two of them: neither has room for a phone's very large letters. */
 :root[data-words] .now-badge {font-size:calc(max(12px,12.5*var(--a-px))/var(--words))}

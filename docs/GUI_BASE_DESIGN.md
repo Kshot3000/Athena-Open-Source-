@@ -1988,6 +1988,8 @@ name in that rule. A button that shows a color keeps it.
 - A page that has nothing to show is never one grey line. It has a picture and the reason under it, in the middle.
 - `start/quiet.webp`, the cloud with three dots: a source did not answer. `start/offline.webp`, the cloud with the tick:
   no internet, and below it things that work without it. "No games" stands under the ground of its league (`groundOf`).
+- No internet is one page in every tool that lives from it: `reachPage` and `frameReach` in `ui/reach-page.mjs` (OFFLINE-3).
+  "Check again" is then the only golden button. What a press led to is told where it was pressed, never out of sight.
 - On the Language page each language says hello in its own words.
 
 ## Everyone at the table (PLAYER-3D-1)
