@@ -1951,3 +1951,5 @@ the first letter of its name as a mark and its sum in a box.
 **BOARD-RIM-1 (`ui/crossword.css`, `ui/sudoku.css`, `ui/guess.css`).** Crossword, Sudoku and Guess the word lie on one kind of board: the marble rim of the card table (`--rim`, 22 wide on a PC, 9 on phones and in low windows) round dark blue enamel. The size of a square is worked out from what the rim leaves.
 
 **BELT-1 (`ui/solar-scene.mjs`).** Between Mars and Jupiter, and past Neptune, small bodies go round. Where the belts lie, their width, their tilt, the gaps and each stone's speed are real; the single stones stand for the million there are and are not named ones. They fade where the camera is close and in True sizes.
+
+**KIDS-ROOM-1 (`ui/kids.css`, `kids` in `release/abilities/halls.py`).** Kids' corner has a playroom of its own instead of the hall of the Learn tab, wide and upright. It is dark above, where the tabs stand, and bright where the toys are. In a lesson it goes dim, the sheet is opaque, and on a wide window the words have a card.

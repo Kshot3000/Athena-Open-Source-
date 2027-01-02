@@ -74,6 +74,7 @@ const WORDY = "[\\p{L}\\d][\\p{L}\\d' .’/-]*", LIST = `(?:${WORDY}|\\*\\*${WOR
 const some = text => box("term-some", text.split(", ").flatMap((word, at) => [at ? mark(", ") : null, node("term-one", bare(word))]));
 const FIELDS = [
   new RegExp(`^(Rhymes with ${BOLD})(: )(${LIST})(\\.)$`, "u"), new RegExp(`^(Other words for ${BOLD})(: )(${LIST})(\\.)$`, "u"), new RegExp(`^((?:[\\p{L}\\d]+-letter words|Words) that (?:start|end) with ${BOLD})(: )(${LIST})(\\.)$`, "u"),
+  new RegExp(`^((?:More|Finer|Simpler|Shorter|Longer|Stronger|Other) words for ${BOLD}(?: that start with ${BOLD}| with [a-z]+ letters)?|(?:More|[A-Z][a-z]+-syllable) rhymes with ${BOLD}|(?:Good|More good) words about a person that start with ${BOLD}|[A-Z][a-z]+ that start with ${BOLD})(: )(${LIST})(\\.)$`, "u"),
   new RegExp(`^(Close, but not a full rhyme|With all the letters|(?:No word I know uses all the letters\\. )?Shorter ones|No word in my dictionary rhymes fully with ${BOLD}\\. These come close)(: )(${LIST})(\\.)$`, "u"),
 ];
 const TITLES = new RegExp(`^(Rhymes with ${BOLD}|Other words for ${BOLD}, by what it means|The opposite of ${BOLD} depends on what you mean)(:)$`, "u");

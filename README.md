@@ -57,7 +57,7 @@ Ask about the weather, and it comes over Olympus. This was Buffalo, New York, on
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/beat-maker.webp" alt="The Beat maker: eight rows of glass pads in a case with gold edges, some lit in blue, gold and violet"><br><b>Beat maker.</b> Press pads until it grooves, and save it as a sound file.</td>
-<td width="50%" valign="top"><img src="docs/pictures/kids-corner.webp" alt="Kids' corner: a green toy frog on a puddle of green paint, and blue and yellow paint that make green"><br><b>Kids' corner.</b> Letters, numbers, shapes and colors with toys, read aloud.</td>
+<td width="50%" valign="top"><img src="docs/pictures/kids-corner.webp" alt="Kids' corner: ten shapes on white blocks, and behind them a playroom with a round rug, toy blocks, a taxi, a ball and a train"><br><b>Kids' corner.</b> Letters, numbers, shapes and colors with toys, read aloud.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/music.webp" alt="The Music page: four painted covers with a harp, a grand piano, a guitar and a keyboard in space, and a small 3D thing for every piece"><br><b>Music.</b> She composes for the mood you pick, on recordings of real instruments.</td>
