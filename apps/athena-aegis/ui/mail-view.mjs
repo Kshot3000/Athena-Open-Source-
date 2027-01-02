@@ -220,6 +220,8 @@ export function createMailView(root, host) {
     async mark(head, seen) { await host.call("mark", { account: account.id, folder: head.folder, uid: head.uid, seen }); head.unread = !seen; },
     get isOpen() { return root.open; }, get account() { return account; },
     async open() { try { await begin(); if (account) { close(); await refresh({}); } else linking(); } catch (error) { wrong(error); if (!account && !draft) missing(error); } },
+    /** The sheet where accounts are linked and unlinked, at the steps of one service when it was named. */
+    async link(id = "") { try { await begin(); linking(SERVICES.find(each => each.id === id) ?? null); } catch (error) { wrong(error); if (!account && !draft) missing(error); } },
     /** Show what a chat answer was about. */
     async find(asked) { try { await begin(); close(); ui.words.value = asked.words ?? asked.from ?? ""; await refresh(asked); } catch (error) { wrong(error); } },
     /** A letter asked for in the chat, waiting on its card. */
