@@ -38,3 +38,11 @@ test("the note beside a question is not read out", () => {
   assert.equal(withoutNote("Two or three plain sentences as a good friend would:\n\nStart small."), "Start small.");
   for (const kept of ["Two or three sentences are enough for a card.", "Start small.", "Two or three friends would: that is enough."]) assert.equal(withoutNote(kept), kept);
 });
+
+test("how much a cat should eat, and a wish to do it is the question how", () => {
+  const ask = text => parseQuickRequest(text, new Date(2027, 0, 2, 10), "", [])?.answer ?? "";
+  assert.match(ask("how much should i feed my cat"), /250 calories a day/); assert.match(ask("how much should i feed my 12 pound cat"), /^At 12 pounds: about \*\*300 calories a day\.\*\* That's ¾ of a cup/); assert.match(ask("how much food should my kitten get"), /^Kittens need about twice/);
+  assert.match(ask("how much should i feed my dog"), /^For a grown dog/); assert.doesNotMatch(ask("how much tuna can i feed my cat"), /calories a day/);
+  assert.match(ask("i need to sew a button on my shirt"), /^1\. Two feet of thread/); assert.match(ask("should i put my wet phone in rice"), /No rice/); assert.match(ask("the wires came down in the yard"), /^Stay at least 35 feet/);
+  for (const line of ["the lines are down on the chart", "my cat wont eat rice"]) assert.doesNotMatch(ask(line), /35 feet|calories/, line);
+});

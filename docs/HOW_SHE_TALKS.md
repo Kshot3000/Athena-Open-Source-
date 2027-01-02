@@ -869,3 +869,9 @@ blue" and "my place is on fire" had found nothing. 29,500 sentences from the tes
 word, stay as they are.
 
 BROKEN-IN-1 (`home-talks.mjs`): what comes after "are you inside?" when somebody broke in.
+
+HOME-TALKS-2 (`home-talks-more.mjs`, rows for the same table): a pet that doesn't eat (a cat counts sooner than a dog; what it ate, its age and how long decide
+when the vet has to see it), a speeding ticket (one call to the court before paying, what it does to the insurance), lunch at work (twelve and more lunches
+with what is in them, so "I hate salad", "no microwave", "I'm vegan" leave things out), a mother who visits for a week, and a first big dinner. Twenty of
+their twenty-five lines had gone to her small model. The time a turkey goes into the oven is asked of `cooking-times.mjs`, not written down twice.
+By hand: how much a cat should eat (`by-hand.mjs`), and "I need to sew a button on" is read as "how do I".
