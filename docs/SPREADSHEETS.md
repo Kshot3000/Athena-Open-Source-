@@ -57,6 +57,25 @@ After a sheet was opened by asking, the next sentence is about it: "put rent 120
 the total", "make a chart of it", "undo that". Sums under a table grow with it, and
 one "undo" takes back all that one sentence did. `ui/sheet-talk.mjs`, no model.
 
+## As people talk about a sheet (SHEET-REAL-1)
+
+About 250 everyday sentences were said to four kinds of sheets. `ui/sheet-real.mjs` reads them, with no model:
+
+- **Questions**: "how much is rent and food together", "which ones are over 400", "what percent is rent", "what's left
+  from 2500", "how much would that be a year", "split the rent 3 ways", "who worked the most", "who is missing hours".
+- **Figures that changed**: "gas went up to 140", "double the food", "everything went up 5 percent", "give everyone a
+  dollar raise", "Anna worked 2 more hours", "add internet 60 and phone 45". Cells that are worked out are never written
+  over, and the sum under the table takes in every new line.
+- **Lines**: "delete row 3", "put gas under rent", "swap food and gas", "add a row at the top".
+- **Under the table**: "add a total", "add 8 percent tax", "take 10 percent off". These are formulas. With a line for
+  income the last line is "Left over", not a total that adds pay and bills.
+- **Looks**: "make the top row bold", "make the rent red", "show the cents", "make the columns wider", "freeze the top row".
+- **An empty sheet** takes its first words: "rent 1200 food 450", "the columns are name, hours and pay", "Anna worked 40 hours at 18".
+- "Save it as June costs", "print it" (PC), "make a chart of the hours".
+
+What is only told in passing is no line: "dinner at 7", "the store opens at 9", "his fever is 102", "my rent is too high".
+Checks: `tests/sheet-real.test.mjs` (the real engine; every change is taken back again), `tests/stage-sheet-browser.mjs`.
+
 ## Sorting and finding (SHEET-SORT-1)
 
 Whole rows change places, with their colors and number formats, in one step that

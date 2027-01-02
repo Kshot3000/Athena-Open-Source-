@@ -15,6 +15,7 @@
  *   { hand }               a sentence for another tool
  * or null. `studioStart` does the same for the first wish of all. No DOM, no model.
  */
+import { pairsOf, studioSheetReal } from "./sheet-real.mjs";
 import { kept, keptAll, RegExp } from "./kept-pattern.mjs";
 import { LIMITS, cellNumber, moneySigns, pieceText, sheetCells, workMarkdown } from "./studio-source.mjs";
 import { THEMES } from "./studio-layout.mjs";
@@ -380,8 +381,10 @@ function sheetReal(text, work, here) {
   if (is(low, "(?:put|add|write) (?:the |today's )?date(?: (?:in|on|to|at) (?:the )?(?:title|it|top|sheet|name))?")) { const day = new Date(here.now ?? Date.now()).toLocaleDateString(here.region ?? "en-US", { day: "numeric", month: "long", year: "numeric" }); return { answer: `It is called “${work.title}, ${day}” now.`, set: { title: `${work.title}, ${day}` } }; }
   // "Boards are 12.50 each and screws are 9": without the word the older reader knows it.
   if (EACH.test(text)) { const bare = text.replace(EACH, ""); if (bare !== text && sheetNext(bare, { title: "", sheet: old })?.sheet) return bare; }
-  return null;
+  // SHEET-REAL-1: what the page for spreadsheets knows about figures. What the older reader says to the same words stays as it is.
+  return figuresReal(text, old);
 }
+function figuresReal(text, sheet) { const known = sheetNext(text, { title: "", sheet }); return !known || known.change || /^(?:There is no |More than one )/.test(known.answer) || /\b(?:hours?|hrs?|who|which|raise|each|average|second|third|top|went)\b/i.test(text) ? studioSheetReal(text, sheet) : null; }
 /** The sheet after a sentence the older reader knows, or null. */
 const older = (words, sheet) => sheetNext(words, { title: "", sheet })?.sheet ?? sheetNext(`make ${words}`, { title: "", sheet })?.sheet ?? null;
 
@@ -392,6 +395,8 @@ const older = (words, sheet) => sheetNext(words, { title: "", sheet })?.sheet ??
  */
 export function studioReal(said, work, here = {}) {
   const raw = String(said ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").replace(/^(?:please |can you |could you )+/i, ""), text = tidy(raw).replace(/^(?:but|no,|actually,?|hmm,?|wait,?) /i, ""); if (!text || text.length > 260 || !work?.pieces?.length || !["slides", "document", "sheet"].includes(work.kind) || ELSEWHERE.test(text)) return null;
+  // Its figures come first: "how much do I owe them" and "a year" are words of other tools too.
+  if (work.kind === "sheet" && here.near !== false && OTHER_TOOLS.test(text)) { const mine = figuresReal(text, work.pieces[0].sheet); if (mine) return mine; }
   if (OTHER_TOOLS.test(text) && !(work.kind === "sheet" && /^(?:my|our|the) (?:budget|limit) is\b/i.test(text)) && !/^(?:make|turn|put|add|write|create|give)\b.*\b(?:it|this|them|everything)\b.*\b(?:shopping|grocery) list$|^(?:make|write|give)(?: me)? an? (?:shopping|grocery) list(?: (?:from|of|out of|with|for) (?:it|this|that|them|the (?:table|sheet|spreadsheet)))?$/i.test(text)) return null;
   return aboutFile(text, work, here) ?? (work.kind === "sheet" ? sheetReal(text, work, here) : piecesReal(text, work, here, raw)) ?? aboutWork(text, work, here);
 }
@@ -426,6 +431,7 @@ const SHEETS = [
   [/\b(?:inventory|stock) (?:sheet|list|log)\b/i, "Inventory", ["Item", "Where", "How many", "Worth"], 20],
   [/\b(?:work |employee |staff |shift )?(?:schedule|rota|roster) for (?:my|our|the) (?:employees|staff|workers|team|crew)\b|\b(?:employee|staff|work|shift) (?:schedule|rota|roster)\b/i, "Work schedule", ["Name", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], 10],
   [/\b(?:medication|medicine|blood pressure|blood sugar) (?:log|sheet|chart)\b(?=.*\b(?:sheet|excel|print))/i, "Health log", ["Date", "Time", "What", "Reading or dose", "Notes"], 20],
+  [/\b(?:employees?'?|employee's|workers?'?|staff(?:'s)?|team(?:'s)?|crew(?:'s)?) (?:work )?hours\b|\bhours (?:of|for) (?:my |our |the |all (?:my |our |the )?)?(?:employees|staff|workers|team|crew)\b/i, "Hours and pay", ["Name", "Hours", "Rate", "Pay"], 10, [{ column: 3, left: 1, op: "*", right: 2 }]],
   [/\b(?:donations?|fund ?raiser) (?:log|sheet|list|tracker)\b/i, "Donations", ["Name", "Date", "Amount", "Thank-you sent"], 20],
 ];
 const START = /^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) you (?:please )?|please )?(?:make|create|build|do|give me|prepare|set up|i (?:need|want)|we need|print)(?: me| us)? /i;
@@ -434,8 +440,14 @@ const START = /^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) 
  * @returns {{ sheet: object } | { say: string } | { ask: string, offer: string } | null} a sheet with empty lines, a sentence the Studio knows, or an offer
  */
 export function studioStart(said) {
-  const text = String(said ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").replace(/(?:,? (?:please|thanks|thank you))+$/i, ""); if (!text || text.length > 300 || OTHER_TOOLS.test(text) && !/\blist\b/i.test(text)) return null; let m;
-  if (START.test(text) && !/\b(?:bigger|smaller|larger|huge|qr|reminders?|my (?:list|contacts)|with (?:the )?names?\b.*:|\d{3})\b/i.test(text)) { const kind = SHEETS.find(([words]) => words.test(text)); if (kind) { const of = / (?:for|at|of) (?:my |our |the )?([\p{L}' ]{3,40})$/iu.exec(text)?.[1] ?? "", named = of && !/^(?:employees|staff|workers|team|crew|me|us|it|today|tomorrow)$/i.test(of) && !/\bnames?\b/i.test(of) ? `${kind[1]}, ${of.replace(/^tomorrow's /i, "")}` : kind[1]; return { sheet: { title: named.slice(0, LIMITS.heading), rows: [kind[2], ...Array.from({ length: kind[3] }, () => kind[2].map(() => ""))] } }; } }
+  const text = String(said ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").replace(/(?:,? (?:please|thanks|thank you))+$/i, ""); if (!text || text.length > 300 || OTHER_TOOLS.test(text) && !/\blist\b|^.{0,40}\b(?:spread ?sheet|excel)\b.*\d/i.test(text)) return null; let m;
+  // "Make a spreadsheet of my workout: Monday 30 minutes, Tuesday 45": every figure is there, so nobody has to write it.
+  if (m = /^(?:(?:can|could|would|will) you (?:please )?|please )?(?:make|create|build|do|give me|i (?:need|want)|put together|start)(?: me| us)? (?:an? )?(?:new |simple |little |quick )*(?:(?:excel )?spread ?sheet|excel (?:file|sheet|table)|sheet|table)(?: (of|for|with|from|about|that says|showing))?(?: (?:my|our|the))?[:,]? ([^\d]{2,90}?)[,:]? ([$€£]?\d.{3,240})$/iu.exec(text)) {
+    // "Of my workout monday 30": the last word before the first figure is the first line, unless a colon says where the lines begin.
+    const cut = m[2].lastIndexOf(":") >= 0 ? m[2].lastIndexOf(":") : /^(?:with|from|that says|showing)$/i.test(m[1] ?? "") ? -1 : Math.max(m[2].lastIndexOf(" "), -1), topic = cut < 0 ? "" : m[2].slice(0, cut).replace(/ (?:with|of|for|where|is|are|like)$/i, ""), lines = pairsOf(`${m[2].slice(cut + 1).trim()} ${m[3]}`), title = capital(topic.trim()) || "Spreadsheet";
+    if (lines?.rows.length > 1 && !/\b(?:compar\w+|versus|vs)\b/i.test(text)) return { sheet: { title: title.slice(0, LIMITS.heading), rows: [[lines.rows.every(([name]) => /day$/i.test(name)) ? "Day" : "Item", lines.unit || "Amount"], ...lines.rows], formulas: [] }, told: `“${title}” is ready: ${list(lines.rows.map(row => row.join(" ")))}. Say “what's the total”, “add a line”, “print it” or “save it”.` };
+  }
+  if (START.test(text) && !/\b(?:bigger|smaller|larger|huge|qr|reminders?|my (?:list|contacts)|with (?:the )?names?\b.*:|\d{3})\b/i.test(text)) { const kind = SHEETS.find(([words]) => words.test(text)); if (kind) { const of = / (?:for|at|of) (?:my |our |the )?([\p{L}' ]{3,40})$/iu.exec(text)?.[1] ?? "", named = of && !/^(?:(?:employees?'?s?|workers?'?|staff'?s?|team'?s?|crew'?s?) (?:work )?hours|employees|staff|workers|team|crew|me|us|it|today|tomorrow)$/i.test(of) && !/\bnames?\b/i.test(of) ? `${kind[1]}, ${of.replace(/^tomorrow's /i, "")}` : kind[1]; return { sheet: { title: named.slice(0, LIMITS.heading), rows: [kind[2], ...Array.from({ length: kind[3] }, () => kind[2].map(() => ""))], formulas: kind[4] ?? [] } }; } }
   const DECK = "(?:power ?points?(?: presentation)?|presentation|slide ?show|slide deck|slides)";
   // "5 slides on dogs", "a slideshow for my mom's 60th birthday".
   if (m = kept(`^(?:just )?(${COUNT}|a|an|some)? ?(?:short |quick |little |simple )?(${DECK}) (on|about|for) (.{2,120})$`, "i").exec(text)) return { say: `make ${number(m[1]) || "a"} ${number(m[1]) ? "slides" : "presentation"} ${m[3].toLowerCase() === "on" ? "about" : m[3]} ${m[4]}` };

@@ -108,6 +108,10 @@ export function createPrompterView(root, host) {
 
   return Object.freeze({
     get isOpen() { return root.open; }, get rolling() { return rolling || counting > 0; }, get text() { return prompter.text; }, get pace() { return prompter.pace; },
+    /** STAGE-TALK-1: the line at the mark, once it has rolled a little. */
+    get where() { if (!rolls() || at < line) return ""; const node = [...ui.text.children].findLast(each => each.offsetTop <= at + line); return (node?.textContent ?? "").split(/\s+/).slice(0, 10).join(" "); },
+    get mirror() { return prompter.mirror; }, adjust({ size = 0, mirror = false }) { if (size) prompter.set({ size: prompter.size + size }); if (mirror) prompter.set({ mirror: !prompter.mirror }); if (rolls()) { measure(); show(); } },
+    setTo(pace_) { prompter.set({ pace: pace_ }); pace(); if (rolls()) draw(); else count(); },
     /** @param wish {text} words to put there */
     open(wish = {}) { edit(); say(); if (wish.text) put(wish.text); else ui.words.value = prompter.text; count(); if (!root.open) root.showModal(); (ui.start.disabled ? window.matchMedia("(pointer:coarse)").matches ? root.querySelector("h2") : ui.words : ui.start).focus({ preventScroll: true }); },
     takesStop: text => (rolling || counting > 0) && hearPrompter(text)?.do === "stop",
