@@ -96,3 +96,5 @@ dialog.pulse.graphs .graph-places button:hover {border-color:var(--energy)}
  .graphs .pulse-tools:first-child {margin:0}
  dialog.pulse.graphs .pulse-tools button {padding:calc(3*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.25;text-wrap:balance}
 }
+/* Her words stand between the panels, never over them. */
+@media (min-width:761px) {dialog.pulse.graphs .pulse-caption {left:var(--free-left,18px);right:var(--free-right,18px);width:auto;min-width:0;max-width:calc(620*var(--a-px));margin-inline:auto;transform:none}}

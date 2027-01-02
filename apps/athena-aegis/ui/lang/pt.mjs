@@ -3784,6 +3784,7 @@ export default {
   "Go to story {}": "Ir para a história {}",
   "Sentences the posts do not back up were left out.": "As frases que os posts não confirmam foram retiradas.",
   "Searching 8 public sources for {}…": "Buscando {} em 8 fontes públicas…",
+  "no answer": "sem resposta",
   "None of the sources answered. Check the internet connection, then search again.": "Nenhuma fonte respondeu. Confira a internet e busque de novo.",
   "Nothing public matched {} in the last 30 days. Try fewer or broader words.": "Nada público sobre {} nos últimos 30 dias. Tente menos palavras ou mais gerais.",
   "{} of {} sources did not answer.": "{} de {} fontes não responderam.",

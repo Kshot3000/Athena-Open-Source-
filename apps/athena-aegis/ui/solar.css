@@ -74,6 +74,8 @@ dialog.pulse.solar [data-solar=journey] {border-color:var(--a-light)}
  .solar .solar-row[data-moon] {padding-left:calc(20*var(--a-px));min-height:calc(40*var(--a-px))}
  .solar .pulse-side .pulse-head {position:fixed;top:calc(76*var(--a-px));left:calc(100vw - var(--view-w)/2);transform:translateX(-50%);max-width:calc(420*var(--a-px));width:max-content;padding:calc(8*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate);z-index:3}
  .solar:not([data-lost]) .pulse-side .pulse-head {clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0;border:0}
+ /* What she says stands where the overview does, which waits until the next place is chosen. */
+ dialog.pulse.solar[data-lost] .pulse-info[data-brief] {visibility:hidden}
 }
 @media (min-width:761px) and (max-height:800px) {
  .solar .solar-row,dialog.solar .solar-row {min-height:calc(40*var(--a-px))}
