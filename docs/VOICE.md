@@ -276,6 +276,28 @@ ordinary sentences 15 are changed. When Whisper writes one word over and over,
 nothing is sent and she asks for it once more. English only. The recordings were
 made by a voice program, so real people in real rooms are still to be tested.
 
+### Everyday talk, heard again (HEARD-TALK-1, 2027-01-02)
+
+1,718 more spoken sentences were heard by the Whisper she uses. About 90 rules were
+added to `ui/misheard.mjs`, the dangers first: "My dad has just pain and is
+sweating" is chest pain, "I can't take it in a mile" is "anymore", "They're smoking
+my house" is smoke in the house. 103 cries for help, said again by nine other
+voices (206 recordings): 197 were understood before and 202 after, and the last
+four then got a rule of their own.
+
+- **Single rules carry over little.** Of 360 everyday requests heard only after
+  the rules stood, 315 were understood before and 317 after. What is left is a long
+  tail in which each slip comes once. More rules will not change that number much;
+  a better hearing model would, and it is slower.
+- **Speak American voices with American sounds.** The first two lists and the
+  medicines above were spoken by American voices with British sounds. The same 360
+  requests came out at 276 that way and 315 with the right sounds, so those older
+  counts are on the low side.
+- An age with hyphens ("my three-year-old") and "egg-free" are read like the words
+  without, typed too.
+- A new rule needs the harmless sentence next to it in `tests/misheard.test.mjs`
+  ("My calf hurts", "My wife is home").
+
 ### Medicines as they are written (HEARD-MEDICINE-1, 2027-01-01)
 
 "How much Zyrtec can I give my 3 year old" came through as "Zertec", and her own

@@ -127,6 +127,8 @@ export const bareLine = text => bareLines(text).at(-1) ?? String(text ?? "").tri
 // USUAL-WORDS-1: "my toilet won't stop running" had an answer and "my toilet will not stop running" had none; "I'm bleeding and it will not
 // stop" had gone to her small model (2027-01-02). A line that found nothing is read once more with the everyday words in it.
 const TYPED = [
+  // "Is mayonnaise egg-free": written with a hyphen it found nothing.
+  [/\b(egg|nut|peanut|milk|dairy|gluten|wheat|soy|fish|sesame|sugar|meat|lactose)-free\b/gi, "$1 free"],
   [/(?<![\w.'’-])u(?![\w.'’-]| (?:s|k|turn|boat)\b)/g, "you"], [/(?<![\w.'’-])ur(?![\w.'’-])/g, "your"], [/\b(?:pls|plz)\b/gi, "please"],
 ], USUAL = [
   [/\bwill not\b/gi, "won't"], [/\bcan ?not\b/gi, "can't"], [/\b(do|does|did|is|are|was|were|has|have|had|would|could|should) not\b(?! only\b)/gi, "$1n't"], [/\bI am\b/gi, "I'm"],
