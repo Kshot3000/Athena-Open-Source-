@@ -3,7 +3,7 @@
  * as it happens, and the finished report with its sources. It shows what the
  * runner says is true and nothing else.
  */
-import { JOB_LIMITS, cameBackEmpty, gapWords, gaps, jobProgress, jobStatus, ownWords, reportDocument, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
+import { JOB_LIMITS, cameBackEmpty, gapWords, gaps, jobProgress, jobStatus, ownWords, plansSeen, reportDocument, reportFileName, reportMarkdown, searchFor, stillOpen } from "./jobs.mjs";
 import { CHECKER, helperName } from "./job-team.mjs";
 import { createJobStage, medalOf } from "./job-stage.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
@@ -75,6 +75,7 @@ export function createJobsView(root, host) {
   function renderPlan(each) {
     const box = make("section", "jobs-sheet"), list = make("ol", "jobs-plan");
     if (!rows.length || rows.job !== each.id) { rows = each.parts.map(({ question, search }) => ({ question, search })); rows.job = each.id; }
+    plansSeen.add(each.id);
     const problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert");
     const draw = focusAt => {
       list.replaceChildren(...rows.map((row, i) => {
@@ -258,5 +259,9 @@ export function createJobsView(root, host) {
   ui.close.addEventListener("click", close);
   $("back").addEventListener("click", () => select(null)); ui.new.addEventListener("click", () => { select(null); ui.topic.focus(); });
   root.addEventListener("close", () => { if (reading) host.hush(); }); narrow.addEventListener("change", () => { drawn = ""; render(); });
-  return Object.freeze({ open, close, begin, render, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, begin, render,
+    /** What the owner changed on the plan and did not send yet, or null. */
+    edited: id => rows.length && rows.job === id ? { rows: rows.map(row => ({ ...row })), check } : null,
+    /** The plan was changed in the chat: it is drawn anew. */
+    redraw() { rows = []; drawn = ""; render(); }, get isOpen() { return root.open; } });
 }

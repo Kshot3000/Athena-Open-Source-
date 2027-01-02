@@ -10,7 +10,7 @@ through the plan between your chats and tells you when the report is done.
   returned, or that you gave her yourself. With a search key of your own in
   Settings ([PRIVACY.md](PRIVACY.md)) the searches go to Tavily first, and the
   line under the plan says so. Neither a page nor the model can add
-  a search or an address, unless you tick **Dig deeper**.
+  a search or an address, unless you tick **Dig deeper** or say "dig deeper".
 - **Dig deeper** (off, unless you ask for deep or thorough research): when the
   answers are in, she looks for what is missing and sends up to three more
   searches of her own. Each has to share words with the topic or the answers,
@@ -26,6 +26,16 @@ through the plan between your chats and tells you when the report is done.
   app is open), answer them without the web, or open a search yourself, as the
   person the service wants to see, and paste the address of a page you found.
   She then reads that page and nothing else. What was already answered stays.
+- **Talk about it in the chat** (English; `ui/job-real.mjs` reads the sentence,
+  `ui/job-does.mjs` does it, no model in between). The plan: "what are the
+  questions", "remove the last one", "add a question about battery life", "start".
+  While they work: "how far are you", "what have you found so far", "also find out
+  if they are legal", "stop it", "go on". The report: "what did you find", "what
+  about the price", "where did you get that", "are you sure", "what's still open",
+  "read it to me", "save it as a word file", "email it", "delete it". A report of
+  another day is found by its name: "what did you find out about heat pumps".
+  "Start" sends a plan only when its searches were on the screen or in the chat
+  before; if not, she shows them and asks for the word once more.
 - **What she reads** goes through the Aegis screens. A page that fails is left
   out. Search results that would not open are used as previews and say so.
 - **What the report says** is checked where it can be: a source number she made
@@ -50,5 +60,6 @@ work), `ui/jobs-view.mjs` and `jobs.css`, `ui/job-stage.mjs`
 (the picture of the team), `ui/start-page.mjs` (the first page, shared with
 Websites, Workshop, Connections, Add-ons and Email), `src-tauri/src/page_reader.rs` (page
 text; every redirect is checked again). Proof: `tests/jobs.test.mjs` and
-`node tests/jobs-browser.mjs <folder>`, with a scripted model and web. Not yet
+`tests/job-real.test.mjs`, `node tests/jobs-browser.mjs <folder>` and
+`node tests/job-real-browser.mjs <folder>`, with a scripted model and web. Not yet
 proven with the real model, a live search or on Windows.

@@ -17,7 +17,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
 import { REFUSED, fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
-import { JOB_LIMITS, addQuestion, approvePlan, digPrompt, followUps, gaps, makeJob, nameSources, notesPrompt, pageProblem, parsePlan, planPrompt, readCites, roomToDig, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
+import { JOB_LIMITS, addQuestion, approvePlan, changePlan, digPrompt, followUps, gaps, makeJob, nameSources, notesPrompt, pageProblem, parsePlan, planPrompt, readCites, roomToDig, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
 export { fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl };
 const STOPPED = Symbol("stopped");
@@ -29,7 +29,7 @@ const safe = text => !screenInput(text).length && !looksSecret(text);
 
 /**
  * @param host {ask(prompt,{level}), cancelAsk(), idle(), waiting(), fetchText(url), readPage(url), hits(html,url),
- *   permission(), permissions(), rests(), room(), save(jobs), changed(), finished(job), wait(ms), now(), id()}
+ *   permission(), permissions(), rests(), room(), save(jobs), changed(), finished(job,{same}), wait(ms), now(), id()}
  */
 export function createJobRunner(host, jobs = []) {
   let working = null;
@@ -160,7 +160,9 @@ export function createJobRunner(host, jobs = []) {
   /** The checker's turn. A check that Aegis will not send is skipped, not failed. */
   const second = (job, prompt) => think(job, prompt, "off").catch(error => { if (error === STOPPED || !/Aegis/.test(words(error))) throw error; return ""; });
 
-  async function work(job, run) {
+  /** Questions asked while the others were under way. */
+  const asked = job => job.parts.some(part => part.state === "waiting");
+  async function work(job, run, had = job.parts.every(part => ["done", "failed"].includes(part.state)) ? job.summary : "") {
     // Helpers go out side by side; whoever is back first, in plan order, writes.
     const open = job.parts.filter(part => part.state !== "done" && part.state !== "failed");
     const waiting = open.filter(part => part.search || part.page), back = new Map();
@@ -184,20 +186,22 @@ export function createJobRunner(host, jobs = []) {
       else { await answer(job, part, found); job.summary = ""; }
       live(job, run); changed();
     }
+    if (asked(job)) return work(job, run, had);
     if (roomToDig(job)) {
       job.digging = true; changed(false);
       let more = [];
       try { more = followUps(job, await second(job, digPrompt(job, host.room(), host.now().getFullYear()))); } finally { job.digging = false; }
       live(job, run);
       job.dug = true; job.parts.push(...more); changed();
-      if (more.length) return work(job, run);
+      if (more.length || asked(job)) return work(job, run, had);
     }
     if (!job.summary && job.parts.some(part => part.state === "done")) {
       const written = await think(job, summaryPrompt(job, host.room()), "low").catch(error => { if (error === STOPPED || !/Aegis/.test(words(error))) throw error; return ""; });
       job.summary = readCites(nameSources(written, job.sources).slice(0, JOB_LIMITS.text), new Set(job.sources.map(s => s.n))).text;
+      if (asked(job)) { job.summary = ""; return work(job, run, had); }
     }
     Object.assign(job, { state: "done", reason: "", finished: host.now().toISOString() });
-    changed(); host.finished(job);
+    changed(); host.finished(job, { same: !!had && had === job.summary });
   }
 
   /** Take the oldest approved job. One at a time: they share the model. */
@@ -305,10 +309,32 @@ export function createJobRunner(host, jobs = []) {
       changed(); turn();
       return "";
     },
-    /** Send one more helper out for a finished report. Returns what is wrong, or "". */
+    /** Another set of questions for a plan that waits for its yes. Returns what is wrong, or "". */
+    change(id, rows) {
+      const job = find_(id);
+      if (job?.state !== "plan") return "This plan is no longer waiting.";
+      const problem = changePlan(job, rows);
+      if (!problem) changed();
+      return problem;
+    },
+    /** One round of her own searches, asked for before, during or after the work. Returns what is wrong, or "". */
+    deepen(id) {
+      const job = find_(id);
+      if (job?.state !== "plan") {
+        if (!job?.web) return "This report is written without the web, so there is nothing to search for.";
+        if (host.permission() === "deny") return "Web access is set to Deny in Tool permissions. Turn it on first.";
+        if (job.parts.length >= JOB_LIMITS.parts) return `A report holds ${JOB_LIMITS.parts} questions, and this one is full.`;
+        if (job.state === "done" && gaps(job).answered === 0) return "Nothing is answered yet, so there is nothing to go deeper into.";
+      }
+      Object.assign(job, { deeper: true, dug: false });
+      if (job.state === "done") Object.assign(job, { state: "running", reason: "", finished: "", again: "" });
+      changed(); turn();
+      return "";
+    },
+    /** Send one more helper out. One under way, or one that stands still, takes the question with it. Returns what is wrong, or "". */
     more(id, row) {
       const job = find_(id);
-      if (job?.state !== "done") return "This report is not finished yet.";
+      if (!job || ["planning", "plan"].includes(job.state)) return "This report is not finished yet.";
       if (row.search?.trim() && host.permission() === "deny") return "Web access is set to Deny in Tool permissions. Turn it on, or leave the search empty.";
       const problem = addQuestion(job, row);
       if (!problem) { changed(); turn(); }

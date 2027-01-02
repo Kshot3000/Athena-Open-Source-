@@ -77,6 +77,8 @@ function cleanMessage(m) {
   if (typeof m.skill === "string" && m.skill.trim()) out.skill = m.skill.slice(0, 80);
   // Which list it was about, so "and eggs" still works tomorrow.
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
+  // Which long job it was about, for its button and "what did you find".
+  if (m.source === "job" && typeof m.job === "string" && /^[\w-]{1,40}$/.test(m.job)) out.job = m.job;
   // Which watched page it was about, for its button and "how is it now".
   if (m.source === "watch" && typeof m.watch === "string" && /^[\w-]{1,40}$/.test(m.watch)) out.watch = m.watch;
   // The pages on the web an answer came from.
