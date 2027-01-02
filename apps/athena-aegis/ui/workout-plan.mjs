@@ -30,6 +30,14 @@ export function jumpFrom(plan, seconds, way) {
   // Back goes to the start of this move first, like on a music player.
   const to = way > 0 ? own + 2 : step.go && into > 4 ? own : own - 2; if (to >= plan.steps.length) return plan.seconds; return plan.steps[Math.max(0, to)].from;
 }
+/** KEEP-WORK-1: a phone closes an app that was put away in the middle of a workout. For two hours it goes on from there. */
+export const KEEPS = 2 * 3_600_000;
+/** What was kept, read like a stranger's file: { kind, minutes, parts, at, done, aloud }, or null when it is too old or damaged. */
+export function keptRun(was, now = Date.now()) {
+  if (!was || !(now - was.when < KEEPS) || kindById(was.kind)?.id !== was.kind || !Number.isInteger(was.minutes) || was.minutes < MINUTES[0] || was.minutes > LONGEST || !Array.isArray(was.parts)) return null;
+  const { kind, minutes, parts, at, done } = was; if (!parts.every(part => kindById(kind).parts[part]) || !(at >= 0) || !(done >= 0) || !placeIn(planFor(kind, minutes, parts), at)) return null;
+  return { kind, minutes, parts, at, done, aloud: was.aloud === true };
+}
 /** The moves in the order they first come, for the list on the first page. */
 export const movesIn = plan => [...new Set(plan.steps.filter(step => step.go).map(step => step.move))];
 /** The minutes of work that were really done, pauses between them counted, skipped ones not. */

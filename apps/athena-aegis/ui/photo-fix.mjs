@@ -17,6 +17,16 @@ const EVEN = Object.freeze({ light: 0, contrast: 0, color: 0, warm: 0 });
 const LEAST = .05;
 export const freshLook = (turn = 0) => ({ turn, mirror: false, lean: 0, ...EVEN, gray: false, old: false, better: null, box: { ...WHOLE }, shape: "free", words: null });
 
+/** KEEP-WORK-1: a look that was kept, read like a stranger's file. Null when it is none. */
+export function keptLook(was) {
+  const number = (value, most, least = -most) => typeof value === "number" && value >= least && value <= most, box = was?.box, words = was?.words, better = was?.better, tones = each => Object.entries(TONES).every(([key, most]) => number(each[key], most));
+  if (![0, 1, 2, 3].includes(was?.turn) || !number(was.lean, LEAN) || !tones(was) || typeof was.shape !== "string" || !/^(?:free|round|\d{1,3}(?:\.\d+)?:\d{1,3}(?:\.\d+)?)$/.test(was.shape)) return null;
+  if (!box || !["x", "y", "w", "h"].every(key => number(box[key], 1, 0)) || !(box.w > 0 && box.h > 0)) return null;
+  if (better && !(tones(better) && number(better.from, 1) && number(better.to, 2))) return null;
+  if (words && !(["text", "date", "stamp", "ink"].every(key => typeof words[key] === "string") && number(words.x, 1, 0) && number(words.y, 1, 0) && number(words.size, 1, 0))) return null;
+  return { ...freshLook(was.turn), ...Object.fromEntries(["mirror", "gray", "old"].map(key => [key, was[key] === true])), ...Object.fromEntries(["lean", "shape", ...Object.keys(TONES)].map(key => [key, was[key]])), box: { ...box }, better: better ?? null, words: words ?? null };
+}
+
 const within = (value, least, most) => Math.min(most, Math.max(least, value));
 /** The photo's sides after its quarter turns. */
 export const sides = (width, height, turn) => turn % 2 ? [height, width] : [width, height];

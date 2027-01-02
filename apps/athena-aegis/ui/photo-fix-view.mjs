@@ -16,9 +16,10 @@ const SHOWN = 1600, HOLD = 30;
 
 /**
  * @param save puts the picture into a file; its answer is empty when the owner changed their mind
+ * @param changed(file, {turn, look}) the photo was changed; without a file it is saved (KEEP-WORK-1)
  * @param saveMany {folder(), add(name, bytes)} for all chosen photos at once, or null
  */
-export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone = false }) {
+export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone = false, changed = () => {} }) {
   const $ = id => document.getElementById(id), layer = $("photo-crop"), frame = $("photo-crop-box"), line = $("photo-fix-line"), shapes = $("photo-shapes"), sizes = $("photo-fix-size"), kinds = $("photo-fix-type"), lean = $("photo-lean"), gray = $("photo-gray"), old = $("photo-old"), improve = $("photo-better"), tones = Object.keys(TONES).map(key => [key, $(`photo-${key}`)]), all = $("photo-fix-all"), one = $("photo-fix-save");
   const kept = new WeakMap(), past = new WeakMap(), most = phone ? 24e6 : 40e6, START = "Drag the corners to keep only a part.";
   const wordsOn = $("photo-words"), field = $("photo-words-text"), dated = $("photo-words-date"), how = $("photo-words-how"), large = $("photo-words-size"), inks = $("photo-words-ink");
@@ -26,7 +27,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
   const takenWords = async (file, kind) => { const { dateWords, takenOn } = await import("./photo-date.mjs"), taken = await takenOn(file); return taken && { stamp: dateWords(taken.date, LOCALE, kind === "time" && taken.time), from: taken.from }; };
   let on = null, pull = null, due = 0, laid = null, last = null;
   const own = sizes.querySelector("[data-own]"), extra = shapes.querySelector("[data-own]");
-  const note = () => kept.set(on.file, { turn: on.turn, look: on.look });
+  const note = () => { const now = { turn: on.turn, look: on.look }; kept.set(on.file, now); changed(on.file, now); };
   const real = () => sides(on.photo.width, on.photo.height, on.look.turn);
 
   function place() {
@@ -252,6 +253,7 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     try {
       const type = kinds.value, { bytes, width, height } = await pictureOf(mine.photo, mine.look, { ...chosen(), type, most });
       const done = on === mine && await save(fixedName(mine.file.name, type), bytes);
+      if (done) changed(null);
       if (on === mine) line.textContent = done ? `Saved: ${width} × ${height} px, ${weight(bytes.length)}. Your own photo is unchanged.` : START;
     } catch { if (on === mine) line.textContent = "That could not be saved."; }
     finally { mine.busy = button.disabled = false; }
@@ -262,6 +264,8 @@ export function mountFix({ dialog, canvas, stage, save, saveMany = null, phone =
     past.set(on.file, list); on.look = JSON.parse(look); note(); const { shape } = on.look; circleKind(shape === "round"); ownShape([...shapes.children].some(each => each !== extra && each.dataset.shape === shape) ? "" : shape); line.textContent = START; draw(); return true;
   }
   return { start, end, undo, again,
+    /** What was done to this photo before the app was closed. */
+    put: (file, was) => void kept.set(file, was),
     /** What the line says, and whether the last wish changed nothing because a slider was at its end. */
     get line() { return line.textContent; }, get still() { return !!on?.still; },
     /** Whether "a bit less" can be about the light and colors of this photo. */
