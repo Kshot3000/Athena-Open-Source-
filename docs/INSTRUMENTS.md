@@ -49,3 +49,8 @@ leave the view or change what you do there, and is never sent.
 Browser proof: `tests/instruments-browser.mjs`, which also measures that A4 leaves
 the app at 440 Hz. Nobody has listened to it on a speaker, measured the delay on a
 real phone, or connected a real MIDI keyboard yet.
+
+Behind it lies a marble stage by the sea (STAGE-3D-1): `concert` in
+`release/abilities/halls.py`, one picture for wide windows and one for phones
+held upright. Its lamps burn a little brighter with every note. Each kind of
+instrument has a case of its own color (`box` in `FINISH`).

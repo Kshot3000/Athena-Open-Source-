@@ -1897,3 +1897,7 @@ the first letter of its name as a mark and its sum in a box.
 **WEATHER-SOFT-1 (`weatherSky` in `ui/now-draw.mjs`).** The flat sky on phones, in narrow windows and on Right now: each flake, drop and cloud is painted once, soft, and then only laid down, many far and small, a few near and large. Sleet is rain and snow together.
 
 **STARS-SHARP-1 (`ui/night.mjs`).** A card that is not strong draws the world behind the home screen with fewer dots (0.66 of the window). That picture now goes on a sheet of its own first, whose fourth channel says how much of the stars is still seen behind clouds, mountains and weather. `FINISH` lays the sheet on the whole window, a little crisper, and puts in the stars in all of the window's dots. So stars are fine points and not blurred squares. Strong cards draw in one step, as before.
+
+**STAGE-3D-1 (`ui/instrument-scene.mjs`).** What one plays stands on a stage, not in an empty sky: the picture `concert` from `halls.py` is drawn by the sky's own shader, darker at the top and the bottom where words stand, and much darker than it was rendered, so that notes of light stay the brightest thing.
+
+**ROOM-STAGE-1 (`ui/roomplan-scene.mjs`).** A model seen from above stands on something: two marble steps with a golden line, clouds under them. In the evening everything can still be made out.

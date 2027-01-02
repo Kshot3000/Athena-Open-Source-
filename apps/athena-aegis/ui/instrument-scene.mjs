@@ -14,11 +14,11 @@ export const TINTS = Object.freeze({ mine: [.30, .86, 1], hers: [1, .76, .36], n
 /** What the keys are made of. Colours of the long and the short ones, how much
  *  wood grain they show, how rough and how metallic they are. */
 export const FINISH = Object.freeze({
-  piano: { long: [.80, .785, .745], short: [.010, .011, .014], grain: 0, rough: .26, metal: 0, dark: "#253a4e", home: "#8a5a0c" },
-  guitar: { long: [.66, .40, .165], short: [.055, .020, .012], grain: 1, rough: .30, metal: 0, dark: "#2a1405", home: "#fff0cf" },
-  cello: { long: [.40, .115, .035], short: [.012, .010, .010], grain: 1, rough: .22, metal: 0, dark: "#ffe9cc", home: "#ffd98f" },
-  flute: { long: [.74, .78, .82], short: [.86, .60, .26], grain: 0, rough: .20, metal: 1, dark: "#1c3044", home: "#7a4d05" },
-  xylophone: { long: [.33, .105, .055], short: [.24, .070, .040], grain: 1.5, rough: .30, metal: 0, dark: "#ffe9cc", home: "#ffd98f" },
+  piano: { long: [.80, .785, .745], short: [.010, .011, .014], grain: 0, rough: .26, metal: 0, dark: "#253a4e", home: "#8a5a0c", box: "#05070c" },
+  guitar: { long: [.66, .40, .165], short: [.055, .020, .012], grain: 1, rough: .30, metal: 0, dark: "#2a1405", home: "#fff0cf", box: "#3b1a0a" },
+  cello: { long: [.40, .115, .035], short: [.012, .010, .010], grain: 1, rough: .22, metal: 0, dark: "#ffe9cc", home: "#ffd98f", box: "#35090a" },
+  flute: { long: [.74, .78, .82], short: [.86, .60, .26], grain: 0, rough: .20, metal: 1, dark: "#1c3044", home: "#7a4d05", box: "#0c2760" },
+  xylophone: { long: [.33, .105, .055], short: [.24, .070, .040], grain: 1.5, rough: .30, metal: 0, dark: "#ffe9cc", home: "#ffd98f", box: "#3b1a0a" },
 });
 
 export async function createInstrumentScene(canvas, { phone, motion = () => true }) {
@@ -28,15 +28,19 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   if (!phone) { renderer.shadowMap.enabled = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.normalBias = .03; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; }
   let seed = 11; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, clock = { value: 0 }, add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
 
-  // --- The sky behind: a band of soft light and stars.
-  const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthWrite: false, uniforms: { t: clock, beat: { value: 0 }, wide: { value: 1.7 } }, depthTest: false, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}",
-    fragmentShader: `varying vec2 u; uniform float t, beat, wide; float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float c(vec2 p){float s=0.,a=.5;for(int i=0;i<${phone ? 2 : 4};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
-     void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),off=(p.y+p.x*.16-.55)*1.05,band=exp(-off*off);vec3 k=vec3(.007,.016,.050)+band*d*d*(vec3(.035,.105,.40)+vec3(.34,.19,.05)*smoothstep(.42,.80,c(p*1.7+3.))) * (1.+beat*.9);gl_FragColor=vec4(k,1.);
+  // --- The sky behind: a band of soft light and stars, until the stage is there.
+  let far = null, gone = false; { const look = new Image(), upright = canvas.clientWidth < canvas.clientHeight * .8; look.onload = () => { if (gone) return; const map = new T.CanvasTexture(look); map.colorSpace = T.SRGBColorSpace; const own = sky.material.uniforms; own.pic.value = map; own.shape.value = look.width / look.height; own.has.value = 1; if (far) far.visible = false; dirty = true; }; look.src = new URL(`./assets/halls/concert${upright ? "-tall" : ""}.webp`, import.meta.url).href; }
+  const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthWrite: false, uniforms: { t: clock, beat: { value: 0 }, wide: { value: 1.7 }, pic: { value: null }, has: { value: 0 }, shape: { value: 1.667 }, lift: { value: 0 } }, depthTest: false, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}",
+    fragmentShader: `varying vec2 u; uniform sampler2D pic; uniform float t, beat, wide, has, shape, lift; float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float c(vec2 p){float s=0.,a=.5;for(int i=0;i<${phone ? 2 : 4};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+     void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),off=(p.y+p.x*.16-.55)*1.05,band=exp(-off*off);vec3 k=vec3(.007,.016,.050)+band*d*d*(vec3(.035,.105,.40)+vec3(.34,.19,.05)*smoothstep(.42,.80,c(p*1.7+3.))) * (1.+beat*.9);
+      // STAGE-3D-1: the marble stage by the sea, cut to the window. Its lamps burn a little brighter with every note.
+      if(has>0.){vec2 q=(u-.5)*vec2(min(1.,wide/shape),min(1.,shape/wide))*.92+.5;q.y=clamp(q.y-lift,.002,.998);vec3 s=texture2D(pic,q).rgb;float warm=smoothstep(.02,.30,s.r-s.b*.8);s*=mix(vec3(.50,.58,.72),vec3(.86,.80,.74),warm)*(1.+beat*(.12+warm*.7));s/=1.+.55*max(s.r,max(s.g,s.b));s*=(1.-.45*smoothstep(.30,.0,u.y))*(1.-.55*smoothstep(.72,.94,u.y));k=mix(k,s,has);}
+      gl_FragColor=vec4(k,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
      }` })); sky.frustumCulled = false; sky.renderOrder = -2; scene.add(sky);
   { const n = 1100, at = new Float32Array(n * 3), look = new Float32Array(n * 2); for (let i = 0; i < n; i++) { at.set([(chance() - .5) * 190, (chance() - .5) * 130 - 6, -44 + chance() * 12], i * 3); look.set([.25 + chance() ** 4, chance() * 6.3], i * 2); }
-    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3)); g.setAttribute("look", new T.BufferAttribute(look, 2)); scene.add(new T.Points(g, new T.ShaderMaterial({ ...add, uniforms: { t: clock, px: { value: phone ? 2 : 1.6 } }, vertexShader: "attribute vec2 look; varying float a; uniform float t, px; void main(){a=look.x*(.75+.25*sin(t*.8+look.y));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=px*(1.+look.x*2.);}", fragmentShader: "varying float a; void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.75,.88,1.)*a*smoothstep(1.,.1,d),1.);}" }))); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3)); g.setAttribute("look", new T.BufferAttribute(look, 2)); scene.add(far = new T.Points(g, new T.ShaderMaterial({ ...add, uniforms: { t: clock, px: { value: phone ? 2 : 1.6 } }, vertexShader: "attribute vec2 look; varying float a; uniform float t, px; void main(){a=look.x*(.75+.25*sin(t*.8+look.y));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=px*(1.+look.x*2.);}", fragmentShader: "varying float a; void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.75,.88,1.)*a*smoothstep(1.,.1,d),1.);}" }))); }
 
   // --- What is played: keys or strings, each with its own light.
   const stage = new T.Group(), dummy = new T.Matrix4(); scene.add(stage); let sharp = 1, low = 48, high = 72, strings = false, spots = new Map(), order = [], whites = null, blacks = null, harp = null, names = null, wide = 15, raised = false, above = 96, made = FINISH.piano, bars3 = false;
@@ -86,6 +90,12 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   function nameplate() { const c = document.createElement("canvas"); c.width = 1024; c.height = 160; const pen = c.getContext("2d"); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.font = '500 104px Cinzel, Georgia, serif'; if ("letterSpacing" in pen) pen.letterSpacing = "26px"; pen.fillStyle = "#fff"; pen.fillText("ATHENA", 525, 86); const map = new T.CanvasTexture(c); map.anisotropy = 8; return new T.Mesh(new T.PlaneGeometry(5.4, .84), new T.MeshPhysicalMaterial({ color: "#e2b062", alphaMap: map, transparent: true, roughness: .25, metalness: 1, envMapIntensity: 1.8, emissive: "#6b4a1a", emissiveIntensity: .35 })); }
   const block = (w, h, d, x, y, z, skin) => { const mesh = new T.Mesh(slab(w, h, d), skin); mesh.position.set(x, y + h, z); mesh.receiveShadow = true; frame.add(mesh); return mesh; };
   const tube = (points, r, skin = gold) => { const mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x, y, z = 0]) => new T.Vector3(x, y, z))), 160, r, 20), skin); frame.add(mesh); return mesh; };
+  const wax = new T.MeshPhysicalMaterial({ color: "#f6ead0", roughness: .6, emissive: "#ff9a3c", emissiveIntensity: .35 }), fire = new T.ShaderMaterial({ ...add, vertexShader: "varying vec2 p; void main(){p=(uv-.5)*2.;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);gl_Position=projectionMatrix*(c+vec4(position.xy,0.,0.));}", fragmentShader: "varying vec2 p; void main(){float d=length(p),y=p.y*2.6+.35,w=.17*(1.-smoothstep(-.1,1.,y))*smoothstep(-.42,-.05,y)+.001,flame=smoothstep(w,w*.35,abs(p.x))*step(-.42,y)*step(y,1.);vec3 k=vec3(1.,.50,.16)*exp(-d*d*7.)*.55+vec3(1.,.80,.44)*flame*1.5;gl_FragColor=vec4(k*smoothstep(1.,.7,d),1.);}" });
+  /** A candle on a golden arm that grows out of the board. */
+  function candle(x, y) {
+    const z = -.36 - y * TILT; tube([[x, y - .25, z], [x, y - .42, z + .32], [x, y - .30, z + .62], [x, y - .02, z + .66]], .032); const turned = (points, skin, up) => { const mesh = new T.Mesh(new T.LatheGeometry(points.map(([r, h]) => new T.Vector2(r, h)), 32), skin); mesh.position.set(x, up, z + .66); frame.add(mesh); };
+    turned([[0, 0], [.07, 0], [.20, .06], [.22, .09], [.10, .09], [.10, .20], [0, .20]], gold, y - .04); turned([[0, 0], [.07, 0], [.07, .62], [.05, .65], [0, .65]], wax, y + .12); const flame = new T.Mesh(new T.PlaneGeometry(2.1, 2.1), fire); flame.position.set(x, y + .98, z + .66); frame.add(flame);
+  }
   function furnish(kind) {
     for (const mesh of [...frame.children]) { frame.remove(mesh); mesh.geometry.dispose(); mesh.material.alphaMap?.dispose(); } rail.visible = !strings && !bars3; const side = wide / 2;
     if (!phone) { Object.assign(sun.shadow.camera, { left: -side - 2, right: side + 2, top: 9, bottom: -9 }); sun.shadow.camera.updateProjectionMatrix(); }
@@ -102,10 +112,13 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
       const middle = (column + x1 + .82) / 2, across = x1 + .82 - column + 1.5, box = block(across, .26, 1.1, middle, -.3, -.55, lapis); box.receiveShadow = false; tube([[middle - across / 2, -.02, .55], [middle, -.02, .55], [middle + across / 2, -.02, .55]], .055); tube([[middle - across / 2, -.3, .55], [middle, -.3, .55], [middle + across / 2, -.3, .55]], .055);
       return;
     }
-    if (bars3) { for (const [z, y] of [[1.15, -.42], [-1.35, -.14]]) tube([[-side - .6, y, z], [0, y, z], [side + .6, y, z * .92]], .09); tube([[-side - .6, -.42, DEEP - 1.2], [side + .6, -.42, DEEP * .55 - .7]], .09); return; }
-    const board = new T.Mesh(new T.PlaneGeometry(wide + 1.9, BOARD), boardSkin); board.position.set(0, BOARD / 2 - .1, -.36 - BOARD / 2 * TILT); board.rotation.x = -Math.atan(TILT); frame.add(board);
+    if (bars3) { for (const [z, y] of [[1.15, -.42], [-1.35, -.14]]) tube([[-side - .6, y, z], [0, y, z], [side + .6, y, z * .92]], .09); tube([[-side - .6, -.42, DEEP - 1.2], [side + .6, -.42, DEEP * .55 - .7]], .09); for (const [x, z] of [[-side - .3, 1.15], [side + .3, 1.15], [-side - .3, -1.35], [side + .3, -1.35]]) tube([[x, -.3, z], [x * 1.01, -3, z - .1], [x * 1.03, -6.5, z]], .11); return; }
+    for (const skin of [boardSkin, lacquer]) skin.color.set(made.box); const board = new T.Mesh(new T.PlaneGeometry(wide + 1.9, BOARD), boardSkin); board.position.set(0, BOARD / 2 - .1, -.36 - BOARD / 2 * TILT); board.rotation.x = -Math.atan(TILT); frame.add(board);
     const plate = nameplate(); plate.position.set(0, BOARD * .56, -.36 - BOARD * .56 * TILT + .03); plate.rotation.x = board.rotation.x; frame.add(plate);
     const lip = new T.Mesh(new T.CylinderGeometry(.045, .045, wide + 1.9, 16), gold); lip.rotation.z = Math.PI / 2; lip.position.set(0, BOARD - .1, -.36 - BOARD * TILT); frame.add(lip);
+    // STAGE-3D-1: a golden inlay round the board and on the cheeks, and a candle at each end, the way old pianos had them.
+    { const back = y => -.36 - y * TILT + .02, x = side + .62, low = .3, top = BOARD - .36; tube([[-x, low, back(low)], [0, low, back(low)], [x, low, back(low)]], .018); tube([[-x, top, back(top)], [0, top, back(top)], [x, top, back(top)]], .018); for (const s of [-1, 1]) tube([[s * x, low, back(low)], [s * x, (low + top) / 2, back((low + top) / 2)], [s * x, top, back(top)]], .018); }
+    for (const s of [-1, 1]) { tube([[s * (side + .5), .62, .2], [s * (side + .5), .62, DEEP * .5], [s * (side + .5), .62, DEEP + .1]], .035); candle(s * Math.max(3.9, side - .9), 1.15); }
     const strip = new T.Mesh(new T.PlaneGeometry(wide, .2), felt); strip.rotation.x = -Math.PI / 2; strip.position.set(0, .02, -.26); frame.add(strip);
     for (const s of [-1, 1]) block(.9, 1.15, DEEP + .75, s * (side + .5), -.55, -.36, lacquer); block(wide + 1.9, .62, .5, 0, -.86, DEEP + .12, lacquer);
   }
@@ -133,7 +146,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   /** The keys fill the width. `room` is how much of the height stays free below them. */
   function size(nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight, free = raised, sharpness = sharp, top = above) {
     raised = free; sharp = sharpness; above = top; if (!nextWidth || !nextHeight) return; width = nextWidth; height = nextHeight; const px = sharp * pixelsFor(phone, 1.5); finish.size(width, height, px); glass?.size(width, height, px); dots.material.uniforms.px.value = 26 * px * (phone ? .8 : 1);
-    const aspect = width / height, half = Math.tan(camera.fov * Math.PI / 360), look = strings ? .16 : .42, front = strings ? 1.6 : DEEP, over = strings ? (wide + 3.9) / wide : bars3 ? 1.06 : 1.13, near = wide * over / 2 / (half * aspect); camera.aspect = sky.material.uniforms.wide.value = aspect; const far = Math.max(near + front * Math.cos(look), strings ? 13.4 / (2 * half) * 1.25 : 11); rail.scale.y = wide;
+    const aspect = width / height, half = Math.tan(camera.fov * Math.PI / 360), look = strings ? .16 : .42, front = strings ? 1.6 : DEEP, over = strings ? (wide + 3.9) / wide : bars3 ? 1.06 : 1.13, near = wide * over / 2 / (half * aspect); camera.aspect = sky.material.uniforms.wide.value = aspect; sky.material.uniforms.lift.value = strings ? 0 : .06; const far = Math.max(near + front * Math.cos(look), strings ? 13.4 / (2 * half) * 1.25 : 11); rail.scale.y = wide;
     // The front edge of the keys sits at `foot` of the height, seen from slightly above.
     const eye = new T.Vector3(0, Math.sin(look) * far + (strings ? 3 : 0), Math.cos(look) * far), foot = free || .16; camera.position.copy(eye); let a = -1.2, b = 1.2; const edge = new T.Vector3(); for (let i = 0; i < 24; i++) { const mid = (a + b) / 2; camera.lookAt(0, eye.y + Math.tan(mid) * far, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (edge.set(0, 0, front).project(camera).y > foot * 2 - 1) a = mid; else b = mid; }
     // Bars of light end below the words at the top of the picture.
@@ -158,5 +171,5 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     if (phone) { plainSurfaces(stage); plainSurfaces(frame); } const go = busy || alive && !phone; if (go || dirty) { if (!strings && !bars3) glass?.draw(sharp > .5); finish.render(dt); } dirty = false; return go;
   }
   lay(48, 72); await night.filtered; await finish.ready();
-  return Object.freeze({ dispose() { glass?.dispose(); finish.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });
+  return Object.freeze({ dispose() { gone = true; sky.material.uniforms.pic.value?.dispose(); glass?.dispose(); finish.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });
 }
