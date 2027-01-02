@@ -566,6 +566,43 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 @keyframes exact-coin{from{transform:translateY(-1.1em) rotateX(1080deg)}70%{transform:translateY(0) rotateX(0)}82%{transform:scale(1.05)}to{transform:none}}
 @keyframes exact-die{from{transform:translate(-.9em,-.7em) rotate(-250deg) scale(.7)}75%{transform:rotate(6deg)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){#messages .figure-card[data-throw]::before,#messages .exact-pieces>.exact-piece{animation:none!important}}
+/* KITCHEN-CARD-1: how long food keeps and how long it cooks (kitchen-answer.mjs): the verdict large with a tick or a cross on the food, raw and cooked side by side. */
+.figure-card.kitchen-card{--kitchen-size:4.1em}
+.olympus .message-content.md>p.figure-card.kitchen-card{max-width:min(100%,37em)}
+.figure-card.kitchen-card::before{left:1em;width:var(--kitchen-size);height:var(--kitchen-size)}
+.figure-card.kitchen-card[data-tall]::before,.figure-card.kitchen-card[data-tall]>.exact-clock{top:.95em;translate:none}
+.kitchen-card.kitchen-card[data-tall][data-verdict]::after{top:calc(.95em + var(--kitchen-size) - 1.5em)}
+.figure-card.kitchen-card>.figure-most{font-size:1.6em}
+.figure-card.kitchen-card[data-long]>.figure-most{font-size:1.35em}
+.kitchen-card .figure-most::first-letter{text-transform:uppercase}
+.olympus .message-content.md .kitchen-card .figure-most strong{color:inherit;font-weight:inherit}
+.kitchen-card>.figure-rest{margin-top:.15em}
+.kitchen-card>.kitchen-note{margin-top:.35em;font-size:var(--a-type-small);line-height:1.45;text-wrap:balance;color:var(--a-ink-3)}
+.kitchen-card :is(.figure-most,.kitchen-cell){--kitchen-tone:var(--a-gold)}
+.kitchen-card[data-verdict=no]>.figure-most,.kitchen-cell[data-verdict=no]>.figure-most{--kitchen-tone:#ffb3a6}
+.kitchen-card[data-verdict=yes]>.figure-most,.kitchen-cell[data-verdict=yes]>.figure-most{--kitchen-tone:#a5ecc4}
+.kitchen-card .figure-most{color:var(--kitchen-tone)}
+.kitchen-card[data-verdict]::after,.kitchen-cell[data-verdict]::after{content:"";position:absolute;left:calc(1em + var(--kitchen-size) - 1.55em);top:calc(50% + var(--kitchen-size)/2 - 1.5em);box-sizing:border-box;width:1.65em;height:1.65em;border:2px solid #0d2452;border-radius:50%;background:var(--kitchen-sign) center/68% no-repeat var(--kitchen-seal)}
+.kitchen-card [data-verdict=no],.kitchen-card[data-verdict=no]{--kitchen-seal:#c8452f;--kitchen-sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13'/%3E%3C/svg%3E")}
+.kitchen-card [data-verdict=yes],.kitchen-card[data-verdict=yes]{--kitchen-seal:#1f8a54;--kitchen-sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.8l5 5L19.5 7'/%3E%3C/svg%3E")}
+.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces]{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em 1.1em;padding-left:1.4em}
+.kitchen-card[data-pieces]::before{content:none}
+.kitchen-card[data-pieces]>:is(.figure-lead,.figure-rest,.kitchen-note){grid-column:1/-1;margin-top:0}
+.kitchen-cell{display:grid;align-content:start;position:relative;min-width:0;padding:5em 0 .1em}
+.kitchen-cell::before{content:"";position:absolute;left:0;top:.1em;width:4.5em;height:4.5em;background:var(--thing) left center/contain no-repeat}
+.kitchen-cell+.money-mark+.kitchen-cell::before{left:1.1em}
+.kitchen-cell+.money-mark+.kitchen-cell{padding-left:1.1em;border-left:1px solid #8fb7ff3d}
+.kitchen-cell[data-verdict]::after{left:3.3em;top:3.1em}
+.kitchen-cell+.money-mark+.kitchen-cell[data-verdict]::after{left:4.4em}
+.kitchen-cell>.figure-lead{line-height:1.4;color:var(--a-ink-2)}
+.kitchen-cell>.figure-lead::first-letter{text-transform:uppercase}
+.kitchen-cell>.figure-most{font-size:1.45em;line-height:1.25;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kitchen-cell[data-verdict]>.figure-most{font-size:1.2em;text-wrap:balance}
+.olympus .message-content.md>ul.kitchen-chart.money-list:not(.md-tasks){max-width:27em}
+:root[data-contrast=more] .kitchen-card .figure-most{color:#fff}
+:root[data-contrast=more] .figure-card.kitchen-card{--a-ink-3:#fff}
+@media(max-width:700px){.figure-card.kitchen-card{--kitchen-size:3.5em}.olympus .message-content.md>p.figure-card.kitchen-card{width:100%;max-width:none;padding:.85em 1.05em .9em 5.1em}.figure-card.kitchen-card::before{left:.8em}.kitchen-card[data-verdict]::after{left:calc(.8em + var(--kitchen-size) - 1.45em)}.figure-card.kitchen-card>.figure-most{font-size:1.45em}.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces]{padding-left:1.05em}.kitchen-cell>.figure-most{font-size:1.3em}.figure-card.kitchen-card>.exact-clock{left:.8em;width:3.5em;height:3.5em}}
+@media(max-width:350px){.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces]{column-gap:.7em}.kitchen-cell+.money-mark+.kitchen-cell{padding-left:.7em}.kitchen-cell+.money-mark+.kitchen-cell::before{left:.7em}.kitchen-cell>.figure-most{font-size:1.1em}.kitchen-cell[data-verdict]>.figure-most{font-size:1.05em}}
 /* SKY-CARD-1: worlds beside what she says of them (sky-answer.mjs), two of them in true proportion, the Moon as it is lit; teams, an order by chance and the score of a game (game-answer.mjs). */
 .sky-world{display:block;flex:none;position:relative;width:3.9em;height:3.9em;background:var(--world) center/contain no-repeat}
 .sky-world>svg{position:absolute;inset:.02em;width:calc(100% - .04em);height:calc(100% - .04em);overflow:hidden;border-radius:50%;fill:#050d20;fill-opacity:.9}
