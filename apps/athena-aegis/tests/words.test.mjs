@@ -9,7 +9,7 @@ import { parseWordRequest, wordAnswer } from "../ui/words-ask.mjs";
 import { formsOf, moreAnswer, wordAloud } from "../ui/words-more.mjs";
 import { pluralOf, stepsOf, verbOf } from "../ui/words-forms.mjs";
 import { counts, createWordSounds, respell, saidAs } from "../ui/words-sound.mjs";
-import { slips, starsAround } from "../ui/words-view.mjs";
+import { mapOf, slips, starsAround } from "../ui/words-view.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
@@ -64,6 +64,13 @@ test("the stars stand apart, each word once", async () => {
   for (const word of ["happy", "dog", "run", "light"]) for (const part of (await book.find(word)).parts) for (const sense of part.s) {
     const stars = starsAround(word, sense, true); assert.ok(stars.length <= 10); assert.equal(new Set(stars.map(star => star.word.toLowerCase())).size, stars.length); assert.equal(new Set(stars.map(star => `${star.x} ${star.y}`)).size, stars.length); assert.ok(stars.every(star => star.word.length <= 15 && star.word.toLowerCase() !== word));
   }
+});
+test("WORD-MAP-1: a word with few neighbours has an even map", async () => {
+  const of = async word => { const { parts } = await book.find(word); return mapOf(word, parts[0].s, [...new Set(parts.flatMap(part => part.s.flatMap(sense => sense.r ?? [])))]); };
+  assert.deepEqual((await of("serendipity")).map(star => [star.word, star.kind, star.x, star.y]), [["good luck", "wide", 50, 14], ["serendipitous", "family", 50, 86]]);
+  assert.ok((await of("octopus")).some(star => star.word === "devilfish"), "the meaning with the most neighbours"); assert.deepEqual(mapOf("x", [{}]), []);
+  for (const word of DAY_WORDS) { const stars = await of(word); assert.equal(new Set(stars.map(star => `${star.x} ${star.y}`)).size, stars.length, word); assert.equal(new Set(stars.map(star => star.word.toLowerCase())).size, stars.length, word); }
+  const { parts } = await book.find("happy"); assert.deepEqual(mapOf("happy", parts[0].s), starsAround("happy", parts[0].s.find(sense => starsAround("happy", sense).length > 2)));
 });
 test("a word for each day, and all of them are in the book", async () => {
   assert.equal(new Set(DAY_WORDS).size, DAY_WORDS.length); for (const word of DAY_WORDS) assert.equal((await book.find(word))?.word.toLowerCase(), word);
