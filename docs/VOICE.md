@@ -390,6 +390,27 @@ stress and vowel length are not counted. So an unusual name can still be said
 wrongly, but it is said as a word. Both files are made by
 `scripts/build-pronunciation.py`.
 
+### The words her letters read wrong (SAID-RIGHT-1, 2027-01-01)
+
+About 5,000 everyday words were put through steps 1 to 4 and read one by one:
+medicines, illnesses, food, places, first names, composers, brands, apps, games.
+Most medicine names stood in no dictionary and were only guessed ("ben-AH-dril",
+"vi-SEE-nee", "nye-keel"), and many in the list of names had an American
+reading of their letters ("Julio" with a J, "Isla" with an S). 869 lines were
+added to `athena-lexicon.txt`, each with the sound that people use in the United
+States, in the signs of her British voice.
+
+Three rules went into `speech_lexicon.rs`. A French small word is one sound
+("coup d'état", "L'Oréal"; "D'Angelo" keeps its letter). A word with an accent
+may have a line of its own ("résumé", "rosé"), ahead of the plain one. And
+"Louis" after "St." is said like "Lewis".
+
+To look at more words without building the whole app: a small crate that takes
+in the five `speech_*.rs` files with the dictionaries of the voice pack prints
+the sounds of a list in a second, and says for each word which step it came
+from. Names with an unusual owner stay a guess: two people spell "Ciara" and say
+it differently. Nobody has listened to all of these by ear.
+
 ## One spelling, two sounds (SAY-BY-MEANING-1, 2026-12-23)
 
 Kyle, hearing her in a video: "She does mispronounced I live", and "Its
