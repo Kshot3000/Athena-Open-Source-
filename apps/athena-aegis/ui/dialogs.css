@@ -348,8 +348,11 @@ dialog.pulse .film-bar button[data-film=play] {background:var(--a-gilt);color:va
 dialog.pulse .film-bar input[type=range] {--ball:calc(18*var(--a-px));flex:1 1 0;width:auto;min-width:0;min-height:0;height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 .film-bar span {flex:none;font:500 var(--a-type-small)/1 var(--a-face);font-variant-numeric:tabular-nums}
 /* FIELD-SIGNS-1: the small signs inside a field: golden ones for a day and a time, a fine cross that empties a search. */
-::-webkit-calendar-picker-indicator {width:1.25em;height:1.25em;padding:0;margin-inline-start:.4em;border-radius:0;background:var(--a-gold);-webkit-mask:url("./assets/olympus/app-calendar.svg") center/contain no-repeat;mask:url("./assets/olympus/app-calendar.svg") center/contain no-repeat;filter:none;cursor:pointer;transition:background-color var(--a-quick)}
-[type=time]::-webkit-calendar-picker-indicator {-webkit-mask-image:url("./assets/olympus/app-reminders.svg");mask-image:url("./assets/olympus/app-reminders.svg")}
+::-webkit-calendar-picker-indicator {width:1.25em;height:1.25em;padding:0;margin-inline-start:.4em;border-radius:0;background:var(--a-gold);-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;filter:none;cursor:pointer;transition:background-color var(--a-quick)}
+[type=date] {--sign:url("./assets/olympus/app-calendar.svg")}
+[type=time] {--sign:url("./assets/olympus/app-reminders.svg")}
+/* The same part is the little arrow of a field that offers words (a list of names): a chevron like that of a drop-down list. */
+[list]::-webkit-calendar-picker-indicator {display:block!important;width:.86em;height:1em;margin:0 .2em 0 .5em;background:var(--a-gold);-webkit-mask:none;mask:none;clip-path:polygon(0 38%,10% 28%,50% 62%,90% 28%,100% 38%,50% 80%)}
 ::-webkit-calendar-picker-indicator:hover {background-color:#fff0c2}
 ::-webkit-search-cancel-button {-webkit-appearance:none;appearance:none;width:1.5em;height:1.5em;margin-inline-start:.4em;cursor:pointer;border-radius:50%;background:linear-gradient(45deg,#0000 47.5%,var(--a-ink-2) 47.5% 52.5%,#0000 52.5%) center/.72em .72em no-repeat,linear-gradient(-45deg,#0000 47.5%,var(--a-ink-2) 47.5% 52.5%,#0000 52.5%) center/.72em .72em no-repeat}
 ::-webkit-search-cancel-button:hover {background-color:#8fc4ff2e}

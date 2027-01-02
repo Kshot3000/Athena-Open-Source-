@@ -20,6 +20,16 @@ const IDEAS = [
 ];
 const STEPS = ["She splits it into questions", "You approve the searches", "Her helpers read and write", "You get a report with sources"];
 
+/** "It is old [1][2]. Then" becomes its plain parts and { word, numbers, after } for each place with sources. */
+export function citedParts(text) {
+  const parts = []; let last = 0;
+  for (const found of text.matchAll(/([^\s\[\]]{0,24})(\s?)((?:\[\d+(?:, \d+)*\]\s?(?=\[\d|))+)([.,;:!?)”"’]*)/g)) {
+    const numbers = found[3].match(/\[[^\]]+\]/g), rest = found[3].match(/\s$/) && !found[4] ? " " : "";
+    if (found.index > last) parts.push(text.slice(last, found.index)); parts.push({ word: found[1] + found[2], numbers, after: found[4] }); if (rest) parts.push(rest); last = found.index + found[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last)); return parts;
+}
+
 export function createJobsView(root, host) {
   const $ = name => root.querySelector(`[data-jobs="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -53,12 +63,12 @@ export function createJobsView(root, host) {
     box.append(renderMarkdown(document, text, { onLink: host.page }));
     const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
     while (walk.nextNode()) if (/\[\d/.test(walk.currentNode.data) && !walk.currentNode.parentElement.closest("code")) nodes.push(walk.currentNode);
-    for (const node of nodes) node.replaceWith(...node.data.split(/(\[\d+(?:, \d+)*\])/).flatMap(bit => /^\[\d/.test(bit)
-      ? bit.match(/\d+/g).map(n => {
-        const cite = button(n, () => { const row = root.querySelector(`[data-source="${n}"]`); row?.scrollIntoView({ block: "center", behavior: host.motion() ? "smooth" : "auto" }); row?.focus({ preventScroll: true }); }, "pulse-cite");
-        cite.setAttribute("aria-label", `Go to source ${n}`);
-        return cite;
-      }) : [bit]));
+    const cites = bit => bit.match(/\d+/g).map(n => {
+      const cite = button(n, () => { const row = root.querySelector(`[data-source="${n}"]`); row?.scrollIntoView({ block: "center", behavior: host.motion() ? "smooth" : "auto" }); row?.focus({ preventScroll: true }); }, "pulse-cite");
+      cite.setAttribute("aria-label", `Go to source ${n}`); return cite;
+    });
+    // CITE-KEPT-1: the word before the numbers and the period after them stay on one line with them.
+    for (const node of nodes) node.replaceWith(...citedParts(node.data).map(part => { if (typeof part === "string") return part; const kept = make("span", "jobs-kept"); kept.append(part.word, ...part.numbers.flatMap(cites), part.after); return kept; }));
     return box;
   }
 
