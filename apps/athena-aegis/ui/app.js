@@ -8443,7 +8443,8 @@ function openNamed(button,say){
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:inLanguage(reply),mode:"athena",ts:new Date(),source});
+  // What the English dictionary says stays English: "The opposite von **run** is **idle**" helped nobody.
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:source==="words"?reply:inLanguage(reply),mode:"athena",ts:new Date(),source});
   // What was looked up on this device comes out the same when it is asked again.
   if(!source)lookedUp.add(t.messages.at(-1));
   if(t.title==="New conversation")t.title=conversationTitle(content);
