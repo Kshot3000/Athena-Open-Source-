@@ -96,7 +96,13 @@ Drawn rather than measured, on purpose:
   seen and tapped. Coming closer shrinks them to their true size.
 - The band of the Milky Way is measured. The fine grain in it, stars too faint
   for the catalogue, is generated, denser where Gaia counted more.
-- The sea, the mountains and the two temples are scenery.
+- The sea, the mountains and the two temples are scenery. SKY-HEADLAND-1: each temple stands on a headland with
+  cypresses and a stair, one picture (`ui/assets/olympus/headland.webp`) made by `release/olympus/headland.py`: above by
+  daylight, below by its own lamps, so the page lights it by the Sun, the Moon and the lamps. It lies mirrored in the
+  water. Because it is scenery, the near one stands a little to the right of wherever the sky opens (`bay` in `lookAt`).
+- SKY-DEEP-1: the Milky Way's faint winter side is lifted and its heart is held back, so neither is black nor flat.
+  Stars brighter than magnitude 2.2 have four fine pointed rays. Their places, order of brightness and colors stay the
+  catalogue's.
 
 - Since SKY-GLOW-1 the night is a deep blue, lighter and greener toward the horizon, as airglow makes it. The
   band's brightness is measured, its tint is drawn: blue at the edges, gold at the heart. Mist lies where the
