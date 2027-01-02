@@ -2275,6 +2275,8 @@ the first letter of its name as a mark and its sum in a box.
 
 **FACT-ROWS-1 (`dressRows` in `ui/time-line.mjs`).** Three or more lines that each begin with a bold name and a colon are rows of one card, the names in one column. When the names are days, hours or years they get the line of light instead. Questions in bold with an answer under each are no poem.
 
+**PICKS-1 (`dressPicks` in `ui/time-line.mjs`).** Three or more things that each have a bold name and a sentence are one card, each name over its sentence. A numbered list only when the line before it speaks of places, ideas, reasons and the like; steps keep their path.
+
 **PAIR-CARDS-1, KEY-LINE-1 (`ui/two-sides.mjs`).** An answer that sets exactly two named things beside each other (a bold name over its words, or two short headings) has them on two cards, blue and gold. A line that begins "In short:", "Tip:" or "Important:" (six languages) stands on a strip of light: gold for what it comes down to, blue for a tip, coral for a caution.
 
 **TIME-LINE-1 (`ui/time-line.mjs`).** A list of hers whose every point begins with a time (years, dates, days of a trip, hours of a day, six languages) stands on one line of light, with the time in gold in front. Three points at least; a list with one point that names no time stays a list. The colon after the time is only out of sight.

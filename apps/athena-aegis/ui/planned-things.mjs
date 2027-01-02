@@ -19,7 +19,7 @@ import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressTables } from "./table-things.mjs";
 import { dressKeys, dressPair, dressSides } from "./two-sides.mjs";
-import { dressRows, dressTime } from "./time-line.mjs";
+import { dressPicks, dressRows, dressTime } from "./time-line.mjs";
 import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
@@ -202,7 +202,7 @@ export function dressAnswer(node, source, say, more = {}) {
   // Her own words, and the letters that stand ready for an ask; what a tool reads out keeps the tool's look.
   if (!source && node.querySelector?.("p,blockquote")) dressWritten(node);
   // After those: a letter keeps its own lines "To:" and "Subject:".
-  if (!source && node.querySelector?.("p") && !node.querySelector("[class^=help-],.written")) { dressPair(node); dressKeys(node); dressRows(node); dressTime(node); }
+  if (!source && node.querySelector?.("p") && !node.querySelector("[class^=help-],.written")) { dressPair(node); dressKeys(node); dressRows(node); dressTime(node); dressPicks(node); }
   if (node.querySelector?.(".md-table")) dressTables(node, { thing: comparedThing, show: showThing });
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
   const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");

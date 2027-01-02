@@ -513,6 +513,19 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .time-what>:is(ul,ol):first-child{margin-top:0}
 :root[data-contrast=more] .time-what::before{background:#fff}
 @media(max-width:700px){.olympus .message-content.md>.time-line:not(.md-tasks){--aside:.95em;grid-template-columns:fit-content(6.2em) minmax(0,1fr)}}
+/* PICKS-1: places, ideas, reasons: the name over what she says about it (time-line.mjs). */
+.olympus .message-content.md>.pick-list:not(.md-tasks){box-sizing:border-box;width:fit-content;max-width:100%;margin:.8em 0 1.1em;padding:.3em 1.2em .3em 0;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+.olympus .message-content.md>.pick-list:not(.md-tasks)>li{margin:0 0 0 3.3em;padding:.65em 0 .75em}
+.olympus .message-content.md>.pick-list:not(.md-tasks)>li+li{border-top:1px solid var(--a-line)}
+.olympus .message-content.md>ul.pick-list:not(.md-tasks)>li{margin-left:2.7em}
+.olympus .message-content.md>.pick-list:not(.md-tasks)>li::before{top:1.5em}
+.olympus .message-content.md>ol.pick-list.pick-list:not(.md-tasks)>li:not(:last-child)::after{content:none}
+.olympus .message-content.md>ol.pick-list.pick-list:not(.md-tasks)>li:last-child{padding-bottom:.75em}
+.pick-what::first-letter{text-transform:uppercase}
+.olympus .message-content.md .pick-name{display:block}
+.olympus .message-content.md .pick-name strong{font-size:1.06em;font-weight:600;color:#fff}
+.pick-what{color:var(--a-ink-2)}
+:root[data-contrast=more] .olympus .message-content.md>.pick-list{background:#06101d;border-color:#fff}
 /* FACT-ROWS-1: "Price: …", "Hours: …", the names in one column and what belongs to them beside it (time-line.mjs). */
 .olympus .message-content.md>.fact-rows:not(.md-tasks){display:grid;grid-template-columns:fit-content(11em) minmax(0,1fr);width:fit-content;max-width:100%;box-sizing:border-box;margin:.8em 0 1.1em;padding:.35em 1.15em;list-style:none;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
 .olympus .message-content.md>.fact-rows:not(.md-tasks)>li{display:grid;grid-template-columns:subgrid;grid-column:1/-1;column-gap:1.3em;margin:0;padding:.55em 0}
