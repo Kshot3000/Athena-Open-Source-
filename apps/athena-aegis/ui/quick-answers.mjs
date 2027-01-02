@@ -4,6 +4,7 @@
 // function takes `now`. Anything this file is not sure about returns null and
 // goes to Athena as usual.
 
+import { SOONER as BMI, sumReal } from "./sum-real.mjs";
 import { kept, RegExp } from "./kept-pattern.mjs";
 import { homeSooner, homeTalk } from "./home-talks.mjs";
 import { asideSaid } from "./passing.mjs";
@@ -57,6 +58,7 @@ export { planetFacts } from "./planet-answers.mjs";
 export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
+export { greeting } from "./greetings.mjs";
 export { comeBack, olderQuestions } from "./come-back.mjs";
 export { mapTalking } from "./map-does.mjs";
 export { mapAlone, mapNext } from "./map-real.mjs";
@@ -452,16 +454,20 @@ function spokenFigures(text) {
 function asSpoken(text, now = new Date(), before = "", earlier = [], known = [], farther = earlier) {
   // BARE-QUESTION-1: "okay so, do you know how long I boil corn" is the question in it, once the whole sentence found nothing.
   const sooner = arguments.length > 1 && homeSooner(text, farther); if (sooner) return { answer: sooner, source: "" };
+  const figure = arguments.length > 1 && BMI.test(String(text ?? "")) && farther.length ? realSum(text, farther, now, known) : ""; if (figure) return { answer: figure };
   let own = readAlone(...arguments); const bare = own ? "" : bareQuestion(text); if (bare) { own = readAlone(bare, ...[...arguments].slice(1)); if (own?.grumble) own = null; }
   const aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
   if (own || arguments.length < 2) return own;
   // HOME-TALKS-1: the second and third line of an everyday talk.
   const home = homeTalk(text, farther, (question, ouch) => { const one = readAlone(question, now, "", [], known); return one && (ouch || !one.grumble) ? one.answer : ""; }); if (home) return { answer: home, source: "" };
-  if (!earlier.length) return own;
+  if (!earlier.length) { const sum = realSum(text, [], now, known); return sum ? { answer: sum } : own; }
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith && !one.grumble ? one.answer : ""; });
-  return answer ? { answer, source: "", ...(urgent ? { urgent } : {}) } : null;
+  if (answer) return { answer, source: "", ...(urgent ? { urgent } : {}) };
+  // SUM-REAL-1: the next sentence after a sum, and figures asked for the way people say them.
+  const sum = realSum(text, farther, now, known); return sum ? { answer: sum } : null;
 }
+const realSum = (text, asks, now, known) => sumReal(text, asks, ask => readAlone(ask, now, "", [], known)?.answer ?? null, now);
 /** One line alone, or with the lines before where a reader asks for them. */
 function readAlone(text, now = new Date(), before = "", earlier = [], known = [], asks = earlier) {
   // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.

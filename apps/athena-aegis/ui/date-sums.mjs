@@ -106,6 +106,12 @@ function clocks(ask, now) {
   return `${length((end - start) * MINUTE, ask)}.`;
 }
 
+/** "25 years, 3 months and 22 days". */
+function years(from, to) {
+  let months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth(); if (to.getDate() < from.getDate()) months--;
+  const last = new Date(from.getFullYear(), from.getMonth() + months + 1, 0).getDate(), mark = new Date(from.getFullYear(), from.getMonth() + months, Math.min(from.getDate(), last)), rest = daysBetween(mark, to);
+  return spoken([...(months >= 12 ? [count(Math.floor(months / 12), "year")] : []), ...(months % 12 ? [count(months % 12, "month")] : []), ...(rest ? [count(rest, "day")] : [])]);
+}
 function spans(ask, now) {
   const between = /^(?:how (?:many (days|weeks)|long)(?: is it| is there| are there| are| is)?|(days|weeks)) (?:between|from) (.{3,30}?) (?:and|to|until|till) (.{3,30})$/i.exec(ask);
   const since = /^(?:how (?:many (days|weeks)|long)(?: has it been| is it| ago (?:is|was))?(?: since)?|(days|weeks) since) (.{3,30})$/i.exec(ask);
@@ -117,6 +123,8 @@ function spans(ask, now) {
   if (!from || !to) return null;
   const days = Math.abs(daysBetween(from, to)), weeks = Math.floor(days / 7), rest = days % 7;
   const inWeeks = weeks ? spoken([count(weeks, "week"), ...(rest ? [count(rest, "day")] : [])]) : count(days, "day");
+  // "How long ago was September 11, 2001" is a question for years.
+  if (since && !unit && days > 365) return `${years(from, to)}, or ${count(days, "day")}.`;
   return /^weeks$/i.test(unit ?? "") ? `${inWeeks}.` : `${count(days, "day")}${weeks > 1 ? `, which is ${inWeeks}` : ""}.`;
 }
 

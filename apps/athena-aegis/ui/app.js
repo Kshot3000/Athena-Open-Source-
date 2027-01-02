@@ -7022,6 +7022,8 @@ async function sendMessage(options={}){
   const toTranslate=!about&&!reshape&&!options.replaceTail&&!options.restoreOnFailure&&(!current()?.photo||!!current().photo.message)&&(!!wordsWanted||!!tongueText||translatesText(content));
   if(toTranslate){
     const at=current(),knows=tongueText?parseSayInRequest(tongueText):wordsWanted?parseSayInRequest(content,earlierAsks)??parseSayInRequest(righted||content,earlierAsks):parseSayInRequest(righted||content);if(at&&knows){await learnTongues();handleQuickRequest({answer:knows.answer,source:"sayin"},content,at,options);return;}
+    // GREETINGS-1: "translate merry christmas grandma we miss you to spanish" is one she has by heart.
+    const byHeart=at&&language==="en"?answers.here?.greeting(tongueText||content):null;if(byHeart){handleQuickRequest({answer:byHeart,source:""},content,at,options);return;}
     said="";
   }
   // LETTER-REAL-1: "my name is Dana", "change grandma to nana", "less formal", about the letter she wrote in this chat; "how do I link my email".

@@ -35,7 +35,7 @@ test("time between dates", () => answers({
   "how many days between December 1 and January 5": "35 days, which is 5 weeks.",
   "how many days from July 4 1976 to July 4 2026": "18,262 days, which is 2,608 weeks and 6 days.",
   "how many days since March 3": "295 days, which is 42 weeks and 1 day.",
-  "how long ago was March 3 2020": "2,486 days, which is 355 weeks and 1 day.",
+  "how long ago was March 3 2020": "6 years, 9 months and 20 days, or 2,486 days.",
   "how many weeks until March 3": "10 weeks.",
 }));
 test("ages, leap years and the week number", () => {

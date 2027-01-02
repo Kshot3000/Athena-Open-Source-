@@ -16,7 +16,19 @@ Ask in the chat, by voice or by typing, on the PC or the phone. The app works it
 - Put in another figure: "and 20%?" after a tip, "what about 40% off", "on 80 dollars", "what about 5 people"
 - After a conversion: "and 10?", "in meters", "double that"
 
-The answer names the figure it went on from. A message that could mean two things ("what about 15" after a 20% tip on $64) goes to her model, and so does anything after an answer that was not a sum or was rounded. English only.
+The answer names the figure it went on from. After a tip of 20%, "what about 15" is the percent. What could mean two things goes to her model, and so does anything after an answer that was not a sum. English only.
+
+**As people really say them** (SUM-REAL-1, `ui/sum-real.mjs`, `ui/sum-tables.mjs`)
+
+- A bill: "my bill is 64.50 how much should I tip", "split between 4", "make it 25 percent", "round it up"
+- Work: "started at 7:15 got off at 4", "minus 45 minutes", "times 5", "at 18 dollars an hour", and "after taxes", "every two weeks", "how much should I spend on rent" after a wage
+- Money: "I have 200 bucks and spend 45 a day, how long will it last", "after 5 years", "with 100 more a month", "how much interest is that"
+- The road: "how long is a 400 mile drive", "at 70", "how much gas will that take", "gas is 3.19", "round trip"
+- Kitchen, shop, body: "and a third of it", "in tablespoons", "what would 5 cost", "and 160 pounds", "what's my BMI"
+- Days: "what day is it on", "how old in days", "what if it's at 8" after when to leave for a flight
+- From a chart: a stick of butter, shoe sizes, a shot, a million seconds, Mach 2, what a heater costs a night
+
+Each kind of talk is one entry in `KINDS`: `start` reads the sentence it begins with, `next` the short one after it. The messages before are read again each time, oldest first, and after two about something else the talk is over. Take-home pay is for one person with no children and no state tax, with the IRS and Social Security figures for 2027 at the top of `wage`: look at them every January. Tests: `tests/sum-real.test.mjs`, in the page `tests/sum-real-browser.mjs`.
 
 **Hours and minutes**
 
