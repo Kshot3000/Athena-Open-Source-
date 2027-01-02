@@ -11,7 +11,7 @@ import { planetAnswer } from "./planet-answers.mjs";
 import { inMicrowave } from "./in-microwave.mjs";
 import { grumbleAnswer } from "./grumbles.mjs";
 import { houseFacts } from "./house-facts.mjs";
-import { bareLine, bareLines, bareQuestion } from "./bare-question.mjs";
+import { bareLine, bareLines, bareQuestion, usualWords } from "./bare-question.mjs";
 import { kitchenBasics } from "./kitchen-basics.mjs";
 import { exAndSorry } from "./ex-and-sorry.mjs";
 import { quitSmoking } from "./quit-smoking.mjs";
@@ -422,10 +422,12 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   const counted = arguments.length > 1 && COUNTED.test(String(text ?? "")) ? spokenFigures(text) : "", figured = counted && asSpoken(counted, now, before, earlier, known, farther); if (figured && !figured.grumble) return figured;
   const own = asSpoken(...arguments); if (own || arguments.length < 2) return own;
   // A-LINE-SAID-1: in a talk, "yeah, well, it was an accident" is "it was an accident", in this line and in those before it.
-  const lines = earlier.map(bareLine), ways = bareLines(text); if (!ways.length && lines.some((one, i) => one !== earlier[i])) ways.push(text);
+  const bared = line => { const bare = bareLine(line); return usualWords(bare) || bare; }, lines = earlier.map(bared), ways = bareLines(text); if (!ways.length && lines.some((one, i) => one !== earlier[i])) ways.push(text);
   // FIGURES-HEARD-1: "can my three year old have popcorn", "how many days since march third nineteen ninety": numbers as they are spoken.
   for (const line of [text, ...ways]) { const counted = spokenFigures(line); if (counted) ways.push(counted); }
-  for (const line of ways) { const said = asSpoken(line, now, bareLine(before), lines, known, farther.map(bareLine)); if (said && !(said.grumble && earlier.length)) return said; }
+  // USUAL-WORDS-1: "my mother kicked me out", "my sink will not drain".
+  for (const line of [text, ...ways]) { const usual = usualWords(line); if (usual) ways.push(usual); }
+  for (const line of ways) { const said = asSpoken(line, now, bared(before), lines, known, farther.map(bared)); if (said && !(said.grumble && earlier.length)) return said; }
   return null;
 }
 const NUMBERED = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|third|quarter|half|eighth|eighths)\b/i;

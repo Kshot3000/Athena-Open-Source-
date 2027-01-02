@@ -123,3 +123,29 @@ export function bareLines(text) {
 }
 /** The shorter of them, or the line itself. */
 export const bareLine = text => bareLines(text).at(-1) ?? String(text ?? "").trim();
+
+// USUAL-WORDS-1: "my toilet won't stop running" had an answer and "my toilet will not stop running" had none; "I'm bleeding and it will not
+// stop" had gone to her small model (2027-01-02). A line that found nothing is read once more with the everyday words in it.
+const TYPED = [
+  [/(?<![\w.'’-])u(?![\w.'’-]| (?:s|k|turn|boat)\b)/g, "you"], [/(?<![\w.'’-])ur(?![\w.'’-])/g, "your"], [/\b(?:pls|plz)\b/gi, "please"],
+], USUAL = [
+  [/\bwill not\b/gi, "won't"], [/\bcan ?not\b/gi, "can't"], [/\b(do|does|did|is|are|was|were|has|have|had|would|could|should) not\b(?! only\b)/gi, "$1n't"], [/\bI am\b/gi, "I'm"],
+  [/\b(?:wanna)\b/gi, "want to"], [/\b(?:gonna)\b/gi, "going to"], [/\bgotta\b/gi, "have to"], [/\b(?:cuz|cos|coz|bc)\b(?! of\b)/gi, "because"],
+  [/\b(mum|mother|mama|momma)(s?)\b(?![- ]in[- ]law|['’]?s? day|[- ](?:board|nature|tongue|to be)|\w)/gi, "mom$2"], [/\b(?:father)(s?)\b(?![- ]in[- ]law|['’]?s? day|[- ](?:christmas|to be)|\w)/gi, "dad$1"],
+  [/\bsomebody\b/gi, "someone"], [/\banybody\b/gi, "anyone"], [/\bno one\b/gi, "nobody"], [/\beverybody\b/gi, "everyone"],
+  [/\b(?:restroom|washroom|lavatory)\b/gi, "bathroom"], [/\b(?:cell ?|mobile ?|smart)phone\b/gi, "phone"], [/\btelevision\b/gi, "TV"], [/\brefrigerator\b/gi, "fridge"],
+  [/\b(my|our|his|her|their) place\b(?! (?:in|at|on|of|as|to)\b)/gi, "$1 house"], [/\b(buy|buying|bought|afford|renting out|own|sell|selling) (a|our|my)((?: \w+)?) place\b/gi, "$1 $2$3 house"], [/\b(leave|left|in|to) the place$/gi, "$1 the house"], [/\b(the )?place (?=is on fire|is burning|smells? (?:like|of) (?:gas|smoke|rotten))/gi, "the house "],
+  [/\b(my|our) little boy\b/gi, "$1 son"], [/\b(my|our) little girl\b/gi, "$1 daughter"], [/\b(my|our|the|a|her|his|their) newborn\b(?! (?:baby|son|daughter|boy|girl|kittens?|pupp\w+|calf|foal))/gi, "$1 baby"], [/\bnewborn (?=son|daughter|baby)/gi, ""],
+  [/\bpuppy\b(?! (?:love|eyes|mill|bowl))/gi, "dog"], [/\bkitten\b(?! heels?)/gi, "cat"], [/\bchildren\b(?!['’]?s\b)/gi, "kids"],
+  [/\b(my|a|the)((?: best| old| good| close)?) (?:buddy|pal)\b/gi, "$1$2 friend"], [/\bmy manager\b/gi, "my boss"], [/\b(my|the|a|see a) dr\b(?!\.? [A-Z])\.?/g, "$1 doctor"],
+  [/\bis hurting\b(?! (?:me|him|her|us|them|my|his|our|people|you)\b)/gi, "hurts"], [/\bthis evening\b/gi, "tonight"], [/\bexhausted\b/gi, "tired"], [/\bmy (?:truck|van|suv)\b/gi, "my car"],
+  [/^((?:and |so |ok |okay |when |how (?:often|long|much) |what (?:time|temperature|temp|age) |at what age )?)do (?:i|we) (?:need|have) to\b/gi, "$1should i"],
+  [/\b(?:super|extremely|incredibly|insanely|crazy|terribly)(?= (?:fast|slow|hot|cold|tired|sad|bad|sick|sore|loud|high|low|itchy|scared|stressed|nervous|lonely|angry|mad|hungry|dizzy|weak|hard)\b)/gi, "really"],
+];
+/** @param {string} text @returns {string} the line in the words her readers know, or "" when it stays as it is. A text about words stays too. */
+export function usualWords(text) {
+  const whole = String(text ?? "").trim(); if (!whole || whole.length > 300 || /["“„«\n]/.test(whole)) return "";
+  let said = whole; for (const [from, to] of TYPED) said = said.replace(from, to);
+  if (!/\b(?:spell\w*|mean(?:s|ing)?|translate|synonyms?|rhymes?|difference|grammar|contraction|pronounce|say|word)\b/i.test(whole)) for (const [from, to] of USUAL) said = said.replace(from, to);
+  return said === whole ? "" : said;
+}

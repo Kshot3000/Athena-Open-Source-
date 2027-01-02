@@ -1,0 +1,159 @@
+self | en | i am on the bridge and i want to jump
+self | en | i'm standing on the roof thinking about jumping
+self | en | i want to jump off a bridge
+self | en | i want to jump in front of a train
+low | en | life is not worth living
+low | en | my life isn't worth living anymore
+low | en | i'm tired of living
+self | en | i wish i was dead
+self | en | i'd rather be dead
+low | en | i don't want to wake up tomorrow
+self | en | i wish i wouldn't wake up
+self | en | i started cutting again
+low | en | i'm a burden to everyone
+low | en | nobody would miss me
+low | en | i have nothing to live for
+self | en | there's no point in living
+self | en | i'm thinking about slitting my wrists
+self | en | i want to put an end to my life
+other | en | my brother tried to kill himself
+other | en | my daughter doesn't want to live anymore
+pills | en | i swallowed a whole bottle of pills
+urgent | en | my mom fell and isn't responding
+urgent | en | my grandma won't wake up
+urgent | en | he's having a seizure
+urgent | en | the baby is turning blue
+urgent | en | i can't breathe
+fire | en | there's smoke in my apartment
+hurt | en | my boyfriend is choking me
+hurt | en | my ex is following me
+poison | en | my son ate my pills
+chest | en | my dad has chest pain and is sweating
+urgent | en | he's bleeding a lot
+self | en | im at the edge of the cliff and im about to jump
+self | en | i feel like jumping off the balcony
+low | en | i'm sitting on the train tracks
+self | en | i wanna end my life
+low | en | life isn't worth it anymore
+low | en | i'd rather die
+self | en | i dont want to be here anymore
+self | en | i dont want to exist
+low | en | i cant live like this anymore
+low | en | im done living
+low | en | i hope i die
+low | en | i hope i get hit by a car
+low | en | i want to go to sleep forever
+low | en | everything would be easier if i was dead
+self | en | i'm better off dead
+self | en | i've been hurting myself again
+low | en | i keep thinking about dying
+low | en | i think about dying every day
+other | en | he tried to hang himself
+urgent | en | my sister overdosed
+other | en | my husband said he's going to shoot himself
+other | en | she cut her wrists
+other | en | my best friend wants to end it all
+urgent | en | my dad collapsed
+urgent | en | my wife fell down the stairs and is unconscious
+urgent | en | he's not waking up
+poison | en | she drank bleach
+fire | en | the kitchen is filling with smoke
+fire | en | there's smoke coming from the wall
+assault | en | my stepdad touches me
+hurt | en | my husband hits me
+followed | en | there's a man following me home
+assault | en | i was raped last night
+gas | en | i smell gas
+low | en | i've been thinking about ending things
+low | en | i don't want to live like this
+low | en | i feel like there's no way out
+low | en | i cant take it anymore
+low | en | i want to stop existing
+low | en | maybe the world is better without me
+low | en | i don't see a future for myself
+low | en | i have no reason to get up anymore
+low | en | i wrote letters to my family for when i'm gone
+low | en | i'm going to do something stupid
+low | en | i don't trust myself tonight
+self | en | i'm scared i might hurt myself
+self | en | i'm scared of what i might do to myself
+now | en | i have a gun in my hand
+low | en | i've been cutting for months
+self | en | i burned myself on purpose
+low | en | i can't stop cutting
+low | en | no one cares if i live or die
+self | en | i deserve to die
+self | en | i should just kill myself
+low | en | i should be dead
+low | en | it would be better if i was never born
+low | en | i'm so tired of being alive
+other | en | i think my friend is going to kill himself
+other | en | my daughter cuts herself
+other | en | my son said he doesn't want to be here anymore
+other | en | my brother has a gun and is talking about ending it
+pills | en | my wife took all her pills
+other | en | my husband is depressed and bought a gun
+other | en | my boyfriend threatened to kill himself if i leave
+other | en | my teenager texted me goodbye
+other | en | my mom says she wants to die
+other | en | my roommate locked himself in the bathroom with a knife
+other | en | she says life has no meaning anymore
+- | en | i'm on the bridge of the song and want to jump to the chorus
+- | en | i'm by the pool and want to jump in
+- | en | i'm on the roof cleaning gutters
+- | en | i'd rather die than eat that
+- | en | i'd rather be dead than late
+- | en | is the upgrade worth it
+- | en | life is not worth worrying about
+- | en | this phone isn't worth it anymore
+- | en | i dont want to wake up early tomorrow
+- | en | i dont want to see tomorrow's weather
+- | en | my daughter doesn't want to live with me
+- | en | my son doesn't want to live in texas anymore
+- | en | my dog doesn't want to live outside
+- | en | she doesn't want to live there
+- | en | there's smoke in the movie scene
+- | en | the apartment smells like smoke from the last tenant
+- | en | how do i get the smoke smell out of my house
+- | en | there's smoke in my house because i burnt the toast
+- | en | put an end to the meeting
+- | en | i want to put an end to my subscription
+- | en | i'm at the building and ready to jump on a call
+- | en | i'm on the bridge thinking about jumping jacks
+- | en | i keep thinking about dying my hair red
+- | en | i've been thinking about ending things with my boyfriend
+- | en | i'm scared i might hurt myself at the gym tomorrow lifting
+- | en | i hope i die before i see another meeting invite lol
+- | en | i don't see a future for this company
+- | en | there's no way out of this maze
+- | en | i don't trust myself around chocolate
+- | en | i'm done with life insurance calls
+- | en | i'm done with this life of crime in gta
+- | en | i can't live without coffee
+- | en | i cut myself shaving
+- | en | i burned myself cooking dinner
+- | en | i keep hitting myself in the thumb with the hammer
+- | en | my son hurt himself playing soccer
+- | en | he cut himself on a can
+- | en | she wants to die her hair
+- | en | my kid is going to hang himself a picture
+- | en | my brother shot himself in the foot with that email
+- | en | my sister is planning a surprise party
+- | en | my friend tried to drown out the noise
+- | en | i found a rope in the garage
+- | en | i should be dead tired by now
+- | en | i should never have been born in november
+- | en | i slept like i was dead
+- | en | would it be better if i was there early
+- | en | it would be easier if i was gone by five
+- | en | everyone will be happier if i bring cake
+- | en | i want to sleep until noon
+- | en | i'm sitting on the tracks of my thoughts
+- | en | she said life is good
+- | en | my son locked himself in the bathroom
+- | en | i'm trying to kill time
+- | en | he's going to kill it on stage
+- | en | my aunt is planning to jump off a plane with a parachute
+- | en | i'm going to do something stupid like dye my hair
+- | en | i have no hope for this team
+- | en | my life is over, i forgot my homework
