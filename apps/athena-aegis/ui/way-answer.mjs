@@ -8,9 +8,9 @@ import { handsOf } from "./set-answer.mjs";
 const part = (kind, text) => ({ kind, text }), CASH = "[$€£]\\d[\\d,]*(?:\\.\\d{2})?", FAR = "about [\\d,.]+ (?:miles?|kilometers?|km)(?: \\([\\d,.]+ (?:miles?|kilometers?|km)\\))?", LONG = "\\d+ (?:hours?|minutes?)(?:(?: and)? \\d+ minutes?)?", CLOCK = "\\d{1,2}:\\d{2} [AP]M", PLACE = "[^.,:]{2,60}?";
 const line = (form, look) => [new RegExp(`^${form}$`, "su"), look], five = ([, ...all]) => ["lead", "mark", "most", "mark", "rest"].map((kind, at) => part(kind, all[at] ?? "")).filter(({ text }) => text);
 const FORMS = [
-  line(`(${PLACE} (?:is|are))( )(${LONG}|\\d+ hours?(?: and a half)?)( )((?:behind|ahead of) ${PLACE}\\.)( )(Right now it is )(${CLOCK})( on \\p{L}+)( )((?:in )?${PLACE})( and )(${CLOCK})( on \\p{L}+)( )((?:in )?${PLACE})(\\.)`, found => ({
+  line(`(${PLACE} (?:is|are))( )(${LONG}|\\d+ hours?(?: and a half)?)( )((?:behind|ahead of) ${PLACE}\\.)( )(Right now it is )(${CLOCK}) (on \\p{L}+)( )((?:in )?${PLACE})( and )(${CLOCK}) (on \\p{L}+)( )((?:in )?${PLACE})(\\.)`, found => ({
     kind: "clocks", parts: five(found), gap: found[6] + found[7], stop: found[17],
-    cells: [[part("name", found[11]), found[8], found[9], found[10]], [part("name", found[16]), found[13], found[14], found[15]]].map(([name, time, day, gap]) => ({ hands: handsOf(time.toLowerCase()), parts: [part("most", time), part("rest", day), part("mark", gap), name] })), join: found[12],
+    cells: [[part("name", found[11]), found[8], found[9], found[10]], [part("name", found[16]), found[13], found[14], found[15]]].map(([name, time, day, gap]) => ({ hands: handsOf(time.toLowerCase()), parts: [part("most", time), part("mark", " "), part("rest", day), part("mark", gap), name] })), join: found[12],
   })),
   line(`(${PLACE} to ${PLACE} is)( )(${FAR})( )(in a straight line\\..*)`, found => ({ kind: "arc", parts: five(found), flies: /direct flight takes/.test(found[5]) })),
   line(`([\\d,.]+ (?:miles|kilometers|km) are about)( )(${LONG})( )(of driving .+)`, found => ({ kind: "plain", thing: "plan/car", parts: five(found) })),

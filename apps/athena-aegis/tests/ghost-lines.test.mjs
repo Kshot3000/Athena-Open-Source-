@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { ghostLines } from "../ui/ghost-lines.mjs";
+
+const node = () => ({ dataset: {}, style: { set: {}, setProperty(name, value) { this.set[name] = value; } }, attributes: {}, children: [], setAttribute(name, value) { this.attributes[name] = value; }, append(...more) { this.children.push(...more); } }), document = { createElement: node };
+const LOOKS = ["code", "slide", "paper", "page", "few", "table", "board", "deck"];
+test("GHOST-LINES-1: every look has its pieces, no words, and is hidden from a screen reader", () => {
+  for (const look of LOOKS) { const made = ghostLines(document, look); assert.equal(made.dataset.look, look); assert.equal(made.attributes["aria-hidden"], "true"); assert.ok(made.children.length > 2, look); assert.ok(made.children.every(({ textContent }) => textContent === undefined), look); }
+});
+test("GHOST-LINES-1: the board is a real crossword, one letter to a square", () => {
+  const places = ghostLines(document, "board").children.map(({ style, dataset }) => [style.gridArea, dataset.letter]); assert.equal(new Set(places.map(([place]) => place)).size, places.length); assert.equal(places.length, 6 + 5 + 3 + 4 + 5 - 4);
+});
+test("GHOST-LINES-1: nothing moves where less motion is asked for, and only transform and opacity move", () => {
+  const css = readFileSync(new URL("../ui/dialogs.css", import.meta.url), "utf8"), part = css.slice(css.indexOf("/* GHOST-LINES-1")), still = part.slice(0, part.indexOf("@media (prefers-reduced-motion:no-preference)"));
+  assert.ok(!/animation/.test(still)); for (const [, frames] of part.matchAll(/@keyframes ghost-\w+ \{(.+)\}/g)) for (const [, name] of frames.matchAll(/[{;]([a-z-]+):/g)) assert.ok(["transform", "opacity", "scale"].includes(name), name);
+});

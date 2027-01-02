@@ -376,3 +376,39 @@ dialog.pulse .film-bar input[type=range] {--ball:calc(18*var(--a-px));flex:1 1 0
 :root[data-words=huge] .remind-add:not([data-open]){grid-template-columns:minmax(0,1fr)}
 .oly-pref .search-key-form input{width:0}
 :root[data-words=huge] #page-settings .oly-choice label,:root[data-words=huge] .backup .oly-choice label{font-size:calc(1.3*var(--a-type-small)/var(--words))}
+
+/* GHOST-LINES-1: lines of light or ink that write themselves until her first word comes (ghost-lines.mjs). */
+.ghost {--turn:9s;--gap:.12s;--ghost-ink:#8ea9cc;display:flex;flex-direction:column;align-items:start;gap:calc(15*var(--a-px));box-sizing:border-box;width:100%;pointer-events:none}
+.ghost-line {position:relative;display:block;flex:none;width:var(--wide);height:calc(9*var(--a-px));margin-left:calc(var(--in)*30*var(--a-px))}
+.ghost-line::before {content:"";position:absolute;inset:0;border-radius:var(--a-round-s);background:linear-gradient(90deg,var(--ghost-ink),color-mix(in srgb,var(--ghost-ink) 45%,transparent));opacity:.5;transform-origin:0 50%}
+.ghost-line[data-tone=gold] {--ghost-ink:#f0c778}.ghost-line[data-tone=blue] {--ghost-ink:#5fb4ff}
+.ghost[data-look=paper] {--ghost-ink:#7f92ad;gap:calc(17*var(--a-px));padding-top:calc(20*var(--a-px))}
+.ghost[data-look=paper] .ghost-line::before {opacity:.42}
+.ghost[data-look=paper] .ghost-line[data-tone=head] {--ghost-ink:#12305f;height:calc(16*var(--a-px));margin-block:calc(8*var(--a-px)) calc(2*var(--a-px))}
+.ghost[data-look=page] {gap:calc(17*var(--a-px));margin-top:calc(34*var(--a-px))}
+.ghost[data-look=page] .ghost-line[data-tone=head] {--ghost-ink:#f0c778;height:calc(16*var(--a-px));margin-block:calc(8*var(--a-px)) calc(2*var(--a-px))}
+.ghost[data-look=few] {padding-block:calc(6*var(--a-px))}
+.ghost[data-look=deck] {--wide-card:min(calc(128*var(--a-px)),15.5vw);flex-direction:row;justify-content:center;gap:0;padding-block:calc(26*var(--a-px)) calc(36*var(--a-px))}
+.ghost-card {--ghost-ink:#7f92ad;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(13*var(--a-px));flex:none;box-sizing:border-box;width:var(--wide-card);aspect-ratio:5/7;margin-inline:calc(var(--wide-card)*-.07);padding:0 calc(var(--wide-card)*.16);border-radius:calc(11*var(--a-px));background:linear-gradient(160deg,#fffdf4,#efe6cf);border:calc(1.5*var(--a-px)) solid #c99b45;box-shadow:inset 0 0 0 calc(5*var(--a-px)) #fffaf0,inset 0 0 0 calc(6*var(--a-px)) #dcb876,0 calc(8*var(--a-px)) calc(20*var(--a-px)) #020814a6;transform:translateY(calc(var(--lean)*var(--lean)*5*var(--a-px))) rotate(calc(var(--lean)*6deg))}
+.ghost-card>.ghost-line {margin:0;height:calc(7*var(--a-px))}
+.ghost[data-look=slide] {justify-content:end;gap:2.6cqw}
+.ghost[data-look=slide] .ghost-line {height:1.6cqw}
+.ghost[data-look=slide] .ghost-line[data-tone=head] {height:3.6cqw}
+.ghost:is([data-look=paper],[data-look=page],[data-look=slide]) .ghost-line::after {content:"";position:absolute;inset:auto calc(-34*var(--a-px)) 0 0;height:calc(64*var(--a-px));background:url("./assets/desk/quill.webp") 100% 100%/auto 100% no-repeat;opacity:0;transform:translateX(-100%)}
+.ghost[data-look=table] {display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:0;align-items:stretch}
+.ghost-cell {display:block;padding:calc(13*var(--a-px)) calc(12*var(--a-px));border-bottom:1px solid #c9d5e6}
+.ghost-cell::before {content:"";display:block;width:var(--wide);height:calc(9*var(--a-px));border-radius:var(--a-round-s);background:#7f92ad80;transform-origin:0 50%}
+.ghost-cell[data-head] {background:#12305f;border-bottom:2px solid #b08d3e}.ghost-cell[data-head]::before {background:#dfeaffb3}
+.ghost[data-look=board] {--ghost-cell:min(calc(58*var(--a-px)),10cqw,9.2vw);display:grid;grid-template-columns:repeat(9,var(--ghost-cell));grid-auto-rows:var(--ghost-cell);gap:0;justify-content:center}
+.ghost-tile {display:grid;place-items:center;margin:1px;background:url("./assets/play/tile.webp") center/100% 100%;color:var(--a-ink);font:650 max(12px,calc(var(--ghost-cell)*.5))/1 var(--a-face)}
+.ghost-tile::before {content:attr(data-letter)}
+@media (prefers-reduced-motion:no-preference) {
+ .ghost-line::before {animation:ghost-write var(--turn) cubic-bezier(.3,.1,.3,1) calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
+ .ghost-line::after {animation:ghost-quill var(--turn) cubic-bezier(.3,.1,.3,1) calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
+ .ghost-cell::before {animation:ghost-write var(--turn) cubic-bezier(.3,.1,.3,1) calc(var(--at)*var(--gap)) infinite both;animation-play-state:var(--motion-play)}
+ .ghost-card {animation:ghost-land var(--turn) ease-out calc(var(--at)*.5s*3) infinite both;animation-play-state:var(--motion-play)}
+ .ghost-tile {animation:ghost-land var(--turn) ease-out calc(var(--at)*.2s) infinite both;animation-play-state:var(--motion-play)}
+}
+@keyframes ghost-write {from{transform:scaleX(0)}5%,86%{transform:none;opacity:.5}95%,to{transform:none;opacity:0}}
+@keyframes ghost-quill {from{opacity:0;transform:translateX(-100%)}.4%{opacity:1;transform:translateX(-100%)}4.9%{opacity:1;transform:none}5.3%,to{opacity:0;transform:none}}
+@keyframes ghost-land {from{opacity:0;scale:1.5}4%,84%{opacity:1;scale:1}92%,to{opacity:0;scale:1}}
