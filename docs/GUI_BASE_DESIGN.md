@@ -519,6 +519,10 @@ through this way in six languages.
   entry for the tides or for a radio. Three letters in the middle of a word are
   no match ("iss" in "permissions"), and a short word without its s must be a
   word of its own ("mars" is no "mar").
+- EXPLORE-FIND-1: the field on the Explore page finds its cards by the same
+  rules (`rateCards`), the best page and card first, and Enter opens the best
+  one. Without a search everything stands in its usual place. When no page
+  fits, one press looks in Find, where her answers and the chats are.
 - FIND-OWN-1: the everyday words of the five other languages stand in
   `ui/findwords/<language>.mjs`, read after the start and only in that language,
   for Find and for Explore. `WORDS` are other words for a thing, `MEANT` a word

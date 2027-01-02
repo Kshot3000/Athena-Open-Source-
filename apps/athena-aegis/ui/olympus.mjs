@@ -9,8 +9,8 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { CHATS_FIRST, findThings, fold, isQuestion, termsOf } from "./find-things.mjs";
-import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
+import { CHATS_FIRST, findThings, isQuestion, rateCards } from "./find-things.mjs";
+import { FIRST, ORB_GROUPS, STARS, TRY, groupOf } from "./groups.mjs";
 import { dressSign } from "./signs.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { keepOpening } from "./opening-place.mjs";
@@ -348,25 +348,38 @@ export function createOlympus(root, host) {
     if (part !== "all") document.getElementById(`${part}-title`).focus({ preventScroll: true });
   }
   const explore = $("explore"), allPages = [...pages.querySelectorAll(".oly-page")];
-  /** Everyday words find a card by its name, its line, its page or its example. */
+  const shelves = allPages.flatMap(page => [...page.querySelectorAll(".oly-abilities")].map(shelf => ({ page, shelf, cards: [...shelf.children] })));
+  /** Only what stands elsewhere is moved: nothing, as long as the best stay where they are. */
+  const inOrder = (nodes, before) => { let last = before; for (const node of nodes) { if (last ? last.nextElementSibling !== node : node.parentElement.firstElementChild !== node) last ? last.after(node) : node.parentElement.prepend(node); last = node; } };
+  /** EXPLORE-FIND-1: a card is found by the words Find knows, and the best one stands first. */
   function filterCards() {
-    const own = host.ownWords?.(), terms = own ? termsOf(explore.value, own.SMALL) : wordsOf(fold(explore.value)), all = group === "explore", idOf = card => (card.matches(".ability") ? card : card.firstElementChild).id;
+    const all = group === "explore", button = card => card.matches(".ability") ? card : card.firstElementChild, cards = shelves.flatMap(({ page, cards }) => cards.map(card => {
+      const name = card.querySelector(".sidebar-link-label")?.textContent ?? "";
+      return { card, page, id: button(card).id, name, line: `${page.querySelector("h2").textContent} ${card.textContent}` };
+    }));
+    const rates = all ? rateCards(cards, explore.value, host.ownWords?.()) : null, rate = new Map(), best = new Map(allPages.map(page => [page, 0]));
     let found = 0;
-    for (const page of allPages) {
-      const title = page.querySelector("h2").textContent;
-      let any = 0;
-      for (const card of page.querySelectorAll(".oly-abilities>*")) {
-        const words = fold(`${title} ${card.textContent} ${WORDS[idOf(card)] ?? ""} ${own?.WORDS[idOf(card)] ?? ""}`);
-        const hit = !all || terms.every(term => words.includes(term)), usable = !(card.matches(".ability") ? card : card.firstElementChild).hidden;
-        card.classList.toggle("oly-away", !hit || !usable);
-        if (hit && usable) any++;
-      }
-      page.hidden = all ? !any : page.id !== `page-${group}`;
-      found += any;
+    for (const [at, { card, page }] of cards.entries()) {
+      const worth = button(card).hidden ? 0 : rates ? rates[at] : 1;
+      rate.set(card, worth); if (worth > best.get(page)) best.set(page, worth);
+      card.classList.toggle("oly-away", !worth);
+      if (worth) found++;
     }
+    for (const page of allPages) page.hidden = all ? !best.get(page) : page.id !== `page-${group}`;
+    for (const { shelf, cards: own } of shelves) if (own.length > 1 && own[0].parentElement === shelf) inOrder(rates ? own.toSorted((a, b) => rate.get(b) - rate.get(a)) : own, null);
+    inOrder(rates ? allPages.toSorted((a, b) => best.get(b) - best.get(a)) : allPages, pages.firstElementChild);
     $("explore-none").hidden = !all || found > 0;
     first.classList.toggle("oly-away", explore.value.trim() !== "");
   }
+  // As in Find, Enter opens the best one.
+  explore.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.isComposing || !explore.value.trim()) return;
+    event.preventDefault();
+    if ($("explore-none").hidden) { const card = pages.querySelector(".oly-page:not([hidden]) .oly-abilities>:not(.oly-away)"); (card?.matches(".ability") ? card : card?.firstElementChild)?.click(); } else findAll();
+  });
+  /** What Explore has no page for may still stand in a chat, or among the things she only answers. */
+  function findAll() { search.value = explore.value; openFind(true); render(); }
+  $("explore-all").addEventListener("click", findAll);
   explore.addEventListener("input", filterCards);
   const settings = document.getElementById("page-settings"), parts = [...settings.querySelectorAll(":scope>:is(.oly-settings,.oly-part)")];
   for (const back of settings.querySelectorAll(".oly-back")) back.addEventListener("click", () => {
