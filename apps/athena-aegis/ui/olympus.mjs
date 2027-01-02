@@ -27,7 +27,7 @@ import { createScene } from "./answer-scene.mjs";
 import { createTalkWords } from "./talk-words.mjs";
 import { createDetail, createPace, graphicsLevel, skyPixels, IDLE_FPS, meetCard } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
-import { createScrollCues } from "./scroll-cues.mjs";
+import { createScrollCues, keepInSight } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 import { allowLook, fileThing, planLook } from "./pc-work.mjs";
@@ -125,6 +125,7 @@ export function createOlympus(root, host) {
   const scene = createScene($("scene"), $("weather"), { close: () => { showScene(null); host.focusAsk(); }, more: () => sceneMore(), talk: () => showTalk() });
   let sceneMore = () => {};
   createScrollCues({ document, pages, below: $("below"), still: () => reduced.matches || document.documentElement.dataset.motion !== "running" });
+  keepInSight(window);
 
   // ── The orb ─────────────────────────────────────────────────
   const dawn = createFirstLight(root);

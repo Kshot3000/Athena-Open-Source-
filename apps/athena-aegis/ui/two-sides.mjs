@@ -15,6 +15,8 @@ const SIDES = [
 const plain = words => String(words ?? "").replace(/[’‘]/g, "'").replace(/^[^\p{L}]+/u, "").replace(/[\s:.]+$/u, "").trim();
 /** Which side a heading names: "plus", "minus", "tick", "cross", "care" or "". */
 export const sideOf = words => { const text = plain(words); return text && text.length <= 60 ? SIDES.find(([, form]) => form.test(text))?.[0] ?? "" : ""; };
+// A heading of a card needs no colon: it stays in the words (reading aloud, copying) and is only out of sight.
+const hush = head => { let last = head; while (last.lastChild) last = last.lastChild; const colon = last.nodeType === 3 && /\s*:\s*$/u.exec(last.data); if (!colon) return; const mark = head.ownerDocument.createElement("span"); mark.className = "money-mark"; mark.append(last.splitText(colon.index)); last.after(mark); };
 const PAIRS = { plus: "minus", minus: "plus", tick: "cross", cross: "tick" };
 const listAfter = head => { const list = head.nextElementSibling; return list?.matches?.("ul:not(.md-tasks,[data-things],[class])") ? list : null; };
 /** @param node an answer of hers in her own words */
@@ -26,6 +28,6 @@ export function dressSides(node) {
   }
   // The same, as points of one list: "Pros", and under it what they are.
   for (const list of node.querySelectorAll("li>ul:not(.md-tasks,[data-things],[class])")) { const words = [...list.parentElement.childNodes].filter(each => each !== list).map(each => each.textContent).join(""), side = sideOf(words); if (side) list.dataset.side = side; }
-  for (const { side, head, list } of found) { const card = node.ownerDocument.createElement("div"); card.className = "side-card"; card.dataset.side = list.dataset.side = side; head.before(card); card.append(head, list); }
+  for (const { side, head, list } of found) { const card = node.ownerDocument.createElement("div"); card.className = "side-card"; card.dataset.side = list.dataset.side = side; head.before(card); card.append(head, list); hush(head); }
   for (const { side, head } of found) { const card = head.parentElement, next = card.nextElementSibling; if (card.parentElement !== node || !next?.classList.contains("side-card") || PAIRS[side] !== next.dataset.side) continue; const both = node.ownerDocument.createElement("div"); both.className = "side-pair"; card.before(both); both.append(card, next); }
 }
