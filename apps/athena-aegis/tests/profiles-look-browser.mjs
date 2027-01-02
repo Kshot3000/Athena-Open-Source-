@@ -1,6 +1,6 @@
 // PROFILES-LOOK-1 browser proof, in the real page over a stand-in for the native book of people: the faces, each step
 // alone, a child added in one go, the locked window; on a PC, on a phone and in German.
-// Usage: NODE_PATH=$(npm root -g) node tests/profiles-look-browser.mjs [output folder]
+// Usage: NODE_PATH=$(npm root -g) node tests/profiles-look-browser.mjs [output folder], ONLY=pc, phone or phone-de for one of them, DOOR=1 for the locked window alone
 import assert from "node:assert/strict";
 import { PHONE, launch, tooWide } from "./view-harness.mjs";
 
@@ -31,6 +31,7 @@ async function look(options, name, code) {
   const focus = page => page.evaluate(() => { const node = document.activeElement; return node.dataset.profiles ?? (node.querySelector(".who-name strong") ?? node).textContent; });
   const end = page => page.evaluate(() => { document.getElementById("profiles").scrollTop = 9999; });
 
+  if (!process.env.DOOR) {
   // Alone: two faces and one line. Then a child, with the PIN that takes.
   const first = await open({ people: [{ ...PEOPLE[0], name: "Me", pin: "" }] }), { page } = first;
   assert.deepEqual(await steps(page), []); assert.equal(await page.isVisible(part("leaverow")), false, "nobody to remove"); await fits(page); await first.shot(`${name}-alone`);
@@ -69,11 +70,26 @@ async function look(options, name, code) {
 
   // The child's own window, and the locked one.
   const child = await open({ active: MIA }); assert.equal(await child.page.locator("#profiles .who-person").count(), 3); assert.equal(await child.page.isVisible(".who-rows"), false); await child.shot(`${name}-mia`); await child.context.close();
+  }
   const door = await open({ locked: true }), d = door.page; assert.deepEqual(await tooWide(d, ".who-door, .who-door *"), []); await door.shot(`${name}-door`);
-  await d.locator("button.who-go").first().click(); await d.fill(".who-pin input", "1"); await d.keyboard.press("Enter"); await d.waitForTimeout(150); await door.shot(`${name}-door-pin`);
+  // DOOR-1: who is pressed stays alone with their PIN, in the chosen language, and there is a way back.
+  const faces = () => d.evaluate(() => [...document.querySelectorAll(".who-door .who-person")].filter(node => node.checkVisibility()).length), heading = () => d.textContent(".who-door h1"), words = (en, de) => code === "de" ? de : en;
+  const inside = () => d.evaluate(() => [...document.querySelectorAll(".who-door :is(h1,.who-face,.who-pin input,.who-pin button,.who-others)")].filter(node => node.checkVisibility()).every(node => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth; }));
+  assert.equal(await heading(), words("Who is there?", "Wer ist da?")); assert.equal(await faces(), 3); assert.equal(await d.isVisible(".who-others"), false);
+  await d.locator("button.who-go").nth(2).click(); assert.equal(await faces(), 1); assert.equal(await d.evaluate(() => document.activeElement.type), "password"); assert.equal(await heading(), words("Welcome back.", "Schön, dass du wieder da bist."));
+  await d.keyboard.press("Escape"); assert.equal(await faces(), 3, "Escape leads back to everyone"); assert.equal(await d.locator(".who-pin").count(), 0); assert.match(await d.evaluate(() => document.activeElement.textContent), /Grandpa Joe/);
+  await d.keyboard.press("Escape"); await d.keyboard.press("Escape"); assert.ok(await d.isVisible(".who-door h1"), "the door stays"); assert.equal(book.locked, true);
+  await d.locator("button.who-go").first().click(); await d.click(".who-others"); assert.equal(await faces(), 3); await d.locator("button.who-go").first().click(); await d.waitForTimeout(450);
+  const stands = () => d.evaluate(() => document.querySelector(".who-others").getBoundingClientRect().top), before = await stands();
+  await d.fill(".who-pin input", "1"); await d.click(".who-peek"); assert.deepEqual(await d.evaluate(() => [document.querySelector(".who-pin input").type, document.activeElement.value]), ["text", "1"]); await d.click(".who-peek"); assert.equal(await d.evaluate(() => document.querySelector(".who-pin input").type), "password");
+  await d.keyboard.press("Enter"); await d.waitForTimeout(500); await door.shot(`${name}-door-pin`);
+  assert.equal(await d.textContent(".who-door .who-trouble"), words("That is not the right PIN.", "Das ist nicht die richtige PIN.")); assert.equal(await stands(), before, "a wrong PIN moves nothing"); assert.ok(await inside()); assert.equal(await d.evaluate(() => document.activeElement.type), "password");
+  // Above a phone's keyboard, and on its side.
+  const was = d.viewportSize(); for (const size of [{ width: 390, height: 430 }, { width: 844, height: 390 }]) { await d.setViewportSize(size); await d.waitForTimeout(200); assert.ok(await inside(), `all of it at ${size.width} x ${size.height}`); } await d.setViewportSize(was);
   await d.fill(".who-pin input", "2468"); await d.keyboard.press("Enter"); await d.waitForSelector(".who-door", { state: "detached" }); assert.deepEqual(door.errors, []); await door.context.close();
   const one = await open({ locked: true, people: [PEOPLE[0]] }); assert.equal(await one.page.evaluate(() => document.activeElement.type), "password", "alone, the PIN is asked for at once"); await one.context.close();
   await app.close(); return app.out;
 }
-const [out] = await Promise.all([look({ viewport: { width: 1396, height: 889 } }, "pc"), look(PHONE, "phone"), look(PHONE, "phone-de", "de")]);
+const runs = [[{ viewport: { width: 1396, height: 889 } }, "pc"], [PHONE, "phone"], [PHONE, "phone-de", "de"]].filter(([, name]) => !process.env.ONLY || process.env.ONLY === name);
+const [out] = await Promise.all(runs.map(run => look(...run)));
 console.log(`profiles-look: passed, pictures in ${out}`);
