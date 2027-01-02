@@ -32,11 +32,20 @@ export function readEntries(buffer) {
   for (let i = 0; i < many; i++) { for (let k = 0; k < 3; k++) at[i * 3 + k] = view.getFloat32(i * ENTRY + k * 4, true); look[i * 2] = view.getInt16(i * ENTRY + 12, true) / 1000; look[i * 2 + 1] = view.getInt16(i * ENTRY + 14, true); }
   return { many, at, look };
 }
+/** The three spots next to one of them, the nearest first. Each list was sorted whole for this, and the first look out of the solar system stood still for half a second. */
+function nearest(spots, i) {
+  const [x, y, z] = spots[i], far = [Infinity, Infinity, Infinity], who = [-1, -1, -1];
+  for (let j = 0; j < spots.length; j++) {
+    if (j === i) continue; const q = spots[j], a = q[0] - x, b = q[1] - y, c = q[2] - z, d = a * a + b * b + c * c; if (d >= far[2]) continue;
+    let at = 2; while (at && d < far[at - 1]) { far[at] = far[at - 1]; who[at] = who[at - 1]; at--; } far[at] = d; who[at] = j;
+  }
+  return who.filter(j => j >= 0);
+}
 /** Threads and knots with empty rooms between, for the scales no list reaches. The same every time. */
 export function webPoints(many, knots = 1500) {
   let seed = 20261224; const any = () => (seed = seed * 48271 % 2147483647) / 2147483647, soft = () => (any() + any() + any() - 1.5) / 1.5, spots = [], at = new Float32Array(many * 3), look = new Float32Array(many * 4);
   while (spots.length < knots) { const p = [any() * 2 - 1, any() * 2 - 1, any() * 2 - 1]; if (Math.hypot(...p) < 1) spots.push(p); }
-  const threads = spots.flatMap((p, i) => spots.map((q, j) => [near3(p, q), j]).filter(([, j]) => j !== i).sort((a, b) => a[0] - b[0]).slice(0, 3).filter(([, j]) => j > i || any() > 0.4).map(([long, j]) => ({ p, q: spots[j], long, bow: [soft(), soft(), soft()].map(n => n * long * 0.34) })));
+  const threads = spots.flatMap((p, i) => nearest(spots, i).map(j => [near3(p, spots[j]), j]).filter(([, j]) => j > i || any() > 0.4).map(([long, j]) => ({ p, q: spots[j], long, bow: [soft(), soft(), soft()].map(n => n * long * 0.34) })));
   for (let i = 0; i < many; i++) {
     const knot = any() < 0.2, one = threads[Math.floor(any() * threads.length)], t = any(), wide = knot ? 0.016 * any() ** 0.8 : 0.003 + 0.022 * any() ** 2.5; let warm = 1;
     const base = knot ? spots[Math.floor(any() ** 1.4 * knots)] : (warm = Math.abs(t - 0.5) * 1.3, one.p.map((n, k) => mix(n, one.q[k], t) + one.bow[k] * Math.sin(Math.PI * t)));

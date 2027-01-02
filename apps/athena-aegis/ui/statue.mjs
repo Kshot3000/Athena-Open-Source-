@@ -155,7 +155,15 @@ float skull(vec2 uv){return (1.-smoothstep(.172,.184,uv.y))*(1.-(1.-smoothstep(.
 // and she breathes. Which part a point belongs to is read off the painting.
 const CLOTH = `
 float limb(vec2 uv){float along=smoothstep(.36,.50,uv.y);return step(.345,uv.y)*step(uv.y,.61)*(step(uv.x,mix(.405,.316,along))-step(mix(.600,.673,along),uv.x));}
-float cloth(vec2 uv){return smoothstep(.40,.95,uv.y)*(1.-abs(limb(uv)));}`;
+float cloth(vec2 uv){return smoothstep(.40,.95,uv.y)*(1.-abs(limb(uv)));}
+// SILK-1: what of her gown a breeze moves above the belt, which is all of it in her close-up. The piece that hangs
+// from her brooch, the sleeve over her arm, and the folds across her. Her skin, her owl and the belt stay.
+vec3 silk(vec2 uv){
+ float free=1.-smoothstep(.345,.368,uv.y);
+ return vec3(smoothstep(.232,.338,uv.y)*smoothstep(.386,.404,uv.x)*(1.-smoothstep(.434,.458,uv.x))*free*(1.-smoothstep(.418,.434,uv.x)*smoothstep(.322,.341,uv.y)),
+  smoothstep(.236,.335,uv.y)*(1.-smoothstep(.345,.386,uv.x))*free,
+  smoothstep(.0,.014,uv.y-.194-.33*(uv.x-.45))*smoothstep(.436,.458,uv.x)*(1.-smoothstep(.598,.618,uv.x))*(1.-smoothstep(.318,.336,uv.y)));}
+float breeze(float t){return .68+.32*sin(t*.41)*sin(t*.67+1.);}`;
 const HEAD = `
 uniform vec3 head;uniform vec2 arms;uniform float flow;${SKULL}${CLOTH}
 vec3 swayed(vec3 at,vec2 uv){
@@ -166,6 +174,10 @@ vec3 swayed(vec3 at,vec2 uv){
  float hang=cloth(uv);
  at.x+=hang*(.011*sin(uv.y*11.-flow*1.15+uv.x*5.)+.006*sin(uv.y*19.-flow*1.9+uv.x*13.));
  at.z+=hang*(.020*sin(uv.x*17.+uv.y*9.-flow*1.3)+.008*sin(uv.x*31.-uv.y*7.+flow*1.7));
+ vec3 soft=silk(uv)*breeze(flow);float from_=distance(uv*vec2(.667,1.),vec2(.293,.207));
+ at.x+=soft.x*(.0105*sin(uv.y*17.-flow*1.45)+.0045*sin(uv.y*37.-flow*2.5))+soft.y*(.0085*sin(uv.y*15.-flow*1.45+2.)+.0032*sin(uv.y*33.-flow*2.3));
+ at.y+=soft.x*.0016*sin(uv.y*17.-flow*1.45+1.4)+soft.z*.0036*sin(from_*52.-flow*1.5);
+ at.z+=soft.x*.020*sin(uv.y*21.-flow*1.45+uv.x*30.)+soft.z*.013*sin(from_*52.-flow*1.5+1.6);
  vec2 chest=(uv-vec2(.505,.27))/vec2(.13,.09);
  float breath=sin(flow*1.05+.19*sin(flow*.51));
  at.z+=.0042*breath*exp(-dot(chest,chest));
@@ -263,6 +275,8 @@ void main(){
  n.z=sqrt(max(.04,1.-dot(n,n)));
  // The folds catch the light as they move. A lifted arm lets go of the gown.
  float hang=cloth(uv);n.x+=hang*(.34*cos(uv.x*17.+uv.y*9.-time*1.3)+.20*cos(uv.x*31.-uv.y*7.+time*1.7));
+ vec3 soft=silk(uv)*breeze(time);float from_=distance(uv*vec2(.667,1.),vec2(.293,.207));
+ n.x+=soft.x*.55*cos(uv.y*21.-time*1.45+uv.x*30.)+soft.y*.3*cos(uv.y*15.-time*1.45+2.)+soft.z*.30*cos(from_*52.-time*1.5);n.y+=soft.z*.22*sin(from_*52.-time*1.5);
  if(abs(side)>.02&&abs(side)<.98&&uv.y>.38&&lifted>.12)discard;
  n=normalize(turn*n);
  float metal=smoothstep(.10,.34,art.r-art.b)*(1.-smoothstep(1.4,.9,length((uv-${at2(FACE.mouth)})/vec2(.017,.011))));
@@ -304,7 +318,10 @@ void main(){
  vec3 high=mix(mix(own,vec3(.88,.98,1.),.8),vec3(1.,.95,.78),metal);
  vec3 lightly=mix(deep,mid,smoothstep(0.,.70,v));
  lightly=mix(lightly,high,smoothstep(.62,1.,v)*mix(.7,.9,max(face,metal)));
- lightly+=mix(mix(own,vec3(.92,1.,1.),.55),vec3(1.,.86,.50),metal)*(crest*mix(.50,.9,metal)+brink*.42);
+ lightly+=mix(mix(own,vec3(.92,1.,1.),.55),vec3(1.,.86,.50),metal)*(crest*mix(.50-.20*clamp(soft.z+soft.x,0.,1.),.9,metal)+brink*.42);
+ // Light runs down her folds from the brooch, as it runs over silk that moves.
+ float sheen=pow(.5+.5*sin(from_*52.-time*1.5+uv.x*6.),5.)*(soft.z+.8*soft.x+.6*soft.y)*(1.-metal);
+ lightly+=mix(own,vec3(.85,.98,1.),.45)*sheen*(.06+.14*smoothstep(.2,.8,v)+1.15*crest);
  // A fine weave of scan lines, and one slow bright band that climbs her.
  // Fine lines of the projection, three screen dots apart at any size, and one slow bright band that climbs her.
  float lines=.5+.5*sin(gl_FragCoord.y/dots*2.0944-time*1.3);
@@ -346,6 +363,10 @@ void main(){
  lightly=mix(lightly,stone,marble*(.72+.12*face));
  solid=max(solid,marble*.93);
  color=lightly;
+ // GLINT-1: a gleam walks round the points of her crown, then along her belt, as light does on gold that moves.
+ vec2 about=(uv-vec2(.5035,.088))*vec2(.667,1.);float turnOf=mod(time*.52,9.)-3.2;
+ float gleam=exp(-sq((atan(about.x,-about.y)-turnOf)*5.))*step(uv.y,.135)+exp(-sq((uv.x-.43-(turnOf-2.6)*.07)*42.))*step(.33,uv.y)*step(uv.y,.38);
+ color+=vec3(1.,.93,.74)*gleam*max(metal,gilt*mine)*(.18+1.05*smoothstep(.25,.9,lumB));
  float whole=mix(max(max(metal*.6,face*.66),min(.92,smoothstep(.25,.95,shade)*.42+rim*.8+crest*.6+brink*.6+metal*.5)),solid,mine);
  // Its eyes are lit like hers, and its lids come down from above.
  vec2 ol=(from-${at2(OWL.eyes[0])})/vec2(.0056,.0039),ow=(from-${at2(OWL.eyes[1])})/vec2(.0056,.0039);

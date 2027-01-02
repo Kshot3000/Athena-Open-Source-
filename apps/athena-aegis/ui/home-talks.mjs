@@ -28,6 +28,8 @@ import { dayTalks } from "./home-talks-days.mjs";
 import { peopleTalks } from "./home-talks-people.mjs";
 import { livingTalks } from "./home-talks-living.mjs";
 import { selfTalks } from "./home-talks-self.mjs";
+import { boredTalks } from "./home-talks-bored.mjs";
+import { metTalks } from "./home-talks-met.mjs";
 import { guarded } from "./home-talks-said.mjs";
 import { moreTalks } from "./home-talks-more.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.,]+(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
@@ -725,7 +727,7 @@ const TALKS = [
 ];
 // DETAIL-1: the small things people add. Each set goes behind the rows of the talk that its first line opens.
 TALKS.push(MAD);
-const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots }), ...livingTalks({ steps, dots }), ...selfTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
+const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots }), ...livingTalks({ steps, dots }), ...selfTalks({ steps, dots }), ...boredTalks({ steps, dots }), ...metTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
 // EVERYDAY-TROUBLE-4: two go ahead of talks that only wait for a follow-up, and keep what those know: what to wear to work, and not to drive without sleep.
 TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early }) => ({ hears, not, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
   first: early === "drive" ? facts => TALKS.find(talk => talk.hears === DRIVES)?.first(facts) || first(facts) : first })));

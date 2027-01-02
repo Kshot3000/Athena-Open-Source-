@@ -5253,7 +5253,7 @@ const anatomy=pageLater(()=>import("./body-view.mjs"),({createBody})=>createBody
   voiceLevel:voiceInView,
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
-  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},draft:draftFromView,
 }));
 $("nav-body").addEventListener("click",()=>{closeMenu();anatomy.open();});
 async function handleBodyRequest(request,content,t,options={}){

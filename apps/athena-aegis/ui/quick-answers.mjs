@@ -8,6 +8,7 @@ import { SOONER as BMI, sumReal } from "./sum-real.mjs";
 import { kept, RegExp } from "./kept-pattern.mjs";
 import { homeSooner, homeTalk } from "./home-talks.mjs";
 import { asideSaid } from "./passing.mjs";
+import { oldDog } from "./old-dog.mjs";
 import { planetAnswer } from "./planet-answers.mjs";
 import { inMicrowave } from "./in-microwave.mjs";
 import { grumbleAnswer } from "./grumbles.mjs";
@@ -513,6 +514,8 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   if (safe) return { answer: safe, source: "", urgent: true };
   const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseNext(typed, earlier) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text, undefined, earlier) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? (sent ? talkOn(text, asks) ?? hardNext(text, asks) ?? griefNext(text, asks) : null) ?? heavyWords(text, sent ? asks : []);
   if (dose) return { answer: dose, source: "", urgent: true };
+  // OLD-DOG-1: "he walks in circles sometimes", "should I be worried", about a dog of twelve.
+  const dog = sent && oldDog(text, earlier); if (dog) return { answer: dog, source: "" };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };
   const upEarly = oddMorning(text, now);
@@ -583,5 +586,5 @@ export const QUICK_PIECES = Object.freeze([
   parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, bookPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), [])),
   // READY-TO-TALK-1: these look at the lines before, and a practice without any never came to their patterns.
-  [homeTalk, homeSooner, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
+  [homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
   text => parseQuickRequest(text, new Date(), TALKED.at(-1), TALKED, [], TALKED)));

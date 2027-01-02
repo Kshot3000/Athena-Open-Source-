@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { plainView } from "../ui/everyday-asks.mjs";
 import { notOnGlobe } from "../ui/view-tool.mjs";
@@ -34,6 +35,8 @@ test("a flight starts and ends exactly, and goes out before it goes in", () => {
 });
 test("the drawn points are numbers, the same each time", () => {
   for (const make of [() => webPoints(3000, 200), () => galaxyPoints(3000)]) { const a = make(), b = make(); assert.ok(a.at.every(Number.isFinite) && a.look.every(Number.isFinite)); assert.deepEqual(a.at, b.at); }
+  // Each knot is tied to the three nearest: the same web as when every list was sorted whole, sixteen times sooner.
+  assert.equal(createHash("sha256").update(webPoints(3000, 200).at).digest("hex").slice(0, 12), "3bb066924048");
 });
 test("places are asked for by name, and the sky keeps its own asks", () => {
   for (const [text, want] of [["take me to a black hole", { place: "black-hole" }], ["Athena, can you show me the Milky Way please", { scale: "galaxy" }], ["fly to Andromeda", { place: "andromeda" }], ["explore the universe", { scale: "universe" }], ["take me to the nearest star", { place: "proxima" }], ["take me to Sirius", { place: "sirius" }], ["show me the Pillars of Creation", { place: "pillars" }]]) { assert.equal(parseSolarRequest(text), null, text); assert.deepEqual(parseUniverseRequest(text), want, text); }

@@ -61,3 +61,9 @@ test("the weather of her answer comes over Olympus and leaves it as it was", () 
   assert.deepEqual(now, [...FAIR], "and nothing of it is left");
   assert.deepEqual(drift(FAIR, snow, Infinity), [...snow], "at once where nothing moves");
 });
+
+test("with a mouse at the edge no picture of the world ends before the sky", () => {
+  const code = text("ui/night.mjs");
+  assert.match(code, /s\.x=min\(s\.x,2\.-s\.x\);\n vec4 hill=texture\(picture,s\)/, "the holy rock goes on, mirrored");
+  assert.match(code, /card\(farther,vec2\(clamp\(p\.x\+look\.x\*\.0016,FAR\.x,FAR\.z\)/, "and the snow mountains");
+});

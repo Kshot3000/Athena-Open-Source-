@@ -1035,3 +1035,30 @@ Lines: `tests/everyday/living.txt`, `living-first.txt`, tests in `tests/living-t
   it", made three of six answers worse: every one began with "That changes things", and "I play
   guitar" got "play a scale while you bite your nails". What works is "show that you got it, go on
   from there, only advice you are sure of". Beside grief, fear or loneliness no line stands. Questions, orders, figures, a body, a machine and money owed are thought over as before.
+
+### Longer talks, read line by line (LONG-TALKS-1)
+
+Talks of six to twelve lines were typed into the real app with the real 4B and read line by line. That
+finds other faults than lists of single questions: what she says to the fourth line. Without a graphics
+card each of the lines below took 13 to 91 seconds and came back thin or wrong ("Just listen more than
+you speak to see if you connect", "a recording of yourself singing" for a missed recital).
+
+- **Bored** (`ui/home-talks-bored.mjs`): "I'm bored", "my kids are bored". Every "nah" brings another
+  set, and the third one asks what's behind it. A child's age decides what is suggested, and small ones
+  get nothing that fits into a mouth.
+- **Somebody new, and moving away** (`ui/home-talks-met.mjs`): he, she and they are kept through the
+  talk, and the first message uses the place where they met. Money asked for by somebody never seen, a
+  child who met somebody on the phone, and a temper come before the nice things.
+- **Work against a child's evening, a deadline that moved** (end of `ui/home-talks-self.mjs`).
+- **An old dog** (`ui/old-dog.mjs`): "he walks in circles sometimes", "should I be worried", "what should
+  I ask the vet". It counts only when a dog was named and no person is meant, and it says when it's
+  today. Never a pill from the owner's own cabinet.
+- **Dinner** goes on: how long, what to leave out, what goes with it, a dessert without the oven.
+- "Huh" and "wow" after a fun fact are a nod. "What if it doesn't work out" got a workout plan, no more.
+
+What was measured: of 76 additions written after the first version 27 had an answer, of 80 more written
+after the second one 20. So rows cover what was thought of and a quarter of the rest, and the model has
+to carry the others. Of 29,500 other sentences said right after one of these first lines, none loses an
+answer it had; about 390 short ones ("I'm so tired", "it's raining") are now read as part of the talk.
+
+Lines: `tests/everyday/long-talks.txt`, tests in `tests/long-talks.test.mjs`.
