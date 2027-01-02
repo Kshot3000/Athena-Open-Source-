@@ -175,9 +175,11 @@
 .markets-under button {flex:none;white-space:nowrap}
 /* LOW-1: see view-frame.css. One row of kinds, so the list keeps the height. */
 @media (min-width:761px) and (max-height:520px) {.markets .markets-side .now-rail {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-block:calc(7*var(--a-px))}.markets .markets-side .now-rail button {flex:none}}
-/* LAPTOP-1. On a common laptop what can be done with the chart is one row, and the chart begins that much higher. */
-@media (min-width:1101px) and (max-width:1500px) and (max-height:760px) {
- .markets-title {margin-bottom:calc(-10*var(--a-px))}.markets-tools {flex-wrap:nowrap;gap:calc(8*var(--a-px));margin-top:calc(8*var(--a-px))}
+/* LAPTOP-1. On a common laptop what can be done with the chart is one row, also with "Stop comparing" in it. */
+@media (min-width:1101px) and (max-width:1500px) {
+ .markets-tools {flex-wrap:nowrap;gap:calc(8*var(--a-px))}
  .markets .markets-tools>.markets-set button {min-width:calc(34*var(--a-px));padding:0 calc(6*var(--a-px))}
- .markets .markets-acts>button {padding-inline:calc(10*var(--a-px))}.markets-readout {margin-top:calc(8*var(--a-px))!important}
+ .markets .markets-acts {flex-wrap:nowrap}.markets .markets-acts>button {padding-inline:calc(10*var(--a-px));white-space:nowrap}
 }
+/* In a low one the chart begins that much higher. */
+@media (min-width:1101px) and (max-width:1500px) and (max-height:760px) {.markets-title {margin-bottom:calc(-10*var(--a-px))}.markets-tools {margin-top:calc(8*var(--a-px))}.markets-readout {margin-top:calc(8*var(--a-px))!important}}
