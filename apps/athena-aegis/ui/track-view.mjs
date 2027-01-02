@@ -176,7 +176,7 @@ export function createTrackView(root, host) {
   ui.limit.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); shutBudget(); } });
   ui.limit.addEventListener("submit", event => {
     event.preventDefault(); const { what, value, per } = ui.limit.elements, got = /^[\s\d.,$€£]+$/.test(value.value) ? moneyOf(value.value) : null, old = ui.limit.hasAttribute("data-old") ? book().limitFor(ui.limit.dataset.was) : null;
-    if (!got) { say("She can't read that. Write it like “400”.", { tone: "error" }); value.focus(); return; }
+    if (!got) { say("She can't read that. Write it like “400”.", { tone: "error" }); value.focus({ preventScroll: true }); ui.limit.scrollIntoView({ block: "end" }); return; }
     if (setBudget({ what: what.value.trim(), ...got, unit: got.unit || old?.unit || "", per: per.value }, old)) shutBudget();
   });
   for (const each of spans) each.addEventListener("click", () => { days = Number(each.dataset.days); drawLook(); });
