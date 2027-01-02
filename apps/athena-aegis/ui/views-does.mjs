@@ -7,12 +7,17 @@
  */
 import { graphAnswered, graphStart, graphTalk, numbersTalk, plain } from "./graph-talk.mjs";
 import { minutesSaid, paced, patternOf, waterStart, waterTalk } from "./water-talk.mjs";
+import { nearTo } from "./near-talk.mjs";
 import { patternById } from "./water-source.mjs";
 
 /** Pages where "draw" means something of their own. */
 const OWN_DRAW = new Set(["graph", "studio", "solitaire", "sheet", "physics", "wallcal", "collage", "kids", "roomplan", "movie"]);
 /** Last 30 days and the scanner: work-does.mjs. */
 const WORK = new Set(["last30", "scan"]);
+/** Molecules, physics, real places and coding blocks: lab-does.mjs. */
+const LAB = ["molecule", "physics", "places", "coding"];
+/** The Workshop and website tasks, and orders that need a website: shop-does.mjs. */
+const MAKE = ["workshop", "site"], ORDERS = /^\W*(?:(?:hey|ok|okay|athena|please|can|could|would|will|you|i|we|want|need|to|us|let's|help|me)\W+)*(?:order|buy|get|book|reserve|make (?:me |us )?(?:an? )?(?:\w+ )?reservation|find|look for|search for|fill)\b/i;
 /** Lights, heating and doors, once a home is linked: home-does.mjs. */
 const HOME_FIRST = /\b(?:lights?|lamps?|lock(?:ed)?|unlocked|doors?|windows?|garage|gate|blinds|heat(?:ing)?|thermostat|temperature|cold|chilly|freezing|warm(?:er)?|hot(?:ter)?|cool(?:er)?|colder|dark|bright|everything|home|house|devices|fans?|plugs?|control|inside|in here)\b/i;
 /** Talked about the sky, the planets, the body or the law: far-does.mjs is read when one of them comes up. */
@@ -21,7 +26,7 @@ const start = text => text[0].toUpperCase() + text.slice(1);
 
 /** @param {object} app what the app lends: the pages, and how an answer is written down */
 export function viewsTalking(app) {
-  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null, far = null, work = null, smart = null;
+  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null, far = null, work = null, smart = null, lab = null, makes = null;
   const farther = async () => far ??= (await import("./far-does.mjs")).farTalking(app);
   const working = async () => work ??= (await import("./work-does.mjs")).workTalking(app.work);
   const drawing = async () => { [draws, board] = await Promise.all([import("./draw-talk.mjs"), import("./draw-does.mjs").then(({ boardDoes }) => board ?? boardDoes(whiteboard.hands))]); return draws; };
@@ -66,6 +71,8 @@ export function viewsTalking(app) {
       if (source === "water") { const done = await breathe(content, said, t, options, draft); if (done) return done; }
       if (source === "draw") { if (!await awake(whiteboard, t, draft)) return true; const { boardTalk } = await drawing(), wish = boardTalk(content) ?? boardTalk(said); const done = wish && await onBoard(wish, content, t, options); if (done) return done; }
       if (app.smart.home.status.linked && !app.child && (HOME_FIRST.test(content) || t.messages.slice(-5).some(m => m.source === "home")) && (smart ??= (await import("./home-does.mjs")).homeTalking(app.smart)).hear(content, t, options)) return true;
+      const near = app.lab.phone && source === "places" ? null : nearTo(t, LAB); if (near) { const done = await (lab ??= (await import("./lab-does.mjs")).labTalking(app.lab)).more(content, t, near, options, draft); if (done) return done; }
+      const shop = app.child || app.make.held() ? null : nearTo(t, MAKE, /\b(?:app|game|script|program|workshop)\b/i.test(content) ? 8 : 3); if (shop || !app.child && ORDERS.test(content) && !app.make.held()) { makes ??= (await import("./shop-does.mjs")).makeThings(app.make); if (shop && await makes.more(content, t, shop, options) || makes.begin(content, t, options)) return true; }
       if (WORK.has(source)) { const done = await (await working()).more(content, t, last, options, draft); if (done) return done; }
       if (FAR.has(source)) { const done = await (await farther()).more(content, said, t, last, options, draft); if (done) return done; }
       if ((FAR_FIRST.test(content) || lawful(t, source)) && content.length < 200) { const done = await (await farther()).begin(content, t, options, draft); if (done) return done; }

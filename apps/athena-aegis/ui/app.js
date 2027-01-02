@@ -4295,7 +4295,7 @@ const workshop=createWorkshop({
     if(!workshopView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedShop);
-const workshopView=pageLater(()=>import("./workshop-view.mjs"),({createWorkshopView})=>createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile}));
+const workshopView=pageLater(()=>import("./workshop-view.mjs"),({createWorkshopView})=>createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile}),{shown:null});
 $("nav-workshop").addEventListener("click",()=>{closeMenu();workshopView.open();});
 /** A code block in an answer gets a Run button when the Workshop can run it. */
 function runBlock(code,lang){
@@ -4416,6 +4416,7 @@ if(platform==="android")for(const id of TOO_HEAVY)$(id).hidden=true;
 $("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
 function handleSiteRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
+  if(platform==="android"){answerLocally(t,content,"That needs a website, and on a phone I can't work on one for you. Athena on your PC can, while you watch.","site",options);return true;}
   if(request.action==="open")sitesView.open();else sitesView.begin(request.task,request.sites);
   const message={role:"assistant",content:request.action==="open"?"Your website tasks are open.":"I set it up in Websites. Check it and press Start. I will stop for your yes before anything is sent, booked or bought.",mode:"athena",ts:new Date(),source:"site"};
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
@@ -6857,7 +6858,7 @@ const workoutTalks=()=>workoutWords??=answers.here?.workoutTalking({view:workout
 const bookTalks=()=>bookWords??=answers.here?.bookTalking({books,heldOf:message=>viewLately.get(message),get voice(){return voiceAvailable();}})??null;
 // GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: the graph, the breathing and the whiteboard, talked to as people do.
 let viewWords=null;
-const viewTalks=()=>viewWords??=answers.here?.viewsTalking({smart:{home,answer:homeAnswer},work:{answerLocally,awake,pulse,scan:scanView,root:$,page:url=>openPage(url),handlePulseRequest,phone:platform==="android"},answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
+const viewTalks=()=>viewWords??=answers.here?.viewsTalking({make:{answerLocally,workshop,workshopView,siteRunner,sitesView,handleSiteRequest,ready:()=>state.model.state==="ready",held:()=>!!current()?.document||!!current()?.photo,phone:platform==="android"},smart:{home,answer:homeAnswer},lab:{answerLocally,awake,molecules,physics,places,coding:codingView,root:$,viewLately,phone:platform==="android",handleMoleculeRequest,handlePhysicsRequest,handlePlacesRequest},work:{answerLocally,awake,pulse,scan:scanView,root:$,page:url=>openPage(url),handlePulseRequest,phone:platform==="android"},answerLocally,awake,graphs,water,whiteboard,viewLately,graphAsked,keepStep,handleGraphRequest,handleWaterRequest,sky,solar,anatomy,law,skyAbout,lawAbout,handleSkyRequest,handleSolarRequest,handleBodyRequest,handleLawRequest,child:childHere,ownerName:()=>ownerNameFromNotes(state.memory),get paints(){return picturePart.ready?"ready":pictures.offered()?"later":"";}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -7732,7 +7733,7 @@ async function sendMessage(options={}){
   // A page named by the owner opens in their own browser, or its app does.
   const pageRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?(songOffered.has(current()?.messages.at(-1))&&(takesYouTube(said)||answers.here?.onYouTube(said))?videoSearch(songOffered.get(current().messages.at(-1))):null)??parsePageRequest(said):null;
   if(pageRequest){const pt=current();if(pt){await handlePageRequest(pageRequest,content,said,pt,options);return;}}
-  const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(said):null;
+  const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseSiteRequest(said):null;
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
   if(pulseTopic){const pt=current();if(pt&&await handlePulseRequest(pulseTopic,content,pt,options))return;}
@@ -7892,7 +7893,7 @@ async function sendMessage(options={}){
   const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner says: "+question+"\nTell it in your own words, as if you simply knew it.";
   if(about)forModel=forPicked(question,about.text,about);else if(tongueText)forModel=tongueText;
   // STUDIO-REAL-1: "what does it say about the battery", "quiz me on it": she has the work in front of her.
-  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="prompter")?answers.here?.speechNote(question,prompterView.text,platform==="android"?2400:5000)??"":alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="job")?jobTalks()?.note(question,baseMessages,platform==="android"?2400:5000)??"":"";
+  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="prompter")?answers.here?.speechNote(question,prompterView.text,platform==="android"?2400:5000)??"":alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="job")?jobTalks()?.note(question,baseMessages,platform==="android"?2400:5000)??"":alone&&!task&&!listed&&/\b(?:it|its|this|that|app|game|code|program|script|buttons?)\b/i.test(question)&&baseMessages.slice(-4).some(m=>m.source==="workshop")&&workshop.projects.some(each=>each.code)?answers.here?.workshopNote(workshop.find(workshopView.shown)??workshop.projects.find(each=>each.code),platform==="android"?2400:5000)??"":"";
   if(workFacts)forModel=workFacts+"\n\nThe owner says about it:\n"+question;
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.

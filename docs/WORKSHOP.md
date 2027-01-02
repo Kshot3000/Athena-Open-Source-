@@ -70,3 +70,9 @@ Linux). Not proven: Windows and Android.
 **With the real model.** On 2026-12-22 the bundled Qwen3.5 4B wrote a Python
 spending script and a tip calculator that both worked at the first try. The
 calculator took 18 minutes on a busy processor without a graphics card.
+
+## In the chat
+
+What is said after she built something is about it: "make the button bigger", "add a reset button", "the total is wrong when I type 20 percent" go to the program as a change. "Save it", "undo that", "open it again", "run it again", "show me the code", "full screen" press what the page has. "It doesn't work" looks for the fault when one is known, and asks what happened when her own trial found none. "Can you put it on my phone" and "can I use it on my files" are answered with what is true. "Delete it" opens the page: the press stays the owner's. With a question about it ("what does it do") her brain gets the program to read.
+
+`ui/shop-talk.mjs` reads the sentences with fixed rules, `ui/shop-does.mjs` does them. Proofs: `tests/shop-talk.test.mjs`, `tests/shop-talk-browser.mjs`. English only.

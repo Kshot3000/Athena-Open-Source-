@@ -71,3 +71,7 @@ kit). A new thing needs a line there, made by the same maker as the thing itself
 The small pictures in the list come from the scene itself. After adding a thing, run
 `release/physics_pictures.mjs` again. Nobody has measured the speed on a real phone or
 an older PC.
+
+## In the chat
+
+"Do it again", "slow motion", "try it on Jupiter", "take the air away", "reverse time", "which one wins on the moon" and "how long does it take to fall" follow on what is open. The times are worked out by the same sums as the scene. `ui/lab-talk.mjs` reads them, `ui/lab-does.mjs` does them.

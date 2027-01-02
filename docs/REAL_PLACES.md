@@ -32,3 +32,7 @@ orb. It works offline and uses no language model.
 - Nobody has measured how smoothly this runs on a phone or an older PC.
 
 The three small pictures in the list (PLACES-FACES-1) are taken in the places themselves by `release/places_pictures.mjs`.
+
+## In the chat
+
+"What is this place", "is this real", "take me somewhere else", "walk me around", "how do I move" and "can I put my own house in here" are answered from what is known about the scan. A place she does not have, such as a beach, is said plainly, with the three she has. `ui/lab-talk.mjs` reads them, `ui/lab-does.mjs` does them.
