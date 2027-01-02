@@ -23,7 +23,10 @@ import { illTalks } from "./home-talks-ill.mjs";
 import { kidNet, kidTalks, of } from "./home-talks-kids.mjs";
 import { details, MAD } from "./home-talks-details.mjs";
 import { addedTalks } from "./home-talks-added.mjs";
-import { brokenTalks, nextOf } from "./home-talks-broken.mjs";
+import { brokenTalks, finish, nextOf } from "./home-talks-broken.mjs";
+import { dayTalks } from "./home-talks-days.mjs";
+import { peopleTalks } from "./home-talks-people.mjs";
+import { guarded } from "./home-talks-said.mjs";
 import { moreTalks } from "./home-talks-more.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.,]+(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
 const BROKEN_IN = /\b(?:someone|somebody|they|a burglar|burglars) (?:just )?(?:broke|has broken|have broken) in(?:to)? (?:my|our) (?:\w+ )?(?:house|home|apartment|place|flat|condo)\b|\b(?:house|home|apartment|place|condo) (?:\w+ )?(?:was |got |has been |just got |been )+(?:\w+ )?(?:broken in(?:to)?|robbed|burglari[sz]ed|burgled|ransacked)\b|\b(?:we|i) (?:just )?(?:got|were|was) (?:robbed|burglari[sz]ed|burgled)\b|\bcame home\b.{0,40}\bdoor (?:was |is )?(?:kicked|busted|broken)\b/;
@@ -38,7 +41,7 @@ const AGE = /^(?:(?:so|but|and|well) )*(?:its |it is |hes |shes |he is |she is |
 const POT = "(?:pot|pan|saucepan|skillet|kettle|dutch oven)", FOOD = /\b(?:soup|stew|chili|sauce|beans|gravy|rice|food|dinner|oatmeal|milk|caramel|hand|finger|arm|myself|smoke|fire)\b/;
 const SINK = /\b(?:sink|drain)\b.{0,24}\b(?:clog\w*|blocked|backed up|wont drain|not draining|doesnt drain|draining (?:slow|slowly)|stopped up)\b|\b(?:clogged|blocked|unclog|slow) (?:my |the |a )?(?:\w+ )?(?:sink|drain)\b/;
 const DRIVEWAY = /\b(?:neighbou?rs?|neighbou?rs car|someone|somebody|guy|car|people|visitors)\b.{0,50}\b(?:park\w*|block\w*)\b.{0,24}\bdriveway\b|\bblock\w* (?:my|our|the) driveway\b/;
-const PAST = /\b(?:recipe|movie|song|story|joke|essay|poem|translate|spell)\b/;
+const PAST = /\b(?:recipe|movie|song|story|(?<!\b(?:made|told|cracked) (?:a |some |the )?(?:\w+ )?)joke|essay|poem|translate|spell)\b/;
 
 // Nolo and FindLaw, "Rent increases", read 2027-01-01: not during a fixed term unless the lease allows it; otherwise written notice,
 // 30 days in most states and more in some; limits only in some cities and states; not as retaliation in most states.
@@ -720,7 +723,10 @@ const TALKS = [
 ];
 // DETAIL-1: the small things people add. Each set goes behind the rows of the talk that its first line opens.
 TALKS.push(MAD);
-const BROKEN = brokenTalks({ steps, dots }); TALKS.push(...BROKEN.map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
+const BROKEN = [...brokenTalks({ steps, dots }), ...[...dayTalks({ steps, dots }), ...peopleTalks({ steps, dots })].map(talk => finish({ ...talk, adds: talk.adds.map(guarded) }))]; TALKS.push(...BROKEN.filter(({ early }) => !early).map(({ hears, not, first, side }) => ({ hears, not, first, side, then: [] })));
+// EVERYDAY-TROUBLE-4: two go ahead of talks that only wait for a follow-up, and keep what those know: what to wear to work, and not to drive without sleep.
+TALKS.unshift(...BROKEN.filter(({ early }) => early).map(({ hears, not, first, early }) => ({ hears, not, then: early === "job" ? [...TALKS.find(({ hears: job }) => job.test("i start a new job"))?.then ?? []] : [],
+  first: early === "drive" ? facts => TALKS.find(talk => talk.hears === DRIVES)?.first(facts) || first(facts) : first })));
 const ADDED = addedTalks({ steps, dots }); TALKS.push(...ADDED.filter(({ hears }) => hears).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
 {
   const opens = line => TALKS.find(({ hears, not }) => hears.test(line) && !not?.test(line));
@@ -728,7 +734,7 @@ const ADDED = addedTalks({ steps, dots }); TALKS.push(...ADDED.filter(({ hears }
   // Right after the talk's own lines, or with one foreign line between: three lines later it's about something else.
   const near = (talk, { before, lines }) => lines.length <= 2 || before.slice(-2).some(last => opens(last) === talk || talk.then.some(([form]) => form.test(last)));
   // A sentence that opens a talk of its own belongs there, unless it is said as the reason ("because my back hurts").
-  for (const [talk, rows, asked, close] of sets) talk.then.push(...rows.map(([form, say, stays]) => [form, facts => { if (facts.lines[0] === facts.line || close && (!near(talk, facts) || careNeeded(facts.line))) return ""; const own = opens(facts.line); return !stays && own && own !== talk && !/^(?:its |thats )?(?:because|cause|since)\b/.test(facts.line) ? "" : say(facts); }]),
+  for (const [talk, rows, asked, close] of sets) talk.then.push(...rows.map(([form, say, stays]) => [form, facts => { if (facts.lines[0] === facts.line || close && (!near(talk, facts) || careNeeded(facts.line, facts.before.map(content => ({ role: "user", content }))))) return ""; const own = opens(facts.line); return !stays && own && own !== talk && !/^(?:its |thats )?(?:because|cause|since)\b/.test(facts.line) ? "" : say(facts); }]),
     // "What do I do" after a line this talk didn't understand may mean something else by now.
     ...asked.map(([form, say]) => [form, facts => { const last = facts.before.at(-1) ?? "", own = opens(facts.line); return close && own && own !== talk ? "" : opens(last) === talk || talk.then.some(([known]) => known.test(last)) ? say(facts) : ""; }]));
 }
@@ -740,7 +746,7 @@ const RICE = () => `All in one pan, and it takes half an hour:\n${steps("Cut a p
 
 // "Map out the steps to buy a house as a diagram": that is for the tool.
 const DRAWN = /\b(?:diagram|mind ?map|flow ?chart|spreadsheet|slides?|(?<!\b(?:have|have to (?:give|do|hold)|giving|give|doing|got|nervous about|scared of|afraid of|hate)(?: (?:a|my|the|this))?(?: (?:big|work|class|school))? )presentation|flash ?cards)\b/;
-const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather|timer|remind|alarm|news|joke|translate|calendar|shopping list|(?<!credit )score|capital of)\b/;
+const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather|timer|remind|(?<!(?:through|hear|hit|off|snooze|set) (?:my |the )?)alarm|news|(?<!\b(?:made|told|cracked|was|just|as|only) (?:a |some )?(?:bad |stupid |dumb )?)joke|translate|calendar|shopping list|(?<!credit )score|capital of)\b/;
 /**
  * @param {string} text what was just said
  * @param {string[]} earlier the owner's lines before, the oldest first
@@ -751,8 +757,10 @@ export function homeTalk(text, earlier = [], app = () => "", soon = false) {
   const line = plain(text); if (!line || line.length > 160 || PAST.test(line) && !/\bplay (?:a|my first|the first|any|real|whole) songs?\b|^(?:but |and )?(?:s?he|they) (?:\w+ )?(?:wants?|asks? for|needs?) (?:me |us )?(?:\w+ ){0,3}?stor(?:y|ies)\b/.test(line)) return "";
   const starts = at => !DRAWN.test(at) && TALKS.find(({ hears, not }) => hears.test(at) && !not?.test(at)), own = starts(line);
   const give = (found, facts) => { const say = found?.(facts), told = say && typeof say !== "string" ? app(say.ask, say.ouch) || (say.or ? app(say.or, say.ouch) : "") : ""; return !say ? "" : typeof say === "string" ? say : told && say.then ? say.then(told) : told || ""; };
+  // "What should I wear" in the middle of a talk about a date or a new job stays in that talk.
+  const within = (all, at) => { for (let back = at - 1; back >= Math.max(0, at - 6); back--) { const talk = starts(all[back]); if (talk) return !talk.side && talk.then.some(([form]) => form.test(all[at])); } return false; };
   const before = earlier.slice(-10).map(plain); let from = -1;
-  for (let at = before.length - 1; at >= 0; at--) { if (AWAY.test(before[at])) break; if (starts(before[at])) { from = at; break; } }
+  for (let at = before.length - 1; at >= 0; at--) { if (AWAY.test(before[at])) break; const talk = starts(before[at]); if (talk && !(talk.side && within(before, at))) { from = at; break; } }
   if (from >= 0 && !AWAY.test(line)) {
     const lines = before.slice(from), talk = lines.join(" / "), { then } = starts(before[from]);
     for (const [form, say, ahead] of then) {

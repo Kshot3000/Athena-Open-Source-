@@ -100,7 +100,7 @@ now | what's the weather in Chicago
 now | will it rain tomorrow in Dallas
 now | whats the weekend weather gonna be and what should i wear, were going to the zoo with the kids
 now | what should i wear tomorrow
-chat | what should I wear to a wedding
+quick | what should I wear to a wedding
 now | do I need an umbrella today
 now | is it going to snow this weekend in Denver
 now | how cold is it outside
@@ -425,7 +425,7 @@ chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
 quick | how do I tie a tie
 quick | make me a packing list for a beach trip
-chat | what's a good way to save money
+quick | what's a good way to save money
 chat | give me a riddle
 chat | is a tomato a fruit
 quick | how many days until Christmas
@@ -1984,7 +1984,7 @@ chat | what do i owe this month
 chat | i started running 5 miles a week
 chat | my rent is 1200 a month
 chat | how can i lower my bills
-chat | why is my electric bill so high
+quick | why is my electric bill so high
 chat | who is bill gates
 chat | what bills did congress pass this week
 invoice | bill tom $250 for painting the fence

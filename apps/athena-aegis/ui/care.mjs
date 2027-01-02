@@ -183,9 +183,13 @@ function onlyNuisance(content, before) {
 }
 const SMALL_ONE = /^(?:(?:and|but|then|so|now|sometimes) )*(?:s?he|they) (?:just |always |even |also |keeps? |still )*(?:hits?|hitting|kicks?|kicking|bites?|biting|scratches|pinches|slaps?|pushes) me(?: (?:when|if|too|and|all the time|sometimes|every|in the face|a lot)\b.{0,40})?$/;
 const OF_A_CHILD = /\bmy (?:\w+ ){0,3}?(?:toddler|preschooler|(?:[1-9]|10|two|three|four|five|six|seven|eight|nine|ten)[ -]year[ -]old|little (?:one|boy|girl))\b|\bmy (?:\w+ ){0,2}?(?:son|daughter|kid|child|boy|girl)\b.{0,40}\b(?:tantrums?|daycare|preschool|kindergarten|wont listen|bites?|hits? (?:me|his|her))\b/, GROWN = /\bmy (?:\w+ )?(?:husband|wife|boyfriend|girlfriend|partner|ex|fiancee?|dad|father|mom|mother|brother|roommate|boss)\b/;
+const DREAMT = /\b(?:bad|scary|horrible|weird|awful|terrible|worst|same) dreams?\b|\bnightmares?\b|\bi dream(?:ed|t)\b/i;
+const IN_DREAM = /^(?:(?:and|that|in it|it was|so|there|i dreamed|i dreamt) )*(?:someone|somebody|a (?:man|guy|monster|stranger|dog|bear|clown)|they|something|i|we|my house|the house|everything|he|she) (?:was|were|got|broke|kept) (?!really|actually)(?:being )?(?:chas\w+|following|followed|after|burning|on fire|drown\w*|falling|trapped|lost|attacked|into|in my)\b(?!.*\b(?:now|still|outside|again|really happened|for real|last year|yesterday|when i was)\b).{0,40}$/;
 export function careNeeded(content, before = []) {
   if (SPEECH.test(String(content ?? "").replace(/’/g, "'").trim()) && before.slice(-8).some(m => m.role === "user" && STROKE_BEFORE.test(m.shown ?? m.content ?? ""))) return "";
   if (onlyNuisance(content, before)) return "";
+  // EVERYDAY-TROUBLE-4: "someone was chasing me", right after "I had a bad dream", is the dream and no danger in the street.
+  if (before.filter(m => m.role === "user").slice(-2).some(m => DREAMT.test(m.shown ?? m.content ?? "")) && IN_DREAM.test(plain(content))) return "";
   // A-LINE-SAID-1: "I'm at home right now. I was assaulted. I don't know what to do" is "I was assaulted".
   const ways = bareLines(content), kind = needed(content, before) || [...ways, ...[content, ...ways].map(usualWords).filter(Boolean)].map(line => needed(line, before)).find(Boolean); if (kind || !before.length) return kind ?? "";
   // IN-PARTS-1: "he ate my ibuprofen", after "my dog got into my purse".
