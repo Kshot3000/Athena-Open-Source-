@@ -393,8 +393,8 @@ export function planRoutine(routines, command, { now, reach = "" }) {
   if (steps.length > ROUTINE_LIMITS.steps) return no("too_many", `One routine can hold ${ROUTINE_LIMITS.steps} things. Split it into two.`);
   if (times.length > ROUTINE_LIMITS.times && !command.gap) return no("too_many", `One routine can have ${ROUTINE_LIMITS.times} times a day.`);
   if (steps.some(step => !safeStep(step.ask, now))) return no("never", "A routine can't change your notes or reminders. Ask me for that directly.");
-  if (routines.some(routine => routine.kind === kind && whatWords(routine).toLowerCase() === whatWords({ kind, text, steps }).toLowerCase() && whenWords({ ...routine, until: undefined }) === whenWords({ ...command, until: undefined }) && routine.from === command.from))
-    return no("same", "You already have that routine. Say “what are my routines?” to see them.");
+  const twin = routines.find(routine => routine.kind === kind && whatWords(routine).toLowerCase() === whatWords({ kind, text, steps }).toLowerCase() && whenWords({ ...routine, until: undefined }) === whenWords({ ...command, until: undefined }) && routine.from === command.from);
+  if (twin) return { ...no("same", `I do that already. ${routineLine(twin, now)}.`), routine: twin };
   if (routines.length >= ROUTINE_LIMITS.routines) return no("full", `I hold ${ROUTINE_LIMITS.routines} routines and that is the limit. Cancel one first.`);
   const plain = { id: `t${now.getTime().toString(36)}${(sequence++).toString(36)}`, kind, text, steps, days, times, made: now.toISOString(), last: now.toISOString(), ...(command.every ? { every: command.every, from: command.from } : {}) }, until = command.until ?? (command.lasts ? lastDay(plain, command.lasts, now) : null);
   const routine = freeze(until ? { ...plain, until } : plain), next = nextTimes(routine, now, 1)[0];
@@ -518,8 +518,8 @@ export function retime(routines, routine, minutes, now) {
   const next = freeze({ ...routine, times: [minutes], last: now.toISOString() });
   return { routine: next, routines: routines.map(each => each === routine ? next : each) };
 }
-/** Note that these have had their turn. One that has had its last goes. */
-export const markDone = (routines, ids, now) => routines.map(routine => ids.includes(routine.id) ? freeze({ ...routine, last: now.toISOString() }) : routine).filter(routine => !(routine.until && ids.includes(routine.id) && !nextTimes(routine, now, 1).length));
+/** Note that these have had their turn, and with `came` that it really came: "did it run today". One that has had its last goes. */
+export const markDone = (routines, ids, now, came = false) => routines.map(routine => ids.includes(routine.id) ? freeze({ ...routine, last: now.toISOString(), ...(came ? { ran: now.toISOString() } : {}) }) : routine).filter(routine => !(routine.until && ids.includes(routine.id) && !nextTimes(routine, now, 1).length));
 
 export function openingWords({ routine, at, late, asked }, now) {
   // Many times a day, the hours each time would be too much.
@@ -551,7 +551,7 @@ function readRoutine(raw, now) {
   if (words.some(word => screenInput(word).length || looksSecret(word))) return null;
   // A clock that was once wrong must not silence a routine for good.
   const last = Math.min(Date.parse(raw.last), now.getTime()), off = tidyOff(raw.off, dayKey(new Date(last)));
-  return freeze({ id: raw.id, kind: raw.kind, text: raw.kind === "say" ? raw.text : "", steps: steps.map(({ label, ask }) => ({ label, ask })), days: raw.days, times: raw.times, made: raw.made, last: new Date(last).toISOString(), ...(raw.until ? { until: raw.until } : {}), ...(raw.every ? { every: tidyRule(raw.every), from: raw.from } : {}), ...(off.length ? { off } : {}) });
+  return freeze({ id: raw.id, kind: raw.kind, text: raw.kind === "say" ? raw.text : "", steps: steps.map(({ label, ask }) => ({ label, ask })), days: raw.days, times: raw.times, made: raw.made, last: new Date(last).toISOString(), ...(typeof raw.ran === "string" && Date.parse(raw.ran) <= now.getTime() ? { ran: new Date(raw.ran).toISOString() } : {}), ...(raw.until ? { until: raw.until } : {}), ...(raw.every ? { every: tidyRule(raw.every), from: raw.from } : {}), ...(off.length ? { off } : {}) });
 }
 export function decodeRoutines(raw, now = new Date()) {
   if (raw == null) return { routines: [], problem: null };

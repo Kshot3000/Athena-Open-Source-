@@ -62,6 +62,18 @@ Right after she spoke of it, "it" is enough. With two of them, "my evening brief
 
 These sentences are read in English only, by `ui/briefing-talk.mjs`. A part she adds follows the same rules as a new routine.
 
+## In plain words, one sentence after the other (ROUTINE-REAL-1, 2027-01-02)
+
+"Set up a morning routine" is enough to begin. She asks what to tell and at what time, and nothing is kept before both are known. An order for another tool in between, such as "add milk to my shopping list", goes to that tool.
+
+- **The one just spoken of:** "half an hour later", "also at 8 pm", "on weekends at 9" (it becomes two, and "undo" makes them one again), "make it 8 but only on weekdays", "what times is that", "what does it do", "run it now"
+- **One of several:** "stop the one on Sunday", "cancel the trash one", "what runs on Fridays", "pause them until Monday", "turn them all back on"
+- **Did it come?** Each routine notes when it last came. "Did it run today" and "why didn't you brief me this morning" are answered from that note, and without one she says that she finds no sign of it.
+- **With Athena closed:** "will it run if the app is closed" is answered for that one, because a reminder rings and a look-up has to wait for her.
+- **What she can't do by herself:** for "every night at 9 back up my photos", "when I get home remind me …" or "let me know when the package arrives" she says so, and offers a reminder by the clock where that helps. Nothing is kept until you say yes.
+
+Once another tool has answered, "turn it off" and "make it 5 pm" are for that tool. `ui/routine-real.mjs` reads these sentences, in English only, and `ui/routine-does.mjs` does them. Her model is not asked.
+
 ## When the time comes
 
 - **A look-up** needs Athena running: open, minimized or [by the clock](STAY_READY.md). She goes through the parts one after the other in a chat called "Your routines", and speaks if her voice is on. Views she opens for one part are put away before the next.
@@ -88,5 +100,5 @@ A routine holds questions, not actions. Each one is sent the way the owner's own
 ## Checking it
 
 - `node --test tests/routines.test.mjs tests/routine-rules.test.mjs`
-- `node --test tests/briefing-talk.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/routines-browser.mjs`, `tests/repeats-browser.mjs` and `tests/briefing-talk-browser.mjs`
+- `node --test tests/briefing-talk.test.mjs tests/routine-real.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/routines-browser.mjs`, `tests/repeats-browser.mjs`, `tests/briefing-talk-browser.mjs` and `tests/routine-real-browser.mjs`
