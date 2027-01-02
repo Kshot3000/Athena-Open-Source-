@@ -107,7 +107,12 @@ export { wordTalking } from "./word-tells.mjs";
 export { gamesTalking } from "./games-does.mjs";
 export { viewsTalking } from "./views-does.mjs";
 export { workshopNote } from "./shop-talk.mjs";
-export { momentTalk } from "./moment-talk.mjs";
+import { momentTalk as aMomentLater } from "./moment-talk.mjs";
+import { dayTalk } from "./day-talk.mjs";
+import { budgetTalk } from "./budget-talk.mjs";
+import { errandTalk } from "./errand-talk.mjs";
+/** MOMENT-TALK-1 first, then DAY-TALK-1: both read a sentence for the tools, with the same facts. */
+export const momentTalk = (content, on, now) => aMomentLater(content, on, now) ?? budgetTalk(content, on?.told ?? [], on?.source) ?? dayTalk(content, on, now) ?? errandTalk(content, on, now);
 export { nearTo, spokenOf } from "./near-talk.mjs";
 export { prompterTalk, repsTalk, speechAfter, speechNote } from "./stage-talk.mjs";
 export { gameReal } from "./games-real.mjs";

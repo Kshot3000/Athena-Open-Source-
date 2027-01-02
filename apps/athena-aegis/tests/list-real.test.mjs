@@ -77,3 +77,8 @@ test("two lists at once", () => {
   runs(c, [["combine my shopping list and my grocery list", /^That is one and the same list/], ["put everything on my costco list on my shopping list", /^I put rice on your shopping list/], ["put everything from my shopping list on my target list", /^I started a list called Target/]]); assert.deepEqual(c.on("target"), c.on("shopping"));
   runs(c, [["merge my target list and my costco list", /^I moved|already/], ["undo", /./]]);
 });
+
+test("an open list takes things and chores, and leaves orders to the other tools alone", () => {
+  for (const said of ["take a note the wifi code is on the fridge", "make a list called Packing for mountains with a tent", "the plumber comes on tuesday", "i spent 40 on gas", "schedule a dentist visit for friday", "my knee is sore", "play some jazz"]) { const c = chat(); c.say("start a packing list for the beach"); c.say(said); assert.deepEqual(c.on("packing for beach"), [], said); }
+  for (const said of ["the blue tent", "mom's old blanket", "track pants", "play dough", "call the vet", "water the plants"]) { const c = chat(); c.say("start a packing list for the beach"); c.say(said); assert.equal(c.on("packing for beach").length, 1, said); }
+});

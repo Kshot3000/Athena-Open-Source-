@@ -3328,6 +3328,8 @@ async function startOver(source,t,draft){
   if(source==="roomplan"&&await awake(roomplanView,t,draft))return roomplanView.empty()?{say:"The room is empty now.",back:()=>{roomplanView.undo();roomplanView.open();return "";},after:m=>roomLately.set(m,{kind:""})}:{};
   return null;
 }
+/** "No wait, keep it", said when a note is gone. */
+const NOTE_KEEP=/^(?:(?:no|oops|oh|wait|sorry|actually)[,.! ]+)*(?:(?:keep|leave) (?:that(?: one)?|it)|don'?t (?:delete|forget|remove|lose) (?:that(?: one)?|it))(?: please)?[.! ]*$/i;
 const noteBefore=new WeakMap(),NOTE_BACK=/^(?:(?:no|oops|wait|sorry|actually|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put|bring|get) (?:that|it|this|the note) back|never ?mind(?: that)?|scratch that|i (?:still )?need (?:that|it)(?: back)?)(?: please)?[.! ]*$/i;
 // KEEP-YES-1: the offer under the owner's last message, while her answer to it is the last one.
 const KEEP_ASK="Shall I keep that? Say yes, or press Remember under your message.";
@@ -3344,6 +3346,8 @@ const notesLeft=new WeakMap();
 function notesHere(){
   const last=current()?.messages.at(-1),hers=last?.role==="assistant"&&last.source==="memory"?last:null,left=notesLeft.get(last),one=justShown(current()),text=hers?.content??"";
   const ids=left?.ids??(one?[one]:state.memory.filter(n=>text.includes(n.text.replace(/\.$/,""))).sort((a,b)=>text.indexOf(a.text.replace(/\.$/,""))-text.indexOf(b.text.replace(/\.$/,""))).map(n=>n.id));
+  // "On the fridge. You told me that today": only the end of the note stands in her answer.
+  const spot=!ids.length&&/\bYou told me\b/.test(text)?text.replace(/\*\*/g,"").split(/\.(?:\s|$)/)[0].toLowerCase():"",told=spot.length>3?state.memory.findLast(n=>n.text.toLowerCase().includes(spot)):null;if(told)ids.push(told.id);
   return {notes:state.memory,seen:hers||one?{...left,ids,kept:!!justKept(current())||noteBefore.has(last)}:null,findings:screenInput,fresh:!current()?.messages.length};
 }
 function handleMemoryCommand(command,content,t,options={},score=null){
@@ -3567,9 +3571,17 @@ function momentHere(){
   const t=current(),held=answers.here.spokenOf(t),timed=answers.here.nearTo(t,["reminder"]),now=reminderLately(t),sheet=studio.work;
   return {source:held?.source??"",answer:held?.content??t.messages.at(-1)?.content??"",asks:t.messages.filter(m=>m.role==="user").slice(-6).map(m=>String(m.content)),
     lately:now??(held?.source==="reminder"?reminderAbout.get(held)??null:null),open:openReminders(),timerNear:!!timed&&/\btimer\b/i.test(timed.message.content),alarms:state.routines.filter(r=>r.kind==="say"&&isKind(r,"alarm")),
-    entry:entryOf(held),entryNear:entryOf(answers.here.nearTo(t,["calendar"])?.message),spent:held?.source==="track"?track.of("money").slice(-12):[],recipe:!!recipeAmong(t.messages.slice(-8)),
+    entry:entryOf(held),entryNear:entryOf(answers.here.nearTo(t,["calendar"])?.message),list:held?.source==="list"&&held.list&&lists.nameOf(held.list)?{name:lists.nameOf(held.list),things:lists.things(held.list).map(each=>each.text)}:null,lists:lists.names(),
+    events:childHere?[]:book.events(dayStart(new Date()),dayStart(new Date(),2)).map(e=>({title:e.title,start:new Date(e.start),allDay:!!e.allDay,place:e.place??""})),bills:bills.list.map(each=>each.name),playing:!!music.player.song,spent:held?.source==="track"?track.of("money").slice(-12):[],recipe:!!recipeAmong(t.messages.slice(-8)),
     budget:!!sheet&&/budget/i.test(`${sheet.title??""} ${sheet.name??""}`),budgeted:track.limits.length>0,note:held?.source==="memory"?state.memory.at(-1)?.text??"":"",joke:t.messages.slice(-5).some(m=>m.role==="user"&&/\bjokes?\b/i.test(m.content)),
-    knows:place=>!!parseQuickRequest(`what time is it in ${place}`,new Date(),"",[])?.answer};
+    knows:place=>!!parseQuickRequest(`what time is it in ${place}`,new Date(),"",[])?.answer,told:t.messages.filter(m=>m.role==="user").slice(-40).map(m=>String(m.content)),memory:state.memory.map(m=>String(m.text??"")),
+    phrases:t.messages.flatMap((m,at)=>m.source==="sayin"&&at?[{ask:String(t.messages[at-1].content),answer:String(m.content)}]:[]),onCalendar:word=>!childHere&&book.events(dayStart(new Date()),dayStart(new Date(),370)).some(e=>e.title.toLowerCase().includes(word))};
+}
+/** DAY-TALK-1: every reader gets the sentence as the tools know it, and the chat keeps it as it was said. */
+function keepsSaid(t,read,said){
+  const own=t.messages,end=()=>{delete own.push;};
+  Object.defineProperty(own,"push",{configurable:true,value(...rows){const row=rows.find(each=>each.role==="user"&&each.content===read);if(row){row.content=said;end();}return Array.prototype.push.apply(own,rows);}});
+  setTimeout(end,2e4);
 }
 /** What followOn and timerReal found: reminders that go, an answer, or one to set. `about` is what "it" means next. */
 function tellFollow(found,content,t,options){
@@ -7000,7 +7012,7 @@ async function sendMessage(options={}){
   const stead=language==="en"&&!righted&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.about?steadOf(said,current()?.messages.at(-1)?.source,{title:calendarLately()?.title}):"";
   if(stead)said=spelled=typed=stead;
   // NOTE-BACK-1: "undo that", right after she kept, changed or forgot a note.
-  if(inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&NOTE_BACK.test(said)){handleMemoryCommand({action:"undo"},content,current(),options);return;}
+  if(inWords&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&noteBefore.has(current()?.messages.at(-1))&&(NOTE_BACK.test(said)||/^Forgotten/.test(current().messages.at(-1).content)&&NOTE_KEEP.test(said))){handleMemoryCommand({action:"undo"},content,current(),options);return;}
   // NOTES-REAL-1: "start a note called packing tips" and its lines, "they changed it, its 5522 now", "I finished it, take it off", right after a note was read.
   const noteReal=language!=="en"||childHere||state.editing||options.replaceTail||options.restoreOnFailure||current()?.about||reminderLately()?.open?null:answers.here?.notesReal(said,{...notesHere(),journal:()=>!!answers.here.trackReal(said,logHere(content))});
   if(typeof noteReal==="string")said=spelled=typed=noteReal;
@@ -7090,9 +7102,13 @@ async function sendMessage(options={}){
   const moment=freeTalk?answers.here?.momentTalk(content,momentHere(),new Date())??null:null;
   if(moment?.drop){handleMoveRequest({action:"drop",among:moment.drop,choice:"all"},content,current(),options);return;}
   if(moment?.say){const mt=current();if(moment.source==="reminder")sayReminder(answerReminder(content,moment.say,reminderLately(mt),mt,options));else answerLocally(mt,content,moment.say,moment.source,options);return;}
-  if(moment?.parts){await sendInParts(moment.parts,options);return;}
+  if(moment?.parts){
+    const mt=current(),from=mt.messages.length;await sendInParts(moment.parts,options);
+    // One wish that took two orders stands in the chat as one: what was said, and what came of it.
+    if(moment.one&&mt.messages.length>from+2){const answer=mt.messages.at(-1);mt.messages.splice(from+1,mt.messages.length-from-1,answer);mt.messages[from].content=content;persistConversations();renderAll();}
+    return;}
   // The chat keeps the owner's own words: only what is read changes, and what her brain is asked.
-  if(moment?.ask){options={...options,shown:options.shown??content};content=said=spelled=typed=moment.ask;}else if(moment)said=spelled=typed=moment;
+  if(moment?.ask){options={...options,shown:options.shown??content};content=said=spelled=typed=moment.ask;}else if(moment?.as){keepsSaid(current(),moment.as,content);content=said=spelled=typed=moment.as;}else if(moment)said=spelled=typed=moment;
   // MOVIE-REAL-1: "trim the end", "about five seconds", "mute the second clip", "can I see it first", over a video, and "my video is too quiet".
   if(freeTalk&&!childHere&&await movieTalks()?.hear(content,said,current(),options,draft))return;
   // WATCH-TALK-1: "tell me when the price of this drops", "only under $50", "has it changed", "what are you watching".

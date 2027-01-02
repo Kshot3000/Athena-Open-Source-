@@ -93,7 +93,7 @@ export function handle(note, notes) {
 }
 
 export function notesReal(text, { notes = [], seen = null, now = Date.now(), findings = () => [], journal = () => false, fresh = false } = {}) {
-  const said = flat(text).replace(END, ""), ctx = { notes, seen, now, findings, fresh, and: /^(?:(?:oh|ok|okay|yes)[, ]+)?(?:and|also|plus)\b/i.test(said) }; if (!said || said.length > 400) return null;
+  const said = flat(text).replace(END, "").replace(/^(?:(?:no|ok|okay|actually)[, ]+)?(?:change|update|fix|correct) (?:that|it)[,:]? (?=(?:now )?(?:it'?s|it is|they'?re|they are) )/i, ""), ctx = { notes, seen, now, findings, fresh, change: /^(?:(?:no|ok|okay|actually)[, ]+)?(?:change|update|fix|correct) (?:that|it)\b/i.test(flat(text)), and: /^(?:(?:oh|ok|okay|yes)[, ]+)?(?:and|also|plus)\b/i.test(said) }; if (!said || said.length > 400) return null;
   const ask = said.replace(LEAD, "");
   // "What did I write yesterday" is about the journal when it has something of that day.
   const named = /^(?:(?:show|read|open|see|give|get)(?: me)?|what(?:'s| is) (?:in|on)) (?:my |the )?(.{3,40}?)(?: (?:note|memo))?$/i.exec(ask)?.[1].toLowerCase(), own = named && notes.filter(note => note.text.toLowerCase().startsWith(`${named}:`) || note.text.toLowerCase().startsWith(`${named}, part `) || bare(note.text).toLowerCase() === named); if (own?.length) return show(own, up(named), now);
@@ -282,6 +282,9 @@ function toldNow(said, note, ctx) {
   const WHO = "(they|he|she|we|i|it|somebody|(?:the |my |our )?[a-z]+)", DID = "(?:just |has |have |had |was |got |is |'ve |'s )*";
   const m = whole(`${WHO} ${DID}(?:changed|moved|switched|updated|reset|raised|lowered|replaced|pushed|bumped)(?: (?:it|that|them|((?:the|his|her|their|my) [a-z]+)))?(?: again| back| up)?(?:,| and| so|;|\\.)* (?:(?:it'?s|it is|that'?s|now it'?s|is|now) (?:now )?|to )(.{1,60}?)(?: now| instead)?`).exec(line)
     ?? whole(`${WHO} ${DID}()(?:came|went|come|gone|go|dropped) (?:down |up |back )?to (.{1,40}?)(?: now)?`).exec(line) ?? whole("()()(?:it'?s|it is|that'?s|he'?s|she'?s|they'?re|now it'?s) (?:now |actually |really |at )?(.{1,40}?)(?: now| these days| instead)").exec(line) ?? whole("()()(?:it'?s|it is|now it'?s) (?:now|actually|really) (.{1,40})").exec(line) ?? whole(`()()(?:.{3,50}[,;] ?)?(?:and )?(?:it'?s|it is|that'?s) (${NUMERIC})`).exec(line);
+  // "It's in the drawer now", about a note that says where something is.
+  const spot = "(?:in|on|at|under|behind|by|next to|inside|above|with) ", moved = whole(`(?:(?:now )?(?:it'?s|it is|they'?re|they are)|now it'?s|i (?:put|moved) (?:it|them)) (now )?(${spot}.{2,40}?)( now| instead)?`).exec(line), where = moved && (moved[1] || moved[3] || ctx.change || /^(?:now|i) /i.test(line)) && whole(`(.{2,60}? (?:is|are|was|were|goes|go)) ${spot}.{2,60}`).exec(old);
+  if (where) { const next = `${where[1]} ${moved[2]}`; return ctx.change ? write(ctx, note, next) : offers(note, next); }
   // "Netflix went up to 17.99" is not about the mechanic.
   const mine = terms(old), strange = words => !!words && terms(words.replace(/^(?:they|he|she|we|i|it|somebody|(?:the|his|her|their) (?:date|time|price|code|number|day|flight|trip|size))$/i, "")).some(word => !holds(mine, word));
   if (m && !strange(m[1]) && !strange(m[2])) { const next = swapped(note.text, m[3], "", true); if (next && next !== old && !looksSecret(next)) return offers(note, next); }

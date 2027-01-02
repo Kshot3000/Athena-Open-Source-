@@ -29,7 +29,7 @@ const CAR = "(?:car|truck|van|suv|jeep)", CARS = new RegExp(`^${CAR}$`, "i");
 const PLACE = String.raw`(?:in(?:side|to)?|on(?: top of)?|under(?:neath)?|at|behind|beside|by|near|next to|between|above|below|beneath|outside|across from|in front of|with|over)`;
 const THING = String.raw`((?:[\p{L}\p{N}'-]+ ){0,3}[\p{L}\p{N}'-]+?)`;
 const LEAD = String.raw`^(?:(?:ok(?:ay)?|so|and|also|oh|btw|fyi|by the way|just so you know|note to self|athena)[,:]? )*`;
-const PARKED = new RegExp(LEAD + String.raw`(?:(?:i|we)(?:'ve| have|'m| am|'re| are)? (?:just )?|(?:my|our|the) ${CAR}(?:'s| is| was)? )?parked(?: (?:my|our|the|it)(?: ${CAR})?)?(?: (?:over|out|up|down))? (${PLACE} .{2,}|(?:here|there),? .{3,})$`, "iu");
+const PARKED = new RegExp(LEAD + String.raw`(?:(?:i|we)(?:'ve| have|'m| am|'re| are)? (?:just )?|(?:it'?s|it is|it was) |(?:my|our|the) ${CAR}(?:'s| is| was)? )?parked(?: (?:my|our|the|it)(?: ${CAR})?)?(?: (?:over|out|up|down))? (${PLACE} .{2,}|(?:here|there),? .{3,})$`, "iu");
 const PUT = new RegExp(LEAD + String.raw`(?:i|we)(?:'ve| have)? (?:just )?(?:put|left|hid|stored|stashed|placed|keep|kept|stuck|tucked|locked) (?:my|our|the) ${THING} (?:away )?(${PLACE} .{2,})$`, "iu");
 const IS_AT = new RegExp(LEAD + String.raw`(?:my|our|the) ${THING} (?:is|are) (?:kept |stored |hidden |hanging |sitting |lying )?(${PLACE} .{2,})$`, "iu");
 // "My car is in great shape", "my son is at school", "the meeting is at 3".
