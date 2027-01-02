@@ -91,3 +91,24 @@ source at the top of the file.
 dollars a dozen", "6 months of a 14.99 subscription", "2 for 5 dollars if I buy
 7", "60 mph for 2 and a half hours". Each answer shows its steps. "7 at 2.25
 each" is $15.75: until 2027-01-01 it was taken for the price of seven.
+
+## Whose money (MONEY-HOME-1, 2027-01-02)
+
+"A 15 percent tip on 64" and "I spent 12.50 on lunch" name no currency. The sum is
+then in the money of the owner's country, by the device's time zone: pounds in
+London, euros in Berlin, rupees in Mumbai, dollars in New York and where the zone
+says nothing. What was named stays as it was named.
+
+- `home.sign` and `home.code` in `ui/money-abroad.mjs` are the one place for it.
+  Whoever writes a sum uses `signOf(said)` and `cashIn(sign)` from
+  `ui/money-read.mjs`, never a "$" of its own. A tax or a wage that holds only in
+  the US asks `signOf(said) === "$"` first, as before.
+- The readers know three signs. `plainHome` takes "₹", "Rs" or "rupees" off a sum
+  before it is read, where that is the money at home, so the sum stands bare.
+- Keep track stays with the currency used last, so an old log in dollars goes on in
+  dollars until another is named.
+- Bills show the short sign at home ("$12" in Canada, not "CA$12").
+- Graphs: feet only for an owner in the US, miles an hour also in Britain.
+
+Tests: `tests/money-home.test.mjs`, which sets the home by hand. In Node there is no
+window, so every other test sees dollars, wherever it runs.
