@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answerFamilyTalk, parseFamilyTalk } from "../ui/family-talk.mjs";
 import { evenFrom } from "../ui/family-chart.mjs";
-import { createFamily } from "../ui/family-tree.mjs";
+import { answerFamily, parseFamilyRequest } from "../ui/family-source.mjs";
+import { createFamily, familyDays, nameOf } from "../ui/family-tree.mjs";
+import { parseToldAsk } from "../ui/told.mjs";
 
 const now = new Date(2026, 11, 31);
 /** Holds a talk; the page counts as just spoken of at its start. Null is what goes on to other tools. */
@@ -67,4 +69,29 @@ test("each generation stands on one line where that leaves out nobody", () => {
   talk([["my wife is Anna", /wife/], ["my son is Max", /son/], ["my mom's mother is Rose", /grandmother/], ["my dad's father is George", /grandfather/]], { family }); assert.ok([id("Linda"), id("Robert")].includes(even()), "grandparents on both sides are above their own child");
   talk([["my mom's brother is Bill", /uncle/]], { family }); assert.equal(even(), "", "an uncle on one side and a grandfather on the other: all relatives, as before");
   assert.equal(evenFrom(family.tree, "nobody"), "");
+});
+
+test("FAMILY-BEGIN-1: the tree begins with one sentence, or with a name after she opened it", () => {
+  const begun = parseFamilyRequest("start my family tree, i'm Maria Baker, born 1981", createFamily({})); assert.deepEqual(begun, { do: "open", rest: "i'm Maria Baker, born 1981" }); assert.equal(parseFamilyTalk(begun.rest, createFamily({}), { person: "" }).name, "Maria Baker");
+  const family = createFamily({}), { lately } = answerFamily({ do: "open" }, family); assert.equal(parseFamilyTalk("maria baker", family, lately)?.do, "me"); assert.equal(parseFamilyTalk("Zorka Quillfeather", family, lately)?.do, "me");
+  for (const words of ["thanks", "sounds good", "what is the weather", "cool"]) assert.equal(parseFamilyTalk(words, family, lately), null, words);
+});
+test("FAMILY-HOUSE-1: a family told the way people tell it", () => {
+  const family = createFamily({}); family.start({ first: "Maria", last: "Baker", born: "1981-06-02" }); let lately = { person: "" };
+  const say = words => { const wish = parseFamilyTalk(words, family, lately); if (!wish) return null; const told = answerFamilyTalk(wish, family, { lately, now: new Date(2027, 0, 5) }); lately = told.lately; return told.text; }, names = () => family.tree.people.map(nameOf);
+  say("my mom is Linda"); say("her mother is Rose Miller, born 1938"); say("rose's husband was Walter Miller, he died in 2011");
+  // Linda is there already, and uncle is no part of a name.
+  assert.match(say("they had three kids: linda, uncle Steve and aunt Carol"), /Steve Miller as your uncle and Carol Miller as your aunt\. Linda is in your family tree already/); assert.equal(names().filter(name => /linda/i.test(name)).length, 1);
+  assert.match(say("i have a brother named Tom and a sister named Jessica"), /Tom Baker as your brother and Jessica Baker as your sister/); assert.match(say("my mom married Robert Cole in 1979"), /Robert Cole .*your parent.* keeps no wedding days/);
+  assert.match(say("my dad's parents were george and helen cole"), /^George Cole and Helen Cole are/); assert.match(say("george was born in 1931 in Ohio"), /^George Cole was born in 1931 in Ohio\./); assert.match(say("where was george born"), /in Ohio/);
+  assert.match(say("who is the oldest in my family"), /^George Cole/); assert.match(say("how old is grandma Rose"), /^Rose Miller was born in 1938/); assert.match(say("change rose's birth year to 1937"), /1937/); assert.match(say("when was rose born"), /in 1937/);
+  const before = family.size; assert.match(say("my son max was born on March 3, 2012 in denver"), /^Max Baker .*your son/); assert.match(say("when was max born"), /March 3, 2012/); assert.match(say("where was max born"), /Denver/); assert.equal(family.size, before + 1);
+  assert.match(say("my uncle steve was actually born in 1960"), /Steve Miller was born in 1960/); assert.equal(say("she was born in the hospital"), null); assert.match(say("my daughter Ida was born in Denver in 2014"), /^Ida Baker/); say("undo that"); assert.equal(family.size, before + 1);
+});
+test("FAMILY-DAYS-1: whose birthday is next, out of the tree", () => {
+  const family = createFamily({}), now = new Date(2027, 0, 5); family.start({ first: "Maria", last: "Baker" }); family.add("child", family.me, { first: "Ben", last: "Baker", sex: "m", born: "2009-03-03" }); family.add("parent", family.me, { first: "Linda", born: "1950" }); family.add("parent", family.me, { first: "Bob", born: "1950-02-01", died: "2011" });
+  const days = familyDays(family); assert.deepEqual(days.map(({ text }) => text), ["My son Ben Baker's birthday"]); const ask = (words, facts = days) => parseToldAsk(words, facts, now)?.answer;
+  assert.match(ask("whose birthday is next"), /^Your son Ben Baker, Wednesday, March 3/); assert.match(ask("when is ben's birthday"), /March 3/); assert.match(ask("when is my son's birthday"), /March 3/);
+  // Told as well: one line, not two.
+  assert.equal(ask("what birthdays are coming up", [{ text: "Ben's birthday is March 3", ts: now.getTime() }, ...days]).split("Ben").length, 2);
 });

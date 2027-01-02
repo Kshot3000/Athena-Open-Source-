@@ -198,7 +198,7 @@ function nextDays(ask, facts, now) {
   const known = [];
   for (const fact of facts) for (const sentence of sentencesOf(fact.text)) for (const day of toldDays({ text: fact.date ? fact.text : sentence, ts: fact.ts, date: fact.date })) {
     // The newest that was said of somebody stands; an older day for the same one is out of date.
-    if (day.kind === "birthday" && !known.some(each => same(each.who, day.who))) { const date = coming(day, now); if (date) known.push({ ...day, date, name: day.who.length ? holderSaid(fact.date ? fact.text : sentence) : "yours" }); }
+    if (day.kind === "birthday" && !known.some(each => same(each.who, day.who) || fact.date && each.month === day.month && each.day === day.day && each.who.some(word => day.who.includes(word)))) { const date = coming(day, now); if (date) known.push({ ...day, date, name: day.who.length ? holderSaid(fact.date ? fact.text : sentence) : "yours" }); }
   }
   if (!known.length) return "You have not told me any birthdays yet. Say “remember that Mom's birthday is”, then the day, and I will know it from then on.";
   const reach = m[1] ?? m[3], unit = (m[2] ?? m[4] ?? "").toLowerCase(), today = midnight(now), at = add => unit === "month" ? new Date(now.getFullYear(), now.getMonth() + add, 1) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + 7 * add);

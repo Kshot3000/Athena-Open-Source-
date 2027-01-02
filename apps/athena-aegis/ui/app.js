@@ -228,7 +228,7 @@ import { createCatalog } from "./library-catalog.mjs";
 import { libraryAnswer, mayNameBook, parseLibraryRequest, readFamous } from "./library-source.mjs";
 import { parseSolitaireRequest, solitaireAnswer } from "./solitaire-source.mjs";
 import { answerFamily, parseFamilyRequest } from "./family-source.mjs";
-import { createFamily } from "./family-tree.mjs";
+import { createFamily, familyDays } from "./family-tree.mjs";
 import { jigsawAnswer, parseJigsawRequest } from "./jigsaw-source.mjs";
 import { collageAnswer, parseCollageRequest } from "./collage-source.mjs";
 import { parsePosterRequest, posterAnswer } from "./poster-source.mjs";
@@ -696,6 +696,8 @@ const parseQuickRequest = (...asked) => { const own = answers.here?.parseQuickRe
 const foreignWord = said => answers.here?.foreignWord(said) ?? null, parseSayInRequest = (...asked) => answers.here?.parseSayInRequest(...asked) ?? null, translatesText = said => answers.here?.translatesText(said) ?? false, sayingAloud = (...asked) => answers.here.sayingAloud(...asked), sayingIn = (...asked) => answers.here?.sayingIn(...asked) ?? null, withSayIn = (messages, ...asked) => answers.here?.withSayIn(messages, ...asked) ?? messages;
 const parseRealBill = (...asked) => answers.here?.parseRealBill(...asked) ?? null;
 const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...asked) ?? null, parseWorkoutRequest = said => answers.here?.parseWorkoutRequest(said) ?? null, workoutAnswer = wish => answers.here.workoutAnswer(wish);
+// One sentence she did not understand does not end a talk about the family: for three answers more she takes what names somebody in it, and nothing that she would have to ask about.
+const surelyFamily = wish => wish && /^(?:adds|fact|age|when|theirs|about|rename|out)$/.test(wish.do) ? wish : null;
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
@@ -3428,7 +3430,7 @@ const whoSaid=(content,t)=>{const all=t?.messages??[],last=all.at(-1);return say
 const toldFacts=t=>[...state.memory.map(n=>({text:n.text,ts:n.ts})),
   ...(t&&!state.earlier.aside.has(t.id)?t.messages:[]).filter(m=>m.role==="user"&&m.mode!=="aegis"&&typeof m.content==="string"&&m.content.length<=600&&!screenInput(m.content).length&&!looksSecret(m.content)).map(m=>({text:whoSaid(m.content,{messages:t.messages.slice(0,t.messages.indexOf(m)).slice(-12)})||m.content,ts:m.ts})),
   ...state.statements.filter(s=>s.threadId!==t?.id).map(s=>({text:s.text,ts:s.ts})),
-  ...(childHere?[]:book.events()).filter(e=>/\S (?:birthday|anniversary)$/i.test(e.title)).map(e=>({text:e.title,ts:0,date:new Date(e.start)}))];
+  ...(childHere?[]:book.events()).filter(e=>/\S (?:birthday|anniversary)$/i.test(e.title)).map(e=>({text:e.title,ts:0,date:new Date(e.start)})),...(childHere?[]:familyDays(family))];
 const withSayInNote=(messages,question,before)=>withSayIn(messages,question,[...translatorTongue(before.at(-1)),...askedUpTo(before)]);
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
@@ -7209,13 +7211,15 @@ async function sendMessage(options={}){
     answerLocally(ft,content,told.text,"flash",options);flashLately.set(ft.messages.at(-1),told.lately??{});
     if(told.open)flashView.open(told.open,source);else if(!told.stays)flashView.refresh();return;}}
   // FAMILY-TALK-1: "my mom is Linda Cole" and "she was born in 1950" are about the tree while it is open, or right after she spoke of it.
-  const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null;
+  const familyFree=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo,familyNow=familyFree?familyLately.get(current()?.messages.at(-1))??(familyView.isOpen?{person:""}:null):null,familyBefore=familyFree&&!familyNow&&family.size?current()?.messages.slice(-6).map(m=>familyLately.get(m)).findLast(Boolean):null;
   // "How old is my grandmother", in a new chat: the tree knows, when it holds her.
   const familyAsk=familyFree&&family.size&&!familyNow?askFamily(said,family,{locale:LOCALE}):null;if(familyAsk){const ft=current();if(ft){answerLocally(ft,content,familyAsk.text,"family",options);familyLately.set(ft.messages.at(-1),{person:familyAsk.person});return;}}
   const familyWish=familyFree?parseFamilyRequest(content,family)??parseFamilyRequest(said,family):null;
-  const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?null:familyNow&&(parseFamilyTalk(spelled,family,familyNow)??parseFamilyTalk(typed,family,familyNow));
+  const familyTold=familyWish?.do==="add"&&!family.size&&!familyWish.of?{do:"adds",rows:[{...familyWish,at:""}]}:familyWish?.rest?parseFamilyTalk(familyWish.rest,family,{person:""}):familyWish?null:familyNow?parseFamilyTalk(spelled,family,familyNow)??parseFamilyTalk(typed,family,familyNow):familyBefore?surelyFamily(parseFamilyTalk(spelled,family,{person:"",recent:[familyBefore.person,...familyBefore.recent??[]].filter(Boolean)})):null;
   if(familyTold||familyWish){const ft=current();if(ft){
-    const told=familyTold?answerFamilyTalk(familyTold,family,{locale:LOCALE,owner:ownerNameFromNotes(state.memory)??"",lately:familyNow}):answerFamily(familyWish,family,{locale:LOCALE});
+    let told=familyTold?answerFamilyTalk(familyTold,family,{locale:LOCALE,owner:ownerNameFromNotes(state.memory)??"",lately:familyNow}):answerFamily(familyWish,family,{locale:LOCALE});
+    // A grandmother before there is a parent: she waits, and follows by herself.
+    if(told.missing&&!familyWish.of&&answers.here)told=answerFamilyTalk({do:"adds",rows:[{...familyWish,at:family.me}]},family,{locale:LOCALE,lately:familyNow});
     answerLocally(ft,content,told.text,"family",options);familyLately.set(ft.messages.at(-1),told.lately??{person:told.person??"",...(familyNow?.pending?.rows&&!family.size?{pending:familyNow.pending}:{}),...(told.added?{steps:1}:{}),...(told.sides?{pending:{sides:told.sides,rows:[{...familyWish,at:family.me}]}}:{})});
     if(told.open||familyView.isOpen)familyView.open({person:told.person});return;}}
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
