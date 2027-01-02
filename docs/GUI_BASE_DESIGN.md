@@ -665,7 +665,11 @@ page shows it in use on a tablet.
 Nothing breaks, whatever is pressed (ANY-PRESS-1). `tests/any-press-browser.mjs` presses, types and uses keys at
 random on every page and names the last four steps before an error; a new page is tried with a few seeds
 (`ONLY=nav-… SEED=1 STEPS=200`). A page is handed by app.js what it calls as `host.…`; `tests/host-given.test.mjs`
-fails when a name was forgotten, because such a button does nothing (HOST-GIVEN-1).
+fails when a name was forgotten, because such a button does nothing (HOST-GIVEN-1). With `STORE=<json>` it has years
+of things in her, with `CODE=de` another language, and `SLOW=300` names the presses that stand still for longer.
+
+A long list keeps its rows (KEPT-ROWS-1). A press that changes one thing draws one row, not all of them, and rows
+out of sight are not laid out (`content-visibility`). `ui/memory-view.mjs` shows how: a row is kept under its id.
 
 ## One search for everything (FIND-1)
 

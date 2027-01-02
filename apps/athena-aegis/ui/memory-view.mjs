@@ -93,8 +93,23 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
     return li;
   }
 
-  function row(note, looked) {
-    if (writing?.id === note.id) return writingRow(note);
+  // KEPT-ROWS-1: with a thousand notes a press on Forget drew all of them again, a second on a fast PC. A row stays
+  // as long as its note, its day and the words that are looked for are the same, and only what changed is moved.
+  let rows = new Map();
+  function rowsFor(shown, looked) {
+    const next = new Map(), made = shown.map(note => {
+      const day = keptOn(note.ts, Date.now(), locale), old = rows.get(note.id); if (writing?.id === note.id) return writingRow(note);
+      const one = old && old.note === note && old.text === note.text && old.looked === looked && old.day === day && !next.has(note.id) ? old : { note, text: note.text, looked, day, li: row(note, looked, day) };
+      next.set(note.id, one); return one.li;
+    });
+    rows = next; return made;
+  }
+  function place(wanted) {
+    const stays = new Set(wanted); for (const child of [...list.children]) if (!stays.has(child)) child.remove();
+    let at = list.firstElementChild; for (const li of wanted) if (li === at) at = at.nextElementSibling; else list.insertBefore(li, at);
+  }
+
+  function row(note, looked, day) {
     const [li, box, text, when, button] = ["li", "div", "span", "time", "button"].map(tag => document.createElement(tag)), edit = document.createElement("button"), acts = document.createElement("div");
     li.dataset.note = note.id; withThings(things => things.showThing(li, "", things.toldThing(note.text))); acts.className = "memory-acts";
     edit.type = "button"; edit.textContent = "Change"; edit.setAttribute("aria-label", "Change: " + note.text);
@@ -107,7 +122,6 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
       if (!piece.found) return piece.text;
       const lit = document.createElement("mark"); lit.textContent = piece.text; return lit;
     }));
-    const day = keptOn(note.ts, Date.now(), locale);
     if (day) { when.dateTime = note.ts; when.textContent = day; when.title = whenFull(Date.parse(note.ts), locale); }
     button.type = "button"; button.textContent = "Forget"; button.setAttribute("aria-label", "Forget: " + note.text);
     button.addEventListener("click", () => {
@@ -125,7 +139,7 @@ export function createMemoryView($, { notes, forget, change, forgetAll, start, l
     const held = notes(), field = document.activeElement?.matches("#memory-list textarea"), many = held.length >= FIND_FROM;
     if (!many) find.value = "";
     const { found, shown } = notesToShow(held, find.value, all);
-    list.replaceChildren(...shown.map(note => row(note, find.value)));
+    place(rowsFor(shown, find.value));
     if (lost) list.insertBefore(lostRow(), list.children[lost.at] ?? null);
     find.hidden = !many;
     $("memory-none").hidden = !held.length || found.length > 0;
