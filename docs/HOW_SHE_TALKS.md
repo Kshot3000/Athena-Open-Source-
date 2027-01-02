@@ -1262,7 +1262,7 @@ was "pale blue"). `ui/why-things.mjs` holds about 76 things: sky, moon, weather,
 
 Three things of one round (2027-01-02):
 
-- **LIFE-TIPS-1**, `ui/life-tips.mjs`: 50 everyday troubles and plans. A line is known by its subject (`about`, every form in it) and only when every
+- **LIFE-TIPS-1**, `ui/life-tips.mjs` and `ui/life-tips-more.mjs`: 85 everyday troubles and plans. A line is known by its subject (`about`, every form in it) and only when every
   other word is in `WORDS`. Of 50 wordings written afterwards over 40 had their answer at once; tables of whole sentences got a third to a
   half. A word that weighs something must never go into `WORDS`. What follows is in `next`, `tried`, `why` and `long`. The texts say "he" where
   a dog or a son is meant, `sex` turns it. The everyday talks (`home-talks-*.mjs`) go first, a grumble goes after.

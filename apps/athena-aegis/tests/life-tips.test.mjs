@@ -13,7 +13,7 @@ const say = (...lines) => parseQuickRequest(lines.at(-1), NOW, lines.at(-2) ?? "
 const LIST = readFileSync(new URL("./everyday/life-tips.txt", import.meta.url), "utf8").split("\n").filter(line => line && !line.startsWith("#"));
 
 test("each line of the list gets its answer at once", () => {
-  assert.ok(LIST.length >= 150, String(LIST.length));
+  assert.ok(LIST.length >= 250, String(LIST.length));
   for (const line of LIST) assert.ok(say(...line.split(" / ")).length > 30, line);
 });
 
@@ -54,4 +54,15 @@ test("ideas and plans need no thought first, what has a right answer does", () =
   assert.equal(asksForIdeas("he loves fishing and old cars", ["my dad's birthday is soon and I want to do something special"]), true);
   for (const line of ["how do I clean the shower", "my boss touches me what do I do", "what can I give my friend for a headache", "what do I have Saturday", "how do I say good morning in Spanish", "my friend wants to kill himself what do I do", "what should my diabetic friend eat at the party", "how long is the party", "I have a meeting with my boss tomorrow at 9, how should I prepare?", "find a party store near me"]) assert.equal(asksForIdeas(line), false, line);
   assert.equal(asksForIdeas("he can't breathe", ["any ideas for the weekend"]), false);
+});
+
+// LIFE-TIPS-2
+test("house, money, phone and family: the one thing that can't wait comes first", () => {
+  assert.match(say("I think I clicked on a bad link", "I typed in my card details"), /number on the back of your card now/); assert.match(say("I think I clicked on a bad link", "I only clicked"), /nothing happened/);
+  assert.match(say("my kid is being picked on at school", "yes he gets hit"), /today[^]*988/); assert.match(say("my dad won't stop driving", "he had a small accident last week"), /shouldn't drive until/); assert.match(say("my grandma still drives", "she says she's fine"), /whether she can/);
+  assert.match(say("I have a blister on my heel"), /Leave it closed[^]*diabetes/); assert.match(say("how do I tell my son that our dog died"), /Our dog died today/); assert.doesNotMatch(say("how do I tell my son that our dog died"), /Grandpa/);
+});
+
+test("a question for one of her tools isn't a wish for advice", () => {
+  for (const line of ["what bills are overdue", "am I behind on any bills", "did I drink enough water today", "how much did I spend on groceries", "do I spend too much on food", "make me a budget", "make a monthly budget", "I quit drinking soda and I feel great", "what if they don't like me", "how long is jet lag in Spanish"]) assert.equal(lifeTip(line), "", line);
 });
