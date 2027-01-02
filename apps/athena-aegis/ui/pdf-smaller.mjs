@@ -4,7 +4,7 @@
  * anew with fewer dots. Words and lines stay what they were: sharp at any size,
  * and still words that can be searched and copied.
  */
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 
 /** From the clearest to the smallest. `side` is the most dots a picture keeps on its long side. */
 export const SIZES = Object.freeze([{ id: "clear", side: 2200, quality: .8 }, { id: "email", side: 1600, quality: .66 }, { id: "small", side: 1000, quality: .45 }].map(Object.freeze));

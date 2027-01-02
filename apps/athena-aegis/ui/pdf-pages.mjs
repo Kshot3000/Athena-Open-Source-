@@ -6,10 +6,9 @@
  * used. A photo becomes a PDF of one page, so everything after that is a page.
  */
 import { fillForm } from "./pdf-form.mjs";
-export const PDF_LIMITS = Object.freeze({ bytes: 80 * 1024 * 1024, pages: 500, side: 842 });
+import { pdfLibrary } from "./pdf-library.mjs";
 
-let library;
-export const pdfLibrary = () => library ??= import("./vendor/pdf-lib/pdf-lib.min.mjs").catch(error => { library = undefined; throw error; });
+export const PDF_LIMITS = Object.freeze({ bytes: 80 * 1024 * 1024, pages: 500, side: 842 });
 
 const turned = angle => ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
 let next = 0;

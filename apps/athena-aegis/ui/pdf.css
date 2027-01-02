@@ -79,7 +79,7 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
 .pdf .pdf-boxes .pdf-box:hover {background:#1f6fd038}
 .pdf .pdf-boxes .pdf-box:focus {outline:2px solid #1f6fd0;outline-offset:1px}
 .pdf .pdf-boxes .pdf-box:is([type=text],[type=password],textarea):is(:focus,[data-fresh]) {background:#fff;color:#111}
-.pdf-box::picker-icon {display:none}
+.pdf select.pdf-box {--a-gold:#1f6fd0}
 .pdf[data-covering] .pdf-boxes {pointer-events:none}
 
 /* The signature, and a file that wants its password. */

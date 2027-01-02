@@ -11,7 +11,7 @@ import { invoiceFile } from "../ui/invoice-view.mjs";
 import { faceRuler, paintPdf, strangeLetters } from "../ui/paper-draw.mjs";
 import { PAPERS } from "../ui/resume-layout.mjs";
 import { makeTranslator } from "../ui/language.mjs";
-import { pdfLibrary } from "../ui/pdf-pages.mjs";
+import { pdfLibrary } from "../ui/pdf-library.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
 
