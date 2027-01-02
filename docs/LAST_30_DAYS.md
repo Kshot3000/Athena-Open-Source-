@@ -13,6 +13,12 @@ this view herself, searches, and flies you through what she found.
 A topic must be named. "What's going on in the world" belongs to World
 view (`docs/ATHENA_WORLD.md`) and is left to it.
 
+After that (PULSE-TALK-1, `ui/pulse-talk.mjs`): "what's the biggest one", "next",
+"the one about hair loss", "only this week", "only Hacker News", "open it", "read
+them to me", "what about Mounjaro". She answers from the stories on the page, by
+fixed rules. "Is that true" and "do people like it" get the honest answer: these
+are headlines and posts nobody checked, not a survey.
+
 ## What it searches
 
 Eight public sources, all without an account or key: Hacker News,

@@ -34,6 +34,9 @@ through the plan between your chats and tells you when the report is done.
   about the price", "where did you get that", "are you sure", "what's still open",
   "read it to me", "save it as a word file", "email it", "delete it". A report of
   another day is found by its name: "what did you find out about heat pumps".
+  A sum or a question to her model in between loses nothing: "start" still means
+  the plan that waits (JOB-BACK-1). What the report does not say in so many words
+  goes to her model with the report beside it.
   "Start" sends a plan only when its searches were on the screen or in the chat
   before; if not, she shows them and asks for the word once more.
 - **What she reads** goes through the Aegis screens. A page that fails is left

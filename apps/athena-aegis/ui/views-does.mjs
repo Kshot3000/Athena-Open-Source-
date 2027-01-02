@@ -12,13 +12,16 @@ import { patternById } from "./water-source.mjs";
 /** Pages where "draw" means something of their own. */
 const OWN_DRAW = new Set(["graph", "studio", "solitaire", "sheet", "physics", "wallcal", "collage", "kids", "roomplan", "movie"]);
 /** Talked about the sky, the planets, the body or the law: far-does.mjs is read when one of them comes up. */
+/** Last 30 days and the scanner: work-does.mjs. */
+const WORK = new Set(["last30", "scan"]);
 const FAR = new Set(["sky", "solar", "body", "law"]), FAR_FIRST = /\b(?:sky|up there|day ?light|sun ?light|constellation|(?:star )?sign|food go(?:es)?|to (?:my |the )?food|appendix|gall ?bladder|bladder|windpipe|trachea|thyroid|legal|illegal|allowed|my rights|(?:do|does|doing) (?:that|this)|rights|unemployment|a will|court|days? (?:is|are|get|getting)|light (?:out|until|is)|is it light|hours of|(?:can|could|will) (?:i|we) see tonight|(?:capricorn|aquarius|pisces|aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius)|collectors?|landlord|evict\w*|fired|laid off)\b/i;
 const start = text => text[0].toUpperCase() + text.slice(1);
 
 /** @param {object} app what the app lends: the pages, and how an answer is written down */
 export function viewsTalking(app) {
-  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null, far = null;
+  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null, far = null, work = null;
   const farther = async () => far ??= (await import("./far-does.mjs")).farTalking(app);
+  const working = async () => work ??= (await import("./work-does.mjs")).workTalking(app.work);
   const drawing = async () => { [draws, board] = await Promise.all([import("./draw-talk.mjs"), import("./draw-does.mjs").then(({ boardDoes }) => board ?? boardDoes(whiteboard.hands))]); return draws; };
 
   function graphed(t, content, request, say, options, was = null) {
@@ -60,6 +63,7 @@ export function viewsTalking(app) {
       if (source === "graph") { const done = await graph(content, said, t, last, options, draft); if (done) return done; }
       if (source === "water") { const done = await breathe(content, said, t, options, draft); if (done) return done; }
       if (source === "draw") { if (!await awake(whiteboard, t, draft)) return true; const { boardTalk } = await drawing(), wish = boardTalk(content) ?? boardTalk(said); const done = wish && await onBoard(wish, content, t, options); if (done) return done; }
+      if (WORK.has(source)) { const done = await (await working()).more(content, t, last, options, draft); if (done) return done; }
       if (FAR.has(source)) { const done = await (await farther()).more(content, said, t, last, options, draft); if (done) return done; }
       if ((FAR_FIRST.test(content) || lawful(t, source)) && content.length < 200) { const done = await (await farther()).begin(content, t, options, draft); if (done) return done; }
       const shown = source === "graph" && /^\W*(?:and|also|plus|with|add)\b/i.test(content) ? null : graphStart(content) ?? graphStart(said); if (shown && !(source === "track" && shown.asked)) { if (shown.say) { answerLocally(t, content, shown.say, "graph", options); if (shown.asked) asking.add(t.messages.at(-1)); return true; } if (!await awake(graphs, t, draft)) return true; await app.handleGraphRequest(shown, content, t, options); return true; }
