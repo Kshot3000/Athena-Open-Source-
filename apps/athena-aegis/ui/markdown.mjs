@@ -131,6 +131,9 @@ const MATH_SYMBOLS = {
   exists: "\u2203",
 };
 
+const signsFrom = (from, to) => Object.freeze(Object.fromEntries([...from].map((sign, at) => [sign, [...to][at]])));
+const RAISED = signsFrom("0123456789+-n", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b\u207f"), LOWERED = signsFrom("0123456789+-", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u208a\u208b");
+
 function demoteMathCommands(body) {
   let s = String(body).trim();
   let prev;
@@ -157,8 +160,12 @@ function demoteMathCommands(body) {
   s = s.replace(/\\([a-zA-Z]+)/g, (m, name) =>
     (Object.prototype.hasOwnProperty.call(MATH_SYMBOLS, name) ? MATH_SYMBOLS[name] : name));
   s = s.replace(/\\(.)/g, "$1");
-  s = s.replace(/([_^])\{([^{}]*)\}/g, "$1$2");
-  return s;
+  // "r^2" reads r² in a Word file, on paper and where formulas are not drawn.
+  // What has no raised sign keeps its brackets: x^{a+b} is not x^a+b.
+  return s.replace(/([_^])(?:\{([^{}]*)\}|([0-9n]))/g, (m, way, inside, one) => {
+    const signs = [...(inside ?? one).replace(/\s+/g, "").replaceAll("\u2212", "-")], to = way === "^" ? RAISED : LOWERED;
+    return signs.length && signs.every(sign => to[sign]) ? signs.map(sign => to[sign]).join("") : way === "^" && inside?.length > 1 ? `${way}(${inside})` : way + (inside ?? one);
+  });
 }
 
 export function demoteLatex(text) {

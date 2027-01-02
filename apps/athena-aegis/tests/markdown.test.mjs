@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isAmount, isLabel, parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
+import { demoteLatex, isAmount, isLabel, parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
 
 test("inline bold, italic and code become spans; the rest stays text", () => {
   assert.deepEqual(parseInline("a **b** _c_ `d`"), [
@@ -81,7 +81,7 @@ test("deep nesting and long unclosed marks end quickly", () => {
 test("rich: bold holds italic, code and formulas; names with underscores stay whole", () => {
   assert.deepEqual(parseRich("**a *b* `c*` $x^2$** snake_case_name 2 * 3 * 4"), [
     { type: "strong", inside: [{ type: "text", text: "a " }, { type: "em", inside: [{ type: "text", text: "b" }] }, { type: "text", text: " " },
-      { type: "code", text: "c*" }, { type: "text", text: " " }, { type: "math", tex: "x^2", display: false, text: "x^2" }] },
+      { type: "code", text: "c*" }, { type: "text", text: " " }, { type: "math", tex: "x^2", display: false, text: "x²" }] },
     { type: "text", text: " snake_case_name 2 * 3 * 4" }]);
   assert.deepEqual(parseRich("***both***")[0].inside[0].type, "em");
   // The same mark inside itself: the reader must come back out of it.
@@ -148,4 +148,8 @@ test("ANSWER-STARS-1: an amount in a table is told from words and times", () => 
 test("ANSWER-STARS-1: a short line that names what follows is a heading, a sentence is not", () => {
   for (const label of ["Morning:", "What you need:", "Red flags:", "Zutaten:", "Вечер:"]) assert.ok(isLabel(label), label);
   for (const words of ["Here are a few tips:", "Morning", "Note: wait:", "8:", "First, mix:", "Yes.\nMorning:", "It is:\n"]) assert.ok(!isLabel(words), words);
+});
+
+test("powers and small figures read as such where a formula is plain text", () => {
+  for (const [tex, want] of [["r^2", "r²"], ["x^{n+1}", "xⁿ⁺¹"], ["10^{-3}", "10⁻³"], ["10^{12}", "10¹²"], ["H_2O", "H₂O"], ["x^{a+b}", "x^(a+b)"], ["a_{ij}", "a_ij"], ["a_i", "a_i"], ["e^x", "e^x"]]) assert.equal(demoteLatex(`$${tex}$`), want);
 });
