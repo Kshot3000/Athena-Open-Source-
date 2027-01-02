@@ -5,8 +5,8 @@
  */
 import { dayText, layoutInvoice, writtenTexts } from "./invoice-layout.mjs";
 import { DAYS, LIMITS, cleaned, newLine } from "./invoice-store.mjs";
-import { hasPrice, lineTotal, moneyText, readAmount, sumsOf, typedAmount } from "./invoice-sums.mjs";
-import { owedText } from "./invoice-source.mjs";
+import { centsOf, gotOf, hasPrice, leftOf, lineTotal, moneyText, readAmount, sumsOf, typedAmount } from "./invoice-sums.mjs";
+import { leftText } from "./invoice-source.mjs";
 import { faceRuler, pagePicture, paintPdf, smallPage, strangeLetters } from "./paper-draw.mjs";
 import { PAPERS } from "./resume-layout.mjs";
 
@@ -61,7 +61,7 @@ export function createInvoiceView(root, host) {
     ui.addLine.disabled = one.lines.length >= LIMITS.lines;
     ui.twin.textContent = twin ? estimate ? "Another estimate has this number." : "Another invoice has this number." : ""; ui.daysName.textContent = estimate ? "How long it holds" : "When it is to be paid"; ui.payLine.hidden = estimate;
     for (const kind of kinds) kind.setAttribute("aria-pressed", String(kind.dataset.ivKind === one.kind)); for (const node of ui.days.options) if (node.value === "0") node.textContent = estimate ? "No limit" : "On receipt";
-    ui.again.hidden = ui.remove.hidden = blank; ui.paid.hidden = estimate || blank; ui.paid.textContent = one.paid ? "Mark as unpaid" : "Mark as paid"; ways.find(way => way.dataset.ivWay === "all").hidden = !invoices.begun;
+    ui.gotLine.hidden = estimate || !!one.paid; ui.left.textContent = !ui.gotLine.hidden && gotOf(one) > 0n && hasPrice(one) ? `Left to pay: ${moneyText(leftOf(one), one.money, locale)}` : ""; ui.again.hidden = ui.remove.hidden = blank; ui.paid.hidden = estimate || blank; ui.paid.textContent = one.paid ? "Mark as unpaid" : "Mark as paid"; ways.find(way => way.dataset.ivWay === "all").hidden = !invoices.begun;
   }
   function numberField(label, value, on, { name = "", ...more } = {}) {
     const line = make("label", `iv-line ${name}`), input = document.createElement("input"), note = make("span", "iv-bad"); Object.assign(input, { value: typedAmount(value, locale), inputMode: "decimal", maxLength: 20, autocomplete: "off", ...more }); note.setAttribute("role", "status");
@@ -80,8 +80,10 @@ export function createInvoiceView(root, host) {
   function fill() {
     const one = now(); if (!one) return;
     for (const input of fields) { const name = input.dataset.ivField; input.value = name === "tax" ? typedAmount(one.tax, locale) : name === "days" ? String(one.days) : one[name]; input.removeAttribute("aria-invalid"); }
-    ui.taxBad.textContent = ""; ui.people.replaceChildren(...invoices.people.map(name => { const node = own("option"); node.value = name; return node; })); drawLines(); later();
+    offerDays(one.days); ui.got.value = typedAmount(Number(gotOf(one)) ? String(Number(gotOf(one)) / 10 ** centsOf(one.money)) : "", locale); ui.got.removeAttribute("aria-invalid"); ui.taxBad.textContent = ""; ui.people.replaceChildren(...invoices.people.map(name => { const node = own("option"); node.value = name; return node; })); drawLines(); later();
   }
+  /** The usual times to pay, and the one that was told in words. */
+  function offerDays(told = 14) { ui.days.replaceChildren(...[...new Set([...DAYS, told])].sort((a, b) => a - b).map(days => { const node = make("option", "", days ? `Within ${days} days` : now()?.kind === "estimate" ? "No limit" : "On receipt"); node.value = String(days); return node; })); ui.days.value = String(told); }
   function offerMoneys() {
     const names = (() => { try { return new Intl.DisplayNames(locale, { type: "currency" }); } catch { return null; } })(), codes = [...new Set([...host.moneys, now()?.money].filter(Boolean))].map(code => [code, names?.of(code) ?? code]).sort((a, b) => a[1].localeCompare(b[1], locale));
     fieldOf("money").replaceChildren(...codes.map(([code, name]) => { const node = own("option", "", name === code ? code : `${name} (${code})`); node.value = code; return node; }));
@@ -95,7 +97,7 @@ export function createInvoiceView(root, host) {
     if (rows.length) view.requestAnimationFrame(() => drawSmall(rows));
   }
   function drawAll() {
-    const list = invoices.list, open = invoices.unpaid, today = invoices.today; ui.owed.textContent = !list.some(one => one.kind === "invoice") ? "" : open.length ? `Still to come: ${owedText(open, locale)}` : "Every invoice is paid.";
+    const list = invoices.list, open = invoices.unpaid, today = invoices.today; ui.owed.textContent = !list.some(one => one.kind === "invoice") ? "" : open.length ? `Still to come: ${leftText(open, locale)}` : "Every invoice is paid.";
     // A long list begins with what is still to come; what is paid stands below it.
     const settled = one => one.kind === "invoice" && !!one.paid, apart = list.length > 8 && list.some(settled) && !list.every(settled), head = words => { const line = make("li", "iv-part"); line.append(make("h3", "", words)); return line; };
     const drawn = one => {
@@ -120,7 +122,10 @@ export function createInvoiceView(root, host) {
     catch { say("That could not be saved.", { tone: "error" }); } finally { busy = false; ui.pdf.disabled = false; }
   }
 
-  for (const days of DAYS) { const node = make("option", "", days ? `Within ${days} days` : "On receipt"); node.value = String(days); fieldOf("days").append(node); } ui.days = fieldOf("days");
+  ui.days = fieldOf("days"); offerDays();
+  // What was paid of it already: typed here it is one sum, whatever days it came on.
+  ui.got.addEventListener("input", () => { const got = readAmount(ui.got.value, locale); ui.got.setAttribute("aria-invalid", String(got === null)); if (got !== null) write({ got: got && Number(got) > 0 ? [{ on: invoices.today, sum: got }] : [] }); else ui.left.textContent = ""; });
+  ui.got.addEventListener("blur", () => { if (ui.got.getAttribute("aria-invalid") === "true") ui.left.textContent = "That is not a number."; });
   for (const input of fields) input.addEventListener("input", () => {
     const name = input.dataset.ivField, { value } = input;
     if (name === "tax") { const got = readAmount(value.replace(/%/g, ""), locale); input.setAttribute("aria-invalid", String(got === null)); if (got !== null) ui.taxBad.textContent = ""; return write({ tax: got ?? "" }); }

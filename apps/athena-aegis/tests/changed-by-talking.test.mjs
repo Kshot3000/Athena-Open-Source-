@@ -33,9 +33,9 @@ test("a new price is a price, not how many", () => {
 test("the rest of an invoice: name, note, day, number, address, estimate", () => {
   const { book, say } = invoices();
   talk(say, [["make an invoice for john for mowing for $200", /John/], ["it's for john smith", "It is made out to John Smith now."], ["change john to john t. smith", "It is made out to John T. Smith now."], ["add a note thank you for your business", "The note stands at the bottom now: “Thank you for your business”"],
-    ["change the due date to january 14", "Due on January 14, 2027 now: John T. Smith."], ["change the due date to january 20", /The nearest to that is January 14, 2027\. Say “make it due in 14 days”/], ["change the invoice number to 105", /^The number is 105 now/], ["his phone number is 555-1234", /: 555-1234\.$/], ["his address is 12 main street", /: 12 main street\.$/],
+    ["change the due date to january 14", "Due on January 14, 2027 now: John T. Smith."], ["change the due date to january 20", "Due on January 20, 2027 now: John T. Smith."], ["change the invoice number to 105", /^The number is 105 now/], ["his phone number is 555-1234", /: 555-1234\.$/], ["his address is 12 main street", /: 12 main street\.$/],
     ["change it to an estimate", /^It is estimate E-001 for John T\. Smith now\./], ["turn it into an invoice", /is invoice/]]);
-  const [one] = book.list; assert.equal(one.note, "Thank you for your business"); assert.equal(one.toReach, "555-1234\n12 main street"); assert.equal(one.days, 14);
+  const [one] = book.list; assert.equal(one.note, "Thank you for your business"); assert.equal(one.toReach, "555-1234\n12 main street"); assert.equal(one.days, 20);
   const other = invoices(); assert.equal(other.say("add a note thank you for your business"), null, "no invoice was spoken of");
 });
 

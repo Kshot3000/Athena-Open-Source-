@@ -62,6 +62,12 @@ export function sumsOf(invoice) {
   const tax = isNumber(invoice.tax) ? divided(subtotal * scaled(invoice.tax), 100n * SCALE) : 0n;
   return { lines, subtotal, tax, total: subtotal + tax };
 }
+/** BILL-REAL-1: what was paid of it before the rest, in the smallest coin. */
+export const gotOf = invoice => (invoice.got ?? []).reduce((sum, { sum: one }) => sum + lineTotal({ many: "", each: one }, invoice.money), 0n);
+/** What is still to come: nothing once it is paid. */
+export const leftOf = invoice => { if (invoice.paid) return 0n; const left = sumsOf(invoice).total - gotOf(invoice); return left > 0n ? left : 0n; };
+/** Every payment with its day, the last one being what was left: [{ on, sum }]. */
+export const paymentsOf = invoice => { const parts = (invoice.got ?? []).map(({ on, sum }) => ({ on, sum: lineTotal({ many: "", each: sum }, invoice.money) })), rest = sumsOf(invoice).total - gotOf(invoice); return invoice.paid && rest ? [...parts, { on: invoice.paid, sum: rest }] : parts; };
 export const hasPrice = invoice => invoice.lines.some(priced);
 
 const styles = new Map();

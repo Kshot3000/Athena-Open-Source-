@@ -26,7 +26,7 @@ test("tax and the day it is due are not part of the price", () => {
   assert.deepEqual([wish.to, wish.lines[0].many, wish.lines[0].each, wish.tax, wish.days], ["Ann", "3", "50", "8", 14]);
   const vat = parseInvoiceRequest("invoice for Ann for $200 plus 20% VAT"); assert.deepEqual([vat.lines[0].each, vat.tax, vat.taxName], ["200", "20", "VAT"]);
   const own = shelf(), book = createInvoices({ storage: () => own }), made = answerInvoice(parseInvoiceRequest("invoice Ann $100 due in 20 days"), book);
-  assert.match(made.text, /due within 14 days, the nearest to 20/); assert.equal(book.list[0].days, 14);
+  assert.doesNotMatch(made.text, /nearest/); assert.equal(book.list[0].days, 20);
   assert.equal(parseInvoiceRequest("invoice for dummies"), null); assert.equal(parseInvoiceRequest("what is an invoice for"), null);
 });
 test("an invoice nobody spoke of before can be mailed, and she says how", () => {

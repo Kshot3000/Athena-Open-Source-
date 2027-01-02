@@ -56,7 +56,7 @@ test("what is due this week holds the bills, without those that pay themselves",
   assert.deepEqual(billsDue(createBills({ now: () => NOW }), span, NOW), []);
 });
 test("twelve unpaid invoices are twelve lines, the oldest first", () => {
-  const open = Array.from({ length: 12 }, (_, n) => ({ n })), told = they(open, { book: { isLate: one => one.n > 1 }, cash: one => `$${one.n}`, called: one => `Bob ${one.n}`, words: text => text });
+  const open = Array.from({ length: 12 }, (_, n) => ({ n, lines: [{ many: "1", each: "5" }] })), told = they(open, { book: { isLate: one => one.n > 1 }, cash: one => `$${one.n}`, called: one => `Bob ${one.n}`, words: text => text });
   const lines = told.trim().split("\n"); assert.equal(lines.length, 12); assert.equal(lines[0], "- Bob 11, $11, late"); assert.equal(lines.at(-1), "- Bob 0, $0");
 });
 test("how's my blood pressure is answered from what was written down", () => {
