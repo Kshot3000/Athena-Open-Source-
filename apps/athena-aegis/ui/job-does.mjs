@@ -128,7 +128,7 @@ export function jobTalking(app) {
       case "deeper": {
         if (job.state === "planning") return stillPlanning(); const before = job.state; if (before === "plan" && job.deeper) return tell("That is in the plan already. Say “start” and I send my helpers out.", here);
         const problem = runner.deepen(job.id); if (problem) return tell(problem, here);
-        return tell(before === "plan" ? `All right. When the answers are in, I look for what is still missing and send up to ${JOB_LIMITS.followUps} searches of my own. The report shows each one. Say “start” when the plan is right.` : before === "running" ? `All right. After these questions I look for what is still missing and send up to ${JOB_LIMITS.followUps} more searches of my own. The report shows each one.` : `I'm reading the answers for what is still missing, and send up to ${JOB_LIMITS.followUps} more searches of my own. The report shows each one. I tell you here when I'm through.`, here);
+        return tell(before === "plan" ? `All right. When the answers are in, I look for what is still missing and send up to ${JOB_LIMITS.followUps} searches of my own. The report shows each one. Say “start” when the plan is right.` : before === "running" ? `All right. After these questions I look for what is still missing and send up to ${JOB_LIMITS.followUps} more searches of my own. The report shows each one.` : before !== "done" ? "All right, I do that after the last question. Say “go on” and I pick the work up again." : `I'm reading the answers for what is still missing, and send up to ${JOB_LIMITS.followUps} more searches of my own. The report shows each one. I tell you here when I'm through.`, here);
       }
 
       // ── Stop, go on, delete ──
