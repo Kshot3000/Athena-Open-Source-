@@ -1663,7 +1663,7 @@ function recalledRow(recalled){
   for(const s of recalled){
     const button=document.createElement("button");button.type="button";
     const when=document.createElement("small");when.textContent=statementDate(s.ts)+" · ";
-    button.append(when,s.text);
+    const words=document.createElement("span");words.className="recalled-words";words.append(when,s.text);button.append(words);
     button.addEventListener("click",()=>{
       const thread=state.threads.find(t=>t.id===s.threadId);
       if(!thread){info("That chat is no longer on this device.");return;}

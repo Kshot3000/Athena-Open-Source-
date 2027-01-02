@@ -34,6 +34,7 @@ try {
     await answered("December 15");
     assert.equal(await sources.count(), 1); assert.match(await sources.first().innerText(), /^nps\.gov\nOperating Hours & Seasons/); assert.equal(await last.locator(".web-sources-head").innerText(), "She read this on the web");
     await shot(`${name}-read`);
+    assert.deepEqual(await sources.first().evaluate(node => [node.dataset.letter, ["blue", "gold", "dark"].includes(node.dataset.seal)]), ["N", true], "SOURCE-SEAL-1: its seal has the first letter of the site");
     assert.ok(await sources.first().evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().height < 90), "a long name stays on its line");
 
     // A press shows the whole address and opens nothing by itself.
