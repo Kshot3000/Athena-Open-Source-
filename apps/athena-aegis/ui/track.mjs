@@ -95,10 +95,13 @@ function roomier(items, today) {
 }
 const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
 
+/** As it is put away: what `readItem` fills in by itself is left out, a fifth of the whole. Every version reads it. */
+const slim = ({ made, text, ...row }) => ({ ...row, ...(Math.abs(made - row.at) >= 1000 && { made }), ...(text && { text }) });
+
 export function createTrack({ storage = () => null, now = () => Date.now(), id = makeId, changed = () => {}, pounds = true } = {}) {
   let items = [], limits = [], back = null, saved = true;
   try { const raw = storage()?.getItem(TRACK_KEY); items = readTrack(raw); limits = readLimits(raw); } catch { /* nothing readable */ }
-  function keep(undo) { back = undo; items.sort(byTime); try { storage().setItem(TRACK_KEY, JSON.stringify({ v: 1, items, ...(limits.length && { limits }) })); saved = true; } catch { saved = false; } changed(); }
+  function keep(undo) { back = undo; items.sort(byTime); try { storage().setItem(TRACK_KEY, JSON.stringify({ v: 1, items: items.map(slim), ...(limits.length && { limits }) })); saved = true; } catch { saved = false; } changed(); }
   const of = (kind, from = -Infinity, to = Infinity) => items.filter(i => i.kind === kind && i.at >= from && i.at < to);
   const last = kind => items.findLast(i => i.kind === kind);
   /** Nobody said dollars or pounds: what they used last time, or what is usual here. */

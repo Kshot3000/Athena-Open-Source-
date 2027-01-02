@@ -104,6 +104,7 @@ test("what is stored is read back whole, and rubbish is dropped", () => {
   const again = createTrack({ storage: () => storage }); assert.equal(again.size, 3); assert.equal(again.last("pressure").low, 80);
   const good = { id: "a", kind: "water", at: 1, value: 1, unit: "glass", text: "" };
   for (const raw of [null, "", "{", "[]", '{"v":2,"items":[]}', JSON.stringify({ v: 1, items: [null, 7, { ...good, unit: "bucket" }, { ...good, kind: "nothing" }, { ...good, value: "1" }, { ...good, at: -1 }, { ...good, id: "<b>" }, { ...good, kind: "pressure", unit: "" }, { ...good, kind: "journal", unit: "", text: " " }] })]) assert.deepEqual(readTrack(raw), [], String(raw));
+  say("I drank a glass of water"); const rough = JSON.parse(storage.getItem(TRACK_KEY)).items.at(-1); assert.deepEqual(Object.keys(rough).sort(), ["at", "id", "kind", "unit", "value"], "only what can't be filled in again"); assert.equal(createTrack({ storage: () => storage }).last("water").text, "");
   again.forget(); assert.equal(storage.getItem(TRACK_KEY), null);
   const full = createTrack({ storage: () => ({ getItem: () => JSON.stringify({ v: 1, items: Array.from({ length: TRACK_LIMITS.items }, (_, i) => ({ ...good, kind: "money", unit: "$", id: `a${i}` })) }), setItem() {} }) }); assert.deepEqual(full.add([{ ...good, at: 5 }]), []);
   // A device that won't save says so.

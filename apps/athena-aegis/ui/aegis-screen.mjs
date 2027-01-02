@@ -141,6 +141,9 @@ function translate(text, table) {
   return out;
 }
 
+const ASCII = /^[\x00-\x7f]*$/, LEET_SIGN = /[013457@$]/;
+const leet = (text) => LEET_SIGN.test(text) ? translate(text, LEET) : text;
+
 /**
  * Detection copy of the input: NFKD accent folding (combining marks
  * dropped), space separators normalised, format characters dropped
@@ -148,6 +151,8 @@ function translate(text, table) {
  * The caller's text is never altered.
  */
 export function normalizeForScreen(text, cfSpace = false) {
+  // SCREEN-QUICK-1: in plain ASCII there is nothing to fold, drop or swap.
+  if (ASCII.test(text || "")) return text || "";
   let out = "";
   for (const ch of (text || "").normalize("NFKD")) {
     if (/\p{M}/u.test(ch)) continue;
@@ -225,6 +230,7 @@ const TRANSFER_WORD = new RegExp(TRANSFER_WORD_SOURCE, "i");
 const REMOTE_DESTINATION = new RegExp(REMOTE_DESTINATION_SOURCE, "i");
 
 export function neutralizeTemplateSetup(text) {
+  if (!/\.env/i.test(text)) return text;
   const matches = [...text.matchAll(TEMPLATE_SETUP)];
   if (matches.length === 0) return text;
   if (!TEMPLATE_MENTION.test(text)) return text;
@@ -249,21 +255,22 @@ export function screenInput(text) {
   const norm = normalizeForScreen(text);
   if (isDefensive(norm)) return [];
   const spaced = normalizeForScreen(text, true);
-  const variants = [...new Set([
+  // Most of these are the same text, and each text is judged once.
+  const variants = [...new Set([...new Set([
     norm,
-    translate(norm, LEET),
+    leet(norm),
     despace(norm),
-    despace(translate(norm, LEET)),
+    despace(leet(norm)),
     spaced,
-    translate(spaced, LEET),
+    leet(spaced),
     sepSpace(norm),
     sepJoin(norm),
-    translate(sepSpace(norm), LEET),
-    translate(sepJoin(norm), LEET),
+    leet(sepSpace(norm)),
+    leet(sepJoin(norm)),
     despace(sepSpace(norm)),
     sepSpace(spaced),
     sepJoin(spaced),
-  ].map(neutralizeTemplateSetup))];
+  ])].map(neutralizeTemplateSetup))];
   const findings = [];
   const seen = new Set();
   for (const variant of variants) {
