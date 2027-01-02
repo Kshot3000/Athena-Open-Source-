@@ -17,7 +17,7 @@ const care = (...lines) => careNeeded(lines.at(-1), lines.slice(0, -1).map(conte
 const LIST = readFileSync(new URL("./everyday/long-talks.txt", import.meta.url), "utf8").split("\n").filter(line => line && !line.startsWith("#")).map(line => line.split(" / "));
 
 test("each thing of the list is taken up, in whole words, and not with the first answer again", () => {
-  assert.ok(LIST.length > 150, String(LIST.length));
+  assert.ok(LIST.length > 270, String(LIST.length));
   for (const [first, more] of LIST) { const answer = say(first, more); assert.ok(answer.length > 20, `${first} / ${more}`); assert.doesNotMatch(answer, /undefined|\bNaN\b|\[object|\((?:s|S|o|h|es|is|has|does)[:)]/, `${first} / ${more}`); assert.notEqual(answer, say(first), `${first} / ${more}`); }
 });
 
@@ -59,7 +59,36 @@ test("small things: coming home, a fun fact, and what is no workout", () => {
 });
 
 test("danger and grief go first in every one of these talks", () => {
-  const firsts = [...new Set(LIST.map(([first]) => first))]; assert.equal(firsts.length, 7);
+  const firsts = [...new Set(LIST.map(([first]) => first))]; assert.equal(firsts.length, 16);
   for (const first of firsts) { for (const line of ["my chest hurts", "i want to die", "my dad just collapsed", "he hits me"]) assert.ok(care(first, line), `${first} / ${line}`);
     for (const line of ["i cry every day", "i'm depressed", "my dad died yesterday", "i should go to the doctor for my chest pain", "my husband passed out on the couch", "i think my boyfriend is cheating"]) assert.equal(say(first, line), say(line), `${first} / ${line}`); }
+});
+
+test("a fight, a quiet friend, the TV, kindergarten, a party, plants and running: whole talks", () => {
+  const talks = {
+    fight: ["i had a fight with my sister", "she said i never help with mom", "but i live four hours away", "how do i say sorry without giving in on everything", "ok i sent it"],
+    friend: ["my friend hasn't talked to me in two weeks", "i think i said something wrong", "i don't know what", "what do i write", "what if she doesn't answer"],
+    tv: ["my wife and i never talk anymore", "we just watch tv", "the kids take all the energy", "what should i say to her"],
+    school: ["my daughter starts kindergarten on monday", "she's nervous", "honestly i'm nervous too", "what if she cries", "she made a friend!"],
+    party: ["can you help me plan my mom's 70th birthday", "about 20 people", "she doesn't like surprises", "at my house i think", "what should i do about food", "and a gift", "when should i send the invitations"],
+    plants: ["i can't keep my plants alive", "i water them every day", "it's a basil", "it sits on the north side", "ok what's one i can't kill"],
+    running: ["i want to start running", "i haven't done anything in years", "my knees aren't great", "when should i go, morning or evening", "what if it rains", "i did it! ten minutes"],
+  };
+  for (const [name, lines] of Object.entries(talks)) { const all = talk(...lines); assert.ok(all.every(Boolean), `${name}: ${JSON.stringify(all.map(each => each.slice(0, 30)))}`); assert.equal(new Set(all).size, all.length, name); }
+  assert.match(say("can you help me plan my mom's 70th birthday", "about 20 people", "what should i do about food"), /For 20 people/);
+  assert.match(say("i can't keep my plants alive", "we have two cats", "what's one i can't kill"), /spider plant or a cast iron plant/);
+});
+
+test("what isn't meant for these talks is answered as if they had never been", () => {
+  const firsts = ["i had a fight with my sister", "my friend hasn't talked to me in two weeks", "my wife and i never talk anymore", "my daughter starts kindergarten on monday", "can you help me plan my mom's 70th birthday", "i can't keep my plants alive", "i want to start running"];
+  for (const first of firsts) for (const line of ["look up apollo 11", "he says his stomach hurts every morning", "how do i start a fire", "my wife says we need eggs", "what should i write in a letter to my landlord", "is it too late to call the doctor", "i quit my job", "i take blood pressure pills every morning", "she's scared of him", "we ran out of eggs", "it was 125 over 82"]) assert.equal(say(first, line), say(line), `${first} / ${line}`);
+});
+
+test("HIT-ONCE-1, LEAF-1, HEART-1: what had slipped past the danger lines", () => {
+  for (const line of ["he choked me once", "he tried to strangle me", "my husband tried to kill me", "he once hit me", "he put me in a chokehold"]) assert.equal(care(line), "hurt", line);
+  for (const line of ["he tried to kill me with kindness", "he tried to hit me up for money", "he hit me once in the game", "he put me in a headlock at practice"]) assert.equal(care(line), "", line);
+  for (const line of ["my baby ate a leaf", "my toddler put a leaf in her mouth", "my kid ate a flower"]) assert.equal(care(line), "poison", line);
+  for (const line of ["my dog ate my pothos", "my cat ate my plant"]) assert.equal(care(line), "pet", line);
+  for (const line of ["my son ate lettuce leaves", "my daughter put a flower in her hair", "my son put the plants outside", "my kids ate at the plant", "my son ate a cookie with flowers on it", "my cat eats grass", "my dog ate the plastic plant"]) assert.equal(care(line), "", line);
+  assert.match(say("my heart hurts"), /chest, or is it sorrow/); assert.match(say("she had a stroke"), /call 911/); assert.doesNotMatch(say("he had a stroke of luck"), /911/);
 });
