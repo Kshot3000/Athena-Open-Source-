@@ -28,6 +28,8 @@ uniform vec2 size,look;uniform vec3 orb,tint;uniform float time,energy,shown;
 uniform vec4 dusk;uniform vec3 blush,high;uniform float starry;
 // SKIES-1: how much of the northern lights and of the Milky Way there is.
 uniform vec2 rare;
+// WEATHER-3D-1: how much cloud, rain, snow and fog there is, and whether it thunders far away.
+uniform vec4 weather;uniform float storm;
 // The Moon: its middle, half its width, how much of it shows; how it is turned, and where its light comes from.
 uniform float falling,wake,aside,quiet;uniform vec4 moon;uniform mat3 face;uniform vec4 sunward;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -65,6 +67,18 @@ vec3 river(vec2 at,vec2 dot_){
  vec3 light=glow*band*(.22+1.35*dust)*(1.-.86*lane);
  light+=vec3(.80,.90,1.)*(1.15*stars(dot_,size.y*.0105)+stars(dot_+37.,size.y*.0066))*band*.70*(1.-.7*lane);
  return light/(1.+max(0.,max(light.r,max(light.g,light.b))-.34)*1.6);}
+// One sheet of rain: long drops that lean with the wind, near ones long and quick, far ones short and fine.
+float rain(vec2 at,float k){
+ float cols=30.+k*26.;at.x+=at.y*(.11+.015*k);
+ float i=floor(at.x*cols),h=hash(vec2(i,k*7.+1.)),y=at.y*(1.1+.5*k)-time*(2.3-.25*k+h*.6)+h*9.,n=floor(y),g=fract(y),tail=.13+.11*h;
+ float d=(fract(at.x*cols)-.5-(h-.5)*.7)/cols*size.y,thick=(.95-.18*k)*max(1.,size.y/900.);
+ return step(.50,hash(vec2(i+n*3.1,k+n*1.7)))*smoothstep(0.,tail,g)*(1.-smoothstep(tail,tail+.012,g))*exp(-d*d/(thick*thick));}
+// One sheet of snow: soft flakes that sway on their way down.
+float flakes(vec2 at,float k){
+ float cell=.118/(1.+k*.62);at.y-=time*(.062-.010*k);at.x+=sin(time*.33+k*2.1+at.y*4.)*.014+time*.006;
+ vec2 g=at/cell,i=floor(g);float a=hash(i+k*31.),b=hash(i+9.7+k*13.);
+ vec2 d=(fract(g)-.5-(vec2(a,b)-.5)*.7)*cell*size.y;float wide=(3.1-.48*k)*(.55+.75*b)*max(1.,size.y/900.);
+ return step(.40,hash(i+3.3+k*5.))*exp(-dot(d,d)/(wide*wide));}
 // The real Moon as it stands outside: its own map, lit from where the Sun is.
 void moonlight(vec2 at,inout vec3 c){
  vec2 d=(at-moon.xy)/moon.z;d.y=-d.y;float far=length(d);
@@ -152,6 +166,14 @@ void main(){
   float back=-dot(d,way),off=abs(dot(d,vec2(-way.y,way.x)))*size.y;
   c+=vec3(.75,.90,1.)*step(0.,back)*exp(-back*15.)*exp(-off*off*.55)*sin(run*3.1416)*.62*starry*clear;}}
  if(moon.w>.004)moonlight(at,c);
+ // Clouds close over the sky. The orb lights them from below, and far away it thunders: a slow brightening, never a flash.
+ float bolt=storm*pow(max(0.,sin(time*.55)),12.);
+ if(weather.x>.004){
+  vec2 q=unit-look*.012;
+  float deck=texture(grain,q*vec2(.38,.90)+vec2(time*.0036,.1)).r*.56+texture(grain,q*vec2(1.05,2.3)+vec2(time*.0068,.4)).g*.30+texture(grain,q*vec2(2.9,5.6)+vec2(time*.0110,.7)).b*.14;
+  float thick=smoothstep(.66-.46*weather.x,.84-.34*weather.x,deck+.16*(1.-unit.y));
+  vec3 belly=mix(vec3(.022,.042,.078),vec3(.120,.175,.255),smoothstep(.34,.70,deck))+hour*.40+tint*.20*exp(-reach*2.6)*deck+vec3(.50,.62,.85)*bolt*(.10+.9*deck*deck);
+  c=mix(c,belly,thick*min(1.,weather.x*1.05)*(1.-.6*smoothstep(.58,.80,p.y)));}
  vec3 open_=c,hearths=vec3(0.);
  float beat=energy;
  // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
@@ -173,6 +195,10 @@ void main(){
  if(hill.a>.004){
   float fire=part(s,vec2(0.)).r,face_=part(s,vec2(1.,0.)).r,tall=(part(s,vec2(0.,1.)).r-.25)*60.;
   vec3 light=hill.rgb*hill.rgb*(vec3(.50,.58,.74)+dusk.rgb*2.6*side+blush*1.6*side+high+vec3(.05,.75,.45)*rare.x);
+  // Under clouds the stone is darker, in rain it shines, and snow lies on what is light.
+  float pale=dot(hill.rgb,vec3(.33));
+  light*=1.-.28*weather.x;light+=face_*face_*tint*.16*weather.y+vec3(.30,.38,.52)*bolt*pale;
+  light=mix(light,vec3(.300,.390,.560)*(.10+1.5*pale),weather.z*.62*smoothstep(.10,.42,pale));
   // Fire: every hearth on its own.
   float flame=.80+.34*texture(grain,vec2(floor(s.x*34.)*.13,time*.21)).g+.16*texture(grain,vec2(s.x*2.,time*.6)).b;
   // Each hearth is lit when that light has passed it, and flares up first.
@@ -190,6 +216,14 @@ void main(){
   vec3 veil=mix(open_*.8+vec3(.02,.06,.12),mist.rgb,mist.a);
   hearths=dim(burning)*dry*hill.a;
   c=mix(c,mix(veil,solid,dry),hill.a);}
+ // Fog takes the far things first, and comes and goes in front of the near ones.
+ if(weather.w>.004)c=mix(c,vec3(.170,.245,.335)+hour*.35+tint*.16*exp(-reach*2.4),weather.w*smoothstep(-.10,.55,p.y)*(.26+.84*bank(unit*vec2(.9,1.7)-look*.04,.36,.0062)));
+ if(weather.y>.004){
+  float wet=.30*rain(unit-look*.030,0.)+.22*rain(unit-look*.018+.37,1.)+.15*rain(unit-look*.010+.71,2.);
+  c+=(vec3(.42,.58,.82)+tint*1.5*exp(-reach*3.2))*wet*weather.y;}
+ if(weather.z>.004){
+  float white=.52*flakes(unit-look*.040,0.)+.46*flakes(unit-look*.026+.31,1.)+.38*flakes(unit-look*.016+.57,2.)+.30*flakes(unit-look*.010+.83,3.);
+  c+=(vec3(.62,.74,.92)+tint*.9*exp(-reach*3.2))*white*weather.z;}
  // A breath of mist in front of everything, and the dark the Ask bar lies on.
  float low=bank(unit*vec2(1.,1.5)-look*.05,.42,.0080);
  c=mix(c,vec3(.050,.125,.225)+tint*.05,low*smoothstep(.74,1.02,unit.y)*.30);
@@ -206,6 +240,17 @@ void main(){
  c+=(hash(gl_FragCoord.xy+fract(time))-.5)/170.;
  paint=vec4(c,1.);
 }`;
+
+/** Nothing but sky. */
+export const FAIR = Object.freeze([0, 0, 0, 0, 0]);
+/**
+ * WEATHER-3D-1: the weather of an answer, over Olympus: cloud, rain, snow, fog and far thunder, each 0 to 1.
+ * Null where the sky itself stays the picture (clear, a few clouds).
+ */
+const WEATHERS = Object.freeze({ cloud: [.82, 0, 0, 0, 0], rain: [.95, 1, 0, .16, 0], sleet: [.95, .6, .55, .14, 0], snow: [.86, 0, 1, .20, 0], storm: [1, 1, 0, .14, 1], fog: [.55, 0, 0, 1, 0] });
+export const weatherOver = icon => WEATHERS[icon] ?? null;
+/** One step of `now` toward `want`: weather takes a few seconds to come and to go. */
+export const drift = (now, want, passed) => now.map((value, i) => { const left = want[i] - value; return Math.abs(left) < .004 || !Number.isFinite(passed) ? want[i] : value + left * (1 - Math.exp(-passed / 900)); });
 
 /** Seconds after which the orb's first light has reached everything (WORLD-WAKES-1). */
 export const AWAKE = 5;
@@ -254,7 +299,7 @@ export function createNight(canvas) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(program);
     ["picture", "lights", "grain", "lunar", "farther", "rock2", "sea"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
-    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "moon", "face", "sunward", "falling", "wake", "aside", "quiet"].map(name => [name, gl.getUniformLocation(program, name)]));
+    tell = Object.fromEntries(["size", "look", "orb", "tint", "time", "energy", "shown", "dusk", "blush", "high", "starry", "rare", "weather", "storm", "moon", "face", "sunward", "falling", "wake", "aside", "quiet"].map(name => [name, gl.getUniformLocation(program, name)]));
   }).catch(() => { lost = true; canvas.hidden = true; });
   return {
     canvas,
@@ -264,9 +309,9 @@ export function createNight(canvas) {
      * `orb` is its middle and width in the same units as `width` and `height`.
      * `sky` is the hour (sky-hour.mjs) and `moon` where the Moon stands: x, y, radius, shown.
      * `wake` is how long ago the orb began to light the world, `aside` how far the mountain steps to the right, in heights of the picture,
-     * `quiet` how still the world is for a talk, 0 to 1.
+     * `quiet` how still the world is for a talk, 0 to 1, `air` the weather over it (weatherOver).
      */
-    draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null, moving = false, wake = AWAKE, aside = 0, quiet = 0 }) {
+    draw({ width, height, orb, look, seconds, tint, level, sharpness = 1, shown = 1, sky = PLAIN, moon = null, moving = false, wake = AWAKE, aside = 0, quiet = 0, air = FAIR }) {
       if (lost || !tell || !width || !height) return false;
       const scale = sharpness, wide = Math.round(width * scale), high = Math.round(height * scale);
       if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; }
@@ -287,6 +332,8 @@ export function createNight(canvas) {
       gl.uniform1f(tell.aside, aside);
       gl.uniform1f(tell.quiet, quiet);
       gl.uniform2f(tell.rare, sky.aurora ?? 0, sky.river ?? 0);
+      gl.uniform4f(tell.weather, air[0], air[1], air[2], air[3]);
+      gl.uniform1f(tell.storm, air[4]);
       const there = moon && sky.face ? moon.shown * sky.moon : 0;
       gl.uniform4f(tell.moon, (moon?.x ?? 0) * scale, (moon?.y ?? 0) * scale, Math.max(1, (moon?.radius ?? 1) * scale), there);
       if (there) { gl.uniformMatrix3fv(tell.face, false, sky.face); gl.uniform4f(tell.sunward, ...sky.sunward, sky.lit); }

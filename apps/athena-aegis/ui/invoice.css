@@ -91,7 +91,8 @@ dialog.pulse.invoice .iv-pick {position:relative;display:grid;grid-template:1fr 
  .iv-row .iv-quiet {justify-self:end;margin-right:calc(14*var(--a-px))}
  .iv-see {--fold:calc(12*var(--a-px))}
  .iv-example {bottom:calc(22*var(--a-px))}
- .iv-seal {width:calc(58*var(--a-px));margin:calc(-9*var(--a-px)) calc(-5*var(--a-px)) 0 0}
+ /* on the empty foot of the page, where it covers no word */
+ .iv-seal {place-self:end;width:calc(58*var(--a-px));margin:0 calc(44*var(--a-px)) calc(34*var(--a-px)) 0}
 }
 
 @media (max-width:360px) {

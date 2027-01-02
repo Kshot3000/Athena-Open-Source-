@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { AWAKE, runOut, stillness } from "../ui/night.mjs";
+import { AWAKE, FAIR, drift, runOut, stillness, weatherOver } from "../ui/night.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), text = path => readFileSync(at(path), "utf8");
 
@@ -46,4 +46,18 @@ test("the world is quiet only while the two of them talk, and she brings some of
   // The phone, whose world is a still picture, does the same with the strength of that picture.
   const css = text("ui/olympus.css"), strength = state => Number(css.match(new RegExp(`\\[data-sky\\]\\[data-view=voice\\]${state}::after\\{opacity:([.\\d]+)`))[1]);
   assert.ok(strength("") < strength("\\[data-state=speaking\\]"));
+});
+
+test("the weather of her answer comes over Olympus and leaves it as it was", () => {
+  for (const icon of ["cloud", "fog", "rain", "sleet", "snow", "storm"]) assert.ok(weatherOver(icon).some(Boolean), icon);
+  for (const icon of ["clear", "partly", "", undefined]) assert.equal(weatherOver(icon), null, "a clear sky stays the sky");
+  const falls = icon => weatherOver(icon).slice(1, 3).map(Boolean);
+  assert.deepEqual([falls("rain"), falls("snow"), falls("cloud")], [[true, false], [false, true], [false, false]], "nothing falls that was not told");
+  let now = FAIR; const snow = weatherOver("snow");
+  now = drift(now, snow, 16); assert.ok(now[2] > 0 && now[2] < .05, "it starts softly");
+  for (let i = 0; i < 600; i++) now = drift(now, snow, 16);
+  assert.deepEqual(now, [...snow]);
+  for (let i = 0; i < 600; i++) now = drift(now, FAIR, 16);
+  assert.deepEqual(now, [...FAIR], "and nothing of it is left");
+  assert.deepEqual(drift(FAIR, snow, Infinity), [...snow], "at once where nothing moves");
 });

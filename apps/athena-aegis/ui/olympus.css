@@ -28,6 +28,8 @@
 .olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.6}
 /* Behind the words it steps back twice as far as beside them, round her and the orb. */
 @media (min-width:1121px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night,.olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{-webkit-mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17));mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17))}}
+/* WEATHER-3D-1: the weather she tells is in front of Olympus, so Olympus stands a little nearer. */
+@media (min-width:1121px){.olympus[data-view=scene][data-scene=weather] .oly-night{opacity:.78;-webkit-mask-image:linear-gradient(90deg,#0009 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17));mask-image:linear-gradient(90deg,#0009 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17))}}
 @media (max-width:1120px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.28}}
 /* HALLS-3D-1: a tab of tools stands in its own hall, the one its pages open in (view-frame.css). It ends where she and the orb stand, in the night of Olympus. */
 .olympus>.oly-hall{position:absolute;inset:0 0 0 var(--a-rail-w);z-index:0;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(color-mix(in srgb,var(--a-night) 24%,transparent) 60%,color-mix(in srgb,var(--a-night) 78%,transparent)),var(--hall-back)}
@@ -877,6 +879,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-scene .now-stroke{stroke-width:2}
 .oly-scene .now-wash{fill:#9cc8ff0d}
 .scene-ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--soft);font-size:14px}
+.olympus[data-scene=weather] :is(.scene-ends,.scene-facts){text-shadow:0 0 .22em var(--a-night),0 0 .6em var(--a-night)}
+.olympus[data-scene=weather] .scene-ends{color:var(--a-ink)}
+.scene-ends span:not(:empty){border-radius:9px;background:color-mix(in srgb,var(--a-night) 64%,transparent);box-shadow:0 0 5px 4px color-mix(in srgb,var(--a-night) 64%,transparent)}
 .scene-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0 0;padding:4px 0;list-style:none}
 .scene-days li{display:grid;justify-items:center;gap:3px;padding:10px 2px 7px;border-radius:18px;border:1px solid #9cc8ff2e;background:linear-gradient(170deg,#162e5970,#07102266);box-shadow:inset 0 1px 0 #ffffff1f,0 14px 34px #02081180;animation:oly-tile 5.5s ease-in-out calc(var(--i)*-.8s) infinite alternate}
 @keyframes oly-tile{from{translate:0 -3px}to{translate:0 4px}}
