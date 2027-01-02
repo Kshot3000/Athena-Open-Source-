@@ -30,8 +30,8 @@ const due = new Date((await kept("reminders")).reminders[0].due); next.setDate(n
 const sent = asked.length; await say("the toilet is overflowing"); await told(/Turn the small valve on the wall/); assert.equal(asked.length, sent, "no time is lost on her model");
 await say("the toilet keeps running"); await told(/flapper/);
 assert.doesNotMatch(await page.locator("#messages").textContent(), /Help at once/, "the line is for the model only");
-// HARD-DAY-1: her prompt knows how she talks, so no line is added.
-await say("i had a fight with my husband"); await page.waitForTimeout(600); assert.equal(asked.at(-1), "i had a fight with my husband"); assert.equal(await page.locator("dialog[open]").count(), 0, "nobody is asked to search the web");
-await say("card for my grandpa, hes 80 and loves fishing"); await page.waitForTimeout(600); assert.match(asked.at(-1), /words inside a card/);
+// Both have words of the app by now: a fight that is not about danger, and a card made at once.
+await say("i had a fight with my husband"); await told(/Begin with yourself/); assert.equal(await page.locator("dialog[open]").count(), 0, "nobody is asked to search the web");
+await say("card for my grandpa, hes 80 and loves fishing"); await told(/Here is your card, with words inside/);
 assert.deepEqual(errors, []); await page.close(); await app.close();
 console.log("Family use, third round: every check passed.");

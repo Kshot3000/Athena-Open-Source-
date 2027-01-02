@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { asWritten, homeFigures } from "../ui/sheet-logic.mjs";
 import { readWork } from "../ui/invoice-source.mjs";
 import { parsePosterRequest } from "../ui/poster-source.mjs";
-import { answerFamilyTalk, parseFamilyTalk } from "../ui/family-talk.mjs";
+import { familyReal } from "../ui/family-real.mjs";
 import { createFamily } from "../ui/family-tree.mjs";
 import { parseRoomTalk } from "../ui/roomplan-source.mjs";
 import { moneySigns, readSheet, sheetCells } from "../ui/studio-source.mjs";
@@ -35,10 +35,10 @@ test("an address on a flyer needs no “at”", () => {
 });
 test("two people in one sentence are both in the family tree", () => {
   const family = createFamily(); let lately = { person: "" };
-  const say = said => { const told = answerFamilyTalk(parseFamilyTalk(said, family, lately), family, { lately, owner: "" }); lately = told.lately; return told.text; };
-  say("add my mom anna cole to my family tree"); assert.match(say("i'm kyle"), /Anna Cole .* as your mother/); assert.match(say("and my dad peter"), /^Peter is .* as your father/);
+  const say = said => { const told = familyReal(said, family, lately, { owner: "" }); lately = told.lately; return told.text; };
+  assert.match(say("add my mom anna cole to my family tree"), /^Anna Cole is in your family tree now, as your mother/); say("i'm dana"); assert.match(say("and my dad peter"), /^Peter is .* as your father/);
   assert.match(say("my brother is tom and his wife is sara"), /Tom as your brother and Sara as your sister-in-law/);
-  assert.equal(parseFamilyTalk("and my dad peter is sick", family, lately), null);
+  assert.equal(familyReal("and my dad peter is sick", family, lately, { owner: "" }), null);
 });
 test("a room's size is heard before there is a room, and other sentences are not", () => {
   for (const said of ["make it 12 by 14 feet", "my room is 12 by 14 feet", "12 x 14"]) { const wish = parseRoomTalk(said, { region: "en-US", lately: {} }); assert.ok(wish?.w > 0, said); }
