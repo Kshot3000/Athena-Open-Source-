@@ -2093,7 +2093,9 @@ function renderComposer(){
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
   el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
-  el.clear.disabled=!el.prompt.value;
+  // DRAFT-BACK-1: what was cleared can come back, until something else is cleared.
+  const clearedHere=!el.prompt.value&&!!el.clear.kept;el.clear.disabled=!el.prompt.value&&!clearedHere;
+  if(clearedHere!==!!el.clear.back){el.clear.back=clearedHere;el.clear.querySelector("strong").textContent=clearedHere?"Bring the draft back":"Clear draft";}
   if(el.prompt.value.length<tallFrom&&!el.prompt.value.includes("\n")){tallFrom=0;delete $("composer").dataset.tall;}
   $("document-open").disabled=state.busy;
   renderAttached();renderSkill();renderPart();
@@ -8310,7 +8312,7 @@ el.prompt.addEventListener("keydown",event=>{
 typeAtOnce(el.prompt,{free:()=>$("oly-panel").hidden});
 pageKeys(document,{still:()=>motionHeld||matchMedia("(prefers-reduced-motion: reduce)").matches});
 el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();});
-el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
+el.clear.addEventListener("click",()=>{const had=el.prompt.value;el.prompt.value=had?"":el.clear.kept??"";el.clear.kept=had;scheduleDraftSave();renderComposer();el.prompt.focus();});
 el.cancel.addEventListener("click",async()=>{
   stopTalking();
   if(state.pendingSend&&!state.busy){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}
