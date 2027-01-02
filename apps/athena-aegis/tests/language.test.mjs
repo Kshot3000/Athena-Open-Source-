@@ -21,6 +21,16 @@ test("every language has the same texts, whole and with their gaps", () => {
   }
 });
 
+// FORMS-NEAR-1: only the forms that begin and end like a text are tried. None may be lost by that, and the most particular one still wins.
+test("every text with a gap is found, whatever stands in the gap", () => {
+  for (const [code, pack] of Object.entries(packs)) {
+    const say = makeTranslator(pack), lost = Object.keys(pack).filter(from => from.includes("{}")).flatMap(from => ["12", "Anna"].map(word => from.replaceAll("{}", word))).filter(text => text.length > 7 && /\p{L}/u.test(text) && say(text) === null);
+    assert.deepEqual(lost, [], code);
+  }
+  const say = makeTranslator({ "{} of {}": "{} von {}", "{} of {} chapters": "{} von {} Kapiteln", "Open {}": "{} \u00f6ffnen" });
+  assert.deepEqual(["3 of 24", "3 of 24 chapters", "Open Anna", "Close Anna"].map(say), ["3 von 24", "3 von 24 Kapiteln", "Anna \u00f6ffnen", null]);
+});
+
 // A new screen shows its English name until somebody adds it to ui/lang/*.mjs.
 test("the menu is translated, but for a few of the newest screens", () => {
   for (const [code, pack] of Object.entries(packs)) {

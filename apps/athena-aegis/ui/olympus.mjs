@@ -525,7 +525,7 @@ export function createOlympus(root, host) {
     if (signature !== built) {
       const focused = document.activeElement?.dataset?.entity;
       built = signature;
-      build(asks);
+      build(asks, found.findIndex(({ entity }) => entity.id === focused) >= AT_ONCE);
       if (focused) rows.get(focused)?.focus({ preventScroll: true });
     }
     // A number is worth reading only when it says how much was found.
@@ -558,9 +558,13 @@ export function createOlympus(root, host) {
     return look;
   }
 
-  function build(asks) {
+  /** FIND-FIRST-1: with years of notes in her the list has over a thousand rows, and Find stood still for a second on a phone until all were made.
+   *  The first fill several screens; the rest follow while nobody is waiting. */
+  const AT_ONCE = 90, free = globalThis.requestIdleCallback ? run => requestIdleCallback(run, { timeout: 250 }) : run => setTimeout(run, 16);
+  let making = 0;
+  function build(asks, whole = false) {
     rows.clear();
-    const lines = found.map(({ entity, said }) => {
+    const turn = ++making, rowOf = ({ entity, said }) => {
       const row = make("li"), pick = action("", () => activate(entity.id), "oly-row");
       dress(pick, entity);
       const mark = thumbOf(entity.ref.app?.target, entity.type === "say" ? "her" : entity.ref.setting?.icon ?? (entity.ref.kind === "folder" ? "folders" : olympusMark(entity)), /^(?:file|photo)$/.test(entity.ref.kind) && entity.name), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
@@ -573,7 +577,8 @@ export function createOlympus(root, host) {
       rows.set(entity.id, pick);
       row.append(pick);
       return row;
-    });
+    };
+    const lines = found.slice(0, whole ? Infinity : AT_ONCE).map(rowOf), rest = found.slice(lines.length); let last = null;
     if (asks) {
       // Nothing is a dead end: whatever was typed can also go to her.
       const row = make("li"), pick = action("", () => { const problem = host.askFound(asks); if (problem) say(problem); else { search.value = ""; openFind(false, false); render(); } }, "oly-row oly-to-her"), mark = thumbOf("", "her"), copy = make("span", "oly-copy"), words = make("small", "", asks);
@@ -583,9 +588,15 @@ export function createOlympus(root, host) {
       pick.append(mark, copy);
       rows.set(ASKS, pick);
       row.append(pick);
-      if (isQuestion(asks)) { lines.unshift(row); rows.delete(ASKS); const rest = [...rows]; rows.clear(); rows.set(ASKS, pick); for (const [id, node] of rest) rows.set(id, node); } else lines.push(row);
+      if (isQuestion(asks)) lines.unshift(row); else lines.push(last = row);
     }
     list.replaceChildren(...lines);
+    const more = () => {
+      if (turn !== making) return;
+      const some = document.createDocumentFragment(); some.append(...rest.splice(0, AT_ONCE).map(rowOf)); list.insertBefore(some, last);
+      if (rest.length) free(more); else syncSelection();
+    };
+    if (rest.length) free(more);
   }
 
   function dress(node, entity) {
@@ -1225,7 +1236,7 @@ const ACTIONS = {
     // Enter in the search takes the first line, which is the best match.
     if (event.key === "Enter" && event.target === search && !event.isComposing) { event.preventDefault(); if (search.value.trim()) list.querySelector(".oly-row")?.click(); return; }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const all = [...rows.values()], at = all.indexOf(document.activeElement);
+    const all = [...list.querySelectorAll(".oly-row")], at = all.indexOf(document.activeElement);
     if (at < 0 && document.activeElement !== search) return;
     event.preventDefault();
     (all[at + (event.key === "ArrowDown" ? 1 : -1)] ?? search).focus();
