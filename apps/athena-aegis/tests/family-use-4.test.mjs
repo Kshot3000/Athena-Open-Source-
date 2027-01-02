@@ -43,7 +43,7 @@ test("the frozen turkey, and \"it\" from the message before", () => {
   const bird = "how long do i cook a 14 pound turkey", ice = "its still frozen!! xmas is friday";
   all([[ice, /6 to 8 hours from fully frozen[^]*3 to 4 days, which is too long now[^]*5¾ to 6½ hours[^]*Never fry a frozen turkey/, bird], ["what time do i put it in if we eat at 5", /^To eat at 5:00 PM, put it in at \*\*12:15 PM\*\*[^]*still frozen when it goes in\*\*.*10:00 AM/, bird, ice], ["we eat at 5 when do i put it in, 14 pounds", /12:15 PM/, bird],
     ["can i cook a frozen turkey", /^Yes, that works\./], ["my 20 lb turkey is still frozen and dinner is tomorrow", /10 to 12 hours/], ["how long do i cook it", /10 pound ham/, "i bought a 10 pound ham"]]);
-  assert.match(quick("what time is it", bird), /^It is/); assert.equal(quick("when should i put it in the mail", bird), ""); assert.equal(quick("my computer is still frozen", bird), ""); assert.equal(quick("its still frozen"), "");
+  assert.match(quick("what time is it", bird), /^It is/); assert.equal(quick("when should i put it in the mail", bird), ""); assert.match(quick("my computer is still frozen", bird), /Ctrl \+ Shift \+ Esc/); assert.equal(quick("its still frozen"), "");
 });
 
 test("grams of sugar in cups, and how many weeks that is", () => {

@@ -1272,3 +1272,25 @@ Three things of one round (2027-01-02):
   without a graphics card: 15 seconds instead of 49, three ideas instead of one flat sentence. What has a right answer is thought over as before.
 
 Lines: `tests/everyday/life-tips.txt`, `tests/life-tips.test.mjs`.
+
+## Phone, computer and Wi-Fi in trouble (TECH-TIPS-1)
+
+Of 60 everyday lines ("my computer froze", "the wifi doesn't reach the garage", "I forgot my wifi password", "nobody can hear me on zoom") about 40 had no answer of
+her own, and a small model makes up the names of menus. `ui/life-tips-tech.mjs` has 32 subjects in the shape of `life-tips.mjs`, from the makers' own help pages. Each
+first answer ends with the one question that tells the cases apart ("everywhere, or only in one room?"), and `next` goes on from the answer to it. What Windows itself
+does is asked before, in `pc-howto.mjs`.
+
+Also there: a wish to zoom is not a call on Zoom; "it says offline" after the printer is the printer; "what should I do this weekend to get ready" is no outing
+(`WHAT_TO_DO` in `everyday-help.mjs`, `READY` in `close-home.mjs`). Her model had read the hidden list of outings aloud there.
+
+Lines: the end of `tests/everyday/life-tips.txt`, `tests/life-tips.test.mjs`.
+
+## Questions about the world, each with its own answer (WHY-2)
+
+About 20 questions got the answer to the one beside them: "how do bees make honey" got the buzzing, "do fish sleep" the gills, "how do microphones work" noise canceling.
+`ui/why-more.mjs` gives each its own, and adds space, the sea, animals and records (`RECORDS`: one record, one short answer, because a list read aloud helps nobody). It
+is asked before the facts in `why-things.mjs`. To add one: the wordings (`hears`), the subject words (`about`), three different texts, and a line in `tests/everyday/why.txt`.
+
+"How do I tell her I'm not ready", "how do I bring it up without a fight", "what if they get mad" are no longer thought about first (`BETWEEN` in `just-talk.mjs`). Eight
+talks side by side on the real 4B without a graphics card, 2027-01-02: with the thought one flat sentence or two after 49 to 106 seconds, without it words one can really
+say after 17 to 67. When somebody is afraid of a person (`AFRAID`), it's thought over as before.

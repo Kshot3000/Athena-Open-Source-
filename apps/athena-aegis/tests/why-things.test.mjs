@@ -43,3 +43,11 @@ test("the talk goes on, and ends when it is about something else", () => {
 test("a body, a house or an animal that isn't well is no fun fact", () => {
   for (const line of ["why am i always tired", "why is my sink not draining", "why does my dog bark at night", "why is my arm numb", "why is my son's skin yellow", "why do my feet swell", "why is my water brown", "why is the moon landing fake", "why is there blood in my urine", "why is my face red", "why is my poop green", "write a poem about why the sky is blue", "why is the sky blue in this picture", "draw a rainbow"]) assert.equal(whyThing(line), "", line);
 });
+
+test("WHY-2: each question gets its own answer, not the one of the question beside it", () => {
+  for (const [line, form] of [["how do bees make honey", /nectar/], ["why do bees buzz", /wings/], ["do fish sleep", /eyelids/], ["how do fish breathe", /gills/i], ["how do microphones work", /backwards/],
+    ["how do noise cancelling headphones work", /opposite/], ["do dogs dream", /paws run/], ["why does my cat bring me dead mice", /gift/], ["how do submarines sink", /tanks/], ["how do ships float", /pushes aside/],
+    ["is there really water on mars", /^Yes, but frozen/], ["what would happen if i fell into a black hole", /spaghett/], ["what is a black hole", /light/], ["what's the longest river in the us", /Missouri/],
+    ["what's the biggest state in the us", /Alaska/], ["how long do cats live", /^Cats/], ["how long do dogs live", /^Most dogs/]]) assert.match(say(line), form, line);
+  for (const line of ["biggest lake in the us", "biggest country in europe", "biggest city in texas", "how many countries have i been to", "book me a hotel near the grand canyon", "add honey to the shopping list", "how do i clean honey off the floor", "my speakers don't work"]) assert.equal(whyThing(line), "", line);
+});
