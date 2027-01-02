@@ -916,7 +916,7 @@ quick | someone called and said my grandson is in jail and i need to send gift c
 now | what time is sunset
 now | when does it get dark tomorrow
 reminder | remind me tomorow at 730 to take my pills
-chat | can i take ibuprofen and tylenol together
+quick | can i take ibuprofen and tylenol together
 chat | what is a sunset
 chat | my wife texted me to get a gift card for the teacher
 list | ok now what do i need to buy for all that, put it on my shopping list
