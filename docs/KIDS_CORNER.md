@@ -26,6 +26,10 @@ A white dot with the number of the stroke shows where to begin, and dots show th
 
 The stars and the last name that was written, on this device only (`athena.kids.v1`). It is named on the Privacy page and goes with "forget everything".
 
+## Talking to it (LEARN-REAL-1)
+
+"Show her the letter M", "now the small one", "what starts with S", "skip to S", "can she hear it again", "how do you write it", "what comes after ten", "his name is Max", "play a game" and "I'm done" work while the page is open. In the game the tile is pressed, not said: she only repeats what to look for. Said anywhere: "what does a fox say", "red and yellow make what color", "what makes green", "how many sides does a stop sign have", "my 3 year old wants to learn colors". In English only, in `ui/learn-kids.mjs`.
+
 ## How it works
 
 - `ui/kids-strokes.mjs`: the strokes of every sign and the finger that follows them. No drawing.

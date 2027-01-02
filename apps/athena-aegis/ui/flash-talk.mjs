@@ -231,7 +231,7 @@ export function answerFlash(wish, flash, { now = new Date(), listed = names => n
   if (wish.do === "nocard") return { text: `You have no card about this: ${clip(wish.about)}.`, open: null, lately: {} };
   if (wish.do === "list") { const set = flash.add({ name: wish.name || words("My cards"), cards: wish.cards }); return set ? done(`I made ${set.cards.length} cards from your list. Look them over, then learn them.`, { open: { action: "cards", id: set.id }, lately: { set: set.id } }) : noRoom; }
   if (wish.do === "put") {
-    const room = flash.sets, places = sets.length ? sets : wish.fresh || wish.name ? [] : room; if (places.length > 1) return { ...choose(wish), text: `Which set does it go in: ${some(places.map(set => set.name))}?`, lately: { wish, among: places.map(({ id }) => id) } };
+    const room = flash.sets, places = sets.length ? sets : wish.fresh || wish.name || room.length > 1 && room.every(set => readyFor(set.name)) ? [] : room; if (places.length > 1) return { ...choose(wish), text: `Which set does it go in: ${some(places.map(set => set.name))}?`, lately: { wish, among: places.map(({ id }) => id) } };
     let [set] = places; if (!set) set = flash.add({ name: wish.name ? asName(wish.name) : words("My cards") }); if (!set) return noRoom;
     const cards = [...set.cards], key = front => wordsOf(front).join(" ") || front, first = wish.cards[0], here = cards.findIndex(card => key(card.front) === key(first.front)), same = here >= 0 && squeeze(cards[here].back).toLowerCase() === first.back.toLowerCase();
     if (wish.cards.length === 1 && same) return { text: `That card is in ${set.name} already: ${side(first.front)}`, open: null, lately: { set: set.id } };
