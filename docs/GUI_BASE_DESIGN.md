@@ -1969,3 +1969,7 @@ the first letter of its name as a mark and its sum in a box.
 **BELT-1 (`ui/solar-scene.mjs`).** Between Mars and Jupiter, and past Neptune, small bodies go round. Where the belts lie, their width, their tilt, the gaps and each stone's speed are real; the single stones stand for the million there are and are not named ones. They fade where the camera is close and in True sizes.
 
 **KIDS-ROOM-1 (`ui/kids.css`, `kids` in `release/abilities/halls.py`).** Kids' corner has a playroom of its own instead of the hall of the Learn tab, wide and upright. It is dark above, where the tabs stand, and bright where the toys are. In a lesson it goes dim, the sheet is opaque, and on a wide window the words have a card.
+
+**AETHER-1 (`ui/coding.css`, `release/abilities/aether.py`).** The path of Coding blocks hangs over a sea of clouds by night, open in the middle where the slabs lie. The clouds are a block of real depth, lit by a low warm lamp and the cool Moon and looked through from above; it needs no Blender. What the light draws lies on plain night, so thin lines stay clear.
+
+**SEA-2 (`release/olympus/clouds.py`, `clouds` in `ui/night.mjs`).** The clouds under Olympus have heaps and knobs in three sizes with hard edges and a low Moon, where they were soft and blurred before. Two readings of a sharp picture must not lie over each other for long, or every heap stands there twice: one is seen alone for most of the time and they change over in the middle. After a change here the still pictures are drawn again with `release/olympus/still.mjs`.
