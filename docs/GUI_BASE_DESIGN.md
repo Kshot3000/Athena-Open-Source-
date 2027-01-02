@@ -665,7 +665,11 @@ page shows it in use on a tablet.
 Nothing breaks, whatever is pressed (ANY-PRESS-1). `tests/any-press-browser.mjs` presses, types and uses keys at
 random on every page and names the last four steps before an error; a new page is tried with a few seeds
 (`ONLY=nav-… SEED=1 STEPS=200`). A page is handed by app.js what it calls as `host.…`; `tests/host-given.test.mjs`
-fails when a name was forgotten, because such a button does nothing (HOST-GIVEN-1).
+fails when a name was forgotten, because such a button does nothing (HOST-GIVEN-1). With `STORE=<json>` it has years
+of things in her, with `CODE=de` another language, and `SLOW=300` names the presses that stand still for longer.
+
+A long list keeps its rows (KEPT-ROWS-1). A press that changes one thing draws one row, not all of them, and rows
+out of sight are not laid out (`content-visibility`). `ui/memory-view.mjs` shows how: a row is kept under its id.
 
 ## One search for everything (FIND-1)
 
@@ -1323,6 +1327,17 @@ The owl on her shoulder holds still, then turns its head in one go to something 
 points, blinks, leans its head while she listens, looks at her now and then while she speaks, and closes its eyes
 when she sleeps. Its eyes are lit in her blue. It is her own painting, turned in the shader (`owled` in
 `ui/statue.mjs`); `owlPose` says where it looks. The head turns no further than the painting carries.
+
+## Her gown in the breeze (SILK-1)
+
+Her close-up shows her from the crown to the belt, and only her skirt used to sway, so there her gown hung as
+still as stone. Now a breeze that comes and goes moves the piece that hangs from her brooch, the sleeve over her
+arm and the folds across her, and light runs down those folds from the brooch. `silk` in `ui/statue.mjs` says how
+much each place of the painting moves: her skin, her owl, the brooch and the belt stay. It is a movement, never a
+blinking, and it stands still with less motion.
+
+Her gold catches the light the same way (GLINT-1): every seventeen seconds one gleam walks round the points of her
+crown and then along her belt.
 
 ## What things are made of (GILT-1, RAIL-3D-1)
 

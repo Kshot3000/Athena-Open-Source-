@@ -184,7 +184,7 @@ void main(){
  vec3 open_=c,hearths=vec3(0.);
  float beat=energy;
  // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
- vec4 m=card(farther,p+look*vec2(.0016,.0010),FAR);
+ vec4 m=card(farther,vec2(clamp(p.x+look.x*.0016,FAR.x,FAR.z),p.y+look.y*.0010),FAR);
  vec3 snow=m.rgb*m.rgb*(vec3(.92,1.02,1.16)+dusk.rgb*1.7+blush*1.1+vec3(.02,.55,.32)*rare.x);
  float air=.34+.62*smoothstep(.30,SEA-.03,p.y);
  c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);open*=1.-m.a*shown;
@@ -198,6 +198,8 @@ void main(){
  // Olympus. Each dot is looked up where it would be, seen from the side.
  vec2 span=CRAG.zw-CRAG.xy,v=(p-CRAG.xy)/span,slide=look*vec2(2.4,1.6)*LENS/span;float metres=300.;vec2 s=v;
  for(int i=0;i<3;i++){metres=(part(s,vec2(1.,1.)).r+.6)*250.;s=v+slide/metres;}
+ // With a mouse at the right edge the picture of the rock ended there in a straight line before the sky: it goes on mirrored.
+ s.x=min(s.x,2.-s.x);
  vec4 hill=texture(picture,s);hill.a*=step(0.,s.x)*step(0.,s.y)*step(s.x,1.)*step(s.y,1.)*shown;
  if(hill.a>.004){
   float fire=part(s,vec2(0.)).r,face_=part(s,vec2(1.,0.)).r,tall=(part(s,vec2(0.,1.)).r-.25)*60.;
