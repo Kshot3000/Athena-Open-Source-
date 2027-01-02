@@ -92,7 +92,7 @@ export function readKind(text) {
 
 const CLASS = { mark: "money-mark", lead: "figure-lead", most: "figure-most", rest: "figure-rest" };
 /** Takes the next letters of a block out of it, with all that is bold or a link in them, and lays them in a part of their own. */
-function take(block, length, name) {
+export function take(block, length, name) {
   const document = block.ownerDocument, range = document.createRange(), walker = document.createTreeWalker(block, 4 /* NodeFilter.SHOW_TEXT */); let left = length, at = null;
   while (left > 0 && (at = walker.nextNode())) { if (at.data.length >= left) break; left -= at.data.length; }
   range.setStart(block, 0); if (at) range.setEnd(at, left); else range.setEndAfter(block.lastChild);
