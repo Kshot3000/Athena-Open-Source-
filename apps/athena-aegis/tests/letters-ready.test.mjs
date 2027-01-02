@@ -44,3 +44,11 @@ test("with a mail account linked the mail card writes it, and her owner's name s
   assert.ok(!letterReal(ask, { messages: [], raw: ask, linked: true })?.reply?.startsWith("Subject:"));
   assert.match(letterReal(ask, { messages: [], raw: ask, owner: "Dana" }).reply, /Dana$/);
 });
+
+test("a name told with its title stands in the letter", () => {
+  has("write a letter to my sons teacher Ms. Smith, hes sick with the flu until friday", "Dear Ms. Smith,");
+  has("email my daughter's teacher mrs jones that she is sick today", "Dear Mrs. Jones,");
+  has("write an email to my landlord Mr. O'Brien that the heater is broken", "Dear Mr. O'Brien,");
+  has("write an email to my professor Dr. Lee asking for an extension on my essay", "Dear Dr. Lee,");
+  has("write a letter to my sons teacher, hes sick with the flu until friday", "Dear [teacher's name],");
+});
