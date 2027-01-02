@@ -28,7 +28,7 @@ test("she is given what the Solar system lists, and reads her own answer", () =>
   const solar = { open: request => request.body ? "This is Mars." : "Here is the solar system as it stands now." };
   const mars = openView({ view: "solar_system", subject: "Mars" }, { solar, aloud: true });
   assert.equal(mars.answer, "This is Mars.");
-  assert.match(mars.text, /^Solar system is open on the owner's screen and you are pointing this out there:\nThis is Mars\.\nThe view lists these facts beside it: size 6,779 km across[^\n]*; day 24 hours 40 minutes; [^\n]*heat about −60 °C on average; moons two, Phobos and Deimos\.\nNow answer the owner's question in a few sentences\./);
+  assert.match(mars.text, /^Solar system is open on the owner's screen and you are pointing this out there:\nThis is Mars\.\nThe view lists these facts beside it: size 6,779 km across[^\n]*; day 24 hours 40 minutes; [^\n]*heat about −60 °C on average; moons 2, Phobos and Deimos\.\nNow answer the owner's question in a few sentences\./);
   // The whole system has no such list, and neither has another view.
   assert.doesNotMatch(openView({ view: "solar_system", subject: "" }, { solar, aloud: true }).text, /lists these facts/);
   const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");

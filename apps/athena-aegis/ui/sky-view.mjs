@@ -357,6 +357,7 @@ export function createSky(root, host) {
   ui.form.addEventListener("submit", e => {
     e.preventDefault(); if (host.station && STATION.test(ui.find.value.trim())) { ui.find.value = ""; ui.find.blur(); void openStation({ ask: "station" }); return; }
     const target = findTarget(ui.find.value);
+    if (!target && !ui.find.value.trim()) return;
     if (!target) { root.dataset.lost = ""; ui.status.textContent = `I do not know "${ui.find.value.slice(0, 40)}". Try a planet, a bright star or a constellation.`; return; }
     ui.find.value = ""; ui.find.blur(); select(target, { byOwner: true });
   });
