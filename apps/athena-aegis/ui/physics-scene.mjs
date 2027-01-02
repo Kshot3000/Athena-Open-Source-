@@ -3,7 +3,7 @@
  * over the world whose gravity is on. It reports what a pointer touches and
  * drags; the view decides what that does.
  */
-import { pixelsFor, plainSurfaces } from "./light.mjs";
+import { pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 import { earthExtras, planetMap } from "./planet-maps.mjs";
 import { PENDULUMS, createTrails, drawOrbits, drawSilk, feather, orbMaterial, shapeOf } from "./physics-drawn.mjs";
@@ -57,6 +57,8 @@ export async function createPhysicsScene(canvas, { phone }) {
     const key = material.customProgramCacheKey.bind(material); material.customProgramCacheKey = () => `${key()}inlaid`; return material;
   };
   const lathe = (r, w) => { const points = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2; points.push(new T.Vector2(r + Math.cos(a) * w, Math.sin(a) * w)); } return new T.LatheGeometry(points, 200); }, metal = new T.MeshPhysicalMaterial({ color: GOLD, roughness: 0.2, metalness: 1, envMapIntensity: 1.5 });
+  // PLAIN-FIRST-1: a phone's surfaces have no coat from the beginning. Taken off in the first picture, each was made twice, the second time with the screen standing still.
+  const coat = much => phone ? 0 : much;
   const slab = new T.MeshPhysicalMaterial({ color: "#081420", roughness: 0.35, metalness: 0.2, envMapIntensity: 0.6 }), floorSkin = inlaid(carve(T, new T.MeshPhysicalMaterial({ specularIntensity: 0.12, envMapIntensity: 0.30 }), { phone, kind: 3, grain: 0.3 })), plate = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 8), [slab, floorSkin, slab]), edge = new T.Mesh(lathe(1, 0.05), metal), foot = new T.Mesh(lathe(1, 0.05), metal); plate.receiveShadow = true; scene.add(plate, edge, foot);
   const glass = phone ? null : mirror(T, { renderer, scene, camera, hide: [sky, plate, edge, foot] }); if (glass) mirrored(floorSkin, glass, { strength: 0.66, blur: 1.2 });
   let wideAs = -1; function setPlate(r) { if (r === wideAs) return; wideAs = r; plate.visible = edge.visible = foot.visible = r > 0; if (!r) return; across_.value = r; for (const [mesh, shape, y] of [[plate, new T.CylinderGeometry(r, r * 0.965, 0.5, 200), -0.25], [edge, lathe(r, 0.075), -0.035], [foot, lathe(r * 0.965, 0.05), -0.5]]) { mesh.geometry.dispose(); mesh.geometry = shape; mesh.position.y = y; } }
@@ -70,7 +72,7 @@ export async function createPhysicsScene(canvas, { phone }) {
   let pile = null, orbs = [], glow = null, hang = null, orbits = null, silk = null, trails = null, kind = "";
   function clear() { for (const made of [orbits, silk, trails]) made?.dispose(); for (const group of [stage, balls]) { for (const child of [...group.children]) { group.remove(child); if (child.geometry !== orbShape) child.geometry?.dispose?.(); child.dispose?.(); } } pile = null; orbs = []; glow = null; hang = null; orbits = silk = trails = null; }
   // Pieces of one size and shape are one drawing.
-  const stone = glowing(carve(T, new T.MeshPhysicalMaterial({ clearcoat: 0.5, clearcoatRoughness: 0.16, envMapIntensity: 1.05 }), { phone }), "piece");
+  const stone = glowing(carve(T, new T.MeshPhysicalMaterial({ clearcoat: coat(0.5), clearcoatRoughness: 0.16, envMapIntensity: 1.05 }), { phone }), "piece");
   function showPile(sim, pieces) {
     clear(); const kinds = new Map(); pieces.forEach((piece, i) => { const name = `${piece.shape ?? ""}${piece.size}`; kinds.set(name, [...kinds.get(name) ?? [], i]); }); glow = new Float32Array(pieces.length);
     const parts = [...kinds.values()].map(which => { const mesh = new T.InstancedMesh(shapeOf(T, pieces[which[0]], phone), stone, which.length), rock = new Float32Array(which.length * 4), shine = new Float32Array(which.length); which.forEach((i, k) => rock.set([i * 3.7 % 41, i * 7.3 % 37, i * 5.9 % 43, pieces[i].tint], k * 4)); mesh.geometry.setAttribute("aRock", new T.InstancedBufferAttribute(rock, 4)); mesh.geometry.setAttribute("aGlow", new T.InstancedBufferAttribute(shine, 1)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; stage.add(mesh); return { mesh, which, shine }; });
@@ -100,7 +102,7 @@ export async function createPhysicsScene(canvas, { phone }) {
   // --- Hanging balls: the cradle and the pendulum wave.
   const rod = (a, b, r, material = metal) => { const way = new T.Vector3().subVectors(b, a), mesh = new T.Mesh(new T.CylinderGeometry(r, r, way.length(), 20), material); mesh.position.copy(a).addScaledVector(way, 0.5); mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()); mesh.castShadow = true; stage.add(mesh); return mesh; }, v = (x, y, z) => new T.Vector3(x, y, z);
   // What the things are made of. warm() below makes the same, so each is said once.
-  const steelSkin = () => new T.MeshPhysicalMaterial({ color: "#e6edf2", roughness: 0.05, metalness: 1, envMapIntensity: 2 }), beadSkin = (c, shine) => new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: shine, roughness: 0.25, clearcoat: 1 }), raceSkin = map => new T.MeshPhysicalMaterial({ map, roughness: 0.7, clearcoat: 0.3 }), stringSkin = () => new T.LineBasicMaterial({ color: "#9fc6d6", transparent: true, opacity: 0.55 });
+  const steelSkin = () => new T.MeshPhysicalMaterial({ color: "#e6edf2", roughness: 0.05, metalness: 1, envMapIntensity: 2 }), beadSkin = (c, shine) => new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: shine, roughness: 0.25, clearcoat: coat(1) }), raceSkin = map => new T.MeshPhysicalMaterial({ map, roughness: 0.7, clearcoat: coat(0.3) }), stringSkin = () => new T.LineBasicMaterial({ color: "#9fc6d6", transparent: true, opacity: 0.55 });
   const dotSkin = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPixel: pixel }, vertexShader: "uniform float uPixel; varying float a; void main(){ a=step(-1.0,position.y); vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; gl_PointSize=a*uPixel*120.0/-p.z; }", fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(a<0.5||d>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.78,0.40)*(exp(-d*d*9.0)*0.9+exp(-d*d*2.5)*0.12),1.0); }" });
   const TRAIL = { long: phone ? 160 : 620, wide: 2.1 };
   function strings(count) { const g = new T.BufferGeometry(), at = new T.BufferAttribute(new Float32Array(count * 6), 3); g.setAttribute("position", at); const lines = new T.LineSegments(g, stringSkin()); lines.frustumCulled = false; stage.add(lines); return at; }
@@ -184,7 +186,7 @@ export async function createPhysicsScene(canvas, { phone }) {
     if (glow) for (let i = 0; i < glow.length; i++) if (glow[i]) { glow[i] = glow[i] < 0.01 ? 0 : glow[i] * Math.exp(-gone * 2.1); dirty = true; }
     if (dust.any > 0) drift(gone); if (planet.visible && !phone && motion()) { planet.rotation.y += gone * 0.004; ground.uDrift.value += gone * 0.00012; dirty = true; } if (voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw();
   }
-  function draw() { if (phone) plainSurfaces(scene); if (pile) syncPile(); place(); sky.rotation.y = yaw; sky.updateMatrixWorld(); ground.uAt.value.setFromMatrixPosition(air.matrixWorld); ground.uSun.value.set(0.62, 0.70, 0.36).normalize().applyQuaternion(sky.quaternion); rim.intensity = 0.35 + voice() * 4; glass?.draw(pace.sharpness > 0.5 && wideAs > 0); if (finish.shade) finish.shade.enabled = pace.sharpness > 0.5 && !orbits; finish.render(); }
+  function draw() { if (pile) syncPile(); place(); sky.rotation.y = yaw; sky.updateMatrixWorld(); ground.uAt.value.setFromMatrixPosition(air.matrixWorld); ground.uSun.value.set(0.62, 0.70, 0.36).normalize().applyQuaternion(sky.quaternion); rim.intensity = 0.35 + voice() * 4; glass?.draw(pace.sharpness > 0.5 && wideAs > 0); if (finish.shade) finish.shade.enabled = pace.sharpness > 0.5 && !orbits; finish.render(); }
   function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const ratio = pace.sharpness * pixelsFor(phone, 2); pixel.value = ratio; frameSize = [x, y, ratio]; trails?.size(x, y, ratio); orbits?.trails.size(x, y, ratio); orbits?.aimed.size(x, y, ratio); finish.size(x, y, ratio); glass?.size(x, y, ratio); camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
   const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 

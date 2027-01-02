@@ -40,3 +40,12 @@ test("without the glow each shader finishes its own colours, once", () => {
   assert.equal(glass.fragmentShader.split("<colorspace_fragment>").length, 2);
   assert.equal(stone.clearcoat, 0);
 });
+
+test("PLAIN-FIRST-1: a phone's surfaces lose their coat before the first picture, never in it", async () => {
+  const { readFile, readdir } = await import("node:fs/promises"), ui = new URL("../ui/", import.meta.url);
+  for (const name of (await readdir(ui)).filter(each => /-scene\.mjs$/.test(each))) {
+    const text = await readFile(new URL(name, ui), "utf8"), at = text.search(/\n {2}function draw\(/); if (at < 0) continue;
+    const end = text.indexOf("\n  }", at), oneLine = text.slice(at + 1, text.indexOf("\n", at + 1)), body = oneLine.endsWith("}") ? oneLine : text.slice(at, end);
+    assert.doesNotMatch(body, /plainSurfaces\(/, `${name} makes its surfaces a second time in draw()`);
+  }
+});

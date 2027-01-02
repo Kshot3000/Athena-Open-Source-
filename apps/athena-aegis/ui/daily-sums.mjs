@@ -17,7 +17,7 @@ const whole = words => new RegExp(`^(?:${words})$`), neat = (value, places = 2) 
 const upper = text => text.charAt(0).toUpperCase() + text.slice(1), plural = (many, word) => `${neat(many)} ${word}${many === 1 ? "" : "s"}`;
 const LEAD = /^(?:(?:hey|hi|ok|okay|so|and|well|now|athena|please|quick question|say)[,:]? )*(?:(?:can|could|would|will) you (?:please )?)?(?:(?:tell me|figure out|work out|calculate|help me figure out) )?/;
 /** The message in small letters and figures, lengths of time in one shape: "2 hours 15 minutes". */
-function tidy(text) {
+export function tidySum(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim(); if (!said || said.length > 200) return "";
   const lengths = said.replace(/\b(?:a )?half(?: an?)?[- ]hour\b/g, "30 minutes").replace(/\b(?:a )?quarter(?: of an)?[- ]hour\b/g, "15 minutes").replace(/\b(?:an|one|1) hour and a half\b/g, "1.5 hours").replace(/\b(\w+) hours and a half\b/g, "$1 and a half hours").replace(/\ban? hour\b/g, "1 hour").replace(/\b(an?|one) (pound|quart|gallon|liter|cup|dozen|mile|foot|yard) and a half\b/g, "1.5 $2s");
   return inFigures(lengths).replace(/(\d) ?%/g, "$1%").replace(/[?!. ]+$/, "").replace(/,? (?:please|thanks|thank you|athena|for me)$/, "").replace(LEAD, "");
@@ -154,7 +154,7 @@ const SAME = [
 
 /** @returns {{ answer: string } | { ask: string } | null} what is asked worked out, or the same sum by the name the app knows */
 export function dailySum(text) {
-  const raw = String(text ?? "").trim(); if (!raw || /[\n\r]/.test(raw)) return null; const said = tidy(raw); if (!/\d|\bnoon|\bmidnight|\bmile\b|\b(?:half|third|quarter) (?:of )?an? (?:cup|t[a-z]+spoon|tsp|tbsp|pint|foot|yard)|\bcount (?:down|by|to)|\bin a dollar|^how (?:many|big)|\bpi\b|^what(?:'s| is) an acre|\bof an? (?:third|quarter|half)/.test(said)) return null;
+  const raw = String(text ?? "").trim(); if (!raw || /[\n\r]/.test(raw)) return null; const said = tidySum(raw); if (!/\d|\bnoon|\bmidnight|\bmile\b|\b(?:half|third|quarter) (?:of )?an? (?:cup|t[a-z]+spoon|tsp|tbsp|pint|foot|yard)|\bcount (?:down|by|to)|\bin a dollar|^how (?:many|big)|\bpi\b|^what(?:'s| is) an acre|\bof an? (?:third|quarter|half)/.test(said)) return null;
   const answer = smallSum(said) ?? sleeping(said) ?? ending(said) ?? others(said) ?? scaled(said) ?? prices(said) ?? waysSum(said); if (answer) return { answer };
   for (const [words, name] of SAME) if (words.test(said)) { const ask = said.replace(words, name); return ask === said ? null : { ask }; }
   return null;
@@ -182,12 +182,12 @@ function again(said, ask, led) {
 }
 /** @param asks the owner's messages before this one, oldest first. @param others another reader for a question, such as the food for a party */
 export function dailyNext(text, asks = [], others = () => null) {
-  const said = tidy(text), last = tidy(asks.at(-1) ?? ""); if (!said || said.length > 60 || !/\d|noon|midnight|dimes|nickels|quarters|pennies|third|half|after that|next one|january|february|march|april|may|june|july|august|september|october|november|december/.test(said) || !last) return null;
+  const said = tidySum(text), last = tidySum(asks.at(-1) ?? ""); if (!said || said.length > 60 || !/\d|noon|midnight|dimes|nickels|quarters|pennies|third|half|after that|next one|january|february|march|april|may|june|july|august|september|october|november|december/.test(said) || !last) return null;
   // "How many pizzas should I order", and then "it's for 15 people".
   const joined = withGuests(said, last), told = joined && others(joined); if (told) return { answer: told };
   const known = ask => dailySum(ask) ?? (others(ask) ? { answer: others(ask) } : null), LED = /^\s*(?:and|what about|how about|what if|ok|okay|so)\b/i;
-  const small = smallNext(said, asks.slice(-6).map(tidy), ask => !!smallSum(ask) || /^how many [a-z]+ (?:are |is )?(?:there )?in (?:january|february|march|april|may|june|july|august|september|october|november|december)$/.test(ask), LED.test(text)); if (small) return dailySum(small) ?? { ask: small };
+  const small = smallNext(said, asks.slice(-6).map(tidySum), ask => !!smallSum(ask) || /^how many [a-z]+ (?:are |is )?(?:there )?in (?:january|february|march|april|may|june|july|august|september|october|november|december)$/.test(ask), LED.test(text)); if (small) return dailySum(small) ?? { ask: small };
   // The question as it stands after the sentences before this one: "I owe 2400 and pay 150 a month", "at 24%", and now "what if I pay 200".
-  let open = ""; for (const each of asks.slice(-6)) { const words = tidy(each); if (/^(?:thanks?|thank you|ok|okay|great|wow|cool|nice|hm+|got it|perfect|good)?(?: thanks| good| so much)?$/.test(words)) continue; const next = known(words) ? words : open && (withGuests(words, open) || again(words, open, LED.test(each))); open = next && known(next) ? next : ""; }
+  let open = ""; for (const each of asks.slice(-6)) { const words = tidySum(each); if (/^(?:thanks?|thank you|ok|okay|great|wow|cool|nice|hm+|got it|perfect|good)?(?: thanks| good| so much)?$/.test(words)) continue; const next = known(words) ? words : open && (withGuests(words, open) || again(words, open, LED.test(each))); open = next && known(next) ? next : ""; }
   const ask = open && again(said, open, LED.test(text)); return ask && ask !== open ? known(ask) : null;
 }

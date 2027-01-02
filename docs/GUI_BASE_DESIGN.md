@@ -557,6 +557,17 @@ through this way in six languages.
   opens first and draws them after it (`drawSoon` in `ui/workout-figure.mjs`:
   after the next frame, a few at a time, and each picture once, kept for the
   next look). Workouts had drawn 28 of them before it opened.
+- UPRIGHT-1: a tablet, an open folding phone and half a PC window are sizes of
+  their own. Look at a new page at 800x1280 (touch) and 960x1040 too:
+  `SIZE=tablet` and `SIZE=half` with `tests/in-sight-browser.mjs`. On an upright
+  tablet (`UPRIGHT` in `ui/view-frame.mjs`) a picture with cards on both sides
+  puts them side by side under it; `beneath()` tells the scene how much they
+  take. Android draws no figure of her, so there is no column for it
+  (`data-simple`). Proof: `tests/upright-browser.mjs`.
+- PLAIN-FIRST-1: what a phone leaves off a surface (its clear coat) is left off
+  before the first picture, where the surface is made or right after the scene
+  is laid out. Done in `draw()`, every surface was built twice, the second time
+  while the screen stood still. `tests/light.test.mjs` names a scene that does.
 - FIELD-WORDS-1: `translate=no` on a field, a list or a group keeps what people
   write in it or read in it. Its own example, name and title are the app's
   words and are translated all the same. `tests/language-browser.mjs` lists the
@@ -1227,6 +1238,12 @@ Undo brings it back), **Undo**, **Done**, **Cancel**, **Delete**. Only PDF pages
 say **Save PDF**, because a PDF is what was opened. A sentence that names a button
 uses the button's own word, in every language. `tests/button-words.test.mjs`
 knows the names that are no longer used.
+
+WAY-BACK-1: one press never loses what somebody made. Either the page offers
+**Undo** (small things: a line, a card, a drawing, a talk in the Translator, also
+when a changed language empties it), or the button asks once more (what cannot
+come back: a file, a course, all chats). Every page was read through for this on
+January 2, 2027.
 
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
@@ -1973,3 +1990,5 @@ the first letter of its name as a mark and its sum in a box.
 **AETHER-1 (`ui/coding.css`, `release/abilities/aether.py`).** The path of Coding blocks hangs over a sea of clouds by night, open in the middle where the slabs lie. The clouds are a block of real depth, lit by a low warm lamp and the cool Moon and looked through from above; it needs no Blender. What the light draws lies on plain night, so thin lines stay clear.
 
 **SEA-2 (`release/olympus/clouds.py`, `clouds` in `ui/night.mjs`).** The clouds under Olympus have heaps and knobs in three sizes with hard edges and a low Moon, where they were soft and blurred before. Two readings of a sharp picture must not lie over each other for long, or every heap stands there twice: one is seen alone for most of the time and they change over in the middle. After a change here the still pictures are drawn again with `release/olympus/still.mjs`.
+
+**RANGE-2 (`release/olympus/range.py`).** The snow mountains behind the temple are carved, not drawn: the land rises, rain runs down it cell by cell and cuts where much of it comes together, and no slope is steeper than stone can stand. Snow lies where it is not too steep and in the gullies. One minute to build. In `ui/night.mjs` the air in front of the peaks is thinner than before and the Moon lights the snow more; every word on the home screen keeps its contrast (`tests/skies-browser.mjs`).

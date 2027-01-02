@@ -185,8 +185,8 @@ void main(){
  float beat=energy;
  // The snow mountains, blue with distance. The air in front of them has the colour of the sky behind.
  vec4 m=card(farther,p+look*vec2(.0016,.0010),FAR);
- vec3 snow=m.rgb*m.rgb*(vec3(.68)+dusk.rgb*1.7+blush*1.1+vec3(.02,.55,.32)*rare.x);
- float air=.46+.50*smoothstep(.30,SEA-.03,p.y);
+ vec3 snow=m.rgb*m.rgb*(vec3(.92,1.02,1.16)+dusk.rgb*1.7+blush*1.1+vec3(.02,.55,.32)*rare.x);
+ float air=.34+.62*smoothstep(.30,SEA-.03,p.y);
  c=mix(c,mix(dim(snow),open_*.80+vec3(.016,.056,.112)*(.7+.9*smoothstep(.45,SEA,p.y))+hour*.25,air),m.a*shown);open*=1.-m.a*shown;
  vec4 mist=clouds(p,lampAt,beat);
  // The second holy rock stands in the clouds 1100 metres away.
