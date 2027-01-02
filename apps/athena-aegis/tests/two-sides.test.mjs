@@ -12,6 +12,6 @@ test("other headings keep their star", () => {
 });
 
 test("KEY-LINE-1: what an answer comes down to, a tip and a caution are known by their first words", () => {
-  for (const [key, lines] of Object.entries({ short: ["In short: it works.", "Key takeaway: rest.", "The bottom line: buy.", "TL;DR: no.", "Fazit: gut.", "En resumen: sí.", "In breve: no."], tip: ["Tip: wear shoes.", "Pro tip: salt the water.", "Good to know: it is free.", "Astuce : du sel."], care: ["Important: call first.", "Warning: hot.", "Achtung: heiß.", "Importante: agua."] })) for (const line of lines) assert.equal(keyOf(line), key, line);
+  for (const [key, lines] of Object.entries({ short: ["In short: it works.", "Key takeaway: rest.", "The bottom line: buy.", "TL;DR: no.", "Answer: 5/6", "The result: 12.", "Fazit: gut.", "En resumen: sí.", "In breve: no."], tip: ["Tip: wear shoes.", "Pro tip: salt the water.", "Good to know: it is free.", "Astuce : du sel."], care: ["Important: call first.", "Warning: hot.", "Achtung: heiß.", "Importante: agua."] })) for (const line of lines) assert.equal(keyOf(line), key, line);
   for (const line of ["", "In short, it works.", "Tip:", "Tipping: 20 percent is common.", "The point is: go.", "Importantly, it is late.", "Summary of the book", `Tip: ${"long ".repeat(100)}`]) assert.equal(keyOf(line), "", line);
 });

@@ -34,7 +34,7 @@ export function dressSides(node) {
 
 // KEY-LINE-1: the sentence an answer comes down to ("In short: …") and a tip or a caution beside it.
 const KEYS = [
-  ["short", new RegExp("^(?:in (?:short|a nutshell|summary|brief)|(?:the )?short (?:version|answer)|(?:the )?bottom line|(?:the |my |one )?(?:key |main )?(?:takeaway|point)|tl;?dr|to sum up|summary|kurz gesagt|fazit|en resumen|en resumidas cuentas|en bref|en résumé|in breve|in sintesi|em resumo|resumindo) ?:", "iu")],
+  ["short", new RegExp("^(?:in (?:short|a nutshell|summary|brief)|(?:the )?short (?:version|answer)|(?:the )?bottom line|(?:the |my |one )?(?:key |main )?(?:takeaway|point)|tl;?dr|to sum up|(?:the )?(?:final )?(?:answer|result|solution)|ergebnis|lösung|antwort|resultado|respuesta|réponse|résultat|risposta|risultato|resposta|summary|kurz gesagt|fazit|en resumen|en resumidas cuentas|en bref|en résumé|in breve|in sintesi|em resumo|resumindo) ?:", "iu")],
   ["tip", new RegExp("^(?:(?:a |one |quick |pro |bonus |extra |helpful |small )*tip|good to know|tipp|gut zu wissen|consejo|astuce|conseil|bon à savoir|consiglio|suggerimento|buono a sapersi|dica) ?:", "iu")],
   ["care", new RegExp("^(?:important(?: note)?|careful|caution|warning|watch out|safety(?: note| first)?|wichtig|achtung|vorsicht|importante|cuidado|attention|attenzione|atenção) ?:", "iu")],
 ];
@@ -66,4 +66,7 @@ export function dressPair(node) {
     if (part.line) { const head = document.createElement("p"); head.append(part.head); hush(head); const gap = part.line.firstChild; if (gap.nodeType === 3) gap.splitText(/^\s*/u.exec(gap.data)[0].length); head.append(gap); card.append(head, part.line); } else { card.append(part.head, ...part.body); hush(part.head); }
   }
 }
-export function dressKeys(node) { for (const line of node.querySelectorAll(":scope>p")) { const key = keyOf(line.textContent); if (key) { line.classList.add("key-line"); line.dataset.key = key; } } }
+export function dressKeys(node) { for (const line of node.querySelectorAll(":scope>p")) { const key = keyOf(line.textContent); if (key) { line.classList.add("key-line"); line.dataset.key = key; } }
+  // The one thing that was asked for, in quotes and bold on a line of its own: how a greeting goes in Spanish, a name, a slogan.
+  const alone = [...node.querySelectorAll(":scope>p")].filter(line => line.childElementCount === 1 && line.firstElementChild.tagName === "STRONG" && /^["“„«][^"“”„«»]{2,140}["”“»][.!?]?$/u.test(line.textContent.trim()) && line.firstElementChild.textContent.length >= line.textContent.trim().length - 3);
+  if (alone.length === 1) { const lead = alone[0].previousElementSibling; if (lead?.tagName === "P") lead.classList.remove("md-heading", "md-label"); alone[0].classList.remove("md-heading", "md-label"); alone[0].classList.add("key-line", "key-said"); } }

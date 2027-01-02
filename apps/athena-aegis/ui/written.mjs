@@ -36,7 +36,7 @@ const quoted = words => /^["“„«][^"“”„«»]{8,320}["”“»][.]?$/u.
 /** @param node an answer of hers */
 export function dressWritten(node) {
   const all = [...node.children]; if (!all.length || all.some(each => each.tagName !== "HR" && each.className && !/^(?:sign-line)$/.test(each.className))) return;
-  const { ownerDocument: doc } = node, kinds = all.map(each => each.tagName), texts = all.map(each => each.textContent);
+  const { ownerDocument: doc } = node, kinds = all.map(each => each.tagName === "P" && each.firstChild?.nodeName === "STRONG" && each.childNodes.length > 1 ? "NAMED" : each.tagName), texts = all.map(each => each.textContent);
   const wrap = (name, from, to) => { const sheet = doc.createElement("div"); sheet.className = `written ${name}`; all[from].before(sheet); sheet.append(...all.slice(from, to + 1)); return sheet; };
   const letter = letterAt(texts, kinds);
   if (letter) { const sheet = wrap("written-letter", ...letter); if (SUBJECT.test(plain(texts[letter[0]]))) all[letter[0]].classList.add("written-subject"); markGaps(sheet); return; }

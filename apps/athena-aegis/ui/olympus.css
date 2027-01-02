@@ -471,6 +471,8 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 /* KEY-LINE-1: what an answer comes down to, a tip, a caution. */
 .olympus .message-content.md>.key-line{--key:#f3cf7f;box-sizing:border-box;width:fit-content;max-width:100%;margin:1em 0;padding:.7em 1.1em;border-left:3px solid var(--key);border-radius:0 var(--a-round-s) var(--a-round-s) 0;background:linear-gradient(90deg,color-mix(in srgb,var(--key) 9%,#15387c),#0b1d45 80%)}
 .olympus .message-content.md>.key-line>strong:first-child{color:var(--key)}
+.olympus .message-content.md>.key-said{--key:#8fd6ff;font-size:1.3em;line-height:1.4}
+.olympus .message-content.md>.key-said>strong:first-child{font-weight:500;color:#fff}
 .olympus .message-content.md>.key-line[data-key=tip]{--key:#8fd6ff}
 .olympus .message-content.md>.key-line[data-key=care]{--key:#ffb199}
 :root[data-contrast=more] .olympus .message-content.md>.key-line{--key:#fff;background:#06101d}
@@ -511,6 +513,15 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .time-what>:is(ul,ol):first-child{margin-top:0}
 :root[data-contrast=more] .time-what::before{background:#fff}
 @media(max-width:700px){.olympus .message-content.md>.time-line:not(.md-tasks){--aside:.95em;grid-template-columns:fit-content(6.2em) minmax(0,1fr)}}
+/* FACT-ROWS-1: "Price: …", "Hours: …", the names in one column and what belongs to them beside it (time-line.mjs). */
+.olympus .message-content.md>.fact-rows:not(.md-tasks){display:grid;grid-template-columns:fit-content(11em) minmax(0,1fr);width:fit-content;max-width:100%;box-sizing:border-box;margin:.8em 0 1.1em;padding:.35em 1.15em;list-style:none;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+.olympus .message-content.md>.fact-rows:not(.md-tasks)>li{display:grid;grid-template-columns:subgrid;grid-column:1/-1;column-gap:1.3em;margin:0;padding:.55em 0}
+.olympus .message-content.md>.fact-rows:not(.md-tasks)>li+li{border-top:1px solid var(--a-line)}
+.olympus .message-content.md>.fact-rows:not(.md-tasks)>li::before{display:none}
+.olympus .message-content.md .fact-name strong{font-weight:600;color:#a9d4ff}
+:root[data-contrast=more] .olympus .message-content.md .fact-name strong{color:#fff}
+:root[data-contrast=more] .olympus .message-content.md>.fact-rows{background:#06101d;border-color:#fff}
+@media(max-width:700px){.olympus .message-content.md>.fact-rows:not(.md-tasks){grid-template-columns:fit-content(7.5em) minmax(0,1fr)}}
 /* ANSWER-THINGS-1: her answer about the owner's day, each line with what it is about (dressAnswer in planned-things.mjs). */
 .olympus .message-content.md ul[data-things]{width:fit-content;min-width:min(100%,22em);max-width:100%;box-sizing:border-box;margin:.5em 0 .9em;padding:.15em 1.1em .15em .75em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6)}
 .olympus .message-content.md ul[data-things]>li{min-height:2.1em;margin:0;padding:.42em 0 .42em 2.9em;align-content:center;color:var(--a-ink)}
