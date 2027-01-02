@@ -30,7 +30,7 @@ import { rekindle } from "./kindle.mjs";
 import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
-import { fileThing, planLook } from "./pc-work.mjs";
+import { allowLook, fileThing, planLook } from "./pc-work.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
@@ -695,8 +695,7 @@ const ACTIONS = {
     box.querySelector("p").textContent = request?.preview ? request.said ?? "" : mood.detail; // What was asked about the plan is answered on its card.
     const tools = box.querySelector(".oly-actions");
     // Everything being approved is shown in full, exactly as the chat shows it.
-    const look = request?.preview?.look, preview = look ? [planLook(document, look)] : request?.preview ? [make("pre", "", request.preview.body)] : [];
-    if (preview.length && !look) preview[0].tabIndex = 0;
+    const look = request?.preview?.look, preview = look ? [planLook(document, look)] : request?.preview ? [allowLook(document, request.preview)] : [];
     if (guarded) $("aegis-preview").replaceChildren(...preview);
     // Each percent is a new text, but the button someone is on stays.
     const same = JSON.stringify([mood.actions, !!request]);
