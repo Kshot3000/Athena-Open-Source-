@@ -2270,3 +2270,9 @@ the first letter of its name as a mark and its sum in a box.
 **SHOP-THINGS-1, NAME-TAG-1 and PROGRAM-3D-1.** In the lists of the Workshop, Websites and Long jobs a finished thing is the thing itself (an app, a script, a report, a site), and its file button carries the sign of its kind. Names she offers to choose from hang as tags with a ring; a list with reasons, or one nobody asked names for, stays a list. Creative programs show over each program what it is for (`ui/assets/programs`, scenes `program_…` in `release/abilities/scenes.py`); none of them is the program's own logo.
 
 **TABLE-THINGS-1 (`ui/table-things.mjs`).** In a table of an answer the rows have the picture of what they are about, when the app knows most of them, and amounts of one kind have a bar, all from the same start at nothing. Years, places in an order, degrees and columns of mixed units get no bar. What she wrote is never changed. In the Workshop, what went wrong stands on a card with a wrench.
+
+## Turning the phone (KEEP-SIGHT-1)
+
+When the width of the window changes, `keepInSight` in `ui/scroll-cues.mjs` brings the line that stood in the middle of a
+scrolled page, or the field somebody writes in, back into sight. It works for every page and needs nothing from it. A page
+that makes its rows anew on a resize breaks it: change what is there instead. Check: `tests/turn-browser.mjs`.
