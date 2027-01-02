@@ -61,7 +61,7 @@ press the button. After that it works with no internet.
   and by car from 24 km/h on small streets to 96 km/h on a motorway. A walker may go
   against a one-way street, a car may not.
 - MapLibre draws it. The squares, the letters and the icons all come from the app or the
-  device. The style is Protomaps' own with Athena's colors (`ui/map-source.mjs`): royal blue, golden roads, and on a PC lit windows (`MAP-GLOW-1`, left out where the app saves graphics).
+  device. The style is Protomaps' own with Athena's colors (`ui/map-source.mjs`): a deep blue night with golden roads; its height sorts each house into night glass, slate or warm stone (`MAP-GLOW-2`), water shines softly along its shore, and on a PC there are three kinds of lit windows (`MAP-GLOW-1`, left out where the app saves graphics).
 
 ## Privacy
 

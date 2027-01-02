@@ -9,6 +9,7 @@ Everything stands at the sides and on the floor: the middle is where the page is
 import math, random, sys
 from pathlib import Path
 import bpy
+from mathutils import Vector
 import kit
 from kit import *
 from kit import _lamp, _made, _put
@@ -41,9 +42,9 @@ def column(x, y, high=4.6, r=.34):
     lathe([(r * .98, high - .38), (r * 1.10, high - .33), (r * 1.48, high - .16), (r * 1.5, high - .12)], MARBLE, (x, y, 0)); ring(r * 1.08, .030, GOLD, (x, y, high - .36), (0, 0, 0)); box((r * 3.3, r * 3.3, .14), MARBLE, (x, y, high - .05), bevel=.02)
 
 
-def brazier(x, y, s=1.0):
+def brazier(x, y, s=1.0, hot=6):
     lathe([(0, 0), (.20 * s, 0), (.20 * s, .05 * s), (.05 * s, .12 * s), (.045 * s, .78 * s), (.10 * s, .86 * s), (.30 * s, 1.0 * s), (.33 * s, 1.06 * s), (.27 * s, 1.04 * s), (0, .98 * s)], GOLD, (x, y, 0))
-    for k in range(7): a = k * 2.4; lathe([(.085 * s, 0), (.10 * s, .08 * s), (.05 * s, .24 * s), (.004, (.42 + .1 * (k % 3)) * s)], paint("#ff9a2e", .6, 0, 6), (x + .13 * s * cos(a), y + .13 * s * sin(a), 1.0 * s))
+    for k in range(7): a = k * 2.4; lathe([(.085 * s, 0), (.10 * s, .08 * s), (.05 * s, .24 * s), (.004, (.42 + .1 * (k % 3)) * s)], paint("#ff9a2e", .6, 0, hot), (x + .13 * s * cos(a), y + .13 * s * sin(a), 1.0 * s))
     l = bpy.data.lights.new("fire", "POINT"); l.energy = 120 * s; l.color = (1, .55, .20); l.shadow_soft_size = .25; o = bpy.data.objects.new("fire", l); kit.S.collection.objects.link(o); o.location = (x, y - .05, 1.55 * s)
 
 
@@ -56,10 +57,10 @@ def sky(low, mid, top, stars=260, moon=None):
     for _ in range(stars): x, y, v = n.randint(0, w), n.randint(0, int(h * .8)), n.randint(120, 255); d.ellipse([x, y, x + 1 + v // 200, y + 1 + v // 200], fill=(v, v, 255))
     if moon: x, y, r = moon; x, y = (800 + (x - 800) // 4, 470) if TALL else (x, y); g = Image.new("RGB", (w, h)); ImageDraw.Draw(g).ellipse([x - r * 3, y - r * 3, x + r * 3, y + r * 3], fill=(70, 90, 140)); g = g.filter(ImageFilter.GaussianBlur(r * 1.4)); from PIL import ImageChops; im = ImageChops.add(im, g); ImageDraw.Draw(im).ellipse([x - r, y - r, x + r, y + r], fill=(244, 246, 255))
     import os; file = f"/tmp/halls-sky-{os.getpid()}.png"; im.save(file); m = bpy.data.materials.new("sky"); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); out = t.nodes.new("ShaderNodeOutputMaterial"); e = t.nodes.new("ShaderNodeEmission"); p = t.nodes.new("ShaderNodeTexImage"); p.image = bpy.data.images.load(file, check_existing=False); t.links.new(p.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], out.inputs[0])
-    o = _made(bpy.ops.mesh.primitive_plane_add, size=1); o.scale = (44, 44 if TALL else 22, 1); _put(o, None, (0, 24, 15 if TALL else 8.5), (90, 0, 0), smooth=False); o.data.materials.append(m)
+    o = _made(bpy.ops.mesh.primitive_plane_add, size=1); o.scale = (44, 44 if TALL else 22, 1); _put(o, None, (0, 24, 15 if TALL else 8.5), (90, 0, 0), smooth=False); o.data.materials.append(m); return o
 
 
-def hall(back=True, rows=(0, 2.9, 5.8, 8.7), wide=4.3, high=5.0):
+def hall(back=True, rows=(0, 2.9, 5.8, 8.7), wide=4.3, high=5.0, round_=False):
     # On a phone the beam over the last columns crossed the page right behind its headline, so there it is left out.
     if TALL: back, wide, high = False, 2.35, 8.6
     stage(eye=(0, -7.4, 1.75), look=(0, 3, 2.9 if TALL else 1.95), lens=25, blur=0, floor=False, glow=.9)
@@ -71,6 +72,7 @@ def hall(back=True, rows=(0, 2.9, 5.8, 8.7), wide=4.3, high=5.0):
     for i in range(-5, 6):
         for j in range(-3, 9): box((1.56, 1.56, .1), slab, (i * 1.6, j * 1.6 - .2, -.05), bevel=.012)
     box((20, 24, .06), gold, (0, 4, -.075), bevel=0)
+    if round_: return
     box((.9, 20, .012), paint("#0b2564", .85, 0), (0, 2.5, .006), bevel=.004); [box((.05, 20, .016), gold, (s * .47, 2.5, .008), bevel=.004) for s in (-1, 1)]
     for s in (-1, 1):
         for y in rows: column(s * wide, y, high)
@@ -209,7 +211,29 @@ def nearer():
         if 1.2 < abs(x) < 4.2: o.location.x -= math.copysign(1.95 if abs(x) > 3.75 else 1.15, x)
 
 
-HALLS = {f.__name__: f for f in (files, world, create, learn, play, day, settings)}
+def concert():
+    """The stage of the Instruments: a half circle of columns, open to the moon over the sea. One looks down on it a little, as on a keyboard."""
+    hall(round_=True); cam = kit.S.camera; cam.location = (0, -8.6, 4.0); cam.rotation_euler = ((Vector((0, 4, 1.9)) - Vector((0, -8.6, 4.0))).to_track_quat("-Z", "Y")).to_euler(); cam.data.lens = 24
+    mid, high = 2.2, 7.2; far = 4.7 if TALL else 7.4
+    at = lambda a, q=far: (q * sin(a * pi / 180), mid + q * cos(a * pi / 180))
+    spots = (-78, -52, -26, 26, 52, 78) if TALL else (-98, -76, -54, -32, 32, 54, 76, 98)
+    for a in spots: column(*at(a), high, .42)
+    for s in (-1, 1):
+        for a in range(32, 104, 4):
+            x, y = at(s * (a if not TALL else a * .84)); turn = (0, 0, -s * (a if not TALL else a * .84))
+            box((.62, .95, .38), MARBLE, (x, y, high + .2), turn); box((.64, 1.05, .07), GOLD, (x, y, high + .42), turn, bevel=.01); box((.66, 1.25, .30), MARBLE, (x, y, high + .62), turn)
+    for q, z, t in ((far + 1.0, .02, .05), (far - 1.3, .012, .03)): ring(q, t, GOLD, (0, mid, z), (0, 0, 0))
+    for a in ((-62, 62) if TALL else (-87, -43, 43, 87)): brazier(*at(a, far - .9), 1.15, 1.5)
+    for a in ((-40, 40) if TALL else (-65, 65)):
+        x, y = at(a, far - .7); s = math.copysign(1, a); box((.9, .9, .5), MARBLE, (x, y, .25)); box((.94, .94, .05), GOLD, (x, y, .5), bevel=.01)
+        line([(x - .30, y, .58), (x - .52, y, 1.15), (x - .42, y, 1.75), (x - .30, y, 1.95)], .055, GOLD); line([(x + .30, y, .58), (x + .52, y, 1.15), (x + .42, y, 1.75), (x + .30, y, 1.95)], .055, GOLD); rod(.045, (x - .44, y, 1.72), (x + .44, y, 1.72), GOLD); ball(.34, GOLD, (x, y, .74), (1.15, .5, .6))
+        for k in range(5): rod(.011, (x - .2 + k * .1, y - .03, .8), (x - .24 + k * .12, y - .03, 1.72), PEARL)
+    wall = sky((34, 78, 158), (12, 34, 92), (3, 9, 30), 520, moon=(800, 575, 24)); wall.scale = (62, 68 if TALL else 31, 1); wall.location.z = -6 if TALL else 12; sea()
+    for o in kit.S.collection.objects: o["hall"] = 1
+    _lamp((-4.5, -7, 8), (0, 4, 2), (6, 4), 520, (.62, .76, 1)); _lamp((4.5, -7, 8), (1, 4, 2), (5, 4), 420, (.45, .66, 1)); _lamp((0, 13, 7), (0, 2, 0), (9, 3), 700, (.35, .58, 1)).visible_glossy = False
+
+
+HALLS = {f.__name__: f for f in (files, world, create, learn, play, day, settings, concert)}
 if __name__ == "__main__":
     from PIL import Image
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); small = "--draft" in sys.argv
