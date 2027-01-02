@@ -140,6 +140,7 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
  .pdf[data-picked] .pdf-all .pdf-foot>button {flex:1 1 auto}
  .pdf[data-picked] .pdf-picked {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
  dialog.pulse.pdf[data-picked] .pdf-picked button {display:grid;justify-items:center;align-content:center;gap:calc(4*var(--a-px));padding:calc(8*var(--a-px)) calc(4*var(--a-px));font-size:var(--a-type-small);line-height:1.2;overflow-wrap:anywhere}
+ :root[data-words] dialog.pulse.pdf[data-picked] .pdf-picked button {padding-inline:1px;font-size:calc(1.1*var(--a-type-small)/var(--grown))}
  .pdf[data-picked] .pdf-picked svg {display:block}
  /* The row for a held mark keeps its place, so the page does not move under the finger. */
  .pdf-one .pdf-tools {min-height:calc(2*var(--a-tap) + var(--a-gap-2));align-content:start}

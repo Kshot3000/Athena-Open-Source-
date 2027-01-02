@@ -154,7 +154,7 @@ export function createStudio(root, host) {
       Object.assign(node.style, { left: inch(b.x), top: tall(b.y), width: inch(b.w), height: tall(b.h) });
       if (b.t === "text") {
         const words = make("span", "", b.text);
-        Object.assign(node.style, { color: `#${b.color}`, fontFamily: `${FONTS[b.font]}, ${b.font === "head" ? "serif" : "Carlito, \"Segoe UI\", sans-serif"}`, fontSize: unit(b.size / 72), fontWeight: b.bold ? 700 : 400, textAlign: b.align, lineHeight: b.font === "head" ? 1.12 : 1.22,
+        Object.assign(node.style, { color: `#${b.color}`, fontFamily: `${FONTS[b.font]}, ${b.font === "head" ? "serif" : "Carlito, \"Segoe UI\", sans-serif"}`, fontSize: `calc(${unit(b.size / 72)}/var(--words,1))`, fontWeight: b.bold ? 700 : 400, textAlign: b.align, lineHeight: b.font === "head" ? 1.12 : 1.22,
           alignItems: { top: "flex-start", middle: "center", bottom: "flex-end" }[b.valign] });
         if (edit && b.path && (!piece || piece.state === "done")) editable(words, piece ?? work, b.path, b.label);
         node.append(words);

@@ -110,3 +110,4 @@
  .wiki-front {width:calc(190*var(--a-px))}
  .wiki :is(.wiki-get,.wiki-start) {gap:calc(10*var(--a-px));padding-bottom:calc(16*var(--a-px))}
 }
+:root[data-words] .wiki .wiki-page header h3 {font-size:calc(28*var(--a-px)*1.25/var(--words))}

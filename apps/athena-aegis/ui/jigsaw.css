@@ -58,3 +58,4 @@ dialog.pulse.jigsaw .jig-acts button[aria-pressed=true] {background:var(--a-lit)
  .jig-sizes span {grid-column:1/-1;margin:0}
  .jig-pictures {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(10*var(--a-px))}
 }
+:root[data-words=huge] dialog.pulse.jigsaw .jig-acts button {font-size:calc(1.15*var(--a-type-small)/var(--grown))}

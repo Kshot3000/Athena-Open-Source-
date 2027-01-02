@@ -60,6 +60,8 @@ export function createMeeting(root, badge, host) {
       try { const text = String(await host.transcribe(bytes)).trim().slice(0, LIMITS.line); if (text) entry = { t, text }; }
       catch { entry = { t, text: "", gap: true }; }
       waiting--;
+      // "Athena, mark that" is meant for her and not for the notes.
+      if (entry?.text && meeting === live && host.order?.(entry.text)) entry = null;
       if (entry && meetings.includes(meeting)) {
         // Two lost stretches in a row are one gap.
         if (!(entry.gap && meeting.lines.at(-1)?.gap) && meeting.lines.length < LIMITS.lines) meeting.lines.push(entry);
@@ -102,16 +104,17 @@ export function createMeeting(root, badge, host) {
     } catch (error) { if (still()) say(`She could not finish the notes. ${troubleNext(error)}`, "error"); }
     finally { if (mine === job) { thinking = null; delete meeting.closing; render(); } }
   }
-  function write(meeting) { if (thinking || live) return; meeting.closing = true; meeting.done = false; void think(meeting); }
+  function write(meeting) { if (thinking || live) return false; meeting.closing = true; meeting.done = false; void think(meeting); return true; }
   function again(meeting) { if (thinking || live) return; meeting.read = 0; meeting.items = meeting.items.filter(item => item.ticked); meeting.summary = ""; write(meeting); }
   function halt() { if (!thinking) return; job++; delete thinking.closing; thinking = null; host.stopAsking(); say("Stopped. What was said is kept."); render(); }
 
   // ── Start, pause, finish ────────────────────────────────────
-  function start(meeting = null) {
+  function start(meeting = null, title = "") {
     if (live) { show(live); return false; }
     const reason = host.cannotHear(); if (reason) { say(reason, "error"); render(); return false; }
     if (thinking) halt(); root.removeAttribute("data-more");
     if (!meeting) { meeting = newMeeting(Date.now(), window.crypto.randomUUID()); meetings.unshift(meeting); meetings = meetings.filter((m, i) => i < LIMITS.meetings); }
+    if (title) meeting.title = title.slice(0, LIMITS.title);
     live = meeting; live.done = false; answer = null; host.quiet(); void host.warm();
     openEar(); show(live); say("Listening. Let everyone know that notes are being taken."); render(); tick(); return true;
   }
@@ -129,6 +132,14 @@ export function createMeeting(root, badge, host) {
   }
   function mark() { if (!live) return; const at = Math.max(0, live.lines.length - 1); if (!live.lines.length || live.marks.includes(at)) return; live.marks.push(at); keep(); if (work === live) { ui.lines.children[at]?.setAttribute("data-mark", ""); drawTime(); } say(`Marked ${clock(live.lines[at].t)}.`); }
   function remove(meeting) { if (meeting === live) return; if (thinking === meeting) halt(); meetings = meetings.filter(m => m !== meeting); if (work === meeting) work = meetings[0] ?? null; keep(); say("Deleted."); render(); }
+  /** What was said about the notes in the chat changes them: kept, and drawn again. */
+  function touched(meeting) { keep(); if (work === meeting) drawnFor = null; render(); }
+  /** Something the owner adds: it stands in the notes, and as a note of theirs among what was said. */
+  function note(meeting, item) { meeting.lines.push({ t: meeting === live ? elapsed() : meeting.seconds, text: `Note: ${item.who ? `${item.who}: ` : ""}${item.text}`.slice(0, LIMITS.line) }); if (meeting.read === meeting.lines.length - 1) meeting.read++; meeting.items.push({ ...item, text: item.text.slice(0, LIMITS.item), line: meeting.lines.length - 1 }); }
+  /** @returns {string} what is in the way, or nothing */
+  function hold(yes) { if (!live || yes === !ear) return ""; if (!yes) { const reason = host.cannotHear(); if (reason) return reason; } pause(); return ""; }
+  function toss(meeting) { if (meeting === live) { closeEar(); live = null; if (thinking) halt(); } remove(meeting); }
+  function putBack(meeting, at) { meetings = meetings.toSpliced(at, 0, meeting); keep(); render(); }
   function forget() { if (live || waiting) return false; if (thinking) halt(); meetings = []; work = null; render(); return true; }
 
   // ── Drawing ─────────────────────────────────────────────────
@@ -263,12 +274,12 @@ export function createMeeting(root, badge, host) {
 
   // ── Files and questions ─────────────────────────────────────
   async function store(ext) {
-    saving = true; renderFoot(); say("Making the file…"); const file = meetingWork(work);
+    if (!work) return; saving = true; renderFoot(); say("Making the file…"); const file = meetingWork(work);
     try { const saved = await host.save(fileName(file, ext), await makeFile(file, ext)); say(saved ? `Saved ${saved}.` : "Not saved."); }
     catch (error) { say(`The file could not be saved. ${troubleNext(error)}`, "error"); }
-    saving = false; renderFoot();
+    saving = false; renderFoot(); return ui.status.textContent;
   }
-  async function copy() { const file = meetingWork(work); try { await host.copy(workMarkdown({ ...file, pieces: file.pieces.slice(0, -1) })); say("Copied the notes."); } catch { say("Copying did not work here.", "error"); } }
+  async function copy() { const file = meetingWork(work); try { await host.copy(workMarkdown({ ...file, pieces: file.pieces.slice(0, -1) })); say("Copied the notes."); return true; } catch { say("Copying did not work here.", "error"); return false; } }
   /** Answer from one meeting. Resolves to plain words for the chat. */
   async function question(words, meeting = work) {
     if (!meeting?.lines.length) return "Nothing has been written down yet.";
@@ -284,15 +295,21 @@ export function createMeeting(root, badge, host) {
   function show(meeting) { if (work !== meeting) { work = meeting; root.removeAttribute("data-more"); if (!live) say(""); } render(); }
   function open(request = null) {
     if (!root.open) root.showModal();
-    if (!work || live || request?.ask) work = live ?? meetings.find(one => one.id === request?.id) ?? meetings[0] ?? null;
+    if (!work || live || request?.ask || request?.id) work = request?.id && meetings.find(one => one.id === request.id) || live || meetings[0] || null;
     if (request?.ask) { if (live !== work) say(""); render(); return question(request.ask); }
     render(); ui.title.focus(); drawTime();
-    if (request?.do === "start") return start();
+    if (request?.words || request?.line >= 0) { root.dataset.show = "words"; renderTabs(); if (request.line >= 0) jump(request.line); }
+    else if (request?.show) { root.dataset.show = "notes"; renderTabs(); }
+    if (request?.do === "start") return start(null, request.title);
     if (request?.do === "stop") { void finish(); }
     return null;
   }
+  /** What can be read out of the notes, or done with them, needs no model. */
+  function byRule(words) { const meeting = work; if (!thinking && !live) say(""); const text = host.hear?.(words, meeting); if (!text) return false; asking++; if (work !== meeting || !meetings.includes(meeting)) { say(text); return true; } // The time behind what was said goes to that place, as in an answer of hers.
+    const parts = text.split(/(?<=” )\((\d+:\d\d(?::\d\d)?)\)/).map((part, at) => { const line = at % 2 ? meeting.lines.findIndex(({ t, gap }) => !gap && clock(t) === part) : -1; return at % 2 ? (line < 0 ? `(${part})` : { line }) : part; });
+    answer = { meeting, question: words, parts }; drawNotes(); return true; }
   ui.start.addEventListener("click", () => start()); ui.fresh.addEventListener("click", () => { shut(); start(); });
-  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.ask.value.trim(); if (!words || !work) return; shut(); if (host.screen(words)) return say("Aegis stopped that question. Ask it another way.", "aegis"); ui.ask.value = ""; root.dataset.show = "notes"; renderTabs(); void question(words); ui.notes.scrollTop = 0; });
+  ui.form.addEventListener("submit", e => { e.preventDefault(); const words = ui.ask.value.trim(); if (!words || !work) return; shut(); if (host.screen(words)) return say("Aegis stopped that question. Ask it another way.", "aegis"); ui.ask.value = ""; root.dataset.show = "notes"; renderTabs(); if (!byRule(words)) void question(words); ui.notes.scrollTop = 0; });
   for (const name of ["notes", "words"]) ui[`tab-${name}`].addEventListener("click", () => { root.dataset.show = name; renderTabs(); });
   ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse"))));
   ui.close.addEventListener("click", () => root.close());
@@ -302,5 +319,9 @@ export function createMeeting(root, badge, host) {
   new window.ResizeObserver(() => { if (ui.foot.offsetHeight) root.style.setProperty("--foot-h", `${ui.foot.offsetHeight}px`); }).observe(ui.foot);
   tag("open").addEventListener("click", () => { for (const node of document.querySelectorAll("dialog[open]")) if (node !== root) node.close(); open(); });
   render();
-  return Object.freeze({ open, forget, question, get listening() { return !!ear; }, get live() { return !!live; }, get any() { return meetings.some(m => m.lines.length); }, get all() { return meetings; }, get latest() { return live ?? meetings[0] ?? null; }, get isOpen() { return root.open; }, get status() { return ui.status.textContent; } });
+  return Object.freeze({
+    open, forget, question, touched, note, hold, toss, putBack, mark, write: meeting => write(meeting),
+    copy(meeting) { show(meeting); return copy(); }, store(meeting, ext) { show(meeting); return store(ext); },
+    /** The meeting being heard, also while it is paused. */
+    get hearing() { return live; }, get paused() { return !!live && !ear; }, get seconds() { return elapsed(); }, get listening() { return !!ear; }, get live() { return !!live; }, get any() { return meetings.some(m => m.lines.length); }, get all() { return meetings; }, get latest() { return live ?? meetings[0] ?? null; }, get isOpen() { return root.open; }, get status() { return ui.status.textContent; } });
 }

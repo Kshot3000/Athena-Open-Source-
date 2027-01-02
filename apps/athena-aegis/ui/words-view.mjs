@@ -8,6 +8,8 @@ import { counts, saidAs } from "./words-sound.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 
 const FEW = 4;
+/** Letters of its longest piece, so that a word in large letters is never cut in two. */
+const longest = word => Math.max(4, ...word.split(/[\s-]+/).map(piece => piece.length));
 /** Where the stars stand, in hundredths of the map. The middle is the word's own. */
 const SIDES = Object.freeze([[18, 38], [82, 38], [18, 62], [82, 62], [25, 22], [75, 22], [25, 78], [75, 78]]);
 
@@ -56,7 +58,7 @@ export function createWordsView(root, host) {
   function drawMap(word, sense) {
     const stars = starsAround(word, sense, root.clientWidth < 760), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
     for (const star of stars) for (const part of ["rod", "shine"]) { const line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("d", `M50 50L${star.x} ${star.y}`); line.dataset.kind = star.kind; line.dataset.part = part; svg.append(line); }
-    ui.map.hidden = !stars.length; const self = make("strong", "word-self", word); self.dataset.long = String(word.length > 11);
+    ui.map.hidden = !stars.length; const self = make("strong", "word-self", word); self.dataset.long = String(word.length > 11); self.style.setProperty("--long", longest(word));
     ui.map.replaceChildren(svg, self, ...stars.map(star => {
       const node = button("", () => void show(star.word), "word-star"); node.dataset.kind = star.kind; node.dataset.side = star.y < 50 ? "above" : "below"; node.style.left = `${star.x}%`; node.style.top = `${star.y}%`;
       if (star.kind !== "like") { const small = make("small", "", star.kind === "wide" ? "a kind of" : "opposite"); node.append(small); }
@@ -73,7 +75,7 @@ export function createWordsView(root, host) {
     return item;
   }
   function draw(found) {
-    const { word, parts, of, form } = found, head = make("header"), name = make("h3", "", word), sound = parts.find(part => part.i)?.i; name.id = "word-name"; name.tabIndex = -1; name.translate = false; head.append(name);
+    const { word, parts, of, form } = found, head = make("header"), name = make("h3", "", word), sound = parts.find(part => part.i)?.i; name.id = "word-name"; name.style.setProperty("--long", longest(word)); name.tabIndex = -1; name.translate = false; head.append(name);
     if (sound) { const line = make("span", "word-sound", `/${sound}/`); line.translate = false; line.setAttribute("aria-hidden", "true"); head.append(line); }
     const hear = button("Hear it", async () => {
       const mine = ++saying; host.hush(); const how = await host.speak(`${word}. ${parts[0].s[0].d}.`);

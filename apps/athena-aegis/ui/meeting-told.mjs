@@ -27,10 +27,11 @@ const ALL = kept(`^(?<asked>.+?)(?: (?:in|from|of|for|at))? (?:all )?(?:of )?(?:
 
 const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim(), plain = text => flat(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const SMALL = new Set("the my our that this today s yesterday last latest previous most recent newest with about on for notes a an and of".split(" ")), KINDS = new RegExp(`^${KIND}$`);
-const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+export const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 /** What somebody has to do. */
-const has = (text, word) => ` ${plain(text)} `.includes(` ${plain(word)} `), row = item => `${item.who && !has(item.text, item.who) ? `${item.who}: ` : ""}${item.text.replace(/[.\s]+$/, "")}${item.when && !has(item.text, item.when) ? ` (${item.when})` : ""}`;
-const kindOf = asked => ASKS.find(([, form]) => form.test(asked))?.[0] ?? null;
+const has = (text, word) => ` ${plain(text)} `.includes(` ${plain(word)} `);
+export const row = item => `${item.who && !has(item.text, item.who) ? `${item.who}: ` : ""}${item.text.replace(/[.\s]+$/, "")}${item.when && !has(item.text, item.when) ? ` (${item.when})` : ""}`;
+export const kindOf = asked => ASKS.find(([, form]) => form.test(asked))?.[0] ?? null;
 
 /** The meeting that was meant, newest first; undefined when none fits the name, null when it was only "the meeting". */
 function meant(which, day, meetings, now) {
@@ -39,18 +40,23 @@ function meant(which, day, meetings, now) {
   if (when) { const at = new Date(now), name = DAYS.findIndex(each => when.endsWith(each)); if (/yesterday|last night/.test(when)) at.setDate(at.getDate() - 1); else if (name >= 0) at.setDate(at.getDate() - ((at.getDay() - name + 7) % 7 || 7)); fit = fit.filter(one => sameDay(new Date(one.at), at)); }
   return words.length || when ? fit[0] : null;
 }
-const title = (one, now) => `“${nameOf(one)}”${one.title ? ` ${dayName(new Date(one.at), now)}` : ""}`;
-const apart = given => [...given].sort((a, b) => !!a.ticked - !!b.ticked).filter((item, at, items) => items.findIndex(other => plain(other.text) === plain(item.text) && other.who === item.who) === at);
+/** "Yesterday", "on Tuesday", "on December 24": no more than is needed to know which one. */
+export function dayOf(one, now) {
+  const at = new Date(one.at), name = dayName(at, now), back = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000); if (back < 2 || !/^on /.test(name)) return name;
+  return `on ${new Intl.DateTimeFormat("en-US", back < 7 ? { weekday: "long" } : { month: "long", day: "numeric", ...(back > 300 ? { year: "numeric" } : {}) }).format(at)}`;
+}
+export const titleOf = (one, now) => `“${nameOf(one)}”${one.title ? ` ${dayOf(one, now)}` : ""}`;
+export const apart = given => [...given].sort((a, b) => !!a.ticked - !!b.ticked).filter((item, at, items) => items.findIndex(other => plain(other.text) === plain(item.text) && other.who === item.who) === at);
 
 /** What the notes say. Null when nothing of that kind can be known yet. */
-function told(kind, one, now, who = "") {
+export function told(kind, one, now, who = "") {
   const of = name => apart(one.items.filter(item => item.kind === name)), ready = one.summary || one.items.length; if (!ready || !one.done) return null;
-  if (kind === "summary") { const points = of("point"); return `${title(one, now)}: ${one.summary || "no summary was written."}${points.length ? `\n\n${points.slice(0, 12).map(item => `- ${item.text}`).join("\n")}` : ""}`; }
+  if (kind === "summary") { const points = of("point"); return `${titleOf(one, now)}: ${one.summary || "no summary was written."}${points.length ? `\n\n${points.slice(0, 12).map(item => `- ${item.text}`).join("\n")}` : ""}`; }
   const items = of(kind).filter(item => !who || plain(item.who).split(" ").includes(plain(who))); if (who && !items.length) return null;
   const open = items.filter(item => !item.ticked), done = items.length - open.length, none = { decision: "No decision is", todo: "Nothing to do is", question: "No open question is" }[kind];
-  if (!items.length) return `${none} in the notes of ${title(one, now)}.`; if (!open.length) return `All of it is ticked off in the notes of ${title(one, now)}.`;
+  if (!items.length) return `${none} in the notes of ${titleOf(one, now)}.`; if (!open.length) return `All of it is ticked off in the notes of ${titleOf(one, now)}.`;
   const head = { decision: "Decided in", todo: who ? `For ${open[0].who} from` : "To do from", question: "Still open from" }[kind], list = open.map(item => who ? row({ ...item, who: "" }) : row(item));
-  return `${head} ${title(one, now)}:\n\n${list.map(each => `- ${each}`).join("\n")}${done ? `\n\n${done === 1 ? "One more is" : `${done} more are`} ticked off.` : ""}`;
+  return `${head} ${titleOf(one, now)}:\n\n${list.map(each => `- ${each}`).join("\n")}${done ? `\n\n${done === 1 ? "One more is" : `${done} more are`} ticked off.` : ""}`;
 }
 
 /**
@@ -60,10 +66,10 @@ function told(kind, one, now, who = "") {
 export function tellMeeting(content, meetings = [], { now = new Date(), lately = "" } = {}) {
   const raw = flat(content); if (!raw || raw.length > 300 || !meetings.length) return null;
   const text = raw.replace(LEAD, "").replace(/[?.! ]+$/, ""), kept = meetings.filter(one => one.lines.length); if (!kept.length) return null;
-  if (LIST.test(text)) return { id: "", text: `I have notes of ${kept.length === 1 ? "one meeting" : `${kept.length} meetings`}:\n\n${kept.map(one => `- ${nameOf(one)}${one.title ? `, ${dayName(new Date(one.at), now).replace(/^on /, "")}` : ""}`).join("\n")}` };
+  if (LIST.test(text)) return { id: "", text: `I have notes of ${kept.length === 1 ? "one meeting" : `${kept.length} meetings`}:\n\n${kept.map(one => `- ${nameOf(one)}${one.title ? `, ${dayOf(one, now).replace(/^on /, "")}` : ""}`).join("\n")}` };
   const all = ALL.exec(text); if (all && kindOf(all.groups.asked) === "todo") {
     const open = kept.map(one => [one, apart(one.items.filter(item => item.kind === "todo" && !item.ticked))]).filter(([, items]) => items.length); if (!open.length) return { id: "", text: "Nothing is left to do in your meeting notes." };
-    return { id: "", text: `${open.slice(0, 5).map(([one, items]) => `To do from ${title(one, now)}:\n\n${items.slice(0, 12).map(item => `- ${row(item)}`).join("\n")}`).join("\n\n")}${open.length > 5 ? `\n\nOlder meetings have more to do. Say “open my meeting notes” to see them.` : ""}` };
+    return { id: "", text: `${open.slice(0, 5).map(([one, items]) => `To do from ${titleOf(one, now)}:\n\n${items.slice(0, 12).map(item => `- ${row(item)}`).join("\n")}`).join("\n\n")}${open.length > 5 ? `\n\nOlder meetings have more to do. Say “open my meeting notes” to see them.` : ""}` };
   }
   const about = ABOUT.exec(text), hit = about ?? TAIL.exec(text), which = hit?.groups.which ?? hit?.groups.went, asked = about ? "about" : hit ? hit.groups.asked : text, who = DOES.exec(asked)?.groups.who;
   const person = who && !/^(?:i|we|you|they|he|she|it|there)$/i.test(who) ? who : "", kind = kindOf(asked) ?? (person ? "todo" : null);

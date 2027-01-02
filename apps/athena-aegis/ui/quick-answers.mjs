@@ -73,6 +73,7 @@ export { workoutTalking } from "./workout-does.mjs";
 export { workoutReal } from "./workout-real.mjs";
 export { askFamily } from "./family-talk.mjs";
 export { familyTalking } from "./family-does.mjs";
+export { meetingTalking } from "./meeting-does.mjs";
 export { passwordTalking } from "./password-does.mjs";
 export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
