@@ -876,8 +876,11 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .scene-facts{display:flex;flex-wrap:wrap;gap:6px 26px;margin:8px 0 0}
 .scene-facts dd{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
 .oly-scene .now-chart{height:clamp(80px,18vh,190px);margin-top:18px}
-.oly-scene .now-stroke{stroke-width:2}
-.oly-scene .now-wash{fill:#9cc8ff0d}
+/* CURVE-1: the line is drawn once, from its first value on, then its points are named. */
+.oly-scene .now-chart>svg{clip-path:inset(-24px -24px 0);animation:scene-line 1.2s cubic-bezier(.3,.1,.2,1) .15s backwards}
+.oly-scene .now-chart>:is(i,.now-peak){animation:scene-point .5s ease-out 1.15s backwards}
+@keyframes scene-line{from{clip-path:inset(-24px 101% 0 -24px)}}
+@keyframes scene-point{from{opacity:0}}
 .scene-ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--soft);font-size:14px}
 .olympus[data-scene=weather] :is(.scene-ends,.scene-facts){text-shadow:0 0 .22em var(--a-night),0 0 .6em var(--a-night)}
 .olympus[data-scene=weather] .scene-ends{color:var(--a-ink)}
@@ -961,7 +964,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
  .scene-days .now-mark{width:28px;height:28px}
  .scene-thing:is(.now-mark,.now-thing):not(:has(+[data-long])){width:62px;height:62px}
 }
-@media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
+@media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li,.oly-scene .now-chart>*{animation:none}.oly-weather{transition:none}}
 @media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
 /* Not [data-motion]: a rule for every element under an attribute that changes with each question styles all of them anew. */
 :root[data-still] :is(.olympus *,.sidebar){animation:none!important}
