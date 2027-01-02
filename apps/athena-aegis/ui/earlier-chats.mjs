@@ -19,6 +19,7 @@ import { looksSecret } from "./athena-memory.mjs";
 import { privateLine } from "./athena-brief.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { stems } from "./list-words.mjs";
+import { saysWho } from "./note-truth.mjs";
 import { selfNamed } from "./proper.mjs";
 import { namesIn } from "./told-life.mjs";
 
@@ -102,7 +103,10 @@ export function earlierStatements(threads, screen = () => [], { aside = new Set(
       // What was written down in the health diary is asked for there.
       if (message.role !== "user" || message.mode === "aegis" || thread.messages[at + 1]?.source === "track") continue;
       sore = look(message).sore || sore && GOES_ON.test(flatten(message.content)); if (sore) continue;
-      for (const text of statementsIn(message.content, names)) all.push({ text, ts: new Date(message.ts), threadId: thread.id, title: thread.title, message });
+      // "His name is Biscuit", right after "my dog sat on my feet".
+      const before = GOES_ON.test(flatten(message.content)) || String(message.content).length < 30 ? thread.messages.slice(Math.max(0, at - 12), at) : [];
+      const whose = before.length ? saysWho(message.content, before.filter(each => each.role === "user").map(each => String(each.content ?? "")), before.at(-1).role === "assistant" ? before.at(-1).content : "") : "";
+      for (const text of statementsIn(whose || message.content, names)) all.push({ text, ts: new Date(message.ts), threadId: thread.id, title: thread.title, message });
     }
   }
   all.sort((a, b) => b.ts - a.ts);
