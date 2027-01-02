@@ -31,3 +31,39 @@ export function dressSides(node) {
   for (const { side, head, list } of found) { const card = node.ownerDocument.createElement("div"); card.className = "side-card"; card.dataset.side = list.dataset.side = side; head.before(card); card.append(head, list); hush(head); }
   for (const { side, head } of found) { const card = head.parentElement, next = card.nextElementSibling; if (card.parentElement !== node || !next?.classList.contains("side-card") || PAIRS[side] !== next.dataset.side) continue; const both = node.ownerDocument.createElement("div"); both.className = "side-pair"; card.before(both); both.append(card, next); }
 }
+
+// KEY-LINE-1: the sentence an answer comes down to ("In short: …") and a tip or a caution beside it.
+const KEYS = [
+  ["short", new RegExp("^(?:in (?:short|a nutshell|summary|brief)|(?:the )?short (?:version|answer)|(?:the )?bottom line|(?:the |my |one )?(?:key |main )?(?:takeaway|point)|tl;?dr|to sum up|summary|kurz gesagt|fazit|en resumen|en resumidas cuentas|en bref|en résumé|in breve|in sintesi|em resumo|resumindo) ?:", "iu")],
+  ["tip", new RegExp("^(?:(?:a |one |quick |pro |bonus |extra |helpful |small )*tip|good to know|tipp|gut zu wissen|consejo|astuce|conseil|bon à savoir|consiglio|suggerimento|buono a sapersi|dica) ?:", "iu")],
+  ["care", new RegExp("^(?:important(?: note)?|careful|caution|warning|watch out|safety(?: note| first)?|wichtig|achtung|vorsicht|importante|cuidado|attention|attenzione|atenção) ?:", "iu")],
+];
+/** What a paragraph is that begins with such words: "short", "tip", "care" or "". */
+export const keyOf = words => { const text = String(words ?? "").trim(); return text.length <= 420 ? KEYS.find(([, form]) => form.test(text) && !/:\s*$/u.test(text))?.[0] ?? "" : ""; };
+
+const nameOf = (words, longest) => { const text = words.trim(); return text.length > 1 && text.length <= longest && !/[.!?]$/u.test(text) && !keyOf(`${text.replace(/:$/u, "")}: x`); };
+/** The parts of an answer that have a name of their own: a bold line over its words, or a heading and what follows it. */
+function namedParts(node) {
+  const parts = []; let open = null;
+  for (const each of node.children) {
+    if (each.matches("h1,h2,h3,h4,h5,h6,p.md-label")) { parts.push(open = { head: each, body: [] }); continue; }
+    const first = each.tagName === "P" && each.firstChild, after = first?.nodeName === "STRONG" && first.nextSibling;
+    if (after && (after.nodeName === "BR" || after.nodeType === 3 && /^\s*\n/u.test(after.data))) { parts.push({ line: each, head: first, body: [each] }); open = null; }
+    else if (open && each.matches("p,ul") && !keyOf(each.textContent)) open.body.push(each); else open = null;
+  }
+  return parts;
+}
+/** PAIR-CARDS-1: an answer that sets exactly two things beside each other has them on two cards. Every word stays, in its order. */
+export function dressPair(node) {
+  const parts = namedParts(node); if (parts.length !== 2 || node.querySelector(":scope>:is(ol,table,.side-pair,.side-card)")) return;
+  const [a, b] = parts, last = a.line ?? a.body.at(-1), size = part => part.body.reduce((sum, each) => sum + each.textContent.length, 0);
+  // Words after a heading may belong to the whole answer, so the second one takes only what the first one has.
+  if (!b.line) b.body.length = Math.min(b.body.length, a.body.length || 1);
+  if (!a.line !== !b.line || !last || last.nextElementSibling !== (b.line ?? b.head) || parts.some(part => !part.body.length || part.body.length > 2 || !nameOf(part.head.textContent, 34) || size(part) > 420) || a.body.map(each => each.tagName).join() !== b.body.map(each => each.tagName).join()) return;
+  const document = node.ownerDocument, both = document.createElement("div"); both.className = "side-pair"; (a.line ?? a.head).before(both);
+  for (const [at, part] of parts.entries()) {
+    const card = document.createElement("div"); card.className = "side-card"; card.dataset.side = at ? "second" : "first"; both.append(card);
+    if (part.line) { const head = document.createElement("p"); head.append(part.head); hush(head); const gap = part.line.firstChild; if (gap.nodeType === 3) gap.splitText(/^\s*/u.exec(gap.data)[0].length); head.append(gap); card.append(head, part.line); } else { card.append(part.head, ...part.body); hush(part.head); }
+  }
+}
+export function dressKeys(node) { for (const line of node.querySelectorAll(":scope>p")) { const key = keyOf(line.textContent); if (key) { line.classList.add("key-line"); line.dataset.key = key; } } }

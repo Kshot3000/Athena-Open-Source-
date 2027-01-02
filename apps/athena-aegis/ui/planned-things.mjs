@@ -18,7 +18,7 @@ import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressTables } from "./table-things.mjs";
-import { dressSides } from "./two-sides.mjs";
+import { dressKeys, dressPair, dressSides } from "./two-sides.mjs";
 import { dressTime } from "./time-line.mjs";
 import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
@@ -199,6 +199,7 @@ const NAMING = /\bnam(?:es?|ing)\b|\bcall (?:him|her|it|them|my)\b|\bfunn(?:y|ie
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
   if (!source && node.querySelector?.("ul,ol") && !node.querySelector("[class^=help-]")) { dressSides(node); dressTime(node); }
+  if (!source && node.querySelector?.("p") && !node.querySelector("[class^=help-],[class^=written-]")) { dressPair(node); dressKeys(node); }
   // Her own words, and the letters that stand ready for an ask; what a tool reads out keeps the tool's look.
   if (!source && node.querySelector?.("p,blockquote")) dressWritten(node);
   if (node.querySelector?.(".md-table")) dressTables(node, { thing: comparedThing, show: showThing });
