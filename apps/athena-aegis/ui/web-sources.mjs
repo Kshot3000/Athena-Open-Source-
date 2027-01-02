@@ -54,6 +54,7 @@ export function webSources(given, answer = "", question = "") {
   return chosen.slice(0, SOURCE_LIMITS.most);
 }
 
+const SEALS = ["blue", "gold", "dark"];
 /** Under the answer: one button for each page. */
 export function sourcesRow(document, sources, open) {
   const box = document.createElement("div"), head = document.createElement("span"), row = document.createElement("div");
@@ -63,6 +64,8 @@ export function sourcesRow(document, sources, open) {
     const button = document.createElement("button"), site = document.createElement("strong"), title = document.createElement("span");
     button.type = "button"; button.className = "web-source"; button.translate = false;
     site.textContent = siteName(source.url); title.textContent = source.title;
+    // SOURCE-SEAL-1: each site has its seal with its first letter. Nothing is asked of the site for it.
+    const name = site.textContent; button.dataset.letter = (/[\p{L}\p{N}]/u.exec(name)?.[0] ?? "").toUpperCase(); button.dataset.seal = SEALS[[...name].reduce((sum, sign) => sum + sign.codePointAt(0), 0) % SEALS.length];
     button.append(site); if (source.title && source.title !== site.textContent) button.append(title);
     button.addEventListener("click", () => open(source.url)); row.append(button);
   }
