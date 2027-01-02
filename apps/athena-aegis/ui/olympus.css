@@ -465,6 +465,21 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .message-content.md ul[data-side=care]:not(.md-tasks)>li::before{background:var(--mark) center/66% no-repeat,radial-gradient(circle at 34% 28%,#fff3d0,#f1cc74 55%,#c8953a)}
 [data-side=plus]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2a1c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}[data-side=minus]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a1008' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}[data-side=tick]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2a1c' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5L19 7'/%3E%3C/svg%3E")}[data-side=cross]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a1008' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.500 6.500l-11 11'/%3E%3C/svg%3E")}[data-side=care]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1403' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.500v9.500M12 19.400v.1'/%3E%3C/svg%3E")}
 :root[data-contrast=more] .side-card{--side:#fff;border-color:#fff;background:#06101d}
+/* TIME-LINE-1: what goes by time stands on one line of light, the time in gold in front (time-line.mjs). */
+.olympus .message-content.md>.time-line:not(.md-tasks){--aside:1.5em;display:grid;grid-template-columns:fit-content(9.5em) minmax(0,1fr);column-gap:calc(var(--aside)*2);width:fit-content;max-width:100%;margin:.7em 0 1.1em;padding:0;list-style:none}
+.olympus .message-content.md>.time-line:not(.md-tasks)>li{display:grid;grid-template-columns:subgrid;grid-column:1/-1;position:relative;margin:0;padding:0}
+.olympus .message-content.md>.time-line:not(.md-tasks)>li::before,.olympus .message-content.md>.time-line:not(.md-tasks)>li::after{display:none}
+.time-when{padding:.3em 0 .5em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.5;color:var(--a-gold)}
+.olympus .message-content.md .time-when strong{font-weight:inherit;color:inherit}
+.time-what{position:relative;min-width:0;padding:.3em 0 .95em}
+.time-what::before{content:"";position:absolute;left:calc(var(--aside)*-1);top:0;bottom:0;width:2px;translate:-50% 0;background:linear-gradient(#5d8fdc,#3767b4)}
+.time-line>li:first-child>.time-what::before{top:1.05em}
+.time-line>li:last-child>.time-what::before{bottom:auto;height:1.05em}
+.time-line>li:only-child>.time-what::before{display:none}
+.time-what::after{content:"";position:absolute;left:calc(var(--aside)*-1);top:1.05em;width:.95em;height:.95em;translate:-50% -50%;box-sizing:border-box;border:.2em solid #0c1f47;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff6dc,#f1cc74 52%,#c48f36);box-shadow:0 0 0 1px #f1cc7480}
+.olympus .time-what>:is(ul,ol):first-child{margin-top:0}
+:root[data-contrast=more] .time-what::before{background:#fff}
+@media(max-width:700px){.olympus .message-content.md>.time-line:not(.md-tasks){--aside:.95em;grid-template-columns:fit-content(6.2em) minmax(0,1fr)}}
 /* ANSWER-THINGS-1: her answer about the owner's day, each line with what it is about (dressAnswer in planned-things.mjs). */
 .olympus .message-content.md ul[data-things]{width:fit-content;min-width:min(100%,22em);max-width:100%;box-sizing:border-box;margin:.5em 0 .9em;padding:.15em 1.1em .15em .75em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:linear-gradient(155deg,#1d4688e6,#102c60e6 32%,#081a3ee6)}
 .olympus .message-content.md ul[data-things]>li{min-height:2.1em;margin:0;padding:.42em 0 .42em 2.9em;align-content:center;color:var(--a-ink)}
