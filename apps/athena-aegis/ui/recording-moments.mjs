@@ -221,8 +221,10 @@ export function linkTimes(document, root, cards) {
         target.show(lineAt(target.recording, seconds).start);
         target.card.querySelector(".recording-track").scrollIntoView({ block: "center" });
       });
-      parts.push(node.data.slice(last, match.index), go);
-      last = match.index + match[1].length;
+      // The brackets and the full stop around a time stay in its line: a button would let them go to the next one.
+      const from = match.index, to = from + match[1].length, before = /[[(]?$/.exec(node.data.slice(last, from))[0], after = /^[\])]?[.,;:!?]?/.exec(node.data.slice(to))[0], whole = document.createElement("span");
+      whole.className = "recording-said"; whole.append(before, go, after);
+      parts.push(node.data.slice(last, from - before.length), whole); last = to + after.length;
     }
     if (parts.length) node.replaceWith(...parts, node.data.slice(last));
   }

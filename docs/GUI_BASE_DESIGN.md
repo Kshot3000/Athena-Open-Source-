@@ -519,6 +519,14 @@ through this way in six languages.
   entry for the tides or for a radio. Three letters in the middle of a word are
   no match ("iss" in "permissions"), and a short word without its s must be a
   word of its own ("mars" is no "mar").
+- PICTURES-AFTER-1: a page whose buttons carry pictures drawn in the browser
+  opens first and draws them after it (`drawSoon` in `ui/workout-figure.mjs`:
+  after the next frame, a few at a time, and each picture once, kept for the
+  next look). Workouts had drawn 28 of them before it opened.
+- FIELD-WORDS-1: `translate=no` on a field, a list or a group keeps what people
+  write in it or read in it. Its own example, name and title are the app's
+  words and are translated all the same. `tests/language-browser.mjs` lists the
+  examples and names of fields that still look English.
 - EXPLORE-FIND-1: the field on the Explore page finds its cards by the same
   rules (`rateCards`), the best page and card first, and Enter opens the best
   one. Without a search everything stands in its usual place. When no page

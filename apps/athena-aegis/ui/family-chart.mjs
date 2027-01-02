@@ -6,7 +6,7 @@
 import { lifeYears } from "./family-dates.mjs";
 import { modelOf, readTree } from "./family-tree.mjs";
 
-const SVG = "http://www.w3.org/2000/svg", WIDE = 136, TALL = 74, FACE = 27, NEAR = 1.6, NAMES = .62, FACES = .3;
+const SVG = "http://www.w3.org/2000/svg", WIDE = 136, TALL = 77, FACE = 27, NEAR = 1.6, NAMES = .62, FACES = .3;
 /** How many are drawn at once. The rest is reached by putting somebody else in the middle. */
 const MOST_CARDS = 500, GENERATIONS = 7;
 export const NIGHT = Object.freeze({ card: "#12305f", line: "#e9bd6280", ink: "#f4f9ff", quiet: "#cfdef1", face: "#1c4a94", link: "#d9b267", gold: "#f1cc74", light: "#8fe0ff", ring: "#e9bd62", me: "#8fe0ff" });

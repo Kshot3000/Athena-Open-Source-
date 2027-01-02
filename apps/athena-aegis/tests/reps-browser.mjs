@@ -37,7 +37,7 @@ try {
     const inside = async when => {
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#reps *")].filter(node => { const box = node.getBoundingClientRect(); return node.checkVisibility() && box.width && (box.right > innerWidth + 1 || box.left < -1); }).map(node => node.outerHTML.slice(0, 120))), [], `${size}, ${when}: nothing beside the screen`);
       if (size !== "side") assert.ok(await page.evaluate(() => { const root = document.querySelector("#reps"); return root.scrollHeight - root.clientHeight; }) <= 1, `${size}, ${when}: all of it on the screen, ${await page.evaluate(() => document.querySelector("#reps").scrollHeight - innerHeight)} too tall`);
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#reps button")].filter(node => { const box = node.getBoundingClientRect(); return node.checkVisibility() && (box.height < 43.5 || node.scrollWidth > node.clientWidth + 1); }).map(node => node.textContent)), [], `${size}, ${when}: buttons a finger can press`);
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#reps button")].filter(node => { return node.checkVisibility() && (node.offsetHeight < 43.5 || node.scrollWidth > node.clientWidth + 1); }).map(node => node.textContent)), [], `${size}, ${when}: buttons a finger can press`);
       assert.deepEqual(await tooWide(page, "#reps p, #reps h3"), [], `${size}, ${when}: words fit`);
     };
     if (real) {

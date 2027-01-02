@@ -136,7 +136,8 @@ dialog.pulse.studio[data-show][data-beside] {inset:0;width:100vw;--view-w:100vw}
 @media (max-width:760px) {
  .studio [data-studio=browse] {display:block;padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
  .studio .pulse-bar {inset:max(calc(10*var(--a-px)),env(safe-area-inset-top)) calc(12*var(--a-px)) auto}
- .studio .pulse-form select {max-width:calc(112*var(--a-px));padding-inline:calc(8*var(--a-px))}
+ /* As wide as the chosen word, which is "Diapositives" in French. */
+ .studio .pulse-form select {field-sizing:content;max-width:calc(140*var(--a-px));padding-inline:calc(8*var(--a-px))}
  /* On the first page the field has a line of its own, as in Workshop, and its example is read whole. */
  dialog.pulse.studio .start-ask .pulse-form {flex-wrap:wrap}
  dialog.pulse.studio .start-ask .pulse-form input {flex:1 0 100%;order:-1}

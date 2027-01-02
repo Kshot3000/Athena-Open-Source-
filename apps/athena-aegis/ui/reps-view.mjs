@@ -9,7 +9,7 @@ import { steady } from "./hand-source.mjs";
 import { TROUBLE } from "./room-source.mjs";
 import { drawBody, facesMe } from "./reps-body.mjs";
 import { MOVES, createCounter, moveById, readBody } from "./reps-count.mjs";
-import { FLAT, LOW, drawFigure, drawPodium, figureAt, movePicture, roomOf } from "./workout-figure.mjs";
+import { FLAT, LOW, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf } from "./workout-figure.mjs";
 import { MOVES as SHOWN } from "./workout-moves.mjs";
 
 const WIDTH = 480, REST = 33, ALONE = 120_000, HINT = 3500, AGAIN = 9000;
@@ -33,7 +33,8 @@ export function createRepsView(root, host) {
 
   // ---- the first page ----
   const press = (words, act) => { const node = document.createElement("button"); node.type = "button"; setWords(node, words); node.addEventListener("click", act); return node; };
-  ui.moves.replaceChildren(...MOVES.map(each => { const node = press(each.name, () => choose(each.id)); node.prepend(movePicture(document, figureOf(each))); node.dataset.move = each.id; return node; }));
+  const soon = drawSoon(window);
+  ui.moves.replaceChildren(...MOVES.map(each => { const node = press(each.name, () => choose(each.id)); node.prepend(movePicture(document, figureOf(each), 44, soon)); node.dataset.move = each.id; return node; }));
   function goals() {
     setWords(ui.unit, move.hold ? "Hold for this many seconds" : "Count to"); const list = move.hold ? HOLDS : GOALS, all = list.includes(goal) ? list : [...list, goal].sort((a, b) => a - b);
     ui.goals.replaceChildren(...all.map(n => { const node = press(n ? String(n) : "No goal", () => { goal = n; goals(); ui.goals.querySelector("[aria-pressed=true]")?.focus(); }); node.setAttribute("aria-pressed", String(n === goal)); return node; }));

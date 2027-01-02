@@ -255,10 +255,11 @@ export function createLaw(root, host) {
   function openContract() {
     go("contract", "Check a contract", page => {
       const box = make("textarea", "law-paper law-sheet"), out = make("div", "law-found"); box.value = contract.text; box.maxLength = 400_000; box.placeholder = "Paste the contract here"; box.setAttribute("aria-label", "Text of the contract"); box.spellcheck = false; plain(box);
+      const clear = button("Clear", () => { contract = { text: "", name: "" }; box.value = ""; box.rows = 9; out.replaceChildren(); clear.hidden = true; box.focus(); }); clear.hidden = !box.value; box.addEventListener("input", () => { clear.hidden = !box.value; });
       const check = () => { contract.text = box.value; if (!isContract(box.value)) { out.replaceChildren(make("p", "law-wait", "Paste the whole contract, or choose its file.")); return; } read(); };
       // Once it is read, what she found comes first and the text takes less room.
       const read = () => { box.rows = 4; drawFound(out); }; box.rows = 9;
-      page.append(make("h2", "law-name", "Check a contract"), make("p", "law-lead", "She looks for the parts that cost people money or rights, and shows them in the contract's own words. It stays on this device."), box, row(button("Check it", check, "law-gold"), button("Choose a file", () => ui.file.click()), button("Clear", () => { contract = { text: "", name: "" }; box.value = ""; box.rows = 9; out.replaceChildren(); })), out);
+      page.append(make("h2", "law-name", "Check a contract"), make("p", "law-lead", "She looks for the parts that cost people money or rights, and shows them in the contract's own words. It stays on this device."), box, row(button("Check it", check, "law-gold"), button("Choose a file", () => ui.file.click()), clear), out);
       if (isContract(contract.text)) read();
     });
   }
@@ -290,7 +291,7 @@ export function createLaw(root, host) {
 
   // ---- Letters ----
   function openLetter(id = "") {
-    go("letter", "Letters", page => {
+    go("letter", "Write a letter", page => {
       letter.id = id;
       if (!id) { page.append(make("h2", "law-name", "Write a letter"), make("p", "law-lead", "A clear letter settles many things before a court does. Pick one and fill in your facts."), (() => { const node = make("div", "law-picks"); node.append(...LETTERS.map(one => {
         // LETTERS-3D-1: the letter itself, small, with its gaps in gold, and the thing it is about.

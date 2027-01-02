@@ -3,6 +3,7 @@
  * phone next to nothing. Knees and elbows are worked out from where the hips,
  * feet, shoulders and hands are (two-bone reach), so no limb ever stretches.
  */
+import { inSteps } from "./pieces.mjs";
 const BACK = .52, UPPER = .28, FORE = .27, THIGH = .43, SHIN = .43, TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t, point = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], soft = t => t * t * (3 - 2 * t);
 /** The joint between two bones, on the side `turn` says. */
@@ -218,9 +219,19 @@ export function drawPodium(c, mid, y, rx, ring = null) {
 }
 
 /** MOVE-3D-1: a move as a small picture for the button that stands for it: the same person, held where the move is easiest to know. */
-export function movePicture(document, move, size = 44) {
+export function movePicture(document, move, size = 44, soon = draw => draw()) {
   const canvas = document.createElement("canvas"), sharp = 3, c = canvas.getContext?.("2d"); canvas.className = "move-picture"; canvas.width = canvas.height = size * sharp; canvas.setAttribute("aria-hidden", "true"); if (!c?.setTransform) return canvas;
+  soon(() => pictured(c, move, size, sharp)); return canvas;
+}
+function pictured(c, move, size, sharp) {
   const joints = figureAt(move, move.even ? roundOf(move) * .25 : move.poses[0][1] / 2, { still: !move.even }), spots = spotsOf(joints), xs = spots.map(([x]) => x), high = Math.max(...spots.map(([, y]) => y)) + .16;
   const left = Math.min(...xs, ...move.chair ? [-.4] : []) - .16, right = Math.max(...xs, ...move.chair ? [.2] : []) + .16, scale = Math.min(size / Math.max(right - left, .6), size / high), view = { width: size, height: size, scale, x: size / 2 - (left + right) / 2 * scale, floor: Math.min(size - 1, size / 2 + high * scale / 2), front: !!move.front };
-  c.setTransform(sharp, 0, 0, sharp, 0, 0); if (move.chair) drawChair(c, view); drawFigure(c, joints, view, { uses: move.uses, kneel: move.kneel }); return canvas;
+  c.setTransform(sharp, 0, 0, sharp, 0, 0); if (move.chair) drawChair(c, view); drawFigure(c, joints, view, { uses: move.uses, kneel: move.kneel });
+}
+
+/** PICTURES-AFTER-1: a page full of these pictures opens first and draws them after it, a few at a time. */
+export function drawSoon(window) {
+  const wait = []; let busy = false;
+  const all = function* () { while (wait.length) { wait.shift()(); yield; } };
+  return draw => { wait.push(draw); if (busy) return; busy = true; window.requestAnimationFrame(() => window.setTimeout(async () => { await inSteps(all()); busy = false; })); };
 }
