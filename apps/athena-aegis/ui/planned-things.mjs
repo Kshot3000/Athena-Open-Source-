@@ -16,6 +16,7 @@ import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
 import { dressSet } from "./set-answer.mjs";
 import { dressBrief } from "./brief-answer.mjs";
+import { dressMath } from "./math-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
 import { dressChord } from "./chord-answer.mjs";
 export { foodThing };
@@ -191,6 +192,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (dressBrief(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
   const kitchen = (source === "exact" || source === "cook") && dressKitchen(node, { thing: kitchenThing, say, ...more }); if (kitchen && kitchen !== "list") return;
+  // MATH-CARD-1: an equation with its steps, a shape, a grade average.
+  if (dressMath(node, source, { ...more, say })) return;
   // EXACT-CARD-1: a coin, dice, a sum, a time or a date the app worked out itself.
   if (!kitchen && (source === "exact" || source === "chance") && dressExact(node, source, { say })) return;
   // WORD-CARD-1: words, rhymes, spellings and phrases in other languages. A spelling may come without a source.

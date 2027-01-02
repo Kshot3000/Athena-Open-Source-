@@ -398,6 +398,10 @@ look is `help-` and `dose-` in `olympus.css`.
 
 What she does by herself every morning stands on a card (`ui/brief-answer.mjs`): the clock face beside when it comes, under both one tile with a 3D picture for each part (`stepThing`), and the next time at the bottom. A paused one has the moon, the greeting that opens a briefing has the sun or the moon. Her words stay letter for letter. A routine that only reminds of something keeps its words in one line. New wording in `routines.mjs`, `briefing-talk.mjs` or `reminder-mend.mjs` needs a form there, and a new part of a briefing needs a line in `KNOWN` (test brief-answer.test.mjs).
 
+### Homework math (MATH-CARD-1)
+
+What she works out for school is set like in a book (`ui/math-answer.mjs`): an equation with its steps one below the other and every "=" under the last one, fractions with a line, roots with a roof, and the check at the bottom beside the green seal. Areas, volumes and the slope come with the shape drawn in its true proportions as SVG, its measures written on it. Grades stand as tiles. Her words stay letter for letter for copying and for being read aloud; signs such as "sqrt(" or "/" are hidden where the drawing shows them. The letters are KaTeX's own (`ui/vendor/katex/fonts`). New wording in the school math files needs a form there (test math-answer.test.mjs), or it stays a plain line.
+
 ### The courses of Lessons (COURSE-3D-1)
 
 Each course has its own thing in 3D (`ui/course-things.mjs`): on its card, in the ring at the top of its page, and where she offers to go on with it. 52 were made for this (`release/abilities/courses.py`, 3 seconds a picture, packed with `pieces.py --pack`), the rest are pieces the app has already; no two courses show the same one. A course she planned for the owner keeps its subject's sign. Languages show a thing of a country where they are spoken, never a flag. The picture for religions is a plain candle.
