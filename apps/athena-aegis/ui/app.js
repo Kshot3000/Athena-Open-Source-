@@ -697,7 +697,7 @@ const parseWorkoutFollow = (...asked) => answers.here?.parseWorkoutFollow(...ask
 const parseFamilyTalk = (...asked) => answers.here?.parseFamilyTalk(...asked) ?? null, askFamily = (...asked) => answers.here?.askFamily(...asked) ?? null, answerFamilyTalk = (...asked) => answers.here.answerFamilyTalk(...asked);
 const askedBefore = said => answers.here?.askedBefore(said) ?? "";
 // The steps through her own screens and through Windows are only read out in a chat: they come with the answers.
-const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseOrder = said => answers.here?.parseOrder(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
+const parseOwnHowTo = said => answers.here?.parseOwnHowTo(said,{phone:platform==="android",fresh:!current()?.messages.length||!!firstRun?.needed()}) ?? null, parseTalkAsk = said => answers.here?.parseTalkAsk(said) ?? null, parseToolAsk = said => answers.here?.parseToolAsk(said,toolsHere()) ?? null, parseHowTo = said => answers.here?.parseHowTo(said) ?? null, parseOrder = said => answers.here?.parseOrder(said) ?? null, parseSettingsPage = said => answers.here?.parseSettingsPage(said) ?? null, opensThat = said => answers.here?.opensThat(said) ?? false;
 let waking = false;
 async function haveAnswers(draft) {
   if (waking) return false;
@@ -7481,7 +7481,7 @@ async function sendMessage(options={}){
   const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const talkAsk=ownOk?parseTalkAsk(said):null;
   if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
-  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=(howAsk?.id==="name-song"&&music.player.song?null:howAsk?.id==="camera"&&onPc()?null:howAsk)??(ownOk&&language==="en"?parseToolAsk(said):null);
+  const howAsk=ownOk?parseOwnHowTo(said):null,ownHow=(howAsk?.id==="name-song"&&music.player.song||howAsk?.id==="begin"&&firstRun?.needed()&&!firstRun.arriving()?.running?null:howAsk?.id==="camera"&&onPc()?null:howAsk)??(ownOk&&language==="en"?parseToolAsk(said):null);
   if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   // UNDO-1: nothing here knows how to take the last thing back. Her model would say "done" to it.
   if(ownOk&&inWords&&/^(?:(?:no|oops|wait|sorry|ok|okay|please)[,.! ]+)*(?:undo(?: (?:that|it|this))?|(?:take|put) (?:that|it|this) back)(?: please)?[.! ]*$/i.test(said)&&current()?.messages.at(-1)?.source&&current().messages.at(-1).source!=="connection"){answerLocally(current(),content,"There is nothing here that I can take back. Tell me how you want it, and I will change it.","access",options);return;}
@@ -7533,7 +7533,7 @@ async function sendMessage(options={}){
   // "Teach me Ode to Joy" is an instrument, not a course.
   const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
   if(playRequest){const ft=current();if(ft){await handlePlayRequest(playRequest,content,ft,options);return;}}
-  const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
+  const lessonRequest=howAsk?.id!=="begin"&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
   if(lessonRequest){const et=current();if(et&&await handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked)??parseUniverseRequest(asked):null;

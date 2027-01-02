@@ -46,7 +46,7 @@ export const STOPS = Object.freeze([
   { id: "day", at: "day", needs: ["nav-calendar"], light: [".oly-pages"], mark: '.oly-tab[data-group="day"]', beside: [],
     title: "Your day, in one place", text: "Your calendar, reminders and lists are here. Or just tell me: remind me at five to call Sam." },
   { id: "yours", at: "settings", needs: ["nav-permissions"], light: ["#nav-permissions"], mark: '.oly-tab[data-group="settings"]', beside: ["below", "above"],
-    title: "You are in charge", text: "Your chats stay on this device. Before I write or move a file, I ask you. Here you choose what I may do." },
+    title: "You are in charge", text: "I think on this device, not in the cloud. I ask before I change a file. Here you choose what I may do and if chats are kept." },
   { id: "end", at: "home", light: ["#oly-touch"], round: true, beside: ["below", "right"],
     title: "That is all you need", text: "Say “show me around” whenever you want to see it again. Where would you like to start?" },
 ]);
