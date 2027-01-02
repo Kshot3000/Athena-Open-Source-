@@ -1192,8 +1192,18 @@ knows the names that are no longer used.
 - An empty chat is the home screen and gets no row.
 - With a search the word that was looked for is lit in gold, in names and in
   the found lines, as in Find.
-- The head, the search field and "Delete all chats" stay where they are; only
+- The head, the search field and the line below it stay where they are; only
   the list scrolls. It fades at its lower edge while more is below.
+- "Delete all chats" is rare, so it stands small at the end of the line that
+  says where chats are kept, turns red only when it asks back, and is gone
+  while something is looked for: beside "3 matches" it would seem to delete
+  those.
+- On a phone a name has the whole line, and a second one when it needs it; the
+  time leads the newest words below (CHAT-NAMES-1). Beside the time names were
+  cut, often in the very word that was looked for. What was found there gets
+  two lines too.
+- A day's name has a ground of its own only while it stands over the rows
+  (`@container scroll-state(stuck: top)`).
 - With a mouse the cross that deletes a chat takes the place of the time while
   the row is pointed at or reached by keyboard. A finger cannot point, so on a
   phone the cross always stands beside its row.
@@ -1343,6 +1353,9 @@ not on the home screen is now read when it is first needed.
   calls `if (!await awake(view, thread)) return;` first.
 - Words and sizes that others need from a page belong in a small file of their
   own (`pulse-plan.mjs`, `paper-size.mjs`), or the whole page is read again.
+- Large tables of numbers go apart from the names that a question may use:
+  `molecule-data.mjs` (names) and `molecule-shapes.mjs`, `sky-data.mjs` (names,
+  cities) and `star-data.mjs`. Only the page reads the second one.
 - Her instant answers (`quick-answers.mjs`) are read right after the home
   screen stands there. A question sent before that waits for them: none may go
   past the safety answers.
@@ -1818,10 +1831,12 @@ the first letter of its name as a mark and its sum in a box.
 
 **What is pressed gives way (PRESS-1, `ui/press.mjs`).** Every button, link, tab and ticked line sinks by about five pixels whatever its size while it is held, and springs back. It is done once for the whole app; a page must not add its own `:active` look. A finger that starts to scroll presses nothing. What is dragged or played (`touch-action: none`) and an element with its own `scale` are left alone, and nothing moves for someone who wants less motion. The system's blue tap box is off everywhere (`design.css`). Proof: `tests/press-browser.mjs`.
 
-**Lists of choices and what stands under "More" (PICK-1, UNFOLD-1, both in `ui/dialogs.css`).** Every `<select>` opens as a slate card with a fine gold rim and a golden tick at the chosen line, drawn by the browser itself (`appearance: base-select`), so keys, typing and screen readers work as before. Where a browser cannot do that the system's list stays. A page only says how wide its select is; it draws no arrow and no colors for options. Its width follows the chosen words, so give it a width where that would move its neighbours. A `<details>` in the flow of a page unfolds: add its class to the list there; not for lists that float over a page. The golden signs of a day and a time and the cross of a search stand there too (FIELD-SIGNS-1). Proof: `tests/pick-browser.mjs`.
+**Lists of choices and what stands under "More" (PICK-1, UNFOLD-1, both in `ui/dialogs.css`).** Every `<select>` opens as a slate card with a fine gold rim and a golden tick at the chosen line, drawn by the browser itself (`appearance: base-select`), so keys, typing and screen readers work as before. Where a browser cannot do that the system's list stays. A page only says how wide its select is; it draws no arrow and no colors for options. Its width follows the chosen words, so give it a width where that would move its neighbours. A `<details>` in the flow of a page unfolds: add its class to the list there; not for lists that float over a page. The golden signs of a day and a time and the cross of a search stand there too (FIELD-SIGNS-1). A field that offers names (`list=`) has the same inner part as a date, and gets a chevron. Proof: `tests/pick-browser.mjs`.
 
 **Small windows leave (LEAVE-1, `ui/dialogs.css`).** A small window or a page of Settings fades away in .15 s when it closes; it takes no presses in that time. Pages with a picture of their own do not, because what draws them stops at once.
 
 **A question before something that can't be taken back (ASK-CARD-1, `ui/ask-card.mjs`).** `askCard(text, { more, yes, no, thing, lit })` shows one card in the middle: the 3D thing it is about, the question, two buttons, and answers true or false. The careful button has the keyboard; Escape and a press beside the card mean no. `lit` makes the other button gold (an update), without it its words are red (deleting). Never `confirm()`, `alert()` or `prompt()`: a test looks for them. Proof: `tests/ask-card-browser.mjs`.
 
 **Films (FILM-BAR-1, `ui/film-bar.mjs`).** A `<video>` never gets `controls`: `filmBar(video, { words, sound })` lays her own bar (play, place, time, sound, full screen) over the lower edge of the picture wherever the page puts it, so the page needs no other layout, only a parent with a position. It goes while the film runs and nobody moves. Full screen still has the browser's bar, because only the picture itself can stand there. Sound alone plays from the record (TUNE-1). Proofs: `tests/movie-browser.mjs`, `tests/video-browser.mjs`.
+
+**WEATHER-3D-1.** While she shows a weather answer on a window from 1121 px, Olympus itself has that weather: `weatherOver(icon)` in `ui/night.mjs` gives cloud, rain, snow, fog and far thunder, each 0 to 1, for what the source reported; `drift` lets it come and go over a few seconds. Clouds close over stars and Moon, rain and snow catch the light of the orb, snow lies on the temple, fog takes the mountains first. Thunder is a slow brightening, never a flash. A clear sky or a few clouds, a phone, a narrow window and the light setting keep the flat sky of `weatherSky`. With reduced motion it is one still picture. Words over it are measured with `tests/faintest.mjs` and stay at 4.5 or more.

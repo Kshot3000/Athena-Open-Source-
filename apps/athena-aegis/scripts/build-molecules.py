@@ -287,5 +287,8 @@ lattice("fullerene", "Buckyball", ["fullerene", "buckminsterfullerene", "c60", "
 
 for m in out: print(m["name"], m["formula"], m["mass"], m["how"], len(m["atoms"].split()), [p[0] for p in m["parts"]])
 target = pathlib.Path(__file__).parent.parent / "ui/vendor/molecules/molecule-data.mjs"; target.parent.mkdir(exist_ok=True)
-target.write_text("/* Molecule shapes for the Molecules view. Built by scripts/build-molecules.py with RDKit (BSD-3-Clause) and chemicals (MIT). Do not edit. Positions are thousandths of an angstrom. */\nexport const MOLECULES = [\n" + ",\n".join(json.dumps(m, separators=(",", ":"), ensure_ascii=False) for m in out) + "\n];\n")
+SHAPE, dumps, by = ("at", "bonds", "q", "parts"), lambda v: json.dumps(v, separators=(",", ":"), ensure_ascii=False), "Built by scripts/build-molecules.py with RDKit (BSD-3-Clause) and chemicals (MIT). Do not edit."
+# The names are read with every start, because a question may name one; the shapes only with the page.
+target.write_text(f"/* Names and facts of the molecules in the Molecules view. {by} */\nexport const MOLECULES = [\n" + ",\n".join(dumps({k: v for k, v in m.items() if k not in SHAPE}) for m in out) + "\n];\n")
+target.with_name("molecule-shapes.mjs").write_text(f"/* Shapes for the Molecules view, read when it is opened. {by} Positions are thousandths of an angstrom. */\nexport const SHAPES = {{\n" + ",\n".join(dumps(m["id"]) + ":" + dumps({k: m[k] for k in SHAPE if k in m}) for m in out) + "\n};\n")
 print(len(out), target.stat().st_size)

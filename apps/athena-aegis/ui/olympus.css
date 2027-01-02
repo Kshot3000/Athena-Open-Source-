@@ -28,6 +28,8 @@
 .olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.6}
 /* Behind the words it steps back twice as far as beside them, round her and the orb. */
 @media (min-width:1121px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night,.olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{-webkit-mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17));mask:linear-gradient(90deg,#0006 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17))}}
+/* WEATHER-3D-1: the weather she tells is in front of Olympus, so Olympus stands a little nearer. */
+@media (min-width:1121px){.olympus[data-view=scene][data-scene=weather] .oly-night{opacity:.78;-webkit-mask-image:linear-gradient(90deg,#0009 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17));mask-image:linear-gradient(90deg,#0009 calc(100% - var(--a-u)*36),#000 calc(100% - var(--a-u)*17))}}
 @media (max-width:1120px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.28}}
 /* HALLS-3D-1: a tab of tools stands in its own hall, the one its pages open in (view-frame.css). It ends where she and the orb stand, in the night of Olympus. */
 .olympus>.oly-hall{position:absolute;inset:0 0 0 var(--a-rail-w);z-index:0;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(color-mix(in srgb,var(--a-night) 24%,transparent) 60%,color-mix(in srgb,var(--a-night) 78%,transparent)),var(--hall-back)}
@@ -121,13 +123,16 @@
 #search-dialog .dialog-head{align-items:center;margin-bottom:var(--a-gap-3)}
 #search-dialog .dialog-head :is(h2,button){margin-block:0}
 #search-dialog .search-result:focus-visible{outline-offset:-2px}
-#search-dialog #search-status{margin:var(--a-gap-3) 0 0;font-size:var(--a-type-small);color:var(--a-ink-3)}
-#search-dialog .search-results{flex:1 1 auto;min-height:0;overflow:auto;display:block;margin:var(--a-gap-2) calc(var(--a-gap-3)*-1) 0;padding:0 0 var(--a-gap-1)}
+.search-line{display:flex;align-items:center;gap:var(--a-gap-3);min-height:max(36px,calc(var(--a-u)*2.25));margin-top:var(--a-gap-2)}
+#search-dialog #search-status{flex:1;min-width:0;margin:0;font-size:var(--a-type-small);color:var(--a-ink-3)}
+#search-dialog .search-results{flex:1 1 auto;min-height:0;overflow:auto;display:block;margin:var(--a-gap-1) calc(var(--a-gap-3)*-1) 0;padding:0 0 var(--a-gap-1)}
 #search-dialog .search-results li{gap:0}
 /* Two hundred chats took a phone a quarter of a second to lay out; what is out of sight waits. */
 #search-dialog .search-results li:not(.chat-day){content-visibility:auto;contain-intrinsic-size:auto calc(var(--a-u)*4)}
 #search-dialog .search-results li.chat-day{position:sticky;top:0;z-index:1;padding:var(--a-gap-3) var(--a-gap-3) var(--a-gap-1);background:var(--a-panel)}
 #search-dialog .chat-day h3{margin:0;font:600 max(12px,calc(var(--a-u)*.78))/1.3 var(--a-face);letter-spacing:.09em;text-transform:uppercase;color:var(--a-ink-3)}
+/* A day's name needs a ground only while it stands over the rows. */
+@supports (container-type:scroll-state){#search-dialog .search-results li.chat-day{container-type:scroll-state;padding:0;background:none}#search-dialog .chat-day h3{flex:1;padding:var(--a-gap-3) var(--a-gap-3) var(--a-gap-1)}@container scroll-state(stuck:top){#search-dialog .chat-day h3{background:linear-gradient(#102755 72%,#10275500)}}}
 #search-dialog .search-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px var(--a-gap-2);min-height:calc(var(--a-u)*3.5);padding:var(--a-gap-2) var(--a-gap-3);border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
 #search-dialog .search-result:is(:hover,:focus-visible){border:0;background:#ffffff12}
 #search-dialog .search-result strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;font-weight:600}
@@ -140,13 +145,16 @@
 #search-dialog .search-result[aria-current=true] strong{color:var(--a-gold)}
 #search-dialog .search-results[data-more=below]{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2),transparent);mask-image:linear-gradient(#000 calc(100% - var(--a-u)*2),transparent)}
 /* With a mouse the cross to delete a chat takes the place of its time while the row is pointed at; a finger has no pointing, so there it always stands beside the row. */
+/* CHAT-NAMES-1: on a phone the name has the whole line, and a second one when it needs it; its time leads the newest words. */
+@media (max-width:820px){#search-dialog .search-result{grid-template-columns:auto minmax(0,1fr)}#search-dialog .search-result strong{grid-column:1/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.3;text-wrap:pretty}#search-dialog .search-result .chat-when{grid-column:1;justify-self:start;padding:0 var(--a-gap-2) 0 0}#search-dialog .search-result .chat-words{grid-column:2}#search-dialog .search-results[data-sorted=found] .chat-words{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}#search-dialog .search-results .thread-delete{color:var(--a-ink-3)}}
 @media(hover:hover) and (pointer:fine){#search-dialog .search-results li{position:relative}#search-dialog .search-results .thread-delete{position:absolute;right:var(--a-gap-1);top:50%;translate:0 -50%;opacity:0;transition:opacity var(--a-quick)}#search-dialog .search-results li:is(:hover,:focus-within) .thread-delete{opacity:1}#search-dialog .search-results li:is(:hover,:focus-within):has(.thread-delete) .chat-when{opacity:0}#search-dialog .chat-when{transition:opacity var(--a-quick)}}
 /* A PC's scroll bar is 10px wide and takes its room from the list (design.css). The room is always kept and lies outside the rows, so the times end where the field ends, whether the list scrolls or not. */
 @media (hover:hover) and (pointer:fine){#search-dialog .search-results{scrollbar-gutter:stable;margin-right:calc(var(--a-gap-3)*-1 - 10px)}}
-#search-dialog .delete-chats{align-self:flex-start}
 #search-dialog #search-query{min-height:calc(var(--a-u)*3);padding:0 var(--a-gap-4);border-radius:var(--a-pill);font-size:var(--a-type-lead)}
 #search-dialog #search-query:focus-visible{outline:none;border-color:var(--a-light)}
-.delete-chats{justify-self:start;margin-top:var(--a-gap-3);min-height:36px;padding:0 var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-s);background:none;color:var(--a-bad);font:500 var(--a-type-small)/1.2 var(--a-face);cursor:pointer}
+/* Rare, so it stands small at the end of the line that says where chats are kept. */
+#search-dialog .delete-chats{flex:none;min-height:36px;padding:0 var(--a-gap-3);margin-right:calc(var(--a-gap-3)*-1);border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1.2 var(--a-face);cursor:pointer}
+#search-dialog .delete-chats:is(:hover,:focus-visible,[data-sure]){color:var(--a-bad)}
 .oly-tabs-end{padding-top:var(--a-gap-2);border-top:1px solid var(--a-line)}
 /* Who made her, in small print. */
 .oly-made{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--a-gap-3);margin-top:var(--a-gap-2);padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:12px;white-space:nowrap}
@@ -871,6 +879,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .oly-scene .now-stroke{stroke-width:2}
 .oly-scene .now-wash{fill:#9cc8ff0d}
 .scene-ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--soft);font-size:14px}
+.olympus[data-scene=weather] :is(.scene-ends,.scene-facts){text-shadow:0 0 .22em var(--a-night),0 0 .6em var(--a-night)}
+.olympus[data-scene=weather] .scene-ends{color:var(--a-ink)}
+.scene-ends span:not(:empty){border-radius:9px;background:color-mix(in srgb,var(--a-night) 64%,transparent);box-shadow:0 0 5px 4px color-mix(in srgb,var(--a-night) 64%,transparent)}
 .scene-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0 0;padding:4px 0;list-style:none}
 .scene-days li{display:grid;justify-items:center;gap:3px;padding:10px 2px 7px;border-radius:18px;border:1px solid #9cc8ff2e;background:linear-gradient(170deg,#162e5970,#07102266);box-shadow:inset 0 1px 0 #ffffff1f,0 14px 34px #02081180;animation:oly-tile 5.5s ease-in-out calc(var(--i)*-.8s) infinite alternate}
 @keyframes oly-tile{from{translate:0 -3px}to{translate:0 4px}}

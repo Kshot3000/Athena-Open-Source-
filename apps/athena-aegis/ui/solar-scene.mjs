@@ -4,7 +4,7 @@
  * Drawing only: it is handed dates and names, and reports taps. three.js (MIT).
  */
 import { BODIES, LINE, MAP_EDGE, PLANETS, bodyById, mapPlace, mapRadius, pathOf, placeOf, reachOf, stanceOf, starAt } from "./solar-source.mjs";
-import { STARS } from "./vendor/sky/sky-data.mjs";
+import { STARS } from "./vendor/sky/star-data.mjs";
 import { pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 import { earthExtras, planetMap } from "./planet-maps.mjs";

@@ -13,7 +13,7 @@ import { SKY_PLACE_KEY, keptSkyPlace, placeNames, admitPlace, altAz, clock, date
 import { LORE } from "./sky-lore.mjs";
 import { skyTalk } from "./sky-words.mjs";
 import { createSkyScene, starColor } from "./sky-scene.mjs";
-import { STARS } from "./vendor/sky/sky-data.mjs";
+import { STARS } from "./vendor/sky/star-data.mjs";
 import { FIRST_DAY, LAST_DAY } from "./solar-source.mjs";
 import { AHEAD, TOO_OLD, long, orbitAge, passLine, passReminder, passWhen, shine, stationAnswer, stationOrbit } from "./station-pass.mjs";
 import { notGot } from "./now-reach.mjs";

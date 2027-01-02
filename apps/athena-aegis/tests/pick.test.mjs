@@ -11,5 +11,5 @@ test("PICK-1: every list of choices opens as the app's own card, and only where 
   for (const name of readdirSync(ui).filter(name => name.endsWith(".css") && name !== "dialogs.css")) assert.equal(/::picker\(|::picker-icon/.test(read(name).replace(/::picker\(select\) \{rotate:180deg\}/, "")), false, `${name} has no list of its own`);
 });
 test("FIELD-SIGNS-1: a day, a time and a search have the app's own small signs", () => {
-  const css = read("dialogs.css"); assert.match(css, /::-webkit-calendar-picker-indicator \{[^}]*app-calendar\.svg/); assert.match(css, /\[type=time\]::-webkit-calendar-picker-indicator \{[^}]*app-reminders\.svg/); assert.match(css, /::-webkit-search-cancel-button \{-webkit-appearance:none/);
+  const css = read("dialogs.css"); assert.match(css, /\[type=date\] \{--sign:url\("\.\/assets\/olympus\/app-calendar\.svg"\)/); assert.match(css, /\[type=time\] \{--sign:[^}]*app-reminders\.svg/); assert.match(css, /\[list\]::-webkit-calendar-picker-indicator \{[^}]*mask:none/, "a field that offers words is no calendar"); assert.match(css, /::-webkit-search-cancel-button \{-webkit-appearance:none/);
 });

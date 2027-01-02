@@ -197,7 +197,7 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Project: d3-celestial 0.7.35 — https://github.com/ofrohn/d3-celestial
 - License: BSD-3-Clause
 - Use: its star catalogue to magnitude 6, star names and constellation figures,
-  repacked into `apps/athena-aegis/ui/vendor/sky/sky-data.mjs` by
+  repacked into `apps/athena-aegis/ui/vendor/sky/sky-data.mjs` and `star-data.mjs` by
   `apps/athena-aegis/scripts/build-sky-data.mjs`. None of its code is used.
   The city list in the same file is the public domain IANA tz database.
 
@@ -259,7 +259,7 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 
 - Projects: https://github.com/CalebBell/chemicals (MIT), https://github.com/rdkit/rdkit (BSD-3-Clause),
   https://www.rcsb.org (Protein Data Bank archive, public domain, CC0 1.0)
-- Use: `apps/athena-aegis/ui/vendor/molecules/molecule-data.mjs`. Names and structures were read from
+- Use: `apps/athena-aegis/ui/vendor/molecules/molecule-data.mjs` and `molecule-shapes.mjs`. Names and structures were read from
   chemicals, and shapes and partial charges were computed with RDKit. No RDKit code is included.
 - Use: `apps/athena-aegis/ui/vendor/molecules/proteins` and `protein-data.mjs`, the atoms of Protein Data Bank
   entries 1GZX, 3I40, 1IGT, 1BKV, 1EMA, 1BPY, 1AOI, 1U19, 1LYZ, 1SMD, 1BL8, 6VXX, 2FHA, 5F9R, 3KIN, 1E79 and 1BNA,

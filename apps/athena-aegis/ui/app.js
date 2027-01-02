@@ -981,7 +981,7 @@ function renderSearch(){
   el.searchResults.dataset.sorted=query?"found":"days";
   el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Chats clear when the app closes"):
     truncated?`Showing the first ${results.length} matches. Refine your search to see fewer.`:
-    results.length?results.length+(results.length===1?" match":" matches"):"No matches in this chat.";
+    results.length?results.length+(results.length===1?" match":" matches"):"No chat has these words.";
   const told=new Set();
   // What was looked for is lit where it stands, as in Find.
   const lit=(node,text)=>{for(const piece of litPieces(text,query)){if(piece.found){const mark=document.createElement("mark");mark.textContent=piece.text;node.append(mark);}else node.append(piece.text);}};
@@ -1017,7 +1017,8 @@ function renderSearch(){
     for(const thread of chats)el.searchResults.append(row({thread,messageIndex:null}));
   }
   if(state.dropped){el.searchResults.hidden=false;el.searchResults.prepend(droppedRow("li"));}
-  $("delete-chats").hidden=childHere||!state.threads.some(t=>t.messages.length);
+  // Beside "3 matches" it would seem to delete those.
+  $("delete-chats").hidden=!!query||childHere||!state.threads.some(t=>t.messages.length);
 }
 function openSearch(query=""){
   // World and the other views stand beside the tabs; only a window on top is in the way.
@@ -8140,9 +8141,9 @@ async function stopAnswering(){
 el.find.addEventListener("click",openSearch);
 // Pressed twice, because nothing brings all of them back.
 let sureOfAll=0;
-const notSure=()=>{clearTimeout(sureOfAll);sureOfAll=0;$("delete-chats").textContent="Delete all chats";};
+const notSure=()=>{clearTimeout(sureOfAll);sureOfAll=0;const all=$("delete-chats");all.textContent="Delete all chats";delete all.dataset.sure;};
 $("delete-chats").addEventListener("click",()=>{
-  if(!sureOfAll){$("delete-chats").textContent="Delete all for good?";sureOfAll=setTimeout(notSure,4000);return;}
+  if(!sureOfAll){const all=$("delete-chats");all.textContent="Delete all for good?";all.dataset.sure="";sureOfAll=setTimeout(notSure,4000);return;}
   notSure();
   const problem=forgetBusy()||forgetKept.chats();
   if(problem){el.searchStatus.textContent=problem;return;}

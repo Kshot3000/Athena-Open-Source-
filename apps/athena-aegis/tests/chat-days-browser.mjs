@@ -118,6 +118,14 @@ await phone.page.waitForTimeout(2000); await phone.page.evaluate(() => document.
 const onPhone = await phone.page.evaluate(() => { const row = document.querySelectorAll("#search-results > li:not(.chat-day)")[1], cross = row.querySelector(".thread-delete").getBoundingClientRect(), when = row.querySelector("time").getBoundingClientRect(), window_ = document.querySelector("#search-dialog").getBoundingClientRect(); return { seen: getComputedStyle(row.querySelector(".thread-delete")).opacity, apart: cross.left >= when.right - 1, inside: cross.right <= window_.right + 1, wide: document.documentElement.scrollWidth <= innerWidth + 1 }; });
 assert.deepEqual(onPhone, { seen: "1", apart: true, inside: true, wide: true });
 await phone.shot("chats-phone");
+// CHAT-NAMES-1: a name has the whole line there, and the word that was looked for is never cut off.
+const cut = () => phone.page.evaluate(() => [...document.querySelectorAll("#search-results .search-result strong")].slice(0, 12).filter(name => name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 2).map(name => name.textContent));
+assert.deepEqual(await cut(), []); assert.equal(await phone.page.isVisible("#delete-chats"), true);
+await phone.page.fill("#search-query", "night"); await phone.page.waitForTimeout(500);
+assert.deepEqual(await cut(), []); assert.equal(await phone.page.isVisible("#delete-chats"), false, "beside the matches it would seem to delete those");
+assert.equal(await phone.page.evaluate(() => [...document.querySelectorAll("#search-results mark")].every(word => { const cell = word.closest("strong, .chat-words").getBoundingClientRect(), at = word.getBoundingClientRect(); return at.right <= cell.right + 1 && at.bottom <= cell.bottom + 2; })), true);
+await phone.shot("chats-phone-looked-for");
+await phone.page.fill("#search-query", "zzz"); await phone.page.waitForTimeout(400); assert.equal(await phone.page.textContent("#search-status"), "No chat has these words.");
 assert.deepEqual(phone.errors ?? [], []);
 await phone.page.context().close();
 await app.close();

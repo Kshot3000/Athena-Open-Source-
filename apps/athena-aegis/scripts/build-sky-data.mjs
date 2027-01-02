@@ -45,8 +45,11 @@ for (const line of readFileSync(join(tz, "tzdata.zi"), "utf8").split("\n")) {
   const [kind, target, alias] = line.split(" ");
   if (kind === "L" && zones[target] && !zones[alias]) aliases[alias] = target;
 }
+// Only the pages that draw a sky read the stars; the names and cities are read at every start.
+writeFileSync(new URL("../ui/vendor/sky/star-data.mjs", import.meta.url),
+  "/* Stars, four numbers each: right ascension and declination in degrees, magnitude, B-V color. d3-celestial 0.7.35, Copyright (c) 2015 Olaf Frohn, BSD-3-Clause, see LICENSE. Built by scripts/build-sky-data.mjs. */\n" + `export const STARS=${JSON.stringify(catalogue)};\n`);
 writeFileSync(new URL("../ui/vendor/sky/sky-data.mjs", import.meta.url),
-  "/* Stars and figures: d3-celestial 0.7.35, Copyright (c) 2015 Olaf Frohn, BSD-3-Clause, see LICENSE. Cities: IANA tz zone.tab, public domain. Built by scripts/build-sky-data.mjs. */\n" +
-  Object.entries({ STARS: catalogue, NAMED_STARS: named, CONSTELLATIONS: constellations, ZONES: zones, ZONE_ALIASES: aliases })
+  "/* Names of stars and figures: d3-celestial 0.7.35, Copyright (c) 2015 Olaf Frohn, BSD-3-Clause, see LICENSE. Cities: IANA tz zone.tab, public domain. Built by scripts/build-sky-data.mjs. */\n" +
+  Object.entries({ NAMED_STARS: named.map(([at, ...rest]) => [at, ...rest, ...catalogue.slice(at * 4, at * 4 + 3)]), CONSTELLATIONS: constellations, ZONES: zones, ZONE_ALIASES: aliases })
     .map(([key, value]) => `export const ${key}=${JSON.stringify(value)};\n`).join(""));
 console.log(stars.length, named.length, Object.keys(constellations).length, Object.keys(zones).length, Object.keys(aliases).length);
