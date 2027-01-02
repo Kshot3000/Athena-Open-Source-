@@ -38,6 +38,7 @@ dialog.pulse.meeting button.meeting-drop {width:calc(40*var(--a-px));margin-inli
 .meeting [contenteditable]:hover {outline:1px dashed #9cc8ff90;outline-offset:3px;border-radius:3px}
 .meeting [contenteditable]:focus {outline:2px solid #8fe0ff;outline-offset:3px;border-radius:3px;background:#9cc8ff14}
 .meeting-answer {position:relative;margin-top:calc(18*var(--a-px));padding:calc(16*var(--a-px)) calc(48*var(--a-px)) calc(16*var(--a-px)) calc(18*var(--a-px));border-radius:calc(14*var(--a-px));background:#9cc8ff14;border:1px solid #9cc8ff45}
+.meeting-answer p {white-space:pre-line}
 .meeting-answer strong {display:block;margin-bottom:calc(6*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:var(--a-ink-2)}
 dialog.pulse.meeting .meeting-answer button.meeting-drop {margin:0;position:absolute;top:calc(10*var(--a-px));right:calc(10*var(--a-px))}
 dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}

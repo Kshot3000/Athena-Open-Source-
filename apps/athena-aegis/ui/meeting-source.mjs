@@ -78,7 +78,8 @@ When someone says they will do something, or is asked to, that is a TODO. In a T
 const COMMON = new Set("a an and are as at be been but by can could did do does for from had has have he her him his how i if in into is it its just me more my no not of on or our she so some than that the their them then there they this to up us was we were what when which who will with would you your about also all any get going go need needs should let lets one out okay yes yeah".split(" "));
 const stem = word => word.replace(/'s$/, "").replace(/(?:ing|ed|es|s)$/, "");
 const wordsIn = text => squeeze(text).toLowerCase().replace(/’/g, "'").match(/[\p{L}\p{N}][\p{L}\p{N}']*/gu) ?? [];
-const content = text => [...new Set(wordsIn(text).filter(word => !COMMON.has(word)).map(stem).filter(word => word.length > 1 || /\d/.test(word)))];
+/** The words of a text that tell something, each in its plain form. */
+export const tellingWords = text => [...new Set(wordsIn(text).filter(word => !COMMON.has(word)).map(stem).filter(word => word.length > 1 || /\d/.test(word)))];
 const DIGITS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18, nineteenth: 19, twentieth: 20, thirtieth: 30 };
 const sameNumbers = word => [word, String(DIGITS[word] ?? word), ...(word.match(/^(\d+)(?:st|nd|rd|th|am|pm)$/)?.slice(1) ?? [])];
 /** Whether every telling word of `text` was said somewhere in `said`. */
@@ -94,11 +95,11 @@ const figuresSaid = (text, said) => {
 
 /** The line these words come from, near the one she named, or -1 when nobody said them. */
 export function anchor(text, lines, from, to, named) {
-  const wanted = content(text); if (!wanted.length) return -1;
+  const wanted = tellingWords(text); if (!wanted.length) return -1;
   let best = -1, most = 0;
   for (let i = from; i < to; i++) {
     if (lines[i].gap) continue;
-    const near = new Set(content(lines[i].text)), hits = wanted.filter(word => near.has(word)).length, score = hits ? hits + (i === named ? 1.5 : Math.abs(i - named) === 1 ? .5 : 0) : 0;
+    const near = new Set(tellingWords(lines[i].text)), hits = wanted.filter(word => near.has(word)).length, score = hits ? hits + (i === named ? 1.5 : Math.abs(i - named) === 1 ? .5 : 0) : 0;
     // Two of her words in the line she named settle it.
     if (i === named && hits > 1) return i;
     if (score > most) { most = score; best = i; }
@@ -139,7 +140,7 @@ export function readPart(reply, meeting, end) {
 /** Add new items, leaving out what she has already written. */
 export function addItems(meeting, found) {
   for (const item of found) {
-    const words = content(item.text), same = meeting.items.some(old => { const had = new Set(content(old.text)), both = words.filter(word => had.has(word)).length; return both >= .8 * Math.max(words.length, had.size); });
+    const words = tellingWords(item.text), same = meeting.items.some(old => { const had = new Set(tellingWords(old.text)), both = words.filter(word => had.has(word)).length; return both >= .8 * Math.max(words.length, had.size); });
     if (!same && meeting.items.length < LIMITS.items) meeting.items.push(item);
   }
   meeting.items.sort((a, b) => a.line - b.line);
@@ -167,7 +168,7 @@ export function readEnd(reply) {
 export function linesFor(meeting, question, budget = 1500) {
   const lines = meeting.lines, size = i => countWords(lines[i].text) + 2;
   if (lines.reduce((sum, _, i) => sum + size(i), 0) <= budget) return lines.map((_, i) => i);
-  const wanted = content(question), seen = new Map(), sets = lines.map(line => new Set(content(line.text)));
+  const wanted = tellingWords(question), seen = new Map(), sets = lines.map(line => new Set(tellingWords(line.text)));
   for (const word of wanted) seen.set(word, sets.filter(set => set.has(word)).length);
   const score = sets.map(set => wanted.reduce((sum, word) => sum + (set.has(word) ? Math.log(1 + lines.length / seen.get(word)) : 0), 0));
   for (const item of meeting.items) if (item.kind !== "point") score[item.line] += .4;
