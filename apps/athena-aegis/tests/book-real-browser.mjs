@@ -80,6 +80,8 @@ if (wanted("voice")) {
   await ask("go on", /I'll go on with “Alice/, /^IV: /); await p.waitForFunction(() => globalThis.spoken.join(" ").includes("It was the White Rabbit, trotting slowly"));
   await p.evaluate(() => { globalThis.pace = 1 / 15; const real = Date.now; let from = real(); globalThis.fast = () => { Date.now = () => real() + 50_000; }; });
   await ask("stop reading in 1 minute", /for 1 minute, then I stop at the end of a paragraph/, /^IV: /); await p.waitForFunction(() => document.querySelector("[data-book=aloud]").textContent === "Stop reading"); await p.evaluate(() => { globalThis.fast(); globalThis.pace = .0004; }); await quiet(); assert.match(await p.textContent("[data-book=status]"), /She stopped here/); assert.match(await p.textContent("[data-book=place]"), /^IV: /);
+  // Behind the last chapter stand the publisher's pages. She stops before them.
+  await ask("read the final chapter of Alice in Wonderland to me", /Here is “XII/, /^XII: /); await p.evaluate(() => { globalThis.spoken.length = 0; }); await ask("stop after this chapter", /until the end of this chapter/, /^XII: /); await quiet(); assert.match(await p.textContent("[data-book=status]"), /She stopped here/); assert.doesNotMatch(await spoken(), /Colophon|Standard Ebooks/); await ask("go to chapter 4", /Here is “IV/, /^IV: /);
   assert.ok((await kept("alice")).done < .5); await ask("I want to listen to an audiobook", /I'll go on with “Alice.+ For another one/, /^IV: /); await p.waitForFunction(() => document.querySelector("[data-book=aloud]").textContent === "Stop reading"); assert.deepEqual(errors, []); await context.close();
 }
 if (wanted("child")) {

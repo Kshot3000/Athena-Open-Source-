@@ -211,7 +211,7 @@ export function createBooks(root, host) {
   /** Where she stopped, while that is still in sight; else the first line in sight. */
   function whereToRead() { const box = lines[spot]?.getBoundingClientRect(), frame = ui.paper.getBoundingClientRect(); return box && box.bottom > frame.top && box.top < frame.bottom ? spot : lineInSight(); }
   /** Whether a chapter begins at this line. What stands inside one, such as the parts of a story, does not count. */
-  const chapterAt = line => chapters.list.length ? begins.some(each => each.line === line && chapters.list.some(item => item.level <= chapters.main[0].level && item.part === part && item.href === each.item.href)) : line === head;
+  const chapterAt = line => chapters.main.length ? begins.some(each => each.line === line && each.item.level <= chapters.main[0].level) : line === head;
   /** BOOK-TALK-1: here she was asked to stop. */
   function rest(at) { keepPlace(at); spot = at; hush(); say(/* asked in English only */ "She stopped here, as you asked. Press Read aloud and she goes on." /* for every language */); }
   async function aloud(from = whereToRead()) {
