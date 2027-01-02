@@ -3,6 +3,7 @@
 // words decide, in the six languages of the app. Pure, no DOM.
 // The first line that fits wins. A sad or solemn day gets no picture, and what
 // no line knows gets none either: nothing is better than a wrong one.
+import { dressWritten } from "./written.mjs";
 import { SHELVES, aisleOf } from "./list-aisles.mjs";
 import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
@@ -198,6 +199,8 @@ const NAMING = /\bnam(?:es?|ing)\b|\bcall (?:him|her|it|them|my)\b|\bfunn(?:y|ie
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
   if (!source && node.querySelector?.("ul,ol") && !node.querySelector("[class^=help-]")) { dressSides(node); dressTime(node); }
+  // Her own words, and the letters that stand ready for an ask; what a tool reads out keeps the tool's look.
+  if (!source && node.querySelector?.("p,blockquote")) dressWritten(node);
   if (node.querySelector?.(".md-table")) dressTables(node, { thing: comparedThing, show: showThing });
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
   const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");
