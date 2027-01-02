@@ -177,5 +177,5 @@ export function createRepsView(root, host) {
   root.addEventListener("close", () => { pace.stop(); release(); host.hush(); root.removeAttribute("data-live"); restAthlete(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && run) stopped("The camera stopped because the app was hidden.", "note"); });
   window.addEventListener("pagehide", release); choose(move.id); page("pick");
-  return Object.freeze({ open, get isOpen() { return root.open; }, get running() { return !!run; } });
+  return Object.freeze({ open, get isOpen() { return root.open; }, get running() { return !!run; }, /** STAGE-TALK-1: what it counts and how far it is. */ get state() { return { move: move.id, goal, running: !!run, count: run?.counter.count ?? result?.count ?? 0, done: root.dataset.at === "end" && !!result }; } });
 }

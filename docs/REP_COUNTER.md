@@ -7,6 +7,10 @@ My day. The camera starts only when you press **Turn on camera**.
 
 Then in the chat, right after it: "do 3 sets of 10", "now squats", "again", "stop" (PRESS-NEXT-1, `ui/press-next.mjs`).
 
+Also "do squats instead", "count to 20", "15 reps", "how many so far", "it's not counting" (how to stand, for that
+exercise), "am I doing it right" (she only counts), "does it record me", "count silently" and "write it down"
+(STAGE-TALK-1, `ui/stage-talk.mjs`). Talking never turns the camera on.
+
 ## What she counts
 
 | Exercise | Stand or lie | One is |

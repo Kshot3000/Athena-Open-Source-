@@ -74,6 +74,9 @@ About 190 everyday sentences were said to finished slides, a document and a shee
   need to buy", "lowes for the rest", "swap quantity and price".
 - **Empty sheets** to print and fill in by hand: a sign-in sheet, phone list, mileage log,
   inventory, work schedule, health log, donations.
+- **Your own figures**: "make a spreadsheet of my workout monday 30 minutes tuesday 45" is filled in
+  at once, with no model. The questions and changes of [SPREADSHEETS.md](SPREADSHEETS.md)
+  (SHEET-REAL-1) work here too, and "a sheet for my employees' hours" works out the pay.
 - **Files:** "save it to my desktop", "print it", "make it a PDF", "send it to my phone".
 
 Left to her model on purpose: what needs judgment, such as "is there anything missing". She gets

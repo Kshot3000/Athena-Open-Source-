@@ -20,6 +20,16 @@ Then in the chat, right after it: "slower", "bigger text", "start", "stop" (PRES
 - Keys: up and down for the pace, left and right (or a presenter's page keys) for one line of the script, + and - for the size, M to mirror, Home for the top, Escape for the words.
 - While it rolls, with hands-free listening on: "Athena, slower", "faster", "pause", "go on", "from the top", "bigger". English only.
 
+## Going on by talking (STAGE-TALK-1)
+
+With the page open or just closed, the next sentence is about it. `ui/stage-talk.mjs`, no model:
+
+- The speech itself, said or typed into the chat, goes onto an empty teleprompter. So does "here's my speech: ...".
+- "How long will it take", "I only have 2 minutes" (the pace is set to fit, or she says how many words are too many), "how many words is it", "how fast is it going".
+- "Add God bless you all at the end", "take out the last sentence", "change Bob to Ben", "take it off", "bring it back".
+- "The text is too small", "mirror it", "it's going too fast", "where was I", "start over", "read it to me".
+- "Make it a bit shorter" goes to her model with the speech beside it. Then "use that one" puts her version on, and "bring it back" returns yours.
+
 It rolls evenly. It does not follow your voice, and the microphone is not used for it. A conversation by voice ends when the words begin to roll, so that she does not answer your speech. It stops when the window is out of sight, and keeps the screen on while it rolls.
 - "How long is my speech" counts the words that lie on it and says how long they take at the pace that is set.
 
@@ -34,5 +44,6 @@ The words, the ones that were there before, and the pace, size and mirror, on th
 ## Proofs
 
 - `node --test tests/prompter.test.mjs`
+- `node --test tests/stage-talk.test.mjs`, `tests/stage-sheet-browser.mjs` for what is said in the chat
 - `NODE_PATH=$(npm root -g) node tests/prompter-browser.mjs <folder>` on seven screens, with the rolling measured against the clock.
 - Not yet tried on a real PC or phone, nor by voice.
