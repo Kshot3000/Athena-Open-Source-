@@ -2284,3 +2284,5 @@ that makes its rows anew on a resize breaks it: change what is there instead. Ch
 **FULL-ROWS-1 (`ui/full-rows.mjs`).** A shelf of cards ends in a full row: where cards are missing, as many cards stand over two columns (`ability-wide`), the first on the left, the next a row lower on the right. It counts the cards and columns itself, also while somebody types in Explore.
 
 **OWN-THING-1 (`release/abilities/scenes.py`).** Each tool has a thing nobody takes for another: Files a drawer, Writer a typewriter, Wikipedia old volumes with a globe, Resume a leather clipboard, PDF pages a signed stack in a clip. A new tool does not get a stack of blue paper.
+
+**ORB-SHOWS-1 (`ui/tour.mjs`).** The tour's first stop shows what it says: the orb takes the look of listening, thinking and speaking, one after the other (`expect` in `ui/olympus.mjs` takes a state), and the word for it is lit. First questions have a small thing in front of them (`askButton` in `ui/signs.mjs`).
