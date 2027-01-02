@@ -147,6 +147,8 @@ function withoutNothing(text) {
  */
 export function bareLines(text) {
   const whole = String(text ?? "").trim(); if (!whole || whole.length > 300 || /\n/.test(whole)) return [];
+  // "I can't do this anymore lol": without the "lol" it is another sentence, so nobody guesses.
+  if (/\b(?:do|take) (?:this|it|that) any ?more\b.*\b(?:lol|lmao|haha+)\b/i.test(whole)) return [];
   const keep = (next, last) => /\p{L}.*\s.*\p{L}|\d/u.test(next) || next.length > 3 ? next : last;
   const without = (cuts, line = whole) => { let said = line; for (let round = 0; round < 4; round++) { const before = said; for (const cut of cuts) said = keep(said.replace(cut, ""), said); if (said === before) break; } return said.replace(/[\s.!]+$/, "") || said; };
   // "What should I wear today" asks about today.
