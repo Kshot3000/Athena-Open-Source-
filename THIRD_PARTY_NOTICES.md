@@ -1097,6 +1097,15 @@ the licenses recorded in `athena/models.json`.
 - Both files are in `apps/athena-aegis/ui/vendor/universe/`, with the changes made and the licences in `LICENSE`. They
   are made by `apps/athena-aegis/scripts/build-universe-data.py`.
 
+## MakeHuman (the athlete of Workouts and the hands of Hand control, ATHLETE-1)
+
+- The base body, two of its shapes, its bones and weights from MakeHuman, https://github.com/makehumancommunity/makehuman.
+  - Licence: CC0 1.0 (public domain), as `LICENSE.md` there says of its assets. Nothing of its program is used.
+  - Use: fewer points, own joints and muscle groups, in `apps/athena-aegis/ui/assets/athlete.bin`, SHA-256
+    `4dff6da9c515b40957cc2739404f30e9712697187cc06bebdaafeb895271e3fe`, made by `apps/athena-aegis/release/athlete.py`.
+    The four pictures in `ui/assets/hands` and three in `ui/assets/abilities` are drawn from it by
+    `release/abilities/hands.py` and `scenes.py`.
+
 ## PaddleOCR and ONNX Runtime Web (reading text in photos and scans, READ-TEXT-1)
 
 - Two models of PaddleOCR by PaddlePaddle, https://github.com/PaddlePaddle/PaddleOCR. Apache-2.0, as each model's own
