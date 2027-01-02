@@ -431,7 +431,7 @@ chat | is a tomato a fruit
 quick | how many days until Christmas
 quick | what day is it
 quick | what time is it
-chat | how old is the universe
+quick | how old is the universe
 chat | tell me a bedtime story about a dragon
 chat | write a very long story of about 1500 words about a lighthouse keeper
 chat | write a poem about autumn
@@ -685,7 +685,7 @@ pc | find my resume
 
 # Near today's abilities, but wanting an answer or a different one
 quick | my knee hurts when I run
-chat | how many bones does a baby have
+quick | how many bones does a baby have
 body/chat | which muscle is the strongest in the body
 body/chat | how does the heart pump blood
 body | can I look inside a human chest

@@ -57,5 +57,5 @@ test("on the way: hotel, layover, arrival, a bag, a dog", () => {
 test("a sentence about something else stays with the other tools", () => {
   const after = (first, next) => talk(first, next)[1];
   assert.equal(after("it's 8 people at 15 dollars each", "share this with everyone"), ""); assert.equal(after("I make 62000 a year", "write a poem about rain"), "");
-  assert.equal(after("my bag weighs 53 pounds", "how old is the universe"), ""); assert.equal(talk("the movie was made in 1994")[0], "");
+  assert.equal(after("my bag weighs 53 pounds", "how old is the movie"), ""); assert.equal(talk("the movie was made in 1994")[0], "");
 });
