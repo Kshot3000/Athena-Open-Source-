@@ -172,6 +172,19 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.translate>.pulse-bar h2::before {display:none}
  dialog.translate .translate-tools button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
 }
+/* HINT-FITS-1: longer words of another language: the button beside a field is narrower and the hint a little smaller, so that the hint is read whole. */
+@media (max-width:430px),(min-width:761px) and (max-width:900px) {
+ :root:not([lang=en]) dialog.pulse .pulse-form button[type=submit] {padding-inline:calc(10*var(--a-px));font-size:var(--a-type-small)}
+ :root:not([lang=en]) dialog:is(.pulse,.world) :is(.pulse-form,.w-ask) input::placeholder {font-size:var(--a-type-small)}
+}
+/* HINT-FITS-1: on an upright tablet the arrow is enough too, so the field beside the title has room for its hint. */
+@media (min-width:761px) and (max-width:900px) {
+ dialog button[data-frame=back]:is(.pulse-close,.w-close) {width:var(--a-tap);padding:0;justify-content:center}
+ dialog [data-frame=back] span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ :root:not([lang=en]) dialog.pulse .pulse-bar:has(.pulse-form:not([hidden])) h2 {font-size:calc(20*var(--a-px));letter-spacing:.01em}
+}
+/* The last button stands in the row of the others, not alone below them. */
+@media (min-width:761px) and (max-width:900px) {dialog.pulse:is(.meeting,.studio) .pulse-foot .pulse-tools {gap:calc(6*var(--a-px))}dialog.pulse:is(.meeting,.studio) .pulse-foot button {padding-inline:calc(11*var(--a-px))}}
 @media (max-width:340px) {dialog.translate .translate-tools button {flex:1 0 auto;max-width:min-content;min-width:min-content;padding-inline:calc(5*var(--a-px))}}
 /* VIEW-ROOM-1: the card under a picture ends where the buttons begin (measured in view-frame.mjs), and a list opened
    with Browse or Examples has the whole height, because the picture behind it is not what is looked at then. */

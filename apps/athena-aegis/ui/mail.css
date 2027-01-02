@@ -156,6 +156,8 @@ dialog.pulse.mail :is(.mail-paper>.sites-field input,.mail-cc input,.mail-paper 
  .mail-page header::before {width:calc(54*var(--a-px));margin:calc(-6*var(--a-px)) calc(-8*var(--a-px)) calc(6*var(--a-px)) calc(12*var(--a-px))}
  .mail-writer .mail-sign {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}
 }
+/* On an upright tablet the names of the writers need the width more than the letter does. */
+@media (min-width:761px) and (max-width:900px) {.mail-list {width:37vw}.mail-sheet {left:calc(37vw + calc(34*var(--a-px)))}}
 /* LOW-1: a low window or a phone held sideways. The letter begins at the top of its sheet. */
 @media (min-width:761px) and (max-height:520px) {
  .mail-sheet {padding-top:calc(12*var(--a-px))}.mail-page {padding-top:calc(14*var(--a-px))}.mail-letter header {padding-bottom:calc(8*var(--a-px))}.mail-letter h3 {margin-bottom:calc(6*var(--a-px))}

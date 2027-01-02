@@ -655,6 +655,13 @@ placed for the larger window before the look, such as a picture that was moved, 
 without being a fault. The sign of a running meeting lies over the chat, so the chat begins
 below it (`data-noting` on the root).
 
+A hint fits its field (HINT-FITS-1). "Can my landlord ke…" helps nobody, so a hint is about 22 letters
+long at most, in every language, and says one or two things, not all of them; the label for screen readers may
+be longer. In other languages the button beside a field is narrower and the hint a little smaller (`view-frame.css`).
+Between 761 and 900 points, an upright tablet, the way back is an arrow as on a phone. `tests/in-sight-browser.mjs`
+fails when a hint is cut off, for any `SIZE` and `CODE`. `LOOK_ONLY=phone LOOK_SIZE=800x1280` with the proof of a
+page shows it in use on a tablet.
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in
@@ -2198,3 +2205,9 @@ the first letter of its name as a mark and its sum in a box.
 **DOC-PAGE-1 (`ui/document-passages.mjs`).** What she read of a document lies under her answer as sheets of paper. A page her answer names comes first and has a gold ribbon. Paper sets its own inks and has its own high contrast rule.
 
 **LIVE-CARD-1 (`ui/live-answer.mjs`, `live-` in `ui/olympus.css`).** What she looked up just now is a card in the chat: the weather with its sky, large degrees and a line for each day, a price with the way it went, markets as a small table, games as scoreboards with the winner in gold, headlines as a numbered list with the paper under each. The words are hers, letter for letter; a sentence that fits no form keeps its picture and has its figures in gold, and an answer that names no source stays plain. A new wording in `now-feeds.mjs`, `weather-words.mjs` or `game-words.mjs` is tried in `tests/live-answer.test.mjs`. Is it night there, a clear sky has the moon.
+
+**ODDS-CARD-1 (`ui/live-answer.mjs`).** What Sports and Markets answer in the chat: a chance is a gold bar as long as it is likely, the game stands on its board, and the signs of a chart are green and red beads beside the sentence that counts them.
+
+**SMALL-CARD-1 (`ui/small-answer.mjs`).** The small answers of a day: what the owner once told her ("On level 3") stands large with the day it was said under it, the next birthday has its cake, a joke has its last line in gold, a fact has the thing it is about, and running timers are rows. A joke or fact is known by its text in `jokes.mjs`; the same words from her model stay hers.
+
+**SIGN-LINE-1 (`SIGN_OF` in `ui/planned-things.mjs`).** A short answer of a tool that has no card of its own carries that tool's sign, without a frame. Her own talk never has one, so the chat stays calm.

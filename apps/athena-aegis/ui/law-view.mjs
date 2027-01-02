@@ -36,7 +36,7 @@ export function createLaw(root, host) {
   const hers = (title, ...inside) => { const node = card(title, ...inside); node.classList.add("law-hers"); return node; };
   const marked = (node, pieces) => { node.append(...pieces.map(([text, on]) => on ? make("mark", "", text) : text)); return node; };
   const row = (...inside) => { const node = make("div", "law-row"); node.append(...inside.filter(Boolean)); return node; };
-  const ASK = "Can my landlord keep my deposit?";
+  const ASK = "Ask about the law";
   let state = load(), run = 0, back = [], here = null, pending = null, keyed = false, contract = { text: "", name: "" }, letter = { id: "", values: {} };
 
   function load() { try { const raw = JSON.parse(host.storage()?.getItem(LAW_KEY)); return STATES.includes(raw?.state) ? raw.state : ""; } catch { return ""; } }

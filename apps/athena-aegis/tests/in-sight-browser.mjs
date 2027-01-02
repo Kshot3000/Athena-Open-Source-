@@ -21,10 +21,18 @@ const over = () => page.evaluate(() => {
   }
   const pairs = new Set(); lines.forEach((a, at) => { for (const b of lines.slice(at + 1)) if (a.node !== b.node && !a.stays && !b.stays && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) pairs.add(`${a.node.data.trim().slice(0, 40)} / ${b.node.data.trim().slice(0, 40)}`); }); return [...pairs];
 });
+/** HINT-FITS-1: a hint that is longer than its field is cut off in the middle of a word. Finding files on the PC is no page of a phone. */
+const cut = () => page.evaluate(() => {
+  const pen = document.createElement("canvas").getContext("2d"), found = [];
+  for (const one of [...document.querySelectorAll("dialog[open]")].at(-1)?.querySelectorAll("input[placeholder]") ?? []) {
+    if (one.value || !one.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const look = getComputedStyle(one, "::placeholder"), box = getComputedStyle(one); pen.font = `${look.fontWeight} ${look.fontSize} ${look.fontFamily}`; pen.letterSpacing = look.letterSpacing === "normal" ? "0px" : look.letterSpacing;
+    const room = one.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight), need = pen.measureText(one.placeholder).width; if (need > room + 2) found.push(`hint of ${Math.round(need)} in ${Math.round(room)}: ${one.placeholder}`);
+  } return found;
+});
 const looks = async () => [...await over(), ...text === 100 ? [] : await torn(page)];
 const wrong = [];
 for (const id of pages) {
-  await open(id); for (const pair of await looks()) wrong.push(`${id}, opened: ${pair}`);
+  await open(id); for (const pair of await looks()) wrong.push(`${id}, opened: ${pair}`); if (text === 100 && id !== "nav-pc") for (const line of await cut()) wrong.push(`${id}, opened: ${line}`);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${code ?? "en"}-${id}.png` });
   const field = page.locator("dialog[open] :is(input[type=text],input[type=search],input:not([type]),textarea):visible").first(); if (!await field.count()) continue;
   await field.fill("zeta", { timeout: 600 }).catch(() => {}); await field.press("Enter", { timeout: 600 }).catch(() => {}); await page.waitForTimeout(450); for (const pair of await looks()) wrong.push(`${id}, after "zeta": ${pair}`);

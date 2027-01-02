@@ -11,7 +11,8 @@ dialog.pulse .start-ask .pulse-form:focus-within {border-color:var(--a-light)}
 dialog.pulse .start-ask .pulse-form input {flex:1 1 0;width:auto;min-width:0;max-width:none;height:auto;min-height:calc(48*var(--a-px));border:0!important;outline:0!important;background:none;font-size:var(--a-type-lead);padding-inline:calc(14*var(--a-px))}
 dialog.pulse .start-ask .pulse-form :is(button,select) {flex:none;min-height:calc(48*var(--a-px))}
 dialog.pulse .start-ask .pulse-form button {padding-inline:calc(22*var(--a-px))}
-.start-ideas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(12*var(--a-px));width:min(calc(980*var(--a-px)),100%);margin-top:calc(24*var(--a-px))}
+/* Three in a row, and fewer where a list beside them leaves no room for a sentence in each. */
+.start-ideas {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(210*var(--a-px),(100% - 24*var(--a-px))/3)),1fr));gap:calc(12*var(--a-px));width:min(calc(980*var(--a-px)),100%);margin-top:calc(24*var(--a-px))}
 .start-ideas[data-many="2"] {grid-template-columns:repeat(2,minmax(0,1fr));width:min(calc(760*var(--a-px)),100%)}
 dialog.pulse button.start-idea {display:flex;align-items:flex-start;gap:calc(12*var(--a-px));height:auto;padding:calc(15*var(--a-px)) calc(16*var(--a-px));border-radius:var(--a-round-m);text-align:left;white-space:normal}
 dialog.pulse button.start-idea:hover {background:var(--a-raised)}

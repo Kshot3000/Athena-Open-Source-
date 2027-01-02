@@ -119,9 +119,11 @@ function dayIn(phrase, ts) {
   const date = dayOf(said, new Date(ts));
   return date ? { month: date.getMonth(), day: date.getDate() } : null;
 }
+/** "Remember that Mom's birthday is May 3", said in a chat, is about Mom, not about "remember that Mom". */
+const unasked = said => said.replace(/^(?:please |can you |could you )?(?:remember|note|don'?t forget|keep in mind)(?: that|:)? (?=\S)/i, "");
 /** "Mom's birthday is May 3" as {who, kind, month, day, year?}, or null. */
 export function dayFact(sentence, ts = Date.now()) {
-  const said = trim(plain(sentence));
+  const said = unasked(trim(plain(sentence)));
   if (said.length > 200 || /\?\s*$/.test(plain(sentence)) || NOT_SAID.test(said)) return null;
   const turned = BIRTHDAY_TURNED.exec(said), stated = BIRTHDAY.exec(said) ?? (turned && [turned[0], turned[2], turned[3], turned[1]]);
   // What is born "in Texas" or "in 1980" has no day, and dayIn says so.
@@ -210,7 +212,7 @@ function nextDays(ask, facts, now) {
 }
 const lower = text => text.replace(/^(?:Your|Yours|The)\b/, all => all.toLowerCase());
 /** "My mom's birthday is May 3" is about "your mom". */
-const holderSaid = sentence => { const said = trim(plain(sentence)), m = BIRTHDAY.exec(said)?.[1] ?? BIRTHDAY_TURNED.exec(said)?.[2] ?? BORN.exec(said)?.[1] ?? /^(.+?) (?:birthday|bday)$/i.exec(said)?.[1] ?? ""; return plain(m).replace(/'s$|(?<=s)'$/i, "").replace(/^(?:my|our) /i, "your "); };
+const holderSaid = sentence => { const said = unasked(trim(plain(sentence))), m = BIRTHDAY.exec(said)?.[1] ?? BIRTHDAY_TURNED.exec(said)?.[2] ?? BORN.exec(said)?.[1] ?? /^(.+?) (?:birthday|bday)$/i.exec(said)?.[1] ?? ""; return plain(m).replace(/'s$|(?<=s)'$/i, "").replace(/^(?:my|our) /i, "your "); };
 
 // ---- what is due: "my library book is due on the 20th" ----
 const DUE = /^when(?:'s| is| are) (?:my |our |the )?(.{2,50}?)(?: due)(?: back)?(?: again)?$/i, DUE_SAID = /^(?:(?:remember|note|fyi|btw|by the way|just so you know|also|and|so|ok(?:ay)?)[,:]? (?:that )?)*((?:my|our|the) .{2,50}?) (?:is|are|comes?) due (?!(?:soon|now|again|already|any)\b)(?:back )?(.{2,40}?)$/i;

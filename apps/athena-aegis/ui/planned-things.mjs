@@ -11,6 +11,7 @@ import { dressSum } from "./sum-answer.mjs";
 import { dressWay } from "./way-answer.mjs";
 import { dressOffline } from "./offline-answer.mjs";
 import { dressLive } from "./live-answer.mjs";
+import { dressSmall } from "./small-answer.mjs";
 import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
@@ -185,6 +186,19 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
  * @param {{ asked?: () => object | null, south?: () => boolean, care?: string }} more what was asked, for an answer that names no source, which kind of help it is, and whether the owner lives south of the equator
  */
 export function dressAnswer(node, source, say, more = {}) {
+  dressLook(node, source, say, more);
+  // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
+  const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words);
+  if (sign && !second && only?.tagName === "P" && !only.className && words.length <= 170) { only.classList.add("sign-line"); only.style.setProperty("--thing", `url("./assets/${sign}.webp")`); }
+}
+const SAME = "access studio photos pc books world map resume memory cook workshop wheel roomplan qr prompter poster now meeting mail family crossword cards calendar bills writer wiki water watch wallcal translate track sudoku solitaire solar sheet settings scores scan room reps recorder privacy places physics pdf password near markets law kids jigsaw invoice home hands habits guess flash draw collage coding chess body backup";
+// The settings have one source for many things, so there the words say which.
+const SET_BY = [["signs/settings", /^(?:Windows )?Settings (?:is|are) open/], ["signs/updates", /\bupdates?\b/i], ["signs/models", /\bQwen|\bGlimmer|\bmodels?\b/i], ["signs/voice", /\baloud\b|\bvoice\b|\blouder\b|\bquieter\b|\bvolume\b|\bsilent\b/i], ["signs/privacy", /\bprivacy\b/i]];
+/** The picture for a short answer of a source, or "". */
+export const signOf = (source, words) => ["access", "app", "settings"].includes(source) && SET_BY.find(([, form]) => form.test(words))?.[0] || (Object.hasOwn(SIGN_OF, source) ? SIGN_OF[source] : "");
+/** The sign of the tool an answer comes from. */
+export const SIGN_OF = Object.freeze({ __proto__: null, ...Object.fromEntries(SAME.split(" ").map(name => [name, `signs/${name}`])), profile: "signs/profiles", reminder: "signs/reminders", routine: "shelves/remind-bell", list: "signs/lists", ticks: "signs/lists", task: "signs/jobs", job: "signs/jobs", siteread: "signs/sites", site: "signs/sites", last30: "signs/pulse", connection: "signs/links", table: "signs/sheet", packs: "signs/offline", odds: "signs/sports", music: "music/phones", molecule: "signs/molecules", lesson: "signs/lessons", graph: "signs/graphs", clock: "clock/watch", addon: "signs/addons" });
+function dressLook(node, source, say, more) {
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
   // OFFLINE-CARD-1: nothing came from the internet, whoever asked there.
   if (dressOffline(node, { say })) return;
@@ -198,6 +212,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
   // CHORD-CARD-1: how a chord is played, and the chords of a key.
   if (dressChord(node, { say })) return;
+  // SMALL-CARD-1: what the owner told her, the next birthday, a joke, a fact, the timers that are running.
+  if (dressSmall(node, source ?? "", { asked: more.asked, told: toldThing, show: showThing, timer: words => foodThing(words, false), say })) return;
   // DONE-CARD-1: put on a list, kept as a note, added to the family tree.
   if (dressDone(node, source, { shop: OF_ANSWER.shop, todo: todoThing, told: toldThing })) return;
   // HOUSE-CARD-1: what was done in the home, and where the wheel stopped.
