@@ -37,7 +37,8 @@ test("one chirp is a battery, loud beeps are not", () => {
 test("a storm outside gets its own steps", () => {
   assert.match(quick("a tornado is coming what do i do"), /basement[^]*mobile home/); assert.match(quick("im stuck in the snow in my car"), /Stay in the car[^]*exhaust pipe/);
   assert.match(quick("furnace stopped its 20 degrees outside"), /Never heat with the oven[^]*thermostat/); assert.match(quick("my power is out and its freezing"), /generator only outside/);
-  for (const text of ["how do tornadoes form", "is there a tornado warning", "write a story about a tornado coming", "my car heater is broken and its cold"]) assert.equal(quick(text), "", text);
+  assert.match(quick("how do tornadoes form"), /start to spin/);
+  for (const text of ["is there a tornado warning", "write a story about a tornado coming", "my car heater is broken and its cold"]) assert.equal(quick(text), "", text);
 });
 
 test("a pet that ate something bad, however short it is typed", () => {

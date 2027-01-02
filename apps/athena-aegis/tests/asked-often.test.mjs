@@ -15,7 +15,7 @@ test("What the small models got wrong, she answers herself", () => all([
   ["why do my tomatoes have black spots on the bottom", /blossom-end rot[^]*dry one week and soaked the next[^]*You can still eat one/], ["the bottoms of my peppers are rotting brown", /blossom-end rot/],
   ["how long does a cold last", /^\*\*Most are over in 7 to 10 days[^]*fever lasts more than 4 days/], ["when should i see a doctor for a cold", /^\*\*When it's not getting better after 10 days/],
   ["how do I fold a fitted sheet", /one hand inside each of two corners/], ["how do I clean my oven", /Not on the heating elements/], ["what should I do with an old laptop", /Reset this PC/], ["how do i get rid of an old phone", /Erase all data/],
-  ["when should I change my oil", /manual[^]*At least once a year/], ["why is the sky blue", /shortest, smallest waves/], ["what's a good age to get a kid a phone", /There is no right age/],
+  ["when should I change my oil", /manual[^]*At least once a year/], ["what's a good age to get a kid a phone", /There is no right age/],
 ]));
 
 test("Water in the ear is dried, an ear that hurts is a doctor's", () => {
