@@ -56,6 +56,11 @@ try {
     await tab("draw"); await inside("pictures"); await shot(`${size}-pictures`); await card("cat"); assert.equal(await text("said"), "Let's draw a cat. The head."); assert.equal(await page.isDisabled(part("undo")), true); const { DRAWINGS } = await import("../ui/kids-drawings.mjs");
     for (const [at, [, strokes]] of DRAWINGS.cat.entries()) { await page.locator("#kids .kids-dip").nth(at).click(); await draw(strokes); if (at === 2) { await inside("drawing"); await shot(`${size}-drawing`); await press("undo"); await press("back"); await press("next"); } await press("next"); }
     assert.match(await text("said"), /You drew a cat!$/); await press("hear"); assert.equal(await text("said"), "You drew a cat!"); await inside("drawn"); await shot(`${size}-drawn`); const [file] = await Promise.all([page.waitForEvent("download", { timeout: 4000 }).catch(() => null), press("keep")]); if (file) assert.equal(file.suggestedFilename(), "cat.png"); await press("next"); assert.equal(await page.isVisible(part("pick")), true); await card("free"); await draw(["~10,10 40,60 90,20"]); assert.equal(await page.isVisible(part("keep")), true); await inside("free");
+    // WAY-BACK-1: an emptied sheet, and one left by mistake, come back with Undo.
+    const lines = () => page.locator("#kids svg[data-kids=sheet] > g:last-child > path").count(); assert.equal(await lines(), 1);
+    await press("clear"); assert.equal(await lines(), 0); await press("undo"); assert.equal(await lines(), 1); assert.equal(await page.isDisabled(part("undo")), false);
+    await tab("draw"); await card("free"); assert.equal(await lines(), 0); await press("undo"); assert.equal(await lines(), 1);
+    await tab("draw"); await card("cat"); assert.equal(await page.isDisabled(part("undo")), true, "another picture starts with an empty sheet");
     // The game: a wrong press fades, the right one goes on, five make a round.
     for (const which of ["letters", "numbers", "shapes", "colors"]) {
       await tab(which); await press("play"); await inside(`${which} game`); await shot(`${size}-game-${which}`); if (which !== "letters" && which !== "numbers") continue;
