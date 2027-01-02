@@ -1239,6 +1239,12 @@ say **Save PDF**, because a PDF is what was opened. A sentence that names a butt
 uses the button's own word, in every language. `tests/button-words.test.mjs`
 knows the names that are no longer used.
 
+WAY-BACK-1: one press never loses what somebody made. Either the page offers
+**Undo** (small things: a line, a card, a drawing, a talk in the Translator, also
+when a changed language empties it), or the button asks once more (what cannot
+come back: a file, a course, all chats). Every page was read through for this on
+January 2, 2027.
+
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
 - The window behind the magnifier beside "Recent chats" (Ctrl+F) has the calm

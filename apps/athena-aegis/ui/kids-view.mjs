@@ -23,7 +23,7 @@ const lines = strokes => strokes.map(stroke => pointsOf(stroke));
 /** @param host {storage, language, random, motion(), speak(text), hush(), tone(name), save(name, bytes) or null: a child's profile writes no files} */
 export function createKidsView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-kids]")].map(each => [each.dataset.kids, each])), tabs = [...root.querySelectorAll("[data-kids-tab]")];
-  const words = kidsWords(host.language), random = host.random ?? Math.random; let stars = createKidsStars(host.storage), tab = "letters", item = "", small = false, naming = null, step = 0, game = null, turn = 0;
+  const words = kidsWords(host.language), random = host.random ?? Math.random; let stars = createKidsStars(host.storage), tab = "letters", item = "", drawn = "", small = false, naming = null, step = 0, game = null, turn = 0;
   const make = (name, className = "", ...inside) => { const made = document.createElement(name); if (className) made.className = className; made.append(...inside); return made; };
   const any = list => list[Math.floor(random() * list.length)], wait = time => new Promise(done => setTimeout(done, time));
   const itemsOf = which => which === "letters" ? words.letters.map(each => each.letter) : which === "numbers" ? words.numbers.map((_, at) => String(at)) : Object.keys(which === "shapes" ? SHAPES : which === "colors" ? words.colors : DRAWINGS);
@@ -62,7 +62,7 @@ export function createKidsView(root, host) {
   /** TOYS-3D-1: every picture is a toy (release/abilities/toys.py). The name stands beside it, so it has no words of its own. */
   const picture = name => Object.assign(make("img", "kids-toy"), { src: toyOf(name), alt: "", draggable: false, decoding: "async" });
   function open(id) {
-    item = id; naming = null; small = false; step = 0; show("lesson"); if (tab === "draw") pad.draw({ fresh: true }); lesson(); void introduce(); ui.sheet.focus({ preventScroll: true });
+    item = id; naming = null; small = false; step = 0; show("lesson"); if (tab === "draw") { pad.draw({ fresh: true, again: id === drawn }); drawn = id; } lesson(); void introduce(); ui.sheet.focus({ preventScroll: true });
   }
   const letterOf = () => words.letters.find(each => each.letter === item), sign = () => naming ? naming[step] : small ? item.toLowerCase() : item;
   function lesson() {
@@ -93,7 +93,7 @@ export function createKidsView(root, host) {
   /** The buttons that go with what is on the sheet. */
   function tools() {
     const draws = tab === "draw", won = root.dataset.won !== undefined, traced = !draws && tab !== "colors", all = itemsOf(tab), at = all.indexOf(item);
-    ui.how.hidden = ui.again.hidden = !traced; ui.undo.hidden = ui.clear.hidden = ui.paints.hidden = !draws; ui.undo.disabled = ui.clear.disabled = ui.keep.disabled = !pad.inked; ui.keep.hidden = !host.save || !draws || !!drawing() && !won;
+    ui.how.hidden = ui.again.hidden = !traced; ui.undo.hidden = ui.clear.hidden = ui.paints.hidden = !draws; ui.undo.disabled = !pad.undoable; ui.clear.disabled = ui.keep.disabled = !pad.inked; ui.keep.hidden = !host.save || !draws || !!drawing() && !won;
     ui.count.hidden = tab !== "numbers" || item === "0"; ui.back.disabled = !naming && !draws && at <= 0; ui.back.hidden = !!naming || draws && (!drawing() || !step || won); ui.next.hidden = draws && !drawing();
     ui.next.textContent = naming ? step < naming.length - 1 ? "Next letter" : "Write it again" : draws ? won ? "Another picture" : last() ? "I'm done" : "Next step" : tab === "letters" && !small ? "Now the small one" : "Next";
     ui.back.textContent = draws ? "One step back" : "Before";
@@ -197,7 +197,7 @@ export function createKidsView(root, host) {
     if (what === "next") { if (ui.next.hidden) return ""; if (tab === "letters" && !naming && !small && !whole) { forward(); return aloud(`Now the small ${item.toLowerCase()}.`); } if (whole && tab === "letters" && !naming) small = true; forward(); return aloud(root.dataset.part === "lesson" ? ui.said.textContent : "Here are the pictures. Pick another one."); } if (what === "back") { if (ui.back.hidden || ui.back.disabled) return "This is the first one."; backward(); return aloud(ui.said.textContent); }
     if (what === "say") { void introduce(); return aloud(sentence()); } if (what === "how") { if (ui.how.hidden) return tab === "draw" ? "Follow the light, one line after the other." : ""; ui.how.click(); return "Watch the light. It goes the way the hand goes."; }
     if (what === "again") { if (tab === "draw") { if (pad.inked) { pad.clear(); tools(); } return "The sheet is empty again."; } if (ui.again.hidden) return ""; ui.again.click(); return "Once more. Follow the light."; }
-    if (what === "undo") { if (ui.undo.hidden || !pad.inked) return "There is nothing to take back."; ui.undo.click(); return "The last line is gone."; }
+    if (what === "undo") { if (ui.undo.hidden || !pad.undoable) return "There is nothing to take back."; const line = pad.inked; ui.undo.click(); return line ? "The last line is gone." : "Your drawing is back."; }
     if (what === "size") { if (ui.sizes.hidden) return ""; small = little; lesson(); void introduce(); return aloud(`Here is the ${little ? "small" : "big"} ${item}.`); }
     if (what === "count") { if (ui.count.hidden) return ""; void count(); return aloud("Count with me."); }
     if (what === "keep") { if (ui.keep.hidden || !pad.inked) return tab === "draw" ? host.save ? "Draw something first, and then I can save it." : "Pictures can't be saved in a child's profile." : "Only drawings are saved as pictures. The star for this one is kept."; await keep(); return ui.said.textContent; }

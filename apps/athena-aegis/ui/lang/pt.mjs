@@ -2352,6 +2352,7 @@ export default {
   "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”.": "Nada para fazer. Escreva acima ou diga a ela em inglês “add call Sam to my to-do list”.",
   "Nothing here yet. Write the first thing above.": "Ainda não há nada. Escreva a primeira coisa acima.",
   "Taken off.": "Removido.",
+  "The conversation is cleared.": "A conversa foi apagada.",
   "Cleared.": "Pronto, removidos.",
   "Copied.": "Copiado.",
   "This device would not copy it.": "Este dispositivo não quis copiar.",
