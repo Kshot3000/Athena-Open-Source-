@@ -34,7 +34,7 @@
 @media(max-width:820px){.first-actions button:not(.primary){flex:1}}
 .first-run [data-first=asks]{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
 .first-run [data-first=asks] button{text-align:left}
-.ask-sign{display:inline-flex;align-items:center;gap:.55em}.ask-sign>i{flex:none;width:1.75em;height:1.75em;margin:-.3em 0}
+.ask-sign{display:inline-flex;align-items:center;gap:.55em;text-wrap:balance}.ask-sign>i{flex:none;width:1.75em;height:1.75em;margin:-.3em 0}
 @media(max-width:820px){.first-run.first-run [data-first=asks] .ask-sign{gap:.4em;padding-inline:.8em}}
 /* Where there is room, below the orb, and the night around the orb stays clear. */
 @media(min-width:821px) and (min-height:760px){
