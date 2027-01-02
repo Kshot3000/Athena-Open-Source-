@@ -21,6 +21,17 @@ Tell people that notes are being taken. In many places you need everyone's agree
 
 What stands in the notes is read out of them at once, without her model (`ui/meeting-told.mjs`): "what did we decide in the last meeting", "what are the to-dos from the budget meeting", "what was the insurance call about", "what does Maria have to do from the team meeting", "what do I have to do from my meetings", "what meetings do I have notes of". A meeting is found by words of its name or by its day; otherwise the newest is meant. "And the to-dos?" stays with the meeting she just spoke of. Anything else, such as "who was against it in the budget meeting", goes to her model with what was said in that meeting.
 
+## Talking about it the way people do
+
+`ui/meeting-real.mjs` reads plain sentences about a meeting, and `ui/meeting-does.mjs` carries them out, without her model:
+
+- **While she listens:** "take notes for my meeting with the school" gives the notes their name. "Pause it", "off the record", "go on", "are you still listening", "what did I miss", "mark that as important", "note that Carl just joined". "I'm done", "stop recording", "the meeting is over" and "everyone left" all close the microphone. With the microphone open, "Athena, stop taking notes" works aloud too, and is not written down.
+- **Afterwards:** "who has to do what", "what about Anna", "anything still open", "what did they say about the camp", "how long was it", "which meeting did we talk about the sink in", "how many meetings did I have this week". When the newest meeting says nothing about it, the others are looked through, and she says which one it was in.
+- **Putting right:** "it's Hull, not Hall", "call it school meeting", "Bob measured the floor already", "take out the one about the permit", "add a task for Bob to fix the door by Monday", "undo".
+- **Passing on:** "put the tasks on my list", "email it to Sarah", "turn it into an email", "copy it", "save it as a Word file", "print it".
+
+The field on the page understands the same sentences. "Delete it" asks for a yes first and can be undone. A detail told in passing ("Bob has to call the plumber") is offered, never written in by itself. Who was in the room is not known, and she says so.
+
 ## How the notes are kept honest
 
 Her notes come from a small model, so the app checks each one (`ui/meeting-source.mjs`):
@@ -47,4 +58,4 @@ In the app's own storage on this device, up to 30 meetings, listed under **Priva
 
 ## Checks
 
-`node --test tests/meeting-source.test.mjs` covers the parsing and the checks above. `tests/meeting-browser.mjs` runs a whole meeting in the real page with scripted words; its header says how to run it with real speech and the real model.
+`node --test tests/meeting-source.test.mjs` covers the parsing and the checks above. `tests/meeting-real.test.mjs` and `tests/meeting-real-browser.mjs` cover the plain sentences, on a PC and a phone. `tests/meeting-browser.mjs` runs a whole meeting in the real page with scripted words; its header says how to run it with real speech and the real model.
