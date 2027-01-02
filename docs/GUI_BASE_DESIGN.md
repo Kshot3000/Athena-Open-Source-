@@ -1921,3 +1921,7 @@ the first letter of its name as a mark and its sum in a box.
 **TERRACE-1 (`ui/chess-scene.mjs`).** The board stands on a terrace: dark slabs with thin gold, a round of marble, a flame at each corner and on a PC eight columns. The floor's pattern is worked out in its shader, plain and quickly, because it covers the whole window. A column or flame that would stand between the eye and the board is not drawn. The board stays the brightest thing.
 
 **STAND-1 (`FLOOR_F` in `ui/body-scene.mjs`).** The human body stands on a round of marble with two lines of gold in blue light; the dark behind it is midnight blue like the rest of the app, no longer green.
+
+**CARD-TABLE-1 (`ui/solitaire.css`).** Cards lie on a table: `assets/play/cloth.webp` is its marble rim with a gold band (border-image, thin on phones), the blue cloth under it is drawn in CSS. Each home shows its suit in gold, only an open card casts a shadow, and a wreath is printed on the cloth.
+
+**POOL-1 (`ui/near.css`).** In Send files the orb hangs over a round of night water (`assets/near/pool.webp`). The devices stand on its marble rim, whose middle is at .88 of the picture, so the picture is laid out at 84.1% where the devices' line is at 74%.

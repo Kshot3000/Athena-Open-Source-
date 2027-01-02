@@ -14,11 +14,20 @@ dialog.pulse.solitaire .sol-turns button {min-height:var(--a-tap);padding:0 calc
 dialog.pulse.solitaire .sol-turns button:hover {background:var(--a-glass)}
 dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);color:var(--a-ink)}
 
-.sol-table {grid-area:table;position:relative;isolation:isolate;min-height:calc(300*var(--a-px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sol-table {grid-area:table;position:relative;isolation:isolate;min-height:calc(300*var(--a-px));margin:calc(var(--rim) + var(--lap));margin-top:calc(var(--rim) + 4px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* CARD-TABLE-1: a real card table: a marble rim with a gold band (`cloth`, release/abilities/pieces.py) round blue cloth with a lamp over it and a wreath printed in gold. */
+.solitaire {--rim:calc(20*var(--a-px));--lap:calc(16*var(--a-px))}
+.sol-table::before,.sol-table::after {content:"";position:absolute;pointer-events:none}
+.sol-table::before {inset:calc(-1*var(--rim) - var(--lap));z-index:-2;border:calc(var(--rim) + 6px) solid #0000;border-image:url("./assets/play/cloth.webp") 54/calc(var(--rim) + 6px) stretch;border-radius:calc(var(--rim)*1.2);background:radial-gradient(ellipse 72% 80% at 50% 34%,#2458bd80,#2458bd00) padding-box,repeating-linear-gradient(45deg,#ffffff07 0 1px,#0000 1px 3px) padding-box,repeating-linear-gradient(-45deg,#00041a1f 0 1px,#0000 1px 3px) padding-box,linear-gradient(#0a2460,#061741) padding-box;box-shadow:0 calc(18*var(--a-px)) calc(50*var(--a-px)) #00040fcc}
+.sol-table::after {z-index:-1;left:50%;bottom:4%;height:min(46%,calc(300*var(--a-px)));aspect-ratio:1;translate:-50% 0;background:url("./assets/win/wreath.webp") center/contain no-repeat;opacity:.13}
 .sol-table>* {position:absolute;left:0;top:0;box-sizing:border-box;width:var(--w);height:var(--h);border-radius:calc(var(--w)*.09)}
-.sol-slot {border:1.5px solid #8fc4ff40;background:#0a1d4080}
+.sol-slot {display:grid;place-items:center;border:1.5px solid #e9bd6280;background:#06164073;color:#e9bd62}
+.sol-slot svg {width:calc(var(--w)*.5);height:calc(var(--w)*.5);fill:currentColor;opacity:.5}
 .sol-slot[data-goal],.sol-slot[data-over] {border-color:var(--a-gold);background:#f1cc7426}
 .sol-card {cursor:default;transition:transform .2s cubic-bezier(.2,.7,.3,1);outline:none}
+/* A short shadow on the cloth. A hidden card under others casts none, or a pile would grow dark. */
+.sol-card[data-faced]::after {content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;box-shadow:0 calc(var(--w)*.03) calc(var(--w)*.09) #00061c99}
+.sol-card[data-held]::after {box-shadow:0 calc(var(--w)*.14) calc(var(--w)*.26) #00061cb3}
 .sol-card[data-live] {cursor:grab}
 .sol-card[data-held] {transition:none;cursor:grabbing}
 /* PLAY-3D-1: the back is blue enamel with gold laid in, and the court has a gold crown, diadem or laurel wreath (assets/play, release/abilities/pieces.py). */
@@ -61,6 +70,7 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
 .solitaire[data-done]:not([data-flying]) .sol-corner {font-size:calc(var(--sign)*.8)}
 /* Of each card that has landed only the edge is seen: its number. The last one lies open. */
 .solitaire[data-done]:not([data-flying]) .sol-card:not([data-card="51"]) :is(.sol-corner svg,.sol-big) {display:none}
+.solitaire[data-done] .sol-table::after {display:none}
 .solitaire[data-done] :is(.sol-slot,.sol-pack) {visibility:hidden}
 @media (prefers-reduced-motion:no-preference) {
  .solitaire[data-done] .sol-cup {animation:sol-cup .8s cubic-bezier(.2,1.5,.4,1) 1.9s backwards}
@@ -90,7 +100,8 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
  .sol-end {justify-items:center;text-align:center}
 }
 @media (max-width:820px) {
- .sol-table {margin-inline:calc(-.5*var(--view-gap))}
+ .solitaire {--rim:calc(7*var(--a-px));--lap:calc(5*var(--a-px))}
+ .sol-table {margin:calc(var(--rim) + var(--lap)) calc(12*var(--a-px) - var(--view-gap))}
  .sol-turns {gap:calc(6*var(--a-px))}
 }
 @media (max-width:820px) and (max-height:760px) {
@@ -101,7 +112,8 @@ dialog.pulse.solitaire .sol-turns button[aria-pressed=true] {background:var(--a-
  .solitaire[open] {grid-template:"bar turns" auto "table keys" minmax(0,1fr)/minmax(0,1fr) minmax(0,calc(210*var(--a-px)));gap:calc(8*var(--a-px)) calc(16*var(--a-px))}
  .sol-turns {justify-content:center;align-self:center;flex-wrap:nowrap}
  dialog.pulse.solitaire .sol-turns button {padding:0 calc(10*var(--a-px));font-size:var(--a-type-small)}
- .sol-table {min-height:0}
+ .solitaire {--rim:calc(7*var(--a-px));--lap:calc(5*var(--a-px))}
+ .sol-table {min-height:0;margin:calc(var(--rim) + var(--lap))}
  .sol-side {align-self:safe center}
  .sol-words {min-height:0;font-size:var(--a-type-small);line-height:1.4}
 }

@@ -31,6 +31,8 @@ export function createSolitaireView(root, host) {
   const flag = (node, name, on) => { if (on) node.dataset[name] = ""; else delete node.dataset[name]; };
   /** The faces of a new game: which suit a card shows is part of the deal. */
   function paint() {
+    // Each home shows in gold which suit goes there.
+    for (let suit = 0; suit < 4; suit++) { const slot = slots.get(HOME + suit), shown = faceOf(suit * RANKS, play.twist).suit; if (slot.dataset.suit !== String(shown)) { slot.dataset.suit = shown; slot.replaceChildren(drawing(shown)); } }
     for (const [card, node] of cards.entries()) {
       const { suit, rank, red } = faceOf(card, play.twist), shown = `${suit}-${rank}`; if (node.dataset.shown === shown) continue; node.dataset.shown = shown; flag(node, "red", red);
       const corner = document.createElement("span"), big = document.createElement("span"); corner.className = "sol-corner"; corner.append(SIGNS[rank], drawing(suit)); big.className = "sol-big"; if (rank > 9) { flag(big, "court", true); big.append(court(rank), drawing(suit)); } else big.append(drawing(suit));
