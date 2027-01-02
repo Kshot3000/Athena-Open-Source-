@@ -361,6 +361,24 @@ beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
   in `exact-answer.mjs` or `olympus.css` and stays under 12 KB.
 - In other languages only one coin and one die have a card so far.
 
+### What she says about words (WORD-CARD-1)
+
+`ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
+look is `term-` in `olympus.css`.
+
+- What a word means stands on a leaf of paper, as on the Dictionary page: the
+  word, its kind, numbered meanings, and the example under each one.
+- Rhymes, other words and lists of phrases are a card of words without commas
+  (`term-field`). One word as the answer is a `figure-card`.
+- A spelling is laid in letter tiles, and only when they are the letters of the
+  word. In a sounded word the strong part is gold.
+- The commas, colons and "For example:" are still in the text for copying and
+  for a screen reader (`money-mark`).
+- An English dictionary stays English in every language of the app. A new
+  sentence in `words-ask.mjs`, `words-more.mjs`, `say-in.mjs` or
+  `tongue-real.mjs` needs a form here, or it stays a plain sentence.
+- Proof: `tests/word-answer-browser.mjs`.
+
 ### What can be done with an answer
 
 Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
