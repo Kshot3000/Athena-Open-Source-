@@ -40,6 +40,8 @@ export function parseScoreRequest(content, scores = null, { lately = false, aske
   let text = raw.replace(/[‘’]/g, "'").replace(/[−–]/g, "-").replace(/\s+/g, " ").replace(START, "").replace(END, ""), low = false, rule = false, to = 0;
   if (scores?.fresh && scores.players.length) text = heardNames(text, scores.players);
   // GAMES-REAL-1: "John won that round with 45 points" is John gets 45.
+  // "Ben got 5 and another 5" is ten.
+  text = text.replace(/ (got|gets|scored|scores|has) (\d{1,4}) (?:and|plus|then) (?:another|then another|then) (\d{1,4})(?: more)?$/i, (_, verb, one, two) => ` ${verb} ${Number(one) + Number(two)}`);
   text = text.replace(/ (?:won|wins|took|takes) (?:that|this|the)(?: last)? (?:round|hand|one|trick|set) with (?=\S)/i, " got ");
   const whole = text.replace(WISH, "");
   if (offer && /^(?:yes|yeah|yep|yup|sure|ok(?:ay)?|please do|s[ií]|oui|ja|s[iì]|sim|do it|do that|go ahead|add (?:them|him|her|me))(?: (?:please|do|do that|add (?:them|him|her|me)))?$/i.test(whole || raw.replace(/[.!]+$/, ""))) return { do: "join", names: [offer.name], points: offer.points };
