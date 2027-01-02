@@ -4,6 +4,7 @@
  * player does the stopping. Unlike a timer nothing rings: it is meant for
  * somebody who may be asleep by then.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { CLOCK_WORDS, SPAN, parseClock, spanMs } from "./reminder-times.mjs";
 import { lengthOf } from "./timer-words.mjs";
 

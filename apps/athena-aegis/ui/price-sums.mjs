@@ -3,6 +3,7 @@
  * 120", "was 100 now 70, what percent off", "16 oz for 4.99 or 24 oz for 6.99".
  * As with the other money sums, every figure must have found its place.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { N, cashIn, cents, plainMoney, reader, signOf, value } from "./money-read.mjs";
 import { NOT_A_SUM } from "./loan-sums.mjs";
 

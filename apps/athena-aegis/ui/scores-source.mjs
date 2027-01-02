@@ -4,6 +4,7 @@
  * over a game is read in scores-talk.mjs. Points and questions count only while a game of today is on the table and only for the names in
  * it; everything else goes on as before.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { MOST, isYou } from "./scores-game.mjs";
 import { NOT_NAME, heardNames, moreSaid, readEntries, readNames, strangerIn, withoutGoal } from "./scores-talk.mjs";
 import { numberOf } from "./track-words.mjs";

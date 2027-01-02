@@ -9,6 +9,7 @@
  * them is put into the question, and the readers that were there all along
  * answer that. Only what was really said is added; nothing is guessed.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { mendDanger } from "./danger-words.mjs";
 import { AGED, GROWN, KID, PET, plain as bare, spokenOf } from "./in-parts.mjs";
 

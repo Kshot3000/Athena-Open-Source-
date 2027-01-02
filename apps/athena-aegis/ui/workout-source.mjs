@@ -3,6 +3,7 @@
  * only: a plan for the week, a sore knee or "is yoga good for me" are questions
  * for her model, not something to jump up for.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { kindById } from "./workout-moves.mjs";
 import { minutesFor } from "./workout-plan.mjs";
 

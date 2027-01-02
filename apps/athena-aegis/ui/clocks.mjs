@@ -5,6 +5,7 @@
  * clocks: the figures, the stopwatch, a paused timer and the bell. Pure logic:
  * no DOM, no model, and `now` is always given. The row is in clocks-view.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { timerOrder } from "./timer-words.mjs";
 
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();

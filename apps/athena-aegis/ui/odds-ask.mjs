@@ -4,6 +4,7 @@
  * or a title known here: "what are the odds of rain" is not one of these.
  * Plain scores and "did the Lakers win" stay with Right now.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LEAGUES, teamNamed } from "./now-ask.mjs";
 import { TABLES, TITLES } from "./odds-feeds.mjs";
 import { american, breakEven, decimal, payout, percent, signed } from "./odds-math.mjs";

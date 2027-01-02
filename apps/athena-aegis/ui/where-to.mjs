@@ -4,7 +4,7 @@
 // gives the plain request its parser already reads. Whole sentences only: one that
 // names no screen comes back as null and goes on as it was said.
 
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { citiesCalled, isState } from "./world-cities.mjs";
 import { countryCalled } from "./world-places.mjs";
 import { regionCalled } from "./world-waters.mjs";

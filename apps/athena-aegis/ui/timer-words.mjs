@@ -7,6 +7,7 @@
  * athena-reminders.mjs carries out, and she says the time back, so a misreading
  * shows at once.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { CLOCK_WORDS, SPAN, parseClock, spanMs } from "./reminder-times.mjs";
 
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();

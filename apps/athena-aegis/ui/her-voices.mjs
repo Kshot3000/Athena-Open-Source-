@@ -5,6 +5,7 @@
  * Isabella for any other. What stands beside a name was measured or is stated
  * by Kokoro's makers: the accent, a lower pitch, Nicole's near whisper.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const HERS = "bf_isabella";
 const voice = (id, name, line) => Object.freeze({ id, name, line });
 export const VOICES = Object.freeze([

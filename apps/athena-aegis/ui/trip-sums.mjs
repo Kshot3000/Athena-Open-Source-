@@ -8,6 +8,7 @@
  * Sources, read 2026-12-23: transportation.gov on refunds and on the airlines'
  * own promises, and TSA's "What can I bring?" list.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
 const clock = minutes => { const m = (Math.round(minutes) % 1440 + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const span = minutes => { const m = Math.round(minutes / 5) * 5, h = Math.floor(m / 60); return [h && `${h} hour${h > 1 ? "s" : ""}`, m % 60 && `${m % 60} minutes`].filter(Boolean).join(" ") || "a few minutes"; };

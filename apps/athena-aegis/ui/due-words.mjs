@@ -4,6 +4,7 @@
  * by text; "tomorrow at 9:00 am" is no fixed text, so it stayed English inside
  * a Spanish sentence. No DOM and no clock.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const CLOCK = "(\\d{1,2}):(\\d{2}) ([ap]m)", DUE = `(?:(today|tomorrow|yesterday)|(${DAYS.join("|")}), (${MONTHS.join("|")}) (\\d{1,2})) at ${CLOCK}`;

@@ -9,6 +9,7 @@
  * is done early: University of Illinois Extension and USDA. Alcohol: NIAAA and
  * healthline.com. Card rates: LendingTree and the Federal Reserve, December 2026.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
 const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 }, WORDS = Object.keys(NUMBER).join("|");
 const of = word => NUMBER[word] ?? Number(word);

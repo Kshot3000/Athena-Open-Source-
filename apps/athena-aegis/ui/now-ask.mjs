@@ -6,7 +6,7 @@
  * message goes to Athena's model as usual. It never guesses: "the price of
  * milk" is not a stock and "how do I weather a storm" is not a forecast.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { followGame, parseLeagueDay, parseTeamAsk } from "./game-ask.mjs";
 import { parseMoneyAbroad } from "./money-abroad.mjs";
 import { parsePriceAsk } from "./price-ask.mjs";

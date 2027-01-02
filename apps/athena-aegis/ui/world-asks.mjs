@@ -7,6 +7,7 @@
 //
 // Pure module: no DOM, no network. Every sentence is made from the layer's own
 // data and names its source; no model writes it.
+import { RegExp } from "./kept-pattern.mjs";
 import { isPlace } from "./where-to.mjs";
 import { citiesCalled, knownCity, titled, townInState } from "./world-cities.mjs";
 import { nearestLine } from "./world-lines.mjs";

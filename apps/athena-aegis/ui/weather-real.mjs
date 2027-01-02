@@ -6,6 +6,7 @@
  * Pure module, words to words: it turns such a sentence into one that
  * weather-ask.mjs reads. It answers nothing itself.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const SELF = "(?:i(?:'?m|'?ve|'?ll)?|we(?:'?re|'?ve|'?ll)?|my|our|the|there(?:'?s)?|it'?s|this|he(?:'?s)?|she(?:'?s)?|they(?:'?re)?|(?:sun|mon|tues|wednes|thurs|fri|satur)day|today|tomorrow|tonight|planning|thinking|got|having|going|headed|heading|flying|driving|if)";
 const ASKS = "(?:(?:will|would|could|might) (?:it|there be)|is it (?:going to|gonna|supposed to|likely to|expected to)|is (?:there )?(?:any )?rain|(?:what(?:'?s| is| will)|how(?:'?s| is| will)) (?:the )?(?:weather|forecast|temperature|temp)|what(?:'?s| is) it (?:going to|gonna) be like|do (?:i|we|they|you think i|the kids) need|should (?:i|we) (?:bring|take|wear|pack)|what should (?:i|we|the kids) wear|how (?:hot|cold|warm|windy) (?:will|is)|any (?:rain|snow|chance)|what are the chances)";
 /** A statement, then the question about the sky. */

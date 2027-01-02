@@ -3,6 +3,7 @@
  * said to it while it rolls. Whole sentences only: "what does a teleprompter cost"
  * and "write a speech" go on to her model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { clockText, scriptFrom, secondsFor, wordsIn } from "./prompter-logic.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|great|perfect|thanks|please|and|then|athena)[,.! ]+)*/i, END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|now|real quick))*[.?!\s]*$/i;

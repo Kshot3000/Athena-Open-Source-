@@ -2,6 +2,7 @@
  * METRONOME-1: when a steady beat is asked for, and what may be said to it
  * while it runs ("a little faster", "in three", "stop").
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { FASTEST, MOST_BEATS, SLOWEST, held } from "./metronome-beat.mjs";
 import { numberOf } from "./track-words.mjs";
 

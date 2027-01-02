@@ -3,7 +3,7 @@
  * answers are read, and how the map is drawn (colors and buildings).
  * Fetching, tiles and place search are native (src-tauri/src/maps.rs).
  */
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 import { citiesCalled, townInState } from "./world-cities.mjs";
 import { countryCalled } from "./world-places.mjs";
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();

@@ -5,7 +5,7 @@
  * figures. Here the words become figures, and prices are added up. As with the
  * other sums, a message with a word that has no place goes on to Athena.
  */
-import { keptAll } from "./kept-pattern.mjs";
+import { keptAll, RegExp } from "./kept-pattern.mjs";
 import { cashIn, cents, signOf } from "./money-read.mjs";
 import { SMALL, plainNumber, wordsToFigures } from "./reminder-times.mjs";
 

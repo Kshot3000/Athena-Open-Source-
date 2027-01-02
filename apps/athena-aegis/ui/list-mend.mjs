@@ -7,6 +7,7 @@
  *
  * Said in passing, a sentence counts only when a list really holds the thing.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isGrocery } from "./list-aisles.mjs";
 import { flat, noAmount, sameThing, splitItems } from "./list-words.mjs";
 

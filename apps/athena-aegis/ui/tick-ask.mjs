@@ -4,6 +4,7 @@
  * did not know, with the ticked list right above. "I packed the passport"
  * ticks that box. Pure logic, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { boxesOf } from "./markdown.mjs";
 import { flat, stems } from "./list-words.mjs";
 

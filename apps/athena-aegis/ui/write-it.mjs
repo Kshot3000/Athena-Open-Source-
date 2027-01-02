@@ -3,6 +3,7 @@
  * for a letter. The small model likes to answer with tips and an offer to
  * draft it, so a line goes along with such a message, to the model only.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dayOf } from "./date-sums.mjs";
 import { nextDate } from "./named-days.mjs";
 

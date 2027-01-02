@@ -3,7 +3,7 @@
  * them already ("Invoice Sarah for 3 hours of gardening at $40"), and what she
  * says. Fixed rules, no model, no DOM.
  */
-import { keptAll } from "./kept-pattern.mjs";
+import { keptAll, RegExp } from "./kept-pattern.mjs";
 import { DAYS, LIMITS } from "./invoice-store.mjs";
 import { hasPrice, moneyText, sumsOf } from "./invoice-sums.mjs";
 import { answerTalk, invoiceTalk, marked, they } from "./invoice-talk.mjs";

@@ -9,6 +9,7 @@
  * card: experian.com. Losing weight: cdc.gov. Debt: consumerfinance.gov (highest rate first, or smallest first).
  * Slow Wi-Fi: verizon.com, highspeedinternet.com; speeds for video: help.netflix.com.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/%/g, " percent").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

@@ -8,6 +8,7 @@
  * stay in memory until the next one, so that they can be copied if the other
  * program did not take them.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { joined, written } from "./dictate-text.mjs";
 import { keyWords, readQuick } from "./quick-ask.mjs";
 import { plainTrouble } from "./trouble.mjs";

@@ -2,6 +2,7 @@
  * STRONG-PASSWORD-1: when a new password is asked for, and what she says. The
  * password itself is on the page and never in her answer. Pure words, no DOM.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LENGTHS } from "./password-make.mjs";
 
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;

@@ -3,7 +3,7 @@
  * score into what the page shows. The scores are plain text in the ABC writing
  * for music (assets/songbook). No page, no sound.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { SONGS } from "./songbook-list.mjs";
 
 export const KINDS = Object.freeze({ all: "All", christmas: "Christmas", hymns: "Hymns", songs: "Folk songs", children: "For children", classical: "Classical" });

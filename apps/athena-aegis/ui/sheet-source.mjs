@@ -3,6 +3,7 @@
  * only. A sheet about something ("a spreadsheet for my party") is written by the
  * Studio, and "open budget.xlsx" on a PC is a file to look for.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|and|athena)[,.! ]+)*/i;
 const END = /(?:[,\s]+(?:please|thanks|thank you|athena|for me|today|now|real quick|quickly|here))*[.?!\s]*$/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?(?:help me )?(?:to )?|(?:i|we)(?:'d like| would like| want| wanna| need|'d love| have)(?: you)?(?: to)? |help me (?:to )?|let's |let us |let me |how (?:do|can|would) i |please )+/i;

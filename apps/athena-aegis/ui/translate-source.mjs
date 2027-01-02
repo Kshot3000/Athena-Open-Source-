@@ -1,4 +1,4 @@
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 /**
  * TRANSLATE-1: the languages, what asks for the translator, and how a
  * translation is asked for and read back. Pure: no page, sound or model.

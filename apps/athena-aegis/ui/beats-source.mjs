@@ -2,6 +2,7 @@
  * BEAT-MAKER-1: when a beat is asked for, and what may be said to it while the
  * page is open ("faster", "no hi-hats", "surprise me").
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { FASTEST, KITS, SLOWEST, STYLES } from "./beats-logic.mjs";
 
 const COURTESY = /^(?:(?:hey|hi|ok|okay),? )?(?:athena,? )?(?:(?:can|could|would|will) (?:you|we|i) )?(?:please )?(?:(?:i(?:'d| would) like|i want|i need|help me|let's|let us)(?: you)?(?: to)? )?/, TAIL = /,? (?:please|for me|now|right now|por favor|bitte|s'il te plaît|per favore)$/u;

@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * GREETINGS-1: "translate merry christmas grandma we miss you to spanish" came
  * back as "te missamos", and Polish was wrong as well. The few sentences that go

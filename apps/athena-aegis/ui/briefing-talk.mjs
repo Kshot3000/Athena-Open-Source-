@@ -12,6 +12,7 @@
  * all of these were only promises. A briefing is an ordinary routine that asks
  * (ui/routines.mjs): what it may hold, its times and its days off stay there.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LEAD, TAIL } from "./reminder-moves.mjs";
 import { offDays } from "./reminder-mend.mjs";
 import { digitClocks, spanMs } from "./reminder-times.mjs";

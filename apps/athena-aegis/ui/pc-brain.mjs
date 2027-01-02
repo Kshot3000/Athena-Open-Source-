@@ -7,6 +7,7 @@
  * there, and the phone's owner picks that PC. Away from home the phone goes on
  * with its own brain.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const PC = "(?:pc|computer|laptop|desktop)", MIND = "(?:brain|mind|model|power)";
 const ASKS = [
   new RegExp(`^(?:use|think with|borrow|run on|switch to|connect to|answer with) (?:the )?${MIND} (?:of|on|from) (?:my|the) ${PC}(?: (?:instead|here|on my phone|from now on))?$`),

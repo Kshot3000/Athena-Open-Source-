@@ -8,6 +8,7 @@
  * which athena-reminders.mjs carries out and says back, so a misreading shows
  * at once. Whatever can't be read as times alone stays as it was said.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { CLOCK_WORDS, PART, isClock, isDay, isWhole, parseClock } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { parseRoutineCommand } from "./routines.mjs";

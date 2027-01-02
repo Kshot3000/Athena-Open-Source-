@@ -10,6 +10,7 @@
  * Nothing is guessed: where nobody was named, or the words don't fit ("she",
  * after a son), the line stays as it is.
  */
+import { RegExp } from "./kept-pattern.mjs";
 export const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}. ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 export const PET = /\b(?:my|our|the) (?:\w+ )?(dogs?|cats?|puppy|puppies|kittens?|rabbit|bunny|horse|bird|hamster|guinea pig|ferret)\b(?! (?:food|bed|sitter|litter|toys?))/;
 export const KID = /\b(?:my|our|the) (?:(?!(?:dog|cat|wife|husband|mom|dad|sister|brother|friend|boss|neighbor)s?\b)\w+ ){0,4}?(kids?|child(?:ren)?|babys?|baby|infant|newborn|toddler|son|daughter|little (?:boy|girl|one)|boy|girl|grandson|granddaughter|grandkid|grandbaby|niece|nephew)\b(?! friend| in law)/;

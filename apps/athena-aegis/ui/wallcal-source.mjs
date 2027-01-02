@@ -3,6 +3,7 @@
  * photo calendar for next year". Only whole sentences about a calendar on
  * paper; what is on the owner's own calendar goes on to the Calendar as before.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { monthAt, yearToBegin } from "./wallcal-logic.mjs";
 import { MONTHS } from "./named-days.mjs";
 

@@ -10,7 +10,7 @@
  * (reminder-moves.mjs), days off by planOff here. What repeats keeps its days
  * off itself (`off`, see routines.mjs), so it always comes back by itself.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { OTHER_ALARM, dueLabel, isKind } from "./athena-reminders.mjs";
 import { nextDate } from "./named-days.mjs";
 import { LEAD, TAIL, matching } from "./reminder-moves.mjs";

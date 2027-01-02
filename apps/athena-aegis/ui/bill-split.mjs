@@ -4,6 +4,7 @@
  * worked out here. Every figure in the message must have found its place;
  * otherwise the message goes on to her.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const MANY = `(\\d{1,2}|${Object.keys(WORDS).join("|")})`, many = word => WORDS[word] ?? Number(word);
 const MONEY = "(?:about |around )?([$€£])? ?(\\d[\\d,]*(?:\\.\\d{1,2})?)(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?(?![\\d%]| ?percent| (?:of us|people|ways?|friends|guys|persons?))";

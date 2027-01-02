@@ -7,6 +7,7 @@
  * PHOTO-WORDS-1: "put the date on my photo", "write Happy Birthday on it".
  * PHOTO-COLOR-1: "fix my photo", "make the colors pop", "it looks washed out".
  */
+import { RegExp } from "./kept-pattern.mjs";
 const START = /^(?:(?:hey|hi|ok|okay|so|um|uh|well|now|please|athena)[,.! ]+)*/i;
 const WISH = /^(?:(?:can|could|would|will) (?:you|we|i) (?:please )?|(?:i|we)(?:'d like| would like| want| need| have)(?: you)? to |help me (?:to )?|let's |let me |(?:how (?:do|can|would) i|is there a way to) |please )+/i;
 const END = /(?:[,\s]+(?:(?:all )?at (?:once|the same time)|in (?:one go|bulk|a batch)|please|thanks|thank you|athena|for me|for us|on my (?:phone|pc|computer)|a (?:bit|little)(?: bit)?|slightly))*[.?!\s]*$/i;

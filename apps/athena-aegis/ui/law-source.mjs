@@ -6,7 +6,7 @@
  * case on the page has an address in a public source, and a sentence of hers
  * that names any other is taken out before it is shown or spoken.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { AMENDMENTS, CASES, LAW_NAMES, TOPICS, stateIn, topicOf } from "./law-guide.mjs";
 
 const line = (text, most = 300) => String(text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;|&rsquo;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&mdash;|&#8212;/g, "—").replace(/&sect;|&#167;/g, "§").replace(/&#(\d{2,5});/g, (_, n) => String.fromCodePoint(Number(n))).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, most);

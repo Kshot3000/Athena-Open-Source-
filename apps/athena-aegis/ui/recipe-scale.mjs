@@ -1,4 +1,4 @@
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 /**
  * RECIPE-SCALE-1: "make that for 2 people", right after her lasagna for six. The
  * small model turned a pound and a half of meat into a quarter pound, and it

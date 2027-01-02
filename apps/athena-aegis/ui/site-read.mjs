@@ -8,6 +8,7 @@
  * asks for two pages at a time and stops at forty. The idea of mapping a site
  * first and then reading it comes from Firecrawl (AGPL); no code of it is here.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";

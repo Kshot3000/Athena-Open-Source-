@@ -7,6 +7,7 @@
  * six weeks before they go out, bush kinds, extension.umn.edu, Growing tomatoes; basil beside tomatoes and thrips,
  * extension.umn.edu, Companion planting; last frosts (averages), harvesttotable.com.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 // The average last frost in two towns of a state, where there are two that differ: [town, month, day].
 const FROST = {

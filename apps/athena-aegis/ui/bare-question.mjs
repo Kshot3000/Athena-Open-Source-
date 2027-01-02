@@ -1,4 +1,4 @@
-import { kept as keptForm } from "./kept-pattern.mjs";
+import { kept as keptForm, RegExp } from "./kept-pattern.mjs";
 /**
  * BARE-QUESTION-1: aloud, a question comes wrapped: "okay so, how do I cook rice", "do you know if eggs are bad", "I have a question.
  * What's 15% of 80?", "I was wondering how long corn takes". Asked that way a third of what she answers at once went to her model instead

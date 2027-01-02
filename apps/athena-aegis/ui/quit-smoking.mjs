@@ -1,5 +1,6 @@
 /** QUIT-SMOKING-1: "how do I quit smoking", "I haven't smoked for three days", "does the patch work". The urge and the slip after it are in
  * close-talk.mjs. Read 2027-01-01 at cdc.gov ("Tips For Quitting", "Getting Coaching with Medicine"). */
+import { RegExp } from "./kept-pattern.mjs";
 const LEAD = "(?:(?:ok|okay|so|hey|hi|athena|well|and|but|ugh|man|god|help|i think|i guess|this year|for new years|im serious|honestly|guess what) )*", IT = "(?:smoking|cigarettes|vaping|nicotine|dipping|chewing tobacco|tobacco|juul(?:ing)?|cigs)";
 const whole = form => new RegExp(`^${LEAD}(?:${form})$`);
 const WANTS = whole(`(?:how (?:do|can|should) i|whats the best way to|best way to|help me|can you help me|i (?:really |just |finally )?(?:want|need|have|would like|am trying|decided|plan|am going)(?: to)?|im (?:trying|going|ready|planning) to|id like to|i wanna|i gotta|my (?:new years )?resolution is to) (?:quit|stop|give up|kick|get off)(?: the)?(?: habit of)? ?${IT}(?: (?:this year|for good|now|today|tomorrow|finally|again|cold turkey|for my (?:kids|family|health)))?`);

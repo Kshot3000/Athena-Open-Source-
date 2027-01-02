@@ -6,6 +6,7 @@
  * said, with the way to do it. Every figure comes from what the PC reported.
  * Searches, opening and reading go through the same steps and cards as before.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { dayOf, describeFind, fileSign, parsePcRequest, pick, refineFind, sizeOf } from "./pc-work.mjs";
 
 const RUN_UP = /^(?:(?:hey|hi|ok|okay|so|well|um+|uh|hmm+|and|but|oh|yes|yeah|now|then|please|athena|actually|sorry|thanks|great|cool|perfect)[, ]+)+/;

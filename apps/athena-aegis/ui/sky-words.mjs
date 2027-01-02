@@ -10,6 +10,7 @@
  * words go on. Everything said is worked out by astronomy-engine for one
  * place, and `now` is always given.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import * as A from "./vendor/sky/astronomy.min.js";
 import { PLAIN_WORDS, TARGETS, bestTime, bodyAt, clock, compass, dateLabel, findPlace, observerAt, parseSkyRequest, phaseName, riseSet, showersAhead, skyAt, sunAltitude, targetById, whenLabel, whenSun, whereText } from "./sky-math.mjs";
 import { WEEKDAYS, takeTime } from "./weather-ask.mjs";

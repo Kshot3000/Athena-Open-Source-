@@ -14,6 +14,7 @@
  * headaches, croup, rashes in babies and children. 111.wales.nhs.uk: common
  * cold, dizziness. aad.org: "Rash 101 in adults".
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?!, -]+/gu, " ").replace(/\s+/g, " ").trim();

@@ -8,6 +8,7 @@
  * pasted to be answered is answered with what the owner wants to say, and she
  * asks for that first. Fixed rules, English, and nothing is stored.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { onlyTheText } from "./answer-document.mjs";
 import { outOfOffice } from "./away.mjs";
 import { occasionIn } from "./cards-source.mjs";

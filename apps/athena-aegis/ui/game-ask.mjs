@@ -6,6 +6,7 @@
  * nothing is left over that it does not know, so "the Giants game was fun" and
  * "are the dolphins smart" stay with Athena's model.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { LEAGUE_WORDS, leagueNamed, TEAM_IN_TEXT } from "./teams.mjs";
 
 const DAYS = "sunday|monday|tuesday|wednesday|thursday|friday|saturday";

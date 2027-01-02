@@ -5,6 +5,7 @@
  * these ended in a promise and nothing kept. Pure reading; athena-memory.mjs
  * asks here after its own wordings. English, like the other asks for a note.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const HELLO = /^(?:(?:hey|hi|hello|ok|okay|alright|so|and|also|well|please|athena)\b[,.!:]? *)+/i;
 const ASKS = /^(?:can|could|would|will) you (?:please |also |just |quickly )*(?!not\b)/i, WANTS = /^i(?: (?:want|need|would like)|'d like) you to (?:please |also |just )*/i;
 const MYSELF = /^(?:(?:i (?:want|need|would like|have)|i'd like) to|let me|let's|can i|could i|may i) (?=(?:make|take|start|write|add|create|save|leave) (?:down )?(?:(?:a|an|another|myself a) )?(?:new |quick )*(?:note|memo)\b|(?:write|note|jot) (?:something|this|that) down\b)/i;

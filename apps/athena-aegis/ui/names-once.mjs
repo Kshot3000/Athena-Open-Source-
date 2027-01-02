@@ -4,7 +4,7 @@
  * (2026-12-31, the real 2B). People who know each other do neither. The notes stay in front of her model, which
  * needs them; what it says too often is left out here, in short answers only.
  */
-import { keptAll as keptFormAll } from "./kept-pattern.mjs";
+import { keptAll as keptFormAll, RegExp } from "./kept-pattern.mjs";
 import { ownerNameFromNotes } from "./athena-greeting.mjs";
 
 const flat = text => String(text ?? "").toLowerCase().replace(/[’‘]/g, "'");

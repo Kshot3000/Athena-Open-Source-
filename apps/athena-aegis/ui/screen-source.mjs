@@ -3,6 +3,7 @@
 // when these words are the owner's own; nothing looks again by itself.
 
 /** Offered from the + menu, for an owner who has not typed a question. */
+import { RegExp } from "./kept-pattern.mjs";
 export const SCREEN_QUESTION = "What is on my screen?";
 export const SCREEN_ELSEWHERE = "She can look at your screen on a Windows PC, not on this device.";
 

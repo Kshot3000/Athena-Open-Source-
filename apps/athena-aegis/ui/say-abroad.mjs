@@ -10,7 +10,7 @@
  * Patterns are matched against small letters without accents, like the
  * reminders in reminder-tongues.mjs, and groups are cut from the owner's text.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { familiar } from "./polite-asks.mjs";
 import { clockAlone, fold, momentInEnglish, timeAndThing } from "./reminder-tongues.mjs";
 

@@ -8,6 +8,7 @@
  * American Academy of Pediatrics, healthychildren.org (formula), North Dakota
  * State and Illinois Extension (substitutes), AAA (jump start).
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");

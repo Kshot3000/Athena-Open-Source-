@@ -9,6 +9,7 @@
  * As soon as the message says what the person loves, her model takes it.
  * Small parts and balloons for little ones: cpsc.gov, read 2026-12-23.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/\bxmas\b/g, "christmas");
 const dots = list => list.map(([what, why]) => `- **${what}:** ${why}`).join("\n");
 

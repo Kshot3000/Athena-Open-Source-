@@ -11,6 +11,7 @@
  * Lancet Public Health, 2025. Hamstrings: mayoclinic.org, "A guide to basic stretches". Swaddling: healthychildren.org.
  * Shaving, sunburn: aad.org; sunburn and stings also mayoclinic.org. Sleep: cdc.gov. Power: redcross.org.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { numbersFor } from "./care.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?!: -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n"), dots = (...list) => list.map(each => `- ${each}`).join("\n");

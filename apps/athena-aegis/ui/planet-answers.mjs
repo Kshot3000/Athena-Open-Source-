@@ -5,7 +5,7 @@
  * only its own follow-ups could ask it. Here the same figures (solar-source.mjs, NASA) answer a plain question, in miles and in
  * kilometers, and go along as facts when her model tells more. No model, no DOM.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { BODIES, PLANETS, bodyById, distanceAU, lightTime, the, AU_KM } from "./solar-source.mjs";
 import { withTopic } from "./it-is.mjs";
 

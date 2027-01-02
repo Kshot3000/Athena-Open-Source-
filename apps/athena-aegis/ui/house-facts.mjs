@@ -8,6 +8,7 @@
  * Lightning: noaa.gov. Babies, potty: healthychildren.org. Waking at night: sleepfoundation.org, nhs.uk. Oil: consumerreports.org,
  * kbb.com. Blood pressure: heart.org. 401(k) and IRA: irs.gov (the limits of 2027). Deductible: healthcare.gov. Credit: consumerfinance.gov, ftc.gov.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n"), dots = (...list) => list.map(each => `- ${each}`).join("\n");
 const HOW = "how (?:do|can|should|would|to) ?(?:i|you|we)?(?: (?:best|properly|safely|quickly|actually))?", WHATS = "(?:what|whats|what is|whats the|what is the|what are)";
 const TABLE = [

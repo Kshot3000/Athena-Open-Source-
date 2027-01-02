@@ -11,6 +11,7 @@
  * police.uk. A power line: esfi.org. A swollen dog: ACVS, the vet surgeons.
  * Electricity: first-aid.mjs.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { helpNumbers, numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
 

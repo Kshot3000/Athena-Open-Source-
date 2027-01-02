@@ -5,6 +5,7 @@
  * where it knows; everything else goes to her model as before. A family tree of
  * somebody famous is a diagram, not this.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { properName } from "./proper.mjs";
 import { dayWords, lifeYears, readDay } from "./family-dates.mjs";
 import { kinOf, kinWords, nameOf } from "./family-tree.mjs";

@@ -7,6 +7,7 @@
  * asked as "plan dinners for the week", with the things to buy at the end. The
  * app takes them out of the answer and puts them on the list itself.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { isFood, isGrocery } from "./list-aisles.mjs";
 import { flat, noAmount, splitItems, stems } from "./list-words.mjs";
 

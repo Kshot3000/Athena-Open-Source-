@@ -3,6 +3,7 @@
 // the Night sky at once instead of waiting for the model to choose, and get
 // wrong, a view. Only wording changes here: each view still decides whether
 // it can answer, and the chat keeps the owner's own words.
+import { RegExp } from "./kept-pattern.mjs";
 import { countryCalled } from "./world-places.mjs";
 import { parseUniverseRequest } from "./universe-source.mjs";
 

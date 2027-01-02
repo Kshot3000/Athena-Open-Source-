@@ -14,7 +14,7 @@
  *   changing what she remembers are refused here, before anything is kept.
  * - The store is a versioned envelope on this device, checked again on load.
  */
-import { kept } from "./kept-pattern.mjs";
+import { kept, RegExp } from "./kept-pattern.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";

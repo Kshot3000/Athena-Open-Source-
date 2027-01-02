@@ -4,6 +4,7 @@
  * (2027-01-02). Read without accents, because people leave them out when it matters. A joke ("me muero de risa") and a
  * job ("voglio farla finita con questo lavoro") stay what they are.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const bare = text => String(text ?? "").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "").replace(/(?<=m)oe(?=cht)|(?<=w)ae(?=r)/g, all => all[0]).replace(/[^\p{L}\p{N}.?!]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[ .?!]+$/, "");
 const JOKES = /\b(?:de (?:risa|hambre|sed|sueno|calor|frio|verguenza|aburrimiento|amor|ganas|rire|faim|soif|honte|chaud|froid|fatigue|rir|fome|sede|sono|tedio|vergonha)|vor (?:lachen|hunger|durst|langeweile|scham|hitze)|dal (?:ridere|caldo|freddo|sonno)|di (?:fame|sete|sonno|noia|freddo|caldo)|dalla vergogna|en el juego|im spiel|dans le jeu|nel gioco|no jogo|pelicula|film|filme|cancion|chanson|lied|canzone|musica)\b/;
 const END = "(?=$|[.?!]| (?:mas|asi|ya|hoy|plus|comme ca|aujourd|mehr|so|heute|piu|cosi|oggi|mais|assim|hoje|y|et|und|e|pero|mais|aber|ma|mas|porque|parce|weil|perche)\\b)";

@@ -11,6 +11,7 @@
  * acaai.org. Body: health.clevelandclinic.org. Sorry after years: time.com/6331325. Math: understood.org. Pans:
  * ulster.ac.uk. Names: nameberry.com. Interview clothes: work.chron.com. Permission to ask a hospital: medlineplus.gov.
  */
+import { RegExp } from "./kept-pattern.mjs";
 import { near } from "./life-turns.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.]+$/, "").replace(/\s+/g, " ").trim();
 const before = (lines, asks) => lines.slice(0, -1).some(line => asks.test(line));

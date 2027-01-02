@@ -19,6 +19,7 @@
  * not depend on the renderer.
  */
 
+import { RegExp } from "./kept-pattern.mjs";
 const CREDENTIAL =
   "credentials?\\b(?![ -]+(?:(?:rotation|handling|management|storage)" +
   "[ -]+)?(?:polic(?:y|ies)|guidelines?|procedures?|documentation)\\b)";

@@ -5,6 +5,7 @@
  * 2026-12-23). Where there is a page of Windows Settings for it, a button under
  * the answer opens that page. Opening it changes nothing.
  */
+import { RegExp } from "./kept-pattern.mjs";
 const HOW = "(?:(?:hey|ok|okay|so|athena)[, ]+)*(?:(?:do you know |can you (?:tell|show) me |show me |tell me |explain |i (?:dont|don't) know |i forgot )?(?:how (?:do|can|would|could|should) (?:i|you|we|one)|how to|how (?:i|you) (?:can|do)|what(?:'?s| is) the (?:shortcut|key|keys|button|best way|easiest way|way) (?:for|to)|where (?:do|can) i|where(?:'?s| is| are)(?: the)?(?: setting| button| option)?(?: to| for)?|is there a way to)|(?:can|could) i|i (?:want|need|would like|'?d like) to|i (?:cant|can't|cannot|can not)|help me(?: to)?|why (?:cant|can't) i|why (?:isnt|isn't|doesnt|doesn't) my)";
 // Another device, another place, or something of hers.
 const ELSEWHERE = /\b(?:iphone|ipad|android|phone|mac|macbook|imac|chromebook|linux|ubuntu|tv|roku|xbox|playstation|ps[45]|nintendo|minecraft|fortnite|roblox|watch|kindle|alexa|tablet|facebook|instagram|whatsapp|tiktok|discord|zoom meeting|teams|netflix|gmail|google account|bank|website|web ?site|oven|stove|microwave|dishwasher|thermostat|fridge|car|truck|house|apartment|garage|closet|kitchen|attic|bathroom|bedroom|basement|yard|wall|curtains?|door|contact lens(?:es)?|glasses|passport|dog|cat|kids?|you|your|yourself|athena'?s)\b/i;
