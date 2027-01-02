@@ -92,13 +92,19 @@ fn year_words(year: u64) -> String {
 fn marks(text: &str) -> String {
     let text = text.replace('−', "-").replace('℃', "°C").replace('℉', "°F").replace('…', "...")
         .replace(['\u{a0}', '\u{202f}', '\u{2009}'], " ").replace(['’', 'ʼ', '‘', '′'], "'").replace('″', "\"");
-    // H₂O and 10⁶: the small figures of a formula.
-    text.chars().map(|c| match c {
-        '₀'..='₉' => char::from_digit(c as u32 - '₀' as u32, 10).unwrap_or(c).to_string(),
-        '⁰' | '⁴'..='⁹' => format!("^{}", if c == '⁰' { 0 } else { c as u32 - '⁰' as u32 }),
-        '¹' => "^1".to_string(),
-        _ => c.to_string(),
-    }).collect()
+    // H₂O and 10⁶: the small figures of a formula. 10¹², 10⁻³ and xⁿ⁺¹ are one power each; ² and ³ alone are said later.
+    let (mut out, mut raised) = (String::with_capacity(text.len()), String::new());
+    for c in text.chars().chain(['\0']) {
+        let up = match c { '⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴'..='⁹' => char::from_digit(c as u32 - '⁰' as u32, 10).unwrap_or(c), '⁺' => '+', '⁻' => '-', 'ⁿ' => 'n', _ => '\0' };
+        if up != '\0' { raised.push(up); continue; }
+        match std::mem::take(&mut raised).as_str() {
+            "" => {} "2" => out.push('²'), "3" => out.push('³'),
+            power if power.contains('n') => out.push_str(&format!(" to the power of {}", power.replace('+', " plus ").replace('-', " minus ").trim_start())),
+            power => { out.push('^'); out.push_str(power); }
+        }
+        match c { '\0' => {} '₀'..='₉' => out.push(char::from_digit(c as u32 - '₀' as u32, 10).unwrap_or(c)), _ => out.push(c) }
+    }
+    out
 }
 
 // ── Numbers that are names: dates in figures, telephone numbers ─────────
@@ -872,7 +878,7 @@ mod tests {
             ("<5 minutes", "less than 5 minutes"), ("Settings > Display > Night light", "Settings, then Display, then Night light"),
             ("60 km/h", "60 km per hour"), ("3 times/week", "3 times per week"), ("350 F", "350°F"), ("20 C", "20°C"), ("She is 5'10\" tall", "She is 5 foot 10 tall"),
             ("a 15\" screen", "a 15 inch screen"), ("2 L of water", "2 litres of water"), ("approx. 5", "approximately 5"), ("w/ cheese", "with cheese"), ("5%-10%", "5% to 10%"), ("60°–70°F", "60° to 70°F"), ("1st–3rd", "1st to 3rd"),
-            ("2h 30m", "2 hours 30 minutes"), ("1 hr 5 min", "1 hour 5 minutes"), ("5M users", "5 million users"), ("H₂O and 10⁶", "H2O and 10 to the power of 6")]);
+            ("2h 30m", "2 hours 30 minutes"), ("1 hr 5 min", "1 hour 5 minutes"), ("5M users", "5 million users"), ("H₂O and 10⁶", "H2O and 10 to the power of 6"), ("10¹²", "10 to the power of 12"), ("10⁻³", "10 to the power of minus 3"), ("xⁿ⁺¹ and x³", "x to the power of n plus 1 and x cubed"), ("10²³", "10 to the power of 23"), ("A = π r²", "A equals pi r squared")]);
         check(&[("a 3-2 win", "a 3-2 win"), ("COVID-19", "COVID-19"), ("a 10-year-old", "a 10-year-old"), ("3-4-5", "3-4-5"), ("He said \"I have 5\"", "He said \"I have 5\""),
             ("well-known", "well-known"), ("1 C flour", "1 cup flour"), ("the F-150", "the F-150"), ("- 5 eggs", "- 5 eggs")]);
     }
