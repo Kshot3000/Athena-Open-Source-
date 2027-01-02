@@ -1,0 +1,67 @@
+/**
+ * GRAPH-TALK-1, BREATHE-TALK-1, BOARD-TALK-1: does what was said about the graph
+ * on its page, the breathing that runs, and the whiteboard. The sentences are
+ * read in graph-talk.mjs, water-talk.mjs and draw-talk.mjs, without a model.
+ * Read with quick-answers.mjs, after the home screen; what belongs to the
+ * whiteboard comes only when somebody draws.
+ */
+import { graphAnswered, graphStart, graphTalk, numbersTalk, plain } from "./graph-talk.mjs";
+import { minutesSaid, paced, patternOf, waterStart, waterTalk } from "./water-talk.mjs";
+import { patternById } from "./water-source.mjs";
+
+/** Pages where "draw" means something of their own. */
+const OWN_DRAW = new Set(["graph", "studio", "solitaire", "sheet", "physics", "wallcal", "collage", "kids", "roomplan", "movie"]);
+const start = text => text[0].toUpperCase() + text.slice(1);
+
+/** @param {object} app what the app lends: the pages, and how an answer is written down */
+export function viewsTalking(app) {
+  const { answerLocally, awake, graphs, water, whiteboard, viewLately, graphAsked, keepStep } = app, asking = new WeakSet(); let board = null, draws = null;
+  const drawing = async () => { [draws, board] = await Promise.all([import("./draw-talk.mjs"), import("./draw-does.mjs").then(({ boardDoes }) => board ?? boardDoes(whiteboard.hands))]); return draws; };
+
+  function graphed(t, content, request, say, options, was = null) {
+    const keep = (m, r) => { viewLately.set(m, { formula: r.numbers ? undefined : r.formula, numbers: !!r.numbers }); graphAsked.set(m, r); }, words = graphs.open(request); answerLocally(t, content, say || words, "graph", options); keep(t.messages.at(-1), request);
+    if (was) keepStep(t, () => graphs.open(was), m => keep(m, was)); return true;
+  }
+  async function graph(content, said, t, last, options, draft) {
+    if (asking.has(last)) { const given = graphAnswered(content) ?? graphAnswered(said); if (given && !given.say) { if (!await awake(graphs, t, draft)) return true; return graphed(t, content, given, "", options); } return null; }
+    const held = viewLately.get(last), was = graphAsked.get(last); if (!held) return null; if (!await awake(graphs, t, draft)) return true;
+    const tell = words => { answerLocally(t, content, words, "graph", options); viewLately.set(t.messages.at(-1), held); graphAsked.set(t.messages.at(-1), was); return true; };
+    const afresh = () => { graphs.close(); answerLocally(t, content, "Okay. What shall I draw next? Tell me a formula, such as “y = 2x + 1”, or numbers, such as “rent 1200, food 500, gas 150”.", "graph", options); asking.add(t.messages.at(-1)); return true; };
+    if (held.numbers) { const typed = graphs.typed || was?.numbers || "", now = typed ? numbersTalk(content, { typed }) ?? numbersTalk(said, { typed }) : null; if (!now) return null; if (now.clear) return afresh(); if (now.typed) graphs.retype(now.typed); return tell(now.say); }
+    const now = graphTalk(content, held) ?? graphTalk(said, held); if (!now) return null; if (now.clear) return afresh(); if (now.answer) return tell(now.answer); if (now.open) return graphed(t, content, now.open, now.say, options, was);
+    if (!graphs.isOpen) graphs.open(was ?? { formula: held.formula }); if (now.window) graphs.window(...now.window); if (now.letter) graphs.set(now.letter, now.value); return tell(now.say);
+  }
+
+  async function breathe(content, said, t, options, draft) {
+    const now = waterTalk(content) ?? waterTalk(said); if (!now) return null; if (!await awake(water, t, draft)) return true; const tell = words => { answerLocally(t, content, words, "water", options); return true; }, { pattern, minutes, breathing } = water;
+    const again = async (next, first = "") => { await app.handleWaterRequest({ breathe: next.pattern?.id ?? pattern.id, own: next.pattern ?? pattern, minutes: next.minutes ?? minutes, first }, content, t, options); return true; };
+    if (now.say) { if (now.do === "stop") water.stop(); return tell(now.say); }
+    if (now.do === "stop") { water.stop(); return tell(breathing ? "Okay, we stop here. Stay as long as you like." : "We have stopped. Say “again” whenever you like."); } if (now.do === "start") return breathing ? tell("We are in the middle of it. Follow the ring.") : again({});
+    if (now.ask) { const left = water.left; return tell(breathing && left < minutes * 60 - 5 ? left < 50 ? `Less than a minute to go.` : `About ${minutesSaid(Math.max(1, Math.round(left / 60)))} to go.` : `${start(minutesSaid(minutes))}. Say “five minutes” for longer, or “stop” at any time.`); }
+    if (now.more) { if (breathing) { const was = minutes; water.change({ more: now.more }); return tell(was >= 10 ? "Ten minutes is the longest. You can start again after it." : `${start(minutesSaid(now.more))} more.`); } return again({ minutes: Math.min(10, minutes + now.more) }); }
+    if (now.minutes) return again({ minutes: now.minutes }, now.cut ? "Ten minutes is the longest I lead." : ""); if (now.pattern) return again({ pattern: patternById(now.pattern) }); if (now.steps) return again({ pattern: patternOf(now.steps) });
+    if (now.pace) { if (now.held && pattern.id !== "slow") return again({ pattern: patternById("slow") }, "Then without the hold."); const next = paced(pattern, now.pace); return next ? again({ pattern: next }, now.pace > 0 ? "Slower." : "Faster.") : tell(now.pace > 0 ? "That is as slow as I lead it. Longer breaths are a strain." : "That is as fast as I lead it. Slow is what makes it calming."); }
+    if (!breathing) await again({}, now.every ? "I'll say every step." : now.every === false ? "I'll be quiet." : now.sea ? "There is the sea." : ""); if (now.every !== undefined) { water.change({ every: now.every }); if (breathing) return tell(now.every ? "I'll say every step." : "I'll be quiet. Follow the ring."); } if (now.sea !== undefined) { water.change({ sea: now.sea }); if (breathing) return tell(now.sea ? "There is the sea." : "The sea is quiet now."); } return true;
+  }
+
+  async function onBoard(wish, content, t, options, after = "", clean = false) {
+    if (wish.name) wish = { ...wish, words: app.ownerName() || "" }; const words = await board(wish, { clean }); if (!words) return null; answerLocally(t, content, `${words}${after}`, "draw", options); return true;
+  }
+
+  /** @returns {Promise<true|null>} true when it was answered */
+  return Object.freeze({
+    async hear(content, said, t, options = {}, draft = "") {
+      const last = t.messages.at(-1), source = last?.role === "assistant" ? last.source : "", text = plain(said);
+      if (source === "graph") { const done = await graph(content, said, t, last, options, draft); if (done) return done; }
+      if (source === "water") { const done = await breathe(content, said, t, options, draft); if (done) return done; }
+      if (source === "draw") { if (!await awake(whiteboard, t, draft)) return true; const { boardTalk } = await drawing(), wish = boardTalk(content) ?? boardTalk(said); const done = wish && await onBoard(wish, content, t, options); if (done) return done; }
+      const shown = source === "graph" && /^\W*(?:and|also|plus|with|add)\b/i.test(content) ? null : graphStart(content) ?? graphStart(said); if (shown && !(source === "track" && shown.asked)) { if (shown.say) { answerLocally(t, content, shown.say, "graph", options); if (shown.asked) asking.add(t.messages.at(-1)); return true; } if (!await awake(graphs, t, draft)) return true; await app.handleGraphRequest(shown, content, t, options); return true; }
+      const calm = waterStart(said); if (calm) { await app.handleWaterRequest({ breathe: calm.breathe, minutes: calm.minutes, ...(calm.steps && { own: patternOf(calm.steps) }) }, content, t, options); return true; }
+      if (/^(?:draw|sketch|doodle|(?:make|create|paint)(?: me)? (?:a |an )?(?:simple |quick |little )?(?:picture|drawing|sketch|doodle|image) of)\b/i.test(text) && !OWN_DRAW.has(source)) {
+        const { boardStart } = await import("./draw-talk.mjs"), order = boardStart(said, { paints: app.paints === "ready" }); if (!order) return null; if (!await awake(whiteboard, t, draft)) return true; await drawing();
+        return onBoard(order, content, t, options, order.paint && app.paints === "later" ? " It is a quick drawing. For a painted picture I first need my paints: Painting pictures under Downloads, 5.2 GB, once." : "", true);
+      }
+      return null;
+    },
+  });
+}

@@ -21,7 +21,7 @@ const fromMonday = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, i
 export function createDrawing(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-draw]")].map(node => [node.dataset.draw, node])), painter = createPainter(ui.canvas, ui.ground), { pen } = painter, shelf = createShelf(host.storage), boards = new WeakMap(), fingers = new Map();
   const boardOf = own => { if (!boards.has(own)) boards.set(own, createBoard(own.items)); return boards.get(own); };
-  let board = boardOf(shelf.now), tool = "pen", ink = "chalk", weight = 1, shape = "box", form = "arrow", solid = true, eye = { x: 0, y: 0, k: 1 }, live = null, chosen = [], erased = new Set(), drawing = null, writing = null, hover = null, frame = 0, stamp = 0, busy = 0, clip = null, late = 0, rest = 0, held = "", started = false; const eyes = new WeakMap();
+  let board = boardOf(shelf.now), tool = "pen", ink = "chalk", weight = 1, shape = "box", form = "arrow", solid = true, eye = { x: 0, y: 0, k: 1 }, live = null, chosen = [], erased = new Set(), drawing = null, writing = null, hover = null, frame = 0, stamp = 0, busy = 0, clip = null, late = 0, rest = 0, held = "", started = false, lately = []; const eyes = new WeakMap();
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; }, look = () => shelf.now.look, seed = () => Math.floor(host.random() * 2 ** 30);
   const wide = () => ui.canvas.clientWidth, high = () => ui.canvas.clientHeight, narrow = () => wide() < 760, small = () => wide() < 860;
   const spot = event => { const box = ui.canvas.getBoundingClientRect(); return { x: (event.clientX - box.left - wide() / 2) / eye.k + eye.x, y: (event.clientY - box.top - high() / 2) / eye.k + eye.y }; }, onScreen = (x, y) => ({ x: (x - eye.x) * eye.k + wide() / 2, y: (y - eye.y) * eye.k + high() / 2 });
@@ -64,7 +64,7 @@ export function createDrawing(root, host) {
   }
   function choose(items, { deep = false } = {}) { chosen = deep ? items : board.whole(items); draw(); }
   const pick = next => { finish(); tool = next; hover = null; if (next !== "move") chosen = []; if (next === "photo") { ui.file.click(); tool = "move"; } draw(); };
-  const put = (...items) => { const made = board.add(...items); if (!made.length) { say("The board is full. Start a new one."); return []; } changed(); return made; };
+  const put = (...items) => { const made = board.add(...items); if (!made.length) { say("The board is full. Start a new one."); return []; } lately = made; changed(); return made; };
   const alter = change => { const next = chosen.map(change); if (!next.length) return; const words = chosen; board.change(next); chosen = words; changed(); };
   const drop = () => { if (chosen.length) { board.remove(chosen); chosen = []; changed(); } }, twin = () => { chosen = board.copy(chosen); changed(); };
 
@@ -171,11 +171,12 @@ export function createDrawing(root, host) {
     if (!host.motion() || !good.length) return Promise.resolve(); const total = good.reduce((sum, i) => sum + drawTime(i), 0), pace = Math.min(1, most / total), ends = new Map(); let sum = wait; for (const item of good) { const time = drawTime(item) * pace; ends.set(item.id, [sum, time]); sum += time; }
     return new Promise(done => { const start = performance.now(); drawing?.end(); drawing = { part: item => { const own = ends.get(item.id); return own ? Math.max(0, Math.min(1, (performance.now() - start - own[0]) / own[1])) : 1; }, step() { if (performance.now() - start > sum) this.end(); }, end() { drawing = null; refresh(); done(); } }; wake(); });
   }
-  function reveal(items, { also = [], wait, most } = {}) { const good = put(...items); if (!good.length) return Promise.resolve(); chosen = []; const all = boundsOfAll(board.items); draw(); fit(also.length && all.w * .72 < wide() - 150 && all.h * .72 < high() - free().top - free().end ? all : boundsOfAll([...good, ...also])); return play(good, { wait, most }); }
+  function reveal(items, { also = [], wait, most, tell } = {}) { const good = put(...items); tell?.(good); if (!good.length) return Promise.resolve(); chosen = []; const all = boundsOfAll(board.items); draw(); fit(also.length && all.w * .72 < wide() - 150 && all.h * .72 < high() - free().top - free().end ? all : boundsOfAll([...good, ...also])); return play(good, { wait, most }); }
   /** Where new things go: the middle of an empty board, else beside the rest. */
   function beside(items) { const own = boundsOfAll(settle(items)), all = boundsOfAll(board.items), dx = all ? all.x + all.w + 160 - own.x : -own.x - own.w / 2, dy = all ? all.y + all.h / 2 - own.y - own.h / 2 : -own.y - own.h / 2; return items.map(i => moved(i, dx, dy)); }
   /** Words planned by their number of letters, now by their real width around the same middle. */
   const exact = i => { if (i.kind !== "text") return i; const b = textBox(pen, i.text, i.size); return { ...i, x: i.x + i.w / 2 - b.w / 2, w: b.w, h: b.h }; };
+  const exactly = i => i.kind === "text" ? { ...i, ...(b => ({ x: i.x + i.w / 2 - b.w / 2, y: i.y + i.h / 2 - b.h / 2, w: b.w, h: b.h }))(textBox(pen, i.text, i.size)) } : i;
   const fresh = () => board.fresh("s"), stopped = "I stopped drawing.";
   /** One piece of her work at a time; `work(on)` gives back her words, `on()` says whether to go on. */
   async function work(fn) { const mine = ++busy; chosen = []; panel(""); draw(); try { return await fn(() => busy === mine && root.open); } catch (error) { const words = plainTrouble(error); say(words, "error"); return words; } finally { if (busy === mine) busy = 0; draw(); } }
@@ -263,5 +264,13 @@ export function createDrawing(root, host) {
     if (action === "find") { const own = shelf.find(about); if (!own) return "I found no whiteboard with that name. The name at the top left opens the list."; turn(() => shelf.open(own.id)); return `Here is your whiteboard “${nameOf(own)}”.`; }
     return "The whiteboard is open. Draw on it, or tell me what to draw.";
   }
-  draw(); return Object.freeze({ open, sketch, forget() { stop(); clearTimeout(late); late = 0; shelf.forget(); board = boardOf(shelf.now); chosen = []; shelf.save(); refresh(); }, get items() { return board.items; } });
+  /** BOARD-TALK-1: what draw-does.mjs may use of this board when something is said. */
+  const hands = Object.freeze({
+    get board() { return board; }, get lately() { return board.now(lately); }, get ink() { return ink; }, fresh, fitted: exactly, beside, async open() { if (!root.open) await open(); finish(); say(""); panel(""); tool = tool === "erase" ? "move" : tool; }, show: items => fit(boundsOfAll(board.now(items)), { most: 1.4 }),
+    /** They appear line by line, and the answer does not wait for the last of them. */
+    async reveal(items, { also = [] } = {}) { let made = []; void reveal(items, { also, wait: 120, most: 2600, tell: good => { made = good; } }); return board.now(made); },
+    change(next) { board.change(next); lately = next; changed(); }, remove(items) { board.remove(items); lately = []; changed(); },
+    clean() { if (board.items.length) newBoard(); }, look(next) { shelf.look(next); keep(); drawLooks(next); refresh(); }, replay() { if (!board.items.length) return false; if (host.motion()) { fit(boundsOfAll(board.items)); void play(board.items, { most: 22000 }); } return true; },
+  });
+  draw(); return Object.freeze({ open, sketch, hands, forget() { stop(); clearTimeout(late); late = 0; shelf.forget(); board = boardOf(shelf.now); chosen = []; shelf.save(); refresh(); }, get items() { return board.items; } });
 }

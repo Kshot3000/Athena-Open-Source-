@@ -240,6 +240,12 @@ export function createGraphs(root, host) {
     const wish = chartTalk(content, { typed, look }); if (!wish) return null; if (wish.look === "pie") return { ...wish, numbers: typed }; const was = { typed, look }; if (wish.look) look = wish.look; if (wish.look || wish.typed) open({ numbers: wish.typed ?? typed, lines: true }); if (wish.typed || look !== was.look) typedBefore = was; return { ...wish, numbers: typed };
   }
 
+  /** GRAPH-TALK-1: the same numbers, changed by what was said. "Undo" brings the old ones back. */
+  function retype(next) { const was = { typed, look }; open({ numbers: next, lines: true }); typedBefore = was; }
+
+  /** From one x to another, as high as the curves go there. */
+  function windowed(x0, x1) { if (kind() !== "formula" || solid()) return; const ys = graphs.filter(g => g.kind === "curve").flatMap(g => Array.from({ length: 241 }, (_, i) => g.f(x0 + (x1 - x0) * i / 240, values))).filter(y => Number.isFinite(y) && Math.abs(y) < 1e6).sort((a, b) => a - b), low = ys[Math.floor(ys.length * .02)] ?? -(x1 - x0) / 2, high = ys[Math.ceil(ys.length * .98) - 1] ?? (x1 - x0) / 2, pad = (high - low) * .15 || 1; show({ window: { x0, x1, y0: Math.min(low, 0) - pad, y1: Math.max(high, 0) + pad } }); renderFacts(); }
+
   ui.form.addEventListener("submit", e => { e.preventDefault(); if (draw(ui.find.value, { byOwner: true })) ui.find.blur(); });
   ui.wider.addEventListener("click", () => range(1 / 1.5)); ui.closer.addEventListener("click", () => range(1.5)); ui.reset.addEventListener("click", again); ui.fly.addEventListener("click", () => { if (deep?.flying) { deep.halt(); endTour(); renderBar(); } else if (kind() === "julia") { const eye = eyeOf(julia); deep?.whole({ point: julia }); deep?.fly({ re: eye.x.toFixed(17), im: eye.y.toFixed(17), wide: 1e-11, name: "" }); renderBar(); } else flyTo(PLACES[Math.max(0, PLACES.findIndex(p => p.id === flown) + 1) % PLACES.length]); });
   ui.tour.addEventListener("click", () => touring ? endTour() : void startTour({ aloud: true })); ui.save.addEventListener("click", () => void save()); ui.browse.addEventListener("click", () => browse(!root.hasAttribute("data-browse"))); ui.close.addEventListener("click", close);
@@ -252,5 +258,5 @@ export function createGraphs(root, host) {
   root.addEventListener("close", () => { endTour(); cancelAnimationFrame(clock); clearTimeout(settle); clearTimeout(quiet); caption(""); deep?.halt(); plane?.stop(); space?.stop(); deep?.stop(); });
   addEventListener("resize", panels);
   restWhenClosed(root, ui.solid, () => { if (!space) return false; space.dispose(); space = pending = null; return true; }); restWhenClosed(root, ui.deep, () => { if (!deep) return false; deep.dispose(); deep = sinking = null; return true; });
-  return Object.freeze({ open, asked, close, draw, choose, range, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return space; }, get deep() { return deep; }, get thing() { return thing; }, get twist() { return twist; } });
+  return Object.freeze({ open, asked, close, draw, choose, range, retype, window: windowed, set: (letter, value) => { if (letter in values) setValue(letter, value); renderDetail(); }, get typed() { return own ? typed : ""; }, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return space; }, get deep() { return deep; }, get thing() { return thing; }, get twist() { return twist; } });
 }

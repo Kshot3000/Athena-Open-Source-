@@ -14,13 +14,13 @@ export function createWaterView(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["canvas", "ring", "word", "count", "status", "patterns", "minutes", "start", "sea", "note", "close"].map(name => [name, root.querySelector(`[data-water="${name}"]`)]));
-  let water = null, failed = false, last = 0, clock = 0, pattern = PATTERNS[0], minutes = 3, session = null, talk = 0, turn = 0, said = "", sea = null;
+  let water = null, failed = false, last = 0, clock = 0, pattern = PATTERNS[0], minutes = 3, session = null, talk = 0, turn = 0, said = "", sea = null, every = false;
   const touches = new Map(); let quiet = 0, tide = 0, turns = 0;
 
   ui.patterns.replaceChildren(...PATTERNS.map(p => { const node = button(p.name, () => { pattern = p; if (session) begin(); mark(); }); node.dataset.id = p.id; return node; }));
   ui.minutes.replaceChildren(...MINUTES.map(n => { const node = button(`${n} min`, () => { minutes = n; if (session) begin(); mark(); }); node.dataset.n = n; return node; }));
   function mark() {
-    for (const node of ui.patterns.children) node.setAttribute("aria-pressed", String(node.dataset.id === pattern.id)); for (const node of ui.minutes.children) node.setAttribute("aria-pressed", String(Number(node.dataset.n) === minutes));
+    for (const node of ui.patterns.children) node.setAttribute("aria-pressed", String(pattern === patternById(node.dataset.id))); for (const node of ui.minutes.children) node.setAttribute("aria-pressed", String(Number(node.dataset.n) === minutes));
     ui.start.textContent = session ? "Stop" : "Breathe with me"; ui.sea.setAttribute("aria-pressed", String(Boolean(sea))); ui.note.textContent = `${pattern.about} ${CARE}`; root.toggleAttribute("data-breathing", Boolean(session));
   }
   const light = (n, much) => LIGHTS[n % LIGHTS.length].map(c => c * much);
@@ -41,7 +41,7 @@ export function createWaterView(root, host) {
   function breathe() {
     if (!session) return null; const at = breathAt(pattern, clock - session.from, session.breaths);
     if (!at) { if (clock < session.from) { ui.word.textContent = "Get comfortable"; ui.count.textContent = Number.isFinite(session.from) ? String(Math.ceil(session.from - clock)) : ""; return { full: 0 }; } finish(); return null; }
-    const key = `${at.breath}.${at.index}`; if (key !== said) { said = key; root.setAttribute("data-counting", ""); ui.word.textContent = WORDS[at.step]; ui.status.textContent = at.breath < 2 ? WORDS[at.step] : ""; if (session.aloud && at.breath < 2) void host.speak(`${WORDS[at.step]}.`); }
+    const key = `${at.breath}.${at.index}`; if (key !== said) { said = key; root.setAttribute("data-counting", ""); ui.word.textContent = WORDS[at.step]; ui.status.textContent = at.breath < 2 ? WORDS[at.step] : ""; if (session.aloud && (at.breath < 2 || every)) void host.speak(`${WORDS[at.step]}.`); }
     const left = String(at.left); if (ui.count.textContent !== left) ui.count.textContent = left; return at;
   }
   function begin({ aloud = session?.aloud ?? true, wait = 3 } = {}) { talk++; said = ""; session = { from: clock + wait, breaths: breathsIn(pattern, minutes), aloud }; mark(); }
@@ -74,7 +74,7 @@ export function createWaterView(root, host) {
   function open(request = {}, { tell = false, aloud = host.autoSpeak() } = {}) {
     if (!root.open) { root.showModal(); wake(); } stop(); const words = waterAnswer(request);
     if (request.breathe) {
-      pattern = patternById(request.breathe); minutes = request.minutes; begin({ aloud, wait: 8 }); ui.status.textContent = words; const mine = talk;
+      pattern = request.own ?? patternById(request.breathe); minutes = request.minutes; begin({ aloud, wait: 8 }); ui.status.textContent = words; const mine = talk;
       // Her first words come before the first breath, however long they take.
       if (tell && aloud) { session.from = Infinity; const started = clock; void Promise.race([host.speak(words), host.wait(16000)]).then(() => { if (mine === talk && session) session.from = Math.max(clock, started + 3) + 1; }); }
     } else { ui.status.textContent = words; if (tell && aloud) void host.speak(words); }
@@ -91,7 +91,11 @@ export function createWaterView(root, host) {
   ui.sea.addEventListener("click", () => setSea(!sea));
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", e => { if (session) { e.preventDefault(); stop(); } });
-  root.addEventListener("close", () => { pace.stop(); stop(); setSea(false); touches.clear(); });
+  root.addEventListener("close", () => { pace.stop(); stop(); setSea(false); every = false; touches.clear(); });
   restWhenClosed(root, ui.canvas, () => { if (!water) return false; water = null; return true; });
-  mark(); return Object.freeze({ open, close, stop, get isOpen() { return root.open; }, get breathing() { return Boolean(session); } });
+  /** BREATHE-TALK-1: what was said while it runs. A longer time is added to the breaths that are left, so nobody starts again. */
+  function change({ more = 0, sea: waves, every: each } = {}) { if (more && session) { minutes = Math.min(10, minutes + more); session.breaths += breathsIn(pattern, more); } if (waves !== undefined) setSea(waves); if (each !== undefined) { every = each; if (session) { session.aloud = each; if (!each) host.hush(); } } mark(); }
+  mark(); return Object.freeze({ open, close, stop, change, get isOpen() { return root.open; }, get breathing() { return Boolean(session); }, get pattern() { return pattern; }, get minutes() { return minutes; },
+    /** Seconds still to go, or 0. Before the first breath it is the whole time. */
+    get left() { if (!session) return 0; const whole = pattern.steps.reduce((sum, [, n]) => sum + n, 0) * session.breaths; return Number.isFinite(session.from) ? Math.max(0, Math.round(whole - Math.max(0, clock - session.from))) : whole; } });
 }
