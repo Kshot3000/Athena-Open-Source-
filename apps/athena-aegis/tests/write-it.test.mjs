@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REWRITE_HINT, WRITE_HINT, asksForAgain, asksForText, daysMeant, freshPart, madeUp, nextPart, partText, storyInParts, storySoFar, tellInParts, toldSoFar, withWriteHint, wordsAsked } from "../ui/write-it.mjs";
+import { REWRITE_HINT, WRITE_HINT, asksForAgain, asksForText, daysMeant, madeUp, storyInParts, withWriteHint, wordsAsked } from "../ui/write-it.mjs";
+import { freshPart, nextPart, partText, storySoFar, tellInParts, toldSoFar } from "../ui/story-parts.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 
 test("an order for a text is told from a question about one", () => {

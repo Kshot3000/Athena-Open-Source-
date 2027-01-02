@@ -11,11 +11,12 @@
 import { RegExp } from "./kept-pattern.mjs";
 import { onlyTheText } from "./answer-document.mjs";
 import { outOfOffice } from "./away.mjs";
+import { readyLetter } from "./letters-ready.mjs";
 import { occasionIn } from "./cards-source.mjs";
 import { ADDRESS } from "./mail-source.mjs";
 import { signsLetter } from "./mail-talk.mjs";
 import { swapped } from "./notes-real.mjs";
-import { isFirstName } from "./proper.mjs";
+import { isFirstName, properPlace } from "./proper.mjs";
 import { asksForAgain, asksForText } from "./write-it.mjs";
 
 const flat = text => String(text ?? "").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
@@ -25,6 +26,8 @@ const KIND = "(?:text(?: message)?|message|e-?mail|mail|letter|note|reply|respon
 
 // ── The letter on the table ─────────────────────────────────────
 const FORMED = /^\s*(?:\*\*)?subject(?: line)?:|^\s*(?:dear|hi|hello|hey|good (?:morning|afternoon|evening)|to whom)\b[^\n]{0,60}[,:!]\s*$|\[(?:your|my) (?:full |first )?name\]/im;
+/** The subject lines in "1. Heater out since Monday", or null for any other text. */
+const linesOffered = text => { const all = text.split("\n").map(line => line.trim()).filter(Boolean), lines = all.map(line => /^(?:\d[.)]|[-*•]) ?(.{3,100})$/.exec(line)?.[1].replace(/^(?:\*\*)?subject(?: line)?:(?:\*\*)?\s*/i, "").replace(/^["“*]+|["”*]+$/g, "").trim()).filter(Boolean); return lines.length >= 2 && lines.length <= 5 && all.length - lines.length < 3 ? lines : null; };
 /** What the app itself said about a letter. Behind such a line the letter still lies there. */
 const ASIDE = /^(?:It says: “|It has no subject|It has \d|Nothing is missing|Still open:|I can't send|No, it is still here|Press Copy|I can't find “|Good\. Press Copy|There is no (?:other|earlier))/;
 /** The text message she put down to be copied: that one is on the table. */
@@ -44,10 +47,12 @@ const wordsIn = text => text.toLowerCase().match(/[\p{L}\d']{3,}/gu) ?? [];
 function alikeness(text, other) { const own = wordsIn(text), set = new Set(wordsIn(other)); return own.length < 5 ? 0 : own.filter(word => set.has(word)).length / own.length; }
 /** { text, kind, at, order } for the newest letter of this chat, while it is still what is talked about. */
 function letterHere(messages) {
-  let past = false;
+  let past = false, picks = null;
   for (let at = messages.length - 1, steps = 0; at > 0 && steps < 4; at -= 2, steps++) {
     const said = messages[at], ask = messages[at - 1]; if (said?.role !== "assistant" || ask?.role !== "user" || said.document || said.cards) return null;
     const content = String(said.content ?? "");
+    // SUBJECT-PICK-1: three subject lines to choose from. The letter still lies there.
+    const offered = /\bsubject\b/i.test(ask.content ?? "") && linesOffered(content); if (offered && !said.source) { picks ??= offered; continue; }
     const one = TO_TAKE.exec(content)?.[1]; if (one) return { text: one, kind: "text", at, order: "", past: false, take: true };
     if (ASIDE.test(content)) continue;
     if (said.source) return null;
@@ -56,10 +61,10 @@ function letterHere(messages) {
     const formed = FORMED.test(content) || order && worked && content.length >= 20 && !OTHER.test(order) && !past;
     // Her model took in something told behind a letter, and wrote it again: most of its words stand in the one before.
     const before = !formed && order && messages[at - 2]?.role === "assistant" && !messages[at - 2].source ? alikeness(content, String(messages[at - 2].content ?? "")) : 0;
-    if (before > 0.5) return { text: onlyTheText(content), kind: kindOf(order), at, order, past };
+    if (before > 0.5) return { text: onlyTheText(content), kind: kindOf(order), at, order, past, picks };
     // A short answer of hers in between, to something else: "put Saturday instead of Friday" still means the letter.
     if (!formed && !past && content.length < 240) { past = true; continue; }
-    return formed ? { text: onlyTheText(content), kind: kindOf(order || (/^\s*(?:\*\*)?subject/im.test(content) ? "email" : "letter")), at, order, past } : null;
+    return formed ? { text: onlyTheText(content), kind: kindOf(order || (/^\s*(?:\*\*)?subject/im.test(content) ? "email" : "letter")), at, order, past, picks } : null;
   }
   return null;
 }
@@ -82,6 +87,7 @@ function underName(text, line) { const all = tidy(text); return `${all}\n${line}
 
 // ── What is done to the letter ──────────────────────────────────
 const NAME = "[\\p{L}][\\p{L}'.-]*(?: [\\p{L}][\\p{L}'.-]*){0,2}", NOT_NAME = /^(?:up|language|it|that|this|not|so|very|really|sorry|sick|ill|late|fine|ok|okay|good|happy|sad|tired|going|trying|done|here|there|at|on|in|the|a|an|my|your|his|her|sincerely|love|best|from|with|just|still|busy|ready|sure|glad|free|home|out|off|back|mad|angry|upset|nervous|worried|confused|stuck|lost|hungry|bored|me|you|him|them)\b/i;
+const titled = name => capital(name).replace(/^(mr|mrs|ms|dr|prof)\.? /i, title => `${up(title.trim().replace(/\.$/, "").toLowerCase())}. `);
 const capital = name => name === name.toLowerCase() ? name.replace(/(^|[ -])\p{L}/gu, one => one.toUpperCase()) : name;
 const SAME = new RegExp(`\\b(?:sun|mon|tues|wednes|thurs|fri|satur)day\\b`, "i");
 /** Every place where `old` stands, as a whole word, in the letter's own capitals. */
@@ -106,6 +112,13 @@ function like(text, next) {
 }
 const ORDINAL = ["first", "second", "third", "fourth", "fifth"];
 
+/** The text with a blank filled that carries the very name of what was told, or "". */
+function filled(ask, text) {
+  const m = whole("(?:and |also )?(?:(his|her|their|the|my|our|your) )?(?:(son|daughter|child|kid)(?:'?s)? )?([\\w' ]{2,40}?)(?: (?:is|was|are)|:) (?:on |at )?(.{1,80}?)").exec(ask); if (!m) return "";
+  const bare = words => words.toLowerCase().replace(/^(?:your|my|the|a|an) /, "").replace(/'/g, ""), want = bare(m[3]), who = m[2]?.toLowerCase().replace("kid", "child"), child = want === "name" && (who ? [who, "child"] : m[1] === "his" ? ["son", "child"] : m[1] === "her" ? ["daughter", "child"] : m[1] === "their" ? ["child"] : []);
+  const blank = [...text.matchAll(/\[([^\]\n]{2,60})\]/g)].map(b => b[1]).find(b => child ? child.some(c => bare(b) === `${c}s name`) : bare(b) === want); if (!blank || child && !/^\p{L}[\p{L}' .-]{1,30}$/u.test(m[4])) return "";
+  return text.split(`[${blank}]`).join(child || /name|city|from|to\b/.test(want) ? titled(m[4]) : /address/.test(want) ? properPlace(m[4]) : m[4]);
+}
 function edits(ask, letter, { now, messages, owner }) {
   const { text } = letter; let m;
   // "The heater part": "take the heater part out".
@@ -116,9 +129,11 @@ function edits(ask, letter, { now, messages, owner }) {
     if (order || /^(?:it's|its|this is) from/i.test(ask)) return { text: signsLetter(`sign it ${told}`, [{ role: "assistant", content: text }]) || underName(text, told) };
   }
   if (owner && whole(`(?:put|add|sign|use|fill in) my (?:own )?name(?: (?:on|to|in|under|at the (?:bottom|end) of) ${IT})?|sign ${IT}(?: for me)?|put my name (?:in|there|on it)`).test(ask)) return { text: new RegExp(NAME_BLANK.source, "i").test(text) ? text.replace(NAME_BLANK, () => owner) : signsLetter(`sign it ${owner}`, [{ role: "assistant", content: text }]) || underName(text, owner) };
+  // BLANK-NAMED-1: "the flight number is 212" and "my son's name is Leo" go where just that is asked for, in every place.
+  const fill = filled(ask, text); if (fill) return { text: fill };
   // "Her name is Mrs. Lopez": the blank behind the greeting, or the one that says whose name it is.
   if ((m = whole(`(?:(?:her|his|their|the (?:teacher|landlord|boss|manager|doctor|neighbor|coach|principal|owner|company|person)(?:'?s)?|(?:my|the) (?:${NAME}?)'?s?) names? (?:is|are)|(?:his|her|my|our|their|the) (?:teacher|boss|manager|landlord|landlady|doctor|coach|principal|neighbou?r|supervisor|professor) is(?= (?:(?:mr|mrs|ms|miss|dr|prof|professor|coach)\\b|\\p{Lu}))|(?:it's|its|it is|this is) (?:to|for)|address it to|(?:it's|its|it is|this is)(?= (?:mr|mrs|ms|miss|dr|prof|professor|coach)\\b)) ((?:mr|mrs|ms|miss|dr|prof|professor|coach)\\.? [\\p{L}'-]+|${NAME})`).exec(ask)) && !NOT_NAME.test(m[1]) && !/ not /i.test(m[1])) {
-    const told = capital(m[1]).replace(/^(mr|mrs|ms|dr|prof)\.? /i, title => `${up(title.trim().replace(/\.$/, "").toLowerCase())}. `), blanks = [...text.matchAll(/\[([^\]\n]{2,50})\]/g)].filter(b => /\bname\b/i.test(b[1]) && !/^(?:your|my)\b/i.test(b[1]));
+    const told = titled(m[1]), blanks = [...text.matchAll(/\[([^\]\n]{2,50})\]/g)].filter(b => /\bname\b/i.test(b[1]) && !/^(?:your|my)\b/i.test(b[1]));
     if (blanks.length) { const first = blanks[0][0]; return { text: text.split(first).join(told) }; }
     const { lines, from } = parts(text);
     // "Her name is Rose", behind "Dear Grandma": that is only told.
@@ -177,7 +192,9 @@ function edits(ask, letter, { now, messages, owner }) {
 // ── What is asked about it ──────────────────────────────────────
 function asked(ask, letter, { linked }) {
   const { text, kind } = letter, subject = SUBJECT.exec(text)?.[2].replace(/\*+/g, "");
-  if (whole("(?:what(?:'?s| is| should| would| could)?(?: be)?|whats|got|give me|i need|write|think of|come up with|suggest)(?: (?:the|a|an?|good|for))* subject(?: line)?(?: (?:be|say|i (?:use|put|write)|for (?:it|this|that)))*").test(ask)) return subject ? { reply: `It says: “${subject}”. For another one say “make the subject” and the words.` } : { order: `Write one short subject line for that ${kind}, and nothing else.` };
+  const MORE_LINES = "(?:can you |could you )?(?:what (?:should|would|could)(?: be)?|what(?:'?s| is)?(?= (?:a|an|another|some) )|got|give me|i need|i want|write|think of|come up with|suggest|find|any|another|a (?:better|different)|how about)(?: (?:me|the|a|an|another|any|some|other|others|different|better|good|new|for|few|two|three|3|more|ideas|suggestions))* subjects?(?: lines?| ideas?)?(?: (?:be|say|ideas?|i (?:use|put|write)|for (?:it|this|that)))*";
+  if (whole(MORE_LINES).test(ask)) return { order: `Write three ${subject ? "other " : ""}short subject lines for that ${kind}, numbered 1 to 3, each under eight words and with nothing in it that the ${kind} does not say. Write nothing else.${subject ? ` Now it says “${subject}”.` : ""}` };
+  if (whole("(?:what(?:'?s| is)?|whats|tell me) (?:the )?subject(?: line)?(?: (?:now|again|say|of (?:it|this|that)))*").test(ask)) return subject ? { reply: `It says: “${subject}”. Say “another subject” for three others.` } : { reply: "It has no subject yet. Say “suggest a subject” for three to choose from." };
   if (whole(`(?:what(?:'?s| does| is) ${IT} (?:say|look like)|what does ${IT} (?:say|look like)|whats ${IT} say|show (?:me )?(?:${IT}|the whole (?:thing|${KIND})|all of it)|(?:let me )?see ${IT}|read (?:it|that) back(?: to me)?)(?: (?:again|now|so far))*`).test(ask)) return { reply: text, source: "", whole: true };
   if (whole(`how (?:long|many words) (?:is|are|does)(?: in)? ?(?:${IT})?(?: have)?|how many words(?: (?:is|are in|does) ${IT}(?: have)?)?|(?:is|isn't) ${IT} (?:too|very|kinda|a bit|a little) (?:long|short)`).test(ask)) { const n = (text.replace(SUBJECT, "").match(/[\p{L}\d]+(?:['’.-][\p{L}\d]+)*/gu) ?? []).length, secs = Math.round(n / 3.5); return { reply: `It has ${n} words, and takes ${secs < 50 ? `about ${Math.max(5, Math.round(secs / 5) * 5)} seconds` : secs < 90 ? "about a minute" : `about ${Math.round(secs / 60)} minutes`} to read. Say “make it shorter” or “make it longer”, and I write it again.` }; }
   if (whole(`what(?:'?s| is)? (?:still )?(?:missing|left to fill in|blank)(?: (?:in|from) ${IT})?|what (?:do|should) i (?:still )?(?:need to |have to )?(?:fill (?:in|out)|change|replace)(?: in ${IT})?|(?:is|are) there (?:any(?:thing)? )?(?:blanks?|missing)(?: (?:in|from) ${IT})?`).test(ask)) { const open = [...new Set([...text.matchAll(/\[([^\]\n]{2,60})\]/g)].map(b => b[1]))]; return { reply: open.length ? `Still open: ${open.join("; ")}. Tell me, like “my name is” and your name, and I fill it in.` : "Nothing is missing in it. No blanks are left." }; }
@@ -284,9 +301,15 @@ export function letterReal(said, { messages = [], now = Date.now(), linked = fal
   if (line.length > 400) return null;
   const ask = line.replace(LEAD, "").replace(END, ""), can = abilities(line.replace(/^(?:(?:hey|hi|ok|okay|so|and|athena)[, ]+)*/i, "").replace(END, ""), { linked }) ?? changed(ask, messages); if (can) return can;
   const away = outOfOffice(line, messages, now); if (away) return { reply: away, source: "" };
+  // The letters everybody writes stand at once. With email linked, an email opens as a card that can be sent.
+  const ready = mail || linked && /\be-?mail/i.test(line) ? "" : readyLetter(raw); if (ready) return { reply: owner ? ready.replace(/\[your name\]$/, owner) : ready, source: "" };
   const copied = toCopy(ask), letter = mail || copied ? null : letterHere(messages);
   if (letter) {
     if (whole(`(?:can i )?(?:put|make|turn|print|write) ${IT} (?:into |in |on |onto |as )?an? (?:nice |pretty |greeting |thank[- ]you |birthday )*card`).test(ask)) { const { lines, from, stop } = parts(letter.text), words = sentences(letter.text).map(s => s.text).join(" "); return { card: { kind: occasionIn(`${letter.order} ${words}`), name: from >= 0 ? lines[from].trim().replace(/^(?:dear|hi|hello|hey) /i, "").replace(/[,:!]$/, "") : "", from: /^[\p{L} .'-]{2,30}$/u.test(lines[stop + 1]?.trim() ?? "") ? lines[stop + 1].trim() : "", says: words, tone: "warm", age: 0, polite: false, photo: false } }; }
+    if (letter.picks) {
+      const which = whole("(?:(?:i (?:like|liked|love|prefer|want|take|pick|choose|ll take|'ll take)|use|take|go with|let'?s (?:go with|use|take)|put|pick) )?(?:the |number |no\\.? |#)?(first|second|third|fourth|last|1st|2nd|3rd|one|two|three|[1-5])(?: (?:one|subject|line|best|is (?:good|best|perfect|nice)))*").exec(ask)?.[1].toLowerCase();
+      const line = which && letter.picks.at({ last: -1, first: 0, one: 0, "1st": 0, second: 1, two: 1, "2nd": 1, third: 2, three: 2, "3rd": 2, fourth: 3 }[which] ?? Number(which) - 1); if (line) { const made = edits(`make the subject ${line.replace(/[.]$/, "")}`, letter, { now, messages, owner }); if (made?.text) return { reply: made.text, source: "" }; }
+    }
     const about = asked(ask, letter, { linked }); if (about) return about.whole ? { reply: about.reply, source: "" } : about.reply ? { ...about, source: "access", aside: true } : about;
     // The words as they were typed come first: in "change recieve to receive" the mistake is meant.
     const typed = flat(raw).replace(LEAD, "").replace(END, ""), exact = typed !== ask && typed.length < 400 ? edits(typed, letter, { now, messages, owner }) : null, made = exact?.text ? exact : edits(ask, letter, { now, messages, owner }); if (made?.text) return letter.take ? { reply: `Here it is to copy: “${made.text}${/[.!?]$/.test(made.text) ? "" : "."}”`, source: "access" } : { reply: made.text, source: "" };

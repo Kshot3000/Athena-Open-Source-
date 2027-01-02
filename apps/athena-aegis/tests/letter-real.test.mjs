@@ -17,8 +17,15 @@ test("an exact change is made by the app, and nothing else in the letter moves",
 
 test("an earlier version comes back, and the subject, the length and the blanks are told", () => {
   const two = chat(undefined, LETTER, { role: "user", content: "shorter" }, { role: "assistant", content: "Dear Grandma,\n\nThanks for the sweater!\n\nLove,\n[Your Name]" });
-  assert.match(out("i liked the first one better", two), /every night/); assert.match(out("whats a good subject"), /^It says: “Thank you for the sweater”/); assert.match(out("what do i still need to fill in"), /^Still open: Your Name/); assert.match(out("how many words is that"), /^It has \d+ words/);
+  assert.match(out("i liked the first one better", two), /every night/); assert.match(out("whats the subject"), /^It says: “Thank you for the sweater”/); for (const more of ["whats a good subject", "what should the subject line be", "give me another subject", "suggest some subject lines", "a better subject line"]) assert.match(order(more), /^Write three other short subject lines for that email[^]*Now it says “Thank you for the sweater”/, more); assert.match(out("what do i still need to fill in"), /^Still open: Your Name/); assert.match(out("how many words is that"), /^It has \d+ words/);
   assert.match(out("did you send it"), /^No, it is still here/); assert.match(out("okay thats perfect"), /^Good\. Press Copy/);
+});
+
+// SUBJECT-PICK-1
+test("three subject lines to choose from, and the one that is picked goes into the letter", () => {
+  const offered = chat(undefined, LETTER, { role: "user", content: "what should the subject line be" }, { role: "assistant", content: "1. The warmest sweater I own\n2. **Worn every night**\n3. \"See you Friday\"" });
+  for (const [said, line] of [["the second one", "Worn every night"], ["i like the first one", "The warmest sweater I own"], ["use number 3", "See you Friday"], ["2", "Worn every night"], ["go with the last one", "See you Friday"]]) { const made = out(said, offered); assert.ok(made.startsWith(`Subject: ${line}\n`), `${said}: ${made}`); assert.match(made, /every night\. Dr\. Lee/); }
+  assert.match(out("its thursday not friday", offered), /on Thursday at 3 pm/, "the letter still lies there");
 });
 
 test("how it is to sound goes to her model as a whole order", () => {

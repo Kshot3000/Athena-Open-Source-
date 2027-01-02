@@ -28,6 +28,7 @@ import { grief } from "./grief.mjs";
 import { hardPlaces } from "./hard-places.mjs";
 import { goodDays } from "./good-days.mjs";
 import { signHidden, smallMatters } from "./small-matters.mjs";
+import { speech } from "./speeches.mjs";
 
 /** An answer that goes on with the talk, or null. `earlier`: the owner's lines before, oldest first. */
 export function carriedAnswer(text, earlier = [], { small = /android/i.test(globalThis.navigator?.userAgent ?? ""), tag = globalThis.navigator?.language ?? "" } = {}) {
@@ -54,7 +55,7 @@ export function carriedAnswer(text, earlier = [], { small = /android/i.test(glob
     ?? bigSteps(text, earlier)
     ?? dayByDay(text, earlier)
     ?? badDay(text, earlier)
-    ?? smallMatters(text, earlier)
+    ?? smallMatters(text, earlier) ?? speech(text, earlier)
     ?? goodDays(text, earlier)
     ?? hardPlaces(text, earlier, { tag }) ?? grief(text, earlier, { tag })
     ?? carriedFacts(text, earlier, { small, tag });
