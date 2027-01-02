@@ -1,7 +1,7 @@
 # Chess
 
 Say "let's play chess", "give me a chess puzzle" or "look back over our game",
-and Athena sets a marble and lapis board under the stars. It also opens from the
+and Athena sets a marble and lapis board on a stone terrace under the stars. It also opens from the
 Play tab. It works offline and uses no language model.
 
 ## Play

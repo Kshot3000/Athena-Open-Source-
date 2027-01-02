@@ -44,7 +44,7 @@ Ask about the weather, and it comes over Olympus. This was Buffalo, New York, on
 <td width="50%" valign="top"><img src="docs/pictures/physics.webp" alt="The Physics playground: a marble temple with a golden ball inside, high above the Earth, and a choice of gravity from the Moon to Jupiter"><br><b>Physics playground.</b> Build it, throw a ball at it, turn time back.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/chess.webp" alt="A marble chess board in 3D"><br><b>Chess.</b> Play her on a marble board.</td>
+<td width="50%" valign="top"><img src="docs/pictures/chess.webp" alt="A marble chess board in 3D on a stone terrace at night, with columns and a flame"><br><b>Chess.</b> Play her on a marble board.</td>
 <td width="50%" valign="top"><img src="docs/pictures/room-planner.webp" alt="The Room planner: a furnished living room seen from above in the evening, with the lamp lit"><br><b>Room planner.</b> Try the sofa before you move it.</td>
 </tr>
 <tr>
