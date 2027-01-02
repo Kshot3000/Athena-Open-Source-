@@ -57,6 +57,8 @@ export { toldNow, withToldNow } from "./did-tell.mjs";
 export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 export { comeBack, olderQuestions } from "./come-back.mjs";
+export { mapTalking } from "./map-does.mjs";
+export { mapAlone, mapNext } from "./map-real.mjs";
 export { madeAsk, madeReply } from "./made-before.mjs";
 export { logFigures } from "./log-figures.mjs";
 export { keptFigures } from "./kept-figures.mjs";

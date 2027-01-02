@@ -5534,17 +5534,25 @@ const streets=createMap($("map"),{
 $("nav-map").addEventListener("click",()=>{closeMenu();void streets.open();});
 /** Where distances count from: the spot marked in Maps, else the town kept for the weather. Never a guess. */
 function homeSpot(){const me=streets.me;return me&&(me.town?me:{...me,name:me.area??"the spot you marked in Maps"});}
+// MAP-REAL-1: what an answer from Maps was about, for "the second one", "how long is the walk", "is it open" and "from Union Station".
+const mapLately=new WeakMap();
+let mapWords=null;
+function keepMap(t,words,options={},held=streets.last){
+  t.messages.push({role:"assistant",content:inLanguage(words),mode:"athena",ts:new Date(),source:"map"});mapLately.set(t.messages.at(-1),held);
+  persistConversations();renderAll();scrollToLatest();
+  if(!options.silent&&current()===t&&(state.voice.autoSpeak||talking())&&!mustBeQuiet())startSpeechStream(t.messages.at(-1));
+}
+const mapTalks=()=>mapWords??=answers.here?.mapTalking({talk:streets.talk,get last(){return streets.last;},get webOff(){return state.toolPermissions["web-fetch"]==="deny";},size:sizeText,clock:at=>new Date(2000,0,1,0,at).toLocaleTimeString(LOCALE,{hour:"numeric",minute:"2-digit"}),
+  // An answer that waits for its map goes to the chat it was asked in.
+  get later(){const t=current();return words=>{if(state.threads.includes(t))keepMap(t,words);};}})??null;
 async function handleMapRequest(request,content,t,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
-  const keep=words=>{
-    t.messages.push({role:"assistant",content:inLanguage(words),mode:"athena",ts:new Date(),source:"map"});
-    persistConversations();renderAll();scrollToLatest();
-    if(!options.silent&&current()===t&&(state.voice.autoSpeak||talking())&&!mustBeQuiet())startSpeechStream(t.messages.at(-1));
-  };
   // Asked before its map was here, the answer comes once it is, unless the chat is gone by then.
-  keep(await streets.open(request,words=>{if(state.threads.includes(t))keep(words);}));
+  let words=await streets.open(request,words=>{if(state.threads.includes(t))keepMap(t,words,options);});const held=streets.last;
+  if(request.along||request.address)words=await mapTalks()?.beside(request,words,held)??words;
+  keepMap(t,language==="en"&&!childHere?mapTalks()?.spoken(words)??words:words,options,held);
 }
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
@@ -6967,6 +6975,14 @@ async function sendMessage(options={}){
   if(gameSaid===true)return;if(gameSaid)said=spelled=typed=gameSaid;
   const playSaid=freeTalk&&!workSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
   if(playSaid===true)return;if(playSaid)said=spelled=typed=playSaid;
+  // MAP-REAL-1: "the second one", "is it open", "by car", "I'm at Union Station", and "yes, download it", right after Maps answered.
+  const mapHeld=freeTalk&&!childHere&&!workSaid&&!gameSaid&&!playSaid?mapLately.get(current().messages.at(-1)):null;
+  const mapSaid=mapHeld?await mapTalks()?.next(content,said,mapHeld)??null:null;
+  if(mapSaid?.look){lookFor=mapSaid.look;said=spelled=typed=`search the web for ${lookFor}`;}
+  else if(mapSaid){const pt=current();answerLocally(pt,content,mapSaid.words,"map",options);if(mapSaid.held)mapLately.set(pt.messages.at(-1),mapSaid.held);return;}
+  // With a map on this device, "where am I" is the spot it counts from.
+  const mapSpot=freeTalk&&!childHere&&!mapSaid&&streets.saved?mapTalks()?.first(said,{saved:true,areas:streets.names}):null;
+  if(["where","forget"].includes(mapSpot?.action)){const pt=current(),told=await mapTalks().alone(mapSpot);answerLocally(pt,content,told.words,"map",options);if(told.held)mapLately.set(pt.messages.at(-1),told.held);return;}
   // TONGUE-REAL-1: "how do I tell him his car is in my way", "and please?", "say it more politely": words in another language, and nothing else.
   const earlierAsks=[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])],tongueFree=!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&(!current()?.photo||!!current().photo.message);
   const wordsWanted=tongueFree&&!translatesText(content)?answers.here?.wordsAsked(content,earlierAsks)??null:null;
@@ -7546,8 +7562,12 @@ async function sendMessage(options={}){
     const foreign=vt&&foreignWord(said);if(foreign){await learnTongues();handleQuickRequest({answer:foreign.answer,source:"sayin"},content,vt,options);return;}}
   const drawRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseDrawRequest(asked):null;
   if(drawRequest){const kt=current();if(kt){await handleDrawRequest(drawRequest,content,kt,options);return;}}
-  const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null,streets.names):null;
-  if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
+  const mapRead=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved,current()?.messages.at(-1)?.source==="map"?streets.found:null,streets.names)??(freeTalk&&!childHere&&!lookFor?mapTalks()?.first(asked,{saved:streets.saved,areas:streets.names}):null):null;
+  // "Restaurants around Times Square", with only the map of Chicago here, is for the web.
+  const mapRequest=mapRead?.action==="find"&&mapRead.near&&freeTalk&&streets.saved&&!streets.names.includes(mapRead.near)&&lookUpAsk(content,{code:language})?.kind==="places"&&!(await streets.talk.search(mapRead.near,streets.talk.middle).catch(()=>[])).length||mapRead?.sure===false&&!await mapTalks().knows(mapRead.about)?null:mapRead;
+  if(mapRequest){const kt=current();if(kt){
+    if(!["open","get","show","find","route"].includes(mapRequest.action)){const told=await mapTalks().alone(mapRequest);if(told){answerLocally(kt,content,told.words,"map",options);if(told.held)mapLately.set(kt.messages.at(-1),told.held);return;}}
+    else{await handleMapRequest(mapRequest,content,kt,options);return;}}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){await handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
@@ -9135,5 +9155,5 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   said=>answers.here?.musicReal(said,musicHere()),said=>whereTo(said),said=>answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:()=>[],lists,listLast:null,fresh:false,locale:LOCALE,raw:said}),said=>answers.here?.listWords(said,{book:lists,last:null}),
   said=>askWhatAbout(said,TALK_BEFORE.map(one=>one.ask)),said=>answers.here?.kitchenReal(said,stoveHere()),changesRecipe,wantsDocument,said=>followOn(said,followHere()),said=>signsLetter(said,[]),said=>aboutTheText(said,[]),homeRequest,
   said=>thatSaid(said,TALK_BEFORE.map(one=>one.ask),TALK_BEFORE[0].answer),said=>answers.here?.comeBack(said,TALK_BEFORE,{}),said=>answers.here?.olderQuestions(said,TALK_BEFORE),said=>quickNext(said,{...TALK_BEFORE[0],word:"owl"},()=>null),
-  said=>answers.here?.letterReal(said,{messages:[]}),said=>answers.here?.nowReal(said,{held:[],told:()=>[]}),said=>answers.here?.toldDate(said,["my sister moves on June 12"],new Date(),{late:true}),beforeNamed,said=>answers.here?.loneSum(said)
+  said=>answers.here?.letterReal(said,{messages:[]}),said=>answers.here?.nowReal(said,{held:[],told:()=>[]}),said=>answers.here?.toldDate(said,["my sister moves on June 12"],new Date(),{late:true}),beforeNamed,said=>answers.here?.loneSum(said),said=>answers.here?.mapAlone(said,{saved:true,areas:["Chicago"]}),said=>answers.here?.mapNext(said,{about:"food",places:[{name:"Union Station"}],way:{mode:"walk"}})
 ])).then(readFamous),1500);
