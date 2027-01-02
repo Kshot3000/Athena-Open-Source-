@@ -23,6 +23,10 @@ orb. It works offline and uses no language model.
 - **Talk me through it** is a tour of the whole system, or of one planet and its moons.
 - "Show me Saturn" flies to the planet. "Where is Saturn tonight" opens the Night sky, which shows where to look for it.
 
+- Talk on about the planet you see (PLANET-TALK-1, `ui/planet-talk.mjs`): "why is it red", "how long would it take to get
+  there", "go to the next one", "zoom in on it", "speed it up", "show them next to each other". Travel times are those of
+  real spacecraft.
+
 ### What is real
 
 - Where each planet and moon is, which way its axis points, and which side faces

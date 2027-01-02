@@ -40,6 +40,14 @@ limits are our own rule of thumb. A supermoon is a full Moon nearer than
 362,000 km. Total eclipses of the Sun are a list to 2045, each one checked in
 the tests against astronomy-engine.
 
+## What people say next (SKY-TALK-1)
+
+After an answer about the sky she goes on with it, without her model: "do I need binoculars", "is it a planet or a star",
+"can I see its rings", "what time is best", "how many will I see", "how long does it last", "is it safe to look at", "what's it
+called" for a full Moon, and "remind me that night". "Is it going to be cloudy" goes to the weather. How long it is light,
+whether the days get longer and "I'm a Leo, where is it" are understood as a first sentence too. `ui/sky-talk.mjs` reads them,
+`ui/far-does.mjs` does them. English only. Proof: `tests/far-talk.test.mjs`, `tests/far-talk-browser.mjs`.
+
 ## When the space station passes over you (STATION-PASS-1)
 
 "When can I see the space station", "is the ISS visible tonight", "ISS passes this week", "when does the space

@@ -16,11 +16,24 @@ United States law in plain words, with the real laws and court cases behind it. 
 - **A contract** is read on the device. She finds 16 kinds of clause that often cost money or rights, shows each in the contract's own words with the ones that matter marked, and says what to ask. What is worth a question before signing comes first. She also answers questions about it, with the line she used.
 - **Letters:** eight fixed letters with your facts in them, to copy or save as a Word file. What is still missing is gold in the letter. A fact filled in later still goes to its place in a letter you have changed by hand. She sends nothing.
 
+## What people say next (LAW-TALK-1)
+
+After an answer about the law she goes on with it: "how long does he have to give it back", "what if he doesn't", "write him a
+letter", "I live in Illinois", "do I need a lawyer for that", "what do I need to bring".
+
+- What is the same nearly everywhere is told at once, in words written in the app (`ui/law-talk.mjs`, its sources and the day
+  they were read stand at its top). It says where states differ. Nothing is looked up for it.
+- Where the state has a rule of its own, she asks for the state, or opens the page and looks when she knows it.
+- Everything else becomes a whole question again and goes to the Law page. As before, only the search words on the page go out.
+- Only sentences made of words that belong to such a talk count. "How do I make chili" after a question about a deposit is for
+  the kitchen, and no law source ever hears of it.
+- Not in a child's profile, and in English only.
+
 ## How she is kept from making law up
 
 Small models invent cases and laws. So:
 
-- Eighteen everyday topics, 43 well-known cases and the meaning of the clauses are written in the app (`ui/law-guide.mjs`, `ui/law-papers.mjs`). They are not her model's words.
+- Nineteen everyday topics, 43 well-known cases and the meaning of the clauses are written in the app (`ui/law-guide.mjs`, `ui/law-papers.mjs`). They are not her model's words.
 - Her model gets those notes and the sources, and only puts them in plain words. A sentence that names a law or case that is not on the page is taken out before it is shown or read aloud, and the page says that one was left out (`keepSourced` in `ui/law-source.mjs`).
 - With no source at all, her model is not asked. She says that she found nothing.
 - A quote from a contract shows only if it stands in the contract word for word.

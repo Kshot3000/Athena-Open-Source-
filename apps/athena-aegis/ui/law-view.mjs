@@ -7,6 +7,7 @@
  */
 import { ghostLines } from "./ghost-lines.mjs";
 import { NARROW } from "./view-frame.mjs";
+import { sureOf } from "./law-talk.mjs";
 import { AMENDMENTS, CASES, LAW_NAMES, STATES, TOPICS } from "./law-guide.mjs";
 import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, fits, gaveUp, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
 import { LETTERS, contractPrompt, contractSummary, fillGap, gapsOf, isContract, letterOf, marksOf, readContract, readContractReply, writeLetter } from "./law-papers.mjs";
@@ -21,7 +22,7 @@ const reasonOf = error => (unreached(error) ? lossWords(error) : plainTrouble(er
 const HELP = [["Free legal aid near you", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"], ["Legal help and forms by state", "https://www.lawhelp.org/"], ["Ask a volunteer lawyer online", "https://abafreelegalanswers.org/"]];
 
 /** The pictures of other pages that fit a topic of the law; every one of them has one (law.test.mjs). */
-export const THINGS = Object.freeze({ police: "shelves/lock-shield", sued: "near/paper", eviction: "house/lock", rent: "house/door", debt: "plan/card", credit: "shelves/letter-proof", pay: "shelves/letter-wages", fired: "plan/case", leave: "signs/body", bought: "shelves/letter-refund",
+export const THINGS = Object.freeze({ police: "shelves/lock-shield", sued: "near/paper", eviction: "house/lock", rent: "house/door", debt: "plan/card", credit: "shelves/letter-proof", pay: "shelves/letter-wages", fired: "plan/case", unemployment: "shelves/letter-wages", leave: "signs/body", bought: "shelves/letter-refund",
   small: "shelves/letter-demand", family: "signs/family", will: "signs/license", copyright: "signs/books", speech: "signs/voice", recording: "signs/recorder", status: "signs/world" });
 
 export function createLaw(root, host) {
@@ -178,9 +179,9 @@ export function createLaw(root, host) {
   const sourceRow = one => { const node = button("", () => openSource(one), "law-source"); if (one.number) node.append(plain(make("b", "", String(one.number)))); else if (one.year) node.append(plain(make("b", "law-year", String(one.year)))); const text = make("span"); text.append(plain(make("strong", "", one.kind === "page" ? one.title : one.name)), plain(make("small", "", one.kind === "page" ? one.name : one.title))); if (one.kind === "case" && one.words) text.append(make("small", "law-line", one.words)); node.append(text); return node; };
 
   // ---- A question ----
-  async function statePages(topic, question) {
+  async function statePages(topic, question, about = "") {
     if (!host.search || !state && topic) return [];
-    const words = `${state ? `${state} ` : ""}${searchWords(question, topic)} law`;
+    const words = `${state ? `${state} ` : ""}${about || searchWords(question, topic)} law`;
     let hits = []; try { hits = (await host.search(words)).filter(hit => OFFICIAL(hit.url)).slice(0, 3); } catch { return []; }
     return Promise.all(hits.map(async (hit, at) => { if (at) return hit; try { const got = await host.readPage(hit.url); return { ...hit, words: passage(String(got?.text ?? ""), `${searchWords(question, topic)} ${question}`) }; } catch { return hit; } }));
   }
@@ -191,13 +192,14 @@ export function createLaw(root, host) {
   }
   /** What to know on the left and where to go from there on the right; under each other where there is no room. */
   function sides(page, title) { const main = make("div", "law-main"), side = make("div", "law-side"); page.append(make("h2", "law-name", title), main, side); return [main, side]; }
-  function answer(question, done) {
-    const named = stateIn(question); if (named) { state = named; keep(); fillStates(); }
-    const topic = topicOf(question);
+  /** LAW-TALK-1: a question after another one comes with what it was about: `topic`, the question `before`, and a `note` that stands for sure. */
+  function answer(question, done, { topic: about = "", before = "", note: sure = "", state: given = "" } = {}) {
+    const named = given || stateIn(question); if (named) { state = named; keep(); fillStates(); }
+    const topic = TOPICS.find(one => one.id === about) ?? topicOf(question);
     go("answer", topic?.title ?? "Your question", (page, still) => {
       const told = hers("In short", ...reading("She is looking it up…")), from = card("Where it is written"), shown = make("div", "law-list"); from.append(shown); from.hidden = true;
       const [main, side] = sides(page, question); main.append(told);
-      if (topic) main.append(card("What is certain", list(topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state), state ? null : make("p", "law-note", "Choose your state at the top, and she looks for its own rules too.")));
+      if (topic) main.append(card("What is certain", list(sure ? [sure, ...topic.sure] : topic.sure)), card("What to do now", list(topic.now, "ol")), card(state ? `This depends on ${state}` : "This depends on your state", make("p", "", topic.state), state ? null : make("p", "law-note", "Choose your state at the top, and she looks for its own rules too.")));
       side.append(from);
       if (topic?.letters.length) side.append(card("A letter for this", row(...topic.letters.map(id => button(letterOf(id).title, () => openLetter(id))))));
       side.append(helpCard());
@@ -206,11 +208,11 @@ export function createLaw(root, host) {
         if (!still()) return; if (sources.length) { shown.replaceChildren(...sources.map(sourceRow)); from.hidden = false; }
         told.replaceChildren(make("h3", "", "In short"), ...reading("She is putting it in plain words…"));
         // With nothing to lean on, her model makes the law up. So then she says that she found nothing.
-        const reply = topic || sources.length ? await ask(answerPrompt(question, { topic, state, sources }), still) : null; if (!still()) return;
+        const reply = topic || sources.length ? await ask(answerPrompt(before ? `${before} Now they ask: ${question}` : question, { topic: sure && topic ? { ...topic, sure: [sure, ...topic.sure] } : topic, state, sources }), still) : null; if (!still()) return;
         const safe = reply === null ? null : keepSourced(reply, sources), text = !topic && gaveUp(safe?.text ?? "") ? "" : safe?.text;
-        const fallback = topic ? topic.sure.join(" ") : sources.length && !gaveUp(safe?.text ?? "") ? "She could not put this in plain words. The sources below are the place to look." : state ? "I found no law or official page that answers this, so I won't guess. Try it in other words, or ask a lawyer." : "I found no law or official page that answers this, so I won't guess. Choose your state at the top and ask again, or ask a lawyer.";
+        const fallback = sure ? state ? `I found no more about it for ${state}.` : "" : topic ? topic.sure.join(" ") : sources.length && !gaveUp(safe?.text ?? "") ? "She could not put this in plain words. The sources below are the place to look." : state ? "I found no law or official page that answers this, so I won't guess. Try it in other words, or ask a lawyer." : "I found no law or official page that answers this, so I won't guess. Choose your state at the top and ask again, or ask a lawyer.";
         told.replaceChildren(...[make("h3", "", "In short"), ...inWords(text || fallback, sources), note ? make("p", "law-note", note) : null, safe?.dropped ? make("p", "law-note", "She left out a line that named a law or case she could not check.") : null, aloud(text || fallback)].filter(Boolean));
-        const plainText = text || fallback; done?.(`${plainText}${sources.length ? `\n\n${sources.map(one => `[${one.number}] [${one.kind === "page" ? one.title : one.name}](${one.url})${one.kind === "page" || !one.title ? "" : `, ${one.title}`}`).join("  \n")}` : ""}\n\n${NOT_A_LAWYER}`); done = null;
+        const plainText = text || fallback; done?.(`${sure ? `${sure}\n\n` : ""}${plainText}${sources.length ? `\n\n${sources.map(one => `[${one.number}] [${one.kind === "page" ? one.title : one.name}](${one.url})${one.kind === "page" || !one.title ? "" : `, ${one.title}`}`).join("  \n")}` : ""}\n\n${NOT_A_LAWYER}`); done = null;
         if (host.autoSpeak()) void host.speak(plainText.replace(/\[\d+\]/g, ""));
       };
       const search = searchWords(question, topic), builtIn = () => [topic?.laws.map(lawCite).filter(law => law?.kind === "right") ?? [], topic?.cases.map(caseNamed).filter(Boolean).map(one => withKnown({ ...caseCite(one.cite), name: one.name, year: one.year, court: "U.S. Supreme Court", url: placeOf(caseCite(one.cite)) })) ?? []];
@@ -360,7 +362,7 @@ export function createLaw(root, host) {
     if (native()) void host.key("status").then(on => { keyed = on === true; }, () => {});
     drawBase(); const start = () => { home(); };
     switch (request.do) {
-      case "ask": start(); answer(request.question, done); return "I'm looking that up on the Law page.";
+      case "ask": start(); request.note ??= sureOf(request.topic ?? topicOf(request.question)?.id, request.question) || undefined; answer(request.question, done, request); return request.note ? `${request.note}\n\nI'm looking for the rule${state ? ` in ${state}` : ""} on the Law page.` : "I'm looking that up on the Law page.";
       case "case": { const found = caseCite(request.cite), known = CASES.find(one => one.cite === found?.cite); start(); if (!found) return "Which case do you mean?"; openCase(withKnown({ ...found, name: known?.name, year: known?.year, court: found.folder === "us" ? "U.S. Supreme Court" : "", url: placeOf(found) }), done); return known ? `**${known.name}** (${known.cite}, ${known.year}): ${known.line}${known.now ? ` ${known.now}` : ""}\n\nI opened it on the Law page.` : `I'm opening ${found.cite} on the Law page.`; }
       case "law": { start(); const name = openLaw(request.law), law = lawCite(request.law); return law.kind === "right" ? `**${law.heading}:** ${AMENDMENTS[law.number]}` : `I'm opening ${name} on the Law page.`; }
       case "cases": start(); cases(request.about, done); return `I'm looking for cases about ${request.about}.`;
@@ -387,5 +389,5 @@ export function createLaw(root, host) {
   ui.file.addEventListener("change", () => { const file = ui.file.files[0]; ui.file.value = ""; if (file) void takeFile(file); });
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { run++; host.stopAsking(); host.hush(); contract = { text: "", name: "" }; letter = { id: "", values: {} }; back = []; here = null; ui.input.value = ""; ui.body.replaceChildren(); });
-  return Object.freeze({ open, forget() { state = ""; keyed = false; contract = { text: "", name: "" }; letter = { id: "", values: {} }; keep(); fillStates(); if (root.open) home(); }, get isOpen() { return root.open; } });
+  return Object.freeze({ open, forget() { state = ""; keyed = false; contract = { text: "", name: "" }; letter = { id: "", values: {} }; keep(); fillStates(); if (root.open) home(); }, get isOpen() { return root.open; }, get state() { return state; } });
 }

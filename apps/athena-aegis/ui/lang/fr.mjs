@@ -6872,6 +6872,7 @@ export default {
   "There is no price on it yet, so I can't say what is left.": "Il n’y a pas encore de prix, je ne peux donc pas dire ce qui reste.",
   "Tell me what it costs first.": "Dites-moi d’abord ce que cela coûte.",
   "That counts what was paid of an invoice so far.": "Cela compte aussi ce qui a déjà été payé d’une facture.",
+  "Unemployment money": "Allocations de chômage",
   "I can't reach the internet right now.": "Je n'arrive pas à joindre internet en ce moment.",
   "This source can't be reached right now.": "Cette source est injoignable en ce moment.",
   "{} is not answering right now.": "{} ne répond pas en ce moment.",
