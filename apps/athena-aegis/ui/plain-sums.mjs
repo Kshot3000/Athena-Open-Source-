@@ -234,7 +234,14 @@ function range(said) {
 // ---- Height and weight ---------------------------------------------------------
 // CDC, "Adult BMI Categories": under 18.5, 18.5 to under 25, 25 to under 30, 30 and over, for people of 20 and older.
 const TALL = "(?:(\\d) ?(?:'|ft|foot|feet) ?(?:and )?(\\d{1,2}(?:\\.5)?)? ?(?:\"|''|in\\b|inch(?:es)?)?|(\\d{3}|\\d\\.\\d{1,2}) ?(cm|centimeters|centimetres|m|meters|metres)\\b)", HEAVY = "(\\d{2,3}(?:\\.\\d)?) ?(lbs?|pounds?|kg|kgs|kilos?|kilograms?)\\b";
-function body(said) {
+// "My dad is 6'2 and weighs 210, what's his BMI": a grown-up of the family, and pounds go without saying beside feet.
+const GROWN = /\bmy (dad|father|husband|brother|boyfriend|uncle|grandpa|mom|mother|wife|sister|girlfriend|aunt|grandma|friend|partner|boss|roommate)(?:s)? (?:is |s )?/;
+function body(asked) {
+  const who = /\b(?:bmi|body mass index)\b/.test(asked) && GROWN.exec(asked)?.[1]; if (!who) return bodyOf(asked.replace(/\bweigh (\d{2,3})(?= (?:what|and)\b|$)(?=.*|)/, (all, pounds) => /\d ?(?:'|ft|foot|feet)/.test(asked) ? `weigh ${pounds} pounds` : all));
+  const words = asked.replace(GROWN, " ").replace(/\b(?:and )?(?:he|she|they)?s? ?weighs?(?: about| around)? (\d{2,3}(?:\.\d)?)(?! ?(?:lbs?|pounds?|kg|kgs|kilos?)\b)/, " $1 pounds").replace(/\b(?:he|she|they|his|her|their|hes|shes)\b/g, " ").replace(/\s+/g, " ").trim(), his = /^(?:dad|father|husband|brother|boyfriend|uncle|grandpa)$/.test(who) ? "His" : /^(?:friend|partner|boss|roommate)$/.test(who) ? "Their" : "Her";
+  return bodyOf(words)?.replace(/^Your\b/, his).replace("For your height", "For that height").replace("what it means for you", `what it means for ${{ His: "him", Her: "her", Their: "them" }[his]}`) ?? null;
+}
+function bodyOf(said) {
   const bmi = /\b(?:bmi|body mass index)\b/.test(said), fit = !bmi && /^(?:(?:an? )?(?:healthy|ideal|normal|good|right) weight|how much should i weigh|(?:what )?should i weigh)\b/.test(said);
   if (!bmi && !fit || said.length > 140 || /\b(?:son|daughter|kid|child|baby|toddler|boy|girl|dog|cat|teen\w*|pregnant|he|she|his|her|year|years|yo|old|month|months)\b/.test(said)) return null;
   if (bmi && /^(?:my )?(?:bmi|body mass index)$|^calculate my bmi$/.test(said)) return "Tell me your height and weight, like \"BMI 5 foot 10, 180 pounds\" or \"BMI 178 cm, 80 kg\", and I work it out.";

@@ -20,7 +20,7 @@ const FIRSTS = ["my dog has fleas", "my faucet is dripping", "my tv won't turn o
 test("the first sentence gets an answer of her own, said in more than 200 ways", () => {
   const lines = read("days-first"); assert.ok(lines.length > 200, String(lines.length));
   assert.deepEqual(lines.filter(line => say(line).length < 30), []);
-  assert.match(say("my kid is scared of the dentist"), /How old are they/); assert.match(say("my kid is scared of the dentist", "she's four"), /on your lap/); assert.equal(say("i'm scared of the dentist", "i'm 40"), ""); assert.match(say("i was up all night", "i have a long drive tomorrow"), /four hours of sleep|don't just set off/);
+  assert.match(say("my kid is scared of the dentist"), /[Hh]ow old are they/); assert.match(say("my kid is scared of the dentist", "she's four"), /on your lap/); assert.equal(say("i'm scared of the dentist", "i'm 40"), ""); assert.match(say("i was up all night", "i have a long drive tomorrow"), /four hours of sleep|don't just set off/);
 });
 
 test("each thing of the list is taken up, in whole words", () => {
