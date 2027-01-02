@@ -7,7 +7,7 @@
  */
 import { ghostLines } from "./ghost-lines.mjs";
 import { NARROW } from "./view-frame.mjs";
-import { AMENDMENTS, CASES, STATES, TOPICS } from "./law-guide.mjs";
+import { AMENDMENTS, CASES, LAW_NAMES, STATES, TOPICS } from "./law-guide.mjs";
 import { NOT_A_LAWYER, OFFICIAL, answerPrompt, caseCite, caseNamed, casePrompt, fileOf, fits, gaveUp, keepSourced, lawCite, parseCase, parseCode, parseCourts, parseLawRequest, parseOpinions, parseRule, parseRules, parseSlip, parseSupreme, placeOf, readCaseReply, searchWords, sourcesFor, stateIn, topicOf, withKnown, written } from "./law-source.mjs";
 import { LETTERS, contractPrompt, contractSummary, fillGap, gapsOf, isContract, letterOf, marksOf, readContract, readContractReply, writeLetter } from "./law-papers.mjs";
 import { planNow } from "./now-view.mjs";
@@ -87,8 +87,16 @@ export function createLaw(root, host) {
       return read(await get("volume", at, text => fileOf(text, found)));
     }
   }
-  /** The source is on the internet too: without a connection nobody is sent there. */
-  const again = (error, at) => unreached(error) ? row(button("Try again", () => show(), "law-gold")) : row(button("Try again", () => show()), at());
+  /** LAW-LOST-1: what stands where a case, a law or a list did not come: why, the way to try again, and what needs no connection. */
+  function lost(error, at) {
+    // The source is on the internet too: without a connection nobody is sent there.
+    const cut = unreached(error), why = `${reasonOf(error)}${!cut && at ? " You can still read it at the source." : ""}`;
+    const page = startPage(document, { picture: cut ? "offline" : "quiet", title: cut ? "No internet right now" : "It did not open", words: why, ask: false, ideas: [
+      { title: "Know your rights", line: "Police, rent, debts, pay and more", icon: "law", act: () => { home(); ui.body.querySelector(".law-more")?.scrollIntoView(); } },
+      { title: "Check a contract", line: "Find the parts that cost you", icon: "read", act: openContract }, { title: "Write a letter", line: "Deposits, debts, wages, refunds", icon: "mail", act: () => openLetter() }] });
+    page.classList.add("law-lost"); page.querySelector(".start-words").setAttribute("role", "alert");
+    page.querySelector(".start-ideas").before(row(button("Try again", () => show(), "law-gold"), !cut && at ? at() : null)); return page;
+  }
   const sheet = (...inside) => { const node = card(...inside); node.classList.add("law-sheet"); return node; };
   const stands = one => one.now ? (() => { const node = make("p", "law-stands", one.now); return node; })() : null;
   function words(parts) { const node = plain(make("div", "law-words")); node.append(...parts.map(text => make("p", "", text))); return node; }
@@ -111,7 +119,7 @@ export function createLaw(root, host) {
             explain.hidden = true; told.replaceChildren(hers("In plain words", ...inWords(safe.text), aloud(safe.text)));
           }
           page.replaceChildren(plain(make("h2", "law-name", got.heading)), plain(make("p", "law-cite", `${written(got)} · ${got.source}`)), row(explain, at()), told, sheet("The law itself", words(got.paragraphs)));
-        } catch (error) { if (still()) { const why = make("p", "law-wait", reasonOf(error)); why.dataset.tone = "error"; page.replaceChildren(make("h2", "law-name", written(law)), why, again(error, at)); } }
+        } catch (error) { if (still()) page.replaceChildren(make("h2", "law-name", written(law)), LAW_NAMES[law.id] ? plain(make("p", "law-lead", LAW_NAMES[law.id])) : "", lost(error, at)); }
       };
       if (law.kind === "right") void load(); else allowed("", load, () => { wait.remove(); page.append(row(at())); });
     });
@@ -136,12 +144,12 @@ export function createLaw(root, host) {
             if (!parts) return told.replaceChildren(make("p", "law-wait", reply === null ? "Her brain is not loaded yet. Try again in a moment." : "She could not put this one in plain words. Press the button to try once more."));
             const facts = make("dl", "law-parts"); for (const part of parts) facts.append(make("dt", "", part.label), make("dd", "", part.words));
             explain.hidden = true; told.replaceChildren(hers("In plain words", facts, aloud(parts.map(part => `${part.label}. ${part.words}`).join(" ")), make("p", "law-note", got.parts[0].kind === "summary" ? "She read the summary that the Court's reporter wrote. Her words can miss something, so the full opinion is below." : "She read the start and the end of the court's opinion. Her words can miss something, so the full opinion is below.")));
-            done?.(`**${got.name}** (${got.cite}, ${got.year})\n\n${parts.map(part => `**${part.label}:** ${part.words}`).join("\n\n")}${got.now ? `\n\n${got.now}` : ""}\n\n[Read the case](${got.url})`); done = null;
+            done?.(`**${got.name}** (${got.cite}, ${got.year})${got.line ? `: ${got.line}${got.now ? ` ${got.now}` : ""}` : ""}\n\n${parts.map(part => `**${part.label}:** ${part.words}`).join("\n\n")}\n\n[Read the case](${got.url})`); done = null;
           }
           page.replaceChildren(...[plain(make("h2", "law-name", got.name)), plain(make("p", "law-cite", [got.cite, got.court, got.year].filter(Boolean).join(" · "))), got.line ? make("p", "law-lead", got.line) : null, stands(got) ?? make("p", "law-note", "Later cases can change or undo a ruling. Before you rely on it, check at the source whether it still stands."), row(explain, at()), told].filter(Boolean));
           for (const part of got.parts) { const more = make("details", "law-card law-sheet law-opinion"), head = make("summary", "", part.title); if (part.by) head.append(plain(make("small", "", part.by))); more.append(head, words(part.paragraphs)); more.open = part === got.parts[0]; page.append(more); }
           page.append(make("p", "law-note", `From ${got.source}.`)); if (done) void tell();
-        } catch (error) { if (!still()) return; wait.dataset.tone = "error"; wait.textContent = unreached(error) ? reasonOf(error) : `${reasonOf(error)} You can still read it at the source.`; page.append(again(error, at)); }
+        } catch (error) { if (still()) wait.replaceWith(lost(error, at)); }
       };
       allowed(name, load, () => { wait.remove(); page.append(row(at())); });
     });
@@ -202,7 +210,7 @@ export function createLaw(root, host) {
         const safe = reply === null ? null : keepSourced(reply, sources), text = !topic && gaveUp(safe?.text ?? "") ? "" : safe?.text;
         const fallback = topic ? topic.sure.join(" ") : sources.length && !gaveUp(safe?.text ?? "") ? "She could not put this in plain words. The sources below are the place to look." : state ? "I found no law or official page that answers this, so I won't guess. Try it in other words, or ask a lawyer." : "I found no law or official page that answers this, so I won't guess. Choose your state at the top and ask again, or ask a lawyer.";
         told.replaceChildren(...[make("h3", "", "In short"), ...inWords(text || fallback, sources), note ? make("p", "law-note", note) : null, safe?.dropped ? make("p", "law-note", "She left out a line that named a law or case she could not check.") : null, aloud(text || fallback)].filter(Boolean));
-        const plainText = text || fallback; done?.(`${plainText}${sources.length ? `\n\n${sources.map(one => `[${one.number}] [${one.kind === "page" ? one.title : one.name}](${one.url})`).join("  \n")}` : ""}\n\n${NOT_A_LAWYER}`); done = null;
+        const plainText = text || fallback; done?.(`${plainText}${sources.length ? `\n\n${sources.map(one => `[${one.number}] [${one.kind === "page" ? one.title : one.name}](${one.url})${one.kind === "page" || !one.title ? "" : `, ${one.title}`}`).join("  \n")}` : ""}\n\n${NOT_A_LAWYER}`); done = null;
         if (host.autoSpeak()) void host.speak(plainText.replace(/\[\d+\]/g, ""));
       };
       const search = searchWords(question, topic), builtIn = () => [topic?.laws.map(lawCite).filter(law => law?.kind === "right") ?? [], topic?.cases.map(caseNamed).filter(Boolean).map(one => withKnown({ ...caseCite(one.cite), name: one.name, year: one.year, court: "U.S. Supreme Court", url: placeOf(caseCite(one.cite)) })) ?? []];
@@ -227,7 +235,7 @@ export function createLaw(root, host) {
   async function findCases(words) { if (keyed) { try { return await get("courts", words, parseCourts); } catch (error) { if (reasonOf(error) === "NO_KEY") keyed = false; else say(reasonOf(error)); } } return get("supreme", words, parseSupreme); }
   function cases(about = "", done) {
     go("cases", "Court cases", (page, still) => {
-      const shown = make("div", "law-list law-pairs"), note = make("p", "law-wait"); ui.input.placeholder = "A subject, a name or a citation";
+      const shown = make("div", "law-list law-pairs"), note = make("p", "law-wait"), keys = keyCard(); ui.input.placeholder = "A subject, a name or a citation";
       page.append(make("h2", "law-name", about ? `Cases about ${about}` : "Court cases"), note, shown);
       const asRow = one => sourceRow({ kind: "case", name: one.name, year: one.year, title: [one.cite, one.court].filter(Boolean).join(" · "), words: `${one.line || one.about || ""}${one.now ? ` ${one.now}` : ""}`, item: one, url: one.url });
       if (!about) { note.textContent = "Type a subject, a name or a citation at the top, or open one that changed the country."; shown.append(...CASES.filter(one => ["Miranda v. Arizona", "Brown v. Board of Education", "Gideon v. Wainwright", "Riley v. California", "Tinker v. Des Moines", "Marbury v. Madison", "Loving v. Virginia", "New York Times v. Sullivan"].includes(one.name)).map(one => asRow(withKnown({ ...caseCite(one.cite), name: one.name, year: one.year, court: "U.S. Supreme Court", url: placeOf(caseCite(one.cite)) })))); }
@@ -239,10 +247,10 @@ export function createLaw(root, host) {
             note.textContent = found.length ? keyed ? "From courts all over the United States, by CourtListener." : "From the Supreme Court, by the Library of Congress." : "No case came up. Try fewer or other words.";
             shown.replaceChildren(...found.map(asRow));
             done?.(found.length ? `${found.length === 1 ? "I found one case" : `I found ${found.length} cases`} about ${about}:\n\n${found.map(one => `- [${one.name}](${one.url}), ${one.cite}${one.year ? ` (${one.year})` : ""}${one.now ? `. ${one.now}` : ""}`).join("\n")}\n\nOpen one on the Law page and I explain it.` : `No case came up about ${about}. Try fewer or other words.`); done = null;
-          } catch (error) { if (still()) note.textContent = reasonOf(error); }
+          } catch (error) { if (still()) { note.replaceWith(lost(error)); keys.hidden = unreached(error); } }
         }, () => { note.textContent = "Nothing was looked up."; });
       }
-      page.append(keyCard());
+      page.append(keys);
     });
   }
   function keyCard() {
