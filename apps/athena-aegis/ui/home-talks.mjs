@@ -18,10 +18,12 @@
 import { RegExp } from "./kept-pattern.mjs";
 import { paintPlan } from "./close-quarters.mjs";
 import { visitNewborn } from "./day-by-day.mjs";
-import { numbersFor } from "./care.mjs";
+import { careNeeded, numbersFor } from "./care.mjs";
 import { illTalks } from "./home-talks-ill.mjs";
 import { kidNet, kidTalks, of } from "./home-talks-kids.mjs";
 import { details, MAD } from "./home-talks-details.mjs";
+import { addedTalks } from "./home-talks-added.mjs";
+import { brokenTalks, nextOf } from "./home-talks-broken.mjs";
 import { moreTalks } from "./home-talks-more.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.,]+(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
 const BROKEN_IN = /\b(?:someone|somebody|they|a burglar|burglars) (?:just )?(?:broke|has broken|have broken) in(?:to)? (?:my|our) (?:\w+ )?(?:house|home|apartment|place|flat|condo)\b|\b(?:house|home|apartment|place|condo) (?:\w+ )?(?:was |got |has been |just got |been )+(?:\w+ )?(?:broken in(?:to)?|robbed|burglari[sz]ed|burgled|ransacked)\b|\b(?:we|i) (?:just )?(?:got|were|was) (?:robbed|burglari[sz]ed|burgled)\b|\bcame home\b.{0,40}\bdoor (?:was |is )?(?:kicked|busted|broken)\b/;
@@ -718,13 +720,17 @@ const TALKS = [
 ];
 // DETAIL-1: the small things people add. Each set goes behind the rows of the talk that its first line opens.
 TALKS.push(MAD);
+const BROKEN = brokenTalks({ steps, dots }); TALKS.push(...BROKEN.map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
+const ADDED = addedTalks({ steps, dots }); TALKS.push(...ADDED.filter(({ hears }) => hears).map(({ hears, not, first }) => ({ hears, not, first, then: [] })));
 {
   const opens = line => TALKS.find(({ hears, not }) => hears.test(line) && !not?.test(line));
-  const sets = details({ steps, of }).map(([line, ...rows]) => [opens(line), ...rows]);
+  const sets = [...details({ steps, of }).map(([line, ...rows]) => [opens(line), ...rows]), ...BROKEN.map(({ hears, adds, next }) => [TALKS.find(talk => talk.hears === hears), adds, next, true]), ...ADDED.map(({ line, adds, next }) => [opens(line), adds, nextOf(line, next), true])];
+  // Right after the talk's own lines, or with one foreign line between: three lines later it's about something else.
+  const near = (talk, { before, lines }) => lines.length <= 2 || before.slice(-2).some(last => opens(last) === talk || talk.then.some(([form]) => form.test(last)));
   // A sentence that opens a talk of its own belongs there, unless it is said as the reason ("because my back hurts").
-  for (const [talk, rows, asked] of sets) talk.then.push(...rows.map(([form, say]) => [form, facts => { if (facts.lines[0] === facts.line) return ""; const own = opens(facts.line); return own && own !== talk && !/^(?:its |thats )?(?:because|cause|since)\b/.test(facts.line) ? "" : say(facts); }]),
+  for (const [talk, rows, asked, close] of sets) talk.then.push(...rows.map(([form, say, stays]) => [form, facts => { if (facts.lines[0] === facts.line || close && (!near(talk, facts) || careNeeded(facts.line))) return ""; const own = opens(facts.line); return !stays && own && own !== talk && !/^(?:its |thats )?(?:because|cause|since)\b/.test(facts.line) ? "" : say(facts); }]),
     // "What do I do" after a line this talk didn't understand may mean something else by now.
-    ...asked.map(([form, say]) => [form, facts => { const last = facts.before.at(-1) ?? ""; return opens(last) === talk || talk.then.some(([known]) => known.test(last)) ? say(facts) : ""; }]));
+    ...asked.map(([form, say]) => [form, facts => { const last = facts.before.at(-1) ?? "", own = opens(facts.line); return close && own && own !== talk ? "" : opens(last) === talk || talk.then.some(([known]) => known.test(last)) ? say(facts) : ""; }]));
 }
 TALKS.push(...kidNet(TALKS));
 const WALLS = () => `\n${steps("**Move the router:** high up, in the open, as near the middle of the home as the cable lets you. Not behind the TV, not in a cabinet.", "**Two names in the Wi-Fi list?** The one with 5 is fast but doesn't get through walls. Take the other one in that room.", "**Still weak?** A second point, mesh or an extender, and it goes halfway there, not into that room.")}\n\nIs the router far away, or are there thick walls between?`;
@@ -733,7 +739,7 @@ const FORGET = `Mostly these:\n${dots("**The new address:** post office, bank, w
 const RICE = () => `All in one pan, and it takes half an hour:\n${steps("Cut a pound of chicken into bites, salt and pepper, and brown it in oil, 5 minutes.", "Garlic or an onion in, if you have some. Then one cup of rice, stir it a minute.", "Two cups of broth or water. When it boils, turn it **low, lid on, 15 to 18 minutes,** and don't look.", "Off the heat, five more minutes under the lid. Lemon or soy sauce over it.")}\n\nDo you have any vegetables? Then I'll tell you when they go in.`;
 
 // "Map out the steps to buy a house as a diagram": that is for the tool.
-const DRAWN = /\b(?:diagram|mind ?map|flow ?chart|spreadsheet|slides?|presentation|flash ?cards)\b/;
+const DRAWN = /\b(?:diagram|mind ?map|flow ?chart|spreadsheet|slides?|(?<!\b(?:have|have to (?:give|do|hold)|giving|give|doing|got|nervous about|scared of|afraid of|hate)(?: (?:a|my|the|this))?(?: (?:big|work|class|school))? )presentation|flash ?cards)\b/;
 const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather|timer|remind|alarm|news|joke|translate|calendar|shopping list|(?<!credit )score|capital of)\b/;
 /**
  * @param {string} text what was just said
