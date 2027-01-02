@@ -40,7 +40,7 @@ async function talk(app, size, options, { short = false, flat = false } = {}) {
   await chat("show me the earthquakes", /USGS lists 4 earthquakes/, true); await close();
   await chat("any big ones today", /Yes, one of magnitude 6 or more/, false); await chat("was anyone hurt", /I don't know\. USGS measures/, false); await chat("how far is that from here", /miles, or .* from Chicago/, false); await shot(`${size}-chat`);
   await chat("show me on the globe", /82 kilometres south-southwest of Kushiro/, true); assert.equal(await words(), "82 kilometres south-southwest of Kushiro, Japan."); await close(); assert.deepEqual(asked, []);
-  await chat("tell me a joke about cheese", /./, false); assert.ok(!/globe/.test(asked.join()));
+  await chat("tell me a joke about cheese", /./, false); assert.ok(!/globe/.test(asked.join())); asked.length = 0;
   assert.deepEqual(errors, [], `${size}: no errors`); await page.context().close();
 }
 if (process.env.ONLY !== "pc") { const app = await open(SOFT); try { await talk(app, "phone", PHONE); } finally { await app.close(); } }

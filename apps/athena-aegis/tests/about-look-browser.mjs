@@ -12,12 +12,12 @@ const app = await launch(process.argv[2] ?? "/tmp/about-look", { native: command
 } });
 const small = { ...PHONE, viewport: { width: 320, height: 568 } };
 const CASES = [
-  ["pc-ready", DESKTOP, {}, "This PC", /running on this device/],
-  ["pc-off", DESKTOP, { state: "not_installed" }, "This PC", /not running yet/],
-  ["pc-german", DESKTOP, {}, "Dieser PC", /läuft auf diesem Gerät/, "de"],
-  ["phone-ready", PHONE, { model: "Qwen3.5-2B" }, "This phone", /running on this device/],
+  ["pc-ready", DESKTOP, {}, "This PC", /awake, on this device/],
+  ["pc-off", DESKTOP, { state: "not_installed" }, "This PC", /not awake yet/],
+  ["pc-german", DESKTOP, {}, "Dieser PC", /ist wach, auf diesem Gerät/, "de"],
+  ["phone-ready", PHONE, { model: "Qwen3.5-2B" }, "This phone", /awake, on this device/],
   ["phone-pc-brain", PHONE, { model: "Glimmer 1.5 30B", brain_on: "Studio PC" }, "Studio PC", /^She is thinking on Studio PC\./],
-  ["phone-small", small, { model: "Qwen3.5-2B", state: "not_installed" }, "This phone", /not running yet/],
+  ["phone-small", small, { model: "Qwen3.5-2B", state: "not_installed" }, "This phone", /not awake yet/],
 ];
 try {
   for (const [name, size, status, where, line, language] of CASES) {

@@ -87,3 +87,7 @@ test("years ago is a story: no steps for right now, and a cough like a dog's is 
   for (const line of ["it sounds like a barking dog", "she sounds like a seal"]) assert.match(say("my daughter has a cough", line), /croup/, line);
   assert.equal(careNeeded("my husband put his hands on my neck and it felt great", []), "");
 });
+
+test("a second question the whole sentence had answered does not take its answer's place", () => {
+  assert.match(say("we eat at 5 how long does a 14 pound turkey take and when do i put it in"), /^To eat at 5:00 PM, put it in at \*\*12:15 PM\*\*/);
+});
