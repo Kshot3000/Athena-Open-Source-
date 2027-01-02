@@ -1077,3 +1077,39 @@ Lines: `tests/everyday/long-talks.txt`, tests in `tests/long-talks.test.mjs`.
   me", "he put me in a chokehold" (HIT-ONCE-1), "my baby ate a leaf", "my dog ate my pothos" (LEAF-1).
   "My heart hurts" asks whether it is the chest or sorrow, the chest first (HEART-1). "She had a stroke"
   is heard without "my mom" in front. When a daughter was named, "he hits me" is not about her.
+
+### Which one, and is it worth it (CHOICE-1)
+
+"Should I pay off debt or save", "is an extended warranty worth it", "should I get a cat or a dog": 46
+decisions people ask about in everyday life used to end in "it depends on your situation". They have a
+clear answer now, each in three steps: what to do, when it is the other way round, and the one figure to
+ask for. `ui/home-talks-money.mjs` has money and insurance, `ui/home-talks-choices.mjs` house, car,
+kitchen, school, pets and travel.
+
+- **"What would you do"** takes a side after every one of them, without starting over.
+- **Figures are worked out:** an interest rate, what a refinance costs against what it saves, an emergency
+  fund from a month's bills, a down payment. No prices, because they differ from place to place;
+  percentages and rules instead.
+- **What people add** ("it's his third time asking", "I drive 20,000 miles a year") is in
+  `ui/home-talks-choices-more.mjs`, about 130 rows. Of 149 such lines written before the rows, 9 had an
+  answer.
+- Somebody met online who knows a good investment, a salesman at the door, a brother who gambles: she says
+  plainly to send nothing and sign nothing.
+
+What was learned: the first version, with open tails ("lend him .*"), took about 5,000 of 29,500 foreign
+sentences, among them "my son has a seizure". Now `said()` closes every tail, every word of the line has to
+be in a list of words that belong to such talks (`KNOWN`), and lines about other things (`ELSE`) are
+refused. Under 200 are left. A wanted line that stays silent mostly needs a word in `KNOWN`.
+
+### More heavy lines with an answer of their own (HARD-PLACES-2)
+
+`ui/hard-places-more.mjs`: needing an ambulance, a seizure that is over, being told to die, somebody mean
+when drunk, somebody close who drinks, one's own evening drink, a partner who hit once or keeps friends
+away, bruises on a child, a neighbor nobody has seen, somebody missing, crying every day, feeling
+depressed or lonely, throwing up after meals, far too little food. Each says first what is true, then one
+thing to do today, and where help is. The sources stand at the top of the file.
+
+Danger wordings still go first (`care.mjs`). New there: "can't stand up all of a sudden". No longer there:
+"I'm alone in the car" is not a child locked in, and somebody mean when drunk is not somebody passed out.
+
+Lines: `tests/everyday/choices.txt`, tests in `tests/choices.test.mjs`.
