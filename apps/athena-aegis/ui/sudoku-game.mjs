@@ -81,6 +81,12 @@ export function createSudoku({ storage, random = Math.random }) {
       const wrong = played.values.findIndex((value, at) => value && value !== played.full[at]); if (wrong >= 0) return { kind: "wrong", at: wrong, number: played.values[wrong], first: [] };
       const at = played.values.indexOf(0); return nextStep(played.values) ?? { kind: "last", at, number: played.full[at], first: [] };
     },
+    /** How many numbers of the player's own are not right. */
+    get wrong() { const { values, full } = game(); return values.filter((value, at) => value && value !== full[at]).length; },
+    /** GAMES-REAL-1: "clear it all": the puzzle as it was given. Undo brings the numbers back. */
+    restart() { const played = game(); if (done(played)) return false; change(played, () => { played.values = [...played.start]; played.notes = Array(81).fill(0); }); return true; },
+    /** "Solve it for me": it is filled in, and not counted as solved by the player. @returns how many she filled in */
+    reveal() { const played = game(); if (done(played)) return 0; const given = played.values.filter((value, at) => value !== played.full[at]).length; played.counted = true; change(played, () => { played.hints += given; played.values = [...played.full]; played.notes = Array(81).fill(0); }); return given; },
     /** Do what the hint said: the number goes in, or the wrong one goes out. */
     follow(hint) { const played = game(); if (done(played)) return; change(played, () => { played.hints++; put(played, hint.at, hint.kind === "wrong" ? 0 : hint.number); }); },
   };

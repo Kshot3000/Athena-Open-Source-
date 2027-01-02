@@ -225,6 +225,25 @@ export function createJigsawView(root, host) {
     get isOpen() { return root.open; }, get begun() { return ready().begun; }, get most() { return most(); }, get count() { return count; }, get sizes() { return COUNTS.filter(size => size <= most()); },
     /** Privacy deleted the puzzles. */
     forget() { if (root.open) root.close(); ready().forget(); play = null; picture = null; },
+    /* asked in English only */
+    /** GAMES-REAL-1: what was said about the puzzle in the chat: {do, picture}. @returns {string} what she says to it */
+    does({ do: what, picture: id, count: many }) {
+      if (!root.open) this.open(); const choosing = root.dataset.choosing !== undefined, { left } = play, all = play.game?.pieces.length ?? 0;
+      if (what === "picture") { if (play.begun && !choosing) { waiting = { picture: id }; pick(true); return `Your puzzle is still open. Press Start the new one for ${PICTURES[id].name}, or Go on with it.`; } pick(true); void begin({ picture: id }); return `${PICTURES[id].name}, in ${count} pieces.`; }
+      if (what === "own") { waiting = null; pick(true); ui.own.focus({ preventScroll: true }); return "Press Your photo and choose one. It stays on this device."; }
+      if (what === "count") {
+        const wanted = nearestCount(many, most()); count = wanted; if (choosing || !play.game) { show(); return `${count} pieces. Now choose a picture.`; }
+        const { game: open, photo } = play; if (open.pieces.length === wanted) return `It has ${wanted} pieces already.`; if (play.begun && !play.done && left < all) { waiting = open.picture in PICTURES ? { picture: open.picture } : null; pick(true); show(); return waiting ? `Your puzzle is still open. Press Start the new one for ${wanted} pieces, or Go on with it.` : `${count} pieces. Now choose a picture.`; }
+        play.start({ picture: open.picture, count: wanted, tall: open.tall, src: photo }); clean(); table(); if (!play.kept) noRoom(); return `The same picture, now in ${play.game.pieces.length} pieces.`;
+      }
+      if (choosing || !play.game) return "Choose a picture first.";
+      if (what === "left") return play.done ? "None. The picture is whole." : `${left === 1 ? "One piece is" : `${left} of the ${all} pieces are`} still to place.`;
+      if (play.done) return "This one is done. Say “another picture” for the next.";
+      if (what === "place") { if (hint === null) help(); help(); return play.done ? "That was the last piece. The picture is whole." : "I put one in its place. Say it again for the next one."; }
+      if (what === "again") { const { game: open, photo } = play; play.start({ picture: open.picture, count: open.pieces.length, tall: open.tall, src: photo }); clean(); table(); if (!play.kept) noRoom(); return "All the pieces are back in the tray."; }
+      return null;
+    },
+    /* for every language */
     /** @param wish from parseJigsawRequest  @param wish.file the photo in the chat */
     open({ count: many, picture: id, file, own, unknown } = {}) {
       ready(); if (!root.open) root.showModal(); count = nearestCount(many ?? count, most()); const wanted = file ? { file } : id ? { picture: id } : null;

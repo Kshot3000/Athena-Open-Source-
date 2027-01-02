@@ -102,6 +102,10 @@ export function createCrossword({ storage, random = Math.random, now = () => new
       for (const at of cells) if (played.full[at] && played.letters[at] !== played.full[at]) { put(played, at, played.full[at]); played.shown.add(at); given++; }
       if (given) after(played); return given;
     },
+    /** GAMES-REAL-1: "clear it": every letter that was typed goes out; the ones she showed stay. */
+    empty() { const played = game(); if (done(played)) return false; played.letters = played.letters.map((letter, at) => played.shown.has(at) ? letter : ""); played.wrong.clear(); save(); return true; },
+    /** "Solve it for me": all of it is shown, and it does not count as solved by the player. */
+    reveal() { const played = game(); played.counted = true; return this.show(played.full.flatMap((letter, at) => letter ? [at] : [])); },
     /** Marks the letters that are not right. @returns how many */
     check() { const played = game(); played.wrong = new Set(played.letters.flatMap((letter, at) => letter && letter !== played.full[at] ? [at] : [])); return played.wrong.size; },
   };

@@ -74,6 +74,8 @@ export { WEB_OFF_SEEN, lookUpAsk, lookUpCall, searchWords, withWebOffHint } from
 export { gameOrder, nowAgain, nowReal } from "./now-real.mjs";
 export { handout, studioReal, studioStart, workNote, workPaper } from "./studio-real.mjs";
 export { studioTalking } from "./studio-does.mjs";
+export { gamesTalking } from "./games-does.mjs";
+export { gameReal } from "./games-real.mjs";
 export { playTalking } from "./play-does.mjs";
 export { playReal } from "./play-real.mjs";
 export { chartTalk, parsePieRequest, pieOf } from "./chart-talk.mjs";
