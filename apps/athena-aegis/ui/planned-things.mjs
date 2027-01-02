@@ -18,8 +18,8 @@ import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressTables } from "./table-things.mjs";
-import { dressSides } from "./two-sides.mjs";
-import { dressTime } from "./time-line.mjs";
+import { dressKeys, dressPair, dressSides } from "./two-sides.mjs";
+import { dressPicks, dressRows, dressTime } from "./time-line.mjs";
 import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
@@ -154,6 +154,11 @@ const SPENT = [
 export const spentThing = words => made(THINGS)[0][1].test(plain(words)) ? "" : first(words, SPENT, PAID) || foodThing(words, false) || first(words, THINGS) || "./assets/map/bag.webp";
 const MOVED = [["map/bike", "bik\\w*|cycl\\w*|rad\\w*|bici\\w*|velo"], ["toys/shoe", "r[ua]n\\w*|walk\\w*|jog\\w*|steps|hik\\w*|stairs|treadmill|elliptical"]];
 export const movedThing = (words, other = "./assets/track/exercise.webp") => first(words, MOVED) || other;
+// HABIT-THING-1: what a habit is about, on its row, its page and the ideas for a new one; a star where nothing says it.
+const KEPT = [["sounds/guitar", "guitar\\w*|gitarre|chitarra|violao"], ["sounds/violin", "violin\\w*|fiddle|geige|violon"], ["sounds/cello", "cell[oi]s?"], ["sounds/ukulele", "ukulele\\w*"], ["music/piano", "pianos?|klavier"], ["sounds/bass", "bass"], ["plan/tooth", "floss\\w*|teeth|tooth\\w*|zahn\\w*|dientes|hilo dental|dents|denti|dentes|fio dental"], ["house/alarm", "wake up|get up|up (?:early|at|by)|aufstehen|despertar\\w*|levantar\\w*|me lever|alzarmi|acordar"], ["track/sleep", "sleep\\w*|(?:to|in|make the|make my) bed|schlaf\\w*|dormir|dormire|cama|letto"],
+  ["track/journal", "journal\\w*|diary|gratitude|tagebuch|diario|journal intime"], ["shelves/snacks", "sugar|sweets|cand(?:y|ies)|snack\\w*|chocolate|dessert\\w*|zucker|azucar|sucre|zucchero|acucar"], ["track/money", "sav(?:e|ing) (?:money|\\$?\\d+\\w*)|spend\\w*|sparen|ahorrar|economiser|risparmiare|economizar"],
+  ["signs/water", "meditat\\w*|breath\\w*|mindful\\w*|meditier\\w*|respir\\w*"], ["plan/care", "skin ?care|sunscreen|moisturi\\w*|wash my face|cream|hautpflege"], ["track/exercise", "stretch\\w*|yoga|pilates|push-?ups?|sit-?ups?|squats?|planks?|pull-?ups?|dehnen|estirar\\w*|etir\\w*|stretching|alongar\\w*"]];
+export const habitThing = name => first(name, KEPT) || thingFor(name) || movedThing(name, "./assets/toys/shape_star.webp");
 /** The picture of each sort money goes to (bySort in track.mjs). */
 export const sortThing = name => `./assets/${{ Food: plan("plate"), "Getting around": plan("car"), "Home and bills": "toys/house", Health: "now/heart", "Fun and gifts": plan("ticket"), Clothes: "toys/jacket" }[name] ?? "map/bag"}.webp`;
 /** The picture of something compared in a table. */
@@ -201,6 +206,8 @@ export function dressAnswer(node, source, say, more = {}) {
   if (!source && node.querySelector?.("ul,ol") && !node.querySelector("[class^=help-]")) { dressSides(node); dressTime(node); }
   // Her own words, and the letters that stand ready for an ask; what a tool reads out keeps the tool's look.
   if (!source && node.querySelector?.("p,blockquote")) dressWritten(node);
+  // After those: a letter keeps its own lines "To:" and "Subject:".
+  if (!source && node.querySelector?.("p") && !node.querySelector("[class^=help-],.written")) { dressPair(node); dressKeys(node); dressRows(node); dressTime(node); dressPicks(node); }
   if (node.querySelector?.(".md-table")) dressTables(node, { thing: comparedThing, show: showThing });
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
   const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");
