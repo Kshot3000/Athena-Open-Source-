@@ -369,6 +369,11 @@ export function createSheetView(root, host) {
     lastFind = words; await shown(); const [row, column] = got.here[got.at], many = got.here.length; choose({ row, column }); const there_ = (await desk.ask("line", [row])).value[column - 1] || words; return { say: foundSaid({ text: there_, cell: `${columnName(column)}${row}`, beside: await what(row, column), nr: got.at + 1, many }) };
   }
 
+  /** The sheet as a table for the printer, without the empty lines and columns around it. */
+  function onPaper(texts) {
+    const wide_ = texts.reduce((most, line) => Math.max(most, line.findLastIndex(Boolean) + 1), 0), table = make("table"), body = make("tbody"); table.append(body);
+    for (const line of texts.slice(0, texts.findLastIndex(line => line.some(Boolean)) + 1)) { const row = make("tr"); for (const text of Array.from({ length: wide_ }, (_, at) => line[at] ?? "")) row.append(Object.assign(make("td"), { textContent: text })); body.append(row); } return table;
+  }
   const there = async () => { if (!root.open) root.showModal(); show(); };
   return {
     get isOpen() { return root.open; }, /** Whether a sheet is there, open now or kept from the last time. */
@@ -382,7 +387,11 @@ export function createSheetView(root, host) {
       const talked = await ordered(content) ?? await found(content); if (talked) return talked;
       const mine = desk; let all; try { all = (await mine.ask("all")).value; } catch (error) { if (desk === mine) broke(error); return null; } const wish = desk === mine ? sheetTalk(content, all.cells, all.texts) : null; if (!wish) return null; if (all.cut && !wish.title && !wish.sure) return { say: TOO_LONG };
       if (wish.chart) return { ...wish, chart: wish.chart.split("\n").slice(0, 80).join("\n") }; // A chart draws the first 60 and says so.
-      opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); return { say: wish.say }; } if (!wish.steps?.length) return { say: wish.say };
+      opened = true; await there(); if (wish.title) { name = wish.title.slice(0, 80); changed = true; void keep(); around(); if (wish.save) void store(); return { say: wish.say }; }
+      if (wish.copy) { await host.copy(all.texts.map(line => line.join("\t")).join("\n")); return { say: wish.say }; }
+      if (wish.print) { if (!host.print) return { say: wish.off }; host.print(name, onPaper(all.texts)); return { say: wish.say }; }
+      if (wish.wide) wish.steps = [...wish.steps ?? [], ["widths", Array.from({ length: Math.max(1, Math.min(26, page.used.columns)) }, (_, at) => [at + 1, at + 1, Math.min(480, Math.max(40, Math.round((page.widths[at] ?? 90) * wish.wide)))])]];
+      if (!wish.steps?.length) return { say: wish.say };
       if (await change("steps", wish.steps) === null) return { say: "That did not work here. Nothing was changed." }; spoken = wish.steps.length;
       const at = wish.steps.find(([what]) => what === "write"); if (at) choose({ row: at[1], column: at[2] }); if (!all.cells.length) void fit().then(() => { spoken = wish.steps.length + 1; }); return { say: wish.say };
     },
