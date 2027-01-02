@@ -231,6 +231,8 @@ export function documentCard(document, source, answer) {
   const card = make("details", "doc-source"), head = make("summary");
   head.append(make("strong", "", source.name), make("span", "", !source.passages.length ? "Nothing could be used"
     : source.whole ? "Read in full" : source.pages.length ? `Read ${listPages(source.pages)} of ${source.total}` : `Read ${plural(source.passages.length, "part")}`));
+  // DOC-PAGE-1: the file's own sign, and each page she read on paper, the ones her answer names with a gold mark.
+  const sign = make("i", "pc-glyph"); sign.setAttribute("aria-hidden", "true"); sign.dataset.family = /\.pdf$/i.test(source.name) ? "pdf" : /\.(?:xlsx?|csv|ods|tsv)$/i.test(source.name) ? "sheet" : /\.pptx?$/i.test(source.name) ? "slides" : "paper"; head.prepend(sign);
   card.append(head);
   const strays = unreadPagesCited(answer, { ...source, text: source.passages.map(p => p.text).join("\n") });
   const notes = [
@@ -247,7 +249,7 @@ export function documentCard(document, source, answer) {
   list.setAttribute("role", "group");
   list.setAttribute("aria-label", `What she read in ${source.name}`);
   for (const passage of [...source.passages].sort((a, b) => named.has(b.page) - named.has(a.page))) {
-    const row = make("blockquote");
+    const row = make("blockquote", "doc-page"); if (named.has(passage.page)) row.dataset.named = "";
     if (passage.place) row.append(make("cite", "", passage.place));
     row.append(make("p", "", passage.text));
     list.append(row);

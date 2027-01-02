@@ -642,15 +642,20 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .agent-steps ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--a-gap-3)}
 .agent-steps summary+ol{margin-top:var(--a-gap-3)}
 .agent-step{display:grid;grid-template-columns:auto 1fr auto;gap:2px var(--a-gap-3);align-items:center}
-.agent-step-thing{position:relative;display:grid;place-items:center;width:calc(var(--a-u)*2.4);height:calc(var(--a-u)*2.4);border:1px solid #7fb4e840;border-radius:50%;background:var(--a-royal)}
+.agent-step-thing{position:relative;display:grid;place-items:center;width:calc(var(--a-u)*2.8);height:calc(var(--a-u)*2.8);border:1px solid #7fb4e840;border-radius:50%;background:var(--a-royal)}
 .agent-step-thing .oly-sign{width:78%;height:78%}
 .agent-step:not([data-state=ask]):has(.agent-step-note) .agent-step-thing{grid-row:1/3}
 .agent-step[data-state=done] .agent-step-thing{border-color:#e9bd6273}
 .agent-step[data-state=ask] .agent-step-thing{border-color:var(--a-gold);box-shadow:0 0 0 3px #eec96f26}
 .agent-step[data-state=denied] .agent-step-thing{border-color:#e0564f}
-.agent-step:is([data-state=failed],[data-state=refused],[data-state=declined],[data-state=skipped]) .agent-step-thing .oly-sign{opacity:.5}
+.agent-step:is([data-state=refused],[data-state=declined],[data-state=skipped]) .agent-step-thing .oly-sign{opacity:.5}
 .agent-step[data-state=running] .agent-step-thing{border-color:#7fb4e826}
 .agent-step[data-state=running] .agent-step-thing::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(#0000 35%,var(--a-gold) 82%,#fff3cf 98%,#0000);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));animation:oracle-orbit 1.5s linear infinite}
+/* STEP-PATH-1: what she did is one path: the pieces hang on a line, and each says at its edge how it went. */
+.agent-step+.agent-step .agent-step-thing::before{content:"";position:absolute;left:50%;bottom:calc(100% + 1px);width:2px;height:calc(var(--a-gap-3) + var(--a-u)*.9);translate:-50% 0;background:linear-gradient(#7fb4e800,#7fb4e8b0)}
+.agent-step[data-state=done]+.agent-step .agent-step-thing::before{background:linear-gradient(#e9bd6200,#e9bd62)}
+.agent-step:is([data-state=done],[data-state=failed]) .agent-step-thing::after{content:"";position:absolute;right:-4px;bottom:-4px;width:calc(var(--a-u)*1.05);height:calc(var(--a-u)*1.05);border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23231500' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat,radial-gradient(circle at 34% 28%,#fff0c4,#e9bd62 46%,#a8772a)}
+.agent-step[data-state=failed] .agent-step-thing::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 5v6.2M10 14.6v.1' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat,radial-gradient(circle at 34% 28%,#ffc9a0,#d9803a 46%,#8a4414)}
 .agent-step-label{color:var(--a-ink);overflow-wrap:anywhere}
 .agent-step-state{color:var(--a-ink-3);font-size:inherit;white-space:nowrap}
 .agent-step[data-state=ask] .agent-step-state{color:var(--a-gold)}
@@ -772,25 +777,39 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
    Remember is pressed. */
 /* It stands under his message, on his side. */
 .message-user:has(.memory-proposal){display:grid;grid-template-columns:minmax(0,1fr);justify-items:end}
-.memory-proposal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--a-gap-1) var(--a-gap-2);margin-top:var(--a-gap-2);font-size:var(--a-type-small);color:var(--a-ink-3)}
-.memory-proposal-result{text-align:right}
-.memory-proposal-note{margin-right:var(--a-gap-1);color:var(--a-ink);overflow-wrap:anywhere}
+/* KEEP-CARD-1: her question stands on a small card with the notebook she would write it in; what is kept has a gold tick. */
+.memory-proposal{display:grid;grid-template-columns:calc(var(--a-u)*2.6) minmax(0,auto) auto auto;align-items:center;justify-self:end;gap:0 var(--a-gap-2);box-sizing:border-box;max-width:100%;margin-top:var(--a-gap-2);padding:var(--a-gap-2) var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-royal);font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2)}
+.memory-proposal::before{content:"";grid-column:1;grid-row:1/span 2;width:calc(var(--a-u)*2.6);height:calc(var(--a-u)*2.6);background:url(./assets/signs/memory.webp) center/contain no-repeat}
+.memory-proposal-ask{grid-column:2;grid-row:1}
+.memory-proposal-note{grid-column:2;grid-row:2;color:var(--a-ink);font-weight:500;overflow-wrap:anywhere}
+.memory-proposal .message-action{grid-row:1/span 2}
+.memory-proposal-result{grid-column:2/-1;grid-row:1/span 2;overflow-wrap:anywhere}
+.memory-proposal[data-state=kept]{border-color:#e9bd6266}
+.memory-proposal[data-state=kept]::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='31' cy='31' r='8.5' fill='%23e9bd62'/%3E%3Cpath d='M27 31.4l2.8 2.8 5.2-6' fill='none' stroke='%23231500' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat,url(./assets/signs/memory.webp) center/contain no-repeat}
+@media (max-width:600px){.memory-proposal{grid-template-columns:calc(var(--a-u)*2.6) auto minmax(0,1fr);gap:var(--a-gap-1) var(--a-gap-2)}:is(.memory-proposal-ask,.memory-proposal-note){grid-column:2/-1}.memory-proposal .message-action{grid-row:3;grid-column:2}.memory-proposal .memory-proposal-keep~.message-action{grid-column:3;justify-self:start}}
 .olympus .memory-proposal .message-action{border:1px solid var(--a-line);color:var(--a-ink-2)}
 .olympus .memory-proposal .memory-proposal-keep{border-color:#f1cc7499;color:var(--a-gold)}
 /* ATHENA-MEANING-1: what she looked back at for this answer. */
 .recalled{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
-.recalled button{display:block;width:100%;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-2);background:var(--a-glass);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer;overflow-wrap:anywhere}
-.recalled button small{font-size:inherit;color:var(--a-ink-3)}
-/* WEB-SOURCES-1: the pages an answer came from. A name that is too long ends in dots; the site is always whole. */
+.recalled button{display:grid;grid-template-columns:calc(var(--a-u)*2.2) minmax(0,1fr);column-gap:var(--a-gap-3);align-items:center;width:100%;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink);background:var(--a-royal);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer}
+.recalled button::before{content:"";grid-row:1;width:calc(var(--a-u)*2.2);height:calc(var(--a-u)*2.2);background:url(./assets/signs/chats.webp) center/contain no-repeat}
+.recalled-words{min-width:0}
+.recalled button small{font-size:inherit;color:var(--a-gold)}
 .web-sources{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
-.web-sources-row{display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
-.web-source{display:grid;align-content:center;max-width:min(100%,calc(var(--a-u)*19));min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3);background:var(--a-glass);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer}
+.web-sources-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*15)),1fr));gap:var(--a-gap-2)}
+/* SOURCE-SEAL-1: the site's first letter on a round seal, its name and the page's name beside it. */
+.web-source{display:grid;grid-template-columns:calc(var(--a-u)*2.3) minmax(0,1fr);column-gap:var(--a-gap-3);align-content:center;align-items:center;min-height:calc(var(--a-u)*3.6);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-2);background:var(--a-royal);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer;transition:border-color .2s,translate .2s}
+.web-source::before{content:attr(data-letter) / "";grid-column:1;grid-row:1/span 2;display:grid;place-items:center;width:calc(var(--a-u)*2.3);height:calc(var(--a-u)*2.3);background:url(./assets/play/blue.webp) center/100% 100%;font:600 calc(var(--a-u)*1.15)/1 var(--a-face);color:#fff;text-shadow:0 1px 3px #06183a}
+.web-source[data-seal=gold]::before{background-image:url(./assets/play/gold.webp);color:#231500;text-shadow:0 1px 2px #ffe9b0}
+.web-source[data-seal=dark]::before{background-image:url(./assets/play/dark.webp);color:var(--a-gold);text-shadow:none}
+.web-source>*{grid-column:2;min-width:0}
 .web-source strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
 .web-source span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.recalled,.web-sources)>span{font-size:var(--a-type-small);color:var(--a-ink-3)}
 .web-sources-head{display:flex;align-items:center;gap:var(--a-gap-2)}
 .web-sources-head::before{content:"";flex:none;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);background:url(./assets/signs/language.webp) center/contain no-repeat}
-:is(.recalled button,.web-source):is(:hover,:focus-visible){background:var(--a-raised);border-color:var(--a-line-strong)}
+.recalled button:is(:hover,:focus-visible){background:var(--a-raised);border-color:var(--a-line-strong)}
+.web-source:is(:hover,:focus-visible){border-color:var(--a-gold)}
 
 /* ATHENA-ALIVE-2: her stage reacts to the ONE real presence state
    (hero[data-presence], stamped from ui/athena-presence.mjs). Halo
@@ -967,14 +986,18 @@ button.message-source:is(:hover,:focus-visible){color:var(--a-light);text-decora
 .doc-source summary:hover::before{border-color:var(--a-ink)}
 .doc-source summary strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
 .doc-source summary span{color:var(--a-ink-3)}
-.doc-source blockquote{margin:0 16px;padding:14px 0 16px;border:0;border-top:1px solid #ffffff14}
+/* DOC-PAGE-1: what she read lies there as pages of paper; a page her answer names has a gold mark. */
+.doc-source summary .pc-glyph{width:calc(var(--a-u)*2);height:calc(var(--a-u)*2)}
+.doc-source blockquote.doc-page{position:relative;margin:var(--a-gap-2) var(--a-gap-4) var(--a-gap-4);padding:var(--a-gap-4) calc(var(--a-u)*1.5) calc(var(--a-u)*1.4);border:0;border-radius:3px;background:linear-gradient(170deg,#fffdf6,#f3ecda);box-shadow:0 1px 0 #fff inset,0 3px 0 -1px #d9cfb6,0 6px 0 -3px #c3b797,0 12px 24px #0209188c}
+.doc-source blockquote.doc-page[data-named]::before{content:"";position:absolute;top:-4px;right:calc(var(--a-u)*1.4);width:calc(var(--a-u)*1.15);height:calc(var(--a-u)*2.5);background:linear-gradient(90deg,#b98530,#f3cf7a 40%,#d9a441 70%,#a8772a);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
 .doc-passages{max-height:min(340px,46dvh);overflow:auto;overscroll-behavior:contain;border-radius:0 0 var(--a-round-m) var(--a-round-m)}
 .doc-passages[data-more=below]{mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}
 .doc-passages[data-more=above]{mask-image:linear-gradient(transparent,#000 28px)}
 .doc-passages[data-more=both]{mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 44px),transparent)}
-.doc-source cite{display:block;color:var(--a-light);font-style:normal;font-weight:600}
+.doc-source cite{display:block;color:#7a5412;font-style:normal;font-weight:600}
 .doc-source cite::first-letter{text-transform:uppercase}
-.doc-source blockquote p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;color:var(--a-ink-2)}
+.doc-source blockquote p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;color:#1b2848}
+:root[data-contrast=more] .doc-source blockquote.doc-page{background:#06101d;box-shadow:none;border:1px solid #fff}:root[data-contrast=more] .doc-page :is(cite,p){color:#fff}
 .doc-note{margin:4px 16px 0;line-height:1.5;color:var(--a-ink-3);font-size:var(--a-type-small)}
 .doc-source+.doc-note{margin-top:10px}
 .doc-check{color:#ffd6a0}

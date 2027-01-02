@@ -2182,3 +2182,9 @@ the first letter of its name as a mark and its sum in a box.
 **DARKROOM-1, TASTE-1 (`ui/photo-fix-view.mjs`, `ui/photos.css`).** While a photo is changed, what can be done stands on one card. Improve, Black and white and Old photo each show this very photo in that look (`tastes()` paints them small, with the same filter as the large one), and the four sliders say by their colors what they do.
 
 **MAT-1 (`ui/pdf.css`).** A PDF page that is written on lies on a mat of blue leather with a gold line; `--mat` is its breadth, and `showPage` leaves that much room. One to three pages are shown large and in the middle.
+
+**SOURCE-SEAL-1, STEP-PATH-1 (`ui/web-sources.mjs`, `ui/app.css`).** A page she read has a round seal with the first letter of its site. It is drawn here: no small picture is asked of the site, so the site learns nothing from it. What she did for an answer hangs on one line, step under step, a gold tick where it is done and an amber mark where it failed.
+
+**KEEP-CARD-1 (`ui/app.css`).** "Keep this in memory?" is a small card with her owl, and the owl gets a gold tick once it is kept. A line from an earlier chat has its day in gold.
+
+**DOC-PAGE-1 (`ui/document-passages.mjs`).** What she read of a document lies under her answer as sheets of paper. A page her answer names comes first and has a gold ribbon. Paper sets its own inks and has its own high contrast rule.
