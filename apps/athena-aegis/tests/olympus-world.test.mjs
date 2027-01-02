@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { AWAKE, FAIR, drift, runOut, stillness, weatherOver } from "../ui/night.mjs";
+import { AWAKE, FAIR, cranesAt, drift, runOut, stillness, weatherOver } from "../ui/night.mjs";
 
 const at = path => new URL(`../${path}`, import.meta.url), text = path => readFileSync(at(path), "utf8");
 
@@ -66,4 +66,15 @@ test("with a mouse at the edge no picture of the world ends before the sky", () 
   const code = text("ui/night.mjs");
   assert.match(code, /s\.x=min\(s\.x,2\.-s\.x\);\n vec4 hill=texture\(picture,s\)/, "the holy rock goes on, mirrored");
   assert.match(code, /card\(farther,vec2\(clamp\(p\.x\+look\.x\*\.0016,FAR\.x,FAR\.z\)/, "and the snow mountains");
+});
+
+test("FLOCK-1: nine cranes cross the sky from one side to the other, and then the sky is empty for a while", () => {
+  let flying = 0, seen = 0, last = null; const left = .43;
+  for (let seconds = 0; seconds < 360; seconds += .5) {
+    const fly = cranesAt(seconds, left); seen++; if (!fly) { last = null; continue; } flying++;
+    assert.equal(fly.birds.length, 36); const [a, b, c, d] = fly.box;
+    for (let nr = 0; nr < 9; nr++) { const [x, y, span, wing] = fly.birds.slice(nr * 4, nr * 4 + 4); assert.ok(x - span > a && x + span < c && y - span > b && y + span < d && Math.abs(wing) <= 1, "inside the box"); assert.ok(y > .15 && y < .52, "over the mountains, under the words at the top"); }
+    if (last !== null) assert.ok(fly.birds[0] > last && fly.birds[0] - last < .05, "they never jump"); else assert.ok(fly.birds[0] < left, "they come from outside the picture"); last = fly.birds[0];
+  }
+  assert.ok(flying / seen > .3 && flying / seen < .5); assert.equal(cranesAt(1, left), null, "the world wakes first"); assert.ok(cranesAt(12, left));
 });
