@@ -26,7 +26,7 @@
 .tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--a-line-strong);transition:background .4s}
 .tour-dots i[data-on=true]{background:var(--a-gold)}
 .tour-foot .oly-button{white-space:nowrap}
-.tour-foot .tour-skip{border-color:transparent;color:var(--a-ink-2);font-weight:400}
+.tour-foot .tour-skip{border-color:transparent;color:var(--a-ink-2);font-weight:400}.tour-foot .tour-skip:hover{color:var(--a-ink)}
 .tour[data-on] .tour-card{animation:tour-in .5s both}
 @keyframes tour-in{from{opacity:0}}
 @media(max-width:820px){.tour.tour .tour-card h2::before{content:none}.tour-asks .ask-sign{gap:.4em;padding-inline:var(--a-gap-2)}.tour-card{padding:var(--a-gap-4)}.tour-asks .oly-button{font-size:calc(var(--a-type)*.92)}.tour-foot .oly-button{padding:0 var(--a-gap-3)}}
