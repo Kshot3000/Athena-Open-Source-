@@ -16,7 +16,7 @@ Ideas for a room ("give me ideas for my living room") are still an ordinary ques
 - A thing is dragged, or picked and moved with the arrow keys (two inches a press, Shift for more). Near a wall it goes to the wall. **Turn**, **Turn a little**, **One more** and **Take away** are beside it, and its real width and depth can be typed: "7 ft 2 in", "84 in", "2.1 m".
 - Dashed lines say how far the picked thing is from what is next to it. Two things in one place, a thing in the door's way and a tall thing before the window are said in words.
 - The door and the window are dragged along the walls and around the corners.
-- **See it in 3D** shows the room from above or from inside, by day or in the evening with its lamps on.
+- **See it in 3D** shows the room from above or from inside, by day or in the evening with its lamps on. It stands on marble over the clouds. The paint on the walls, the curtains and one framed picture are only dressing: they follow the kind of room and take no place on the plan.
 - **Save picture** saves the plan on white, with every measure, or the look in 3D.
 
 Whether a thing fits is worked out from usual sizes, never guessed, and the answer names the size it used. It does not know about doorways, stairs, radiators or sloping ceilings, and a room has four straight walls.
