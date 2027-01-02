@@ -3922,6 +3922,11 @@ function handleRoutineCommand(command,content,t,options={}){
   renderAll();scrollToLatest();
   if(start)void routineRunner.run(start);
 }
+/** ROUTINE-REAL-1: what she does by herself, the way people talk about it. */
+let routineWords=null;
+const routineTalks=()=>routineWords??=answers.here?.routineTalking({routines:()=>state.routines,save:routines=>{state.routines=routines;void persistRoutines();},about:routineAbout,lately:()=>reminderLately(),was:message=>message?routineWas.get(message)??null:null,
+  answer:(content,reply,more,t,options)=>tellRoutine(content,reply,more,t,options),command:handleRoutineCommand,mend:handleMend,brief:handleBriefing,closed:steps=>childHere&&steps.some(step=>closedToChild(step.ask)),childAnswer:(content,t,options)=>answerLocally(t,content,CHILD_ANSWER,"profile",options),
+  gone:(routines,words,content,t,options)=>{dropRoutines(routines);sayReminder(answerReminder(content,words,{kind:"dropped",rows:[],routines},t,options));},undo:(content,t,options)=>handleMoveRequest({action:"back"},content,t,options),refuse:(plan,t,options)=>rejectLocalCommand(plan,t,options),reach:reminderReach,android:platform==="android"})??null;
 // The owner comes first: a routine waits while they type, talk or use a
 // screen. A view that only shows something may be put away once nobody has
 // touched it for ten minutes.
@@ -7014,6 +7019,8 @@ async function sendMessage(options={}){
   if(freeTalk&&!workSaid&&!makeSaid&&await passwordTalks()?.hear(content,said,current(),options))return;
   // MEETING-REAL-1: "I'm done" and "pause it" while the microphone is open for meeting notes, and "who has to do what", "rename it", "Bob did his" afterwards.
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&meetingTalks()?.hear(content,said,current(),options))return;
+  // ROUTINE-REAL-1: "set up a morning routine", then "weather and news", "at 7"; "stop the one on sunday", "did it run today", "every night back up my photos".
+  if(freeTalk&&!workSaid&&!makeSaid&&routineTalks()?.hear(content,said,current(),options))return;
   // BILL-REAL-1: "45 dollars", "her name is mrs. alvarez", "she paid 50 already", over an invoice, and "I need to bill a customer for mowing her lawn".
   if(freeTalk&&!childHere&&!workSaid&&!makeSaid&&billTalks()?.hear(content,said,current(),options))return;
   // WORK-REAL-1: "I drove a truck for UPS for 10 years", "I know CPR", "what am I missing", over the resume, and "a resume for my daughter".

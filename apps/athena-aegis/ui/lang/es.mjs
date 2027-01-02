@@ -4935,7 +4935,7 @@ export default {
   "One routine can hold {} things. Split it into two.": "Una rutina puede tener {} cosas. Divídela en dos.",
   "One routine can have {} times a day.": "Una rutina puede tener {} horas al día.",
   "A routine can't change your notes or reminders. Ask me for that directly.": "Una rutina no puede cambiar tus notas ni recordatorios. Pídemelo directamente.",
-  "You already have that routine. Say “what are my routines?” to see them.": "Ya tienes esa rutina. Di “what are my routines?” para verlas.",
+  "I do that already. {}.": "Eso ya lo hago. {}.",
   "I hold {} routines and that is the limit. Cancel one first.": "Tengo {} rutinas y ese es el límite. Cancela una primero.",
   "The first time is {}.": "La primera vez es {}.",
   "I will do this by myself: {}.": "Haré esto por mi cuenta: {}.",
