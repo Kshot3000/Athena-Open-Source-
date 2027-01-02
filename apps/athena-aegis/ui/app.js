@@ -6245,6 +6245,8 @@ async function changeCalendar(ready,message){
 }
 /** " The first one is on Friday.", for something that comes back. */
 const firstOf=(event,now)=>event.every?` The first one is ${dayName(event.start,now)}.`:"";
+/** PLAN-TALK-1: "we're going camping this weekend" is written down, and it is something to talk about too. */
+const lifeOf=(request,message)=>{const list=current()?.messages??[],said=request.told&&!childHere?list[list.indexOf(message)-1]:null,talk=said?.role==="user"?answers.here?.petNext(said.content,[]):"";return talk?`\n\n${talk}`:"";};
 async function calendarReply(request,message){
   const now=new Date(),clashes=ready=>ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:"",wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
   if(request.do==="open"){calendar.open(request.day);return "Your calendar is open.";}
@@ -6270,7 +6272,7 @@ async function calendarReply(request,message){
     await changeCalendar(ready,message);
     calendarAbout.set(message,ready.to.id);
     const hint=request.took?` You named no hour, so I took ${clockWords(ready.to.start)}. Say “at ${ready.to.start.getHours()%12+1}” if it is another one.`:lacksHour(ready.to)?" Say “at 3” to give it an hour.":"";
-    return `${request.told?"I put it on your calendar":"It is on your calendar"}: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${request.book?" I only wrote it down. Booking it with them is still up to you.":""}${hint}${clashes(ready)}`;
+    return `${request.told?"I put it on your calendar":"It is on your calendar"}: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${request.book?" I only wrote it down. Booking it with them is still up to you.":""}${hint}${clashes(ready)}${lifeOf(request,message)}`;
   }
   // "N every saturday after that", "only till june": the same event with a rule.
   if(request.do==="repeat"){
