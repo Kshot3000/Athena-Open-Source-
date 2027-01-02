@@ -1244,3 +1244,16 @@ put one thing of that name on the list, and "on the 12th" beside a wall calendar
 What must not happen: a number in passing is no hour ("and 10"), "what time is it" is the clock, "ok" is no question,
 a gate code or an age never goes into an open budget. `tests/moment-talk.test.mjs` holds these. After a change, read
 the new pattern over all sentences in `tests/`: it took 967 places at first and 630 after they were looked at.
+
+### Why is the sunset red (WHY-1)
+
+Of 37 everyday questions about the world one had an answer of her own, and her small model told others wrongly (the sky on Mars
+was "pale blue"). `ui/why-things.mjs` holds about 76 things: sky, moon, weather, animals, the body, things in the house. Each has a short answer
+(`say`), one for a child (`kid`), something more (`more`) and what people ask after it (`next`).
+
+- "My son asked why the sky is blue" gets the child's words at once, and so does "explain it like I'm five" after an answer.
+- "Why the moon changes shape" inside another sentence is turned into the question (`turned`).
+- A question nobody thought of is matched by its subject (`about`), and only when every other word is in `WORDS`, a list that names
+  nothing. "Why is my arm numb" has words that aren't in it, so it goes to the readers for the body.
+- New thing: write the four texts, name your source at the top, add two lines to `tests/everyday/why.txt`. Under 560 characters,
+  the child's under 330.
