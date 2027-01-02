@@ -39,12 +39,15 @@ const OTHER = [
 const JOINS = { en: [/ or /i, / (?:and|&) /i], other: [/ (?:o|ou|oder) /iu, / (?:y|e|et|und) /iu] }, LEAD = /^(?:and|or|&|y|e|o|et|ou|und|oder) /iu;
 const cutOnce = (text, join) => { const hit = join.exec(text); return hit ? [text.slice(0, hit.index), text.slice(hit.index + hit[0].length)] : [text]; };
 
+// Single words that are a choice each: "pizza tacos and burgers", typed or heard without a comma, are three.
+const ALONE = /^(?:pizza|tacos?|burgers?|sushi|wings|pasta|salad|soup|steak|sandwich(?:es)?|ramen|curry|burritos?|nachos|bbq|seafood|pancakes|waffles|chinese|mexican|thai|italian|indian|japanese|greek|korean|vietnamese|american|red|blue|green|yellow|orange|purple|pink|black|white|brown|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?$/i;
 /** "Anna, Ben and me" as entries, or null where it is no list. "Mac and cheese, pizza or tacos" keeps its first one whole. */
 export function readList(text, joins = JOINS.en) {
   const said = String(text ?? "").trim().replace(/^(?:either|between|from|these(?: names| choices| options)?|the (?:names|choices|options|following))\b:? ?/i, "");
   const parts = said.split(/\s*[,;]\s*/).filter(Boolean), last = parts.pop() ?? "", join = joins.find(each => each.test(last));
   // After a comma only the end of the list is joined by a word, and only once.
   const end = !join ? [last] : !parts.length ? last.split(new RegExp(join, `${join.flags}g`)) : LEAD.test(last) ? [last] : cutOnce(last, join);
+  if (!parts.length && end.length > 1 && / /.test(end[0]) && end[0].split(" ").every(word => ALONE.test(word))) end.splice(0, 1, ...end[0].split(" "));
   const all = [...parts, ...end].map(part => part.trim().replace(LEAD, "")).filter(Boolean);
   return all.length < 2 || all.some(part => part.length > 60 || part.split(" ").length > 7) ? null : all.map(cleanEntry);
 }

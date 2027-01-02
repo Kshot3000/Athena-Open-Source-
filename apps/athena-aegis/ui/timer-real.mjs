@@ -112,7 +112,7 @@ const STOPPED = { shorter: -1, less: -1, sooner: -1, earlier: -1, ahead: -1, lon
 /** The lengths of time an answer names, as the timers write them. */
 function lengthsIn(text) {
   const asked = /\bsay [“"]?set a timer for ([^”".]{3,30})/i.exec(String(text ?? "").replace(/[*_]+/g, ""))?.[1]; if (asked) return [sized(asked)].filter(Boolean);
-  const seen = []; for (const m of String(text ?? "").replace(/\*\*/g, "").matchAll(/\b(\d{1,3}(?: ?(?:to|-|–) ?\d{1,3})?) ?(minutes?|hours?)\b/gi)) { const each = `${m[1].replace(/ ?[-–] ?/, " to ")} ${m[2].toLowerCase()}`; if (!seen.includes(each)) seen.push(each); }
+  const seen = []; for (const m of String(text ?? "").replace(/\*\*/g, "").matchAll(/\b(\d{1,3}(?: ?(?:to|-|–) ?\d{1,3})?) ?(?:more )?(minutes?|hours?)\b/gi)) { const each = `${m[1].replace(/ ?[-–] ?/, " to ")} ${m[2].toLowerCase()}`; if (!seen.includes(each)) seen.push(each); }
   return seen;
 }
 const ask = (say, what = "") => ({ say, about: { kind: "open", open: { kind: "timer", what } } });

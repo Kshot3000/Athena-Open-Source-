@@ -139,7 +139,7 @@ export function graphNext(content, last) {
   }
   const value = /^(?:and )?(?:what(?:'s| is) )?(?:(?:y|it|the value|f) )?(?:when|at|if|for|where) x (?:is|=|equals) ?([-−]?\d+(?:\.\d+)?)$/.exec(text);
   if (value && curves.length && !graphs.some(g => g.sliders.length)) { const x = Number(value[1].replace("−", "-")); return { answer: curves.map(curve => { const y = curve.f(x, k); return Number.isFinite(y) ? `At x = ${neat(x)}, ${curves.length > 1 ? label(curve) : "y"} is ${neat(y)}.` : `At x = ${neat(x)}, ${curves.length > 1 ? label(curve) : "y"} has no value.`; }).join(" ") }; }
-  const add = /^(?:and|add|plus|also|now add|also add|also draw|draw|with)(?: also)?(?: the (?:line|curve|graph))? (.+)$/i.exec(raw), change = /^(?:(?:what|how) about|change (?:it|that) to|make (?:it|that)|try|now|replace it with) (.+)$/i.exec(raw), formula = (add ?? change)?.[1];
+  const add = /^(?:and|add|plus|also|now add|also add|also draw|draw|with)(?: also)?(?: (?:the|an?|another) (?:line|curve|graph|parabola)(?: of)?)? (.+)$/i.exec(raw), change = /^(?:(?:what|how) about|change (?:it|that) to|make (?:it|that)|try|now|replace it with) (.+)$/i.exec(raw), formula = (add ?? change)?.[1];
   if (!formula || !FORMULA.test(plainMath(formula))) return null;
   try { all = readFormulas(formula); if (!all.length) return null; } catch { return null; }
   const whole = add ? `${last.formula}, ${formula}` : formula; try { readFormulas(whole); } catch (error) { return error instanceof GraphError ? { answer: error.message } : null; }
