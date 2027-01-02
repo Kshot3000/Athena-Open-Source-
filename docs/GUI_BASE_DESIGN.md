@@ -394,6 +394,14 @@ look is `help-` and `dose-` in `olympus.css`.
   `medicine-dose.mjs` writes (`allAmounts`). A figure of her model gets none.
 - A telephone number never breaks over two lines. Nothing blinks or moves.
 
+### A briefing and other routines (BRIEF-CARD-1)
+
+What she does by herself every morning stands on a card (`ui/brief-answer.mjs`): the clock face beside when it comes, under both one tile with a 3D picture for each part (`stepThing`), and the next time at the bottom. A paused one has the moon, the greeting that opens a briefing has the sun or the moon. Her words stay letter for letter. A routine that only reminds of something keeps its words in one line. New wording in `routines.mjs`, `briefing-talk.mjs` or `reminder-mend.mjs` needs a form there, and a new part of a briefing needs a line in `KNOWN` (test brief-answer.test.mjs).
+
+### The courses of Lessons (COURSE-3D-1)
+
+Each course has its own thing in 3D (`ui/course-things.mjs`): on its card, in the ring at the top of its page, and where she offers to go on with it. 52 were made for this (`release/abilities/courses.py`, 3 seconds a picture, packed with `pieces.py --pack`), the rest are pieces the app has already; no two courses show the same one. A course she planned for the owner keeps its subject's sign. Languages show a thing of a country where they are spoken, never a flag. The picture for religions is a plain candle.
+
 ### What she has set: timers, reminders, days (SET-CARD-1)
 
 `ui/set-answer.mjs` reads the parts out of her own sentence, as above; the look

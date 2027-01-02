@@ -599,6 +599,23 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .figure-card:has(>.set-dial)::before{content:none}
 .figure-card:has(>.set-dial)>.figure-most{font-size:1.7em}
 :root[data-contrast=more] .set-card>:is(.set-what,.set-note){color:#fff}
+/* BRIEF-CARD-1: a briefing or another routine (brief-answer.mjs): the clock beside when it comes, and under both what it tells, one thing beside the other. */
+.olympus .message-content.md>p.figure-card.brief-card{grid-template-columns:auto minmax(0,1fr);column-gap:1.1em;padding:1em 1.3em 1em;max-width:min(100%,37em)}
+.figure-card.brief-card::before{content:none}
+.brief-card>.brief-picture{position:relative;left:auto;top:auto;translate:none;grid-column:1;grid-row:1/3;align-self:center;width:3.5em;height:3.5em}
+.brief-card>.brief-picture:not(.exact-clock){background:var(--thing) center/contain no-repeat}
+.brief-card>.brief-picture.exact-clock{font-size:.9em;width:3.9em;height:3.9em}
+.brief-card>:is(.figure-lead,.figure-most,.figure-rest){grid-column:2}
+.brief-card>.figure-most:nth-child(2):not(:has(~.figure-rest)){grid-row:1/3;align-self:center}
+.brief-card>:is(.figure-lead,.figure-most:has(~.figure-rest)){align-self:end}
+.olympus .brief-card.brief-card>.figure-most{font-size:1.4em}
+.brief-card>:is(.brief-steps,.set-what,.set-note){grid-column:1/-1}
+.brief-card>.set-what{margin-top:.5em}
+.brief-steps{display:grid;grid-template-columns:repeat(var(--across),minmax(0,7.2em));gap:.5em;margin-top:.8em}
+@media(max-width:700px){.brief-steps{grid-template-columns:repeat(var(--narrow),minmax(0,1fr))}}
+.brief-step{box-sizing:border-box;min-width:0;display:grid;justify-items:center;align-content:start;gap:.35em;padding:.7em .4em .65em;border-radius:var(--a-round-m);background:radial-gradient(ellipse 70% 2.6em at 50% 2.2em,#4f9dff38,#0000),#0a1f48a6;font-size:.9em;line-height:1.3;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--a-ink)}
+.brief-step::before{content:"";width:2.9em;height:2.9em;background:var(--thing) center/contain no-repeat}
+:root[data-contrast=more] .brief-step{border:1px solid #fff;background:#06101d;color:#fff}
 /* DONE-CARD-1: done, and for what (done-answer.mjs). Calmer than a card with a figure, because it comes many times a day. */
 .olympus .message-content.md>p.done-card{display:flex;align-items:center;gap:.95em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.4em 0 .7em;padding:.6em 1.2em .6em .8em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
 .done-words{min-width:0;text-wrap:pretty}
