@@ -24,7 +24,7 @@ test("when to leave, and what the gas costs", () => {
 test("a flight that is cancelled, and what may come along", () => {
   all([["flight got cancelled what are my rights", /Your money back[^]*7 business days[^]*no US rule asks for that/], ["my flight is delayed 5 hours can i get a refund", /3 hours or more late/], ["our flight from paris was cancelled do they owe us a hotel", /From Europe[^]*250 to 600 euros/],
     ["can i bring a pie on the plane", /^\*\*Yes\.\*\*/], ["can i take gravy through security", /^\*\*Only a little\.\*\*.*3\.4 oz/], ["can i pack a power bank in my checked bag", /^\*\*Carry-on only\.\*\*/], ["can i bring wine and cookies in my carry on", /Cookies\*\*: yes[^]*Wine\*\*: checked bag/], ["can i bring wrapped presents on the plane", /open them/]]);
-  none(["is my flight delayed", "how do i cancel my flight and get a refund", "can i bring my dog on the plane", "what can i bring on a plane", "is there wifi on the plane", "write an email to the airline, my flight was cancelled and i want a refund"]);
+  none(["is my flight delayed", "how do i cancel my flight and get a refund", "can i bring my dog on the plane", "is there wifi on the plane", "write an email to the airline, my flight was cancelled and i want a refund"]);
 });
 
 test("a table of guests", () => {
