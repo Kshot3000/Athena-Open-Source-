@@ -134,3 +134,5 @@ dialog.pulse.writer .wr-foot>button {flex:0 1 auto;min-width:0;padding:calc(4*va
 }
 /* Find and its way out stand in one row there too. */
 @media (min-width:1101px) and (max-width:1500px) {.wr-seek {flex-basis:calc(236*var(--a-px))}.wr-finds>button:not(:has(svg)),.wr-swap button {padding:0 calc(11*var(--a-px))}dialog.pulse.writer .wr-swap input {width:calc(190*var(--a-px))}}
+/* The letter itself has its own "Large words". Of a phone's very large letters what stands around it takes a fifth, or nothing of the letter is left in sight. */
+:root[data-words=huge] dialog.pulse.writer {--grown:1.2;--a-type-small:calc(var(--a-u)*.875*1.2/var(--words));--a-type:calc(var(--a-u)*1.2/var(--words));--a-type-lead:calc(var(--a-u)*1.125*1.2/var(--words));--a-type-title:calc(var(--a-u)*1.9*1.2/var(--words))}

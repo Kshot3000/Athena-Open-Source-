@@ -77,7 +77,7 @@ export function createFlashView(root, host) {
     if (mine === queue && root.open && root.dataset.page === "learn") next(true);
   }
   const shown = () => card && flash.get(card.set)?.cards[card.at] ? { set: flash.get(card.set), one: flash.get(card.set).cards[card.at] } : null;
-  const face = (node, words) => { const [first, ...rest] = words.split("\n"), lines = [own(make("span", "fl-big"), first)]; if (rest.length) lines.push(own(make("span", "fl-small"), rest.join("\n"))); node.replaceChildren(...lines); node.dataset.long = first.length > 110 ? "2" : first.length > 36 ? "1" : "0"; };
+  const face = (node, words) => { const [first, ...rest] = words.split("\n"), lines = [own(make("span", "fl-big"), first)]; if (rest.length) lines.push(own(make("span", "fl-small"), rest.join("\n"))); node.replaceChildren(...lines); node.style.setProperty("--long", Math.max(4, ...first.split(/[\s-]+/).map(word => word.length))); node.dataset.long = first.length > 110 ? "2" : first.length > 36 ? "1" : "0"; };
   function next(still = false) {
     card = queue.shift() ?? null; const now = shown(); if (!now) return card ? next(still) : finish();
     turned = false; ui.card.dataset.still = "true"; ui.card.dataset.turned = "false"; ui.card.style.setProperty("--thing", `url("${deckThing(now.set.name)}")`); face(ui.front, now.one.front); face(ui.answer, now.one.back); ui.answer.setAttribute("aria-hidden", "true"); ui.front.removeAttribute("aria-hidden"); ui.front.lang = now.set.lang || "";

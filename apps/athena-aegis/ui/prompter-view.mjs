@@ -45,7 +45,7 @@ export function createPrompterView(root, host) {
   /** The window or the letters have another size: the same words stay at the mark. */
   function measure() {
     if (!rolls()) return; const wide = ui.stage.clientWidth, tall = ui.stage.clientHeight; if (!wide || !tall) return; const part = at / long;
-    const size = Math.min(tall * .26, wide * .15, Math.min(84, Math.max(34, 26 + wide * .032)) * SIZES[prompter.size]); ui.text.style.fontSize = `${size.toFixed(1)}px`; ui.stage.style.setProperty("--prm-mark", `${MARK * 100}%`);
+    const size = Math.min(tall * .26, wide * .15, Math.min(84, Math.max(34, 26 + wide * .032)) * SIZES[prompter.size]); ui.text.style.fontSize = `calc(${size.toFixed(1)}px/var(--words,1))`; ui.stage.style.setProperty("--prm-mark", `${MARK * 100}%`);
     line = size * 1.36; ui.stage.style.setProperty("--prm-line", `${line.toFixed(1)}px`); long = Math.max(line, ui.text.offsetHeight); at = part * long; draw();
   }
   const move = to => { at = Math.min(long, Math.max(0, to)); if (at < long) ended = false; draw(); };

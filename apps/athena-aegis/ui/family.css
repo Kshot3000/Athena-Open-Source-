@@ -148,3 +148,6 @@ dialog.pulse.family .fam-way {display:grid;gap:calc(3*var(--a-px));padding:calc(
  .family[data-mode=tree] .pulse-bar h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .fam-zoom {margin-left:auto}
 }
+:root[data-words] .family h3 {font-size:calc(21*var(--a-px)*1.25/var(--words))}
+:root[data-words] .fam-face-box {font-size:calc(18*var(--a-px)/var(--words))}
+:root[data-words] .fam-found .fam-face-box {font-size:calc(14*var(--a-px)/var(--words))}

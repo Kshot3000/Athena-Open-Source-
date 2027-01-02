@@ -168,3 +168,6 @@ dialog.pulse.near :is(.ns-row,.ns-side) button {padding:0 calc(22*var(--a-px));w
  .ns-ring .ns-device i {width:calc(60*var(--a-px))}
  .ns-ring .ns-device b {padding-inline:calc(4*var(--a-px));font-size:var(--a-type-small)}
 }
+:root[data-words] .ns-device b {font-size:calc(1.1*var(--a-type-small)/var(--grown));hyphens:auto}
+:root[data-words] .ns-me b {max-width:calc(150*var(--a-px));font-size:calc(1.1*var(--a-type-small)/var(--grown))}
+:root[data-words] .ns-face h3 {font-size:calc(22*var(--a-px)*1.25/var(--words))}

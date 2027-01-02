@@ -56,3 +56,7 @@ test("her model gets what the resume says for a cover letter, and the web gets n
   assert.match(resumeOrder("write me a cover letter for a job at kroger", resume), /^Write a cover letter from me for a job at kroger\./); assert.equal(resumeOrder("write a cover letter for my brother", resume), null); assert.equal(resumeOrder("write a cover letter", resume, { own: false }), null, "the one of somebody else only when it was spoken of"); assert.equal(resumeOrder("write a cover letter", paper()), null);
   assert.equal(resumeOrder("what jobs could i get", resume), null); const fits = resumeOrder("what jobs could i get", resume, { near: true }); assert.match(fits, /^Name five kinds of jobs/); assert.doesNotMatch(fits, /\d/); const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"); assert.match(app, /workOrder&&\{ownOnly:true\}/); assert.match(app, /agentOn=!!readFile&&nativeAvailable\(\)\|\|!options\.ownOnly&&/, "her model alone: no tool and no search gets to see it");
 });
+test("an order for another tool is nothing that was done in the job", () => {
+  const empty = paper({ jobs: [job("Cashier", "Target", "2018 – 2022", "")] }), did = text => resumeReal(text, { resume: empty, job: 0, today: new Date(2027, 0, 5), asked: "did", near: true });
+  for (const text of ["plan a 12 by 15 foot bedroom with a queen bed and a desk", "draw a floor plan of my living room", "start a timer for 5 minutes"]) assert.notEqual(did(text)?.do, "did", text);
+});
