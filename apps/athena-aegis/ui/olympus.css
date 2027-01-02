@@ -590,7 +590,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .chord-keys{display:block;height:5.4em;width:auto;max-width:100%;filter:drop-shadow(0 .25em .5em #0008)}
 .chord-open{fill:none;stroke:#8fe0ff;stroke-width:1.5}
 .chord-off{fill:none;stroke:#b9c9e6;stroke-width:1.6;stroke-linecap:round}
-.chord-fret{fill:#f1cc74;font:600 11px var(--a-face)}
+.chord-fret{fill:#f1cc74;font:600 13px var(--a-face);text-anchor:end}
+.chord-four .chord-fret{font-size:21px}
 .chord-four{display:grid;grid-template-columns:repeat(4,auto);gap:.6em 1.3em}
 .chord-four>.chord-each{display:grid;justify-items:center;gap:.35em}
 .chord-four .chord-neck{height:7.6em;max-width:100%}

@@ -52,7 +52,7 @@ function neck(document, frets) {
   put("rect", { x: left - side, y: top, width: wide - 2 * (left - side), height: rows * tall + 4, rx: 3, fill: "#-wood" });
   for (const fret of [3, 5, 7, 9]) if (fret >= from && fret < from + rows) put("circle", { cx: wide / 2, cy: y(fret), r: 3.6, fill: "#e9f2ff", opacity: .55 });
   for (let row = 1; row <= rows; row++) put("rect", { x: left - side, y: top + row * tall - 1.2, width: wide - 2 * (left - side), height: 2.4, fill: "#-brass" });
-  if (from === 1) put("rect", { x: left - side - 1, y: top - 4, width: wide - 2 * (left - side) + 2, height: 5.5, rx: 1.5, fill: "#-nut" }); else write(String(from), { x: 1, y: y(from) + 4, class: "chord-fret" });
+  if (from === 1) put("rect", { x: left - side - 1, y: top - 4, width: wide - 2 * (left - side) + 2, height: 5.5, rx: 1.5, fill: "#-nut" }); else write(String(from), { x: 8, y: y(from) + 5, class: "chord-fret" });
   for (let string = 0; string < strings; string++) { const thick = strings === 6 ? 2.7 - string * .34 : 1.5; put("rect", { x: x(string) - thick / 2, y: top - 4, width: thick, height: rows * tall + 9, fill: strings === 6 && string < 3 ? "#-wound" : "#-steel" }); }
   marks.forEach((mark, string) => { if (mark === "o") put("circle", { cx: x(string), cy: 9, r: 4, class: "chord-open" }); else if (mark) put("path", { d: `M${x(string) - 3.6} 5.4l7.2 7.2m0-7.2l-7.2 7.2`, class: "chord-off" }); });
   if (barre) put("rect", { x: x(barre.first) - 7.5, y: y(barre.fret) - 7, width: (barre.last - barre.first) * gap + 15, height: 14, rx: 7, fill: "#-gold", stroke: "#5a390b", "stroke-width": .8 });
