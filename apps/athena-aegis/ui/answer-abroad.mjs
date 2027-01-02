@@ -9,7 +9,7 @@
  * {u} a unit, {s} a sky, {f} a forecast, {p} a place, {w} weekdays, {t} the owner's words.
  */
 import { RegExp } from "./kept-pattern.mjs";
-import { dueWords, firstDay } from "./due-words.mjs";
+import { dueWords, firstDay, repeatWords } from "./due-words.mjs";
 import { CITY_WORDS, UNIT_WORDS } from "./units-abroad.mjs";
 
 const LOCALES = { es: "es", fr: "fr", de: "de", it: "it", pt: "pt-BR" };
@@ -97,6 +97,13 @@ const everyWords = (text, code) => {
 };
 const SPENT = { Food: "Comida|Alimentation|Essen|Cibo|Comida", Health: "Salud|Santé|Gesundheit|Salute|Saúde", "Getting around": "Transporte|Transports|Unterwegs|Trasporti|Transporte", "Home and bills": "Casa y facturas|Maison et factures|Haus und Rechnungen|Casa e bollette|Casa e contas", Clothes: "Ropa|Vêtements|Kleidung|Vestiti|Roupas", Fun: "Ocio|Loisirs|Freizeit|Svago|Lazer", Other: "Otros|Autres|Sonstiges|Altro|Outros", "Everything else": "Lo demás|Le reste|Alles andere|Tutto il resto|O resto" };
 
+/** What a routine does by itself, by the labels of PARTS in routines.mjs. */
+const PART_WORDS = { "the weather": "el tiempo|la météo|das Wetter|il meteo|o tempo", "your calendar": "tu calendario|votre agenda|dein Kalender|il tuo calendario|seu calendário", "your new email": "tu correo nuevo|vos nouveaux e-mails|deine neuen E-Mails|le tue nuove email|seus novos e-mails", "your reminders": "tus recordatorios|vos rappels|deine Erinnerungen|i tuoi promemoria|seus lembretes", "your to-do list": "tu lista de tareas|votre liste de tâches|deine Aufgabenliste|la tua lista di cose da fare|sua lista de tarefas", "your shopping list": "tu lista de la compra|votre liste de courses|deine Einkaufsliste|la tua lista della spesa|sua lista de compras", "the news": "las noticias|les actualités|die Nachrichten|le notizie|as notícias", "world events": "lo que pasa en el mundo|ce qui se passe dans le monde|was in der Welt geschieht|cosa succede nel mondo|o que acontece no mundo", "the scores": "los resultados|les scores|die Ergebnisse|i risultati|os placares", "the markets": "los mercados|les marchés|die Märkte|i mercati|os mercados", "the sky tonight": "el cielo de esta noche|le ciel de ce soir|der Himmel heute Nacht|il cielo di stanotte|o céu desta noite", "your bills": "tus facturas|vos factures|deine Rechnungen|le tue bollette|suas contas", "your habits": "tus hábitos|vos habitudes|deine Gewohnheiten|le tue abitudini|seus hábitos", "the bitcoin price": "el precio del bitcoin|le cours du bitcoin|der Bitcoin-Kurs|il prezzo del bitcoin|o preço do bitcoin", "a joke": "un chiste|une blague|ein Witz|una barzelletta|uma piada", "a fun fact": "un dato curioso|une anecdote|etwas Erstaunliches|una curiosità|uma curiosidade" };
+const partWords = (text, code) => {
+  const all = text.split(/, and |, | and /).map(part => { const place = /^the weather in (.+)$/.exec(part)?.[1]; return place ? `${pick("el tiempo en|la météo à|das Wetter in|il meteo a|o tempo em", code)} ${place}` : PART_WORDS[part] ? pick(PART_WORDS[part], code) : null; });
+  return all.includes(null) ? null : new Intl.ListFormat(LOCALES[code]).format(all);
+};
+
 const SLOT = {
   n: ["-?\\d[\\d,]*(?:\\.\\d+)?", numberWords], g: ["-?\\d+°[CF]?", text => text], c: ["\\d{1,2}(?::\\d\\d)? [APap][Mm]", clockWords], m: ["(?:[A-Z]{0,2}[$€£¥]|CHF ?)\\d[\\d,]*(?:\\.\\d+)?", moneyWords],
   d: ["(?:[Tt]o(?:day|morrow|night)|[Yy]esterday|[Tt]his \\p{L}+|[Ii]n the next (?:few hours|hour|7 days)|[Tt]he day after tomorrow|right now|(?:[Oo]n )?(?:[MTWFS]\\p{L}+day))(?: (?:morning|afternoon|evening|night))?", dayWords], D: ["(?:\\p{L}+day, )?\\p{L}+ \\d{1,2}(?:, \\d{4})?", dateWords],
@@ -179,6 +186,14 @@ const RULES = [
   ["{k}: {m}", "{1}: {2}|{1} : {2}|{1}: {2}|{1}: {2}|{1}: {2}"], ["Nothing is written down(?: yet)?(?: {d})?.", "No hay nada anotado.|Rien n’est noté.|Es ist nichts aufgeschrieben.|Non c’è niente di annotato.|Não há nada anotado."],
   // Reminders that come back
   ["Every {e} at {c} I will remind you: {t}.", "{1^} a {2+} te recordaré: {3}.|{1^} à {2}, je vous rappellerai : {3}.|{1^} um {2} erinnere ich dich: {3}.|{1^} alle {2} ti ricorderò: {3}.|{1^} {2+} vou te lembrar: {3}."], ["The first time is {d} at {c}.", "La primera vez, {1} a {2+}.|La première fois, {1} à {2}.|Das erste Mal {1} um {2}.|La prima volta {1} alle {2}.|A primeira vez, {1} {2+}."],
+  ["{h} I will do this by myself: {j}.", "{1^} haré esto por mi cuenta: {2}.|{1^}, je ferai ceci de moi-même : {2}.|{1^} mache ich das von allein: {2}.|{1^} farò questo da sola: {2}.|{1^} vou fazer isto por conta própria: {2}."], ["{h}: {j}", "{1^}: {2}|{1^} : {2}|{1^}: {2}|{1^}: {2}|{1^}: {2}"],
+  ["Cancelled. I will no longer do this {h}: {j}.", "Ya no haré esto {1}: {2}.|Je ne ferai plus ceci {1} : {2}.|Das mache ich nicht mehr {1}: {2}.|Non farò più questo {1}: {2}.|Não vou mais fazer isto {1}: {2}."], ["Cancelled. I will no longer do this {h}: {t}.", "Ya no haré esto {1}: {2}.|Je ne ferai plus ceci {1} : {2}.|Das mache ich nicht mehr {1}: {2}.|Non farò più questo {1}: {2}.|Não vou mais fazer isto {1}: {2}."],
+  ["I do that already.", "Eso ya lo hago.|Je le fais déjà.|Das mache ich schon.|Lo faccio già.|Já faço isso."], ["It ends by itself then.", "Después termina solo.|Ensuite, cela s’arrête tout seul.|Dann endet es von selbst.|Poi finisce da solo.|Depois termina sozinho."], ["After that it ends by itself.", "Después termina solo.|Ensuite, cela s’arrête tout seul.|Danach endet es von selbst.|Poi finisce da solo.|Depois termina sozinho."],
+  ["To stop it sooner, say “cancel the routine”.", "Para pararlo antes, di “cancela la rutina”.|Pour l’arrêter plus tôt, dites « annule la routine ».|Um es früher zu beenden, sag „beende die Routine“.|Per fermarlo prima, di’ “annulla la routine”.|Para parar antes, diga “cancele a rotina”."],
+  ["You have (?:1|one) routine, kept on this device:", "Tienes una rutina, guardada en este dispositivo:|Vous avez une routine, gardée sur cet appareil :|Du hast eine Routine, gespeichert auf diesem Gerät:|Hai una routine, salvata su questo dispositivo:|Você tem uma rotina, guardada neste aparelho:"], ["You have {n} routines, kept on this device:", "Tienes {1} rutinas, guardadas en este dispositivo:|Vous avez {1} routines, gardées sur cet appareil :|Du hast {1} Routinen, gespeichert auf diesem Gerät:|Hai {1} routine, salvate su questo dispositivo:|Você tem {1} rotinas, guardadas neste aparelho:"],
+  ["That would end before its first time.", "Terminaría antes de la primera vez.|Cela finirait avant la première fois.|Das würde vor dem ersten Mal enden.|Finirebbe prima della prima volta.|Terminaria antes da primeira vez."], ["Tell me a later day.", "Dime un día posterior.|Dites-moi un jour plus tard.|Nenn mir einen späteren Tag.|Dimmi un giorno più tardi.|Diga um dia mais tarde."],
+  ["{h} I will remind you: {t}.", "{1^} te recordaré: {2}.|{1^}, je vous rappellerai : {2}.|{1^} erinnere ich dich: {2}.|{1^} ti ricorderò: {2}.|{1^} vou te lembrar: {2}."], ["{h} I will do this by myself: {t}.", "{1^} haré esto por mi cuenta: {2}.|{1^}, je ferai ceci de moi-même : {2}.|{1^} mache ich das von allein: {2}.|{1^} farò questo da sola: {2}.|{1^} vou fazer isto por conta própria: {2}."],
+  ["Cancelled. I will no longer remind you {h}: {t}.", "Ya no te recordaré {1}: {2}.|Je ne vous rappellerai plus {1} : {2}.|Ich erinnere dich nicht mehr {1}: {2}.|Non ti ricorderò più {1}: {2}.|Não vou mais te lembrar {1}: {2}."], ["{h}: {t}", "{1^}: {2}|{1^} : {2}|{1^}: {2}|{1^}: {2}|{1^}: {2}"],
   ["Cancelled: your timer, the one until {c}.", "Cancelado: tu temporizador, el que iba hasta {1+}.|Annulé : votre minuteur, celui jusqu’à {1}.|Gestrichen: dein Timer, der bis {1}.|Annullato: il tuo timer, quello fino alle {1}.|Cancelado: seu temporizador, o que ia até {1+}."],
   ["Cancelled. I will no longer remind you every {e} at {c}: {t}.", "Ya no te recordaré {1} a {2+}: {3}.|Je ne vous rappellerai plus {1} à {2} : {3}.|Ich erinnere dich nicht mehr {1} um {2}: {3}.|Non ti ricorderò più {1} alle {2}: {3}.|Não vou mais te lembrar {1} {2+}: {3}."],
   ["To end it, say “cancel the routine”.", "Para terminarlo, di “cancela la rutina”.|Pour arrêter, dites « annule la routine ».|Zum Beenden sag „beende die Routine“.|Per terminare, di’ “annulla la routine”.|Para encerrar, diga “cancele a rotina”."],
@@ -186,6 +201,7 @@ const RULES = [
 ];
 SLOT.x = ["\\d+(?:\\.\\d+)? (?:hour|minute|second)s?(?:(?:,? and|,)? \\d+ (?:minute|second)s?){0,2}", (text, code) => dueWords(text, code)];
 SLOT.o = ["[+−×÷-]", text => text]; SLOT.y = [WEEK.join("|"), (text, code) => weekday(code, text)];
+SLOT.j = ["(?:the|your|a|world) .{3,300}?", partWords]; SLOT.h = ["(?:[Ee]very|[Oo]n the|[Tt]oday at) .{3,190}?", repeatWords];
 SLOT.r = ["rain|snow|thunderstorms", (text, code) => pick({ rain: "lluvia|pluie|Regen|pioggia|chuva", snow: "nieve|neige|Schnee|neve|neve", thunderstorms: "tormentas|orages|Gewitter|temporali|trovoadas" }[text], code)];
 /** What she can do, with sentences that work in the language itself. */
 const CAN = {
@@ -228,6 +244,11 @@ export function answerAbroad(text, code, rest = () => null) {
   const lines = text.split("\n").map(line => {
     const [, lead, words, tail] = /^(\s*(?:[-*•] |\*\*)?)(.*?)(\*{0,2}\s*)$/.exec(line); if (!words) return line;
     const bits = words.split(/(?<=[.?!”]) (?=[\p{Lu}\d])/u), said = bits.map(bit => { const here = one(bit, code); if (here !== null) known++; return here ?? rest(bit); });
+    // Two or three sentences that the packs know only together.
+    for (let at = 0; at < bits.length; at++) for (let many = 3; said[at] === null && many > 1; many--) {
+      const run = at + many <= bits.length && said.slice(at, at + many).every(bit => bit === null) ? rest(bits.slice(at, at + many).join(" ")) : null;
+      if (run !== null) { said[at] = run; bits.splice(at + 1, many - 1); said.splice(at + 1, many - 1); }
+    }
     // The owner's words may hold a full stop themselves: then the line is read as a whole.
     if (bits.length > 1 && said.some(bit => bit === null)) { const whole = one(words, code); if (whole !== null) { known++; return lead + whole + tail; } }
     // A line of a list she does not know is the owner's own: "2 pounds of ground beef" is not hers to turn.
