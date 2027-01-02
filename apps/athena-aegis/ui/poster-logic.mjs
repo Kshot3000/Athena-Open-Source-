@@ -199,6 +199,12 @@ export function resized(thing, poster, by, size) {
   }
   least = Math.min(least, top); most = Math.max(most, foot); const h = Math.min(thing.h * by, most - least), y = Math.min(most - h / 2, Math.max(least + h / 2, thing.y)); return { ...thing, size, w, h, x, y };
 }
+/** A free square for something put on from the chat: as large as there is room for, rather beside the middle than on the edge. */
+export function freeSpot(poster, sizes = [210, 170, 130, 100]) {
+  const taken = poster.things.filter(({ type, fixed, w }) => type !== "frame" && !(type === "band") && !(type === "photo" && fixed && w === WIDE)).map(({ x, y, w, h }) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
+  for (const s of sizes) { let best = null; for (let y = s / 2 + 50; y <= poster.high - s / 2 - 50; y += 20) for (let x = s / 2 + 50; x <= WIDE - s / 2 - 50; x += 25) { if (taken.some(([a, b, c, d]) => x + s / 2 > a && x - s / 2 < c && y + s / 2 > b && y - s / 2 < d)) continue; const far = Math.abs(x - WIDE / 2) + Math.abs(y - poster.high / 2) * .5; if (!best || far < best.far) best = { x, y, far }; } if (best) return { x: best.x, y: best.y, s }; }
+  return { x: WIDE - 110, y: 110, s: 120 };
+}
 /** The letters came later than the first picture. */
 export const forgetWidths = () => widths.clear();
 /** The part of a photo that fills w by h. */

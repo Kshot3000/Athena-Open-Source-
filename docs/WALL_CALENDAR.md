@@ -45,3 +45,7 @@ The days that were written, the look and the switches, on this device only (`ath
 - A month turns over the binding in 0.46 seconds (`turn` in
   `ui/wallcal-view.mjs`): a picture of the old page lifts off the new one, and
   comes down again on the way back. With reduced motion the page just changes.
+
+## Talked to as people do (MAKE-REAL-1)
+
+"March calendar", "school year calendar", "mom's birthday is March 3", "I made a mistake, dad's is July 23", "no holidays", "one page", "what's on it". "Clear it" asks first and names the days that would go. See docs/POSTERS.md, MAKE-REAL-1.

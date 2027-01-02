@@ -20,7 +20,7 @@ await Promise.all(Object.entries({ desktop: DESKTOP, phone: PHONE }).filter(([na
   const fresh = async () => { await shut(); await page.evaluate(() => document.getElementById("new-chat").click()); await page.waitForFunction(() => !document.querySelector("#messages .message")); };
   const say = async (ask, form) => {
     await shut(); const before = await page.locator("#messages .message").count(); await page.fill("#prompt", ask); await page.press("#prompt", "Enter");
-    await page.waitForFunction(([count, source]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > count + 1 && new RegExp(source).test(all.at(-1).innerText); }, [before, form.source], { timeout: 8000 })
+    await page.waitForFunction(([count, source]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > count + 1 && new RegExp(source).test(all.at(-1).innerText.replace(/\s+/g, " ").replace(/ (?=[,.])/g, "")); }, [before, form.source], { timeout: 8000 })
       .catch(async () => assert.fail(`${name}: ${ask}\n${await page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.innerText)}`));
     // A page opens a moment after her answer, and would take along what is being typed.
     if (/sign|score|cookies|game/.test(ask)) { await page.waitForSelector("dialog[open]"); await page.waitForTimeout(400); }
