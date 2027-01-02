@@ -3,7 +3,7 @@
     pip install bpy scipy pillow          (bpy is Blender; made with 5.3, Python 3.13; a build tool, not shipped)
     python release/olympus/mountain.py --passes crag:moon,crag:fire,crag:orb,crag:height,crag:dist,crag:fall,rock:moon,rock:fire --size 1800 --spp 40 --fine 1 --out work
     python release/olympus/mountain.py --passes far:moon --size 1440 --spp 48 --fine 1 --out work
-    python release/olympus/clouds.py --size 900 --spp 14 --out work
+    python release/olympus/clouds.py --size 900 --spp 12 --dens .25 --out work
     python release/olympus/pack.py work ui/assets/olympus
     node release/olympus/still.mjs work   (then the two PNGs to WebP, see there)
 
