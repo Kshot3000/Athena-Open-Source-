@@ -18,7 +18,7 @@ const PHONE = "(?<![\\d-])(?:(?:1-)?\\d{3}-|\\(\\d{3}\\) )\\d{3}-\\d{4}(?![\\d-]
 export const sentences = text => text.match(/[^.?!]*(?:[.?!](?![\s\u00a0]|$)[^.?!]*)*[.?!]*[\s\u00a0]*/gu).filter(Boolean);
 
 // Which sentence of an answer in care.mjs is the one to act on: the one with the emergency number, or the first.
-const CALL = new Set(["urgent", "poison", "pills", "intruder", "followed", "swallowed", "chest"]), FIRST = new Set(["gas", "monoxide", "fire", "pet"]);
+const CALL = new Set(["urgent", "poison", "pills", "intruder", "followed", "swallowed", "chest"]), FIRST = new Set(["gas", "monoxide", "fire", "carfire", "pet"]);
 // Here nobody is hurried: the people who listen stand on a quiet card.
 const LISTEN = new Set(["self", "low", "means", "other", "now", "hurt", "assault", "child", "worn", "rest"]);
 // "Call 911 now if it is strong", "Ruf jetzt 112 an, wenn", "Llama ahora al 112 si": what comes before the condition is large.
@@ -49,7 +49,7 @@ export function readCare(text, kind, numbers = numbersFor(kind)) {
   all.forEach((each, at) => {
     const phone = new RegExp(PHONE, "u").exec(each)?.[0] ?? (LISTEN.has(kind) ? lines.exec(each)?.[0] ?? "" : "");
     // "Then call 911, or 988": both numbers are meant, so it stays one sentence.
-    const made = at === main ? told(each, kind === "gas" || kind === "monoxide" || kind === "fire" ? "out" : "now") : !phone ? null : each.includes(emergency) && kind === "now" ? { card: "line", parts: told(each).parts } : line(each, phone);
+    const made = at === main ? told(each, kind === "gas" || kind === "monoxide" || kind === "fire" || kind === "carfire" ? "out" : "now") : !phone ? null : each.includes(emergency) && kind === "now" ? { card: "line", parts: told(each).parts } : line(each, phone);
     // "They charge a fee." belongs to the number before it.
     const last = found.at(-1);
     if (!made && last?.card === "line" && at === all.length - 1 && each.length < 40 && !/[?]/.test(each) && !last.parts.some(({ kind }) => kind === "rest")) last.parts.push(part("rest", each));

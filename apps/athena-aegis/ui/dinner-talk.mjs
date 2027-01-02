@@ -204,6 +204,8 @@ function dinnerNext(said, earlier) {
 
 /** Two or three dishes that fit everything they said, or "". */
 export function dinnerAnswer(question, earlier = []) {
+  // "Chicken and rice" has a dish of its own (home-talks.mjs), and "she doesn't like onions" is about that one.
+  if (/\b(?:chicken and rice|rice and chicken)\b/.test(plain(earlier.at(-1) ?? "")) && disliked(plain(question)).some(one => /^(?:onions?|garlic|soy sauce|lemons?)$/.test(one))) return "";
   const asked = plain(question), after = dinnerNext(asked, earlier); if (after) return after;
   const table = laid(earlier), last = table.findLastIndex(line => ASKS.test(line) || FIRST.test(line));
   if (last >= 0 && table.length - last <= 6) {

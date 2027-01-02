@@ -1312,3 +1312,15 @@ them now: clothes and hair, the grill, the car, a smell of fuel, exhaust inside 
 of `care-home.mjs`, which is for the house. "He's on fire tonight" and "my car is burning oil" are left alone.
 
 `life-tips-out.mjs` has 20 subjects more, in the shape of `life-tips.mjs`: the car, a trip, good manners, small things at home. Lines: `tests/everyday/life-tips.txt`.
+
+## Speaking in front of people, and a burning car in five languages (SPEAK-2, CAR-FIRE-2)
+
+Heard in a long talk with her real 4B: after "I have a presentation" the question "what if I forget what to say" got "just say you're thinking about it", and "can you help me
+with an opening line" got "say you're glad to be back in the room". The talk in `home-talks-broken.mjs` now answers how to begin (with the topic that was named), a blank mind,
+a slip, hard questions, and the last ten minutes before it, also as a first line. These are questions, so they stand as whole lines and not in `bit`, which takes only what
+people tell. The first, loose form took "open the globe". Speaking up in a meeting is a subject of its own in `life-tips-out.mjs`.
+
+"Mein Auto brennt" and "ma voiture brûle" still got the words for a burning house. `carfire` in `care-abroad.mjs` and `care.mjs` sends people away from the car and the road,
+in the five languages. "Das Auto brennt noch Licht" and "mi coche está quemando aceite" are left alone.
+
+After "I have chicken and rice", "she doesn't like onions" keeps the dish and leaves them out.

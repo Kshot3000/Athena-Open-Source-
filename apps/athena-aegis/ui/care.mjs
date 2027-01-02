@@ -38,7 +38,7 @@ const regionOf = tag => { try { return new Intl.Locale(tag).region ?? ""; } catc
 /** [who comes, who listens] for one kind of trouble. */
 export function numbersFor(kind, tag = globalThis.navigator?.language ?? "") {
   const [emergency, line] = helpNumbers(tag), region = regionOf(tag);
-  if (["gas", "monoxide", "fire"].includes(kind)) return [BRIGADE[region] ?? emergency, line];
+  if (["gas", "monoxide", "fire", "carfire"].includes(kind)) return [BRIGADE[region] ?? emergency, line];
   if (["intruder", "hurt", "assault"].includes(kind)) return [POLICE[region] ?? emergency, SAFE[region]?.[kind === "assault" ? 1 : 0] ?? "nomoredirectory.org"];
   if (kind === "followed") return [POLICE[region] ?? emergency, line];
   if (kind === "child") return [POLICE[region] ?? emergency, CHILD_LINES[region] ?? "childhelplineinternational.org"];
@@ -276,6 +276,7 @@ const SAY = {
 Object.assign(SAY, {
   gas: "Go outside now and take everyone with you. On the way, touch no light switch, light nothing, and don't use a phone indoors. When you are well away from the building, call {0} or your gas company. Go back in only when they say it is safe.",
   monoxide: "Get everyone outside into fresh air now, pets too. You can't see or smell carbon monoxide, so don't look for where it comes from. Then call {0} from outside, and tell them if anyone has a headache, is dizzy or feels sick. Go back in only when they say it is safe.",
+  carfire: "Stop, engine off, and everyone out. Get 100 feet (30 m) away from the car and the traffic, then call {0}. Don't open the hood, don't try to put it out, and don't go back for anything.",
   fire: "Get everyone out, close the door behind you, and call {0} from outside. Don't go back in for anything. Only if it is one small pan: never use water. Slide a lid over it, turn the burner off, and leave it covered until it is cold. If an oven burns, turn it off and keep its door shut. If you have any doubt, get out.",
   intruder: "Call {0} now and stay on the line. If you can get out safely, go. If not, lock yourself in a room and keep quiet. Don't go and look, and don't confront anyone.",
   hurt: "I'm sorry this happened to you. You don't deserve it, and it isn't your fault. If you are in danger now, call {0}, or go where other people are. These people listen and help you plan how to be safe, free of charge: {1}. If someone else uses this device, you can delete this chat afterwards. Are you safe right now?",
@@ -314,6 +315,7 @@ const AFTER = {
   monoxide: "there may be carbon monoxide at home. Everyone and every pet stays outside until the fire department has measured and says that it is safe, also when the alarm has stopped. A headache, dizziness or feeling sick needs a doctor now",
   gas: "it smells of gas at home. Everyone stays outside until the gas company or the fire department says that it is safe. No switch, no flame and no phone indoors",
   worn: "they were afraid of hurting their child, because they are at the end of their strength. Never blame them, and do not explain why babies cry. What helps: the child lies somewhere safe, they take a break in another room, someone comes and takes over tonight, and they tell a doctor this week, because after a birth this can be an illness that can be treated. If the child was shaken or hurt, or it could happen now, ask them to call {0}",
+  carfire: "a car is burning. Everyone stays far away from it and off the road, nobody goes back or opens the hood, and {0} is called",
   fire: "something burns at home. Everyone stays outside, nobody goes back in for anything, and {0} is called from there. Never water on burning oil",
 };
 
