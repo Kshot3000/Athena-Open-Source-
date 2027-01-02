@@ -156,3 +156,11 @@ test("PHOTO-COLOR-1: the next sentence about them", () => {
   for (const said of ["thanks", "write a poem about it", "is it better now?"]) assert.equal(photoNext(said, { toned: true }), null, said);
   assert.equal(photoSaid({ contrast: -20 }), "It has less contrast now."); assert.equal(photoSaid({ warm: 20 }), "Its colors are warmer now.");
 });
+
+test("changes that were kept are read like a stranger's file", async () => {
+  const { keptLook } = await import("../ui/photo-fix.mjs"), look = { ...freshLook(1), lean: 4, light: 20, shape: "3.5:4.5", box: { x: .1, y: .2, w: .5, h: .5 }, words: { text: "Lake", date: "", stamp: "", x: .5, y: 1, size: .09, ink: "white" } };
+  const again = value => keptLook(JSON.parse(JSON.stringify(value)));
+  assert.deepEqual(again(look), look); assert.deepEqual(again(freshLook(3)), freshLook(3));
+  const gray = new Uint8ClampedArray(4 * 64).map((_, at) => at % 4 === 3 ? 255 : 60 + at % 90), better = betterLook(freshLook(0), betterOf(gray)); assert.deepEqual(again(better), better);
+  for (const wrong of [null, {}, { ...look, turn: 9 }, { ...look, lean: 400 }, { ...look, light: "20" }, { ...look, shape: "url(x)" }, { ...look, box: null }, { ...look, box: { x: 0, y: 0, w: 0, h: 1 } }, { ...look, better: { from: 0 } }, { ...look, words: { text: 5 } }]) assert.equal(keptLook(wrong), null, JSON.stringify(wrong));
+});

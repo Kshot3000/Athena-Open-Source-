@@ -1,13 +1,14 @@
 /**
  * WORKOUT-1: the page. A person of light shows the move, the ring on the floor
  * is the time that is left, and she says what comes next. Nothing is kept
- * unless "Write it down" is pressed, which puts it into Keep track.
+ * unless "Write it down" is pressed, which puts it into Keep track; only where
+ * somebody is in a workout waits for two hours, should the phone close the app.
  */
 import { createViewPace } from "./pace.mjs";
 import { inLanguage, setWords } from "./language.mjs";
 import { FLAT, LOW, blend, drawChair, drawFigure, drawPodium, drawSoon, figureAt, movePicture, roomOf, roundOf } from "./workout-figure.mjs";
 import { KINDS, MOVES, PARTS, kindById } from "./workout-moves.mjs";
-import { MINUTES, jumpFrom, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "./workout-plan.mjs";
+import { MINUTES, jumpFrom, keptRun, minutesFor, movesIn, placeIn, planFor, usualMinutes, wholeMinutes } from "./workout-plan.mjs";
 import { hearWorkout } from "./workout-source.mjs";
 
 /** The move that stands for a kind on its card. */
@@ -16,6 +17,7 @@ const mix = (a, b, t) => a + (b - a) * t, TURN = .7;
 /**
  * @param host.motion() whether pictures may move  @param host.speak(text) her voice  @param host.hush() stops it
  * @param host.tone(name) a soft sound  @param host.ear() whether she hears what is said  @param host.log(minutes) writes it into Keep track, or null where there is none
+ * @param host.work the workout under way, kept while it runs (kept-work.mjs)
  */
 export function createWorkoutView(root, host) {
   const document = root.ownerDocument, window = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-workout]")].map(node => [node.dataset.workout, node])), c = ui.canvas.getContext("2d");
@@ -49,27 +51,31 @@ export function createWorkoutView(root, host) {
 
   // ---- a workout under way ----
   const say = text => { host.hush(); if (aloud) void host.speak(inLanguage(text)); };
-  function begin({ spoken = true } = {}) {
-    aloud = spoken; run = { at: 0, done: 0, step: -1, second: -1, other: false, paused: false }; page("go"); voice(); ui.hint.hidden = !host.ear?.();
+  function begin({ spoken = true, from = null } = {}) {
+    aloud = spoken; run = { at: from?.at ?? 0, done: from?.done ?? 0, step: -1, second: -1, other: false, paused: false }; page("go"); voice(); ui.hint.hidden = !host.ear?.();
     ui.steps.replaceChildren(...plan.steps.filter(step => step.go).map(step => { const part = document.createElement("i"); part.style.flexGrow = step.seconds; part.append(document.createElement("b")); return part; }));
-    awake(true); follow(); ui.pause.focus({ preventScroll: true });
+    // What was begun before the app was closed waits for its person, without a word.
+    if (from) { aloud = false; run.paused = true; follow(); aloud = spoken; pause(true); } else { awake(true); follow(); }
+    ui.pause.focus({ preventScroll: true });
   }
+  const keepIt = () => host.work?.changed(() => run && { when: Date.now(), kind: kind.id, minutes, parts, at: run.at, done: run.done, aloud });
+  const chime = name => { if (!run?.paused) host.tone(name); };
   function voice() { ui.voice.setAttribute("aria-pressed", String(aloud)); }
   function follow() {
     const place = placeIn(plan, run.at); if (!place) return finish(); const { step, at, left, part, into } = place;
     if (run.step !== at) {
-      const lead = run.step === -1; run.step = at; run.second = -1; run.other = false; show(step.move); setWords(ui.when, step.go ? "Now" : at ? "Coming up" : "Get ready"); root.toggleAttribute("data-work", step.go);
-      if (step.go) { clock = 0; host.tone("reach"); }
+      const lead = run.step === -1; run.step = at; keepIt(); run.second = -1; run.other = false; show(step.move); setWords(ui.when, step.go ? "Now" : at ? "Coming up" : "Get ready"); root.toggleAttribute("data-work", step.go);
+      if (step.go) { clock = 0; chime("reach"); }
       else { const words = `${inLanguage(step.move.name)}. ${inLanguage(step.move.how)}`; say(lead ? `${inLanguage("Get ready.")} ${words}` : `${inLanguage("Coming up")}: ${words}`); }
     }
-    if (step.go && step.move.sides && !run.other && part >= .5) { run.other = true; from = joints; turned = 0; clock = 0; setWords(ui.when, "Other side"); host.tone("place"); say("Other side."); }
-    if (run.second !== left) { if (left <= 3 && run.second > left) host.tone("place"); run.second = left; setWords(ui.count, String(left)); }
+    if (step.go && step.move.sides && !run.other && part >= .5) { run.other = true; from = joints; turned = 0; clock = 0; setWords(ui.when, "Other side"); chime("place"); say("Other side."); }
+    if (run.second !== left) { if (left <= 3 && run.second > left) chime("place"); run.second = left; setWords(ui.count, String(left)); }
     const parts = [...ui.steps.children]; for (const [nr, node] of parts.entries()) { const own = plan.steps[nr * 2 + 1], full = nr * 2 + 1 < at ? 1 : nr * 2 + 1 > at ? 0 : into / own.seconds; node.firstChild.style.transform = `scaleX(${full.toFixed(3)})`; }
     const rest = Math.ceil(plan.seconds - run.at); setWords(ui.left, `Time left: ${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`);
   }
-  function pause(on = !run.paused) { if (!run) return; run.paused = on; setWords(ui.pause, on ? "Go on" : "Pause"); root.toggleAttribute("data-paused", on); if (on) host.hush(); awake(!on); }
+  function pause(on = !run.paused) { if (!run) return; run.paused = on; setWords(ui.pause, on ? "Go on" : "Pause"); root.toggleAttribute("data-paused", on); if (on) host.hush(); awake(!on); keepIt(); }
   function jump(way) { if (!run) return; host.hush(); run.at = jumpFrom(plan, run.at, way); run.step = -2; if (run.paused) pause(false); follow(); }
-  function stop() { if (!run) return; run = null; host.hush(); awake(false); for (const name of ["data-work", "data-paused"]) root.removeAttribute(name); setWords(ui.pause, "Pause"); }
+  function stop() { if (!run) return; run = null; host.work?.forget(); host.hush(); awake(false); for (const name of ["data-work", "data-paused"]) root.removeAttribute(name); setWords(ui.pause, "Pause"); }
   function leave() { stop(); page("pick"); prepare(); ui.start.focus({ preventScroll: true }); }
   function finish() {
     const { done } = run; stop(); if (done < 30) return leave();
@@ -131,7 +137,7 @@ export function createWorkoutView(root, host) {
   function open(wish = null, { spoken = true } = {}) {
     stop(); if (wish) choose(wish.kind, wish.minutes, wish.parts ?? []); else { picked = false; prepare(); } page("pick");
     if (!root.open) { root.showModal(); from = joints = view = null; ui.start.focus({ preventScroll: true }); } pace.stop(); last = window.performance.now(); pace.next(loop);
-    if (wish && !wish.look) begin({ spoken });
+    if (wish && !wish.look) begin({ spoken }); else if (!wish) { const there = host.work?.read(), was = keptRun(there); if (was) { choose(was.kind, was.minutes, was.parts); begin({ spoken: was.aloud, from: was }); } else if (there) host.work.forget(); }
   }
   ui.start.addEventListener("click", () => begin()); ui.pause.addEventListener("click", () => pause()); ui.skip.addEventListener("click", () => jump(1)); ui.back.addEventListener("click", () => jump(-1)); ui.stop.addEventListener("click", leave); ui.again.addEventListener("click", leave);
   ui.voice.addEventListener("click", () => { aloud = !aloud; voice(); if (!aloud) host.hush(); });
@@ -144,6 +150,6 @@ export function createWorkoutView(root, host) {
   root.addEventListener("cancel", event => { if (run) { event.preventDefault(); leave(); } });
   root.addEventListener("close", () => { pace.stop(); stop(); host.hush(); });
   // Nobody works out in front of a hidden window, and the screen may go dark again after it.
-  document.addEventListener("visibilitychange", () => { if (document.hidden && run && !run.paused) pause(true); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && run) { if (!run.paused) pause(true); host.work?.save(); } });
   return Object.freeze({ open, hear, takesStop: text => !!run && hearWorkout(text) !== null, get chosen() { return { kind: kind.id, minutes, parts }; }, get isOpen() { return root.open; }, get running() { return !!run; }, /** For the proofs: some seconds go by at once. */ pass(seconds) { if (run) { run.at += seconds; run.done += seconds; follow(); } } });
 }

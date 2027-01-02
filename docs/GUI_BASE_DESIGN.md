@@ -621,8 +621,10 @@ through this way in six languages.
   somebody makes something must bring it back: the words of it in the person's
   storage, photos as the files they came from in the window's database
   `athena-work` (`ui/kept-work.mjs`, `unfinished(tool, key)` in app.js). Posters,
-  greeting cards, collages, scanned pages (until they are saved) and the kitchen
-  (for twelve hours) use it.
+  greeting cards, collages, scanned pages (until they are saved), the kitchen (for
+  twelve hours), a workout under way (two hours, it comes back paused) and the photo
+  that is being changed (twelve hours, until it is saved or Photos is closed) use it.
+  Cutting out and hiding faces in a photo start over.
 - The page calls `host.work.changed(() => what to keep, or null)` from the same
   place that draws, `read()` once when it is made, `photo(id, file)` for each
   photo taken in, `save()` when it closes. Null means there is nothing worth
