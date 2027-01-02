@@ -23,7 +23,7 @@ import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } 
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, forgetReasoningPick, loadReasoningSettings, reasoningPicked, saveReasoningSettings } from "./reasoning.mjs";
 import { saidLast } from "./jokes.mjs";
-import { addsToTalk, asksForAView, asksForWords, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withAddedNote, withLossNote, withTalkNote } from "./just-talk.mjs";
+import { addsToTalk, asksForAView, asksForIdeas, asksForWords, asksOwnLife, dressingFor, justTalking, leansBack, onlyDoubts, onlyTold, thinkingFor, withAddedNote, withLossNote, withTalkNote } from "./just-talk.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
 import { drawPermissions } from "./permission-rows.mjs";
@@ -7938,10 +7938,10 @@ async function sendMessage(options={}){
   // Nothing to think over when she says her own answer another way.
   const chatty=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&justTalking(asKin(content,state.memory),ownLines,sheAsked);
   const talks=chatty&&platform!=="android";
-  // PLAIN-ADVICE-1: "is it rude to say no" has nothing to work out.
+  // IDEAS-1, and PLAIN-ADVICE-1: "is it rude to say no" has nothing to work out.
   // ADDED-TALK-1: "she's 80 and really sweet", told inside one of her own everyday answers.
   const inHers=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(appSaid.has(baseMessages.at(-1))&&!baseMessages.at(-1).care||!!answers.here?.inHomeTalk(ownLines)),adds=inHers&&addsToTalk(content,true);
-  const advises=!chatty&&!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(asksForAView(content,ownLines)||asksForWords(content)||adds);
+  const advises=!chatty&&!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(asksForAView(content,ownLines)||asksForIdeas(content,ownLines)||asksForWords(content)||adds);
   if(adds)plan.messages=withAddedNote(plan.messages,content,inHers);
   else if(talks)plan.messages=withTalkNote(plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);

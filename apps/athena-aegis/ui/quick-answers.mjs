@@ -137,6 +137,7 @@ import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
 import { dinnerAnswer, dinnerLines, foodNoted } from "./dinner-talk.mjs";
 import { whyThing } from "./why-things.mjs";
+import { lifeTip } from "./life-tips.mjs";
 export { foodNoted };
 import { holidayTrouble } from "./holiday-trouble.mjs";
 import { familyPeace } from "./family-peace.mjs";
@@ -499,11 +500,14 @@ function asSpoken(text, now = new Date(), before = "", earlier = [], known = [],
   const figure = arguments.length > 1 && BMI.test(String(text ?? "")) && farther.length ? realSum(text, farther, now, known) : ""; if (figure) return { answer: figure };
   let own = readAlone(...arguments); const bare = own ? "" : bareQuestion(text); if (bare) { own = readAlone(bare, ...[...arguments].slice(1)); if (own?.grumble) own = null; }
   const aside = own || arguments.length < 2 ? "" : asideSaid(text); if (aside) return { answer: aside, source: "", aside: true };
-  if (own || arguments.length < 2) return own;
+  // LIFE-TIPS-1: "my boss yelled at me" is more than a grumble, and one of the everyday talks knows more than a tip.
+  const tipped = () => { const tip = lifeTip(text, farther.slice(-4)); return tip ? { answer: tip, source: "", tip: true } : null; };
+  if (own || arguments.length < 2) return own?.grumble && arguments.length > 1 && tipped() || own;
   // HOME-TALKS-1: the second and third line of an everyday talk.
   const atHome = said => homeTalk(said, farther, (question, ouch) => { const one = readAlone(question, now, "", [], known); return one && (ouch || !one.grumble) ? one.answer : ""; });
   // BARE-TALK-1: "do you know how to fix a leaky faucet", "I was wondering what I should wear": the everyday talks hear the question in it too.
   const asked = /\bremind me\b/i.test(text) || !/\?$/.test(bare) ? "" : /\bi (?:don['’]?t|do not|never|wonder|forgot|can['’]?t)\b/i.test(text) ? bareQuestion(text, { tools: true }) : bare, home = atHome(text) || (asked ? atHome(asked) : ""); if (home) return { answer: home, source: "" };
+  const tip = tipped(); if (tip) return tip;
   if (!earlier.length) { const sum = realSum(text, [], now, known); return sum ? { answer: sum } : own; }
   // TOLD-TOGETHER-1: the bare question at the end of a story told in short lines.
   let urgent = false; const answer = toldTogether(text, earlier, line => { const one = readAlone(line, now, "", [], known); urgent = Boolean(one?.urgent); return one && !one.source && !one.faith && !one.grumble ? one.answer : ""; });
@@ -606,5 +610,5 @@ export const QUICK_PIECES = Object.freeze([
   parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, bookPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), [])),
   // READY-TO-TALK-1: these look at the lines before, and a practice without any never came to their patterns.
-  [(text, earlier) => afterFaint(text, earlier) || thatMeans(text, earlier), homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, whyThing, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
+  [(text, earlier) => afterFaint(text, earlier) || thatMeans(text, earlier), homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, whyThing, lifeTip, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
   text => parseQuickRequest(text, new Date(), TALKED.at(-1), TALKED, [], TALKED)));
