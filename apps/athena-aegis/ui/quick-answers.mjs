@@ -45,6 +45,7 @@ import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
 import { doseNext } from "./dose-next.mjs";
 import { whoFor } from "./who-for.mjs";
 import { inOne, together } from "./in-parts.mjs";
+import { afterFaint, thatMeans } from "./that-means.mjs";
 import { plainDanger } from "./plain-danger.mjs";
 // FIRST-WORDS-1: read here, used by app.js on the phone when no tool and no other reader took the line.
 export { firstWords, secondWords } from "./first-words.mjs";
@@ -506,6 +507,7 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   // ELDER-1: "dad fell yesterday" is a story of yesterday, and the danger is today's.
   const elder = elderAnswer(text, asks); if (elder) return { answer: elder, source: "", urgent: true };
   // LONG-AGO-1: "last night I burned the rice" is a story, and its steps would come a day late.
+  const fainted = afterFaint(text, earlier) || sent && thatMeans(text, earlier); if (fainted) return { answer: fainted, source: "", urgent: true };
   if (longAgo(text)) { const fell = afterFall(text); return fell ? { answer: fell, source: "", urgent: true } : null; }
   // WHO-FOR-1: "should I give her tylenol" is read with the baby of the lines before in it.
   const typed = text; if (sent) text = whoFor(text, asks);
@@ -589,5 +591,5 @@ export const QUICK_PIECES = Object.freeze([
   parseChance, safetyAnswer, burnAnswer, emergencyAnswer, mishapAnswer, dangerSign, bodyFacts, safeHome, doseAnswer, coldAnswer, kidsMedicine, crisisAnswer, acheAnswer, scamAnswer, saySum, dailySum, dailyNext, familySum, greeting, gasCost, gasFor, driveTime, paceTime, flightRights, planeItem, passportFor, giftReturn, partySum, openOnChristmas, mailByChristmas, mixDanger, formulaAmount, jumpStart, swapFor, stainAnswer, homeWorkout, packingList, plainSum, splitBill, moneySum, howMuch, petFood, withoutEggs, allergyMeals, allergyFood, cookingTimes, babyMilk, foodKeeps, reheats, kitchenHelp, holidayTrouble, familyPeace, familyEvening, newPresent, cardWords, giftIdeas, afterChristmas, smallWorry, askedOften, handsOn, byHand, filmPicks, bookPicks, planetAnswer, inMicrowave, houseFacts, kitchenBasics, quitSmoking, exAndSorry, bareQuestion, bareLines, dinnerAnswer, grumbleAnswer, howFar, everydaySum, holidayAnswer, timeThere, callThere, hoursWorked, wordChoice, faithAnswer, aboutApp,
 ].map(piece => text => piece(text)).concat([calendarAsk, placesTold, clock, dateSum].map(piece => text => piece(tidy(text), new Date(), [])),
   // READY-TO-TALK-1: these look at the lines before, and a practice without any never came to their patterns.
-  [homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
+  [(text, earlier) => afterFaint(text, earlier) || thatMeans(text, earlier), homeTalk, homeSooner, oldDog, heavyNext, heavyAfter, feverAge, feverWhen, eatingTrouble, afterBirth, medicineWheel, petSwallowed, petSick, carriedAnswer, whoFor, together, inOne, herLife, elderAnswer, grumbleAnswer, dinnerAnswer, dinnerLines, planetAnswer, swapInTalk, meatForDish, partyCarried, schoolMath, (text, asks) => nextSum(text, asks, sumState)].map(piece => text => piece(text, TALKED)),
   text => parseQuickRequest(text, new Date(), TALKED.at(-1), TALKED, [], TALKED)));
