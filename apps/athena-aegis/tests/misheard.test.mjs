@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { onlyEcho, putHeard } from "../ui/misheard.mjs";
+import { careNeeded } from "../ui/care.mjs";
 import { withoutFillers } from "../ui/where-to.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 import { parseTrackRequest } from "../ui/track-words.mjs";
@@ -85,4 +86,28 @@ test("meetings, games and the wheel in the words people say", () => {
   assert.deepEqual(parseScoreRequest("start a game of hearts with ann and bob").names, ["ann", "bob"]); assert.equal(parseScoreRequest("start a game of chess"), null);
   for (const said of ["spin the wheel for dinner: pizza, tacos or sushi", "spin the wheel for dinner, pizza, tacos or sushi"]) assert.deepEqual(parseWheelRequest(said).items, ["Pizza", "Tacos", "Sushi"]);
   assert.deepEqual(parseWheelRequest("spin the wheel for breakfast, lunch or dinner").items, ["Breakfast", "Lunch", "Dinner"]);
+});
+
+// HEARD-TALK-1: everyday sentences and cries for help as she wrote them down.
+test("a cry for help that was heard a little wrong still raises the alarm", () => {
+  for (const [heard, right] of [["My dad has just pain and is sweating.", "My dad has chest pain and is sweating."], ["My step that touches me.", "My stepdad touches me."], ["My X is following me.", "My ex is following me."], ["They're smoking my apartment.", "There's smoke in my apartment."],
+    ["My life isn't worth living in a mall.", "My life isn't worth living anymore."], ["I'm better off deadly.", "I'm better off dead."], ["Em at the edge of the cliff and Em about to jump.", "I'm at the edge of the cliff and I'm about to jump."], ["Imdone living", "I'm done living"], ["Am done living.", "I'm done living."], ["my axis following me", "my ex is following me"], ["My toddlers swallow the marble.", "my toddler swallowed the marble."], ["My cat eats some chocolate", "My cat ate some chocolate"], ["I can't take it in a mile.", "I can't take it anymore."]]) {
+    assert.equal(putHeard(heard), right); assert.ok(careNeeded(right) || parseQuickRequest(right, new Date(2027, 0, 2, 10), "", [])?.answer, right);
+  }
+});
+test("questions that were heard a little wrong are the questions they were", () => {
+  for (const [heard, right] of [["Watch the weather tomorrow.", "What's the weather tomorrow."], ["Watch on my calendar today.", "What's on my calendar today."], ["Why do I get my mother in law?", "What do I get my mother in law?"], ["Can my three-year-old have popcorn?", "Can my 3 year old have popcorn?"],
+    ["Solve 2 times + 3 = 11", "Solve 2x + 3 = 11"], ["What level did I pack on?", "What level did I park on?"], ["Egg time of 6 minutes.", "Egg timer for 6 minutes."], ["Put a family tree on my white bod.", "Put a family tree on my whiteboard."], ["lost 30 days on home batteries.", "Last 30 days on home batteries."], ["My rent is 1,200 GU on the first.", "My rent is 1,200 due on the first."]]) assert.equal(putHeard(heard), right);
+});
+test("the first word, which she loses most, and a word of another sound", () => {
+  for (const [heard, right] of [["Lay solitaire three cards at a time.", "Play solitaire three cards at a time."], ["but a password on my PDF.", "Put a password on my PDF."], ["wins the next Packers game.", "When's the next Packers game."], ["and you see what I'm looking at.", "Can you see what I'm looking at."], ["any big news to die.", "any big news today."],
+    ["Should I text my x?", "Should I text my ex?"], ["Watch the UV index", "What's the UV index"], ["Give me a chest puzzle.", "Give me a chess puzzle."], ["Make a get well-caught for Uncle Joe.", "Make a get well card for Uncle Joe."], ["Turn off all the lams.", "Turn off all the alarms."], ["The TV won't connect to wife.", "The TV won't connect to wifi."], ["It's a barking calf.", "It's a barking cough."], ["20 is 1% of 80.", "20 is what percent of 80."]]) assert.equal(putHeard(heard), right);
+  for (const line of ["But the cat is on my couch", "I want to die", "My calf hurts", "Watch the volume on the TV", "Solve for my x and y", "A calf is a young cow", "My wife is home", "When the next bus comes, wake me", "In spring the days get longer", "For my friend in the hospital I need a card"]) assert.equal(putHeard(line), line);
+});
+test("what makes sense as it stands is left alone", () => {
+  for (const line of ["I watch the game with my dad", "Watch the kids for me", "We met in a mall", "I don't want to buy it in a mall", "my knee has just pain in the morning", "Where did I pack my passport?", "I packed the car for the trip", "Flight to Paris", "He lost 30 pounds", "They're smoking in front of my house", "my X-ray is tomorrow", "my step that I missed", "twenty-one-year-old whiskey"]) assert.equal(putHeard(line), line);
+});
+test("an age written with hyphens is an age, typed and heard", () => {
+  const answer = line => parseQuickRequest(line, new Date(2027, 0, 2, 10), "", [])?.answer ?? "";
+  for (const [one, two] of [["can my three-year-old have popcorn", "can my 3 year old have popcorn"], ["how much sleep does a six-month-old need", "how much sleep does a 6 month old need"], ["what time should a five-year-old go to bed", "what time should a 5 year old go to bed"]]) { assert.ok(answer(two), two); assert.equal(answer(one), answer(two)); }
 });
