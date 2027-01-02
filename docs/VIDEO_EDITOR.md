@@ -56,6 +56,27 @@ slow motion", "make a timelapse from my video", "this video is too big to email"
 - "Smaller" without a number means under 20 MB, which the large mail services
   take. Asked again, it goes to the next smaller size.
 
+## As people really say it (MOVIE-REAL-1)
+
+"My video is too quiet", "trim the end" and then "about 3 seconds", "mute the second
+clip", "make them all louder", "swap them", "put the last one first", "play that
+twice", "make it half as long", "fade in and out", "start talking at 5 seconds",
+"undo", "undo", "redo", "is it done", "where did it go", "did you change my
+original", "looks good".
+
+- `ui/movie-real.mjs` reads a sentence and only says what it means.
+  `ui/movie-does.mjs` asks back, remembers what it asked beside that answer, and
+  answers questions from what stands on the page. `ui/movie-view.mjs` does it.
+- What is missing is asked for, never guessed: how much, which end, which clip.
+- Each clip has a sound of its own strength, by talking or with the choice beside
+  its speed: from a tenth to eight times as loud. A limiter at the end keeps loud
+  parts from crackling. Quiet noise gets louder with the voices.
+- Undo goes back step by step, and redo forward, until the page is started over.
+- What she cannot do is said at once, with what comes nearest: blur a face, take
+  out only the wind, split into several files, make a film from photos.
+- On a phone she says that editing works on the PC, and that the phone's own photo
+  app can cut, turn and mute.
+
 ## Rules
 
 - Nothing goes online except the one download.
@@ -83,6 +104,8 @@ before October 2028.**
   `ATHENA_FFMPEG_PACK=<folder with the Windows zip>` checks the unpacking.
   The turned picture, the pitch and the weight of pure noise are checked there too.
 - `node --test tests/movie.test.mjs`; `node tests/movie-browser.mjs` for the page
-  (`ONLY=turn` for the sentences above).
+  (`ONLY=turn` and `ONLY=real` for the sentences above; `TALK=1` prints the talk).
+- `node --test tests/movie-real.test.mjs` for what each sentence means. The real
+  FFmpeg check measures the loudest moment at half, one, three and eight times.
 - Not yet tried on a real Windows PC: `h264_mf`, the file and save windows, and a
   video straight from an iPhone. Rows 4.324 and 4.428 of [PC_TEST.md](PC_TEST.md).

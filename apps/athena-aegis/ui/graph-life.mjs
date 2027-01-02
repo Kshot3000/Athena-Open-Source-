@@ -4,8 +4,11 @@
  * says about it is worked out from the same numbers. No drawing, no model.
  */
 import { LOCALE, inLanguage, language } from "./language.mjs";
+import { home } from "./money-abroad.mjs";
 
-const AMERICAN = LOCALE === "en-US", CURRENCY = { en: "USD", pt: "BRL" }[language] ?? "EUR", FOOT = 0.3048, MILE = 1609.344, GRAVITY = 9.80665;
+// Who reads English in Sydney measures in meters. Britain drives in miles.
+const REGION = globalThis.navigator?.language ?? "", FEET = LOCALE === "en-US" && !/-(?!US|LR|MM)[A-Z]{2}\b/.test(REGION), MILES = FEET || LOCALE === "en-US" && /-GB\b/.test(REGION);
+const CURRENCY = home.code || ({ en: "USD", pt: "BRL" }[language] ?? "EUR"), FOOT = 0.3048, MILE = 1609.344, GRAVITY = 9.80665;
 const cents = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY }), whole = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }), count = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 export const money = (value, exact = false) => (exact || Math.abs(value) < 10 && value % 1 ? cents : whole).format(value), figure = value => count.format(value);
 const years = months => { const y = Math.floor(months / 12), m = months % 12, parts = []; if (y) parts.push(`${y} ${y === 1 ? "year" : "years"}`); if (m || !y) parts.push(`${m} ${m === 1 ? "month" : "months"}`); return inLanguage(parts.join(" and ")); };
@@ -26,7 +29,7 @@ export function throwPath({ speed, angle }, air = true) {
 const through = points => x => { if (x < points[0].x || x > points.at(-1).x) return NaN; let lo = 0, hi = points.length - 1; while (hi - lo > 1) { const m = lo + hi >> 1; if (points[m].x <= x) lo = m; else hi = m; } const a = points[lo], b = points[hi]; return b.x === a.x ? a.y : a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x); };
 const kept = make => { let was = "", value; return k => { const now = JSON.stringify(k); if (now !== was) { was = now; value = make(k); } return value; }; };
 const flight = kept(k => ({ air: throwPath(k), none: throwPath(k, false) })), debt = kept(paidOff);
-const far = metres => AMERICAN ? `${Math.round(metres / FOOT)} feet` : `${figure(Math.round(metres * 10) / 10)} m`, fast = v => AMERICAN ? `${Math.round(v * 3600 / MILE)} mph` : `${Math.round(v * 3.6)} km/h`, length = AMERICAN ? FOOT : 1;
+const far = metres => FEET ? `${Math.round(metres / FOOT)} feet` : `${figure(Math.round(metres * 10) / 10)} m`, fast = v => MILES ? `${Math.round(v * 3600 / MILE)} mph` : `${Math.round(v * 3.6)} km/h`, length = FEET ? FOOT : 1;
 
 /** `curves` are drawn, the first one filled. `x`, `y` say how a number is written. */
 export const LIFE = Object.freeze([
