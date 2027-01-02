@@ -12,7 +12,6 @@ test("a picture, a PDF and a fresh start have one name in all tools", () => {
   assert.ok(named("Save PDF").every(([, marks]) => marks.includes("data-pdf=")), "only PDF pages save a PDF that was opened");
   assert.ok(named("Start again").every(([, marks]) => marks.includes("data-play=")), "a tune starts again, what was made starts over");
 });
-test("the family tree names its own button", () => {
-  const talk = readFileSync(new URL("../ui/family-talk.mjs", import.meta.url), "utf8"), [, told] = /open the page and choose ([^.]+)\./.exec(talk);
-  assert.ok(named(told).some(([, marks]) => marks.includes("data-fam=")));
+test("no answer about the family tree sends somebody to a button: saying it is enough", () => {
+  for (const file of ["family-real.mjs", "family-talk.mjs", "family-does.mjs"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8"), /open the page and choose/, file);
 });
