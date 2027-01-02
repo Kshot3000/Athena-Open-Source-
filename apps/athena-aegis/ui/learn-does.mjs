@@ -54,6 +54,8 @@ export function learnTalking(app) {
     if (!card.turned && /^(?:no|nope|nah)$/.test(text)) return { do: "show", on: "flash" };
     if (!card.turned && /^(?:yes|yep|yeah|yup)$/.test(text)) return { do: "say", on: "flash" };
     if (name) return { do: name, on: "flash" };
+    // "Just 5 questions" is how long they want to go on, and no answer to the card.
+    const few = /^(?:only|just|let's do|do|give me|make it)(?: only| just)? (?:the first )?(\d{1,3}|five|ten|twenty|a few|a couple)(?: (?:questions|cards|of them|more|today|for now))+$/.exec(text)?.[1]; if (few) return { say: `All right, ${few}. Say “how many did I get right” when you have had enough; the rest waits for you.${card.turned ? "" : ` Here it is: ${dot(first(card.front))}`}`, on: "flash" };
     const other = /^(?:(?:switch|change|go|move)(?: over)? to|let me do|do|try) (?:the |my )?(.{3,40}?)(?: (?:cards|set|deck|ones))?(?: instead)?$/.exec(text)?.[1]; if (other && (/^(?:switch|change|go|move)|instead$/.test(text)) && !/\b(?:next|last|first|sleep|bed)\b/.test(other)) return { words: quizOn(other) };
     // Another card's question: "what's the capital of Texas" is answered from the set.
     const asked = /^what(?:'s| is| was) (?:the )?(?:.{2,24} (?:of|for|in) )?(.+)$/.exec(text)?.[1], same = asked && card.fronts.find(one => first(one.front).toLowerCase() === asked); if (same) return first(same.front) === first(card.front) ? { do: "show", on: "flash" } : { say: `${first(same.front)}: ${dot(first(same.back))}`, on: "flash" };

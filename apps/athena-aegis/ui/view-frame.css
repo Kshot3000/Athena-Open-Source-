@@ -85,6 +85,8 @@ dialog button[data-frame=back]:is(.pulse-close,.w-close) {
 }
 
 /* Title, search and buttons. */
+/* A page's title takes the focus when it opens, for readers of the screen. Nobody types there, so no box is drawn. */
+dialog.pulse .pulse-bar h2:focus {outline:none}
 dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font:500 var(--a-type-title)/1.1 var(--a-face-title);letter-spacing:.01em;color:var(--a-ink);text-shadow:none;margin:0}
 /* TITLE-3D-1: every page and window has its 3D thing before its name (signTitle in view-frame.mjs). */
 /* On a phone a long name wraps beside its sign, never under it. */
@@ -213,6 +215,12 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.pulse:is(.solar,.sky,.graphs,.molecules):has(>.pulse-caption:not([hidden])):not([data-browse])>:is(.pulse-info,.pulse-side) {visibility:hidden}
  /* An example that is too long for the box ends in dots, not in half a letter. */
  dialog.pulse .pulse-form input:placeholder-shown {text-overflow:ellipsis}
+}
+/* SAID-ORB-1: where the card is tall, the orb stands large over her words instead of small beside them. */
+@media (max-width:599px) and (min-height:740px) {
+ dialog.pulse:is(.graphs,.molecules)>.pulse-caption {flex-direction:column;justify-content:safe center;gap:calc(14*var(--a-px));text-align:center}
+ dialog.pulse:is(.graphs,.molecules)>.pulse-caption img {width:calc(104*var(--a-px));height:calc(104*var(--a-px))}
+ dialog.pulse:is(.graphs,.molecules)>.pulse-caption p {flex:0 1 auto;min-height:0;font-size:var(--a-type-lead);text-wrap:pretty}
 }
 /* Names in a scene fade out before they reach the title. */
 dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)))}

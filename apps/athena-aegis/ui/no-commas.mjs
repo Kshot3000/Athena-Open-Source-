@@ -26,7 +26,14 @@ function known(words, form) {
 }
 export const packed = text => known(String(text ?? "").replace(/,/g, " ").split(/\s+(?:and\s+)?/).filter(each => each && !/^and$/i.test(each)), PACK);
 /** One part of a list, where no comma stood: its things, or null when it is one thing or not known. */
+/** "Mow the lawn wash the car call grandma": a new one begins where a verb stands before its own "the". */
+function choresIn(words) {
+  if (!words.every(word => /^[a-z][a-z'’-]*$/i.test(word) && !/^(?:i|it|so|say|saying|while|can|when|if|because|then|short|back)$/i.test(word))) return null;
+  const out = [[]]; words.forEach((word, at) => { const held = out.at(-1), next = words[at + 1] ?? "", before = words[at - 1] ?? ""; if (held.length > 1 && !/^(?:the|my|our|a|an|some|to|and|or|of|for|with|up|new|his|her)$/i.test(before) && (VERB.test(word) && /^(?:the|my|our|a|an|some|up|out|off|his|her)$/i.test(next) || /^(?:call|phone|email|visit)$/i.test(word) && !/^(?:video|phone|conference|zoom|an?)$/i.test(before) && /^[a-z]+$/i.test(next) && words.length - at < 4)) out.push([word]); else held.push(word); });
+  return out.length > 1 && VERB.test(out[0][0]) && out.every(each => each.length > 1) ? out.map(each => each.join(" ")) : null;
+}
+const VERB = /^(?:call|phone|text|email|mail|pay|buy|get|pick|drop|return|clean|wash|vacuum|dust|sweep|mop|scrub|wipe|tidy|organize|sort|fold|iron|cook|bake|feed|walk|water|mow|rake|weed|plant|trim|paint|fix|repair|replace|change|fill|empty|book|renew|sign|print|finish|pack|visit|order|cut|take|make)$/i;
 export function standApart(part) {
   const words = String(part ?? "").trim().split(/\s+/); if (words.length < 2 || words.length > 24 || /\d/.test(part)) return null;
-  return namesIn(part) ?? known(words, PARTY) ?? known(words, PACK);
+  return choresIn(words) ?? namesIn(part) ?? known(words, PARTY) ?? known(words, PACK);
 }

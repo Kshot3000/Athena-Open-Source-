@@ -98,7 +98,7 @@ export function saidOn(ts, now) {
 export const FAMILY = Object.freeze({ __proto__: null, mum: "mom", mama: "mom", mommy: "mom", mother: "mom", father: "dad", daddy: "dad", papa: "dad", grandmother: "grandma", granny: "grandma", grandfather: "grandpa", granddad: "grandpa", bf: "boyfriend", gf: "girlfriend" });
 const KIN = /^(?:mom|dad|grandma|grandpa|wife|husband|partner|girlfriend|boyfriend|fiancée?|son|daughter|sister|brother|niece|nephew|aunt|uncle|cousin|friend|best|oldest|youngest|older|younger|step\w+|grandson|granddaughter|boss|roommate|dog|cat|baby)$/;
 /** Whose day it is, as words: [] is the owner. */
-const whose = text => plain(text).toLowerCase().replace(/'s?\b/g, "").split(/[^\p{L}\p{N}]+/u).filter(word => word && !/^(?:my|our|the|mine|s)$/.test(word)).map(word => FAMILY[word] ?? word);
+const whose = text => plain(text).toLowerCase().replace(/'s?\b/g, "").split(/[^\p{L}\p{N}]+/u).filter(word => word && !/^(?:my|our|the|mine|s)$/.test(word)).map(word => { const one = word.replace(/s$/, ""); return FAMILY[word] ?? FAMILY[one] ?? (KIN.test(one) ? one : word); });
 const HOLDER = String.raw`((?:my|our)|(?:(?:my|our) )?(?:[\p{L}-]+ ){0,2}[\p{L}-]+(?:'s?|s))`;
 const BIRTHDAY = new RegExp(LEAD + String.raw`${HOLDER} (birthday|bday|b-day|anniversary|wedding anniversary) (?:is|was|falls on|'s) (?:on )?(.{3,40})$`, "iu");
 const BIRTHDAY_TURNED = new RegExp(LEAD + String.raw`(.{3,30}) is ${HOLDER} (birthday|bday|b-day|anniversary|wedding anniversary)$`, "iu");

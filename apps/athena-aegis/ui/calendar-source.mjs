@@ -131,7 +131,8 @@ export function readWhen(text, now) {
   // "I have a meeting at 9:30 today", said at ten: it has begun, and it is not at 9:30 at night.
   const begun = now - at(day ?? dayStart(now), begin), office = !from.sure && !part && begin >= 420 && begin < 720 && begun >= 0 && begun < 72e5 && /\b(?:meeting|appointment|interview|stand-?up|dentist|doctor|conference|webinar|presentation|court|training)\b/i.test(String(text)); if (office) { day ??= dayStart(now, 1); return { start: at(day, begin), end: at(day, finish ?? begin + (length ?? 60)), allDay: false, day, part, exact: sure || length !== null, near: !to, rest }; }
   if (!day) { day = dayStart(now); if (at(day, begin) <= now) { if (!from.sure && !part && begin < 720 && at(day, begin + 720) > now) begin += 720; else day = dayStart(now, 1); } }
-  else if (sameDay(day, now) && at(day, begin) <= now && !from.sure && begin < 720 && at(day, begin + 720) > now && !part) begin += 720;
+  // "Saturday at 10", on a Saturday at eleven, is next Saturday morning and not ten at night.
+  else if (!(named && begin >= 600) && sameDay(day, now) && at(day, begin) <= now && !from.sure && begin < 720 && at(day, begin + 720) > now && !part) begin += 720;
   // EARLIER-TODAY-1: "friday at 3", said on a Friday evening, is the next one.
   if (named && sameDay(day, now) && at(day, finish ?? begin + (length ?? 60)) <= now) day = dayStart(now, 7);
   return { start: at(day, begin), end: at(day, finish ?? begin + (length ?? 60)), allDay: false, day, part, exact: sure || length !== null, near: !from.sure && !part && !to, rest };

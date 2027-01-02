@@ -132,7 +132,7 @@ const ASKED_OF_A_PAGE = /^(?:now |and |then |please |ok(?:ay)?,? )*(?:change|ren
 export function noteFromChat(messages, isErrand = () => false) {
   const last = [...(messages ?? [])].reverse().find(m => m.role === "user");
   const said = flatten(last?.content).replace(/’/g, "'");
-  if (said.split(" ").length < 3 || said.length > MEMORY_LIMITS.maxNoteChars || QUESTION.test(said) || ASKED_OF_HER.test(said) || ASKED_OF_A_PAGE.test(said) || isErrand(said)) return null;
+  if (said.split(" ").length < 3 || /^(?:and |what about |how about )+(?:in|into|to) [\w ]+$/i.test(said) || said.length > MEMORY_LIMITS.maxNoteChars || QUESTION.test(said) || ASKED_OF_HER.test(said) || ASKED_OF_A_PAGE.test(said) || isErrand(said)) return null;
   return said;
 }
 /** Remove the newest note. `only` (an id) is the note kept a moment ago: nothing else may go. */

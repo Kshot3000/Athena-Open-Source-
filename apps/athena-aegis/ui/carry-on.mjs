@@ -111,7 +111,7 @@ export function carryOn(content, { source = "", answer = "", asks = [], open = [
   }
 
   // ── A chore, and a home that is not linked ──
-  if ((m = is("add (.{6,60})")) && CHORE.test(m[1]) && !/\d|\b(?:to|on|from|list|calendar|contacts?|today|tomorrow|tonight|\w+day)\b(?! the )/i.test(m[1]) && /^(?:|list|exact|reminder|calendar|track)$/.test(source)) return `add ${m[1]} to my to do list`;
+  if ((m = is("add (.{6,60})")) && CHORE.test(m[1]) && !/[,;]|\d|\b(?:urgent|important|priority|first)\b|\b(?:to|on|from|list|calendar|contacts?|today|tomorrow|tonight|\w+day)\b(?! the )/i.test(m[1]) && /^(?:|list|exact|reminder|calendar|track)$/.test(source)) return `add ${m[1]} to my to do list`;
   if (!homeLinked && is("(?:good ?night[, ]+)?(?:turn|switch|shut) (?:everything|it all|all of it) off|(?:good ?night[, ]+)?(?:turn|switch|shut) off everything|(?:set|make|turn|put) the lights (?:to )?(?:low|down low|dim|really low|warm|bright)|dim the lights|lights (?:low|off|out)")) return { as: "turn off the lights" };
   return null;
 }

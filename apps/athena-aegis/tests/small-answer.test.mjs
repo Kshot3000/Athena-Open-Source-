@@ -16,6 +16,11 @@ test("SMALL-CARD-1: what was told and the next birthday stand large", () => {
   const park = readSmall("On level 3. You told me that today at 5:10 AM.", "memory"); assert.equal(of(park, "most"), "On level 3"); assert.equal(whole(park), "On level 3. You told me that today at 5:10 AM.");
   const text = "Mom, Wednesday, March 3, in 60 days. After that comes Ben, Friday, May 7, in 125 days.", day = readSmall(text, "memory"); assert.equal(whole(day), text); assert.deepEqual(["lead", "most", "rest", "note"].map(kind => of(day, kind)), ["Mom", "Wednesday, March 3", "in 60 days", "After that comes Ben, Friday, May 7, in 125 days."]);
 });
+test("BORN-DAY-1: a birthday she was told has its day on a leaf, and every word stays", () => {
+  for (const [text, most, leaf, note = ""] of [["Your mom's birthday is March 3. The next one is a Wednesday, in 60 days.", "March 3", ["Mar", "3"]], ["Your birthday is January 3. The next one is tomorrow. That makes 40.", "January 3", ["Jan", "3"], "That makes 40."], ["Ben's birthday is today, Saturday, January 2.", "today", ["Jan", "2"]], ["60 days, about 9 weeks. Your wedding anniversary is Wednesday, March 3. That makes 12 years.", "60 days, about 9 weeks", ["Mar", "3"], "That makes 12 years."]]) {
+    const read = readSmall(text, "memory"); assert.equal(whole(read), text); assert.equal(of(read, "most"), most); assert.deepEqual(read.leaf, leaf); assert.equal(of(read, "note") ?? "", note); assert.equal(readSmall(text, ""), null);
+  }
+});
 test("SMALL-CARD-1: other sentences stay as they are", () => {
   for (const [text, source] of [["Why did my model say this? Nobody knows.", ""], ["You have not told me any birthdays yet.", "memory"], ["On level 3. You told me that today at 5:10 AM.", ""], ["Understood.", ""]]) assert.equal(readSmall(text, source), null, text);
 });
