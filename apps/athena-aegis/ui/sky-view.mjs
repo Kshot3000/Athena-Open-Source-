@@ -9,6 +9,7 @@
  * changes, so it is fetched through `host.station` when somebody asks for it.
  */
 import { deviceStorage } from "./device-storage.mjs";
+import { phasePath } from "./moon-shape.mjs";
 import { SKY_PLACE_KEY, keptSkyPlace, placeNames, admitPlace, altAz, clock, dateLabel, bestTime, comingUp, catalogueVector, eventText, facts, findPlace, findTarget, lookWords, openingAim, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { skyTalk } from "./sky-words.mjs";
@@ -75,11 +76,6 @@ export function figurePaths({ lines, vector: [x, y, z] }) {
   const paths = lines.map(line => Array.from({ length: line.length / 2 }, (_, i) => { const v = catalogueVector(line[i * 2], line[i * 2 + 1]); return [-v[0] * east[0] - v[1] * east[1], -v[0] * north[0] - v[1] * north[1] - v[2] * north[2]]; })), all = paths.flat();
   const [left, top] = [0, 1].map(k => Math.min(...all.map(p => p[k]))), [right, low] = [0, 1].map(k => Math.max(...all.map(p => p[k]))), scale = 30 / Math.max(right - left, low - top, 0.01);
   return paths.map(path => path.map(([a, b]) => [(a - (left + right) / 2) * scale, (b - (top + low) / 2) * scale]));
-}
-/** The lit part of the Moon: half a circle, and the curved edge of the light. */
-export function phasePath(degrees, radius = 13) {
-  const turn = ((degrees % 360) + 360) % 360, waxing = turn < 180, bulge = Math.cos(turn * Math.PI / 180) * radius;
-  return `M0 ${-radius}A${radius} ${radius} 0 0 ${waxing ? 1 : 0} 0 ${radius}A${Math.abs(bulge).toFixed(2)} ${radius} 0 0 ${(bulge > 0) === waxing ? 0 : 1} 0 ${-radius}Z`;
 }
 function iconOf(target, sky) {
   if (target.kind === "constellation") return drawing(figurePaths(target).flatMap(path => [["polyline", { points: path.map(p => p.map(n => n.toFixed(1)).join(",")).join(" "), class: "sky-lines" }], ...path.map(([cx, cy]) => ["circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 1.3, class: "sky-dots" }])]));

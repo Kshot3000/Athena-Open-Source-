@@ -498,6 +498,7 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 
 - Project: @johnmorrisdotca/wakusei-planets 1.4.0, from npm
 - Use: the 16 pictures in `apps/athena-aegis/ui/vendor/planets` cover the planets, moons and rings in the Solar system view. Nine sharper ones in its folder `4k` add fine detail from public domain mosaics of the U.S. Geological Survey's Astrogeology Science Center.
+- Also: the small round pictures in `apps/athena-aegis/ui/assets/worlds`, shown beside answers in the chat, are drawn from these maps with `release/abilities/worlds.py` and keep their terms.
 - License: package MIT, Copyright (c) 2026 John Morris. Pictures by their makers: Solar System Scope, Shady Tex and Nestaeric under CC BY 4.0; the rest from NASA and its partners, public domain. The full list, with links and what was changed, is in `apps/athena-aegis/ui/vendor/planets/LICENSE`, and the view names the maker of each picture.
 
 ## Spark
