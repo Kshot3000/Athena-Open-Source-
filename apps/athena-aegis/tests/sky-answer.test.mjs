@@ -45,7 +45,7 @@ test("the Moon shows as much light as her sentence says", () => {
   assert.equal(moonIn("The next full Moon is on January 22 at 6:17 AM, in 21 days. It rises around sunset and shines all night."), 180); assert.equal(moonIn("The next new Moon is on January 7 at 2:25 PM, in 6 days."), 0); assert.equal(moonIn("The Moon is not up yet."), null);
   const full = readSky("The next full Moon is on January 22 at 6:17 AM, in 21 days. It rises around sunset and shines all night."); assert.equal(most(full), "January 22 at 6:17 AM");
   assert.equal(most(readSky("Tonight the Moon is a waning crescent, 27 percent lit, and shrinking. It rises at 2:51 AM tomorrow.")), "a waning crescent, 27 percent lit");
-  assert.deepEqual(readSky("From Chicago at 9:32 PM: That steady light low in the east is Jupiter. Its light left 38 minutes ago.").worlds, ["jupiter"]); assert.equal(readSky("No big one tonight. A few single shooting stars cross any dark night."), null);
+  assert.deepEqual(readSky("From Chicago at 9:32 PM: That steady light low in the east is Jupiter. Its light left 38 minutes ago.").worlds, ["jupiter"]); assert.equal(readSky("Orion is high in the south tonight."), null);
 });
 
 test("teams, an order and the score are read whole or not at all", () => {
@@ -60,8 +60,19 @@ test("teams, an order and the score are read whole or not at all", () => {
   for (const line of ["I am keeping score. Say it like this: Anna gets 5.", "There is nothing to take back.", "Your score is fine."]) assert.equal(readScore(line), null, line); assert.equal(readTeams("Team 1: Ben."), null);
 });
 
+const SIGHTS = ["meteors", "moon-total", "moon-partial", "sun-total", "sun-partial", "sun-annular"];
+test("a meteor shower and an eclipse: which one, its day, and the sight beside it", () => {
+  for (const [line, event, when, sight] of [
+    ["Seen from Chicago: Quadrantids meteor shower, 9:30 PM tomorrow. Peaks around this time. The streaks seem to come from Boötes. Best late at night, away from lights.", "Quadrantids meteor shower", "9:30 PM tomorrow", "meteors"],
+    ["Seen from St. Louis: Partial eclipse of the Moon, January 11, 2028, 10:13 PM. Seen from here if the sky is clear. Safe to watch with your eyes.", "Partial eclipse of the Moon", "January 11, 2028, 10:13 PM", "moon-partial"],
+    ["Seen from Madrid: Annular eclipse of the Sun, January 26, 2028, 5:05 PM. At most 80% of the Sun is covered here. Never look at it without proper eclipse glasses.", "Annular eclipse of the Sun", "January 26, 2028, 5:05 PM", "sun-annular"],
+    ["The next total eclipse of the Sun is on August 2, 2027. It is total along a narrow path over Spain. It can't be seen from Chicago. Never look at the Sun without proper eclipse glasses.", "The next total eclipse of the Sun", "August 2, 2027", "sun-total"],
+  ]) { const read = readSky(line); assert.equal(read.parts.map(({ text }) => text).join(""), line); assert.equal(read.parts.find(({ kind }) => kind === "event").text, event); assert.equal(read.parts.find(({ kind }) => kind === "most").text, when); assert.deepEqual(read.worlds, [sight]); }
+  const none = "No big one tonight. A few single shooting stars cross any dark night. The next shower is the Lyrids, April 22 at 11:00 PM."; assert.equal(readSky(none).parts.map(({ text }) => text).join(""), none); assert.deepEqual(readSky(none).worlds, ["meteors"]);
+});
+
 test("each world has its small picture, and a recipe that draws it again", () => {
   const there = readdirSync(at("ui/assets/worlds")).sort(), recipe = readFileSync(at("release/abilities/worlds.py"), "utf8");
-  assert.deepEqual(there, BODIES.map(({ id }) => `${id}.webp`).sort()); for (const file of there) { assert.ok(statSync(at(`ui/assets/worlds/${file}`)).size < 14_000, file); assert.ok(recipe.includes(`"${file.replace(".webp", "")}"`), file); }
+  assert.deepEqual(there, [...BODIES.map(({ id }) => id), ...SIGHTS].map(id => `${id}.webp`).sort()); for (const file of there) { assert.ok(statSync(at(`ui/assets/worlds/${file}`)).size < 14_000, file); assert.ok(recipe.includes(`"${file.replace(".webp", "")}"`), file); }
   assert.match(readFileSync(at("ui/vendor/planets/LICENSE"), "utf8"), /assets\/worlds/, "who made the maps is said"); assert.ok(existsSync(at("ui/assets/start/scores.webp"))); assert.equal(bodyById("saturn").id, "saturn");
 });

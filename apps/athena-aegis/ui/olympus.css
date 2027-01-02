@@ -579,6 +579,23 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .figure-card:has(>.set-dial)::before{content:none}
 .figure-card:has(>.set-dial)>.figure-most{font-size:1.7em}
 :root[data-contrast=more] .set-card>:is(.set-what,.set-note){color:#fff}
+/* CHORD-CARD-1: a chord on the neck of a guitar and on the keys of a piano (chord-answer.mjs). */
+.olympus .message-content.md>p.chord-card{display:flex;flex-wrap:wrap;align-items:center;gap:1em 1.8em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.5em 0 .9em;padding:1em 1.4em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:var(--a-royal)}
+.chord-words{white-space:normal;flex:1 1 11em;min-width:0;line-height:1.5;text-wrap:pretty;color:var(--a-ink-2)}
+.chord-words>.chord-most{display:block;margin:.05em 0 .1em;font-size:1.7em;line-height:1.25;font-weight:600;color:var(--a-gold)}
+.chord-words>.chord-notes{font-weight:600;color:var(--a-ink)}
+.chord-words>.chord-rest{display:block;margin-top:.5em}
+.chord-board{display:flex;flex-wrap:wrap;align-items:center;gap:1em 1.5em;flex:none;max-width:100%}
+.chord-neck{display:block;height:9.4em;width:auto;overflow:visible;filter:drop-shadow(0 .25em .5em #0008)}
+.chord-keys{display:block;height:5.4em;width:auto;max-width:100%;filter:drop-shadow(0 .25em .5em #0008)}
+.chord-open{fill:none;stroke:#8fe0ff;stroke-width:1.5}
+.chord-off{fill:none;stroke:#b9c9e6;stroke-width:1.6;stroke-linecap:round}
+.chord-fret{fill:#f1cc74;font:600 11px var(--a-face)}
+.chord-four{display:grid;grid-template-columns:repeat(4,auto);gap:.6em 1.3em}
+.chord-four>.chord-each{display:grid;justify-items:center;gap:.35em}
+.chord-four .chord-neck{height:7.6em;max-width:100%}
+.chord-name{font-weight:600;font-size:1.1em;color:var(--a-gold)}
+@media(max-width:700px){.olympus .message-content.md>p.chord-card{width:100%;padding:.95em 1.1em}.chord-board:not(.chord-four){flex-wrap:nowrap;gap:1em}.chord-board:not(.chord-four)>.chord-neck{height:8.2em}.chord-keys{flex:0 1 auto;min-width:0;height:auto;width:11.5em}.chord-four{width:100%;gap:.6em;grid-template-columns:repeat(4,minmax(0,1fr))}.chord-four .chord-neck{width:100%;height:auto}}
 .figure-card.kitchen-card{--kitchen-size:4.1em}
 .olympus .message-content.md>p.figure-card.kitchen-card{max-width:min(100%,37em)}
 .figure-card.kitchen-card::before{left:1em;width:var(--kitchen-size);height:var(--kitchen-size)}
@@ -606,6 +623,9 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .kitchen-cell+.money-mark+.kitchen-cell{padding-left:1.1em;border-left:1px solid #8fb7ff3d}
 .kitchen-cell[data-verdict]::after{left:3.3em;top:3.1em}
 .kitchen-cell+.money-mark+.kitchen-cell[data-verdict]::after{left:4.4em}
+.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces=three]{grid-template-columns:1.25fr 1fr 1fr}
+.kitchen-card>.kitchen-head{grid-column:1/-1;font-weight:600;line-height:1.45;text-wrap:pretty;color:var(--a-ink)}
+[data-pieces=three]>.kitchen-cell{grid-template-rows:1fr auto}
 .kitchen-cell>.figure-lead{line-height:1.4;color:var(--a-ink-2)}
 .kitchen-cell>.figure-lead::first-letter{text-transform:uppercase}
 .kitchen-cell>.figure-most{font-size:1.45em;line-height:1.25;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -614,6 +634,7 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 :root[data-contrast=more] .kitchen-card .figure-most{color:#fff}
 :root[data-contrast=more] .figure-card.kitchen-card{--a-ink-3:#fff}
 @media(max-width:700px){.figure-card.kitchen-card{--kitchen-size:3.5em}.olympus .message-content.md>p.figure-card.kitchen-card{width:100%;max-width:none;padding:.85em 1.05em .9em 5.1em}.figure-card.kitchen-card::before{left:.8em}.kitchen-card[data-verdict]::after{left:calc(.8em + var(--kitchen-size) - 1.45em)}.figure-card.kitchen-card>.figure-most{font-size:1.45em}.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces]{padding-left:1.05em}.kitchen-cell>.figure-most{font-size:1.3em}.figure-card.kitchen-card>.exact-clock{left:.8em;width:3.5em;height:3.5em}}
+@media(max-width:700px){.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces=three]{grid-template-columns:minmax(0,1fr);row-gap:.5em}.kitchen-card[data-pieces=three]>.kitchen-cell.kitchen-cell.kitchen-cell{grid-template:auto/minmax(0,1fr) auto;align-items:center;gap:.8em;min-height:3em;padding:.3em 0 .1em 3.5em;border:0;border-top:1px solid #8fb7ff3d}.kitchen-card[data-pieces=three]>.kitchen-cell.kitchen-cell.kitchen-cell::before{left:0;top:.45em;width:2.7em;height:2.7em;background-position:center}}
 @media(max-width:350px){.olympus .message-content.md>p.figure-card.kitchen-card[data-pieces]{column-gap:.7em}.kitchen-cell+.money-mark+.kitchen-cell{padding-left:.7em}.kitchen-cell+.money-mark+.kitchen-cell::before{left:.7em}.kitchen-cell>.figure-most{font-size:1.1em}.kitchen-cell[data-verdict]>.figure-most{font-size:1.05em}}
 /* SKY-CARD-1: worlds beside what she says of them (sky-answer.mjs), two of them in true proportion, the Moon as it is lit; teams, an order by chance and the score of a game (game-answer.mjs). */
 .sky-world{display:block;flex:none;position:relative;width:3.9em;height:3.9em;background:var(--world) center/contain no-repeat}
@@ -627,6 +648,8 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .figure-card.sky-card>.figure-rest[data-capital]::first-letter{text-transform:uppercase}
 .olympus .message-content.md>p.figure-card.sky-card[data-pieces]{padding-left:1.4em}
 .figure-card.sky-card>.figure-most{font-size:1.7em}
+.sky-card>.figure-event{font-weight:600;color:var(--a-ink)}
+.figure-card>.sky-world:is([data-world=meteors],[data-world^=sun-],[data-world^=moon-]){width:4.5em;height:4.5em;left:.85em}
 .figure-card.sky-card[data-long]>.figure-most{font-size:1.3em}
 .sky-told{display:flow-root}
 .sky-aside{float:right;width:6.6em;height:6.6em;margin:.3em 0 .6em 1.3em;shape-outside:circle(54%)}

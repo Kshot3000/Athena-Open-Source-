@@ -409,6 +409,19 @@ is `set-` in `olympus.css`.
 - A new wording in `athena-reminders.mjs`, `routines.mjs`, `clocks.mjs` or the
   calendar needs a form in `FORMS`, or it stays a plain sentence.
 
+### Chords, and what happens in the sky (CHORD-CARD-1, METEOR-CARD-1)
+
+- A chord stands on the neck of a guitar with a golden dot for each finger, and
+  on the keys of a piano with the right ones in gold (`ui/chord-answer.mjs`).
+  Both are read from the notes and frets in her own sentence. A shape the app
+  does not know itself is not drawn.
+- The chords of a key show the four necks that most songs use, in their order.
+- A meteor shower and an eclipse have the day large and the sight itself beside
+  it: a red Moon, a covered Sun, shooting stars from one point of the sky. The
+  pictures are drawn by `release/abilities/worlds.py`, no photo is used.
+- After a power cut the fridge, a full freezer and a half-full one stand side by
+  side, each with its hours; on a phone below each other.
+
 ### A row of tools (TOOL-STRIP-1)
 
 In Spreadsheets and Writer the tools stand on one strip of slate, as signs of
