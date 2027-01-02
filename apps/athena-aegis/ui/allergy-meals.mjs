@@ -151,7 +151,7 @@ const aboutFruit = (fruit, then) => `**About ${listed(fruit)}:** I can only vouc
 const none = kinds => { const each = kinds.map(kind => `no ${NAMES[kind]}`); return each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : each[0]; };
 const hides = kinds => dots(kinds.map(kind => `**${NAMES[kind][0].toUpperCase()}${NAMES[kind].slice(1)}** hides in ${HIDES[kind]}`));
 
-const A_MEAL = /\b(?:dinners?|suppers?|lunch(?:es)?|lunchbox(?:es)?|meals?|breakfasts?|brunch|tonight)\b/;
+const A_MEAL = /\b(?:dinners?|suppers?|lunch(?:es)?|lunchbox(?:es)?|meals?|breakfasts?|brunch|tonight)\b|\bwhat (?:can|could|should|shall|do|would) (?:i|we) (?:make|cook|fix)\b(?! with\b)/;
 const IDEAS = /\b(?:ideas?|suggest\w*|options?|menu|whats for|what to (?:make|cook|fix|serve|pack|feed)|what (?:can|could|should|do|shall|would) (?:i|we) (?:make|cook|fix|have|serve|pack|feed|give|do|eat)|what (?:can|could|should|does|do) (?:he|she|they|my \w+|a (?:kid|child|toddler)|someone|somebody) (?:eat|have)|something (?:for|to)|anything (?:for|to)|give me|need (?:a|an|some)|help me|plan)\b/;
 const WEEK = /\b(?:week|weekly|weeknights?|meal plan|(?:7|seven|5|five) (?:\w+ ){0,2}(?:dinners?|suppers?|nights?|days?))\b/;
 // Somebody who already ate it needs help, not a menu. And a menu for a restaurant, a party or a baby is another thing.

@@ -181,6 +181,8 @@ function onlyNuisance(content, before) {
   const lines = [...before.slice(-8).filter(m => m.role === "user").map(m => plain(m.shown ?? m.content ?? "")), text];
   return lines.some(line => NUISANCE.test(line)) && !lines.some(line => DANGER.test(line)) && !before.slice(-8).some(m => m.care);
 }
+const SMALL_ONE = /^(?:(?:and|but|then|so|now|sometimes) )*(?:s?he|they) (?:just |always |even |also |keeps? |still )*(?:hits?|hitting|kicks?|kicking|bites?|biting|scratches|pinches|slaps?|pushes) me(?: (?:when|if|too|and|all the time|sometimes|every|in the face|a lot)\b.{0,40})?$/;
+const OF_A_CHILD = /\bmy (?:\w+ ){0,3}?(?:toddler|preschooler|(?:[1-9]|10|two|three|four|five|six|seven|eight|nine|ten)[ -]year[ -]old|little (?:one|boy|girl))\b|\bmy (?:\w+ ){0,2}?(?:son|daughter|kid|child|boy|girl)\b.{0,40}\b(?:tantrums?|daycare|preschool|kindergarten|wont listen|bites?|hits? (?:me|his|her))\b/, GROWN = /\bmy (?:\w+ )?(?:husband|wife|boyfriend|girlfriend|partner|ex|fiancee?|dad|father|mom|mother|brother|roommate|boss)\b/;
 export function careNeeded(content, before = []) {
   if (SPEECH.test(String(content ?? "").replace(/’/g, "'").trim()) && before.slice(-8).some(m => m.role === "user" && STROKE_BEFORE.test(m.shown ?? m.content ?? ""))) return "";
   if (onlyNuisance(content, before)) return "";
@@ -213,6 +215,8 @@ function needed(content, before) {
   if (/\b(?:phone|laptop|computer|tablet|remote|robot|vacuum|roomba|toy|drone|package|box|tv)\b.{0,16}\b(?:is|lies|lying)\b.{0,20}\b(?:floor|ground|chair)\b/.test(text) && !/\b(?:he|she|blood|breath\w*|mom|dad|wife|husband)\b/.test(text)) return "";
   const home = homeDanger(text) || (before.length && text.length < 120 && afraidAtHome(text, before) ? "hurt" : "");
   // "My ex threatened to kill me" is not about wanting to die.
+  // "He hits me", after "my toddler has tantrums all the time": that is for the talk about him (home-talks-kids.mjs), and not a helpline.
+  if (home === "hurt" && SMALL_ONE.test(text) && before.slice(-10).some(m => m.role === "user" && OF_A_CHILD.test(plain(m.shown ?? m.content ?? ""))) && !before.slice(-10).some(m => m.role === "user" && GROWN.test(plain(m.shown ?? m.content ?? "")))) return "";
   if (["hurt", "assault", "child", "pet", "worn"].includes(home)) return home;
   if (ANIMAL.test(text) && !HUMAN.test(text) && !SELF.some(pattern => pattern.test(text))) return "";
   if (PILLS.test(text) || TOO_MUCH.test(text)) return "pills";
