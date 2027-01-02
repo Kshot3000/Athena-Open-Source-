@@ -14,7 +14,7 @@ import { parseInvoiceRequest } from "../ui/invoice-source.mjs";
 import { answerFlash, parseFlashRequest } from "../ui/flash-talk.mjs";
 import { createFlash } from "../ui/flash-store.mjs";
 import { createFamily } from "../ui/family-tree.mjs";
-import { parseFamilyTalk } from "../ui/family-talk.mjs";
+import { familyReal } from "../ui/family-real.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), app = read("../ui/app.js");
 const shelf = () => { const kept = new Map(); return { getItem: key => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, String(value)); }, removeItem: key => { kept.delete(key); } }; };
@@ -63,8 +63,8 @@ test("flash cards: one card by its word, and back again", () => {
 test("an invoice for john for mowing is John's, and “delete rose” is nobody's name", () => {
   const made = parseInvoiceRequest("make an invoice for john for mowing for $200"); assert.match(made.to, /^john$/i); assert.match(JSON.stringify(made.lines), /mowing/i); assert.match(JSON.stringify(made.lines), /200/);
   assert.equal(parseInvoiceRequest("make an invoice for mowing for $200").to || "", "");
-  const family = createFamily({ storage: shelf() }), lately = { person: "", pending: { rows: [{ name: "Rose", kin: "grandmother" }] } };
-  assert.notEqual(parseFamilyTalk("delete rose", family, lately)?.do, "me"); assert.equal(parseFamilyTalk("mike", family, lately)?.do, "me");
+  const family = createFamily({ storage: shelf() }); let lately = { person: "" }; const say = said => { const told = familyReal(said, family, lately, { owner: "" }); lately = told.lately; return told.text; };
+  say("add my grandmother rose to my family tree"); assert.match(say("delete rose"), /^I found nobody called Rose/); assert.ok(!family.tree.people.some(one => /delete/i.test(one.first)), "no name with delete in it");
 });
 test("where nothing can be taken back, she says so", () => {
   assert.match(app, /There is nothing here that I can take back\./);

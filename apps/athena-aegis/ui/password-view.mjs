@@ -44,7 +44,7 @@ export function createPasswordView(root, host, { words = () => import("./passwor
     if (want.kind === "words" && !list) try { list = await words(); } catch { if (turn === asked && root.open) { want.kind = "characters"; say("The list of words did not load. Here are random characters.", "error"); return another(keep); } return; }
     if (turn !== asked || !root.open) return;
     const made = makePassword({ ...want, length: want.lengths[want.kind] }, list ?? [], random);
-    before = keep ? now : null; now = { ...made, kind: want.kind }; render();
+    before = keep ? now : null; now = { ...made, kind: want.kind, want: { ...want, lengths: { ...want.lengths } } }; render();
   }
   function choose(kind) { if (kind === want.kind) return; want.kind = kind; say(""); void another(false); }
 
@@ -53,7 +53,7 @@ export function createPasswordView(root, host, { words = () => import("./passwor
   ui.length.addEventListener("input", () => { want.lengths[want.kind] = fit(want.kind, Number(ui.length.value)); say(""); void another(false); });
   ui.another.addEventListener("click", () => { say(""); void another(); });
   // The one that was liked a moment ago: pressing again goes forth.
-  ui.back.addEventListener("click", () => { if (before) { [now, before] = [before, now]; say(""); render(); } });
+  ui.back.addEventListener("click", () => { if (before) { [now, before] = [before, now]; want = { ...now.want, lengths: { ...now.want.lengths } }; say(""); render(); } });
   ui.copy.addEventListener("click", async () => {
     if (!now) return; const text = now.text, done = await host.copy(text); if (now?.text !== text) return;
     say(done ? "Copied. Paste it where you need it, then keep it somewhere safe." : "This device did not allow copying. Select it and copy it by hand.", done ? "" : "error");
@@ -64,12 +64,15 @@ export function createPasswordView(root, host, { words = () => import("./passwor
 
   return {
     get isOpen() { return root.open; },
+    /** PASSWORD-REAL-1: said instead of pressed. @returns {Promise<boolean>|boolean} whether there was one to do it with */
+    async copy() { if (!now || !root.open) return false; const done = await host.copy(now.text); if (done) say("Copied. Paste it where you need it, then keep it somewhere safe."); return done; },
+    toWifi() { if (!now || !root.open || now.kind === "pin") return false; ui.wifi.click(); return true; }, before() { if (!before || !root.open) return false; ui.back.click(); return true; },
     /** @param wish {kind, length, signs, wifi} from parsePasswordRequest; an open page keeps what it does not name */
     open(wish = {}) {
       if (wish.kind) want.kind = wish.kind;
       if (wish.length !== undefined) want.lengths[want.kind] = fit(want.kind, wish.length);
-      if (wish.signs !== undefined) want.signs = wish.signs;
-      wifi ||= !!wish.wifi; say(""); render(); if (!root.open) root.showModal(); void another(false);
+      if (wish.signs !== undefined) want.signs = wish.signs; if (wish.number !== undefined) want.number = wish.number;
+      wifi ||= !!wish.wifi; say(""); render(); const there = root.open && !!now; if (!there) root.open || root.showModal(); void another(there);
     },
   };
 }

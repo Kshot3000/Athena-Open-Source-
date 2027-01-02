@@ -9,10 +9,15 @@ Your family drawn as a tree, with photos, years and notes. Ask for it in the cha
 - A relative can be placed in one sentence: "my grandmother Rose, my mom's mother", "my uncle Bill on my mom's side", "Tom is married to Lisa". For a cousin she asks whose child they are.
 - Two people in one sentence are both added: "my mom is Anna and my dad is Peter", "my brother is Tom and his wife is Sara". Names need no capital letter: "add my mom anna cole to my family tree", then "and my dad peter".
 - It may begin with one sentence: "start my family tree, I'm Maria Baker, born 1981". After "make a family tree" the name alone is enough.
-- Told as people tell it: "they had three kids: Linda, uncle Steve and aunt Carol" (uncle is no part of his name, and a Linda who is there is not put in twice), "I have a brother named Tom and a sister named Jessica", "my dad's parents were George and Helen Baker", "my mom married Robert Cole in 1979" (wedding days are not kept, and she says so), "my son Max was born on March 3, 2012 in Denver", "change Rose's birth year to 1937", "how old is grandma Rose?", "where was George born?".
+- Told as people tell it: "they had three kids: Linda, uncle Steve and aunt Carol" (uncle is no part of his name, and a Linda who is there is not put in twice), "I have a brother named Tom and a sister named Jessica", "my dad's parents were George and Helen Baker", "my mom married Robert Cole in 1979" (the year stands in the note of both), "my son Max was born on March 3, 2012 in Denver", "change Rose's birth year to 1937", "how old is grandma Rose?", "where was George born?".
 - One sentence she does not understand does not end the talk: for three answers more she goes on taking what names somebody in the tree.
 - "Whose birthday is next?", "When is Ben's birthday?", "Any birthdays coming up?" know the whole days in the tree too, in any chat, of those who live (`familyDays` in `ui/family-tree.mjs`).
+- It begins with the first person you tell her about: "add my mom rosa to my family tree" makes the tree, and then she asks for your own name.
+- As people talk: "i have two kids, max who is 5 and emma who is 3", "i have a brother and a sister" (she asks for the names), "my moms brother is jose", "add my grandmother rose" (she asks whose mother), "what would emma call jose", "where does my brother live", "who should I add next", "start over" (she asks first), "put my mom in the middle", "save it as a picture", "print it".
+- "What is my cousin's son to me?" needs no tree at all.
 - In the app's other languages: "Abre mi árbol genealógico", "Öffne meinen Stammbaum"
+
+While the page is open she still hears ordinary talk as what it is: "I ran out of gas", "add a note: buy milk" and "my mom is very sick" go where they always go. Somebody who died a moment ago is answered with care, and nothing is written down. The page stays closed while she asks you something, so the talk stays in sight; "show me my family tree" opens it, and so does "add ... to my family tree" when nothing is left to ask.
 
 The page speaks all six languages. Adding somebody and asking about the family in the chat work in English only.
 
@@ -52,12 +57,12 @@ The drawing is [Topola](https://github.com/PeWu/topola) 4.4.1 by Przemek Wiech (
 - `ui/family-tree.mjs`: the people, their families, the words for relatives, the store.
 - `ui/family-dates.mjs`: days that may be half known. `ui/family-file.mjs`: the letters of old files.
 - `ui/family-chart.mjs`: the cards, moving and sizing, and the picture to save.
-- `ui/family-source.mjs`: the sentences that name the tree. `ui/family-talk.mjs`: the plain ones after it. `ui/family-view.mjs` and `ui/family.css`: the page.
+- `ui/family-source.mjs`: the sentences that name the tree. `ui/family-real.mjs` reads and answers the plain ones after it, clause by clause, one undo for each sentence; `ui/family-kin.mjs` knows what a relative's relative is called; `ui/family-does.mjs` decides when the tree is meant, and loads the reader only then. `ui/family-talk.mjs`: what any chat may ask the tree. `ui/family-view.mjs` and `ui/family.css`: the page.
 
 ## Checking it
 
-- `node --test tests/family.test.mjs tests/family-talk.test.mjs`
+- `node --test tests/family.test.mjs tests/family-talk.test.mjs tests/family-real.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/family-browser.mjs <folder>`, with `ONLY=pc`, `phone`, `window`, `small`, `tall` or `german` for one part.
-- `NODE_PATH=$(npm root -g) node tests/family-talk-browser.mjs <folder>`: the family told in the chat, PC and phone.
+- `NODE_PATH=$(npm root -g) node tests/family-talk-browser.mjs <folder>`: the family told in the chat, PC and phone. `tests/home-real-browser.mjs`: as people tell it, with the passwords.
 
 Not yet seen on a real PC or a real phone.
