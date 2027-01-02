@@ -5,10 +5,10 @@
  * Writing is done by pdf-lib (ui/vendor/pdf-lib), loaded when the page is first
  * used. A photo becomes a PDF of one page, so everything after that is a page.
  */
-export const PDF_LIMITS = Object.freeze({ bytes: 80 * 1024 * 1024, pages: 500, side: 842 });
+import { fillForm } from "./pdf-form.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 
-let library;
-export const pdfLibrary = () => library ??= import("./vendor/pdf-lib/pdf-lib.min.mjs").catch(error => { library = undefined; throw error; });
+export const PDF_LIMITS = Object.freeze({ bytes: 80 * 1024 * 1024, pages: 500, side: 842 });
 
 const turned = angle => ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
 let next = 0;
@@ -180,7 +180,10 @@ export async function buildPdf(pages, sources, picture, { password = "", flat = 
   for (const id of new Set(pages.filter(page => !flats.has(page.id)).map(page => page.source))) {
     const file = await openForWriting(sources.get(id).bytes, sources.get(id).password);
     // What was filled in has to stay when the page leaves its form behind.
-    try { const form = file.getForm(); if (form.getFields().length) form.flatten(); } catch { /* the page keeps the look it has */ }
+    const answers = pages.find(page => page.source === id)?.answers; let hard = null;
+    try { hard = fillForm(file, answers, lib); } catch { /* the page keeps the look it has */ }
+    // Words the form's own letters cannot write, and a form that will not be written in: those pages go in as they are seen.
+    if (answers && flat) for (const page of pages) if (page.source === id && (!hard || hard.has(page.index))) flats.add(page.id);
     title ??= file.getTitle(); files.set(id, file);
     // What was blacked out or taken out must not travel along with the pages that stay. Where that is not certain, those are pictures too.
     const mine = pages.filter(page => page.source === id), keep = new Set(mine.filter(page => !flats.has(page.id)).map(page => page.index));

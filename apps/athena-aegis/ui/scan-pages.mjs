@@ -6,7 +6,7 @@
  * Corners are [left, top] as shares of the photo's sides, from the top left one
  * round with the clock.
  */
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 
 export const LOOKS = Object.freeze(["clean", "gray", "photo"]);
 export const MOST_PAGES = 60;

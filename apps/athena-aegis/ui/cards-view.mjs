@@ -7,7 +7,7 @@
 import { openPicture, pictureWords } from "./document-source.mjs";
 import { DESIGNS, FONTS, PAPERS, PICTURE_SIZE, WIDE, heightOf, openArt, paintArt, paintFront, paintInside, paintPicture, paintSheet } from "./cards-art.mjs";
 import { KINDS, frontOf, kindOfDay, tonesOf, wordsFor, pictureOf } from "./cards-words.mjs";
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 import { paperFor } from "./paper-size.mjs";
 
 export { paperFor };

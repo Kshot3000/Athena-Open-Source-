@@ -8,7 +8,7 @@ import { openPicture, pictureWords } from "./document-source.mjs";
 import { openLights, paintGround } from "./poster-light.mjs";
 import { DESIGNS, DRAWINGS, FONTS, PALETTES, SHAPES, WIDE, asPoster, colorOf, fitting, fontOf, forgetWidths, freeSpot, isEmpty, layWords, newId, newPoster, paintPoster, paintThing, redesign, reshape, resized, roomFor, ruler, snap, writtenOn } from "./poster-logic.mjs";
 import { whenWith } from "./page-next.mjs";
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 
 const GOLD = "#f1cc74", STEPS = 60, MARGIN = 22, PAGES = Object.freeze({ letter: [612, 792], a4: [595.28, 841.89] });
 /** A file's name from the biggest words on the poster. */

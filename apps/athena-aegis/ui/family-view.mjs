@@ -9,7 +9,7 @@ import { EXAMPLE } from "./family-example.mjs";
 import { gedcomText } from "./family-file.mjs";
 import { PAPER, PICTURE, createFamilyChart, initials, readGedcom } from "./family-chart.mjs";
 import { MOST_PEOPLE, closestFirst, closestOf, createFamily, gedcomOf, kinOf, kinWords, nameOf, treeOfModel } from "./family-tree.mjs";
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 import { PAPERS } from "./cards-art.mjs";
 
 const FACE = 120, MOST_FILE = 20_000_000, FOUND = 40, LISTED = 120;

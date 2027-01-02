@@ -5,7 +5,7 @@
  */
 import { openPicture, pictureWords } from "./document-source.mjs";
 import { pan } from "./collage-logic.mjs";
-import { pdfLibrary } from "./pdf-pages.mjs";
+import { pdfLibrary } from "./pdf-library.mjs";
 import { SEASONS, openSeason, tonesOf } from "./wallcal-art.mjs";
 import { FONTS, LOOKS, PAPERS, WIDE, asPhoto, firstDay, forget, holidaysOf, isSouth, keep, knownDays, layOut, load, marksOf, monthAt, paintPage, readOwn, sizeOf, yearToBegin } from "./wallcal-logic.mjs";
 

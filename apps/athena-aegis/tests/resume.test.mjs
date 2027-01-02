@@ -12,7 +12,7 @@ import { fileName } from "../ui/resume-view.mjs";
 import { makeTranslator } from "../ui/language.mjs";
 import { CHILD_SCREENS } from "../ui/profiles-view.mjs";
 import { KEPT, countKept } from "../ui/privacy.mjs";
-import { pdfLibrary } from "../ui/pdf-pages.mjs";
+import { pdfLibrary } from "../ui/pdf-library.mjs";
 
 const store = (value = null) => { const map = new Map(value === null ? [] : [[RESUME_KEY, typeof value === "string" ? value : JSON.stringify(value)]]); return { map, getItem: key => map.get(key) ?? null, setItem: (key, text) => void map.set(key, text), removeItem: key => void map.delete(key) }; };
 const FULL = cleaned({ name: "Zoë Müller", title: "Nurse", email: "zoe@example.com", phone: "555 0100", place: "Springfield", web: "example.com/zoe", about: "Calm in a busy ward.", jobs: [{ role: "Nurse", at: "City Hospital", when: "2020 – now", did: "- Cared for 12 patients a shift\n• Trained new nurses\n\n3. Kept the records" }, { role: "", at: "Red Cross", when: "2019", did: "" }], schools: [{ what: "Nursing degree", at: "State College", when: "2019" }], skills: "First aid, Night shifts\nDriving", languages: "German; English", more: "First aid certificate 2024" });
