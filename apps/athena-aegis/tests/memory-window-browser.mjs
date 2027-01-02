@@ -28,7 +28,9 @@ try {
     await shot(`${size}-find`);
     await page.fill("#memory-find", "elephant"); assert.equal(await page.isVisible("#memory-none"), true); await page.fill("#memory-find", "");
     // One note goes, and the keyboard stays with the notes.
+    await page.$$eval("#memory-list li", all => all.forEach(li => { li.stays = true; }));
     await page.click('[aria-label="Forget: I am learning Portuguese for the trip in March"]');
+    assert.ok(await page.$$eval("#memory-list li[data-note]", all => all.filter(li => li.stays).length) >= 5, "the other rows are not drawn again (KEPT-ROWS-1)");
     assert.equal((await kept(page)).length, 9); assert.equal(await page.evaluate(() => document.activeElement.textContent), "Undo", "the keyboard stands on the way back");
     // Telling her something: the Ask bar holds the beginning. A message already begun is never replaced.
     await page.click("#memory-tell"); assert.equal(await page.inputValue("#prompt"), "Remember that "); assert.equal(await page.evaluate(() => document.activeElement.id), "prompt");

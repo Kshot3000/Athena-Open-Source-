@@ -1,6 +1,6 @@
 // ANY-PRESS-1: presses, types and keys at random on every page. Fails on an error of the page, a page that no longer
 // answers and a page that got wider than its window, and names the last four steps.
-// Usage: NODE_PATH=$(npm root -g) node tests/any-press-browser.mjs   SEED=1  SIZE=desktop|phone  PART=1/3 (a third of the pages)  STEPS=40 on each page  ONLY=nav-chess  STORE=<a .json with what is kept>
+// Usage: NODE_PATH=$(npm root -g) node tests/any-press-browser.mjs   SEED=1  SIZE=desktop|phone  PART=1/3 (a third of the pages)  STEPS=40 on each page  ONLY=nav-chess  STORE=<a .json with what is kept>  CODE=de  SLOW=800 (also names presses that take longer than that, in ms)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { launch, DESKTOP, PHONE } from "./view-harness.mjs";
@@ -9,10 +9,10 @@ const size = process.env.SIZE ?? "desktop", [part, parts] = (process.env.PART ??
 let seed = Number(process.env.SEED ?? 1) * 7919 + part; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }, pick = list => list[Math.floor(rnd() * list.length)];
 const html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), only = process.env.ONLY?.split(","), ids = [...new Set([...html.matchAll(/id="(nav-[\w-]+)"/g)].map(m => m[1]))].filter((id, at) => only ? only.includes(id) : at % parts === part - 1);
 const WORDS = ["zeta", "12", "-5", "0", "1e9", "", "  ", "Anna Smith", "<b>x</b>", "3/0", "tomorrow at 5", "milk, eggs", "ß ü 漢字 🙂", "a".repeat(400), "99999999999999", "2027-13-45", "'; \"\\", "5:61 pm", "http://", "x = y"];
-const app = await launch(`/tmp/any-press-${process.pid}`, { answer: () => "Sure, here it is." }), { page, errors } = await app.open({ ...(size === "phone" ? PHONE : DESKTOP), reducedMotion: "reduce" }, { storage: process.env.STORE ? JSON.parse(readFileSync(process.env.STORE, "utf8")) : {}, init: `for (const kind of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ["drawArrays","drawElements","drawArraysInstanced","drawElementsInstanced"]) kind.prototype[name] && (kind.prototype[name] = () => {});window.print=()=>{};window.addEventListener("unhandledrejection",e=>{(window.__un??=[]).push(String(e.reason?.stack??e.reason).slice(0,400))});` });
+const app = await launch(`/tmp/any-press-${process.pid}`, { answer: () => "Sure, here it is." }), { page, errors } = await app.open({ ...(size === "phone" ? PHONE : DESKTOP), reducedMotion: "reduce" }, { storage: { ...process.env.STORE ? JSON.parse(readFileSync(process.env.STORE, "utf8")) : {}, ...process.env.CODE ? { "athena.language.v1": process.env.CODE } : {} }, init: `new PerformanceObserver(list=>{for(const one of list.getEntries())window.__slow=Math.max(window.__slow??0,Math.round(one.duration))}).observe({entryTypes:["longtask"]});for (const kind of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ["drawArrays","drawElements","drawArraysInstanced","drawElementsInstanced"]) kind.prototype[name] && (kind.prototype[name] = () => {});window.print=()=>{};window.addEventListener("unhandledrejection",e=>{(window.__un??=[]).push(String(e.reason?.stack??e.reason).slice(0,400))});` });
 const con = []; page.on("console", m => { if (m.type() === "error" && !/Blocked autofocus|404|Failed to load resource|net::/.test(m.text())) con.push(m.text().slice(0, 300)); }); page.on("dialog", d => d.dismiss().catch(() => {}));
 page.on("filechooser", () => {}); await page.waitForTimeout(1500);
-const wrong = [], note = line => wrong.push(line); let seen = 0;
+const wrong = [], note = line => { wrong.push(line); console.error(line); }; let seen = 0;
 for (const id of ids) {
   await page.evaluate(id => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); document.getElementById(id)?.click(); }, id); await page.waitForTimeout(500); const log = [];
   for (let step = 0; step < steps; step++) {
@@ -29,6 +29,7 @@ for (const id of ids) {
     log.push(did); if (r > .93) { await page.keyboard.press(pick(["Escape", "Tab", "ArrowDown", "ArrowLeft", "Delete", "Backspace", "Enter", "z"])); log.push("key"); }
     await page.waitForTimeout(25); const un = await page.evaluate(() => { const u = window.__un ?? []; window.__un = []; return u; }).catch(() => []);
     for (const e of [...errors.slice(seen), ...con, ...un]) note(`${size} ${id} #${step}: ${String(e?.stack ?? e).split("\n").slice(0, 3).join(" | ")}\n    after: ${log.slice(-4).join("  ·  ")}`); seen = errors.length; con.length = 0;
+    const slow = process.env.SLOW ? await page.evaluate(() => { const took = window.__slow ?? 0; window.__slow = 0; return took; }).catch(() => 0) : 0; if (slow > Number(process.env.SLOW)) note(`${size} ${id} #${step}: ${slow} ms after ${did}`);
     if (did === "FROZEN") { note(`${size} ${id} #${step}: FROZEN after ${log.slice(-4).join(" · ")}`); break; }
     if (await page.evaluate(() => !document.querySelector("dialog[open]"))) { await page.evaluate(id => document.getElementById(id)?.click(), id); await page.waitForTimeout(250); }
   }
