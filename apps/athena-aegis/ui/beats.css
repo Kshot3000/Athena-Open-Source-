@@ -89,6 +89,11 @@ dialog.pulse.beats .bt-styles button {display:flex;align-items:center;gap:calc(9
  dialog.pulse.beats .bt-line .bt-head {padding:0 calc(2*var(--a-px))}
  dialog.pulse.beats :is(.bt-grid[data-half="0"] .bt-cell[data-half="1"],.bt-grid[data-half="1"] .bt-cell[data-half="0"]) {display:none}
  dialog.pulse.beats .bt-cell {height:44px}
+ /* SLIDE-ROW-1: name, slider and number stand in one line, so how fast it goes is seen above the buttons. */
+ .beats .bt-sliders label {grid-template-columns:minmax(calc(96*var(--a-px)),auto) minmax(0,1fr) calc(36*var(--a-px));align-items:center;gap:calc(12*var(--a-px))}
+ .beats .bt-sliders label>span {display:contents}
+ .beats .bt-sliders label b {order:1;text-align:end}
+ .bt-sliders {gap:0!important}
  .bt-side {min-height:auto;overflow:visible;justify-self:center;width:min(100%,calc(620*var(--a-px)));scrollbar-gutter:auto}
  .bt-acts {position:sticky;bottom:calc(-1*var(--view-gap));margin-bottom:calc(-1*var(--view-gap));z-index:1;justify-self:center;width:min(100%,calc(620*var(--a-px)));padding-block:calc(8*var(--a-px)) max(var(--view-gap),env(safe-area-inset-bottom));background:linear-gradient(#050f2200,#050f22 calc(8*var(--a-px)))}
  .bt-acts [data-bt=save] {grid-column:auto}

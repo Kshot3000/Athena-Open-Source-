@@ -126,8 +126,12 @@ dialog.pulse.calendar button.cal-remove {background:#5a2028;border-color:#ffb4a8
 .cal-link li::before {content:"";display:inline-block;width:calc(9*var(--a-px));height:calc(9*var(--a-px));margin-right:calc(8*var(--a-px));border-radius:50%;background:var(--of)}
 .cal-link+p {margin-top:calc(16*var(--a-px))}
 .cal-services {display:grid;grid-template-columns:1fr 1fr;gap:calc(10*var(--a-px));margin:calc(14*var(--a-px)) 0 calc(20*var(--a-px))}
-.cal-steps {margin:0 0 calc(18*var(--a-px));padding-left:calc(20*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink)}
-.cal-steps li {margin-bottom:calc(6*var(--a-px))}
+/* LINK-STEPS-1. The steps before an account is linked: numbered beads on one golden line, as on every first page. */
+.cal-steps {counter-reset:step;list-style:none;margin:0 0 calc(18*var(--a-px));padding:0;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink)}
+.cal-steps li {counter-increment:step;position:relative;box-sizing:border-box;min-height:calc(30*var(--a-px));margin:0;padding:calc(4*var(--a-px)) 0 calc(14*var(--a-px)) calc(44*var(--a-px));overflow-wrap:anywhere}
+.cal-steps li:last-child {padding-bottom:0}
+.cal-steps li::before {content:counter(step);position:absolute;z-index:1;top:0;left:0;display:grid;place-items:center;box-sizing:border-box;width:calc(30*var(--a-px));height:calc(30*var(--a-px));margin:0;border:1.5px solid var(--a-gold);border-radius:50%;background:var(--a-bead);color:#fff;font:600 calc(15*var(--a-px))/1 var(--a-face)}
+.cal-steps li:not(:last-child)::after {content:"";position:absolute;top:calc(33*var(--a-px));bottom:calc(3*var(--a-px));left:calc(14*var(--a-px));width:2px;background:linear-gradient(#f0c778b0,#a9772c70)}
 dialog.pulse.calendar .cal-days button.cal-day[aria-pressed=true] {background:var(--a-lit);color:#fff}
 @media (max-width:1100px) and (min-width:761px) {.calendar .pulse-form {max-width:calc(330*var(--a-px))}.cal-day span {font-size:var(--a-type-small)}}
 @media (max-width:760px) {
