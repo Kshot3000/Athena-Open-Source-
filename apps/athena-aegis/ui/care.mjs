@@ -167,6 +167,8 @@ const AT_THE_END = new RegExp([
   "\\bi(?:m| am)? (?:\\w+ ){0,3}(?:losing it|going (?:crazy|insane)|los(?:e|ing) (?:it|my mind|control|my temper)|snap|at (?:my|the) (?:limit|breaking point|wits end|end of my (?:rope|strength))|(?:cant|cannot|can not) (?:take|do|handle|stand) (?:it|this|the (?:crying|screaming))(?: any ?more)?)\\b",
 ].join("|"));
 const SHOOK_NOW = new RegExp(`\\bi (?:(?:just|think i|may have|might have|accidentally|kind of|kinda) )*(?:shook|shaken|threw|dropped|hit|slapped) ${HER}\\b(?! (?:off|at)\\b)`);
+const YELLED = /\bi (?:\w+ ){0,3}?(?:snapp?ed|yell(?:ed)?|scream(?:ed)?|blew up|lost (?:it|my temper)|shout(?:ed)?|got (?:\w+ )?mad) (?:at |on |with )?my (?:\w+ )?(?:kids?|sons?|daughters?|child(?:ren)?|toddlers?|baby|boys?|girls?|twins)\b|\b(?:yelling|screaming|shouting|snapping) at my (?:\w+ )?(?:kids?|son|daughter|child(?:ren)?|toddler|baby|boys?|girls?)\b/;
+const HURTING = new RegExp(`\\bi(?:m| am|ll|d)? (?:\\w+ ){0,5}(?:want|wanna|gonna|going to|about to|feel like|feeling like|afraid|scared|worried|might|could|almost|nearly|just|will) (?:\\w+ ){0,4}(?:hurt|shak(?:e|ing)|shook|hit|hitting|throw|throwing|smack\\w*|slap\\w*|strangle|squeeze) ${HER}\\b(?! (?:an?|the|some|up|off)\\b)|\\bill (?:\\w+ ){0,2}(?:hurt|hit|shake) ${HER}\\b|\\b(?:afraid|scared) of (?:myself|what i (?:might|could|would|will) do)\\b|\\bi (?:just |really )*(?:smacked|beat|choked|punched|kicked|grabbed|pushed|spanked) ${HER}\\b`);
 /** What kind of help this needs first, or "" when it is an ordinary message.
  *  `before`: the chat so far, which says what a short answer is about. */
 // GRIEF-1: "he can't talk right", after "my dad had a stroke last week", is how he is now. The answer in grief.mjs still begins with the number.
@@ -211,6 +213,8 @@ function needed(content, before) {
     // The same answer twice in a row helps nobody: then her model goes on, with the hint.
     if (AT_THE_END.test(text) && !before.slice(-3).some(m => m.care === "worn")) return "worn";
   }
+  // YELLED-1: "I'm scared I'll hurt them", "I hit him", said after "I snapped at my kids".
+  if (text.length < 120 && before.slice(-10).some(m => m.role === "user" && YELLED.test(plain(m.shown ?? m.content ?? ""))) && !/\b(?:didnt|did not|never|feelings|ball|pillow|game|by accident|accidentally|myself)\b/.test(text) && (HURTING.test(text) || SHOOK_NOW.test(text)) && !before.slice(-3).some(m => m.care === "worn")) return "worn";
   if (NOW.test(text) && ["self", "pills", "now", "low", "means"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   // After that answer, "i think i shook her too hard" is for a doctor at once, not for a talk.
   if (SHOOK.test(text) && !/\b(?:didnt|did not|never|almost|nearly)\b/.test(text) && ["worn", "rest"].includes(before.slice(-5).findLast(m => m.care)?.care)) return "urgent";

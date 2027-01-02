@@ -989,3 +989,21 @@ three lines before, is thought over as before.
 
 SHORT-WORDS-1: a poem for a dog, a toast, a riddle, a text to the landlord, a name for a cat (`asksForWords`): eight asked both ways, fuller without the thought, the
 riddle only made sense without it, the toast was better with it. Not for anything long, with facts, food, code or a file.
+
+EVERYDAY-TROUBLE-5 (`home-talks-living.mjs`, `home-talks-self.mjs`, 2027-01-02): 26 more first sentences. Too much coffee, learning to cook, a dog for the kids, a neighbor's
+smoke, a round birthday, a shrunk sweater, camping, pierced ears, a partner on the phone, broke until payday, a boss who seems to hate them, in-laws visiting, a flat bike tire, a cake
+or bread that didn't rise, a haircut, pants that don't fit, laundry and dishes, no wish to work, a spider, sneezing, cold hands, always hungry, biting nails, a broken vase, guilt about
+resting, "I snapped at my kids". In the real app the lines that had no row took Qwen3.5 21 to 128 seconds without a graphics card and came out vague, once with extra blankets for a baby in a tent.
+
+- At first sight 39 of 54 and 69 of 74 other first sentences were understood, and of the added lines 105 of 144, 42 of 91 and 13 of 52. The last list was meant to be odd. Long answers
+  are not needed: the longest of 456 texts has 617 letters, under 40 seconds aloud.
+- A row that holds its own against a talk the same line would open needs the `true`: "everyone else got a raise" is no raise, "my eyes itch too" is about the sneezing.
+- `INSIDE` in `home-talks.mjs`: three questions another reader answers first, and wrongly inside a talk: "I'm pregnant" (coffee, hunger), "how much should I tip" (a haircut, no restaurant), "what should I cook" (in-laws).
+- General follow-ups, in all of these talks: "how long until it gets better", "I don't even know where to start".
+
+YELLED-1 (`care.mjs`, `care-home.mjs`): "I hit my son", "I'm scared I'll hurt my kids", and after "I snapped at my kids" also "I hit him", "sometimes I'm afraid of what I might do" get the answer for a parent
+at the end of their strength, with the numbers. Before, only one child with "want to" was known. "I hit my son's bike", "the divorce will hurt my kids", "I beat my son at chess" are not meant.
+
+PLAN-TALK-1 (`lifeOf` in `app.js`): a plan said in passing ("we're going camping this weekend") was written in the calendar and nothing else was said. When it opens one of these talks, her own answer stands below it.
+
+Lines: `tests/everyday/living.txt`, `living-first.txt`, tests in `tests/living-talks.test.mjs`.
