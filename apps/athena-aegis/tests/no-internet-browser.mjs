@@ -47,7 +47,7 @@ for (const [name, options] of [["pc", { viewport: { width: 1396, height: 889 } }
     if (id === "sports") { await openAbility(page, "nav-sports"); await gone("sports opened again"); await page.locator(`${at} .start-idea`).nth(2).click(); await page.waitForSelector("#words[open]"); assert.equal(await page.locator("#sports[open]").count(), 0); await leaveView(page, "words"); }
   }
   // A court case: no raw words of the program, and nobody is sent to a page that cannot open either.
-  fault = HOST; await openAbility(page, "nav-law"); await page.fill("#law-input", "miranda v arizona"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law .law-wait[data-tone=error]"); await page.waitForTimeout(900); await shot(`${name}-law`);
+  fault = HOST; await openAbility(page, "nav-law"); await page.fill("#law-input", "miranda v arizona"); await page.press("#law-input", "Enter"); await page.waitForSelector("#law .law-lost"); assert.equal(await page.locator("#law .law-lost .start-idea").count(), 3); await page.waitForTimeout(900); await shot(`${name}-law`);
   assert.doesNotMatch(await page.textContent("#law"), /resolve that host/); if (english) assert.doesNotMatch(await page.textContent("#law"), /at the source/); assert.equal(await page.locator("#law .law-row .law-gold:visible").count(), 1); await leaveView(page, "law");
   // Add-ons: what came of looking stands where one pressed.
   await page.evaluate(() => document.getElementById("nav-addons").click()); await page.waitForSelector("#addons .start"); await page.locator("#addons .start .pulse-actions button").first().click(); const told = page.locator("#addons .addon-told[data-tone=error]"); await told.waitFor(); await page.waitForTimeout(900);
