@@ -6,6 +6,8 @@ Free books of every kind: novels, mysteries, poems, history, science, and textbo
 - "Find me a book about volcanoes", "Find books by Mark Twain", "Show me some history books", "Get me a textbook on calculus"
 - "Read me Moby Dick", "Open War and Peace": the 1,500 best known books open by name
 
+"Do you have Dracula?", "books by Jane Austen" and "find me a good mystery to read" work as well. She says how many there are and names three of them, or says that there is none. After that: "the second one", "the one by Shelley", "what else is there", "only in French" (BOOK-TALK-1).
+
 Then in the chat, right after it: "open the first one", then "read it to me", "next chapter" (VIEW-NEXT-1, `ui/view-next.mjs`). A book that is still on its way, or whose page was closed too soon, is waited for.
 
 ## What is in it

@@ -6762,12 +6762,16 @@ const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio
 // PLAY-REAL-1: the instruments, tuner, metronome, beats, practice page, recorder and songbook, talked to as people do.
 // GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
 // LEARN-REAL-1: flash cards answered aloud or typed, a lesson and the kids' corner, talked to as people do.
-let playWords=null,gameWords=null,learnWords=null,wordWords=null;
+// BOOK-TALK-1: the book she reads and the free books she found, talked to as people do.
+let playWords=null,gameWords=null,learnWords=null,wordWords=null,bookWords=null;
 const learnTalks=()=>learnWords??=answers.here?.learnTalking({$,answerLocally,awake,flash,views:{flash:flashView,lessons,kids:kidsView}})??null;
 /** What an answer about the score left open: who is playing now, or a player she offered to add. */
 const scoreLately=new WeakMap();
 const wordTalks=()=>wordWords??=answers.here?.wordTalking({$,answerLocally,awake,book:wordBook,sounds:wordSounds,view:wordsView,child:()=>childHere})??null;
 const gamesTalks=()=>gameWords??=answers.here?.gamesTalking({$,get phone(){return platform==="android";},answerLocally,awake,viewNext,pressHere,keepStep,handleChess:async(move,content,t,options)=>{await handleChessRequest(move,content,t,options);return true;},views:{chess,sudoku:sudokuView,solitaire:solitaireView,crossword:crosswordView,guess:guessView,jigsaw:jigsawView,wheel:wheelView,wheelItems:()=>wheel.items}})??null;
+/** Chapters taken to the chat. A book is still the talk beside one, so "next chapter" is for the Library there too. */
+const bookPapers=new WeakSet();let bookAsking=false;
+const bookTalks=()=>bookWords??=answers.here?.bookTalking({books,heldOf:message=>viewLately.get(message),get voice(){return voiceAvailable();}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -6991,6 +6995,12 @@ async function sendMessage(options={}){
   if(gameSaid===true)return;if(gameSaid)said=spelled=typed=gameSaid;
   const playSaid=freeTalk&&!workSaid&&!learnSaid&&!wordSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
   if(playSaid===true)return;if(playSaid)said=spelled=typed=playSaid;
+  // BOOK-TALK-1: "go to chapter 5", "stop after this chapter", "how much is left", "the one by Shelley", "do you have Dracula".
+  const bookAt=current(),bookFree=freeTalk||!bookAsking&&language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!!bookAt?.document&&bookPapers.has(bookAt.document)&&!bookAt.photo;bookAsking=false;
+  const bookSaid=bookFree&&!workSaid&&!learnSaid&&!wordSaid&&!gameSaid&&!playSaid?await bookTalks()?.hear(content,said,bookAt.messages.at(-1),childHere)??null:null;
+  if(bookSaid?.ask){await attachDocument(bookSaid.ask);if(current()===bookAt&&bookAt.document?.name===bookSaid.ask.name){bookPapers.add(bookAt.document);el.prompt.value=content;bookAsking=true;await sendMessage(options);}return;}
+  if(bookSaid?.say)said=spelled=typed=bookSaid.say;
+  else if(bookSaid){answerLocally(bookAt,content,bookSaid.words,"books",options);if(bookSaid.held)viewLately.set(bookAt.messages.at(-1),bookSaid.held);bookSaid.after?.();return;}
   // MAP-REAL-1: "the second one", "is it open", "by car", "I'm at Union Station", and "yes, download it", right after Maps answered.
   const mapHeld=freeTalk&&!childHere&&!workSaid&&!gameSaid&&!playSaid?mapLately.get(current().messages.at(-1)):null;
   const mapSaid=mapHeld?await mapTalks()?.next(content,said,mapHeld)??null:null;
@@ -7262,7 +7272,8 @@ async function sendMessage(options={}){
   if(bookWish){const bt=current();if(bt){answerLocally(bt,content,bookAnswer(bookWish,books.last()),"books",options);if(bookWish.action!=="shelf")viewLately.set(bt.messages.at(-1),{read:true,id:bookWish.id});void books.open(bookWish);return;}}
   if(mayNameBook(said)||mayNameBook(content))await readFamous();
   const libraryWish=!about&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseLibraryRequest(said)??parseLibraryRequest(content):null;
-  if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish),"books",options);viewLately.set(lt.messages.at(-1),libraryWish.action==="get"?{read:true}:{found:true});void books.library(libraryWish);return;}}
+  if(libraryWish?.action==="find"&&language==="en"&&current()){const lt=current(),told=await bookTalks().find(libraryWish);answerLocally(lt,content,told.words,"books",options);viewLately.set(lt.messages.at(-1),told.held);return;}
+  if(libraryWish){const lt=current();if(lt){answerLocally(lt,content,libraryAnswer(libraryWish,books.titles().some(book=>book.from===libraryWish.id)),"books",options);viewLately.set(lt.messages.at(-1),libraryWish.action==="get"?{read:true}:{found:true});void books.library(libraryWish);return;}}
   // A code has one look, so that every phone can read it: said, instead of a talk about colors.
   if(pageNext&&qrLately.has(current()?.messages.at(-1))){const look=qrLook(spelled);if(look){const qt=current(),held=qrLately.get(qt.messages.at(-1));answerLocally(qt,content,look,"qr",options);qrLately.set(qt.messages.at(-1),held);return;}}
   const passwordWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePasswordRequest(said)??parsePasswordRequest(content):null;
@@ -9177,5 +9188,5 @@ setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said
   said=>answers.here?.musicReal(said,musicHere()),said=>whereTo(said),said=>answers.here?.keptFigures(said,{now:new Date(),bills,invoices,events:()=>[],lists,listLast:null,fresh:false,locale:LOCALE,raw:said}),said=>answers.here?.listWords(said,{book:lists,last:null}),
   said=>askWhatAbout(said,TALK_BEFORE.map(one=>one.ask)),said=>answers.here?.kitchenReal(said,stoveHere()),changesRecipe,wantsDocument,said=>followOn(said,followHere()),said=>signsLetter(said,[]),said=>aboutTheText(said,[]),homeRequest,
   said=>thatSaid(said,TALK_BEFORE.map(one=>one.ask),TALK_BEFORE[0].answer),said=>answers.here?.comeBack(said,TALK_BEFORE,{}),said=>answers.here?.olderQuestions(said,TALK_BEFORE),said=>quickNext(said,{...TALK_BEFORE[0],word:"owl"},()=>null),
-  said=>answers.here?.letterReal(said,{messages:[]}),said=>answers.here?.nowReal(said,{held:[],told:()=>[]}),said=>answers.here?.toldDate(said,["my sister moves on June 12"],new Date(),{late:true}),beforeNamed,said=>answers.here?.loneSum(said),said=>answers.here?.mapAlone(said,{saved:true,areas:["Chicago"]}),said=>answers.here?.mapNext(said,{about:"food",places:[{name:"Union Station"}],way:{mode:"walk"}})
+  said=>answers.here?.letterReal(said,{messages:[]}),said=>answers.here?.nowReal(said,{held:[],told:()=>[]}),said=>answers.here?.toldDate(said,["my sister moves on June 12"],new Date(),{late:true}),beforeNamed,said=>answers.here?.loneSum(said),said=>answers.here?.mapAlone(said,{saved:true,areas:["Chicago"]}),said=>answers.here?.bookAlone(said),said=>answers.here?.bookNext(said,{held:{found:true},near:true}),said=>answers.here?.mapNext(said,{about:"food",places:[{name:"Union Station"}],way:{mode:"walk"}})
 ])).then(readFamous),1500);

@@ -60,6 +60,8 @@ export { foundNow, toldDate } from "./told-dates.mjs";
 export { loneSum, toldSum } from "./told-sums.mjs";
 export { greeting } from "./greetings.mjs";
 export { comeBack, olderQuestions } from "./come-back.mjs";
+export { bookTalking } from "./book-does.mjs";
+export { bookAlone, bookNext } from "./book-real.mjs";
 export { mapTalking } from "./map-does.mjs";
 export { mapAlone, mapNext } from "./map-real.mjs";
 export { madeAsk, madeReply } from "./made-before.mjs";
