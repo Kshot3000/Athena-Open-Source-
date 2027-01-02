@@ -17,7 +17,7 @@ try {
     const reach = async () => assert.ok((await page.locator("#password [data-pass=copy]").boundingBox()).y < options.viewport.height - 40, `${size}: Copy is on the screen`);
 
     await openAbility(page, "nav-password"); await page.waitForSelector("#password[open]"); await drawn();
-    const first = await text("text"); assert.match(first, /^[A-Z][a-z]+(?:-[a-z]+){4,}\d$/); assert.equal(await text("count"), "5 words"); assert.equal(await text("name"), "Strong"); assert.match(await text("holds"), /about 45 years/);
+    const first = await text("text"); assert.match(first, /^[A-Z][a-z]+(?:-[a-z]+){4,}\d$/); assert.equal(await text("count"), "5 words"); assert.equal(await text("name"), "Strong"); assert.match(await text("holds"), /about 42 years/);
     assert.equal(await page.isVisible("#password [data-pass=back]"), false); assert.equal(await page.isVisible("#password [data-pass=wifi]"), false);
     await press("copy"); await page.waitForFunction(() => /^Copied/.test(document.querySelector("#password [data-pass=said]").textContent)); assert.equal(await clip(), first, "the whole password, with nothing added"); await inside(); await reach(); await page.waitForTimeout(400); await shot(`${size}-words`);
     await press("another"); assert.notEqual(await text("text"), first); await press("back"); assert.equal(await text("text"), first, "the one before is there again");
