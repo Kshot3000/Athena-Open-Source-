@@ -11,7 +11,7 @@ const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "i");
 const PC = "(?:computer|pc|laptop|machine|desktop|windows)", MY = `(?:my |the |this |our )?`;
 
 const DOC = "(?:pdfs?|documents?|docs?|word (?:doc(?:ument)?|file)s?|text files?|excel(?: (?:file|sheet))?s?|spreadsheets?|powerpoints?|contracts?|lease|manual|ebook)";
-const FILE = whole(`(?:read|open|look at|check|summari[sz]e|sum up|explain|go (?:over|through)|review|load|upload|attach|add) (?:me )?(?:this|a|an|my|some)? ?${DOC}(?: (?:file|to you|with you|i (?:have|got)|here))?|(?:ask (?:you )?|question )about (?:this|a|an|my) ${DOC}`);
+const FILE = whole(`(?:read|open|look at|check|summari[sz]e|sum up|explain|go (?:over|through)|review|load|upload|attach|add) (?:me )?(?:this|a|an|my|some)? ?${DOC}(?: (?:file|to me|aloud|out loud|to you|with you|i (?:have|got)|here))?|(?:ask (?:you )?|question )about (?:this|a|an|my) ${DOC}`);
 const TEXT = "(?:answer|text|letter|recipe|essay|story|poem|note|e-?mail|message|plan|summary|page|instructions|directions|worksheet|quiz|itinerary|invitation|report|whole thing)";
 const PRINT = whole(`print(?: out| off)?(?: (?:that|this|it|(?:that|this|the|your|my)(?: last)? ${TEXT}))?(?: out| off)?(?: on paper)?|(?:put|get) (?:that|this|it) on paper`);
 // "Print this chat", "save this conversation as a Word file", "print my notes".
@@ -75,7 +75,7 @@ export function stateReply(about, s) {
   const none = "Windows did not tell me that.";
   const fullDisk = s.disk_bytes && s.disk_free_bytes !== null && (s.disk_free_bytes < s.disk_bytes * .1 || s.disk_free_bytes < 15 * GB), fullMemory = s.memory_bytes && s.memory_free_bytes !== null && (s.memory_free_bytes < s.memory_bytes * .12 || s.memory_free_bytes < 1.5 * GB);
   if (about === "address") return s.address ? `On your home network this computer is ${s.address}. The address websites see belongs to your router, and I would have to ask a website for that one.` : "This computer is not on a network right now.";
-  if (about === "space") return disk ? `${disk}${fullDisk ? " That is little, and Windows gets slow when it runs out. Empty the Recycle Bin and remove what you no longer need." : " That is plenty."}` : none;
+  if (about === "space") return disk ? `${disk}${fullDisk ? " That is little, and Windows gets slow when it runs out. Empty the Recycle Bin and remove what you no longer need. Say “what’s taking up space” to see the biggest files, or “what can I delete”." : " That is plenty."}` : none;
   if (about === "memory") return memory ? `${memory} My own model uses part of it while I am open.` : none;
   if (about === "since") return up || none;
   if (about === "battery") return battery || "This computer has no battery that Windows knows of.";

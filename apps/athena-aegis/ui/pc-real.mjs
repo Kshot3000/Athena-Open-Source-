@@ -82,6 +82,8 @@ function extreme(list, word) {
 function meant(words, here, now) {
   const ref = (words ?? "it").trim(), list = here.found;
   if (!list.length) return null;
+  // "The video", when what she spoke of last is no video, is the one among them that is.
+  if (/^(?:the|that|this) (?:video|photo|picture|pdf|spreadsheet)$/.test(ref) && here.all.length > 1) { const some = fitting(here.all, ref, now); if (some?.length && !some.includes(here.file ?? list[0])) return some.length === 1 ? { file: some[0] } : { many: some }; }
   if (IS_ONE.test(ref) || ref === "its" || ref === "the") return { file: here.file ?? list[0] };
   const at = pick(ref, list.length); if (at >= 0) return { file: list[at] };
   const near = here.file ?? list[0];
@@ -144,7 +146,7 @@ function after(text, line, said, here, now) {
     if ((m = DELETE.exec(text)) && !/\b(?:from|page|pages|password|name|line|words?)\b/.test(m[1])) return tell(/^(?:all|both|them all)/.test(m[1]) ? "it" : m[1], file => `I never delete files, so nothing of yours goes by mistake. Say “open its folder”, click ${quote(file)} once and press the Delete key. It goes to the Recycle Bin, and you can get it back from there.`);
     if (m = RENAME.exec(text)) return tell(first(m), file => `I can't rename files. Say “open its folder”, click ${quote(file)} once, press F2 and type the new name.`);
     if (!here.read && (m = SEND.exec(text))) return tell(first(m), file => /\bphone\b/.test(text) ? `Say “send files to my phone”, and choose ${quote(file)} there. It is${where(file)}.` : `I can't attach a file to a message from here. ${quote(file)} is${where(file)}: in your email press the paper clip and choose it there, or say “open its folder” and drag it in.`);
-    if (m = MOVE.exec(text)) return tell(m[1] ?? m[3], file => `I can't move or copy a single file to another folder. Say “open its folder”, click ${quote(file)} once, press Ctrl + ${/^(?:move|put|drag)/.test(text) ? "X" : "C"}, open the other folder and press Ctrl + V.`);
+    if ((m = MOVE.exec(text)) && !(/^(?:them|those|these|all)/.test(m[1] ?? "") && here.all?.length > 1)) return tell(m[1] ?? m[3], file => `I can't move or copy a single file to another folder. Say “open its folder”, click ${quote(file)} once, press Ctrl + ${/^(?:move|put|drag)/.test(text) ? "X" : "C"}, open the other folder and press Ctrl + V.`);
     // After she has read from it, "read it to me" and "explain that" mean her own words.
     if ((m = READ.exec(text)) && !(here.read && /^(?:read|summ|sum|explain)/.test(text))) {
       const hit = to(first(m)); if (hit?.many) return which(hit.many); if (!hit?.file) return null;
@@ -213,7 +215,7 @@ function fresh(text, line, now) {
     const ask = /^(?:photos|pictures|videos)$/.test(words) ? null : old ? words.replace(/^old (photos|pictures|videos)/, "$1 older than a year") : words;
     return ask ? { request: { action: "find", description: ask, lead: `I never delete files myself. Press Folder beside one to delete it there.${old ? " These are more than a year old." : ""}` } } : null;
   }
-  if (m = MANY.exec(text)) return /\b(?:phone|album|chat)\b/.test(text) ? null : { request: { action: "find", description: `all my ${m[1]}${m[2] ? ` ${m[2].replace(/^(?:on|in) (?:my|this|the) (?:computer|pc|laptop|hard drive)$/, "")}` : ""}`.trim(), count: true } };
+  if ((m = MANY.exec(text)) && !/^how many files(?: (?:do i have|are there|have i got))?(?: on (?:my|this|the) (?:computer|pc|laptop|hard drive))?$/.test(text)) return /\b(?:phone|album|chat)\b/.test(text) ? null : { request: { action: "find", description: `all my ${m[1]}${m[2] ? ` ${m[2].replace(/^(?:on|in) (?:my|this|the) (?:computer|pc|laptop|hard drive)$/, "")}` : ""}`.trim(), count: true } };
   return null;
 }
 
