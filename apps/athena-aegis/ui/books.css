@@ -199,6 +199,10 @@ dialog.pulse.books .books-foot button {min-width:var(--a-tap);min-height:var(--a
  .books[data-stage=read] .books-paper {margin-inline:calc(-1*var(--view-gap));padding-inline:calc(var(--view-gap) + 4px);border-radius:0;scrollbar-gutter:auto}
  .books-sorts {flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:4px}
 }
+/* TABLET-1: a tablet held upright has the narrow layout, but room for more than a phone. */
+@media (min-width:600px) and (max-width:820px) and (min-height:521px) {
+ .books-shelf ul {grid-template-columns:repeat(auto-fill,minmax(calc(165*var(--a-px)),1fr))}
+}
 :root[data-contrast=more] .books .book-on {color:#000!important}
 /* TINY-1: the smallest phones, 320 points wide. */
 @media (max-width:340px) {

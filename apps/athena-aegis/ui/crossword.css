@@ -110,7 +110,7 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  dialog.pulse.crossword .cw-line {min-height:var(--a-tap)}
 }
 
-@media (max-width:820px),(max-aspect-ratio:1/1) {
+@media (max-width:820px),(max-aspect-ratio:1/1),(max-height:520px) {
  .crossword[open] {grid-template:"bar" auto "kinds" auto "stage" minmax(0,1fr) "side" auto/minmax(0,1fr);gap:calc(8*var(--a-px))}
  .cw-side {width:min(100%,calc(640*var(--a-px)));justify-self:center;grid-template-rows:none;gap:calc(8*var(--a-px))}
  .cw-words {min-height:calc(20*var(--a-px));text-align:center;font-size:var(--a-type-small);line-height:1.35;text-wrap:balance}
@@ -134,7 +134,7 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  dialog.pulse.crossword .cw-kinds button {flex:0 0 auto;min-width:0;padding:0 min(calc(11*var(--a-px)),1.9vw);font-size:var(--a-type-small)}
  .cw-own {gap:calc(20*var(--a-px));padding-top:calc(6*var(--a-px))}
 }
-@media (max-width:820px) and (max-height:760px) {
+@media (max-width:820px) and (max-height:760px),(max-height:520px) {
  .cw-stage {min-height:0}
  .cw-rule>:not(.cw-tongue) {display:none}
  :is(.cw-turn,.cw-all) {min-width:0}
@@ -153,6 +153,14 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
 @media (min-width:821px) and (max-height:760px) {.cw-own textarea {min-height:calc(140*var(--a-px));height:calc(140*var(--a-px))}}
 /* BOARD-RIM-1, LOW-1: a thin rim leaves a low window its squares. */
 @media (min-width:600px) and (max-height:520px) {.crossword .cw-board {--rim:calc(9*var(--a-px))}}
+/* A phone on its side: the sizes stand beside the name, and the board has the whole height under it. */
+@media (min-width:600px) and (max-height:520px) {
+ .crossword[open]:not([data-forming],[data-listing]) {grid-template:"bar kinds" auto "stage side" minmax(0,1fr)/minmax(0,1fr) minmax(0,1.25fr);gap:calc(8*var(--a-px)) calc(20*var(--a-px))}
+ .crossword:not([data-forming],[data-listing]) .cw-kinds {flex-wrap:nowrap;justify-content:flex-end;align-self:center}
+ dialog.pulse.crossword .cw-kinds button {flex:0 0 auto;padding-inline:calc(10*var(--a-px));font-size:var(--a-type-small)}
+ .cw-stage {min-height:0}
+ .cw-rule>:not(.cw-tongue) {display:none}
+}
 /* LARGE-TEXT-1, see access.mjs. */
 :root[data-words] .cw-kinds {flex-wrap:wrap}
 /* Board, clue and keys share one screen, so here the words grow to 1.15 and no more. */

@@ -98,7 +98,7 @@ dialog.pulse.meeting .meeting-answer button.meeting-when {margin-inline:3px}
 .meeting-live i::after {content:"";position:absolute;right:0;bottom:calc(2*var(--a-px));width:calc(13*var(--a-px));height:calc(13*var(--a-px));border-radius:50%;background:#7df0a8;box-shadow:0 0 calc(calc(8*var(--a-px)) + var(--loud)*calc(26*var(--a-px))) calc(var(--loud)*calc(7*var(--a-px))) #7df0a8b0}
 .meeting-live[data-on=off] i::after {background:#0b1c36;border:2px solid #a9c0cf;box-shadow:none}
 .meeting-welcome {position:absolute;inset:calc(114*var(--a-px)) calc(40*var(--a-px)) calc(40*var(--a-px)) calc(272*var(--a-px));display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;gap:calc(10*var(--a-px))}
-@media (max-height:560px) {.meeting-welcome img {display:none}}
+@media (max-height:560px) and (max-width:599px),(min-height:521px) and (max-height:560px) {.meeting-welcome img {display:none}}
 .meeting-welcome h3 {margin:calc(12*var(--a-px)) 0 0;font:500 calc(30*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
 .meeting-welcome p {margin:0;max-width:52ch;line-height:1.55;color:var(--a-ink-2)}
 .meeting-welcome button {margin-top:calc(14*var(--a-px));min-width:calc(220*var(--a-px))}
@@ -179,4 +179,10 @@ dialog.meeting .meeting-more {display:none}
 /* LAPTOP-1. On a common laptop the line of voices is lower and the buttons stand in one row: the notes get that room. */
 @media (min-width:1101px) and (max-width:1500px) and (min-height:521px) and (max-height:760px) {
  .meeting-line {height:calc(50*var(--a-px))}.meeting .pulse-tools {gap:calc(6*var(--a-px))}dialog.pulse.meeting .pulse-tools button {padding-inline:calc(11*var(--a-px))}
+}
+/* START-SIDE-1, see start-page.css: on a phone on its side the picture stands beside the words. */
+@media (min-width:600px) and (max-height:520px) {
+ dialog.meeting>.meeting-welcome:not([hidden]) {display:grid;grid-template-columns:minmax(0,31fr) minmax(0,69fr);align-content:safe center;justify-items:center;column-gap:calc(16*var(--a-px))}
+ .meeting-welcome>:is(h3,p),.meeting-welcome>[class] {grid-column:2}
+ .meeting-welcome>.start-art.start-art {display:block;grid-area:1/1/4/2;align-self:center;width:100%;max-width:calc(250*var(--a-px));height:auto;margin:0;animation:none}
 }
