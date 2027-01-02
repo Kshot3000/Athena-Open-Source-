@@ -25,7 +25,7 @@ import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
 import { bodyFacts } from "./body-facts.mjs";
-import { feverAge, feverWhen, emergencyAnswer } from "./emergencies.mjs";
+import { feverAge, feverNext, feverWhen, emergencyAnswer } from "./emergencies.mjs";
 import { mishapAnswer } from "./mishaps.mjs";
 import { crisisAnswer } from "./crises.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
@@ -40,6 +40,7 @@ import { driveTime, gasCost, gasFor, flightRights, missedFlight, paceTime, passp
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
+import { doseNext } from "./dose-next.mjs";
 import { whoFor } from "./who-for.mjs";
 import { inOne, together } from "./in-parts.mjs";
 import { plainDanger } from "./plain-danger.mjs";
@@ -464,14 +465,14 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   // LONG-AGO-1: "last night I burned the rice" is a story, and its steps would come a day late.
   if (longAgo(text)) { const fell = afterFall(text); return fell ? { answer: fell, source: "", urgent: true } : null; }
   // WHO-FOR-1: "should I give her tylenol" is read with the baby of the lines before in it.
-  if (sent) text = whoFor(text, asks);
+  const typed = text; if (sent) text = whoFor(text, asks);
   // IN-PARTS-1: "he has a fever", after "my baby is 5 weeks old".
   const danger = text => safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? (/\bback\b/i.test(text) && dangerSign(text, undefined, earlier) || null) ?? bodyFacts(text, earlier) ?? safeHome(text);
   // "My daughter hit her head", "she threw up": what the two say together, when neither says it alone.
   const grown = (text, asks) => { const both = sent ? together(text, asks) : "", read = text => plainDanger(text) ?? danger(text) ?? crisisAnswer(text), said = both && read(both); return said && said !== read(both.slice(0, both.lastIndexOf(" and "))) ? said : null; };
-  const whole = sent ? inOne(text, asks) : text, safe = (sent ? heavyNext(text, asks) ?? feverAge(text, asks) ?? feverWhen(text, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
+  const whole = sent ? inOne(text, asks) : text, safe = (sent ? heavyNext(text, asks) ?? feverAge(text, asks) ?? feverWhen(text, asks) ?? doseNext(typed, asks) ?? feverNext(typed, asks) : null) ?? (whole === text ? null : danger(whole) ?? crisisAnswer(whole)) ?? grown(text, asks) ?? danger(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? (sent ? talkOn(text, asks) ?? hardNext(text, asks) ?? griefNext(text, asks) : null) ?? heavyWords(text, sent ? asks : []);
+  const dose = (sent ? eatingTrouble(text, asks) ?? afterBirth(text, asks) ?? medicineWheel(text, asks) ?? petSwallowed(text, asks) ?? petSick(text, asks) : eatingTrouble(text) ?? afterBirth(text) ?? medicineWheel(text) ?? petSwallowed(text) ?? petSick(text)) ?? doseNext(typed, earlier) ?? doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text) ?? (dangerSign(text, undefined, earlier) || null) ?? (sent && whole !== text ? plainDanger(whole, before) : null) ?? plainDanger(text, before) ?? afterFall(text) ?? (sent ? talkOn(text, asks) ?? hardNext(text, asks) ?? griefNext(text, asks) : null) ?? heavyWords(text, sent ? asks : []);
   if (dose) return { answer: dose, source: "", urgent: true };
   const ache = acheAnswer(text, undefined, earlier);
   if (ache) return { answer: ache, source: "", ache: true };

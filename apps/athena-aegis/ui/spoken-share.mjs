@@ -19,8 +19,10 @@ const AS_A_WHOLE = /\b(?:read|stor(?:y|ies)|tale|poem|poetry|song|lyrics|lullaby
 // Something that must not wait for a "yes".
 const PRESSING = /\b(?:911|112|999|988|emergency|ambulance|poison|hospital|call (?:a|the|your) (?:doctor|vet|nurse|pharmacist)|right away|immediately|urgent|dangerous|don't (?:touch|move|drive|take)|stop taking|overdose|allerg\w*|dose|milligrams?|mg)\b/i;
 
+/** DOSE-NEXT-1: a table by weight. Nobody finds a row by ear: aloud she asks for the weight (spoken-short.mjs). */
+export const BY_WEIGHT = /^\| Weight in pounds \|/m;
 /** Whether this answer to `asked` may be halved at all. */
-export const mayShare = (asked, answer) => !AS_A_WHOLE.test(String(asked ?? "")) && !PRESSING.test(String(asked ?? "")) && !PRESSING.test(String(answer ?? ""));
+export const mayShare = (asked, answer) => BY_WEIGHT.test(String(answer ?? "")) || !AS_A_WHOLE.test(String(asked ?? "")) && !PRESSING.test(String(asked ?? "")) && !PRESSING.test(String(answer ?? ""));
 
 /**
  * The same plan, ending in her question after its first part, with `more`: how

@@ -18,7 +18,7 @@ test("each weight gets the amount both hospital tables name", () => {
 test("a baby gets a doctor first, and an age alone gets the table", () => {
   for (const text of ["can i give my 2 month old tylenol", "how much tylenol for 6 week old", "how much tylenol for a newborn"]) assert.match(dose(text), /^Under 12 weeks, give none before a doctor/, text);
   assert.match(dose("how much ibuprofen for 4 month old"), /^Under 6 months, give no ibuprofen/); assert.match(dose("how much tylenol for a baby 9 lbs"), /^How old\? Under 12 weeks, give none[^]*Under 2 years, call the doctor/); assert.match(dose("tylenol dose for 18 month old 25 lbs"), /^Under 2 years, call the doctor[^]*\*\*5 mL\*\*/);
-  assert.match(dose("how much tylenol can i give my 3 yr old"), /^It goes by weight, not by age[^]*\| 24 to 35 \| 11 to 16 \| 5 mL \|/); assert.doesNotMatch(dose("how much advil for my 7 yr old"), /\| 6 to 11 \|/);
+  assert.match(dose("how much tylenol can i give my 3 yr old"), /^\*\*5 mL\*\* is what the label says at that age[^]*\| 24 to 35 \| 11 to 16 \| 5 mL \|/); assert.doesNotMatch(dose("how much advil for my 7 yr old"), /\| 6 to 11 \|/);
 });
 test("grown-ups get what the label says, other countries their own", () => {
   assert.match(dose("how much tylenol can i take"), /no more than 10 in 24 hours[^]*no more than 6 in 24 hours/); assert.match(dose("whats the most advil i can take in a day"), /6 in 24 hours/);

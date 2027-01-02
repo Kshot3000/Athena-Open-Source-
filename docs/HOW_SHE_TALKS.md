@@ -875,3 +875,9 @@ when the vet has to see it), a speeding ticket (one call to the court before pay
 with what is in them, so "I hate salad", "no microwave", "I'm vegan" leave things out), a mother who visits for a week, and a first big dinner. Twenty of
 their twenty-five lines had gone to her small model. The time a turkey goes into the oven is asked of `cooking-times.mjs`, not written down twice.
 By hand: how much a cat should eat (`by-hand.mjs`), and "I need to sew a button on" is read as "how do I".
+
+DOSE-NEXT-1 (`dose-next.mjs`) and FEVER-MORE-1 (`feverNext` in `emergencies.mjs`): what comes after "how much Tylenol for my baby" and "my son has a fever".
+"18 pounds", "he threw it up", "can I give both", "when is the next one", "104", "since Monday", "she has a rash" had all gone to her small model. They are read
+with the medicine, the age and the weight of the lines before. A bare number is asked about ("18 pounds, or months old?") before an amount is named, a medicine
+nobody named gets no hours, and a line with another sign in it ("and has a stiff neck") is left to the readers of dangers. The sources stand at the top of the
+file. Aloud, in a talk, the table by weight is not read out: she asks for the weight (`BY_WEIGHT` in `spoken-share.mjs`), 36 seconds instead of 137.
