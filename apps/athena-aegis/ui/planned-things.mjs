@@ -16,6 +16,7 @@ import { dressSmall } from "./small-answer.mjs";
 import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
+import { dressTables } from "./table-things.mjs";
 import { dressWords } from "./word-answer.mjs";
 import { dressSky } from "./sky-answer.mjs";
 import { dressGame } from "./game-answer.mjs";
@@ -152,6 +153,8 @@ const MOVED = [["map/bike", "bik\\w*|cycl\\w*|rad\\w*|bici\\w*|velo"], ["toys/sh
 export const movedThing = (words, other = "./assets/track/exercise.webp") => first(words, MOVED) || other;
 /** The picture of each sort money goes to (bySort in track.mjs). */
 export const sortThing = name => `./assets/${{ Food: plan("plate"), "Getting around": plan("car"), "Home and bills": "toys/house", Health: "now/heart", "Fun and gifts": plan("ticket"), Clothes: "toys/jacket" }[name] ?? "map/bag"}.webp`;
+/** The picture of something compared in a table. */
+export const comparedThing = words => foodThing(words, false) || first(words, THINGS);
 /** The picture of something to do, in a list that is not for the shop. */
 export const todoThing = words => first(words, THINGS) || foodThing(words, false);
 /** The picture of a note in her memory. What no line knows, and what is sad, is a sheet of paper. */
@@ -192,6 +195,7 @@ const sumThing = (name, source) => source === "bills" ? paidThing(name) : source
 const NAMING = /\bnam(?:es?|ing)\b|\bcall (?:him|her|it|them|my)\b|\bfunn(?:y|ier)\b/i;
 export function dressAnswer(node, source, say, more = {}) {
   dressLook(node, source, say, more);
+  if (node.querySelector?.(".md-table")) dressTables(node, { thing: comparedThing, show: showThing });
   // SIGN-LINE-1: a short answer of one of her tools, still a plain line, carries the picture of that tool. Her own talk never does.
   const [only, second] = node.children ?? [], words = only?.textContent ?? "", sign = signOf(source ?? "", words) || !source && openedSign(more.opened?.(/^(.{2,40}) is open\.$/.exec(words)?.[1] ?? "") ?? "");
   if (sign && !second && only?.tagName === "P" && !only.className && words.length <= 170) { only.classList.add("sign-line"); only.style.setProperty("--thing", `url("./assets/${sign}.webp")`); }
