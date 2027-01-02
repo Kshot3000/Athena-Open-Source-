@@ -5,7 +5,7 @@
  */
 import { lifeYears } from "./family-dates.mjs";
 import { modelOf, readTree } from "./family-tree.mjs";
-import { WOOD, growBoughs } from "./family-boughs.mjs";
+import { WOOD, growBoughs, sprout, sproutRoom } from "./family-boughs.mjs";
 
 const SVG = "http://www.w3.org/2000/svg", WIDE = 136, TALL = 77, FACE = 27, NEAR = 1.6, NAMES = .62, FACES = .3;
 /** How many are drawn at once. The rest is reached by putting somebody else in the middle. */
@@ -96,8 +96,10 @@ export function createFamilyChart(svg, host) {
   function hang(glide = false, wait = 0) { const far = look.k < FACES ? "faces" : look.k < NAMES ? "names" : ""; if (svg.dataset.far !== far) svg.dataset.far = far; stage.style.transition = glide && !host.still() ? `transform .5s ease-in-out ${wait}s` : "none"; stage.style.transform = `translate(${look.x}px,${look.y}px) scale(${look.k})`; }
   /** The tree never leaves the window altogether. */
   function hold() { if (!layout) return; const { w, h } = size(), [wide, high] = layout.size, room = Math.min(120, w / 3, h / 3); look.x = Math.max(room - wide * look.k, Math.min(w - room, look.x)); look.y = Math.max(room - high * look.k, Math.min(h - room, look.y)); }
-  const farthest = () => Math.min(.5, wholeScale()), wholeScale = () => { const { w, h } = size(); return Math.min(w / layout.size[0], h / layout.size[1], 1.15); };
+  const farthest = () => Math.min(.5, wholeScale()), wholeScale = () => { const { w, h } = size(); const room = alone() ? sproutRoom : 0; return Math.min(w / Math.max(layout.size[0], room && 272), h / (layout.size[1] + room), 1.15); }, alone = () => !!host.plant && api.people.size === 1;
   const spotOf = id => { const node = layout?.nodes.find(node => node.isRoot && (node.indiId === id || node.spouseId === id)) ?? layout?.nodes.find(node => node.indiId === id || node.spouseId === id); if (!node) return null; const box = node.regions.find(region => region.id === id); return [layout.origin[0] + node.x + box.x + box.width / 2, layout.origin[1] + node.y]; };
+  /** The upper edge of the one card there is. */
+  const cardTop = spot => { const card = stage.querySelector(".fam-card"); return spot[1] + (Number(card?.getAttribute("y")) || -TALL); };
   const api = {
     get people() { return new Set(layout?.nodes.flatMap(({ indiId, spouseId }) => [indiId, spouseId].filter(Boolean))); }, get look() { return look; },
     /** Draws the tree round one person. @returns false when the page has moved on */
@@ -107,13 +109,13 @@ export function createFamilyChart(svg, host) {
       const before = !moved && spotOf(root); if (first) chart = made.createChart({ svg: stage, config, scopeId: "family" }); else chart.setConfig(config);
       if (glide && !host.still()) stage.querySelector(".fam-boughs")?.remove(); const drawn = chart.update({ startIndi: even || root }, { animate: glide && !host.still() }); layout = drawn.layout;
       if (first || moved) api.middle(root, { glide: glide && !first, wait: .2, fit: true }); else if (before) { const now = spotOf(root); if (now) { look.x += (before[0] - now[0]) * look.k; look.y += (before[1] - now[1]) * look.k; hang(glide, .2); } }
-      api.light(lit); const grow = () => growBoughs(stage, WOOD.night); if (!glide || host.still()) grow(); drawn.finished.then(() => { if (mine !== ticket) return; grow(); api.light(lit); }); return true;
+      api.light(lit); const grow = () => { growBoughs(stage, WOOD.night); const spot = alone() && spotOf(root); if (spot) sprout(stage, [spot[0], cardTop(spot)], WOOD.night, words.parent ?? ""); else stage.querySelector(".fam-sprout")?.remove(); }; if (!glide || host.still()) grow(); drawn.finished.then(() => { if (mine !== ticket) return; grow(); api.light(lit); }); return true;
     },
     /** All of it when it can still be read, else one person in the middle. */
     middle(id, { glide = true, wait = 0, fit = false } = {}) {
       const spot = spotOf(id); if (!spot) return; const { w, h } = size(), whole = wholeScale(); if (fit && whole >= .78) return api.whole({ glide, wait }); look.k = Math.max(look.k < .7 ? 0 : look.k, fit ? w < 700 ? .86 : 1 : .8); look.x = w / 2 - spot[0] * look.k; look.y = h / 2 - spot[1] * look.k; hang(glide, wait);
     },
-    whole({ glide = true, wait = 0 } = {}) { if (!layout) return; const { w, h } = size(); look.k = wholeScale(); look.x = (w - layout.size[0] * look.k) / 2; look.y = (h - layout.size[1] * look.k) / 2; hang(glide, wait); },
+    whole({ glide = true, wait = 0 } = {}) { if (!layout) return; const { w, h } = size(); look.k = wholeScale(); look.x = (w - layout.size[0] * look.k) / 2; look.y = (h - (layout.size[1] - (alone() ? sproutRoom : 0)) * look.k) / 2; hang(glide, wait); },
     zoom(by, x = size().w / 2, y = size().h / 2, glide = false) { if (!layout) return; const k = Math.max(farthest(), Math.min(NEAR, look.k * by)); look.x = x - (x - look.x) * k / look.k; look.y = y - (y - look.y) * k / look.k; look.k = k; hold(); hang(glide); },
     /** Comes close when the names are too small to read, and else moves only as far as needed. */
     near(id) { if (look.k >= .6) return api.see(id); const spot = spotOf(id); if (!spot) return; const { w, h } = size(); look.k = .9; look.x = w / 2 - spot[0] * look.k; look.y = h / 2 - spot[1] * look.k; hang(true); },
@@ -142,7 +144,7 @@ export function createFamilyChart(svg, host) {
   });
   for (const end of ["pointerup", "pointercancel"]) view.addEventListener(end, event => { touches.delete(event.pointerId); if (!touches.size) delete svg.dataset.moving; });
   // The press that ends a drag is no press on the card under it.
-  svg.addEventListener("click", event => { if (dragged) { event.stopPropagation(); event.preventDefault(); dragged = false; } else if (!event.target.closest("[data-person]")) host.press(""); }, true);
+  svg.addEventListener("click", event => { if (dragged) { event.stopPropagation(); event.preventDefault(); dragged = false; } else if (event.target.closest(".fam-seat")) host.plant?.(); else if (!event.target.closest("[data-person]")) host.press(""); }, true);
   svg.addEventListener("wheel", event => { event.preventDefault(); const [x, y] = spot(event); api.zoom(Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) * .0022), x, y); }, { passive: false });
   svg.addEventListener("keydown", event => {
     const step = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[event.key]; if (step) { event.preventDefault(); look.x += step[0]; look.y += step[1]; hold(); hang(); } else if (event.key === "+" || event.key === "=") api.zoom(1.2); else if (event.key === "-") api.zoom(1 / 1.2); else if (event.key === "0") api.whole();
