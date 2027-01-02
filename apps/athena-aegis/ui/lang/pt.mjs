@@ -156,6 +156,7 @@ export default {
   "Off": "Não",
   "on": "sim",
   "Clear draft": "Limpar rascunho",
+  "Bring the draft back": "Recuperar o rascunho",
   "Talk": "Falar",
   "Stop speaking": "Parar de falar",
   "Stop listening": "Parar de ouvir",

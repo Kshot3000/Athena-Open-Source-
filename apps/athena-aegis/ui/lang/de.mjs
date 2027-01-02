@@ -156,6 +156,7 @@ export default {
   "Off": "Aus",
   "on": "an",
   "Clear draft": "Entwurf leeren",
+  "Bring the draft back": "Entwurf zurückholen",
   "Talk": "Sprechen",
   "Stop speaking": "Nicht mehr sprechen",
   "Stop listening": "Nicht mehr zuhören",
