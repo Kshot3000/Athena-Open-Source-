@@ -325,7 +325,7 @@ export function createCalendarView(root, host) {
     open(day = null) { if (!root.open) root.showModal(); go(day ?? now()); ui.title.focus({ preventScroll: true }); if (book().links.length) void book().refresh().catch(() => {}); },
     /** A change asked for in the chat, shown and waiting for a yes. */
     ask(change) { this.open(change.when?.start ?? change.event.start); if (change.kind === "drop") card(change, true); else edit({ ...change, title: change.title ?? change.event.title, place: change.place ?? change.event?.place ?? "" }, true); },
-    move(event, when) { this.ask({ kind: "move", event, when: movedTo(event, when) }); }, link() { this.open(); linking(); },
+    move(event, when) { this.ask({ kind: "move", event, when: movedTo(event, when) }); }, link(id = "") { this.open(); linking(SERVICES.find(each => each.id === id) ?? null); },
     tick() { if (root.open && !panel) render(); },
   };
 }

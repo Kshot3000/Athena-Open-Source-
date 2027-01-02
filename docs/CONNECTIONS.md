@@ -42,6 +42,28 @@ program on your PC can do and go online by itself, and that is not listed. You
 confirm each one in a system window before it first runs, and none runs while
 she is offline.
 
+## Talked about in the chat
+
+Linking a mailbox, a calendar, the home, a phone or a program is where most
+people get stuck, so what they ask on the way is answered by fixed rules
+(`ui/link-talk.mjs`, English), without her model:
+
+- **What there is**: "what can I connect", "what is connected", "is my email
+  connected", "what add-ons are there".
+- **The way there**: "connect Gmail" and "link my Google calendar" open the
+  page at the steps of that service. "Do I need a password", "where do I get
+  it", "how do I get the token" and "it says wrong password" get the same steps
+  the pages show; a test compares the two.
+- **Is it safe**: where a password, a token or an add-on's data stays.
+- **What can't be linked**: a bank, social media, messages, watches. She says so
+  and what she can do instead. Alexa, Hue, Ring and the like go through Home
+  Assistant.
+- **Off again**: "disconnect it" opens the page and names the button. From a
+  sentence nothing is ever linked or unlinked.
+
+After a calendar entry or a letter, "delete it" still means the entry or the
+letter. Proof: `tests/link-talk.test.mjs`, `tests/link-talk-browser.mjs`.
+
 **Proof.** `src-tauri/src/mcp_tests.rs` covers the protocol (2026-07-28, and the
 older handshake back to 2024-11-05), sign-in and secrets.
 `tests/connections.test.mjs` covers the rules, `tests/connections-browser.mjs`
