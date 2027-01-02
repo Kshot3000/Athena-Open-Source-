@@ -61,3 +61,10 @@ test("nothing is sent, and a child may use it", () => {
   for (const file of ["logic", "source", "view"]) assert.doesNotMatch(readFileSync(new URL(`../ui/wheel-${file}.mjs`, import.meta.url), "utf8"), /https?:\/\/(?!www\.w3\.org)|localStorage|fetch\(|innerHTML|Math\.random|invoke/);
   assert.ok(CHILD_SCREENS.includes("nav-wheel"));
 });
+
+test("a long name stands on two lines that are as alike as they can be", async () => {
+  const { inTwo } = await import("../ui/wheel-view.mjs");
+  assert.deepEqual(inTwo("Grandma Rosemary Louise of Winterfield"), ["Grandma Rosemary", "Louise of Winterfield"]);
+  assert.deepEqual(inTwo("ice cream"), ["ice", "cream"]);
+  assert.equal(inTwo("Rosemary"), null);
+});
