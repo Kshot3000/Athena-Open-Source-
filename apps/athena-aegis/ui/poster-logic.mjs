@@ -5,6 +5,8 @@
  * by paintPoster(). Words nobody has written yet are only shown on the screen,
  * as the name of what belongs there. They are never saved.
  */
+import { paintBand, paintGround, paintSolid, shadow } from "./poster-light.mjs";
+
 export const WIDE = 1000;
 export const SHAPES = Object.freeze({ tall: { name: "Upright page" }, wide: { name: "Wide page" }, square: { name: "Square", high: 1000 }, story: { name: "Phone screen", high: 1778 } });
 const PAPER = Object.freeze({ letter: 11 / 8.5, a4: 297 / 210 });
@@ -34,7 +36,7 @@ export const DRAWINGS = Object.freeze({
   arrow: { name: "Arrow", parts: [["M4 36H58V14L97 50L58 86V64H4Z"]] },
   star: { name: "Star", parts: [["M50 3L62.500 35.500L97 37.500L70.500 59.500L79.500 93.500L50 74.500L20.500 93.500L29.500 59.500L3 37.500L37.500 35.500Z"]] },
   heart: { name: "Heart", parts: [["M50 92C20 68 4 50 4 30C4 14 16 6 28 6C38 6 46 12 50 21C54 12 62 6 72 6C84 6 96 14 96 30C96 50 80 68 50 92Z"]] },
-  paw: { name: "Paw", parts: [["M50 48C66 48 82 66 82 80C82 92 72 95 62 92C54 89.500 46 89.500 38 92C28 95 18 92 18 80C18 66 34 48 50 48ZM22 34a10 13 -18 1 0 .1 0ZM78 34a10 13 18 1 0 -.1 0ZM38 8a10 14 0 1 0 .1 0ZM62 8a10 14 0 1 0 .1 0Z"]] },
+  paw: { name: "Paw", parts: [["M50 48C66 48 82 66 82 80C82 92 72 95 62 92C54 89.500 46 89.500 38 92C28 95 18 92 18 80C18 66 34 48 50 48ZM22 34a10 13 -18 1 0 .1 0ZM78 34a10 13 18 1 1 -.1 0ZM38 8a10 14 0 1 0 .1 0ZM62 8a10 14 0 1 0 .1 0Z"]] },
   balloons: { name: "Balloons", parts: [["M30 58Q32 80 48 98M70 52Q66 78 50 98M50 44V98", "line"], ["M30 10C14 10 6 22 6 34C6 47 19 58 27 59L25 64H35L33 59C41 58 54 47 54 34C54 22 46 10 30 10Z"], ["M71 6C56 6 48 17 48 29C48 41 60 52 68 53L66 58H76L74 53C82 52 94 41 94 29C94 17 86 6 71 6Z", "ink"], ["M17 28Q19 19 27 17M59 23Q61 14 69 12", "shine"]] },
   cake: { name: "Cake", parts: [["M50 6C55 13 57 17 57 20A7 7 0 0 1 43 20C43 17 45 13 50 6Z"], ["M46 29H54V44H46Z"], ["M14 44H86Q92 44 92 50V62Q86 70 78 62Q70 70 64 62Q57 70 50 62Q43 70 36 62Q30 70 22 62Q14 70 8 62V50Q8 44 14 44Z"], ["M10 71Q16 74 22 69Q29 76 36 69Q43 76 50 69Q57 76 64 69Q71 76 78 69Q84 74 90 71V94H10Z", "ink"]] },
   note: { name: "Music note", parts: [["M36 12L90 4V70A14 11 -14 1 1 80 60V28L46 33V82A14 11 -14 1 1 36 72Z"]] },
@@ -91,7 +93,7 @@ const strip = (y, h) => put("strip", 0, y, WIDE, h, { role: "phone", label: "Pho
 /** Each: its name, colors, shape, the words it has from the start, and what lies on it. */
 export const DESIGNS = Object.freeze({
   sale: { name: "Sale", palette: "sunny", shape: "tall", texts: { title: "Garage sale" }, make: H => [
-    band(0, 0, WIDE, H * .5, "accent"),
+    band(0, 0, WIDE, H * .5, "accent", { deco: "rays" }),
     drawing("sun", 500 - H * .055, H * .03, H * .11, "paper"),
     words("title", "What it is", 60, H * .145, 880, H * .33, H * .25, { color: "on", caps: true }),
     words("when", "When", 60, H * .525, 880, H * .1, H * .075, {}),
@@ -133,7 +135,7 @@ export const DESIGNS = Object.freeze({
     strip(H * .83, H * .17),
   ] },
   help: { name: "I can help", palette: "leaf", shape: "tall", texts: { title: "Dog walking" }, make: H => [
-    band(0, 0, WIDE, H * .37, "accent"), drawing("heart", 455, H * .035, 90, "on"),
+    band(0, 0, WIDE, H * .37, "accent", { deco: "rays" }), drawing("heart", 455, H * .035, 90, "on"),
     words("title", "What you do", 60, H * .115, 880, H * .22, H * .15, { color: "on" }),
     words("hello", "A few words below", 70, H * .395, 860, H * .085, H * .07, { font: "hand", color: "accent" }), words("details", "What to know", 80, H * .49, 840, H * .17, H * .04, { font: "simple" }), words("price", "What it costs", 80, H * .67, 840, H * .065, H * .055, {}), words("name", "Your name", 80, H * .745, 840, H * .055, H * .042, { font: "simple" }),
     strip(H * .83, H * .17),
@@ -211,14 +213,14 @@ export const forgetWidths = () => widths.clear();
 export function cover(photo, w, h) { const by = Math.max(w / photo.width, h / photo.height), wide = w / by, high = h / by; return [(photo.width - wide) / 2, (photo.height - high) * .42, wide, high]; }
 
 /** One thing, its upper left corner at 0, 0. @param ghosts "faint" on the screen, "full" in the small pictures, else what is empty is left out */
-export function paintThing(c, thing, { palette, photos = new Map(), ghosts = "", translate = text => text }) {
+export function paintThing(c, thing, { palette, photos = new Map(), lights = new Map(), ghosts = "", translate = text => text }) {
   const { w, h, type } = thing, color = colorOf(thing.color, palette), empty = isEmpty(thing); if (empty && !ghosts) return;
   c.save(); const faint = empty && ghosts === "faint";
-  if (type === "band") { c.fillStyle = color; c.beginPath(); c.roundRect(0, 0, w, h, thing.round ?? 0); c.fill(); }
+  if (type === "band") paintBand(c, thing, color, { plain: palette === "plain", round: thing.round ?? 0 });
   else if (type === "frame") { c.strokeStyle = color; c.lineWidth = thing.line; c.beginPath(); c.roundRect(thing.line / 2, thing.line / 2, w - thing.line, h - thing.line, thing.round ?? 0); c.stroke(); }
   else if (type === "drawing") {
-    c.scale(w / 100, h / 100);
-    for (const [path, as] of DRAWINGS[thing.art].parts) { const shape = new Path2D(path); if (as === "line" || as === "shine") { c.lineWidth = as === "line" ? 1.4 : 3; c.lineCap = "round"; c.strokeStyle = as === "line" ? colorOf("ink", palette) : "rgb(255 255 255/.7)"; c.stroke(shape); } else { c.fillStyle = as && colorOf(as, palette) !== color ? colorOf(as, palette) : as ? colorOf("accent", palette) : color; c.fill(shape); } }
+    c.scale(w / 100, h / 100); const light = lights.get(thing.art), flat = c => { for (const [path, as] of DRAWINGS[thing.art].parts) { const shape = new Path2D(path); if (as === "shine" && light) continue; if (as === "line" || as === "shine") { c.lineWidth = as === "line" ? 1.4 : 3; c.lineCap = "round"; c.strokeStyle = as === "line" ? colorOf("ink", palette) : "rgb(255 255 255/.7)"; c.stroke(shape); } else { c.fillStyle = as && colorOf(as, palette) !== color ? colorOf(as, palette) : as ? colorOf("accent", palette) : color; c.fill(shape); } } };
+    if (light) paintSolid(c, `${thing.art} ${color} ${palette}`, light, flat); else flat(c);
   } else if (type === "photo") {
     c.beginPath(); c.roundRect(0, 0, w, h, thing.round ?? 0); c.clip(); const held = photos.get(thing.photo);
     if (held) { c.imageSmoothingQuality = "high"; c.drawImage(held, ...cover(held, w, h), 0, 0, w, h); }
@@ -227,7 +229,8 @@ export function paintThing(c, thing, { palette, photos = new Map(), ghosts = "",
   else {
     const said = empty ? translate(thing.label) : thing.text.trim(), text = thing.caps ? said.toLocaleUpperCase() : said, { lines, size, high } = layWords(thing, text, ruler(c, thing.font)), top = (h - lines.length * high) / 2;
     c.globalAlpha = faint ? .42 : 1; c.font = fontOf(thing.font, size); c.textAlign = thing.align; c.textBaseline = "alphabetic"; c.fillStyle = color; const x = thing.align === "center" ? w / 2 : thing.align === "right" ? w : 0;
-    lines.forEach((line, at) => { const y = top + at * high + high / 2 + size * (thing.font === "hand" ? .26 : .35); if (thing.edge) { c.strokeStyle = thing.edge; c.lineWidth = size * .16; c.lineJoin = "round"; c.strokeText(line, x, y); } c.fillText(line, x, y); });
+    lines.forEach((line, at) => { const y = top + at * high + high / 2 + size * (thing.font === "hand" ? .26 : .35); if (thing.edge) { c.strokeStyle = thing.edge; c.lineWidth = size * .16; c.lineJoin = "round"; c.strokeText(line, x, y); } // Large words on a colored sheet stand off it a little.
+      c.save(); if (size > 70 && !faint && palette !== "plain" && !thing.edge) shadow(c, "rgb(0 0 0/.32)", size * .07, size * .035); c.fillText(line, x, y); c.restore(); });
   }
   c.restore();
 }
@@ -240,7 +243,7 @@ function paintStrip(c, thing, { palette, faint, color, translate }) {
 }
 /** The whole sheet, 1000 wide. */
 export function paintPoster(c, poster, options = {}) {
-  c.save(); c.fillStyle = PALETTES[poster.palette].paper; c.fillRect(0, 0, WIDE, poster.high); c.beginPath(); c.rect(0, 0, WIDE, poster.high); c.clip();
+  c.save(); paintGround(c, poster.design, poster.palette, PALETTES[poster.palette], WIDE, poster.high); c.beginPath(); c.rect(0, 0, WIDE, poster.high); c.clip();
   for (const thing of poster.things) { c.save(); c.translate(thing.x, thing.y); c.rotate(thing.turn * Math.PI / 180); c.translate(-thing.w / 2, -thing.h / 2); paintThing(c, thing, { ...options, palette: poster.palette }); c.restore(); }
   c.restore();
 }
