@@ -51,8 +51,10 @@ test("conversation is left alone, and so are requests that only look alike", () 
 test("today's newer abilities are not set off by talk that only sounds like them", () => {
   const at = new Date(2026, 11, 22, 13);
   for (const ask of ["I have a meeting with my boss tomorrow at 9, how should I prepare?", "I have a question about my appointment at 3", "clear my browser history", "what is my day job", "how is my day going",
-    "show me my morning routine", "I want to learn how to swim", "I want to learn to cook", "quiz me on this", "what does a hand grenade look like", "I'm anxious about my exam tomorrow", "write an invitation email to Sam", "connect to the wifi",
+    "show me my morning routine", "I want to learn how to swim", "quiz me on this", "what does a hand grenade look like", "I'm anxious about my exam tomorrow", "write an invitation email to Sam", "connect to the wifi",
     "connect my printer", "how do I take notes in a meeting", "I'm in a meeting", "listen to this song", "can you see what I'm saying"]) assert.equal(routeOf(ask, at), null, ask);
+  // EVERYDAY-TROUBLE-5: a talk with an answer of her own, and still no lesson or page that opens.
+  assert.equal(routeOf("I want to learn to cook", at), "quick");
   // "Take notes" once read as taking a meeting off the calendar.
   assert.equal(routeOf("take notes in this meeting", at), "meeting");
   // "Draw a parabola" once opened the picture maker instead of the graph.
