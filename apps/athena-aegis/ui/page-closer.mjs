@@ -43,8 +43,8 @@ export function createPageCloser(root, stage, { button, width, moves = () => fal
   function turn(at) { if (size > 1) return set(1, at, { glide: true }); const box = pages()[0]?.getBoundingClientRect(); if (box) set(readingSize(width(), box.width, parseFloat(view.getComputedStyle(root).fontSize) / 16 || 1), at, { glide: true }); }
 
   button.addEventListener("click", () => {
-    // From the button it begins where reading begins: at the top left of the page in sight.
-    const box = pageAt(middle())?.box, held = stage.getBoundingClientRect(); if (box) turn({ x: Math.max(box.left, held.left), y: Math.max(box.top, held.top) });
+    // From the button it begins where reading begins: at the first words in sight.
+    const held = stage.getBoundingClientRect(), first = [...stage.querySelectorAll("svg text")].map(node => node.getBoundingClientRect()).find(box => box.top >= held.top && box.bottom <= held.bottom); turn(first ? { x: first.left, y: first.top } : middle());
   });
   stage.addEventListener("click", event => { if (moved) { moved = false; return; } if (event.target.closest("svg") && !String(view.getSelection?.() ?? "")) turn({ x: event.clientX, y: event.clientY }); });
   stage.addEventListener("wheel", event => { if (!event.ctrlKey) return; event.preventDefault(); set(size * Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * .006), { x: event.clientX, y: event.clientY }); }, { passive: false });
