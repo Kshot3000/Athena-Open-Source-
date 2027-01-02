@@ -6,6 +6,15 @@ import { RegExp } from "./kept-pattern.mjs";
 import { FACTS, JOKES } from "./jokes.mjs";
 const part = (kind, text) => ({ kind, text }), DATE = "\\p{Lu}\\p{L}+day, \\p{Lu}\\p{L}+ \\d{1,2}", SOON = "in \\d+ days?|tomorrow|today", MANY = /^\d+ (timers|alarms) are (?:running|set):$/u, LEFT = /^(.+)(, )(.+ left(?: \(paused\))?)$/u, DUE = /^(.+?)(: )(.+)$/u;
 const TOLD = /^([^.\n]{2,120})(\. )(You told me that [^.\n]{4,60}\.)$/u, NEXT = new RegExp(`^(.{1,60}?)(, )(${DATE})(, )(${SOON})(\\.)(?:( )(After that comes .{1,60}?, ${DATE}, (?:${SOON})\\.))?$`, "u");
+/** BORN-DAY-1: one birthday or anniversary she was told: the day itself, today, or how long it is. A year may follow: "That makes 40." */
+const OWN = "(.{3,60} (?:birthday|anniversary))", MONTH_DAY = "(\\p{Lu}\\p{L}+) (\\d{1,2})", TURNS = "(?:( )(That makes .{1,20}\\.))?$";
+const BORN = new RegExp(`^${OWN}( is )(${MONTH_DAY})(\\. )(The next one is [^.]{5,50}\\.)${TURNS}`, "u"), BORN_NOW = new RegExp(`^${OWN}( is )(today)(, )(\\p{Lu}\\p{L}+day, ${MONTH_DAY}\\.)${TURNS}`, "u"), BORN_LEFT = new RegExp(`^(\\d+ days?(?:, about \\d+ weeks?)?)(\\. )(${OWN} is \\p{Lu}\\p{L}+day, ${MONTH_DAY}(?:, \\d{4})?\\.)${TURNS}`, "u");
+function readBorn(text) {
+  const shown = (leaf, ...parts) => ({ look: "day", leaf: [leaf[0].slice(0, 3), leaf[1]], parts: parts.filter(([, text]) => text).map(([kind, text]) => part(kind, text)) });
+  let m = BORN.exec(text); if (m) return shown([m[4], m[5]], ["lead", m[1]], ["mark", m[2]], ["most", m[3]], ["mark", m[6]], ["rest", m[7]], ["mark", m[8]], ["note", m[9]]);
+  m = BORN_NOW.exec(text); if (m) return shown([m[6], m[7]], ["lead", m[1]], ["mark", m[2]], ["most", m[3]], ["mark", m[4]], ["rest", m[5]], ["mark", m[8]], ["note", m[9]]);
+  m = BORN_LEFT.exec(text); return m && shown([m[5], m[6]], ["most", m[1]], ["mark", m[2]], ["rest", m[3]], ["mark", m[7]], ["note", m[8]]);
+}
 /** What a fact is about, as a picture that is there. */
 const ABOUT = [["toys/octopus", /octopus/], ["worlds/venus", /venus/i], ["toys/banana", /banana/i], ["toys/owl", /owl/], ["toys/sun", /sun/i], ["toys/whale", /whale/], ["toys/fish", /shark/i], ["toys/skyscraper", /tower/i], ["toys/bee", /honey/i], ["signs/solitaire", /deck of cards/], ["toys/moon", /moon/i]];
 /**
@@ -16,6 +25,7 @@ export function readSmall(text, source) {
   if (source === "memory") {
     let found = NEXT.exec(text);
     if (found) { const [, name, comma, date, more, soon, dot, gap = "", after = ""] = found; return { look: "birthday", parts: [part("lead", name), part("mark", comma), part("most", date), part("mark", more), part("rest", soon), part("mark", dot + gap), part("note", after)].filter(({ text }) => text) }; }
+    found = readBorn(text); if (found) return found;
     found = TOLD.exec(text); return found && { look: "told", parts: [part("most", found[1]), part("mark", found[2]), part("rest", found[3])] };
   }
   if (source) return null;
@@ -40,7 +50,9 @@ export function dressSmall(node, source, { asked = () => null, told, show, timer
     return true;
   }
   const read = readSmall(text, source); if (!read) return false; const ask = read.look === "told" ? `${asked()?.text ?? ""} ${text}` : "";
-  const thing = { joke: "./assets/plan/party.webp", birthday: "./assets/plan/cake.webp" }[read.look] ?? (read.thing ? `./assets/${read.thing}.webp` : /\bpark(?:ed)?\b|\bcar\b/i.test(ask) ? "./assets/plan/car.webp" : told(ask));
+  const thing = { joke: "./assets/plan/party.webp", birthday: "./assets/plan/cake.webp", day: "./assets/plan/cake.webp" }[read.look] ?? (read.thing ? `./assets/${read.thing}.webp` : /\bpark(?:ed)?\b|\bcar\b/i.test(ask) ? "./assets/plan/car.webp" : told(ask));
   first.classList.add("figure-card", "small-card"); first.dataset.small = read.look; first.style.setProperty("--thing", `url("${thing}")`); first.toggleAttribute("data-long", (read.parts.find(({ kind }) => kind === "most")?.text.length ?? 0) > 24);
-  first.replaceChildren(...read.parts.map(each => make(each, each.kind === "note" ? "set" : "figure"))); if (read.parts.some(({ kind }) => kind === "note")) first.classList.add("set-card"); return true;
+  first.replaceChildren(...read.parts.map(each => make(each, each.kind === "note" ? "set" : "figure"))); if (read.parts.some(({ kind }) => kind === "note")) first.classList.add("set-card");
+  if (read.leaf) { const leaf = document.createElement("span"); leaf.className = "exact-leaf"; leaf.setAttribute("aria-hidden", "true"); [leaf.dataset.month, leaf.dataset.day] = read.leaf; first.prepend(leaf); }
+  return true;
 }

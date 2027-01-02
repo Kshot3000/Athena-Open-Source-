@@ -2294,3 +2294,5 @@ that makes its rows anew on a resize breaks it: change what is there instead. Ch
 **CROSS-LIVE-1, one's own words on the board while they are written.** Crossword, Your own: beside the list (on a phone above it) the words lie across each other as tiles on the marble board (crossword-trial.mjs); the example of the empty field lies there pale. The puzzle is laid from the same seed, so "Make it" gives what was seen. What she lays while she chooses words is the same board.
 
 **NEXT-LEAF-1 and MEDAL-1.** An empty week or day in Calendar is a slate card, and what comes next has its day on a leaf (`.cal-leaf`). In Habits the ring closes to a ball of gold with a tick when nothing is left for today.
+
+**BORN-DAY-1.** A birthday or anniversary she was told ("when is Mom's birthday", "how many days until") is a card with its day on a leaf (`readBorn` in small-answer.mjs). The title of a page takes the focus without a box, in every page (view-frame.css).
