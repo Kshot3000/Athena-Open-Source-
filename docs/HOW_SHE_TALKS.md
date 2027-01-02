@@ -1160,3 +1160,32 @@ stands in square brackets.
   day, name, number or event made up, and square brackets where the reader needs one. Two friendlier wordings were
   tried on the real 4B and brought the made-up facts back.
 - New letter: add a type to `TYPES`, its line to `tests/letters-ready.test.mjs`, and read it aloud once.
+
+### Twelve more talks for parents (KID-DAYS-3)
+
+Carsick, tummy time, the high chair, tying shoes, afraid of dogs, won't share, a sore loser, won't say sorry, afraid of
+the doctor or the dentist, an imaginary friend, repeats everything, wants to be carried (`ui/home-talks-kids-third.mjs`;
+sources stand at the top). Each opens with an answer and knows about ten things people add: the age, "he got bit when he was 3", "we have
+to hold him down". Three answers belong to all talks about children (`shared` in `ui/home-talks-kids-next.mjs`): "should I
+punish him", "other moms stare at me", "is he autistic".
+
+- In these texts `[his]` is the possessive and `[her]` the object. "A plan of [her] own" becomes "a plan of him own".
+- "Thank you, that helped" was read as "that didn't help". `TRIED` in `ui/home-talks-kids.mjs` now wants the "not".
+- An added row with an open end takes foreign sentences. Name what has to be in it: `get (?:one|a (?:\w+ )?(?:dog|puppy))`.
+
+Lines: `tests/everyday/parents.txt`, tests in `tests/kid-days.test.mjs`.
+
+### The same words after another line (THAT-MEANS-1)
+
+"My leg is numb" got the steps for a stroke, also when the back had been hurting. "I get out of breath so fast" got the
+ones for a clot in a talk about beginning to run. Somebody who fainted last week got the first aid for a person on the
+floor. `ui/that-means.mjs` reads the line before; each of its answers still says when it is an emergency. With surgery, the
+chest, a face or an arm in the talk the old answer stays. Tests: `tests/that-means.test.mjs`.
+
+### Pulled over, hungry, and the first time at the dentist (PULLED-OVER-1, HUNGRY-1)
+
+- "I got pulled over" was read as a parking ticket. It now asks: ticket or warning? Search, signing, a broken light and
+  nerves have their own lines (`ui/home-talks-more.mjs`). With drinking or an arrest she leaves it to her model.
+- "I don't know what to eat", "I'm hungry", "nothing sounds good" open the dinner ideas (`ui/dinner-talk.mjs`), and "I
+  don't have much in the house" picks what stands in every kitchen.
+- A grown-up of the family gets a BMI ("my dad is 6'2 and weighs 210"), a child doesn't.

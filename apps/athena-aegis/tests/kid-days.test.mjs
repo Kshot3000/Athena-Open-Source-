@@ -13,7 +13,7 @@ const care = (...lines) => careNeeded(lines.at(-1), lines.slice(0, -1).map(conte
 
 test("each line of the list gets an answer of her own", () => {
   const list = readFileSync(new URL("./everyday/parents.txt", import.meta.url), "utf8").split("\n").filter(line => line && !line.startsWith("#"));
-  assert.ok(list.length > 460, String(list.length));
+  assert.ok(list.length > 540, String(list.length));
   const none = list.filter(each => { const [first, next] = each.split(" / "); return !say(first) && !care(first) || Boolean(next) && !say(first, next) && !care(first, next); });
   assert.deepEqual(none, []);
 });
@@ -22,7 +22,9 @@ const TALKS = ["my baby only sleeps when i hold her", "my son won't go to bed", 
   "my baby isn't crawling yet", "my son sucks his thumb", "my son still has a pacifier", "my son won't brush his teeth", "my son has nightmares", "my son is scared of the dark", "my son has tantrums", "my toddler bites", "my kids fight all the time",
   "my son won't listen", "my son won't do his homework", "my son keeps lying", "my son has no friends", "my son is on his ipad all day", "my son got in trouble at school", "how do i tell my kids about the divorce",
   // KID-DAYS-2
-  "my son won't use the potty", "my son cries at daycare drop off", "my son is jealous of the new baby", "my son hates baths", "my son won't get dressed", "my son bites his nails", "my son only wants his mom", "my son runs away from me in parking lots", "my son is scared of thunder", "my son asks why all day long"];
+  "my son won't use the potty", "my son cries at daycare drop off", "my son is jealous of the new baby", "my son hates baths", "my son won't get dressed", "my son bites his nails", "my son only wants his mom", "my son runs away from me in parking lots", "my son is scared of thunder", "my son asks why all day long",
+  // KID-DAYS-3
+  "my son gets carsick", "my baby hates tummy time", "my toddler won't sit in the high chair", "my son can't tie his shoes", "my son is scared of dogs", "my son won't share", "my son is a sore loser", "my son won't say sorry", "my son is scared of the doctor", "my son has an imaginary friend", "my son repeats everything i say", "my son wants to be carried all the time"];
 
 test("what every parent asks has an answer in every talk", () => {
   for (const talk of TALKS) for (const next of ["what do i do", "i tried that", "what if that doesn't work", "how long does it take", "is this normal", "is that bad", "should i take him to the doctor", "i'm so tired", "i feel like a bad mom", "the doctor says he's fine"]) {
@@ -63,7 +65,7 @@ test("other subjects stay where they were", () => {
 });
 
 test("what belongs to every talk: I yelled, I spoil him, he gives in, for how long, every day", () => {
-  const LATE = TALKS.slice(-10);
+  const LATE = TALKS.slice(-22);
   for (const talk of LATE) for (const [next, sign] of [["i yelled at him today", /I was too loud/], ["my mom says i spoil him", /Comfort doesn't spoil/], ["my husband gives in", /one rule/], ["he's been doing it for a month", /what was new/], ["for years", /long time/], ["every day", /three words/]])
     assert.match(say(talk, next), sign, `${talk} / ${next}`);
   for (const talk of LATE) assert.doesNotMatch(say(talk, "is it dangerous") + say(talk, "should i see a doctor"), /^Yes\b.{0,40}good sign/, talk);
@@ -81,4 +83,12 @@ test("a talk about a child doesn't take what has nothing to do with it", () => {
     ["my son is scared of thunder", "she can't find her epipen"], ["my son is scared of thunder", "she can't breathe"], ["my son won't use the potty", "can i give him honey"], ["my son wets the bed", "i had a fight with my mom"], ["my son is jealous of the new baby", "he hit me"]]) assert.doesNotMatch(say(talk, line), /then let the door|bowl on the bathroom|Out of the house, for an hour|Cry in the car|hold, then talk|sticker for sitting|runs in families|hand in between/i, `${talk} / ${line}`);
   // Somebody who says goodbye behind a locked bathroom door is no child who hates baths.
   assert.equal(say("my son won't come out of the bathroom and he said goodbye"), "");
+});
+
+test("What people add to the twelve newest talks, and what does not belong to them", () => {
+  const last = (...lines) => parseQuickRequest(lines.at(-1), new Date(2027, 0, 2, 18), lines.at(-2) ?? "", lines.slice(0, -1))?.answer ?? null;
+  assert.match(last("my son is a sore loser", "he says he's stupid"), /^Listen to that one/); assert.match(last("my son won't say sorry", "do i punish him"), /^Rather not as a punishment/); assert.match(last("my son won't share", "he takes everything from other kids"), /Can I have it when you're done/);
+  assert.match(last("my son is scared of dogs", "he's 8"), /a plan of his own/); assert.match(last("my son repeats everything i say", "does it mean he's autistic"), /^I can't tell that[^]*pediatrician this week/); assert.match(last("my baby hates tummy time", "she falls asleep"), /always on the back/);
+  for (const [first, line] of [["my son gets carsick", "thank you, that helped"], ["my son gets carsick", "how do i get to chicago"], ["my son is scared of dogs", "i have to go now"], ["my son is scared of dogs", "there is no other crossword to bring back"], ["my son won't share", "my baby coughs"], ["my son won't say sorry", "my wife is pregnant"], ["my son has an imaginary friend", "its stainless steel"], ["my son is scared of the doctor", "what is this"]]) assert.equal(last(first, line), null, `${first} / ${line}`);
+  assert.match(last("my son gets carsick", "that didn't help"), /medicine/);
 });

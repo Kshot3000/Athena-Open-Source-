@@ -476,3 +476,140 @@ my son won't get dressed / i yelled at him this morning
 my daughter hates baths / my husband gives in
 my son bites his nails / for months now
 my son hates baths / every day
+# KID-DAYS-3: twelve more talks of parents. Each line needs an answer of her own (tests/kid-days.test.mjs).
+my kid gets carsick
+my kid gets carsick / what can i give him
+my kid gets carsick / is dramamine safe
+my kid gets carsick / what about ginger
+my kid gets carsick / we have a 6 hour drive tomorrow
+my kid gets carsick / he watches his ipad
+my kid gets carsick / she's 5
+my daughter throws up in the car
+how do i keep my son from getting carsick
+how much tummy time does a baby need
+how much tummy time does a baby need / she hates it
+how much tummy time does a baby need / she falls asleep
+how much tummy time does a baby need / 6 weeks
+how much tummy time does a baby need / does on my chest count
+how much tummy time does a baby need / he has a flat spot
+how much tummy time does a baby need / he can't lift his head
+when do i start tummy time
+my baby hates tummy time
+when can my baby sit in a high chair
+when can my baby sit in a high chair / 5 months
+my toddler won't sit in the high chair
+my toddler won't sit in the high chair / he climbs out
+my toddler won't sit in the high chair / she throws everything
+how do i teach my son to tie his shoes
+how do i teach my son to tie his shoes / he gets so frustrated
+how do i teach my son to tie his shoes / he's 6
+how do i teach my son to tie his shoes / he's left handed
+how do i teach my son to tie his shoes / can i just buy velcro
+my daughter can't tie her shoes
+my son is scared of dogs
+my son is scared of dogs / there's one next door
+my son is scared of dogs / a dog jumped on him once
+my son is scared of dogs / he screams when he sees one
+my son is scared of dogs / should we get a puppy
+my son is scared of dogs / nothing happened
+my daughter is terrified of bees
+my daughter is terrified of spiders
+my toddler won't share
+my toddler won't share / he hits them
+my toddler won't share / she screams mine
+my toddler won't share / he's 2
+my toddler won't share / mostly with his brother
+my toddler won't share / should i make him share
+how do i teach my daughter to share
+my son is a sore loser
+my son is a sore loser / he threw the board
+my son is a sore loser / should i let him win
+my son is a sore loser / he cheats
+my son is a sore loser / he's 7
+my son is a sore loser / in soccer too
+my daughter cries when she loses
+my daughter won't say sorry
+my daughter won't say sorry / she hit her brother
+my daughter won't say sorry / she just laughs
+my daughter won't say sorry / she's 4
+should i make my son say sorry
+my kid is scared of the doctor
+my kid is scared of the doctor / we have shots tomorrow
+my kid is scared of the doctor / he screams the whole time
+my kid is scared of the doctor / can i just not tell him
+my daughter is afraid of needles
+my daughter is afraid of needles / she fainted last time
+my daughter is afraid of needles / do they have numbing cream
+my daughter is scared of the dentist
+my daughter has an imaginary friend
+my daughter has an imaginary friend / should i play along
+my daughter has an imaginary friend / she blames him for everything
+my daughter has an imaginary friend / his name is bobo
+my daughter has an imaginary friend / is she lonely
+my son repeats everything i say
+my son repeats everything i say / he's 2
+my son repeats everything i say / he doesn't say anything of his own
+my son repeats everything i say / it's so annoying
+my son repeats everything i say / even bad words
+my 3 year old wants to be carried all the time
+my 3 year old wants to be carried all the time / my back hurts
+my 3 year old wants to be carried all the time / i'm pregnant
+my 3 year old wants to be carried all the time / he says his leg hurts
+my 3 year old wants to be carried all the time / mostly at the store
+my 3 year old wants to be carried all the time / should i carry her
+my toddler refuses to walk
+my son gets carsick / he already threw up twice
+my son gets carsick / the car smells now
+my son gets carsick / only in the back seat
+my son gets carsick / can he sit in front
+my son gets carsick / what should he eat before
+my son gets carsick / does it go away
+my son gets carsick / on the bus too
+my baby hates tummy time / she's 3 months
+my baby hates tummy time / can i do it on the bed
+my baby hates tummy time / he rolls over
+my baby hates tummy time / she spits up
+my baby hates tummy time / how do i make it fun
+my toddler won't sit in the high chair / he wants to sit on my lap
+my toddler won't sit in the high chair / he's 18 months
+my son can't tie his shoes / he starts school soon
+my son can't tie his shoes / kids make fun of him
+my son can't tie his shoes / he's 9
+my son can't tie his shoes / show me the steps again
+my son is scared of dogs / we're going to my sister's and she has two
+my son is scared of dogs / he got bit when he was 3
+my son is scared of dogs / he's 8
+my son is scared of dogs / how do i help him
+my son is scared of dogs / even small ones
+my son won't share / at the playground
+my son won't share / other moms stare at me
+my son won't share / he's an only child
+my son won't share / do i punish him
+my son won't share / he takes everything from other kids
+my son is a sore loser / he says he's stupid
+my son is a sore loser / we had to stop playing
+my son is a sore loser / what games are good
+my son is a sore loser / his dad is the same
+my son won't say sorry / he doesn't care
+my son won't say sorry / he says it's not his fault
+my son won't say sorry / he's 6
+my son won't say sorry / do i punish him
+my son won't say sorry / i always say sorry to him
+my son is scared of the doctor / it's next week
+my son is scared of the doctor / we have to hold him down
+my son is scared of the doctor / he's 4
+my son is scared of the doctor / he needs a blood test
+my son has an imaginary friend / he's 4
+my son has an imaginary friend / he sets a plate for him
+my son has an imaginary friend / it kinda creeps me out
+my son has an imaginary friend / my husband thinks it's weird
+my son repeats everything i say / he's 4
+my son repeats everything i say / just to annoy me
+my son repeats everything i say / does it mean he's autistic
+my son repeats everything i say / he talks fine otherwise
+my son wants to be carried all the time / he's 4
+my son wants to be carried all the time / he's getting heavy
+my son wants to be carried all the time / he just sits down on the sidewalk
+my son wants to be carried all the time / only when i'm there
+my son wants to be carried all the time / he says he's tired
+my son wants to be carried all the time / we have a stroller
