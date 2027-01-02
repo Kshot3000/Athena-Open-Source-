@@ -41,6 +41,17 @@ dialog.pulse.family .fam-zoom button {min-width:var(--a-tap);padding:0 calc(12*v
 [data-far=faces] .fam-stage :is(.fam-bark,.fam-wood) {stroke-width:10px!important}
 @keyframes fam-grow {from {opacity:0}}
 @media (prefers-reduced-motion:reduce) {.fam-boughs {animation:none}}
+/* SPROUT-1. The empty place above somebody who stands alone. */
+.fam-sprout {animation:fam-grow .6s ease-out}
+.fam-sprout-bough {opacity:.8}
+.fam-seat {cursor:pointer}
+.fam-seat-card {fill:#12336c59;stroke:#e9bd6299;stroke-width:1.5px;stroke-dasharray:7 6}
+.fam-seat-tie {fill:none;stroke:#e9bd6280;stroke-width:1.5px;stroke-dasharray:4 5}
+.fam-seat-face {fill:#0c234f99;stroke:#e9bd62b0;stroke-width:1.5px;stroke-dasharray:5 5}
+.fam-seat-plus {fill:none;stroke:#f1cc74;stroke-width:2.5px;stroke-linecap:round}
+.fam-seat-word {fill:#dbe7f7;font-size:15px;text-anchor:middle}
+@media (hover:hover) {.fam-seat:hover .fam-seat-card {fill:#1a4fa37a;stroke:#f1cc74}}
+@media (prefers-reduced-motion:reduce) {.fam-sprout {animation:none}}
 .fam-stage .link {stroke-width:2.5px!important;stroke-linejoin:round;stroke-linecap:round}
 [data-far=names] .fam-stage :is(.fam-first,.fam-last,.fam-years),[data-far=faces] .fam-stage :is(.fam-first,.fam-last,.fam-years) {display:none!important}
 [data-far=names] .fam-stage .fam-large {display:block!important}

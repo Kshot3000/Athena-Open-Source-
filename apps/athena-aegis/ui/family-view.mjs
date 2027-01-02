@@ -27,12 +27,12 @@ export function createFamilyView(root, host) {
   const kin = one => kinWords(kinOf(read(), showing.me, one.id), one.sex), /** Empty places are no people. */
     named = (people = showing.tree.people) => people.filter(nameOf).length, size = () => named() === 1 ? "1 person" : `${named()} people`;
   const label = id => { const one = person(id); return one ? [called(one), host.translate(kin(one)), dayWords(one.born, host.locale)].filter(Boolean).join(", ") : ""; };
-  const chart = createFamilyChart(ui.chart, { press, label, still, words: () => ({ unknown: host.translate(UNKNOWN), mine: showing.me }) });
+  const chart = createFamilyChart(ui.chart, { press, plant: () => { if (mode === "form" || showing !== family) return; picked = showing.me; write("parent"); }, label, still, words: () => ({ unknown: host.translate(UNKNOWN), mine: showing.me }) });
 
   /* The tree and what stands beside it. */
   async function draw({ glide = true } = {}) {
     if (!showing.size || !root.open) return; if (!person(centre)) centre = showing.me; if (picked && !person(picked)) picked = "";
-    try { if (!await chart.draw(showing.tree, centre, { glide, words: { unknown: host.translate(UNKNOWN) } })) return; } catch { return say("The tree could not be drawn.", "error"); }
+    try { if (!await chart.draw(showing.tree, centre, { glide, words: { unknown: host.translate(UNKNOWN), parent: host.translate("Parent") } })) return; } catch { return say("The tree could not be drawn.", "error"); }
     const seen = chart.people; ui.more.textContent = seen.size < showing.size ? `${named([...seen].map(person))} of ${named()} people are shown. Put somebody else in the middle to see their side.` : ""; light();
   }
   const light = () => chart.light(mode === "start" ? "" : picked, picked ? closestOf(read(), picked) : []);

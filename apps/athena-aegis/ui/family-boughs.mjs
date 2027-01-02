@@ -49,3 +49,16 @@ export function growBoughs(svg, colors) {
   for (const [nr, [name, color, width]] of colors.entries()) { const path = document.createElementNS(SVG, "path"); path.setAttribute("class", name); path.setAttribute("d", paths[nr]); path.setAttribute("style", width ? `fill:none;stroke:${color};stroke-width:${width}px;stroke-linecap:round;stroke-linejoin:round` : `fill:${color};stroke:none`); if (name === "fam-shine") path.setAttribute("transform", "translate(-.7 -.8)"); group.append(path); }
   first.before(group); for (const line of lines) line.style.stroke = "none";
 }
+/* SPROUT-1: one person alone is a young tree. Above the card stands the empty place where the parents will be, pale, with the first bough already grown to it. Pressing it adds a parent, as the button beside it does, so a reader of the screen hears only the button. */
+const SEAT = { wide: 136, high: 61, gap: 62 };
+export const sproutRoom = SEAT.high * 2 + SEAT.gap;
+/** @param at where the top of the card's middle is @param words "Parent" in the reader's language */
+export function sprout(stage, [x, top], colors, words) {
+  stage.querySelector(".fam-sprout")?.remove(); const document = stage.ownerDocument, node = (into, name, attributes, text) => { const made = document.createElementNS(SVG, name); for (const [key, value] of Object.entries(attributes)) made.setAttribute(key, value); if (text) made.textContent = text; into.append(made); return made; };
+  const group = document.createElementNS(SVG, "g"), foot = top - SEAT.gap, head = foot - SEAT.high * 2, paths = boughs([[[x, foot], [x, top]]]); group.setAttribute("class", "fam-sprout"); group.setAttribute("aria-hidden", "true");
+  const wood = node(group, "g", { class: "fam-sprout-bough" }); for (const [nr, [name, color, width]] of colors.entries()) node(wood, "path", { class: name, d: paths[nr], style: width ? `fill:none;stroke:${color};stroke-width:${width}px;stroke-linecap:round;stroke-linejoin:round` : `fill:${color};stroke:none` });
+  const seat = node(group, "g", { class: "fam-seat" }); node(seat, "rect", { class: "fam-seat-card", x: x - SEAT.wide, y: head, width: SEAT.wide * 2, height: SEAT.high * 2, rx: 16 });
+  node(seat, "path", { class: "fam-seat-tie", d: `M${x - SEAT.wide / 2 + 30} ${head + 46}H${x + SEAT.wide / 2 - 30}` });
+  for (const at of [x - SEAT.wide / 2, x + SEAT.wide / 2]) { node(seat, "circle", { class: "fam-seat-face", cx: at, cy: head + 46, r: 27 }); node(seat, "path", { class: "fam-seat-plus", d: `M${at - 9} ${head + 46}h18M${at} ${head + 37}v18` }); node(seat, "text", { class: "fam-seat-word", x: at, y: head + 97 }, words); }
+  stage.prepend(group);
+}

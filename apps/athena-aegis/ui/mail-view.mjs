@@ -168,6 +168,8 @@ export function createMailView(root, host) {
 
   // ── Accounts ────────────────────────────────────────────────
   const envelope = (node, service) => node.style.setProperty("--icon", `url(./assets/mail/${service.id}.webp)`);
+  // LINK-STEPS-1. An address says by its ending which service it is; any other has the plain envelope.
+  const serviceOf = address => { const at = String(address).split("@").pop().toLowerCase(), id = /^(gmail|googlemail)\./.test(at) ? "gmail" : /^(icloud|me|mac)\.com$/.test(at) ? "icloud" : /^(yahoo|aol|ymail)\./.test(at) ? "yahoo" : /^fastmail\./.test(at) ? "fastmail" : ""; return SERVICES.find(each => each.id === id) ?? SERVICES.at(-1); };
   function linking(service = null) {
     if (draft) keepDraft(); draft = null; open = null; const box = make("section", "mail-letter mail-linking"); let sure = "";
     if (!host.native()) { sheet(back(), make("p", "mail-quiet", "Linking your email needs the installed Athena app.")); render(); return; }
@@ -184,7 +186,7 @@ export function createMailView(root, host) {
         ideas: SERVICES.map(each => ({ title: each.name, line: each.line, icon: "mail", act: () => linking(each) })), more: [note()] }); [...page.querySelectorAll(".start-glyph")].forEach((node, index) => envelope(node, SERVICES[index])); sheet(back(), page); render(); return;
     }
     box.append(make("h3", "", "Linked email"));
-    for (const a of accounts) { const row = make("div", "cal-link"), words = make("div"); words.append(make("strong", "", a.address)); const off = button("Unlink", async () => { if (sure !== a.id) { sure = a.id; off.textContent = "Yes, unlink"; return; } try { await host.call("unlink", { id: a.id }); heads = []; sums = new Map(); await load(); linking(); say(`${a.address} is no longer linked. Nothing in it was changed.`); if (account) void refresh({}); } catch (error) { wrong(error); } }); row.append(words, off); box.append(row); }
+    for (const a of accounts) { const row = make("div", "cal-link mail-linked"), words = make("div"); envelope(row, serviceOf(a.address)); words.append(make("strong", "", a.address)); const off = button("Unlink", async () => { if (sure !== a.id) { sure = a.id; off.textContent = "Yes, unlink"; return; } try { await host.call("unlink", { id: a.id }); heads = []; sums = new Map(); await load(); linking(); say(`${a.address} is no longer linked. Nothing in it was changed.`); if (account) void refresh({}); } catch (error) { wrong(error); } }); row.append(words, off); box.append(row); }
     box.append(make("p", "", "Link another one:")); const grid = make("div", "cal-services"); for (const each of SERVICES) { const pick = button(each.name, () => linking(each), "mail-service"); envelope(pick, each); grid.append(pick); } box.append(grid, note()); sheet(back(), box); render();
   }
 
