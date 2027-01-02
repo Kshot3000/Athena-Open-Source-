@@ -743,6 +743,17 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .live-game[data-state=live]{border-color:#ff8f7a80;background:linear-gradient(120deg,#5a1f2a80,#07183a80 60%)}
 .live-game[data-state=live]>.live-state{display:flex;align-items:center;gap:.5em;color:#ffb3ad}
 .live-game[data-state=live]>.live-state::before{content:"";width:.6em;height:.6em;border-radius:50%;background:#ff6f61}
+/* ODDS-CARD-1: chances as bars, the signs of a chart as beads. */
+.live-card>.live-share{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.3em .9em;padding:.55em 0 .6em}
+.live-share>.live-name{min-width:0;overflow-wrap:anywhere;color:var(--a-ink)}
+.live-share>.live-name::first-letter{text-transform:uppercase}
+.live-share::after{content:"";grid-column:1/-1;height:.5em;border-radius:var(--a-pill);background:linear-gradient(90deg,#b98a35,#f6d98d) 0 0/calc(var(--part)*100%) 100% no-repeat,var(--a-groove)}
+.live-card>.live-game+.money-mark+:is(.live-note,.live-say){margin-top:.35em}
+.live-card>.live-signs{display:block;margin-top:.8em;padding-top:.7em;border-top:1px solid #8fb7ff2e;color:var(--a-ink)}
+.live-beads{display:flex;gap:.4em;margin-bottom:.45em}
+.live-bead{flex:0 1 2.6em;height:.5em;border-radius:var(--a-pill);background:linear-gradient(#7ff0bd,#2aa572)}
+.live-bead[data-state=down]{background:linear-gradient(#ffb3ad,#c9534a)}
+.live-source+.money-mark+.live-source{margin-top:.1em}
 .olympus .message-content.md>p.live-title{position:relative;margin-bottom:.6em;line-height:1.4}
 .olympus .message-content.md>p.live-title[data-thing]{min-height:2.8em;padding-left:3.6em;align-content:center}
 .live-title[data-thing]::before{content:"";position:absolute;left:0;top:50%;width:2.8em;height:2.8em;translate:0 -50%;background:var(--thing) center/contain no-repeat}
@@ -759,6 +770,14 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 @media (max-width:360px){.live-card>.live-row{grid-template-columns:minmax(0,1fr) auto;row-gap:.1em;padding:.45em 0}.live-row>.live-moved{grid-column:2}}
 :root[data-contrast=more] .olympus .message-content.md>p.live-card,:root[data-contrast=more] .live-game,:root[data-contrast=more] .olympus .message-content.md>ol.live-news>li.live-headline{border-color:#fff;background:#06101d}
 :root[data-contrast=more] :is(.live-card,.live-card span,.live-title span,.live-list span,.live-news span){color:#fff}
+/* SMALL-CARD-1: a joke with its last line in gold, a fact, what the owner told her (small-answer.mjs). */
+.olympus .message-content.md>p.figure-card.small-card{min-height:5.2em}
+.small-card[data-small=joke]>.figure-most{margin-top:.15em}
+.small-card[data-small=fact]>.figure-rest{font-size:1.08em;color:var(--a-ink)}
+.small-card[data-small=told]>.figure-rest{font-size:var(--a-type-small)}
+/* SIGN-LINE-1: a short answer of a tool carries that tool's picture (planned-things.mjs). */
+.olympus .message-content.md>p.sign-line{position:relative;display:grid;align-content:center;box-sizing:border-box;min-height:2.6em;padding-left:3.5em}
+.sign-line::before{content:"";position:absolute;left:.1em;top:50%;width:2.6em;height:2.6em;translate:0 -50%;background:var(--thing) center/contain no-repeat}
 /* OFFLINE-CARD-1: a plug out of its socket (offline-answer.mjs). */
 .olympus .message-content.md>p.offline-card{display:flex;align-items:center;gap:1.2em;box-sizing:border-box;width:fit-content;max-width:min(100%,34em);margin:.45em 0 .8em;padding:.85em 1.4em .85em 0;overflow:hidden;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
 .offline-wire{display:flex;flex:none;gap:.55em}
