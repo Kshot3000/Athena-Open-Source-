@@ -115,7 +115,7 @@ dialog.pulse.sports .odds-cell {background:linear-gradient(#17366a,#0e2447);disp
 .sports .odds-runner {width:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) calc(76*var(--a-px)) calc(56*var(--a-px));align-items:center;gap:calc(12*var(--a-px));padding:0 calc(12*var(--a-px));text-align:left;background:none;border-color:transparent}
 .sports .odds-runner:hover {background:var(--a-glass)}
 .odds-runner strong {font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.odds-runner b {text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.odds-runner b {text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 .odds-reach {height:calc(12*var(--a-px));border-radius:calc(6*var(--a-px));background:#9cc8ff14;overflow:hidden}
 .odds-reach i {display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--team,#62b8e5) 92%,#fff),color-mix(in srgb,var(--team,#62b8e5) 66%,#fff))}
 .odds-scroll {overflow-x:auto}

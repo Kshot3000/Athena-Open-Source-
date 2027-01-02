@@ -88,6 +88,15 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-lit);bord
 .shop-problem {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
 .shop-sheet h4 {margin-top:calc(24*var(--a-px))}
 .shop-files {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));margin-top:calc(14*var(--a-px))}
+/* SHOP-THINGS-1: a finished app or script in the list is the thing it is; a file has its paper, its sheet or its picture in front. */
+.jobs-pick .shop-kind {--thing:url("./assets/signs/shopapp.webp")}
+.jobs-pick .shop-script {--thing:url("./assets/signs/shopscript.webp")}
+.jobs-pick:is([data-state=done],[data-state=stopped]) .shop-kind {width:calc(40*var(--a-px));height:calc(40*var(--a-px));border-radius:0;-webkit-mask:none;mask:none;background:var(--thing) center/contain no-repeat}
+.jobs-pick[data-state=done] .shop-report {--thing:url("./assets/signs/shopreport.webp")}
+.jobs-pick[data-state=done] .shop-site {--thing:url("./assets/signs/sites.webp")}
+.jobs-pick[data-state=done] :is(.shop-report,.shop-site) {width:calc(40*var(--a-px));height:calc(40*var(--a-px));border-radius:0;-webkit-mask:none;mask:none;background:var(--thing) center/contain no-repeat}
+.jobs .shop-file {display:inline-flex;align-items:center;gap:calc(10*var(--a-px));max-width:100%;padding-left:calc(10*var(--a-px));overflow-wrap:anywhere;text-align:left}
+.shop-file .pc-glyph {width:calc(30*var(--a-px));height:calc(30*var(--a-px))}
 .shop-change {margin-top:calc(18*var(--a-px))}
 .jobs .shop-offer {margin-top:calc(12*var(--a-px))}
 .shop-made {margin-top:calc(26*var(--a-px))}

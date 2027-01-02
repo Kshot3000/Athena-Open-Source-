@@ -7,7 +7,7 @@ export const SIGNS = new Set((
   "dictate draw explore family files flash float folders graphics graphs guess habits hands home hum instruments invoice jigsaw jobs " +
   "kids language law lessons license links list lists mail map markets meeting memory metronome models molecules motion movie near " +
   "now offline pace password pc pdf permissions photos physics places poster practice price privacy profiles programs prompter pulse " +
-  "qr read readiness reasoning recorder reminders reps resume room roomplan scan scores search settings sheet sites skies skills sky " +
+  "qr read readiness reasoning recorder reminders reps resume room roomplan scan scores search settings sheet shopapp shopreport shopscript sites skies skills sky " +
   "solar solitaire songbook sounds sports stay stock studio sudoku track translate tuner updates voice voices wake wallcal watch " +
   "water wheel wiki words workout workshop world write writer"
 ).split(" "));

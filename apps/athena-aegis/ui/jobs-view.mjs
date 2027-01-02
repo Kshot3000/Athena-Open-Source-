@@ -51,7 +51,7 @@ export function createJobsView(root, host) {
       pick.style.setProperty("--done", jobProgress(each).toFixed(3));
       const words = make("span");
       words.append(make("strong", "", each.topic), make("small", "", jobStatus(each)));
-      pick.append(make("i", "jobs-dial"), words);
+      pick.append(make("i", "jobs-dial shop-report"), words);
       row.append(pick);
       return row;
     }));

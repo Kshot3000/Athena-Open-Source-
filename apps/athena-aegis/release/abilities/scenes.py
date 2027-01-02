@@ -1556,6 +1556,34 @@ def set_crossword():
     group(parts, (0, 0, 1.0), (-18, 0, 15))
 
 
+# ---------- SHOP-THINGS-1: what the Workshop built, in its list ----------
+@scene
+def set_shopapp():
+    """An app: a phone with three keys and a gold one."""
+    _near(); g = _bright(); things = [plate(1.24, 2.04, _blue(), deep=.20, round_=.24, edge=.06), plate(1.02, 1.62, NAVY, (0, -.10, .04), deep=.05, round_=.10), plate(.82, .36, _white(), (0, -.15, .58), deep=.05, round_=.08)]
+    for x in (-.22, .22):
+        for z in (.16, -.20): things.append(plate(.36, .28, ICE, (x, -.15, z), deep=.07, round_=.08, edge=.03))
+    things.append(plate(.82, .28, g, (0, -.16, -.56), deep=.10, round_=.12, edge=.04)); group(things, (0, 0, 1.06), (0, 0, 16))
+
+
+@scene
+def set_shopscript():
+    """A script: what it printed, coming out of its slot."""
+    _near(); g = _bright(); saw = [(-.62, .70), (.62, .70)] + [(.62 - k * .155, -.86 - (.14 if k % 2 else 0)) for k in range(9)]
+    things = [shape(saw, .05, _white(), (0, -.06, 0)), plate(1.84, .46, _blue(), (0, .04, .78), deep=.42, round_=.18, edge=.07), plate(1.44, .10, NAVY, (0, -.19, .64), deep=.05, round_=.04), ball(.07, g, (.70, -.20, .84))]
+    things += [plate(w, .10, paint("#2f6fe0", .3, .6, .1) if k != 1 else g, (-.44 + w / 2, -.12, .34 - k * .26), deep=.05, round_=.05) for k, w in enumerate((.88, .60, .78, .46))]
+    group(things, (0, 0, 1.06), (0, 0, 14))
+
+
+@scene
+def set_shopreport():
+    """A finished long job: its report, with a gold seal."""
+    _near(); g = _bright(); things = [plate(1.34, 1.84, _blue(), (.14, .10, .06), deep=.10, round_=.10), plate(1.34, 1.84, _white(), deep=.10, round_=.10)]
+    things += [plate(w, .11, g if k == 0 else paint("#2f6fe0", .3, .6, .1), (-.48 + w / 2, -.08, .62 - k * .26), deep=.05, round_=.05) for k, w in enumerate((.66, .96, .84, .96, .44))]
+    things += [disc(.36, .16, g, (.50, -.14, -.66), bevel=.05), line([(.34, -.25, -.66), (.46, -.25, -.79), (.68, -.25, -.52)], .050, NAVY, smooth=False)]
+    group(things, (0, 0, 1.06), (0, 0, 14))
+
+
 # ---------- CARD-NIGHT-1: cards that once showed a picture of the page itself, too dark or too small to read ----------
 def grains(places, size, m):
     """Many small grains as one thing, each a little octahedron of its own size and turn."""
@@ -1648,6 +1676,71 @@ def card_water():
     lathe([(0, 0), (.50, 0), (.54, .05), (.50, .11), (.62, .16), (1.10, .30), (1.48, .52), (1.62, .74), (1.60, .80), (1.52, .76)], MARBLE); ring(1.59, .035, GOLD, (0, 0, .79), (0, 0, 0)); ring(.52, .028, GOLD, (0, 0, .11), (0, 0, 0))
     drop = kit._principled("drop", Base_Color=(.35, .75, 1, 1), Roughness=.03, Coat_Weight=1, Emission_Color=(.05, .45, 1, 1), Emission_Strength=.75)[0]
     smooth(lathe([(.165 * math.sin(a) * math.sin(a / 2) ** 1.3 * 1.25, .27 * (1 + math.cos(a))) for a in (k * math.pi / 40 for k in range(40, -1, -1))], drop, (0, 0, 1.40))); ball(.055, drop, (.02, 0, 1.16)); smooth(lathe([(.03 + .30 * math.exp(-k / 5.5) + .022 * math.exp(-(k - 22) ** 2 / 18), .64 + k * .0125) for k in range(25)] + [(.030, .952), (.016, .962), (0, .965)], drop))
+
+
+# ---------- PROGRAM-3D-1: what each of the creative programs is for (wide cards: only the middle two thirds of the height show) ----------
+def _paint(color, glow=.16): return paint(color, .14, 1, glow)
+
+
+@scene
+def program_krita():
+    """A canvas with thick, wet paint: a sun over two hills, and the brush that made them."""
+    stage(eye=(0, -7.0, 3.2), look=(0, 0, .86)); on = [plate(3.5, 1.72, PEARL, deep=.10, round_=.04), plate(3.62, 1.84, GOLD, (0, .07, 0), deep=.08, round_=.05)]
+    for k, color in enumerate(("#123f9c", "#1d5fd0", "#3f8cf0", "#8cc0ff", "#ffc9a0", "#ff9a62")):   # the sky, stroke by stroke
+        z = .74 - k * .19; on.append(line([(-1.62 + .05 * (k % 2), -.07, z), (-.8, -.08, z + .03), (.1, -.07, z - .03), (.9, -.08, z + .02), (1.62 - .06 * (k % 3), -.07, z)], .115, _paint(color), taper=[.8, 1, .95, 1, .55]))
+    on += [disc(.30, .10, _paint("#fff0b0", .7), (.62, -.16, .12), bevel=.04)]
+    on.append(plate(3.2, .62, _paint("#1a7a6c", .1), (0, -.07, -.52), deep=.06, round_=.05))
+    for color, z, high, off in (("#2b8f7a", -.36, .22, 0), ("#14665f", -.52, .18, 1.6), ("#0c3f52", -.70, .10, 2.9)): on.append(line([(-1.62 + q * .36, -.15 - .03 * off, z + high * math.sin(q * .8 + off)) for q in range(10)], .15, _paint(color, .1), taper=[.7] + [1] * 8 + [.7]))
+    on.append(line([(-.2, -.30, -.70), (.25, -.33, -.50), (.62, -.33, -.62), (.95, -.34, -.40)], .07, _paint("#ffd76a", .4), taper=[.3, 1, 1, .9])); group(on, (0, .1, .90), (-24, 0, 0), .86)
+    group([rod(.055, (0, 0, .55), (0, 0, 1.9), paint("#1f55d6", .2, 1), r2=.032), rod(.068, (0, 0, .32), (0, 0, .58), GOLD, r2=.058), lathe([(0, 0), (.02, .02), (.07, .14), (.08, .24), (.064, .34)], _paint("#ffd76a", .4))], (.84, -.66, .64), (4, 38, 0), .9)
+
+
+@scene
+def program_gimp():
+    """One picture, its layers floating over each other."""
+    stage(eye=(0, -7.6, 2.9), look=(0, 0, .92)); w, h = 1.72, 1.24
+    for k, (name, x, y) in enumerate((("photo-winter", -1.02, .62), ("photo-sea", 0, .10), ("photo-flowers", 1.02, -.42))): group(photo(name, w, h, .05, .45) + [ball(.045, GOLD, (sx * w / 2, -.05, sz * h / 2)) for sx in (-1, 1) for sz in (-1, 1)], (x, y, .94), (0, 0, 34))
+    for z in (.32, 1.56): line([(-1.72, .16, z), (-.70, -.36, z), (.32, -.88, z)], .010, GOLD, smooth=False)
+
+
+@scene
+def program_inkscape():
+    """A curve that is held by its points, and the nib that draws it."""
+    stage(); m = _paint("#2f7bff", .5); dots = [(-1.66, .55), (-.86, 1.42), (-.10, .62), (.62, .52)]; line([(x, 0, z) for x, z in dots] + [(1.12, 0, 1.08)], .075, m)
+    for (x, z), (dx, dz) in zip(dots[1:3], ((.58, .0), (.46, -.34))):
+        line([(x - dx, -.08, z - dz), (x + dx, -.08, z + dz)], .014, GOLD, smooth=False); [ball(.062, GOLD, (x + s * dx, -.08, z + s * dz)) for s in (-1, 1)]
+    for x, z in dots: group([plate(.20, .20, PEARL, deep=.12, round_=.02)], (x, -.08, z))
+    nib = [(0, 0), (-.25, .52), (-.17, .92), (.17, .92), (.25, .52)]; hole = [(.062 * math.cos(-a), .48 + .062 * math.sin(-a)) for a in [k * 2 * math.pi / 24 for k in range(24)]]
+    group([shape(nib, .09, GOLD, bevel=.025, holes=(hole,)), line([(0, -.07, .05), (0, -.07, .42)], .010, NAVY, smooth=False), plate(.40, .20, NAVY, (0, 0, .99), deep=.20, round_=.06), rod(.155, (0, 0, 1.06), (0, 0, 1.9), paint("#1f55d6", .2, 1), r2=.12)], (1.12, -.14, 1.02), (0, 42, 0), .92)
+    for sx, color, z in ((-1.66, "#ffb52e", 1.30), (.40, "#ff6f91", 1.42)): group([shape([(.20 * (1 if q % 2 else .46) * math.sin(q * math.pi / 5), .20 * (1 if q % 2 else .46) * math.cos(q * math.pi / 5)) for q in range(10)], .09, _paint(color, .3), bevel=.02)], (sx, .3, z), (0, 0, 10 * sx))
+
+
+@scene
+def program_kdenlive():
+    """Three tracks of a film on top of each other, and where it stands."""
+    stage(eye=(-.6, -7.2, 3.0), look=(0, 0, .88)); on = []
+    film_ = film(["photo-sea", "photo-balloons", "photo-winter", "photo-fireworks"], (0, 0, .62)); film_.scale = (.92, .92, .92); on.append(film_)
+    for z, clips in ((-.12, ((-1.28, 1.02, "#ffb52e"), (-.02, 1.34, "#3f8cf0"), (1.24, .98, "#39c9a0"))),):
+        for x, w, color in clips: on += [plate(w, .34, paint(color, .2, .9, .18), (x, 0, z), deep=.16, round_=.07, edge=.03), plate(w * .5, .05, PEARL, (x - w * .14, -.10, z), deep=.03, round_=.02)]
+    on += [plate(3.74, .42, NAVY, (0, .02, -.58), deep=.12, round_=.07), wave(54, 3.5, .42, (0, -.07, -.58), r=.018)]
+    on += [line([(.52, -.24, 1.12), (.52, -.24, -.86)], .024, GOLD, smooth=False), shape([(-.13, .12), (.13, .12), (.13, -.02), (0, -.15), (-.13, -.02)], .10, GOLD, (.52, -.24, 1.16), bevel=.02)]; group(on, (0, .1, .90), (-8, 0, 13), .80)
+
+
+@scene
+def program_audacity():
+    """A sound between the cups of a pair of headphones, one part of it chosen."""
+    stage(); wave(40, 3.7, 1.25, (0, .1, .80), gold=lambda u: .05 < u < .42, r=.030); cup = lambda s: group([disc(.36, .17, NAVY, bevel=.07), disc(.25, .05, ICE, (0, -.11, 0), bevel=.02), ring(.30, .030, GOLD, (0, -.09, 0))], (s * 1.34, -.25, .72), (0, 0, s * 52)); cup(-1); cup(1)
+    line([(1.36 * math.cos(a), -.10 + .18 * math.sin(a), .92 + .86 * math.sin(a)) for a in [math.pi * k / 16 for k in range(17)]], .060, paint("#1f55d6", .2, 1))
+
+
+@scene
+def program_opentoonz():
+    """A ball that bounces through five drawings."""
+    stage(eye=(0, -7.8, 2.7), look=(0, 0, .90))
+    for k in range(5):
+        x = (k - 2) * .80; flat = k in (0, 4); z = -.30 + .62 * math.sin(math.pi * k / 4) - (.06 if flat else 0); s = (1.22, .62, .80) if flat else (.94, .62, 1.06)
+        on = [plate(.86, 1.34, PEARL, deep=.03, round_=.06), line([(-.34, -.035, -.52), (.34, -.035, -.52)], .014, paint("#2c6ae8"), smooth=False), ball(.235, paint("#ff8a2e", .2, 1, .25), (0, -.10, z), s)] + [ball(.052, NAVY, (q * .085, -.245, z + .05), (.8, .5, 1.25)) for q in (-1, 1)] + [line([(-.07, -.25, z - .06), (0, -.262, z - .10), (.07, -.25, z - .06)], .013, NAVY)]
+        on += [ball(.036, NAVY, (q * .22, -.02, .59), (1, .4, 1)) for q in (-1, 0, 1)]; group(on, (x, .32 + .12 * abs(k - 2), .86), (0, 0, 26))
 
 
 if __name__ == "__main__":
