@@ -11837,7 +11837,7 @@ export default {
   "Add a section about": "Ajouter une section sur",
   "Add a slide about…": "Ajouter une diapo sur…",
   "Add a slide about": "Ajouter une diapositive sur",
-  "Key {} of 8": "Touche {} sur 8",
+  "Key {} of 8": "Note {} sur 8",
   "{}. Press the key the light falls on.": "{}. Appuyez sur la touche où tombe la lumière.",
   "{}, English folk tune": "{}, air traditionnel anglais",
   "{}, French folk tune": "{}, air traditionnel français",
