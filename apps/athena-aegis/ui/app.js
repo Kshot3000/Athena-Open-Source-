@@ -1060,7 +1060,7 @@ function messageText(m){
   else{text.classList.add("md");text.append(renderMarkdown(document,herWords(m),{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // What stands on a list is the owner's: "2 pounds of ground beef" came out as "2 pounds von ground beef".
   if(m.source==="list"&&language!=="en")for(const item of text.querySelectorAll("li"))item.translate=false;
-  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,south:()=>keptSkyPlace(deviceStorage).lat<0}));
+  if(m.role!=="user"&&!m.plain)withThings(things=>things.dressAnswer(text,m.source,inLanguage,{asked:()=>askedFor(m),care:m.care,day:()=>{const up=nowSeen.get(m)?.data?.items?.[0]?.day,hour=new Date(m.ts).getHours();return typeof up==="boolean"?up:!(hour<6||hour>19);},south:()=>keptSkyPlace(deviceStorage).lat<0}));
   if(m.source==="mail"&&m.role!=="user")withThings(things=>{const about=mailAbout.get(m);things.dressLetters(text,m.content,about,head=>{if(about.account===mail.account?.id)void mail.show(head);else void mail.open();});});
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});

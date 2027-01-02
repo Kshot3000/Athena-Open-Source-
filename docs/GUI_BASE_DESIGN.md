@@ -2196,3 +2196,5 @@ the first letter of its name as a mark and its sum in a box.
 **KEEP-CARD-1 (`ui/app.css`).** "Keep this in memory?" is a small card with her owl, and the owl gets a gold tick once it is kept. A line from an earlier chat has its day in gold.
 
 **DOC-PAGE-1 (`ui/document-passages.mjs`).** What she read of a document lies under her answer as sheets of paper. A page her answer names comes first and has a gold ribbon. Paper sets its own inks and has its own high contrast rule.
+
+**LIVE-CARD-1 (`ui/live-answer.mjs`, `live-` in `ui/olympus.css`).** What she looked up just now is a card in the chat: the weather with its sky, large degrees and a line for each day, a price with the way it went, markets as a small table, games as scoreboards with the winner in gold, headlines as a numbered list with the paper under each. The words are hers, letter for letter; a sentence that fits no form keeps its picture and has its figures in gold, and an answer that names no source stays plain. A new wording in `now-feeds.mjs`, `weather-words.mjs` or `game-words.mjs` is tried in `tests/live-answer.test.mjs`. Is it night there, a clear sky has the moon.
