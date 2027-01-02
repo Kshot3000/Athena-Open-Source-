@@ -81,14 +81,20 @@ const BETWEEN = new RegExp("(?:^|[,.!?;] ?|\\b(?:so|but|and|or|because|honestly)
   + "|am i (?:being |too |just |really |so |a |an |the )*(?:old|selfish|mean|crazy|wrong|weird|dramatic|sensitive|harsh|strict|jealous|lazy|bad|terrible|horrible|awful|asshole|only one|overreacting|stupid|paranoid)\\b|are we (?:crazy|too old|stupid|nuts|insane)|(?:what )?would you (?:do|say|go|tell|forgive|stay|allow|let|be|ever|want|have)\\b"
   + "|should i (?:just |even |really |maybe |still |have )*(?:say|said|tell|told|let|call|text|go|ask|apologi[sz]e|forgive|wait|leave|stay|quit|break|move|give|talk|write|invite|forget|feel|worry|try|confront|ignore|reach out|be (?:worried|mad|upset|honest|scared))\\b|do (?:i|we) (?:really |even |still )*have to (?:tell|say|go|apologi[sz]e|invite|forgive|talk|see)\\b"
   + "|do you (?:think|believe) (?:that )?(?:i|i'm|im|he|he's|hes|she|she's|shes|they|we|people|it's (?:my fault|over|too late|wrong|weird|stupid)|that's (?:stupid|crazy|weird|wrong|mean|normal))\\b|does (?:it|that) (?:ever )?(?:get (?:easier|better)|make me|sound (?:crazy|stupid|weird))|will (?:it|this) ever get (?:easier|better)|why am i (?:like this|so|always|such|never)\\b"
-  + "|how do (?:you|i) (?:know if (?:he|she|they)|get over|forgive|move on|let go|stop (?:thinking about|missing|caring)|make (?:him|her|them) (?:understand|listen))\\b|what (?:would|do|should|could) i (?:even )?(?:say|tell)(?: to)? ?(?:him|her|them|my \\w+)?$)");
+  + "|how do (?:you|i) (?:know if (?:he|she|they)|get over|forgive|move on|let go|stop (?:thinking about|missing|caring)|make (?:him|her|them) (?:understand|listen))\\b|what (?:would|do|should|could) i (?:even )?(?:say|tell)(?: to)? ?(?:him|her|them|my \\w+)?$)"
+  // WHY-2: "how do I bring it up without a fight", "what if they get mad". Eight talks side by side on the real 4B (2027-01-02): thought about first, one flat sentence or
+  // two after 49 to 106 seconds without a graphics card; at once, words one can really say after 17 to 67.
+  + "|\\bhow (?:do|can|should|would|could) (?:i|we|you) (?:even |ever |best )?(?:bring (?:it|this|that) up|(?:say|tell|ask|explain) (?:it|this|that|him|her|them|my (?:\\w+ )?(?:mom|dad|boss|friend|wife|husband|partner|boyfriend|girlfriend|sister|brother|roommate|coworker|neighbor))|handle (?:it|this|that|him|her|them)|(?:turn|let) (?:him|her|them) down|ask for (?:it|them) back)\\b"
+  + "|\\bwhat if (?:he|she|they)(?:'s| is| are)? (?:gets? (?:mad|angry|upset|offended|defensive|hurt)|mad|offended|says? no|laughs?|hates? (?:it|me)|(?:doesn't|dont|don't|doesnt) (?:care|listen|like it|want to|answer|come))\\b|\\bcan (?:you|i|we|people) (?:really |ever |still )?be friends with (?:an |my |your )?ex\\b");
 const RIGHT = /\d{3}|[$€£%]|\b(?:doctors?|hospital|er|pain|flu|cold|cough\w*|contagious|fever|rash|sick|ill|symptoms?|virus|infection|tax(?:es)?|loans?|mortgage|invest\w*|stocks?|crypto|debts?|credit|insurance|contract|lease|landlord|rent|visa|police|car|truck(?! )|engine|tires?|oil|battery|phone|laptop|computer|app|account|password|email|files?|wifi|internet|eat|ate|cook\w*|freeze|food|meat|milk|eggs?|drink|weather|flights?|drive|lift|diet|calories|sleep|nap|dog|cat|puppy|baby|toddler|plants?|paint|roof|house|apartment|interview|raise|salary|contractor|ambulance|cops|oven|faucet|soup|fridge|scan|receipt|ozempic|store|bank|cards?|season|tooth|teeth|hurts?|swollen|lump|mole|numb|dizzy|throw\w*|threw|leak\w*|broken?|noise|smells?|test|exam|court|ticket)\b/;
+// "What if he gets mad" from somebody who is afraid of him is no small matter.
+const AFRAID = /\b(?:scared|afraid|terrified|frightened) (?:of|when|what|that) (?:my|him|her|them|he|she|they)\b|\b(?:threat\w*|violent|temper|hitting|punch\w*|slapped|throws things|grabbed)\b/;
 /** A question between people, or about oneself, that has no right answer to work out. */
 export function asksForAView(text, before = []) {
   const raw = String(text ?? ""), said = plain(raw);
   return said.length < 200 && !/[\r\n]/.test(raw) && BETWEEN.test(said) && !COUNTS.test(said)
     // "Is that bad?" after "my tooth broke" has a right answer.
-    && [...before.slice(-3).map(plain), said].every(line => !SERIOUS.test(line) && !RIGHT.test(line));
+    && [...before.slice(-3).map(plain), said].every(line => !SERIOUS.test(line) && !RIGHT.test(line) && !AFRAID.test(line));
 }
 
 // IDEAS-1: "my best friend is moving away and I want to give her a nice goodbye", "how do I get over being shy". 22 such lines side by side on the real 4B (2027-01-02):

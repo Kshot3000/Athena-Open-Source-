@@ -12,8 +12,9 @@
  */
 import { keptAll, RegExp } from "./kept-pattern.mjs";
 import { moreTips } from "./life-tips-more.mjs";
+import { techTips } from "./life-tips-tech.mjs";
 
-const plain = (/** @type {string} */ text) => String(text ?? "").toLowerCase().replace(/(?<!\b(?:it|he|she|what|who|that|there|where|how|let|when|why))['’‘]s\b/g, "").replace(/['’‘]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+const plain = (/** @type {string} */ text) => String(text ?? "").toLowerCase().replace(/(?<!\b(?:it|he|she|what|who|that|there|where|how|let|when|why))['’‘]s\b/g, "").replace(/['’‘]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:i have|ive got|got|just|quick) )+(?:a |one )?(?:quick |little |stupid )?question (?=\w)/, "");
 const dots = (/** @type {string[]} */ ...all) => all.map(each => `- ${each}`).join("\n"), steps = (/** @type {string[]} */ ...all) => all.map((each, at) => `${at + 1}. ${each}`).join("\n");
 const SO = "(?:(?:so|ok|okay|and|but|well|yeah|yes|no|also|then|now|only|just|mostly|because|its|it is|its when|when|only when|especially|even) )*";
 /** What is said after it. @param {...string} ways */
@@ -188,7 +189,7 @@ export const LIFE_TIPS = [
   { about: [/\b(?:grandson|granddaughter|grandkids?|grandchildren|nephew|niece)\b/, /\b(?:visit\w*|coming|here|staying|over|with)\b/, /\b(?:what|do|ideas?|activities|fun|plan)\b/], not: /\b(?:gift|present|sick|fever|eat|cook|allerg\w*)\b/,
     say: `Lucky both of you. Children remember what they were allowed to do at your place and nowhere else:\n\n${dots("**Something real:** hammer a nail in, bake with the good mixer, plant something and take it home.", "**Your stories.** The photo box on the table, and \"who is that?\" What your school was like is an adventure to them.", "**One thing that's always the same,** every visit: pancakes on Sunday morning, the same card game.", "**Once outside,** with a bag for treasures.")}\n\nLeave half of the day empty. How old, and how long is the visit?`,
     next: [[then("(?:hes|shes|theyre|he is|she is|they are) (?:about |almost |only )?(?:[1-4]|two|three|four)(?: .{2,16})?"), "Then short things, one after the other, and something with water every day: washing potatoes in the sink, watering the plants, a boat of bark. Put the medicine and the cleaners up high before they come. And a nap after lunch, for both of you."], [then("(?:hes|shes|theyre|he is|she is|they are) (?:about |almost |only )?(?:[5-9]|1[0-2]|five|six|seven|eight|nine|ten|eleven|twelve)(?: .{2,16})?"), "The best age for it. Give them a project that lasts all weekend: a birdhouse, a go-cart out of a box, a cookbook with your recipes that they write and draw. On Sunday it goes home with them, and they'll talk about it for weeks."]] },
-  ...moreTips({ dots, steps, then }),
+  ...moreTips({ dots, steps, then }), ...techTips({ dots, steps, then }),
 ];
 
 // A word of its own weight is not here, and then the line is somebody else's.

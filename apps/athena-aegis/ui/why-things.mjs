@@ -9,6 +9,7 @@
  * onions, cats (loc.gov/everyday-mysteries); yawning (my.clevelandclinic.org); popcorn (popcorn.org).
  */
 import { RegExp } from "./kept-pattern.mjs";
+import { moreThings } from "./why-more.mjs";
 
 const plain = (/** @type {string} */ text) => String(text ?? "").toLowerCase().replace(/['’‘]/g, "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 /** One question, with the ways it is asked around it. */
@@ -29,6 +30,7 @@ const then = (...ways) => new RegExp(`^(?:(?:so|ok|okay|and|but|oh|wow|cool|huh|
 /** @typedef {{ hears: RegExp, about?: RegExp[], say: string, kid: string, more: string, next?: [RegExp, string][] }} Thing */
 /** @type {Thing[]} */
 export const WHY_THINGS = [
+  ...moreThings({ asks, then }),
   { hears: asks("why (?:is|are) (?:the )?sky (?:\\w+ )?blue", "why (?:is|does) the sky (?:look )?blue", "what makes the sky blue"), about: [/\bsky\b/, /\bblue\b/],
     say: "Sunlight is all colors mixed. In the air, blue light bounces off the tiny gas particles far more than red does, so it comes at you from everywhere you look. That's the blue.\n\nAt the horizon it's paler, because the light there has gone through more air and got mixed again.",
     kid: "Sunlight has all the colors of the rainbow in it. Up in the air the blue one bounces around the most, like a ball in a hallway. So when you look up, blue comes at you from every side.",
@@ -433,7 +435,7 @@ export const WHY_THINGS = [
     say: "It doesn't flip left and right, it flips front and back. Your right hand is still on the right side, only the person in there faces you. We turn them around in our head, and then it looks swapped.\n\nWriting is backwards because you turned the page toward the mirror yourself. Write on clear foil and hold it up: it's the right way around.",
     kid: "Point to the door, and the one in the mirror points to the door too! Nothing is swapped, the mirror just looks back at you.",
     more: "That's why you find yourself strange in photos: there you see the face that everybody else knows, and not the one from your mirror." },
-  { hears: asks("how do (?:submarines|ships|boats) (?:\\w+ )?(?:sink|float|work|dive|stay up|go up).{0,24}", "why (?:do|dont) (?:ships|boats|big ships) (?:float|sink).{0,16}", "how (?:can|does) (?:a )?(?:\\w+ )?ship (?:\\w+ )?float.{0,16}"), about: [/\b(?:submarines?|ships?|boats?)\b/, /\b(?:float\w*|sink\w*|dive)\b/],
+  { hears: asks("how do (?:ships|boats) (?:\\w+ )?(?:sink|float|work|stay up).{0,24}", "why (?:do|dont) (?:ships|boats|big ships) (?:float|sink).{0,16}", "how (?:can|does) (?:a )?(?:\\w+ )?ship (?:\\w+ )?float.{0,16}"), about: [/\b(?:submarines?|ships?|boats?)\b/, /\b(?:float\w*|sink\w*|dive)\b/],
     say: "A ship floats when it pushes aside as much water as it weighs. Steel is heavy, but a hull is mostly air, so all in all it's lighter than the water it takes the place of.\n\nA submarine changes that on purpose: it lets water into its tanks and sinks, and blows it out with pressed air to come up again.",
     kid: "Push an empty bowl into the bathtub: the water pushes back! A ship is a giant bowl. And a submarine is a bowl that can drink water and spit it out again.",
     more: "Make a ball of modeling clay, it sinks. Make a little boat out of the same piece, it floats. That's the whole secret." },
@@ -472,7 +474,8 @@ const WORDS = new Set(`why how what whats when where who is are was were be been
 even really actually always never sometimes often usually still only also too very much more most some any all every other each big bigger little small heavy huge giant large tiny loud bright different same people person person's humans kids kid child children man someone things thing stuff something
 make makes made making cause causes caused causing happen happens happening get gets getting got go goes going come comes coming look looks looking looked see seen seeing seem seems turn turns turning become becomes work works working have has had having know knows mean means say says keep keeps stay stays start starts
 old young ice whats deal if over under both really way clear old planets other right hear hears heard count ten two five strike beach cut cutting chop rivers lakes arent contagious tail tails eyes color colour colors side sides head
-now today tonight night nighttime morning evening day days daytime year years time times summer winter fall autumn spring outside inside water air sky sun light ground earth world way reason back again while during after before when around through between close far away long pet petting him her me us he she`.split(/\s+/));
-const nearly = (/** @type {string} */ line) => { if (!/^(?:why|how|what|whats|where|who|when|is|are|can|could|do|does)\b/.test(line) || line.split(" ").length < 3 || /\b(?:how (?:do|can|should) i (?!know|explain)|what (?:do|should|can) i|who (?:sings|wrote|sang)|when (?:is|does) the next|(?:did|do|can|will) i last|over me|near me)\b/.test(line)) return null;
+now today tonight night nighttime morning evening day days daytime year years time times summer winter fall autumn spring outside inside water air sky sun light ground earth world way reason back again while during after before when around through between close far away long pet petting him her me us he she
+exactly ocean sea lake space south north shape crazy brought pour drink drinks runs running taste tastes counter couch believe ever fly flying kind their his its which best every 1 2 3 4 am stand standing front dreaming between difference next like`.split(/\s+/));
+const nearly = (/** @type {string} */ line) => { if (!/^(?:why|how|what|whats|where|who|when|which|is|are|can|could|do|does)\b|^(?:my|our|the) .* (?:why|is (?:he|she|it))\b/.test(line) || line.split(" ").length < 3 || /\b(?:how (?:do|can|should) i (?!know|explain)|what (?:do|should|can) i|who (?:sings|wrote|sang)|when (?:is|does) the next|(?:did|do|can|will) i last|over me|near me)\b/.test(line)) return null;
   return WHY_THINGS.find(({ about }) => about && about.every(form => form.test(line)) && about.reduce((left, form) => left.replace(new RegExp(form.source, "g"), " "), line).split(/\s+/).every(word => !word || WORDS.has(word))) ?? null; };
 const forChild = (/** @type {Thing} */ { kid }) => `Like this, maybe:\n\n"${kid}"`;
