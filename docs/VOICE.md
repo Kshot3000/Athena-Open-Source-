@@ -1017,6 +1017,10 @@ ALLERGY-ALOUD-1 and HEAVY-ALOUD-1, 2027-01-01: two kinds of answer had always be
   what to do with a hot stove stay whole: there the second sentence is the one that helps.
 - **A week of dinners:** a shopping list of more than six things is on the screen and not read out (102 to 40 seconds).
 
+ALOUD-NO-1, 2027-01-02: where she has no checked answer about an allergy, the refusal took up to 113 seconds aloud. Now she says that she has none
+and why, in about 35 seconds, and offers the list of hidden foods, which stands on the screen. "What can I cook for a guest with a sesame allergy"
+gets her checked dinners. Heavy talks were tried shorter still and left as they are: what fell away was the part that helps.
+
 A list whose points are short already is read whole: the short form of "My dad keeps forgetting things" had left out only
 "it's often something that can be treated".
 

@@ -27,8 +27,12 @@ const AT_ONCE = /\b(?:911|112|999|988|emergency|ambulance|poison|hospital|right 
 export const BY_WEIGHT = /^\| Weight in pounds \|/m;
 /** ALLERGY-ALOUD-1: a menu for somebody with an allergy took 100 seconds aloud. The dishes are said, and where the danger stands (spoken-short.mjs). */
 export const ALLERGY_MENU = /^\*\*[^*\n]+ with no [^*\n]+ in them\*\*, made at home/;
+/** ALOUD-NO-1: where no checked answer about an allergy fits she says so, and names what she can be asked instead (allergy-meals.mjs). 100 seconds aloud. */
+export const ALLERGY_NO = /^\*\*I won't make this one up\.\*\*/;
+/** And "is rice fine with an egg allergy": how to tell, for a food that has no rule. */
+export const ALLERGY_TELL = /^\*\*I can't promise that for any food\. This is how to tell\.\*\*/;
 /** Whether this answer to `asked` may be halved at all. */
-export const mayShare = (asked, answer) => BY_WEIGHT.test(String(answer ?? "")) || ALLERGY_MENU.test(String(answer ?? "")) || !AS_A_WHOLE.test(String(asked ?? "")) && !PRESSING.test(String(asked ?? "")) && !PRESSING.test(String(answer ?? ""));
+export const mayShare = (asked, answer) => BY_WEIGHT.test(String(answer ?? "")) || ALLERGY_MENU.test(String(answer ?? "")) || ALLERGY_NO.test(String(answer ?? "")) || ALLERGY_TELL.test(String(answer ?? "")) || !AS_A_WHOLE.test(String(asked ?? "")) && !PRESSING.test(String(asked ?? "")) && !PRESSING.test(String(answer ?? ""));
 
 /**
  * HEAVY-ALOUD-1: "I have a gambling problem" got 72 seconds without a breath. A talk about something heavy is no first aid:

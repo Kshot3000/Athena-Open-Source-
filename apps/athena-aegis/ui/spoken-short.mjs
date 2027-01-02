@@ -3,7 +3,7 @@
 // conversation an answer whose points each begin with their gist in bold is said as its gist: what leads into the list,
 // the bold part of each point, and her question. The screen has all of it, and "tell me more" reads it out.
 import { speechChunkPlan } from "./speech-stream.mjs";
-import { ALLERGY_MENU, BY_WEIGHT, CALL, HELPLINE, PRESSING, THANKS, whole } from "./spoken-share.mjs";
+import { ALLERGY_MENU, ALLERGY_NO, ALLERGY_TELL, BY_WEIGHT, CALL, HELPLINE, PRESSING, THANKS, whole } from "./spoken-share.mjs";
 import { speechText } from "./voice.mjs";
 
 const ITEM = /^(?:\d{1,2}\.|[-*]) +(.*)$/, HEAD = /^\*\*(.+?)\*\*[ ]*(.*)$/;
@@ -40,18 +40,31 @@ export function shortPlan(answer, tells = false) {
   const plan = speechChunkPlan({ text, gatePassed: true, persona: "athena" }), at = String(answer).search(/^(?:\d{1,2}\.|[-*]) /m), lead = at > 0 ? speechText(String(answer).slice(0, at)).text.length : 0;
   return plan.speakable ? { ...plan, more: lead ? lead + 1 : 1, short: true } : null;
 }
+// "Is rice fine with an egg allergy?": how to tell stays whole, and what hides where goes to the screen.
+const tellShort = text => { const parts = text.split(/\n{2,}/), kinds = HIDDEN(text); return kinds.length ? [...parts.slice(0, 2), ...parts.filter(part => part.startsWith("**About ")), canHide(kinds, `. Read every label, every time. Say "tell me more", and I read you the list.`)].join("\n\n") : ""; };
 // The dishes by name, every word about a food she cannot vouch for, and where to look before shopping. What hides where is
 // forty foods long: half of it remembered is worse than the list read, so aloud she sends to the list and offers to read it.
 function menuShort(text) {
   const [menu, hides = ""] = text.split(/\n+\*\*Where it hides:\*\*\n+/), [head, ...rest] = menu.split(/\n{2,}/), dishes = rest[0].split("\n").map(line => HEAD.exec(ITEM.exec(line)?.[1] ?? "")?.[1]);
-  const kinds = [...hides.matchAll(/^- \*\*(.+?)\*\* hides in/gm)].map(([, kind], n) => n ? kind.toLowerCase() : kind); if (!kinds.length || dishes.includes(undefined)) return "";
-  return [head, dishes.map(dish => `- ${dish.replace(/[.,]$/, "")}.`).join("\n"), ...rest.slice(1), `${kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : kinds[0]} can hide in foods where nobody expects ${kinds.length > 1 ? "them" : "it"}. That list is on the screen: look at it before you shop, and read every label, every time. Say "tell me more", and I read it to you.`].join("\n\n");
+  const kinds = HIDDEN(hides); if (!kinds.length || dishes.includes(undefined)) return "";
+  return [head, dishes.map(dish => `- ${dish.replace(/[.,]$/, "")}.`).join("\n"), ...rest.slice(1), canHide(kinds, `: look at it before you shop, and read every label, every time. Say "tell me more", and I read it to you.`)].join("\n\n");
+}
+// ALOUD-NO-1: that she does not make it up, what she cannot vouch for, and the question that has a checked answer. What
+// hides where goes to the screen like above, and "every label, every time" is said.
+const HIDDEN = text => [...text.matchAll(/^- \*\*(.+?)\*\* hides in/gm)].map(([, kind], n) => n ? kind.toLowerCase() : kind);
+const canHide = (kinds, then = "") => kinds.length ? `${kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : kinds[0]} can hide in foods where nobody expects ${kinds.length > 1 ? "them" : "it"}. That list is on the screen${then}` : "";
+function noShort(text) {
+  const parts = text.split(/\n{2,}/), kinds = HIDDEN(text), ask = /^- \*([^*\n]+)\*/m.exec(text)?.[1];
+  return ["I won't make this one up. A wrong ingredient is dangerous here, so about an allergy I only give answers that were checked beforehand.", ...parts.filter(part => /^(?:\*\*About |Tell me which food)/.test(part)),
+    ask ? `Ask me for "${ask}", and the answer is a checked one.` : "", [canHide(kinds, "."), /Food from [^.]*restaurants is a known risk\./.exec(text)?.[0]].filter(Boolean).join(" "), `Read every label, every time.${kinds.length ? " Say \"tell me more\", and I read you the list." : ""}`].filter(Boolean).join("\n\n");
 }
 /** The short form of an answer, for the ear. "" when it has none. `tells`: say once that there is more. */
 export function spokenShort(answer, tells = false) {
   // Nobody shops by ear: twenty-eight things and how much of each took half a minute after the seven dinners.
   const full = String(answer ?? "").trim(), text = full.replace(SHOPPING, (_, people) => `**The shopping list${people} is on the screen.**\n`);
   if (ALLERGY_MENU.test(text)) return menuShort(text);
+  if (ALLERGY_NO.test(text)) return noShort(text);
+  if (ALLERGY_TELL.test(text)) return tellShort(text);
   // Eighty seconds of rows, and the one that counts has gone by. The weight, and she says that row alone (dose-next.mjs).
   if (BY_WEIGHT.test(text)) return `${text.slice(0, text.search(BY_WEIGHT)).trim().replace(/ ?By weight:$/, "").replace(/:$/, ".")} The table is on the screen. Or tell me how many pounds they weigh, and I say the amount.`; if (text.length < WORTH_SHORT || /^#|^\||^>|```|^\*[^*]/m.test(text)) return "";
   const heavy = HELPLINE.test(text) || PRESSING.test(text);

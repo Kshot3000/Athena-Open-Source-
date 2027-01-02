@@ -25,6 +25,17 @@ test("only the menu is shortened: a single food and every warning stay whole", (
   assert.ok(pesto); assert.equal(mayShare("can someone with a peanut allergy eat pesto", pesto), false);
 });
 
+// ALOUD-NO-1
+test("where no checked answer fits, she says so in half a minute, and no warning is missing", () => {
+  const brief = asked => { const full = parseQuickRequest(asked, new Date(2027, 0, 1, 18), "", []).answer; assert.ok(mayShare(asked, full), asked); const text = shortPlan(full).chunks.map(each => each.text).join(" "); assert.ok(text.length < 620 && text.length < speechText(full).text.length * .6, `${asked} ${text.length}`); return text; };
+  const corn = brief("dinner ideas, allergic to eggs and corn");
+  for (const words of ["I won't make this one up.", "ask the allergist where it hides", "dinner ideas, allergic to eggs", "Egg can hide in foods", "Read every label, every time."]) assert.ok(corn.includes(words), words);
+  assert.match(brief("which restaurants are ok for a peanut allergy"), /Food from Asian, African and Mexican restaurants is a known risk\./);
+  assert.match(brief("dinner ideas for a kid with food allergies"), /Tell me which food it is\./);
+  assert.match(brief("can she eat rice, she is allergic to eggs"), /^I can't promise that for any food\. .*fresh fruit and vegetables, plain meat, rice and potatoes\. Whatever is mixed, breaded, baked or bought ready can\. Egg can hide/);
+  const full = parseQuickRequest("dinner ideas, allergic to eggs and corn", new Date(2027, 0, 1, 18), "", []).answer; assert.match(speechText(full).text.slice(shortPlan(full).more), /^Egg hides in pasta/, "'tell me more' begins with the list");
+});
+
 // HEAVY-ALOUD-1
 const said = (asked, now = new Date(2027, 0, 1, 18)) => parseQuickRequest(asked, now, "", [])?.answer ?? "", short = asked => mayGist(asked, said(asked)) ? shortPlan(said(asked))?.chunks.map(({ text }) => text).join(" ") ?? "" : "";
 test("a heavy talk is said by its gist, with every number and every warning", () => {

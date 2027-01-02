@@ -1,0 +1,364 @@
+# KID-DAYS-1: what parents ask, and what they say next. Each line needs an answer of her own (tests/kid-days.test.mjs).
+my two year old won't sleep / he just cries when i leave the room
+my two year old won't sleep / she keeps coming into our bed
+my two year old won't sleep / we tried everything
+my two year old won't sleep / i'm so tired
+my two year old won't sleep / what time should she go to bed
+my two year old won't sleep / does he still need a nap
+my two year old won't sleep / can i give him melatonin
+my two year old won't sleep / how long does it take
+my two year old won't sleep / is this normal
+my two year old won't sleep / he just lies there and talks
+my two year old won't sleep / she says she's thirsty
+my two year old won't sleep / he naps until 4
+my toddler won't go to bed / she's 3
+my toddler won't go to bed / 2 and a half
+my toddler won't go to bed / he comes out like ten times
+my toddler won't go to bed / should i let him cry
+my toddler won't go to bed / he snores really loud
+my toddler won't go to bed / that doesn't work
+my toddler won't go to bed / she wants to sleep with me
+my baby wakes up every two hours / she's 4 months
+my baby wakes up every two hours / he's 9 months old
+my baby wakes up every two hours / i can't do this anymore
+my baby wakes up every two hours / when will she sleep through the night
+my baby wakes up every two hours / should i let her cry it out
+my baby wakes up every two hours / can he sleep in our bed
+my 5 year old won't go to bed / he's scared
+my 5 year old won't go to bed / is 9 too late
+my baby only sleeps when i hold her / she's 6 weeks old
+my baby only sleeps when i hold her / can she sleep in the swing
+my baby only sleeps when i hold her / is it ok if she sleeps on my chest
+my baby only sleeps when i hold her / am i spoiling her
+my baby only sleeps when i hold her / my mother in law says i'm spoiling her
+my baby only sleeps when i hold her / what about swaddling
+my baby only sleeps when i hold her / she sleeps better on her tummy
+my baby only sleeps when i hold her / i haven't slept in days
+my baby won't nap / 5 months
+my baby won't nap / i tried that
+my baby won't nap / should i worry
+my teenager sleeps all day / he's fine otherwise
+my teenager sleeps all day / she seems sad
+my teenager sleeps all day / he's up all night gaming
+my teenager sleeps all day / what should i do
+my teenager sleeps all day / should i be worried
+my teenager sleeps all day / he doesn't talk to us anymore
+what can my 6 month old eat / what about eggs
+what can my 6 month old eat / can he have peanut butter
+what can my 6 month old eat / how much should i give him
+what can my 6 month old eat / can she have water
+what can my 6 month old eat / and honey?
+what can my 6 month old eat / i'm scared he'll choke
+what can my 6 month old eat / she spits it out
+what can my 6 month old eat / what about baby led weaning
+what can my 6 month old eat / he has no teeth
+what can my 6 month old eat / can she have yogurt
+what can my 6 month old eat / what about strawberries
+what can my 6 month old eat / how often
+what can my 6 month old eat / any recipes
+what can my 6 month old eat / she got a rash
+when can my baby start eating solid food / he's 4 months
+when can my baby start eating solid food / 7 months
+when can my baby start eating solid food / she's 3 months old
+when can my baby start eating solid food / how do i know if she's allergic
+what can i feed my 10 month old / can he have cow's milk
+what can i feed my 10 month old / can she have grapes
+what can i feed my 10 month old / ideas for dinner
+can my 1 year old drink regular milk / how much
+can my 1 year old drink regular milk / he hates it
+can my 1 year old drink regular milk / what about oat milk
+can my 1 year old drink regular milk / is 2 percent ok
+can my 1 year old drink regular milk / he drinks four cups a day
+my toddler won't eat anything / he's 2
+my toddler won't eat anything / just crackers
+my toddler won't eat anything / he drinks a lot of milk
+my toddler won't eat anything / since yesterday
+my toddler won't eat anything / it's been like this for months
+my toddler won't eat anything / should i make her something else
+my toddler won't eat anything / should i force him
+my toddler won't eat anything / i've tried everything
+my toddler won't eat anything / should i be worried
+my 4 year old only eats chicken nuggets / what can i do
+my 4 year old only eats chicken nuggets / she won't even try anything else
+my 4 year old only eats chicken nuggets / can i bribe him with dessert
+my daughter is a picky eater / she's 5
+my daughter is a picky eater / she likes pasta
+my baby is constipated / he's 2 months old
+my baby is constipated / she's 8 months
+my baby is constipated / it's been 3 days
+my baby is constipated / can i give him prune juice
+my baby is constipated / when should i call the doctor
+my baby is constipated / she's crying
+my toddler hasn't pooped in 4 days / he's holding it
+my toddler hasn't pooped in 4 days / can i give her miralax
+my toddler hasn't pooped in 4 days / it hurts
+my toddler hasn't pooped in 4 days / she's 3
+my son wets the bed / he's 7
+my son wets the bed / he's 4
+my son wets the bed / he was dry for a year
+my son wets the bed / never
+my son wets the bed / should i wake him up
+my son wets the bed / do those alarms work
+my son wets the bed / he has a sleepover on friday
+my son wets the bed / he's so embarrassed
+my son wets the bed / should i take him to the doctor
+my son wets the bed / i already tried that
+my son wets the bed / can i use pull ups
+my son stutters / he's 3
+my son stutters / he's 7
+my son stutters / for about two months
+my son stutters / since last year
+my son stutters / the other kids laugh at him
+my son stutters / when should i worry
+my son stutters / what can i do
+when do babies start walking / she's 11 months
+my 1 year old isn't walking yet / he pulls himself up
+my 1 year old isn't walking yet / should i worry
+my 2 year old isn't talking / he understands everything
+my 2 year old isn't talking / she doesn't point
+my 2 year old isn't talking / what should i do
+my son is not talking yet / he's 18 months
+how do i get rid of the pacifier / he's 3
+how do i get rid of the pacifier / she screams
+how do i get rid of the pacifier / will it ruin her teeth
+how do i get rid of the pacifier / she's 18 months
+how do i get rid of the pacifier / he sucks his thumb too
+my 4 year old won't brush her teeth / she screams and bites
+my 4 year old won't brush her teeth / can i force her
+my 4 year old won't brush her teeth / nothing works
+my toddler won't brush his teeth / he swallows the toothpaste
+my toddler won't brush his teeth / he's 2
+my son has nightmares / he's 5
+my son has nightmares / it's always the same dream
+my son has nightmares / since the accident
+my son has nightmares / should i wake him up
+my son has nightmares / the second one
+my son has nightmares / he doesn't remember it in the morning
+my son has nightmares / what can i do
+my daughter wakes up screaming / she looks right through me
+my daughter wakes up screaming / is it normal
+my son is scared of the dark / he says there's a monster in the closet
+my son is scared of the dark / he's 4
+my son is scared of the dark / he always comes to our bed
+my son is scared of the dark / what do i do
+my toddler has tantrums all the time / mostly at the store
+my toddler has tantrums all the time / when i say no
+my toddler has tantrums all the time / she's 2
+my toddler has tantrums all the time / he's almost 5
+my toddler has tantrums all the time / he hits me
+my toddler has tantrums all the time / he bangs his head on the floor
+my toddler has tantrums all the time / she holds her breath
+my toddler has tantrums all the time / should i spank him
+my toddler has tantrums all the time / do time outs work
+my toddler has tantrums all the time / i yelled at him
+my toddler has tantrums all the time / i gave in again
+my toddler has tantrums all the time / when he's tired
+my toddler has tantrums all the time / should i just ignore it
+my toddler has tantrums all the time / i'm exhausted
+my toddler has tantrums all the time / when does it stop
+my toddler has tantrums all the time / am i doing something wrong
+my toddler bites other kids / at daycare
+my toddler bites other kids / she's 2
+my toddler bites other kids / when someone takes her toy
+my toddler bites other kids / should i bite him back
+my toddler bites other kids / i tried that
+my son hits me / he's 6
+my son hits me / when he doesn't get his way
+my son hits me / is that normal
+my son hits his sister / he's 4
+my toddler won't listen / he's 3
+my toddler won't listen / mostly getting dressed
+my toddler won't listen / i yell all the time
+my toddler won't listen / nothing works
+my daughter talks back / she's 11
+my daughter talks back / about everything
+my daughter talks back / should i take her phone away
+my son won't clean his room / he's 9
+my son won't clean his room / i tried everything
+my son won't clean his room / is it my fault
+my daughter won't do her homework / it's mostly math
+my daughter won't do her homework / she's in second grade
+my daughter won't do her homework / she cries
+my daughter won't do her homework / she can't focus
+my daughter won't do her homework / should i help her
+my daughter won't do her homework / i've tried everything
+my daughter won't do her homework / she's 8
+my daughter won't do her homework / all of it
+my son keeps lying to me / he's 5
+my son keeps lying to me / he's 15
+my son keeps lying to me / about his homework
+my son keeps lying to me / he took money from my purse
+my son keeps lying to me / should i punish him
+my son keeps lying to me / little things
+my son has no friends / he's 8
+my son has no friends / we moved here in august
+my son has no friends / he's always been like that
+my son has no friends / the kids are mean to him
+my son has no friends / what can i do
+my daughter is really shy / she won't talk to grown ups
+my daughter is really shy / at birthday parties
+my daughter is really shy / she's 4
+my daughter is always on her ipad / she's 7
+my daughter is always on her ipad / mostly youtube
+my daughter is always on her ipad / she freaks out when i take it away
+my daughter is always on her ipad / what should i do
+my daughter is always on her ipad / i tried that
+my son plays video games all day / he's 13
+my son plays video games all day / fortnite
+my son plays video games all day / is it bad
+my son got in trouble at school / he hit another kid
+my son got in trouble at school / he's 7
+my son got in trouble at school / should i ground him
+my son got in trouble at school / he cheated on a test
+my son got in trouble at school / can you write an email to the teacher
+my son got in trouble at school / i don't know what to do
+my son got suspended / for vaping
+my son got suspended / for fighting
+my son got suspended / he was talking in class
+how do i tell my kids we're getting divorced / they're 4 and 9
+how do i tell my kids we're getting divorced / he doesn't want to be there
+how do i tell my kids we're getting divorced / what if they ask why
+how do i tell my kids we're getting divorced / what if they cry
+how do i tell my kids we're getting divorced / when should we tell them
+how do i tell my kids we're getting divorced / my daughter is 14
+how do i tell my kids we're getting divorced / before christmas or after
+my 3 year old refuses to sleep in her own bed
+my kid is up till midnight every night
+how do i get my toddler to stay in bed
+my 18 month old wakes up at 4 in the morning / she's wide awake
+my 18 month old wakes up at 4 in the morning / how do i stop it
+my toddler fights bedtime / he runs out of his room laughing
+my toddler fights bedtime / he wants one more story
+my toddler fights bedtime / my husband gives in
+my toddler fights bedtime / she's afraid of the dark
+my newborn won't sleep in her crib / 3 weeks
+my newborn won't sleep in her crib / is co sleeping ok
+my newborn won't sleep in her crib / i'm so exhausted i could cry
+my newborn won't sleep in her crib / can i put her in the car seat
+what do i feed a 7 month old
+what foods can i start with for my 5 month old
+my baby is 6 months old, what should she eat
+is my 5 month old ready for solids / he can sit up
+my 9 month old won't eat solids / he only wants milk
+what can my 9 month old eat / can she have cheese
+what can my 9 month old eat / what should i avoid
+what can my 9 month old eat / what about fish
+what can my 9 month old eat / she gagged on toast
+how much milk should a 2 year old drink / she drinks it all day
+my 3 year old is so picky / he only wants mac and cheese
+my 3 year old is so picky / he gags when he tries something new
+my 3 year old is so picky / he's losing weight
+my son barely eats / he's 4
+my daughter hasn't pooped in a week / she's 5
+my daughter hasn't pooped in a week / she says it hurts
+my daughter hasn't pooped in a week / what can i give her
+my 5 year old pees the bed every night / he sleeps so deep
+my 5 year old pees the bed every night / we limit drinks already
+my 5 year old pees the bed every night / is something wrong with him
+my 9 year old wets the bed / she's ashamed
+my 4 year old stutters a lot / it started last month
+my 4 year old stutters a lot / will it go away
+my 4 year old stutters a lot / his dad stuttered too
+my 15 month old isn't walking / she crawls really fast
+my 20 month old doesn't talk / he says mama and dada
+my 20 month old doesn't talk / who do i call
+my toddler is addicted to his pacifier / he's two and a half
+my toddler is addicted to his pacifier / what about naps
+my son hates brushing his teeth / he's 6
+my son hates brushing his teeth / how much toothpaste
+my daughter keeps having bad dreams / about monsters
+my daughter keeps having bad dreams / she's afraid to go to sleep
+my 6 year old is afraid of monsters under the bed / she won't sleep alone
+my 2 year old throws a fit every time we leave the park / how do i handle it
+my 2 year old throws a fit every time we leave the park / he goes limp on the ground
+my son has meltdowns / he screams for an hour
+my son has meltdowns / he throws toys
+my son has meltdowns / everyone stares at us
+my son has meltdowns / i lost my temper
+my 18 month old bites me / she laughs when i say no
+my 18 month old bites me / she's teething
+my 3 year old hits the baby / he's jealous
+my 3 year old hits the baby / i'm scared he'll hurt her
+my kids won't listen to me / they're 5 and 7
+my kids won't listen to me / i have to say everything ten times
+my teenager is so disrespectful / she's 14
+my teenager is so disrespectful / she called me a name
+my son won't do chores / should i pay him
+homework is a battle every night / he's in 4th grade
+homework is a battle every night / it takes two hours
+homework is a battle every night / he says he's stupid
+my daughter lied to me / she said she was at a friend's house
+my daughter lied to me / i found out from another mom
+my daughter lied to me / how do i trust her again
+my daughter doesn't have any friends / she eats lunch alone
+my daughter doesn't have any friends / she says nobody likes her
+my daughter doesn't have any friends / she's in 6th grade
+my son is so shy he won't say hi to anyone / is it autism
+my son is so shy he won't say hi to anyone / he hides behind me
+my kid is glued to his tablet / he's 3
+my kid is glued to his tablet / i need it to cook dinner
+my kid is glued to his tablet / how many hours is ok
+my son is addicted to roblox / he spent my money
+my son got sent to the principal / he called a teacher a name
+my son got sent to the principal / he won't tell me what happened
+my daughter got detention / she was on her phone in class
+my daughter got detention / should i punish her too
+how should i tell my kids about the separation / they're 3 and 6
+how should i tell my kids about the separation / we're still living together
+how should i tell my kids about the separation / my son blames himself
+how should i tell my kids about the separation / what do we say about christmas
+my 4 year old keeps waking us up at night / she wants water
+my 4 year old keeps waking us up at night / since we moved
+my toddler only sleeps in our bed / how do i get him out of there
+my baby hates her crib / she wakes up the second i put her down
+my 8 month old wakes up a lot / maybe he's hungry
+can my 11 month old eat what we eat
+what should my 1 year old be eating / he throws everything on the floor
+my 2 year old won't eat meat / is he getting enough protein
+my daughter only eats pasta / her doctor says she's fine
+my 6 year old still wears diapers at night / is that bad
+my son has accidents at night / he's 8
+my daughter is constipated / she only drinks milk
+my 2 year old only says five words / he points at everything
+my son repeats words a lot when he talks / he's 4
+my 4 year old still has a pacifier / her dentist said to stop
+my son screams at night and i can't wake him / he's 6
+my toddler screams when i say no / in the middle of the store
+my 5 year old still has tantrums / is that normal
+my toddler kicks me when i change him
+my daughter scratches other kids at school / she's 4
+my 10 year old never listens / he plays games instead
+my son rolls his eyes at me / he's 12
+my 12 year old won't do his homework / he says he forgot
+my daughter makes up stories / she's 6
+my 8 year old has no friends at school / he gets picked on
+my daughter is shy / she won't raise her hand in class
+my 13 year old is on her phone all day / she's texting her friends
+my son got in a fight at school / the other kid started it
+my son keeps getting in trouble in class / he can't sit still
+how do we tell our kids we're separating / our oldest is 10
+my 3 year old gets up at 5 every day / we put him to bed at 8
+my daughter won't fall asleep unless i lie next to her / for how long do i do that
+my baby cries every time i put him in the crib / my back is killing me
+my 1 year old doesn't want anything but bread / is he missing something
+my kid throws his food / on purpose i think
+my 9 month old won't take a spoon / she wants to grab it herself
+my toddler hasn't pooped in 4 days / his belly is hard
+my 7 year old wets the bed every night / his dad did too
+my son stutters when he's excited / the kids at school laughed
+my 18 month old doesn't talk / she understands everything
+my daughter screams when i brush her teeth / i have to hold her down
+my son is afraid of the bathroom at night / he wants me to come with him
+my 3 year old lies on the floor and screams in the store / people stare at us
+my 4 year old spits at people / he thinks it's funny
+my daughter talks back to me all the time / she called me stupid
+my 7 year old cries over homework / it's always reading
+my son says he didn't break it / but i saw him do it
+my son eats lunch alone / he says he doesn't care
+my 9 year old only wants to play roblox / he spent 200 dollars on it
+my son got sent to the principal's office / he threw a chair
+my kids keep asking why dad moved out / what do i tell them
+my twins argue nonstop / about everything
+my son won't help around the house / he says it's not fair
+my daughter still sucks her thumb / she's starting kindergarten
+my toddler has a fit when i turn off the tv / every single time
