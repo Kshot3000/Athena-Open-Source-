@@ -92,7 +92,7 @@ export function createLaw(root, host) {
   function lost(error, at) {
     // The source is on the internet too: without a connection nobody is sent there.
     const cut = unreached(error), why = `${reasonOf(error)}${!cut && at ? " You can still read it at the source." : ""}`;
-    const page = startPage(document, { picture: cut ? "offline" : "quiet", title: cut ? "No internet right now" : "It did not open", words: why, ask: false, ideas: [
+    const page = startPage(document, { picture: cut ? "cut" : "quiet", title: cut ? "No internet right now" : "It did not open", words: why, ask: false, ideas: [
       { title: "Know your rights", line: "Police, rent, debts, pay and more", icon: "law", act: () => { home(); ui.body.querySelector(".law-more")?.scrollIntoView(); } },
       { title: "Check a contract", line: "Find the parts that cost you", icon: "read", act: openContract }, { title: "Write a letter", line: "Deposits, debts, wages, refunds", icon: "mail", act: () => openLetter() }] });
     page.classList.add("law-lost"); page.querySelector(".start-words").setAttribute("role", "alert");
