@@ -47,7 +47,7 @@ for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   if (!process.env.WIKI_SERVER) assert.equal(await p.locator(".wiki-opening").count(), 0);
   while (await p.isVisible("[data-wiki=back]")) { await p.click("[data-wiki=back]"); await p.waitForTimeout(250); }
   await p.waitForSelector("#wiki[data-stage=start]:not([data-found])"); assert.equal(await p.isVisible("[data-wiki=browse]"), false); assert.equal(await p.isVisible("#wiki .pulse-side"), false);
-  await p.waitForFunction(() => { const all = [...document.querySelectorAll(".wiki-topics img")]; return all.length === 8 && all.every(i => i.complete && i.naturalWidth === 480); }); await p.waitForTimeout(300); await view.shot(`${name}-topics`); assert.deepEqual(await tooWide(p, "#wiki, #wiki :not(.sr-only)"), []);
+  await p.waitForFunction(() => { const all = [...document.querySelectorAll(".wiki-topics img")]; return all.length === 8 && all.every(i => i.complete && i.naturalWidth === 640); }); await p.waitForTimeout(300); await view.shot(`${name}-topics`); assert.deepEqual(await tooWide(p, "#wiki, #wiki :not(.sr-only)"), []);
   if (!process.env.WIKI_SERVER) assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".wiki-page")).borderImageSource.includes("folder.webp")), true, "an article lies in its cover (PAGE-3D-1)");
   await p.click(".wiki-topics button"); await p.waitForSelector("#wiki[data-stage=read][data-found]"); assert.equal(await p.inputValue("#wiki-field"), "Black hole");
   if (name === "phone") { await p.click("[data-wiki=browse]"); await p.waitForTimeout(200); await view.shot("phone-results"); await p.click("#wiki .pulse-story"); await p.waitForTimeout(300); }
