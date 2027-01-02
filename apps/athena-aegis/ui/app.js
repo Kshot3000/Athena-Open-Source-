@@ -556,13 +556,15 @@ const world=pageLater(()=>import("./world-view.mjs"),({createWorld})=>createWorl
     // A tool approval is shown in the chat, so the globe steps aside for it.
     const watch = setInterval(() => { if (state.approval && world.isOpen) world.close(); }, 300);
     const draft = el.prompt.value;
-    el.prompt.value = text;
+    // WORLD-TALK-1: "set a timer for 5 minutes" is for the timer, also when World's field heard it. What no
+    // tool takes goes to her model with what is on the globe.
+    el.prompt.value = shown; worldFacts = { shown, text };
     worldAsking = true;
     try {
-      await sendMessage({ keepDraft: draft, shown });
+      await sendMessage({ keepDraft: draft });
       // Weather and prices are looked up after the message is sent: wait for the answer, not for "Looking that up…".
       for (let i = 0; i < 100 && LOOKING.test(thread.messages.at(-1)?.content ?? ""); i++) await new Promise(done => setTimeout(done, 200));
-    } finally { worldAsking = false; clearInterval(watch); }
+    } finally { worldAsking = false; worldFacts = null; clearInterval(watch); }
     const last = thread.messages.at(-1);
     return thread.messages.length > before && last?.role === "assistant" ? speechText(last.content).text : null;
   },
@@ -581,8 +583,8 @@ const world=pageLater(()=>import("./world-view.mjs"),({createWorld})=>createWorl
     worldReply = null;
     persistConversations(); renderAll(); scrollToLatest();
   },
-}),{talking:false,allowed:()=>sourcesAllowed(state.toolPermissions["web-fetch"],deviceStorage)});
-let worldReply = null, worldAsking = false, worldSaying = "";
+}),{talking:false,follow:()=>null,allowed:()=>sourcesAllowed(state.toolPermissions["web-fetch"],deviceStorage)});
+let worldReply = null, worldFacts = null, worldAsking = false, worldSaying = "";
 $("nav-world").addEventListener("click", () => { closeMenu(); void world.open(); });
 const hero = $("hero");
 let heroVisible = false;
@@ -3757,6 +3759,15 @@ async function handleWorldRequest(request,content,t,draft=""){
     if(!t.messages.includes(message))return;
     Object.assign(message,{content:words,ts:new Date()});persistConversations();renderAll();
   }):world.brief(request.country));
+}
+/** WORLD-TALK-1: the next sentence about the globe, said in the chat: World opens again as it was left. */
+function followOnGlobe(show,content,t,draft=""){
+  stopSpeech();
+  const message={role:"assistant",content:"I'm showing you in World view.",mode:"athena",ts:new Date(),source:"world"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  el.prompt.value=draft;t.draft=draft;
+  persistConversations();renderAll();scrollToLatest();
+  void show(words=>{if(!t.messages.includes(message))return;Object.assign(message,{content:words,ts:new Date()});persistConversations();renderAll();});
 }
 // Her first unprompted act: when a reminder comes due she speaks up in
 // the open conversation. Only while the app is open; one that fell due
@@ -7745,6 +7756,10 @@ async function sendMessage(options={}){
   const noFiles=platform==="android"&&nativeAvailable()&&!task&&!seeing&&!state.editing&&!Object.keys(options).some(key=>key!=="keepDraft")?phoneFiles(said)||language==="en"&&!childHere&&(answers.here?.phoneReal(said)||answers.here?.phoneTalk(said))||"":"";
   if(noFiles){const xt=current();if(xt){answerLocally(xt,content,noFiles,"access",options);return;}}
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
+  // WORLD-TALK-1: "any big ones today", "where is that", right after World has answered.
+  const worldNext=!task&&!seeing&&!about&&!state.editing&&language==="en"&&Object.keys(options).every(key=>key==="keepDraft")&&(current()?.messages.at(-1)?.source==="world"||current()?.messages.at(-3)?.source==="world"&&/\b(?:it|that|there|those|them|one|ones)\b/i.test(content))?world.follow(content):null;
+  if(worldNext){const xt=current();if(worldNext.words){const words=await worldNext.words();answerLocally(xt,content,words,"world",options);}else followOnGlobe(worldNext.show,content,xt,options.keepDraft);return;}
+  if(worldFacts&&!options.shown){options={...options,shown:worldFacts.shown};content=spelled=typed=worldFacts.text;said="";worldFacts=null;}
   // FIRST-WORDS-1: a talk that begins with telling. The phone's small brain often took the wrong end of it.
   const opener=platform==="android"&&language==="en"&&!childHere&&!task&&!seeing&&!about&&!state.editing&&!current()?.document&&!Object.keys(options).some(key=>key!=="keepDraft")&&!/-(?:4|9|3\d)B/i.test(state.model.model??"")?answers.here?.firstWords(said,askedEarlier(current()))??answers.here?.secondWords(said,askedEarlier(current()),answers.here.carriedAnswer):null;
   if(opener){const xt=current();if(xt){handleQuickRequest({answer:opener,source:""},content,xt,options);return;}}

@@ -803,6 +803,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion, bus
     },
     home(lon = 0) { held = false; camera.cancelFlight(); camera.setView({ destination: at(18, lon, host.clientWidth > host.clientHeight ? WIDE : FAR) }); draw(); },
     release() { held = false; },
+    /** Stand still, until something else is asked for. */
+    hold() { camera.cancelFlight(); held = true; },
     centre() {
       const g = camera.positionCartographic;
       return { lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude), height: g.height };

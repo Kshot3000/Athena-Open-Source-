@@ -58,6 +58,27 @@ vendored code without a clean, license-compliant vendor.
 
 ## Status
 
+### WORLD-TALK-1 (2027-01-02): the next sentence is about what is on the globe
+
+What was said after World had answered ("what time is it there", "any big ones today", "was anyone
+hurt", "the second one", "what about Egypt") went to her small model, which saw a list of headlines
+and not the card. Now the app reads it with fixed rules.
+
+- `ui/world-talk.mjs` reads (`worldTalk(text, c)`, pure): about the card (where, when, how deep, how
+  strong, how high, where it is heading), about the list she told ("the first one", "next", "the one
+  about Brazil"), about "there" (time, weather, distance, capital, people, what to see, fires, planes,
+  cameras, news, safety), the same question for another place, two countries compared, and the globe
+  itself ("the night side", "only earthquakes", "show me yesterday", "close it").
+- `ui/world-does.mjs` does it and keeps what was shown last (`held`), also after World is closed:
+  `world.follow(text)` answers in the chat, or opens the globe again as it was left.
+- What no source says is not guessed. USGS does not say who was hurt, EONET does not say where a storm
+  goes, aircraft do not say where they land: she says so, and who does know.
+- A question for her model takes the card along ("The owner is looking at this on my World globe").
+  Before that the text runs through her other tools, so "set a timer" works in World's field too.
+- On a phone a card hides her words, so an answer there closes the card and keeps the talk about it.
+- Also fixed: an opening that was talked over left Back, Pause and Next behind.
+- Checks: `tests/world-talk.test.mjs`, `tests/world-talk-browser.mjs` (stand-in sources: `tests/small-world.mjs`).
+
 World view: built into the app (`apps/athena-aegis/ui/world-*.mjs`,
 `src-tauri/src/world_feeds.rs`). Ask Athena "what's going on in the
 world?" and she opens the globe, reads the live feeds, flies to each
