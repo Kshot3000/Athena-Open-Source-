@@ -31,7 +31,8 @@ const PATHS = [
   [/^(?:(?:ein |mein |das )?video (?:verkleinern|komprimieren)|(?:verkleinere|komprimiere) (?:ein|mein|das|dieses) video|(?:comprime|comprimir|reduce|reducir) (?:un|mi|el|este) v[ií]deo|(?:compresse|compresser|réduis|réduire) (?:une|ma|la|cette) vidéo|(?:comprimi|comprimere|riduci|ridurre) (?:un|il mio|il|questo) video|(?:comprima|comprimir|reduza|reduzir) (?:um|meu|o|este) vídeo)$/u, "limit", { do: "limit" }],
 ];
 /** What can be done as soon as the video is chosen, and what alone is reason enough to open the page. */
-const AT_ONCE = new Set(["head", "tail", "keepfirst", "keeplast", "from", "to", "span", "dropspan", "half", "sound", "shape", "turn", "speed", "limit", "both"]), ALONE = { both: "trim", turn: "turn", speed: "speed", limit: "limit", dropspan: "trim", middle: "trim", cannot: "cannot" };
+export const AT_ONCE = new Set(["head", "tail", "keepfirst", "keeplast", "from", "to", "span", "dropspan", "half", "sound", "shape", "turn", "speed", "limit", "both", "soft", "gain", "share"]);
+const ALONE = { both: "trim", turn: "turn", speed: "speed", limit: "limit", dropspan: "trim", middle: "trim", cannot: "cannot" };
 const ANY_ONE = new RegExp(`\\b${ONE}(?![\\p{L}'-])`, "u");
 /**
  * `next` is what to do with the video as soon as it is chosen; `own` when a certain video was meant ("my video"), not just any.
@@ -52,14 +53,14 @@ export const MOVIE_CANNOT = `That I can't do to a video. I can ${CAN}. For more 
 /** What she does with the video once it is chosen. */
 function promise({ do: what, value, by }) {
   if (what === "turn") return "I turn it"; if (what === "speed") return (value ?? by) < 1 ? "I slow it down" : "I speed it up"; if (what === "sound") return "I take its sound out"; if (what === "shape") return `I make it ${value}`;
-  if (what === "limit") return value === 0 ? "I leave the file as large as it needs to be" : `I keep the finished file under ${value || 20} MB`; return what === "both" ? "I do that right away" : "I cut it right away";
+  if (what === "limit") return value === 0 ? "I leave the file as large as it needs to be" : `I keep the finished file under ${value || 20} MB`; if (what === "gain") return (value ?? by) < 1 ? "I make its sound quieter" : "I make its sound louder"; if (what === "soft") return "I let it fade in and out"; return what === "both" ? "I do that right away" : "I cut it right away";
 }
 export const movieAnswer = (wish, missing) => wish.focus === "cannot" ? (/^Editing/.test(missing) ? `I can't do that to a video. In Athena on a Windows PC I can ${CAN}.` : MOVIE_CANNOT) : missing.replace(/^She needs her/, "I need my") || (wish.next ? `Choose your video, and ${promise(wish.next)}.` : "") || {
   join: "Choose your videos, and I put them together in the order you like.", music: "Choose the video first, then the music. I turn it down while I speak and let it end softly.",
   voice: "Choose the video first, then write what I should say.", sound: "Choose the video, then press Only the sound.", save: "Choose your video, then press Make the video. What I save is an MP4.",
 }[wish.focus] || "Choose your video. You can cut it, turn it, change its speed, join it with others, and add music or my voice.";
 
-const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10, fifteen: 15, twenty: 20, thirty: 30, half: .5 }, LONG = `((?:\\d+(?:[.,]\\d+)?|${Object.keys(NUMBER).join("|")})(?: an?)?) ?(s|secs?|seconds?|m|mins?|minutes?)`;
+const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10, fifteen: 15, twenty: 20, thirty: 30, half: .5 }, LONG = `((?:\\d+(?:[.,]\\d+)?|${Object.keys(NUMBER).join("|")})(?: an?)?) ?(s|secs?|seconds?|m|mins?|minutes?)(?![a-z])`;
 const seconds = (count, unit) => { const word = count.replace(/ an?$/, ""), many = NUMBER[word] ?? Number(word.replace(",", ".")); return many * (/^m/.test(unit) ? 60 : 1); };
 // MOVIE-TURN-1: turned, slower, faster, and small enough to send.
 const MANY_TIMES = { half: .5, double: 2, twice: 2, triple: 3, thrice: 3, quarter: .25, normal: 1, original: 1, regular: 1, full: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, twenty: 20 };
@@ -133,7 +134,7 @@ function oneWish(content) {
   if (m = /^(?:say|speak|tell them|narrate)(?:: ?| ?(?=["“])| (?=.*(?:over|at the (?:start|beginning) of) (?:it|this|that|the (?:video|clip|movie))$))["“']?(.{3,240}?)["”']?(?: (?:over|in|on|at the (?:start|beginning) of) (?:it|this|that|the (?:video|clip|movie)))?$/i.exec(String(content).trim().replace(/[.\s]+$/, ""))) return { do: "say", value: m[1].replace(/^./u, one => one.toUpperCase()) };
   if (new RegExp(`^(?:add|put|record)(?: in)? (?:your|a|the|some) (?:voice(?: ?-?over)?|narration|spoken words)(?: (?:to|on|over|in) ${IT})?$`).test(text)) return { do: "voice" };
   if (m = new RegExp(`^(?:make|turn|save)(?: ${IT})? (?:in(?:to)?|as|for)? ?(?:an? )?(tall|vertical|portrait|upright|wide|landscape|horizontal|square|(?:phone|phones|tiktok|instagram|reels?|youtube))(?: (?:video|format|shape|one))?$`).exec(text)) return { do: "shape", value: m[1] === "square" ? "square" : /wide|land|horiz|youtube/.test(m[1]) ? "wide" : "tall" };
-  if (/^(?:add|put in|open|choose|take|use) (?:another|a|one more|the next|a second|more|some more|other|a different) (?:videos?|clips?|one|movies?|files?)$/.test(text)) return { do: "add" }; if (/^(?:remove|delete|take out) (?:this|that|the) (?:clip|one)$/.test(text)) return { do: "remove" };
+  if (/^(?:add|put in|open|choose|take|use) (?:another|a|one more|the next|a second|more|some more|other|a different) (?:videos?|clips?|one|movies?|files?)(?: (?:to|after|behind) (?:it|this|that|the (?:video|clip|movie|film)))?$/.test(text)) return { do: "add" }; if (/^(?:remove|delete|take out) (?:this|that|the) (?:clip|one)$/.test(text)) return { do: "remove" };
   if (new RegExp(`^(?:only the (?:sound|audio|music)|(?:just |only )?(?:get|take|save|extract|give me|keep)(?: me)?(?: only| just)? the (?:sound|audio|music)(?: (?:of|from) ${IT})?|(?:make|turn|convert|save)(?: ${IT}) (?:(?:in(?:to)?|to|as) )?(?:an? )?(?:mp3|sound file|audio file))$`).test(text)) return { do: "only" };
   if (new RegExp(`^(?:make|create|build|finish|render) (?:${IT})(?: (?:now|an? mp4))?$|^(?:i'm |i am )?(?:done|finished)$`).test(text)) return { do: "make" }; if (new RegExp(`^(?:save|download|export|keep)(?: (?:${IT}))?(?: as (?:an? )?(?:mp4|video|file)(?: file)?)?$`).test(text)) return { do: "save" };
   if (/^(?:how long is (?:it|this|that|the (?:video|clip))(?: now)?|what's the length)$/.test(text)) return { do: "long" };

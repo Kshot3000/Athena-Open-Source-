@@ -76,6 +76,7 @@ export { familyTalking } from "./family-does.mjs";
 export { meetingTalking } from "./meeting-does.mjs";
 export { routineTalking } from "./routine-does.mjs";
 export { passwordTalking } from "./password-does.mjs";
+export { movieTalking } from "./movie-does.mjs";
 export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
 export { plainWhen, timesReal } from "./times-real.mjs";

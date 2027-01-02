@@ -18,7 +18,7 @@ test("MOVIE-1: the ends of a clip never cross and never leave it", () => {
 });
 test("MOVIE-1: the app sends ids and numbers, never a name, a path or a command", () => {
   const got = movieRequest({ cuts: [newCut(clip), { ...newCut(clip), keep: false }], shape: "wide", large: false, soft: true, music: { id: "m", name: "C:\\song.mp3", volume: 45, at: 0 }, voice: { id: "v", seconds: 3, at: 2 } });
-  assert.deepEqual(got, { clips: [{ id: "a", from: 0, to: 10, sound: true, turn: 0, speed: 1 }, { id: "a", from: 0, to: 10, sound: false, turn: 0, speed: 1 }], shape: "wide", large: false, soft: true, music: { id: "m", volume: .45, at: 0 }, voice: { id: "v", volume: 1.15, at: 2 }, sound_only: false, limit: null });
+  assert.deepEqual(got, { clips: [{ id: "a", from: 0, to: 10, sound: true, turn: 0, speed: 1, loud: 1 }, { id: "a", from: 0, to: 10, sound: false, turn: 0, speed: 1, loud: 1 }], shape: "wide", large: false, soft: true, music: { id: "m", volume: .45, at: 0 }, voice: { id: "v", volume: 1.15, at: 2 }, sound_only: false, limit: null });
   assert.equal(movieRequest({ cuts: [], music: null, voice: null }, true).sound_only, true);
 });
 test("MOVIE-1: long words are said in pieces her voice can take", () => {
