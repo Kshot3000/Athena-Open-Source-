@@ -1294,3 +1294,21 @@ is asked before the facts in `why-things.mjs`. To add one: the wordings (`hears`
 "How do I tell her I'm not ready", "how do I bring it up without a fight", "what if they get mad" are no longer thought about first (`BETWEEN` in `just-talk.mjs`). Eight
 talks side by side on the real 4B without a graphics card, 2027-01-02: with the thought one flat sentence or two after 49 to 106 seconds, without it words one can really
 say after 17 to 67. When somebody is afraid of a person (`AFRAID`), it's thought over as before.
+
+## Opening a talk (OPENER-1)
+
+"I'm bored, talk to me" got five chores from the real 4B, "I like space" got "It's a big place to look at". `ui/openers.mjs` opens the talk: for no subject at all one of
+20 easy questions (never one twice), for 30 subjects people like something true and a question about it, for "guess what" and "can I tell you something" an open ear. "I
+like tea" in the middle of a talk answers something and is left alone, and after something sad (`HEAVY`) there is no cheerful question.
+
+What is said after it goes to her model without a long thought (`OPENS` in `just-talk.mjs`) and with one line of guidance (`withOpenNote`). "A blanket for my granddaughter":
+before "It will be soft when she is older", now "That's a lovely gift. What color yarn are you using, and does she have any favorites?" The line says to assume nothing:
+without that, "my grandpa's old Mustang" had him dead.
+
+## What burns decides what to do (BURNS-NOW-1, OUT-TIPS-1)
+
+"My car is on fire" got the advice for a burning kitchen ("only if it is one small pan"), "my shirt is on fire" and "I smell gas in my car" got none. `safe-home.mjs` has
+them now: clothes and hair, the grill, the car, a smell of fuel, exhaust inside the car, a wildfire close by, water around the car. Car and grill are no longer in `BURNS`
+of `care-home.mjs`, which is for the house. "He's on fire tonight" and "my car is burning oil" are left alone.
+
+`life-tips-out.mjs` has 20 subjects more, in the shape of `life-tips.mjs`: the car, a trip, good manners, small things at home. Lines: `tests/everyday/life-tips.txt`.

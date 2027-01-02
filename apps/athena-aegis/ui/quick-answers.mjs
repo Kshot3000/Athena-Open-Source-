@@ -189,6 +189,8 @@ import { PEOPLE, partsOf, placeZone, titled, zoneOf } from "./place-zones.mjs";
 import { armyTime, thereNow } from "./there-now.mjs";
 import { placeTimes, wall } from "./time-places.mjs";
 import { faithAnswer } from "./faith-answers.mjs";
+export { withOpenNote } from "./openers.mjs";
+import { openTalk } from "./openers.mjs";
 import { aboutApp, moreFun, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
 // The model spells letter by letter badly. These are the words people ask
 // about; a near miss ("neccessary") finds the right one, any other word goes
@@ -595,6 +597,8 @@ function readAlone(text, now = new Date(), before = "", earlier = [], known = []
   // "Another one", right after a joke or a fun fact.
   const fun = before || /\b(?:entertain|amuse|cheer|surprise|smile|something)\b/i.test(ask) ? moreFun(ask, earlier.length ? earlier : before ? [before] : []) : "";
   if (fun) return { answer: fun, source: "" };
+  // OPENER-1: "what should we talk about", "I like space", "I'm driving, talk to me".
+  const opener = openTalk(text, asks.length ? asks : before ? [before] : []); if (opener) return { answer: opener, source: "" };
   if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };
   if (parseFactRequest(text)) return { answer: nextFact(), source: "" };
   const word = spelling(text);

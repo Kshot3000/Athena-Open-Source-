@@ -7960,7 +7960,7 @@ async function sendMessage(options={}){
   const inHers=!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(appSaid.has(baseMessages.at(-1))&&!baseMessages.at(-1).care||!!answers.here?.inHomeTalk(ownLines)),adds=inHers&&addsToTalk(content,true);
   const advises=!chatty&&!task&&!about&&!photo&&!attached&&!lookUp&&!way&&mode==="athena"&&platform!=="android"&&(asksForAView(content,ownLines)||asksForIdeas(content,ownLines)||asksForWords(content)||adds);
   if(adds)plan.messages=withAddedNote(plan.messages,content,inHers);
-  else if(talks)plan.messages=withTalkNote(plan.messages,question);
+  else if(talks)plan.messages=withTalkNote(answers.here?.withOpenNote(plan.messages,question)??plan.messages,question);
   else if(chatty)plan.messages=withLossNote(plan.messages,question,ownLines);
   if(!task&&!about&&!photo&&!attached)plan.messages=withAcheTalk(plan.messages,question,{small:platform==="android"});
   if(platform==="android"&&!task&&!about&&!photo&&!attached)plan.messages=withFixTalk(plan.messages,question);

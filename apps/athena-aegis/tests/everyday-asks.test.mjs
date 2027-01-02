@@ -31,7 +31,7 @@ test("everyday wording becomes the plain request a view knows", () => {
 });
 test("conversation is left alone, and so are requests that only look alike", () => {
   for (const ask of ["where is my phone", "where's John", "take me through the plan", "how far along is Chicago", "what does it look like",
-    "how do I find Orion Pharma's phone number and call them about my order", "draw a conclusion", "I like chess", "what is a stock market", "is there a fire extinguisher in my kitchen",
+    "how do I find Orion Pharma's phone number and call them about my order", "draw a conclusion", "what is a stock market", "is there a fire extinguisher in my kitchen",
     "how do I put out a grease fire", "what do people think of me", "show me flights to Denver", "are there any fire stations near me", "put on your thinking cap", "when is the game", "what star sign am I", "line one\nwhere is Peru"]) {
     assert.equal(plainView(ask), ask);
     assert.equal(routeOf(ask, new Date(2026, 11, 22, 13)), null, ask);

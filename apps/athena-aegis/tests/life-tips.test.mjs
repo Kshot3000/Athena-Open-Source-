@@ -84,3 +84,11 @@ test("getting ready for a new job is no outing", () => {
   assert.match(say("I got the job!", "start monday", "what should I do this weekend to get ready"), /Papers together/); assert.match(say("how do I prepare for my first day"), /Papers together/);
   const hint = line => withEverydayHelp([{ role: "user", content: line }], line).at(-1).content; assert.doesNotMatch(hint("what should I do this weekend to get ready for the exam"), /yard sale/); assert.match(hint("what should we do this weekend"), /yard sale/);
 });
+
+// OUT-TIPS-1
+test("the car, a trip and good manners", () => {
+  assert.match(say("my car won't start it just clicks"), /starter|battery/i); assert.match(say("my battery keeps dying", "it's about six years old"), /replace it, without a test/); assert.match(say("my battery keeps dying", "it's brand new"), /alternator/);
+  assert.match(say("my ac in the car blows warm air", "it's a little cool"), /cabin filter first/); assert.match(say("my passport expired", "yes in three weeks"), /1-877-487-2778/); assert.match(say("somebody forgot my birthday", "my husband"), /tonight/);
+  assert.match(say("how do I turn down an invitation"), /No reason is needed/); assert.match(say("a bird flew into the house"), /toward the light/);
+  for (const line of ["don't forget my birthday", "can you forget my birthday", "carry on from where you left off", "remind me to renew my passport in May", "invite my boss to dinner on Friday", "my car smells like gas", "my phone battery keeps dying"]) assert.doesNotMatch(lifeTip(line), /stings|In the United States|US passport|one of five hurts|Something is wet|In a car there are/, line);
+});
