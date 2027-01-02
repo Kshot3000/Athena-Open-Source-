@@ -1007,3 +1007,31 @@ at the end of their strength, with the numbers. Before, only one child with "wan
 PLAN-TALK-1 (`lifeOf` in `app.js`): a plan said in passing ("we're going camping this weekend") was written in the calendar and nothing else was said. When it opens one of these talks, her own answer stands below it.
 
 Lines: `tests/everyday/living.txt`, `living-first.txt`, tests in `tests/living-talks.test.mjs`.
+
+### Hello, and what nobody planned for (HELLO-1, ADDED-TALK-1)
+
+- **HELLO-1** (`ui/hello.mjs`): "hi", "good evening", "how are you", "what's up", "I'm home",
+  "bye", "good night", "you're the best". Until now her model answered them, which took as long as
+  waking up the first time, and it said "Good evening. Ready to help with whatever you need."
+  Her own words go by the hour, never come twice in one talk, use the name once, at the start, and
+  are softer after something sad. "Later" after "Now or later?" stays an answer. The same few words
+  exist in German, Spanish, French ("vous"), Italian and Portuguese, with "thank you". Whole
+  sentences only: anything more in the line goes on as before. She claims nothing she can't know,
+  so no "I missed you".
+- **ADDED-TALK-1** (`addsToTalk` in `ui/just-talk.mjs`): rows never cover everything people add
+  ("she's 80 and really sweet" about the neighbor who smokes, "my teenager wears five outfits").
+  Nine such lines were asked three ways on the real 4B, without a graphics card:
+
+  | | time | answer |
+  |---|---|---|
+  | as it was, with a thought cut off at 128 tokens | 64 to 111 s | one or two flat sentences, "You can't ask her to quit if she's eighty" |
+  | no thought | 20 to 54 s | fuller, takes up what was said |
+  | no thought, and her own rows about the talk beside it | 23 to 49 s | no better, and it repeats them |
+
+  So on PCs nothing is thought over for a line that only tells something inside one of her everyday
+  talks. In the real app, with her tools in the prompt, those answers were quick but thin ("That's a
+  tough spot, I'm sorry you're dealing with that"), so one line stands beside such an addition
+  (`withAddedNote`). The first wording, "say what it changes, and one thing they could do because of
+  it", made three of six answers worse: every one began with "That changes things", and "I play
+  guitar" got "play a scale while you bite your nails". What works is "show that you got it, go on
+  from there, only advice you are sure of". Beside grief, fear or loneliness no line stands. Questions, orders, figures, a body, a machine and money owed are thought over as before.
