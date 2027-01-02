@@ -65,7 +65,8 @@ Say "put my shopping list on my phone", or open **Your devices** under **Memory*
 
 The app reads these sentences itself (`ui/lists.mjs`), so they work at once, also while no model is loaded. A model that is only asked to "add milk to my list" can say it did, and nothing would be kept.
 
-- What is said in passing ("I called the plumber") crosses something off only when a list says exactly that. Otherwise it stays a conversation.
+- What is said in passing ("I called the plumber") crosses something off when a list says exactly that, or when one thing begins with the same verb and only adds what it is and where: "I fixed the faucet" is "Fix the dripping faucet in the upstairs bathroom" (LISTS-DID-1). "I emailed Sam" is not "Email Sam about the trip". Otherwise it stays a conversation.
+- A list's name does not reach over "to my": in "add fix the faucet in the upstairs bathroom to my to-do list" the bathroom is where the faucet is (LISTS-WHERE-1). "A list called Camping trip with the cousins" keeps the cousins in its name, "called Camping with tent and lamp" puts two things on it.
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
 - What people say in many ways, and the short sentences after an answer, are in `ui/list-talk.mjs`. It is asked last, so nothing the other rules understand can change. Without a list in the last answer only what is surely about one counts: "I need coffee", "make that shorter" and "we're done with the movie" go to her model.

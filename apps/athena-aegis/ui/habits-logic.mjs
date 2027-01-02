@@ -59,7 +59,12 @@ export function createHabits({ storage = null, now = () => new Date(), changed =
   return {
     get list() { return list; }, get full() { return list.length >= MOST; }, get canUndo() { return before !== null; }, today, find,
     /** The new habit, or null when the name is empty or taken, or the page is full. */
-    add(wish) { const name = cleanName(wish?.name); if (!name || list.length >= MOST || taken(name)) return null; const habit = { id: next++, name, ...tidyPlan(wish), start: today(), marks: [] }; change(() => list.push(habit)); return habit; },
+    add(wish) { return this.addAll([wish])[0] ?? null; },
+    /** Several at once, and one Undo for all of them. Gives those that are new. */
+    addAll(wishes) {
+      const made = []; for (const wish of wishes) { const name = cleanName(wish?.name), same = name.toLocaleLowerCase(); if (!name || list.length + made.length >= MOST || taken(name) || made.some(habit => habit.name.toLocaleLowerCase() === same)) continue; made.push({ id: next++, name, ...tidyPlan(wish), start: today(), marks: [] }); }
+      if (made.length) change(() => list.push(...made)); return made;
+    },
     change(id, wish) { const habit = find(id), name = cleanName(wish?.name); if (!habit || !name || taken(name, id)) return false; change(() => Object.assign(habit, { name }, tidyPlan(wish))); return true; },
     remove(id) { if (!find(id)) return false; change(() => { list = list.filter(habit => habit.id !== id); }); return true; },
     /** Sets a day done or not done. Days to come can't be done. */
