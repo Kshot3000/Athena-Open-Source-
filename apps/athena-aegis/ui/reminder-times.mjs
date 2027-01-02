@@ -326,7 +326,8 @@ export function resolveTime(phrase, now) {
       // Take pm for 1-6, am for 7-11.
       if (hour >= 1 && hour <= 6) hour += 12;
       // "today at 9" said at noon means 9 pm.
-      else if (day === 0 && atHour(now, hour, clock.minute) - now < LEAD_MS.min) hour += 12;
+      // "Saturday at 10", on a Saturday at 11, is next Saturday morning; at 7, 8 and 9 it can be tonight.
+      else if (day === 0 && !(weekday && hour >= 10) && atHour(now, hour, clock.minute) - now < LEAD_MS.min) hour += 12;
     }
     return settle(hour, clock.minute);
   }
