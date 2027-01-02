@@ -97,13 +97,14 @@ void moonlight(vec2 at,inout vec3 c){
 const float SEA=.72,LENS=1.978;const vec4 CLOUD=vec4(0.,.64,2.,1.);
 // The sea of clouds was worked out once as real vapour (release/olympus/clouds.py): how the Moon lights it, and beside
 // that how a lamp over its middle would. Here it drifts: two readings of it take turns, each carried along a
-// little way and let go while the other shows, so it flows without end and never jumps.
+// little way and let go while the other shows, so it flows without end and never jumps. Most of the time only one of
+// them is seen, or every heap would stand there twice and look blurred.
 vec4 vapour(vec2 v){return texture(sea,v)*step(0.,v.y);}
 vec4 clouds(vec2 p,vec2 lampAt,float beat){
  float deep=max(0.,p.y-SEA);if(p.y<SEA-.04)return vec4(0.);
  vec2 v=(p-CLOUD.xy)/(CLOUD.zw-CLOUD.xy);
  // Near clouds pass faster than far ones, as they do outside, and swell slowly.
- float go=.006+deep*.115,beat_=time*.022,one=fract(beat_),two=fract(beat_+.5),mix_=abs(one*2.-1.);
+ float go=.006+deep*.115,beat_=time*.022,one=fract(beat_),two=fract(beat_+.5),mix_=smoothstep(.30,.70,abs(one*2.-1.));
  vec2 roll=(vec2(texture(grain,vec2(p.x*.9,p.y*2.2)+time*.0010).r,texture(grain,vec2(p.x*.8+.4,p.y*2.)-time*.0008).g)-.5)*vec2(.010,.030)*min(1.,deep*9.);
  v+=roll+look*vec2(.004+deep*.10,.002+deep*.05);
  vec4 a=mix(vapour(v+vec2((one-.5)*go,0.)),vapour(v+vec2((two-.5)*go,0.)+vec2(.0,0.)),mix_);
@@ -112,7 +113,7 @@ vec4 clouds(vec2 p,vec2 lampAt,float beat){
  // The orb over it: a pool of its light, brightest under it.
  vec2 off=vec2(p.x-lampAt.x,(p.y-.90)*2.1);float pool=1./(1.+dot(off,off)*9.);
  float along=(p.x-2.+size.x/size.y*(1.-dusk.w))*size.y/size.x/.34;
- vec3 c=lit*vec3(.200,.315,.560)+vec3(.0015,.006,.020)+tint*pool*(.03+shape*1.5)*(.36+.34*beat)
+ vec3 c=lit*vec3(.196,.330,.640)+vec3(.0015,.006,.020)+tint*pool*(.03+shape*1.5)*(.36+.34*beat)
   +(dusk.rgb*2.1+blush*1.2+high)*(.03+shape*.9)*(.35+.65*exp(-along*along))+vec3(.02,.42,.26)*rare.x*(.04+shape*.5);
  c=sqrt(c/(1.+c*.6));
  // It melts into the air of the horizon.
