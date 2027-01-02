@@ -15,6 +15,11 @@ Then in the chat, right after it: "what does it do", "and the lungs", "take it a
   **Show only this** brings it close, with the rest as an outline around it.
 - **Look inside** is a round lens that follows the pointer and cuts away the
   muscles. **Look deeper** cuts away the bones too, down to the beating heart.
+- "Where is my appendix" shows a part in its place, lit, with the bones and organs around it faint. "Show me the liver"
+  still shows it alone and large.
+- Talk on about what you see (BODY-TALK-1, `ui/body-talk.mjs`): "how big is it", "which side is it on", "can you live
+  without it", "what's the longest one", "turn it around", "zoom in", and "I don't know" or "next" in the quiz. "It hurts
+  there" is never answered from this page: it goes to what she knows about symptoms and emergencies.
 - **Pull apart** slides the pieces away from each other.
 - **Find** takes everyday names (shin bone, kneecap) and medical ones (tibia).
 - Drag to turn, pinch or use the wheel to go nearer, and drag with two fingers,

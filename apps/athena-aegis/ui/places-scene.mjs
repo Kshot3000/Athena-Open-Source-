@@ -59,7 +59,7 @@ export async function createPlacesScene(canvas, { phone }) {
   }
   function turnOver() { if (!mesh || info.path) return; info.flips = (info.flips + 1) % 4; settle(); home({ moving: false }); }
   function home({ moving = true, arriving = false } = {}) {
-    walk = null; spin.x = spin.y = 0; const to = curve ? curve.getPoint(0) : V(...info.start);
+    if (!info) return; walk = null; spin.x = spin.y = 0; const to = curve ? curve.getPoint(0) : V(...info.start);
     if (!moving) { eye.copy(to); aim.set(0, 0, 0); glide = null; } else { if (arriving) { eye.copy(to).multiplyScalar(1.7); eye.y += 0.8; aim.set(0, 0, 0); } glide = { t: 0, from: eye.clone(), look: aim.clone(), to }; } wake();
   }
   /** Follow the steps of whoever captured it, there and back. */

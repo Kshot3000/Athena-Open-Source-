@@ -63,6 +63,10 @@ dialog.pulse.resume .rs-more {justify-self:start}
  .rs-see {--fold:calc(12*var(--a-px))}
  .rs-example {bottom:calc(22*var(--a-px))}
 }
+/* TABLET-1: a tablet held upright has the narrow layout, but room for more than a phone. */
+@media (min-width:600px) and (max-width:820px) and (min-height:521px) {
+ .rs-two {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 
 .rs-looks button[aria-pressed=true] {box-shadow:var(--tool-edge),inset 0 -3px var(--a-gold)}
 /* Each look shows the top of the owner's own page. */
@@ -77,3 +81,12 @@ dialog.pulse.resume .rs-looks button[aria-pressed=true]:has(.rs-mini) {border-co
 }
 .rs-looks [data-rs-look=classic] {font-family:Georgia,serif}
 .rs-looks [data-rs-look=bold] {font-weight:750}
+/* LOW-1: on a phone on its side the three looks share one line, and the page gets the height. */
+@media (min-width:821px) and (max-height:520px) {
+ .rs-see {--fold:calc(12*var(--a-px));gap:calc(8*var(--a-px))}
+ .rs-looks {flex-wrap:nowrap}
+ dialog.pulse.resume .rs-looks button:has(.rs-mini) {height:var(--a-tap);line-height:calc(42*var(--a-px));padding-inline:calc(12*var(--a-px))}
+ .rs-looks .rs-mini {display:none}
+ .rs-said[data-empty=true] {display:none}
+ .rs-example {bottom:calc(20*var(--a-px))}
+}

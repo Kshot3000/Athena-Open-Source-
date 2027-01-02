@@ -82,7 +82,7 @@ function action(label, run, className = "oly-button") {
  * ones; both are empty where they would crowd the orb.
  */
 export function placeHome({ width, height, below = 0, u = 16, phone = false }) {
-  const free = height - below - u * 3, across = Math.max(u * 6, Math.min(free * (phone ? .86 : .74), width * (phone ? .74 : .40), u * 44));
+  const free = height - below - u * 3, across = Math.max(u * 6, Math.min(free * (phone && width < 600 ? .86 : .74), width * (!phone ? .40 : width < 600 ? .74 : .6), u * 44));
   const x = width / 2, y = Math.max(u + across / 2, (height - across - below - u * 1.5) * .46 + across / 2);
   // The sky beside it: what is left of the orb, and nearly the whole height.
   const zone = x - across / 2 - u * 1.2, top = u * 2.8, deep = height - top - u * 4.2;
@@ -435,7 +435,7 @@ export function createOlympus(root, host) {
     const width = stage.clientWidth, height = stage.clientHeight, u = parseFloat(getComputedStyle(root).getPropertyValue("--a-u")) || 16;
     if (view === "home" || view === "voice") {
       if (!width || !height) return;
-      const phone = root.clientWidth <= 820;
+      const phone = root.clientWidth <= 820 || simple && height > width * 1.2;
       let home = placeHome({ width, height, u, phone, below: view === "home" ? greeting.offsetHeight + (phone ? u * 2.6 : 0) : u * 9 });
       // On a small phone her words and "Show the chat" need more room than that: the orb gives it, or the button lies under the Ask bar.
       const need = phone && view === "voice" ? $("voice").offsetHeight + u * 2.6 : 0; if (need && home.y + home.across * .52 + need > height) home = placeHome({ width, height, u, phone, below: need });

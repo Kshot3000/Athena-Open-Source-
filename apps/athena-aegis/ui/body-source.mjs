@@ -157,11 +157,13 @@ export function parseBodyRequest(content) {
   return sure && /^[a-z0-9 '()-]{2,60}$/.test(name) ? { name } : null;
 }
 export function bodyAnswer(request) {
+  if (request.say) return request.say;
   if (request.journey) return { food: "Let's follow a bite of food, from the mouth to the end.", breath: "Let's follow a breath, from the nose to the blood.", blood: "Let's follow your blood, once round the body and back to the heart.", sight: "Let's follow the light, from the front of the eye to the back of the head." }[request.journey];
   if (request.quiz) return "I name something, and you tap it on the body.";
   if (request.unknown) return `This body has nothing called ${request.unknown}. Try an everyday name, such as heart, or a medical one, such as tibia.`;
   if (request.stop) { const s = STOPS.find(s => s.id === request.stop); return `${s.name}. ${s.about}`; }
-  if (request.name) return `Looking for ${PLAIN[fold(request.name)] ?? request.name} in the body. Tap any piece to see its name.`;
+  if (request.name && PLAIN[fold(request.name)] && fold(request.name) !== PLAIN[fold(request.name)]) return `Here is the ${fold(request.name)}. Its medical name is ${PLAIN[fold(request.name)]}. Tap any piece to see its name.`;
+  if (request.name) return `Looking for ${request.name} in the body. Tap any piece to see its name.`;
   if (request.apart) return "Here is the body, pulled apart. Slide it back together, or tap any piece for its name.";
   return lookById(request.look ?? "whole").tell;
 }

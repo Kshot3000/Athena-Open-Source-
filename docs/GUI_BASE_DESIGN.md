@@ -662,6 +662,11 @@ Between 761 and 900 points, an upright tablet, the way back is an arrow as on a 
 fails when a hint is cut off, for any `SIZE` and `CODE`. `LOOK_ONLY=phone LOOK_SIZE=800x1280` with the proof of a
 page shows it in use on a tablet.
 
+Nothing breaks, whatever is pressed (ANY-PRESS-1). `tests/any-press-browser.mjs` presses, types and uses keys at
+random on every page and names the last four steps before an error; a new page is tried with a few seeds
+(`ONLY=nav-… SEED=1 STEPS=200`). A page is handed by app.js what it calls as `host.…`; `tests/host-given.test.mjs`
+fails when a name was forgotten, because such a button does nothing (HOST-GIVEN-1).
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in
@@ -1277,6 +1282,13 @@ once the dark covers the home screen (`data-flight`). Only `transform` and
 `opacity` move, so it stays smooth while a 3D view is being built. With less
 motion, light graphics, a narrow window or on a phone there is no flight. A new
 view gets all of this from `frameViews` and has nothing to do for it.
+
+A card has a picture, so there the picture itself is the way in (CARD-FLIGHT-1):
+it grows out of its card until it fills the screen, thins over the page, and falls
+back into its place on the card when the page is closed. That is one picture and
+no light, so a phone and a narrow window have it too; on an upright screen it
+stays a wide band with soft edges instead of a blurred corner. Less motion turns
+it off.
 
 ## A page of cards arrives (PAGE-ARRIVE-1)
 
@@ -2215,3 +2227,9 @@ the first letter of its name as a mark and its sum in a box.
 **LAW-LOST-1 (`lost` in `ui/law-view.mjs`).** A case, a law or a list of cases that does not come leaves no empty hall: why, *Try again*, and three parts of Law that need no connection. The source is offered only while the internet is there.
 
 **SIGN-LINE-1 (`SIGN_OF` in `ui/planned-things.mjs`).** A short answer of a tool that has no card of its own carries that tool's sign, without a frame. Her own talk never has one, so the chat stays calm.
+
+**WIDE-SKY-1 (`ui/phone-sky.mjs`, `assets/olympus/wide-*.webp`).** A tablet on its side and a phone held sideways show the whole mountain: peaks at the left, the temple at the right, clouds below. It is the same seven skies, drawn by `release/olympus/still.mjs <folder> wide`. An upright tablet and an open folding phone keep the phone's picture, and their orb is smaller (`placeHome`), so the words stand over the roof and not on it. The choice goes by the shape of the screen, not of the window, because the keyboard changes that one.
+
+**START-SIDE-1 (end of `ui/start-page.css`).** On a phone held sideways a tool's first page has its picture at the left and the words at the right, with what one can press under both. A page that is not a `.start` (Practice, Meeting notes) does the same in its own stylesheet.
+
+**TABLET-1.** From 600 to 820 wide and over 520 high a page keeps the narrow layout but uses the room: four books in a row, three pictures, two fields side by side, the whiteboard's ideas with their drawings.

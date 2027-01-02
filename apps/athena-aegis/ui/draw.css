@@ -131,6 +131,14 @@ dialog.pulse.drawing .drawing-style [data-ink]::before {background:radial-gradie
  .drawing-shelf {right:auto;width:calc(300*var(--a-px))}.drawing-menu {left:auto;width:calc(300*var(--a-px))}.drawing-foot .drawing-style {justify-self:center}
  .drawing-ideas {grid-template-columns:repeat(4,1fr)}.drawing-ready {grid-template-columns:repeat(6,1fr)}
 }
+/* TABLET-1: with the height of a tablet each idea shows its picture again, as on a PC. */
+@media (min-width:600px) and (max-width:860px) and (min-height:800px) {
+ .drawing-start canvas {display:block}
+ .drawing-ready {grid-template-columns:repeat(3,1fr)}
+ .drawing-start>div {gap:calc(12*var(--a-px))}.drawing-start>p {margin:calc(28*var(--a-px)) 0 calc(12*var(--a-px))}
+ dialog.pulse .drawing-start h3 {font-size:calc(44*var(--a-px));margin-bottom:calc(18*var(--a-px))}
+ dialog.pulse.drawing .drawing-start button {padding:calc(8*var(--a-px)) calc(8*var(--a-px)) calc(10*var(--a-px))}
+}
 /* A very small phone: the title and its three signs share one line, and so do the steps and the zoom. */
 @media (max-width:360px) {
  dialog.pulse.drawing .pulse-bar h2 {font-size:calc(17*var(--a-px))}.drawing .pulse-bar {column-gap:calc(6*var(--a-px))}

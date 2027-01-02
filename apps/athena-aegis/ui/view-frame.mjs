@@ -171,14 +171,14 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
       opened = [view];
       // The button says where it leads. A page of Settings said "Back to chat" and went there.
       const home = stays(view); words.textContent = home || WORDS; if (home) back.dataset.stays = ""; else delete back.dataset.stays;
-      if (!wide.matches) return cover();
+      if (!wide.matches) { cover(); flight?.over(view); return; }
       view.dataset.beside = "";
       view.show();
       toView(view);
       flight?.into(view);
     };
     view.close = value => {
-      const land = flight && wide.matches && view.open && "beside" in view.dataset ? flight.out(view) : null;
+      const beside = "beside" in view.dataset, land = flight && view.open && wide.matches === beside ? flight.out(view, !beside) : null;
       shut(value); land?.();
     };
     // Another view takes its place at once: no way back in between.

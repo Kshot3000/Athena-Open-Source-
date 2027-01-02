@@ -4,7 +4,14 @@
 // drawn once by the PC's own night (release/olympus/still.mjs), only the one that
 // is needed is loaded, and one goes over into the next without a jump.
 
-/** Every picture there is: assets/olympus/phone-<name>.webp. */
+// WIDE-SKY-1: a tablet on its side and a phone held sideways have room for the
+// whole mountain, so they show the same skies drawn wide (wide-<name>.webp).
+// olympus.css picks the one that fits, also after a turn.
+
+/** Where a phone's home shows the wide picture. olympus.css has the same words. By the shape of the screen, not of the window: the keyboard changes that one. */
+export const WIDE = "(min-width:821px) and (min-device-aspect-ratio:1/1),(min-width:600px) and (max-height:520px)";
+
+/** Every picture there is: assets/olympus/phone-<name>.webp and wide-<name>.webp. */
 export const PHONE_SKIES = Object.freeze(["night", "milkyway", "aurora", "dawn", "sunset", "dusk", "day"]);
 
 /**
@@ -17,21 +24,22 @@ export function stillOf(id, { sunAlt = -90, morning = false } = {}) {
   return sunAlt > 7 ? "day" : sunAlt > -5 ? morning ? "dawn" : "sunset" : sunAlt > -13 ? "dusk" : "night";
 }
 
+const isWide = () => globalThis.matchMedia?.(WIDE).matches ?? false;
 const loaded = async url => { const image = new Image(); image.src = url; await image.decode(); };
 
-/** @param {HTMLElement} root .olympus; olympus.css draws what `data-sky` and `--phone-sky` say, and the night under it. */
-export function createPhoneSky(root, { load = loaded, wait = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
+/** @param {HTMLElement} root .olympus; olympus.css draws what `data-sky`, `--phone-sky` and `--wide-sky` say, and the night under it. */
+export function createPhoneSky(root, { load = loaded, wide = isWide, wait = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
   let shown = "night", turn = 0;
   return async function show(name) {
     if (name === shown) return;
-    const mine = ++turn, url = `./assets/olympus/phone-${name}.webp`;
+    const mine = ++turn, file = kind => `./assets/olympus/${kind}-${name}.webp`;
     shown = name;
-    if (name !== "night") try { await load(url); } catch { if (mine === turn) shown = ""; return; }
+    if (name !== "night") try { await load(file(wide() ? "wide" : "phone")); } catch { if (mine === turn) shown = ""; return; }
     if (mine !== turn) return;
     // The one that is there goes back into the night first.
     if (root.dataset.sky) { delete root.dataset.sky; await wait(900); }
     if (mine !== turn || name === "night") return;
-    root.style.setProperty("--phone-sky", `url("${url}")`);
+    for (const kind of ["phone", "wide"]) root.style.setProperty(`--${kind}-sky`, `url("${file(kind)}")`);
     root.dataset.sky = name;
   };
 }

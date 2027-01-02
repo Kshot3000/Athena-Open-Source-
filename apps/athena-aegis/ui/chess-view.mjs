@@ -157,7 +157,7 @@ export function createChess(root, host) {
   function onDrop(from, to) { if (!ready()) return false; const fits = board().moves({ square: from, verbose: true }).filter(m => m.to === to); if (fits.length > 1) { choose(fits); return false; } if (!fits.length) { chosen = null; lights(); return false; } void act(fits[0]); return true; }
   /** A tap on the board: pick a piece up, or put it down. */
   function tap({ ground, piece }) {
-    if (!ready() || scene.busy) return; const at = board(), side = at.turn(), targets = chosen ? at.moves({ square: chosen, verbose: true }) : [], hit = [piece, ground].find(s => s && targets.some(m => m.to === s));
+    if (!ready() || !scene || scene.busy) return; const at = board(), side = at.turn(), targets = chosen ? at.moves({ square: chosen, verbose: true }) : [], hit = [piece, ground].find(s => s && targets.some(m => m.to === s));
     if (hit) { const fits = targets.filter(m => m.to === hit); if (fits.length > 1) return choose(fits); void act(fits[0]); return; } // A stuck piece in front of one that can move is probably not the one meant.
     const own = [piece, ground].filter(s => s && at.get(s)?.color === side), mine = own.find(s => at.moves({ square: s }).length) ?? own[0]; ui.promote.hidden = true; hinted = flash = null; chosen = mine && mine !== chosen ? mine : null;
     if (chosen && !at.moves({ square: chosen }).length) { quietly(at.isCheck() ? `Your ${PIECES[at.get(chosen).type]} can't get you out of check.` : `Your ${PIECES[at.get(chosen).type]} on ${chosen} has nowhere to go just now.`); chosen = null; } lights();

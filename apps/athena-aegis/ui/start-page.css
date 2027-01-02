@@ -56,3 +56,12 @@ dialog.pulse .start-ask>p[role=status]:empty {display:none}
 dialog.pulse .start-ask>p[data-tone=error] {color:#ffd7a0}
 /* The panel that held this line is empty then. */
 .jobs[data-any=false]:has(.start-ask>p[role=status]) .jobs-side {display:none}
+/* START-SIDE-1: a phone on its side is low but wide. The picture stands at the left of the words there, and what one can press goes over the whole width under both. */
+@media (min-width:600px) and (max-height:520px) {
+ .start.start:has(>.start-art) {display:grid;grid-template-columns:minmax(0,31fr) minmax(0,69fr);align-content:safe center;justify-items:center;column-gap:calc(16*var(--a-px))}
+ .start>[class],.start>:is(h3,p) {grid-column:2}
+ .start.start h3 {font-size:calc(31*var(--a-px))}
+ .start.start>.start-art.start-art {display:block;grid-area:1/1/5/2;align-self:center;width:100%;max-width:calc(260*var(--a-px));height:auto;max-height:min(46vh,calc(200*var(--a-px)));margin:0;animation:none}
+ .start>:is(.start-ideas,.start-kinds,.lessons-going,.lessons-subjects) {grid-column:1/-1;grid-row:5}
+ .start>:is(.start-ideas,.start-kinds,.lessons-going,.lessons-subjects)~[class] {grid-column:1/-1}
+}

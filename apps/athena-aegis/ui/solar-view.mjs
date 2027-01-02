@@ -155,5 +155,12 @@ export function createSolarSystem(root, host) {
   root.addEventListener("close", () => { endTour(); scene?.stop(); });
   addEventListener("resize", panels);
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, show, get isOpen() { return root.open; }, widen, get chosen() { return chosen; }, get scale() { return scale; }, get scene() { return scene; }, get date() { return date; } });
+  /** PLANET-TALK-1: nearer, farther, and how fast time runs, said instead of pressed. @returns what she says */
+  function move({ zoom = 0, rate: way = "", tour: led = false, body = null }) {
+    const shut = !root.open; if (shut) open({ body, sizes: false }); if (led) { void startTour(host.autoSpeak()); return "Here is the way around, from the Sun outward."; }
+    if (zoom) { void pending?.then(() => host.wait(shut ? 1800 : 0)).then(() => root.open && scene?.zoomBy(zoom)); return zoom > 1 ? "Closer." : "Farther out."; }
+    const at = RATES.findIndex(([id]) => id === rate), to = way === "up" ? Math.min(RATES.length - 1, at + 1) : way === "down" ? Math.max(0, at - 1) : 0;
+    if (to === at && way) return way === "up" ? "That is as fast as it goes: a month every second." : way === "down" ? "It runs at real speed now. Slower would be standing still." : "It runs at real speed."; setRate(RATES[to][0]); return ["Now it runs at real speed again.", "Now an hour goes by every second.", "Now a day goes by every second.", "Now a month goes by every second."][to];
+  }
+  return Object.freeze({ open, close, show, move, get isOpen() { return root.open; }, widen, get chosen() { return chosen; }, get scale() { return scale; }, get scene() { return scene; }, get date() { return date; } });
 }

@@ -24,7 +24,7 @@ const TALKS = {
   beats: [["make a beat", /^Here is your beat/], ["make it 120", /120 beats a minute/], ["add a clap", "The clap is in."], ["stop", "Stopped."]],
   sudoku: [["let's play sudoku", /^Here is a sudoku/], ["make it harder", /^Here is a medium sudoku/], ["give me a hint", /^Look at/], ["a new one", "Here is a new one."]],
   graph: [["graph y = x^2", /^Here is y = x²/], ["and y = 2x + 1", "Here are y = x² and y = 2x + 1."], ["where do they cross", /meet at \(−0\.41, 0\.17\) and \(2\.41, 5\.83\)/], ["zoom out", "It shows more now."], ["what is y when x is 3", /x² is 9\. .*2x \+ 1 is 7/]],
-  solar: [["show me Saturn", /^This is Saturn/], ["how big is it", /^Saturn is 116,464 km across/], ["what about Jupiter", /^This is Jupiter/], ["how many moons does it have", "Jupiter has more than 100 moons."]],
+  solar: [["show me Saturn", /^This is Saturn/], ["how big is it", /^Saturn is 72,400 miles \(116,000 km\) across/], ["what about Jupiter", /^This is Jupiter/], ["how many moons does it have", "Jupiter has more than 100 moons."]],
   molecule: [["show me a water molecule", /^Water/], ["what is it made of", "One molecule of water has 3 atoms: 2 hydrogen and 1 oxygen."], ["and caffeine", /^Caffeine/]],
   book: [["read me Alice in Wonderland", /I'll read it to you/], ["next chapter", /^Here is “II: The Pool of Tears” of “Alice/], ["read it to me", /I'll read it to you/]],
   qr: [["make a QR code for my wifi, network Home password sunny123", /^Here is the code for your wifi/], ["change the password to rainy456!", /^Here is the code for your wifi/], ["make one for my website example.com", /^Here is your code/]],

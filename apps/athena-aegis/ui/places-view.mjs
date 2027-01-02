@@ -24,7 +24,7 @@ export function createPlaces(root, host) {
   const status = text => { ui.status.textContent = text; };
   async function ready() {
     pending ??= Promise.all([takeBack(ui.canvas).then(() => createPlacesScene(ui.canvas, { phone: host.phone })), fetch(new URL("./vendor/places/paths.json", import.meta.url)).then(r => r.json())]).then(([made, read]) => { scene = made; paths = read; panels(); });
-    await pending; if (root.open) scene.start({ motion: host.motion });
+    await pending; if (root.open) scene?.start({ motion: host.motion });
   }
   function panels() { const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"); scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: beside(root, ui.detail) + 18 } : { left: 0, right: 0 }); }
   function mark() { for (const node of ui.list.querySelectorAll("button")) node.setAttribute("aria-pressed", String(node.dataset.id === chosen)); const walking = Boolean(scene?.walking); ui.walk.setAttribute("aria-pressed", String(walking)); ui.walk.textContent = walking ? "Stop walking" : "Walk me round"; }
