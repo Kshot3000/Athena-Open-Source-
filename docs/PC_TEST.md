@@ -832,6 +832,7 @@ decision or a licence only the owner can give.
 | 4.1043 | Person | Say "make a resume for a cashier"; then open Crossword, Your own, and write five words | The resume shows pale where your name, work and school will stand, and the saved PDF has none of it; the words lie across each other as tiles beside the list |
 | 4.1044 | Person | PC and phone, also by voice (CARRY-ON-1): "remind me to run Monday Wednesday and Friday at 6", "what reminders do I have". Then "how far is Chicago from St Louis", "how much is gas for that", "my car gets 28 miles a gallon", "gas is 3.10", "and back", "split it between 3 people" | All three days are kept and each rings; the cost is a range, and each step goes on from the last |
 | 4.1045 | Person | Open Calendar in a week with nothing in it; tick every habit; say "my mom's birthday is March 3", then "when is my mom's birthday"; look up "serendipity" in the Dictionary | The empty week names the next day on a calendar leaf. The ring becomes a gold medal. Her birthday is a card with the day on a leaf. The word has one star above and one below it. |
+| 4.1046 | Person | PC and phone (DOOR-1): with a PIN and a second profile, close Athena and open her. Press the face with the lock, type a wrong PIN, press the eye, press "Someone else", then open her. On the phone do it with the keyboard up | The faces stand in the sky over a clear Olympus; the pressed one comes to the middle alone; a wrong PIN moves nothing on the page; everything stays in sight above the keyboard; her language is yours |
 
 ## 5. Out on the internet
 
