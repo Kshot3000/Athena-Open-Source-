@@ -27,7 +27,7 @@ const WHEN = new RegExp(`(?:^|[\\s,])(?:on )?(?<when>${DATE}(?:,? (?:morning|aft
 const ASK_FOR = /(?:^|[\s,])(?:(?:please )?(?:call|text|phone|ring|contact)|ask for) (?!(?:me|us|at|on|my|now|today|for|or|if)\b)(?<who>\p{L}[\p{L}'-]+(?: (?!at\b|on\b)\p{L}[\p{L}'-]+)?) (?:at |on )?(?=\+?\(?\d[\d ().-]{5,})/iu;
 const CALL = /(?:^|[\s,])(?:(?:please )?(?:call|text|phone|ring|contact|my (?:phone )?number is|phone(?: number)?|with my number|tel\.?)[: ]*(?:me (?:at|on) |at |on )?)?(?<phone>\+?\(?\d[\d ().-]{5,}\d)(?![\d/])/i;
 const COST = /(?:^|[\s,])(?:(?:for|only|just|asking)(?: only)? )?(?<price>[$€£]\s?\d[\d,.]*\d|[$€£]\s?\d|\d[\d,.]* ?(?:dollars|euros|pounds|bucks|€|\$))(?<per> (?:an hour|per hour|a day|each|or best offer|obo))?/i;
-const PLACE = /(?:^|[\s,])(?:(?:last seen |near |held )?(?:at|near|in|on|by)) (?<where>(?!\d{1,2}(?::\d{2})?\s*(?:$|,|[ap]\.?m\b|o'clock|to\b|until\b|till\b|-))(?!noon\b|midnight\b|my (?:photo|picture)|it\b|which\b)[\p{L}\d][^,;]{2,60}?)(?=$|[,;]| (?:from|on|this|next) (?=[\p{L}\d])|(?<= (?:street|road|drive|avenue|lane|boulevard|court|way|st|rd|dr|ave|ln|blvd)) (?=\d))/iu;
+const PLACE = /(?:^|[\s,])(?:(?:last seen |near |held )?(?:at|near|in|on|by)) (?<where>(?!\d{1,2}(?::\d{2})?\s*(?:$|,|[ap]\.?m\b|o'clock|to\b|until\b|till\b|-))(?!noon\b|midnight\b|my (?:photo|picture)|it\b|which\b)[\p{L}\d][^,;]{2,60}?)(?=$|[,;]| (?:from|this|next) (?=[\p{L}\d])|(?! on \d+(?:st|nd|rd|th)(?: (?:and|street|st|avenue|ave|road)\b|$)) on (?=(?:the )?\d|(?:a |every |both )?(?:mon|tues?|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|week|new year|christmas))|(?<= (?:street|road|drive|avenue|lane|boulevard|court|way|st|rd|dr|ave|ln|blvd)) (?=\d))/iu;
 
 const upper = text => text.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase());
 const tidy = text => text.replace(/\s+/g, " ").replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, "");
@@ -39,7 +39,7 @@ export function readDetails(text) {
   const whose = ASK_FOR.exec(text)?.groups.who ?? ""; if (whose) text = text.replace(new RegExp(` ${whose} (?=(?:at |on )?\\+?\\(?\\d)`), " ");
   const found = {}; let left = ` ${text} `; const take = (pattern, name, shape = upper) => { const hit = pattern.exec(left); if (!hit) return; const said = tidy(`${hit.groups[name]}${hit.groups.per ?? ""}`); if (!said) return; found[name] = shape(said); left = `${left.slice(0, hit.index)} , ${left.slice(hit.index + hit[0].length)}`; };
   if ((CALL.exec(left)?.groups.phone.match(/\d/g) ?? []).length >= 7) take(CALL, "phone");
-  take(COST, "price"); take(WHEN, "when", said => upper(said.replace(/^(?:from|at) /i, "").replace(NAMES, upper).replace(/(?<=\d ?)([ap])\.?m\b\.?/gi, (_, part) => `${part.toUpperCase()}M`))); take(PLACE, "where", said => upper(properPlace(said)));
+  take(COST, "price"); take(WHEN, "when", said => upper(said.replace(/^(?:from|at) /i, "").replace(NAMES, upper).replace(/(?<=\p{L} \d{1,2}(?:st|nd|rd|th)?) (?=20\d\d\b)/gu, ", ").replace(/(?<=\d ?)([ap])\.?m\b\.?/gi, (_, part) => `${part.toUpperCase()}M`))); take(PLACE, "where", said => upper(properPlace(said)).replace(/(?<!\p{L})(?:vfw|ymca|ywca|pta)(?!\p{L})/giu, all => all.toUpperCase()));
   // "Saturday at 8, 12 oak street": an address needs no "at".
   if (!found.where) take(ADDRESS, "where", properPlace);
   if (found.price) found.price = found.price.replace(/\d{4,}/, digits => Number(digits).toLocaleString("en-US")); if (whose && found.phone) found.whose = properName(whose);
@@ -87,6 +87,7 @@ const NTH = n => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd",
 const PET_NAME = /^[, ]*(?:for|called|named) (?:(?:my|our) (?:cat|dog|pet|kitten|puppy|bird|parrot|rabbit|bunny|hamster|horse)[, ]+(?:named |called )?)?(?!(?:my|our|the|a|an|his|her|their|this|it|cat|dog|pet|lost|missing)\b)(?<name>\p{Ll}[\p{L}'-]{1,20})(?=$|,| (?:he|she|it|is|who|last|call|text|reward|from|a|an|the|with)\b|\.)/u, NAME_IS = /[, .]*(?:and )?(?:(?:his|her|its|the cat's|the dog's) name(?:'s| is)|(?:he|she|it)(?:'s| is) (?:called|named)|who(?:'s| is) (?:called|named)|answers to|(?:called|named)) (?<name>\p{L}[\p{L}'-]{1,20})(?=$|[ ,.])/iu, REWARD = /\breward\b/i;
 const TURNS = /[, ]+(?:and |who )?(?:(?:he|she|they)(?:'s| is|'re| are)? |who(?:'s| is) )?(?:turn(?:s|ing)|(?:will|going to) (?:be|turn)) (?<age>\d{1,3})(?: years old)?(?=$|[ ,])/iu;
 /** What the kind of poster was said to be, and the details after it. */
+const WHOSE = /^(?:(?:my|our) )?(?:sons?|daughters?|child|children|kids?|wife|husband|partner|brother|sister|friend|best friend|boss|coworker|niece|nephew|grandsons?|granddaughters?|cousin)(?:'s|s') (?=[\p{L}\d])/iu;
 function fill(design, title, after) {
   const texts = {}; let rest = after;
   if (design === "party") {
@@ -94,7 +95,7 @@ function fill(design, title, after) {
     const said = rest.replace(/^[, ]*(?:for|to) /i, "").replace(/^((?:my )?\p{L}+(?:'s|s')) (\d{1,3}(?:st|nd|rd|th))(?! birthday)(?=$|[ ,])/iu, "$1 $2 birthday"), closer = said !== rest && kindOf(said);
     if (closer?.design === "party") { title = closer.title; rest = closer.after; }
     // The guests know whose child it is by the name, not by "daughter".
-    title = title?.replace(/^(?:(?:my|our) )?(?:son|daughter|child|kid|wife|husband|partner|brother|sister|friend|best friend|boss|coworker|niece|nephew|grandson|granddaughter|cousin)'s /i, "");
+    title = title?.replace(WHOSE, "");
     const turns = TURNS.exec(rest); if (turns) { rest = `${rest.slice(0, turns.index)} ${rest.slice(turns.index + turns[0].length)}`; title = `${NTH(Number(turns.groups.age))} birthday`; }
   }
   if (design === "lost" || design === "party") { const hit = NAMED.exec(rest); if (hit && !kindOf(hit.groups.name)) { texts.name = hit.groups.name; rest = rest.slice(hit[0].length); } }
@@ -102,7 +103,7 @@ function fill(design, title, after) {
   const { left: over, whose, ...found } = readDetails(rest), left = design === "sale" ? over.replace(/[, ]*(?:with |and )?(?:an? |the )?arrows?$/i, "") : design === "lost" ? over.replace(/(?<=^|[, ])(?:lost|missing|(?:last )?seen)(?=\s*(?:,|$))/gi, "").replace(/^(?:[, ]*(?:and |who |it's |it is |(?:he|she)(?:'s| is) |it has |(?:he|she) has )+)/i, "").replace(/(?<=[, ])(?:(?:and )?(?:he|she|it)(?:'s| is) )/gi, "") : over, more = tidy(left.replace(/^(?:(?:and|with|for|it'?s|is|on|of|selling|we have|there (?:is|are|will be)|because|who is|which is)(?:[ ,]+|$))+/i, ""));
   if (design === "lost" && found.price && REWARD.test(left)) { found.details = [left.replace(/[, ]*(?:(?:there is |with )?a )?reward(?: of)?/i, ""), `reward ${found.price}`].map(tidy).filter(Boolean).join(", "); delete found.price; }
   if (whose) { if (design === "help") texts.name ??= whose; else found.phone = `${whose} ${found.phone}`; }
-  Object.assign(texts, found); if (title) texts.title = upper(tidy(title.replace(/^(?:my|our|the|an?) /i, "")));
+  Object.assign(texts, found); if (title) texts.title = upper(tidy(title.replace(/^(?:my|our) /i, all => WHOSE.test(title) ? all : "").replace(WHOSE, "").replace(/^(?:the|an?) /i, "")));
   if (texts.details) texts.details = upper(texts.details); else if (more && /\p{L}/u.test(more)) { if (design === "forsale" && !texts.name) texts.name = upper(more.replace(/^(?:my|our|an?) /i, "")); else texts.details = upper(more); }
   if (design === "party" && texts.name) { if (!/'s\b|s' /.test(texts.title ?? "")) texts.title = `${texts.name}'s ${(texts.title ?? "Party").replace(/^\p{Lu}/u, letter => letter.toLowerCase())}`; delete texts.name; }
   if (design === "event" && texts.price) texts.details = [texts.details, texts.price].filter(Boolean).join(", ");

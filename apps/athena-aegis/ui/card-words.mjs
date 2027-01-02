@@ -47,7 +47,7 @@ export const CARDS = {
     short: ["Get well soon, {to}we miss you here. Rest, and let others do the work.", "Sending you soup, sleep and a big hug. Get well soon{end}!"],
   },
   sympathy: {
-    warm: ["I'm so sorry for your loss.\n\nThere are no right words for this, so I won't look for them. I only want you to know that I'm thinking of you, today and in the weeks when it gets quiet.\n\nI'll call on Sunday. You don't have to pick up.", "My heart is with you.\n\nSomeone who was loved so much leaves a big empty place, and nobody has to hurry to fill it. I remember them gladly, and I'd love to hear your stories whenever you want to tell them.\n\nI'm bringing dinner this week. Just tell me which day."],
+    warm: ["I'm so sorry for your loss.\n\nThere are no right words for this, so I won't look for them. I only want you to know that I'm thinking of you, today and in the weeks when it gets quiet.\n\nI'm here whenever you want to talk, and also when you don't.", "My heart is with you.\n\nSomeone who was loved so much leaves a big empty place, and nobody has to hurry to fill it. I remember them gladly, and I'd love to hear your stories whenever you want to tell them.\n\nI'm bringing dinner this week. Just tell me which day."],
     short: ["I'm so sorry. I'm thinking of you with love, and I'm here, also next month.", "With you in thought, and with a lot of love. I'm so sorry for your loss."],
   },
   thanks: {

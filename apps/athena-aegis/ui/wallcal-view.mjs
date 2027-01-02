@@ -118,6 +118,26 @@ export function createWallcalView(root, host) {
 
   return {
     get isOpen() { return root.open; },
+    /** MAKE-REAL-1: what the page shows, and what was said about it. @returns what she says */
+    get stands() { return { start: { ...start }, count, look: kept.look, first: first(), photos: [...photos.keys()], known: known.length, days: kept.days }; },
+    /** Something was written into the owner's calendar while this page lies open. */
+    refresh() { if (!root.open) return; learn(); render(); },
+    /* asked in English only */
+    does(wish) {
+      if (!root.open) this.open(); const turnTo = date => { const at = (date.month - start.month + 12) % 12; if (pages() > 1 && monthAt(start, at).month === date.month) go(at); };
+      if (wish.start) { start = wish.start; count = 12; at = 0; learn(); render(); const last = monthAt(start, 11); return start.month ? `It runs from ${nameOf(start)} to ${nameOf(last)} now.` : `It is for ${start.year} now.`; }
+      if (wish.first !== undefined) { kept.first = wish.first; store(); render(); return `The weeks start on ${wish.first ? "Monday" : "Sunday"} now.`; }
+      if (wish.look) { kept.look = wish.look; if (wish.look === "year" || wish.whole) { count = 12; at = 0; } store(); learn(); render(); return wish.look === "year" ? "The whole year is on one page now." : wish.look === "squares" ? "Only the days now, as large as the page allows." : wish.whole ? "One page for each month now, with a picture above." : "With a picture above the days again."; }
+      if (wish.pick) { ui.files.click(); return "Choose your photos, up to 12 at once: each goes to the next month. If nothing opens, press “Add photos”."; }
+      if (wish.known) { kept.known = true; store(); learn(); render(); return known.length ? `They are on it: ${known.length === 1 ? "one day" : `${known.length} days`} I know from your calendar, your family tree and what you told me.` : "I know no birthdays yet. Tell me one, like “Mom's birthday is March 3”, and I write it on the calendar."; }
+      if (wish.holidays !== undefined) { if (!hasHolidays) return "I only know the holidays of the United States. Write yours under “Your days”."; kept.holidays = wish.holidays; store(); render(); return wish.holidays ? "The holidays are on it now." : "The holidays are off it now."; }
+      if (wish.clear) { kept.days = ""; own = readOwn("", host.locale); store(); render(); return "Your days are off it. The page is empty again."; }
+      if (wish.write && wish.wipe) kept.days = kept.days.split("\n").filter(line => line !== wish.wipe).join("\n");
+      if (wish.write) { kept.days = `${kept.days.replace(/\s+$/, "")}${kept.days.trim() ? "\n" : ""}${wish.write}`; own = readOwn(kept.days, host.locale); store(); turnTo(wish.found); render(); return `It is on this calendar now: ${wish.write}.`; }
+      if (wish.wipe) { kept.days = kept.days.split("\n").filter(line => line !== wish.wipe).join("\n"); own = readOwn(kept.days, host.locale); store(); render(); return `It is off this calendar: ${wish.wipe.trim()}.`; }
+      return "";
+    },
+    /* for every language */
     forget() { clearTimeout(writing); kept = forget(host.storage); own = readOwn("", host.locale); render(); },
     /** @param wish what parseWallcalRequest found, and the photo of the chat as `file` */
     open(wish = {}) {
