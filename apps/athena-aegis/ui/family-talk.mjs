@@ -37,21 +37,40 @@ const OUT = form(`(?:delete|remove|take out|drop|erase|get rid of|take) (?<who>.
 const RENAME = [form("(?:change|correct|fix|update) (?<who>her|his|their|my|.{1,50}?'s) (?:last |first |full )?name to (?<name>.{2,60})"), form("(?:rename|change) (?<who>.{1,50}?) to (?<name>.{2,60})"), form("(?:it's|it is|that's|i meant|i said) (?:spelled )?(?<name>[\\p{Lu}].{1,60})", "u")];
 const BACK = /^(?:undo|undo (?:that|it|this)|take (?:that|it) back|scratch that|put (?:it|that|him|her|them) back)$/i;
 const ABOUT = form(`(?:who(?:'s| is| was)|tell me about|show(?: me)?|what about) (?<who>.{1,60}?)`), OLD = form("(?:how old (?:is|was|am|are) (?<who>.{1,60}?)|what(?:'s| is) (?<his>.{1,60}?)'s age)(?: now)?");
-const THEIRS = form(`(?:who (?:is|are|was|were)|what (?:is|are)(?: the names of)?) (?:(?<me>my) |(?<her>her|his|their) |(?<of>.{1,60}?)'s )(?<kin>wife|husband|partner|spouse|${GROUP})`), COUNTS = /^how (?:many|big)(?: people)?(?: are| is| do i have)?(?: (?:in|on))?(?: (?:it|there|that|(?:my|the|our) (?:family )?tree))?(?: now| so far)?$/i, EXTREME = /^who(?:'s| is| was) the (oldest|youngest)(?: (?:one|person|of us|in (?:it|(?:my|the|our) (?:family )?(?:tree)?)))?$/i;
+const THEIRS = form(`(?:who (?:is|are|was|were)|what (?:is|are)(?: the names of)?) (?:(?<me>my) |(?<her>her|his|their) |(?<of>.{1,60}?)'s )(?<kin>wife|husband|partner|spouse|${GROUP})`), COUNTS = /^how (?:many|big)(?: people)?(?: are| is| do i have)?(?: (?:in|on))?(?: (?:it|there|that|(?:my|the|our) (?:family )?tree))?(?: now| so far)?$/i, EXTREME = /^who(?:'s| is| was) the (oldest|youngest)(?: (?:one|person|of us|in (?:it|(?:my|the|our) (?:whole |entire )?(?:family(?: ?tree)?|tree))))?$/i;
 const HER = /^(?:she|he|they|her|him|them|his|their|it|that|that one|this one)$/i, SIDE = /^(?:(?:on |from )?(?:my |the |our )?(.{2,40}?)(?:'s|s')?(?: side)?)$/i;
 
 /** Names as they are written, or null when the words are no names: "my mom is very sick". */
 const NO_NAME = /^(?:an?|the|my|our|your|his|her|their|very|really|so|too|not|no|never|always|still|also|here|there|at|in|on|of|for|from|to|with|over|out|off|up|down|sick|ill|old|older|young|younger|dead|gone|alive|well|fine|ok|okay|great|nice|good|bad|happy|sad|tired|mad|angry|busy|home|away|late|single|married|divorced|both|all|twins|who|what|when|where|why|how|that|this|it|i|we|he|she|they|you|is|are|was|were|be|been|will|would|can|could|has|have|had|do|does|did|if|but|because|as|like|than|now|today|\p{Ll}+ing)$/iu;
+/** "Uncle Steve" among the children of a grandmother: Steve is the name, and uncle says he is a son. */
+const TITLE = new RegExp(`^(?:(?:my|our) )?(${KIN_WORDS}|cousin) (?=\\p{L})`, "iu"), sexOf = piece => STEPS.get(TITLE.exec(piece)?.[1].toLowerCase())?.at(-1).sex;
 const LINKS = /^(?:de|del|della|di|da|dos|von|van|der|den|la|le|bin|al|ten|ter|jr\.?|sr\.?|ii|iii)$/i;
+const piecesOf = text => flat(text).split(/\s*(?:,\s*and\s+|,\s*|\s+and\s+|\s*&\s*)/i).filter(Boolean);
 function namesIn(text) {
-  const pieces = flat(text).split(/\s*(?:,\s*and\s+|,\s*|\s+and\s+|\s*&\s*)/i).filter(Boolean); if (!pieces.length || pieces.length > 12) return null; const out = [];
+  const pieces = piecesOf(text).map(piece => piece.replace(TITLE, "")); if (!pieces.length || pieces.length > 12) return null; const out = [];
   for (const piece of pieces) {
     const words = piece.split(" "); if (words.length > 5 || words.some(word => !/^[\p{L}][\p{L}'.-]*$/u.test(word) || NO_NAME.test(word))) return null;
     out.push(words.map((word, at) => at && LINKS.test(word) || /^\p{Lu}/u.test(word) ? word : word[0].toUpperCase() + word.slice(1)).join(" "));
   }
   return out;
 }
+// "George and Helen Baker" are both Bakers: said of two parents or grandparents, not of a brother and a sister.
+const COUPLE = /^(?:parent|grandparent|great-?grandparent)$/, bothNamed = (kin, names) => COUPLE.test(kin) && names.length === 2 && !names[0].includes(" ") && names[1].includes(" ") ? [`${names[0]} ${names[1].slice(names[1].indexOf(" ") + 1)}`, names[1]] : names;
 
+/** "1931 in Ohio", "Denver": the day, or "" without one, and the place. Null when it is neither. */
+function dayAndPlace(said) {
+  const day = readDay(said, "en-US"); if (day) return { day, said, place: "" };
+  const PLACE = "(\\p{L}[\\p{L}'. -]*(?:, ?\\p{L}[\\p{L}'. -]*)*)", after = new RegExp(`^(?:(.*?\\d.*?),? (?:in|at) )?${PLACE}$`, "u").exec(said), before = after ? null : new RegExp(`^${PLACE},? (?:in|on) (.*\\d.*)$`, "u").exec(said), when = after?.[1] ?? before?.[2] ?? "", place = after?.[2] ?? before?.[1] ?? "";
+  if (!place || !when && !/^\p{Lu}/u.test(place) || /^(?:the|a|an|my|our|his|her)\b/i.test(place)) return null;
+  const kept = when ? readDay(when, "en-US") : ""; return kept === null ? null : { day: kept, said: when, place: place.replace(/(^|[ -])\p{Ll}(?=\p{L}{2})/gu, letter => letter.toUpperCase()) };
+}
+/** "My mom has a brother Steve and a sister Carol": two sentences with one beginning. */
+const HEAD = /^((?:i|we|she|he|they|\p{L}[\p{L}'. -]{0,50}?)(?:'ve got|'s got| have got| has got| have| has| had)) (.+)$/iu, NEXT_KIN = new RegExp(`(?:,? and|,) (?=(?:an?|one|two|three|four|five|six|\\d) (?:(?:older|younger|big|little|late|twin|baby) )?(?:${KIN_WORDS}|${Object.keys(MANY).join("|")})\\b)`, "i");
+/** A kid called "uncle Steve" is a son. */
+const kidOf = (kin, piece) => { const sex = sexOf(piece ?? ""); return !sex ? kin : /^(?:child|kid|baby)$/.test(kin) ? sex === "f" ? "daughter" : "son" : kin === "sibling" ? sex === "f" ? "sister" : "brother" : kin === "parent" ? sex === "f" ? "mother" : "father" : kin; };
+const WED = /^(.+? married .+?) (?:in|on) (?:[\p{L}]+ )?[\p{L}\d][\p{L}\d ,./-]*\d[\p{L}\d ,./-]*$/iu;
+const SET_DAY = form("(?:change|correct|fix|update|set) (?<who>her|his|their|my|.{1,50}?'s) (?<what>birth ?(?:year|day|date)|year of birth|date of birth|(?:death|dying) (?:year|date|day)|(?:year|date|day) of death) to (?<day>[\\p{L}\\d][\\p{L}\\d ,./-]{2,30})");
+const WHEN = form("(?:when (?:was|were) (?<who>.{1,60}?) born|when did (?<gone>.{1,60}?) (?:die|pass away)|where (?:was|were) (?<from>.{1,60}?) born)");
 const AND_MY = new RegExp(`^(?:(?:and|plus) )+(?=(?:[Mm]y|[Oo]ur) (?:${KIN_WORDS}|${GROUP}) \\p{Lu}[\\p{L}'.-]*(?:(?:,| and)? \\p{Lu}[\\p{L}'.-]*)*(?:,? (?:who was |was )?born .+| too| as well| also)?[.!]*$)`, "u");
 /**
  * What a sentence says about the tree she just spoke of, or null.
@@ -64,7 +83,9 @@ export function parseFamilyTalk(content, family, lately) {
   // "And my dad Robert", after somebody else was put in.
   const small = /^(?:(?:and|plus|also|then) )*(?=(?:my|our) )/i.exec(raw), named = small && new RegExp(`^(?:my|our) (?:${KIN_WORDS}) (\\p{L}+)(?:,? (?:who was |was )?born .+| too| as well| also)?[.!]*$`, "iu").exec(raw.slice(small[0].length));
   // "And my dad peter": a first name needs no capital here.
-  const plain = (named && isFirstName(named[1]) ? `add ${raw.slice(small[0].length)}` : raw).replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); const text = closer(plain); if (!text) return null;
+  const plain = (named && isFirstName(named[1]) ? `add ${raw.slice(small[0].length)}` : raw).replace(AND_MY, "add ").replace(START, "").replace(LEAD, "").replace(END, "").trim(); const wed = WED.exec(plain), text = closer(wed ? wed[1] : plain); if (!text) return null;
+  if (wed) { const got = parseFamilyTalk(text, family, lately); return got?.do === "adds" ? { ...got, wed: true } : null; }
+  const head = HEAD.exec(text), more = head?.[2].split(NEXT_KIN); if (more?.length > 1 && more.length < 7) { const all = more.map(one => parseFamilyTalk(`${head[1]} ${one}`, family, lately)); if (all.every(one => one?.do === "adds")) return { ...all[0], rows: all.flatMap(({ rows }) => rows) }; }
   // "My mom is Anna and my dad is Peter" is two sentences.
   const both = text.split(/(?:,? and|,) (?=(?:my|our|his|her) )/i); if (both.length > 1 && both.length < 7) {
     // "My brother is Tom and his wife is Sara": his is the brother's.
@@ -73,13 +94,13 @@ export function parseFamilyTalk(content, family, lately) {
   }
   const { read, me } = family, last = read.person(lately.person) ? lately.person : ""; let m;
   /** One person by name or by "she": an id, null for several, undefined for nobody. */
-  const who = words => { const said = flat(words).replace(/'s$/i, ""); if (/^(?:me|i|myself|my)$/i.test(said)) return me || undefined; if (HER.test(said)) { const sex = /^(?:she|her)$/i.test(said) ? "f" : /^(?:he|him|his)$/i.test(said) ? "m" : ""; const near = [...new Set([last, ...lately.recent ?? []])].filter(id => { const one = read.person(id); return one && (!sex || !one.sex || one.sex === sex); }); return near.find(id => id === last || read.person(id).sex === sex) ?? near[0]; } const kin = new RegExp(`^(?:my |our )?(${GROUP}|wife|husband|partner|spouse)$`, "i").exec(said), found = (kin ? relatives(family, me, kin[1]) : read.named(said.replace(new RegExp(`^(?:my|our) (?:(?:${KIN_WORDS}|cousin) )?(?=\\p{Lu})`, "u"), ""))).map(({ id }) => id); return found.length === 1 ? found[0] : found.length ? null : undefined; };
+  const who = words => { const said = flat(words).replace(/'s$/i, ""); if (/^(?:me|i|myself|my)$/i.test(said)) return me || undefined; if (HER.test(said)) { const sex = /^(?:she|her)$/i.test(said) ? "f" : /^(?:he|him|his)$/i.test(said) ? "m" : ""; const near = [...new Set([last, ...lately.recent ?? []])].filter(id => { const one = read.person(id); return one && (!sex || !one.sex || one.sex === sex); }); return near.find(id => id === last || read.person(id).sex === sex) ?? near[0]; } const kin = new RegExp(`^(?:my |our )?(${GROUP}|wife|husband|partner|spouse)$`, "i").exec(said), found = (kin ? relatives(family, me, kin[1]) : called(family, me, said)).map(({ id }) => id); return found.length === 1 ? found[0] : found.length ? null : undefined; };
   const day = said => said === undefined ? "" : readDay(said.replace(/[,.; ]+$/, ""), "en-US");
 
   if (lately.pending?.sides) { const said = SIDE.exec(text)?.[1], ids = lately.pending.sides.ids, hit = said && ids.filter(id => read.named(said).some(one => one.id === id) || new RegExp(`^(?:${{ f: "mom|mother|mum|maternal|mama", m: "dad|father|paternal|papa" }[read.person(id).sex] ?? "(?!)"})$`, "i").test(said)); if (hit?.length === 1) return { do: "adds", rows: lately.pending.rows.map(row => ({ ...row, side: hit[0] })) }; }
-  if (lately.pending?.rows && !family.size) { m = ME.exec(text); const names = namesIn(m ? m.groups.names : text); if (names?.length === 1 && (m || !/^(?:delete|remove|cancel|undo|stop|clear|erase|start|open|close|show|help|never|skip|forget|add|put|make|play|what|who|why|nothing|nobody|no|yes)\b/i.test(text))) return { do: "me", name: names[0], born: day(m?.groups.born) ?? "", rows: lately.pending.rows }; }
+  if (lately.pending?.rows && !family.size) { m = ME.exec(text); const names = namesIn(m ? m.groups.names : text); if (names?.length === 1 && (m || lately.pending.rows.length || isFirstName(names[0].split(" ")[0]) || /^\p{Lu}\S* (?:\S+ )*\p{Lu}\S*$/u.test(text)) && (m || !/^(?:delete|remove|cancel|undo|stop|clear|erase|start|open|close|show|help|never|skip|forget|add|put|make|play|what|who|why|nothing|nobody|no|yes)\b/i.test(text))) return { do: "me", name: names[0], born: day(m?.groups.born) ?? "", rows: lately.pending.rows }; }
   // Nobody is in the tree before the owner is, so what was said so far waits with her question.
-  if (lately.pending?.rows && !family.size) {
+  if (lately.pending?.rows?.length && !family.size) {
     const rows = lately.pending.rows, gone = OUT.exec(text)?.groups.who.toLowerCase();
     if (BACK.test(text)) return { do: "waits", rows: rows.slice(0, -1) };
     if (gone && rows.some(row => row.name.toLowerCase().split(" ").includes(gone.split(" ")[0]))) return { do: "waits", rows: rows.filter(row => !row.name.toLowerCase().split(" ").includes(gone.split(" ")[0])) };
@@ -92,11 +113,17 @@ export function parseFamilyTalk(content, family, lately) {
   if ((m = EXTREME.exec(text)) && family.size) return { do: "extreme", which: m[1].toLowerCase() };
   if ((m = OLD.exec(text))) { const id = who(m.groups.who ?? m.groups.his); return id ? { do: "age", id } : HER.test(m.groups.who ?? m.groups.his) ? { do: "who" } : null; }
   if ((m = THEIRS.exec(text))) { const { me: mine, her, of, kin } = m.groups, id = mine ? me : who(her ?? of); return id ? { do: "theirs", id, kin } : null; }
+  if ((m = WHEN.exec(text))) { const { who: born, gone, from } = m.groups, id = who(born ?? gone ?? from); return id ? { do: "when", id, field: from ? "place" : gone ? "died" : "born" } : null; }
   if ((m = ABOUT.exec(text))) { const id = who(m.groups.who); return id ? { do: "about", id } : null; }
   if (/^(?:who|how|what|when|where|why|which|is|are|does|do|did|can|could|tell|show)\b/i.test(text)) return null;
 
-  if ((m = BIRTHDAY.exec(text)) ?? (m = FACT.exec(text))) {
-    const { who: said, what = "born", day: when } = m.groups, id = said ? who(said) : last, kept = readDay(when, "en-US");
+  if ((m = SET_DAY.exec(text))) { const id = who(m.groups.who), kept = readDay(m.groups.day, "en-US"); if (id && kept !== undefined) return kept ? { do: "fact", id, field: /death|dying/i.test(m.groups.what) ? "died" : "born", day: kept } : { do: "no_day", id }; }
+  if ((m = BIRTHDAY.exec(text)) ?? (m = FACT.exec(text.replace(/\b(was|were|is) (?:actually|really) (?=born)/i, "$1 ")))) {
+    const { who: said, what = "born", day: when } = m.groups, id = said ? who(said) : last, both = dayAndPlace(when), kept = both ? both.day : null;
+    // "My son Ben was born in 2009", and there is no Ben yet.
+    const fresh = id === undefined && both && new RegExp(`^(?:add )?((?:my|our) (?:${KIN_WORDS}) \\p{L}[\\p{L}'. -]*)$`, "iu").exec(said ?? "")?.[1];
+    if (fresh) { const got = parseFamilyTalk(`add ${fresh}${kept ? `, ${what} ${both.said}` : ""}`, family, lately); if (got?.do === "adds") return both.place ? { ...got, rows: got.rows.map((row, at) => at ? row : { ...row, place: both.place }) } : got; }
+    if (id && both?.place && /^born$/i.test(what)) return { do: "fact", id, field: "born", day: kept, place: both.place };
     if (!id && kept && (!said || HER.test(said))) return { do: "who" };
     if (id && kept) return { do: "fact", id, field: /^born$/i.test(what) ? "born" : "died", day: kept };
     if (id && kept === null && /\d|birthday/i.test(when + text) && /\d/.test(when)) return { do: "no_day", id };
@@ -114,9 +141,14 @@ export function parseFamilyTalk(content, family, lately) {
     const word = got.her ?? got.she ?? got.of ?? got.who, chain = (got.chain ?? "").toLowerCase().match(new RegExp(KIN_WORDS, "g")) ?? [];
     let of = me; if (word && !/^(?:my|our)$/i.test(word)) { of = who(word); if (of === null) return { do: "several" }; if (of === undefined) { const kinless = new RegExp(`^(?:my|our) (${KIN_WORDS})$`, "i").test(word); if (kinless || HER.test(word)) continue; return family.size && namesIn(word) ? { do: "nobody", name: word } : null; } }
     if (born === null || died === null) return { do: "no_day", id: "" };
-    return { do: "adds", rows: [...names.map(name => ({ do: "add", at: of, of: "", chain, kin, name, born: got.born ?? "", died: got.died ?? "" })), ...(lately.waiting ?? []).map(row => ({ ...row, late: true }))] };
+    return { do: "adds", rows: [...bothNamed(kin, names).map((name, nr) => ({ do: "add", at: of, of: "", chain, kin: kidOf(kin, piecesOf(got.names)[nr]), name, born: got.born ?? "", died: got.died ?? "" })), ...(lately.waiting ?? []).map(row => ({ ...row, late: true }))] };
   }
   return null;
+}
+/** "Grandma Rose", "my uncle Bill", "Rose Miller": the word for the relative picks the right Rose, where there are two. */
+function called(family, me, said) {
+  const { read } = family, kin = TITLE.exec(said)?.[1].toLowerCase(), all = read.named(said.replace(/^(?:my|our) (?=\p{Lu})/u, "")); if (!kin || all.length) return all;
+  const found = read.named(said.replace(TITLE, "")), own = found.filter(({ id }) => relatives(family, me, kin).some(one => one.id === id)); return own.length ? own : found;
 }
 function relatives(family, id, word) {
   const { read } = family, at = { read, me: id, tree: family.tree }; if (!/^(?:wife|husband|partner|spouse)$/i.test(word)) return groupOf(at, word);
@@ -136,7 +168,7 @@ function ageOf(person, me, locale, now) {
 }
 
 /** Questions change nothing, so "undo that" after one is still about the last change. */
-const ASKS = new Set(["count", "extreme", "age", "theirs", "about", "nobody", "several", "who", "no_day"]);
+const ASKS = new Set(["when", "count", "extreme", "age", "theirs", "about", "nobody", "several", "who", "no_day"]);
 /**
  * Does it. `lately` in the answer is what the next sentence may lean on.
  * @returns {{ text: string, person: string, lately: object }}
@@ -154,18 +186,19 @@ export function answerFamilyTalk(wish, family, { locale = "en-US", owner = "", n
     case "count": { const people = family.tree.people.filter(one => nameOf(one)).length; return told(people === 1 ? "One person, you." : `${people} people, you among them.`); }
     case "extreme": { const dated = family.tree.people.filter(one => nameOf(one) && yearOf(one.born)).sort((a, b) => a.born.replace("~", "").localeCompare(b.born.replace("~", ""))); if (dated.length < 2) return told("The tree knows too few birthdays to say. Tell me some, for example “my mom was born in 1950”."); const one = wish.which === "oldest" ? dated[0] : dated.at(-1), without = family.tree.people.filter(each => nameOf(each)).length - dated.length; return told(`${one.id === family.me ? "You, " : `${nameOf(one)}, `}born ${on(one.born, locale)}.${without ? ` For ${without} of the others there is no birthday in the tree.` : ""}`, one.id); }
     case "age": return told(ageOf(family.read.person(wish.id), family.me, locale, now), wish.id);
+    case "when": { const person = family.read.person(wish.id), name_ = wish.id === family.me ? "you were" : wish.field === "died" ? nameOf(person) : `${nameOf(person)} was`, kept = person[wish.field]; return told(!kept ? `The tree does not say ${wish.field === "place" ? "where" : "when"} ${name_} ${wish.field === "died" ? "died" : "born"}.` : `${name_[0].toUpperCase()}${name_.slice(1)} ${wish.field === "died" ? "died" : "born"} ${wish.field === "place" ? `in ${kept}` : on(kept, locale)}.`, wish.id); }
     case "theirs": { const found = relatives(family, wish.id, wish.kin), whose = wish.id === family.me ? "your" : `${nameOf(family.read.person(wish.id))}'s`; return found.length ? told(`${listed(found.map(one => [nameOf(one), years(one) && `(${years(one)})`].filter(Boolean).join(" ")))}.`, found.length === 1 ? found[0].id : "") : told(`The tree does not know ${whose} ${wish.kin.toLowerCase()} yet.`, wish.id); }
     case "about": {
       const { read, me } = family, person = read.person(wish.id), kin = wish.id === me ? "you" : kinOf(read, me, wish.id), life = [person.born && `born ${on(person.born, locale)}`, person.died ? `died ${on(person.died, locale)}` : ""].filter(Boolean).join(", ");
       const mates = read.partnersOf(wish.id).map(read.person).filter(nameOf).map(nameOf), kids = read.childrenOf(wish.id).map(read.person).filter(nameOf).map(nameOf);
       return told(`${nameOf(person)} ${kin === "you" ? "is you" : !kin ? "is in your family tree" : kin.kind === "marriage" ? "is related to you by marriage" : `is your ${small(kinWords(kin, person.sex))}`}${life ? `, ${life}` : ""}.${mates.length ? ` Partner: ${listed(mates)}.` : ""}${kids.length ? ` Children: ${listed(kids)}.` : ""}`, wish.id);
     }
-    case "fact": { const person = family.read.person(wish.id); if (wish.field === "died" && yearOf(person.born) > yearOf(wish.day) || wish.field === "born" && person.died && yearOf(person.died) < yearOf(wish.day)) return told(`That can't be right: ${nameOf(person)} ${wish.field === "died" ? `was born ${on(person.born, locale)}` : `died ${on(person.died, locale)}`}.`, wish.id); family.change(wish.id, { [wish.field]: wish.day }); return told(`${wish.id === family.me ? "You were" : `${nameOf(person)}${wish.field === "born" ? " was" : ""}`} ${wish.field} ${on(wish.day, locale)}. That is in your family tree now.${room()}`, wish.id, { steps: 1 }); }
+    case "fact": { const person = family.read.person(wish.id); if (wish.place) { family.change(wish.id, { place: wish.place, ...(wish.day ? { born: wish.day } : {}) }); return told(`${wish.id === family.me ? "You were" : `${nameOf(person)} was`} born ${wish.day ? `${on(wish.day, locale)} ` : ""}in ${wish.place}. That is in your family tree now.${room()}`, wish.id, { steps: 1 }); } if (wish.field === "died" && yearOf(person.born) > yearOf(wish.day) || wish.field === "born" && person.died && yearOf(person.died) < yearOf(wish.day)) return told(`That can't be right: ${nameOf(person)} ${wish.field === "died" ? `was born ${on(person.born, locale)}` : `died ${on(person.died, locale)}`}.`, wish.id); family.change(wish.id, { [wish.field]: wish.day }); return told(`${wish.id === family.me ? "You were" : `${nameOf(person)}${wish.field === "born" ? " was" : ""}`} ${wish.field} ${on(wish.day, locale)}. That is in your family tree now.${room()}`, wish.id, { steps: 1 }); }
     case "rename": { const old = family.read.person(wish.id), before = nameOf(old), words = split(wish.name, old), fields = wish.part === "last" ? { last: wish.name } : wish.part === "first" ? { first: wish.name } : words; family.change(wish.id, fields); return told(`Changed: ${before} is ${nameOf(family.read.person(wish.id))} now.${room()}`, wish.id, { steps: 1 }); }
     case "out": { if (wish.id === family.me) return told("The tree hangs from you, so you stay in it. To begin again, open the page and choose New tree.", wish.id); const was = nameOf(family.read.person(wish.id)), how = family.remove(wish.id); return told(how === "blank" ? `${was} is out. An empty place stays, because it holds others together.` : `${was} is out of your family tree.`, "", { steps: 1 }); }
     case "me": { const words = split(wish.name), id = family.start({ ...words, ...(wish.born ? { born: wish.born } : {}) }); if (!wish.rows.length) return told(`Your family tree begins with you, ${words.first}. Now tell me about the others, for example “my mom is Linda Cole, born 1950”.${room()}`, id, { steps: 1 }); const next = addAll(wish.rows.map(row => ({ ...row, at: id })), 1); return { ...next, text: `It begins with you, ${words.first}. ${next.text}` }; }
     default: {
-      if (family.size) return addAll(wish.rows, 0);
+      if (family.size) { const got = addAll(wish.rows, 0); return wish.wed ? { ...got, text: `${got.text} It keeps no wedding days.` } : got; }
       // The first one hangs from the owner, so the tree needs their name before.
       // Two people said one after the other both wait for that name.
       const waits = lately?.pending?.sides ? [] : lately?.pending?.rows ?? [], rows = [...waits.filter(row => !wish.rows.some(one => one.name === row.name && one.kin === row.kin)), ...wish.rows];
@@ -174,13 +207,14 @@ export function answerFamilyTalk(wish, family, { locale = "en-US", owner = "", n
     }
   }
   function addAll(rows, before) {
-    const added = [], late = [], notes = [], waiting = []; let stuck = null;
+    const added = [], late = [], notes = [], waiting = []; let stuck = null, more = 0;
     for (const row of rows) {
       const there = row.chain.length ? null : relatives(family, row.at, row.kin).find(one => nameOf(one).toLowerCase() === row.name.toLowerCase()); if (there) { notes.push(`${nameOf(there)} is in your family tree already.`); continue; }
       const got = answerFamily(row, seenFrom(family, row.at), { locale });
+      if (got.added && row.place) { family.change(got.added, { place: row.place }); more++; }
       if (got.added) { added.push(got.added); if (row.late) late.push(got.added); } else if (got.missing) { waiting.push(row); notes.push(`To put ${row.name} in I have to know who stands between you. Tell me that one first, for example “my mom is Linda Cole”, and ${row.name} follows by itself.`); } else if (got.sides) { stuck = { rows: rows.slice(rows.indexOf(row)), sides: got.sides }; notes.push(got.text); break; } else notes.push(got.text);
     }
-    const steps = before + added.length, fresh = added.filter(id => !late.includes(id)), person = fresh.length === 1 ? fresh[0] : "", names = added.map(name), kin = added.map(id => kinOf(family.read, family.me, id)), words = kin.map((one, at) => one && one.kind !== "marriage" ? small(kinWords(one, family.read.person(added[at]).sex)) : ""), same = new Set(words).size === 1 && words[0];
+    const steps = before + added.length + more, fresh = added.filter(id => !late.includes(id)), person = fresh.length === 1 ? fresh[0] : "", names = added.map(name), kin = added.map(id => kinOf(family.read, family.me, id)), words = kin.map((one, at) => one && one.kind !== "marriage" ? small(kinWords(one, family.read.person(added[at]).sex)) : ""), same = new Set(words).size === 1 && words[0];
     const what = !added.length ? "" : added.length === 1 ? `${names[0]} is in your family tree now${words[0] ? `, as your ${words[0]}` : ""}.` : same || !words.some(Boolean) ? `${listed(names)} are in your family tree now${same ? `, each as your ${same}` : ""}.` : `In your family tree now: ${listed(names.map((one, at) => words[at] ? `${one} as your ${words[at]}` : one))}.`;
     return { text: `${[what, ...new Set(notes)].filter(Boolean).join(" ")}${room()}`, person, lately: { person, recent: [...fresh.reverse(), ...late, ...recent], ...(steps ? { steps } : {}), ...(stuck ? { pending: stuck } : {}), ...(waiting.length ? { waiting } : {}) } };
   }

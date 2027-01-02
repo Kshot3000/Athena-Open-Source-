@@ -165,3 +165,15 @@ export function gedcomOf(tree, now = new Date()) {
   for (const { id, a, b, children } of tree.couples) { const wife = read.person(a)?.sex === "f" && read.person(b)?.sex !== "f" || !a, [one, two] = wife ? [b, a] : [a, b]; lines.push(`0 ${F.get(id)} FAM`); if (one) lines.push(`1 HUSB ${I.get(one)}`); if (two) lines.push(`1 WIFE ${I.get(two)}`); for (const child of children) lines.push(`1 CHIL ${I.get(child)}`); }
   lines.push("0 @U1@ SUBM", "1 NAME Athena", "0 TRLR"); return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
+/**
+ * FAMILY-DAYS-1: the birthdays in the tree, for "whose birthday is next" and "when is Ben's birthday", as a calendar
+ * would give them. Only whole days, and only of those who live. A mother-in-law goes by her name, or she would be "my mother".
+ */
+export function familyDays(family) {
+  const { read, me, tree } = family; if (!family.size) return [];
+  return tree.people.flatMap(one => {
+    const [, y, m, d] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(one.born ?? "") ?? []; if (!y || one.died || one.gone || !nameOf(one)) return [];
+    const kin = one.id === me ? null : kinOf(read, me, one.id), word = kin && kin.kind !== "marriage" ? kinWords(kin, one.sex).toLowerCase() : "";
+    return [{ text: one.id === me ? "My birthday" : `${/^[a-z]+$/.test(word) ? `My ${word} ` : ""}${nameOf(one)}'s birthday`, ts: 0, date: new Date(+y, m - 1, +d) }];
+  });
+}
