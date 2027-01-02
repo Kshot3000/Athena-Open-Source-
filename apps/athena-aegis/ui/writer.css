@@ -20,8 +20,23 @@ dialog.pulse.writer .pulse-bar {grid-area:bar;position:relative;inset:auto;justi
 :is(.wr-tools,.wr-more) button {flex:none;min-width:var(--a-tap);padding:0 calc(13*var(--a-px));white-space:nowrap}
 .wr-tools button:has(svg) {display:grid;place-items:center;width:var(--a-tap);padding:0}
 .wr-tools button:disabled {opacity:.45}
-dialog.pulse.writer :is(.wr-tools,.wr-file) button[aria-expanded=true] {border-color:var(--a-light)}
-dialog.pulse.writer .wr-tools [data-wr=ask] {color:var(--a-gold);border-color:color-mix(in srgb,var(--a-gold) 55%,transparent)}
+dialog.pulse.writer .wr-file button[aria-expanded=true] {border-color:var(--a-light)}
+/* TOOL-STRIP-1, as in Spreadsheets: signs of gold on one strip, a fine line between the groups. */
+.writer .wr-tools {gap:0;padding:calc(3*var(--a-px));margin:0;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-slate)}
+dialog.pulse.writer .wr-tools button {display:inline-flex;align-items:center;justify-content:center;gap:calc(7*var(--a-px));border-color:transparent;background:none;box-shadow:none}
+dialog.pulse.writer .wr-tools button :is(svg,b,i,u) {color:var(--a-gold)}
+/* On a common PC every tool stands in sight. */
+@media (min-width:1101px) and (max-width:1500px) {.writer .wr-tools {--gap:7;--half:4}dialog.pulse.writer .wr-tools button {padding:0 calc(6*var(--a-px));gap:calc(5*var(--a-px))}.wr-tools .wr-size {gap:0}.wr-tools .wr-size output {min-width:calc(24*var(--a-px))}dialog.pulse.writer .wr-tools button:is([aria-pressed],[data-wr=undo],[data-wr=redo]) {min-width:44px;width:44px;padding:0}}
+@media (hover:hover) {dialog.pulse.writer .wr-tools button:hover:not(:disabled) {background:var(--a-line)}}
+dialog.pulse.writer .wr-tools button:is([aria-pressed=true],[aria-expanded=true]) {background:var(--a-royal);border-color:var(--a-light)}
+.wr-tools :is([data-wr=undo],select,[data-wr=bold],[data-wr=left],[data-wr=bullet],[data-wr=picture]) {margin-left:calc(var(--gap,13)*var(--a-px))}
+.wr-tools :is([data-wr=undo],[data-wr=bold],[data-wr=left],[data-wr=bullet],[data-wr=picture]) {position:relative}
+.wr-tools :is([data-wr=undo],[data-wr=bold],[data-wr=left],[data-wr=bullet],[data-wr=picture])::after {content:"";position:absolute;left:calc(var(--half,7)*-1*var(--a-px));top:22%;height:56%;width:1px;background:var(--a-line-strong)}
+.wr-tools :is([data-wr=ask],[data-wr=colors],[data-wr=picture])::before {content:"";flex:none;width:calc(20*var(--a-px));height:calc(20*var(--a-px))}
+.wr-tools [data-wr=ask]::before {width:calc(24*var(--a-px));height:calc(24*var(--a-px));border-radius:50%;background:url("./assets/orb-small.webp") center/cover no-repeat}
+.wr-tools [data-wr=colors]::before {width:calc(17*var(--a-px));height:calc(17*var(--a-px));border-radius:50%;background:conic-gradient(#ffd978,#ff9a6b,#e57bd0,#8c8bff,#5fc4ff,#6fe0a4,#ffd978)}
+.wr-tools [data-wr=picture]::before {--sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5M15.500 9.500h.01'/%3E%3C/svg%3E");background:var(--a-gold);-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
+dialog.pulse.writer .wr-tools [data-wr=ask] {color:var(--a-gold)}
 .wr-size {display:flex;align-items:center;gap:calc(4*var(--a-px));flex:none}
 .wr-size output {min-width:calc(30*var(--a-px));text-align:center;color:var(--a-ink)}
 dialog.pulse.writer .wr-tools select {flex:none;max-width:calc(158*var(--a-px));min-height:var(--a-tap);padding:0 calc(10*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-well);color:var(--a-ink);font:400 var(--a-type)/1.3 var(--a-face)}
