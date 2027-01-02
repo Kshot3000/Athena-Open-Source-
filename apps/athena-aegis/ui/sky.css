@@ -8,7 +8,7 @@
 /* So the words at the edges read by day as well. */
 .sky-labels::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030914a0,#03091482 calc(110*var(--a-px)),#0309144a calc(200*var(--a-px)),#0309141c calc(290*var(--a-px)),#0000 calc(400*var(--a-px))),linear-gradient(0deg,#030914a8,#0309144d calc(70*var(--a-px)),#0000 calc(130*var(--a-px))),linear-gradient(180deg,#03091480,#03091438 calc(60*var(--a-px)),#0000 calc(110*var(--a-px)))}
 .sky h2 {text-shadow:0 1px calc(8*var(--a-px)) #020812}
-.sky-tag {position:absolute;left:0;top:0;white-space:nowrap;font-size:var(--a-type-small);line-height:calc(20*var(--a-px));color:var(--a-ink);text-shadow:0 0 5px #020812,0 1px 3px #020812}
+.sky-tag {position:absolute;left:0;top:0;white-space:nowrap;font-size:var(--a-type-small);line-height:calc(20*var(--a-px));color:var(--a-ink);text-shadow:0 0 3px #020812,0 0 7px #020812,0 1px 3px #020812,0 0 calc(14*var(--a-px)) #020812}
 .sky-figure {color:#8fd8ea;letter-spacing:.04em}
 .sky-star {color:var(--a-ink-2);font-size:var(--a-type-small)}
 .sky-body {color:#ffe9c2;font-weight:600}
