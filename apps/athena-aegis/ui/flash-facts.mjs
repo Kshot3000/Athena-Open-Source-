@@ -39,5 +39,12 @@ const LISTS = {
   presidents: () => cards(PRESIDENTS).map(({ front, back }, at) => ({ front: `Who was the ${nth(at + 1)} US president?`, back: `${front}\n${back}` })),
   morse: () => cards(MORSE).map(({ front, back }) => ({ front, back: marks(back) })),
 };
+/** The capital of a country, with what there is to add: { name, note }, or null. */
+let capitals = null;
+export function capitalOf(country) {
+  capitals ??= new Map([EUROPE, ASIA, AFRICA, NORTH, SOUTH, OCEANIA].flatMap(list => list.split("|")).map(pair => { const cut = pair.indexOf(":"), [name, note = ""] = pair.slice(cut + 1).split("; "); return [pair.slice(0, cut).toLowerCase(), { name, note }]; }));
+  const name = String(country ?? "").toLowerCase();
+  return capitals.get({ "democratic republic of congo": "democratic republic of the congo", "côte d'ivoire": "ivory coast", "cabo verde": "cape verde", "são tomé and principe": "são tomé and príncipe", vatican: "vatican city", "united states of america": "united states" }[name] ?? name) ?? null;
+}
 /** The cards of a list, or null. */
 export const factCards = id => LISTS[id]?.() ?? null;
