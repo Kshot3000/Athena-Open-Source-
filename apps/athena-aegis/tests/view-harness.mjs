@@ -59,7 +59,7 @@ async function heard(page, name) {
 async function sized(page, name, out) {
   const size = process.env.LOOK_SIZE; if (!size) return looked(page, name);
   const [width, height] = size.split("x").map(Number), was = page.viewportSize();
-  if (width < 500 && was.width > 600) return; // A small phone is no size of a PC.
+  if ((width < 500 || process.env.LOOK_ONLY === "phone") && was.width > 600) return; // A small phone is no size of a PC. LOOK_ONLY=phone with 800x1280: a tablet.
   await page.setViewportSize({ width, height }); await page.waitForTimeout(450);
   await page.screenshot({ path: join(out, `${name}-${size}.png`) }); await looked(page, `${name} ${size}`); if (process.env.LOOK_TEXT) for (const line of await torn(page)) appendFileSync(process.env.LOOK_TEXT, `${process.argv[1].split("/").at(-1)} ${name} ${size}: ${line}\n`);
   await page.setViewportSize(was); await page.waitForTimeout(250);

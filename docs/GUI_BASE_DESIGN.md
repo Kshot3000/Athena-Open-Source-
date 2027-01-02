@@ -655,6 +655,13 @@ placed for the larger window before the look, such as a picture that was moved, 
 without being a fault. The sign of a running meeting lies over the chat, so the chat begins
 below it (`data-noting` on the root).
 
+A hint fits its field (HINT-FITS-1). "Can my landlord ke…" helps nobody, so a hint is about 22 letters
+long at most, in every language, and says one or two things, not all of them; the label for screen readers may
+be longer. In other languages the button beside a field is narrower and the hint a little smaller (`view-frame.css`).
+Between 761 and 900 points, an upright tablet, the way back is an arrow as on a phone. `tests/in-sight-browser.mjs`
+fails when a hint is cut off, for any `SIZE` and `CODE`. `LOOK_ONLY=phone LOOK_SIZE=800x1280` with the proof of a
+page shows it in use on a tablet.
+
 ## One search for everything (FIND-1)
 
 - Find reads names, lines, the other words people use (`WORDS` in
