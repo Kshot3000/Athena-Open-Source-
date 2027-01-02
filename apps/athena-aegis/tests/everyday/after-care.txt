@@ -1,0 +1,479 @@
+# AFTER-CARE-1: what is said next after a small injury or illness. Each line needs an answer of her own (tests/home-talks-ill.test.mjs).
+i burned my hand on the stove / its blistering
+i burned my hand on the stove / should i pop the blister
+i burned my hand on the stove / can i put butter on it
+i burned my hand on the stove / how long do i keep it under water
+i burned my hand on the stove / it really hurts
+i burned my hand on the stove / do i need to go to the er
+i burned my hand on the stove / its the size of a quarter
+my dog ate chocolate / he's 20 pounds
+my dog ate chocolate / it was dark chocolate
+my dog ate chocolate / about an hour ago
+my dog ate chocolate / he seems fine
+my dog ate chocolate / should i make him throw up
+my dog ate chocolate / what are the signs
+i cut my finger / it wont stop bleeding
+i cut my finger / its pretty deep
+i cut my finger / do i need stitches
+i cut my finger / it was a rusty knife
+i cut my finger / when was my last tetanus shot
+i cut my finger / how do i clean it
+i cut my finger / can i use super glue
+my kid swallowed a coin / he's breathing fine
+my kid swallowed a coin / it was a penny
+my kid swallowed a coin / it was a battery
+my kid swallowed a coin / when will it come out
+my kid swallowed a coin / should i take him in
+my kid swallowed a coin / he's drooling
+i hit my head / i feel a little dizzy
+i hit my head / can i go to sleep
+i hit my head / i have a headache
+i hit my head / how long do i need to watch for
+i hit my head / i didnt pass out
+i hit my head / should i go to the er
+i hit my head / i threw up
+my daughter hit her head / she cried right away
+my daughter hit her head / she's sleepy
+my daughter hit her head / can i let her sleep
+my daughter hit her head / she threw up
+my daughter hit her head / there's a big bump
+my daughter hit her head / she seems fine now
+my daughter hit her head / how long do i watch her
+my nose is bleeding / it wont stop
+my nose is bleeding / how long do i hold it
+my nose is bleeding / do i tilt my head back
+my nose is bleeding / it happens a lot
+my nose is bleeding / its been 20 minutes
+i got stung by a bee / the stinger is still in
+i got stung by a bee / its swelling up
+i got stung by a bee / my throat feels tight
+i got stung by a bee / it itches
+i got stung by a bee / what do i put on it
+i think i sprained my ankle / i cant walk on it
+i think i sprained my ankle / is it broken
+i think i sprained my ankle / should i ice it
+i think i sprained my ankle / how long until it heals
+i think i sprained my ankle / its swollen and purple
+i think i sprained my ankle / should i wrap it
+i have a sore throat / for a week now
+i have a sore throat / it hurts to swallow
+i have a sore throat / is it strep
+i have a sore throat / i have white spots
+i have a sore throat / what helps
+i have a sore throat / can i go to work
+my son is throwing up / 3 times today
+my son is throwing up / he cant keep water down
+my son is throwing up / when can he eat
+my son is throwing up / should i give him gatorade
+my son is throwing up / he has diarrhea too
+my son is throwing up / when can he go back to school
+my son is throwing up / there is blood in it
+i have diarrhea / for 2 days
+i have diarrhea / what can i eat
+i have diarrhea / can i take imodium
+i have diarrhea / theres blood
+i have diarrhea / is it contagious
+i have a bad cough / for 3 weeks
+i have a bad cough / its worse at night
+i have a bad cough / im coughing up green stuff
+i have a bad cough / what helps
+i have a bad cough / honey?
+my tooth hurts / its been 2 days
+my tooth hurts / my face is swollen
+my tooth hurts / what can i take
+my tooth hurts / i cant get to a dentist until monday
+my tooth hurts / the pain is really bad
+i have a headache / for 3 days
+i have a headache / its behind my eyes
+i have a headache / what can i take
+i have a headache / it gets worse with light
+i have a headache / i get them every week
+i burned my arm with hot water / it's turning white
+i burned my arm with hot water / should i go to the hospital
+i burned my arm with hot water / can i put aloe on it
+i burned my arm with hot water / does it need a bandage
+i burned my arm with hot water / its bubbling up
+i burned my arm with hot water / can i shower with it
+i burned my arm with hot water / it's on my face too
+i burned my arm with hot water / how do i know if it's infected
+i burned my arm with hot water / what about toothpaste
+i burned my arm with hot water / the blister broke
+my son burned his finger on the stove / he wont stop crying
+my son burned his finger on the stove / can i give him tylenol
+my son burned his finger on the stove / its red
+my son burned his finger on the stove / how long does it take to heal
+my son burned his finger on the stove / there's a small blister
+our dog got into the chocolate / milk chocolate
+our dog got into the chocolate / maybe half a bar
+our dog got into the chocolate / she's a lab
+our dog got into the chocolate / she threw up
+our dog got into the chocolate / she's shaking
+our dog got into the chocolate / what should i watch for
+our dog got into the chocolate / the vet is closed
+our dog got into the chocolate / is it dangerous
+my dog ate grapes / like five of them
+my dog ate grapes / he seems normal
+my dog ate grapes / when would he get sick
+i sliced my thumb open / it stopped bleeding
+i sliced my thumb open / i can see fat
+i sliced my thumb open / i cant feel the tip
+i sliced my thumb open / can i put neosporin on it
+i sliced my thumb open / i dont know when my last tetanus shot was
+i sliced my thumb open / it's throbbing
+i sliced my thumb open / how long until it closes
+i sliced my thumb open / can i wash dishes
+i sliced my thumb open / its red around it
+i sliced my thumb open / can i use a butterfly bandage
+my toddler swallowed a marble / she's playing like nothing happened
+my toddler swallowed a marble / can she eat
+my toddler swallowed a marble / she's coughing
+my toddler swallowed a marble / maybe it was a magnet
+my toddler swallowed a marble / do we need an xray
+i banged my head on the cabinet / my head hurts
+i banged my head on the cabinet / i have a bump
+i banged my head on the cabinet / can i drive
+i banged my head on the cabinet / can i take ibuprofen
+i banged my head on the cabinet / i feel sick
+i banged my head on the cabinet / can i have a beer
+i banged my head on the cabinet / when can i go back to the gym
+i banged my head on the cabinet / i see double
+i banged my head on the cabinet / i'm tired
+i banged my head on the cabinet / its bleeding
+my baby hit his head / he cried
+my baby hit his head / he's acting normal
+my baby hit his head / he threw up twice
+my baby hit his head / can he nap
+my baby hit his head / he fell off the bed
+my baby hit his head / his eyes look weird
+my nose wont stop bleeding / its been 10 minutes
+my nose wont stop bleeding / its been half an hour
+my nose wont stop bleeding / i take blood thinners
+my nose wont stop bleeding / should i lie down
+my nose wont stop bleeding / can i put a tissue in it
+my nose wont stop bleeding / it stopped
+my nose wont stop bleeding / why does it happen
+my nose wont stop bleeding / i feel dizzy
+a wasp stung me / it's really swollen
+a wasp stung me / i'm allergic
+a wasp stung me / he got me three times
+a wasp stung me / in the mouth
+a wasp stung me / it hurts like hell
+a wasp stung me / how long does it last
+a wasp stung me / does vinegar help
+a wasp stung me / my lips are swelling
+a wasp stung me / is there a stinger
+i twisted my ankle / i can walk but it hurts
+i twisted my ankle / it's really swollen
+i twisted my ankle / when can i run again
+i twisted my ankle / i heard a pop
+i twisted my ankle / my toes are numb
+i twisted my ankle / can i take advil
+i twisted my ankle / should i go to the doctor
+i twisted my ankle / ice or heat
+i twisted my ankle / do i need crutches
+my throat hurts / since yesterday
+my throat hurts / i have a fever too
+my throat hurts / no cough
+my throat hurts / how do i get rid of it
+my throat hurts / do i need antibiotics
+my throat hurts / is it contagious
+my throat hurts / i cant swallow
+my throat hurts / my glands are swollen
+my throat hurts / its worse in the morning
+my throat hurts / can i have ice cream
+my daughter threw up / just once
+my daughter threw up / she's 4
+my daughter threw up / she has a fever
+my daughter threw up / she wants to eat
+my daughter threw up / can i give her pepto
+my daughter threw up / she hasnt peed
+my daughter threw up / it was green
+my daughter threw up / since last night
+my daughter threw up / she's thirsty
+my daughter threw up / is it contagious
+i have food poisoning / how long does it last
+i have food poisoning / i cant stop throwing up
+i have food poisoning / what should i drink
+i have food poisoning / is ginger ale ok
+i have food poisoning / i feel weak
+i have food poisoning / should i see a doctor
+i have food poisoning / since this morning
+i cant stop coughing / its dry
+i cant stop coughing / i also have a fever
+i cant stop coughing / my chest hurts
+i cant stop coughing / what can i take
+i cant stop coughing / its been two weeks
+i cant stop coughing / i cant sleep
+i cant stop coughing / should i see a doctor
+i cant stop coughing / i'm coughing up blood
+i cant stop coughing / is it bronchitis
+i have a toothache / how do i stop the pain
+i have a toothache / only when i bite
+i have a toothache / i cant afford a dentist
+i have a toothache / can i take tylenol and advil together
+i have a toothache / i have a fever
+i have a toothache / does clove oil work
+i have a toothache / its throbbing
+i have a toothache / can it kill me
+i have a toothache / im scared of the dentist
+i have a toothache / it went away
+my head hurts / it's on one side
+my head hurts / i slept badly
+my head hurts / i've had it all day
+my head hurts / its the worst headache of my life
+my head hurts / i took advil already
+my head hurts / i feel nauseous
+my head hurts / my neck is stiff
+my head hurts / is it a migraine
+my head hurts / how do i get rid of it
+my head hurts / i drank too much coffee
+i have a cold / how long will it last
+i have a cold / is it the flu
+i have a cold / my nose is stuffed
+i have a cold / should i go to work
+i have a cold / what can i take
+i have a cold / i have green snot
+i have a cold / can i work out
+i have a cold / does vitamin c help
+i have a cold / i have a fever
+i have a cold / its getting worse
+i just burned my finger on a pan / it stings so bad
+i just burned my finger on a pan / should i put ice on it
+i just burned my finger on a pan / what should i do
+i just burned my finger on a pan / there is a blister now
+i just burned my finger on a pan / how big is too big
+i just burned my finger on a pan / do i need antibiotic cream
+i just burned my finger on a pan / its been under water for 5 minutes
+i just burned my finger on a pan / it stopped hurting
+i just burned my finger on a pan / will it leave a scar
+i just burned my finger on a pan / can i take an advil
+my wife cut her hand with a knife / it's bleeding a lot
+my wife cut her hand with a knife / does she need stitches
+my wife cut her hand with a knife / she feels faint
+my wife cut her hand with a knife / its not that deep
+my wife cut her hand with a knife / can we glue it
+my wife cut her hand with a knife / should i call an ambulance
+my wife cut her hand with a knife / she cant move her finger
+my wife cut her hand with a knife / how do i stop the bleeding
+my son bumped his head at school / he says it hurts
+my son bumped his head at school / he wants to sleep
+my son bumped his head at school / can he play soccer tomorrow
+my son bumped his head at school / is it a concussion
+my son bumped his head at school / he seems confused
+my son bumped his head at school / what should i watch for tonight
+my son bumped his head at school / should i keep him home
+my son bumped his head at school / he's 6
+my son bumped his head at school / can i give him motrin
+my son bumped his head at school / he vomited
+my grandma hit her head / she's on blood thinners
+my grandma hit her head / she says she's fine
+my grandma hit her head / she's 82
+my grandma hit her head / does she need a scan
+i got a nosebleed / how do i stop it
+i got a nosebleed / its really heavy
+i got a nosebleed / its every day
+i got a nosebleed / is it my blood pressure
+i got a nosebleed / can i blow my nose
+i got a nosebleed / theres blood in my mouth
+i got a nosebleed / it started again
+my kid got stung by a bee / his arm is swollen
+my kid got stung by a bee / he's crying
+my kid got stung by a bee / can i give him benadryl
+my kid got stung by a bee / do i need to take him in
+my kid got stung by a bee / what if he's allergic
+my kid got stung by a bee / it was an hour ago
+my kid got stung by a bee / he has a rash all over
+i rolled my ankle playing basketball / it's the size of a baseball
+i rolled my ankle playing basketball / can i drive
+i rolled my ankle playing basketball / how do i know if its broken
+i rolled my ankle playing basketball / should i go to urgent care
+i rolled my ankle playing basketball / it hurts on the outside
+i rolled my ankle playing basketball / should i stay off it
+i rolled my ankle playing basketball / can i take a hot bath
+i rolled my ankle playing basketball / it still hurts after a week
+i rolled my ankle playing basketball / i have work tomorrow
+i woke up with a sore throat / should i be worried
+i woke up with a sore throat / i also have a runny nose
+i woke up with a sore throat / does salt water help
+i woke up with a sore throat / its hard to swallow
+i woke up with a sore throat / what tea is good
+i woke up with a sore throat / do i have covid
+i woke up with a sore throat / can i go to the gym
+i woke up with a sore throat / its only on one side
+i woke up with a sore throat / ive had it for 10 days
+my baby has diarrhea / he's 8 months
+my baby has diarrhea / should i stop formula
+my baby has diarrhea / can i give him water
+my baby has diarrhea / how do i know if he's dehydrated
+my baby has diarrhea / he has a rash from it
+my baby has diarrhea / since yesterday
+my baby has diarrhea / he wont drink
+my baby has diarrhea / theres mucus in it
+i keep throwing up / what can i take for it
+i keep throwing up / i cant even keep water down
+i keep throwing up / should i eat something
+i keep throwing up / its been 2 days
+i keep throwing up / im so dizzy
+i keep throwing up / could i be pregnant
+i keep throwing up / can i take my pills
+i keep throwing up / when should i go to the er
+i keep throwing up / i think it was the chicken
+my daughter has a cough / she's 2
+my daughter has a cough / its a barking cough
+my daughter has a cough / it keeps her up at night
+my daughter has a cough / can she have honey
+my daughter has a cough / should i take her to the doctor
+my daughter has a cough / she's wheezing
+my daughter has a cough / can she go to daycare
+my daughter has a cough / she coughs until she throws up
+my daughter has a cough / what about vicks
+my wisdom tooth hurts / my jaw is stiff
+my wisdom tooth hurts / does it need to come out
+my wisdom tooth hurts / i cant open my mouth
+my wisdom tooth hurts / what can i eat
+my wisdom tooth hurts / its been going on for a week
+my wisdom tooth hurts / can i take aspirin
+my wisdom tooth hurts / the pain went to my ear
+my wisdom tooth hurts / i need something stronger
+i have a really bad headache / nothing helps
+i have a really bad headache / its throbbing
+i have a really bad headache / i cant see right
+i have a really bad headache / i havent eaten today
+i have a really bad headache / could it be a tumor
+i have a really bad headache / is it high blood pressure
+i have a really bad headache / should i go to the er
+i have a really bad headache / i took tylenol an hour ago
+i have a really bad headache / can i take another one
+i have a really bad headache / my eye hurts
+i have a really bad headache / i stare at a screen all day
+i have the flu / how long am i contagious
+i have the flu / should i see a doctor
+i have the flu / what about tamiflu
+i have the flu / i cant stop shivering
+i have the flu / my whole body hurts
+i have the flu / can i take nyquil
+i have the flu / when can i go back to work
+i have the flu / what should i eat
+i have the flu / i cant taste anything
+i spilled boiling water on my foot / its all red and shiny
+i spilled boiling water on my foot / the skin is peeling
+i spilled boiling water on my foot / do i cover it
+i spilled boiling water on my foot / can i wear shoes
+i spilled boiling water on my foot / how long before it stops hurting
+i spilled boiling water on my foot / should i go to urgent care
+i spilled boiling water on my foot / is vaseline ok
+i spilled boiling water on my foot / i cant walk on it
+ow i burned my tongue / what helps
+ow i burned my tongue / how long will it hurt
+ow i burned my tongue / can i eat ice
+my cat ate some chocolate / it was just a little piece
+my cat ate some chocolate / she's 9 pounds
+my cat ate some chocolate / she's drooling
+my cat ate some chocolate / can i give her milk
+my cat ate some chocolate / what do i do
+i cut my hand on broken glass / there might be glass in it
+i cut my hand on broken glass / its been bleeding for 20 minutes
+i cut my hand on broken glass / is it infected
+i cut my hand on broken glass / should i get a tetanus shot
+i cut my hand on broken glass / how do i wrap it
+i cut my hand on broken glass / the cut is an inch long
+i cut my hand on broken glass / it keeps opening up
+i cut my hand on broken glass / it burns
+i think my daughter swallowed a lego / she's 3
+i think my daughter swallowed a lego / she says her tummy hurts
+i think my daughter swallowed a lego / is it dangerous
+i think my daughter swallowed a lego / can it get stuck
+i think my daughter swallowed a lego / how long until she poops it out
+i think my daughter swallowed a lego / she's fine
+i fell and hit my head / a little bit of blood
+i fell and hit my head / i dont remember falling
+i fell and hit my head / i have a big lump
+i fell and hit my head / i feel foggy
+i fell and hit my head / should i stay awake
+i fell and hit my head / i live alone
+i fell and hit my head / do i need a ct scan
+i fell and hit my head / i feel fine now
+i fell and hit my head / should i put ice on it
+my daughter has a nosebleed / she's 5
+my daughter has a nosebleed / she gets them all the time
+my daughter has a nosebleed / its been going for 20 minutes
+my daughter has a nosebleed / should she lie down
+my daughter has a nosebleed / she swallowed some blood
+my daughter has a nosebleed / can she go to school
+my daughter has a nosebleed / it finally stopped
+i got stung by a wasp on my neck / is that bad
+i got stung by a wasp on my neck / its burning
+i got stung by a wasp on my neck / i feel fine otherwise
+i got stung by a wasp on my neck / how do i know if im allergic
+i got stung by a wasp on my neck / should i take benadryl
+i got stung by a wasp on my neck / its been 2 days and its still swollen
+i got stung by a wasp on my neck / there's a red ring around it
+i hurt my ankle / i twisted it
+i hurt my ankle / i can walk on it
+i hurt my ankle / its bruised
+i hurt my ankle / should i elevate it
+i hurt my ankle / can i go to work
+i hurt my ankle / how tight should the bandage be
+i hurt my ankle / should i see someone
+my son has a sore throat / he's 7
+my son has a sore throat / he has a fever
+my son has a sore throat / can he go to school
+my son has a sore throat / is it strep
+my son has a sore throat / he wont eat
+my son has a sore throat / what can i give him
+my son has a sore throat / since monday
+my son has a sore throat / his tonsils are huge
+my son has a stomach bug / he threw up in bed
+my son has a stomach bug / how long is he contagious
+my son has a stomach bug / what can he drink
+my son has a stomach bug / he says his stomach hurts
+my son has a stomach bug / should i wake him up to drink
+my son has a stomach bug / he kept down some water
+my son has a stomach bug / he's pale
+my son has a stomach bug / how do i keep the rest of us from getting it
+my son has a stomach bug / when can he eat normal food
+i've had the runs all day / what should i eat
+i've had the runs all day / my butt is sore
+i've had the runs all day / is coffee ok
+i've had the runs all day / i have a flight tomorrow
+i've had the runs all day / i have cramps
+i've had the runs all day / whats causing it
+i've had the runs all day / does it mean i have covid
+i have this cough that wont go away / like a month
+i have this cough that wont go away / its mostly dry
+i have this cough that wont go away / i smoke
+i have this cough that wont go away / could it be my blood pressure medicine
+i have this cough that wont go away / do i need an xray
+i have this cough that wont go away / my ribs hurt from coughing
+i have this cough that wont go away / anything i can do tonight
+ugh my tooth is killing me / its the back one
+ugh my tooth is killing me / what do i do
+ugh my tooth is killing me / the dentist cant see me till friday
+ugh my tooth is killing me / can i put alcohol on it
+ugh my tooth is killing me / i think i have an infection
+ugh my tooth is killing me / it hurts when i drink cold water
+ugh my tooth is killing me / how much does a root canal cost
+ugh my tooth is killing me / i have a bump on my gum
+i have a migraine / light hurts
+i have a migraine / what helps
+i have a migraine / i threw up
+i have a migraine / how long will it last
+i have a migraine / should i go to work
+i have a migraine / i took excedrin
+i have a migraine / i get them a lot
+i have a migraine / i see spots
+im coming down with something / my throat is scratchy
+im coming down with something / my nose is running
+im coming down with something / i feel awful
+im coming down with something / what should i do
+im coming down with something / can i still go to the party
+im coming down with something / should i take vitamin c
+im coming down with something / how do i stop it from getting worse
+im coming down with something / i have chills
+my baby has a cold / she's 4 months old
+my baby has a cold / she cant breathe through her nose
+my baby has a cold / can i give her medicine
+my baby has a cold / she wont eat
+my baby has a cold / she has a fever
+my baby has a cold / should i use a humidifier
+my baby has a cold / how long does it last

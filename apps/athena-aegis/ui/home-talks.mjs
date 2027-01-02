@@ -19,6 +19,7 @@ import { RegExp } from "./kept-pattern.mjs";
 import { paintPlan } from "./close-quarters.mjs";
 import { visitNewborn } from "./day-by-day.mjs";
 import { numbersFor } from "./care.mjs";
+import { illTalks } from "./home-talks-ill.mjs";
 import { moreTalks } from "./home-talks-more.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/[’‘']/g, "").replace(/[?!.,]+(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
 const BROKEN_IN = /\b(?:someone|somebody|they|a burglar|burglars) (?:just )?(?:broke|has broken|have broken) in(?:to)? (?:my|our) (?:\w+ )?(?:house|home|apartment|place|flat|condo)\b|\b(?:house|home|apartment|place|condo) (?:\w+ )?(?:was |got |has been |just got |been )+(?:\w+ )?(?:broken in(?:to)?|robbed|burglari[sz]ed|burgled|ransacked)\b|\b(?:we|i) (?:just )?(?:got|were|was) (?:robbed|burglari[sz]ed|burgled)\b|\bcame home\b.{0,40}\bdoor (?:was |is )?(?:kicked|busted|broken)\b/;
@@ -710,6 +711,7 @@ const TALKS = [
     [whole("(?:its |it is |im |at |in )*(?:a |an |the )?(?:\\w+ )?(?:warehouse|factory|construction(?: site)?|landscaping|garage|farm|moving company|plant)(?: job)?"), ({ talk }) => /\b(?:wear|dress)\b/.test(talk) ? WORK_WEAR : ""],
   ] },
   ...moreTalks({ whole, ask, steps, dots, HIS }),
+  ...illTalks({ whole, ask, steps, dots }),
 ];
 const WALLS = () => `\n${steps("**Move the router:** high up, in the open, as near the middle of the home as the cable lets you. Not behind the TV, not in a cabinet.", "**Two names in the Wi-Fi list?** The one with 5 is fast but doesn't get through walls. Take the other one in that room.", "**Still weak?** A second point, mesh or an extender, and it goes halfway there, not into that room.")}\n\nIs the router far away, or are there thick walls between?`;
 const GRADE = talk => { const [o, s] = /\bdaughter\b/.test(talk) ? ["her", "she learns"] : /\b(?:son|grandson|stepson)\b/.test(talk) ? ["him", "he learns"] : ["them", "they learn"]; return `Not in the first hour, and not across the table. In the car or while you cook it's easier, nobody has to look at anybody.\n${steps(`**Ask, and then be quiet:** *"I saw the grade. How was that for you?"* Count to ten before you help.`, `**One more:** *"Which part was it where you got lost?"* Not "why didn't you study".`, `**Then one small plan,** together: 15 minutes a day with the book, and you ask the teacher what to practice first.`)}\n\nDo you feel yourself getting loud? Say *"I need five minutes"* and go out. That's no weakness, ${s} it from you. And tell ${o} once that the grade doesn't change anything between you.`; };
@@ -723,16 +725,18 @@ const AWAY = /^(?:(?:can|could|would) you |please |now |ok )*play\b|\b(?:weather
  * @param {string} text what was just said
  * @param {string[]} earlier the owner's lines before, the oldest first
  * @param {(question: string) => string} app what the app answers to a whole question
+ * @param {boolean} soon only the rows marked `true`, which go ahead of every other reader (AFTER-CARE-1)
  */
-export function homeTalk(text, earlier = [], app = () => "") {
+export function homeTalk(text, earlier = [], app = () => "", soon = false) {
   const line = plain(text); if (!line || line.length > 160 || PAST.test(line) && !/\bplay (?:a|my first|the first|any|real|whole) songs?\b/.test(line)) return "";
   const starts = at => !DRAWN.test(at) && TALKS.find(({ hears, not }) => hears.test(at) && !not?.test(at)), own = starts(line);
-  const give = (found, facts) => { const say = found?.(facts), told = say && typeof say !== "string" ? app(say.ask) : ""; return !say ? "" : typeof say === "string" ? say : told && say.then ? say.then(told) : told || ""; };
+  const give = (found, facts) => { const say = found?.(facts), told = say && typeof say !== "string" ? app(say.ask, say.ouch) || (say.or ? app(say.or, say.ouch) : "") : ""; return !say ? "" : typeof say === "string" ? say : told && say.then ? say.then(told) : told || ""; };
   const before = earlier.slice(-10).map(plain); let from = -1;
   for (let at = before.length - 1; at >= 0; at--) { if (AWAY.test(before[at])) break; if (starts(before[at])) { from = at; break; } }
   if (from >= 0 && !AWAY.test(line)) {
     const lines = before.slice(from), talk = lines.join(" / "), { then } = starts(before[from]);
-    for (const [form, say] of then) {
+    for (const [form, say, ahead] of then) {
+      if (soon && !ahead) continue;
       const hit = form.exec(line); if (!hit) continue;
       const times = lines.filter(each => form.test(each)).length, facts = { hit, line, lines, talk, times, before, all: `${talk} / ${line}` }, now = give(say, facts);
       // The same words never come twice.
@@ -741,6 +745,7 @@ export function homeTalk(text, earlier = [], app = () => "") {
     }
     if (own === starts(before[from])) return "";
   }
+  if (soon) return "";
   // "What should I talk about on a first date" names the talk and asks the question in one line.
   if (own?.whole) for (const [form, say] of own.then) { const hit = form.exec(line), now = hit ? give(say, { hit, line, lines: [line], talk: line, times: 0, before, all: line }) : ""; if (now) return now; }
   return own?.first ? give(own.first, { line, lines: [line], talk: line, times: 0, before }) : "";
@@ -748,4 +753,4 @@ export function homeTalk(text, earlier = [], app = () => "") {
 
 // A line that another reader would take out of the talk: "she threw up" about a crying baby (no water for a baby), "from shoveling snow" about a sore back.
 const SOONER = /^(?:so |but |and |ok |well |oh )*(?:(?:should|can|do) i (?:just |have to )?(?:pay|fight|contest)\b.{0,24}|i (?:really |just )?(?:hate|dont (?:like|eat)) .{2,30}|something (?:quick|fast|easy|else|cheap|warm|hot)(?: .{1,12})?|(?:im |i am |my .{2,24} is )(?:a )?(?:vegetarian|vegan|gluten free|celiac)|(?:when|what time) (?:do|should) i start(?: cooking| with)?(?: it| the turkey)?)$|^(?:but |and |oh |well )*i (?:have|got|had|think i have) (?:a |the )?(?:little |bad )?(?:cold|cough|flu|fever(?! of)|sore throat|runny nose)\b.{0,20}$|\b(?:threw up|throw\w* up|vomit\w*|puk\w+)\b|\b(?:fingers?|fingertips?|hands?|wrist|stomach|tummy|belly|head)\b.{0,16}\b(?:hurt\w*|sore|ache\w*|killing)\b|^(?:(?:its|probably|i think|maybe|well|i was|from|after) )*shovel\w*(?: (?:the )?snow)?(?: .{1,16})?$/;
-export const homeSooner = (text, earlier = []) => earlier.length && SOONER.test(plain(text)) && !/[?]\s*$/.test(text) ? homeTalk(text, earlier) : "";
+export const homeSooner = (text, earlier = []) => !earlier.length ? "" : homeTalk(text, earlier, undefined, true) || (SOONER.test(plain(text)) && !/[?]\s*$/.test(text) ? homeTalk(text, earlier) : "");
