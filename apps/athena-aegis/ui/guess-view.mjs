@@ -102,6 +102,26 @@ export function createGuessView(root, host) {
     /** Privacy deleted the games: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(GUESS_KEY); },
     get letters() { return play?.game.word.length ?? 5; }, get word() { return play?.game.word ?? ""; },
+    /* asked in English only */
+    /** GAMES-REAL-1: what was said about the word in the chat: {do, letter}. @returns {string} what she says to it; the word itself only once it is over */
+    async does({ do: what, letter = "", word: tries = "" }) {
+      if (!root.open) this.open();
+      if (what === "try") {
+        if (over(play.game)) return `This one is over. The word was ${play.game.word.toUpperCase()}. Say “another one” for the next.`; const before = play.game.tries.length; typed = tries.slice(0, play.game.word.length); draw(); await enter(); const { game } = play; if (game.tries.length === before) { const { said } = ui; return said.textContent || "I could not try that one."; }
+        if (solved(game)) return `Yes! ${game.word.toUpperCase()} is the word. You found it ${before ? `in ${before + 1} tries` : "at the first try"}.`; if (over(game)) return `${tries.toUpperCase()} isn't it, and that was the last try. The word was ${game.word.toUpperCase()}.`;
+        const told = marks(game.word, tries), of = mark => [...new Set([...tries].filter((_, at) => told[at] === mark))].map(each => each.toUpperCase()), list = all => all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`, [right, near] = [of("right"), of("near")];
+        return `${tries.toUpperCase()}: ${[right.length && `${list(right)} ${right.length > 1 ? "are in their places" : "is in its place"}.`, near.length && `${list(near)} ${near.length > 1 ? "are" : "is"} in the word, but elsewhere.`].filter(Boolean).join(" ") || "none of these letters is in it."} ${TRIES - before - 1 === 1 ? "One try" : `${TRIES - before - 1} tries`} left.`;
+      }
+      const { game } = play, best = known(game), all = [..."abcdefghijklmnopqrstuvwxyz"], of = mark => all.filter(each => best[each] === mark).map(each => each.toUpperCase()).join(", "), left = TRIES - game.tries.length, ended = over(game), word = game.word.toUpperCase();
+      if (what === "won") { const { played, found, days } = play.stats; return played ? `You have found ${found} of ${played} words.${days > 1 ? ` The word of the day ${days} days in a row.` : ""}` : "This is your first word."; }
+      if (ended) return what === "has" ? `The word was ${word}.` : `This one is over. The word was ${word}. Say “another one” for the next.`;
+      if (what === "has") { const mark = best[letter], big = letter.toUpperCase(); return mark ? mark === "no" ? `No, there is no ${big} in it.` : mark === "near" ? `Yes, ${big} is in it, but not where you tried it.` : `Yes, ${big} is in it, and you have its place.` : `I can't tell you that before you try it. Say a word of ${game.word.length} letters with ${/^[aefhilmnorsx]$/.test(letter) ? "an" : "a"} ${big} in it.`; }
+      if (what === "left") return `${left === 1 ? "One try" : `${left} tries`} left.`;
+      if (!game.tries.length) return what === "letters" ? "You haven't tried a word yet, so every letter is still open." : `You have all six tries. Say any word of ${game.word.length} letters to begin.`;
+      const placed = [...game.word].map((each, at) => game.tries.some(tried => tried[at] === each) || game.hint === at ? each.toUpperCase() : "_").join(" "), tell = [`So far: ${placed}`, of("near") && `In the word, but elsewhere: ${of("near")}`, of("no") && `Not in it: ${of("no")}`].filter(Boolean);
+      return what === "letters" ? `Not tried yet: ${all.filter(each => !best[each]).map(each => each.toUpperCase()).join(", ")}.\n\n${tell.join("\n\n")}` : `${tell.join("\n\n")}\n\n${left === 1 ? "One try" : `${left} tries`} left.`;
+    },
+    /* for every language */
     /** @param wish {kind} from parseGuessRequest, {word} somebody said as a guess, or {skip} for another word */
     open({ kind, word, skip } = {}) {
       play ??= createGuess({ storage: host.storage, book: host.book, now: host.now });

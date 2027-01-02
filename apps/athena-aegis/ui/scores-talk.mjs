@@ -106,7 +106,8 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
 
   // ---- questions ----
   // "Who's winning", "by how much".
-  if (lately && /^(?:and |so )?by how (?:much|many(?: points)?)$/i.test(plain)) return { do: "gap", lead: true };
+  if (lately && /^(?:(?:and |so )?by how (?:much|many(?: points)?)|what(?:'s| is) the (?:difference|gap|lead)|how (?:close|big) is (?:it|the (?:lead|gap|difference)))$/i.test(plain)) return { do: "gap", lead: true };
+  if (/^(?:how many|what|which) (?:rounds?|hands?)(?: (?:have|did|are|is|were) (?:we|this|there|it|they|you))?(?: (?:played?|done|on|so far|now|had|in))*$/i.test(plain)) return { do: "rounds" };
   const gap = is(`how (?:far|much|many points) (?:(?:is|am|are) (?<a>${who}) )?(?:behind|ahead)(?: of (?:${who}|everyone|everybody))?(?: (?:is|am|are) (?<b>${who}))?`) ?? is(`how (?:much|many)(?: more)?(?: points)?(?: more)? (?:does|do) (?<a>${who}) (?:still )?need(?: (?:to (?:win|catch(?: up)?|reach \\d+|get there|finish|overtake|beat)|for the win)(?: (?:with |to )?(?:${who}))?)?`);
   if (gap && (lately || /behind|ahead|win|catch|overtake|beat/i.test(plain))) { const said = gap.groups.a ?? gap.groups.b; if (said) return { do: "gap", who: one(said), win: /need/i.test(plain) && !/catch|overtake|beat/i.test(plain) }; }
   if (is("who(?:'s| is| was|'s coming)? (?:in |on )?(?:second|third|fourth|fifth|2nd|3rd|4th|5th)(?: place)?|(?:what are|show me|tell me) the (?:places|rankings?)|who(?:'s| is) (?:closest|catching up)")) return { do: "tell" };
@@ -130,7 +131,14 @@ export function moreSaid(plain, { who, find, mine, scores, lately }) {
   return null;
 }
 
-/** Points for somebody who is not at the table: better said than swallowed. */
-export function strangerIn(plain, find) {
-  const name = new RegExp(`^(?<a>[Pp]layer \\d{1,2}|\\p{L}[\\p{L}'-]*(?: \\p{Lu}[\\p{L}'-]*)?) (?:${GETS}|${LOSES}) ${NUMBER}${POINTS}$`, "u").exec(plain)?.groups.a; return name && find(name) === undefined && newNames(name) ? name : "";
+const NO_PERSON = /^(?:chapter|page|room|number|level|round|hand|step|part|exit|route|highway|january|february|march|april|june|july|august|september|october|november|december|about|around|at|by|in|on|over|under|to|for|from|plus|minus|only|just|maybe|another|version|season|episode|verse|channel|windows|area|gate|table|section|day|week|year)$/i;
+const KIN = /^(?:mom|mommy|mum|dad|daddy|papa|mama|grandma|grandpa|granny|nana|papaw|mamaw|auntie|aunt|uncle|sis|bro)$/i;
+/** Points for somebody who is not at the table: {name, points}, which she offers to add, or null. "Mom 24" counts like "Mom got 24". */
+export function strangerIn(plain, find, mine = -1, young = false) {
+  const other = new RegExp(`^(?:(?:rename|call) (?<a>\\p{L}[\\p{L}'-]*) (?:to )?.+|(?:change|correct) (?<b>\\p{L}[\\p{L}'-]*)(?:'s)?(?: name| score)? to .+|how (?:much|many)(?: more)?(?: points)?(?: more)? (?:does|do) (?<c>\\p{L}[\\p{L}'-]*) (?:still )?(?:need|have).*|how (?:is|far is) (?<d>\\p{L}[\\p{L}'-]*) (?:doing|behind|ahead)|what(?:'s| is) (?<e>\\p{L}[\\p{L}'-]*)'s (?:score|total|points))$`, "iu").exec(plain)?.groups, who = other && Object.values(other).find(Boolean);
+  if (who && !/^(?:it|that|this|score|scores|points|color|colour|everything|u)$/i.test(who) && find(who) === undefined && newNames(who)) return { name: who, points: 0 };
+  const hit = new RegExp(`^(?<a>[Pp]layer \\d{1,2}|\\p{L}[\\p{L}'-]*(?: \\p{Lu}[\\p{L}'-]*)?)(?: (?:(?:${GETS})|(?<off>${LOSES})))? (?<n>${NUMBER})${POINTS}$`, "u").exec(plain)?.groups; if (!hit) return null;
+  const points = numberOf(hit.n) * (hit.off ? -1 : 1), bare = new RegExp(`^${hit.a} ${NUMBER}`, "u").test(plain);
+  if (/^(?:i|me)$/i.test(hit.a)) return mine < 0 && !bare ? { name: "me", points } : null; if (bare && (NO_PERSON.test(hit.a) || !young && !/^\p{Lu}/u.test(hit.a) && !KIN.test(hit.a))) return null;
+  return find(hit.a) === undefined && newNames(hit.a) ? { name: hit.a, points } : null;
 }

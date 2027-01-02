@@ -49,10 +49,10 @@ export function createSudokuView(root, host) {
     if (done) { const { solved } = play, { hints } = game; ui.stats.textContent = [hints === 1 ? "You used one hint." : hints ? `You used ${hints} hints.` : "You did it without a hint.", solved > 1 ? `You have solved ${solved} puzzles.` : ""].filter(Boolean).join(" "); }
   }
   /** Something was written: what a hint lit up is over, and the last number ends the game. */
-  function after() {
+  function after(given = false) {
     hint = null; asked = false; const { done, full } = play;
     if (done) { say(""); for (const [at, cell] of cells.entries()) cell.style.setProperty("--far", Math.max(Math.abs(rowOf(at) - rowOf(chosen)), Math.abs(colOf(at) - colOf(chosen)))); host.tone?.("answer"); }
-    draw(); if (done) { ui.another.focus({ preventScroll: true }); winRain(root, ui.end); }
+    draw(); if (done) { ui.another.focus({ preventScroll: true }); if (!given) winRain(root, ui.end); }
     return { done, full };
   }
   /** A row, column or box that this square filled, with no number twice, sends a light out from it. */
@@ -107,6 +107,25 @@ export function createSudokuView(root, host) {
     get level() { return play?.level; },
     /** VIEW-NEXT-1: a hint, a step back or a new puzzle, asked for in the chat. @returns what the page says to it */
     asked({ do: what }) { if (!root.open) this.open(); if (what === "undo") { undo(); return "Taken back."; } if (what === "another") another(); else help(); return ui.said.textContent; },
+    /* asked in English only */
+    /** GAMES-REAL-1: what was said about the puzzle in the chat. @returns {string} what she says to it */
+    does({ do: what, at, number, show }) {
+      if (!root.open) this.open(); const { game } = play, place = spot => `row ${rowOf(spot) + 1}, column ${colOf(spot) + 1}`, left = game.values.filter(value => !value).length, go = spot => { chosen = spot; asked = false; };
+      if (play.done && what === "restart") { another(); return "Here is a new one."; }
+      if (play.done && what !== "won") return "This one is solved. Say “another one” for the next.";
+      if (what === "check") { const { wrong } = play; if (!play.begun) return "You haven't written anything yet. Say “hint” and I show you where to begin."; return wrong ? `${wrong === 1 ? "One number is" : `${wrong} numbers are`} not right yet. Say “hint” and I show you ${wrong === 1 ? "which" : "one of them"}.` : `Everything is right so far. ${left === 1 ? "One square is" : `${left} squares are`} still empty.`; }
+      if (what === "left") { if (!number) return `${left === 1 ? "One square is" : `${left} squares are`} still empty.`; const more = 9 - game.values.filter(value => value === number).length; return more > 0 ? `${more === 1 ? "One" : more} more ${number}${more === 1 ? "" : "s"} to place.` : `All the ${number}s are placed.`; }
+      if (what === "won") { const { solved } = play; return `${solved ? `You have solved ${solved === 1 ? "one puzzle" : `${solved} puzzles`}.` : "None yet. This could be the first."}`; }
+      if (what === "fix") { const off = game.values.flatMap((value, spot) => value && !game.start[spot] && value !== game.full[spot] ? [spot] : []); if (!off.length) return play.begun ? "There is nothing to fix. Everything is right so far." : "You haven't written anything yet."; for (const spot of off) play.clear(spot); say(""); after(); return off.length === 1 ? "One number was wrong. I took it out." : `${off.length} numbers were wrong. I took them out.`; }
+      if (what === "restart") { if (!play.begun) return "Nothing of yours is on it yet."; play.restart(); say(""); after(); return "All your numbers are out. Say “undo” if you want them back."; }
+      if (what === "reveal") { play.reveal(); say(""); after(true); return "I filled in the rest. Say “another one” when you want to try the next."; }
+      if (what === "notes") { noting = show ?? !noting; draw(); return noting ? "Notes are on. What you type now stands small in the square." : "Notes are off. What you type now counts."; }
+      if (what === "erase") { const spot = at ?? chosen; if (game.start[spot]) return at === undefined ? "Press the square with your number first, then say that again." : `The number in ${place(spot)} was there from the start.`; go(spot); if (!play.clear(spot)) { draw(); return "That square is empty already."; } say(""); after(); return `It is out of ${place(spot)}.`; }
+      if (what === "put") { if (game.start[at]) return `${place(at).replace("r", "R")} had its number from the start: it is a ${game.values[at]}.`; go(at); if (game.values[at] !== number) { const was = noting; noting = false; write(number); noting = was; draw(); } return ui.said.textContent || `The ${number} is in ${place(at)}.`; }
+      if (what === "tell") { if (game.values[at] === game.full[at]) return `A ${game.full[at]} is there already.`; go(at); draw(); return `A ${game.full[at]} goes into ${place(at)}. Say “put it in” and I write it there.`; }
+      return null;
+    },
+    /* for every language */
     /** Privacy deleted the games: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(SUDOKU_KEY); },
     /** @param wish {level} from parseSudokuRequest */

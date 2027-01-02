@@ -42,7 +42,7 @@ test("players come, go and get their names, and one step brings them back", () =
   const scores = table(["Player 1", "Player 2"]); talk(scores, "player one gets 5", "player 1 is Anna", "call player 2 Ben"); assert.deepEqual(names(scores), ["Anna", "Ben"]); assert.deepEqual(all(scores), [5, 0]);
   assert.equal(talk(scores, "Ben gets 3", "Carl is playing too"), "The score: Anna 5, Ben 3, Carl 0."); talk(scores, "Dora and Eve want to play too", "add another player"); assert.deepEqual(names(scores), ["Anna", "Ben", "Carl", "Dora", "Eve", "Player 6"]); talk(scores, "Anna is playing too"); assert.equal(scores.players.length, 6);
   assert.equal(talk(scores, "Ben left"), "Ben is out of the game. The score: Anna 5, Carl 0, Dora 0, Eve 0 and Player 6 0.".replace(" and Player", ", Player")); assert.match(talk(scores, "undo that"), /^Taken back\. The score: Anna 5, Ben 3/); assert.deepEqual(all(scores).slice(0, 2), [5, 3]); talk(scores, "undo"); assert.deepEqual(all(scores).slice(0, 2), [5, 0], "then the entries go on");
-  assert.equal(talk(scores, "Zoe gets 5"), "Zoe is not in this game yet. Say it like this: add Zoe to the game."); assert.equal(parseScoreRequest("she gets 5", scores, { lately: true }), null);
+  assert.equal(talk(scores, "Zoe gets 5"), "Zoe is not in this game yet. Shall I add Zoe with 5?"); assert.equal(parseScoreRequest("she gets 5", scores, { lately: true }), null);
   const two = table(["Anna", "Ben"]); two.change([{ name: "Anna", from: 0 }, { name: "Ben", from: 1 }]); assert.equal(two.canUndo, false, "nothing was changed"); const ten = table(Array.from({ length: 10 }, (_, at) => `P${at}`)); assert.equal(talk(ten, "Carl joined"), "No more than ten can play.");
 });
 test("names as speech writes them", () => {

@@ -32,6 +32,10 @@ The open game of each level and how many puzzles were solved, on this device onl
 - `ui/sudoku-words.mjs`: the hints in words. `ui/sudoku-source.mjs`: the sentences that ask for it.
 - `ui/sudoku-view.mjs` and `ui/sudoku.css`: the page.
 
+## Talking over the puzzle
+
+"Put a 5 in the top left corner", "what's in row 2 column 3", "where do the 5s go", "fix my mistakes", "notes on", "fill in the rest", "too hard, give me an easier one" (GAMES-REAL-1, `ui/games-real.mjs`). A puzzle she filled in does not count as solved.
+
 ## Proofs
 
 - `node --test tests/sudoku.test.mjs` checks the solutions with a second solver that shares none of the app's thinking.
