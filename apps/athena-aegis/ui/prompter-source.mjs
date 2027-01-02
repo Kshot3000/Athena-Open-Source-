@@ -22,7 +22,7 @@ const TONGUES = [
   /^(?:öffne|starte|zeig(?: mir)?|ich brauche|ich will)?(?: ?(?:den|einen))? ?teleprompter$/iu, /^(?:apri|avvia|voglio|mi serve)?(?: ?(?:il|un))? ?(?:teleprompter|gobbo(?: elettronico)?)$/iu, /^(?:abra|abrir|abre|quero|preciso de)?(?: ?(?:o|um))? ?tele-?prompter$/iu,
 ];
 /** "Teleprompter: Good evening, everybody ..." Three words are a script, fewer are a remark. */
-const GIVEN = new RegExp(`^(?:(?:open|start|use|put this on|put this in|put the following on|put on) )?${TOOL}(?: (?:with|for) (?:this|the following)(?: (?:text|script|speech))?)?\\s*(?::|\\n)\\s*([\\s\\S]+)$`, "i");
+const GIVEN = new RegExp(`^(?:(?:open|start|use|put this on|put this in|put the following on|put on|${PUT} ${IT} (?:up )?(?:on|onto|in|into|to)) )?${TOOL}(?: (?:with|for) (?:this|the following)(?: (?:text|script|speech))?)?\\s*(?::|\\n)\\s*([\\s\\S]+)$`, "i");
 
 /** "How long is my speech?", about the words that lie on the teleprompter. */
 export const asksHowLong = content => /^(?:how long (?:is|does|will|would) (?:my |the |this |that )?(?:speech|script|talk|toast|text on the teleprompter|teleprompter(?: text)?)(?: (?:take|be|last))?(?: to (?:say|read|give))?|how many words (?:are (?:on|in) (?:my |the )|(?:is|does) (?:my |the ))(?:speech|script|talk|toast|teleprompter)(?: have)?)$/i.test(String(content ?? "").trim().replace(START, "").replace(/\s+/g, " ").replace(END, ""));

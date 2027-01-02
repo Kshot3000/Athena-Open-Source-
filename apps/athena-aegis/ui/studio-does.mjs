@@ -68,7 +68,8 @@ export function studioTalking(app) {
     const first=studioStart(said);if(!first)return null;
     if(first.say)return first.say;
     if(first.ask){answerLocally(t,content,first.ask,"",options);studioLately.set(t.messages.at(-1),{offer:first.offer});return true;}
-    const {title,rows}=first.sheet;if(!studio.take({title,kind:"sheet",pieces:[{heading:"",covers:"",state:"done",sheet:{rows,formulas:[]}}]},content))return null;
+    const {title,rows,formulas=[]}=first.sheet;if(!studio.take({title,kind:"sheet",...first.told?{source:"the figures you gave"}:null,pieces:[{heading:"",covers:"",state:"done",sheet:{rows,formulas}}]},content))return null;
+    if(first.told){answerLocally(t,content,first.told,"studio",options);return true;}
     answerLocally(t,content,`“${title}” is ready, with ${rows.length-1} empty lines for ${listOf(rows[0])}. Click a cell to type in it, or say “print it” or “save it”.`,"studio",options);return true;
   }
   const listOf=names=>new Intl.ListFormat("en").format(names);

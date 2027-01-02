@@ -579,10 +579,10 @@ export function createStudio(root, host) {
     return begin(request);
   }
   /** ANSWER-DOC-1: something she already wrote, as it stands. False while she is writing another. */
-  function take({ title, pieces: parts, kind = "document" }, brief = "") {
+  function take({ title, pieces: parts, kind = "document", source = "" }, brief = "") {
     if (busy) return false;
     stopTalk(); showing = false;
-    work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: (brief || title).slice(0, LIMITS.brief), title, subtitle: "", theme: "olympus", source: "", at: Date.now(), pieces: parts };
+    work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: (brief || title).slice(0, LIMITS.brief), title, subtitle: "", theme: "olympus", source, at: Date.now(), pieces: parts };
     dropOld([work, ...works]); at = 0; keep();
     if (!root.open) root.showModal();
     root.removeAttribute("data-browse"); say(kind === "sheet" ? "Press any cell to change it, then save it." : "Change any words here, then save it."); render();

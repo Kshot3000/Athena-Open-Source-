@@ -5904,7 +5904,7 @@ if(pictures.offered())void nativeInvoke("clear_movie").catch(()=>{});
 $("nav-movie").hidden=!pictures.offered();
 $("nav-movie").addEventListener("click",()=>{closeMenu();movieView.open();});
 // SPREADSHEET-1: Excel and CSV files, opened, changed and saved here. The one that is open is kept on this device.
-const sheetView=pageLater(()=>import("./sheet-view.mjs"),({createSheetView})=>createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
+const sheetView=pageLater(()=>import("./sheet-view.mjs"),({createSheetView})=>createSheetView($("sheet"),{storage:deviceStorage(),save:saveMadeFile,copy:copyAnswer,print:platform==="android"?null:(title,node)=>requestAnimationFrame(()=>printSheet(title,node)),translate:inLanguage,ask:childHere?null:file=>{toChat();void attachDocument(file);},
   how:{language,region:navigator.language,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,currency:homeMoney(Intl.DateTimeFormat().resolvedOptions().timeZone)}}),{get busy(){return Boolean(deviceStorage()?.getItem("athena.sheet.v1"));}});
 $("nav-sheet").addEventListener("click",()=>{closeMenu();void sheetView.open();});
 // WRITER-1: Word files, opened as pages, changed and saved here. The one that is open is kept on this device.
@@ -5986,7 +5986,7 @@ const workoutView=pageLater(()=>import("./workout-view.mjs"),({createWorkoutView
 $("nav-workout").addEventListener("click",()=>{closeMenu();workoutView.open();});
 // REP-COUNT-1: counts what the camera sees somebody do. The picture never leaves the page.
 const repsView=pageLater(()=>import("./reps-view.mjs"),({createRepsView})=>createRepsView($("reps"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},tone:name=>tones.play(name),claimCamera:()=>hands.stop(),
-  log:childHere?null:(minutes,words)=>track.add([{kind:"exercise",value:minutes,unit:"min",text:words,at:Date.now()}]).length>0&&track.saved}));
+  log:childHere?null:(minutes,words)=>track.add([{kind:"exercise",value:minutes,unit:"min",text:words,at:Date.now()}]).length>0&&track.saved}),{state:null});
 $("nav-reps").addEventListener("click",()=>{closeMenu();repsView.open();});
 // TUNER-1: she listens to one string at a time and says which way to turn. The sound is measured here and never kept.
 const tunerView=pageLater(()=>import("./tuner-view.mjs"),({createTunerView})=>createTunerView($("tuner"),{motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
@@ -6788,6 +6788,13 @@ async function pressHere(wish,source,held,tell){
   const line=find("said"),before=line?.textContent??"";node.click();await wait(0);const after=line?.textContent.trim()??"";
   return tell(after&&after!==before.trim()&&source!=="wallcal"&&!after.endsWith("…")?after:wish.say,held,source,silent);
 }
+// STAGE-TALK-1: what is said to the teleprompter and to the rep counter.
+async function onStage(asked,content,source,held,tell,options){
+  const {prompterTalk,repsTalk}=answers.here??{};if(source==="reps"){if(!repsView.state)return false;const now=repsTalk(asked,repsView.state);if(!now||typeof now==="string")return now||false;if(now.open){tell(`${now.name??""}${repsAnswer(now.open)}`,now.open);repsView.open(now.open);return true;}return now.press?pressHere(now,source,held??{},tell):tell(now.say,held);}
+  const on={text:prompterView.text,pace:prompterView.pace,rolling:prompterView.rolling,where:prompterView.where,mirror:prompterView.mirror},now=prompterTalk?.(asked,on)??(content===asked?null:prompterTalk?.(content,on));if(!now)return false;
+  if(now.press)return pressHere(now,source,held,tell);if(now.text){tell(now.say);prompterView.open({text:now.text});return true;}
+  if(now.pace)prompterView.setTo(now.pace);if(now.adjust)prompterView.adjust(now.adjust);if(now.aloud){tell(now.say);if(!options.silent)speakInView(on.text);return true;}return tell(now.say);
+}
 // WATCH-TALK-1: a page to keep an eye on, asked for and talked about as people do.
 let watchWords=null;
 const watchTalks=()=>watchWords??=answers.here?.watchTalking({answerLocally,runner:watchRunner,view:watchView,page:url=>openPage(url),phone:platform==="android",finish:finishLater,
@@ -6896,6 +6903,7 @@ async function viewNext(asked,t,options,draft,meant=asked,back=null){
   if(last.source==="crossword"){const wish=crosswordNext(content,crosswordView.kind,crosswordView.about);if(wish?.print&&platform==="android")return tell("Printing works on the PC.");if(wish){tell(crosswordAnswer(wish));crosswordView.open(wish);if(wish.topic||wish.add||wish.drop)keepStep(t,()=>crosswordView.back());return true;}}
   if(last.source==="jigsaw"){const wish=jigsawNext(content,jigsawView.count,jigsawView.sizes);if(wish){tell(wish.count?`${wish.count} pieces. Now choose a picture.`:"Choose another picture, or a photo of your own.");jigsawView.open(wish);return true;}}
   if(last.source==="tuner"){const wish=tunerNext(content);if(wish?.string)return tell("Just play it. I hear by myself which string it is.",null,"tuner",true);if(wish&&"listen" in wish){if(wish.listen!==tunerView.listening){if(!tunerView.isOpen)tunerView.open();$("tuner").querySelector('[data-tuner="listen"]').click();}return tell(wish.listen?"I'm listening.":"I stopped listening.",null,"tuner",true);}if(wish){tell(tunerAnswer(wish.open),null,"tuner",true);tunerView.open(wish.open);return true;}}
+  if(last.source==="prompter"||last.source==="reps"&&!childHere){const now=await onStage(asked,content,last.source,held,tell,options);if(now)return now;}
   if(last.source==="reps"&&!childHere){const wish=repsNext(content,held);if(wish){tell(`${repsAnswer(wish.open)}${wish.sets?` That is one set. Say “again” for each of the other ${wish.sets-1}.`:""}`,wish.open);repsView.open(wish.open);return true;}}
   if(last.source==="wallcal"){const wish=wallcalNext(content,held);if(wish){tell(wallcalAnswer(wish,LOCALE),wish);wallcalView.open(wish);return true;}}
   if(last.source==="physics"){const wish=physicsNext(content,held);if(wish?.open){await handlePhysicsRequest(wish.open,asked,t,options);return true;}if(wish)return pressHere(wish,"physics",held,tell);}
@@ -7214,7 +7222,9 @@ async function sendMessage(options={}){
   // PROMPTER-1: the words go on it as they were typed, so `content` comes first.
   if(!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&asksHowLong(said)){const pt=current();if(!pt||!await awake(prompterView,pt,draft))return;if(prompterView.text){answerLocally(pt,content,howLong(prompterView.text,prompterView.pace),"prompter",options);return;}}
   const promptWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrompterRequest(content)??parsePrompterRequest(said):null;
-  if(promptWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const text=promptWish.text??(promptWish.last?promptable(promptWish.file):""),wanted=!!(promptWish.text||promptWish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
+  const script=!promptWish&&!options.replaceTail&&!options.restoreOnFailure&&!childHere?current()?.messages.slice(-5):null,stageWish=script?.length&&!script.at(-1).source&&script.some(m=>m.source==="prompter")?answers.here?.speechAfter(content,{text:prompterView.text,pace:prompterView.pace,rolling:prompterView.rolling,where:prompterView.where,mirror:prompterView.mirror}):null;
+  if(stageWish?.press){const pt=current();return pressHere(stageWish,"prompter",null,(words,_keep,_source,silent)=>answerLocally(pt,content,words,"prompter",silent?{...options,silent}:options));}
+  if(promptWish||stageWish){const pt=current();if(pt){if(!await awake(prompterView,pt,draft))return;const wish=promptWish??stageWish,text=wish.text??(wish.last?promptable(wish.file):""),wanted=!!(wish.text||wish.last);answerLocally(pt,content,prompterAnswer(text||(wanted?"":prompterView.text),wanted,prompterView.pace),"prompter",options);prompterView.open({text});return;}}
   const sheetWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSheetRequest(said,{here:!!sheetHere(current())})??parseSheetRequest(content,{here:!!sheetHere(current())}):null;
   // PDF-WORD-1: "turn this PDF into Word" takes the one in this chat. "It" means the PDF only right after it was added.
   const writerHere=()=>{const wt=current();return{here:!!wordHere(wt),pdf:pdfHere(wt)?wt.document?.since===wt.messages.length?"new":true:false};};
@@ -7866,7 +7876,7 @@ async function sendMessage(options={}){
   const skyFacts=alone&&!task&&!listed&&!way?answers.here?.planetFacts(question):"";if(skyFacts)forModel=skyFacts+"\n\nThe owner says: "+question+"\nTell it in your own words, as if you simply knew it.";
   if(about)forModel=forPicked(question,about.text,about);else if(tongueText)forModel=tongueText;
   // STUDIO-REAL-1: "what does it say about the battery", "quiz me on it": she has the work in front of her.
-  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):"";
+  const workFacts=alone&&!task&&!listed&&!way&&!skyFacts&&!toList&&!toWord&&!toCook&&studio.work&&!studio.busy&&baseMessages.slice(-6).some(m=>m.source==="studio")?answers.here?.workNote(question,studio.work,platform==="android"?2400:Math.min(5000,documentBudget(historyTokenBudget(state.model.context_tokens),""))):alone&&!task&&!listed&&baseMessages.slice(-4).some(m=>m.source==="prompter")?answers.here?.speechNote(question,prompterView.text,platform==="android"?2400:5000)??"":"";
   if(workFacts)forModel=workFacts+"\n\nThe owner says about it:\n"+question;
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.
