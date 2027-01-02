@@ -65,7 +65,8 @@ for (const [label, options] of [["desktop", { viewport: { width: 1396, height: 8
     await page.fill("#prompt", ask); await page.press("#prompt", "Enter");
     await page.waitForFunction(text => [...document.querySelectorAll("#messages .message-athena")].at(-1)?.textContent.includes(text.slice(0, 24)), want);
     const shown = await page.locator("#messages .message-athena >> nth=-1").locator(".message-text, .message-body p").first().innerText();
-    assert.equal(shown.trim(), want, `${label}: ${ask}`);
+    // An answer shown as a card has its parts in lines of their own.
+    assert.equal(shown.replace(/\s+/g, " ").replace(/ (?=[,.])/g, "").trim(), want, `${label}: ${ask}`);
   }
   assert.deepEqual(await page.evaluate(() => rig.asked), [], `${label}: her model was asked`);
   assert.deepEqual(errors, [], `${label}: page errors`);
