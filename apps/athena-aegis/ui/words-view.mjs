@@ -25,6 +25,22 @@ export function starsAround(word, sense, narrow = false) {
   return [...wide.map(each => ({ word: each, kind: "wide", x: 50, y: 14 })), ...like.map((each, at) => ({ word: each, kind: "like", x: SIDES[at][0], y: SIDES[at][1] })), ...against.map(each => ({ word: each, kind: "against", x: 50, y: 86 }))];
 }
 
+/** Where two, three and four stars stand, so that a word with few neighbours has an even map as well. */
+const FEW_SIDES = Object.freeze({ 2: [[50, 14], [50, 86]], 3: [[50, 14], [20, 70], [80, 70]], 4: [[50, 14], [18, 50], [82, 50], [50, 86]] });
+
+/**
+ * WORD-MAP-1: the map of a whole word. The first meaning with several neighbours, else the one with the most, and then
+ * the words of its family join it. Pure, so it can be tested.
+ */
+export function mapOf(word, senses, family = [], narrow = false) {
+  const maps = senses.map(sense => starsAround(word, sense, narrow)), best = maps.find(each => each.length > 2) ?? maps.reduce((most, each) => each.length > most.length ? each : most, maps[0] ?? []);
+  if (best.length > 3) return best;
+  const seen = new Set([word, ...best.map(star => star.word)].map(each => each.toLowerCase())), kin = family.filter(each => each.length <= (narrow ? 15 : 20) && !seen.has(each.toLowerCase()) && seen.add(each.toLowerCase())).slice(0, 4 - best.length);
+  // "a kind of" stays on top and the opposite below everything else.
+  const all = [...best.filter(star => star.kind === "wide"), ...best.filter(star => star.kind === "like"), ...kin.map(each => ({ word: each, kind: "family" })), ...best.filter(star => star.kind === "against")];
+  return all.map((star, at) => { const [x, y] = FEW_SIDES[all.length]?.[at] ?? [50, star.kind === "wide" ? 14 : 86]; return { ...star, x, y }; });
+}
+
 /** Where the words nearly spelled like a lost one stand, for one of them, two, three and four. */
 const NEAR_SIDES = Object.freeze([[[50, 20]], [[22, 30], [78, 30]], [[50, 18], [20, 68], [80, 68]], SIDES.slice(0, 4)]);
 
@@ -75,14 +91,13 @@ export function createWordsView(root, host) {
     ]);
   }
 
-  const drawMap = (word, sense) => drawStars(word, starsAround(word, sense, root.clientWidth < 760));
   function drawStars(word, stars) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
     for (const star of stars) for (const part of ["rod", "shine"]) { const line = document.createElementNS("http://www.w3.org/2000/svg", "path"); line.setAttribute("d", `M50 50L${star.x} ${star.y}`); line.dataset.kind = star.kind; line.dataset.part = part; svg.append(line); }
     ui.map.hidden = !stars.length; const self = make("strong", "word-self", word); self.dataset.long = String(word.length > 11); self.style.setProperty("--long", longest(word));
     ui.map.replaceChildren(svg, self, ...stars.map(star => {
       const node = button("", () => void show(star.word), "word-star"); node.dataset.kind = star.kind; node.dataset.side = star.y < 50 ? "above" : "below"; node.style.left = `${star.x}%`; node.style.top = `${star.y}%`;
-      if (star.kind !== "like") { const small = make("small", "", star.kind === "wide" ? "a kind of" : "opposite"); node.append(small); }
+      if (star.kind !== "like") { const small = make("small", "", { wide: "a kind of", family: "same family" }[star.kind] ?? "opposite"); node.append(small); }
       node.append(make("span", "", star.word)); return node;
     }));
   }
@@ -127,7 +142,7 @@ export function createWordsView(root, host) {
     if (family.length) foot.push(row("Same family", family)); if (of.length) foot.push(row("Also a form of", of));
     foot.push(make("p", "word-source", `${EDITION}, from Princeton's WordNet.`));
     ui.paper.replaceChildren(head, more, ...kinds, ...foot); void besides(found, more);
-    const main = parts[0].s; drawMap(word, main.find(sense => starsAround(word, sense).length > 2) ?? main[0]);
+    drawStars(word, mapOf(word, parts[0].s, family, root.clientWidth < 760));
     if (form && form !== word.toLowerCase()) { say(""); const line = make("p", "word-of"); const own = make("b", "", form); own.translate = false; line.append(own, " ", make("span", "", "is a form of this word.")); head.after(line); }
   }
   /** WORDS-MORE-1: how it is said, its forms and what rhymes, once the sounds are read. Without them the page is as it was. */

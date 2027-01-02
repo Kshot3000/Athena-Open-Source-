@@ -32,7 +32,11 @@ dialog.pulse.habits .hb-acts button {padding:0 calc(24*var(--a-px))}
 .hb-main {grid-area:list;justify-self:end;width:min(100%,calc(640*var(--a-px)));min-height:0;display:grid;grid-template-rows:auto minmax(0,auto) auto auto;align-content:safe center;gap:calc(12*var(--a-px))}
 .hb-top {display:flex;align-items:center;gap:calc(18*var(--a-px));padding-inline:calc(6*var(--a-px))}
 .hb-ring {--hb-part:0;flex:none;width:calc(62*var(--a-px));aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--a-light) calc(var(--hb-part)*1turn),#9cc8ff30 0);-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 82%);mask:radial-gradient(closest-side,#0000 80%,#000 82%)}
-.hb-ring[data-full] {background:var(--a-gold)}
+/* MEDAL-1: when nothing is left, the ring closes to a ball of gold with a tick. */
+.hb-ring[data-full] {position:relative;-webkit-mask:none;mask:none;background:url("./assets/play/gold.webp") center/contain no-repeat;filter:drop-shadow(0 0 calc(14*var(--a-px)) rgb(255 210 120/.4))}
+.hb-ring[data-full]::after {content:"";position:absolute;inset:27%;background:#2b1a00;clip-path:polygon(0 54%,14% 40%,38% 64%,86% 14%,100% 28%,38% 92%)}
+@media (prefers-reduced-motion:no-preference) {.hb-ring[data-full] {animation:hb-medal .6s cubic-bezier(.2,1.5,.4,1)}}
+@keyframes hb-medal {0% {scale:.5;rotate:-40deg;opacity:0}}
 .hb-sum {font:500 calc(30*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink)}
 .hb-today {color:var(--a-ink-3);font-size:var(--a-type)}
 .hb-list {list-style:none;min-height:0;overflow:auto;display:grid;align-content:start;gap:calc(8*var(--a-px));padding:3px}
