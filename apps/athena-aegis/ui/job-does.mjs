@@ -16,6 +16,8 @@ const answered = job => job.parts.filter(part => part.state === "done" && part.t
 const LATER = "I tell you here when it's ready.", trouble = error => String(error?.message ?? error).replace(/^Error: /, "").replace(/([^.!?])$/, "$1.");
 /** The first sentences of an answer, for what she has so far. */
 const start = text => { const own = plain(text).replace(/\n[\s\S]*$/, ""), cut = /^[\s\S]{60,260}?[.!?](?=\s|$)/.exec(own)?.[0]; return cut ?? (own.length > 300 ? `${own.slice(0, 280).replace(/\s\S*$/, "")} …` : own); };
+/** What she says when a plan is begun from the chat. */
+export const planBegun = topic => `I'm drawing up a plan for ${topic}, with a helper for each question. Look it over in Long jobs, then press Start or say “start”. Nothing is sent until you do.`;
 /** What can't be answered without knowing which job is meant. */
 const needs = ["stop", "go", "delete", "progress", "doing", "found", "whole", "part", "sources", "trust", "missing", "word", "copy", "mail", "print", "view", "when", "retry", "deeper", "more", "anew", "approve", "plan", "discard", "dropq", "setq", "idle"];
 /** Which states an order can be about, the likeliest first, when no name was said. */

@@ -2677,6 +2677,7 @@ export default {
   "Website · with your yes": "Sitio web · con tu sí",
   "Last 30 days · public sources": "Últimos 30 días · fuentes públicas",
   "Your photo:": "Tu foto:",
+  "Open Long jobs": "Abrir Trabajos largos",
   "Open the report": "Abrir el informe",
   "Did not run": "No se ejecutó",
   "Athena can use:": "Athena puede usar:",

@@ -4183,7 +4183,7 @@ function handleJobRequest(request,content,t,options={}){
     else{
       const made=jobsView.begin(topic,{deeper:request.deep===true});
       if(made.ok){about=made.job.id;jobsView.open(about);}
-      reply=made.ok?`I'm drawing up a plan for ${topic}, with a helper for each question. ${language==="en"?"Look it over in Long jobs, then press Start or say “start”.":"Check it in Long jobs and press Start."} Nothing is sent until you do.`:made.reason;
+      reply=!made.ok?made.reason:language==="en"&&answers.here?answers.here.planBegun(topic):`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`;
     }
   }
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
