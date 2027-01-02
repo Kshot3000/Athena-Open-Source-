@@ -2,7 +2,8 @@
 //   olympus-still.webp  the whole view, for the first moment of the PC's home screen and for a PC without WebGL 2
 //   olympus-night.webp  upright, for the pages that show it faintly behind them
 //   phone-*.webp        as tall as a phone, one for each sky (ui/phone-sky.mjs)
-// The PNGs become WebP with Pillow: quality 84, 80 and 78, method 6.
+//   wide-*.webp         the same skies for a tablet on its side and a phone held sideways (WIDE-SKY-1)
+// The PNGs become WebP with Pillow: quality 84, 80, 78 and 78, method 6.
 // Usage: NODE_PATH=$(npm root -g) node release/olympus/still.mjs <folder for the PNGs> [first letters of a name]
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
@@ -35,8 +36,11 @@ await page.route("**/*", async route => {
 });
 page.on("console", line => { if (line.type() === "error") console.error(line.text()); });
 const PHONES = { width: 1080, height: 2592, orb: { x: 540, y: 830, across: 744 }, way: PHONE, fade: .10 };
+// A tablet on its side shows the whole mountain.
+const WIDES = { width: 2400, height: 1500, orb: { x: 1640, y: 520, across: 700 }, way: "", fade: 0 };
+const SKIES = ["night", "milkyway", "aurora", "dawn", "sunset", "dusk", "day"];
 const all = [["olympus-still", { width: 2000, height: 1000, orb: { x: 1130, y: 330, across: 410 }, way: "", fade: 0 }], ["olympus-night", { width: 1400, height: 2100, orb: { x: 700, y: 520, across: 900 }, way: UPRIGHT, fade: .46 }],
-  ...["night", "milkyway", "aurora", "dawn", "sunset", "dusk", "day"].map(sky => [`phone-${sky}`, { ...PHONES, sky }])];
+  ...SKIES.map(sky => [`phone-${sky}`, { ...PHONES, sky }]), ...SKIES.map(sky => [`wide-${sky}`, { ...WIDES, sky }])];
 for (const [name, { way, ...how }] of all.filter(([name]) => !process.argv[3] || name.startsWith(process.argv[3]))) {
   upright = way;
   await page.goto("http://localhost/");

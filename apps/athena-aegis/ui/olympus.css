@@ -1540,6 +1540,11 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 /* PHONE-SKY-1 (phone-sky.mjs): the sky of the hour, or the one he picked, comes up over the night. */
 [data-simple=true] .olympus::after{background:linear-gradient(#050c2000 80%,#050c20b3 97%),var(--phone-sky,none) 80% calc(70vh - 1.56*max(108vw,400px))/max(108vw,400px) auto no-repeat;opacity:0;transition:opacity .8s}
 [data-simple=true] .olympus[data-sky]::after{opacity:1}
+/* WIDE-SKY-1: a tablet on its side and a phone held sideways show the whole mountain, not the phone's picture blown up. */
+@media (min-width:821px) and (min-device-aspect-ratio:1/1),(min-width:600px) and (max-height:520px){
+ [data-simple=true] .olympus::before{background:url("./assets/olympus/wide-night.webp") right bottom/cover no-repeat,var(--a-night)}
+ [data-simple=true] .olympus::after{background:var(--wide-sky,none) right bottom/cover no-repeat}
+}
 [data-simple=true] .olympus[data-sky]:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.32}
 [data-simple=true] .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::before{opacity:.32}
 /* The world goes quiet for a talk, and comes back a little when she speaks (TALK-SCENE-1, as on the PC). */

@@ -2,14 +2,14 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { PHONE_SKIES, createPhoneSky, stillOf } from "../ui/phone-sky.mjs";
+import { PHONE_SKIES, WIDE, createPhoneSky, stillOf } from "../ui/phone-sky.mjs";
 import { SKIES } from "../ui/skies.mjs";
 
 const at = path => new URL(`../ui/${path}`, import.meta.url);
 
 test("every sky has its picture, and none is heavy", () => {
   for (const { id } of SKIES) assert.ok(id === "outside" || PHONE_SKIES.includes(id), id);
-  for (const name of PHONE_SKIES) assert.ok(statSync(at(`assets/olympus/phone-${name}.webp`)).size < 110_000, name);
+  for (const name of PHONE_SKIES) for (const kind of ["phone", "wide"]) assert.ok(statSync(at(`assets/olympus/${kind}-${name}.webp`)).size < 110_000, `${kind} ${name}`);
   // The first picture is the one index.html asks for early.
   assert.match(readFileSync(at("index.html"), "utf8"), /phone-night\.webp" media="\(max-width:820px\)"/);
 });
@@ -38,4 +38,13 @@ test("a picture that does not come leaves the night, and is asked for again", as
   const root = page(), show = createPhoneSky(root, { load: async () => { if (!works) throw new Error("no"); }, wait: async () => {} });
   await show("day"); assert.equal(root.dataset.sky, undefined);
   works = true; await show("day"); assert.equal(root.dataset.sky, "day");
+});
+
+// WIDE-SKY-1: a tablet on its side and a phone held sideways get the whole mountain, and the look says so too.
+test("where there is room the wide picture is read, and both are named for a turn of the screen", async () => {
+  const root = page(), asked = [], show = createPhoneSky(root, { load: async url => { asked.push(url); }, wide: () => true, wait: async () => {} });
+  await show("dusk");
+  assert.deepEqual(asked, ["./assets/olympus/wide-dusk.webp"]);
+  assert.deepEqual(root.style.set, ['url("./assets/olympus/phone-dusk.webp")', 'url("./assets/olympus/wide-dusk.webp")']);
+  assert.ok(readFileSync(new URL("../ui/olympus.css", import.meta.url), "utf8").includes(`@media ${WIDE}{`));
 });

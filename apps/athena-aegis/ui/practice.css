@@ -83,5 +83,9 @@ dialog.pulse.pra .pra-acts .pra-gold {min-height:calc(54*var(--a-px))}
  .pra-acts .pra-gold {order:0;grid-column:auto}
 }
 @media (min-width:600px) and (max-height:520px) {.pra-machine {--plate:calc(170*var(--a-px))}}
-/* LOW-1: see view-frame.css. Opening a song comes before the picture of one. */
-@media (min-width:600px) and (max-height:520px) {.pra-new .start-art {display:none}}
+/* LOW-1: see view-frame.css. The record stands beside the words, as on every first page (START-SIDE-1). */
+@media (min-width:600px) and (max-height:520px) {
+ .pra-new {grid-template-columns:minmax(0,31fr) minmax(0,69fr)}
+ .pra-new>[class],.pra-new>h3 {grid-column:2}
+ .pra-new>.start-art.start-art {grid-area:1/1/5/2;align-self:center;width:100%;max-width:calc(250*var(--a-px))}
+}
