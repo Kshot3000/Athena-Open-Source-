@@ -2210,4 +2210,8 @@ the first letter of its name as a mark and its sum in a box.
 
 **SMALL-CARD-1 (`ui/small-answer.mjs`).** The small answers of a day: what the owner once told her ("On level 3") stands large with the day it was said under it, the next birthday has its cake, a joke has its last line in gold, a fact has the thing it is about, and running timers are rows. A joke or fact is known by its text in `jokes.mjs`; the same words from her model stay hers.
 
+**LAW-CHAT-1 (`ui/law-answer.mjs`, `court-` in `ui/olympus.css`).** What Law answers in the chat: a case is a volume with its year on the cover, and a red mark says at once when it is no longer law; an amendment is ink on paper; the laws and cases an answer leans on are rows with what each is about, and the number behind a sentence leads to its row's page. A new way to say that a ruling changed needs a form in `STANDS`.
+
+**LAW-LOST-1 (`lost` in `ui/law-view.mjs`).** A case, a law or a list of cases that does not come leaves no empty hall: why, *Try again*, and three parts of Law that need no connection. The source is offered only while the internet is there.
+
 **SIGN-LINE-1 (`SIGN_OF` in `ui/planned-things.mjs`).** A short answer of a tool that has no card of its own carries that tool's sign, without a frame. Her own talk never has one, so the chat stays calm.

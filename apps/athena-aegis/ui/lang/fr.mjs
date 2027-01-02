@@ -7553,6 +7553,8 @@ export default {
   "Find the parts that cost you": "Trouver ce qui vous coûte cher",
   "Write a letter": "Écrire une lettre",
   "Deposits, debts, wages, refunds": "Cautions, dettes, salaires, remboursements",
+  "It did not open": "Ça ne s'est pas ouvert",
+  "Police, rent, debts, pay and more": "Police, loyer, dettes, salaire et plus",
   "Know your rights": "Connaître vos droits",
   "For the law of the United States.": "Pour le droit des États-Unis.",
   "Police stops, searches and arrest": "Contrôles de police, fouilles et arrestation",
