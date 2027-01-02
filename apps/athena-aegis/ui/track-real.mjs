@@ -194,6 +194,9 @@ function weighed(text, ctx) {
   if (m) { const day = withoutDay(`x ${m[1] ?? "today"}`, now); return keep(numberOf(m[2]), unitOf(m[3]), day.at ?? now.getTime()); }
   // WEIGHT-SAID-1: told as plainly as it can be, also the first time.
   m = whole(money(`my (?:current )?weight(?: today| this morning| right now)?(?: is|'s|:|,)?(?: (?:at|now|currently|exactly|about))? NUM ?${LB}?(?: (?:today|this morning|now|right now))?`)).exec(text); if (m) return keep(numberOf(m[1]), unitOf(m[2]) || last?.unit || "", now.getTime());
+  // "Change my weight to 179", "log 179 for today instead": what was written down today is set right, not written twice.
+  m = last && +dayStart(last.at) === +dayStart(now) && (whole(money(`(?:change|correct|fix|update|edit|set|make) (?:my |the |today's |my last |the last )?weight(?: for today| from today| today)? to NUM(?: ?${LB})?(?: instead)?`)).exec(text) ?? whole(money(`(?:log|write(?: down)?|put(?: down)?|make (?:it|that)|change (?:it|that) to|use) NUM(?: ?${LB})?(?: (?:for|as) (?:today|my weight))? instead`)).exec(text));
+  if (m && Math.abs(numberOf(m[1]) / last.value - 1) < .25) return { do: "fix", id: last.id, value: numberOf(m[1]) };
   const just = lately?.kind === "weight";
   // "I'm 181 today", for an owner who was 184 last week. An age is far from it.
   m = last && whole(money(`(?:i'm|i am|was|i was|i weigh(?: in at)?|my weight(?: is|'s)?)(?: (?:at|down to|up to|back to))? NUM(?: ?${LB})?(?: (?:today|this morning|now|even))?`)).exec(text);

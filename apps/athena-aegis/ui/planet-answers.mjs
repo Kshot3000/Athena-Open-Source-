@@ -126,6 +126,8 @@ function onIt(said, earlier) {
   for (const line of earlier.slice(-3).reverse()) {
     const before = flat(line), id = BODY.exec(before)?.[1];
     if (id) return planetAnswer(line, earlier.slice(0, earlier.lastIndexOf(line))) || planetFacts(line) ? said.replace(/\bto get there$/, "to get to it").replace(/\bon there$|\bthere$/, "on it").replace(/^((?:is|are) there (?:any )?\w+)$/, "$1 on it").replace(/\bit\b(?!.*\bit\b)/, id) : said;
+    // "Which planet is the biggest?" names none, its answer does.
+    const told = id ? null : planetAnswer(line, []), named = told && BODY.exec(flat(told))?.[1]; if (named) return said.replace(/\bto get there$/, "to get to it").replace(/\bon there$|\bthere$/, "on it").replace(/\bit\b(?!.*\bit\b)/, named);
     if (!/\b(?:it|there)\b/.test(before)) return said;
   }
   return said;
