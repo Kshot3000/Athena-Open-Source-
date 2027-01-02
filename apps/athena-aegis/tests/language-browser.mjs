@@ -13,7 +13,9 @@ const [chosen = "es-ES", shots] = process.argv.slice(2);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const ours = new Set(Object.values((await import(`../ui/lang/${chosen.slice(0, 2)}.mjs`)).default));
 const html = await readFile(join(ui, "index.html"), "utf8");
-const screens = ["", ...[...html.matchAll(/id="([\w-]+)" class="ability" aria-haspopup="dialog"/g)].map(m => m[1])];
+// PART=1/3 takes every third screen, so that three runs beside each other are done in a minute.
+const [part, parts] = (process.env.PART ?? "1/1").split("/").map(Number);
+const screens = ["", ...[...html.matchAll(/id="([\w-]+)" class="ability" aria-haspopup="dialog"/g)].map(m => m[1])].filter((_, at) => at % parts === part - 1);
 const browser = await chromium.launch(), faults = [], english = new Map(), widths = new Map();
 // The two sizes run side by side. English comes first in each, to compare with.
 await Promise.all([{ width: 1380, height: 860 }, { width: 390, height: 844 }].map(async viewport => {

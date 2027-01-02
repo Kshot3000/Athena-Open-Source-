@@ -1007,7 +1007,7 @@ export function createWorld(dialog, deps) {
     status(look === "thermal" ? "Thermal colours show how bright the picture is, not heat." : "");
   }
   async function question(text, items) {
-    if (!deps.canAsk()) { caption("I can answer that once my model has finished loading. The briefing and the globe work without it."); return; }
+    if (!deps.canAsk()) { caption("I can answer that as soon as I am awake. The briefing and the globe work already."); return; }
     caption("Thinking…");
     const reply = await deps.ask(worldQuestion(text, items, now()), text);
     if (!dialog.open) return;

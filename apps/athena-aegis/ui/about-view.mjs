@@ -15,9 +15,9 @@ export function aboutNow({ state, brain_on: on, runtime_source: source }, { phon
   const title = phone ? "Your own AI, on your own phone" : "Your own AI, on your own PC", where = phone ? "This phone" : "This PC";
   if (source === "local_server") return { title, on: null, where: "A model server", mood: "ready", line: "She answers through the model server this app was started with." };
   if (on) return { title: "Your own AI, on your own devices", on, where: on, mood: "ready", line: `She is thinking on ${on}. Your words go only there, encrypted, over your own Wi-Fi.` };
-  if (state === "ready") return { title, on: null, where, mood: "ready", line: "Her model is running on this device." };
+  if (state === "ready") return { title, on: null, where, mood: "ready", line: "Her brain is awake, on this device." };
   if (starting || state === "starting") return { title, on: null, where, mood: "waking", line: "She is waking up. This takes a moment." };
-  return { title, on: null, where, mood: "off", line: "Her model is not running yet." };
+  return { title, on: null, where, mood: "off", line: "Her brain is not awake yet." };
 }
 
 /**

@@ -70,7 +70,7 @@ export function greetingPlan(facts) {
   const detail = facts.modelState === "starting" ? "I am still waking up. You can ask already."
     : facts.modelState === "missing" ? "My brain is not on this device yet. One download wakes me."
     : facts.modelState === "arriving" ? "My brain is on its way. I wake when it is here."
-    : facts.modelState === "error" ? "My model could not start. The note above the message box says why."
+    : facts.modelState === "error" ? "My brain stopped. Wake me up, and ask me again."
     : facts.open ? ""   // the button under it names the chat
     : title && title !== "New conversation" ? `Last time we were on “${title}”.`
     : count ? `I am keeping ${count} ${count === 1 ? "note" : "notes"} you asked me to remember.`

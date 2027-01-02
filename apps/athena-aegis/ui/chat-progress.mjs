@@ -21,9 +21,9 @@ export const PROGRESS_PHASES = Object.freeze(["loading", "thinking"]);
 const STAGES = Object.freeze({
   loading: Object.freeze([
     Object.freeze({ untilMs: 3000, label: "Athena is waking up on your device…" }),
-    Object.freeze({ untilMs: 15000, label: "Loading the model into memory…" }),
-    Object.freeze({ untilMs: 45000, label: "Still loading — the first start is the slowest…" }),
-    Object.freeze({ untilMs: Infinity, label: "Still loading — large models can take a minute on first start." }),
+    Object.freeze({ untilMs: 15000, label: "Loading her brain into memory…" }),
+    Object.freeze({ untilMs: 45000, label: "Still loading. The first start is the slowest…" }),
+    Object.freeze({ untilMs: Infinity, label: "Still loading. A large brain can take a minute at the first start." }),
   ]),
   thinking: Object.freeze([
     Object.freeze({ untilMs: 3000, label: "Thinking on your device…" }),

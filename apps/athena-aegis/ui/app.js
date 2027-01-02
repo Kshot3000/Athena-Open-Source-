@@ -170,7 +170,7 @@ import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { olympusState } from "./olympus-state.mjs";
-import { plainTrouble, saidByHer } from "./trouble.mjs";
+import { plainTrouble, saidByHer, troubleNext } from "./trouble.mjs";
 import { asksToMove } from "./picture-source.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
@@ -396,7 +396,7 @@ const initialRoutines=loadRoutines();
 const initialTasks=loadTasks();
 const state = {
   mode:"athena",
-  model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
+  model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Looking for her brain…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
   aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,looking:null,lookedUp:false,
@@ -1983,7 +1983,7 @@ async function lookAtScreen(onlyWindow=false){
   const t=current(),draft=el.prompt.value;
   if(!t||looking)return false;
   if(!onPc()){info(SCREEN_ELSEWHERE);return false;}
-  if(state.model.state!=="ready"){info("She can look once her model has started. Ask again then.");return false;}
+  if(state.model.state!=="ready"){info("She can look as soon as she is awake. Ask again then.");return false;}
   if(!state.model.vision){info(photoBlind(state.model));return false;}
   looking=true;
   try{
@@ -3977,7 +3977,7 @@ const routineRunner=createRoutineRunner({
   mine:(chat,count)=>current()===chat&&askedIn(chat)===count&&!state.agentCancelled&&!state.editing&&!talking()&&openDialogs().every(dialog=>dialog.id==="world"||dialog.classList.contains("pulse")),
   clear(){for(const dialog of openDialogs())dialog.close();},
   failed(chat,step){
-    chat.messages.push({role:"assistant",content:`I could not do this part: ${step.label}.${state.model.state==="ready"?"":" My model is not loaded."}`,mode:"athena",ts:new Date(),source:"routine"});
+    chat.messages.push({role:"assistant",content:`I could not do this part: ${step.label}.${state.model.state==="ready"?"":" My brain is not awake."}`,mode:"athena",ts:new Date(),source:"routine"});
     persistConversations();renderAll();scrollToLatest();
   },
 });
@@ -4087,7 +4087,7 @@ new MutationObserver(()=>{if(!$("settings-permissions").hidden){renderToolPermis
 const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
-  waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
+  waiting:()=>state.model.state!=="ready"?"Waiting for her to wake up":"Waiting while she talks with you",
   ask:(prompt,{level,long=false,cool=false,onEvent=()=>{}})=>{
     const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,onEvent,long?{long}:cool?{edit:true}:{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
     const settled=turn.catch(()=>{}).then(()=>{if(jobThinking===settled)jobThinking=null;});
@@ -5027,7 +5027,7 @@ const chess=pageLater(()=>import("./chess-view.mjs"),({createChess})=>createChes
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   draft:draftFromView,tone:name=>tones.play(name),
-}),{forgetPuzzles(){}});
+}),{forgetPuzzles(){},stands:{},playing:{}});
 $("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
 async function handleChessRequest(request,content,t,options={}){
   if(!await awake(chess,t))return;
@@ -5684,7 +5684,7 @@ kitchen=createCookView($("cook"),{
     return found;
   },
   async write(dish){
-    if(state.model.state!=="ready")return "Her model is still loading. Try again in a moment.";
+    if(state.model.state!=="ready")return "She is still waking up. Try again in a moment.";
     if(state.busy||state.pendingSend||state.editing||!current())return "She is busy with something else. Try again in a moment.";
     const typed=el.prompt.value;el.prompt.value=`Cook with me: ${dish}`;
     await sendMessage({keepDraft:typed,cook:dish});
@@ -6147,7 +6147,7 @@ function handleCalendarRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void calendarReply(request,message).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void calendarReply(request,message).catch(error=>`That did not work: ${troubleNext(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 /** REMIND-DONE-1: her reminders in one stretch of time, those that repeat too. */
 function dayRows(span,now){
@@ -6304,7 +6304,7 @@ let mailTurn=false;
 async function handleMailReal(request,content,options={}){
   const t=current(),just=mailLately(true);if(!t)return;
   if(request.do!=="day"||!just){handleMailRequest(request,content,t,options);return;}
-  const head=just.heads[request.pick.nth],got=await mailText(head).then(text=>answers.here.onward(request,head,text,new Date()),error=>({reply:`That did not work: ${plainTrouble(error)}`}));
+  const head=just.heads[request.pick.nth],got=await mailText(head).then(text=>answers.here.onward(request,head,text,new Date()),error=>({reply:`That did not work: ${troubleNext(error)}`}));
   if(current()!==t)return;
   if(got.reply){answerLocally(t,content,got.reply,"mail",options);mailAbout.set(t.messages.at(-1),just);return;}
   mailTurn=true;try{await sendInParts([got.turn],options);}finally{mailTurn=false;}const asked=t.messages.findLast(m=>m.role==="user"&&m.content===got.turn);if(asked){asked.content=content;persistConversations();renderAll();}
@@ -6316,7 +6316,7 @@ function handleMailRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${plainTrouble(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+  void mailReply(request,message,{just,answer,title}).catch(error=>`That did not work: ${troubleNext(error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 async function mailReply(request,message,{just=null,answer=null,title=""}={}){
   const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();},about=(heads,at=null)=>{mailAbout.set(message,{heads,at,account:mail.account.id});void (async()=>{for(const head of at===null?heads.slice(0,5):[heads[at]])await mailText(head);})().catch(()=>{});};
@@ -6744,7 +6744,11 @@ let studioWords=null;
 const studioTalks=()=>studioWords??=answers.here?.studioTalking({state,studio,answers,$,get phone(){return platform==="android";},answerLocally,persistConversations,renderAll,handleStudioRequest,handleGraphRequest,mustBeQuiet,voiceAvailable,ownerNameFromNotes,saysYes,copyAnswer,printSheet,renderMarkdown,room:()=>documentBudget(historyTokenBudget(state.model.context_tokens),"")})??null;
 const HAS_NEXT=new Set(["writer","movie","photos","pdf","scan","collage","studio","metronome","beats","sudoku","lesson","watch","tuner",...Object.keys(PRESSED)]);
 // PLAY-REAL-1: the instruments, tuner, metronome, beats, practice page, recorder and songbook, talked to as people do.
-let playWords=null;
+// GAMES-REAL-1: chess, sudoku, solitaire, the crossword, the word game, the jigsaw, the wheel, coins and dice, talked to as people do.
+let playWords=null,gameWords=null;
+/** What an answer about the score left open: who is playing now, or a player she offered to add. */
+const scoreLately=new WeakMap();
+const gamesTalks=()=>gameWords??=answers.here?.gamesTalking({$,get phone(){return platform==="android";},answerLocally,awake,viewNext,pressHere,keepStep,handleChess:async(move,content,t,options)=>{await handleChessRequest(move,content,t,options);return true;},views:{chess,sudoku:sudokuView,solitaire:solitaireView,crossword:crosswordView,guess:guessView,jigsaw:jigsawView,wheel:wheelView,wheelItems:()=>wheel.items}})??null;
 const playTalks=()=>playWords??=answers.here?.playTalking({$,get phone(){return platform==="android";},answerLocally,handlePlayRequest,awake,instruments,metronome:metronomeView,tuner:tunerView,beats:beatsView,practice:practiceView,recorder,songbook:songbookView,recordings,pressHere,get sounds(){return music.player.playing;},tuneOf:last=>musicLately.get(last)?.tune?.id,spoken:last=>{const kept=recorderLately.get(last);return{spoken:!!kept?.id,listed:!!kept?.among};}})??null;
 const DRAWING_KEPT="I'm saving it as a picture.";
 /** The last drawing in an answer, as its text. */
@@ -6958,7 +6962,10 @@ async function sendMessage(options={}){
   const freeTalk=language==="en"&&!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo&&current()&&!translatesText(content)&&!screenInput(content).length;
   const workSaid=freeTalk&&!childHere?studioTalks()?.hear(content,said,current(),options)??null:null;
   if(workSaid===true)return;if(workSaid)said=workSaid;
-  const playSaid=freeTalk&&!workSaid?playTalks()?.hear(content,said,current(),options)??null:null;
+  // GAMES-REAL-1: "you go first", "I'm stuck on 3 down", "draw three", "not Ben", over a game.
+  let gameSaid=freeTalk&&!workSaid?gamesTalks()?.hear(content,said,current(),options,draft)??null:null;if(gameSaid?.then)gameSaid=await gameSaid;
+  if(gameSaid===true)return;if(gameSaid)said=spelled=typed=gameSaid;
+  const playSaid=freeTalk&&!workSaid&&!gameSaid?playTalks()?.hear(content,said,current(),options)??null:null;
   if(playSaid===true)return;if(playSaid)said=spelled=typed=playSaid;
   // TONGUE-REAL-1: "how do I tell him his car is in my way", "and please?", "say it more politely": words in another language, and nothing else.
   const earlierAsks=[...translatorTongue(current()?.messages.at(-1)),...askedUpTo(current()?.messages??[])],tongueFree=!about&&!reshape&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&(!current()?.photo||!!current().photo.message);
@@ -6990,7 +6997,7 @@ async function sendMessage(options={}){
   if(letterTalk?.link&&!childHere&&current()){handleMailRequest({do:"open"},content,current(),options);return;}
   if(letterTalk?.reply&&!options.replaceTail&&current()){answerLocally(current(),content,letterTalk.reply,letterTalk.source??"",options);if(letterTalk.aside)asides.add(current().messages.at(-1));return;}
   // MUSIC-REAL-1: "turn it down, I'm on the phone", "I can't sleep, play something", "then play Hurt", "add ten more minutes".
-  const musicSaid=about||reshape||toTranslate||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open||current()?.document||current()?.photo?null:answers.here?.musicReal(said,musicHere())??(content!==said?answers.here?.musicReal(content,musicHere()):null);
+  const musicSaid=gameSaid||about||reshape||toTranslate||language!=="en"||state.editing||options.replaceTail||options.restoreOnFailure||reminderLately()?.open||current()?.document||current()?.photo?null:answers.here?.musicReal(said,musicHere())??(content!==said?answers.here?.musicReal(content,musicHere()):null);
   if(typeof musicSaid==="string")said=musicSaid;
   else if(musicSaid&&current()){handleMusicRequest(musicSaid,content,current(),options);return;}
   // WRITE-ABOUT-1: "the heater is broken", right after she asked what the text to the landlord should say, and "since monday" after that.
@@ -7145,9 +7152,9 @@ async function sendMessage(options={}){
   const solitaireWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSolitaireRequest(said)??parseSolitaireRequest(content):null;
   if(solitaireWish){const st=current();if(st){answerLocally(st,content,solitaireAnswer(solitaireWish),"solitaire",options);solitaireView.open(solitaireWish);return;}}
   // SCORE-TALK-1: "undo that" and "no, 15" are about the score when she spoke of it last.
-  const scoreHere={lately:scoresView.isOpen||current()?.messages.at(-1)?.source==="scores"};
+  const scoreHere={lately:scoresView.isOpen||current()?.messages.at(-1)?.source==="scores",...scoreLately.get(current()?.messages.at(-1))};
   const scoreWish=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!current()?.document&&!current()?.photo?parseScoreRequest(content,scores,scoreHere)??parseScoreRequest(said,scores,scoreHere):null;
-  if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
+  if(scoreWish){const gt=current();if(gt){const was=scoresView.isOpen,told=answerScore(scoreWish,scores,{listed:listedNames,owner:()=>ownerNameFromNotes(state.memory)??"",numbered:at=>inLanguage(`Player ${at}`)});answerLocally(gt,content,told.text,"scores",options);scoreLately.set(gt.messages.at(-1),{asked:!!scoreWish.anew&&scoreWish.do==="open"||scoreWish.do==="begin"&&!!scoreWish.count,young:!!scoreWish.young,offer:told.offer||null});if(told.open||was)scoresView.open({low:told.low,to:told.to});return;}}
   const swapped=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.messages.at(-1)?.source==="wheel"?swapOnWheel(said,wheel.items):null;
   if(swapped){const wt=current(),was=[...wheel.items];wheelView.set(swapped.items);answerLocally(wt,content,`On the wheel now: ${swapped.now}, and ${swapped.was} is off.`,"wheel",options);keepStep(wt,()=>{wheelView.set(was);return "The wheel is as it was before.";});return;}
   const onWheel=!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?wheelTold(said,wheel.items,listedNames):null;
@@ -8287,7 +8294,7 @@ async function sayVoice(){
   if(mine!==paceAsked||talkingNow()||state.voiceIn!=="off"||mustBeQuiet())return;
   // German she cannot say yet, so there the line is English.
   const line="Hello, I am Athena. This is how I sound when I read to you.";
-  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${plainTrouble(error)}`);});
+  await player().speakChunk([{text:language==="de"?line:inLanguage(line),index:0}],0).catch(error=>{if(mine===paceAsked)info(`I could not say a line in this voice: ${troubleNext(error)}`);});
 }
 const voicesPage=createVoicesPage($("voices"),{current:()=>state.voice.who,choose(who){setVoice(who);if(!talkingNow())neuralPlayer?.stop();void sayVoice();},hush(){paceAsked++;if(!talkingNow())neuralPlayer?.stop();}});
 $("nav-voices").addEventListener("click",()=>{closeMenu();voicesPage.open();});
@@ -8443,7 +8450,8 @@ function openNamed(button,say){
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:inLanguage(reply),mode:"athena",ts:new Date(),source});
+  // What the English dictionary says stays English: "The opposite von **run** is **idle**" helped nobody.
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:source==="words"?reply:inLanguage(reply),mode:"athena",ts:new Date(),source});
   // What was looked up on this device comes out the same when it is asked again.
   if(!source)lookedUp.add(t.messages.at(-1));
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -9113,7 +9121,7 @@ void import("./press.mjs").then(({feelPresses})=>feelPresses(document)).catch(()
 // question of the day doesn't stop the orb. They only read.
 const STUDIO_SHEET=Object.freeze({kind:"sheet",title:"Trip",pieces:[{heading:"",state:"done",sheet:{rows:[["Item","Cost"],["Gas","60"]],formulas:[]}}]});
 const TALK_BEFORE=Object.freeze([{ask:"what do owls eat",answer:"Owls eat mice and other small animals.",source:"app"}]);
-setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>answers.here?.playReal(said,{on:"",about:null}),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
+setTimeout(()=>void readAnswers().catch(()=>{}).then(()=>warmUp([careNeeded,said=>answers.here?.gameReal(said,{on:"chess",near:true,chess:{}}),said=>answers.here?.gameReal(said,{on:"crossword",near:true}),said=>answers.here?.letterReal(said,{messages:[{role:"user",content:"write an email to Sam"},{role:"assistant",content:"Subject: Hello\n\nHi Sam,\n\nSee you soon.\n\nBest,\nAna"}]}),said=>answers.here?.mailReal(said,{linked:true}),said=>answers.here?.madeAsk(said),said=>answers.here?.wordsAsked(said,["my neighbor only speaks Spanish"]),said=>answers.here?.tongueTalk(said,[],{}),said=>answers.here?.toldSum(said,[["what is 15% of 80","15% of 80 is 12."]],()=>null,{late:true}),parseVoiceAsk,conversationTitle,said=>justTalking(said,["I like owls"]),said=>withAgain([{role:"user",content:said}],said),said=>namesOnce(said,[],[],said,{done:true}),...(answers.here?.QUICK_PIECES??[]),...claimReaders(),parseQuickRequest,figuresTold,calendarReal,said=>answers.here?.timerReal(said,clocksHere()),said=>answers.here?.listReal(said,{book:lists,named:[],asking:null,fresh:true,now:new Date(),parse:()=>null}),said=>sendsLetter(said,[]),said=>answers.here?.timesReal(said,new Date()),said=>parseTrackRequest(said,new Date(),{book:track}),said=>answers.here?.trackReal(said,logHere(said)),said=>answers.here?.notesReal(said,notesHere()),said=>answers.here?.notesAsked(said,notesHere()),plainWish,said=>answers.here?.lookUpAsk(said),said=>answers.here?.playReal(said,{on:"",about:null}),said=>proposeMemory(said),said=>untrueDone(said),said=>withHelp([{role:"user",content:said}],said),
   said=>openByName(said,READY_TOOLS),
   asTyped,plainOrder,parseSayAloud,parseTurnBack,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,said=>parseStopwatchAsk(said),said=>parseBriefingAsk(said),said=>parseMendAsk(said),parseRoutineCommand,parseListAsk,parseMoveRequest,said=>parseDueAsk(said),said=>parseDoneAsk(said),
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseLastTime(said,()=>[]),said=>parseCalendarAsk(said,new Date()),said=>parseChangeAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,

@@ -88,7 +88,7 @@ export function createResumeView(root, host) {
       if (asking) { host.stop?.(); return; }
       const from = area.value.trim(); if (from.split(/\s+/).filter(Boolean).length < 2) { tell("Write a few words first, as they come to you."); area.focus(); return; }
       const mine = asking = Date.now(); tell("She is writing…"); ask.textContent = "Stop"; let got = null, failed = "";
-      try { got = await host.ask(betterPrompt(kind, from, job()), from); if (got === null) failed = "She is busy, or her model is still loading. Try again in a moment."; } catch { failed = "She could not finish this. Your own words are as they were."; }
+      try { got = await host.ask(betterPrompt(kind, from, job()), from); if (got === null) failed = "She is busy, or still waking up. Try again in a moment."; } catch { failed = "She could not finish this. Your own words are as they were."; }
       if (asking === mine) asking = 0; reset(); if (failed) return tell(failed);
       const text = checkBetter(kind, got, from); if (!text) return tell("That came out wrong, so she left your words as they are. Try again.");
       tell("Read it first: is every word true?"); const words = make("p", "rs-new", text); words.translate = false; ask.hidden = true; offer.hidden = false;

@@ -32,9 +32,15 @@ Play tab. It works offline and uses no language model.
 - `ui/chess-review.mjs` scores each move against the best one she finds. A suspected slip is read again one level deeper before she says so.
 - `ui/chess-pieces.mjs` makes the pieces from outlines, and `ui/chess-scene.mjs` draws them with three.js.
 
+## Talking over the board
+
+"You go first", "I'm a beginner", "is my queen in danger", "why did you move that", "take back two moves", "flip the board", "I give up", "chess with my son" are understood as people say them (GAMES-REAL-1). How the pieces move, castling, en passant, stalemate and the like are answered from fixed text, not from her model. `ui/games-chess.mjs` reads the sentences and answers from the position, `ui/games-facts.mjs` holds the rules.
+
 ## Limits
 
 - The strengths are names, not ratings; nobody has measured them.
 - She looks only a few moves ahead. On 265 positions from the puzzles she named 221 of the 265 real mistakes, and called 1 of the 265 best moves a slip.
 - "Under attack" does not notice pins, so the attacker may not be free to take.
 - No clock and no online play.
+
+Proofs of the talk: `node --test tests/games-real.test.mjs` and `NODE_PATH=$(npm root -g) node tests/games-real-browser.mjs <folder>`, for all the games.

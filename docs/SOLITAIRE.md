@@ -31,6 +31,10 @@ The open game of each way of turning, as its deal and its moves, and how many ga
 - `ui/solitaire-source.mjs`: the sentences that ask for it.
 - `ui/solitaire-view.mjs` and `ui/solitaire.css`: the page. The cards are drawn by the app itself.
 
+## Talking over the cards
+
+"Draw three", "where can I put the 7", "any moves left", "is this game winnable", "how many cards are left in the pack", "finish it for me" (GAMES-REAL-1, `ui/games-real.mjs`). In the chat a hint names the cards, and "do it" plays it.
+
 ## Checking it
 
 - `node --test tests/solitaire.test.mjs` plays every fourth deal to its end by rules written a second time.

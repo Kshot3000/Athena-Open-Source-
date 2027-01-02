@@ -41,6 +41,8 @@ The open game and the one before it, on this device only (`athena.scores.v1`), n
 After "keep score" the names alone are enough: "Tom, Anna and Mia" (SCORES-WHO-1).
 
 
+After "keep score" she also hears "it's me and Sarah", "Mom 24", then "Dad 31", "Sarah won that round with 15", "take 5 off mine", "what's the difference", "how many rounds have we played". Somebody who is not at the table she offers to add. "We're playing Uno with Mom and Dad" brings an offer to keep the score, nothing more (GAMES-REAL-1).
+
 ## Proofs
 
 - `node --test tests/scores.test.mjs tests/scores-talk.test.mjs`

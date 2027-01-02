@@ -257,7 +257,7 @@ export function createNow(root, host) {
       // Asked about a day to come, that day is the large one and now is a line below.
       words.append(make("strong", "", ahead ? aheadLabel(w, ahead, card.when) : skyAlone(w.code)), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
       top.append(make("b", "", degrees(ahead ? ahead.high : w.temp, f)), skyMark(sky.icon, bright), words);
-      const curve = curveOf(w, card.when, card.big), hours = lineChart(curve.values, { ...curve, rest: 0, tone: warmth, peaks: "above", format: v => degrees(v, f) });
+      const curve = curveOf(w, card.when, card.big), hours = lineChart(curve.values, { ...curve, rest: 0, soft: true, tone: warmth, peaks: "above", format: v => degrees(v, f) });
       const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...curve.marks.map(text => make("span", "", text)));
       const facts = make("dl", "now-facts"); for (const [name, value] of ahead ? dayDetail(data.place, w, ahead) : weatherDetail(data.place, w)) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
       const low = Math.min(...w.days.map(d => d.low)), range = Math.max(...w.days.map(d => d.high)) - low || 1, days = make("ul", "now-days");

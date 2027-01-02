@@ -19,7 +19,7 @@ export function createChess(root, host) {
   const ui = Object.fromEntries(PARTS.map(name => [name, root.querySelector(`[data-chess="${name}"]`)]));
   // `game` is the one that is kept. A puzzle and a look back have their own.
   let mode = "game", game = newGame(), you = "w", level = "easy", past = null, puzzle = null, review = null, book = null, progress = readProgress(null);
-  let scene = null, pending = null, chosen = null, turnId = 0, thinking = false, above = false, danger = false, helper = null, asks = 0, hinted = null, waiting = null, flash = null, line = [];
+  let scene = null, pending = null, chosen = null, turnId = 0, thinking = false, above = false, turned = false, inChat = false, danger = false, helper = null, asks = 0, hinted = null, waiting = null, flash = null, line = [];
 
   const option = (value, text) => { const o = make("option", "", text); o.value = value; return o; };
   ui.strength.replaceChildren(...STRENGTHS.map(s => option(s.id, s.name))); ui.idea.replaceChildren(option("", "A mix of everything"), ...Object.entries(IDEAS).map(([id, { name }]) => option(id, name)));
@@ -29,7 +29,7 @@ export function createChess(root, host) {
   /** What a look back is about: this game, or the one before while this one has hardly begun. */
   const latest = () => game.history().length > 3 || !past ? { game, you } : past;
   /** The game on the board now, and who may move in it. */
-  const board = () => mode === "puzzle" && puzzle ? puzzle.game : mode === "review" && review ? review.game : game, position = () => board().board().flat().filter(Boolean), who = () => mode === "review" && review ? review.you : you, seat = () => mode === "puzzle" && puzzle ? puzzle.you : who() === "both" ? "w" : who();
+  const board = () => mode === "puzzle" && puzzle ? puzzle.game : mode === "review" && review ? review.game : game, position = () => board().board().flat().filter(Boolean), who = () => mode === "review" && review ? review.you : you, near = () => mode === "puzzle" && puzzle ? puzzle.you : who() === "both" ? "w" : who(), seat = () => turned ? near() === "w" ? "b" : "w" : near();
   const yours = () => mode === "review" ? false : mode === "puzzle" ? Boolean(puzzle) && !puzzle.over && puzzle.game.turn() === puzzle.you : (you === "both" || game.turn() === you) && !game.isGameOver(), ready = () => yours() && !thinking;
   /** Goes to the end of a chain that belongs to what was on the board before. */
   const still = mine => mine === turnId && root.open;
@@ -57,7 +57,7 @@ export function createChess(root, host) {
   const fallen = at => { if (at.isCheckmate()) scene?.topple(at.board().flat().find(p => p?.type === "k" && p.color === at.turn()).square); };
 
   /** Her words stay beside her picture until she says something else. */
-  function say(text, { aloud = host.autoSpeak() } = {}) { ui.words.textContent = text; if (aloud) void host.speak(text); }
+  function say(text, { aloud = host.autoSpeak() && !inChat } = {}) { ui.words.textContent = text; if (aloud) void host.speak(text); }
   const quietly = text => say(text, { aloud: false });
 
   // --- What stands in the panel.
@@ -164,8 +164,8 @@ export function createChess(root, host) {
   }
   function choose(fits) { waiting = fits; ui.promote.replaceChildren(make("span", "", "Make it a"), ...["q", "r", "b", "n"].map(p => button(PIECES[p], () => { const move = waiting?.find(m => m.promotion === p); waiting = null; ui.promote.hidden = true; if (move) void act(move); }))); ui.promote.hidden = false; ui.promote.querySelector("button").focus(); }
   async function hint() {
-    if (!ready()) return; if (mode === "puzzle") { const { text, from, to } = puzzleHint(puzzle); puzzle.helped = Math.min(3, puzzle.helped + 1); chosen = null; hinted = from ? { from, to } : null; lights(); say(text); return; }
-    const mine = turnId; ui.hint.disabled = true; try { const found = await ask({ fen: game.fen(), level: 4, randomness: 0 }); if (mine !== turnId || !ready()) return; chosen = null; hinted = found; lights(); say(hintWords(game, found)); } catch { quietly("I could not work out a hint just now."); } finally { render(); }
+    if (!ready()) return ""; if (mode === "puzzle") { const { text, from, to } = puzzleHint(puzzle); puzzle.helped = Math.min(3, puzzle.helped + 1); chosen = null; hinted = from ? { from, to } : null; lights(); say(text); return text; }
+    const mine = turnId; ui.hint.disabled = true; try { const found = await ask({ fen: game.fen(), level: 4, randomness: 0 }); if (mine !== turnId || !ready()) return ""; chosen = null; hinted = found; lights(); const text = hintWords(game, found); say(text); return text; } catch { quietly("I could not work out a hint just now."); return "I could not work out a hint just now."; } finally { render(); }
   }
 
   // --- What is typed here: a move, or one of the buttons in words.
@@ -216,6 +216,27 @@ export function createChess(root, host) {
     }
     quietly(reply); return reply;
   }
+  /* asked in English only */
+  /** GAMES-REAL-1: what was said about the board in the conversation, done here. Resolves to the words that stay there. */
+  async function does(wish) { inChat = true; try { return await doing(wish); } finally { inChat = false; } }
+  async function doing({ do: what, side, level: wanted, down, by = 0, times = 1, fresh: again = false }) {
+    if (what === "close") { close(); return game.history().length ? "All right. Our game stays just as it is. Say “go on with our chess game” when you want it back." : "All right."; }
+    const was = root.open; if (!was) { root.showModal(); openScene(); panels(); wake(); if (mode !== "game") enter("game"); lay(); render(); }
+    if (what === "side") { const next = side === "other" ? you === "both" ? "both" : you === "w" ? "b" : "w" : side; turned = false; if (next === you && !game.history().length) { toGame({ tell: false }); return you === "both" ? firstWords() : `You have the ${colourName(you)} pieces already. ${you === "w" ? "You move first." : "I move first."}`; } const kept = game.history().length > 3; return `${kept ? "A new game. " : ""}${fresh({ side: next })}`; }
+    if (what === "level") { if (mode !== "game") toGame({ tell: false }); level = wanted; save(); render(); const words = wanted === "gentle" ? "I play gently now. Say “hint” whenever you like, and take back any move you regret." : `I play at ${strength(level).name.toLowerCase()} now.`; if (again && (game.isGameOver() || !game.history().length)) return `${words} ${fresh({ side: you === "both" ? "w" : you, tell: false })}`; say(words); return words; }
+    if (what === "step") { if (mode !== "game") toGame({ tell: false }); const words = stronger(down ? "easier" : "harder"); say(words); return words; }
+    if (what === "fresh") return fresh(); if (what === "play") { const over = game.isGameOver(); if (over || !game.history().length) return `${over ? "That game is over, so here is a new one. " : ""}${fresh({ tell: false })}`; toGame({ tell: false }); return `Here is our game, just as we left it. ${yours() ? "It is your move." : "It is my move."}`; }
+    if (what === "flip") { turned = !turned; lay(); return "I turned the board around."; }
+    if (what === "above") { above = !above; scene?.look(above); render(); return above ? "Now you see it from above." : "Back to your seat at the board."; }
+    if (what === "danger") { if (mode !== "game") return "In a puzzle, look for the one move that wins something."; if (!danger) { danger = true; lights(); render(); } return dangerWords(game, you); }
+    if (what === "review") { if (!latest().game.history().length) return "There is no game to look back on yet. Play a few moves first."; lookBack(); return "I am reading our game, move by move. Step through it with the arrows, and I say where it turned."; }
+    if (what === "next") { void nextPuzzle({ by }); return by < 0 ? "Here is an easier one." : by > 0 ? "Here is a harder one." : "Here is another puzzle from a real game."; }
+    if (what === "solution") { for (let n = 0; n < 40 && thinking; n++) await wait(50); if (!puzzle || puzzle.over) return "This one is solved already. Say “another one” for the next."; void showSolution(); return "Watch the board. I play it for you."; }
+    if (what === "hint") { if (mode === "review") return "We are looking back at the game. Say “back to the game” to play on."; if (game.isGameOver() && mode === "game") return "This game is over. Say “new game” to play again."; for (let n = 0; n < 80 && !ready(); n++) await wait(50); return await hint() || "One moment, it is my move. Ask me again when it is your turn."; }
+    if (what === "back") { if (mode === "puzzle") return "In a puzzle a wrong move comes back by itself. Just try another."; if (mode === "review") step(review.at - 1); else if (!game.history().length) return "There is no move to take back yet."; else for (let n = 0; n < times && game.history().length; n++) back(); return mode === "review" ? "One move back." : times > 1 ? "I took them back. The board shows where we are." : "I took it back. The board shows where we are."; }
+    return null;
+  }
+  /* for every language */
   function close() { if (root.open) root.close(); }
 
   ui.form.addEventListener("submit", e => { e.preventDefault(); if (ui.say.value.trim()) typed(ui.say.value); });
@@ -232,5 +253,5 @@ export function createChess(root, host) {
   function forget() { enter("game"); game = newGame(); past = null; lay(); render(); }
   function forgetPuzzles() { progress = readProgress(null); render(); }
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
-  return Object.freeze({ open, close, tap, forget, forgetPuzzles, get isOpen() { return root.open; }, get game() { return board(); }, get playing() { return { game, level }; }, get mode() { return mode; }, get puzzle() { return puzzle; }, get review() { return review; }, get scene() { return scene; }, get thinking() { return thinking; } });
+  return Object.freeze({ open, close, tap, does, forget, forgetPuzzles, get isOpen() { return root.open; }, get stands() { return { game: board(), you: who(), level, mode, progress, thinking }; }, get game() { return board(); }, get playing() { return { game, level }; }, get mode() { return mode; }, get puzzle() { return puzzle; }, get review() { return review; }, get scene() { return scene; }, get thinking() { return thinking; } });
 }

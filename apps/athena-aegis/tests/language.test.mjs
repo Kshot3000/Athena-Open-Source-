@@ -37,6 +37,7 @@ test("whole texts, gaps and sentences; unknown words stay in English", () => {
   assert.equal(es("Low in the northeast"), "Bajo, al noreste");
   assert.equal(es("Tomorrow I bake bread."), null);
   assert.equal(es("Good evening. Something nobody translated."), null);
+  assert.equal(makeTranslator(packs.de)("Hemoglobin. It has 4 chains with 574 links in all. Each link is an amino acid."), "Hämoglobin. Es hat 4 Ketten mit zusammen 574 Gliedern. Jedes Glied ist eine Aminosäure.");
   assert.equal(es("42 %"), null);
   // Words around a gap are taken as written, never as a pattern.
   assert.equal(makeTranslator({ "Is {} here? (yes)": "¿Está {}? (sí)" })("Is a.b here? (yes)"), "¿Está a.b? (sí)");

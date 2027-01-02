@@ -200,6 +200,35 @@ export function createSolitaireView(root, host) {
 
   return {
     get isOpen() { return root.open; },
+    /* asked in English only */
+    /** GAMES-REAL-1: what was said about the cards in the chat. Resolves to what she says to it. */
+    async does({ do: what, turn, down, rank, suit }) {
+      if (!root.open) this.open(); const home = play.table.homes.reduce((sum, count) => sum + count, 0);
+      if (what === "ease") { if (down === (play.turn === 1)) return down ? "You draw one card at a time, which is the easiest way already. Say “hint” whenever you are stuck." : "You draw three cards at a time, which is the hardest way already."; what = "turn"; turn = down ? 1 : 3; }
+      if (what === "turn") { if (turn === play.turn) return turn === 3 ? "You draw three cards at a time already." : "You draw one card at a time already."; const kept = play.moves > 0; this.open({ turn }); return `${turn === 3 ? "Now you draw three cards at a time, which is the harder game." : "Now you draw one card at a time, which is the easier game."}${kept ? " Your other game is kept." : ""}`; }
+      if (what === "won") { const { won } = play; return `${won ? `You have won ${won === 1 ? "one game" : `${won} games`}.` : "None yet. This could be the first."}`; }
+      if (play.done) return what === "state" ? "Yes, you won. All 52 cards are home." : "This game is won. Say “new game” for the next.";
+      if (what === "state") return !home ? "Not yet. No card is home so far." : `Not yet. ${home === 1 ? "One card is" : `${home} of the 52 cards are`} home.`;
+      if (what === "pack") { const { length } = play.table.deck; return length ? `${length === 1 ? "One card is" : `${length} cards are`} left in the pack.` : "The pack is used up. Every card is on the table."; }
+      if (what === "where") {
+        const { table } = play, name = card => `the ${cards[card].dataset.name}`, seen = [...table.piles.flatMap((pile, from) => pile.up.map((card, at) => ({ card, from, count: pile.up.length - at }))), ...(table.at ? [{ card: table.deck[table.at - 1], from: PACK, count: 1 }] : [])].filter(({ card }) => card % RANKS === rank && (!suit || name(card).endsWith(suit)));
+        if (!seen.length) return "That one doesn't lie open yet."; const spots = seen.flatMap(({ card, from, count }) => [...table.piles.keys(), HOME + Math.floor(card / RANKS)].filter(to => allowed(table, { from, to, count }) && !(to < PILES && !table.piles[to].up.length && from < PILES && !table.piles[from].down.length && count === table.piles[from].up.length)).map(to => `${name(card)} can go ${to >= HOME ? "home" : table.piles[to].up.length ? `on ${name(topOf(table.piles[to]))}` : "into the empty column"}`));
+        return spots.length ? `Yes: ${spots.join(", and ")}.` : seen.length > 1 ? "None of them fits anywhere just now." : `${name(seen[0].card)[0].toUpperCase()}${name(seen[0].card).slice(1)} can't go anywhere just now.`;
+      }
+      if (what === "draw") { const from = play.table.at, over = from >= play.table.deck.length; if (!play.table.deck.length) return "The pack is used up. Every card is on the table."; go("turn"); const { deck, at: now } = play.table; return over || !now ? "I turned the pack over. Say “draw” for the next card." : `That is the ${cards[deck[now - 1]].dataset.name}.`; }
+      if (what === "finish") { if (!play.playsItself) return "Not yet. I can finish it once every card lies open. Until then, say “hint” and I show you each move."; finish(); return "I'm bringing the rest home."; }
+      if (what === "undo") { if (!play.moves) return "There is nothing to take back yet."; back(); return "Taken back."; }
+      if (what === "another") { another(); return asked ? ui.said.textContent : "Here is a new game."; }
+      // A hint that stands there already is played first, so the next one is a new one. In words the cards have names.
+      if (what === "hint") {
+        if (hint) await help(); await help(); const { move, opens } = hint ?? {}; if (!move || move === "turn") return ui.said.textContent || "I found nothing. Try taking a move back.";
+        const name = card => `the ${cards[card].dataset.name}`, { from, to, count } = move, { piles } = play.table, moved = from >= HOME ? null : from === PACK ? play.table.deck[play.table.at - 1] : piles[from].up.at(-count), on = to < PILES ? piles[to].up.at(-1) : undefined; if (moved === null || moved === undefined) return ui.said.textContent;
+        return `${to >= HOME ? `Bring ${name(moved)} home.` : on !== undefined ? `Put ${name(moved)} on ${name(on)}.` : `Put ${name(moved)} in the empty column.`}${opens ? " That turns over a hidden card." : ""} Say “do it” and I play it.`;
+      }
+      if (what === "play") { if (!hint) await help(); await help(); return play.done ? "That was the last one. You won." : "Done. Say “hint” for the next one."; }
+      return null;
+    },
+    /* for every language */
     /** Privacy deleted the games: the next opening starts from what is stored then. */
     forget() { play = null; host.storage?.removeItem(SOLITAIRE_KEY); },
     /** @param wish {turn} from parseSolitaireRequest */

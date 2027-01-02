@@ -32,6 +32,10 @@ The open games, how many words were found and how many days in a row, on this de
 - `ui/guess-view.mjs` and `ui/guess.css`: the page.
 - Tries are looked up in Open English WordNet, which the app already has for its dictionary.
 
+## Talking over the word
+
+A word said in the chat is a try, and she answers with what it shows: "CRANE: A and N are in their places." "Is there an e", "what letters are left", "what do the colors mean", "just tell me the word" are understood too (GAMES-REAL-1, `ui/games-real.mjs`). A letter that was never tried she does not give away.
+
 ## Proofs
 
 - `node --test tests/guess.test.mjs`

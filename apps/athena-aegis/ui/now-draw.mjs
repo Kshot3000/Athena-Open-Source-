@@ -63,11 +63,19 @@ export function peaksOf(values, format, home) {
 }
 let curves = 0;
 const line = points => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+/** The same points joined softly. The curve goes through each of them and never above or below its neighbours, so it says nothing that was not measured. */
+export function softLine(points) {
+  const n = points.length; if (n < 3) return line(points);
+  const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+  const lean = points.map((_, i) => { const a = slopes[i - 1], b = slopes[i]; return a === undefined ? b : b === undefined ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b); });
+  return points.map(([x, y], i) => { if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const [fx, fy] = points[i - 1], step = (x - fx) / 3; return `C${(fx + step).toFixed(1)} ${(fy + lean[i - 1] * step).toFixed(1)} ${(x - step).toFixed(1)} ${(y - lean[i] * step).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join("");
+}
 /** One series. `label(i)` and `format(value)` word the readout at a point. `base` is where it
  * started from, such as yesterday's close: a dashed line, and the series is coloured by its side.
  * `middle` is a dashed line that means nothing but the middle; `low` and `high` widen the scale.
- * `tone(value)` colours the line along its way, `peaks` names its highest and lowest point ("above": never under the line). */
-export function lineChart(values, { name, label, format, read = true, base = null, middle = null, low: least = Infinity, high: most = -Infinity, rest: home = values.length - 1, tone = null, peaks = false }) {
+ * `tone(value)` colours the line along its way, `peaks` names its highest and lowest point ("above": never under the line),
+ * `soft` joins the points with a curve, for what changes slowly, such as a temperature. */
+export function lineChart(values, { name, label, format, read = true, base = null, middle = null, low: least = Infinity, high: most = -Infinity, rest: home = values.length - 1, tone = null, peaks = false, soft = false }) {
   const box = document.createElement("div"), low = Math.min(...values), high = Math.max(...values), floor = Math.min(low, base ?? low, least), span = Math.max(high, base ?? high, most) - floor || 1;
   box.className = "now-chart"; box.setAttribute("role", "img");
   box.setAttribute("aria-label", `${name}: from ${format(values[0])} to ${format(values.at(-1))}, lowest ${format(low)}, highest ${format(high)}${base === null ? "" : `, previous close ${format(base)}`}`);
@@ -75,6 +83,7 @@ export function lineChart(values, { name, label, format, read = true, base = nul
   const at = values.map((value, i) => [i / Math.max(1, values.length - 1) * 100, 92 - (value - floor) / span * 80]);
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+  const way = soft ? softLine(at) : line(at);
   // CURVE-1: a large line is light. It glows, and under it the colour runs out toward the ground.
   if (read) {
     const id = `curve-${++curves}`, stops = (name, list, more = {}) => { const all = document.createElementNS(NS, "linearGradient"); for (const [key, value] of Object.entries({ id: `${id}-${name}`, ...more })) all.setAttribute(key, value); for (const [offset, colour] of list) { const stop = document.createElementNS(NS, "stop"); stop.setAttribute("offset", offset.toFixed(3)); stop.setAttribute("stop-color", colour); all.append(stop); } return all; };
@@ -85,7 +94,7 @@ export function lineChart(values, { name, label, format, read = true, base = nul
     if (tone) { defs.append(stops("tone", values.map((value, i) => [i / Math.max(1, values.length - 1), tone(value)]), { gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 100, y2: 0 })); box.style.setProperty("--tone", `url(#${id}-tone)`); box.style.setProperty("--tone-here", tone(values[home])); box.dataset.toned = ""; }
     box.dataset.large = ""; box.style.setProperty("--fade", `url(#${id}-mask)`); svg.append(defs);
   }
-  for (const [kind, d] of [["wash", `${line(at)}L100 100L0 100Z`], ...read ? [["glow", line(at)], ["halo", line(at)]] : [], ["stroke", line(at)]]) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", `now-${kind}`); path.setAttribute("d", d); svg.append(path); }
+  for (const [kind, d] of [["wash", `${way}L100 100L0 100Z`], ...read ? [["glow", way], ["halo", way]] : [], ["stroke", way]]) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", `now-${kind}`); path.setAttribute("d", d); svg.append(path); }
   if (base !== null) { const path = document.createElementNS(NS, "path"), y = 92 - (base - floor) / span * 80; path.setAttribute("class", "now-base"); path.setAttribute("d", `M0 ${y.toFixed(1)}H100`); svg.append(path); }
   if (middle !== null) { const path = document.createElementNS(NS, "path"); path.setAttribute("class", "now-base"); path.setAttribute("d", `M0 ${(92 - (middle - floor) / span * 80).toFixed(1)}H100`); svg.append(path); }
   const dot = document.createElement("i"), tip = document.createElement("span"), strong = document.createElement("strong"), small = document.createElement("small");
@@ -94,9 +103,11 @@ export function lineChart(values, { name, label, format, read = true, base = nul
   if (peaks) for (const i of peaksOf(values, format, home)) {
     const peak = document.createElement("b"); peak.className = "now-peak"; peak.textContent = format(values[i]); peak.setAttribute("aria-hidden", "true"); peak.translate = false;
     const half = (peak.textContent.length * .3).toFixed(2); peak.style.left = `clamp(${half}em, ${at[i][0]}%, calc(100% - ${half}em))`; peak.style.top = `${at[i][1]}%`;
+    // At an end a short one stands on the inner side, under the line that comes down to it; a long one stands over it.
+    if (i === values.indexOf(Math.min(...values)) && peak.textContent.length <= 6 && (at[i][0] <= 18 || at[i][0] >= 82)) peak.dataset.beside = at[i][0] > 50 ? "before" : "after";
     // Between the walls of a valley there is little room, so the lowest is named under it, away from the names of the ends.
     peak.toggleAttribute("data-under", i === values.indexOf(Math.min(...values)) && peaks !== "above" && at[i][0] > 18 && at[i][0] < 82);
-    peak.toggleAttribute("data-wide", peak.textContent.length > 6 && (at[i][0] < 36 || at[i][0] > 64)); box.append(peak);
+    peak.toggleAttribute("data-wide", values[i] === Math.min(...values) && peak.textContent.length > 6 && (at[i][0] < 36 || at[i][0] > 64)); box.append(peak);
   }
   if (!read) return box;
   tip.className = "now-tip"; tip.hidden = true; tip.append(strong, small); box.append(tip); box.tabIndex = 0;

@@ -47,6 +47,10 @@ The open crossword of each kind, for your own also its words and clues, the word
 - Words and clues in one question went round in circles on the real Qwen3.5 4B ("pasta, olive, pizza" three times over) and the clues were thin. In two questions they were right for dogs, baseball, gardening, Christmas and the solar system. About Lisbon several were wrong without an article, and nearly all were right with one (2027-01-01).
 - `ui/crossword-view.mjs` and `ui/crossword.css`: the page.
 
+## Talking over the puzzle
+
+"I'm stuck on 3 down", "what's 5 across", "I think 1 across is tiger", "another clue", "the first letter of 1 across", "check my answers", "solve it" (GAMES-REAL-1, `ui/games-real.mjs`). While she is still writing one she says so.
+
 ## Proofs
 
 - `node --test tests/crossword.test.mjs`
