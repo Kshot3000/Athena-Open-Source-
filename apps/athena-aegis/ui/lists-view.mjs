@@ -198,21 +198,29 @@ export function createListsView(root, host) {
     if (ui.fresh.childElementCount) return; ui.new.hidden = true;
     ui.fresh.replaceChildren(field("Name of the new list", "", name => { ui.fresh.replaceChildren(); ui.new.hidden = false; if (!name || refused([name])) return; const made = book().start(name); if (!made.list) { say("That is as many lists as she can keep. Delete one first.", { tone: "error" }); return; } list = made.list; kept(); render(); ui.quick.focus(); }, 40)); ui.fresh.querySelector("input").focus();
   });
+  /** IN-SIGHT-1: what was just added, or was there already, comes into view and lights up for a moment. A long list showed nothing of it. */
+  function putOn(texts) {
+    const was = new Map(book().things(list).map(i => [i.id, `${i.done}/${i.text}`])), put = book().add(list, texts), again = put.again.map(text => text.toLowerCase());
+    const ids = book().things(list).filter(i => !i.done && (was.get(i.id) !== `${i.done}/${i.text}` || again.includes(i.text.toLowerCase()))).map(i => i.id);
+    root.ownerDocument.defaultView.requestAnimationFrame(() => {
+      const rows = ids.map(id => root.querySelector(`[data-item="${id}"]`)).filter(Boolean); rows.at(-1)?.scrollIntoView({ block: "nearest" }); rows[0]?.scrollIntoView({ block: "nearest" }); for (const row of rows) row.dataset.arrived = "";
+    }); return put;
+  }
   // BY-HAND-1: a list copied from a mail or a note came in as one long thing, because the field holds one line.
   ui.quick.addEventListener("paste", event => {
     const texts = pastedLines(event.clipboardData?.getData("text/plain")); if (texts.length < 2 || ui.quick.value.trim()) return;
-    event.preventDefault(); if (refused(texts)) return; settling = 0; const put = book().add(list, texts), many = put.added?.length ?? 0;
+    event.preventDefault(); if (refused(texts)) return; settling = 0; const put = putOn(texts), many = put.added?.length ?? 0;
     say(put.full ? "This list is full." : !many ? "Those were already on it." : many === 1 ? "Added one thing." : `Added ${many} things.`, { undo: many > 0 && book().canUndo, tone: put.full ? "error" : "" }); kept();
   });
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const texts = splitItems(ui.quick.value, list === SHOPPING); if (!texts.length || refused(texts)) return;
-    settling = 0; const put = book().add(list, texts); ui.quick.value = "";
+    settling = 0; const put = putOn(texts); ui.quick.value = "";
     say(put.full ? "This list is full." : put.again.length ? put.again.length === 1 ? "That was already on it." : "Those were already on it." : "", { tone: put.full ? "error" : "" }); kept();
   });
   ui.ideas.addEventListener("click", event => {
     const idea = event.target.closest(".lists-idea"); if (!idea) return;
     // In the words on the button, which are in her owner's language.
-    settling = 0; const put = book().add(list, [idea.textContent]); say(put.full ? "This list is full." : "", { tone: put.full ? "error" : "" }); kept(); (ui.ideas.querySelector(".lists-idea") ?? ui.quick).focus({ preventScroll: true });
+    settling = 0; const put = putOn([idea.textContent]); say(put.full ? "This list is full." : "", { tone: put.full ? "error" : "" }); kept(); (ui.ideas.querySelector(".lists-idea") ?? ui.quick).focus({ preventScroll: true });
   });
   ui.rename.addEventListener("click", () => write("name"));
   ui.remove.addEventListener("click", () => { book().drop(list); list = SHOPPING; writing = null; settling = 0; render(); say("The list is gone.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); });

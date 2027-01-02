@@ -182,8 +182,33 @@ export function createKidsView(root, host) {
   use(INKS[2]);
   root.addEventListener("close", () => { fresh(); pad.stop(); });
 
+  // ── Told by voice or in the chat (LEARN-REAL-1) ───────────────
+  /* asked in English only */
+  /** Does it, and gives the words for the chat. What the page says aloud itself is not said twice. */
+  async function does({ do: what, whole = false, tab: to, to: page, item: one, name, small: little, paint: named, near: shown, say: told }) {
+    if (!root.open) { root.showModal(); pick("letters"); } const aloud = text => ({ say: text, quiet: true });
+    if (what === "page") { if (!(shown && root.dataset.part === "lesson")) pick(page); return told ?? { letters: "Here are the letters. Press one, or say it: “the letter B”.", numbers: "Here are the numbers. Press one, or say it.", shapes: "Here are the shapes. Press one, or say it.", colors: "Here are the colors. Press one, or say it.", draw: "Here are the pictures. Press one, or say it: “draw a cat”." }[page]; }
+    if (what === "open") { const id = to === "letters" ? one.toUpperCase() : one; if (!itemsOf(to).includes(id)) return ""; tab = to; open(id); if (to === "letters" && one !== id) { small = true; lesson(); } return aloud(sentence()); }
+    if (what === "play") { play(); return aloud(ui.ask.textContent); } if (what === "close") { root.close(); return "All right. The stars are kept."; }
+    if (what === "askname") { if (stars.name) { writeName(stars.name); return aloud(`${stars.name}. Trace it letter by letter.`); } pick("letters"); askName(); return "Type the name once, or tell me: “the name is Mia”."; }
+    if (what === "name") { const own = cleanName(name); if (!own) return "I can't write that name with these letters."; writeName(own); return aloud(`${own}. Trace it letter by letter.`); }
+    if (what === "ask") { if (!game || game.over) return ""; void ask(); return aloud(question(game.ask[game.round])); }
+    if (root.dataset.part !== "lesson") return "";
+    if (what === "next") { if (ui.next.hidden) return ""; if (tab === "letters" && !naming && !small && !whole) { forward(); return aloud(`Now the small ${item.toLowerCase()}.`); } if (whole && tab === "letters" && !naming) small = true; forward(); return aloud(root.dataset.part === "lesson" ? ui.said.textContent : "Here are the pictures. Pick another one."); } if (what === "back") { if (ui.back.hidden || ui.back.disabled) return "This is the first one."; backward(); return aloud(ui.said.textContent); }
+    if (what === "say") { void introduce(); return aloud(sentence()); } if (what === "how") { if (ui.how.hidden) return tab === "draw" ? "Follow the light, one line after the other." : ""; ui.how.click(); return "Watch the light. It goes the way the hand goes."; }
+    if (what === "again") { if (tab === "draw") { if (pad.inked) { pad.clear(); tools(); } return "The sheet is empty again."; } if (ui.again.hidden) return ""; ui.again.click(); return "Once more. Follow the light."; }
+    if (what === "undo") { if (ui.undo.hidden || !pad.inked) return "There is nothing to take back."; ui.undo.click(); return "The last line is gone."; }
+    if (what === "size") { if (ui.sizes.hidden) return ""; small = little; lesson(); void introduce(); return aloud(`Here is the ${little ? "small" : "big"} ${item}.`); }
+    if (what === "count") { if (ui.count.hidden) return ""; void count(); return aloud("Count with me."); }
+    if (what === "keep") { if (ui.keep.hidden || !pad.inked) return tab === "draw" ? host.save ? "Draw something first, and then I can save it." : "Pictures can't be saved in a child's profile." : "Only drawings are saved as pictures. The star for this one is kept."; await keep(); return ui.said.textContent; }
+    if (what === "paint") { const at = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "white"].indexOf(named); if (at < 0) return `There is no ${named} here. There are red, orange, yellow, green, blue, purple, pink and white.`; use(INKS[at]); return `Now you draw in ${named}.`; }
+    return "";
+  }
+
+  /* for every language */
   return {
-    get isOpen() { return root.open; },
+    get isOpen() { return root.open; }, does,
+    get stands() { return { part: root.dataset.part, tab, item, naming: naming ?? undefined, asking: !ui.nameForm.hidden, stars: stars.count }; },
     forget() { stars.forget(); stars = createKidsStars(host.storage); if (root.open) pick(); },
     /** @param wish {tab, item, name} from parseKidsRequest */
     open({ tab: to = tab, item: one = "", name = false } = {}) {

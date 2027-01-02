@@ -146,15 +146,18 @@ uniform vec2 uSkip; varying float vShow,vY; void main(){ int id=int(part); ivec2
 const CAST_F = `varying float vShow,vY; uniform float uRise; ${GRAINY} void main(){ if(vY>uRise||grain(gl_FragCoord.xy)>vShow)discard; gl_FragColor=vec4(1.0); }`;
 const NIGHT_V = "varying vec2 vAt; void main(){ vAt=position.xy; gl_Position=vec4(position.xy,1.0,1.0); }";
 const NIGHT_F = `varying vec2 vAt; uniform vec2 uHalo; uniform float uWide; ${GRAINY}
-void main(){ vec2 d=(vAt-uHalo)*vec2(uWide,1.0); float r=length(d*vec2(1.0,0.72)); vec3 c=mix(vec3(0.0026,0.0065,0.0155),vec3(0.0062,0.029,0.060),exp(-r*r*1.55)); c+=vec3(0.004,0.022,0.036)*exp(-r*r*7.0); c*=1.0-0.35*smoothstep(0.7,1.9,length(d)); c+=(grain(gl_FragCoord.xy)-0.5)/900.0; gl_FragColor=vec4(max(c,0.0),1.0);
+void main(){ vec2 d=(vAt-uHalo)*vec2(uWide,1.0); float r=length(d*vec2(1.0,0.72)); vec3 c=mix(vec3(0.0022,0.0062,0.0190),vec3(0.0055,0.024,0.078),exp(-r*r*1.55)); c+=vec3(0.004,0.017,0.052)*exp(-r*r*7.0); c*=1.0-0.35*smoothstep(0.7,1.9,length(d)); c+=(grain(gl_FragCoord.xy)-0.5)/900.0; gl_FragColor=vec4(max(c,0.0),1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 const FLOOR_V = "varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.0); }";
-const FLOOR_F = `varying vec3 vW; uniform float uOn,uShaded,uShadeSize; uniform mat4 uSun; uniform sampler2D uShade; ${GRAINY}
+const FLOOR_F = `varying vec3 vW; uniform float uOn,uShaded,uShadeSize; uniform mat4 uSun; uniform sampler2D uShade; ${GRAINY} float fh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float fn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y); } float cloudy(vec2 p){ return fn(p)*0.55+fn(p*2.1+3.7)*0.30+fn(p*4.3+9.1)*0.15; }
 void main(){ float r=length(vW.xz-vec2(0.0,0.0)),pool=exp(-r*r*5.0); vec3 p=(uSun*vec4(vW,1.0)).xyz*0.5+0.5; float lit=1.0;
   if(uShaded>0.5&&all(greaterThan(p,vec3(0.0)))&&all(lessThan(p,vec3(1.0)))){ float turn=6.2831853*grain(gl_FragCoord.xy),sum=0.0; for(int i=0;i<16;i++){ float a=turn+float(i)*2.3999632; sum+=step(p.z,texture2D(uShade,p.xy+vec2(cos(a),sin(a))*sqrt((float(i)+0.5)/16.0)*uShadeSize*3.0).r); } lit=sum/16.0; }
-  vec2 from=vec2((abs(vW.x)-0.085)/0.05,vW.z/0.11); float foot=exp(-dot(from,from)); gl_FragColor=vec4(vec3(0.030,0.115,0.165)*(0.25+0.95*lit)*(1.0-0.75*foot),pool*uOn);
+  vec2 from=vec2((abs(vW.x)-0.085)/0.05,vW.z/0.11); float foot=exp(-dot(from,from)); // STAND-1: one stands on a round of pale marble with two lines of gold, in a pool of blue light.
+  float shade=(0.25+0.95*lit)*(1.0-0.75*foot), fine=fwidth(r)+0.0006, plate=1.0-smoothstep(0.330,0.330+fine,r), w=cloudy(vW.xz*4.0), vein=pow(1.0-abs(2.0*cloudy(vW.xz*5.5+w*1.6+7.0)-1.0),12.0), gold=max(1.0-smoothstep(0.0045,0.0045+fine,abs(r-0.330)),1.0-smoothstep(0.0016,0.0016+fine,abs(r-0.304)));
+  vec3 stone=mix(vec3(0.115,0.150,0.215),vec3(0.055,0.078,0.130),w)*(1.0-0.6*vein)*(1.0-0.35*smoothstep(0.08,0.33,r)), glow=vec3(0.022,0.075,0.190);
+  vec3 c=mix(glow,mix(stone,vec3(0.78,0.50,0.17)*(0.55+0.45*sin(atan(vW.z,vW.x)*2.0+0.9)),gold),max(plate,gold)); gl_FragColor=vec4(c*shade,max(pool,max(plate,gold))*uOn);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
