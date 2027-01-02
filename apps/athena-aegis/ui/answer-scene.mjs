@@ -10,7 +10,7 @@
 import { aheadLabel, changeText, curveOf, dayAhead, dayDetail, dayShort, daysAsked, degrees, direction, placeLabel, priceText, skyFor, skyAlone, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
 import { AIR_SOURCE, airPicture } from "./air.mjs";
 import { bothWays, figure, inWords, moneyName, sharedWords } from "./money-abroad.mjs";
-import { lineChart, nowThing, skyMark, weatherSky } from "./now-draw.mjs";
+import { lineChart, nowThing, skyMark, warmth, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
 
 export const RIBBON = 128;    // points of the line her stars follow
@@ -26,7 +26,7 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
     return {
       kind, tell, sky: { icon: sky.icon, day: !!ahead || item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
       big: degrees(ahead ? ahead.high : item.temp, f), under: ahead ? aheadLabel(item, ahead, when) : skyAlone(item.code), way: "", facts: ahead ? dayDetail(data.place, item, ahead) : weatherDetail(data.place, item), source: from("Open-Meteo"),
-      line: { ...curveOf(item, when), rest: 0, format: v => degrees(v, f) },
+      line: { ...curveOf(item, when), rest: 0, tone: warmth, format: v => degrees(v, f) },
       days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? dayShort(day.time, item.offset, LOCALE) : "Today", ...skyFor(day.code), label: skyAlone(day.code),
         high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "", asked: !!i && asked.includes(i) })),
     };
@@ -38,13 +38,13 @@ export function sceneOf({ kind, data, when = "now", tell = false, asked = {} } =
   }
   if (kind === "price") {
     const coin = item.kind === "coin", money = value => priceText({ ...item, price: value }), fact = (name, value) => value === null || value === undefined ? [] : [[name, money(value)]];
-    const last = item.line.length - 1;
+    const last = item.line.length - 1, way = by => !by ? "" : by > 0 ? "up" : "down";
     return {
       kind, tell, sky: null, thing: coin ? "coin" : { up: "up", down: "down" }[item.change === null ? "" : direction(item.change)] ?? "markets", title: item.name, note: item.type === "INDEX" || item.symbol === item.name ? "" : item.symbol, big: priceText(item),
       under: item.change === null ? "" : `${changeText(item.change)} ${coin ? "in 24 hours" : "from the previous close"}`, way: item.change === null ? "" : direction(item.change),
       facts: [...fact(coin ? "24-hour high" : "High", item.high), ...fact(coin ? "24-hour low" : "Low", item.low), ...fact("Previous close", item.before || null)],
       source: `${from(item.source)}. Prices can be delayed. Not financial advice.`,
-      line: { name: `${item.name}, ${item.span}`, values: item.line, rest: last, format: money,
+      line: { way: way(coin ? item.line.at(-1) - item.line[0] : item.change), name: `${item.name}, ${item.span}`, values: item.line, rest: last, format: money,
         label: i => i === last ? "Latest" : coin ? `${((last - i) / last * 7).toFixed(1)} days ago` : "Latest session", ends: coin ? ["7 days ago", "Now"] : ["Latest session", ""] },
       days: [],
     };
@@ -96,7 +96,9 @@ export function createScene(box, sky, { close, more, talk }) {
       const ends = make("div", "scene-ends");
       ends.setAttribute("aria-hidden", "true");
       ends.append(...scene.line.ends.map(text => make("span", "", text)));
-      chart = lineChart(scene.line.values, scene.line);
+      chart = lineChart(scene.line.values, { ...scene.line, peaks: true });
+      // Green or warm as the words above it, where the line tells the same time as they do.
+      if (scene.line.way) chart.dataset.way = scene.line.way;
       parts.push(chart, ends);
     }
     if (scene.days.length) {

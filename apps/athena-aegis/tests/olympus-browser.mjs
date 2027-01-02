@@ -105,6 +105,11 @@ async function constellation(label, options, phone) {
     assert.ok(await page.isVisible(`#${id}`), `"${words}" finds ${id}`);
     assert.ok(await page.locator(".ability:visible").count() < 12, `"${words}" is not everything`);
   }
+  // EXPLORE-FIND-1: the best one first, and back in its place without a search.
+  const firstCard = () => page.evaluate(() => [...document.querySelectorAll(".oly-page:not([hidden]) .oly-abilities>:not(.oly-away) .sidebar-link-label")].find(name => name.getClientRects().length)?.textContent);
+  const atRest = await (await page.fill("#oly-explore", ""), firstCard());
+  for (const [words, name] of [["games", "Chess"], ["make text bigger", "Accessibility"], ["calendar", "Calendar"]]) { await page.fill("#oly-explore", words); assert.equal(await firstCard(), name, words); }
+  await page.fill("#oly-explore", ""); assert.equal(await firstCard(), atRest, "everything stands where it was");
   await page.fill("#oly-explore", "zzzz");
   assert.ok(await page.isVisible("#oly-explore-none"));
   assert.ok(!await page.isVisible("#oly-first"), "a search shows what it found, nothing else");

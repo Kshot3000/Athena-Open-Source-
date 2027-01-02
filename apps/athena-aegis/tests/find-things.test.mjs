@@ -1,7 +1,7 @@
 // FIND-1: one search for chats, abilities, settings and things to simply ask.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SAYINGS, dayWords, findThings, isQuestion, oneSlip } from "../ui/find-things.mjs";
+import { SAYINGS, dayWords, findThings, isQuestion, oneSlip, rateCards } from "../ui/find-things.mjs";
 import { olympusEntities } from "../ui/olympus-entities.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
 import { careNeeded } from "../ui/care.mjs";
@@ -50,6 +50,15 @@ test("four hundred everyday words were typed: what she can do is found by them (
     "air fryer": "Cook with me", substitute: "What to use instead", envelope: "Address an envelope", mileage: "Gas for a trip", median: "Calculator", "roman numerals": "Roman numerals and binary", "sew button": "Iron, sew, fold", toilet: "Around the house", portfolio: "Markets", "learn to read": "Kids' corner" })) assert.equal(names(query)[0], first, query);
   // "mars" is no "mar", and three letters in the middle of a word say nothing: "iss" is not in "permissions".
   assert.ok(!names("mars").includes("Markets")); assert.ok(!names("iss").includes("Tool permissions"));
+});
+
+test("Explore finds its cards by the same rules, the best first (EXPLORE-FIND-1)", () => {
+  const cards = [["nav-calendar", "Calendar", "My day"], ["nav-wallcal", "Wall calendar", "Create"], ["nav-access", "Accessibility", "Bigger text, captions and contrast"], ["nav-chess", "Chess", "Play"], ["nav-reminders", "Reminders", "My day"], ["nav-permissions", "Tool permissions", "Settings"],
+    ["nav-writer", "Writer", "Open, change and save Word files"], ["nav-law", "Law", "Letters and your rights"]].map(([id, name, line]) => ({ id, name, line: `${line} ${name}` }));
+  const best = query => { const rates = rateCards(cards, query); return cards.map(({ name }, at) => [rates[at], name]).filter(([worth]) => worth).sort((a, b) => b[0] - a[0]).map(([, name]) => name); };
+  for (const [query, first] of [["calendar", "Calendar"], ["make text bigger", "Accessibility"], ["wake me up", "Reminders"], ["games", "Chess"], ["letter", "Writer"], ["claendar", "Calendar"], ["letter for my landlord", "Law"]]) assert.ok(best(query).slice(0, 2).includes(first), `${query}: ${best(query)}`);
+  assert.equal(best("calendar")[0], "Calendar"); assert.equal(best("letter")[0], "Writer");
+  assert.deepEqual(best("iss"), []); assert.equal(rateCards(cards, " "), null);
 });
 
 test("when no thing has all the words, those with one of them are shown, never a chat (FIND-PART-1)", () => {

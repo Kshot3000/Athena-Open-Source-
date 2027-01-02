@@ -19,7 +19,7 @@ import { amountWords, askedGames, asksMore, dayHeading, daysToAsk, gainWords, ga
 import { coinSymbol } from "./markets-feeds.mjs";
 import { startPage } from "./start-page.mjs";
 import { gameWhen, leagueLabel, matchup, named, scored } from "./now-match.mjs";
-import { groundOf, lineChart, nowThing, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
+import { groundOf, lineChart, nowThing, skyMark, teamBadge, warmth, weatherSky } from "./now-draw.mjs";
 import { LOCALE } from "./language.mjs";
 import { bothWords, weatherAnswer } from "./weather-words.mjs";
 import { AIR_ASKS, AIR_SOURCE, airAnswer, airPicture, parseAir } from "./air.mjs";
@@ -246,7 +246,7 @@ export function createNow(root, host) {
       for (const [name, value] of look.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
       const scale = make("div", "now-scale"), ball = make("i"); scale.setAttribute("aria-hidden", "true"); scale.style.setProperty("--at", look.scale.at.toFixed(3)); for (let step = 0; step < look.scale.steps; step++) { const part = make("span"); part.dataset.tone = String(step); part.toggleAttribute("data-here", step === look.scale.tone); scale.append(part); } scale.append(ball);
       main.append(top, scale, ...(look.care ? [make("p", "now-said", look.care)] : []), facts);
-      if (look.line) { const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...look.line.ends.map(text => make("span", "", text))); main.append(lineChart(look.line.values, look.line), axis); }
+      if (look.line) { const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...look.line.ends.map(text => make("span", "", text))); main.append(lineChart(look.line.values, { ...look.line, peaks: true }), axis); }
       main.append(airDoors(look.title === "Pollen" ? "pollen" : "air"));
       for (const day of look.days) { const row = make("li"), name = make("span", "", day.name); name.translate = day.name === "Today"; const bar = make("i"); bar.dataset.tone = String(day.tone); bar.style.setProperty("--at", day.at.toFixed(3)); row.append(name, make("b", "", day.value), bar, make("span", "", day.word)); row.toggleAttribute("data-asked", day.asked); days.append(row); }
       side.append(days, cityForm()); out.append(main, side); return out;
@@ -257,7 +257,7 @@ export function createNow(root, host) {
       // Asked about a day to come, that day is the large one and now is a line below.
       words.append(make("strong", "", ahead ? aheadLabel(w, ahead, card.when) : skyAlone(w.code)), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
       top.append(make("b", "", degrees(ahead ? ahead.high : w.temp, f)), skyMark(sky.icon, bright), words);
-      const curve = curveOf(w, card.when, card.big), hours = lineChart(curve.values, { ...curve, rest: 0, format: v => degrees(v, f) });
+      const curve = curveOf(w, card.when, card.big), hours = lineChart(curve.values, { ...curve, rest: 0, tone: warmth, peaks: "above", format: v => degrees(v, f) });
       const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true"); axis.append(...curve.marks.map(text => make("span", "", text)));
       const facts = make("dl", "now-facts"); for (const [name, value] of ahead ? dayDetail(data.place, w, ahead) : weatherDetail(data.place, w)) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
       const low = Math.min(...w.days.map(d => d.low)), range = Math.max(...w.days.map(d => d.high)) - low || 1, days = make("ul", "now-days");
