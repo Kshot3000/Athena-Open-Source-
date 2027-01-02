@@ -12,7 +12,7 @@ const german = makeTranslator((await import("../ui/lang/de.mjs")).default), flat
 const known = text => { if (german(text) !== null) return true; try { const said = answerAbroad(text, "de", german); return said != null && said !== text; } catch { return false; } };
 
 /** Names, and examples the owner types in English on purpose. */
-const AS_THEY_ARE = new Set(["Athena", "Qwen", "Kshot3000 on GitHub", "@kshot9000 on X", "Google News", "© OpenStreetMap contributors · Protomaps", "remember that", "forget that", "ABCD-EFGH-JKMN", "JSON", "CSV", "PDF", "example.com", "Anna Ben Cara Dan Emma Finn", "Rex - our dog Lisbon - where we met apple", "every weekday at 7:30 tell me the weather, my calendar and the news"]);
+const AS_THEY_ARE = new Set(["Athena", "Qwen", "Kshot3000 on GitHub", "@kshot9000 on X", "Google News", "© OpenStreetMap contributors · Protomaps", "remember that", "forget that", "ABCD-EFGH-JKMN", "JSON", "CSV", "PDF", "example.com", "Anna Ben Cara Dan Emma Finn", "Rex - our dog Lisbon - where we met orange", "every weekday at 7:30 tell me the weather, my calendar and the news"]);
 
 test("every text that stands in index.html is translated", () => {
   const entity = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: "\u00a0", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", times: "×", middot: "·", copy: "©" };

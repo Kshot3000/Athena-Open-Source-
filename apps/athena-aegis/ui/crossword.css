@@ -30,6 +30,27 @@ dialog.pulse.crossword .cw-kinds button[aria-pressed=true] {background:var(--a-l
 .cw-own :is(input,textarea):read-only {opacity:.7}
 dialog.pulse.crossword .cw-own button {min-height:var(--a-tap);padding:0 calc(22*var(--a-px));justify-self:start}
 .cw-own .cw-told {min-height:calc(24*var(--a-px));color:var(--a-ink)}
+/* CROSS-LIVE-1 (crossword-trial.mjs): one's own words lie on the board beside the list while they are written. */
+.cw-own section {padding:calc(18*var(--a-px)) calc(20*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-slate)}
+.cw-trial {container-type:size;display:grid;place-items:center;min-height:calc(210*var(--a-px))}
+.cw-trial-board {--rim:calc(22*var(--a-px));--lap:calc(7*var(--a-px));--cell:min((100cqw - 2*var(--rim) - 2*var(--lap))/var(--cols),(100cqh - 2*var(--rim) - 2*var(--lap))/var(--rows),calc(58*var(--a-px)));display:grid;grid-template:repeat(var(--rows),var(--cell))/repeat(var(--cols),var(--cell));padding:var(--lap);border:var(--rim) solid #0000;border-image:url("./assets/play/cloth.webp") 54/var(--rim) stretch;border-radius:calc(var(--rim)*.9);background:linear-gradient(160deg,#17397c,#0b2156 55%,#0a1c48) padding-box}
+.cw-tile {display:grid;place-items:center;margin:1px;border-radius:17%;background:url("./assets/play/tile.webp") center/100% 100%;color:#fff;font:650 calc(var(--cell)*.52)/1 var(--a-face);padding-top:8%}
+.cw-trial[data-sample] .cw-tile {opacity:.5}
+@media (prefers-reduced-motion:no-preference) {.cw-tile[data-new] {animation:cw-light .45s ease-out}}
+.crossword[data-busy] .cw-trial {display:none}
+/* The board she lays while she chooses is the same board, with square tiles. */
+.cw-own .ghost[data-look=board] {--rim:calc(22*var(--a-px));--ghost-cell:min(calc(54*var(--a-px)),8vw);align-items:stretch;justify-self:center;width:max-content;max-width:none;padding:calc(7*var(--a-px));border:var(--rim) solid #0000;border-image:url("./assets/play/cloth.webp") 54/var(--rim) stretch;border-radius:calc(var(--rim)*.9);background:linear-gradient(160deg,#17397c,#0b2156 55%,#0a1c48) padding-box}
+@media (max-width:820px) {.cw-own .ghost[data-look=board] {--rim:calc(9*var(--a-px))}}
+@media (min-width:821px) {
+ .crossword:not([data-busy]) .cw-own {width:min(100%,calc(1180*var(--a-px)));grid-template:"about trial" auto "words trial" auto "told trial" minmax(0,1fr)/minmax(0,1fr) minmax(0,1.05fr);gap:calc(16*var(--a-px)) calc(32*var(--a-px))}
+ .crossword:not([data-busy]) .cw-trial {grid-area:trial}
+}
+@media (max-width:820px) {
+ .cw-trial {order:-1;min-height:0;height:min(calc(210*var(--a-px)),25vh)}
+ .cw-own h3 {font-size:calc(21*var(--a-px))}
+ .cw-own textarea {min-height:calc(112*var(--a-px));height:calc(112*var(--a-px))}
+ .cw-trial-board {--rim:calc(9*var(--a-px));--lap:calc(3*var(--a-px))}
+}
 /* While she chooses words the list of one's own steps aside for a board that lays itself (GHOST-LINES-1). */
 .crossword[data-busy] .cw-own section:not(:first-child) {display:none}
 .cw-told[data-tone=error] {color:var(--a-bad)}
@@ -132,7 +153,8 @@ dialog.pulse.crossword .cw-key[data-key=Backspace] {flex:1.6 1 0}
  .cw-stage {margin-inline:calc(-.5*var(--view-gap))}
  .cw-kinds {gap:calc(5*var(--a-px));flex-wrap:nowrap}
  dialog.pulse.crossword .cw-kinds button {flex:0 0 auto;min-width:0;padding:0 min(calc(11*var(--a-px)),1.9vw);font-size:var(--a-type-small)}
- .cw-own {gap:calc(20*var(--a-px));padding-top:calc(6*var(--a-px))}
+ .cw-own {gap:calc(12*var(--a-px));padding-top:calc(6*var(--a-px))}
+ .cw-own section {padding:calc(14*var(--a-px))}
 }
 @media (max-width:820px) and (max-height:760px),(max-height:520px) {
  .cw-stage {min-height:0}
