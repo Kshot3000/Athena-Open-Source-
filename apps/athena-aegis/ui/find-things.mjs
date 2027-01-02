@@ -11,17 +11,17 @@ import { WORDS, wordsOf } from "./groups.mjs";
  * by the app itself (tests/find-things.test.mjs asks them all).
  */
 export const SAYINGS = Object.freeze([
-  ["Timer", "Set a timer for 10 minutes", "countdown clock egg alarm stopwatch"],
-  ["Calculator", "What is 15% of 240?", "math maths sum sums percent percentage add multiply divide calculate"],
+  ["Timer", "Set a timer for 10 minutes", "countdown clock egg alarm stopwatch pomodoro focus"],
+  ["Calculator", "What is 15% of 240?", "math maths sum sums percent percentage add multiply divide calculate fraction fractions tax taxes"],
   ["Split a bill", "Split $86.40 with tip between 4", "tip restaurant share check dinner calculator"],
   ["Loans and mortgages", "Mortgage on 300000 at 6.5% for 30 years", "loan car house payment monthly borrow interest pay off credit card debt down calculator"],
   ["Savings that grow", "If I save 200 a month at 5% for 10 years, how much will I have?", "saving compound interest invest retirement goal money"],
   ["Sale prices", "20% off and another 10% off 120 dollars", "discount sale coupon percent off cheaper deal per ounce shopping"],
   ["Convert units", "How many cups in a liter?", "measure inches feet cm meters pounds kilos ounces celsius fahrenheit miles km conversion"],
   ["Currency", "What's 200 dollars in euros?", "money exchange rate euro dollar pound convert"],
-  ["Days until", "How many days until July 4?", "date countdown weeks birthday age christmas weekday month business working days leap"],
+  ["Days until", "How many days until July 4?", "date countdown weeks birthday age christmas weekday month business working days leap vacation trip"],
   ["Time in another city", "What time is it in Tokyo?", "zone world clock difference convert eastern pacific est pst utc gmt daylight saving clocks change"],
-  ["Flip a coin, roll dice", "Flip a coin", "random draw number pick choose raffle names roll"],
+  ["Flip a coin, roll dice", "Flip a coin", "random draw number numbers lottery pick choose raffle names roll"],
   ["First aid", "What do I do for a burn?", "emergency cut choking cpr bleeding bite sting poison hurt injury fire"],
   ["Safe for a pet", "Is it OK to give my dog grapes?", "cat dog animal eat poison"],
   ["How long food keeps", "How long is leftover chicken good for?", "fridge freezer leftovers expired spoiled storage"],
@@ -32,6 +32,18 @@ export const SAYINGS = Object.freeze([
   ["Gift ideas", "What is a good gift for dad?", "present presents idea christmas birthday mom dad friend"],
   ["Salary and hourly pay", "What is 25 dollars an hour a year?", "paycheck pay wage wages income job hourly yearly monthly"],
   ["Moon and eclipses", "When is the next full moon?", "moon phase phases eclipse new lunar solar"],
+  ["Sunrise and sunset", "When is sunset?", "sun dusk dawn daylight dark light golden hour"],
+  ["Air quality and pollen", "What is the air quality?", "pollution smog smoke aqi allergy allergies hay fever"],
+  ["The space station", "When does the space station fly over?", "iss nasa satellite astronaut astronauts pass sky"],
+  ["Places nearby", "Restaurants near me", "restaurant food cafe coffee shop shops store stores gas station pharmacy hospital hotel hotels motel bank atm gym parking closest nearest around near"],
+  ["Holidays", "When is Easter?", "easter thanksgiving mother's father's labor memorial day public holiday bank"],
+  ["Something to watch", "What should I watch tonight?", "movie movies film films tv show shows series netflix evening"],
+  ["Fun fact", "Tell me a fun fact", "facts trivia interesting random bored did you know"],
+  ["BMI", "What's my BMI at 180 lb and 5 foot 10?", "body mass index healthy weight overweight diet height"],
+  ["Paint for a room", "How much paint do I need for a 12 by 14 room?", "wall walls painting tile tiles floor gallons renovate diy"],
+  ["When to plant", "When do I plant tomatoes?", "garden gardening plants planting vegetables flowers seeds grow"],
+  ["Tie a tie", "How do I tie a tie?", "necktie knot suit"],
+  ["Write a check", "How do I write a check?", "cheque bank pay"],
   ["A joke", "Tell me a joke", "jokes funny laugh fun riddle bored"],
   ["Spelling", "Spell necessary", "word letters dictionary"],
   ["Something to remember", "Remember that Max is allergic to nuts", "note memo fact save keep"],
@@ -46,6 +58,17 @@ export const SAYINGS = Object.freeze([
   ["Report a problem", "How do I report a problem?", "bug feedback contact support idea wish broken wrong help"],
   ["Delete all my chats", "Delete all my chats", "clear erase remove history conversations reset everything wipe"],
   ["Settings", "Open Settings", "options preferences configuration menu"],
+  ["Slow computer", "My computer is slow", "pc laptop lag laggy speed up faster freezes windows", "windows"],
+  ["Check for a virus", "How do I check for a virus?", "viruses malware antivirus defender spyware hacked scan windows", "windows"],
+  ["Record the screen", "How do I record my screen?", "recorder recording capture video snip windows", "windows"],
+  ["Wallpaper in Windows", "How do I change my wallpaper?", "desktop background picture windows", "windows"],
+  ["Emoji", "How do I type an emoji?", "emojis smiley smileys symbols heart keyboard windows", "windows"],
+  ["Two windows side by side", "How do I split the screen?", "snap split screen half multitask windows", "windows"],
+  ["A second monitor", "How do I connect a second monitor?", "display external tv hdmi screen dual windows", "windows"],
+  ["Set up a printer", "How do I connect a printer?", "install add print wireless windows", "windows"],
+  ["A frozen program", "How do I close a frozen program?", "stuck hangs not responding task manager force quit end windows", "windows"],
+  ["Update Windows", "How do I update Windows?", "upgrade install windows", "windows"],
+  ["Battery and storage of this PC", "How much storage do I have?", "ram memory disk space processor specs ip address battery left", "windows"],
   ["Screenshot", "How do I take a screenshot?", "snip capture screen picture windows", "windows"],
   ["Wi-Fi password", "What is my Wi-Fi password?", "wifi internet network router windows", "windows"],
   ["Screen brightness", "How do I make the screen brighter?", "bright dark dim display monitor windows", "windows"],
@@ -58,17 +81,17 @@ export const SAYINGS = Object.freeze([
 ].map(([name, ask, words, only = ""]) => Object.freeze({ name, ask, words, only })));
 
 /** Other words for the settings that have no card of their own. */
-const MORE = Object.freeze({ "reasoning-select": "think longer reasoning slow deep", "quick-replies": "fast answers speed greeting", "drawer-sounds": "loud mute clicks beep", "voice-pace": "talk talking speak speech quicker", "nav-voice": "loud louder aloud read", "nav-access": "bigger text large zoom shortcuts keyboard" });
+const MORE = Object.freeze({ "reasoning-select": "think thinking longer harder reasoning slow deep careful", "quick-replies": "fast answers speed greeting", "drawer-sounds": "loud mute clicks beep quieter softer", "voice-pace": "talk talking speak speech quicker", "nav-voice": "loud louder quieter softer off stop aloud read", "drawer-motion": "save battery power", "drawer-graphics": "save battery power", "nav-access": "bigger text large zoom shortcuts keys keyboard" });
 
 /** A word that means one thing first, whatever else has it in its name: "word" is Writer, not "Guess the word". */
-const MEANT = Object.freeze({ "nav-writer": "word", "nav-sheet": "excel", "nav-books": "book", "nav-draw": "draw drawing", "nav-skies": "background", "nav-home": "lights light", "nav-near": "phone", "nav-now": "news", "nav-memory": "name", "nav-privacy": "everything", "Something to remember": "note",
-  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history", "Around the house": "car", "nav-photos": "camera", "nav-graphs": "pie", "nav-wake": "wake hands" });
+const MEANT = Object.freeze({ "nav-writer": "word letter", "nav-sheet": "excel", "nav-books": "book", "nav-draw": "draw drawing", "nav-skies": "background wallpaper", "nav-home": "lights light", "nav-near": "phone", "nav-now": "news", "nav-memory": "name", "nav-privacy": "everything", "Something to remember": "note",
+  "nav-chess": "game", "nav-solitaire": "game", "nav-guess": "game", "nav-sudoku": "game", "nav-crossword": "game", "nav-jigsaw": "game", "What Athena can do": "help", "Free up space": "storage", "Delete all my chats": "history", "Around the house": "car", "nav-photos": "camera", "nav-graphs": "pie", "nav-wake": "hands", "nav-updates": "update", "nav-reminders": "wake", "nav-calendar": "planner", "nav-track": "running run", "nav-workshop": "code", "nav-solar": "mars", "Something to watch": "movies tv", "Places nearby": "restaurant", "Slow computer": "slow" });
 
 // Every letter keeps its place, so a match in the folded text is one in the real text.
 export const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
 const plain = text => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 // "how do i make my text bigger" is about "text bigger".
-const ASIDE = new Set("make get change set turn put use where what's what are does it this be open show find go have more need see switch some any off out up".split(" "));
+const ASIDE = new Set("make get change set turn put use where what's whats what are does it this be open show find go have more need see switch some any off out up".split(" "));
 const telling = words => { const left = words.filter(word => !ASIDE.has(word)); return left.length ? left : words; };
 /** In English, and until the words in the owner's language are read. */
 const NONE = Object.freeze({ WORDS: {}, MEANT: {}, SMALL: "" });
@@ -79,8 +102,10 @@ const forms = term => term.length > 3 && term !== "news" && /[^s]s$/.test(term) 
 
 function fits(term, { name, more, line, meant }) {
   for (const [at, word] of forms(term).entries()) {
+    // "mars" is no "mar", which begins Markets: what is left without the s must be a word of its own when it is short.
+    if (at && word.length < 4 && ![name, more, meant].some(text => text.includes(` ${word} `))) continue;
     const worth = name === ` ${word} ` || name === ` ${word}s ` ? 14 : meant.includes(` ${word} `) ? 13 : name.startsWith(` ${word} `) ? 12 : name.includes(` ${word} `) ? 10 : name.startsWith(` ${word}`) ? 9 : name.includes(` ${word}`) ? 8
-      : more.includes(` ${word} `) ? 6 : more.includes(` ${word}`) ? 5 : line.includes(` ${word}`) ? 4 : word.length > 2 && name.includes(word) ? 3 : 0;
+      : more.includes(` ${word} `) ? 6 : more.includes(` ${word}`) ? 5 : line.includes(` ${word}`) ? 4 : word.length > 3 && name.includes(word) ? 3 : 0;
     if (worth) return worth - at + (worth < 7 && line.includes(` ${word}`) && more.includes(` ${word}`) ? .5 : 0);
   }
   return 0;

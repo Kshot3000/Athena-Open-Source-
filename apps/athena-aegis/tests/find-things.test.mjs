@@ -39,6 +39,17 @@ test("everyday words that found nothing, or the wrong thing, lead to what she ha
     ["doctor", "Feeling sick"], ["gift ideas", "Gift ideas"], ["paycheck", "Salary and hourly pay"], ["moon phase", "Moon and eclipses"], ["joke", "A joke"], ["tire", "Around the house"], ["car", "Around the house"]]) assert.equal(names(query)[0], first, query);
 });
 
+test("four hundred everyday words were typed: what she can do is found by them (FIND-WORDS-2)", () => {
+  for (const [query, first] of Object.entries({ "air quality": "Air quality and pollen", pollen: "Air quality and pollen", sunset: "Sunrise and sunset", iss: "The space station", "restaurant near me": "Places nearby", hotel: "Places nearby", coffee: "Places nearby",
+    easter: "Holidays", movies: "Something to watch", tv: "Something to watch", bmi: "BMI", garden: "When to plant", "slow computer": "Slow computer", "my pc is slow": "Slow computer", virus: "Check for a virus", "screen recorder": "Record the screen", printer: "Set up a printer",
+    "windows update": "Update Windows", update: "Updates", wallpaper: "Home sky", pomodoro: "Timer", fraction: "Calculator", "lottery numbers": "Flip a coin, roll dice", letter: "Writer", "complaint letter": "Writer", condolence: "Writer", blog: "Writer", code: "Workshop",
+    planner: "Calendar", "room planner": "Room planner", vacation: "Calendar", "wake me up": "Reminders", running: "Keep track", weight: "Keep track", "weight loss": "Keep track", banner: "Posters and flyers", funeral: "Greeting cards", slideshow: "Studio", keynote: "Studio", txt: "Files",
+    magnifier: "Accessibility", checkers: "Chess", "tic tac toe": "Chess", "periodic table": "Lessons", geometry: "Lessons", grammar: "Lessons", jupiter: "Universe", mars: "Universe", countries: "World", grill: "Cook with me", cocktail: "Cook with me", tabata: "Workouts",
+    filter: "Photos", import: "Backup", "learn to read": "Kids' corner" })) assert.equal(names(query)[0], first, query);
+  // "mars" is no "mar", and three letters in the middle of a word say nothing: "iss" is not in "permissions".
+  assert.ok(!names("mars").includes("Markets")); assert.ok(!names("iss").includes("Tool permissions"));
+});
+
 test("when no thing has all the words, those with one of them are shown, never a chat (FIND-PART-1)", () => {
   assert.ok(names("translate photo").slice(0, 3).includes("Photos"));
   const thread = said("a", "Photo of the garden", "x", "y");
@@ -81,6 +92,12 @@ test("names in the owner's language are found as well as the English ones", () =
 test("people who read another language find things by their own everyday words (FIND-OWN-1)", async () => {
   const FIRST = {
     "de": {
+        "grammatik": "Lessons",
+        "lupe": "Accessibility",
+        "urlaub": "Calendar",
+        "beileid": "Greeting cards",
+        "grillen": "Cook with me",
+        "filter": "Photos",
         "wecker": "Reminders",
         "einkaufsliste": "Lists",
         "landkarte": "Maps",
@@ -94,6 +111,10 @@ test("people who read another language find things by their own everyday words (
         "mobel": "Room planner"
     },
     "es": {
+        "geometría": "Lessons",
+        "lupa": "Accessibility",
+        "vacaciones": "Calendar",
+        "filtro": "Photos",
         "traducir": "Translator",
         "lista de la compra": "Lists",
         "terremoto": "World",
@@ -103,6 +124,10 @@ test("people who read another language find things by their own everyday words (
         "matematicas": "Lessons"
     },
     "fr": {
+        "grammaire": "Lessons",
+        "loupe": "Accessibility",
+        "vacances": "Calendar",
+        "filtre": "Photos",
         "réveil": "Reminders",
         "reveil": "Reminders",
         "liste de courses": "Lists",
@@ -112,6 +137,9 @@ test("people who read another language find things by their own everyday words (
         "programmer": "Coding blocks"
     },
     "it": {
+        "grammatica": "Lessons",
+        "vacanze": "Calendar",
+        "filtro": "Photos",
         "sveglia": "Reminders",
         "lista della spesa": "Lists",
         "tradurre": "Translator",
@@ -119,6 +147,10 @@ test("people who read another language find things by their own everyday words (
         "voce": "Voice"
     },
     "pt": {
+        "gramática": "Lessons",
+        "lupa": "Accessibility",
+        "férias": "Calendar",
+        "filtro": "Photos",
         "remédio": "Reminders",
         "convite": "Greeting cards",
         "rota": "Maps",

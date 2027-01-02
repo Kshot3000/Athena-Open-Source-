@@ -514,6 +514,11 @@ through this way in six languages.
   that have at least half of them as whole words are shown, never a chat. What
   she only answers, with no page of its own ("no sound", "gift ideas"), stands
   in `SAYINGS`, and a test makes sure that the app itself answers each of them.
+- FIND-WORDS-2: about 400 everyday words were typed in, and what she can do was
+  given the words that missed it. Only what she really has gets a word: no
+  entry for the tides or for a radio. Three letters in the middle of a word are
+  no match ("iss" in "permissions"), and a short word without its s must be a
+  word of its own ("mars" is no "mar").
 - FIND-OWN-1: the everyday words of the five other languages stand in
   `ui/findwords/<language>.mjs`, read after the start and only in that language,
   for Find and for Explore. `WORDS` are other words for a thing, `MEANT` a word
