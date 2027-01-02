@@ -17,11 +17,16 @@ export function readMoment(text) {
   const hit = /^\s*(?:(?:(\d{1,2}):)?(\d{1,3}):)?(\d{1,5}(?:[.,]\d{1,3})?)\s*$/.exec(String(text ?? ""));
   return hit ? Number(hit[1] ?? 0) * 3600 + Number(hit[2] ?? 0) * 60 + Number(hit[3].replace(",", ".")) : null;
 }
-export const newCut = clip => ({ ...clip, from: 0, to: clip.seconds, keep: clip.sound, turn: 0, speed: 1 });
+export const newCut = clip => ({ ...clip, from: 0, to: clip.seconds, keep: clip.sound, turn: 0, speed: 1, loud: 1 });
 /** MOVIE-TURN-1: how fast a clip may run, and what the list on the page offers. */
 export const SPEEDS = Object.freeze({ .25: "Quarter speed", .5: "Half speed", 1: "Normal speed", 1.5: "1.5× speed", 2: "2× speed", 4: "4× speed", 8: "8× speed" });
 export const SLOWEST = .1, FASTEST = 20;
 export const paced = (cut, speed) => ({ ...cut, speed: Math.round(Math.max(SLOWEST, Math.min(FASTEST, speed)) * 100) / 100 });
+/** MOVIE-REAL-1: how loud a clip's own sound is, next to how it was filmed. */
+export const LOUDS = Object.freeze({ 0: "No sound", .5: "Quieter sound", 1: "Its own sound", 2: "Louder sound", 4: "Much louder sound" });
+export const louder = (cut, loud) => ({ ...cut, loud: Math.round(Math.max(.1, Math.min(8, loud)) * 100) / 100 });
+/** The clip at another place in the row. */
+export function placed(cuts, from, to) { const out = [...cuts], [one] = out.splice(from, 1); out.splice(Math.max(0, Math.min(out.length, to)), 0, one); return out; }
 /** A quarter to the right is 90. */
 export const turned = (cut, by = 90) => ({ ...cut, turn: ((cut.turn ?? 0) + by + 720) % 360 });
 /** Megabytes the finished file may have. */
@@ -46,7 +51,7 @@ export function shapeOf(clip) {
 
 export function movieRequest({ cuts, shape, large, soft, music, voice, limit = 0 }, soundOnly = false) {
   const under = (u, volume) => u ? { id: u.id, volume, at: u.at ?? 0 } : null;
-  return { clips: cuts.map(c => ({ id: c.id, from: c.from, to: c.to, sound: c.keep && c.sound, turn: c.turn ?? 0, speed: c.speed ?? 1 })), shape, large, soft, music: under(music, music ? music.volume / 100 : 0), voice: under(voice, 1.15), sound_only: soundOnly, limit: limit || null };
+  return { clips: cuts.map(c => ({ id: c.id, from: c.from, to: c.to, sound: c.keep && c.sound, turn: c.turn ?? 0, speed: c.speed ?? 1, loud: c.loud ?? 1 })), shape, large, soft, music: under(music, music ? music.volume / 100 : 0), voice: under(voice, 1.15), sound_only: soundOnly, limit: limit || null };
 }
 
 /** Her words in pieces her voice can say at once, cut where a sentence ends. */

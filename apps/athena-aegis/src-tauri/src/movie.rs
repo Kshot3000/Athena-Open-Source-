@@ -60,6 +60,9 @@ pub struct Cut {
     /// 2 is twice as fast, 0.5 half as fast.
     #[serde(default = "as_filmed")]
     speed: f64,
+    /// How loud its own sound is: 1 as it was filmed, 2 twice as loud.
+    #[serde(default = "as_filmed")]
+    loud: f64,
 }
 fn as_filmed() -> f64 { 1.0 }
 impl Cut {
@@ -329,6 +332,7 @@ fn checked(request: &MovieRequest, files: &HashMap<String, Source>) -> Result<()
         let source = files.get(&clip.id).ok_or("One of the videos is no longer here. Add it again.")?;
         if source.facts.width == 0 || !clip.from.is_finite() || !clip.to.is_finite() || clip.from < 0.0 || clip.to - clip.from < 0.1 || clip.to > source.facts.seconds + 0.5 { return Err(bad()); }
         if !(0.1..=20.0).contains(&clip.speed) || clip.long() < 0.1 { return Err(bad()); }
+        if !(0.1..=8.0).contains(&clip.loud) { return Err(bad()); }
         turned(clip.turn)?;
     }
     if length(request) > LONGEST { return Err("That is longer than three hours. Make it in parts.".into()); }
@@ -374,7 +378,9 @@ fn command(request: &MovieRequest, files: &HashMap<String, Source>, encoder: &st
         if clip.sound && from.facts.sound {
             any = true;
             let edge = if soft > 0.0 { soft } else { 0.02 };
-            graph.push(format!("[{i}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,{}apad,atrim=0:{long:.3},asetpts=PTS-STARTPTS,afade=t=in:d={edge},afade=t=out:st={:.3}:d={edge}[a{i}]", paced(clip.speed), long - edge));
+            // What gets too loud by this is caught by the limiter at the end, so it never crackles.
+            let loud = if clip.loud == 1.0 { String::new() } else { format!("volume={:.3},", clip.loud) };
+            graph.push(format!("[{i}:a:0]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,{}{loud}apad,atrim=0:{long:.3},asetpts=PTS-STARTPTS,afade=t=in:d={edge},afade=t=out:st={:.3}:d={edge}[a{i}]", paced(clip.speed), long - edge));
         } else {
             graph.push(format!("anullsrc=r=48000:cl=stereo,atrim=0:{long:.3},aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]"));
         }
@@ -580,7 +586,7 @@ mod tests {
         assert!(args.windows(2).any(|a| a == ["-map_metadata", "-1"]));
         let sound = command(&MovieRequest { sound_only: true, ..asked(TWO) }, &files(), "h264_mf", normal(false), "x").unwrap();
         assert!(sound.contains(&"libmp3lame".to_string()) && !sound.contains(&"h264_mf".to_string()));
-        let silent = MovieRequest { music: None, voice: None, sound_only: true, clips: vec![Cut { id: "b".into(), from: 0.0, to: 2.0, sound: true, turn: 0, speed: 1.0 }], ..asked(TWO) };
+        let silent = MovieRequest { music: None, voice: None, sound_only: true, clips: vec![Cut { id: "b".into(), from: 0.0, to: 2.0, sound: true, turn: 0, speed: 1.0, loud: 1.0 }], ..asked(TWO) };
         assert!(command(&silent, &files(), "", normal(false), "x").is_err());
     }
 
@@ -597,6 +603,17 @@ mod tests {
         assert!(args.contains("-t 3.000 -i") && args.contains("transpose=2,setpts=PTS/0.25000,fps=30") && args.contains("atempo=0.5,atempo=0.50000,apad,atrim=0:12.000"), "{args}");
         assert_eq!((paced(1.0), paced(2.0), paced(8.0)), (String::new(), "atempo=2.00000,".into(), "atempo=2,atempo=2,atempo=2.00000,".into()));
         assert!(turned(90).is_ok() && turned(1).is_err());
+    }
+
+    #[test]
+    fn a_clip_is_louder_or_quieter_within_bounds() {
+        let with = |loud: &str| asked(&TWO.replacen("\"to\":4", &format!("\"to\":4,\"loud\":{loud}"), 1));
+        let graph = |request: &MovieRequest| command(request, &files(), VP9, normal(false), "x").unwrap().join(" ");
+        for bad in ["0", "-1", "9", "1e9"] { assert!(checked(&with(bad), &files()).is_err(), "{bad}"); }
+        checked(&with("2.5"), &files()).unwrap();
+        assert!(graph(&with("2.5")).contains("channel_layouts=stereo,volume=2.500,apad"));
+        // What the page sent before this was there still sounds as it was filmed.
+        assert!(asked(TWO).clips.iter().all(|c| c.loud == 1.0) && graph(&asked(TWO)).contains("channel_layouts=stereo,apad"));
     }
 
     #[test]
@@ -695,6 +712,17 @@ mod tests {
             let crossed = heard.windows(2).filter(|w| (w[0] < 0) != (w[1] < 0)).count() as f64 * 16000.0 / heard.len() as f64;
             assert!((crossed - 880.0).abs() < 60.0, "pitch at {speed}: {crossed}");
         }
+        // MOVIE-REAL-1: a quiet clip comes out louder, and one that is loud already is held below the edge.
+        let peak = |path: &Path| raw(&["-ss", "0.5", "-t", "1", "-i", path.to_str().unwrap(), "-ac", "1", "-f", "s16le"]).chunks_exact(2).map(|b| f64::from(i16::from_le_bytes([b[0], b[1]])).abs()).fold(0.0, f64::max) / 32768.0;
+        let mut peaks = Vec::new();
+        for loud in [0.5, 1.0, 3.0, 8.0] {
+            let request = asked(&format!(r#"{{"clips":[{{"id":"side","from":0,"to":3,"sound":true,"loud":{loud}}}],"shape":"wide","large":false,"soft":false,"music":null,"voice":null,"sound_only":true}}"#));
+            checked(&request, &files).unwrap();
+            build(&tools.ffmpeg, &[VP9], &request, &files, &mp3, &CancellationToken::new(), |_| {}).await.unwrap();
+            peaks.push(peak(&mp3));
+        }
+        eprintln!("peaks at half, as filmed, three times, eight times: {peaks:.3?}");
+        assert!((peaks[0] / peaks[1] - 0.5).abs() < 0.05 && (peaks[2] / peaks[1] - 3.0).abs() < 0.2 && peaks[3] < 1.0, "{peaks:?}");
         let frame = told(&tools.ffmpeg, &frame_args(files["side"].path.to_str().unwrap(), 1.0, turned(90).unwrap())).await.unwrap();
         std::fs::write(dir.join("frame.jpg"), frame).unwrap();
         let shot = raw(&["-i", dir.join("frame.jpg").to_str().unwrap(), "-vf", "scale=2:8", "-pix_fmt", "rgb24", "-f", "rawvideo"]);

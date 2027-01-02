@@ -11128,7 +11128,7 @@ export default {
   "Ends at": "Finit à",
   "Starts at, in minutes and seconds": "Commence à, en minutes et secondes",
   "Ends at, in minutes and seconds": "Finit à, en minutes et secondes",
-  "Keep its own sound": "Garder son propre son",
+  "The sound of this clip": "Le son de ce clip", "No sound": "Sans son", "Quieter sound": "Son moins fort", "Its own sound": "Son propre son", "Louder sound": "Son plus fort", "Much louder sound": "Son beaucoup plus fort", "Sound at {}%": "Son à {}%",
   "This clip has no sound": "Ce clip n’a pas de son",
   "Cut in two": "Couper en deux",
   "Leave out": "Retirer",

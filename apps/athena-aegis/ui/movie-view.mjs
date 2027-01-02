@@ -2,13 +2,11 @@
  * MOVIE-1: the page Edit videos. The clips stand in a row; the one that is
  * chosen shows its first and its last picture. movie.rs does the work.
  */
-import { MOVIE_CANNOT, movieAnswer } from "./movie-source.mjs";
-import { LARGEST, LIMITS, MOVIE, SHAPES, SPEEDS, joinWavs, lengthOf, longOf, moment, moved, movieName, movieRequest, newCut, paced, readMoment, sentences, shapeOf, sizeWords, split, turned, without } from "./movie-logic.mjs";
+import { AT_ONCE, MOVIE_CANNOT, movieAnswer } from "./movie-source.mjs";
+import { LARGEST, LIMITS, LOUDS, MOVIE, SHAPES, SPEEDS, joinWavs, lengthOf, longOf, louder, moment, moved, movieName, movieRequest, newCut, paced, placed, readMoment, sentences, shapeOf, sizeWords, split, turned, without } from "./movie-logic.mjs";
 import { filmBar } from "./film-bar.mjs";
 import { plainTrouble } from "./trouble.mjs";
 
-/** What was asked before a video was chosen and can happen as soon as it is. */
-const ONCE = new Set(["head", "tail", "keepfirst", "keeplast", "from", "to", "span", "dropspan", "half", "sound", "shape", "turn", "speed", "limit", "both"]);
 /** The app lets a page show pictures as data only, not as a blob. */
 function asPicture(raw) { const bytes = new Uint8Array(raw); let text = ""; for (let i = 0; i < bytes.length; i += 30000) text += String.fromCharCode(...bytes.subarray(i, i + 30000)); return `data:image/jpeg;base64,${btoa(text)}`; }
 
@@ -19,14 +17,14 @@ function asPicture(raw) { const bytes = new Uint8Array(raw); let text = ""; for 
  */
 export function createMovieView(root, host) {
   const document = root.ownerDocument, view = document.defaultView, ui = Object.fromEntries([...root.querySelectorAll("[data-mov]")].map(node => [node.dataset.mov, node])), words = host.translate ?? (text => text);
-  let cuts = [], at = 0, shape = "wide", chosen = false, music = null, voice = null, busy = "", limit = 0, wanted = null, made = null, prior = null, url = "", job = 0, looks = 0, nr = 0;
+  let cuts = [], at = 0, shape = "wide", chosen = false, music = null, voice = null, busy = "", limit = 0, wanted = null, made = null, prior = null, later = null, kept = "", url = "", job = 0, looks = 0, nr = 0;
   const pictures = new Map();
   const say = (text = "", tone = "") => { for (const node of [ui.said, ui.told]) { node.textContent = text; node.dataset.tone = tone; } };
   const why = error => plainTrouble(error);
   const make = (tag, name = "", text = "") => { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; if (tag === "button") node.type = "button"; return node; };
   const dropFilm = () => { if (url) URL.revokeObjectURL(url); url = ""; made = null; ui.film.removeAttribute("src"); ui.film.load(); wind(0); };
   /** Something changed, so the finished film no longer shows how it will be: the two pictures come back. */
-  const changed = () => { prior = null; if (made) { dropFilm(); say("You changed something. Make it again to see it."); } render(); };
+  const changed = () => { prior = later = null; if (made) { dropFilm(); say("You changed something. Make it again to see it."); } render(); };
 
   const keyOf = (cut, when) => `${cut.id} ${when.toFixed(1)} ${cut.turn}`;
   /** One picture of a clip, asked for once, turned the way the clip is. */
@@ -51,11 +49,11 @@ export function createMovieView(root, host) {
     for (const node of [ui.open, ui.add]) node.disabled = Boolean(busy); if (!has) return;
     at = Math.min(at, cuts.length - 1); const cut = cuts[at]; renderStrip();
     ui.name.textContent = cut.name; for (const end of ["from", "to"]) { const slide = ui[end]; slide.max = String(cut.seconds); slide.value = String(cut[end]); slide.style.setProperty("--full", `${cut[end] / cut.seconds * 100}%`); slide.setAttribute("aria-valuetext", moment(cut[end])); if (document.activeElement !== ui[`${end}at`]) ui[`${end}at`].value = moment(cut[end]); }
-    ui.sound.checked = cut.keep && cut.sound; ui.sound.disabled = !cut.sound || Boolean(busy); ui.soundwords.textContent = cut.sound ? "Keep its own sound" : "This clip has no sound"; pictureEnds();
+    pictureEnds();
     ui.earlier.disabled = busy || at === 0; ui.later.disabled = busy || at === cuts.length - 1;
-    for (const key of ["remove", "half", "from", "to", "fromat", "toat", "turn", "speed", "limit", "song", "piece", "words", "speak", "shape", "size", "soft", "again", "nosong", "novoice", "loud", "voiceat"]) ui[key].disabled = Boolean(busy);
+    for (const key of ["remove", "half", "from", "to", "fromat", "toat", "turn", "speed", "level", "limit", "song", "piece", "words", "speak", "shape", "size", "soft", "again", "nosong", "novoice", "loud", "voiceat"]) ui[key].disabled = Boolean(busy);
     ui.songname.textContent = music ? music.name : ""; ui.songset.hidden = !music; ui.loud.style.setProperty("--full", `${((music?.volume ?? 5) - 5) / .95}%`); ui.voiceset.hidden = !voice; if (voice) { ui.voiceat.max = String(Math.max(1, Math.floor(lengthOf(cuts)))); ui.voiceat.value = String(voice.at); ui.voiceat.style.setProperty("--full", `${voice.at / Number(ui.voiceat.max) * 100}%`); ui.voicewhen.textContent = moment(voice.at); }
-    choose(ui.speed, cut.speed, `${cut.speed}× speed`); choose(ui.limit, limit, `Under ${limit} MB`); ui.shape.value = shape; ui.total.textContent = moment(lengthOf(cuts)); ui.make.textContent = busy === "make" ? "Stop" : made ? "Make it again" : "Make the video"; ui.make.disabled = Boolean(busy) && busy !== "make"; ui.only.disabled = Boolean(busy); ui.make.classList.toggle("mov-gold", !made); if (made && url) root.dataset.film = made.kind === "mp4" ? "video" : "sound"; else delete root.dataset.film;
+    choose(ui.speed, cut.speed, `${cut.speed}× speed`); choose(ui.level, !cut.sound ? "none" : cut.keep ? cut.loud : 0, cut.sound ? `Sound at ${Math.round(cut.loud * 100)}%` : "This clip has no sound"); if (!cut.sound) ui.level.disabled = true; choose(ui.limit, limit, `Under ${limit} MB`); ui.shape.value = shape; ui.total.textContent = moment(lengthOf(cuts)); ui.make.textContent = busy === "make" ? "Stop" : made ? "Make it again" : "Make the video"; ui.make.disabled = Boolean(busy) && busy !== "make"; ui.only.disabled = Boolean(busy); ui.make.classList.toggle("mov-gold", !made); if (made && url) root.dataset.film = made.kind === "mp4" ? "video" : "sound"; else delete root.dataset.film;
     ui.save.hidden = !made; ui.save.disabled = Boolean(busy); ui.save.textContent = made?.kind === "mp3" ? "Save the sound" : "Save the video"; ui.done.hidden = !made || !url; ui.bar.hidden = busy !== "make";
   }
   /** REEL-3D-1: while it is made the film runs from the left reel onto the right one. At rest the left one is full. */
@@ -103,14 +101,15 @@ export function createMovieView(root, host) {
     if (!mine()) return; made = got; if (got.shown) { const bytes = await host.call("read_movie", { id: got.id, kind: got.kind }); if (!mine()) return; url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: got.kind === "mp3" ? "audio/mpeg" : "video/mp4" })); ui.film.src = url; ui.tune.hidden = got.kind !== "mp3"; ui.film.hidden = !ui.tune.hidden; tune(); ui.done.dataset.fresh = "1"; }
     say(`${words("Done")}: ${moment(got.seconds)}, ${words(sizeWords(got.bytes))}. ${words("Look at it, then save it.")}`); view.requestAnimationFrame(() => ui.done.scrollIntoView?.({ block: "nearest" }));
   });
-  const save = () => made && during("save", "", async mine => { const name = await host.call("save_movie", { id: made.id, kind: made.kind, name: movieName(cuts, made.kind) }); if (mine()) say(name ? `${words("Saved")}: ${name}` : "Not saved."); });
+  const save = () => made && during("save", "", async mine => { const name = await host.call("save_movie", { id: made.id, kind: made.kind, name: movieName(cuts, made.kind) }); if (!mine()) return; if (name) kept = name; say(name ? `${words("Saved")}: ${name}` : "Not saved."); });
   function stop() { if (busy !== "make") return; void host.call("stop_movie").catch(() => {}); }
   /** Everything of this film leaves the page and the device; the owner's files stay where they are. */
   let askedOver = -Infinity;
-  function clear() { job++; busy = ""; cuts = []; at = 0; music = voice = wanted = null; limit = 0; chosen = false; ui.words.value = ""; dropFilm(); pictures.clear(); say(""); if (host.offered()) { nr++; const mine = nr; const again = left => host.call("clear_movie").catch(() => { if (left && mine === nr) view.setTimeout(() => again(left - 1), 600); }); void again(3); } render(); }
+  function clear() { job++; busy = ""; cuts = []; at = 0; music = voice = wanted = null; limit = 0; chosen = false; kept = ""; prior = later = null; ui.soft.checked = false; ui.words.value = ""; dropFilm(); pictures.clear(); say(""); if (host.offered()) { nr++; const mine = nr; const again = left => host.call("clear_movie").catch(() => { if (left && mine === nr) view.setTimeout(() => again(left - 1), 600); }); void again(3); } render(); }
 
   for (const [id, name] of Object.entries(SHAPES)) { const o = make("option", "", name); o.value = id; ui.shape.append(o); }
   for (const [value, name] of Object.entries(SPEEDS).sort((a, b) => a[0] - b[0])) { const o = make("option", "", name); o.value = value; ui.speed.append(o); }
+  for (const [value, name] of Object.entries(LOUDS).sort((a, b) => a[0] - b[0])) { const o = make("option", "", name); o.value = value; ui.level.append(o); }
   for (const mb of LIMITS) { const o = make("option", "", mb === 20 ? "Under 20 MB, for email" : `Under ${mb} MB`); o.value = String(mb); ui.limit.append(o); }
   for (const piece of host.pieces) { const o = make("option", "", piece.name); o.value = piece.id; ui.piece.append(o); }
   ui.open.addEventListener("click", () => void pick()); ui.add.addEventListener("click", () => void pick()); ui.get.addEventListener("click", () => { root.close(); host.get(); });
@@ -119,10 +118,9 @@ export function createMovieView(root, host) {
     const typed = () => { const when = readMoment(ui[`${end}at`].value); if (when !== null) change(moved(cuts[at], end, when)); ui[`${end}at`].value = moment(cuts[at][end]); };
     ui[`${end}at`].addEventListener("change", typed); ui[`${end}at`].addEventListener("keydown", event => { event.stopPropagation(); if (event.key === "Enter") { event.preventDefault(); typed(); } });
   }
-  ui.sound.addEventListener("change", () => change({ ...cuts[at], keep: ui.sound.checked }));
   /** Turned, the first clip may need another shape around it, unless the owner chose one. */
   const turnBy = by => { const cut = turned(cuts[at], by); if (at === 0 && !chosen) shape = shapeOf(cut); change(cut); };
-  ui.turn.addEventListener("click", () => turnBy(90)); ui.speed.addEventListener("change", () => change(paced(cuts[at], Number(ui.speed.value)))); ui.limit.addEventListener("change", () => { limit = Number(ui.limit.value); changed(); });
+  ui.turn.addEventListener("click", () => turnBy(90)); ui.speed.addEventListener("change", () => change(paced(cuts[at], Number(ui.speed.value)))); ui.level.addEventListener("change", () => { const loud = Number(ui.level.value); change(loud ? louder({ ...cuts[at], keep: true }, loud) : { ...cuts[at], keep: false }); }); ui.limit.addEventListener("change", () => { limit = Number(ui.limit.value); changed(); });
   const swap = by => { [cuts[at], cuts[at + by]] = [cuts[at + by], cuts[at]]; at += by; changed(); }; ui.earlier.addEventListener("click", () => swap(-1)); ui.later.addEventListener("click", () => swap(1));
   ui.remove.addEventListener("click", () => { cuts.splice(at, 1); if (cuts.length) changed(); else clear(); });
   ui.half.addEventListener("click", () => { const cut = cuts[at], two = cuts.length < MOVIE.clips && split(cut, (cut.from + cut.to) / 2); if (!two) return say("This clip is too short to cut in two."); cuts.splice(at, 1, ...two); changed(); say("Two clips now. Move the ends to leave out what is between them."); });
@@ -137,14 +135,42 @@ export function createMovieView(root, host) {
   root.addEventListener("close", () => { ui.film.pause(); }); ui.done.addEventListener("animationend", () => { delete ui.done.dataset.fresh; }); wind(0);
 
   /** MOVIE-TALK-1: what was said about the video. @param wish from movieNext  @returns what she says */
-  function said({ do: what, seconds = 0, at: when, value, by, of }) {
+  function said({ do: what, seconds = 0, at: when, value, by, of, clip, to, after }) {
     if (what === "cannot") return MOVIE_CANNOT;
     if (!root.open) open(); const need = host.missing(); if (need) return need.replace(/^She needs her/, "I need my"); if (busy) return busy === "make" ? "I'm still making it. One moment." : "One moment, the page is still working.";
-    if (what === "add" || !cuts.length) { if (what !== "add") wanted = ONCE.has(what) ? { do: what, seconds, at: when, value, by, of } : null; void pick(); return cuts.length ? "Choose the next video." : wanted ? movieAnswer({ next: wanted }, "") : "There is no video here yet. Choose one first."; }
-    const now = () => ({ cuts: [...cuts], at, shape, chosen, limit, music: music && { ...music }, voice: voice && { ...voice } }), was = now(), cut = cuts[at], one = cuts.length > 1 ? "The clip" : "It", length = () => `${one} is ${moment(longOf(cuts[at]))} long now.`;
+    if (what === "add" || !cuts.length) { if (what !== "add") wanted = AT_ONCE.has(what) ? { do: what, seconds, at: when, value, by, of } : null; void pick(); return cuts.length ? "Choose the next video." : wanted ? movieAnswer({ next: wanted }, "") : "There is no video here yet. Choose one first."; }
+    const now = () => ({ before: prior, soft: ui.soft.checked, cuts: [...cuts], at, shape, chosen, limit, music: music && { ...music }, voice: voice && { ...voice } }), was = now(), cut = cuts[at], one = cuts.length > 1 ? "The clip" : "It", length = () => `${one} is ${moment(longOf(cuts[at]))} long now.`;
     // "The first ten seconds" are ten seconds as it plays; a moment like 0:20 is the one beside the picture.
     const played = seconds * cut.speed, moves = (end, to) => { if (to < 0 || to > cut.seconds || (end === "from" ? to >= cut.to : to <= cut.from)) return `${one} is only ${moment(longOf(cut))} long.`; change(moved(cut, end, to)); prior = was; return length(); };
-    if (what === "undo") { if (!prior) return "There is nothing to take back yet."; ({ cuts, at, shape, chosen, limit, music, voice } = prior); prior = null; changed(); return "Taken back."; }
+    const restore = old => { ({ cuts, at, shape, chosen, limit, music, voice } = old); ui.soft.checked = old.soft; if (music) ui.loud.value = String(music.volume); changed(); };
+    // Step by step: behind each step stands the one before it.
+    if (what === "undo") { if (!prior) return "There is nothing to take back yet."; const back = prior; restore(back); prior = back.before; later = was; return "Taken back."; }
+    /* asked in English only */
+    if (what === "redo") { if (!later) return "There is nothing to do again."; const again = later; restore(again); prior = { ...was, before: again.before }; return "Done again."; }
+    // MOVIE-REAL-1: "mute the second clip", "make them all louder".
+    const many = cuts.length, spot = nth => nth === "last" ? many - 1 : nth === "next" ? at + 1 : nth === "before" ? at - 1 : nth === "other" ? many === 2 ? 1 - at : -1 : nth - 1, there = nth => spot(nth) >= 0 && spot(nth) < many;
+    const few = many === 1 ? "There is only one clip here." : `There are ${many} clips here. Say which one, like “the ${many === 2 ? "second" : "third"} clip”.`;
+    if (clip === "all") { let back = ""; for (let i = 0; i < cuts.length; i++) { at = i; const count = cuts.length; back = said({ do: what, seconds, at: when, value, by, of }); i += Math.max(0, cuts.length - count); } at = Math.min(was.at, cuts.length - 1); render(); prior = was; return many === 1 ? back : `I did that to ${many === 2 ? "both" : `all ${many}`} clips. The video is ${moment(lengthOf(cuts))} long.`; }
+    if (what === "swap") {
+      const a = clip === undefined ? 0 : spot(clip), b = clip === undefined ? many - 1 : spot(value); if (many < 2) return few; if (clip !== undefined && (!there(clip) || !there(value) || a === b)) return few;
+      const row = [...cuts]; if (clip === undefined) row.reverse(); else [row[a], row[b]] = [row[b], row[a]]; cuts = row; at = 0; changed(); prior = was; return many === 2 ? `“${cuts[0].name}” comes first now.` : clip === undefined ? "They play in the other order now." : "Those two changed places.";
+    }
+    if (clip !== undefined) { if (!there(clip)) return few; at = spot(clip); render(); if (what === "pick") { return `That is clip ${at + 1}, “${cuts[at].name}”. It is ${moment(longOf(cuts[at]))} long.`; } const back = said({ do: what, seconds, at: when, value, by, of, to, after }); if (prior) prior = { ...prior, at: was.at }; return back; }
+    if (what === "move" || what === "beside") {
+      if (many < 2) return few; let goal = at + (by ?? 0); if (what === "beside") { if (!there(value) || spot(value) === at) return few; goal = spot(value) + (after ? 1 : 0) - (at < spot(value) ? 1 : 0); } else if (to) goal = to === "first" ? 0 : many - 1;
+      if (goal < 0 || goal >= many || goal === at) return goal <= 0 ? "It is the first one already." : goal >= many - 1 ? "It is the last one already." : "It stands there already."; cuts = placed(cuts, at, goal); at = goal; changed(); prior = was; return goal === 0 ? "It comes first now." : goal === many - 1 ? "It comes last now." : `It is clip ${goal + 1} now.`;
+    }
+    if (what === "double") { if (many >= MOVIE.clips) return "That is as many clips as fit in one video."; cuts.splice(at + 1, 0, { ...cut }); changed(); prior = was; return `It plays twice now. The video is ${moment(lengthOf(cuts))} long.`; }
+    if (what === "share") { change(moved(cut, "to", cut.from + (cut.to - cut.from) * value)); prior = was; return `I kept the first half. ${length()} If you meant faster, say “undo that” and “make it twice as fast”.`; }
+    if (what === "give") { const more = seconds * cut.speed, edge = when === "from" ? cut.from - more : cut.to + more; if (when === "from" ? cut.from <= 0 : cut.to >= cut.seconds) return when === "from" ? "It begins where the filming began already." : "It goes to the very end already."; change(moved(cut, when, edge)); prior = was; return length(); }
+    if (what === "soft") { if (ui.soft.checked === value) return value ? "It fades in and out already." : "It has no fades."; ui.soft.checked = value; changed(); prior = was; return !value ? "The fades are gone." : many > 1 ? "Each clip comes softly out of the dark now and goes back into it, so the video begins and ends that way too." : "It comes softly out of the dark now and fades out at the end."; }
+    if (what === "gain") {
+      if (!cut.sound) return "This clip has no sound."; const next = louder({ ...cut, keep: true }, value ?? cut.loud * by); if (next.loud === cut.loud && cut.keep) return value ? "It is as loud as it was filmed already." : by > 1 ? "That is as loud as I can make it." : "That is as quiet as I can make it. To silence it, say “mute it”.";
+      change(next); prior = was; const its = many > 1 ? "The sound of this clip" : "Its sound"; return next.loud === 1 ? `${its} is as loud as it was filmed.` : `${its} is ${(value ?? by) > 1 ? "louder" : "quieter"} now. You hear it when the video is made.`;
+    }
+    if (what === "piece") { void pickPiece(value); return `I play “${host.pieces.find(p => p.id === value)?.name ?? "it"}” for your video. One moment.`; }
+    if (what === "voiceat") { if (!voice) return "My voice is not in it yet. Say “say:” and the words."; const end = Math.max(0, lengthOf(cuts) - voice.seconds); if (value !== "end" && value >= lengthOf(cuts)) return `The video is only ${moment(lengthOf(cuts))} long.`; voice.at = value === "end" ? Math.floor(end) : value; changed(); prior = was; return `I start speaking at ${moment(voice.at)} now.`; }
+    /* for every language */
     if (what === "long") return `The video is ${moment(lengthOf(cuts))} long.`; if (what === "head") return moves("from", cut.from + played); if (what === "tail") return moves("to", cut.to - played); if (what === "keepfirst") return moves("to", cut.from + played); if (what === "keeplast") return moves("from", cut.to - played);
     if (what === "from" || what === "to") { const to = readMoment(when); return to === null ? "Say the moment like 0:20." : moves(what, to); } if (what === "span") { const from = readMoment(when), to = readMoment(value); if (from === null || to === null || from >= to || to > cut.seconds) return `${one} is only ${moment(cut.seconds)} long.`; change(moved(moved({ ...cut, from: 0, to: cut.seconds }, "to", to), "from", from)); prior = was; return length(); }
     if (what === "both") { const answers = of.map(said); prior = was; return answers.join(" "); }
@@ -175,6 +201,10 @@ export function createMovieView(root, host) {
   return {
     get isOpen() { return root.open; }, get running() { return busy === "make"; }, forget: clear, refresh: render,
     get count() { return cuts.length; },
+    /** What the page holds, for what is asked about it. */
+    get state() { const cut = cuts[at]; return { names: cuts.map(c => c.name), long: lengthOf(cuts), clip: cut ? longOf(cut) : 0, made: made && { kind: made.kind, bytes: made.bytes, seconds: made.seconds }, making: busy === "make", part: ui.bar.value, busy: Boolean(busy), kept, limit, music: Boolean(music), pieces: host.pieces, undo: Boolean(prior) }; },
+    /** The finished film on the page. */
+    play() { if (!root.open) open(); ui.done.scrollIntoView?.({ block: "nearest" }); void ui.film.play().catch(() => {}); }, pause() { if (ui.film.paused) return false; ui.film.pause(); return true; }, stop,
     said,
     /** @param wish from parseMovieRequest */
     open,
