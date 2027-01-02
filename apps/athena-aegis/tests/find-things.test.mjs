@@ -181,12 +181,22 @@ test("people who read another language find things by their own everyday words (
   for (const [code, first] of Object.entries(FIRST)) {
     const { default: pack } = await import(`../ui/lang/${code}.mjs`), own = await import(`../ui/findwords/${code}.mjs`);
     for (const id of [...Object.keys(own.WORDS), ...Object.keys(own.MEANT)]) assert.ok(ids.has(id) || pages.includes(`id="${id}"`), `${code}: ${id} is something she has`);
-    const look = query => findThings(olympusEntities({ threads: [], settings, sayings: [], apps: tools.filter(tool => tool.target && !settings.some(({ id }) => id === tool.target)), tools: tools.filter(tool => tool.runner), notes: [] }).entities, query,
+    const look = query => findThings(olympusEntities({ threads: [], settings, sayings: own.ASKS, apps: tools.filter(tool => tool.target && !settings.some(({ id }) => id === tool.target)), tools: tools.filter(tool => tool.runner), notes: [] }).entities, query,
       { inLanguage: text => pack[text] ?? text, ownWords: () => own }).map(({ entity }) => entity.name);
     for (const [query, name] of Object.entries(first)) assert.equal(look(query)[0], name, `${code}: ${query}`);
     for (const query of SOME[code].split("|")) assert.ok(look(query).length, `${code}: ${query} finds something`);
     assert.deepEqual(look("qwzxv"), [], code);
   }
+});
+
+// ASKS-ABROAD-1: a row that is pressed must get its answer from the app, not from her model.
+test("what can simply be asked in another language is really understood there", async () => {
+  const { inEnglish } = await import("../ui/say-abroad.mjs"), { reminderInTongue } = await import("../ui/reminder-tongues.mjs"), { careAbroad } = await import("../ui/care-abroad.mjs"), sizes = new Set();
+  for (const code of ["de", "es", "fr", "it", "pt"]) {
+    const { ASKS } = await import(`../ui/findwords/${code}.mjs`); sizes.add(ASKS.length);
+    for (const { name, ask, words } of ASKS) { const english = inEnglish(ask, code); assert.ok(english ? routeOf(english) || /stopwatch/.test(english) : reminderInTongue(ask, new Date(), code) || careAbroad(ask), `${code} ${name}: ${ask}`); assert.ok(words.includes(" "), `${code} ${name}`); }
+  }
+  assert.equal(sizes.size, 1, "every language has the same ones");
 });
 
 test("without a search the chats come first and the technical tools last", () => {
