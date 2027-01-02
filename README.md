@@ -52,7 +52,7 @@ Ask about the weather, and it comes over Olympus. This was Buffalo, New York, on
 <td width="50%" valign="top"><img src="docs/pictures/shopping-list.webp" alt="A shopping list with a small 3D picture beside each thing, from an avocado to dog food"><br><b>Lists.</b> Say what you need. She sorts it by the shelves of the shop.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/night-sky.webp" alt="The Night sky view over Chicago: Orion, Taurus and Gemini in the east, with lines and names"><br><b>Night sky.</b> What is up tonight where you are, with every star in its place.</td>
+<td width="50%" valign="top"><img src="docs/pictures/night-sky.webp" alt="The Night sky view set to a July night over Chicago: the Milky Way with Sagittarius and Scorpius stands over the sea, and a lit temple on a headland lies mirrored in the water"><br><b>Night sky.</b> What is up tonight where you are, with every star in its place.</td>
 <td width="50%" valign="top"><img src="docs/pictures/law-letters.webp" alt="Law: eight letters to pick from, each a sheet of paper with a small 3D thing in front of it"><br><b>Law.</b> Clear letters for deposits, wages and refunds. She explains the law, and she is not a lawyer.</td>
 </tr>
 <tr>

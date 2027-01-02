@@ -106,7 +106,7 @@ export function createSky(root, host) {
       .catch(() => { root.dataset.scene = "off"; });
     return pending;
   }
-  function aim(options) { const { az, alt } = openingAim(sky); scene?.lookAt(az, alt, options); }
+  function aim(options) { const { az, alt } = openingAim(sky); scene?.lookAt(az, alt, { ...options, bay: true }); }
   /** Tells the scene what the buttons and cards cover. */
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");

@@ -16,7 +16,7 @@ import { TARGETS, catalogueVector, closeUp, compass } from "./sky-math.mjs";
 import { finishShaders, pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 import { finishing, milkyMap } from "./stage-kit.mjs";
-import { createAir, createLand } from "./sky-land.mjs";
+import { createAir, createLand, landMap } from "./sky-land.mjs";
 import { createGlass } from "./sky-glass.mjs";
 
 const RAD = Math.PI / 180;
@@ -56,7 +56,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   const renderer = new T.WebGLRenderer({ canvas, antialias: !phone, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(74, 1, 0.1, 3000), finish = finishing(T, { renderer, scene, camera, phone, glow: [0.42, 0.6, 0.62] }); // a phone draws without the glow
-  const uniforms = { uTime: { value: 0 }, uTurn: { value: new T.Matrix3() }, uSun: { value: new T.Vector3(0, -1, 0) }, uNight: { value: 1 }, uMoon: { value: new T.Vector3(0, -1, 0) }, uMoonlight: { value: 0 }, uWarm: { value: new T.Vector3(1, 1, 1) }, uMilky: { value: milkyMap(T, () => { dirty = true; }) }, uDeep: { value: 1 }, uFilter: { value: 1 },
+  const uniforms = { uTime: { value: 0 }, uTurn: { value: new T.Matrix3() }, uSun: { value: new T.Vector3(0, -1, 0) }, uNight: { value: 1 }, uMoon: { value: new T.Vector3(0, -1, 0) }, uMoonlight: { value: 0 }, uWarm: { value: new T.Vector3(1, 1, 1) }, uMilky: { value: milkyMap(T, () => { dirty = true; }) }, uLand: { value: landMap(T, () => { dirty = true; }) }, uBay: { value: 3.62 }, uDeep: { value: 1 }, uFilter: { value: 1 },
     uZoom: { value: 1 }, uPixel: { value: 1 }, uPick: { value: -1 }, uFrame: { value: new T.Vector2(1, 1) }, uDraw: { value: 1 }, uFigures: { value: 1 }, uVoice: { value: 0 } };
   const add = (mesh, order) => { mesh.renderOrder = order; mesh.frustumCulled = false; scene.add(mesh); return mesh; };
 
@@ -72,14 +72,15 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   stars.setAttribute("position", new T.BufferAttribute(place, 3)); stars.setAttribute("tint", new T.BufferAttribute(tint, 3)); stars.setAttribute("glow", new T.BufferAttribute(glow, 2));
   // Bright stars also show in the sea, drawn long by its small waves.
   const pointsOf = sea => { const points = new T.Points(stars, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
-    vertexShader: `attribute vec3 tint; attribute vec2 glow; varying vec3 vTint; varying float vLit; uniform mat3 uTurn; uniform float uTime,uNight,uZoom,uPixel,uMoonlight;
+    vertexShader: `attribute vec3 tint; attribute vec2 glow; varying vec3 vTint; varying float vLit,vRay; uniform mat3 uTurn; uniform float uTime,uNight,uZoom,uPixel,uMoonlight;
       void main(){ vec3 d=uTurn*position; float power=pow(2.512,-glow.x*0.62); float low=1.0-smoothstep(0.0,0.5,d.y);
         float shimmer=1.0+sin(uTime*(3.0+glow.y*5.0)+glow.y*60.0)*(0.05+0.24*low);
         vTint=mix(tint,tint*tint*tint,0.60); vLit=clamp(0.62+power*2.1,0.0,3.4)*shimmer*uNight*smoothstep(-0.01,0.10,d.y)*mix(1.0,smoothstep(6.5,2.0,glow.x),uMoonlight*0.6);
-        gl_PointSize=clamp(2.5+power*15.0,2.5,34.0)*uPixel*min(sqrt(uZoom),1.8); ${sea ? "vLit*=0.30*smoothstep(2.6,0.4,glow.x)*(0.55+0.45*sin(uTime*2.1+glow.y*90.0)); gl_PointSize*=2.6; if(glow.x>2.6)d.y=-1.0; d.y=-d.y; if(d.y>-0.02)d.y=1.0;" : ""}
+        float wide=clamp(3.0+power*17.0,3.0,40.0); vRay=smoothstep(2.2,0.6,glow.x); gl_PointSize=wide*(1.0+vRay*0.9)*uPixel*min(sqrt(uZoom),1.8); ${sea ? "vLit*=0.30*smoothstep(2.6,0.4,glow.x)*(0.55+0.45*sin(uTime*2.1+glow.y*90.0)); gl_PointSize*=2.6; if(glow.x>2.6)d.y=-1.0; d.y=-d.y; if(d.y>-0.02)d.y=1.0;" : ""}
         gl_Position=projectionMatrix*viewMatrix*vec4(d*1000.0,1.0); if(${sea ? "d.y>0.0" : "d.y<-0.02"})gl_Position=vec4(2.0,2.0,2.0,1.0); }`,
-    fragmentShader: `varying vec3 vTint; varying float vLit; void main(){ vec2 p=gl_PointCoord-0.5; ${sea ? "p.x*=3.4;" : ""} float r=length(p); if(r>0.5)discard;
-        float core=smoothstep(0.20,0.0,r), halo=pow(1.0-r*2.0,3.4); gl_FragColor=vec4((mix(vTint,vec3(1.0),core*0.55)*core*1.35+vTint*halo*0.60)*vLit,1.0); }` }));
+    fragmentShader: `varying vec3 vTint; varying float vLit,vRay; void main(){ vec2 p=gl_PointCoord-0.5; ${sea ? "p.x*=3.4;" : ""} float r=length(p); if(r>0.5)discard;
+        float s=r*(1.0+vRay*0.9), core=smoothstep(0.20,0.0,s), halo=pow(max(1.0-s*2.0,0.0),3.0); vec2 q=abs(p)*2.0; ${sea ? "float ray=0.0;" : "float ray=vRay*(pow(max(1.0-q.x,0.0),2.4)*exp(-q.y*46.0)+pow(max(1.0-q.y,0.0),2.4)*exp(-q.x*46.0));"}
+        gl_FragColor=vec4((mix(vTint,vec3(1.0),core*0.55)*core*1.35+vTint*(halo*0.72+ray*0.34))*vLit,1.0); }` }));
     points.frustumCulled = false; points.renderOrder = sea ? 6 : 2; scene.add(points); };
   pointsOf(false); if (!phone) pointsOf(true);
 
@@ -206,7 +207,8 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     if (!group || !held) return; const part = Math.min(1, Math.max(0, (goal.fov * tall() - group.inner) / (group.wide - group.inner)));
     const [x, y, z] = sky.bodies[target.name].dir.map((n, k) => n + group.middle[k] * part); goal.yaw += wrap(Math.atan2(x, -z) / RAD - goal.yaw); goal.pitch = Math.atan2(y, Math.hypot(x, z)) / RAD;
   }
-  const lookAt = (az, alt = 28, { instant = false } = {}) => { target = null; held = null; group = null; close = 0; uniforms.uPick.value = -1; goal = { yaw: az, pitch: alt, fov: Math.min(widest(), 78) }; if (instant) { yaw = az; pitch = alt; fov = goal.fov; } buildLabels(); dirty = true; };
+  /** Turn to a place in the sky. `bay` puts the near headland into that view, a little to the right: it is scenery, so it may stand where it is seen. */
+  const lookAt = (az, alt = 28, { instant = false, bay = false } = {}) => { if (bay) uniforms.uBay.value = (az + (camera.aspect < 1 ? 7 : 20)) * RAD; target = null; held = null; group = null; close = 0; uniforms.uPick.value = -1; goal = { yaw: az, pitch: alt, fov: Math.min(widest(), 78) }; if (instant) { yaw = az; pitch = alt; fov = goal.fov; } buildLabels(); dirty = true; };
   function setFigures(on) { figuresOn = on; uniforms.uFigures.value = on ? 1 : 0; buildLabels(); dirty = true; }
 
   // --- Labels. HTML, so they stay sharp and readable.
@@ -350,6 +352,6 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     stop() { live = false; pace.stop(); },
     screenOf(t) { spot.set(...sky.at(t).dir).multiplyScalar(900).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight, ahead: spot.z < 1 }; },
     get looking() { return { yaw: (yaw + 360) % 360, pitch, fov }; },
-    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.letGo(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; pace.stop(); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.letGo(); uniforms.uLand.value.letGo(); finish.dispose(); renderer.dispose(); },
   });
 }

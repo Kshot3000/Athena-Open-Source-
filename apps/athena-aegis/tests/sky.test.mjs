@@ -3,7 +3,7 @@
 // from astropy 7 (its built-in ephemeris and Hipparcos positions).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import * as S from "../ui/sky-math.mjs";
 import { LORE } from "../ui/sky-lore.mjs";
 import { barStart, figurePaths, phasePath, reminderDraft, skyAnswer } from "../ui/sky-view.mjs";
@@ -248,4 +248,11 @@ test("the view has no way onto the network and is reachable", () => {
 // graphics cards answer it with a black point.
 test("the sky's shaders square by multiplying", () => {
   for (const name of ["sky-glass", "sky-land"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${name}.mjs`, import.meta.url), "utf8"), /pow\([^;]*?,\s*2\.0*\)/, name);
+});
+
+test("the headland lies in the sky's sea where its picture was taken from", () => {
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), made = read("release/olympus/headland.py"), land = read("ui/sky-land.mjs");
+  const [, far, eye, wide, low, high] = made.match(/FAR_OFF, EYE, WIDE, LOW, HIGH = ([\d.]+), ([\d.]+), ([\d.]+), (-[\d.]+), ([\d.]+)/).map(Number), at = land.match(/LAND=vec4\(([^)]+)\)/)[1].split(",").map(Number);
+  assert.deepEqual(at.slice(0, 3), [wide, low, high]); assert.ok(Math.abs(at[3] - 2 * eye / far) < 2e-4, "the water mirrors it at the height it was seen from");
+  assert.ok(statSync(new URL("../ui/assets/olympus/headland.webp", import.meta.url)).size < 120_000);
 });
