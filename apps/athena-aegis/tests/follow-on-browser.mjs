@@ -42,7 +42,7 @@ const TALKS = {
   calendar: [["I have a dentist appointment next Tuesday at 2:30", /^I put it on your calendar: Dentist appointment/], ["what do I have next Tuesday", /^You have one thing/], ["add the address 12 Main Street", /2:30 pm to 3:30 pm, at 12 Main Street\.$/], ["am I free next Tuesday at 3", /^No\./], ["push it back an hour", /from 3:30 pm to 4:30 pm/], ["invite Tom too", /^Changed\..*Dentist appointment with Tom.*Telling Tom is still up to you\.$/], ["cancel it", /^It is off your calendar/]],
   invoice: [["make an invoice for Bob Smith for 3 hours of lawn care at 40 an hour", /\$120\.00/], ["add 25 for gas", /\$145\.00 now/], ["what's the total", /\$145\.00 in all/], ["send it to him", /^I can't send it from here/], ["mark it paid", /marked as paid/]],
   bills: [["add a bill: rent 1200 due on the 1st", /^Added to your bills: Rent/], ["and internet 60 on the 15th", /^Added to your bills: Internet, \$60\.00/], ["actually the internet is 65", /\$65\.00/], ["delete the internet bill", /^Removed from your bills: Internet/]],
-  cards: [["open flash cards", /flash cards/], ["add a card: What is the capital of France? Paris", /= Paris$/], ["add another one: What is 7 times 8? 56", /= 56$/], ["how many cards do I have", /^There are 2 cards/], ["quiz me on them", /^2 cards are waiting/]],
+  cards: [["open flash cards", /flash cards/], ["add a card: What is the capital of France? Paris", /= Paris$/], ["add another one: What is 7 times 8? 56", /= 56$/], ["how many cards do I have", /^There are 2 cards/], ["quiz me on them", /^2 cards (?:for now|are waiting)/]],
   cook: [["pancake recipe", /Pancakes/], ["double it", /4 cups flour/], ["how many eggs", /^4 eggs\.$/], ["start cooking", /^Let's cook/], ["next", /^Step 1 of 3: Whisk/], ["next", /^Step 2 of 3/], ["how long is that", /2 minutes/], ["go back a step", /^Step 1 of 3/], ["add the ingredients to my shopping list", /4 cups flour, 4 eggs and 3 cups milk/], ["save this recipe", /is in the Studio/]],
 };
 const RECIPE = "# Pancakes\n\nServes 4\n\n## Ingredients\n- 2 cups flour\n- 2 eggs\n- 1 1/2 cups milk\n\n## Instructions\n1. Whisk the flour, eggs and milk in a bowl.\n2. Pour the batter into a hot pan and cook for 2 minutes.\n3. Flip and cook for 1 minute more. Serve warm.";
@@ -54,7 +54,7 @@ try {
     for (const [words, want, wait] of talk) {
       await page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
       const count = await page.locator("#messages .message").count(); await say(words);
-      await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1 && !/^One moment/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), count);
+      await page.waitForFunction(count => document.querySelectorAll("#messages .message").length > count + 1 && !/^One moment/.test([...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent), count).catch(error => { throw new Error(`${size}, ${name}: ${words}: ${error.message}`); });
       const got = (await lastReply()).trim(); if (typeof want === "string") assert.equal(got, want, words); else assert.match(got, want, words); if (wait) await page.waitForTimeout(wait);
     }
     if (name === "qr") assert.equal(await page.evaluate(() => /sunny123|rainy456/.test(document.querySelector("#messages").textContent + JSON.stringify(localStorage))), false, "no wifi password in the chat or in storage");

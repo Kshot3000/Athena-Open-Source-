@@ -31,7 +31,7 @@ export function handOf(counts) {
  */
 export function createFlashView(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-fl]")].map(node => [node.dataset.fl, node])), { flash } = host, translate = host.translate ?? (words => words);
-  let open = "", queue = [], sitting = [], card = null, turned = false, scheduler = null, done = 0, undo = null, asking = 0, voices = [], went = new Map();
+  let open = "", queue = [], sitting = [], card = null, turned = false, scheduler = null, done = 0, undo = null, asking = 0, voices = [], went = new Map(), dealt = [], prior = null;
   const make = (tag, name, words) => { const node = document.createElement(tag); if (name) node.className = name; if (words !== undefined) node.textContent = words; return node; };
   const button = (words, name, act) => { const node = make("button", name, words); node.type = "button"; node.addEventListener("click", act); return node; };
   /** Words of the owner, or in another language: never translated with the page. */
@@ -65,13 +65,13 @@ export function createFlashView(root, host) {
   /** A set that is ready is made once; asked for again, it is only opened. */
   function ready(id) {
     const { name, lang, cards } = id in FACTS ? { name: readyName(id), lang: "", cards: factCards(id) } : readySet(id, host.own), title = translate(name), here = flash.named(title); if (here) return begin([here.id]);
-    const made = flash.add({ name: title, lang, cards }); if (made) begin([made.id]); else noRoom();
+    const made = flash.add({ name: title, lang, cards }); return made ? begin([made.id]) : noRoom();
   }
 
   // ── Learning ──
   async function begin(ids, { more = 0, picked = null } = {}) {
     stop(); sitting = ids; done = 0; went = new Map(); say(); const now = host.now(), plan = todays(scope(), now, { more });
-    queue = picked ? [...picked] : [...plan.due, ...plan.fresh]; if (!queue.length) return finish();
+    queue = picked ? [...picked] : [...plan.due, ...plan.fresh]; dealt = [...queue]; prior = null; if (!queue.length) return finish();
     show("learn"); ui.grades.hidden = true; ui.turn.hidden = false; ui.setName.replaceChildren(...(sitting.length === 1 ? [own(make("span"), scope()[0].name)] : [make("span", "", "All your sets")]));
     const mine = queue; try { scheduler = await loadPlanner(); } catch { if (mine === queue) say("The cards could not be opened. Close the page and try again.", { tone: "error" }); return; }
     if (mine === queue && root.open && root.dataset.page === "learn") next(true);
@@ -91,7 +91,7 @@ export function createFlashView(root, host) {
   }
   function grade(name) {
     const now = shown(); if (!now || ui.grades.hidden) return; const at = host.now(), after = graded(scheduler, now.one, name, at), mine = card; host.hush?.();
-    if (!flash.card(mine.set, mine.at, after)) noRoom();
+    if (!flash.card(mine.set, mine.at, after)) noRoom(); prior = { ...mine, card: now.one, name, front: now.one.front, back: now.one.back };
     const key = `${mine.set} ${mine.at}`, before = went.get(key)?.name; if (!before || GRADES[name] < GRADES[before]) went.set(key, { name, front: now.one.front, back: now.one.back, lang: now.set.lang });
     // Not known yet: it comes again after a few others, in the same sitting.
     if (daysUntil(after, at) === 0) queue.splice(Math.min(queue.length, name === "again" ? 3 : 6), 0, mine); else done++;
@@ -109,6 +109,37 @@ export function createFlashView(root, host) {
     card = null; show("end"); drawWent(); if (done) host.tone?.("keep"); const now = host.now(), sets = scope(), { waiting } = todays(sets, now), days = nextDay(sets, now);
     ui.result.textContent = !done ? "Nothing is due today." : done === 1 ? "You went over one card." : [...went.values()].every(one => one.name === "knew") ? `You knew all ${done} cards.` : `You went over ${done} cards.`;
     ui.next.textContent = days === null || days < 1 ? "" : `The next ones come back ${dayWords(days)}.`; ui.next.hidden = !ui.next.textContent; ui.further.hidden = !waiting; ui.further.textContent = `Learn ${Math.min(MORE, waiting)} new ones now`; ui.anyway.hidden = !practice(sets, now).length; (waiting ? ui.further : ui.leave).focus({ preventScroll: true });
+  }
+
+  // ── Learning, told by voice or in the chat (LEARN-REAL-1) ──
+  const missedOnes = () => [...went].filter(([, one]) => one.name !== "knew").map(([key]) => ({ set: key.split(" ")[0], at: Number(key.split(" ")[1]) }));
+  /** What the page shows: the card, how it goes, and the one before. */
+  function stands() {
+    const page = root.open ? root.dataset.page : "", now = page === "learn" && scheduler ? shown() : null, all = [...went.values()], of = name => all.filter(one => one.name === name).length;
+    return { page, asking: !!asking, open: page === "edit" ? open : "", sitting, name: sitting.length === 1 ? flash.get(sitting[0])?.name ?? "" : "", card: now && { front: now.one.front, back: now.one.back, lang: now.set.lang, turned, key: `${card.set} ${card.at}`, backs: now.set.cards.map(each => each.back), fronts: now.set.cards },
+      left: queue.length + (now ? 1 : 0), knew: of("knew"), hard: of("hard"), again: of("again"), before: prior, missed: all.filter(one => one.name !== "knew"), waiting: page ? todays(scope(), host.now()).waiting : 0, hears: !!now?.set.lang && voices.includes(now.set.lang) };
+  }
+  /** @returns false when it can't be done just now */
+  async function does({ do: what, name, ids, said = "", tone = "" }) {
+    if (!root.open && what !== "study") return false; const over = picked => begin(sitting, { picked });
+    if (what === "study") { if (!root.open) root.showModal(); await begin(ids); }
+    else if (what === "turn") { if (!shown()) return false; if (!turned) turn(); }
+    else if (what === "grade") { if (!shown()) return false; if (ui.grades.hidden) turn(); grade(name); }
+    else if (what === "skip") { if (!card) return false; queue.push(card); next(); }
+    else if (what === "end") { queue = []; finish(); }
+    else if (what === "over") { if (!dealt.length) return false; await over(dealt); }
+    else if (what === "deal") { const some = missedOnes(); if (!some.length) return false; await over(some); }
+    else if (what === "resume") { const { due, fresh, waiting } = todays(scope(), host.now()); if (!due.length && !fresh.length && !waiting) return false; await begin(sitting, due.length || fresh.length ? {} : { more: MORE }); }
+    else if (what === "more") { if (!todays(scope(), host.now()).waiting) return false; await begin(sitting, { more: MORE }); }
+    else if (what === "shuffle") { if (!card) return false; queue.push(card); for (let at = queue.length - 1; at > 0; at--) { const to = Math.floor(Math.random() * (at + 1)); [queue[at], queue[to]] = [queue[to], queue[at]]; } next(); }
+    else if (what === "hear") { if (ui.hear.hidden || !shown()) return false; ui.hear.click(); }
+    // "No, I had that wrong", about the card before: as if it had been said then.
+    else if (what === "mend") {
+      if (!prior || prior.name === name || !flash.get(prior.set)?.cards[prior.at]) return false; const at = host.now(), after = graded(scheduler, prior.card, name, at), same = one => one.set === prior.set && one.at === prior.at, due = daysUntil(after, at) === 0, was = went.get(`${prior.set} ${prior.at}`);
+      if (!flash.card(prior.set, prior.at, after)) noRoom(); went.set(`${prior.set} ${prior.at}`, { ...was, name }); const waits = queue.some(same); if (due && !waits) { queue.splice(Math.min(queue.length, 3), 0, { set: prior.set, at: prior.at }); done = Math.max(0, done - 1); } else if (!due && waits) { queue = queue.filter(one => !same(one)); done++; }
+      prior = { ...prior, name }; if (shown()) { const left = queue.length + 1; ui.left.textContent = `${left} ${plural(left, "card", "cards")} left`; ui.bar.max = done + left; ui.bar.value = done; }
+    }
+    if (said) say(said, { tone }); return true;
   }
 
   // ── The cards of a set ──
@@ -180,7 +211,7 @@ export function createFlashView(root, host) {
   drawReady();
 
   return {
-    get isOpen() { return root.open; },
+    get isOpen() { return root.open; }, get stands() { return stands(); }, does,
     /** How many wait today, over all sets. */
     due(now = host.now()) { const { due, fresh } = todays(flash.sets, now); return due.length + fresh.length; },
     /** The sets were changed from the chat while the page may be open. */
@@ -191,10 +222,10 @@ export function createFlashView(root, host) {
       say(); if (!root.open) root.showModal(); home(); ui.title.focus({ preventScroll: true });
       void Promise.resolve(host.speaks?.()).then(can => { voices = can ?? []; const now = shown(); if (now) ui.hear.hidden = !now.set.lang || !voices.includes(now.set.lang); }, () => {});
       if (wish.action === "ready") return ready(wish.ready);
-      if (wish.action === "study" && wish.ids) return void begin(wish.ids, { picked: wish.picked });
+      if (wish.action === "study" && wish.ids) return begin(wish.ids, { picked: wish.picked });
       if (wish.action === "cards") return edit(wish.id);
       if (wish.action === "more") { edit(wish.id); return void write({ topic: flash.get(wish.id).name, count: wish.count, into: wish.id }); }
-      if (wish.action === "study") { const wanted = wish.name.toLowerCase(), found = wanted ? flash.sets.filter(one => one.name.toLowerCase().includes(wanted)) : flash.sets; if (found.length) void begin(found.map(one => one.id)); return; }
+      if (wish.action === "study") { const wanted = wish.name.toLowerCase(), found = wanted ? flash.sets.filter(one => one.name.toLowerCase().includes(wanted)) : flash.sets; return found.length ? begin(found.map(one => one.id)) : undefined; }
       if (flash.full) return ["make", "from"].includes(wish.action) ? noRoom() : undefined;
       if (wish.action === "make") { ui.topic.value = wish.topic; void write(wish); } else if (wish.action === "from" && source) void write({ count: wish.count, source, title: source.title });
     },

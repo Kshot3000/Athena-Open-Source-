@@ -18,11 +18,11 @@ try {
     /** Learns until the end stands there. */
     const through = async () => { for (let at = 0; await page.evaluate(() => document.querySelector("#flash").dataset.page === "learn"); at++) { assert.ok(at < 12); await press("turn"); await press("knew"); } await on("end"); };
 
-    await reply("quiz me on my biology cards", german ? "2 Karten warten in Biologie." : "2 cards are waiting in Biology."); await on("learn"); await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent); await through(); assert.equal(await page.isVisible("#flash [data-fl=anyway]"), true);
+    await reply("quiz me on my biology cards", german ? "2 Karten warten in Biologie." : "2 cards are waiting in Biology. The first one: What is osmosis?"); await on("learn"); await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent); await through(); assert.equal(await page.isVisible("#flash [data-fl=anyway]"), true);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#flash .fl-end button")].filter(node => { const box = node.getBoundingClientRect(); return box.width && (box.height < 43.5 || box.left < 0 || box.right > innerWidth || node.scrollWidth > node.clientWidth + 1); }).map(node => node.outerHTML)), []); await shot(`${size}-end`);
     await press("anyway"); await on("learn"); assert.match(await page.textContent("#flash [data-fl=left]"), /2/); await leaveView(page, "flash"); await closed();
     if (german) { assert.deepEqual(errors, []); await context.close(); continue; }
-    await reply("quiz me on biology", "Nothing is due today, so here is some practice anyway."); await on("learn"); await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent); await shot(`${size}-anyway`); await leaveView(page, "flash"); await closed();
+    await reply("quiz me on biology", "Nothing is due today, so here is some practice anyway. The first one: What is osmosis?"); await on("learn"); await page.waitForFunction(() => document.querySelector("#flash [data-fl=front]").textContent); await shot(`${size}-anyway`); await leaveView(page, "flash"); await closed();
 
     // In the chat alone: the page stays shut.
     await reply("add a flash card: RNA = its copy", "The new card is in Biology: RNA = its copy"); await reply("undo", "Done, your flash cards are as they were."); await reply("add a flash card: DNA = the genetic code", "The new card is in Biology: DNA = the genetic code"); assert.equal((await sets())[0].cards.length, 3); await reply("undo that", "Done, your flash cards are as they were."); assert.equal((await sets())[0].cards.length, 2);

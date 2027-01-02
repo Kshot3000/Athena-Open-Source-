@@ -1917,3 +1917,7 @@ the first letter of its name as a mark and its sum in a box.
 **STAGE-3D-1 (`ui/instrument-scene.mjs`).** What one plays stands on a stage, not in an empty sky: the picture `concert` from `halls.py` is drawn by the sky's own shader, darker at the top and the bottom where words stand, and much darker than it was rendered, so that notes of light stay the brightest thing.
 
 **ROOM-STAGE-1 (`ui/roomplan-scene.mjs`).** A model seen from above stands on something: two marble steps with a golden line, clouds under them. In the evening everything can still be made out.
+
+**TERRACE-1 (`ui/chess-scene.mjs`).** The board stands on a terrace: dark slabs with thin gold, a round of marble, a flame at each corner and on a PC eight columns. The floor's pattern is worked out in its shader, plain and quickly, because it covers the whole window. A column or flame that would stand between the eye and the board is not drawn. The board stays the brightest thing.
+
+**STAND-1 (`FLOOR_F` in `ui/body-scene.mjs`).** The human body stands on a round of marble with two lines of gold in blue light; the dark behind it is midnight blue like the rest of the app, no longer green.

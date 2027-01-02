@@ -42,6 +42,22 @@ From what her small model remembers, two or three of twelve cards on the French 
 
 `ui/topic-source.mjs` finds the article. Another tool that lets her write about a subject can use it too.
 
+## Answering a card in words (LEARN-REAL-1)
+
+With a card up, you say or type the answer instead of pressing. "It's Montgomery, I think" counts, "Montgomery, Alabama" counts, and so does a small slip in the spelling: she shows how it is written. The first wrong answer gets another try, the second one shows the card and brings it back in a little while.
+
+| Say this | What happens |
+| --- | --- |
+| "I don't know", "show me", "what does it mean" | the answer |
+| "give me a hint" | the first letter and how long the word is |
+| "I knew that one", "I said that", "that was easy", "too hard" | the card is counted that way, also the one before |
+| "skip it", "what's next" | it goes to the end |
+| "how am I doing", "how many are left", "which ones did I miss" | she says it |
+| "do the ones I missed", "shuffle them", "start over", "ten more" | a new round |
+| "that's enough for now", and later "I'm back" | where you were is kept |
+
+Said anywhere: "quiz me on Spanish", "help me study for my biology test", "I have a history test on Friday" (she offers to go over it). What belongs to another tool, such as "set a timer for 5 minutes" or "what's the weather", goes there and the card waits. A card of your own with no set named goes into "My cards", not into a ready set. In English only. `ui/learn-cards.mjs` compares an answer with the card, `ui/learn-sets.mjs` reads what is said around the cards, `ui/learn-does.mjs` does it.
+
 ## Limits
 
 - 40 sets, 300 cards in one, 4,000 in all. Words only, no pictures.
@@ -67,3 +83,4 @@ More cards can also be said as pairs: "add adios means goodbye", "and perro = do
 - `node --test tests/flash.test.mjs tests/flash-talk.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/flash-browser.mjs <folder>`, and `tests/flash-talk-browser.mjs` for what is said in the chat
 - `node --test tests/next-sentence.test.mjs` and `tests/follow-on-browser.mjs` have the second sentences of a conversation.
+- `node --test tests/learn-real.test.mjs` and `tests/learn-real-browser.mjs`: cards, lessons and the kids' corner, talked to
