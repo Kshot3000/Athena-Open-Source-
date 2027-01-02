@@ -17,6 +17,7 @@
  */
 import { readingSaid } from "./body-numbers.mjs";
 import { kept } from "./kept-pattern.mjs";
+import { home as homeCoin, plainHome } from "./money-abroad.mjs";
 import { NAMES, amount, bySort, cash, dayWords, line, listed, parseTrackRequest, readQuick, total } from "./track.mjs";
 import { COUNTS, EXERCISE, NUMBER as SPOKEN, PERIOD, capital, dateWords, dayStart, fits, moneyOf, moveOf, numberOf, periodOf, tidyWhat, withoutDay, withoutPeriod } from "./track-words.mjs";
 
@@ -145,7 +146,7 @@ function debts({ book }) {
   const owed = new Map();
   for (const row of book.of("journal")) for (const part of row.text.split(/[.;\n]+/)) {
     const said = flat(part), out = kept(money(`\\b(?:lent|loaned) ${WHO} PAID`), "i").exec(said) ?? kept(money(`\\b${WHO} owes me PAID`), "i").exec(said), home = out ? null : kept(money(`\\b${WHO} paid me back(?: PAID)?`), "i").exec(said), hit = out ?? home; if (!hit) continue;
-    const who = hit[1].replace(/^(?:i|that) /i, ""), key = who.toLowerCase(), held = owed.get(key) ?? { who, sum: 0, sign: "$", at: row.at }, got = hit[2] && moneyOf(hit[2]);
+    const who = hit[1].replace(/^(?:i|that) /i, ""), key = who.toLowerCase(), held = owed.get(key) ?? { who, sum: 0, sign: homeCoin.sign, at: row.at }, got = hit[2] && moneyOf(hit[2]);
     if (out) owed.set(key, { who, sum: cents(held.sum + got.value), sign: got.unit || held.sign, at: row.at }); else if (owed.has(key)) owed.set(key, { ...held, sum: got ? Math.max(0, cents(held.sum - got.value)) : 0 });
   }
   return [...owed.values()].filter(each => each.sum > 0);
@@ -455,7 +456,7 @@ function habit(text) {
  */
 export function trackReal(said, { book, lately = null, asks = [], answer = "", source = "", talk = false, notes = [], raw = said, now = new Date() } = {}) {
   if (!book || typeof said !== "string" || said.length > 600 || /\n/.test(said)) return null;
-  const spoken = flat(said).replace(/[.!?\s]+$/, ""); let text = flat(said).replace(LEAD, "").replace(TAIL, "").replace(/\b(what|how|where|when|that|who)s (?=[a-z])/gi, "$1's ").replace(/\b(i)m (?=[a-z\d])/gi, "$1'm ").replace(/\bdidnt\b/gi, "didn't").replace(/\b(i|we)ve (?=[a-z])/gi, "$1've "); text = figures(text); if (!text) return null;
+  said = plainHome(said); const spoken = flat(said).replace(/[.!?\s]+$/, ""); let text = flat(said).replace(LEAD, "").replace(TAIL, "").replace(/\b(what|how|where|when|that|who)s (?=[a-z])/gi, "$1's ").replace(/\b(i)m (?=[a-z\d])/gi, "$1'm ").replace(/\bdidnt\b/gi, "didn't").replace(/\b(i|we)ve (?=[a-z])/gi, "$1've "); text = figures(text); if (!text) return null;
   const uses = kind => { const last = book.last(kind); return !!last && now.getTime() - last.at < 120 * DAY; }, just = kind => lately?.kind === kind;
   const offer = (request, words) => talk ? null : told(words, { kind: request.rows[0].kind, offer: request });
   let knew; const known = () => knew === undefined ? knew = parseTrackRequest(said, now, { book, lately, raw }) : knew;

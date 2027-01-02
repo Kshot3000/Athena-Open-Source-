@@ -10,11 +10,12 @@
  * healthline.com. Card rates: LendingTree and the Federal Reserve, December 2026.
  */
 import { RegExp } from "./kept-pattern.mjs";
+import { cashIn, signOf } from "./money-read.mjs";
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
 const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 }, WORDS = Object.keys(NUMBER).join("|");
 const of = word => NUMBER[word] ?? Number(word);
 const MONEY = "[$€£]? ?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)(?: ?(?:dollars?|bucks|euros?|pounds?))?", amount = digits => Number(digits.replaceAll(",", ""));
-const signOf = said => /[$€£]/.exec(said)?.[0] ?? "$", cash = (value, sign) => sign + value.toLocaleString("en-US", Number.isInteger(value) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cash = (value, sign) => cashIn(sign)(value, Number.isInteger(value));
 const clock = minutes => { const day = (minutes % 1440 + 1440) % 1440, h = Math.floor(day / 60); return `${h % 12 || 12}:${String(day % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const span = minutes => { const h = Math.floor(minutes / 60), m = minutes % 60; return [h && `${h} hour${h > 1 ? "s" : ""}`, m && `${m} minutes`].filter(Boolean).join(" and "); };
 

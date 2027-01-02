@@ -57,7 +57,7 @@ function cheaper(said) {
   if (of.some(each => !(each.many > 0 && each.price > 0) || each.unit[1] !== of[0].unit[1])) return null;
   // Small units would cost a tenth of a cent: count by a hundred of them.
   const [, , size, name] = of[0].unit, step = name === "g" || name === "ml" ? 100 : 1, per = step > 1 ? `100 ${name}` : name === "one" ? "each" : name;
-  const cost = each => { const amount = each.cost * size * step; return `${amount >= 1 ? cashIn(sign)(amount) : sign === "$" || sign === "€" ? `${trim(amount * 100)} cents` : `${trim(amount * 100)}p`} ${per === "each" ? "each" : `per ${per}`}`; }, label = each => `${each.many} ${each.word}`;
+  const cost = each => { const amount = each.cost * size * step; return `${amount >= 1 ? cashIn(sign)(amount) : sign === "$" || sign === "€" ? `${trim(amount * 100)} cents` : sign === "£" ? `${trim(amount * 100)}p` : cashIn(sign)(amount)} ${per === "each" ? "each" : `per ${per}`}`; }, label = each => `${each.many} ${each.word}`;
   const order = [...of].sort((a, b) => a.cost - b.cost), [low, next] = order, gap = Math.round((1 - low.cost / next.cost) * 100);
   const rows = of.map(each => `- ${label(each)} for ${cashIn(sign)(each.price)}: ${cost(each)}`).join("\n");
   return `${gap < 1 ? "They cost the same for what is in them." : `**The ${label(low)} for ${cashIn(sign)(low.price)}** is cheaper, by about ${gap}% for the same amount.`}\n\n${rows}`;
