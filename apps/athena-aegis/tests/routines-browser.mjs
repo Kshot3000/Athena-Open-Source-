@@ -35,7 +35,7 @@ await Promise.all([morning(), ...[["desktop", DESKTOP], ["phone", PHONE]].map(as
   const notices = calls.findLast(([command]) => command === "schedule_reminder_notices")[1].notices;
   assert.ok(notices.some(n => n.text === "take my pills") && notices.some(n => /^Open Athena for your calendar/.test(n.text)) && notices.length <= 32);
   await say("what are my reminders?"); await wait(300); assert.match(await lastReply(), /These repeat:\s*Every day at 8:00 pm: take my pills/);
-  await say("every day at 9 send an email to Bob"); await wait(300); assert.match(await lastReply(), /By myself I only look things up/);
+  await say("every day at 9 send an email to Bob"); await wait(300); assert.match(await lastReply(), /By myself I only tell you things, and I send nothing without you\. Should I remind you instead/);
   // Its time comes while the owner is writing: she waits, and keeps the draft.
   await page.fill("#prompt", "a letter I am still wri"); await page.evaluate(() => skip(130_000)); await page.press("#prompt", "End"); await wait(6000);
   assert.ok(!(await words()).some(text => /Here is your routine/.test(text)), "nothing starts while the owner types");

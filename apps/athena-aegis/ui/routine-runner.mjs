@@ -70,13 +70,13 @@ export function createRoutineRunner(host) {
       if (passed.length) host.save(markDone(host.routines(), passed.map(routine => routine.id), now));
       const told = host.canTell() ? due.filter(turn => turn.routine.kind === "say") : [];
       if (told.length) {
-        host.save(markDone(host.routines(), told.map(turn => turn.routine.id), now));
+        host.save(markDone(host.routines(), told.map(turn => turn.routine.id), now, true));
         host.tell(told.map(turn => openingWords(turn, now)).join("\n"), told.map(turn => turn.routine.id));
         return null;
       }
       const next = due.find(turn => turn.routine.kind === "ask");
       if (!next || !host.canStart()) return null;
-      host.save(markDone(host.routines(), [next.routine.id], now));
+      host.save(markDone(host.routines(), [next.routine.id], now, true));
       return start(next);
     },
     /** The owner asked for it now. Its own time still stands. */

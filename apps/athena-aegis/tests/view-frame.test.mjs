@@ -36,7 +36,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   const bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {} };
   const view = { id: "privacy", ownerDocument: { querySelector: () => null }, dataset: {}, style: { setProperty() {} }, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; for (const run of heard.close) run(); },
     querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back, addEventListener: (name, run) => heard[name]?.push(run) };
-  const page = { defaultView: { matchMedia: () => ({ matches: true }) }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
+  const page = { defaultView: { matchMedia: () => ({ matches: true }), addEventListener() {} }, querySelectorAll: () => [view], querySelector: () => null, addEventListener() {} };
   let from = "settings";
   assert.equal(frameViews(page, () => went.push("chat"), shown => went.push(shown?.id ?? "none"), () => from === "settings" ? "Back to Settings" : ""), 1);
   view.showModal(); assert.equal(words.textContent, "Back to Settings"); assert.ok("stays" in back.dataset);
@@ -98,7 +98,7 @@ test("the views that are a picture can have the whole page, and Escape gives the
     addEventListener(name, run, { capture = false } = {}) { (heard[name] ??= []).push({ run, capture }); },
     removeEventListener(name, run) { heard[name] = (heard[name] ?? []).filter(each => each.run !== run); }, querySelectorAll: () => [],
     dispatchEvent(event) { let stopped = false; event.preventDefault ??= () => { event.defaultPrevented = true; }; event.stopImmediatePropagation = () => { stopped = true; }; for (const { run } of [...heard[event.type] ?? []].sort((a, b) => b.capture - a.capture)) { if (stopped) break; run(event); } return !event.defaultPrevented; }, ...more }; };
-  let asked = 0; const window = { Event: class { constructor(type) { this.type = type; } }, dispatchEvent: event => { if (event.type === "resize") asked++; }, matchMedia: () => ({ matches: true }) };
+  let asked = 0; const window = { addEventListener() {}, Event: class { constructor(type) { this.type = type; } }, dispatchEvent: event => { if (event.type === "resize") asked++; }, matchMedia: () => ({ matches: true }) };
   const page = node({ defaultView: window, createElement: () => node() }), words = {}, back = node({ querySelector: () => words }), bar = node({ querySelector: what => what === ".view-up" ? null : back });
   const view = node({ id: "chess", ownerDocument: page, open: false, showModal() {}, show() { this.open = true; }, close() { this.open = false; this.dispatchEvent({ type: "close" }); }, querySelector: what => what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back });
   page.querySelectorAll = () => [view]; let quit = 0; view.addEventListener("cancel", () => quit++);
@@ -123,7 +123,7 @@ test("on a phone the card of a picture view ends where its buttons begin, and no
   const back = { dataset: {}, removeAttribute() {}, set innerHTML(_) {}, querySelector: () => gone, addEventListener() {} }, bar = { querySelector: what => what === ".view-up" ? null : back, prepend() {}, append() {}, addEventListener() {} };
   const view = { id: "solar", dataset: {}, clientHeight: 800, style: { setProperty: (...one) => one[0] === "--title-sign" || set.push(one) }, showModal() {}, close() {}, addEventListener() {}, querySelector: what => what === ":scope > .pulse-foot" ? foot : what.startsWith(":scope") ? bar : what === "[autofocus]" ? {} : back };
   view.ownerDocument = { createElement: () => ({ setAttribute() {}, addEventListener() {} }), defaultView: { ResizeObserver: class { constructor(run) { measure = run; } observe(node) { assert.equal(node, foot); } } } };
-  frameViews({ defaultView: { matchMedia: () => ({ matches: false }) }, querySelectorAll: () => [view], addEventListener() {} });
+  frameViews({ defaultView: { matchMedia: () => ({ matches: false }), addEventListener() {} }, querySelectorAll: () => [view], addEventListener() {} });
   measure(); assert.deepEqual(set, [["--foot-room", "100px"]]);
   foot.offsetHeight = 0; measure(); assert.equal(set.length, 1, "a view that is closed is not measured");
 });

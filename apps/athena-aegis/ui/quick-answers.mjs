@@ -74,7 +74,9 @@ export { workoutReal } from "./workout-real.mjs";
 export { askFamily } from "./family-talk.mjs";
 export { familyTalking } from "./family-does.mjs";
 export { meetingTalking } from "./meeting-does.mjs";
+export { routineTalking } from "./routine-does.mjs";
 export { passwordTalking } from "./password-does.mjs";
+export { movieTalking } from "./movie-does.mjs";
 export { listApart, listReal, listWords } from "./list-real.mjs";
 export { calendarReal } from "./calendar-real.mjs";
 export { plainWhen, timesReal } from "./times-real.mjs";
@@ -150,7 +152,8 @@ import { besides, datesInFigures } from "./reminder-times.mjs";
 import { nextSum } from "./next-sum.mjs";
 import { timeWork } from "./time-work.mjs";
 import { schoolMath } from "./school-math.mjs";
-import { cashIn } from "./money-read.mjs";
+import { cashIn, signOf } from "./money-read.mjs";
+import { home, plainHome, withSign } from "./money-abroad.mjs";
 import { nextDate } from "./named-days.mjs";
 import { isOnceMore, parseChance } from "./chance.mjs";
 import { dateSum, dayOf } from "./date-sums.mjs";
@@ -290,7 +293,7 @@ function sums(asked) {
   }
   const share = kept(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount|(?:sales )?tax))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
   if (share) {
-    const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$| off /i.test(bare) || share[2], sign = /[$€£]/.exec(ask)?.[0] ?? (/ off /i.test(bare) ? "" : "$"), cash = value => (money ? sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
+    const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$| off /i.test(bare) || share[2], sign = /[$€£]/.exec(ask)?.[0] ?? (/ off /i.test(bare) ? "" : signOf(ask)), cash = value => (money ? withSign(sign, value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : show(value)?.text);
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
     if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% ${share[2].toLowerCase()} on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
@@ -300,8 +303,8 @@ function sums(asked) {
   if (bill && (/^split/i.test(ask) || /\b(?:between|among|us|people|persons?|friends|ways?|tip)\b/i.test(ask))) {
     const whole = number(bill[1]), people = Number(bill[2]) || ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].indexOf(bill[2].toLowerCase()), tip = Number(bill[3] ?? 0), all = whole * (1 + tip / 100);
     // A share is rounded up to the cent, so the bill is never short.
-    const cash = value => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sign = /[€£]/.exec(ask)?.[0] ?? "$";
-    if (people > 1) return `${tip ? `With ${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(bill[3]) ? "an" : "a"} ${bill[3]}% tip it comes to ${sign}${cash(all)}. ` : ""}Each of the ${people} pays ${sign}${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
+    const sign = signOf(ask), cash = cashIn(sign);
+    if (people > 1) return `${tip ? `With ${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(bill[3]) ? "an" : "a"} ${bill[3]}% tip it comes to ${cash(all)}. ` : ""}Each of the ${people} pays ${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
   }
   // "15% tip on 64.50 split 3 ways".
   const shared = kept(`^(?:an? )?(\\d{1,2}(?:\\.\\d)?) ?(?:%|percent) tip on ${NUMBER}(?: (?:dollars?|bucks))?,? (?:and )?(?:split|divided|shared)(?: it)?(?: (?:between|among|by|with|for|into))? (\\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)(?: ways?| people| of us| friends)?$`, "i").exec(bare);
@@ -410,7 +413,7 @@ function sumState(text, named = false) {
   if (tip) return { ask, money, answer: said, sign: tip[1], value: number(tip[2]), total: number(tip[3]) };
   const found = /^[^*\n]*?(about )?\*\*([$€£]?)(-?\d[\d,]*(?:\.\d+)?)(?: each\.?)?\*\*/.exec(said) ?? /^[^*\n]*?\b(?:is|pays) (about )?([$€£]?)(-?\d[\d,]*(?:\.\d+)?)\.(?: |$)/.exec(said);
   // A rounded figure is not one to go on from.
-  return { ask, money, answer: said, ...(found && !found[1] ? { sign: found[2] || (money ? "$" : ""), value: number(found[3]) } : {}) };
+  return { ask, money, answer: said, ...(found && !found[1] ? { sign: found[2] || (money ? home.sign : ""), value: number(found[3]) } : {}) };
 }
 
 /** The last thing asked that wasn't only "another one" or "roll again". */
@@ -440,6 +443,7 @@ const checkedForAllergy = ask => withoutEggs(ask) ?? mealsWithoutEggs(ask) ?? al
  * @param {{text: string, from: "chat"|"note"}[]} known ALLERGY-KEPT-1: what was typed earlier in this chat and her notes, where they name an allergy
  */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = [], known = [], farther = earlier) {
+  const bare = plainHome(text); if (bare !== text) return parseQuickRequest(bare, ...[...arguments].slice(1));
   // "How much tylenol for a forty pound kid" has an answer without the weight and a better one with it.
   const counted = arguments.length > 1 && COUNTED.test(String(text ?? "")) ? spokenFigures(text) : "", figured = counted && asSpoken(counted, now, before, earlier, known, farther); if (figured && !figured.grumble) return figured;
   const own = asSpoken(...arguments); if (own || arguments.length < 2) return own;

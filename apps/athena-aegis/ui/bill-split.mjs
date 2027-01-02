@@ -5,6 +5,7 @@
  * otherwise the message goes on to her.
  */
 import { RegExp } from "./kept-pattern.mjs";
+import { cashIn, signOf } from "./money-read.mjs";
 const WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const MANY = `(\\d{1,2}|${Object.keys(WORDS).join("|")})`, many = word => WORDS[word] ?? Number(word);
 const MONEY = "(?:about |around )?([$€£])? ?(\\d[\\d,]*(?:\\.\\d{1,2})?)(?: ?(?:dollars?|bucks|euros?|pounds?|quid))?(?![\\d%]| ?percent| (?:of us|people|ways?|friends|guys|persons?))";
@@ -53,7 +54,7 @@ export function splitBill(text) {
   if (/\b(?:except|didn't|did not|doesn't|only stay|nights?|twice|double|half as|kids?|children|owes? me|already paid)\b/.test(rest)) return null;
   const whole = Number(total[2].replaceAll(",", "")), mine = own.reduce((sum, item) => sum + item.price, 0);
   if (!(mine > 0 && mine < whole)) return null;
-  const sign = /[$€£]/.exec(text)?.[0] ?? "$", cash = value => sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cash = cashIn(signOf(text));
   const cents = value => Math.ceil(Number((value * 100).toFixed(4))) / 100, tipped = 1 + percent / 100;
   const share = (whole - mine) / people, each = cents(share * tipped), all = Math.round(whole * tipped * 100) / 100, me = all - each * (people - 1);
   const only = own.length === 1 && own[0].thing ? `the ${own[0].thing.replace(/^(?:the|a|an|my|some) /, "")}` : "what only you had", others = people === 2 ? "the other pays" : `the other ${people - 1} pay ${cash(each)} each`;

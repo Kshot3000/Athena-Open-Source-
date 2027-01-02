@@ -18,11 +18,12 @@ import { isFood, isGrocery } from "./list-aisles.mjs";
 import { saidFigures } from "./reminder-times.mjs";
 import { parseSpending } from "./spend-words.mjs";
 import { parseTrackTalk } from "./track-talk.mjs";
+import { MONEY, home, homeSign, plainHome, withSign } from "./money-abroad.mjs";
 import { COUNTED, capital, dateWords, dayStart, isWeight, moneyOf, moveOf, numberOf, parseTrackRequest as parseEntry, periodOf, plainFigures, slept, toMl, weekStart, withoutDay } from "./track-words.mjs";
 
 /** What is asked of her log, or null: a budget first (spend-words.mjs), then the rest (track-words.mjs), then,
  *  with the log at hand as `book`, what is short or said in passing (track-talk.mjs). */
-export const parseTrackRequest = (content, now = new Date(), more = {}) => { const said = typeof content === "string" ? figuredOut(content) : content; const all = { raw: content, ...more };
+export const parseTrackRequest = (content, now = new Date(), more = {}) => { content = plainHome(content); const said = typeof content === "string" ? figuredOut(content) : content; const all = { raw: content, ...more };
   const both = typeof content === "string" && distanceTime(saidFigures(content)); if (both) { const got = both.map(each => parseEntry(each, now, { ...all, raw: each })); if (got.every(each => each?.do === "keep")) return { ...got[0], rows: got.flatMap(each => each.rows) }; }
   return parseSpending(said, now, all) ?? parseEntry(said, now, all) ?? parseTrackTalk(said, now, all); };
 /** SAID-RIGHT-1: what was said as the readers above know it: "a hundred and twenty", "1.2k", "3 shirts at 15 each", "60 on groceries and got 10 back", "I slept 7 and a half hours, log it". */
@@ -33,7 +34,7 @@ const distanceTime = said => {
 };
 function figuredOut(text) {
   if (text.length > 200 || !/\d|hundred|thousand|ty\b|half|dozen|log it|write (?:it|that)/i.test(text)) return text;
-  const num = said => Number(said.replaceAll(",", "")), tell = (value, sign = "") => `${sign || "$"}${Number.isInteger(value) ? value : value.toFixed(2)}`;
+  const num = said => Number(said.replaceAll(",", "")), tell = (value, sign = "") => `${sign || (/^[$€£]$/.test(home.sign) ? home.sign : "")}${Number.isInteger(value) ? value : value.toFixed(2)}`;
   const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", TEEN = "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen", LOW = "one|two|three|four|five|six|seven|eight|nine", two = said => said.split(/[ -]/).reduce((sum, word) => sum + numberOf(word), 0);
   // "Thirty five fifty on gas" is 35.50, "3 twenties" 60, "2 dollars and a quarter" 2.25, "20 each on 3 gifts" 60.
   const paid = !/\b(?:spent|spend|paid|pay|cost|bought|got)\b/i.test(text) ? text : text.replace(new RegExp(`\\b((?:${TENS})(?:[ -](?:${LOW}))?|${TEEN}) ((?:${TENS})(?:[ -](?:${LOW}))?|${TEEN})(?= (?:on|for|at)\\b)`, "i"), (_, whole, part) => `$${two(whole)}.${two(part)}`)
@@ -59,12 +60,14 @@ const COUNTS = new Set(Object.keys(COUNTED));
 const UNITS = Object.freeze({ money: ["$", "€", "£"], water: ["glass", "cup", "bottle", "oz", "ml", "liter"], weight: ["lb", "kg"], pressure: [""], sugar: ["mg/dL", "mmol/L"], medicine: [""], sleep: ["h"], exercise: ["min", "mi", "km", "steps", "reps"], journal: [""] });
 
 // ---- what is kept ----
+// Money of any country: "₹", "kr", "CHF" stand beside the three signs.
+let signs; const isUnit = (kind, unit) => !!UNITS[kind]?.includes(unit) || kind === "money" && (signs ??= new Set(MONEY.map(({ code }) => homeSign(code)))).has(unit);
 const isTime = value => Number.isFinite(value) && value > 0 && value < 8e15;
 const isNumber = value => Number.isFinite(value) && value >= 0 && value < 1e8;
 const byTime = (a, b) => a.at - b.at || a.made - b.made;
 const clean = (kind, text) => kind === "journal" ? String(text ?? "").replace(/\r\n?/g, "\n").trim().slice(0, TRACK_LIMITS.journal) : String(text ?? "").replace(/\s+/g, " ").trim().slice(0, TRACK_LIMITS.text);
 function readItem(row) {
-  if (!row || typeof row.id !== "string" || !/^[\w-]{1,40}$/.test(row.id) || !UNITS[row.kind]?.includes(row.unit) || !isTime(row.at) || !isNumber(row.value)) return null;
+  if (!row || typeof row.id !== "string" || !/^[\w-]{1,40}$/.test(row.id) || !isUnit(row.kind, row.unit) || !isTime(row.at) || !isNumber(row.value)) return null;
   const text = clean(row.kind, typeof row.text === "string" ? row.text : ""); if (row.kind === "journal" && !text || row.kind === "pressure" && !isNumber(row.low)) return null;
   return { id: row.id, kind: row.kind, at: row.at, made: isTime(row.made) ? row.made : row.at, value: row.value, unit: row.unit, text, ...(row.kind === "pressure" && { low: row.low, ...(isNumber(row.pulse) && { pulse: row.pulse }) }) };
 }
@@ -77,7 +80,7 @@ export function readTrack(raw) {
 /** BUDGET-1: kept beside the entries. A version that knows no budgets reads the entries as before. */
 export function readLimits(raw) {
   let data; try { data = JSON.parse(raw ?? "null"); } catch { data = null; }
-  const rows = data?.v === 1 && Array.isArray(data.limits) ? data.limits.filter(row => row && typeof row.what === "string" && isNumber(row.value) && row.value > 0 && UNITS.money.includes(row.unit) && ["week", "month"].includes(row.per)).map(({ what, value, unit, per }) => ({ what: clean("money", what), value, unit, per })) : [];
+  const rows = data?.v === 1 && Array.isArray(data.limits) ? data.limits.filter(row => row && typeof row.what === "string" && isNumber(row.value) && row.value > 0 && isUnit("money", row.unit) && ["week", "month"].includes(row.per)).map(({ what, value, unit, per }) => ({ what: clean("money", what), value, unit, per })) : [];
   return [...new Map(rows.map(row => [purposeOf(row.what), row])).values()].slice(0, TRACK_LIMITS.limits);
 }
 const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -89,7 +92,7 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
   const of = (kind, from = -Infinity, to = Infinity) => items.filter(i => i.kind === kind && i.at >= from && i.at < to);
   const last = kind => items.findLast(i => i.kind === kind);
   /** Nobody said dollars or pounds: what they used last time, or what is usual here. */
-  const unitFor = (kind, unit, value) => unit || (kind === "money" ? last("money")?.unit ?? "$" : kind === "weight" ? [last("weight")?.unit ?? (pounds ? "lb" : "kg")].map(u => isWeight(value, u) ? u : "kg")[0] : "");
+  const unitFor = (kind, unit, value) => unit || (kind === "money" ? last("money")?.unit ?? home.sign : kind === "weight" ? [last("weight")?.unit ?? (pounds ? "lb" : "kg")].map(u => isWeight(value, u) ? u : "kg")[0] : "");
   return {
     of, last, unitFor, sortOf, wroteOf: what => of("journal").filter(row => says(row.text, what)),
     /** What was spent on something. `called`: only what has that name, not what is of that sort. */
@@ -128,7 +131,7 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
 // ---- in words ----
 const many = (n, one, more = `${one}s`) => `${number(n)} ${n === 1 ? one : more}`;
 const number = n => (Math.round(n * 10) / 10).toLocaleString("en-US");
-export const cash = (value, sign) => `${sign}${value.toLocaleString("en-US", Number.isInteger(value) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const cash = (value, sign) => withSign(sign, value.toLocaleString("en-US", Number.isInteger(value) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const cents = value => Math.round(value * 100) / 100;
 export const hours = value => { const minutes = Math.round(value * 60), h = Math.floor(minutes / 60), m = minutes % 60; return [h && many(h, "hour"), (m || !h) && many(m, "minute")].filter(Boolean).join(" and "); };
 const MEASURE = { glass: ["glass", "glasses"], cup: ["cup"], bottle: ["bottle"], oz: ["ounce"], ml: ["milliliter"], liter: ["liter"], lb: ["pound"], kg: ["kilogram"], mi: ["mile"], km: ["kilometer"] };
@@ -453,7 +456,7 @@ function spent(said, now) {
   const rows = parts.length > 1 && each.every(Boolean) ? each : [priceIn(said)]; return rows[0] && rows.map(row => ({ kind: "money", ...row }));
 }
 export function readQuick(kind, text, now = new Date(), elsewhere = false) {
-  let whole = String(text ?? "").trim(); if (!whole) return null; if (kind !== "journal" && kind !== "pressure") whole = plainFigures(whole);
+  let whole = plainHome(String(text ?? "")).trim(); if (!whole) return null; if (kind !== "journal" && kind !== "pressure") whole = plainFigures(whole);
   if (kind === "journal") return [{ kind, value: 0, unit: "", text: whole, at: now.getTime() }];
   // "40 gas yesterday"
   const { rest, at } = withoutDay(whole.replace(/\s+/g, " "), now); if (!rest || at === null) return null;

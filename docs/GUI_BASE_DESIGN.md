@@ -398,6 +398,24 @@ look is `help-` and `dose-` in `olympus.css`.
 
 What she does by herself every morning stands on a card (`ui/brief-answer.mjs`): the clock face beside when it comes, under both one tile with a 3D picture for each part (`stepThing`), and the next time at the bottom. A paused one has the moon, the greeting that opens a briefing has the sun or the moon. Her words stay letter for letter. A routine that only reminds of something keeps its words in one line. New wording in `routines.mjs`, `briefing-talk.mjs` or `reminder-mend.mjs` needs a form there, and a new part of a briefing needs a line in `KNOWN` (test brief-answer.test.mjs).
 
+### Homework math (MATH-CARD-1)
+
+What she works out for school is set like in a book (`ui/math-answer.mjs`): an equation with its steps one below the other and every "=" under the last one, fractions with a line, roots with a roof, and the check at the bottom beside the green seal. Areas, volumes and the slope come with the shape drawn in its true proportions as SVG, its measures written on it. Grades stand as tiles. Her words stay letter for letter for copying and for being read aloud; signs such as "sqrt(" or "/" are hidden where the drawing shows them. The letters are KaTeX's own (`ui/vendor/katex/fonts`). New wording in the school math files needs a form there (test math-answer.test.mjs), or it stays a plain line.
+
+### A reading on its scale (SCALE-CARD-1)
+
+Blood pressure, pulse, oxygen, fever, blood sugar and the BMI stand on a scale (`ui/scale-answer.mjs`): green is where it should be, a marker shows where the reading is, and the borders are the ones `body-numbers.mjs` explains. It is drawn only when the zone and her words say the same. What needs help now keeps the red card of HELP-CARD-1 and gets no scale. The BMI has one color with the healthy range in it, so the picture judges nobody. The numbers on the scale come from attributes: copying and reading aloud give her sentence and nothing else. Whoever changes a border or a sentence in `body-numbers.mjs` changes it here too (test scale-answer.test.mjs asks for every blood pressure).
+
+### One figure of money in the chat (SUM-CARD-1)
+
+An answer about money that is one sentence shows its figure large, with a picture of what it is for (`ui/sum-answer.mjs`): bills added, paid, changed and added up, invoices, spending, a budget and what was counted in the owner's file. What was done has the small golden tick, and a budget a bar that fills with what is gone, orange when it is over. The same card stands above a list of bills or sums. `FORMS` holds the sentences of each tool as five groups (about, joint, figure, joint, rest); new wording in the bills, invoices, track or table files needs a line there, or it stays a plain sentence. Questions back and refusals stay plain.
+
+In Find, whatever goes to her (`Just ask`, `Ask Athena`) has her orb, and where nothing was found a lens stands above the words (FIND-LOOK-2).
+
+### The home and the spinning wheel in the chat (HOUSE-CARD-1)
+
+What she did in the home, and how a thing stands, has a card with the thing's own picture from `ui/assets/house` as it is now (`ui/house-answer.mjs`): a lamp that is on shines, an unlocked door has an open lock, a blind hangs as far down as it was let. Gold words for what is on, silver ones for what is off, a dim picture for what does not answer. The picture comes from the thing's name and what she says of it, so it is there in a kept chat too. Where the wheel stopped has a small wheel, and a picture when it chose a dish. Questions back, refusals and trouble stay plain. New wording in `home.mjs` needs a form there (test house-answer.test.mjs asks for every one).
+
 ### The courses of Lessons (COURSE-3D-1)
 
 Each course has its own thing in 3D (`ui/course-things.mjs`): on its card, in the ring at the top of its page, and where she offers to go on with it. 52 were made for this (`release/abilities/courses.py`, 3 seconds a picture, packed with `pieces.py --pack`), the rest are pieces the app has already; no two courses show the same one. A course she planned for the owner keeps its subject's sign. Languages show a thing of a country where they are spoken, never a flag. The picture for religions is a plain candle.
@@ -1767,7 +1785,7 @@ moves over for it (`wordsAside` in `view-frame.mjs`; a view hands it to its
 ## A phone with its keyboard open (TYPING-1)
 
 The keyboard takes nearly half of a phone (390 by 480 is left, 360 by 410 on a
-small one), and split screen takes as much without one. Four rules:
+small one), and split screen takes as much without one. Five rules:
 
 - The end of the chat stays in sight when the keyboard opens or the Ask box
   grows, if it was in sight before; who reads further up keeps that line
@@ -1780,9 +1798,12 @@ small one), and split screen takes as much without one. Four rules:
   `view-frame.css`, one page's own part at the end of its stylesheet.
 - A page with buttons stuck to its bottom edge gives its scroller a
   `scroll-padding-bottom` as high as they are (Wall calendar).
+- The field that is written in comes into sight above the keyboard, when it opens
+  and when its "Next" leads on, also from behind a bar of buttons (FIELD-SEEN-1,
+  `keepField` in view-frame.mjs). A page does nothing for it.
 
 Proofs: `tests/typing-browser.mjs` (the chat) and `ONLY=typing
-tests/low-window-browser.mjs` (seven pages).
+tests/low-window-browser.mjs` (seven pages and every field of seven long forms).
 
 ## One step back (BACK-STEP-1)
 

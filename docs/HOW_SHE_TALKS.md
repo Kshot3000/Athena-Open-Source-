@@ -958,7 +958,7 @@ nearly all now. What is new in how it is built:
 - `line(...)` is a whole first sentence with the usual words before and after it. `net` is wider, by subject, and only counts when the line is about the speaker
   (`OWNS`) and no story, song or order (`TOLD`). Exact first sentences carried over badly: 54 of 94 new wordings were missed without it.
 - `bit(words)` looks at common words by itself: "phone", "left" or "first" alone count only when nothing but small words stand around them (`COMMON`, `SMALL`).
-  That brought what the rows take of 29,510 other sentences from 19,541 to about 4,000, without going through them one by one. A "not" right before the
+  That brought what the rows take of 29,510 other sentences from 19,541 to about 4,000 before the later lists (6,300 with all rows), without going through them one by one. A "not" right before the
   word turns it off, so a row about "no budget" has to name the "no".
 - `or(...)` joins a short `bit` with a whole sentence. `guarded(row)` keeps out what never belongs to such a talk: a cat that throws up, a noise in the car,
   "delete", "move", "cancel".

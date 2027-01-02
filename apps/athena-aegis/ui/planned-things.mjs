@@ -7,6 +7,8 @@ import { SHELVES, aisleOf } from "./list-aisles.mjs";
 import { dishThing } from "./dish-things.mjs";
 import { foodThing } from "./food-things.mjs";
 import { dressMoney } from "./money-answer.mjs";
+import { dressSum } from "./sum-answer.mjs";
+import { dressScale } from "./scale-answer.mjs";
 import { dressTrack } from "./track-answer.mjs";
 import { dressExact } from "./exact-answer.mjs";
 import { dressWords } from "./word-answer.mjs";
@@ -16,7 +18,9 @@ import { dressHelp } from "./help-answer.mjs";
 import { dressKitchen } from "./kitchen-answer.mjs";
 import { dressSet } from "./set-answer.mjs";
 import { dressBrief } from "./brief-answer.mjs";
+import { dressMath } from "./math-answer.mjs";
 import { dressDone } from "./done-answer.mjs";
+import { dressHouse } from "./house-answer.mjs";
 import { dressChord } from "./chord-answer.mjs";
 export { foodThing };
 // Read behind the start as well (things-later.mjs): how letters look in an answer.
@@ -171,26 +175,34 @@ const moneyThing = ({ kind, name }, source) => source === "bills" ? paidThing(na
 // KITCHEN-CARD-1: what is a dish of its own, or has been cooked, is shown done; everything else as it is bought.
 const AS_BOUGHT = /\/(?:roast|steak|fish|eggs)\.webp$/;
 export const kitchenThing = (words, cooked) => { if (/\bham\b/i.test(words)) return "./assets/shelves/meat.webp"; const dish = dishThing(words); return dish && (cooked || !AS_BOUGHT.test(dish)) ? dish : foodThing(words, false) || dish || foodThing(words); };
+// SUM-CARD-1: what the one figure of a sentence is for; a file of the owner's holds anything, so there the sheet stands for it.
+const sumThing = (name, source) => source === "bills" ? paidThing(name) : source === "track" ? moneyThing({ kind: "", name: name.replace(/^./u, letter => letter.toUpperCase()) }, source) : name && first(name, SPENT, PAID) || "./assets/signs/sheet.webp";
 /**
  * @param say turns a sentence of the app into the owner's language
  * @param {{ asked?: () => object | null, south?: () => boolean, care?: string }} more what was asked, for an answer that names no source, which kind of help it is, and whether the owner lives south of the equator
  */
 export function dressAnswer(node, source, say, more = {}) {
   // HELP-CARD-1: who to call, when to get help, and how much of a medicine.
-  if ((source === "care" || source === "exact" || !source) && dressHelp(node, source, { ...more, say })) return;
-  if (dressMoney(node, source, { thing: moneyThing, show: showThing, say })) return;
+  // SCALE-CARD-1: blood pressure, pulse, oxygen, fever, sugar and the BMI stand on their scale; who to call stays below it.
+  if (source === "care" || source === "exact" || !source) { const helped = dressHelp(node, source, { ...more, say }), first = node.firstElementChild; if (first && !/help-/.test(first.className) && dressScale(first, { say }) || helped) return; }
+  // SUM-CARD-1: the figure of the sentence stands large, above its list as well.
+  const listed = dressMoney(node, source, { thing: moneyThing, show: showThing, say }); if ((listed || node.children?.length === 1) && dressSum(node.firstElementChild, source, { thing: sumThing, say }) || listed) return;
   // BODY-CHAT-1: every other answer out of Keep track. Spending was dressed above.
   if (source === "track") return void dressTrack(node, { thing: (kind, words) => kind === "exercise" ? movedThing(words) : `./assets/track/${kind}.webp`, show: showThing });
   // CHORD-CARD-1: how a chord is played, and the chords of a key.
   if (dressChord(node, { say })) return;
   // DONE-CARD-1: put on a list, kept as a note, added to the family tree.
   if (dressDone(node, source, { shop: OF_ANSWER.shop, todo: todoThing, told: toldThing })) return;
+  // HOUSE-CARD-1: what was done in the home, and where the wheel stopped.
+  if (dressHouse(node, source, { thing: words => dishThing(words) || thingFor(words), say })) return;
   // SET-CARD-1: a timer, a reminder, a day in the calendar and the stopwatch.
   if (dressSet(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // BRIEF-CARD-1: what she does by herself every morning, and its greeting.
   if (dressBrief(node, source, { thing: words => thingFor(words) || foodThing(words, false), say })) return;
   // KITCHEN-CARD-1: how long food keeps, whether it is still good, and how long it takes in the oven.
   const kitchen = (source === "exact" || source === "cook") && dressKitchen(node, { thing: kitchenThing, say, ...more }); if (kitchen && kitchen !== "list") return;
+  // MATH-CARD-1: an equation with its steps, a shape, a grade average.
+  if (dressMath(node, source, { ...more, say })) return;
   // EXACT-CARD-1: a coin, dice, a sum, a time or a date the app worked out itself.
   if (!kitchen && (source === "exact" || source === "chance") && dressExact(node, source, { say })) return;
   // WORD-CARD-1: words, rhymes, spellings and phrases in other languages. A spelling may come without a source.
