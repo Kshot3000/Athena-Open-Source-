@@ -26,8 +26,8 @@ dialog.pulse.scores .sc-rules button {padding:calc(6*var(--a-px)) calc(8*var(--a
 .sc-board {grid-row:2;min-height:0;overflow:auto;display:grid;grid-auto-rows:minmax(calc(84*var(--a-px)),calc(128*var(--a-px)));align-content:safe center;gap:calc(10*var(--a-px));padding:3px}
 .scores[data-many] .sc-board {grid-template-columns:1fr 1fr}
 .sc-side {grid-row:2;grid-column:2;align-self:safe center;display:grid;gap:calc(12*var(--a-px))}
-dialog.pulse.scores .sc-player {display:grid;grid-template:"face name total" auto "face foot total" auto/auto minmax(0,1fr) auto;gap:0 calc(14*var(--a-px));align-items:center;align-content:center;padding:calc(12*var(--a-px)) calc(20*var(--a-px));text-align:start;background:var(--a-slate);border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);opacity:1}
-dialog.pulse.scores .sc-player[aria-pressed=true] {background:var(--a-lit);border-color:var(--a-light);outline:2px solid var(--a-light);outline-offset:-1px}
+dialog.pulse.scores .sc-player {display:grid;grid-template:"face name total" auto "face foot total" auto/auto minmax(0,1fr) auto;gap:0 calc(14*var(--a-px));align-items:center;align-content:center;padding:calc(12*var(--a-px)) calc(20*var(--a-px));text-align:start;position:relative;isolation:isolate;--seat:linear-gradient(90deg,var(--tone,#9cc8ff) calc(5*var(--a-px)),#0000 0),radial-gradient(circle calc(190*var(--a-px)) at calc(58*var(--a-px)) 50%,color-mix(in srgb,color-mix(in srgb,var(--tone,#9cc8ff) 64%,#000) 74%,#0000),#0000);background:var(--seat),var(--a-slate);border:1px solid color-mix(in srgb,var(--tone,#9cc8ff) 42%,#1b3a70);border-radius:var(--a-round-m);overflow:hidden;opacity:1}
+dialog.pulse.scores .sc-player[aria-pressed=true] {background:var(--seat),var(--a-lit);border-color:var(--a-light);outline:2px solid var(--a-light);outline-offset:-1px}
 /* PLAYER-3D-1: everyone has an animal of their own. Whose turn it is stands a little taller. */
 .sc-face {position:relative;grid-area:face;flex:none;width:calc(76*var(--a-px));height:calc(76*var(--a-px));background:var(--thing) center/contain no-repeat;filter:drop-shadow(0 5px 7px #0008)}
 .sc-row .sc-face {grid-area:auto;width:calc(44*var(--a-px));height:calc(44*var(--a-px))}
@@ -39,6 +39,11 @@ dialog.pulse.scores .sc-player[aria-pressed=true] {background:var(--a-lit);borde
 .sc-medal {position:absolute;right:-9%;bottom:-7%;width:46%;height:auto}
 .sc-total {grid-area:total;font:600 calc(50*var(--a-px))/1 var(--a-face);font-variant-numeric:tabular-nums;color:#fff}
 .sc-player[data-best] .sc-total {color:var(--a-gold)}
+.scores[data-done] .sc-said:empty {display:none}
+:root[data-contrast=more] .scores .sc-player {--seat:linear-gradient(90deg,var(--tone,#fff) calc(8*var(--a-px)),#0000 0)}
+/* SEAT-1: every card is lit in the color of its animal, and whoever leads has the frame of gold foil. */
+.scores:not([data-many]) .sc-player[data-best]::before {content:"";position:absolute;z-index:-1;inset:calc(6*var(--a-px)) calc(6*var(--a-px)) calc(6*var(--a-px)) calc(11*var(--a-px));border:calc(40*var(--a-px)) solid #0000;border-image:url("./assets/play/foil.webp") 102/calc(40*var(--a-px)) stretch;pointer-events:none}
+.scores:not([data-many]) .sc-player[data-best] {padding-inline-end:calc(46*var(--a-px))}
 .sc-foot {grid-area:foot;min-width:0;min-height:1.3em;display:flex;flex-wrap:wrap;gap:0 calc(14*var(--a-px));font:500 var(--a-type-small)/1.3 var(--a-face);color:#b6cbe0;font-variant-numeric:tabular-nums}
 .sc-last {white-space:pre;overflow:hidden}
 .sc-last:empty {display:none}

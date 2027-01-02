@@ -80,7 +80,7 @@ export function createFlashView(root, host) {
   const face = (node, words) => { const [first, ...rest] = words.split("\n"), lines = [own(make("span", "fl-big"), first)]; if (rest.length) lines.push(own(make("span", "fl-small"), rest.join("\n"))); node.replaceChildren(...lines); node.dataset.long = first.length > 110 ? "2" : first.length > 36 ? "1" : "0"; };
   function next(still = false) {
     card = queue.shift() ?? null; const now = shown(); if (!now) return card ? next(still) : finish();
-    turned = false; ui.card.dataset.still = "true"; ui.card.dataset.turned = "false"; face(ui.front, now.one.front); face(ui.answer, now.one.back); ui.answer.setAttribute("aria-hidden", "true"); ui.front.removeAttribute("aria-hidden"); ui.front.lang = now.set.lang || "";
+    turned = false; ui.card.dataset.still = "true"; ui.card.dataset.turned = "false"; ui.card.style.setProperty("--thing", `url("${deckThing(now.set.name)}")`); face(ui.front, now.one.front); face(ui.answer, now.one.back); ui.answer.setAttribute("aria-hidden", "true"); ui.front.removeAttribute("aria-hidden"); ui.front.lang = now.set.lang || "";
     void ui.card.offsetWidth; ui.card.dataset.still = String(still); ui.grades.hidden = true; ui.turn.hidden = false; ui.hear.hidden = !now.set.lang || !voices.includes(now.set.lang);
     const left = queue.length + 1; root.dataset.pile = String(Math.min(2, left - 1)); ui.left.textContent = `${left} ${plural(left, "card", "cards")} left`; ui.bar.max = done + left; ui.bar.value = done; ui.card.focus({ preventScroll: true });
   }
