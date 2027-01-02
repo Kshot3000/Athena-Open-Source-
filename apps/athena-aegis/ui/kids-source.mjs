@@ -76,7 +76,7 @@ export function createKidsStars(storage) {
   done = (Array.isArray(done) ? done : []).filter(each => typeof each === "string" && /^(?:letters|numbers|shapes|colors|draw|name):.{1,20}$/u.test(each)).slice(0, 400);
   const save = () => { try { storage?.setItem(KIDS_KEY, JSON.stringify({ v: 1, done })); } catch { /* full: the stars last until the app closes */ } };
   return {
-    has: id => done.includes(id),
+    has: id => done.includes(id), get count() { return done.filter(each => !each.startsWith("name:")).length; },
     add(id) { if (done.includes(id)) return false; done.push(id); save(); return true; },
     get name() { return cleanName(done.find(each => each.startsWith("name:"))?.slice(5)); },
     set name(text) { done = done.filter(each => !each.startsWith("name:")); if (text) done.push(`name:${text}`); save(); },
