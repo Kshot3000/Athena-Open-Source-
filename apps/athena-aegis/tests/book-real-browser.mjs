@@ -68,7 +68,7 @@ for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await ask("remove it from my books", /Shall I remove “A Christmas Carol.*” from this device/, false); assert.ok(await kept("A Christmas Carol"), "nothing goes before the yes"); await ask("no", /it stays/, false); assert.ok(await kept("A Christmas Carol")); await ask("remove it", /Shall I remove/, false); await ask("yes", /I removed “A Christmas Carol/, false); assert.equal(await kept("A Christmas Carol"), undefined);
   await ask("keep reading my book", /Here is “Sense and Sensibility”/, /\d%/); await ask("sum up this chapter", /Understood/); assert.ok(calls.some(([command, args]) => /^qwen_chat/.test(command) && JSON.stringify(args).includes("Sense and Sensibility, ")), "the chapter goes along to her model");
   // With a chapter beside the chat the book is still the talk, and the next one is asked about as well.
-  await ask("next chapter", /Here is “.+” of “Sense and Sensibility”/, /\d%/); const before = calls.length; await ask("what is this chapter about?", /Understood/); assert.match(JSON.stringify(calls.slice(before).findLast(([command]) => /^qwen_chat/.test(command))[1]), /Sense and Sensibility, II: The Council/);
+  await ask("next chapter", /Here is “.+” of “Sense and Sensibility”/, /\d%/); const before = calls.length; await ask("what is this chapter about?", /Understood/); assert.ok(/Sense and Sensibility, II The Council/.test(JSON.stringify(calls.slice(before).findLast(([command]) => /^qwen_chat/.test(command))[1])), "the next chapter goes along too");
   assert.deepEqual(errors, []); await context.close();
 }
 if (wanted("voice")) {

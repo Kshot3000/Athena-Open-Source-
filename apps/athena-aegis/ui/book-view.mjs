@@ -239,7 +239,7 @@ export function createBooks(root, host) {
 
   // ---- What is said about a book (BOOK-TALK-1, book-does.mjs) ----
   /** The open chapter as a file for the chat. */
-  const chapterFile = () => new window.File([lines.map(line => line.innerText.trim()).join("\n\n")], `${[ui.title.textContent, named].filter(Boolean).join(", ").replace(/[\\/:*?"<>|]/g, " ")}.txt`, { type: "text/plain" });
+  const chapterFile = () => new window.File([lines.map(line => line.innerText.trim()).join("\n\n")], `${[ui.title.textContent, named].filter(Boolean).join(", ").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ")}.txt`, { type: "text/plain" });
   /** What a book holds and where it lies open, also while its page is closed: its chapters, the one it is in, and how many words are left. */
   async function look(wanted) {
     const item = shelf.find(wanted); if (!item) return null; const live = !!book && id === wanted && root.open, from = live ? book : await openBook(await fileOf(item), item.title);
