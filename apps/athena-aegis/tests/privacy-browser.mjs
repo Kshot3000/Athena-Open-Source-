@@ -72,6 +72,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   // What is empty is one line that opens to the names, each on its own.
   const quiet = page.locator("[data-privacy=empty]"); assert.match(await quiet.locator("summary").textContent(), /^Nothing kept in \d+ other places$/); assert.equal(await quiet.evaluate(node => node.open), false);
   assert.equal(await page.locator("[data-privacy=emptyList] li").first().isVisible(), false); await quiet.locator("summary").click();
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-privacy=emptyList] li")].every(li => li.checkVisibility()), null, { timeout: 2000 });
   assert.deepEqual(await page.locator("[data-privacy=emptyList] li").evaluateAll(all => [all.length, all[0].textContent, all.every(li => li.checkVisibility())]), [Number(/\d+/.exec(await quiet.locator("summary").textContent())[0]), "Reminders", true]);
   assert.equal(await page.evaluate(() => document.querySelector("#privacy").scrollWidth <= innerWidth), true, "the names stay inside");
   await page.screenshot({ path: join(out, `${label}-kept.png`) });

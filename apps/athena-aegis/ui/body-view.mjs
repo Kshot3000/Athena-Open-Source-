@@ -78,7 +78,7 @@ export function createBody(root, host) {
     if (id === null) return; if (quiz) { guess(id); return; } endTour(); picked = id; scene.mark([id]); browse(false); status(body.parts[id].name); draw();
   }
   const status = text => { ui.status.textContent = text; };
-  const facts = rows => { const table = make("dl", "sky-facts"); for (const [name, value] of rows) table.append(make("dt", "", name), make("dd", "", value)); return table; };
+  const facts = rows => { const table = make("dl", "sky-facts"); for (const [name, value] of rows) table.append(make("dt", "", name), make("dd", "", value[0].toUpperCase() + value.slice(1))); return table; };
   /** Her words come right after the name, and after "1 of 7" where there is one. */
   const lead = parts => parts.splice(parts.findLastIndex(node => node.matches("h3,.body-count")) + 1, 0, said);
   function draw() {
@@ -91,11 +91,11 @@ export function createBody(root, host) {
       if (trip.at) actions.append(button("Back", () => void walk(trip.id, trip.at - 1))); if (trip.at + 1 < trip.stops.length) actions.append(button("Next", () => void walk(trip.id, trip.at + 1))); else if (!touring) actions.append(button("Once more", () => void walk(trip.id)));
       actions.append(button("Show the whole body", () => { endTour(); setLook("whole"); }));
     } else if (picked !== null) {
-      const p = body.parts[picked], lay = layName(p), rows = [["kind", LAYER_NAMES[p.layer]], ["size", sizeOf(body, [p.id])], ...belongsTo(body, p.id).map((name, i) => [i ? "" : "part of", name])];
+      const p = body.parts[picked], lay = layName(p), rows = [["Kind", LAYER_NAMES[p.layer]], ["Size", sizeOf(body, [p.id])], ...belongsTo(body, p.id).map((name, i) => [i ? "" : "Part of", name])];
       parts.push(make("h3", "", p.name), ...(lay ? [make("p", "", `Also called the ${lay}.`)] : []), ...(only?.about && only.items.length === 1 ? [make("p", "", only.about)] : []), facts(rows));
       if (!only || only.items.length > 1) actions.append(button("Show only this", () => single({ id: null, name: p.name, about: "", items: [p.id] })));
       actions.append(ask(p.name));
-    } else if (only) { parts.push(make("h3", "", only.name), ...(only.about ? [make("p", "", only.about)] : []), facts([["size", sizeOf(body, only.items)]])); actions.append(ask(only.name)); }
+    } else if (only) { parts.push(make("h3", "", only.name), ...(only.about ? [make("p", "", only.about)] : []), facts([["Size", sizeOf(body, only.items)]])); actions.append(ask(only.name)); }
     else parts.push(make("h3", "", lookById(look).name), make("p", "", lookById(look).tell), make("p", "", "Tap any piece for its name."));
     if (only) actions.append(button("Show the whole body", () => { endTour(); setLook(look); }));
     if (!trip && (picked === null || touring)) { actions.prepend(talk); if (!only && !touring) actions.append(button("Quiz me", () => startQuiz(quizFor(look)))); }

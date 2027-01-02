@@ -7,7 +7,7 @@
  * about languages; a text without a translation stays in English.
  */
 import { deviceStorage } from "./device-storage.mjs";
-import { dayWords, dueWords, figureWords } from "./due-words.mjs";
+import { dayWords, dueWords, figureWords, repeatWords } from "./due-words.mjs";
 
 export const LANGUAGE_KEY = "athena.language.v1";
 /** How each of them says hello, on the Language page (HELLO-1). */
@@ -56,26 +56,38 @@ export function makeTranslator(pack, when = () => null) {
     if (!some) near.set(key, some = forms.filter(({ words }) => (!words[0] || words[0][0] === first) && (!words.at(-1) || words.at(-1).at(-1) === last)));
     return some;
   };
-  const filled = text => {
+  const filled = (text, inner = false) => {
     for (const each of formsFor(text)) {
-      if (!could(text, each.words)) continue;
+      if (!could(text, each.words) || inner && each.fixed < 12) continue;
+      // A short form takes a long gap only for a text that is known itself: "See: " before the name of a list.
+      if (each.fixed < 6 && each.words.length === 2 && text.length > each.fixed + 24) {
+        const inside = exact.get(text.slice(each.words[0].length, text.length - each.words[1].length)); if (inside === undefined) continue;
+        return each.to.replace("{}", () => inside);
+      }
       const found = pattern(each).exec(text);
-      // A gap may hold a known text itself, such as the name of a planet.
-      if (found) { let next = 1; return each.to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? when(words) ?? words; }); }
+      // A gap may hold a known text itself, such as the name of a planet, or a long one with a gap of its own: "Open view: Molecules. Turn 147 molecules ...".
+      if (found) { let next = 1; return each.to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? when(words) ?? (inner || words.length < 20 ? null : filled(words, true)) ?? words; }); }
     }
     return null;
   };
+  // A name that stands as a sentence, "Hemoglobin. It has 4 chains ...", is known without its full stop.
+  const known = text => exact.get(text) ?? (text.endsWith(".") && exact.has(text.slice(0, -1)) ? `${exact.get(text.slice(0, -1))}.` : undefined);
   return raw => {
     const text = flat(String(raw ?? ""));
     if (!text || text.length > LONGEST || !/\p{L}/u.test(text)) return null;
-    if (exact.has(text)) return exact.get(text);
+    const plain = known(text); if (plain !== undefined) return plain;
     // Several sentences, each known: "Good evening, Kim. Welcome back."
     const sentences = text.split(/(?<=[.?!]) (?=[\p{Lu}\p{N}])/u);
     // They go first, so the gap for a name never swallows the next sentence.
     if (sentences.length > 1) {
-      // A name that stands as a sentence, "Hemoglobin. It has 4 chains ...", is known without its full stop.
-      const all = sentences.map(s => exact.get(s) ?? filled(s) ?? (s.endsWith(".") && exact.has(s.slice(0, -1)) ? `${exact.get(s.slice(0, -1))}.` : null));
-      if (all.every(s => s !== null)) return all.join(" ");
+      // SENTENCES-RUN-1: two sentences that are known together stay known behind or before another one: "Venus. " and what is told about it.
+      const all = []; let at = 0;
+      while (at < sentences.length) {
+        let many = Math.min(5, sentences.length - at), said; for (; many > 1; many--) if ((said = known(sentences.slice(at, at + many).join(" "))) !== undefined) break;
+        said ??= known(sentences[at]) ?? filled(sentences[at]); if (said === null) break;
+        all.push(said); at += many;
+      }
+      if (at === sentences.length) return all.join(" ");
     }
     return filled(text);
   };
@@ -167,10 +179,10 @@ export async function inTongue(texts, code) {
 let found = null, asked = null;
 export const ownWords = () => found;
 /** DATES-1, FIGURES-1: a day, a clock or a number the page wrote the English way. */
-const local = words => dayWords(words, language) ?? figureWords(words, language);
+const local = words => words ? dayWords(words, language) ?? figureWords(words, language) ?? repeatWords(words, language) ?? dueWords(words, language) : null;
 export async function startLanguage(root = document.body) {
   if (language === "en") return;
-  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? local(words) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); const plain = translator, tidy = language === "fr" ? french : text => text; translator = text => tidy(plain(text) ?? local(flat(String(text ?? "")))); } catch { return; }
+  try { translator = makeTranslator((await coming[0]).default, words => dueWords(words, language) ?? local(words) ?? (/^your .{1,60} timer$/i.test(words) ? translator(words) : null)); const plain = translator, tidy = language === "fr" ? french : text => text; translator = text => { const said = flat(String(text ?? "")); return tidy(repeatWords(said, language) ?? plain(text) ?? local(said)); }; } catch { return; }
   try { answers = (await coming[1]).answerAbroad; } catch { /* The packs still say what they can. */ }
   document.documentElement.lang = language;
   translatePage(root, translator);
