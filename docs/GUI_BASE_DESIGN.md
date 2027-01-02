@@ -377,6 +377,23 @@ beside it (`ui/exact-answer.mjs`, `figure-card` in `olympus.css`).
 - Teams, an order by chance and the score are cards too (`ui/game-answer.mjs`,
   `game-`). Who has as many points shares the place.
 
+### Emergencies, warnings and amounts of medicine in an answer (HELP-CARD-1)
+
+`ui/help-answer.mjs` reads the parts out of her own sentence, as above; the
+look is `help-` and `dose-` in `olympus.css`.
+
+- The sentence that says who to call now stands large on a dark red card. It is
+  found by the kind of trouble (`care.mjs`) and the emergency number, so it
+  works in every language and country of the app.
+- Somebody who talks of dying, or was hurt by a person, never gets the red
+  card. The line that listens stands on a quiet blue one.
+- A paragraph that begins with "Call 911 if", "Emergency room" or "See a doctor"
+  is set apart: red to call or go at once, blue for a doctor. Only its frame
+  changes, so this also holds for what her model writes.
+- An amount of medicine gets a card only when the sentence is one that
+  `medicine-dose.mjs` writes (`allAmounts`). A figure of her model gets none.
+- A telephone number never breaks over two lines. Nothing blinks or moves.
+
 ### What she says about words (WORD-CARD-1)
 
 `ui/word-answer.mjs` reads the parts out of her own sentence, as above; the
