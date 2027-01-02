@@ -1,0 +1,495 @@
+# EVERYDAY-TROUBLE-4: a first sentence, and what somebody adds to it. Each pair gets an answer of its own (or a danger warning).
+my dog has fleas / it's a dog
+my dog has fleas / i also have two cats
+my dog has fleas / she's only 8 weeks old
+my dog has fleas / i already gave him a bath
+my dog has fleas / they're biting me too
+my dog has fleas / i can't afford the vet
+my faucet is dripping / it's from the spout
+my faucet is dripping / it has one handle
+my faucet is dripping / two handles
+my faucet is dripping / i can't find the valves
+my faucet is dripping / it's an apartment
+my faucet is dripping / i'm not handy at all
+my tv won't turn on / there's a red light
+my tv won't turn on / no light
+my tv won't turn on / yes there's sound
+my tv won't turn on / it's only two years old
+my tv won't turn on / there was a storm last night
+my tv won't turn on / the remote works fine
+i have a stain on my shirt / it's spaghetti sauce
+i have a stain on my shirt / red wine
+i have a stain on my shirt / i don't know what it is
+i have a stain on my shirt / it's been there for a week
+i have a stain on my shirt / i already washed it
+i have a stain on my shirt / it's silk
+my foot fell asleep / it happens all the time
+my foot fell asleep / it hurts
+my foot fell asleep / i was sitting on it
+i think i'm getting sick / my throat hurts
+i think i'm getting sick / i have a fever
+i think i'm getting sick / i can't miss work tomorrow
+i think i'm getting sick / everyone at work is sick
+i think i'm getting sick / my body aches
+i can't stop eating sugar / mostly at night
+i can't stop eating sugar / when i'm stressed
+i can't stop eating sugar / i drink a lot of soda
+i can't stop eating sugar / i tried quitting cold turkey
+i can't stop eating sugar / my doctor says i'm prediabetic
+i want to wake up earlier / i get up at 9 right now
+i want to wake up earlier / i want to get up at 6
+i want to wake up earlier / i go to bed at 1
+i want to wake up earlier / i sleep through my alarm
+i want to wake up earlier / i want to go to the gym before work
+i never have time for anything / work mostly
+i never have time for anything / i have three kids
+i never have time for anything / i'd read more
+i never have time for anything / i'm a single mom
+i never have time for anything / i scroll on my phone too much
+i'm always late / mostly to work
+i'm always late / my friends are mad at me
+i'm always late / i always think i have more time
+i'm always late / i have two little kids
+i'm always late / my boss warned me
+i forget everything / it's new
+i forget everything / i've always been like this
+i forget everything / i don't sleep well
+i forget everything / my grandma had alzheimer's
+i forget everything / i keep losing my keys
+i spend too much money / amazon
+i spend too much money / eating out
+i spend too much money / i have credit card debt
+i spend too much money / my wife does too
+i spend too much money / it makes me feel better
+my friend owes me money / 200 dollars
+my friend owes me money / since last summer
+my friend owes me money / he keeps making excuses
+my friend owes me money / i don't want to lose the friendship
+my friend owes me money / she lost her job
+my friend owes me money / now he's asking for more
+my mother in law hates me / she criticizes my cooking
+my mother in law hates me / my husband never says anything
+my mother in law hates me / she thinks i'm not good enough for her son
+my mother in law hates me / she comes over without calling
+my mother in law hates me / she's coming for christmas
+my sister and i are fighting / about money
+my sister and i are fighting / our mom's care
+my sister and i are fighting / i said something mean
+my sister and i are fighting / we haven't talked in months
+my sister and i are fighting / she didn't invite me to her wedding
+my coworker takes credit for my work / all the time
+my coworker takes credit for my work / my boss has no idea
+my coworker takes credit for my work / in the meeting yesterday
+my coworker takes credit for my work / i don't want drama
+my coworker takes credit for my work / now she's getting promoted
+my coworker talks too much / about her divorce
+my coworker talks too much / he sits right next to me
+my coworker talks too much / i don't want to be rude
+my coworker talks too much / i wear headphones but he doesn't care
+my coworker talks too much / i have a deadline
+i didn't get the job / i made it to the final round
+i didn't get the job / they didn't say why
+i didn't get the job / i've applied to 50 places
+i didn't get the job / i really needed the money
+i didn't get the job / i feel like a failure
+i didn't get the job / i messed up the interview
+i didn't get the raise / they said there's no budget
+i didn't get the raise / i've been there 5 years
+i didn't get the raise / the new guy makes more than me
+i didn't get the raise / i want to quit
+i didn't get the raise / they said i'm not ready
+i got a bad review at work / it's not fair
+i got a bad review at work / they said i'm too slow
+i got a bad review at work / i'm scared they'll fire me
+i got a bad review at work / i cried in front of my boss
+i got a bad review at work / they said i need to communicate better
+i had a bad dream / my mom died in it
+i had a bad dream / someone was chasing me
+i had a bad dream / i can't go back to sleep
+i had a bad dream / it's always the same one
+i had a bad dream / i started a new medication
+i said something stupid / in front of my boss
+i said something stupid / to a girl i like
+i said something stupid / i asked if she was pregnant
+i said something stupid / i was drunk
+i said something stupid / i can't stop thinking about it
+it's my first day at work tomorrow / it's an office job
+it's my first day at work tomorrow / i'm a waitress
+it's my first day at work tomorrow / i'm scared i'll mess up
+it's my first day at work tomorrow / i'm bad with people
+it's my first day at work tomorrow / what should i wear
+i'm having people over tonight / in two hours
+i'm having people over tonight / 8 people
+i'm having people over tonight / what should i cook
+i'm having people over tonight / my place is a mess
+i'm having people over tonight / one of them is vegan
+i don't know what to wear / to a wedding
+i don't know what to wear / it's a first date
+i don't know what to wear / it's freezing outside
+i don't know what to wear / nothing fits me
+i don't know what to wear / i have black jeans
+i have a long drive tomorrow / 12 hours
+i have a long drive tomorrow / with two kids
+i have a long drive tomorrow / i'm driving alone
+i have a long drive tomorrow / it's supposed to snow
+i have a long drive tomorrow / my car is old
+i have to go to the dentist / i haven't gone in 10 years
+i have to go to the dentist / i'm getting a root canal
+i have to go to the dentist / i hate the drill
+i have to go to the dentist / i have no insurance
+i have to go to the dentist / my tooth really hurts
+i'm scared of needles / i always faint
+i'm scared of needles / it's tomorrow
+i'm scared of needles / the pain
+i'm scared of needles / i've been avoiding my blood test
+there's a weird smell in my house / like rotten eggs
+there's a weird smell in my house / it's musty
+there's a weird smell in my house / in the bathroom
+there's a weird smell in my house / like something died
+there's a weird smell in my house / i can't tell where it's from
+my electric bill is too high / we used the same
+my electric bill is too high / it doubled
+my electric bill is too high / we have electric heat
+my electric bill is too high / i can't pay it
+my glasses broke / the screw fell out
+my glasses broke / it broke in the middle
+my glasses broke / i don't have a spare
+my glasses broke / i can't drive without them
+my zipper is stuck / it's caught on the lining
+my zipper is stuck / it's my winter jacket
+my zipper is stuck / i can't get it off
+i have jury duty / i can't miss work
+i have jury duty / i have a baby at home
+i have jury duty / i'm on vacation that week
+i have jury duty / how do i get out of it
+i have jury duty / i've never done it before
+my dog has fleas / i used a flea collar
+my dog has fleas / my house is full of carpet
+my dog has fleas / i found them on my couch too
+my dog has fleas / is that safe for cats
+my dog has fleas / i have a baby crawling around
+my faucet is dripping / it drips from under the sink
+my faucet is dripping / it keeps me up at night
+my faucet is dripping / the handle won't come off
+my faucet is dripping / i replaced the washer already
+my tv won't turn on / the light is blinking
+my tv won't turn on / it clicks
+my tv won't turn on / i bought it ten years ago
+my tv won't turn on / the screen is black but i hear it
+my tv won't turn on / i tried another outlet
+i have a stain on my shirt / grease from my bike
+i have a stain on my shirt / it's my favorite shirt
+i have a stain on my shirt / i need to wear it tonight
+i have a stain on my shirt / i put it in the dryer already
+i have a stain on my shirt / it's wool
+i have a stain on my shirt / sweat stains
+i think i'm getting sick / i've been sneezing all day
+i think i'm getting sick / my stomach feels weird
+i think i'm getting sick / my son brought it home from school
+i think i'm getting sick / i fly out on friday
+i can't stop eating sugar / after dinner
+i can't stop eating sugar / i gained 20 pounds
+i can't stop eating sugar / my husband keeps buying cookies
+i can't stop eating sugar / i get headaches when i stop
+i want to wake up earlier / i keep hitting snooze
+i want to wake up earlier / i can't fall asleep before 2
+i want to wake up earlier / it's so dark outside
+i want to wake up earlier / i'm always tired
+i never have time for anything / i work two jobs
+i never have time for anything / the house is always a mess
+i never have time for anything / i can't say no to people
+i never have time for anything / i want to see my friends more
+i'm always late / i can never find my keys
+i'm always late / i hate being early
+i'm always late / i have adhd
+i'm always late / traffic is always bad
+i forget everything / names mostly
+i forget everything / i'm 62
+i forget everything / i walk into a room and forget why
+i forget everything / i take sleeping pills
+i forget everything / my wife says it's getting worse
+i spend too much money / i love clothes
+i spend too much money / i can't say no to my kids
+i spend too much money / i don't even know where it goes
+i spend too much money / i earn enough though
+i spend too much money / going out with friends
+my friend owes me money / it was for rent
+my friend owes me money / he just went on vacation
+my friend owes me money / i already asked twice
+my friend owes me money / i feel bad asking
+my friend owes me money / we have nothing in writing
+my mother in law hates me / she says i'm a bad mother
+my mother in law hates me / she gives my kids candy behind my back
+my mother in law hates me / she lives with us
+my mother in law hates me / she's always been like this
+my mother in law hates me / i never did anything to her
+my sister and i are fighting / she's jealous of me
+my sister and i are fighting / i don't even know why
+my sister and i are fighting / she's being so selfish
+my sister and i are fighting / i miss her
+my sister and i are fighting / our parents always take her side
+my coworker takes credit for my work / i wrote the whole report
+my coworker takes credit for my work / it's my boss
+my coworker takes credit for my work / she's my friend
+my coworker takes credit for my work / should i tell hr
+my coworker takes credit for my work / nobody noticed
+my coworker talks too much / she's really nice though
+my coworker talks too much / about politics
+my coworker talks too much / it's all gossip
+my coworker talks too much / i can't concentrate
+my coworker talks too much / she's loud on the phone
+i didn't get the job / they wanted more experience
+i didn't get the job / it was my dream job
+i didn't get the job / they hired someone internal
+i didn't get the job / i've been looking for six months
+i didn't get the job / i'm so tired of this
+i didn't get the raise / i do the work of two people
+i didn't get the raise / he didn't even give me a reason
+i didn't get the raise / i'm so mad
+i didn't get the raise / maybe next year he said
+i got a bad review at work / my boss hates me
+i got a bad review at work / i made a lot of mistakes
+i got a bad review at work / i was going through a divorce
+i got a bad review at work / maybe they're right
+i got a bad review at work / i never got any training
+i had a bad dream / it felt so real
+i had a bad dream / i don't remember it
+i had a bad dream / i was falling
+i had a bad dream / my heart is still racing
+i had a bad dream / i have them every night
+i said something stupid / at a party
+i said something stupid / in a meeting
+i said something stupid / they all laughed
+i said something stupid / i want to disappear
+i said something stupid / i made a joke about his weight
+it's my first day at work tomorrow / i can't sleep
+it's my first day at work tomorrow / at a hospital
+it's my first day at work tomorrow / i don't know anyone there
+it's my first day at work tomorrow / i work from home
+it's my first day at work tomorrow / what if they don't like me
+i'm having people over tonight / i have nothing to cook
+i'm having people over tonight / they're coming at 7
+i'm having people over tonight / they're bringing their kids
+i'm having people over tonight / i don't have much money
+i'm having people over tonight / what can we play
+i don't know what to wear / for work
+i don't know what to wear / it's raining
+i don't know what to wear / i'm going to a concert
+i don't know what to wear / a blue dress maybe
+i don't know what to wear / i look fat in everything
+i have a long drive tomorrow / overnight
+i have a long drive tomorrow / my back hurts when i sit
+i have a long drive tomorrow / with my dog
+i have a long drive tomorrow / i get sleepy when i drive
+i have a long drive tomorrow / what should i pack
+i have to go to the dentist / just a cleaning
+i have to go to the dentist / i had a bad experience
+i have to go to the dentist / i'm scared of the needle
+i have to go to the dentist / i'm ashamed of my teeth
+i have to go to the dentist / it's for my son
+i'm scared of needles / it's for my daughter
+i'm scared of needles / i need a blood test
+i'm scared of needles / i cry every time
+i'm scared of needles / it's so embarrassing
+there's a weird smell in my house / it smells like fish
+there's a weird smell in my house / from the drain
+there's a weird smell in my house / we just moved in
+there's a weird smell in my house / only when the heat is on
+there's a weird smell in my house / like cat pee
+my electric bill is too high / it's twice as much as last month
+my electric bill is too high / we have an old fridge in the garage
+my electric bill is too high / my roommate runs the ac all day
+my electric bill is too high / they want to shut it off
+my glasses broke / one arm came off
+my glasses broke / the lens is scratched
+my glasses broke / how much are new ones
+my glasses broke / i have an old pair
+my zipper is stuck / a tooth is missing
+my zipper is stuck / it's my wedding dress
+my zipper is stuck / it splits open
+my zipper is stuck / i have to leave in ten minutes
+i have jury duty / do i get paid
+i have jury duty / what should i bring
+i have jury duty / i'm self employed
+i have jury duty / how long does it take
+i have jury duty / i forgot to go
+my dog has fleas / he keeps scratching all night
+my dog has fleas / i don't have a vacuum
+my dog has fleas / how do i know they're gone
+my faucet is dripping / it only drips when it's cold
+my faucet is dripping / it's the shower
+my faucet is dripping / the landlord won't fix it
+my tv won't turn on / the picture flickers
+my tv won't turn on / my kid threw something at it
+my tv won't turn on / it was working yesterday
+i have a stain on my shirt / it's olive oil
+i have a stain on my shirt / it's a white shirt
+i have a stain on my shirt / can i use bleach
+my foot fell asleep / my toes are tingling
+my foot fell asleep / it's been an hour
+i think i'm getting sick / i feel so weak
+i think i'm getting sick / i already took vitamin c
+i think i'm getting sick / should i still go to work
+i can't stop eating sugar / ice cream is my weakness
+i can't stop eating sugar / i don't eat breakfast
+i can't stop eating sugar / what can i eat instead
+i want to wake up earlier / i have two alarms
+i want to wake up earlier / i'm a night owl
+i want to wake up earlier / i start work at 7
+i never have time for anything / i'm in school and working
+i never have time for anything / the commute takes two hours
+i never have time for anything / nobody helps me
+i'm always late / i take forever to get ready
+i'm always late / i snooze too much
+i'm always late / it's embarrassing
+i forget everything / i left the stove on yesterday
+i forget everything / i'm only 30
+i forget everything / is it dementia
+i forget everything / i forgot my son's birthday
+i spend too much money / i have nothing saved
+i spend too much money / mostly video games
+i spend too much money / i hide it from my husband
+i spend too much money / rent takes half my pay
+my friend owes me money / it's only 20 bucks
+my friend owes me money / she blocked me
+my friend owes me money / he says he'll pay me next month
+my friend owes me money / we've been friends since school
+my mother in law hates me / she compares me to his ex
+my mother in law hates me / we see her every sunday
+my mother in law hates me / i cried after her visit
+my sister and i are fighting / she called me lazy
+my sister and i are fighting / i already apologized
+my sister and i are fighting / she won't answer my calls
+my coworker takes credit for my work / i'm so angry
+my coworker takes credit for my work / i confronted him and he laughed
+my coworker takes credit for my work / i'm new there
+my coworker talks too much / she talks about her kids all day
+my coworker talks too much / i already told her
+my coworker talks too much / he's my boss
+i didn't get the job / i'm 55 and nobody wants me
+i didn't get the job / they ghosted me
+i didn't get the job / my wife is disappointed
+i didn't get the raise / i asked for 10 percent
+i didn't get the raise / my coworker got one
+i didn't get the raise / i was too scared to push
+i got a bad review at work / i always work late
+i got a bad review at work / they want me to sign it
+i got a bad review at work / i have a new boss
+i had a bad dream / it was about my ex
+i had a bad dream / i dreamed i was back in school
+i had a bad dream / i'm scared to go back to bed
+i said something stupid / i called my teacher mom
+i said something stupid / now she won't talk to me
+i said something stupid / i always do this
+it's my first day at work tomorrow / i'm so excited
+it's my first day at work tomorrow / i haven't worked in 10 years
+it's my first day at work tomorrow / i don't want to be late
+i'm having people over tonight / my in laws
+i'm having people over tonight / i hate hosting
+i'm having people over tonight / i have to clean everything
+i don't know what to wear / my friend's birthday dinner
+i don't know what to wear / i'm short and curvy
+i don't know what to wear / something comfortable
+i have a long drive tomorrow / i only slept four hours
+i have a long drive tomorrow / i hate highways
+i have a long drive tomorrow / we leave at 5 in the morning
+i have to go to the dentist / i have three cavities
+i have to go to the dentist / i always gag
+i have to go to the dentist / can they put me to sleep
+i'm scared of needles / i'm pregnant and they take blood all the time
+i'm scared of needles / i passed out last time
+i'm scared of needles / does the cream help
+there's a weird smell in my house / in the laundry room
+there's a weird smell in my house / like wet dog
+there's a weird smell in my house / the fridge maybe
+my electric bill is too high / i live alone
+my electric bill is too high / it's been so cold
+my electric bill is too high / we have a pool
+my glasses broke / my dog chewed them
+my glasses broke / i have a meeting tomorrow
+my zipper is stuck / the slider came off
+my zipper is stuck / it's a cheap jacket
+i have jury duty / i don't want to go
+i have jury duty / it's in two weeks
+i have jury duty / i'm not a citizen
+i have jury duty / i'm 75
+the cat has fleas / she hates baths
+my dog has fleas / i washed his bed already
+my faucet is dripping / it's really old
+my faucet is dripping / it's the hot side
+my tv won't turn on / it's a samsung
+my tv won't turn on / i unplugged it already
+i have a stain on my shirt / it's chocolate
+i have a stain on my shirt / i don't have vinegar
+i think i'm getting sick / my nose is running
+i think i'm getting sick / i was out in the rain yesterday
+i can't stop eating sugar / i eat when i'm bored
+i can't stop eating sugar / my teeth are getting bad
+i want to wake up earlier / i just feel better when i do
+i want to wake up earlier / i stay up watching tv
+i never have time for anything / i have a newborn
+i never have time for anything / my job is killing me
+i'm always late / i lose track of time
+i'm always late / my girlfriend hates it
+i forget everything / even what i was about to say
+i forget everything / i'm under a lot of stress
+i spend too much money / i order food every night
+i spend too much money / i'm on a fixed income
+i spend too much money / i buy stuff when i'm sad
+my friend owes me money / he acts like nothing happened
+my friend owes me money / 50 dollars
+my friend owes me money / it's been a year
+my mother in law hates me / she ignores me at dinner
+my mother in law hates me / she wants to move in with us
+my mother in law hates me / my wife takes her side
+my sister and i are fighting / it's about our dad's house
+my sister and i are fighting / she said i'm selfish
+my sister and i are fighting / i don't want to talk to her
+my coworker takes credit for my work / he does it every time
+my coworker takes credit for my work / how do i bring it up
+my coworker talks too much / i can't get anything done
+my coworker talks too much / about his weekend
+i didn't get the job / i thought the interview went well
+i didn't get the job / i don't know what i did wrong
+i didn't get the job / maybe i should go back to school
+i didn't get the raise / i've been here since 2019
+i didn't get the raise / i might look for something else
+i got a bad review at work / they said i'm not a team player
+i got a bad review at work / i'm so embarrassed
+i got a bad review at work / i think she wants me gone
+i had a bad dream / there were spiders everywhere
+i had a bad dream / my teeth fell out
+i had a bad dream / i woke up crying
+i said something stupid / at my sister's wedding
+i said something stupid / it was a text
+i said something stupid / i feel like an idiot
+it's my first day at work tomorrow / i'm so nervous
+it's my first day at work tomorrow / it's at a grocery store
+it's my first day at work tomorrow / should i bring lunch
+i'm having people over tonight / i have no idea what to make
+i'm having people over tonight / just a few friends
+i'm having people over tonight / my house is tiny
+i don't know what to wear / it's for a job interview
+i don't know what to wear / it's 90 degrees out
+i don't know what to wear / i only have sneakers
+i have a long drive tomorrow / my wife is coming with me
+i have a long drive tomorrow / about 8 hours
+i have a long drive tomorrow / i'm worried about falling asleep
+i have to go to the dentist / i'm getting a crown
+i have to go to the dentist / it's been 5 years
+i have to go to the dentist / i can't afford it
+i'm scared of needles / i get dizzy
+i'm scared of needles / i have to get a shot on friday
+there's a weird smell in my house / it smells sour
+there's a weird smell in my house / near the washing machine
+there's a weird smell in my house / it comes from the vents
+my electric bill is too high / it went up 50 dollars
+my electric bill is too high / i work from home
+my electric bill is too high / i have space heaters
+my glasses broke / the nose pad came off
+my glasses broke / i can fix it with glue right
+my zipper is stuck / it won't go up
+my zipper is stuck / it's my jeans
+i have jury duty / it's next monday
+i have jury duty / i don't have a ride
+i have jury duty / my boss is mad about it

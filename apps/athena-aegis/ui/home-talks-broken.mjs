@@ -393,5 +393,12 @@ export function brokenTalks({ steps, dots }) {
       ],
       next: { do: "Tomorrow early go out and turn over ten leaves. Tell me what you see: dots in clumps, crumbs, slime, or clean cuts. Until then a hard spray of water can't be wrong.", tried: "Then take a leaf in a bag to your county's extension office or a good garden center. They name it in a minute, free, and say what works in your area. That's better than three sprays on suspicion.", long: "Aphids about a week with the hose. Caterpillars are gone the day you pick them. The plant makes new leaves within two weeks, if the heart is still there.", bad: "Mostly not. A tomato can lose a third of its leaves and still give you plenty." } },
   ];
-  return talks.map(({ hears, not, first, adds, next }) => ({ hears, not: { test: line => OFF.test(line) || !!not?.test(line) }, first, adds, next: nextOf(AFTER.find(([line]) => hears.test(line))?.[0], next) }));
+  return talks.map(finish);
 }
+
+// A subject alone ("jury duty") opens a talk only when somebody speaks of themselves, in one short sentence, and not of the past or of somebody's friend.
+const OWNS = /^(?!(?:what does|what is an?|whats an?|who|when did|when was|where|define|tell me about|write|make|draw|show|open|play|find|read|list|give me|explain|compare|how (?:many|much|old|big|far)|is there an?)\b)(?=.{0,12}\b(?:i|im|ive|my|me|we|were|our|the|this|that|there|theres|another|company|first|waking|blood|needles|something|what|new|these)\b)(?:\S+ ?){2,16}$/;
+const TOLD = /\b(?:remind|timer|email|e ?mail|letter|poem|song|story|joke|essay|movie|film|book|game|quiz|history|used to|years? ago|as a kid|when i was|(?:he|she|they) (?:said|told|asked|wants?)|word for|mean|means|meaning|synonym|rhymes?|translate|in (?:spanish|french|german)|price|buy|order)\b/;
+const heard = (hears, net) => ({ test: line => hears.test(line) || net.test(line) && OWNS.test(line) && !TOLD.test(line) });
+/** A talk as home-talks.mjs wants it: what never belongs to it, and what anybody asks next. @param {{ hears: RegExp, not?: RegExp, first: Function, adds: any[], next: Record<string, string>, early?: string, own?: boolean, net?: RegExp }} talk */
+export const finish = ({ hears, not, first, adds, next, early, own, net }) => ({ early, hears: net ? heard(hears, new RegExp(net.source)) : hears, not: { test: line => !own && OFF.test(line) || !!not?.test(line) }, first, adds, next: nextOf(AFTER.find(([line]) => hears.test(line))?.[0], next) });
