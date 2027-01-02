@@ -422,6 +422,16 @@ is `set-` in `olympus.css`.
 - After a power cut the fridge, a full freezer and a half-full one stand side by
   side, each with its hours; on a phone below each other.
 
+### Done, and tables (DONE-CARD-1, TABLE-CARD-1)
+
+- What was put on a list, kept as a note or added to the family tree is said on
+  a small card with the picture of each thing (`ui/done-answer.mjs`). A golden
+  tick stands there only when something was added. This comes many times a day,
+  so it is calmer than a card with a figure: no royal blue, no golden rim.
+- A table in an answer is a card like the others. Its heads are gold and may
+  break over two lines on a phone, a figure never leaves its unit, and four
+  short columns fit without sliding.
+
 ### A row of tools (TOOL-STRIP-1)
 
 In Spreadsheets and Writer the tools stand on one strip of slate, as signs of

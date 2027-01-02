@@ -471,6 +471,15 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .olympus .md-table tbody tr:nth-child(even) td{background:none}
 .olympus .md-table .md-pinned tr :is(th,td):first-child{background:#0b1b38}
 .olympus .md-table .md-number{text-align:right;font-variant-numeric:tabular-nums}
+/* TABLE-CARD-1: a table in an answer is a card like the others: royal blue, a golden rim, a golden line under its heads, and what each row is about a little stronger. */
+.olympus .message-content.md .md-table{border-color:#e9bd6266;background:var(--a-royal)}
+.olympus .message-content.md .md-table th{color:var(--a-gold);border-bottom-color:#e9bd6273;background:#0a1d45a6}
+.olympus .message-content.md .md-table tbody td:first-child{font-weight:600}
+.olympus .message-content.md .md-table .md-pinned tr>:first-child{background:#123064}
+.olympus .message-content.md .md-table .md-pinned thead tr>:first-child{background:#0e2450}
+.olympus .message-content.md .md-table .md-number{min-width:0}
+.olympus .message-content.md .md-table td.md-number{white-space:nowrap}
+@media(max-width:700px){.olympus .message-content.md .md-table :is(th,td){padding:.55em .6em}.olympus .message-content.md .md-table th{white-space:normal;vertical-align:bottom}.olympus .message-content.md .md-table .md-number:is(th){min-width:min-content}}
 @media(hover:hover){.olympus .md-table tbody tr:hover td{background:rgb(143 224 255/.06)}}
 .olympus .md blockquote{position:relative;padding:.3em 0 .3em 1.25em;border-left:0;color:var(--a-ink-2);font-size:1.06em}
 .olympus .md blockquote::before{content:"";position:absolute;inset:.2em auto .2em 0;width:3px;border-radius:3px;background:linear-gradient(#fff,var(--a-light) 35%,#3b7fd0)}
@@ -579,6 +588,13 @@ button.letter-open:focus-visible{outline:2px solid var(--a-light);outline-offset
 .figure-card:has(>.set-dial)::before{content:none}
 .figure-card:has(>.set-dial)>.figure-most{font-size:1.7em}
 :root[data-contrast=more] .set-card>:is(.set-what,.set-note){color:#fff}
+/* DONE-CARD-1: done, and for what (done-answer.mjs). Calmer than a card with a figure, because it comes many times a day. */
+.olympus .message-content.md>p.done-card{display:flex;align-items:center;gap:.95em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.4em 0 .7em;padding:.6em 1.2em .6em .8em;border:1px solid var(--a-line-strong);border-radius:var(--a-round-m);background:linear-gradient(168deg,#153064e6,#0c1f45e6)}
+.done-words{min-width:0;text-wrap:pretty}
+.done-things{display:flex;flex:none;position:relative}
+.done-things>span{width:2.7em;height:2.7em;background:var(--thing) center/contain no-repeat}
+.done-things>span+span{margin-left:-.55em}
+.done-things[data-done]::after{content:"";position:absolute;right:-.3em;bottom:-.25em;width:1.25em;height:1.25em;border:2px solid #0e234d;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1403' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.6 4.7L19 7'/%3E%3C/svg%3E") center/70% no-repeat,var(--a-gold)}
 /* CHORD-CARD-1: a chord on the neck of a guitar and on the keys of a piano (chord-answer.mjs). */
 .olympus .message-content.md>p.chord-card{display:flex;flex-wrap:wrap;align-items:center;gap:1em 1.8em;box-sizing:border-box;width:fit-content;max-width:min(100%,38em);margin:.5em 0 .9em;padding:1em 1.4em;border:1px solid #e9bd6266;border-radius:var(--a-round-m);background:var(--a-royal)}
 .chord-words{white-space:normal;flex:1 1 11em;min-width:0;line-height:1.5;text-wrap:pretty;color:var(--a-ink-2)}

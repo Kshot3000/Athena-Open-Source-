@@ -37,6 +37,12 @@ const EXACT = [
   [`(An? ${N}% (?:tip|tax|sales tax) on ${CASH} is )(${CASH})(, )(so .+\\.)`, () => ({ thing: MONEY })],
   [`((?:.+\\. )?Each of the \\d+ pays )(${CASH})(\\. ?)(.*)`, () => ({ thing: MONEY })],
   [`((?:${N} (?:foot|×) ${N}(?: feet)?|${AMOUNT}(?: of \\w+(?: \\w+)?)?) (?:is|are|weighs?) (?:about )?)(${AMOUNT})(, |\\. ?)(.*)`, (lead, most) => ({ thing: thingOf(most) })],
+  // EXACT-CARD-2: a yes or a no, pay for a year, the week, the clocks, somebody's age, the way of a marathon.
+  [`()(Yes|No)(, )(${N} is (?:prime\\. Only 1 and ${N} divide it|[\\d ×]+)\\.)`, () => ({ thing: SUM })], [`()(Yes|No)(, )(February \\d{4} has 2[89] days\\.)`, () => ({ thing: DAYS })],
+  [`()(About ${CASH} (?:a year|an hour))(, )(${CASH} .+ before tax\\.)`, () => ({ thing: MONEY })], [`()(Week \\d{1,2})( )(of \\d{4}, counting weeks from Monday\\.)`, () => ({ thing: DAYS })],
+  [`(The clocks go (?:forward|back) .{3,24}? on )(${DATE})(, )(at .+\\.)`, (lead, most) => dated(most)],
+  [`()(\\d{1,3})(, )(or \\d{1,3} if this year's birthday is still to come\\.)`, () => ({ thing: "plan/cake" })],
+  [`((?:A|The|An|Half a) [a-z ]{3,24} is )(${N} miles)(, or )(${N} km\\.)`, () => ({ thing: "toys/shoe" })],
 ].map(([form, look]) => [one(form), look]);
 const CARD = { ace: "A", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", jack: "J", queen: "Q", king: "K" }, SUITS = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const side = word => `exact/${word.toLowerCase()}`, sides = list => list.match(/heads|tails/gi).map(side);
