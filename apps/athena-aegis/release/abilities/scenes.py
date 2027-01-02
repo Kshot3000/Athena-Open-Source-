@@ -78,7 +78,12 @@ def pen(at, turn, scale=1, body=GOLD):
 
 @scene
 def files():
-    stage(); page(at=(-.82, .55, .98), turn=(0, -9, 14)); page(at=(.82, .55, .98), turn=(0, 9, -14)); page(1.4, 1.86, 7, gold=(3,), at=(0, -.1, 1.02))
+    """A drawer pulled out, and what is in it stands in order (OWN-THING-1)."""
+    stage(eye=(0, -8.0, 4.4), look=(0, 0, .80)); body, tabs = paint("#1f55d6", .25), (GOLD, paint("#2fb7a0"), paint("#e2744a"), ICE, GOLD, paint("#8f6bff"))
+    parts = [plate(2.3, .98, body, (0, -.86, .52), deep=.12, round_=.10, edge=.03), box((.06, 1.66, .80), NAVY, (-1.08, .0, .46)), box((.06, 1.66, .80), NAVY, (1.08, .0, .46)), box((2.2, 1.66, .06), NAVY, (0, 0, .08)), plate(.74, .24, GOLD, (0, -.94, .74), deep=.05, round_=.05), plate(.64, .15, PEARL, (0, -.975, .74), deep=.03, round_=.03), line([(-.34, -.94, .34), (-.30, -1.10, .30), (.30, -1.10, .30), (.34, -.94, .34)], .045, GOLD)]
+    for k, m in enumerate(tabs):
+        y = -.62 + k * .25; x = -.72 + (k % 3) * .72; z = .78 + .035 * k; parts += [plate(1.98, .94, PEARL if k % 2 else ICE, (0, y, z), (-7, 0, 0), deep=.05, round_=.07), plate(.50, .26, m, (x, y + .05, z + .56), (-7, 0, 0), deep=.05, round_=.07)]
+    lifted = page(1.34, .98, 4, PEARL, gold=(1,), ink=paint("#5b86cf"), at=(.28, .42, 1.52), turn=(-7, 7, 0)); group(parts + [lifted], (0, .10, .02), (0, 0, 20), .92)
 
 
 @scene
@@ -90,13 +95,25 @@ def folders():
 
 @scene
 def pdf():
-    stage(); page(at=(-.80, .5, .96), turn=(0, -8, 16)); page(at=(.80, .5, .96), turn=(0, 8, -16)); page(1.42, 1.86, 5, top=0, at=(0, -.12, 1.02), short=(.6, 1, .9, .95, .5), head=None)
-    line([(-.34, -.19, .46), (-.24, -.19, .66), (-.18, -.19, .44), (-.07, -.19, .58), (0, -.19, .46), (.10, -.19, .56), (.16, -.19, .47), (.44, -.19, .55)], .022, GOLD); pen((.46, -.24, .60), (14, 34, 0), .86)
+    """A stack of white pages in a clip, signed (OWN-THING-1)."""
+    stage(eye=(0, -9.6, 3.6), look=(0, 0, 1.04)); ink, red = paint("#5b86cf"), paint("#e04848", .25, .8); parts = [plate(1.62, 1.96, PEARL, (.018 * (k % 2), .05 * k, .012 * (k % 3)), (0, [0, -2, 1.5, -1, 2.5, -2.5][k], 0), deep=.035, round_=.05) for k in range(1, 6)]
+    parts += [page(1.62, 1.96, 5, PEARL, ink=ink, top=.52, short=(1, .92, 1, .6, 0.01)), plate(.60, .24, red, (-.42, -.05, .70), deep=.05, round_=.06), plate(.38, .05, PEARL, (-.42, -.085, .70), deep=.03, round_=.02)]
+    parts += [line([(-.58, -.06, -.74), (-.46, -.06, -.50), (-.40, -.06, -.76), (-.26, -.06, -.58), (-.18, -.06, -.74), (-.06, -.06, -.60), (.02, -.06, -.72), (.34, -.06, -.62)], .026, GOLD)]
+    parts += [box((.66, .44, .20), NAVY, (.28, .12, .98), bevel=.05), line([(.10, -.10, 1.02), (.10, -.13, 1.20), (.18, -.10, 1.34), (.38, -.10, 1.34), (.46, -.13, 1.20), (.46, -.10, 1.02)], .030, GOLD)]
+    group(parts, (-.16, .0, 1.06), (-10, 0, 9), .94); pen((.14, -.56, .52), (16, 42, 0), .98)
 
 
 @scene
 def writer():
-    stage(); page(at=(-.86, .5, .96), turn=(0, -8, 18)); page(1.5, 1.9, 7, gold=(3,), at=(-.02, 0, 1.04), turn=(0, 0, -6)); pen((.42, -.34, .84), (10, 40, 0), 1.0)
+    """A typewriter with a page in it (OWN-THING-1)."""
+    stage(eye=(0, -9.0, 4.5), look=(0, 0, 1.0)); body = paint("#1f5be0", .22, .9); side = [(-.98, .06), (-.98, .22), (-.16, .56), (-.06, .86), (.18, 1.0), (.62, 1.0), (.82, .80), (.82, .06)]
+    parts = [shape(side, 2.16, body, (0, 0, 0), (90, 0, 90), bevel=.05), box((2.34, 1.9, .07), NAVY, (0, -.07, .04), bevel=.03)]
+    for r_ in range(4):
+        y = -.84 + r_ * .185; z = .22 + (y + .98) * .415 + .07; n = 9 if r_ else 1
+        if not r_: parts.append(box((1.06, .13, .07), GOLD, (0, y, z), (22, 0, 0), bevel=.03)); continue
+        for c in range(n): x = (c - 4) * .205 + (.05 if r_ % 2 else -.03); parts += [disc(.082, .05, GOLD, (x, y, z), (22, 0, 0), bevel=.012), disc(.066, .05, PEARL if (r_, c) != (2, 4) else LIGHT, (x, y - .008, z + .014), (22, 0, 0), bevel=.012)]
+    parts += [rod(.15, (-1.16, .34, 1.08), (1.16, .34, 1.08), NAVY, bevel=.02), rod(.11, (-1.32, .34, 1.08), (-1.16, .34, 1.08), GOLD, bevel=.02), rod(.11, (1.16, .34, 1.08), (1.32, .34, 1.08), GOLD, bevel=.02), line([(-1.18, .20, 1.20), (-1.40, -.02, 1.36)], .028, GOLD), rod(.024, (-.98, .17, 1.19), (.98, .17, 1.19), GOLD), plate(.62, .10, GOLD, (0, -.10, .74), (-16, 0, 0), deep=.03, round_=.04)]
+    parts.append(page(1.42, 1.24, 5, PEARL, gold=(0,), ink=paint("#5b86cf"), short=(.5, 1, .9, 1, .45), at=(0, .44, 1.72), turn=(-9, 0, 0))); group(parts, (0, 0, .03), (0, 0, 15), .90)
 
 
 @scene
@@ -229,7 +246,15 @@ def books():
 
 @scene
 def wiki():
-    stage(); page(at=(-.86, .6, .98), turn=(0, -8, 16)); page(at=(.86, .6, .98), turn=(0, 8, -16)); page(1.5, 1.9, 7, gold=(1,), at=(0, 0, 1.04), short=(.5, .45, .42, .4, .95, 1, .8)); ball(.34, paint("#e2744a", .5, .3), (.34, -.20, 1.38)); ring(.52, .018, GOLD, (.34, -.20, 1.38), (68, 18, 0))
+    """A row of old volumes, and the world on top of them (OWN-THING-1)."""
+    stage(eye=(0, -9.9, 3.3), look=(0, 0, 1.12)); skins = ("#1f4fc4", "#8c2f3c", "#1f6f63", "#1f4fc4", "#8c2f3c", "#b06a2c", "#1f4fc4"); x = -1.30
+    for k, c in enumerate(skins):
+        w, h = (.34, .30, .38, .32, .36, .30, .34)[k], (1.12, 1.04, 1.18, 1.08, 1.14, 1.02, 1.16)[k]; lean = 0 if k < 6 else 13; b = [box((w, .86, h), paint(c, .35, .5), (0, 0, h / 2), bevel=.05), box((w - .09, .84, h - .05), PEARL, (0, .05, h / 2 + .045), bevel=.01)]
+        for z, t in ((.13, .035), (.20, .018), (h - .14, .035), (h - .21, .018)): b.append(box((w + .012, .05, t), GOLD, (0, -.42, z), bevel=.008))
+        b.append(plate(w * .58, .20, GOLD, (0, -.435, h * .60), deep=.03, round_=.03)); group(b, (x + w / 2 + (.10 if lean else 0), .0, .02), (0, -lean, 0)); x += w + .015
+    import numpy as np; from PIL import Image   # A globe for a desk: the seas in one light blue, the land in gold.
+    px = np.asarray(Image.open(Path(kit.UI) / "vendor/planets/earth.webp").convert("RGB")).astype(float); land = np.clip((px[..., 0] + px[..., 1] - 1.05 * px[..., 2] - 30) / 30, 0, 1)[..., None]; flat = (47, 126, 232) * (1 - land) + np.array((240, 196, 104)) * land; Image.fromarray(flat.astype("uint8")).save("/tmp/desk-globe.png")
+    me = ball(.43, picture("/tmp/desk-globe.png", .3), (-.22, -.02, 1.84)); me.rotation_euler = (.25, .2, -1.4); ring(.52, .022, GOLD, (-.22, -.02, 1.84), (90, 0, 0)); rod(.03, (-.22, -.02, 1.24), (-.22, -.02, 1.36), GOLD); lathe([(.001, 1.16), (.26, 1.16), (.24, 1.20), (.07, 1.25), (.04, 1.30), (.001, 1.30)], GOLD, (-.22, -.02, 0))
 
 
 @scene
@@ -339,8 +364,11 @@ def invoice():
 
 @scene
 def resume():
-    stage(); page(at=(-.80, .5, .96), turn=(0, -9, 14)); person_ = [plate(1.45, .52, GOLD, (0, -.04, .69), deep=.05, round_=.10), disc(.19, .05, NAVY, (-.45, -.09, .70)), ball(.075, PEARL, (-.45, -.14, .75), (1, .5, 1)), ball(.12, PEARL, (-.45, -.13, .59), (1, .4, .55)), plate(.62, .07, NAVY, (.20, -.075, .76), deep=.03, round_=.03), plate(.42, .05, NAVY, (.10, -.075, .62), deep=.03, round_=.025)]
-    page(1.45, 1.9, 5, top=.48, head=person_, gold=(0, 3), short=(.4, 1, .85, .45, .95), at=(.18, 0, 1.04))
+    """A clipboard in leather, and somebody's page on it (OWN-THING-1)."""
+    stage(eye=(0, -9.0, 2.8), look=(0, 0, 1.02)); hide, ink = paint("#8a4f2b", .45, .4), paint("#5b86cf"); face = [plate(.50, .56, paint("#1f5be0", .25), (-.44, -.05, .52), deep=.05, round_=.08), ball(.115, PEARL, (-.44, -.10, .59), (1, .5, 1)), ball(.19, PEARL, (-.44, -.085, .33), (1, .3, .52))]
+    head = face + [plate(.70, .10, GOLD, (.26, -.05, .66), deep=.04, round_=.04), plate(.52, .055, ink, (.17, -.045, .50), deep=.03, round_=.025), plate(.62, .055, ink, (.22, -.045, .38), deep=.03, round_=.025)]
+    parts = [plate(1.74, 2.08, hide, (0, .05, -.02), deep=.09, round_=.12, edge=.03), page(1.48, 1.78, 5, PEARL, ink=ink, top=.72, head=head, gold=(2,), short=(1, .85, .45, .95, .7), at=(0, -.03, -.08)), box((.74, .13, .17), GOLD, (0, -.10, .92), bevel=.05), line([(-.20, -.10, .98), (-.15, -.10, 1.15), (.15, -.10, 1.15), (.20, -.10, .98)], .035, GOLD)]
+    group(parts, (-.18, .05, 1.08), (-9, 0, 10), .95); tick(.27, (.98, -.42, .36))
 
 
 @scene

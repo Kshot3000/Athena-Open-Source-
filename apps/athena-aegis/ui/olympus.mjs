@@ -8,6 +8,7 @@
 // This file only draws and routes clicks. What exists and what may open is
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
+import { fillRows } from "./full-rows.mjs";
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
 import { CHATS_FIRST, findThings, isQuestion, rateCards } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, groupOf } from "./groups.mjs";
@@ -371,7 +372,11 @@ export function createOlympus(root, host) {
     inOrder(rates ? allPages.toSorted((a, b) => best.get(b) - best.get(a)) : allPages, pages.firstElementChild);
     $("explore-none").hidden = !all || found > 0;
     first.classList.toggle("oly-away", explore.value.trim() !== "");
+    fillAll();
   }
+  function fillAll() { if (!pages.hidden) for (const { page, shelf } of shelves) if (!page.hidden) fillRows(shelf); }
+  // Another width of the window has another number of columns.
+  let across = 0; new ResizeObserver(() => { if (pages.clientWidth !== across) { across = pages.clientWidth; fillAll(); } }).observe(pages);
   // As in Find, Enter opens the best one.
   explore.addEventListener("keydown", event => {
     if (event.key !== "Enter" || event.isComposing || !explore.value.trim()) return;
