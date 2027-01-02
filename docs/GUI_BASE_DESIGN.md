@@ -1053,7 +1053,7 @@ things seen straight from the front (`release/abilities/pieces.py`, packed into
 - A photo that is only looked at hangs on a blue wall (GALLERY-3D-1, photos.css): the carved frame of Studio as the canvas's own border, `make_lamp` above it by CSS anchors,
   the others as small framed pictures, its name on an enamel plate. Cropping, hiding, cutting out and reading take the frame away, because places on the photo are counted from its edge.
 - A kind of place in Maps has its thing (MAP-3D-1, `placeThing(kind)` in map-source.mjs, `map_*` in pieces.py to assets/map): on the tiles, in the list, and large on the card. The city itself is
-  royal blue with golden roads, lit windows and dark roofs (MAP-GLOW-1, `mapStyle`); a name of a place is never translated.
+  a deep blue night with golden roads, houses of night glass, slate or warm stone by their height (always the same one), lit windows, whole lit floors and glass towers (MAP-GLOW-2, `mapStyle`, `litWindows`); a name of a place is never translated.
 - What goes into a dish or a basket is shown as itself (FOOD-3D-1, food-things.mjs, `release/abilities/food.py` to assets/food, 91 pieces): `foodThing(words)` knows it in six languages, the longest words win
   ("chicken broth" is a pot), what has no piece is shown by its shelf. In recipes in the chat while she writes them (`dressFood`), in Cooking and on the shopping list. What money went to in Keep track (`spentThing`, `sortThing`)
   and what is left on a to-do list (`todoThing`) have theirs too (SPENT-3D-1). What stands in app.js from the start
