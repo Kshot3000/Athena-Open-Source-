@@ -7,7 +7,7 @@
    their dark ink: they are in the list of the rule below. :where() keeps that
    list from outweighing the rule for pressed buttons. */
 :root[data-contrast=more] {--muted:#fff;--text:#fff;--line:#fff}
-:root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(:where(svg *,.sol-face *,.law-mini,.law-mini *,.who-face,.studio-slide *,.oly-glyph,.skip-link,:disabled,:is(.studio-paper,.books[data-page=light] .books-words,.docx-page,.pdf-pad,.sb-head,.sht-cell[style*=background-color]) :not(button,button *))) {color:#fff!important;text-shadow:none}
+:root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(:where(svg *,.sol-face *,.pdf-box,.law-mini,.law-mini *,.who-face,.studio-slide *,.oly-glyph,.skip-link,:disabled,:is(.studio-paper,.books[data-page=light] .books-words,.docx-page,.pdf-pad,.sb-head,.sht-cell[style*=background-color]) :not(button,button *))) {color:#fff!important;text-shadow:none}
 /* All words are white here, so what she has said is underlined instead. */
 :root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
 :root[data-contrast=more] ::highlight(read-along),:root[data-contrast=more] ::highlight(read-along-book) {background-color:#8fe0ff52;color:#fff;text-decoration:underline}

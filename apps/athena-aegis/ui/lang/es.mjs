@@ -6621,6 +6621,8 @@ export default {
   "That is more than 500 pages. Save this one first, then start another.": "Son más de 500 páginas. Guarda este primero y luego empieza otro.",
   "Together these files are over 80 MB. Choose fewer or smaller ones.": "Juntos, estos archivos superan los 80 MB. Elige menos o más pequeños.",
   "Go to the page that needs your name, then press Sign.": "Ve a la página que necesita tu nombre y pulsa Firmar.",
+  "Press a box on the page to fill it in.": "Pulsa una casilla de la página para rellenarla.",
+  "The form": "El formulario",
   "Press Write, Today's date or Tick, then drag it to its place.": "Pulsa Escribir, Fecha de hoy o Marca y arrástralo a su sitio.",
   "{} of {} chosen": "{} de {} elegidas",
   "1 page": "1 página",

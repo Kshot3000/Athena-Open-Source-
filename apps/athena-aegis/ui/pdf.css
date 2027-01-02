@@ -69,6 +69,19 @@ dialog.pulse.pdf [data-pdf=cover][aria-pressed=true],dialog.pulse.pdf .pdf-quick
 .pdf-mark i {display:none}
 .pdf-mark[data-on] i {display:block;position:absolute;right:-31px;bottom:-31px;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#1f6fd0 0 7px,#fff 7.5px 9px,transparent 9.5px);cursor:nwse-resize;touch-action:none}
 
+/* The boxes of a form (PDF-FORM-1). The page's picture shows what is in them, and the field itself only while somebody writes. */
+.pdf-boxes {position:absolute;inset:0;text-size-adjust:none;-webkit-text-size-adjust:none}
+.pdf .pdf-boxes .pdf-box {appearance:none;position:absolute;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:0 2px;border:0;border-radius:2px;background:#1f6fd01c;box-shadow:0 0 0 1px #1f6fd05c;color:transparent;font:var(--letters,12px)/1.2 "Athena PDF",Arial,Helvetica,sans-serif;resize:none;cursor:text}
+.pdf .pdf-boxes .pdf-box:is([type=checkbox],[type=radio],[type=button],select) {cursor:pointer}
+.pdf .pdf-boxes .pdf-box[type=radio] {border-radius:50%}
+/* A small box to tick is still large enough for a finger. */
+.pdf .pdf-boxes .pdf-box:is([type=checkbox],[type=radio])::before {content:"";position:absolute;inset:min(0px,calc((100% - 32px)/2));width:auto;height:auto;margin:0;border:0;background:none;rotate:none}
+.pdf .pdf-boxes .pdf-box:hover {background:#1f6fd038}
+.pdf .pdf-boxes .pdf-box:focus {outline:2px solid #1f6fd0;outline-offset:1px}
+.pdf .pdf-boxes .pdf-box:is([type=text],[type=password],textarea):is(:focus,[data-fresh]) {background:#fff;color:#111}
+.pdf-box::picker-icon {display:none}
+.pdf[data-covering] .pdf-boxes {pointer-events:none}
+
 /* The signature, and a file that wants its password. */
 .pdf-card {position:absolute;inset:0;z-index:3;margin:auto;height:fit-content;box-sizing:border-box;width:min(100% - 2*var(--view-gap),calc(600*var(--a-px)));max-height:100%;overflow:auto;display:grid;gap:calc(14*var(--a-px));padding:calc(24*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-slate);box-shadow:var(--a-shade),0 0 0 100vmax #02061099}
 .pdf-card h3 {margin:0;font:500 calc(26*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
