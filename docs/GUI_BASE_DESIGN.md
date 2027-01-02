@@ -1708,6 +1708,20 @@ stands there now gets the keyboard back; is there none, the group it was in hold
 the place, so that pressing Enter once more does nothing by mistake. A tool that
 moves the keyboard itself is left alone. Proof: `tests/keep-place-browser.mjs`.
 
+## Typing and turning pages anywhere (TYPE-AT-ONCE-1, PAGE-KEYS-1)
+
+- Letters typed while no field has the keyboard go to the Ask bar
+  (`ui/type-at-once.mjs`), and so does Ctrl+V: right after the start, after "Back
+  to chat", on a tab. Only on the main screen with nothing open over it. The
+  space bar and Enter stay with the button that is marked.
+- PageDown, PageUp, Home, End and the arrows move the largest part in sight that
+  is longer than the window (`ui/page-keys.mjs`) when nothing around the keyboard
+  can move: a page opens with the keyboard on its title, which stands beside the
+  scrolling part. In the Ask bar the two page keys move the chat.
+- A page that uses such a key itself says `event.preventDefault()`, or the page
+  scrolls as well.
+- Proofs: `tests/type-at-once-browser.mjs`, `tests/page-keys-browser.mjs`.
+
 ## The first five minutes (SHORT-PAGES-1, SHORT-HELP-1)
 
 - The first download is several files and one bar (ONE-BAR-1): its total is the
