@@ -26,7 +26,7 @@ A small language model gets rare words wrong and sounds sure of it. These answer
 
 ## The page
 
-The word stands in the middle and its neighbours around it: what is alike in blue, its opposite in gold, what it is a kind of above. A press on any of them goes there, and **Back to** returns. Beside it are all its meanings with examples. **Hear it** says the word and its first meaning in Athena's voice. Under the word are how to say it in plain letters, its syllables, its forms and a few rhymes. A misspelled word gets "Did you mean". The first page has a word for each day.
+The word stands in the middle and its neighbours around it: what is alike in blue, its opposite in gold, what it is a kind of above. A press on any of them goes there, and **Back to** returns. Beside it are all its meanings with examples. **Hear it** says the word and its first meaning in Athena's voice. Under the word are how to say it in plain letters, its syllables, its forms and a few rhymes. A word that is not in the book gets the page to itself: what is spelled nearly like it, each with its meaning and with the letters marked that were different, or, when nothing is close, a line that says so. **Ask Athena** puts the question in the Ask bar, and **Back to** leads to the word before. The first page has a word for each day.
 
 ## What goes to her model instead
 

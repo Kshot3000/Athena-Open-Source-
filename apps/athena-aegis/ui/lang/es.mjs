@@ -6723,6 +6723,7 @@ export default {
   "is a form of this word.": "es una forma de esta palabra.",
   "One more meaning": "Un significado más",
   "This word is not in the dictionary.": "Esta palabra no está en el diccionario.",
+  "It may be a name, a new word or a word from another language.": "Puede ser un nombre, una palabra nueva o una palabra de otro idioma.",
   "Did you mean": "¿Querías decir",
   "The dictionary did not load. Close this page and open it again.": "El diccionario no se cargó. Cierra esta página y ábrela de nuevo.",
   "Her voice is not available right now.": "Su voz no está disponible ahora.",
